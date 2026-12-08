@@ -81,10 +81,9 @@ import { tMaps } from '@/strings.maps';
 type PageView = 'places' | 'routes' | 'map';
 const VIEWS: readonly PageView[] = ['places', 'routes', 'map'];
 const LISTS = ['places', 'routes'] as const;
+type Focus = { at: View } | { points: readonly { lat: number; lon: number }[] };
 /** Room the floating search takes at the map's top (px); fits and centring leave it out. */
 const SEARCH_ROOM = 64;
-/** About the height of the phone's lowered sheet (grip and switch, px): a picked point is centred above it. */
-const SHEET_PEEK = 112;
 const GERMANY: View = { lat: 51.1657, lon: 10.4515, zoom: 5 };
 
 interface Shown {
@@ -331,7 +330,9 @@ export default function MapsPage() {
         : roundCoord(p.lat) === roundCoord(picked.lat) &&
           roundCoord(p.lon) === roundCoord(picked.lon),
     );
-    return same ? { lat: same.lat, lon: same.lon, label: same.name, place: same } : picked;
+    if (same) return { lat: same.lat, lon: same.lon, label: same.name, place: same };
+    // The place was deleted while its card was open: the card goes with it.
+    return picked.place ? undefined : picked;
   }, [picked, places]);
   const [mapView, setMapView] = useState<View>();
   // `?q=` (an appointment's location) prefills the map search on arrival; nothing runs until the button is pressed.
@@ -364,7 +365,15 @@ export default function MapsPage() {
     const v = fitView(points, mapSize.w, Math.max(160, mapSize.h - inset.top - inset.bottom));
     return v ? centred(v) : undefined;
   };
-  const camera = mapView ?? fit(places ?? []) ?? GERMANY;
+  // What the map was sent to (a point, a line): centred anew on every render, against the sheet and the map as they
+  // are now, so a card that lowers with the sheet never covers it; the user's own move ends it.
+  const [focus, setFocus] = useState<Focus>();
+  const focused = focus ? ('at' in focus ? centred(focus.at) : fit(focus.points)) : undefined;
+  const camera = (focus ? focused : mapView) ?? fit(places ?? []) ?? GERMANY;
+  const moveMap = (v: View) => {
+    setFocus(undefined);
+    setMapView(v);
+  };
 
   // "Hier erweitern": offered when the shown area has cells no own map holds yet (checked calmly,
   // from the rounded view, never per frame).
@@ -445,10 +454,7 @@ export default function MapsPage() {
   /** A point on the map: the map moves there; the phone's sheet goes down so the map has the room. */
   function show(s: Selection) {
     setSelected(s);
-    // The phone's sheet goes down to its head: the point is centred in the room above it.
-    setMapView(
-      centred({ lat: s.lat, lon: s.lon, zoom: Math.max(camera.zoom, 15) }, split ? 0 : SHEET_PEEK),
-    );
+    setFocus({ at: { lat: s.lat, lon: s.lon, zoom: Math.max(camera.zoom, 15) } });
     setView('map');
   }
 
@@ -545,10 +551,9 @@ export default function MapsPage() {
     setShown({ route: r, status: 'busy' });
     try {
       await requireNotice('maps-route');
-      setReady(true);
       const plan = await fetchPlan(r.mode, [r.from, ...r.via, r.to], { template: routingUrl });
       setShown({ route: r, status: 'ok', plan });
-      setMapView(fit(plan.line));
+      setFocus({ points: plan.line });
     } catch (e) {
       const why = e instanceof MapsError ? e.message : 'error';
       setShown({
@@ -566,10 +571,9 @@ export default function MapsPage() {
     setTrip({ name: r.name, status: 'busy', index: 0 });
     try {
       await requireNotice('maps-transit');
-      setReady(true);
       const options = await fetchConnections(r.from, r.to, { template: transitUrl });
       setTrip({ name: r.name, status: 'ok', options, index: 0 });
-      setMapView(fit(connectionPath(options[0]!)));
+      setFocus({ points: connectionPath(options[0]!) });
     } catch (e) {
       const why = e instanceof MapsError ? e.message : 'error';
       setTrip({
@@ -583,14 +587,14 @@ export default function MapsPage() {
   function pickConnection(index: number) {
     if (!trip?.options?.[index]) return;
     setTrip({ ...trip, index });
-    setMapView(fit(connectionPath(trip.options[index])));
+    setFocus({ points: connectionPath(trip.options[index]) });
   }
 
   function choose(h: Hit) {
     closeResults();
     setQuery('');
     setSelected({ lat: h.lat, lon: h.lon, label: h.label, ...(h.bbox ? { bbox: h.bbox } : {}) });
-    setMapView(centred({ lat: h.lat, lon: h.lon, zoom: 16 }, split ? 0 : SHEET_PEEK));
+    setFocus({ at: { lat: h.lat, lon: h.lon, zoom: 16 } });
     setView('map');
     if (adding) {
       setAdding(false);
@@ -608,7 +612,6 @@ export default function MapsPage() {
   async function buildOwnMap() {
     if (!selected?.bbox) return;
     await requireNotice('maps-build');
-    setReady(true);
     const { capped, file } = await builder.createAndStart({
       name: regionName(selected.label),
       bbox: selected.bbox,
@@ -632,7 +635,6 @@ export default function MapsPage() {
   /** Only on click: the shown area joins the own map (cells already built are left out). */
   async function extendHere() {
     await requireNotice('maps-build');
-    setReady(true);
     const { cells, capped, file } = await builder.createAndStart({
       name: tMaps.own.viewportName,
       bbox: viewportBbox(camera, mapSize.w, mapSize.h),
@@ -651,7 +653,7 @@ export default function MapsPage() {
         const lat = roundCoord(pos.coords.latitude);
         const lon = roundCoord(pos.coords.longitude);
         setSelected({ lat, lon, label: tMaps.map.picked });
-        setMapView({ lat, lon, zoom: 16 });
+        setFocus({ at: { lat, lon, zoom: 16 } });
       },
       () => setNote(tMaps.map.locateFailed),
       { timeout: 8000 },
@@ -840,7 +842,6 @@ export default function MapsPage() {
         options={LISTS.map((v) => ({ value: v, label: tMaps.tabs[v] }))}
         onChange={(next) => {
           setAdding(false);
-          setList(next);
           setView(next);
         }}
       />
@@ -1082,7 +1083,7 @@ export default function MapsPage() {
             <TileMap
               fill
               view={camera}
-              onView={setMapView}
+              onView={moveMap}
               template={tileUrl}
               resolve={resolve}
               resolveKey={`${sourceVersion}:${offlineOnly ? 'own' : 'all'}:${ready ? 'on' : 'local'}`}
@@ -1184,7 +1185,8 @@ export default function MapsPage() {
             ) : null}
           </div>
 
-          {!ready ? (
+          {/* "Nur eigene Karte": nothing goes online, so there is nothing to show more. */}
+          {!ready && !offlineOnly ? (
             <div className={styles.veil}>
               <Button variant="secondary" onClick={showMap} data-testid="map-show">
                 <Icon name="map" size={18} />
@@ -1208,6 +1210,7 @@ export default function MapsPage() {
                   aria-label={sheetUp ? tMaps.panel.lower : tMaps.panel.raise}
                   aria-expanded={sheetUp}
                   onPointerDown={(e) => {
+                    e.currentTarget.setPointerCapture?.(e.pointerId);
                     grip.current = { y: e.clientY, moved: false };
                   }}
                   onPointerUp={(e) => {
@@ -1220,11 +1223,11 @@ export default function MapsPage() {
                       setView('map');
                     }
                   }}
-                  onClick={() => {
-                    if (grip.current.moved) {
-                      grip.current.moved = false;
-                      return;
-                    }
+                  onClick={(e) => {
+                    // A drag already moved the sheet; a keyboard click (`detail` 0) always toggles.
+                    const dragged = grip.current.moved;
+                    grip.current.moved = false;
+                    if (dragged && e.detail !== 0) return;
                     if (sheetUp) closeResults();
                     toggleSheet();
                   }}

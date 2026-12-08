@@ -27,6 +27,7 @@
 }
 .mapArea {
   position: relative;
+  container: maparea / inline-size;
   min-width: 0;
   height: 100%;
 }
@@ -42,8 +43,14 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-2);
-  max-width: 28rem;
   pointer-events: none;
+}
+/* On a wide map the search keeps a reading width (a container query: the page width stays the layout's). */
+@container maparea (min-width: 40rem) {
+  .overlayTop {
+    right: auto;
+    width: 28rem;
+  }
 }
 .overlayTop > * {
   pointer-events: auto;
