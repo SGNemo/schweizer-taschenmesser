@@ -35,6 +35,7 @@ test.describe('Habits (plan group, new module)', () => {
       .getByRole('dialog')
       .getByRole('button', { name: /^(Speichern|.+ eintragen)$/ })
       .click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByRole('button', { name: 'Verlauf', exact: true }).click();
     await expect(
       page.getByRole('img', { name: 'Das letzte Jahr, eine Spalte pro Woche' }),
@@ -62,9 +63,7 @@ test.describe('Habits (plan group, new module)', () => {
     await expect(card.getByText('3 × pro Woche')).toBeVisible();
     await ring.click();
     await expect(ring).toHaveAttribute('aria-pressed', 'true');
-    await expect(
-      card.getByRole('img', { name: /^Dehnen: An 1 von 7 Tagen erledigt/ }),
-    ).toBeVisible();
+    await expect(card.getByRole('img', { name: /^An 1 von 7 Tagen erledigt/ })).toBeVisible();
     await page.getByRole('button', { name: 'Rückgängig' }).click();
     await expect(ring).toHaveAttribute('aria-pressed', 'false');
 

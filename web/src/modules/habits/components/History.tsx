@@ -59,7 +59,8 @@ export function History({
 
 /**
  * The week matrix (G1): one row per habit with its seven day dots, the days as columns; ‹ › page back through
- * the weeks (never past this week). Under "Bilder: Aufgeräumt" each row's dots become their sentence.
+ * the weeks (never past this week). The row names the habit, its dots say the week; under "Bilder: Aufgeräumt" they
+ * become their sentence.
  */
 export function WeekMatrix({
   goals,
@@ -118,7 +119,7 @@ export function WeekMatrix({
           <li key={goal.id} className={styles.matrixRow}>
             <LeadPlate name={goal.name} />
             <span className={styles.matrixName}>{goal.name}</span>
-            <DayDots days={week.days} marks={week.marks} name={goal.name} />
+            <DayDots days={week.days} marks={week.marks} />
           </li>
         ))}
       </ul>

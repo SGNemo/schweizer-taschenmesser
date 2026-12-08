@@ -137,7 +137,7 @@ describe('Habits page', () => {
     await waitFor(() =>
       expect(
         within(card).getByRole('img', {
-          name: 'Wasser trinken: An 1 von 7 Tagen erledigt, an 1 Tag teilweise',
+          name: 'An 1 von 7 Tagen erledigt, an 1 Tag teilweise',
         }),
       ).toBeVisible(),
     );
@@ -148,7 +148,7 @@ describe('Habits page', () => {
     await water();
     draw();
     const card = await screen.findByTestId('habit-card');
-    expect(within(card).getByText('Wasser trinken: An 0 von 7 Tagen erledigt')).toBeVisible();
+    expect(within(card).getByText('An 0 von 7 Tagen erledigt')).toBeVisible();
     expect(
       within(card).getByRole('button', { name: '+1 Wasser trinken' }).querySelector('svg'),
     ).toBeNull();
@@ -174,9 +174,9 @@ describe('Habits page', () => {
     expect(next).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Woche davor' }));
     expect(screen.getByTestId('habit-week-label')).not.toHaveTextContent('Diese Woche');
-    expect(
-      within(week).getByRole('img', { name: 'Wasser trinken: An 1 von 7 Tagen erledigt' }),
-    ).toBeVisible();
+    // the row names the habit; its dots say the week
+    const waterRow = within(week).getByText('Wasser trinken').closest('li')!;
+    expect(within(waterRow).getByRole('img', { name: 'An 1 von 7 Tagen erledigt' })).toBeVisible();
     expect(next).toBeEnabled();
   });
 

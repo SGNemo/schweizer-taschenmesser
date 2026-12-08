@@ -216,7 +216,7 @@ export function GoalCard({
         <MetaChips items={[{ icon: 'repeat', label: rhythmOf(goal) }]} state={state || undefined} />
       </span>
       <span className={styles.dots}>
-        <DayDots days={week.days} marks={week.marks} name={goal.name} />
+        <DayDots days={week.days} marks={week.marks} />
       </span>
     </li>
   );
