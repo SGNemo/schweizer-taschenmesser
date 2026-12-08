@@ -13,18 +13,13 @@ import {
 } from './helpers';
 
 /**
- * Sets, reps and weight of the first exercises in the session row. On the phone the row names only count and
- * minutes (0b-8 follow-up 15: the details made it two to four lines); there the row must not carry them.
- * The page decides by its own width (`usePageWidthAtLeast(48)`); both projects here have no sidebar beside it
- * on the phone (412 px) and a wide page on the desktop, so the viewport picks the same branch.
+ * A session is a card (F2): the exercise names as chips and the lifted weight (sets × reps × kg) as a figure; the
+ * sets and reps themselves live in the form behind the card, not on it.
  */
-async function expectRowDetail(page: Page, detail: RegExp) {
-  if ((page.viewportSize()?.width ?? 0) < 768) {
-    await expect(page.locator('main').getByText(detail)).toHaveCount(0);
-    await expect(page.locator('main [data-row]').first()).toContainText(/\d+ Übung/);
-  } else {
-    await expect(page.getByText(detail)).toBeVisible();
-  }
+async function expectCardDetail(page: Page, name: string, volume: RegExp) {
+  const card = page.getByTestId('fitness-session-card').filter({ hasText: name }).first();
+  await expect(card).toBeVisible();
+  await expect(card).toContainText(volume);
 }
 
 /**
@@ -86,7 +81,7 @@ test('a session: logged in the form, counted in the widget, shown in the calenda
 
   await expect(page.getByTestId('fitness-week')).toContainText('1');
   await expect(page.getByRole('button', { name: /Bankdrücken/ }).first()).toBeVisible();
-  await expectRowDetail(page, /Bankdrücken 3 × 8 · 60 kg/);
+  await expectCardDetail(page, 'Bankdrücken', /1\.?440 kg/);
 
   await ready(page, '/');
   const widget = page.getByTestId('widget-fitness:week');
@@ -191,8 +186,10 @@ test('a planned session: on the overview with its time, counted only once done, 
   await dialog.getByRole('button', { name: /^(Speichern|.+ eintragen)$/ }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  // Planned: listed under „Geplant“, not counted.
-  await expect(page.getByText('Geplant', { exact: true })).toBeVisible();
+  // Planned for today: the „Als Nächstes“ card names it (no „Geplant“ group repeats it), not counted.
+  const next = page.getByTestId('fitness-next');
+  await expect(next).toContainText('Als Nächstes');
+  await expect(next).toContainText('Kniebeuge');
   await expect(page.getByTestId('fitness-week')).toContainText('0');
 
   // The "Heute" card of the overview names it with its time; "Jetzt wichtig" does not repeat it.
@@ -203,7 +200,10 @@ test('a planned session: on the overview with its time, counted only once done, 
   await expect(page.getByText('Heute 18:00 · Training: Kniebeuge')).toHaveCount(0);
 
   await ready(page, '/fitness');
-  await page.getByRole('button', { name: 'Erledigt: Kniebeuge' }).click();
+  await page
+    .getByTestId('fitness-next')
+    .getByRole('button', { name: 'Erledigt: Kniebeuge' })
+    .click();
   await expect(page.getByText('Eingetragen: Kniebeuge')).toBeVisible();
   await expect(page.getByTestId('fitness-week')).toContainText('1');
 
@@ -265,7 +265,7 @@ test('import from another app: a Strong export is recognised, previewed and land
   await backSettled(page);
 
   await ready(page, '/fitness');
-  await expectRowDetail(page, /Bankdrücken \(Langhantel\) 2 × 8 · 60 kg/);
+  await expectCardDetail(page, 'Bankdrücken (Langhantel)', /960 kg/);
   // The page's ⋯ menu offers the import too.
   await page.getByRole('button', { name: 'Weitere Aktionen' }).click();
   await expect(page.getByRole('menuitem', { name: /Importieren/ })).toBeVisible();
@@ -296,7 +296,7 @@ test('the catalogue: picked by group with its pictogram, the plate week fills', 
   await page.getByRole('button', { name: 'Woche', exact: true }).click();
   const plates = page.getByTestId('fitness-plates');
   await expect(plates).toHaveAttribute('aria-label', 'Diese Woche trainiert: Sonntag');
-  await expect(plates.locator('[data-state="done"]')).toHaveCount(1);
+  await expect(plates.locator(':scope > [data-state="done"]')).toHaveCount(1);
   // The row shows the pull-up pictogram.
   await page.getByRole('button', { name: 'Training', exact: true }).click();
   await expect(page.locator('svg[data-pattern="pullup"]').first()).toBeVisible();
@@ -341,7 +341,7 @@ test('import from MyFitnessPal: the export ZIP brings a day of exercise and a me
   await backSettled(page);
 
   await ready(page, '/fitness');
-  await expectRowDetail(page, /Squats, Barbell 3 × 5 · 80 kg/);
+  await expectCardDetail(page, 'Squats, Barbell', /1\.?200 kg/);
   // The weight from Measurement-Summary is nowhere.
   await expect(page.getByText(/81[,.]4/)).toHaveCount(0);
 });
@@ -457,8 +457,9 @@ test('a training plan: a preset with weekdays, „Heute laut Plan“ starts the 
   await page.keyboard.press('Escape');
 
   const today = page.getByTestId('fitness-today-plan');
-  await expect(today).toContainText('Heute laut Plan: Ganzkörper A');
-  await today.getByRole('button', { name: 'Ganzkörper A anfangen' }).click();
+  await expect(today).toContainText('Heute laut Plan');
+  await expect(today).toContainText('Ganzkörper A');
+  await today.getByRole('button', { name: 'Ganzkörper A starten' }).click();
   const live = page.getByTestId('fitness-live');
   await expect(live.getByRole('heading', { name: 'Kniebeuge' })).toBeVisible();
   await expect(live).toContainText('Übung 1 von 4');
