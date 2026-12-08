@@ -1,10 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-/** The packer keys its cache on the width probe's container step (`.widthProbe`), so the probe must know every step. */
+/**
+ * The overview's layout steps (`Home.module.css`): one table of `@container page` rows on the frame sets its width, the
+ * grid's columns, the size classes' spans and the width probe's step. The packer keys its cache on that step
+ * (`masonry.ts`), so every row that can change columns or spans must name a step of its own.
+ */
 const css = readFileSync(new URL('./Home.module.css', import.meta.url), 'utf8');
 
-const STEP = /@container page \(min-width: ([\d.]+rem)\)\s*\{/g;
+const STEP = /@container page \(min-width: ([\d.]+)rem\)\s*\{/g;
 
 /** The `{ … }` body starting at the opening brace just before `from` ends (nested braces counted). */
 function block(from: number): string {
@@ -18,31 +22,48 @@ function block(from: number): string {
   return css.slice(from, i);
 }
 
-describe('width probe steps', () => {
-  const steps: { x: string; body: string }[] = [];
-  for (const m of css.matchAll(STEP)) {
-    steps.push({ x: m[1]!, body: block(m.index! + m[0].length) });
-  }
-  const probe = steps
-    .filter((s) => /\.widthProbe\s*\{/.test(s.body))
-    .map((s) => ({ x: s.x, offset: /outline-offset:\s*([^;]+);/.exec(s.body)?.[1]?.trim() }));
+const prop = (body: string, name: string) =>
+  new RegExp(`(?:^|[\\s;{])${name}:\\s*([^;]+);`).exec(body)?.[1]?.trim();
 
-  it('every container step of the stylesheet has a probe step for the same width', () => {
-    const used = new Set(steps.map((s) => s.x));
-    const probed = new Set(probe.map((s) => s.x));
-    expect(probed.size).toBeGreaterThan(0);
-    expect([...used].filter((x) => !probed.has(x))).toEqual([]);
+describe('layout steps of the overview', () => {
+  const rows = [...css.matchAll(STEP)].map((m) => {
+    const body = block(m.index + m[0].length);
+    return {
+      x: Number(m[1]),
+      selector: /^\s*(\.[\w-]+)\s*\{/.exec(body)?.[1],
+      body,
+      step: prop(body, '--probe-step'),
+    };
   });
 
-  it('probe steps ascend in width and carry distinct outline offsets', () => {
-    const widths = probe.map((s) => parseFloat(s.x));
-    expect(widths).toEqual([...widths].sort((a, b) => a - b));
-    expect(new Set(widths).size).toBe(widths.length);
-    // the base rule (below every step) is a step of its own
-    const base = /^\.widthProbe\s*\{[^}]*outline-offset:\s*([^;]+);/m.exec(css)?.[1]?.trim();
+  it('every row that sets columns or spans sets a probe step, and nothing else is keyed on the page width', () => {
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) {
+      if (/--cols|--span-m|--span-l/.test(r.body)) expect(r.step, `${r.x}rem`).toBeDefined();
+      // the grid and the size classes take the table's values, they have no container step of their own
+      expect(r.body, `${r.x}rem`).not.toMatch(/\.(grid|m|l|dense|widthProbe)\s*\{/);
+    }
+    expect(rows.some((r) => /--cols/.test(r.body))).toBe(true);
+  });
+
+  it('probe steps are distinct (also from the base step) and the probe reads the frame', () => {
+    const base = prop(/^\.frame\s*\{([^}]*)\}/m.exec(css)?.[1] ?? '', '--probe-step');
     expect(base).toBe('0px');
-    const offsets = [base, ...probe.map((s) => s.offset)];
-    expect(offsets.every((o) => o !== undefined)).toBe(true);
-    expect(new Set(offsets).size).toBe(offsets.length);
+    const steps = [base, ...rows.map((r) => r.step)];
+    expect(new Set(steps).size).toBe(steps.length);
+    expect(/^\.widthProbe\s*\{[^}]*outline-offset:\s*var\(--probe-step/m.test(css)).toBe(true);
+  });
+
+  it('rows of one frame kind ascend, and a row with a width sets every value', () => {
+    const bySelector = new Map<string, number[]>();
+    for (const r of rows) {
+      const xs = bySelector.get(r.selector!) ?? [];
+      xs.push(r.x);
+      bySelector.set(r.selector!, xs);
+      if (/(^|\s)width:/.test(r.body))
+        for (const name of ['--cols', '--span-m', '--span-l', '--probe-step'])
+          expect(prop(r.body, name), `${r.x}rem ${name}`).toBeDefined();
+    }
+    for (const xs of bySelector.values()) expect(xs).toEqual([...xs].sort((a, b) => a - b));
   });
 });

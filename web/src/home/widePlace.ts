@@ -14,8 +14,8 @@ export const isWidePlace = (size: WidgetSize, pageWide: boolean, desktop: boolea
   desktop && pageWide && (size === 'm' || size === 'l');
 
 /**
- * Whether the overview's grid `el` is at least 44rem wide – the grid fills its `page` container's content box, so this
- * is the width the picture rules' container query reads. Read once in the layout phase before the first paint, then
+ * Whether the overview's grid `el` is at least 44rem wide – the grid fills its `page` container (the overview's frame,
+ * as wide as its layout step, `Home.module.css`), so this is the width the picture rules' container query reads. Read once in the layout phase before the first paint, then
  * from the ResizeObserver's own entries: no walk up the tree and no forced layout while the overview builds up
  * (profiling, pictures round 2: both cost the overview about 0.1 s at 4× CPU). Only a change of the answer renders
  * again.
