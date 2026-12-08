@@ -89,7 +89,11 @@ export function assetKind(url: string): AssetKind | undefined {
   return undefined;
 }
 
-function pageStart(before: number): PageStart {
+/**
+ * The page-start numbers still in the buffers. Read again at the stop: a recording started at boot (reload) begins
+ * before the first paint and the load event.
+ */
+export function pageStart(before: number): PageStart {
   const perf = typeof performance !== 'undefined' ? performance : undefined;
   const nav = perf?.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
   const paint = perf?.getEntriesByType?.('paint') ?? [];

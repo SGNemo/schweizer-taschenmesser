@@ -1,14 +1,17 @@
-/* Dev-Preview measuring mode. The pill is static (no animation) and sits in the bottom-left corner, away from the
-   plus button and the toasts; on a phone above the bottom bar. */
+/* Dev-Preview measuring mode. The pill is static (no animation). It sits on the toasts' baseline at the right edge
+   (desktop: the sidebar's controls are on the left, the top bar is full; phone: above the bottom bar), and while it is
+   shown the toasts are lifted above it through `--toast-lift` (MeasureHost), so it covers no chrome and no toast. */
 .pill {
   position: fixed;
-  left: var(--space-3);
-  bottom: calc(var(--bottom-nav-h) + var(--space-3) + env(safe-area-inset-bottom));
+  right: var(--space-3);
+  bottom: calc(var(--bottom-nav-h) + var(--space-5) + env(safe-area-inset-bottom));
   z-index: var(--z-hint);
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  height: var(--measure-pill-h, 2.75rem);
+  padding: 0 var(--space-1) 0 var(--space-3);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-full);
   background: var(--surface-raised);
@@ -18,7 +21,8 @@
 }
 @media (min-width: 900px) {
   .pill {
-    bottom: var(--space-3);
+    right: var(--space-4);
+    bottom: var(--space-5);
   }
 }
 .label {

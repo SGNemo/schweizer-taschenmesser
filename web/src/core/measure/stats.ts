@@ -177,7 +177,24 @@ export function classifyFrames(
 export function fileBase(url: string | undefined | null): string {
   if (!url) return '';
   const path = url.split(/[?#]/)[0]!;
-  return path.split('/').pop() ?? '';
+  return path.split(/[\\/]/).pop() ?? '';
+}
+
+/** A script or style file name for the report; anything else (an id, a page) becomes `?`. */
+export function safeFile(url: string | undefined | null): string {
+  const base = fileBase(url);
+  return /^[\w.-]{1,80}\.(m?js|css)$/.test(base) ? base : '?';
+}
+
+/** A module id for the report (`overview`, `settings`, `other` or a manifest id); anything else is `other`. */
+export function safeModule(id: string): string {
+  return /^[a-z][a-zA-Z0-9-]{0,30}$/.test(id) ? id : 'other';
+}
+
+/** A script name for the report: URLs and paths become their file name, element ids and classes are dropped. */
+export function safeScript(name: string | undefined): string {
+  if (!name) return '?';
+  return /:\/\/|[\\/]/.test(name) ? safeFile(name) : scriptName(undefined, name) || '?';
 }
 
 /**
@@ -187,7 +204,7 @@ export function fileBase(url: string | undefined | null): string {
 export function scriptName(fn: string | undefined, invoker: string | undefined): string {
   if (fn) return fn.slice(0, 60);
   if (!invoker) return '';
-  if (invoker.includes('://')) return fileBase(invoker).slice(0, 60);
+  if (invoker.includes('://')) return safeFile(invoker);
   // `TAG#id.class.onclick`: keep the first part without id or attributes and the last part only.
   const parts = invoker.replace(/\[[^\]]*\]/g, '').split('.');
   const head = parts[0]!.replace(/#.*$/, '');

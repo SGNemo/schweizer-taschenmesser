@@ -4,8 +4,17 @@ import { getSnapshot, markRoute, subscribe } from '@/core/measure/recorder';
 import { availableManifests } from '@/core/modules/available';
 import { tDev } from '@/strings.dev';
 import { Button, Dialog } from '@/ui';
-import { closeResult, copyResult, offerPending, stopAndCopy, useShownResult } from './measureActions';
+import {
+  closeResult,
+  copyResult,
+  offerPending,
+  stopAndCopy,
+  useShownResult,
+} from './measureActions';
 import styles from './MeasureHost.module.css';
+
+/** Height of the pill: the 44 px touch size. */
+const PILL_H = '2.75rem';
 
 /** The report names modules only: `/` is `overview`, `/settings…` `settings`, a module's routes its id, the rest `other`. */
 function moduleOfRoute(pathname: string): string {
@@ -47,6 +56,18 @@ export default function MeasureHost() {
   }, [snap.seq]);
 
   const text = useShownResult();
+
+  // While the pill is shown the toasts move up by its height (their own `--toast-lift`, `ui/Misc.module.css`).
+  useLayoutEffect(() => {
+    if (!snap.recording) return;
+    const root = document.documentElement.style;
+    root.setProperty('--measure-pill-h', PILL_H);
+    root.setProperty('--toast-lift', `calc(${PILL_H} + var(--space-2))`);
+    return () => {
+      root.removeProperty('--toast-lift');
+      root.removeProperty('--measure-pill-h');
+    };
+  }, [snap.recording]);
 
   return (
     <>

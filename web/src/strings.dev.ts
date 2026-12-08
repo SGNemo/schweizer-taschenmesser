@@ -275,7 +275,6 @@ export const tDev = {
     running: 'Messung läuft',
     stop: 'Stoppen und kopieren',
     copied: 'Messung kopiert',
-    done: 'Messung fertig',
     copyFailed: 'Kopieren ging nicht. Der Text steht im Fenster.',
     view: 'Ansehen',
     copy: 'Kopieren',

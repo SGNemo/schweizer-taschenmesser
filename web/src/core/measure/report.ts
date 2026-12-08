@@ -10,6 +10,9 @@ import {
   estimateRefresh,
   frameBuckets,
   groupBursts,
+  safeFile,
+  safeModule,
+  safeScript,
   median,
   summarize,
   type FrameBuckets,
@@ -18,6 +21,8 @@ import {
 const MAX_BURSTS = 8;
 const MAX_MODULES = 20;
 const SETTLE_LOOK_MS = 2_000;
+/** A frame at least this long that no long animation frame overlaps is a paint/GPU/system stall. */
+const UNEXPLAINED_MS = 50;
 
 const ms = (n: number | undefined): string => (n === undefined ? '-' : `${Math.round(n)}`);
 const ms1 = (n: number): string => (Math.round(n * 10) / 10).toFixed(1);
@@ -86,14 +91,18 @@ function medMax(values: number[]): string {
 function header(r: MeasureResult, L: string[]): void {
   const e = r.env;
   const seconds = ((r.stoppedAt - r.startedAt) / 1000).toFixed(1);
-  const stop = { user: 'stopped by hand', cap: 'stopped at the time cap', quiet: 'stopped after quiet' }[
-    r.stopReason
-  ];
+  const stop = {
+    user: 'stopped by hand',
+    cap: 'stopped at the time cap',
+    quiet: 'stopped after quiet',
+  }[r.stopReason];
   L.push(`NEMO MEASUREMENT (${r.mode} recording, ${seconds} s, ${stop})`);
   if (r.mode === 'reload') {
     L.push('Start: page reload, timed from the navigation start (not a process cold start).');
   }
-  L.push(`App: ${e.version} (${e.commit}, ${e.channel}) | platform ${e.platform} | ${e.os} | ${e.browser}`);
+  L.push(
+    `App: ${e.version} (${e.commit}, ${e.channel}) | platform ${e.platform} | ${e.os} | ${e.browser}`,
+  );
   L.push(
     `Window: ${e.window} | screen ${e.screen} | dpr ${e.dpr} | cores ${e.cores ?? '-'} | memory ${
       e.memoryGb ?? '-'
@@ -125,7 +134,7 @@ export function formatReport(r: MeasureResult): string {
     typing: r.typing,
     navigation: visits.map((v) => [v.t0, v.done] as const),
   });
-  const moduleOf = (i: number) => (modules[i]! >= 0 ? r.moduleIds[modules[i]!]! : '-');
+  const moduleOf = (i: number) => (modules[i]! >= 0 ? safeModule(r.moduleIds[modules[i]!]!) : '-');
 
   // ---- frames
   L.push('', `FRAMES (refresh ${hz} Hz = ${ms1(intervalMs)} ms; ms columns)`);
@@ -149,32 +158,73 @@ export function formatReport(r: MeasureResult): string {
       (l) => l.styleLayoutMs,
     )} ms | forced style/layout ${sum((l) => l.forcedMs)} ms`,
   );
+  // Long frames no script/layout entry explains: paint, raster, GPU or system stalls (invisible to JS).
+  const loafKnown = !r.unsupported.includes('long-animation-frame');
+  const spans = loafKnown
+    ? r.loafs.map((l) => [l.start, l.start + l.duration] as const)
+    : r.longTasks.map((x) => [x.start, x.start + x.duration] as const);
+  let longFrames = 0;
+  let unexplained = 0;
+  let unexplainedMs = 0;
+  for (let i = 0; i < deltas.length; i++) {
+    const d = deltas[i]!;
+    if (d < UNEXPLAINED_MS || d <= 1.5 * intervalMs) continue;
+    longFrames++;
+    const end = times[i]!;
+    if (!spans.some(([a, b]) => overlap(end - d, end, a, b) > 0)) {
+      unexplained++;
+      unexplainedMs += d;
+    }
+  }
+  L.push(
+    `Dropped frames >= ${UNEXPLAINED_MS} ms without a ${
+      loafKnown ? 'long animation frame' : 'long task (long animation frames not supported)'
+    }: ${unexplained} of ${longFrames} (sum ${ms(unexplainedMs)} ms)`,
+  );
 
   // ---- worst frames
   const worst = Array.from(deltas.keys())
     .sort((a, b) => deltas[b]! - deltas[a]!)
     .slice(0, 10)
     .filter((i) => deltas[i]! > 1.5 * intervalMs);
-  L.push('', 'WORST FRAMES (offset s | ms | category | module | top script @ file | forced ms)');
+  L.push(
+    '',
+    'WORST FRAMES (offset s | ms | category | module | top script @ file | its long animation frame: script / style+layout / forced ms)',
+  );
   if (!worst.length) L.push('none over 1.5x the refresh interval');
   for (const i of worst) {
     const end = times[i]!;
     const l = loafAt(r.loafs, end - deltas[i]!, end);
-    const script = l?.top ? `${l.top.name || '?'} @ ${l.top.file || '?'}` : '-';
+    const script = l?.top ? `${safeScript(l.top.name)} @ ${safeFile(l.top.file)}` : '-';
     L.push(
       `${pad(((end - r.startedAt) / 1000).toFixed(2), 7)} | ${pad(ms1(deltas[i]!), 6)} | ${padEnd(
         CATEGORIES[cats[i]!]!,
         10,
-      )} | ${padEnd(moduleOf(i), 12)} | ${script} | ${l ? ms(l.forcedMs) : '-'}`,
+      )} | ${padEnd(moduleOf(i), 12)} | ${script} | ${
+        l ? `${ms(l.scriptMs)} / ${ms(l.styleLayoutMs)} / ${ms(l.forcedMs)}` : '-'
+      }`,
     );
   }
 
   // ---- interactions
-  L.push('', 'INTERACTIONS (Event Timing >= 16 ms; ms: duration p50/p95/max, input delay p95, processing p95)');
-  const types = [...new Set(r.interactions.map((x) => x.type))].sort();
+  L.push(
+    '',
+    'INTERACTIONS (Event Timing >= 16 ms; ms: duration p50/p95/max, input delay p95, processing p95)',
+  );
+  // Event type names only (`pointerdown`, `keydown`); anything else is grouped as `other`.
+  const typeOf = (t: string) => (/^[a-z]{1,30}$/.test(t) ? t : 'other');
+  const maxOfType = new Map<string, number>();
+  for (const x of r.interactions) {
+    const k = typeOf(x.type);
+    maxOfType.set(k, Math.max(maxOfType.get(k) ?? 0, x.duration));
+  }
+  // the slowest types first (hover events are many but rarely slow; the list is cut at 12)
+  const types = [...maxOfType.keys()].sort(
+    (a, b) => maxOfType.get(b)! - maxOfType.get(a)! || a.localeCompare(b),
+  );
   if (!types.length) L.push('none');
   for (const type of types.slice(0, 12)) {
-    const own = r.interactions.filter((x) => x.type === type);
+    const own = r.interactions.filter((x) => typeOf(x.type) === type);
     const d = summarize(own.map((x) => x.duration));
     const slow = own.filter((x) => x.duration > 100).length;
     L.push(
@@ -202,7 +252,9 @@ export function formatReport(r: MeasureResult): string {
       const lEnd = l.start + l.duration;
       if (lEnd > b.end && l.start <= b.end + SETTLE_LOOK_MS && lEnd > settle) settle = lEnd;
     }
-    const inBurst = deltas.filter((_, i) => times[i]! >= b.start && times[i]! <= settle + intervalMs);
+    const inBurst = deltas.filter(
+      (_, i) => times[i]! >= b.start && times[i]! <= settle + intervalMs,
+    );
     const f = summarize(inBurst);
     const dpr = a.dpr === z.dpr ? `dpr ${a.dpr}` : `dpr ${a.dpr} -> ${z.dpr}`;
     L.push(
@@ -215,12 +267,14 @@ export function formatReport(r: MeasureResult): string {
 
   // ---- per module
   L.push('', 'MODULES (ms from click/key to: first = h1 painted, done = quiet; med/max)');
-  L.push('module        visits  first     done      1st visit first/done  later first/done  main thread  forced  res');
+  L.push(
+    'module        visits  first     done      1st visit first/done  later first/done  main thread  forced  res',
+  );
   const costs = visits.map((v) => visitCost(r, v));
-  const ids = [...new Set(visits.map((v) => v.moduleId))];
+  const ids = [...new Set(visits.map((v) => safeModule(v.moduleId)))];
   if (!ids.length) L.push('no route changes recorded');
   for (const id of ids.slice(0, MAX_MODULES)) {
-    const own = costs.filter((c) => c.visit.moduleId === id);
+    const own = costs.filter((c) => safeModule(c.visit.moduleId) === id);
     const firstOf = (list: VisitCost[]) =>
       list.filter((c) => c.visit.first !== undefined).map((c) => c.visit.first! - c.visit.t0);
     const doneOf = (list: VisitCost[]) => list.map((c) => c.visit.done - c.visit.t0);
@@ -236,7 +290,10 @@ export function formatReport(r: MeasureResult): string {
         padEnd(`${medMax(firstOf(warm))} / ${medMax(doneOf(warm))}`, 17),
         pad(medMax(own.map((c) => c.loafMs)), 12),
         pad(medMax(own.map((c) => c.forcedMs)), 7),
-        pad(own.reduce((a, c) => a + c.resources, 0), 4),
+        pad(
+          own.reduce((a, c) => a + c.resources, 0),
+          4,
+        ),
       ].join(' '),
     );
   }
@@ -249,7 +306,7 @@ export function formatReport(r: MeasureResult): string {
   const slowest = [...r.resources]
     .sort((a, b) => b.duration - a.duration)
     .slice(0, 3)
-    .map((x) => `${x.file} ${ms(x.duration)} ms`);
+    .map((x) => `${safeFile(x.file)} ${ms(x.duration)} ms`);
   L.push('', 'RESOURCES (same-origin scripts and styles during the recording)');
   L.push(
     `count ${res.count} | sum ${ms(res.sum)} ms | max ${ms(res.max)} ms${
@@ -259,6 +316,12 @@ export function formatReport(r: MeasureResult): string {
 
   // ---- limits
   const over = Object.entries(r.overflow).filter(([, n]) => n > 0);
-  L.push('', `LIMITS: ${over.length ? over.map(([k, n]) => `${k} +${n} not kept`).join(', ') : 'none hit'}`);
+  L.push(
+    '',
+    `LIMITS: ${over.length ? over.map(([k, n]) => `${k} +${n} not kept`).join(', ') : 'none hit'}`,
+  );
+  L.push(
+    'Probe overhead: one rAF callback per frame and one MutationObserver on the page while recording.',
+  );
   return L.join('\n');
 }

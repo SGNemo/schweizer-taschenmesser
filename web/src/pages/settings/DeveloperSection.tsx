@@ -19,7 +19,10 @@ import {
   type Simulation,
 } from '@/core/supporter/devSupporter';
 import { db } from '@/core/db/db';
-import { getSnapshot as measureSnapshot, subscribe as measureSubscribe } from '@/core/measure/recorder';
+import {
+  getSnapshot as measureSnapshot,
+  subscribe as measureSubscribe,
+} from '@/core/measure/recorder';
 import { reloadAndMeasure, startMeasure } from '@/layout/measure/measureActions';
 import { SEED_SCALES, type SeedScale } from '@/core/seed/types';
 import { availableManifests } from '@/core/modules/available';

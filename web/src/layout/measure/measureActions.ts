@@ -67,17 +67,12 @@ export function copyResult(text: string): void {
   });
 }
 
-/** A recording that ended by itself (time cap, quiet after a reload): offered, copied only on a click. */
+/**
+ * A recording that ended by itself (time cap, quiet after a reload): the dialog opens with the text, copied only
+ * on a click of its "Kopieren" (a copy without a user gesture can be refused).
+ */
 function offer(result: MeasureResult): void {
-  const text = formatReport(result);
-  useUiStore
-    .getState()
-    .toast(
-      tDev.measure.done,
-      { label: tDev.measure.copy, run: () => copyResult(text) },
-      undefined,
-      { label: tDev.measure.view, run: () => showResult(text) },
-    );
+  showResult(formatReport(result));
 }
 
 /** Offers a recording that stopped by itself and was not handled yet (called by the host). */

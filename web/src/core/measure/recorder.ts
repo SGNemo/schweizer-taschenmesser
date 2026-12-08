@@ -6,7 +6,7 @@
  * Privacy: events are kept as timestamps (and the window size for resize), Event Timing entries as event type
  * and durations only, scripts and resources as file names only. Never a key, a target, text or coordinates.
  */
-import { readEnv, assetKind, type MeasureEnv } from './env';
+import { assetKind, pageStart, readEnv, type MeasureEnv } from './env';
 import { fileBase, scriptName } from './stats';
 
 export type MeasureMode = 'manual' | 'reload';
@@ -75,7 +75,7 @@ export interface MeasureResult {
   resize: ResizeSample[];
   scroll: number[];
   typing: number[];
-  pointer: number[];
+  click: number[];
   longTasks: Array<{ start: number; duration: number }>;
   loafs: LoafSample[];
   interactions: InteractionSample[];
@@ -157,7 +157,13 @@ function grow<T extends Float64Array | Int16Array>(from: T, to: T): T {
   return to;
 }
 
-function capped<T>(list: T[], item: T, name: string, overflow: Record<string, number>, cap = MAX_ENTRIES) {
+function capped<T>(
+  list: T[],
+  item: T,
+  name: string,
+  overflow: Record<string, number>,
+  cap = MAX_ENTRIES,
+) {
   if (list.length < cap) list.push(item);
   else overflow[name] = (overflow[name] ?? 0) + 1;
 }
@@ -187,7 +193,7 @@ interface Session {
   resize: ResizeSample[];
   scroll: number[];
   typing: number[];
-  pointer: number[];
+  click: number[];
   longTasks: Array<{ start: number; duration: number }>;
   loafs: LoafSample[];
   interactions: InteractionSample[];
@@ -279,7 +285,12 @@ function loafSample(e: LoafTiming): LoafSample {
   };
 }
 
-function observe(s: Session, type: string, init: PerformanceObserverInit, onEntry: (e: PerformanceEntry) => void) {
+function observe(
+  s: Session,
+  type: string,
+  init: PerformanceObserverInit,
+  onEntry: (e: PerformanceEntry) => void,
+) {
   if (!supportedTypes().includes(type)) {
     s.unsupported.push(type);
     return;
@@ -328,7 +339,7 @@ export function markRoute(moduleId: string | null): void {
   const mark = performance.now();
   closeVisit(s, false);
   // The click or key that led here, if it was at most a second before the mark.
-  const input = Math.max(s.pointer.at(-1) ?? -Infinity, s.typing.at(-1) ?? -Infinity);
+  const input = Math.max(s.click.at(-1) ?? -Infinity, s.typing.at(-1) ?? -Infinity);
   // A reload recording: the first page counts from the navigation start (performance time 0).
   const t0 = reloadVisitPending ? 0 : mark - input <= INPUT_BEFORE_MARK_MS ? input : mark;
   reloadVisitPending = false;
@@ -395,7 +406,7 @@ export function startRecording(opts: StartOptions = {}): void {
     resize: [],
     scroll: [],
     typing: [],
-    pointer: [],
+    click: [],
     longTasks: [],
     loafs: [],
     interactions: [],
@@ -445,11 +456,13 @@ export function startRecording(opts: StartOptions = {}): void {
   });
 
   // Input events: timestamps only (scroll and wheel coalesced to one per 20 ms), the window size for resize.
-  const stamp = (list: number[], name: string, gap = 0) => () => {
-    const t = performance.now();
-    const last = list.at(-1);
-    if (last === undefined || t - last >= gap) capped(list, t, name, s.overflow, MAX_EVENTS);
-  };
+  const stamp =
+    (list: number[], name: string, gap = 0) =>
+    () => {
+      const t = performance.now();
+      const last = list.at(-1);
+      if (last === undefined || t - last >= gap) capped(list, t, name, s.overflow, MAX_EVENTS);
+    };
   const listen = (target: EventTarget, type: string, fn: () => void) => {
     const opts = { capture: true, passive: true } as const;
     target.addEventListener(type, fn, opts);
@@ -458,14 +471,20 @@ export function startRecording(opts: StartOptions = {}): void {
   listen(window, 'resize', () =>
     capped(
       s.resize,
-      { t: performance.now(), w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio },
+      {
+        t: performance.now(),
+        w: window.innerWidth,
+        h: window.innerHeight,
+        dpr: window.devicePixelRatio,
+      },
       'resize',
       s.overflow,
     ),
   );
   listen(document, 'scroll', stamp(s.scroll, 'scroll', 20));
   listen(document, 'wheel', stamp(s.scroll, 'scroll', 20));
-  listen(document, 'pointerdown', stamp(s.pointer, 'pointerdown'));
+  // `click`, not `pointerdown`: the time a press is held is the user's, not the app's.
+  listen(document, 'click', stamp(s.click, 'click'));
   listen(document, 'keydown', stamp(s.typing, 'keydown'));
   // A hidden window has no frames: the gap is not a long frame.
   listen(document, 'visibilitychange', () => {
@@ -480,7 +499,12 @@ export function startRecording(opts: StartOptions = {}): void {
       const main = document.getElementById('main');
       if (main && records.some((r) => main.contains(r.target))) touch(s, performance.now());
     });
-    mo.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+    mo.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      characterData: true,
+    });
     s.cleanup.push(() => mo.disconnect());
   }
 
@@ -506,7 +530,7 @@ function finish(reason: StopReason): MeasureResult | undefined {
     stopReason: reason,
     startedAt: s.startedAt,
     stoppedAt: performance.now(),
-    env: s.env,
+    env: { ...s.env, page: pageStart(s.startedAt) },
     unsupported: s.unsupported,
     frames: {
       times: f.times.slice(0, f.length),
@@ -517,7 +541,7 @@ function finish(reason: StopReason): MeasureResult | undefined {
     resize: s.resize,
     scroll: s.scroll,
     typing: s.typing,
-    pointer: s.pointer,
+    click: s.click,
     longTasks: s.longTasks,
     loafs: s.loafs,
     interactions: s.interactions,
