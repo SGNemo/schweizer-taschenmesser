@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setNow } from '@/core/time/now';
-import { bareAddress, hostOf, markNew, noteJobs, resetSeen, seenAt } from '../lib/arrivals';
+import { hostOf, sendableAddress, markNew, noteJobs, resetSeen, seenAt } from '../lib/arrivals';
 
 beforeEach(() => {
   resetSeen();
@@ -66,16 +66,23 @@ describe('markNew', () => {
   });
 });
 
-describe('bareAddress', () => {
-  it('keeps origin and path, drops user, query and fragment', () => {
-    expect(bareAddress('https://user:pw@example.org/files/a.zip?token=abc#frag')).toBe(
+describe('sendableAddress', () => {
+  it('gives a plain web address whole', () => {
+    expect(sendableAddress('https://example.org/files/a.zip')).toBe(
       'https://example.org/files/a.zip',
     );
-    expect(bareAddress('http://example.org:8080/a')).toBe('http://example.org:8080/a');
+    expect(sendableAddress('http://example.org:8080/a')).toBe('http://example.org:8080/a');
+  });
+
+  it('gives nothing for an address with user, query or fragment: never a token, never a dead link', () => {
+    expect(sendableAddress('https://user:pw@example.org/a.zip')).toBeNull();
+    expect(sendableAddress('https://example.org/download.php?id=42')).toBeNull();
+    expect(sendableAddress('https://example.org/a.zip#part')).toBeNull();
+    expect(sendableAddress('https://example.org/a.zip?')).toBeNull();
   });
 
   it('gives null for anything but a web address', () => {
-    expect(bareAddress('magnet:?xt=urn:btih:abc')).toBeNull();
-    expect(bareAddress('not an address')).toBeNull();
+    expect(sendableAddress('magnet:?xt=urn:btih:abc')).toBeNull();
+    expect(sendableAddress('not an address')).toBeNull();
   });
 });

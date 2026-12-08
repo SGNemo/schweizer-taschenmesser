@@ -95,12 +95,19 @@ describe('browser tab events', () => {
     }
   });
 
-  it('takes a download offer only from the shown tab', async () => {
+  it('keeps a download offer per tab and forgets it with the tab', async () => {
     const { id, send } = await openTab();
-    useBrowserTabs.setState({ offer: null });
-    send({ event: 'download', tab: id + 100, url: 'https://x.example/a.zip' });
-    expect(useBrowserTabs.getState().offer).toBeNull();
+    const other = useBrowserTabs.getState().newTab();
+    await useBrowserTabs.getState().go(other, 'https://other.example/');
+    useBrowserTabs.setState({ offers: {} });
+    // `id` is in the background now: its offer waits for it instead of being lost
     send({ event: 'download', tab: id, url: 'https://x.example/a.zip' });
-    expect(useBrowserTabs.getState().offer).toEqual({ url: 'https://x.example/a.zip', tab: id });
+    send({ event: 'download', tab: other, url: 'https://x.example/b.zip' });
+    expect(useBrowserTabs.getState().offers).toEqual({
+      [id]: 'https://x.example/a.zip',
+      [other]: 'https://x.example/b.zip',
+    });
+    await useBrowserTabs.getState().closeTab(id);
+    expect(useBrowserTabs.getState().offers).toEqual({ [other]: 'https://x.example/b.zip' });
   });
 });

@@ -33,7 +33,7 @@ export function stubDom(phone = false) {
 }
 
 export function resetTabs() {
-  useBrowserTabs.setState({ tabs: [], activeId: null, lastClosed: null, offer: null });
+  useBrowserTabs.setState({ tabs: [], activeId: null, lastClosed: null, offers: {} });
 }
 
 /** Desktop platform with recording fake tabs; `send` pushes an event of the last opened tab. */

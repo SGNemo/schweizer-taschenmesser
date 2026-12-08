@@ -33,7 +33,7 @@ import { FileTile, type TileTone } from '../components/FileTile';
 import tileStyles from '../components/FileTile.module.css';
 import { extensionOf, kindOf } from '../components/fileKind';
 import { bandSummary, etaSeconds, formatBytes, formatEta, percent } from '../lib/format';
-import { bareAddress, hostOf, markNew, seenAt } from '../lib/arrivals';
+import { hostOf, markNew, sendableAddress, seenAt } from '../lib/arrivals';
 import { ARRIVAL_TONE, ArrivalTile, arrivalDetail } from './ArrivalTile';
 import { settingsRepo } from '@/core/settings/settings';
 import { adoptSyncedOnce, readDevicePrefs, setDevicePrefs } from '../devicePrefs';
@@ -135,9 +135,12 @@ export default function DownloadsPage() {
   const coming = entries.filter((e) => entryTone(e) === 'run' || entryTone(e) === 'wait');
   const missed = entries.filter((e) => entryTone(e) === 'problem');
   const arrived = entries.filter((e) => entryTone(e) === 'done');
-  // Both lists known first: no empty state that flashes before the exchange answers.
-  const known = jobs !== undefined && arrivals !== undefined;
-  const nothing = known && web.length + received.length === 0;
+  // Each source shows as soon as it is known; the empty state waits for both, so it never flashes before the exchange
+  // answers (and a source that never answers does not hide the other).
+  const any = web.length + received.length > 0;
+  const nothing = !any && jobs !== undefined && arrivals !== undefined;
+  // One source left: the filter goes back to „Alle“, so an old choice does not come back by itself with the second.
+  if (sources <= 1 && filter !== 'all') setFilter('all');
   // The most recently started job (highest id) opens its folder: the quick way to the target folder.
   const latest = all.reduce<DownloadJob | undefined>(
     (a, j) => (!a || j.id > a.id ? j : a),
@@ -242,7 +245,7 @@ export default function DownloadsPage() {
         />
       </PageHeader>
       {/* The promise stands once, as one quiet line beside the filter (P8), not as a paragraph on top. */}
-      {!known || nothing ? null : (
+      {!any ? null : (
         <div className={styles.bar}>
           {sources > 1 ? (
             <Segmented
@@ -272,7 +275,7 @@ export default function DownloadsPage() {
           <SourcesEmpty onPaste={() => setAdding('')} torrentTile={TORRENT_TILE_ID} />
         ) : null}
 
-        {known && coming.length > 0 ? (
+        {coming.length > 0 ? (
           <section className={styles.section} aria-labelledby="downloads-coming">
             <h2 id="downloads-coming" className={styles.sectionTitle}>
               {tDownloads.sections.coming}
@@ -283,7 +286,7 @@ export default function DownloadsPage() {
           </section>
         ) : null}
 
-        {known && missed.length > 0 ? (
+        {missed.length > 0 ? (
           <section className={styles.section} aria-labelledby="downloads-missed">
             <h2 id="downloads-missed" className={styles.sectionTitle}>
               {tDownloads.sections.missed}
@@ -294,7 +297,7 @@ export default function DownloadsPage() {
           </section>
         ) : null}
 
-        {known && arrived.length > 0 ? (
+        {arrived.length > 0 ? (
           <section className={styles.section} aria-labelledby="downloads-arrived">
             <h2 id="downloads-arrived" className={styles.sectionTitle}>
               {tDownloads.sections.arrived}
@@ -449,13 +452,13 @@ function JobTile({
       : [{ icon: 'download', label: sizesOf(job) }];
   const canPause = job.state === 'running' || job.state === 'queued';
   const canResume = job.state === 'paused' || job.state === 'failed';
-  // „Adresse an … senden“ (L1): the address goes as a link card through the exchange, only from „⋯“ and without its
-  // query and fragment (a signed or token address must not reach the other device); the file itself is package L1c.
+  // „Adresse an … senden“ (L1): the address goes as a link card through the exchange, only from „⋯“ and only whole
+  // (`sendableAddress`: no signed or token address, no shortened dead link); the file itself is package L1c.
   const deviceSide = useDeviceTargets((s) => s.side);
   const devices = useDeviceTargets((s) => s.targets);
-  const plainAddress = bareAddress(job.url);
-  const toPhone = (peer: string) =>
-    void sendToDevice({ body: plainAddress ?? '', peer }).then((o) =>
+  const plainAddress = sendableAddress(job.url);
+  const toPhone = (body: string, peer: string) =>
+    void sendToDevice({ body, peer }).then((o) =>
       useUiStore.getState().toast(sendLine(deviceSide, o)),
     );
   const deviceName = (name: string) => name.trim() || tExchange.peer.phone;
@@ -510,7 +513,7 @@ function JobTile({
           ? devices.map((d) => ({
               id: `send-${d.id}`,
               label: tDownloads.actions.linkToPhone(deviceName(d.name)),
-              onSelect: () => toPhone(d.id),
+              onSelect: () => toPhone(plainAddress, d.id),
             }))
           : []),
         ...(job.state === 'done'

@@ -9,8 +9,10 @@
  */
 import { bus } from '@/core/events';
 import { getPlatform } from '@/core/platform';
+import { getSettings } from '@/core/settings/settings';
 import { readDevicePrefs } from './devicePrefs';
 import { markNew } from './lib/arrivals';
+import { settings, type DownloadsPrefs } from './settings';
 
 /** Only a plain web address is taken; anything else (magnet, file, data, script) is refused here already. */
 export function isHandOverUrl(url: string): boolean {
@@ -26,6 +28,13 @@ export async function addFromBrowser(url: string): Promise<'started' | 'failed'>
   const platform = getPlatform().downloads;
   if (!platform.supported || !isHandOverUrl(url)) return 'failed';
   try {
+    // The page sets the speed limit while it is open; a hand-over may come while it never was (council L1).
+    const { limitKb } = (await getSettings(
+      'module.downloads',
+      settings.schema,
+      settings.defaults,
+    )) as DownloadsPrefs;
+    await platform.setLimit(Math.round(limitKb * 1024));
     const dir = readDevicePrefs().folder || (await platform.defaultDir());
     markNew((await platform.add(url, dir)).id);
     return 'started';

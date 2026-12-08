@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getPlatform, setPlatform } from '@/core/platform';
 import { bus } from '@/core/events';
 import { setNow } from '@/core/time/now';
+import { setSettings } from '@/core/settings/settings';
 import manifest from '../manifest';
 import { noteJobs, resetSeen, seenAt } from '../lib/arrivals';
 import startDownloadsServices, { addFromBrowser, isHandOverUrl } from '../services';
@@ -31,7 +32,10 @@ describe('downloads services (DL2)', () => {
 });
 
 describe('browser hand-over (L1)', () => {
-  const withDownloads = (add: ReturnType<typeof vi.fn>) => {
+  const withDownloads = (
+    add: ReturnType<typeof vi.fn>,
+    setLimit: ReturnType<typeof vi.fn> = vi.fn(async () => undefined),
+  ) => {
     const base = getPlatform();
     setPlatform({
       ...base,
@@ -40,6 +44,7 @@ describe('browser hand-over (L1)', () => {
         supported: true,
         defaultDir: async () => 'C:\\Downloads',
         add,
+        setLimit,
       } as typeof base.downloads,
     });
   };
@@ -95,6 +100,21 @@ describe('browser hand-over (L1)', () => {
     const after = vi.fn();
     await bus.emit('downloads.addRequested', { url: 'https://example.org/b.zip', reply: after });
     expect(after).not.toHaveBeenCalled();
+  });
+
+  it('addFromBrowser applies the speed limit before it adds, even with the page never open', async () => {
+    await setSettings('module.downloads', { limitKb: 100 });
+    const order: string[] = [];
+    const setLimit = vi.fn(async () => void order.push('limit'));
+    const add = vi.fn(async () => {
+      order.push('add');
+      return { id: 1 };
+    });
+    withDownloads(add, setLimit);
+    expect(await addFromBrowser('https://example.org/a.zip')).toBe('started');
+    expect(setLimit).toHaveBeenCalledWith(100 * 1024);
+    expect(order).toEqual(['limit', 'add']);
+    await setSettings('module.downloads', { limitKb: 0 });
   });
 
   it('addFromBrowser marks the returned job as new', async () => {

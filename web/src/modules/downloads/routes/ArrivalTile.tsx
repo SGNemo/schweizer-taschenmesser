@@ -77,7 +77,12 @@ export function ArrivalTile({
         <>
           {item.asks ? (
             // accepting stays the user's act on the exchange page (docs/rules/device-exchange.md)
-            <Button onClick={() => void navigate(source.page)}>{tDownloads.arrival.accept}</Button>
+            <Button
+              aria-label={`${tDownloads.arrival.accept}: ${item.name}`}
+              onClick={() => void navigate(source.page)}
+            >
+              {tDownloads.arrival.accept}
+            </Button>
           ) : null}
           {item.canOpen ? (
             <IconButton
@@ -145,8 +150,9 @@ export function arrivalDetail(
             {tDownloads.actions.reveal}
           </Button>
         ) : null}
-        <Button variant="ghost" onClick={toPage}>
-          {tDownloads.arrival.inExchange}
+        {/* a waiting file says what the source page is for: accepting it there */}
+        <Button variant={item.asks ? 'secondary' : 'ghost'} onClick={toPage}>
+          {item.asks ? tDownloads.arrival.accept : tDownloads.arrival.inExchange}
         </Button>
       </>
     ),

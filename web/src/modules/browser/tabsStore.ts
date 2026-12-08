@@ -32,9 +32,11 @@ interface TabsState {
   bounds: BrowserBounds;
   /** Sites (host) where the blocker is paused; lives for the session only. */
   pausedHosts: string[];
-  /** A page started a download; the browser page asks what to do with the address. */
-  /** A page's download, waiting for the user's click; `tab` is where it came from (only the shown tab offers). */
-  offer: { url: string; tab: number } | null;
+  /**
+   * A page's download per tab, waiting for the user's click: the bar shows the shown tab's one only, so a tab in the
+   * background never puts its file under a click on another (council L1); closing the tab forgets it.
+   */
+  offers: Record<number, string>;
   newTab(isPrivate?: boolean): number;
   setActive(id: number): void;
   setBounds(bounds: BrowserBounds): void;
@@ -54,7 +56,7 @@ interface TabsState {
   dismissHeld(id: number): void;
   /** The native side reported these tabs' webviews as gone: the frame offers "Tab neu öffnen". */
   markLost(ids: number[]): void;
-  dismissOffer(): void;
+  dismissOffer(tab: number): void;
 }
 
 /** Why a tab could not load; only a kind, never the raw native error (it could carry the address). */
@@ -221,10 +223,8 @@ function onEvent(e: BrowserEvent): void {
       useUiStore.getState().toast(tBrowser.popupBlocked);
       break;
     case 'download':
-      // Never saved by the webview: the address is offered to the Downloads module (a click starts it). A tab in the
-      // background cannot put its file in front of the user's click on the shown tab's offer (council L1).
-      if (useBrowserTabs.getState().activeId === e.tab)
-        useBrowserTabs.setState({ offer: { url: e.url, tab: e.tab } });
+      // Never saved by the webview: the address is offered to the Downloads module (a click starts it).
+      useBrowserTabs.setState((s) => ({ offers: { ...s.offers, [e.tab]: e.url } }));
       break;
     case 'blocked':
       pendingFor(e.tab).blocked += 1;
@@ -250,7 +250,7 @@ export const useBrowserTabs = create<TabsState>((set, get) => ({
   activeId: null,
   bounds: { x: 0, y: 0, width: 800, height: 600 },
   pausedHosts: [],
-  offer: null,
+  offers: {},
   newTab(isPrivate = false) {
     const id = ++counter;
     set((s) => ({ tabs: [...s.tabs, blank(id, isPrivate)], activeId: id }));
@@ -322,8 +322,10 @@ export const useBrowserTabs = create<TabsState>((set, get) => ({
     historyQueue.delete(id);
     pending.delete(id);
     const rest = tabs.filter((x) => x.id !== id);
+    const { [id]: _gone, ...offers } = get().offers;
     set({
       tabs: rest,
+      offers,
       activeId: activeId === id ? (rest[rest.length - 1]?.id ?? null) : activeId,
       // A private tab leaves no trace, not even this one.
       ...(tab.opened && !tab.isPrivate && tab.url
@@ -368,5 +370,9 @@ export const useBrowserTabs = create<TabsState>((set, get) => ({
       ),
     }));
   },
-  dismissOffer: () => set({ offer: null }),
+  dismissOffer: (tab) =>
+    set((s) => {
+      const { [tab]: _gone, ...offers } = s.offers;
+      return { offers };
+    }),
 }));

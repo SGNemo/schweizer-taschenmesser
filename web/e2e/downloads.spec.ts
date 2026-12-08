@@ -257,9 +257,10 @@ test('a file received through the exchange shows in the Eingang with its device,
   await expect(photo.getByTestId('tile-source')).toContainText('Pixel 7');
   await expect(photo).toContainText('Angekommen');
   await expect(photo.getByRole('button', { name: 'Öffnen: Urlaub-am-See.jpg' })).toBeVisible();
-  // The address goes to the phone only from the tile's ⋯, never as an icon on the tile.
+  // The address goes to the phone only from a web download's ⋯, never as an icon on its tile.
   await expect(
-    tiles(page)
+    page
+      .getByTestId('download-tile')
       .first()
       .getByRole('button', { name: /^Adresse an/ }),
   ).toHaveCount(0);

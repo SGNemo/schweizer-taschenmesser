@@ -30,14 +30,17 @@ export function resetSeen(): void {
 }
 
 /**
- * A download's address as it may go to another device: scheme, host and path only – no user, password, query or
- * fragment, where signed links and tokens live. `null` when it is no web address.
+ * A download's address as it may go to another device: whole or not at all. An address with a user, password, query or
+ * fragment (where signed links and tokens live) is not sent, and a shortened one would be a dead link (council L1).
+ * `null` when it is no plain web address.
  */
-export function bareAddress(url: string): string | null {
+export function sendableAddress(url: string): string | null {
   try {
     const u = new URL(url);
     if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
-    return `${u.origin}${u.pathname}`;
+    if (u.username || u.password || u.search || u.hash || url.includes('?') || url.includes('#'))
+      return null;
+    return url;
   } catch {
     return null;
   }

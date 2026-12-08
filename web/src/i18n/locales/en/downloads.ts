@@ -119,7 +119,7 @@ export const downloads: Strings['downloads'] & DownloadsStrings = {
     at: 'Received',
     inExchange: 'Show in Device drop',
     accept: 'Accept …',
-    failed: 'That did not work. The file may no longer be in its folder.',
+    failed: 'That did not work. Device drop shows whether the file is still there.',
     eyebrow: (kind: string) => `Device drop · ${kind}`,
   },
   checksum: {

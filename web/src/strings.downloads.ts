@@ -101,7 +101,7 @@ export const deDownloads = {
     at: 'Empfangen',
     inExchange: 'Im Austausch ansehen',
     accept: 'Annehmen …',
-    failed: 'Das ging nicht. Die Datei liegt vielleicht nicht mehr im Ordner.',
+    failed: 'Das ging nicht. Im Austausch siehst du, ob die Datei noch da ist.',
     eyebrow: (kind: string) => `Austausch · ${kind}`,
   },
   checksum: {
