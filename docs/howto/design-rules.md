@@ -1,6 +1,6 @@
 # Design rules (look "Klar", flat, calm)
 
-For every new module, tool and component. Moved unchanged from CLAUDE.md. Token mechanics and brand pipeline: [design-brand.md](design-brand.md). Index: [HOW-TO](../HOW-TO.md).
+For every new module, tool and component. Moved unchanged from CLAUDE.md. Token mechanics and brand pipeline: [design-brand.md](design-brand.md). Index: [HOW-TO](../HOW-TO.md). An adopted design goes before the stimulus budget ([ci-stimulus-budget](ci-stimulus-budget.md)).
 
 ## The short list (hard rule "UI", moved unchanged from root CLAUDE.md, 2026-11-10)
 
