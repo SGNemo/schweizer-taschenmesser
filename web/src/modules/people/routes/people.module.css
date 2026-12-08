@@ -72,14 +72,13 @@
   text-underline-offset: 3px;
 }
 .tileOpen > :first-child {
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--space-1);
 }
 .tileName {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
   line-height: 1.25;
 }

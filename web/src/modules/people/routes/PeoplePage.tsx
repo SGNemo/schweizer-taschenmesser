@@ -449,7 +449,7 @@ function PersonTile({
         aria-current={current ? 'true' : undefined}
         onClick={onOpen}
       >
-        <PersonRing name={p.name} days={days} size={3.5} />
+        <PersonRing name={p.name} days={days} size={3} />
         <span className={styles.tileName}>{p.name}</span>
         {days !== undefined ? (
           <span className={styles.tileWhen}>
