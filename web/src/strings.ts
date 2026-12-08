@@ -44,6 +44,27 @@ export const de = {
       hintDescription:
         'Zeigt ein kleines „Neu“, wenn es Änderungen gibt, die du noch nicht gesehen hast. Kein Pop-up.',
       version: (version: string) => `Version ${version}`,
+      sinceUpdate: 'Seit deinem letzten Update',
+      range: (from: number, to: number) =>
+        from === to ? `Build ${to}` : `Build ${from} bis ${to}`,
+      allBuilds: 'Alle Builds anzeigen',
+      summaryView: 'Zusammenfassung anzeigen',
+      quietBuilds: (n: number) =>
+        n1(n, '1 Build ohne sichtbare Änderung', `${n} Builds ohne sichtbare Änderung`),
+      smallFixes: (n: number) => `${n} kleine Korrekturen`,
+      smallSpeedups: (n: number) => `${n} kleine Beschleunigungen`,
+      general: 'Allgemein',
+      more: (n: number) => `${n} weitere anzeigen`,
+      kinds: {
+        breaking: 'Wichtig vor dem Update',
+        highlight: 'Das Wichtigste',
+        added: 'Neu',
+        changed: 'Geändert',
+        removed: 'Entfernt',
+        security: 'Sicherheit',
+        fixed: 'Behoben',
+        performance: 'Schneller',
+      },
     },
   },
   nav: {

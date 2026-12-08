@@ -38,3 +38,43 @@
 .lead {
   font-weight: var(--weight-semibold);
 }
+
+/* Summary of many builds ("since your last update"). */
+.range {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-3);
+  font-variant-numeric: var(--font-num);
+}
+.group + .group {
+  margin-top: var(--space-2);
+}
+.groupLabel {
+  margin: 0;
+  padding-top: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+.fold {
+  font-size: var(--text-sm);
+}
+.fold > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  cursor: pointer;
+  color: var(--text-muted);
+  font-weight: var(--weight-medium);
+}
+.quietList {
+  margin: 0;
+  padding-bottom: var(--space-2);
+  color: var(--text-3);
+  line-height: var(--leading);
+  overflow-wrap: anywhere;
+}
+.warningTag {
+  color: var(--warning);
+  font-weight: var(--weight-medium);
+}
