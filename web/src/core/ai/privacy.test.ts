@@ -689,8 +689,8 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
  */
 describe('pin (5): a chat with a profile never reaches a provider', () => {
   const MODEL = findModel('qwen3.5-4b')!;
-  const SECRET_INSTRUCTION = 'Profil-Anweisung-Geheim-4711';
-  const SECRET_EXAMPLE = 'Profil-Beispiel-Geheim-0815';
+  const PROFILE_INSTRUCTION = 'Profil-Anweisung-Geheim-4711';
+  const PROFILE_EXAMPLE = 'Profil-Beispiel-Geheim-0815';
 
   afterEach(async () => {
     setPlatform(undefined);
@@ -714,8 +714,8 @@ describe('pin (5): a chat with a profile never reaches a provider', () => {
     const profile = await profileRepo.create({
       name: 'Knapp',
       baseModel: MODEL.id,
-      instructions: SECRET_INSTRUCTION,
-      examples: [{ question: 'Wie geht es?', answer: SECRET_EXAMPLE }],
+      instructions: PROFILE_INSTRUCTION,
+      examples: [{ question: 'Wie geht es?', answer: PROFILE_EXAMPLE }],
       preset: 'balanced',
       contextModules: [],
     });
@@ -769,8 +769,8 @@ describe('pin (5): a chat with a profile never reaches a provider', () => {
     }
     expect(fake.requests.length).toBeGreaterThan(0);
     for (const req of fake.requests) {
-      expect(req.prompt).toContain(SECRET_INSTRUCTION);
-      expect(req.prompt).toContain(SECRET_EXAMPLE);
+      expect(req.prompt).toContain(PROFILE_INSTRUCTION);
+      expect(req.prompt).toContain(PROFILE_EXAMPLE);
       expect(req.sampling).toEqual({ temperature: 0.6, topP: 0.9, repeatPenalty: 1.1 });
     }
     expect((await threadRepo.get(thread.id))?.profileId).toBe(profile.id);
