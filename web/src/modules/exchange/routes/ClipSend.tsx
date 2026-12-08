@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getPlatform } from '@/core/platform';
 import type { ExchangeFile, ExchangeService } from '@/core/platform/types';
-import { Button } from '@/ui';
+import { Button, Icon, IconButton } from '@/ui';
 import { formatBytes } from '../files';
 import { sendRequested } from '../services';
 import styles from '../exchange.module.css';
@@ -11,7 +11,8 @@ import { tExchange } from '@/strings.exchange';
  * „Zwischenablage senden“ (package 4, phone only): the clipboard is read once, on this tap – never in the
  * background, never shown here. What the source app marked as confidential is sent only after „Senden“; what Nemo
  * itself copied as a secret (`writeSensitive`) is never offered. The PC shows it as a clipboard card with „Kopieren“
- * only and never writes its own clipboard by itself.
+ * only and never writes its own clipboard by itself. X1: the button is an icon in the send bar; the question and the
+ * line take a row of their own under the bar (`display: contents` keeps all three in the bar's flow).
  */
 export function ClipSend({ ex }: { ex: ExchangeService }) {
   const read = getPlatform().clipboard.readOnTap;
@@ -67,15 +68,15 @@ export function ClipSend({ ex }: { ex: ExchangeService }) {
   return (
     <div className={styles.clip}>
       {held === null ? (
-        <Button
+        <IconButton
           ref={button}
-          variant="secondary"
+          label={tExchange.clip.send}
           disabled={busy}
           onClick={() => void tap()}
           data-testid="exchange-clip"
         >
-          {tExchange.clip.send}
-        </Button>
+          <Icon name="clipboard" />
+        </IconButton>
       ) : (
         <div role="group" aria-labelledby="exchange-clip-ask" className={styles.clipAsk}>
           <p id="exchange-clip-ask" className={styles.note}>
@@ -106,7 +107,7 @@ export function ClipSend({ ex }: { ex: ExchangeService }) {
         </div>
       )}
       {line ? (
-        <p role="status" className={styles.note} data-testid="exchange-clip-note">
+        <p role="status" className={`${styles.note} ${styles.clipRow}`} data-testid="exchange-clip-note">
           {line}
         </p>
       ) : null}

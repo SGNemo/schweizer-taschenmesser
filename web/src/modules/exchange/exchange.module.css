@@ -7,22 +7,65 @@
   gap: var(--space-3);
 }
 
+/* X1: cards by kind. A card is a bubble from its side: the corner towards the sender stays small. */
 .card {
   width: min(36rem, 92%);
   padding: var(--space-3);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--surface-raised);
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .out {
   align-self: flex-end;
+  border-end-end-radius: var(--radius-xs);
+  /* what you sent wears the module's hue faintly: the side is said by the meta line too */
+  background: color-mix(in srgb, var(--module-color, var(--mod-slate)) 10%, var(--surface-raised));
 }
 
 .in {
   align-self: flex-start;
+  border-end-start-radius: var(--radius-xs);
+}
+
+/* a note is the bubble itself: no plate, the text larger */
+.card[data-kind='text'] .body {
+  font-size: var(--text-lg);
+}
+
+.cardMain {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  flex: 1;
+}
+
+.stateLine {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.stateLine[data-state='delivered'],
+.stateLine[data-state='done'] {
+  color: var(--success-ink);
+}
+
+.copied {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
 
 .meta {
@@ -38,12 +81,18 @@
 
 .host {
   font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
 }
 
+/* the path under the host: two lines at most, the rest stays in „Öffnen“ */
 .link {
   font-size: var(--text-sm);
   color: var(--text-muted);
   overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .actions {
@@ -53,15 +102,21 @@
   align-items: center;
 }
 
+/* X1: one send bar – attach and clipboard as icons (phone), the field, „Senden“ */
 .compose {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   align-items: flex-end;
   margin-top: var(--space-4);
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
 }
 
 .composeField {
   flex: 1;
+  min-width: 10rem;
 }
 
 .note {
@@ -75,20 +130,12 @@
   margin-top: var(--space-3);
 }
 
-.devices {
+.pickList {
   list-style: none;
-  margin: var(--space-3) 0;
+  margin: 0 0 var(--space-3);
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-}
-
-.device {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
 }
 
@@ -142,7 +189,25 @@
 }
 
 .folder {
-  margin-bottom: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+}
+
+.folderLine {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  min-width: 0;
+}
+
+.folder > .note {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 .drop {
@@ -156,20 +221,6 @@
   outline-color: var(--border-strong);
 }
 
-/* over the list, so nothing below moves while dragging */
-.dropHint {
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  margin: 0;
-  padding: var(--space-2);
-  text-align: center;
-  color: var(--text-muted);
-  background: var(--surface-raised);
-  border-radius: var(--radius-md);
-  pointer-events: none;
-  z-index: 1;
-}
 
 .srOnly {
   position: absolute;
@@ -180,13 +231,507 @@
   white-space: nowrap;
 }
 
-/* „Zwischenablage senden“ (package 4): right under the field, the question in place of the button */
+/* „Zwischenablage senden“ (package 4, X1): an icon in the send bar; the question and the line take a row of their
+   own under it */
 .clip {
-  margin-top: var(--space-2);
+  display: contents;
+}
+
+.clipAsk,
+.clipRow {
+  order: 10;
+  flex-basis: 100%;
 }
 
 .clipAsk {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+}
+
+/* ---- X1: first run, stage, kinds, filter ---- */
+
+.firstRun {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-block: var(--space-3);
+}
+
+.firstRunTitle {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+/* the phone and the PC with their bond between them: the picture is the state */
+.pair {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-4);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--module-color, var(--mod-slate)) 12%, var(--surface-raised));
+}
+
+.pairEnd {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 0 1 9rem;
+}
+
+.pairPlate {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--module-color, var(--mod-slate));
+}
+
+.pairName {
+  font-weight: var(--weight-semibold);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.pairBond {
+  flex: 1 1 12rem;
+  max-width: 20rem;
+  display: flex;
+  align-items: center;
+  height: 4.5rem;
+  color: var(--text-muted);
+}
+
+.pairLine {
+  flex: 1;
+  height: 0;
+  border-top: 3px dotted currentColor;
+  opacity: 0.6;
+}
+
+.pairKnot {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+}
+
+/* a session is open: the bond is drawn whole in the hue */
+.pair[data-bond='open'] .pairBond {
+  color: var(--module-color, var(--mod-slate));
+}
+
+.pair[data-bond='open'] .pairLine {
+  border-top-style: solid;
+  opacity: 1;
+}
+
+.pair[data-bond='none'] .pairLine {
+  opacity: 0.25;
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: var(--space-3);
+  counter-reset: none;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+
+/* the step to do now stands in the hue; done and later ones stay quiet */
+.step[data-state='now'] {
+  background: color-mix(in srgb, var(--module-color, var(--mod-slate)) 14%, var(--surface-raised));
+}
+
+.stepHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.stepPlate {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--module-color, var(--mod-slate));
+}
+
+.step[data-state='done'] .stepPlate {
+  color: var(--success-ink);
+}
+
+.stepNo {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.stepState {
+  margin-inline-start: auto;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+}
+
+.step[data-state='done'] .stepState {
+  color: var(--success-ink);
+}
+
+.step[data-state='now'] .stepState {
+  color: var(--text);
+}
+
+.stepTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.stepLine {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.stepAct {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.kinds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  text-align: start;
+  width: 100%;
+}
+
+.kindsTitle {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  font-weight: var(--weight-semibold);
+}
+
+.kindList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--space-2);
+}
+
+.kind {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.kindText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kindName {
+  font-weight: var(--weight-semibold);
+}
+
+.kindLine {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+/* the stage: devices on one side, the drop zone on the other; stacked on a narrow window */
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.stageDevices,
+.stageDrop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* the devices' side is one block in the hue: the picture on top, one row per device under it */
+.stageDevices {
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--module-color, var(--mod-slate)) 12%, var(--surface-raised));
+}
+
+.stageDevices .pair {
+  padding: 0;
+  background: none;
+}
+
+.stageDevices .deviceTile {
+  padding: var(--space-2) 0 0;
+  background: none;
+  border-radius: 0;
+}
+
+/* the only device: its state and its one action centred under the picture */
+.stageDevices .deviceTile[data-bare] {
+  justify-content: center;
+}
+
+.stageDevices .deviceTile[data-bare] .deviceText {
+  flex: none;
+}
+
+.stageDevices .deviceTile + .deviceTile {
+  border-top: 1px solid var(--border);
+}
+
+.stageDevices .deviceTiles {
+  gap: var(--space-2);
+}
+
+.phoneStage {
+  margin-bottom: var(--space-4);
+}
+
+.deviceTiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.deviceTile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.deviceText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.deviceName {
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
+button.deviceName {
+  align-self: flex-start;
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.deviceTile[data-chosen] button.deviceName {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.deviceWord {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+/* the dot says the state as a shape; the word beside it says it in words */
+.dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  border-radius: var(--radius-full);
+  background: currentColor;
+  opacity: 0.5;
+}
+
+.deviceTile[data-word='connected'] .deviceWord {
+  color: var(--success-ink);
+}
+
+.deviceTile[data-word='connected'] .dot {
+  opacity: 1;
+}
+
+.deviceTile[data-word='off'] .dot,
+.deviceTile[data-word='paused'] .dot {
+  background: none;
+  outline: 1.5px solid currentColor;
+  outline-offset: -1.5px;
+}
+
+.deviceLong {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.deviceLong:empty {
+  display: none;
+}
+
+.dropZone {
+  flex: 1;
+  min-height: 11rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 0;
+  border-radius: var(--radius-xl);
+  outline: 2px dashed var(--border-strong);
+  outline-offset: -2px;
+  background: var(--surface-sunken);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dropZone:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.dropPlate {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--module-color, var(--mod-slate)) 16%, var(--surface));
+  color: var(--module-color, var(--mod-slate));
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.dropZone[data-dragging] {
+  background: color-mix(in srgb, var(--module-color, var(--mod-slate)) 14%, var(--surface-sunken));
+}
+
+.dropZone[data-dragging] .dropPlate {
+  transform: translateY(-4px) scale(1.08);
+}
+
+.dropTitle {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.dropLine {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.filterBar {
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--space-3);
+}
+
+@media (max-width: 899px) {
+  /* a done step keeps its head; its sentence is no longer needed */
+  .step[data-state='done'] .stepLine {
+    display: none;
+  }
+
+  .step {
+    padding: var(--space-3);
+  }
+
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dropZone {
+    min-height: 7rem;
+    padding: var(--space-4);
+  }
+
+  .pair {
+    padding: var(--space-4) var(--space-3);
+  }
+
+  .pairPlate {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+
+  .pairBond {
+    height: 3.5rem;
+  }
+}
+
+/* a narrow window: the field gets the whole first row of the bar, icons and „Senden“ the second */
+@media (max-width: 599px) {
+  .composeField {
+    flex-basis: 100%;
+    order: -1;
+  }
+
+  .compose > button:last-of-type {
+    margin-inline-start: auto;
+  }
+}
+
+/* „Bilder: Aufgeräumt“: the surfaces stay neutral; side, state and step are said in words */
+[data-tidy] .out,
+[data-tidy] .stageDevices,
+[data-tidy] .step[data-state='now'] {
+  background: var(--surface-raised);
+}
+
+[data-tidy] .dropZone[data-dragging] {
+  background: var(--surface-sunken);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dropPlate {
+    transition: none;
+  }
 }
