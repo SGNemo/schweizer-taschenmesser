@@ -31,7 +31,11 @@ export function UpdateBanner() {
   const moduleStates = useModuleStates();
   // Area ids behind the labels of the release text (so active modules can come first); the text alone also works.
   const [areas, setAreas] = useState<ChangelogData['areas']>({});
+  const state = useUpdateStore((s) => s.state);
+  const offered = 'info' in state && !!state.info;
+  // Only while an update is offered: the embedded changelog is its own chunk and should not load at every start.
   useEffect(() => {
+    if (!offered) return;
     let alive = true;
     void loadChangelog()
       .then((d) => alive && setAreas(d.areas))
@@ -39,8 +43,7 @@ export function UpdateBanner() {
     return () => {
       alive = false;
     };
-  }, []);
-  const state = useUpdateStore((s) => s.state);
+  }, [offered]);
   // Only these phases belong to an offered update; everything else shows nothing here.
   const info =
     state.phase === 'available' ||
@@ -167,7 +170,9 @@ export function UpdateBanner() {
               <div className={styles.summary}>
                 <SummaryRange summary={summary} />
                 {notesView === 'top' ? (
-                  <SummaryItems items={top} />
+                  top.length > 0 ? (
+                    <SummaryItems items={top} />
+                  ) : null
                 ) : (
                   <ChangeSummaryView summary={summary} />
                 )}

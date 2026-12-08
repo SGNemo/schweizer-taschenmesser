@@ -28,6 +28,8 @@ export function ChangelogHistory({ version }: { version: string }) {
   // Default: everything since the last update in one list; "all builds" is the full list per build number.
   const [perBuild, setPerBuild] = useState(false);
   const [previous, setPrevious] = useState<number | undefined>();
+  // The summary waits for the stored previous build, so the range does not jump after the first paint.
+  const [previousKnown, setPreviousKnown] = useState(false);
   const moduleStates = useModuleStates();
   const installedBuild = devBuildNumber(version);
   useEffect(() => {
@@ -41,8 +43,12 @@ export function ChangelogHistory({ version }: { version: string }) {
     if (installedBuild === undefined) return;
     let alive = true;
     void noteRunningBuild(installedBuild)
-      .then((p) => alive && setPrevious(p))
-      .catch(() => undefined);
+      .then((p) => {
+        if (!alive) return;
+        setPrevious(p);
+        setPreviousKnown(true);
+      })
+      .catch(() => alive && setPreviousKnown(true));
     return () => {
       alive = false;
     };
@@ -60,7 +66,7 @@ export function ChangelogHistory({ version }: { version: string }) {
     },
     [],
   );
-  if (!data || !view) return null;
+  if (!data || !view || (installedBuild !== undefined && !previousKnown)) return null;
 
   const c = t.about.changes;
   const date = (v: ChangelogVersion) =>
