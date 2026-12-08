@@ -39,7 +39,8 @@ export function SetupHint({ setup }: { setup: ReturnType<typeof useChatSetup> })
         <Button
           variant="primary"
           size="sm"
-          onClick={() => void navigate(settingsPath('ki', canDownload ? 'ai-local' : 'ai'))}
+          // A model can be downloaded here: the chat's models page; else the providers in the settings.
+          onClick={() => void navigate(canDownload ? '/chat/models' : settingsPath('ki', 'ai'))}
         >
           {canDownload ? c.openLocal : c.openProviders}
         </Button>

@@ -1,9 +1,14 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
+import { findModel, findModelByFile, LOCAL_MODELS } from '@/core/ai/local/catalogue';
+import { useLocalPrefs } from '@/core/ai/local/prefs';
+import { useLocalModel } from '@/core/ai/local/state';
 import { supportsEffort } from '@/core/ai/providers/claude';
 import { EFFORTS, type Effort } from '@/core/ai/providers/types';
 import { costTier, defaultEffort, type CostTier } from '@/core/ai/usage';
 import { numberFormat } from '@/core/i18n/format';
 import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
 import { tChat } from '@/strings.chat';
 import { Dialog, Icon } from '@/ui';
 import styles from '../chat.module.css';
@@ -20,7 +25,8 @@ function TierMark({ tier }: { tier: CostTier }) {
 }
 
 /**
- * Row 2 of the chat's head: what the next answer runs with. Local: one static badge. Providers: the
+ * Row 2 of the chat's head: what the next answer runs with. Local: the built-in model of this chat,
+ * a choice among the installed ones. Providers: the
  * model with its cost class and (Claude) the effort; both open a small choice that applies to the
  * next answer. Colour = cost class, always with its word.
  */
@@ -33,7 +39,7 @@ export function SetupBadges({
   onOtherModel,
   onPicked,
 }: {
-  thread: Pick<Thread, 'engine' | 'model' | 'effort'>;
+  thread: Pick<Thread, 'engine' | 'model' | 'effort' | 'localModel'>;
   threadId: string;
   setup: ThreadSetup;
   /** The model choice is open (also opened by the saving tip „Günstiger antworten“). */
@@ -46,12 +52,62 @@ export function SetupBadges({
 }) {
   const [effortOpen, setEffortOpen] = useState(false);
 
+  const [localOpen, setLocalOpen] = useState(false);
+  const status = useLocalModel((st) => st.status);
+  const prefs = useLocalPrefs();
+
   if (thread.engine === 'local') {
+    const installed = LOCAL_MODELS.filter((m) => status?.models.some((x) => x.file === m.file));
+    const own = thread.localModel ? findModel(thread.localModel) : undefined;
+    const ownHere = own !== undefined && installed.includes(own);
+    // The model that answers: the chat's own where it is installed, else the device's chosen one.
+    const answering = ownHere ? own : findModelByFile(prefs.file);
     return (
       <div className={styles.setupRow}>
-        <span className={styles.setupBadge} data-tier="low" data-testid="chat-model-badge">
-          {tChat.stageLocal}
-        </span>
+        <button
+          type="button"
+          className={styles.setupBadge}
+          data-tier="low"
+          data-testid="chat-model-badge"
+          aria-haspopup="dialog"
+          aria-label={`${tAi.models.chatSwitch.label}: ${answering?.label ?? tChat.stageLocal}`}
+          onClick={() => setLocalOpen(true)}
+        >
+          <span className={styles.setupText}>{answering?.label ?? tChat.stageLocal}</span>
+          <Icon name="chevronDown" size={14} />
+        </button>
+        {localOpen ? (
+          <Dialog open onClose={() => setLocalOpen(false)} title={tAi.models.chatSwitch.label}>
+            <div className={styles.facts}>
+              {own && !ownHere ? (
+                <p className={styles.usage} role="status" data-testid="chat-local-missing">
+                  {tAi.models.chatSwitch.missing(own.label)}
+                </p>
+              ) : null}
+              <ul className={styles.choices} data-testid="chat-local-choices">
+                {installed.map((m) => (
+                  <Choice
+                    key={m.id}
+                    current={m === answering}
+                    main={m.label}
+                    onClick={() => {
+                      setLocalOpen(false);
+                      void threadRepo.update(threadId, { localModel: m.id });
+                      onPicked?.();
+                    }}
+                  />
+                ))}
+              </ul>
+              <Link
+                to={`/chat/models?thread=${encodeURIComponent(threadId)}`}
+                className={styles.choiceLink}
+                data-testid="chat-local-all"
+              >
+                {tAi.models.openAll}
+              </Link>
+            </div>
+          </Dialog>
+        ) : null}
       </div>
     );
   }

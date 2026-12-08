@@ -112,6 +112,13 @@ button.setupBadge:focus-visible,
 .choice[aria-pressed='true'] {
   background: var(--surface-2);
 }
+/* „Alle Modelle …“ under the built-in choice: a text link with a full touch target. */
+.choiceLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+}
 .choiceText {
   display: grid;
   min-width: 0;

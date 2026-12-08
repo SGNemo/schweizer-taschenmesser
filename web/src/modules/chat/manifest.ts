@@ -1,6 +1,7 @@
 import { noOnboarding } from '@/core/importer/types';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
 import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
 import { chatShortcuts } from './keys';
 import { migrations } from './migrations';
 import { messageSchema, threadSchema } from './schema';
@@ -38,6 +39,14 @@ const manifest: ModuleManifest = {
       },
       nav: true,
       component: () => import('./routes/ChatPage'),
+    },
+    {
+      // The models page from the chat (`?thread=<id>`: „use“ applies to that chat).
+      path: '/chat/models',
+      get label() {
+        return tAi.models.title;
+      },
+      component: () => import('./routes/ChatModels'),
     },
   ],
   dataSchema: {
