@@ -187,14 +187,14 @@
     },
     "d1920--feeds": {
       "height": 1080,
-      "buttons": 29,
+      "buttons": 30,
       "links": 24,
-      "icons": 44,
-      "firstScreenActions": 52,
+      "icons": 58,
+      "firstScreenActions": 53,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 1,
+      "colouredAboveFold": 11,
       "signatureBlocks": 0
     },
     "d1920--finance": {
@@ -798,15 +798,15 @@
       "signatureBlocks": 0
     },
     "p412--feeds": {
-      "height": 915,
-      "buttons": 15,
+      "height": 1296,
+      "buttons": 16,
       "links": 11,
-      "icons": 20,
-      "firstScreenActions": 26,
+      "icons": 32,
+      "firstScreenActions": 23,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 0,
+      "colouredAboveFold": 10,
       "signatureBlocks": 0
     },
     "p412--finance": {
