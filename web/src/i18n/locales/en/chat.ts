@@ -57,10 +57,13 @@ export const chat: Strings['chat'] & ChatStrings = {
       'A chat with a profile runs on the built-in model only. For another model, start a new chat without the profile.',
     newWithout: 'New chat without profile',
     instructionsFromProfile: 'The instruction comes from the profile.',
-    choiceHint: 'A profile can only be chosen for a new, empty chat.',
-    noRuntime: 'Profiles run in the PC app. Here you can only read this chat.',
+    noRuntime:
+      'Profiles run in the PC app. Here you can read this chat or start a new one without the profile.',
     missing:
-      'This chat’s profile isn’t on this device. The chat stays on the built-in model; here you can only read it.',
+      'This chat’s profile isn’t on this device. You can read the chat or start a new one without the profile.',
+    modelMissing: (model: string) =>
+      `The profile’s base model (${model}) isn’t downloaded on this PC.`,
+    openModels: 'Open models',
     modelsLocked: 'This chat uses a profile. For another model, start a new chat.',
   },
   engine: 'Answers with',
@@ -288,9 +291,8 @@ export const chat: Strings['chat'] & ChatStrings = {
       'The local model isn’t ready. Download it under Settings → AI → Local model.',
     'profile-no-runtime': 'Profiles run in the PC app.',
     'profile-missing': 'This chat’s profile isn’t on this device.',
-    'profile-model-missing':
-      'The profile’s base model isn’t downloaded on this PC. Get it under Models.',
-    'profile-params': 'A value under “Advanced” in the profile is out of the allowed range.',
+    'profile-model-missing': 'The profile’s base model isn’t downloaded on this PC.',
+    'profile-params': 'A value of the profile is out of the allowed range.',
     auth: 'The provider rejected the key.',
     'rate-limit': 'The provider is slowing down requests right now. Try again in a moment.',
     network: 'No connection to the provider.',

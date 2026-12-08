@@ -53,10 +53,13 @@ export const deChat = {
       'Ein Chat mit Profil läuft nur auf dem eingebauten Modell. Für ein anderes Modell beginnst du einen neuen Chat ohne Profil.',
     newWithout: 'Neuer Chat ohne Profil',
     instructionsFromProfile: 'Die Anweisung kommt aus dem Profil.',
-    choiceHint: 'Ein Profil lässt sich nur für einen neuen, leeren Chat wählen.',
-    noRuntime: 'Profile laufen in der PC-App. Hier kannst du den Chat nur lesen.',
+    noRuntime:
+      'Profile laufen in der PC-App. Hier kannst du den Chat lesen oder einen neuen ohne Profil beginnen.',
     missing:
-      'Das Profil dieses Chats gibt es auf diesem Gerät nicht. Der Chat bleibt beim eingebauten Modell; hier kannst du ihn nur lesen.',
+      'Das Profil dieses Chats ist nicht auf diesem Gerät. Du kannst den Chat lesen oder einen neuen ohne Profil beginnen.',
+    modelMissing: (model: string) =>
+      `Das Basismodell des Profils (${model}) ist auf diesem PC nicht geladen.`,
+    openModels: 'Modelle öffnen',
     modelsLocked: 'Dieser Chat nutzt ein Profil. Für ein anderes Modell beginne einen neuen Chat.',
   },
   engine: 'Antwortet mit',
@@ -266,10 +269,8 @@ export const deChat = {
       'Das lokale Modell ist nicht bereit. Lade es unter Einstellungen → KI → Lokales Modell.',
     'profile-no-runtime': 'Profile laufen in der PC-App.',
     'profile-missing': 'Das Profil dieses Chats gibt es auf diesem Gerät nicht.',
-    'profile-model-missing':
-      'Das Basismodell des Profils ist auf diesem PC nicht geladen. Lade es unter Modelle.',
-    'profile-params':
-      'Ein Wert unter „Erweitert“ im Profil liegt außerhalb des erlaubten Bereichs.',
+    'profile-model-missing': 'Das Basismodell des Profils ist auf diesem PC nicht geladen.',
+    'profile-params': 'Ein Wert des Profils liegt außerhalb des erlaubten Bereichs.',
     auth: 'Der Anbieter hat den Schlüssel abgelehnt.',
     'rate-limit': 'Der Anbieter bremst gerade. Versuche es gleich noch einmal.',
     network: 'Keine Verbindung zum Anbieter.',

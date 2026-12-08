@@ -56,7 +56,7 @@ const newProfile = () =>
     instructions: 'Antworte in einem Satz.',
     examples: [],
     preset: 'exact',
-    contextModules: ['todos', 'accounts'],
+    contextModules: ['todos'],
   });
 
 describe('chat with a profile', () => {
@@ -92,6 +92,35 @@ describe('chat with a profile', () => {
       tChat.profile.noRuntime,
     );
     expect(screen.getByPlaceholderText(tChat.placeholder)).toBeDisabled();
+    // The way out is next to the note, not hidden in the settings.
+    expect(
+      within(screen.getByTestId('chat-profile-readonly')).getByRole('button', {
+        name: tChat.profile.newWithout,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('names a missing base model and offers the models page, no provider choice', async () => {
+    const user = userEvent.setup();
+    const other = LOCAL_MODELS.find((m) => m.file !== entry.file)!;
+    const profile = await profileRepo.create({
+      name: 'Anders',
+      baseModel: other.id,
+      instructions: '',
+      examples: [],
+      preset: 'exact',
+      contextModules: [],
+    });
+    const thread = await threadRepo.create({ ...base, profileId: profile.id });
+    view(`/chat?t=${thread.id}`);
+    await waitFor(() => expect(screen.getByPlaceholderText(tChat.placeholder)).toBeEnabled());
+    await user.type(screen.getByPlaceholderText(tChat.placeholder), 'Hallo');
+    await user.click(screen.getByRole('button', { name: tChat.send }));
+    const card = await screen.findByTestId('chat-error');
+    expect(card).toHaveTextContent(tChat.profile.modelMissing(other.label));
+    expect(within(card).getByTestId('chat-error-models')).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: tChat.provider.pick })).toBeNull();
+    expect(within(card).queryByRole('button', { name: tChat.provider.choose })).toBeNull();
   });
 
   it('is read-only when the profile is not on this device', async () => {
@@ -103,7 +132,7 @@ describe('chat with a profile', () => {
     expect(screen.getByPlaceholderText(tChat.placeholder)).toBeDisabled();
   });
 
-  it('a new, empty chat can take a profile: base model and module preset, never the vault', async () => {
+  it('a new, empty chat can take a profile: base model and module preset', async () => {
     const user = userEvent.setup();
     const profile = await newProfile();
     const thread = await threadRepo.create({ ...base, engine: 'router' });

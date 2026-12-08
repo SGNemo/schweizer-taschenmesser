@@ -4,6 +4,7 @@ import styles from '../chat.module.css';
 import type { Thread } from '../schema';
 import { threadBalance } from '../tokens';
 import { formatTokens, formatUsd } from './AnswerFigures';
+import { engineOf } from '../profile';
 
 /**
  * „Bilanz dieses Chats“ in the composer's foot: the provider's sums (regenerated answers included)
@@ -15,6 +16,7 @@ export function ChatBalance({
   thread: Pick<
     Thread,
     | 'engine'
+    | 'profileId'
     | 'tokensIn'
     | 'tokensOut'
     | 'tokensCached'
@@ -34,7 +36,7 @@ export function ChatBalance({
       </p>
     );
   }
-  const router = thread.engine === 'router';
+  const router = engineOf(thread) === 'router';
   // A cloud chat with 0 USD has no price on file (or a free provider): "unknown", never "0".
   const cost = b.costUsd > 0 ? f.cost(formatUsd(b.costUsd)) : undefined;
   const summary = f.summary(formatTokens(b.input), formatTokens(b.output));

@@ -9,6 +9,7 @@ import {
   useAiConfig,
 } from '@/core/ai/config';
 import { useLocalModel } from '@/core/ai/local/state';
+import { getPlatform } from '@/core/platform';
 import { getPreset } from '@/core/ai/providers/presets';
 import { EFFORTS, type Effort } from '@/core/ai/providers/types';
 import { testConnection, type ConnectionTest } from '@/core/ai/testConnection';
@@ -51,10 +52,10 @@ import {
   summarizeToNewChat,
   type ReplyFailure,
 } from '../engine';
-import { engineOf, hasLocalRuntime, listProfiles, profileGate } from '../profile';
+import { engineOf, gateOf, hasLocalRuntime, listProfiles } from '../profile';
 import { CONTEXT_NOT_REPEATED, exportMarkdown } from '../logic';
 import { entryOfThread, fittingModel } from '../providerChoice';
-import { threadRepo } from '../repo';
+import { profileRepo, threadRepo } from '../repo';
 import type { ChatEngine, Thread } from '../schema';
 import styles from '../chat.module.css';
 import { MAX_TOKEN_OPTIONS as MAX_TOKEN_STRINGS } from '../settings';
@@ -154,11 +155,18 @@ export function ThreadView({
   // Follows the live answer only while the reader is at the bottom.
   const live = useStickToBottom<HTMLDivElement>(streaming, busy);
   const proposals = useProposalSources(thread?.contextModules ?? []);
-  // A chat with a profile: on this device ready, or read-only (no runtime here, profile missing).
-  const gate = useLiveQuery(
-    () => profileGate({ profileId: thread?.profileId }),
-    [thread?.profileId],
+  // A chat with a profile: on this device ready, or read-only (no runtime here, profile missing). The live query
+  // reads the database only; whether the runtime is here comes from the model store.
+  const profileId = thread?.profileId;
+  const profileRow = useLiveQuery(
+    async () => (profileId ? ((await profileRepo.get(profileId)) ?? null) : null),
+    [profileId],
   );
+  const localStatus = useLocalModel((st) => st.status);
+  useEffect(() => {
+    if (profileId) void useLocalModel.getState().refresh();
+  }, [profileId]);
+  const gate = gateOf(profileId, getPlatform().localModel.supported, localStatus, profileRow);
 
   useEffect(
     () => () => {
@@ -214,8 +222,8 @@ export function ThreadView({
   if (!thread || !messages) return null;
   /** The engine that answers: a chat with a profile is the built-in model, whatever `engine` says. */
   const engine = engineOf(thread);
-  /** A chat with a profile that cannot answer here: read-only with a note, never another engine. */
-  const readOnly = gate?.kind === 'no-runtime' || gate?.kind === 'missing';
+  /** A chat with a profile that cannot answer here (or not yet known): read-only, never another engine. */
+  const readOnly = gate.kind !== 'none' && gate.kind !== 'ready';
 
   /** `model`: "Mit anderem Modell neu generieren" – for this one answer, same provider. */
   async function reply(model?: string) {
@@ -512,7 +520,7 @@ export function ThreadView({
         </div>
         <SetupBadges
           thread={thread}
-          profile={gate?.kind === 'ready' ? gate.profile : undefined}
+          profile={gate.kind === 'ready' ? gate.profile : undefined}
           threadId={threadId}
           setup={setup}
           modelOpen={modelChoice}
@@ -586,6 +594,9 @@ export function ThreadView({
             onOpenAiSettings={() => void navigate(settingsPath('ki', 'ai'))}
             onOpenChatSettings={engine === 'router' ? () => setSettingsOpen(true) : undefined}
             onNewChat={onNewChat}
+            onOpenModels={() =>
+              void navigate(`/chat/models?thread=${encodeURIComponent(threadId)}`)
+            }
             onTest={engine === 'router' ? testThread : undefined}
           />
         ) : null}
@@ -612,10 +623,13 @@ export function ThreadView({
         />
       ) : null}
 
-      {readOnly ? (
-        <p className={styles.usage} role="status" data-testid="chat-profile-readonly">
-          {gate?.kind === 'missing' ? tChat.profile.missing : tChat.profile.noRuntime}
-        </p>
+      {gate.kind === 'missing' || gate.kind === 'no-runtime' ? (
+        <div className={styles.usage} role="status" data-testid="chat-profile-readonly">
+          <p id="chat-profile-readonly">
+            {gate.kind === 'missing' ? tChat.profile.missing : tChat.profile.noRuntime}
+          </p>
+          {onNewChat ? <Button onClick={onNewChat}>{tChat.profile.newWithout}</Button> : null}
+        </div>
       ) : null}
       <form
         className={styles.composer}
@@ -632,6 +646,7 @@ export function ThreadView({
             value={text}
             rows={2}
             disabled={readOnly}
+            {...(readOnly ? { 'aria-describedby': 'chat-profile-readonly' } : {})}
             data-chat-composer
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
@@ -850,7 +865,7 @@ export function ThreadView({
           thread={thread}
           localData={messages.some((m) => !!m.context && m.contextEngine !== 'router')}
           empty={messages.length === 0}
-          profileName={gate?.kind === 'ready' ? gate.profile.name : undefined}
+          profileName={gate.kind === 'ready' ? gate.profile.name : undefined}
           onNewChat={
             onNewChat
               ? () => {
@@ -1069,7 +1084,7 @@ function ThreadSettings({
         void threadRepo.update(thread.id, {
           // A chat with a profile takes its instruction from the profile: the own one stays as it was.
           ...(thread.profileId ? {} : { systemPrompt: prompt.trim() || undefined }),
-          ...(wrong ? {} : { model: typed || undefined }),
+          ...(wrong || thread.profileId ? {} : { model: typed || undefined }),
         });
         onClose();
       }}

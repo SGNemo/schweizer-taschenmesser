@@ -64,7 +64,7 @@ export function SetupBadges({
     const base = profile ? (findModel(profile.baseModel)?.label ?? profile.baseModel) : undefined;
     return (
       <div className={styles.setupRow}>
-        <span className={styles.setupBadge} data-tier="low" data-testid="chat-profile-badge">
+        <span className={styles.setupBadge} data-testid="chat-profile-badge">
           <span className={styles.setupText}>
             {profile && base ? tChat.profile.badge(profile.name, base) : tChat.stageLocal}
           </span>

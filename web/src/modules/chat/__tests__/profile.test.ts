@@ -21,7 +21,13 @@ import {
   PRESET_SAMPLING,
 } from '../profile';
 import { profileRepo, threadRepo } from '../repo';
-import { PROFILE_BUDGET, PROFILE_PRESETS, type Profile, type Thread } from '../schema';
+import {
+  PROFILE_BUDGET,
+  PROFILE_PRESETS,
+  profileSchema,
+  type Profile,
+  type Thread,
+} from '../schema';
 
 const [device, base] = LOCAL_MODELS;
 
@@ -124,6 +130,13 @@ describe('profile data', () => {
     expect(queued.filter((r: { collection?: string }) => r.collection === 'chat_profile')).toEqual(
       [],
     );
+  });
+
+  it('never holds the vault as module data', () => {
+    expect(profileSchema.safeParse(profileData({ contextModules: ['accounts'] })).success).toBe(
+      false,
+    );
+    expect(profileSchema.safeParse(profileData({ contextModules: ['todos'] })).success).toBe(true);
   });
 
   it('a gate per chat: none without a profile, ready, missing, no runtime', async () => {

@@ -21,6 +21,7 @@ import { recordUsage } from '@/core/ai/usage';
 import { notDeleted } from '@/core/db/repo';
 import type { Stored } from '@/core/db/types';
 import { getPlatform } from '@/core/platform';
+import type { LocalSampling } from '@/core/platform/localModel';
 import { autoTitle, byTime, inputCharsOf, toTurns } from './logic';
 import type { Turn } from '@/core/ai/local/prompts/chat';
 import { tChat } from '@/strings.chat';
@@ -215,30 +216,14 @@ async function askEngine(
     } else if (thread.engine === 'local') {
       const entry = await localModelOf(thread);
       if (!entry) return { ok: false, error: 'local-unavailable' };
-      // Load, generate and speed record in one section: another caller cannot swap the model in between.
-      const result = await withLocalModel(entry.file, async () => {
-        if (opts.signal?.aborted) return 'aborted' as const;
-        const generated = await getPlatform().localModel.generate(
-          {
-            prompt: formatChatTurns(entry.template, system, turns),
-            // A module's answer format (a plan over many days) needs more room; the context window still holds it.
-            maxTokens: instructed ? MAX_TOKENS_LOCAL_CONTEXT : MAX_TOKENS_LOCAL,
-          },
-          { signal: opts.signal, onToken: opts.onToken },
-        );
-        if (generated.stop === 'cancelled') return 'aborted' as const;
-        recordLocalSpeed(entry.file, generated);
-        return generated;
-      });
-      if (!result) return { ok: false, error: 'local-unavailable' };
-      if (result === 'aborted') return { ok: false, error: 'aborted' };
-      answer = {
-        text: result.text.trim(),
-        usage: { inputTokens: result.promptTokens, outputTokens: result.generatedTokens },
-        model: entry.label,
-        stage: 'local',
-        truncated: false,
-      };
+      const result = await generateLocal(
+        entry,
+        formatChatTurns(entry.template, system, turns),
+        instructed,
+        opts,
+      );
+      if (!result.ok) return result;
+      answer = result.answer;
     } else {
       if (!opts.provider) return { ok: false, error: 'no-engine' };
       const pin = await pinOf(thread);
@@ -380,17 +365,32 @@ async function askProfile(
     return { ok: false, error: 'profile-model-missing', model: entry?.label ?? profile.baseModel };
   }
   const fit = fitProfile(profile);
-  const sampling = samplingOf(profile);
+  const prompt = formatChatTurns(entry.template, system, turns, {
+    prefix: fit.prefix,
+    maxChars: fit.historyChars,
+  });
+  return generateLocal(entry, prompt, instructed, opts, samplingOf(profile));
+}
+
+/**
+ * One answer of the built-in model: load, generate and speed record in one section (another caller cannot swap the
+ * model in between). `sampling` only for a profile; left out, the request stays greedy as before.
+ */
+async function generateLocal(
+  entry: CatalogueModel,
+  prompt: string,
+  instructed: boolean,
+  opts: ReplyOptions,
+  sampling?: LocalSampling,
+): Promise<{ ok: true; answer: EngineAnswer } | ReplyFailure> {
   const result = await withLocalModel(entry.file, async () => {
     if (opts.signal?.aborted) return 'aborted' as const;
     const generated = await getPlatform().localModel.generate(
       {
-        prompt: formatChatTurns(entry.template, system, turns, {
-          prefix: fit.prefix,
-          maxChars: fit.historyChars,
-        }),
+        prompt,
+        // A module's answer format (a plan over many days) needs more room; the context window still holds it.
         maxTokens: instructed ? MAX_TOKENS_LOCAL_CONTEXT : MAX_TOKENS_LOCAL,
-        // „Genau“: no `sampling` key at all (today's greedy answer).
+        // „Genau“ and every chat without a profile: no `sampling` key at all (today's greedy answer).
         ...(sampling ? { sampling } : {}),
       },
       { signal: opts.signal, onToken: opts.onToken },

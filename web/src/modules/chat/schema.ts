@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { EFFORTS } from '@/core/ai/providers/types';
+import { CHAT_CONTEXT_NEVER } from '@/core/modules/chatContext';
 
 /** Which engine answers a chat: the built-in local model or the configured providers (router). */
 export const engineSchema = z.enum(['local', 'router']);
@@ -165,8 +166,8 @@ export const profileSchema = z.object({
       seed: z.number().optional(),
     })
     .optional(),
-  /** Module data preset for new chats (the same shape as a thread's). Never `accounts`. */
-  contextModules: z.array(z.string()).default([]),
+  /** Module data preset for new chats (the same shape as a thread's). Never `accounts`: refused here. */
+  contextModules: z.array(z.string().refine((id) => !CHAT_CONTEXT_NEVER.includes(id))).default([]),
   contextOptions: z.record(z.string(), z.array(z.string())).optional(),
 });
 export type Profile = z.output<typeof profileSchema>;

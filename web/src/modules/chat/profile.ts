@@ -5,7 +5,11 @@
  */
 import { findModel, type CatalogueModel } from '@/core/ai/local/catalogue';
 import { MAX_PROMPT_CHARS, type Turn } from '@/core/ai/local/prompts/chat';
-import { samplingError, type LocalSampling } from '@/core/platform/localModel';
+import {
+  samplingError,
+  type LocalModelStatus,
+  type LocalSampling,
+} from '@/core/platform/localModel';
 import { getPlatform } from '@/core/platform';
 import type { Stored } from '@/core/db/types';
 import { profileRepo } from './repo';
@@ -99,6 +103,22 @@ export async function profileGate(thread: Pick<Thread, 'profileId'>): Promise<Pr
   if (!thread.profileId) return { kind: 'none' };
   if (!(await hasLocalRuntime())) return { kind: 'no-runtime' };
   const profile = await profileRepo.get(thread.profileId);
+  return profile ? { kind: 'ready', profile } : { kind: 'missing' };
+}
+
+/**
+ * The same gate from what a screen already holds (no IPC in a live query): `status`/`profile` `undefined` while still
+ * read, then `loading` – the chat stays read-only until it is known.
+ */
+export function gateOf(
+  profileId: string | undefined,
+  supported: boolean,
+  status: LocalModelStatus | undefined,
+  profile: Stored<Profile> | null | undefined,
+): ProfileGate | { kind: 'loading' } {
+  if (!profileId) return { kind: 'none' };
+  if (!supported || status?.unavailable) return { kind: 'no-runtime' };
+  if (!status || profile === undefined) return { kind: 'loading' };
   return profile ? { kind: 'ready', profile } : { kind: 'missing' };
 }
 

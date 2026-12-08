@@ -76,6 +76,7 @@ export function ChatError({
   onOpenAiSettings,
   onOpenChatSettings,
   onNewChat,
+  onOpenModels,
   onTest,
 }: {
   error: ChatFailure;
@@ -96,6 +97,8 @@ export function ChatError({
   onOpenAiSettings: () => void;
   onOpenChatSettings?: () => void;
   onNewChat?: () => void;
+  /** The models page of this chat (a profile's base model is missing here). */
+  onOpenModels?: () => void;
   /** Tests the chat's provider with the chat's model and options; absent = not offered. */
   onTest?: () => Promise<ConnectionTest>;
 }) {
@@ -121,6 +124,8 @@ export function ChatError({
         : paused === 'limit'
           ? tChat.provider.limit(providerName)
           : tChat.provider.paused(providerName);
+  } else if (code === 'profile-model-missing' && askedModel) {
+    title = tChat.profile.modelMissing(askedModel);
   } else if (local) {
     title = tChat.errors[code] ?? tChat.errors.fallback!;
   } else {
@@ -192,6 +197,11 @@ export function ChatError({
         {primary === 'newChat' && onNewChat ? (
           <Button variant="primary" onClick={onNewChat} data-testid="chat-error-new-chat">
             {tChat.newChat}
+          </Button>
+        ) : null}
+        {code === 'profile-model-missing' && onOpenModels ? (
+          <Button variant="primary" onClick={onOpenModels} data-testid="chat-error-models">
+            {tChat.profile.openModels}
           </Button>
         ) : null}
         {primary === 'choose' ? chooseButton : null}
