@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getPlatform } from '@/core/platform';
 import type { SnipTimings } from '@/core/platform/types';
+import { mayOpenPicker, useDirectStart, useToolLaunch } from '@/core/tools/launch';
 import { now } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
@@ -30,9 +31,14 @@ interface Shot {
  * One button. In the Windows app the screens freeze and the user drags a region or clicks a window (native
  * overlay, straight onto the clipboard); elsewhere the browser asks for a screen, window or tab. Either
  * way the picture lives only on this page until it is saved, copied or discarded.
+ *
+ * Started from the overview (pinned chip) the capture begins at once: the native region pick, or the browser's
+ * screen chooser while the click still counts. Given up, or the native snip on the clipboard, the overview is back;
+ * a browser picture stays until it is saved, copied, shared or discarded, then the overview is back.
  */
 export default function ScreenshotTool() {
   const toast = useUiStore((st) => st.toast);
+  const launch = useToolLaunch();
   const [shot, setShot] = useState<Shot | undefined>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -44,12 +50,17 @@ export default function ScreenshotTool() {
 
   useEffect(() => () => (shot ? URL.revokeObjectURL(shot.url) : undefined), [shot]);
   // Closing the sheet during the pause or the picker ends the capture (stream stops, no frame is kept).
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // Set again on (development re-)mount, so a capture started at once is not taken for a closed sheet.
+    stopped.current = false;
+    return () => {
       stopped.current = true;
-    },
-    [],
-  );
+    };
+  }, []);
+  // From the overview: start right away; the browser's chooser only while the click still lends permission.
+  useDirectStart(() => {
+    if (supported && (native || mayOpenPicker())) void take();
+  });
 
   async function takeBrowser() {
     const frame = await captureFrame({
@@ -85,8 +96,10 @@ export default function ScreenshotTool() {
       return false;
     }
     if (stopped.current) return true;
-    if (result.status === 'cancelled') setMessage(s.cancelled);
-    else if (result.status === 'failed') setMessage(s.failed);
+    if (result.status === 'cancelled') {
+      setMessage(s.cancelled);
+      launch.done();
+    } else if (result.status === 'failed') setMessage(s.failed);
     else {
       const blob = new Blob([result.png as BlobPart], { type: 'image/png' });
       setShot({
@@ -97,6 +110,8 @@ export default function ScreenshotTool() {
         timings: result.timings,
       });
       toast(result.copied ? s.snipCopied : s.snipNotCopied);
+      // On the clipboard: the work is done (the toast says so). Not copied: the picture stays to save it.
+      if (result.copied) launch.done();
     }
     return true;
   }
@@ -112,6 +127,7 @@ export default function ScreenshotTool() {
       setMessage(
         kind === 'cancelled' ? s.cancelled : kind === 'unsupported' ? s.unsupported : s.failed,
       );
+      if (kind === 'cancelled') launch.done();
     } finally {
       setBusy(false);
       setSecondsLeft(0);
@@ -120,21 +136,24 @@ export default function ScreenshotTool() {
 
   async function save() {
     if (!shot) return;
-    await getPlatform().saveFile({
+    const r = await getPlatform().saveFile({
       fileName: screenshotFileName(new Date(now())),
       data: shot.blob,
       mime: 'image/png',
     });
+    if (r === 'saved') launch.done();
   }
 
   async function copy() {
     if (!shot) return;
-    toast((await copyImage(shot.blob)) ? s.copied : s.copyFailed);
+    const ok = await copyImage(shot.blob);
+    toast(ok ? s.copied : s.copyFailed);
+    if (ok) launch.done();
   }
 
   async function share() {
     if (!shot) return;
-    await shareImage(shot.blob, screenshotFileName(new Date(now())));
+    if (await shareImage(shot.blob, screenshotFileName(new Date(now())))) launch.done();
   }
 
   if (!supported)
@@ -198,7 +217,13 @@ export default function ScreenshotTool() {
             {canShareImage(shot.blob) ? (
               <Button onClick={() => void share()}>{s.share}</Button>
             ) : null}
-            <Button variant="ghost" onClick={() => setShot(undefined)}>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setShot(undefined);
+                launch.done();
+              }}
+            >
               {s.discard}
             </Button>
           </div>

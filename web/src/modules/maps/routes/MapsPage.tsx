@@ -560,6 +560,8 @@ export default function MapsPage() {
     setTab('map');
     setAdding(true);
   };
+  const removePlace = (p: Stored<Place>) => void deleteWithUndo(() => placeRepo.remove(p.id));
+  const removeRoute = (r: Stored<Route>) => void deleteWithUndo(() => routeRepo.remove(r.id));
   const placeMenu = (p: Stored<Place>): RowMenuItem[] => [
     // "Navigieren" moved from every row into the menu (U14); a swipe to the right keeps it one gesture.
     { id: 'navigate', label: tMaps.placesBar.navigate, onSelect: () => navigateTo(p) },
@@ -579,7 +581,7 @@ export default function MapsPage() {
       id: 'delete',
       label: t.actions.delete,
       danger: true,
-      onSelect: () => void deleteWithUndo(() => placeRepo.remove(p.id)),
+      onSelect: () => removePlace(p),
     },
   ];
   const routeMenu = (r: Stored<Route>): RowMenuItem[] => [
@@ -610,7 +612,7 @@ export default function MapsPage() {
       id: 'delete',
       label: t.actions.delete,
       danger: true,
-      onSelect: () => void deleteWithUndo(() => routeRepo.remove(r.id)),
+      onSelect: () => removeRoute(r),
     },
   ];
 
@@ -745,6 +747,8 @@ export default function MapsPage() {
                   onOpen={() => show({ lat: p.lat, lon: p.lon, label: p.name, place: p })}
                   onSwipeRight={() => navigateTo(p)}
                   swipeRightLabel={tMaps.placesBar.navigate}
+                  onSwipeLeft={() => removePlace(p)}
+                  swipeLeftLabel={t.actions.delete}
                   menu={placeMenu(p)}
                   menuLabel={t.maps.meta.name}
                 />
@@ -769,6 +773,8 @@ export default function MapsPage() {
                   meta={`${tMaps.modes[r.mode]} · ${r.from.label} → ${r.to.label} · ${tMaps.route.distance(dist(r.from, r.to))}`}
                   lead={<Icon name={MODE_ICON[r.mode]} size={20} />}
                   onOpen={() => setRouteTarget(r)}
+                  onSwipeLeft={() => removeRoute(r)}
+                  swipeLeftLabel={t.actions.delete}
                   menu={routeMenu(r)}
                   menuLabel={t.maps.meta.name}
                 />

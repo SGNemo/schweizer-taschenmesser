@@ -45,7 +45,38 @@ test('phone: pin two tools, long-press drag reorders, survives reload', async ({
   await page.reload();
   await expect(chips).toHaveCount(2);
   await expect.poll(order).toEqual([before[1], before[0]]);
-  // a tap opens the tool
+  // a tap starts the tool on its own: no toolbox list, the first field has the focus
+  const first = (await order())[0];
   await chips.first().tap();
-  await expect(page.getByRole('dialog')).toBeVisible();
+  const launch = page.getByTestId('tool-launch');
+  await expect(launch).toBeVisible();
+  await expect(launch).toHaveAttribute('data-tool', first!);
+  await expect(page.getByRole('navigation', { name: 'Werkzeugliste' })).toHaveCount(0);
+  // calculator: the expression field; timer: the minutes field
+  const field = launch.getByRole(first === 'calc' ? 'textbox' : 'spinbutton').first();
+  await expect(field).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('tool-launch')).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(chips).toHaveCount(2);
+});
+
+test('desktop: Enter on a chip starts the tool in its first field, Escape closes it', async ({
+  page,
+}) => {
+  await ready(page, '/');
+  const d = await pickTool(page, 'Rechner');
+  await d.getByTestId('tool-pin').click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const chip = page.getByTestId('pinned-tools').locator('[data-pinned-tool="calc"]');
+  await chip.focus();
+  await page.keyboard.press('Enter');
+  const launch = page.getByTestId('tool-launch');
+  await expect(launch).toBeVisible();
+  await expect(launch.getByRole('textbox').first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(launch).toHaveCount(0);
+  // back on the overview, on the chip it came from
+  await expect(chip).toBeFocused();
 });

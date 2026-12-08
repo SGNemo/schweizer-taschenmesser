@@ -223,6 +223,7 @@ export const de = {
       { keys: ['Enter'], text: 'Zeile öffnen' },
       { keys: ['E'], text: 'Zeile bearbeiten' },
       { keys: ['Leertaste'], text: 'Zeile abhaken' },
+      { keys: ['Entf'], text: 'Fokussierte Zeile löschen (rückgängig mit Strg+Z)' },
       { keys: ['/'], text: 'Liste durchsuchen' },
       { keys: ['Strg', 'Z'], text: 'Letzte Aktion rückgängig machen' },
       { keys: ['Alt', 'L'], text: 'Lesehilfe ein- oder ausschalten' },

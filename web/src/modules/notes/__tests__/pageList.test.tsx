@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { FolderTabs } from '@/ui/FolderTabs';
@@ -135,5 +135,63 @@ describe('PageList notebook tabs', () => {
     );
     const nowrapRow = (container.querySelector('[role="group"] > div') as HTMLElement).className;
     expect((group.firstElementChild as HTMLElement).className).toBe(nowrapRow);
+  });
+});
+
+describe('PageList rows: right-click, long press and the Delete key', () => {
+  const page = (id: string, title: string, order = 0) =>
+    ({
+      id,
+      title,
+      body: '',
+      pinned: false,
+      notebookId: null,
+      order,
+      createdAt: 1,
+      updatedAt: 1,
+      deviceId: 'd',
+      deletedAt: null,
+      _f: {},
+    }) as unknown as NonNullable<PageListProps['pages']>[number];
+
+  const rowOf = (title: string) =>
+    screen.getAllByTestId('note-row').find((r) => r.textContent?.includes(title)) as HTMLElement;
+
+  it('a right-click (contextmenu) on a row opens its ⋯', () => {
+    render(<PageList {...props({ pages: [page('a', 'Alpha')] })} />);
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(fireEvent.contextMenu(rowOf('Alpha'))).toBe(false);
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
+  it('a contextmenu from the sort handle (long press to drag) does not open it', () => {
+    render(<PageList {...props({ sort: 'manual', pages: [page('a', 'Alpha')] })} />);
+    const handle = rowOf('Alpha').querySelector('[data-sort-handle]') as HTMLElement;
+    expect(handle).not.toBeNull();
+    fireEvent.contextMenu(handle);
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('the Delete key on a focused row deletes that page and focuses the next row', async () => {
+    const onDelete = vi.fn();
+    const pages = [page('a', 'Alpha'), page('b', 'Beta')];
+    render(<PageList {...props({ pages, sort: 'title', onDelete })} />);
+    const first = rowOf('Alpha').querySelector('button') as HTMLElement;
+    first.focus();
+    await userEvent.setup().keyboard('{Delete}');
+    expect(onDelete).toHaveBeenCalledOnce();
+    expect(onDelete.mock.calls[0]?.[0]).toMatchObject({ id: 'a' });
+    await waitFor(() => expect(rowOf('Beta').querySelector('button')).toHaveFocus());
+  });
+
+  it('Delete with a modifier or while the ⋯ is open does nothing', async () => {
+    const onDelete = vi.fn();
+    render(<PageList {...props({ pages: [page('a', 'Alpha')], onDelete })} />);
+    const btn = rowOf('Alpha').querySelector('button') as HTMLElement;
+    fireEvent.keyDown(btn, { key: 'Delete', ctrlKey: true });
+    fireEvent.keyDown(btn, { key: 'Delete', repeat: true });
+    fireEvent.contextMenu(rowOf('Alpha'));
+    fireEvent.keyDown(btn, { key: 'Delete' });
+    expect(onDelete).not.toHaveBeenCalled();
   });
 });

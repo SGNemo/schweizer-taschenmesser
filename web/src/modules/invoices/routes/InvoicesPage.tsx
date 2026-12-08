@@ -212,6 +212,7 @@ export default function InvoicesPage() {
       .filter(Boolean)
       .join(' · ');
     const hasPayData = Boolean(i.iban || i.reference);
+    const remove = () => void deleteWithUndo(() => invoiceRepo.remove(i.id));
     const urgent = i.status === 'open' && (state.tone === 'overdue' || state.tone === 'today');
     const badge =
       i.status === 'open' && state.tone !== 'later' ? (
@@ -264,6 +265,8 @@ export default function InvoicesPage() {
         onOpen={() => openRow(i)}
         onSwipeRight={i.status === 'open' ? () => void pay(i.id) : undefined}
         swipeRightLabel={tInvoices.markPaid}
+        onSwipeLeft={remove}
+        swipeLeftLabel={t.actions.delete}
         menu={
           i.status === 'open'
             ? [
@@ -295,7 +298,7 @@ export default function InvoicesPage() {
                   id: 'delete',
                   label: t.actions.delete,
                   danger: true,
-                  onSelect: () => void deleteWithUndo(() => invoiceRepo.remove(i.id)),
+                  onSelect: remove,
                 },
               ]
             : [
@@ -313,7 +316,7 @@ export default function InvoicesPage() {
                   id: 'delete',
                   label: t.actions.delete,
                   danger: true,
-                  onSelect: () => void deleteWithUndo(() => invoiceRepo.remove(i.id)),
+                  onSelect: remove,
                 },
               ]
         }
