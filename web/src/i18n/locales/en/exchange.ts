@@ -74,7 +74,7 @@ export const exchange: Strings['exchange'] & ExchangeStrings = {
     allow: {
       title: 'Allow at the PC',
       pc: 'Choose which device may send you something. Windows asks once.',
-      phone: 'This only works at the PC: Device drop → Turn on.',
+      phone: 'This only works at the PC.',
     },
     share: {
       title: 'Share',

@@ -72,7 +72,7 @@ export const deExchange = {
     allow: {
       title: 'Am PC erlauben',
       pc: 'Wähle, welches Gerät dir etwas schicken darf. Windows fragt einmal nach.',
-      phone: 'Das geht nur am PC: Austausch → Einschalten.',
+      phone: 'Das geht nur am PC.',
     },
     share: {
       title: 'Teilen',
