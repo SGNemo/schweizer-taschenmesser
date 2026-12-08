@@ -144,7 +144,7 @@ export const deBrowser = {
     started: (name: string) => `„${name}“ kommt in Downloads an.`,
     show: 'Ansehen',
     failed:
-      'Der Download ließ sich nicht starten. Unter „Ordner wählen …“ versuchst du es mit einem anderen Ordner noch einmal.',
+      'Der Download ließ sich nicht starten. Unter „Ordner wählen …“ versuchst du es noch einmal und siehst, woran es liegt.',
     toManager: 'Ordner wählen …',
     openSystem: 'Im Systembrowser öffnen',
     dismiss: 'Verwerfen',
