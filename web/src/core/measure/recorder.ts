@@ -103,6 +103,22 @@ const MAX_EVENTS = 20_000;
 const VISIT_QUIET_MS = 500;
 const VISIT_CAP_MS = 10_000;
 const INPUT_BEFORE_MARK_MS = 1_000;
+/** Event Timing types kept: the ones a person triggers on purpose (no hover or focus noise). */
+const DELIBERATE = new Set([
+  'click',
+  'dblclick',
+  'contextmenu',
+  'pointerdown',
+  'pointerup',
+  'mousedown',
+  'mouseup',
+  'keydown',
+  'keypress',
+  'keyup',
+  'beforeinput',
+  'input',
+  'compositionend',
+]);
 
 /** Selector of a page that is laid out but not painted yet (`PageContainer` `held`, `useFirstReadHold`). */
 const HELD = '[data-held]';
@@ -432,6 +448,8 @@ export function startRecording(opts: StartOptions = {}): void {
     touch(s, e.startTime + e.duration);
   });
   observe(s, 'event', { type: 'event', durationThreshold: 16 } as PerformanceObserverInit, (e) => {
+    // only what a person does on purpose: hover events would eat the entry cap
+    if (!DELIBERATE.has(e.name)) return;
     const ev = e as EventTiming;
     capped(
       s.interactions,

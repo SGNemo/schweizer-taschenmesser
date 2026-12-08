@@ -21,7 +21,7 @@ function result(over: Partial<MeasureResult> = {}): MeasureResult {
       screen: '1920x1080',
       dpr: 1,
       reducedMotion: false,
-      page: { scripts: { count: 0, ms: 0 }, styles: { count: 0, ms: 0 } },
+      page: { scripts: { count: 3, lastDone: 1840 }, styles: { count: 1, lastDone: 420 } },
     },
     unsupported: [],
     frames: {
@@ -84,7 +84,9 @@ describe('formatReport', () => {
       'RESIZE: 2 events in 1 bursts',
       'MODULES',
       'finance',
+      'before recording: 3 scripts (last done at 1840 ms), 1 styles (last done at 420 ms)',
       'RESOURCES',
+      'count 1 | last done at +80 ms after the recording started | longest 30 ms | slowest: finance-Xy.js 30 ms',
       'LIMITS: none hit',
       'Probe overhead',
     ])

@@ -13,9 +13,12 @@ export interface PageStart {
   load?: number;
   firstPaint?: number;
   firstContentfulPaint?: number;
-  /** Same-origin script and style files loaded before the recording started. */
-  scripts: { count: number; ms: number };
-  styles: { count: number; ms: number };
+  /**
+   * Same-origin script and style files loaded before the recording started: how many, and when the last one finished
+   * (ms after the navigation start; downloads overlap, so a sum of their durations would mean nothing).
+   */
+  scripts: { count: number; lastDone: number };
+  styles: { count: number; lastDone: number };
 }
 
 export interface MeasureEnv {
@@ -97,18 +100,18 @@ export function pageStart(before: number): PageStart {
   const perf = typeof performance !== 'undefined' ? performance : undefined;
   const nav = perf?.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
   const paint = perf?.getEntriesByType?.('paint') ?? [];
-  const scripts = { count: 0, ms: 0 };
-  const styles = { count: 0, ms: 0 };
+  const scripts = { count: 0, lastDone: 0 };
+  const styles = { count: 0, lastDone: 0 };
   for (const r of perf?.getEntriesByType?.('resource') ?? []) {
     if (r.startTime >= before) continue;
     const kind = assetKind(r.name);
     if (!kind) continue;
     const bucket = kind === 'script' ? scripts : styles;
     bucket.count++;
-    bucket.ms += r.duration;
+    bucket.lastDone = Math.max(bucket.lastDone, r.startTime + r.duration);
   }
-  scripts.ms = Math.round(scripts.ms);
-  styles.ms = Math.round(styles.ms);
+  scripts.lastDone = Math.round(scripts.lastDone);
+  styles.lastDone = Math.round(styles.lastDone);
   return {
     domContentLoaded: round(nav?.domContentLoadedEventEnd || undefined),
     load: round(nav?.loadEventEnd || undefined),

@@ -28,6 +28,8 @@ const ms = (n: number | undefined): string => (n === undefined ? '-' : `${Math.r
 const ms1 = (n: number): string => (Math.round(n * 10) / 10).toFixed(1);
 const pad = (s: string | number, n: number): string => String(s).padStart(n);
 const padEnd = (s: string, n: number): string => s.padEnd(n);
+const files = (count: number, kind: string, lastDone: number): string =>
+  count ? `${count} ${kind} (last done at ${ms(lastDone)} ms)` : `0 ${kind}`;
 
 function overlap(aStart: number, aEnd: number, bStart: number, bEnd: number): number {
   return Math.max(0, Math.min(aEnd, bEnd) - Math.max(aStart, bStart));
@@ -114,9 +116,11 @@ function header(r: MeasureResult, L: string[]): void {
   L.push(
     `Page start: DCL ${ms(p.domContentLoaded)} ms | load ${ms(p.load)} ms | FP ${ms(p.firstPaint)} ms | FCP ${ms(
       p.firstContentfulPaint,
-    )} ms | before recording: ${p.scripts.count} scripts ${p.scripts.ms} ms, ${p.styles.count} styles ${
-      p.styles.ms
-    } ms`,
+    )} ms | before recording: ${files(p.scripts.count, 'scripts', p.scripts.lastDone)}, ${files(
+      p.styles.count,
+      'styles',
+      p.styles.lastDone,
+    )}`,
   );
   if (r.unsupported.length) L.push(`Not supported: ${r.unsupported.join(', ')}`);
 }
@@ -309,9 +313,13 @@ export function formatReport(r: MeasureResult): string {
     .map((x) => `${safeFile(x.file)} ${ms(x.duration)} ms`);
   L.push('', 'RESOURCES (same-origin scripts and styles during the recording)');
   L.push(
-    `count ${res.count} | sum ${ms(res.sum)} ms | max ${ms(res.max)} ms${
-      slowest.length ? ` | slowest: ${slowest.join(', ')}` : ''
-    }`,
+    `count ${res.count}${
+      res.count
+        ? ` | last done at +${ms(
+            Math.max(...r.resources.map((x) => x.start + x.duration)) - r.startedAt,
+          )} ms after the recording started | longest ${ms(res.max)} ms`
+        : ''
+    }${slowest.length ? ` | slowest: ${slowest.join(', ')}` : ''}`,
   );
 
   // ---- limits
