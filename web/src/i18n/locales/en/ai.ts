@@ -342,7 +342,14 @@ export const ai: Strings['ai'] & AiStrings = {
       'phi-4-mini': 'Fast. Slightly less accurate with entries.',
       'ministral-3-3b': 'From Mistral in France, built for European languages.',
       'smollm3-3b': 'Compact. German is one of its six languages.',
-      'gemma-4-e4b': 'The largest model in the catalogue. Needs a lot of memory.',
+      'gemma-4-e4b': 'From Google. Needs a lot of memory.',
+      'qwen3-8b':
+        'The big brother of Qwen3 4B: more thorough in the chat, but needs a graphics card or patience.',
+      'ministral-3-8b': 'The larger edition of Mistral, strong in European languages.',
+      'eurollm-9b':
+        'From an EU research project, trained for all 24 official EU languages. The largest model in the catalogue.',
+      'granite-4.0-micro':
+        'From IBM. Small and matter-of-fact; German is one of its twelve languages.',
       'qwen3.5-2b': 'Light. For short questions and weaker devices.',
       'qwen3.5-0.8b': 'Very small. Runs almost anywhere, but makes more mistakes.',
       'qwen3-1.7b': 'Light and quick. For simple questions.',
@@ -425,6 +432,8 @@ export const ai: Strings['ai'] & AiStrings = {
       speedMeasured: (tps: string) => `about ${tps} tokens per second (measured)`,
       ollama: 'Via Ollama',
       ollamaStrength: 'Runs in Ollama. Size and strengths are listed there.',
+      notEstimated: 'not estimated',
+      ownStrength: 'Own file. Nemo doesn’t know its strengths.',
       trial: {
         title: 'Trial question',
         intro:
@@ -443,6 +452,44 @@ export const ai: Strings['ai'] & AiStrings = {
         speed: (tps: string) => `about ${tps} tokens per second`,
         system: 'Answer briefly and clearly, in English.',
       },
+    },
+    own: {
+      title: 'Own files',
+      intro:
+        'A GGUF model you already have on this computer. For the chat only. Nemo checks the file format, not the quality.',
+      add: 'Add your own GGUF file …',
+      copying: (done: string, total: string) => `Copying: ${done} of ${total} GB`,
+      cancel: 'Cancel',
+      added: (label: string) => `${label} has been added. Check the template.`,
+      badge: 'Own file',
+      chatOnly: 'For the chat only, not for entries.',
+      german: 'German: not estimated',
+      template: 'Template',
+      templateNone: 'Please choose',
+      templateNeeded: 'Choose the template that matches the model. It won’t answer before that.',
+      templateHint:
+        'The template is usually named on the model’s page, often in its name (for example Llama 3 or ChatML).',
+      templates: {
+        'chatml-nothink': 'ChatML without thinking (Qwen3, SmolLM3)',
+        chatml: 'ChatML (EuroLLM, Qwen2.5 and many others)',
+        llama3: 'Llama 3',
+        mistral: 'Mistral (from 2025)',
+        gemma: 'Gemma',
+        phi: 'Phi',
+        granite: 'Granite',
+      } as Record<string, string>,
+      file: (file: string) => `File in the models folder: ${file}`,
+      removeBody: (gb: string) =>
+        `The copy in the models folder is deleted, freeing ${gb} GB. Your original file stays where it is.`,
+      checksum: (sha: string) => `Checksum (SHA-256): ${sha}`,
+      errors: {
+        'not-gguf': 'This isn’t a GGUF file. Nemo can only load models in the GGUF format.',
+        'bad-size': 'The file is too small for a model or larger than 20 GB.',
+        size: 'The file changed while it was being copied. Please try again.',
+        io: 'The file couldn’t be copied. Is there enough free space?',
+        'no-space': 'There isn’t enough storage space for a copy of the file.',
+        busy: 'A download is running. Please try again afterwards.',
+      } as Record<string, string>,
     },
     chatSwitch: {
       label: 'Model for this chat',

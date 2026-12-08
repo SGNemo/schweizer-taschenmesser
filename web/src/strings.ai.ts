@@ -237,7 +237,13 @@ export const deAi = {
       'phi-4-mini': 'Schnell. Bei Einträgen etwas ungenauer.',
       'ministral-3-3b': 'Von Mistral aus Frankreich, auf europäische Sprachen ausgelegt.',
       'smollm3-3b': 'Kompakt. Deutsch gehört zu seinen sechs Sprachen.',
-      'gemma-4-e4b': 'Das größte Modell im Katalog. Braucht viel Arbeitsspeicher.',
+      'gemma-4-e4b': 'Von Google. Braucht viel Arbeitsspeicher.',
+      'qwen3-8b':
+        'Der große Bruder von Qwen3 4B: gründlicher im Chat, braucht aber eine Grafikkarte oder Geduld.',
+      'ministral-3-8b': 'Die größere Ausgabe von Mistral, stark in europäischen Sprachen.',
+      'eurollm-9b':
+        'Aus einem EU-Forschungsprojekt, für alle 24 EU-Amtssprachen trainiert. Das größte Modell im Katalog.',
+      'granite-4.0-micro': 'Von IBM. Klein und sachlich, Deutsch gehört zu seinen zwölf Sprachen.',
       'qwen3.5-2b': 'Leicht. Für kurze Fragen und schwächere Geräte.',
       'qwen3.5-0.8b': 'Sehr klein. Läuft fast überall, macht aber mehr Fehler.',
       'qwen3-1.7b': 'Leicht und flott. Für einfache Fragen.',
@@ -321,6 +327,8 @@ export const deAi = {
       speedMeasured: (tps: string) => `etwa ${tps} Tokens pro Sekunde (gemessen)`,
       ollama: 'Über Ollama',
       ollamaStrength: 'Läuft in Ollama. Größe und Stärken stehen dort.',
+      notEstimated: 'nicht geschätzt',
+      ownStrength: 'Eigene Datei. Nemo kennt ihre Stärken nicht.',
       trial: {
         title: 'Probe-Frage',
         intro:
@@ -339,6 +347,44 @@ export const deAi = {
         speed: (tps: string) => `etwa ${tps} Tokens pro Sekunde`,
         system: 'Antworte kurz, klar und auf Deutsch.',
       },
+    },
+    own: {
+      title: 'Eigene Dateien',
+      intro:
+        'Ein GGUF-Modell, das du schon auf dem Rechner hast. Nur für den Chat. Nemo prüft das Dateiformat, nicht die Qualität.',
+      add: 'Eigene GGUF-Datei hinzufügen …',
+      copying: (done: string, total: string) => `Wird kopiert: ${done} von ${total} GB`,
+      cancel: 'Abbrechen',
+      added: (label: string) => `${label} ist hinzugefügt. Prüfe die Vorlage.`,
+      badge: 'Eigene Datei',
+      chatOnly: 'Nur für den Chat, nicht zum Eintragen.',
+      german: 'Deutsch: nicht geschätzt',
+      template: 'Vorlage',
+      templateNone: 'Bitte wählen',
+      templateNeeded: 'Wähle die Vorlage, die zum Modell passt. Vorher antwortet es nicht.',
+      templateHint:
+        'Die Vorlage steht meist auf der Seite des Modells, oft im Namen (zum Beispiel Llama 3 oder ChatML).',
+      templates: {
+        'chatml-nothink': 'ChatML ohne Nachdenken (Qwen3, SmolLM3)',
+        chatml: 'ChatML (EuroLLM, Qwen2.5 und viele andere)',
+        llama3: 'Llama 3',
+        mistral: 'Mistral (ab 2025)',
+        gemma: 'Gemma',
+        phi: 'Phi',
+        granite: 'Granite',
+      } as Record<string, string>,
+      file: (file: string) => `Datei im Modellordner: ${file}`,
+      removeBody: (gb: string) =>
+        `Die Kopie im Modellordner wird gelöscht, ${gb} GB werden frei. Deine Originaldatei bleibt, wo sie ist.`,
+      checksum: (sha: string) => `Prüfsumme (SHA-256): ${sha}`,
+      errors: {
+        'not-gguf': 'Das ist keine GGUF-Datei. Nemo kann nur Modelle im GGUF-Format laden.',
+        'bad-size': 'Die Datei ist zu klein für ein Modell oder größer als 20 GB.',
+        size: 'Die Datei hat sich beim Kopieren verändert. Versuche es noch einmal.',
+        io: 'Die Datei konnte nicht kopiert werden. Ist genug Platz frei?',
+        'no-space': 'Der Speicherplatz reicht nicht für eine Kopie der Datei.',
+        busy: 'Gerade läuft ein Download. Versuche es danach noch einmal.',
+      } as Record<string, string>,
     },
     chatSwitch: {
       label: 'Modell für diesen Chat',

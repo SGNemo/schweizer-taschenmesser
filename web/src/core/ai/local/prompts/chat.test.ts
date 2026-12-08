@@ -19,6 +19,19 @@ describe('chat prompts for the local model', () => {
     const gemma = formatChatTurns('gemma', 'SYS', turns);
     expect(gemma.startsWith('<start_of_turn>user\nSYS\n\nHallo')).toBe(true);
     expect(gemma.endsWith('<start_of_turn>model\n')).toBe(true);
+    const plain = formatChatTurns('chatml', 'SYS', turns);
+    expect(plain).toContain('<|im_start|>assistant\nGuten Tag!<|im_end|>');
+    expect(plain.endsWith('<|im_start|>assistant\n')).toBe(true);
+    const granite = formatChatTurns('granite', 'SYS', turns);
+    expect(granite.startsWith('<|start_of_role|>system<|end_of_role|>SYS<|end_of_text|>')).toBe(
+      true,
+    );
+    expect(granite.endsWith('<|start_of_role|>assistant<|end_of_role|>')).toBe(true);
+    const llama = formatChatTurns('llama3', 'SYS', turns);
+    expect(llama).toContain(
+      '<|start_header_id|>assistant<|end_header_id|>\n\nGuten Tag!<|eot_id|>',
+    );
+    expect(llama.endsWith('<|start_header_id|>assistant<|end_header_id|>\n\n')).toBe(true);
   });
 
   it('drops the oldest turns first and keeps the question', () => {

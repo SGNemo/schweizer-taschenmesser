@@ -25,6 +25,11 @@ export interface FakeLocalModelOptions {
   freeBytes?: number;
   /** Pause between the download's progress steps (ms), so a test can pause it; default none. */
   stepMs?: number;
+  /**
+   * What the next "Eigene GGUF-Datei" pick returns: the picked file's name and size, an error code
+   * (`not-gguf`, …) or nothing (dialog closed); default a 2 GB `Mein-Modell.gguf`.
+   */
+  pick?: { name: string; bytes: number } | { error: string } | null;
 }
 
 /** Head room the shell keeps free on the volume (`local_llm.rs`, `SPACE_RESERVE`). */
@@ -104,6 +109,27 @@ export function createFakeLocalModel(options: FakeLocalModelOptions = {}): FakeL
       const i = models.findIndex((m) => m.file === file);
       if (i >= 0) models.splice(i, 1);
       if (loaded?.file === file) loaded = undefined;
+    },
+    async importFile(onProgress, signal) {
+      const pick =
+        options.pick === undefined
+          ? { name: 'Mein-Modell.gguf', bytes: 2 * 1024 ** 3 }
+          : options.pick;
+      if (pick === null) return undefined;
+      if ('error' in pick) throw new Error(pick.error);
+      if (freeBytes < pick.bytes + SPACE_RESERVE) throw new Error('no-space');
+      onProgress(0, pick.bytes);
+      if (signal?.aborted) throw new Error('cancelled');
+      onProgress(pick.bytes, pick.bytes);
+      const stem =
+        pick.name
+          .replace(/\.gguf$/i, '')
+          .replace(/[^\w.]+/g, '-')
+          .slice(0, 40) || 'model';
+      let file = `own-${stem}.gguf`;
+      for (let n = 2; models.some((m) => m.file === file); n++) file = `own-${stem}-${n}.gguf`;
+      models.push({ file, bytes: pick.bytes });
+      return { file, bytes: pick.bytes, sha256: 'e'.repeat(64), name: pick.name };
     },
     async load(file, opts) {
       if (!models.some((m) => m.file === file)) throw new Error('not-downloaded');

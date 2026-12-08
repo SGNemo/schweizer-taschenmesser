@@ -399,6 +399,7 @@ pub fn run() {
             local_llm::llm_status,
             local_llm::llm_download,
             local_llm::llm_download_cancel,
+            local_llm::llm_import,
             local_llm::llm_remove,
             local_llm::llm_load,
             local_llm::llm_unload,

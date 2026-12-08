@@ -164,6 +164,7 @@ const COMMANDS: &[&str] = &[
     "llm_status",
     "llm_download",
     "llm_download_cancel",
+    "llm_import",
     "llm_remove",
     "llm_load",
     "llm_unload",

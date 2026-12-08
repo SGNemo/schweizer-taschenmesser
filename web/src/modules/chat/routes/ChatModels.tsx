@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useSearchParams } from 'react-router';
 import { loadAiConfig, providerRef } from '@/core/ai/config';
-import { findModel, findModelByFile } from '@/core/ai/local/catalogue';
+import { findModelByFile } from '@/core/ai/local/catalogue';
+import { chatModelOf } from '@/core/ai/local/own';
 import { useLocalPrefs } from '@/core/ai/local/prefs';
 import { useLocalModel } from '@/core/ai/local/state';
 import { setEntryModel } from '@/core/ai/ollamaSetup';
@@ -25,13 +26,14 @@ const chatPath = (threadId: string | undefined) =>
 /** What is "Aktiv" for this chat: its built-in model, or the Ollama model it is pinned to. */
 function activeOf(
   thread: Thread,
-  installed: (file: string) => boolean,
+  status: Parameters<typeof chatModelOf>[1],
   deviceFile: string,
   ollamaEntry: (id: string) => { model: string; kind: string } | undefined,
 ): ModelsHubProps['activeChoice'] {
   if (thread.engine === 'local') {
-    const own = thread.localModel ? findModel(thread.localModel) : undefined;
-    const model = own && installed(own.file) ? own : findModelByFile(deviceFile);
+    const own = thread.localModel ? chatModelOf(thread.localModel, status) : undefined;
+    const installed = own && status?.models.some((x) => x.file === own.file);
+    const model = installed ? own : findModelByFile(deviceFile);
     return { kind: 'builtin', id: model?.id ?? '' };
   }
   const entry = thread.providerId ? ollamaEntry(thread.providerId) : undefined;
@@ -62,9 +64,9 @@ export default function ChatModels() {
   const m = tAi.models;
 
   async function onUse(choice: ModelChoice) {
-    const label = choice.kind === 'builtin' ? choice.model.label : choice.model;
+    const label = choice.kind === 'ollama' ? choice.model : choice.model.label;
     if (threadId) {
-      if (choice.kind === 'builtin') {
+      if (choice.kind !== 'ollama') {
         await threadRepo.update(threadId, { engine: 'local', localModel: choice.model.id });
       } else {
         const entry = (await loadAiConfig()).providers.find((p) => p.id === choice.entryId);
@@ -80,6 +82,9 @@ export default function ChatModels() {
       }
       toast(m.usedInChat(label));
     } else {
+      // An own file never becomes the device default (that one also serves AI entry): the page
+      // offers it only for one chat (`ownUse`).
+      if (choice.kind === 'own') return;
       if (choice.kind === 'builtin') {
         // Without a chat the choice is meant for the device.
         setDeviceDefault(choice.model);
@@ -93,19 +98,17 @@ export default function ChatModels() {
     void navigate(chatPath(threadId));
   }
 
-  const installed = (file: string) => status?.models.some((x) => x.file === file) ?? false;
   return (
     <ModelsHub
       back={{ label: m.backToChat, to: chatPath(threadId) }}
       useLabel={threadId ? m.actions.useHere : undefined}
       activeChoice={
         thread
-          ? activeOf(thread, installed, prefs.file, (id) =>
-              config?.providers.find((p) => p.id === id),
-            )
+          ? activeOf(thread, status, prefs.file, (id) => config?.providers.find((p) => p.id === id))
           : undefined
       }
       onUse={onUse}
+      ownUse={Boolean(threadId)}
     />
   );
 }
