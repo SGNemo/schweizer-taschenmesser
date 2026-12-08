@@ -27,7 +27,8 @@ export function ConsentDialog({
   const l = tAi.local;
   const c = l.consent;
   const space = tAi.models.space;
-  const remaining = Math.max(0, model.bytes - partBytes);
+  // As the shell counts it: a part larger than the file is started over.
+  const remaining = partBytes > model.bytes ? model.bytes : model.bytes - partBytes;
   const short = freeBytes !== undefined && freeBytes < remaining + SPACE_RESERVE;
   return (
     <Dialog

@@ -25,7 +25,14 @@ export function useChatSetup(): { needed: boolean; canDownload: boolean } | unde
 }
 
 /** Shown in the chat until a local model is downloaded or a provider is usable; then it is the page's one action. */
-export function SetupHint({ setup }: { setup: ReturnType<typeof useChatSetup> }) {
+export function SetupHint({
+  setup,
+  threadId,
+}: {
+  setup: ReturnType<typeof useChatSetup>;
+  /** The open chat: the models page then sets the model for this chat. */
+  threadId?: string;
+}) {
   const navigate = useNavigate();
   if (!setup?.needed) return null;
   const { canDownload } = setup;
@@ -40,7 +47,15 @@ export function SetupHint({ setup }: { setup: ReturnType<typeof useChatSetup> })
           variant="primary"
           size="sm"
           // A model can be downloaded here: the chat's models page; else the providers in the settings.
-          onClick={() => void navigate(canDownload ? '/chat/models' : settingsPath('ki', 'ai'))}
+          onClick={() =>
+            void navigate(
+              canDownload
+                ? threadId
+                  ? `/chat/models?thread=${encodeURIComponent(threadId)}`
+                  : '/chat/models'
+                : settingsPath('ki', 'ai'),
+            )
+          }
         >
           {canDownload ? c.openLocal : c.openProviders}
         </Button>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ProviderEntry } from '@/core/ai/config';
 import { detectOllama } from '@/core/ai/detectOllama';
 import { OLLAMA_DOWNLOAD_URL, addOllamaEntry, ollamaHelp } from '@/core/ai/ollamaSetup';
@@ -44,12 +44,21 @@ export function useOllama(entry: ProviderEntry | undefined) {
   }, [hasEntry, baseUrl]);
 
   /** Probes the entry's address (or the default one) and creates the entry when Ollama answers. */
+  const probing = useRef(false);
+  const searching = state.phase === 'searching';
   const search = useCallback(async () => {
-    setProbed({ key, state: { phase: 'searching' } });
-    const r = await detectOllama(undefined, 1500, baseUrl || undefined);
-    setProbed({ key, state: r.found ? { phase: 'found', models: r.models } : { phase: 'down' } });
-    if (r.found && !hasEntry) await addOllamaEntry(r.models[0]);
-  }, [key, baseUrl, hasEntry]);
+    // A probe is running (a click or the first look): further clicks wait for its answer.
+    if (probing.current || searching) return;
+    probing.current = true;
+    try {
+      setProbed({ key, state: { phase: 'searching' } });
+      const r = await detectOllama(undefined, 1500, baseUrl || undefined);
+      setProbed({ key, state: r.found ? { phase: 'found', models: r.models } : { phase: 'down' } });
+      if (r.found && !hasEntry) await addOllamaEntry(r.models[0]);
+    } finally {
+      probing.current = false;
+    }
+  }, [key, baseUrl, hasEntry, searching]);
 
   return { state, search, count: state.phase === 'found' ? state.models.length : 0 };
 }

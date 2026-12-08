@@ -237,7 +237,7 @@ export function LocalModelSection({
       </SettingRow>
       {error ? (
         <p role="alert" className={styles.error} data-testid="local-error">
-          {l.errors[error] ?? l.errors.fallback}
+          {tAi.models.errors[error] ?? l.errors[error] ?? l.errors.fallback}
         </p>
       ) : null}
 

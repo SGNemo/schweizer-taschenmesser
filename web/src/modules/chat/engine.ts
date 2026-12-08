@@ -9,7 +9,7 @@ import { recordAttempts } from '@/core/ai/assistant';
 import { findModel, findModelByFile, type CatalogueModel } from '@/core/ai/local/catalogue';
 import { getLocalPrefs, recordLocalSpeed } from '@/core/ai/local/prefs';
 import { formatChatTurns } from '@/core/ai/local/prompts/chat';
-import { ensureLoaded } from '@/core/ai/local/state';
+import { withLocalModel } from '@/core/ai/local/state';
 import {
   AiError,
   type AiErrorCode,
@@ -189,19 +189,24 @@ async function askEngine(
   try {
     if (thread.engine === 'local') {
       const entry = await localModelOf(thread);
-      if (!entry || !(await ensureLoaded(entry.file))) {
-        return { ok: false, error: 'local-unavailable' };
-      }
-      const result = await getPlatform().localModel.generate(
-        {
-          prompt: formatChatTurns(entry.template, system, turns),
-          // A module's answer format (a plan over many days) needs more room; the context window still holds it.
-          maxTokens: instructed ? MAX_TOKENS_LOCAL_CONTEXT : MAX_TOKENS_LOCAL,
-        },
-        { signal: opts.signal, onToken: opts.onToken },
-      );
-      if (result.stop === 'cancelled') return { ok: false, error: 'aborted' };
-      recordLocalSpeed(entry.file, result);
+      if (!entry) return { ok: false, error: 'local-unavailable' };
+      // Load, generate and speed record in one section: another caller cannot swap the model in between.
+      const result = await withLocalModel(entry.file, async () => {
+        if (opts.signal?.aborted) return 'aborted' as const;
+        const generated = await getPlatform().localModel.generate(
+          {
+            prompt: formatChatTurns(entry.template, system, turns),
+            // A module's answer format (a plan over many days) needs more room; the context window still holds it.
+            maxTokens: instructed ? MAX_TOKENS_LOCAL_CONTEXT : MAX_TOKENS_LOCAL,
+          },
+          { signal: opts.signal, onToken: opts.onToken },
+        );
+        if (generated.stop === 'cancelled') return 'aborted' as const;
+        recordLocalSpeed(entry.file, generated);
+        return generated;
+      });
+      if (!result) return { ok: false, error: 'local-unavailable' };
+      if (result === 'aborted') return { ok: false, error: 'aborted' };
       answer = {
         text: result.text.trim(),
         usage: { inputTokens: result.promptTokens, outputTokens: result.generatedTokens },

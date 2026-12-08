@@ -5,7 +5,7 @@ import { createFakeLocalModel, type FakeLocalModel } from '@/core/platform/fakeL
 import { createWebPlatform } from '@/core/platform/web';
 import { LOCAL_MODELS, type CatalogueModel } from './catalogue';
 import { writeLocalPrefs } from './prefs';
-import { ensureLoaded, useLocalModel } from './state';
+import { ensureLoaded, useLocalModel, withLocalModel } from './state';
 
 const pin = (m: CatalogueModel): CatalogueModel & { sha256: string } => ({
   ...m,
@@ -97,5 +97,22 @@ describe('ensureLoaded', () => {
     expect((await fake.status()).loaded?.file).toBe(A.file);
     expect(await ensureLoaded(B.file)).toBe(true);
     expect((await fake.status()).loaded?.file).toBe(B.file);
+  });
+
+  it('withLocalModel keeps its own model loaded for the whole section', async () => {
+    await install({
+      models: [
+        { file: A.file, bytes: A.bytes },
+        { file: B.file, bytes: B.bytes },
+      ],
+    });
+    const section = (file: string) =>
+      withLocalModel(file, async () => {
+        await new Promise((r) => setTimeout(r, 10));
+        return (await fake.status()).loaded?.file;
+      });
+    const [seenA, seenB] = await Promise.all([section(A.file), section(B.file)]);
+    expect(seenA).toBe(A.file);
+    expect(seenB).toBe(B.file);
   });
 });
