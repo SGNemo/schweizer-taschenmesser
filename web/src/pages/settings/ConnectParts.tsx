@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react';
+import { t } from '@/strings';
 import { HelpHint, type IconName } from '@/ui';
 import { StatusCard } from './components/StatusCard';
 import styles from './ConnectParts.module.css';
@@ -57,7 +58,7 @@ export function Step({
             {help ? (
               <>
                 {' '}
-                <HelpHint text={help} label={title} />
+                <HelpHint text={help} label={t.help.label} />
               </>
             ) : null}
           </h3>
@@ -193,11 +194,11 @@ export function PathTiles<V extends string>({
 }
 
 /** A text field with an "Einfügen" button at the height of its input (CONCEPT P9: paste instead of typing). */
-export function WithPaste({ children, button }: { children: ReactNode; button: ReactNode }) {
+export function WithPaste({ children, button }: { children: ReactNode; button?: ReactNode }) {
   return (
     <div className={styles.withPaste}>
       <div className={styles.withPasteField}>{children}</div>
-      <div className={styles.withPasteButton}>{button}</div>
+      {button ? <div className={styles.withPasteButton}>{button}</div> : null}
     </div>
   );
 }

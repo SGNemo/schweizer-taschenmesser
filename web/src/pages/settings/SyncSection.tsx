@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   connect,
   disconnect,
@@ -91,6 +91,21 @@ export function SyncSection() {
   // nothing set up yet: the page asks how (three tiles), and only the chosen way opens below
   const choosing = !connected && !viaLan;
   const [path, setPath] = useState<SyncPath | undefined>(() => firstPath(lan));
+  const urlField = useRef<HTMLInputElement>(null);
+  // The Android WebView refuses a page's clipboard read: there the field's own long-press paste stays the way.
+  const canPaste = getPlatform().kind !== 'android';
+
+  // Back to choosing (disconnected, switched to the home network): the app offers its home network again, and the
+  // fold that opened after a connect starts closed next time. The browser keeps its choice (the form after „Trennen“).
+  // Adjusted while rendering (React's "state from a changed value"), not in an effect.
+  const [wasChoosing, setWasChoosing] = useState(choosing);
+  if (choosing !== wasChoosing) {
+    setWasChoosing(choosing);
+    if (choosing) {
+      setJoined(false);
+      if (lan) setPath(firstPath(lan));
+    }
+  }
 
   // The size on the server is read once per successful sync, not on every render.
   useEffect(() => {
@@ -256,16 +271,19 @@ export function SyncSection() {
           <Step n={1} title={c.stepServer} hint={c.stepServerHint} help={tSync.intro}>
             <WithPaste
               button={
-                <Button
-                  aria-label={c.pasteUrl}
-                  onClick={() => void paste(setUrl)}
-                  data-testid="sync-paste-url"
-                >
-                  {c.paste}
-                </Button>
+                canPaste && (
+                  <Button
+                    aria-label={c.pasteUrl}
+                    onClick={() => void paste(setUrl)}
+                    data-testid="sync-paste-url"
+                  >
+                    {c.paste}
+                  </Button>
+                )
               }
             >
               <TextField
+                ref={urlField}
                 label={tSync.serverUrl}
                 hint={tSync.serverUrlHint}
                 type="url"
@@ -285,13 +303,15 @@ export function SyncSection() {
             <NoReadAid>
               <WithPaste
                 button={
-                  <Button
-                    aria-label={c.pasteToken}
-                    onClick={() => void paste(setToken)}
-                    data-testid="sync-paste-token"
-                  >
-                    {c.paste}
-                  </Button>
+                  canPaste && (
+                    <Button
+                      aria-label={c.pasteToken}
+                      onClick={() => void paste(setToken)}
+                      data-testid="sync-paste-token"
+                    >
+                      {c.paste}
+                    </Button>
+                  )
                 }
               >
                 <TextField
@@ -420,7 +440,14 @@ export function SyncSection() {
           <div className={styles.form} data-testid="sync-home-web">
             <p className={styles.muted}>{c.homeWeb}</p>
             <Actions>
-              <Button variant="primary" onClick={() => setPath('server')}>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setPath('server');
+                  // the button goes with its note: keep the keyboard in the form that replaces it
+                  requestAnimationFrame(() => urlField.current?.focus());
+                }}
+              >
                 {c.homeWebAction}
               </Button>
             </Actions>

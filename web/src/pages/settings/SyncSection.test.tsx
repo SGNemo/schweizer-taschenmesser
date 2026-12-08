@@ -2,9 +2,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+const platformKind = vi.hoisted(() => ({ value: 'web' }));
 vi.mock('@/core/platform', () => ({
   getPlatform: () => ({
-    kind: 'web',
+    kind: platformKind.value,
     isNative: false,
     lanHub: { supported: false },
     lanClient: undefined,
@@ -29,6 +30,7 @@ import { ENCRYPT_BY_DEFAULT, SyncSection, firstPath } from './SyncSection';
 const choose = (name: string) => fireEvent.click(screen.getByRole('radio', { name }));
 
 afterEach(() => {
+  platformKind.value = 'web';
   vi.unstubAllGlobals();
 });
 
@@ -89,5 +91,23 @@ describe('SyncSection before the first connect', () => {
       ),
     );
     expect(readText).toHaveBeenCalledTimes(1);
+  });
+
+  it('the home tile button moves focus to the address field', async () => {
+    render(<SyncSection />);
+    choose('Im Heimnetz mit meinem PC');
+    fireEvent.click(screen.getByRole('button', { name: 'Eigenen Server einrichten' }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByLabelText('Server-Adresse')),
+    );
+  });
+
+  it('on Android there are no paste buttons (the WebView refuses the clipboard read)', () => {
+    platformKind.value = 'android';
+    render(<SyncSection />);
+    choose('Eigener Server');
+    expect(screen.getByLabelText('Server-Adresse')).toBeTruthy();
+    expect(screen.queryByTestId('sync-paste-url')).toBeNull();
+    expect(screen.queryByTestId('sync-paste-token')).toBeNull();
   });
 });

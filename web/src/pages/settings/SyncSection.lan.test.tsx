@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '@/ui';
 import { useSyncStatus } from '@/core/sync/status';
@@ -69,5 +69,20 @@ describe('SyncSection on a desktop with the LAN hub', () => {
     // the fold holds the connected state (no connect form), so the hub action stays the connect-type primary
     expect(group.querySelector('button[type="submit"]')).toBeNull();
     expect(primaries(container)).toContain('Gerät koppeln');
+  });
+
+  it('after a connected server is disconnected, home is offered again, not the server form', async () => {
+    render(<SyncSection />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Eigener Server' }));
+    expect(screen.getByLabelText('Server-Adresse')).toBeTruthy();
+    act(() => useSyncStatus.setState({ phase: 'idle', via: 'server' }));
+    expect(screen.queryByTestId('sync-path')).toBeNull();
+    act(() => useSyncStatus.setState({ phase: 'off', via: undefined }));
+    await screen.findByText('Gerät koppeln');
+    expect(
+      (screen.getByRole('radio', { name: 'Im Heimnetz mit meinen Geräten' }) as HTMLInputElement)
+        .checked,
+    ).toBe(true);
+    expect(screen.queryByLabelText('Server-Adresse')).toBeNull();
   });
 });
