@@ -2,7 +2,7 @@
 //! unless `NEMO_SMOKE_GGUF` points at such a file, so CI does not need a model download; the model
 //! understands nothing – the grammar is what makes its output valid.
 
-use local_llm::{Engine, GenerateRequest, LoadParams, StopReason, Worker};
+use local_llm::{Engine, EngineError, GenerateRequest, LoadParams, Sampling, StopReason, Worker};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -26,6 +26,14 @@ fn request(prompt: &str, grammar: Option<&str>, max_tokens: u32) -> GenerateRequ
         prompt: prompt.into(),
         grammar: grammar.map(str::to_string),
         max_tokens,
+        sampling: Sampling::default(),
+    }
+}
+
+fn sampled(prompt: &str, grammar: Option<&str>, sampling: Sampling) -> GenerateRequest {
+    GenerateRequest {
+        sampling,
+        ..request(prompt, grammar, 200)
     }
 }
 
@@ -218,4 +226,73 @@ fn the_worker_serves_requests_from_other_threads_and_unloads_on_drop() {
         .unwrap();
     assert_eq!(r.stop, StopReason::Cancelled);
     drop(worker); // joins the thread; the model is freed
+}
+
+#[test]
+fn sampling_parameters_change_the_pick_but_not_the_grammar() {
+    let Some(path) = model() else { return };
+    let mut engine = Engine::load(
+        &path,
+        &LoadParams {
+            context: 512,
+            ..LoadParams::default()
+        },
+    )
+    .unwrap();
+    let no = AtomicBool::new(false);
+    let mut run = |req: GenerateRequest| engine.generate(&req, &no, |_| true);
+
+    // Left out, temperature 0 or only a seed: the same greedy answer as before.
+    let greedy = run(sampled("Write a word", None, Sampling::default()))
+        .unwrap()
+        .text;
+    for s in [
+        Sampling {
+            temperature: Some(0.0),
+            ..Sampling::default()
+        },
+        Sampling {
+            seed: Some(9),
+            top_p: Some(0.5),
+            ..Sampling::default()
+        },
+    ] {
+        assert_eq!(run(sampled("Write a word", None, s)).unwrap().text, greedy);
+    }
+
+    // The same seed gives the same sampled answer; different seeds draw differently.
+    let hot = |seed| Sampling {
+        temperature: Some(2.0),
+        top_p: Some(1.0),
+        repeat_penalty: Some(1.2),
+        seed: Some(seed),
+    };
+    let a = run(sampled("Write a word", None, hot(1))).unwrap().text;
+    assert_eq!(run(sampled("Write a word", None, hot(1))).unwrap().text, a);
+    let differs =
+        (2..8).any(|seed| run(sampled("Write a word", None, hot(seed))).unwrap().text != a);
+    assert!(
+        differs,
+        "a random-weights model at temperature 2 varies with the seed"
+    );
+
+    // With a grammar, a sampled answer is still only what the grammar allows.
+    for seed in 1..5 {
+        let r = run(sampled("{", Some(GRAMMAR), hot(seed))).unwrap();
+        assert_eq!(r.stop, StopReason::Done, "{}", r.text);
+        let v: serde_json::Value = serde_json::from_str(&r.text).unwrap();
+        assert!(v["ok"].is_boolean() && v["n"].is_u64(), "{}", r.text);
+    }
+
+    // Out of range: refused before anything is evaluated.
+    let err = run(sampled(
+        "x",
+        None,
+        Sampling {
+            temperature: Some(3.0),
+            ..Sampling::default()
+        },
+    ))
+    .unwrap_err();
+    assert!(matches!(err, EngineError::Params(_)), "{err}");
 }

@@ -11,6 +11,7 @@ import type {
   LocalModelService,
   LocalModelStatus,
 } from './localModel';
+import { samplingError } from './localModel';
 
 export interface FakeLocalModelOptions {
   /** Produces the answer text for a prompt; default: an empty proposal. */
@@ -123,6 +124,8 @@ export function createFakeLocalModel(options: FakeLocalModelOptions = {}): FakeL
     },
     async generate(request, opts): Promise<LocalGenerateResult> {
       if (!loaded) throw new Error('not-loaded');
+      const bad = samplingError(request.sampling);
+      if (bad) throw new Error(`params: ${bad} out of range`); // like the shell
       requests.push(request);
       if (opts?.signal?.aborted) throw new Error('cancelled');
       const text = answer(request);

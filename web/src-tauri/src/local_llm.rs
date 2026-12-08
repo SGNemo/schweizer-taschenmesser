@@ -423,6 +423,8 @@ mod real {
         prompt: String,
         grammar: Option<String>,
         max_tokens: u32,
+        // Optional (chat profiles); left out = greedy, as the entry pipeline always runs.
+        sampling: Option<local_llm::Sampling>,
         on_token: Channel<TokenEvent>,
     ) -> Result<local_llm::GenerateResult, String> {
         let worker = state
@@ -438,6 +440,7 @@ mod real {
             prompt,
             grammar,
             max_tokens: max_tokens.clamp(1, 2048),
+            sampling: sampling.unwrap_or_default(),
         };
         let result = tauri::async_runtime::spawn_blocking(move || {
             worker.generate(request, cancel, move |piece| {
@@ -551,6 +554,7 @@ mod real {
         _prompt: String,
         _grammar: Option<String>,
         _max_tokens: u32,
+        _sampling: Option<serde_json::Value>,
         _on_token: Channel<TokenEvent>,
     ) -> Result<(), String> {
         Err(BUILD.into())

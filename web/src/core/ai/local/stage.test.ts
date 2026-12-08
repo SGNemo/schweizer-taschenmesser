@@ -111,7 +111,8 @@ describe('stage 1: the built-in local model', () => {
 
   it('sends the schema, the actions and examples first and the date and sentence last – never entries', async () => {
     await ask(SENTENCE, deps());
-    const { prompt, grammar } = fake.requests[0]!;
+    const { prompt, grammar, sampling } = fake.requests[0]!;
+    expect(sampling).toBeUndefined(); // entry pipeline stays greedy
     expect(prompt.indexOf('Modules and fields')).toBeLessThan(prompt.indexOf('Eingabe:'));
     expect(prompt.endsWith('</think>\n\n')).toBe(true); // chatml-nothink: the answer starts after it
     expect(prompt).toContain(`Heute: ${TODAY} (Dienstag)`);

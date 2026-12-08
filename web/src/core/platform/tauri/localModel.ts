@@ -69,6 +69,7 @@ export function createLocalModel(supported: boolean): LocalModelService {
           prompt: request.prompt,
           grammar: request.grammar ?? null,
           maxTokens: request.maxTokens,
+          sampling: request.sampling ?? null,
           onToken: channel,
         });
       } catch (e) {
