@@ -238,4 +238,35 @@ describe('chat engine', () => {
     expect(await threadRepo.get(thread.id)).toBeUndefined();
     expect((await messageRepo.active().toArray()).length).toBe(0);
   });
+
+  it('editing a question drops its attached data and the engine it was for (the last one, or an earlier one that becomes the last)', async () => {
+    let t = 1_000;
+    setNow(() => (t += 10));
+    const thread = await threadRepo.create(base);
+    const q1 = await addQuestion(thread.id, 'Eins', 'DATEN EINS', 'router');
+    await messageRepo.create({ threadId: thread.id, role: 'assistant', content: 'A1' });
+    const q2 = await addQuestion(thread.id, 'Zwei', 'DATEN ZWEI', 'local');
+    await messageRepo.create({ threadId: thread.id, role: 'assistant', content: 'A2' });
+    expect(q1.contextEngine).toBe('router');
+    expect(q2.contextEngine).toBe('local');
+
+    // The last question.
+    await editQuestion(thread.id, q2.id, 'Zwei neu', 5000);
+    const afterLast = (await messagesOf(thread.id)).find((m) => m.id === q2.id)!;
+    expect(afterLast.content).toBe('Zwei neu');
+    expect(afterLast.context).toBeUndefined();
+    expect(afterLast.contextEngine).toBeUndefined();
+    expect((await messagesOf(thread.id)).find((m) => m.id === q1.id)!.context).toBe('DATEN EINS');
+
+    // An earlier one: everything after it goes, it becomes the last question and carries nothing.
+    await editQuestion(thread.id, q1.id, 'Eins neu', 6000);
+    const rest = await messagesOf(thread.id);
+    expect(rest.map((m) => m.content)).toEqual(['Eins neu']);
+    expect(rest[0]!.context).toBeUndefined();
+    expect(rest[0]!.contextEngine).toBeUndefined();
+    // Asking again sends no data on either engine.
+    const p = provider();
+    expect((await generateReply(thread.id, { provider: p })).ok).toBe(true);
+    expect(p.seen[0]!.user).not.toContain('DATEN');
+  });
 });

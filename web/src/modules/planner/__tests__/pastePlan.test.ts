@@ -284,6 +284,67 @@ describe('matchPaste', () => {
     expect(missing.map((m) => [m.key, m.locked])).toEqual([['todos:f', true]]);
   });
 
+  describe('other minutes for a known thing', () => {
+    const sized: Known[] = [
+      {
+        key: 'todos:a',
+        title: 'Wäsche waschen',
+        place: { kind: 'day', date: SA },
+        canLater: true,
+        minutes: 60,
+      },
+      // In parts: the plan shows no one length for it.
+      { key: 'todos:p', title: 'Garage räumen', place: { kind: 'day', date: SA }, canLater: true },
+    ];
+
+    it('shrinking on its own day is a resize; the same minutes are the same', () => {
+      const { lines } = matchPaste(
+        readPastedPlan('Samstag\n- Wäsche waschen (20 Min)', SA),
+        sized,
+        SA,
+        'none',
+      );
+      expect(lines[0]).toMatchObject({ id: 'todos:a', change: 'resize', minutes: 20 });
+      const same = matchPaste(
+        readPastedPlan('Samstag\n- Wäsche waschen (60 Min)', SA),
+        sized,
+        SA,
+        'none',
+      );
+      expect(same.lines[0]!.change).toBe('same');
+      // No minutes in the paste: nothing to resize.
+      expect(
+        matchPaste(readPastedPlan('Samstag\n- Wäsche waschen', SA), sized, SA, 'none').lines[0]!
+          .change,
+      ).toBe('same');
+    });
+
+    it('a thing in parts gets no resize', () => {
+      const { lines } = matchPaste(
+        readPastedPlan('Samstag\n- Garage räumen (20 Min)', SA),
+        sized,
+        SA,
+        'none',
+      );
+      expect(lines[0]).toMatchObject({ id: 'todos:p', change: 'same' });
+    });
+
+    it('a move with other minutes carries the new minutes', () => {
+      const { lines } = matchPaste(
+        readPastedPlan('Sonntag\n- Wäsche waschen (20 Min)', SA),
+        sized,
+        SA,
+        'none',
+      );
+      expect(lines[0]).toMatchObject({
+        change: 'move',
+        minutes: 20,
+        to: { kind: 'day', date: SO },
+      });
+      expect(lines[0]!.known!.minutes).toBe(60);
+    });
+  });
+
   it('sameTitle ignores case, spaces, quotes and trailing marks', () => {
     expect(sameTitle(' „Bad  Putzen“! ')).toBe(sameTitle('bad putzen'));
   });

@@ -25,6 +25,10 @@ import { autoTitle, byTime, inputCharsOf, toTurns } from './logic';
 import type { Turn } from '@/core/ai/local/prompts/chat';
 import { tChat } from '@/strings.chat';
 import { loadAiConfig, providerRef, routerEntries } from '@/core/ai/config';
+import { loadModuleStates } from '@/core/modules/activation';
+import { chatContextManifests, loadChatContext } from '@/core/modules/chatContext';
+import { activeManifests } from '@/core/modules/contributions';
+import { contextModules, MAX_TOKENS_LOCAL_CONTEXT } from './context';
 import { defaultChatEntry, entryOfThread, fittingModel } from './providerChoice';
 import { messageRepo, threadRepo } from './repo';
 import type { Message, Thread } from './schema';
@@ -51,6 +55,19 @@ export type ReplyResult = { ok: true; message: Stored<Message> } | ReplyFailure;
 
 export const BASE_SYSTEM =
   'You are a helpful, concise assistant inside the personal organiser app Nemo. Answer in the language of the question (German by default). You cannot see the user\'s data except what is quoted in the question as "Daten aus der App"; never invent entries, amounts or dates. Use Markdown sparingly.';
+
+/**
+ * When no data is quoted and the user asks about or wants to change their app data: how to attach it (never ask
+ * them to paste it). Built at call time from the UI's own words (the settings button's name, the settings section and the
+ * composer switch, in the
+ * current language); `names` = the modules this chat could attach (names only, no data).
+ */
+export function attachHint(names: readonly string[]): string {
+  const c = tChat.context;
+  return `If no "Daten aus der App" are quoted and the user asks about their app data or wants to change it, do not ask them to paste data in. Tell them how to attach it: open this chat's settings with the button „${tChat.systemPrompt}“ at the top, tick the module under „${c.title}“, make sure „${c.attach}“ is switched on below the message field, then ask again.${
+    names.length ? ` Modules that can be attached: ${names.join(', ')}.` : ''
+  }`;
+}
 
 const MAX_TOKENS_LOCAL = 800;
 /**
@@ -104,11 +121,38 @@ interface EngineAnswer {
   truncated: boolean;
 }
 
-/** The system prompt of a chat: the base one plus the chat's own instruction. */
-function systemOf(thread: Pick<Thread, 'systemPrompt'>): string {
-  return thread.systemPrompt?.trim()
-    ? `${BASE_SYSTEM}\n\n${thread.systemPrompt.trim()}`
-    : BASE_SYSTEM;
+/** The system prompt of a chat and whether an attached module asked for a longer answer format. */
+interface ChatSystem {
+  system: string;
+  /** A module with answer instructions is attached (a local answer may then be longer). */
+  instructed: boolean;
+}
+
+/**
+ * The system prompt of a chat: the base one, how to attach data (the attachable modules' names only), the answer
+ * instructions of attached `chatContext` modules (instructions only, never data), then the chat's own instruction.
+ */
+async function systemOf(
+  thread: Pick<Thread, 'systemPrompt' | 'contextModules'>,
+): Promise<ChatSystem> {
+  const manifests = activeManifests(await loadModuleStates().catch(() => undefined));
+  // How to attach data only while nothing is attached to this chat.
+  const parts = [
+    BASE_SYSTEM,
+    ...(thread.contextModules.length === 0
+      ? [attachHint(contextModules(manifests).map((m) => m.name))]
+      : []),
+  ];
+  let instructed = false;
+  for (const m of chatContextManifests(manifests)) {
+    if (!thread.contextModules.includes(m.id)) continue;
+    const text = (await loadChatContext(m))?.instructions?.().trim();
+    if (!text) continue;
+    parts.push(text);
+    instructed = true;
+  }
+  if (thread.systemPrompt?.trim()) parts.push(thread.systemPrompt.trim());
+  return { system: parts.join('\n\n'), instructed };
 }
 
 /**
@@ -118,7 +162,7 @@ function systemOf(thread: Pick<Thread, 'systemPrompt'>): string {
  */
 async function askEngine(
   thread: Stored<Thread>,
-  system: string,
+  { system, instructed }: ChatSystem,
   turns: Turn[],
   opts: ReplyOptions,
 ): Promise<{ ok: true; answer: EngineAnswer } | ReplyFailure> {
@@ -136,7 +180,8 @@ async function askEngine(
       const result = await getPlatform().localModel.generate(
         {
           prompt: formatChatTurns(entry.template, system, turns),
-          maxTokens: MAX_TOKENS_LOCAL,
+          // A module's answer format (a plan over many days) needs more room; the context window still holds it.
+          maxTokens: instructed ? MAX_TOKENS_LOCAL_CONTEXT : MAX_TOKENS_LOCAL,
         },
         { signal: opts.signal, onToken: opts.onToken },
       );
@@ -296,8 +341,9 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
   const thread = await threadRepo.get(threadId);
   if (!thread) return { ok: false, error: 'no-thread' };
   const stored = await messagesOf(threadId);
-  const turns = toTurns(stored);
-  const system = systemOf(thread);
+  // Attached data only to the engine its preview was for (this request's engine).
+  const turns = toTurns(stored, thread.engine);
+  const system = await systemOf(thread);
   const asked = await askEngine(thread, system, turns, opts);
   if (!asked.ok) return asked;
   const { answer } = asked;
@@ -323,7 +369,7 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
           ...(cacheWrite ? { tokensCacheWrite: cacheWrite } : {}),
           ...(answer.costUsd !== undefined ? { costUsd: answer.costUsd } : {}),
         }),
-    inputChars: inputCharsOf(system, stored, turns),
+    inputChars: inputCharsOf(system.system, stored, turns, thread.engine),
     ...(answer.effort ? { effort: answer.effort } : {}),
     ...(answer.thinking ? { thinking: answer.thinking } : {}),
     ...(answer.truncated ? { truncated: true } : {}),
@@ -356,8 +402,9 @@ export async function summarizeToNewChat(
   const thread = await threadRepo.get(threadId);
   if (!thread) return { ok: false, error: 'no-thread' };
   const stored = await messagesOf(threadId);
-  // The whole conversation (a trailing answer included), then the instruction as the user's turn.
-  const turns = toTurns(stored);
+  // The whole conversation (a trailing answer included), then the instruction as the user's turn. No question carries
+  // its attached data (only the marker): it was shown for that question, not for a summary.
+  const turns = toTurns(stored, null);
   const tail = stored.filter((m) => m.role === 'assistant').at(-1);
   const lastQuestion = stored.filter((m) => m.role === 'user').at(-1);
   if (tail && (!lastQuestion || byTime(lastQuestion, tail) < 0)) {
@@ -370,7 +417,10 @@ export async function summarizeToNewChat(
 
   // Streamed (pieces discarded), so the chat's own output limit applies: no HTTP timeout on long
   // histories, and thinking does not eat a small extra cap.
-  const asked = await askEngine(thread, systemOf(thread), turns, { ...opts, onToken: () => {} });
+  const asked = await askEngine(thread, await systemOf(thread), turns, {
+    ...opts,
+    onToken: () => {},
+  });
   if (!asked.ok) return asked;
   const { answer } = asked;
   await threadRepo.update(threadId, sumsAfter(thread, answer));
@@ -393,6 +443,7 @@ export async function summarizeToNewChat(
     archived: false,
     engine: thread.engine,
     contextModules: [...thread.contextModules],
+    ...(thread.contextOptions ? { contextOptions: { ...thread.contextOptions } } : {}),
     tokensIn: 0,
     tokensOut: 0,
     costUsd: 0,
@@ -448,17 +499,21 @@ export async function chooseProvider(
   });
 }
 
-/** Stores a question (with the data attached to it, as sent) and returns it. */
+/**
+ * Stores a question (with the data attached to it, as sent) and returns it. `contextEngine`: the engine the preview
+ * of `context` was shown for (the data goes only there); absent counts as `local`.
+ */
 export async function addQuestion(
   threadId: string,
   content: string,
   context?: string,
+  contextEngine?: Thread['engine'],
 ): Promise<Stored<Message>> {
   return messageRepo.create({
     threadId,
     role: 'user',
     content: content.trim(),
-    ...(context ? { context } : {}),
+    ...(context ? { context, ...(contextEngine ? { contextEngine } : {}) } : {}),
   });
 }
 
@@ -469,7 +524,10 @@ export async function dropLastAnswer(threadId: string): Promise<void> {
   if (last?.role === 'assistant') await messageRepo.remove(last.id);
 }
 
-/** Edits a question and drops everything after it (the answers no longer fit). */
+/**
+ * Edits a question and drops everything after it (the answers no longer fit). Its attached data goes too: it was
+ * shown for the old question.
+ */
 export async function editQuestion(
   threadId: string,
   messageId: string,
@@ -479,7 +537,12 @@ export async function editQuestion(
   const all = await messagesOf(threadId);
   const index = all.findIndex((m) => m.id === messageId);
   if (index < 0 || all[index]!.role !== 'user') return;
-  await messageRepo.update(messageId, { content: content.trim(), editedAt: at });
+  await messageRepo.update(messageId, {
+    content: content.trim(),
+    editedAt: at,
+    context: undefined,
+    contextEngine: undefined,
+  });
   await messageRepo.removeMany(all.slice(index + 1).map((m) => m.id));
 }
 

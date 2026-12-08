@@ -104,7 +104,7 @@ export const deChat = {
     hint: 'Standardmäßig sieht der Chat keine Daten aus der App. Wähle Module, aus denen er Fragen beantworten darf; du siehst vorher genau, was mitgeschickt wird.',
     none: 'Keine',
     attach: 'Daten anhängen',
-    attachHint: 'Sucht in den gewählten Modulen nach Daten zu deiner Frage.',
+    attachHint: 'Schickt nach deiner Bestätigung Daten der gewählten Module mit.',
     previewTitle: 'Das wird mitgeschickt',
     previewIntro: (cloud: boolean) =>
       cloud
@@ -114,6 +114,32 @@ export const deChat = {
     previewWithout: 'Ohne Daten senden',
     nothing: 'Zu dieser Frage wurden in den gewählten Modulen keine Daten gefunden.',
     attached: 'Mit Daten aus der App',
+    /** On a question whose attached data did not go to the chat's engine (it was previewed for another one). */
+    notSent: 'Daten nicht mitgeschickt',
+    /** Under the question editor when the question has attached data: an edit sends without it. */
+    editNoData: 'Die angehängten Daten gehen nicht mit. Für neue Daten frag unten neu.',
+    /** Before sending: the estimate of this message (`n` and `cost` already formatted). */
+    estimateCloud: (n: string, cost: string) =>
+      `Etwa ${n} Token · ${cost} fürs Senden (ohne Antwort)`,
+    estimate: (n: string) => `Etwa ${n} Token`,
+    estimateLocal: (n: string) => `Etwa ${n} Token · bleibt auf diesem Gerät, kostet nichts`,
+    dropped: (what: string) => `Weggelassen, damit es passt: ${what}`,
+    /** Preview: a module whose data could not be built (not the same as „nothing found“). */
+    failed: (name: string) => `${name} konnte gerade nicht gelesen werden.`,
+    /** Chat settings: the engine is the cloud and earlier questions of this chat carried data. */
+    earlierData:
+      'Frühere Antworten können Daten aus der App zitieren; diese Antworten gehen mit an deinen Anbieter.',
+    /** Chat settings, cloud engine: what a ticked module means. */
+    cloudModules:
+      'Was du hier anhakst, geht nur nach deiner Bestätigung mit deiner Frage an deinen Anbieter.',
+    proposalTitle: (name: string) => `Vorschlag für: ${name}`,
+    proposalBody: 'Noch nichts geändert. Die Vorschau zeigt, was wohin kommt.',
+    proposalOpen: 'Vorschau ansehen',
+    proposalDone: (name: string) => `Übernommen: ${name}`,
+    proposalGo: (name: string) => `${name} öffnen`,
+    writeOff: 'Schreiben durch die KI ist in den Einstellungen ausgeschaltet.',
+    /** Prefilled (never sent by itself) when a module opens a chat with its data attached. */
+    attachPrefill: 'Hilf mir, meine nächsten Tage einzuteilen.',
   },
   setup: {
     title: 'Noch keine KI eingerichtet',
@@ -199,7 +225,7 @@ export const deChat = {
       level ? `${model} mit Aufwand ${level}` : model,
     priceyAction: 'Günstiger antworten',
     bigBody: (tokens: string) =>
-      `Das sind ca. ${tokens} Token. Angehängte Daten bleiben im Verlauf und werden mit jeder weiteren Frage wieder mitgeschickt.`,
+      `Das sind ca. ${tokens} Token. Angehängte Daten bleiben im Verlauf; mitgeschickt werden sie nur mit der Frage, zu der du sie angehängt hast, nicht mit späteren.`,
   },
   aiOff: 'KI ist abgeschaltet. Unter Einstellungen → KI kannst du sie wieder einschalten.',
   /** The error card under a failed answer (title + body come from `failureText`, core). */

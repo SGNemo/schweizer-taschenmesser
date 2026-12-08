@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CaptureError, saveCapture } from '@/quickCapture/targets';
 import { announceSaved } from '@/quickCapture/ui/announceSaved';
 import { useUiStore } from '@/stores/ui';
@@ -8,12 +8,16 @@ import type { ProviderEntry } from '@/core/ai/config';
 import { costTier } from '@/core/ai/usage';
 import type { Stored } from '@/core/db/types';
 import { Markdown } from '../markdown';
-import type { Message } from '../schema';
+import { contextGoesTo } from '../logic';
+import type { ChatEngine, Message } from '../schema';
 import styles from '../chat.module.css';
 import { tChat } from '@/strings.chat';
 import { AnswerFigures } from './AnswerFigures';
 import { tierWord } from './SetupBadges';
 import { priceOfModel } from './useThreadSetup';
+import { ProposalCard, type ProposalSource } from './ProposalCard';
+
+const NO_PROPOSALS: readonly ProposalSource[] = [];
 
 /** Keeps an answer: first line as title, the whole text as body, in the notes (undo in the toast). */
 async function saveAsNote(text: string): Promise<void> {
@@ -140,8 +144,12 @@ export function MessageView({
   onEdit,
   onIncreaseLength,
   editRequest = 0,
+  proposals = NO_PROPOSALS,
+  engine,
 }: {
   message: Stored<Message>;
+  /** The thread's engine: a question's attached data went along only when it was previewed for this one. */
+  engine: ChatEngine | null;
   busy: boolean;
   isLastAnswer: boolean;
   /** Appeared after the chat was opened: fades in (the history present at the start does not move). */
@@ -156,6 +164,8 @@ export function MessageView({
   onIncreaseLength?: () => void;
   /** Counts up when ↑ in the empty composer asks to edit this question. */
   editRequest?: number;
+  /** Modules attached to the chat that can take over an answer (a plan): a card when one recognises it. */
+  proposals?: readonly ProposalSource[];
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(message.content);
@@ -172,6 +182,14 @@ export function MessageView({
     }
   }
   const user = message.role === 'user';
+  // Only under an answer, and each module's `detect` reads the text once per text (not on every render).
+  const taking = useMemo(
+    () =>
+      message.role === 'assistant'
+        ? proposals.filter((p) => p.source.proposal?.detect(message.content))
+        : [],
+    [message.role, message.content, proposals],
+  );
   const className = [styles.msg, user ? styles.user : styles.answer, fresh ? styles.fresh : '']
     .filter(Boolean)
     .join(' ');
@@ -190,6 +208,7 @@ export function MessageView({
     >
       <TextArea
         label={tChat.edit}
+        hint={message.context ? tChat.context.editNoData : undefined}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
@@ -243,7 +262,7 @@ export function MessageView({
               {message.context ? (
                 <p className={styles.attached}>
                   <Icon name="file" size={14} />
-                  {tChat.context.attached}
+                  {contextGoesTo(message, engine) ? tChat.context.attached : tChat.context.notSent}
                 </p>
               ) : null}
               <p className={styles.userText}>{message.content}</p>
@@ -317,6 +336,9 @@ export function MessageView({
         </div>
         <AnswerFigures message={message} />
       </div>
+      {taking.map((p) => (
+        <ProposalCard key={p.manifest.id} {...p} text={message.content} />
+      ))}
     </article>
   );
 }

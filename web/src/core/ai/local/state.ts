@@ -29,6 +29,9 @@ let loading: Promise<boolean> | undefined;
 
 const codeOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
+/** The context window (tokens) the local model is loaded with: prompt and answer together. */
+export const LOCAL_CONTEXT_TOKENS = 4096;
+
 export const useLocalModel = create<LocalModelState>((set, get) => ({
   busy: undefined,
   async refresh() {
@@ -75,7 +78,10 @@ export const useLocalModel = create<LocalModelState>((set, get) => ({
       try {
         const service = getPlatform().localModel;
         const devices = (await service.status()).devices;
-        await service.load(target, { gpu: prefs.gpu && devices.some((d) => d.gpu), context: 4096 });
+        await service.load(target, {
+          gpu: prefs.gpu && devices.some((d) => d.gpu),
+          context: LOCAL_CONTEXT_TOKENS,
+        });
         return true;
       } catch (e) {
         set({ error: codeOf(e) });

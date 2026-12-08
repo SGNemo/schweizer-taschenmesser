@@ -540,6 +540,12 @@ export const dePlanner = {
     fromLater: 'war für später',
     fixed: 'fest',
     fixedMove: 'fest – angehakt wird es verschoben',
+    fixedResize: 'fest – angehakt wird die Länge geändert',
+    /** A known thing's length the paste changes: „von 45 Min auf 20 Min“ (words, so a screen reader says it too). */
+    resized: (from: string, to: string) => `von ${from} auf ${to}`,
+    /** Pasted minutes a thing cannot take (a routine's turn, a source without an estimate). */
+    lengthStays: 'Länge bleibt',
+    lengthStaysParts: 'Länge bleibt – in Teilen geplant',
     fixedTime: 'feste Zeit',
     nothingTicked: 'Nichts angehakt.',
     minutes: (min: string) => `etwa ${min}`,
@@ -562,6 +568,48 @@ export const dePlanner = {
     doneLater: 'Plan übernommen – was für später ist, steht unter „Nächste Wochen“.',
     readFailed: 'Der Plan konnte gerade nicht gelesen werden. Es wurde nichts übernommen.',
     failed: 'Das hat gerade nicht geklappt. Schau im Plan nach, was schon da ist.',
+  },
+  /** The plan as chat context (opt-in per chat) and the chat's proposal dialog. */
+  chatAi: {
+    menu: 'Mit KI planen …',
+    apply: 'In den Planer übernehmen',
+    proposalTitle: 'Vorschlag für deinen Planer',
+    proposalDone: 'In den Planer übernommen',
+    lockedStay: 'Was fest ist, bleibt an seinem Tag – außer du hakst es an.',
+    /** The paste preview's title when the chat opens it. */
+    reviewTitle: 'Vorschlag ansehen',
+    blockers: 'Blocker-Texte mitschicken',
+    blockersHint: 'Aus: Nur die belegte Zeit geht mit, ohne Text.',
+    notes: 'Tagesziele mitschicken',
+    notesHint: 'Aus: Ziele bleiben auf diesem Gerät.',
+    droppedLater: (n: number) =>
+      n === 1 ? '1 Ding aus „Nächste Wochen“' : `${n} Dinge aus „Nächste Wochen“`,
+    droppedOpen: (n: number) =>
+      n === 1 ? '1 Ding aus „Noch offen“' : `${n} Dinge aus „Noch offen“`,
+    droppedDays: (day: string) => `die Tage ab ${day}`,
+  },
+  /**
+   * The words of the plan as chat context (`chatContext.ts`): the „Plan einfügen“ reader's words, so an answer in the
+   * same shape reads back. Every meta line ends in a stop (the reader skips it); „Noch offen“ is a heading the reader
+   * does not place, so it comes before the first day.
+   */
+  chatText: {
+    today: (weekday: string, iso: string) => `Heute: ${weekday} ${iso}.`,
+    free: (min: number) => `frei: ${min} Min.`,
+    freeOff: 'frei: 0 Min (freier Tag).',
+    over: (min: number) => `zu viel: ${min} Min.`,
+    emptyDay: (head: string, free: string) => `${head}: nichts geplant, ${free}`,
+    taken: (when: string, label?: string) => `belegt: ${when}${label ? ` ${label}` : ''}.`,
+    goal: (goal: string) => `Tagesziel – ${goal}.`,
+    minutes: (min: number) => `${min} Min`,
+    guess: (min: number) => `ca. ${min} Min`,
+    locked: 'fest',
+    due: (day: string) => `fällig ${day}`,
+    week: 'Diese Woche, ohne Tag',
+    open: 'Noch offen',
+    later: 'Nächste Wochen',
+    instructions:
+      'Wenn du einen Plan vorschlägst: erst ein kurzer Satz, dann der Plan. Pro Tag eine Überschrift wie „Montag 8.12.:“, darunter Zeilen „- <exakter Titel> (<N> Min)“. Was auf später geschoben wird, kommt unter „Nächste Wochen:“. Übernimm Titel genau so, wie sie in den Daten stehen (mit den „…“, wenn sie welche haben), ohne „· fest“ oder „· fällig …“. Dinge mit „fest“ bleiben an ihrem Tag. Plane an keinem Tag mehr Minuten als dort „frei“ steht. Zum Verkleinern gib einfach weniger Minuten an. Nenne nur Dinge, die sich ändern oder einen Platz bekommen sollen. Erfinde keine Dinge, außer die Person bittet um neue.',
   },
   open: {
     empty: 'Nichts offen von früher.',

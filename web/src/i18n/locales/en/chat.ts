@@ -141,7 +141,7 @@ export const chat: Strings['chat'] & ChatStrings = {
     hint: 'By default, the chat sees no data from the app. Choose modules it may use to answer questions; you see exactly what will be sent beforehand.',
     none: 'None',
     attach: 'Attach data',
-    attachHint: 'Searches the chosen modules for data related to your question.',
+    attachHint: 'Sends data of the chosen modules after you confirm.',
     previewTitle: 'This will be sent',
     previewIntro: (cloud: boolean) =>
       cloud
@@ -151,6 +151,25 @@ export const chat: Strings['chat'] & ChatStrings = {
     previewWithout: 'Send without data',
     nothing: 'No data for this question was found in the chosen modules.',
     attached: 'With data from the app',
+    notSent: 'Data not sent',
+    editNoData: 'The attached data does not go along. To attach fresh data, ask again below.',
+    estimateCloud: (n: string, cost: string) =>
+      `About ${n} tokens · ${cost} to send (answer not included)`,
+    estimate: (n: string) => `About ${n} tokens`,
+    estimateLocal: (n: string) => `About ${n} tokens · stays on this device, costs nothing`,
+    dropped: (what: string) => `Left out to fit: ${what}`,
+    failed: (name: string) => `${name} could not be read just now.`,
+    earlierData:
+      'Earlier answers may quote data from the app; those answers go to your provider too.',
+    cloudModules:
+      'What you tick here goes to your provider with your question, only after you confirm.',
+    proposalTitle: (name: string) => `Proposal for: ${name}`,
+    proposalBody: 'Nothing has changed yet. The preview shows what goes where.',
+    proposalOpen: 'Open preview',
+    proposalDone: (name: string) => `Applied: ${name}`,
+    proposalGo: (name: string) => `Open ${name}`,
+    writeOff: 'Writing by the AI is switched off in the settings.',
+    attachPrefill: 'Help me lay out my next days.',
   },
   setup: {
     title: 'No AI set up yet',
@@ -230,7 +249,7 @@ export const chat: Strings['chat'] & ChatStrings = {
     priceySetup: (model: string, level?: string) => (level ? `${model} at ${level} effort` : model),
     priceyAction: 'Answer for less',
     bigBody: (tokens: string) =>
-      `That is about ${tokens} tokens. Attached data stays in the history and is sent again with every further question.`,
+      `That is about ${tokens} tokens. Attached data stays in the history; it is sent only with the question you attached it to, not with later ones.`,
   },
   aiOff: 'AI is turned off. You can turn it back on under Settings → AI.',
   errorCard: {

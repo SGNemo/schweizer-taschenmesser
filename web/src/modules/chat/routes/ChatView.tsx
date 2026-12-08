@@ -2,6 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useAiOn } from '@/core/ai/switch';
+import { useModuleStates } from '@/core/modules/activation';
+import { activeManifests } from '@/core/modules/contributions';
 import { useSettings } from '@/core/settings/settings';
 import { useSettled } from '@/core/status/settled';
 import { now } from '@/core/time/now';
@@ -22,6 +24,7 @@ import { SetupHint, useChatSetup } from '../components/SetupHint';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { ThreadView } from '../components/ThreadView';
 import { chatKeyAction } from '../keys';
+import { contextModules } from '../context';
 import { agentDefaults, threadUsage, expiredThreads, searchThreads, sortThreads } from '../logic';
 import { messageRepo, threadRepo } from '../repo';
 import { settings } from '../settings';
@@ -41,6 +44,17 @@ export default function ChatPage() {
   const [query, setQuery] = useState('');
   const [archived, setArchived] = useState(false);
   const creating = useRef(false);
+  /** False once the page is gone: a chat created after an await is then not opened (no state on an unmounted page). */
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const states = useModuleStates();
+  /** The chat a module just opened with its data attached: its composer starts prefilled, „Daten anhängen“ on. */
+  const [attached, setAttached] = useState<string>();
   const selected = params.get('t');
   const keepDays = Number((prefs as { keepDays?: string } | undefined)?.keepDays ?? 0);
   const defaultEngine =
@@ -57,19 +71,24 @@ export default function ChatPage() {
     void threadRepo.removeMany([...ids]);
   }, [threads, messages, keepDays]);
 
-  async function create() {
-    const row = await threadRepo.create({
+  /** A new chat; `attach`: a module whose data it may read from the start (`?attach=`). */
+  function newThread(attach?: string) {
+    return threadRepo.create({
       title: tChat.newChat,
       autoTitle: true,
       pinned: false,
       archived: false,
       engine: defaultEngine,
-      contextModules: [],
+      contextModules: attach ? [attach] : [],
       tokensIn: 0,
       tokensOut: 0,
       costUsd: 0,
       ...agentDefaults(prefs),
     });
+  }
+
+  async function create() {
+    const row = await newThread();
     setParams({ t: row.id }, { replace: false });
   }
 
@@ -93,6 +112,56 @@ export default function ChatPage() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
+
+  // `?attach=<module>` („Mit KI planen …“): a chat with that module attached – only a module the chat may offer (never
+  // the vault), only when a chat may be created at all (as Ctrl+N). The newest empty chat with exactly this module is
+  // used again instead of another one. Nothing is sent: the question waits in the composer, the preview comes first.
+  const attachParam = params.get('attach');
+  useEffect(() => {
+    if (!attachParam || !threads || !messages || !prefs || !states || !setup) return;
+    if (creating.current) return;
+    const allowed = contextModules(activeManifests(states)).some((m) => m.id === attachParam);
+    if (!allowed || !aiOn || setup.needed) {
+      setParams({}, { replace: true });
+      return;
+    }
+    const open = (id: string) => {
+      setAttached(id);
+      // Replaces `?attach=`: the param is used once.
+      setParams({ t: id }, { replace: true });
+    };
+    const asked = new Set(messages.map((m) => m.threadId));
+    const empty = threads
+      .filter(
+        (x) =>
+          !x.archived &&
+          !asked.has(x.id) &&
+          x.contextModules.length === 1 &&
+          x.contextModules[0] === attachParam,
+      )
+      .sort((a, b) => b.createdAt - a.createdAt)[0];
+    if (empty) {
+      open(empty.id);
+      return;
+    }
+    creating.current = true;
+    void newThread(attachParam)
+      .then((row) => {
+        if (mounted.current) open(row.id);
+      })
+      .finally(() => {
+        creating.current = false;
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    attachParam,
+    Boolean(threads),
+    Boolean(messages),
+    Boolean(prefs),
+    Boolean(states),
+    Boolean(setup),
+    aiOn,
+  ]);
 
   // `?new=1` (quick add) starts a chat.
   useEffect(() => {
@@ -142,6 +211,9 @@ export default function ChatPage() {
             // A fresh view per chat: its entrance memory and tips belong to that chat.
             key={selected}
             threadId={selected}
+            {...(attached === selected
+              ? { initialDraft: tChat.context.attachPrefill, initialAttach: true }
+              : {})}
             onBack={() => setParams({}, { replace: true })}
             onNewChat={() => void create()}
             onOpenThread={(id) => setParams({ t: id }, { replace: false })}

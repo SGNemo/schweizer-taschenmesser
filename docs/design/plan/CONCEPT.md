@@ -175,6 +175,8 @@ Which module delivers what, in which package:
 
 ## 6. AI layer
 
+Note 2026-12-07: decision 1 changed, see decisions/plan-contract.md.
+
 **a) The planner has no `aiSchema`.** Like mail, music and feeds today it does not exist for the assistant: not in the cloud prompt, the tools, the full-text search, the data API or chat context (`core/ai/scope.ts aiModules()` is the single filter; `exclusion.test.ts` pins the list of modules without a schema and package 1 adds `planner` to it; the `ai.ts` that `gen:module` copies into `modules/planner/` is deleted together with the `aiSchema` import in the generated manifest; the shared template stays). What this costs: „Donnerstag frei“ in the **global** bar is not understood (it stays a ToDo sentence) – one calm line in the user docs (DE + EN, package 2) says where plan sentences go; what it saves: no cloud-only filter, no change to `assistant.ts`, `scope.ts` or chat context, no planner actions through the generic write path (a `transition` cannot carry minutes or a date, and a row that was never stored cannot be targeted). Entering by speech or text in the global bar makes ToDos as before („Steuer zwei Stunden bis Donnerstag, wichtig“ → ToDo `create`; package 4 adds `estimateMin` to the ToDo `aiSchema` fields so the estimate survives – the quick-capture extractor already yields it). Planner changes from text happen only in the planner's own field (§6c) and are applied by the planner itself (`putRow` on the day, item flags, one `undoable`), never through `core/ai/write`.
 
 **b) Replanning in stages** – the engine always decides; a model only translates wishes into engine inputs (ops), never into assignments:

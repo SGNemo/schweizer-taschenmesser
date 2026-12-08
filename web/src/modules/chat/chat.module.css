@@ -596,3 +596,27 @@ button.setupBadge:focus-visible,
 .tipActions .tipQuiet:hover:not(:disabled) {
   color: var(--text);
 }
+/* A module's proposal under an answer (chat context): calm, no colour carries a state; nothing changes before its preview. */
+.proposal {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+.proposal p {
+  margin: 0;
+}
+.proposalTitle {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  font-weight: var(--weight-semibold);
+}
+/* A module's own switches under its box in the chat settings, indented to read as part of it. */
+.contextOptions {
+  display: grid;
+  gap: var(--space-1);
+  padding-inline-start: var(--space-6);
+}

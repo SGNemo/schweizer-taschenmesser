@@ -20,6 +20,11 @@ export const threadSchema = z.object({
    * `accounts`; what is sent is always shown first (see `context.ts`).
    */
   contextModules: z.array(z.string()).default([]),
+  /**
+   * Per attached module, the switches of its `chatContext` that are on (`{ planner: ['notes'] }`); missing or absent =
+   * all off, the default. Optional, so older and synced chats read as „all off“.
+   */
+  contextOptions: z.record(z.string(), z.array(z.string())).optional(),
   tokensIn: z.number().int().nonnegative().default(0),
   tokensOut: z.number().int().nonnegative().default(0),
   /** Part of `tokensIn` read from the provider's prompt cache (optional: older chats have none). */
@@ -99,6 +104,11 @@ export const messageSchema = z.object({
   truncated: z.boolean().optional(),
   /** Questions: the text of the user's own data that was attached to this message (as sent). */
   context: z.string().optional(),
+  /**
+   * Questions with `context`: the engine the preview showed it for. The data goes only to that engine; a message
+   * without it counts as `local` (an older one never goes to the cloud again).
+   */
+  contextEngine: engineSchema.optional(),
   editedAt: z.number().optional(),
 });
 export type Message = z.output<typeof messageSchema>;
