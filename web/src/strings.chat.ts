@@ -164,6 +164,7 @@ export const deChat = {
     done: (name: string) => `Beispiel in „${name}“ übernommen`,
     full: 'Dieses Profil hat 50 Beispiele, mehr gehen nicht. Entferne eines im Profil.',
     missing: 'Dieses Profil gibt es nicht mehr.',
+    tooLong: 'Frage und Antwort haben je höchstens 4.000 Zeichen. Kürze den Text.',
   },
   engine: 'Antwortet mit',
   engineHintLocal: 'Läuft nur auf diesem Gerät, offline, ohne Kosten.',

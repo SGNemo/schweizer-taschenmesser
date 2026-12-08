@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { findModel, findModelByFile } from '@/core/ai/local/catalogue';
 import { getLocalPrefs } from '@/core/ai/local/prefs';
@@ -64,6 +64,13 @@ export default function ChatPlayground() {
   const id = params.get('profile');
   // Above the editor: an answer stays when a new profile is saved (the editor remounts on its new id).
   const tryOut = useTryOut();
+  // Answers belong to the profile they were asked for: another profile starts empty (a new one keeps them on saving).
+  const shownId = useRef(id);
+  const { reset } = tryOut;
+  useEffect(() => {
+    if (id !== shownId.current && shownId.current !== 'new') reset();
+    shownId.current = id;
+  }, [id, reset]);
 
   // Browser, phone, a build without the runtime: no form (profiles run in the PC app only).
   if (!supported || status?.unavailable || (!status && error)) {
@@ -199,7 +206,12 @@ function ProfileEditor({
   const draft = form.values;
   const [stored, setStored] = useState<ProfileDraft>(initial);
 
-  const dirty = !saved || JSON.stringify(draft) !== JSON.stringify(stored);
+  // Compared as they would be stored: „0,7“ and „0.7“, a trailing space or an empty pair are no unsaved change; a
+  // half filled pair is (saving refuses it until it is complete).
+  const dirty =
+    !saved ||
+    incompleteExamples(draft).length > 0 ||
+    JSON.stringify(profileOfDraft(draft)) !== JSON.stringify(profileOfDraft(stored));
   const asProfile = profileOfDraft(draft);
   const param = ownParamsError(samplingOfDraft(draft));
   const title = saved ? saved.name : p.newTitle;

@@ -18,6 +18,8 @@ export interface TryOut {
   run(profile: Profile, question: string, compare: boolean): Promise<void>;
   /** Stops both sides. */
   cancel(): void;
+  /** Stops a run and clears both sides (another profile opened). */
+  reset(): void;
 }
 
 /**
@@ -40,7 +42,11 @@ export function useTryOut(): TryOut {
     setProfile({ state: 'writing', text: '' });
     setBase(compare ? { state: 'waiting' } : undefined);
 
-    const side = async (which: 'profile' | 'base', set: (s: TrySide) => void) => {
+    const side = async (which: 'profile' | 'base', setSide: (s: TrySide) => void) => {
+      // A run that was reset (another profile opened) writes nothing any more.
+      const set = (s: TrySide) => {
+        if (abort.current === controller) setSide(s);
+      };
       let text = '';
       set({ state: 'writing', text });
       const start = performance.now();
@@ -77,8 +83,9 @@ export function useTryOut(): TryOut {
       const ok = await side('profile', setProfile);
       if (compare) {
         if (ok && !controller.signal.aborted) await side('base', setBase);
-        // „Abbrechen“ stops both: the waiting side never starts.
-        else setBase({ state: 'stopped', text: '' });
+        // „Abbrechen“ stops both: the waiting side never starts. After a failure it is not asked at all.
+        else if (abort.current === controller)
+          setBase(controller.signal.aborted ? { state: 'stopped', text: '' } : undefined);
       }
     } finally {
       if (abort.current === controller) {
@@ -89,6 +96,13 @@ export function useTryOut(): TryOut {
   }, []);
 
   const cancel = useCallback(() => abort.current?.abort(), []);
+  const reset = useCallback(() => {
+    abort.current?.abort();
+    abort.current = null;
+    setRunning(false);
+    setProfile(undefined);
+    setBase(undefined);
+  }, []);
 
-  return { profile, base, running, run, cancel };
+  return { profile, base, running, run, cancel, reset };
 }

@@ -6,6 +6,9 @@ import { Button, Dialog, SelectField, TextArea } from '@/ui';
 import { addExample, lastProfileId, listProfiles } from '../profile';
 import styles from '../chat.module.css';
 
+/** As `profileExampleSchema`: question and answer up to 4000 characters each. */
+const EXAMPLE_MAX = 4000;
+
 /**
  * „Als Beispiel übernehmen“ from a chat answer: the pair opens for editing before it is stored. Target = the chat's
  * profile; otherwise a choice with the last used profile preselected. Undo in the toast.
@@ -38,11 +41,14 @@ export function TakeExampleDialog({
   const fixed = profileId ? profiles?.find((p) => p.id === profileId) : undefined;
   const name = profiles?.find((p) => p.id === target)?.name ?? '';
 
+  // A long chat answer comes in whole (`maxLength` only stops typing): name it, never cut it silently.
+  const tooLong = q.trim().length > EXAMPLE_MAX || a.trim().length > EXAMPLE_MAX;
+
   async function take() {
-    if (!target) return;
-    const result = await addExample(target, { question: q, answer: a });
-    if (!result.ok) {
-      setError(result.reason === 'full' ? x.full : x.missing);
+    if (!target || tooLong) return;
+    const result = await addExample(target, { question: q, answer: a }).catch(() => undefined);
+    if (!result?.ok) {
+      setError(result?.reason === 'full' ? x.full : result ? x.missing : tChat.errors.fallback);
       return;
     }
     onClose();
@@ -62,7 +68,7 @@ export function TakeExampleDialog({
           </Button>
           <Button
             variant="primary"
-            disabled={!target || !q.trim() || !a.trim()}
+            disabled={!target || !q.trim() || !a.trim() || tooLong}
             onClick={() => void take()}
             data-testid="take-example-confirm"
           >
@@ -95,7 +101,6 @@ export function TakeExampleDialog({
           label={tChat.playground.question}
           value={q}
           rows={2}
-          maxLength={4000}
           data-autofocus={profileId ? true : undefined}
           onChange={(e) => setQ(e.target.value)}
         />
@@ -104,12 +109,11 @@ export function TakeExampleDialog({
           hint={withData ? x.withData : undefined}
           value={a}
           rows={6}
-          maxLength={4000}
           onChange={(e) => setA(e.target.value)}
         />
-        {error ? (
+        {error || tooLong ? (
           <p role="alert" data-testid="take-example-error">
-            {error}
+            {error ?? x.tooLong}
           </p>
         ) : null}
       </div>

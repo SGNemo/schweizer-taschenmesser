@@ -10,6 +10,8 @@ import { setPlatform } from '@/core/platform';
 import { createFakeLocalModel } from '@/core/platform/fakeLocalModel';
 import { createWebPlatform } from '@/core/platform/web';
 import { tChat } from '@/strings.chat';
+import { TakeExampleDialog } from '../components/TakeExampleDialog';
+import { profileRepo } from '../repo';
 import ChatPlayground from '../routes/ChatPlayground';
 
 const entry = LOCAL_MODELS[0]!;
@@ -108,5 +110,55 @@ describe('chat playground', () => {
     fireEvent.change(answer!, { target: { value: 'a'.repeat(100) } });
     expect(await screen.findByTestId('profile-example-not-sent')).toBeInTheDocument();
     expect(screen.getByTestId('profile-budget-over')).toBeInTheDocument();
+  });
+
+  it('counts an edit of a saved profile as saved once stored (trailing space, empty pair)', async () => {
+    useFake();
+    const user = userEvent.setup();
+    const row = await profileRepo.create({
+      name: 'Knapp',
+      baseModel: entry.id,
+      instructions: '',
+      examples: [],
+      preset: 'exact',
+      contextModules: [],
+    });
+    view(`/chat/playground?profile=${row.id}`);
+    const name = await screen.findByTestId('profile-name');
+    // A trailing space and an empty pair alone are no change.
+    await user.type(name, ' ');
+    await user.click(screen.getByTestId('profile-add-example'));
+    expect(screen.queryByTestId('profile-unsaved')).toBeNull();
+    await user.type(name, 'Satz ');
+    expect(await screen.findByTestId('profile-unsaved')).toBeInTheDocument();
+    await user.click(screen.getByTestId('profile-save'));
+    expect(await screen.findByTestId('profile-use')).toBeInTheDocument();
+    expect(screen.queryByTestId('profile-unsaved')).toBeNull();
+  });
+
+  it('names an answer longer than an example may be and stores nothing', async () => {
+    useFake();
+    const row = await profileRepo.create({
+      name: 'Knapp',
+      baseModel: entry.id,
+      instructions: '',
+      examples: [],
+      preset: 'exact',
+      contextModules: [],
+    });
+    render(
+      <TakeExampleDialog
+        question="Frage"
+        answer={'a'.repeat(4001)}
+        withData={false}
+        profileId={row.id}
+        onClose={() => {}}
+      />,
+    );
+    expect(await screen.findByTestId('take-example-error')).toHaveTextContent(
+      tChat.takeExample.tooLong,
+    );
+    expect(screen.getByTestId('take-example-confirm')).toBeDisabled();
+    expect((await profileRepo.get(row.id))?.examples).toEqual([]);
   });
 });

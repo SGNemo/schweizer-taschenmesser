@@ -168,6 +168,7 @@ export const chat: Strings['chat'] & ChatStrings = {
     done: (name: string) => `Example added to “${name}”`,
     full: 'This profile has 50 examples, no more fit. Remove one in the profile.',
     missing: 'This profile no longer exists.',
+    tooLong: 'Question and answer take up to 4,000 characters each. Shorten the text.',
   },
   engine: 'Answers with',
   engineLocal: 'Local model',

@@ -18,7 +18,13 @@ import {
   TextField,
 } from '@/ui';
 import { contextModules } from '../context';
-import { PROFILE_PARAMS, fitProfile, type ProfileDraft, type ProfileParam } from '../profile';
+import {
+  PROFILE_PARAMS,
+  fitProfile,
+  profileOfDraft,
+  type ProfileDraft,
+  type ProfileParam,
+} from '../profile';
 import { PROFILE_BUDGET, PROFILE_MAX_EXAMPLES, PROFILE_PRESETS } from '../schema';
 import styles from './ProfileForm.module.css';
 
@@ -56,8 +62,11 @@ export function ProfileForm({
   const status = useLocalModel((s) => s.status);
   const states = useLiveQuery(() => loadModuleStates(), []);
   const modules = states ? contextModules(activeManifests(states)) : [];
-  const fit = fitProfile(draft);
-  const notSent = draft.examples.length - fit.sent;
+  // Only filled pairs are sent: the budget and the marks count those, as saving and the try-out do.
+  const filled = draft.examples.map((e) => !!e.question.trim() && !!e.answer.trim());
+  const fit = fitProfile(profileOfDraft(draft));
+  const notSent = filled.filter(Boolean).length - fit.sent;
+  const rank = filled.map((f, i) => (f ? filled.slice(0, i).filter(Boolean).length : -1));
   const installed = (file: string) => status?.models.some((m) => m.file === file) ?? false;
   const hasOwn =
     PROFILE_PARAMS.some((k) => draft.params[k].trim() !== '') || draft.contextModules.length > 0;
@@ -130,7 +139,7 @@ export function ProfileForm({
                   {p.exampleIncomplete}
                 </p>
               ) : null}
-              {i >= fit.sent ? (
+              {rank[i]! >= fit.sent ? (
                 <p className={styles.notSent} data-testid="profile-example-not-sent">
                   {p.notSent}
                 </p>
