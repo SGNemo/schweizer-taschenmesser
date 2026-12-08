@@ -15,7 +15,9 @@ const PAGES: PageRule[] = [
   { path: '/habits', colouredMax: 10, tabsMin: 3, figure: true, action: true },
   // The year grid is a picture of data: a cell per day in the goal's colour, with a legend in words.
   { path: '/habits?view=history', colouredMax: 130, tabsMin: 3, figure: true, action: true },
-  { path: '/timetrack', colouredMax: 10, tabsMin: 3, figure: true, action: false },
+  // Z1: the day bar's blocks, the week bars and the project plates are pictures of data, each in its project's colour
+  // with the name beside it (tiles, list, sentence); "Bilder: Aufgeräumt" drops them.
+  { path: '/timetrack', colouredMax: 11, tabsMin: 3, figure: true, action: false },
   { path: '/timetrack?view=report', colouredMax: 10, tabsMin: 3, figure: true, action: false },
   { path: '/timetrack?view=jobs', colouredMax: 10, tabsMin: 3, figure: true, action: false },
   { path: '/clock', colouredMax: 10, tabsMin: 0, figure: true, action: true },
