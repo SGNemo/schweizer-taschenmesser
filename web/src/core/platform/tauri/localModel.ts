@@ -2,6 +2,7 @@ import { Channel, invoke } from '@tauri-apps/api/core';
 import { assertNetworkAllowed } from '@/core/net/netlog';
 import type {
   LocalGenerateResult,
+  LocalModelImport,
   LocalModelInfo,
   LocalModelService,
   LocalModelStatus,
@@ -52,6 +53,21 @@ export function createLocalModel(supported: boolean): LocalModelService {
     },
     remove: (file) =>
       invoke<void>('llm_remove', { file }).catch((e: unknown) => Promise.reject(asError(e))),
+    async importFile(onProgress, signal) {
+      const channel = new Channel<ProgressEvent>();
+      channel.onmessage = (m) => onProgress(m.data.done, m.data.total);
+      const cancel = () => void invoke('llm_download_cancel');
+      signal?.addEventListener('abort', cancel, { once: true });
+      try {
+        return (
+          (await invoke<LocalModelImport | null>('llm_import', { onEvent: channel })) ?? undefined
+        );
+      } catch (e) {
+        throw asError(e);
+      } finally {
+        signal?.removeEventListener('abort', cancel);
+      }
+    },
     load: (file, options) =>
       invoke<LocalModelInfo>('llm_load', {
         file,

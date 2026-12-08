@@ -5386,16 +5386,34 @@
   ],
   "models": [
     {
+      "name": "EuroLLM 9B",
+      "version": "",
+      "license": "Apache License 2.0",
+      "url": "https://huggingface.co/bartowski/EuroLLM-9B-Instruct-GGUF"
+    },
+    {
       "name": "Gemma 4 E4B",
       "version": "",
       "license": "Apache License 2.0",
       "url": "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF"
     },
     {
+      "name": "Granite 4.0 Micro",
+      "version": "",
+      "license": "Apache License 2.0",
+      "url": "https://huggingface.co/ibm-granite/granite-4.0-micro-GGUF"
+    },
+    {
       "name": "Ministral 3 3B",
       "version": "",
       "license": "Apache License 2.0",
       "url": "https://huggingface.co/unsloth/Ministral-3-3B-Instruct-2512-GGUF"
+    },
+    {
+      "name": "Ministral 3 8B",
+      "version": "",
+      "license": "Apache License 2.0",
+      "url": "https://huggingface.co/unsloth/Ministral-3-8B-Instruct-2512-GGUF"
     },
     {
       "name": "Phi-4 mini (3,8 B)",
@@ -5414,6 +5432,12 @@
       "version": "",
       "license": "Apache License 2.0",
       "url": "https://huggingface.co/Qwen/Qwen3-4B-GGUF"
+    },
+    {
+      "name": "Qwen3 8B",
+      "version": "",
+      "license": "Apache License 2.0",
+      "url": "https://huggingface.co/Qwen/Qwen3-8B-GGUF"
     },
     {
       "name": "Qwen3.5 0.8B",

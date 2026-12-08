@@ -56,6 +56,17 @@ export interface LocalModelDownload {
   bytes: number;
 }
 
+/** A file the user added from their own disk ("Eigene GGUF-Datei hinzufügen"). */
+export interface LocalModelImport {
+  /** Name in the models folder: `own-<name>.gguf`, never a catalogue file. */
+  file: string;
+  bytes: number;
+  /** SHA-256 the shell computed while copying (lower-case hex); also stored as the sidecar. */
+  sha256: string;
+  /** The picked file's own name (no folder), for the label. */
+  name: string;
+}
+
 export interface LocalGenerateRequest {
   /** The fully formatted prompt (chat template applied). */
   prompt: string;
@@ -127,6 +138,16 @@ export interface LocalModelService {
     signal?: AbortSignal,
   ): Promise<void>;
   remove(file: string): Promise<void>;
+  /**
+   * Lets the user pick a GGUF file in the shell's own dialog and copies it into the models folder,
+   * computing its SHA-256 on the way (the webview never sees a path). `undefined` when the dialog was
+   * closed; rejects with `not-gguf`, `bad-size`, `no-space`, `busy`, `cancelled`, `size` or `io`.
+   * Shares the download slot: `signal` stops the copy, the half-copied file is deleted.
+   */
+  importFile(
+    onProgress: (done: number, total: number) => void,
+    signal?: AbortSignal,
+  ): Promise<LocalModelImport | undefined>;
   load(file: string, options: { gpu: boolean; context: number }): Promise<LocalModelInfo>;
   unload(): Promise<void>;
   generate(
@@ -143,6 +164,7 @@ export const noLocalModel: LocalModelService = {
   status: () => Promise.resolve({ unavailable: 'platform', models: [], devices: [] }),
   download: unsupported,
   remove: unsupported,
+  importFile: unsupported,
   load: unsupported,
   unload: () => Promise.resolve(),
   generate: unsupported,

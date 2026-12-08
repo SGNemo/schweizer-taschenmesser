@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { LocalGenerateResult } from '@/core/platform/localModel';
+import { TEMPLATES, type TemplateId } from './catalogue';
 
 /**
  * Per-device choices for the built-in local model. They stay in `localStorage`, not in the synced
@@ -16,6 +17,17 @@ export interface LocalPrefs {
   autoLoad: boolean;
   /** Measured generation speed per model file on this device (tokens per second, last run wins). */
   speed?: Record<string, number>;
+  /** Own model files (`own-….gguf`) by file: the name the user gave and the chat template they chose. */
+  own?: Record<string, OwnMeta>;
+}
+
+/** What this device knows about an own model file beyond the shell's list. */
+export interface OwnMeta {
+  label: string;
+  /** Missing until the user picked one: the file cannot answer before. */
+  template?: TemplateId;
+  /** As the shell computed it when copying (shown in the details). */
+  sha256?: string;
 }
 
 export const DEFAULT_LOCAL_PREFS: LocalPrefs = { file: '', gpu: true, first: true, autoLoad: true };
@@ -31,18 +43,44 @@ function readSpeed(raw: unknown): Record<string, number> | undefined {
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
+const isTemplate = (v: unknown): v is TemplateId =>
+  typeof v === 'string' && Object.prototype.hasOwnProperty.call(TEMPLATES, v);
+
+/** Keeps only well-formed `own-….gguf → { label, template?, sha256? }` entries. */
+function readOwn(raw: unknown): Record<string, OwnMeta> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const entries = Object.entries(raw).flatMap(([file, v]): [string, OwnMeta][] => {
+    if (!file.startsWith('own-') || !v || typeof v !== 'object') return [];
+    const { label, template, sha256 } = v as Record<string, unknown>;
+    if (typeof label !== 'string') return [];
+    return [
+      [
+        file,
+        {
+          label: label.slice(0, 80),
+          ...(isTemplate(template) ? { template } : {}),
+          ...(typeof sha256 === 'string' && /^[0-9a-f]{64}$/.test(sha256) ? { sha256 } : {}),
+        },
+      ],
+    ];
+  });
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
 export function readLocalPrefs(): LocalPrefs {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return DEFAULT_LOCAL_PREFS;
     const v = JSON.parse(raw) as Partial<LocalPrefs>;
     const speed = readSpeed(v.speed);
+    const own = readOwn(v.own);
     return {
       file: typeof v.file === 'string' ? v.file : DEFAULT_LOCAL_PREFS.file,
       gpu: v.gpu !== false,
       first: v.first !== false,
       autoLoad: v.autoLoad !== false,
       ...(speed ? { speed } : {}),
+      ...(own ? { own } : {}),
     };
   } catch {
     return DEFAULT_LOCAL_PREFS;

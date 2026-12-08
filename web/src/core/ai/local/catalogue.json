@@ -186,6 +186,86 @@
       "ramGb": 3,
       "german": "basic",
       "purpose": ["light"]
+    },
+    {
+      "id": "qwen3-8b",
+      "label": "Qwen3 8B",
+      "profile": "standard",
+      "repo": "Qwen/Qwen3-8B-GGUF",
+      "file": "Qwen3-8B-Q4_K_M.gguf",
+      "revision": "7c41481f57cb95916b40956ab2f0b139b296d974",
+      "bytes": 5027783488,
+      "sha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+      "template": "chatml-nothink",
+      "baseModel": "Qwen/Qwen3-8B",
+      "license": {
+        "id": "apache-2.0",
+        "name": "Apache License 2.0",
+        "url": "https://www.apache.org/licenses/LICENSE-2.0"
+      },
+      "ramGb": 7,
+      "german": "good",
+      "purpose": ["chat"]
+    },
+    {
+      "id": "ministral-3-8b",
+      "label": "Ministral 3 8B",
+      "profile": "standard",
+      "repo": "unsloth/Ministral-3-8B-Instruct-2512-GGUF",
+      "file": "Ministral-3-8B-Instruct-2512-Q4_K_M.gguf",
+      "revision": "3731507ec3e867db16d620f73e14d689125758f4",
+      "bytes": 5198386720,
+      "sha256": "5dbc3647eb563b9f8d3c70ec3d906cce84b86bb35c5e0b8a36e7df3937ab7174",
+      "template": "mistral",
+      "baseModel": "mistralai/Ministral-3-8B-Instruct-2512",
+      "license": {
+        "id": "apache-2.0",
+        "name": "Apache License 2.0",
+        "url": "https://www.apache.org/licenses/LICENSE-2.0"
+      },
+      "ramGb": 7,
+      "german": "good",
+      "purpose": ["chat"]
+    },
+    {
+      "id": "eurollm-9b",
+      "label": "EuroLLM 9B",
+      "profile": "standard",
+      "repo": "bartowski/EuroLLM-9B-Instruct-GGUF",
+      "file": "EuroLLM-9B-Instruct-Q4_K_M.gguf",
+      "revision": "55e5590cc457e42ed197c34c5b10403472b05d54",
+      "bytes": 5582838496,
+      "sha256": "785a3b2883532381704ef74f866f822f179a931801d1ed1cf12e6deeb838806b",
+      "template": "chatml",
+      "baseModel": "utter-project/EuroLLM-9B-Instruct",
+      "license": {
+        "id": "apache-2.0",
+        "name": "Apache License 2.0",
+        "url": "https://www.apache.org/licenses/LICENSE-2.0"
+      },
+      "ramGb": 8,
+      "german": "good",
+      "purpose": ["chat"]
+    },
+    {
+      "id": "granite-4.0-micro",
+      "label": "Granite 4.0 Micro",
+      "profile": "standard",
+      "repo": "ibm-granite/granite-4.0-micro-GGUF",
+      "file": "granite-4.0-micro-Q4_K_M.gguf",
+      "revision": "55cded3dcb8ab9f0fdd5373f4e960ffb7fda1c61",
+      "bytes": 2099502528,
+      "sha256": "97c417dcc0534b0737c74016fb2af083cb17c3b51eaac621192d23961b7024eb",
+      "template": "granite",
+      "baseModel": "ibm-granite/granite-4.0-micro",
+      "license": {
+        "id": "apache-2.0",
+        "name": "Apache License 2.0",
+        "url": "https://www.apache.org/licenses/LICENSE-2.0"
+      },
+      "ramGb": 3,
+      "german": "ok",
+      "purpose": ["chat"]
     }
   ]
 }

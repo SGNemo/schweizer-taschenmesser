@@ -10,6 +10,7 @@ import {
 } from '@/core/ai/local/catalogue';
 import { readDeviceFacts } from '@/core/ai/local/device';
 import { deviceFit, recommendedModel, type DeviceFacts, type Fit } from '@/core/ai/local/fit';
+import { isReady, ownModels, writeOwnMeta, type LocalChatModel } from '@/core/ai/local/own';
 import { useLocalPrefs, writeLocalPrefs } from '@/core/ai/local/prefs';
 import { useLocalModel } from '@/core/ai/local/state';
 import { ollamaEntryOf, setEntryModel } from '@/core/ai/ollamaSetup';
@@ -18,18 +19,32 @@ import { BUILD_CHANNEL } from '@/core/update/buildInfo';
 import { STABLE_RELEASE_PAGE } from '@/core/update/github';
 import { useUiStore } from '@/stores/ui';
 import { tAi } from '@/strings.ai';
-import { Button, Card, EmptyState, Icon, PageHeader, Segmented, SkeletonRows } from '@/ui';
+import {
+  Button,
+  Card,
+  EmptyState,
+  Icon,
+  PageHeader,
+  Progress,
+  Segmented,
+  SkeletonRows,
+} from '@/ui';
 import { ComparePanel } from './ComparePanel';
-import { builtinKey, MAX_COMPARE, ollamaKey, toggleKey, type CompareItem } from './compare';
+import { builtinKey, MAX_COMPARE, ollamaKey, ownKey, toggleKey, type CompareItem } from './compare';
 import { ConsentDialog } from './ConsentDialog';
 import { DeviceStrip } from './DeviceStrip';
-import { Filters, NO_FILTERS, passes, type ModelFilters } from './Filters';
+import { activeFilters, Filters, NO_FILTERS, passes, type ModelFilters } from './Filters';
 import { ModelCard, type CardState } from './ModelCard';
+import { gib } from './format';
 import { OllamaPanel, useOllama } from './OllamaPanel';
+import { OwnCard } from './OwnCard';
 import styles from './ModelsHub.module.css';
 
 export type ModelChoice =
-  { kind: 'builtin'; model: CatalogueModel } | { kind: 'ollama'; entryId: string; model: string };
+  | { kind: 'builtin'; model: CatalogueModel }
+  /** An own GGUF file: offered only where `ownUse` is set (one chat), never as the device default. */
+  | { kind: 'own'; model: LocalChatModel }
+  | { kind: 'ollama'; entryId: string; model: string };
 
 export interface ModelsHubProps {
   /** Shown as a link above the title. */
@@ -43,7 +58,15 @@ export interface ModelsHubProps {
    * it, "use" sets the device default (`setDeviceDefault`).
    */
   onUse?: (choice: ModelChoice) => Promise<void> | void;
+  /**
+   * Own GGUF files get "use" (with `onUse`, for one chat). Off by default: on `/models` "use" sets
+   * the device default, which also serves AI entry, and an own file is for the chat only.
+   */
+  ownUse?: boolean;
 }
+
+/** `actionFile` while the last action was "Eigene GGUF-Datei hinzufügen". */
+const IMPORT_ACTION = '#import';
 
 /** Makes a built-in model the device default and unloads another one that is loaded. */
 export function setDeviceDefault(model: CatalogueModel): void {
@@ -54,13 +77,19 @@ export function setDeviceDefault(model: CatalogueModel): void {
 
 type Tab = 'find' | 'installed';
 
+/**
+ * Cards "Finden" shows before "Weitere Modelle": the best-ranked ones for this device. Keeps the
+ * page's stimulus budget as the catalogue grows; an active filter shows every match.
+ */
+const FIRST_CARDS = 9;
+
 const FIT_ORDER: Record<Fit, number> = { good: 1, tight: 2, unknown: 3, tooBig: 4 };
 
 /**
  * The models page: what this device can run, the built-in models to find, load and use, and the
  * models of a local Ollama. Shared by `/models` and the chat's own models page (`onUse` there).
  */
-export function ModelsHub({ back, activeChoice, useLabel, onUse }: ModelsHubProps) {
+export function ModelsHub({ back, activeChoice, useLabel, onUse, ownUse }: ModelsHubProps) {
   const m = tAi.models;
   const prefs = useLocalPrefs();
   const {
@@ -74,6 +103,8 @@ export function ModelsHub({ back, activeChoice, useLabel, onUse }: ModelsHubProp
     pauseDownload,
     discardPartial,
     remove,
+    importOwn,
+    cancelDownload,
   } = useLocalModel();
   const config = useAiConfig();
   const ollamaEntry = ollamaEntryOf(config);
@@ -88,6 +119,7 @@ export function ModelsHub({ back, activeChoice, useLabel, onUse }: ModelsHubProp
   /** Models chosen to compare (`compare.ts` keys), in the order they were ticked. */
   const [picked, setPicked] = useState<string[]>([]);
   const [comparing, setComparing] = useState(false);
+  const [allCards, setAllCards] = useState(false);
 
   useEffect(() => {
     void refresh();
@@ -135,8 +167,14 @@ export function ModelsHub({ back, activeChoice, useLabel, onUse }: ModelsHubProp
     .map((x) => x.model);
 
   const shown = ordered.filter((model) => passes(model, fitOf(model), filters));
+  const folded = activeFilters(filters) === 0 && !allCards ? shown.length - FIRST_CARDS : 0;
+  const visible = folded > 0 ? shown.slice(0, FIRST_CARDS) : shown;
   const mine = readOnly ? [] : ordered.filter((model) => stateOf(model) !== 'none');
-  const installedCount = catalogue.filter((x) => installed.has(x.file)).length + ollama.count;
+  const owns = readOnly ? [] : ownModels(status, prefs);
+  // Own files come in through the shell's file dialog: the desktop app with the built-in model only.
+  const canImport = !readOnly && kind === 'desktop' && getPlatform().localModel.supported;
+  const installedCount =
+    catalogue.filter((x) => installed.has(x.file)).length + owns.length + ollama.count;
   const current: Tab = tab ?? (installedCount > 0 ? 'installed' : 'find');
   // The default tab is chosen once, when the status (and an Ollama probe) is back: a download finishing on
   // "Finden" must not move the page to "Installiert".
@@ -159,7 +197,14 @@ export function ModelsHub({ back, activeChoice, useLabel, onUse }: ModelsHubProp
   const errorText = error
     ? (m.errors[error] ?? tAi.local.errors[error] ?? tAi.local.errors.fallback)
     : undefined;
-  const errorOnCard = errorText !== undefined && catalogue.some((x) => x.file === actionFile);
+  const errorOnCard =
+    errorText !== undefined &&
+    (actionFile === IMPORT_ACTION ||
+      catalogue.some((x) => x.file === actionFile) ||
+      owns.some((x) => x.file === actionFile));
+  const importError =
+    error && actionFile === IMPORT_ACTION ? (m.own.errors[error] ?? errorText) : undefined;
+  const importing = busy === 'import';
 
   async function applyBuiltin(model: CatalogueModel) {
     if (onUse) {
@@ -170,6 +215,19 @@ export function ModelsHub({ back, activeChoice, useLabel, onUse }: ModelsHubProp
     }
     setDeviceDefault(model);
     toast(m.used(model.label));
+  }
+
+  async function applyOwn(model: LocalChatModel) {
+    // Never the device default: `ownUse` is only set where `onUse` applies to one chat.
+    if (onUse && ownUse) await onUse({ kind: 'own', model });
+  }
+
+  async function addOwn() {
+    setActionFile(IMPORT_ACTION);
+    const added = await importOwn();
+    if (!added) return; // a failure keeps `actionFile`, so its text shows in the section
+    setActionFile(undefined);
+    toast(m.own.added(added.name.replace(/\.gguf$/i, '')));
   }
 
   async function applyOllama(entryId: string, model: string) {
@@ -185,6 +243,8 @@ export function ModelsHub({ back, activeChoice, useLabel, onUse }: ModelsHubProp
   const compareItems: CompareItem[] = picked.flatMap((key): CompareItem[] => {
     const model = catalogue.find((x) => builtinKey(x.id) === key);
     if (model) return [{ kind: 'builtin', key, model, installed: installed.has(model.file) }];
+    const own = owns.find((x) => ownKey(x.file) === key);
+    if (own) return isReady(own) ? [{ kind: 'own', key, model: own }] : [];
     const name = ollamaModels.find((x) => ollamaKey(x) === key);
     return name && ollamaEntry ? [{ kind: 'ollama', key, entry: ollamaEntry, model: name }] : [];
   });
@@ -340,7 +400,20 @@ export function ModelsHub({ back, activeChoice, useLabel, onUse }: ModelsHubProp
                   <Button onClick={() => setFilters(NO_FILTERS)}>{m.filter.reset}</Button>
                 </EmptyState>
               ) : (
-                <ul className={styles.cards}>{shown.map(card)}</ul>
+                <>
+                  <ul className={styles.cards}>{visible.map(card)}</ul>
+                  {folded > 0 ? (
+                    <div className={styles.actions}>
+                      <Button
+                        variant="ghost"
+                        onClick={() => setAllCards(true)}
+                        data-testid="models-more"
+                      >
+                        {m.more(folded)}
+                      </Button>
+                    </div>
+                  ) : null}
+                </>
               )}
             </section>
           ) : (
@@ -358,6 +431,74 @@ export function ModelsHub({ back, activeChoice, useLabel, onUse }: ModelsHubProp
                   <ul className={styles.cards}>{mine.map(card)}</ul>
                 )}
               </section>
+              {canImport || owns.length > 0 ? (
+                <section
+                  className={styles.section}
+                  aria-labelledby="models-own"
+                  data-testid="models-own"
+                >
+                  <h2 id="models-own">{m.own.title}</h2>
+                  <p className={styles.muted}>{m.own.intro}</p>
+                  {owns.length > 0 ? (
+                    <ul className={styles.cards}>
+                      {owns.map((model) => (
+                        <OwnCard
+                          key={model.file}
+                          model={model}
+                          measured={prefs.speed?.[model.file]}
+                          active={model.id === activeBuiltin}
+                          useLabel={onUse && ownUse ? label : undefined}
+                          locked={busy !== undefined}
+                          errorText={
+                            errorOnCard && actionFile === model.file ? errorText : undefined
+                          }
+                          onTemplate={(template) => writeOwnMeta(model.file, { template })}
+                          onUse={() => {
+                            if (isReady(model)) void applyOwn(model);
+                          }}
+                          onRemove={() => {
+                            setActionFile(model.file);
+                            setPicked((keys) => keys.filter((k) => k !== ownKey(model.file)));
+                            void remove(model.file);
+                          }}
+                          compare={pick(ownKey(model.file))}
+                        />
+                      ))}
+                    </ul>
+                  ) : null}
+                  {importError ? (
+                    <p className={styles.error} role="alert" data-testid="models-own-error">
+                      {importError}
+                    </p>
+                  ) : null}
+                  {importing && progress ? (
+                    <div className={styles.state} role="status">
+                      <Progress
+                        value={progress.done}
+                        max={progress.total}
+                        label={m.own.title}
+                        valueText={m.own.copying(gib(progress.done), gib(progress.total))}
+                      />
+                      <span>{m.own.copying(gib(progress.done), gib(progress.total))}</span>
+                      <div className={styles.actions}>
+                        <Button onClick={cancelDownload} data-testid="models-own-cancel">
+                          {m.own.cancel}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : canImport && !importing ? (
+                    <div className={styles.actions}>
+                      <Button
+                        onClick={() => void addOwn()}
+                        disabled={busy !== undefined}
+                        data-testid="models-own-add"
+                      >
+                        {m.own.add}
+                      </Button>
+                    </div>
+                  ) : null}
+                </section>
+              ) : null}
               <OllamaPanel
                 entry={ollamaEntry}
                 state={ollama.state}

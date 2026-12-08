@@ -75,5 +75,27 @@ export function formatChatTurns(
           })
           .join('') + '<start_of_turn>model\n'
       );
+    case 'chatml':
+      return (
+        `<|im_start|>system\n${system}<|im_end|>\n` +
+        fitted.map((t) => `<|im_start|>${t.role}\n${t.content}<|im_end|>\n`).join('') +
+        '<|im_start|>assistant\n'
+      );
+    case 'granite':
+      return (
+        `<|start_of_role|>system<|end_of_role|>${system}<|end_of_text|>\n` +
+        fitted
+          .map((t) => `<|start_of_role|>${t.role}<|end_of_role|>${t.content}<|end_of_text|>\n`)
+          .join('') +
+        '<|start_of_role|>assistant<|end_of_role|>'
+      );
+    case 'llama3':
+      return (
+        `<|start_header_id|>system<|end_header_id|>\n\n${system}<|eot_id|>` +
+        fitted
+          .map((t) => `<|start_header_id|>${t.role}<|end_header_id|>\n\n${t.content}<|eot_id|>`)
+          .join('') +
+        '<|start_header_id|>assistant<|end_header_id|>\n\n'
+      );
   }
 }

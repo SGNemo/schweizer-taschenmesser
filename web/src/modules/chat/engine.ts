@@ -6,7 +6,8 @@
  * never sees the password vault; modules without `aiSchema` do not exist for it.
  */
 import { recordAttempts } from '@/core/ai/assistant';
-import { findModel, findModelByFile, type CatalogueModel } from '@/core/ai/local/catalogue';
+import { findModelByFile } from '@/core/ai/local/catalogue';
+import { chatModelOf, type LocalChatModel } from '@/core/ai/local/own';
 import { getLocalPrefs, recordLocalSpeed } from '@/core/ai/local/prefs';
 import { formatChatTurns } from '@/core/ai/local/prompts/chat';
 import { withLocalModel } from '@/core/ai/local/state';
@@ -178,16 +179,16 @@ async function systemOf(
 }
 
 /**
- * The built-in model that answers `thread`: its own (`localModel`) when that one is installed on this
- * device, else the device's chosen model.
+ * The built-in model that answers `thread`: its own (`localModel`, a catalogue model or an own GGUF
+ * file with a template) when that one is installed on this device, else the device's chosen model.
  */
-async function localModelOf(thread: Stored<Thread>): Promise<CatalogueModel | undefined> {
-  const own = thread.localModel ? findModel(thread.localModel) : undefined;
-  if (own) {
+async function localModelOf(thread: Stored<Thread>): Promise<LocalChatModel | undefined> {
+  if (thread.localModel) {
     const status = await getPlatform()
       .localModel.status()
       .catch(() => undefined);
-    if (status?.models.some((m) => m.file === own.file)) return own;
+    const own = chatModelOf(thread.localModel, status);
+    if (own && status?.models.some((m) => m.file === own.file)) return own;
   }
   return findModelByFile(getLocalPrefs().file);
 }
@@ -377,7 +378,7 @@ async function askProfile(
  * model in between). `sampling` only for a profile; left out, the request stays greedy as before.
  */
 async function generateLocal(
-  entry: CatalogueModel,
+  entry: LocalChatModel,
   prompt: string,
   instructed: boolean,
   opts: ReplyOptions,

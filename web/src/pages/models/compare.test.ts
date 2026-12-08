@@ -5,6 +5,7 @@ import {
   builtinKey,
   MAX_COMPARE,
   ollamaKey,
+  ownKey,
   runTrial,
   toggleKey,
   type CompareItem,
@@ -58,6 +59,30 @@ function collect() {
     },
   };
 }
+
+describe('own files in the trial', () => {
+  it('ask an own file like a built-in model (its template comes along)', async () => {
+    const { d, calls } = deps();
+    const c = collect();
+    const own = {
+      id: 'own-x.gguf',
+      label: 'X',
+      file: 'own-x.gguf',
+      template: 'llama3' as const,
+      bytes: 1,
+    };
+    await runTrial(
+      [{ kind: 'own', key: ownKey(own.file), model: own }],
+      'Frage',
+      'system',
+      new AbortController().signal,
+      c.report,
+      d,
+    );
+    expect(calls).toEqual(['start own-x.gguf', 'end own-x.gguf']);
+    expect(c.last.get(ownKey(own.file))).toMatchObject({ state: 'done', text: 'Antwort' });
+  });
+});
 
 describe('toggleKey', () => {
   it('adds in order, removes, and never goes past the maximum', () => {
