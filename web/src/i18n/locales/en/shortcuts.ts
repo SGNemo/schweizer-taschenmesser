@@ -15,6 +15,10 @@ export const shortcuts: Strings['shortcuts'] = {
     { keys: ['J', 'K'], text: 'Next / previous row (also ↓ ↑)' },
     { keys: ['Enter'], text: 'Open row' },
     { keys: ['E'], text: 'Edit row' },
+    {
+      keys: ['F2'],
+      text: 'Change the title in the row (also double click; Enter saves, Esc discards)',
+    },
     { keys: ['Space'], text: 'Tick off row' },
     { keys: ['Del'], text: 'Delete the focused row (undo with Ctrl+Z)' },
     { keys: ['/'], text: 'Search list' },
