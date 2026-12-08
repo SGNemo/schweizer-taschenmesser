@@ -11,7 +11,6 @@ import {
   med,
   metrics,
   nativeFrames,
-  readTrace,
   readTraceEvents,
   startTrace,
   summarizeTrace,
@@ -57,6 +56,16 @@ import {
  * LF_KNOCK=<knock-out>[+<knock-out>][,…] (pass B only, each knock-out in turn per run, see `KNOCK`; `all` = every single
  * one), with LF_KNOCK_INV=1 one `jump-1920-on` per knock-out with style invalidation tracking. LF_CROSS=1: `drag-1280`'s
  * steps, each under a trace, up to the first one that crosses a layout step (style ms and elements per step).
+ *
+ * Round 5: `real-max` / `real-restore` 1100×800 ↔ 2560×1369 (the real window; crosses the root font step at 2240 px of
+ * `ui/tokens.css`) and `nostep-max` / `nostep-restore` ↔ 2200×1369 (no step), on the overview and, as `set-…`, on the
+ * settings page (pass A there: rects of `main`'s upper levels), under `prefers-reduced-motion: reduce`. Pass B traces
+ * the compositor, raster and GPU/viz threads too (`TRACE_B`) and reports phases per thread (`ph`: `first` = trigger →
+ * two frames after the resize event, `settled`); after a jump it keeps tracing to LF_LATE ms (3000; 0 = off) after the
+ * trigger and lists every main-thread task over 16 ms (`ph.late`: offset from the resize, phases, heaviest script
+ * calls by where from and source, mapped with LF_MAPS). LF_CAP: the settle cap (10000 ms). Knock-outs `scenes`,
+ * `backdrop`, `shadows`, `font16`, `all4` (the four), `notrans` (no CSS transitions). LF_TRANS=1: the transition
+ * events after each jump by property and element.
  */
 const RATE = Number(process.env.LF_RATE ?? 4);
 const RUNS = Number(process.env.LF_RUNS ?? 5);
@@ -74,8 +83,11 @@ const STEPDIAG = process.env.LF_STEPDIAG === '1';
  * ms and `UpdateLayoutTree` element count per step (`crossDiag`). */
 const CROSS = process.env.LF_CROSS === '1';
 const SHOTS = process.env.LF_SHOTS;
+/** LF_TRANS=1: the jumps of LF_ONLY once each, counting the CSS transition events after the trigger (3 s) by property
+ * and element (`transDiag`). */
+const TRANS = process.env.LF_TRANS === '1';
 const QUIET = 600;
-const CAP = 10_000;
+const CAP = Number(process.env.LF_CAP ?? 10_000);
 const GRID = '[data-testid="home-grid"]';
 
 interface Size {
@@ -88,6 +100,10 @@ interface Scenario {
   to: Size;
   /** A drag in this many steps instead of a jump. */
   steps?: number;
+  /** Another page than the overview (`/settings`): pass A reads the rects of `main`'s upper levels instead. */
+  route?: string;
+  /** `prefers-reduced-motion: reduce` (as in the real-window recording). */
+  reduced?: boolean;
 }
 const SMALL = { width: 1100, height: 760 };
 const MAX = { width: 2000, height: 1080 };
@@ -113,6 +129,21 @@ const SCENARIOS: Scenario[] = [
     steps: 30,
   },
 ];
+// Round 5: the real window's maximise / restore (1100×800 ↔ 2560×1369, crosses the root font step at 2240 px,
+// `ui/tokens.css`) and the same without the step (↔ 2200×1369), on the overview and on the settings page (`set-…`).
+const R1100 = { width: 1100, height: 800 };
+const R2560 = { width: 2560, height: 1369 };
+const R2200 = { width: 2200, height: 1369 };
+for (const [prefix, route] of [
+  ['', undefined],
+  ['set-', '/settings'],
+] as const)
+  SCENARIOS.push(
+    { name: `${prefix}real-max`, from: R1100, to: R2560, route, reduced: true },
+    { name: `${prefix}real-restore`, from: R2560, to: R1100, route, reduced: true },
+    { name: `${prefix}nostep-max`, from: R1100, to: R2200, route, reduced: true },
+    { name: `${prefix}nostep-restore`, from: R2200, to: R1100, route, reduced: true },
+  );
 const wanted = (name: string) => !ONLY || ONLY.some((o) => name === o || name.startsWith(o));
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -128,10 +159,20 @@ interface Fiber {
   return: Fiber | null;
   stateNode: unknown;
 }
+/** A script of a long animation frame: what invoked it, where it is, its ms and forced style + layout ms. */
+interface LoafScript {
+  invoker: string;
+  type: string;
+  fn: string;
+  url: string;
+  pos: number;
+  ms: number;
+  forced: number;
+}
 interface LfB {
   on: boolean;
   stores: Record<string, number>;
-  loafs: { start: number; dur: number; block: number }[];
+  loafs: { start: number; dur: number; block: number; scripts?: LoafScript[] }[];
   commits: number;
   fibers: Fiber[];
 }
@@ -164,12 +205,34 @@ function lfInit() {
   try {
     new PerformanceObserver((list) => {
       if (!b.on) return;
-      for (const e of list.getEntries())
+      for (const e of list.getEntries()) {
+        const l = e as unknown as {
+          blockingDuration?: number;
+          scripts?: {
+            invoker: string;
+            invokerType: string;
+            sourceFunctionName: string;
+            sourceURL: string;
+            sourceCharPosition: number;
+            duration: number;
+            forcedStyleAndLayoutDuration: number;
+          }[];
+        };
         b.loafs.push({
           start: e.startTime,
           dur: e.duration,
-          block: (e as unknown as { blockingDuration?: number }).blockingDuration ?? 0,
+          block: l.blockingDuration ?? 0,
+          scripts: l.scripts?.map((x) => ({
+            invoker: x.invoker,
+            type: x.invokerType,
+            fn: x.sourceFunctionName,
+            url: x.sourceURL.replace(/^.*\/assets\//, ''),
+            pos: x.sourceCharPosition,
+            ms: Math.round(x.duration),
+            forced: Math.round(x.forcedStyleAndLayoutDuration),
+          })),
         });
+      }
     }).observe({ type: 'long-animation-frame' });
   } catch {
     // no LoAF in this engine
@@ -206,7 +269,7 @@ function lfBStart() {
   Object.assign(b, { on: true, stores: {}, loafs: [], commits: 0, fibers: [] });
 }
 
-function lfBCollect([t0, end]: readonly [number, number]) {
+function lfBCollect([t0, end, lateEnd]: readonly [number, number, number | undefined]) {
   const b = (window as unknown as { __lfB: LfB }).__lfB;
   b.on = false;
   const perCard: Record<string, { n: number; names: Record<string, number> }> = {};
@@ -234,6 +297,16 @@ function lfBCollect([t0, end]: readonly [number, number]) {
     loafSum: Math.round(loafs.reduce((a, l) => a + l.dur, 0)),
     loafMax: Math.round(Math.max(0, ...loafs.map((l) => l.dur))),
     loafBlock: Math.round(loafs.reduce((a, l) => a + l.block, 0)),
+    // every long animation frame up to `lateEnd` (the late-frame window), ms after t0, with its scripts
+    loafsLate: lateEnd
+      ? b.loafs
+          .filter((l) => l.start + l.dur > t0 && l.start < lateEnd)
+          .map((l) => ({
+            at: Math.round(l.start - t0),
+            ms: Math.round(l.dur),
+            scripts: l.scripts,
+          }))
+      : undefined,
   };
   b.fibers = [];
   return result;
@@ -542,6 +615,148 @@ function lfAWait([quiet, cap]: readonly [number, number]) {
         final: s.final(),
       });
     };
+    tick();
+  });
+}
+
+/** Pass A on another page than the overview (`Scenario.route`). */
+interface LfP {
+  t0: number;
+  done: boolean;
+  first: number;
+  lastRect: number;
+  lastContent: number;
+  steps: number;
+  frameCount: number;
+  stale: number[];
+  stop: () => void;
+}
+
+/**
+ * Pass A of a page without the overview's grid: after every frame (as `lfAStart`, stale samples dropped) the rects of
+ * `main`'s first five levels (at most 800 elements, page coordinates), and a MutationObserver on `main`.
+ */
+function lfPStart(target: number) {
+  const w = window as unknown as { __feel: Feel; __lfP: LfP };
+  const f = w.__feel;
+  const root = document.querySelector('main')!;
+  const els: Element[] = [];
+  const walk = (el: Element, depth: number) => {
+    for (const c of Array.from(el.children)) {
+      if (els.length >= 800) return;
+      els.push(c);
+      if (depth < 5) walk(c, depth + 1);
+    }
+  };
+  walk(root, 1);
+  const snap = () => {
+    const sx = root.scrollLeft + scrollX;
+    const sy = root.scrollTop + scrollY;
+    return els
+      .map((el) => {
+        const r = el.getBoundingClientRect();
+        return `${Math.round(r.x + sx)},${Math.round(r.y + sy)},${Math.round(r.width)},${Math.round(r.height)}`;
+      })
+      .join('|');
+  };
+  const s: LfP = {
+    t0: f.now(),
+    done: false,
+    first: 0,
+    lastRect: 0,
+    lastContent: 0,
+    steps: 0,
+    frameCount: 0,
+    stale: [],
+    stop: () => {},
+  };
+  w.__lfP = s;
+  let prev = snap();
+  const mo = new MutationObserver(() => (s.lastContent = f.now() - s.t0));
+  mo.observe(root, { subtree: true, childList: true, attributes: true, characterData: true });
+  const ch = new MessageChannel();
+  const queue: [number, number][] = [];
+  ch.port1.onmessage = () => {
+    const [t, rafVw] = queue.shift()!;
+    if (s.done) return;
+    if (innerWidth !== rafVw) {
+      s.stale.push(Math.round(t));
+      return;
+    }
+    s.frameCount++;
+    if (!s.first && innerWidth === target) s.first = t;
+    const cur = snap();
+    if (cur !== prev) {
+      s.lastRect = t;
+      s.steps++;
+    }
+    prev = cur;
+  };
+  const frame = () => {
+    if (s.done) return;
+    queue.push([f.now() - s.t0, innerWidth]);
+    ch.port2.postMessage(0);
+    f.raf(frame);
+  };
+  f.raf(frame);
+  s.stop = () => {
+    s.done = true;
+    mo.disconnect();
+    ch.port1.close();
+  };
+}
+
+function lfPWait([quiet, cap]: readonly [number, number]) {
+  const w = window as unknown as { __feel: Feel; __lfP: LfP };
+  const f = w.__feel;
+  const s = w.__lfP;
+  return new Promise<Record<string, unknown>>((resolve) => {
+    const tick = () => {
+      const now = f.now() - s.t0;
+      const last = Math.max(s.lastRect, s.lastContent, s.first);
+      const quietNow = s.first > 0 && now - last >= quiet;
+      if (!quietNow && now <= cap) {
+        f.st(tick, 25);
+        return;
+      }
+      s.stop();
+      resolve({
+        tFirstFrame: Math.round(s.first),
+        tLayoutFinal: Math.round(s.lastRect),
+        layoutSteps: s.steps,
+        tContentFinal: Math.round(s.lastContent),
+        packs: 0,
+        frames: s.frameCount,
+        capped: !quietNow,
+        stale: s.stale,
+      });
+    };
+    tick();
+  });
+}
+
+/**
+ * Right before the trigger: user-timing marks for the trace (`lf:t0` now, `lf:resize` at the window's `resize` event,
+ * `lf:first` two frames after it), and a wait until `ms` after `lf:t0` (the late-frame window).
+ */
+function lfMarks() {
+  const f = (window as unknown as { __feel: Feel }).__feel;
+  for (const m of ['lf:t0', 'lf:resize', 'lf:first']) f.perf.clearMarks(m);
+  f.perf.mark('lf:t0');
+  addEventListener(
+    'resize',
+    () => {
+      f.perf.mark('lf:resize');
+      f.raf(() => f.raf(() => f.perf.mark('lf:first')));
+    },
+    { once: true },
+  );
+}
+function lfUntil(ms: number) {
+  const f = (window as unknown as { __feel: Feel }).__feel;
+  const at = f.perf.getEntriesByName('lf:t0').at(-1)?.startTime ?? f.now();
+  return new Promise<void>((resolve) => {
+    const tick = () => (f.now() - at >= ms ? resolve() : f.st(tick, 50));
     tick();
   });
 }
@@ -974,6 +1189,70 @@ async function crossDiag(c: Ctx) {
   console.log(`written ${file}`);
 }
 
+/** LF_TRANS: per jump, the `transitionrun` / `transitionend` / `transitioncancel` events within 3 s after the trigger,
+ * by property and by element (tag and first class without the module hash). */
+async function transDiag(c: Ctx, list: Scenario[]) {
+  const out: Record<string, unknown> = {};
+  for (const sc of list.filter((x) => !x.steps)) {
+    await ensure(c, sc);
+    await startAt(c.page, sc.from, settleOf(sc));
+    await c.page.evaluate(() => {
+      const w = window as unknown as { __lfT: Record<string, Record<string, number>> };
+      const t: Record<string, Record<string, number>> = {
+        run: {},
+        end: {},
+        cancel: {},
+        byEl: {},
+        durations: {},
+      };
+      w.__lfT = t;
+      const add = (o: Record<string, number>, k: string) => (o[k] = (o[k] ?? 0) + 1);
+      for (const type of ['run', 'end', 'cancel'] as const)
+        document.addEventListener(
+          `transition${type}`,
+          (e) => {
+            const te = e as TransitionEvent;
+            add(t[type]!, te.propertyName);
+            if (type === 'run') {
+              const el = te.target as Element;
+              const cls = String(el.className?.toString?.() ?? '')
+                .split(' ')[0]!
+                .replace(/_[0-9a-z]{5}_\d+$/, '');
+              add(t.byEl!, `${el.tagName.toLowerCase()}.${cls} ${te.propertyName}`);
+              add(t.durations!, getComputedStyle(el).transitionDuration.split(',')[0] ?? '?');
+            }
+          },
+          true,
+        );
+    });
+    await c.page.setViewportSize(sc.to);
+    await c.page.waitForTimeout(3000);
+    out[sc.name] = await c.page.evaluate(() => {
+      const t = (window as unknown as { __lfT: Record<string, Record<string, number>> }).__lfT;
+      const top = (o: Record<string, number>, n: number) =>
+        Object.fromEntries(
+          Object.entries(o)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, n),
+        );
+      return {
+        run: Object.values(t.run!).reduce((a, x) => a + x, 0),
+        end: Object.values(t.end!).reduce((a, x) => a + x, 0),
+        cancel: Object.values(t.cancel!).reduce((a, x) => a + x, 0),
+        byProperty: top(t.run!, 12),
+        byElement: top(t.byEl!, 20),
+        durations: top(t.durations!, 8),
+        reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      };
+    });
+    // a fresh page for the next jump: the listeners stay on this document
+    c.route = '';
+  }
+  const file = `${OUT}/${LABEL}-trans-${RATE}x.json`;
+  writeFileSync(file, JSON.stringify(out, null, 2));
+  console.log(`written ${file}`);
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Runner
 
@@ -984,16 +1263,40 @@ interface Ctx {
   b: Record<string, Record<string, unknown>[]>;
   c: Record<string, { shrink: number[]; back: number[] }>;
   profiles: Record<string, unknown>;
+  /** The page open now and whether reduced motion is emulated (`ensure`). */
+  route: string;
+  reduced: boolean;
 }
 
-async function quiet(page: Page) {
+/** What "settled" waits for on a scenario's page: the overview's grid, or the page's heading. */
+const settleOf = (sc: Scenario) => (sc.route && sc.route !== '/' ? 'h1' : 'grid');
+
+async function quiet(page: Page, extra = 'grid') {
   await page.evaluate(arm, { first: 'now' } as Arm);
-  await page.evaluate(waitSettled, [QUIET, CAP, 'grid'] as const);
+  await page.evaluate(waitSettled, [QUIET, CAP, extra] as const);
 }
 
-async function startAt(page: Page, size: Size) {
+async function startAt(page: Page, size: Size, extra = 'grid') {
   await page.setViewportSize(size);
-  await quiet(page);
+  await quiet(page, extra);
+}
+
+/** The scenario's page open and its motion preference emulated (a page change loads the app anew). */
+async function ensure(c: Ctx, sc: Scenario) {
+  const route = sc.route ?? '/';
+  const reduced = !!sc.reduced;
+  if (c.reduced !== reduced) {
+    await c.page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
+    c.reduced = reduced;
+  }
+  if (c.route === route) return;
+  if (route === '/') await openOverview(c.page);
+  else {
+    await c.page.goto(route);
+    await expect(c.page.locator('main h1').first()).toBeVisible({ timeout: 30_000 });
+    await quiet(c.page, 'h1');
+  }
+  c.route = route;
 }
 
 /**
@@ -1034,6 +1337,14 @@ async function trigger(page: Page, sc: Scenario, cdp?: CDPSession) {
 }
 
 async function passA(c: Ctx, sc: Scenario) {
+  await ensure(c, sc);
+  if (sc.route && sc.route !== '/') {
+    await startAt(c.page, sc.from, 'h1');
+    await c.page.evaluate(lfPStart, sc.to.width);
+    await trigger(c.page, sc);
+    (c.a[sc.name] ??= []).push(await c.page.evaluate(lfPWait, [QUIET, CAP] as const));
+    return;
+  }
   await startAt(c.page, sc.from);
   await c.page.evaluate(lfAStart, [sc.to.width, false] as const);
   await trigger(c.page, sc);
@@ -1043,29 +1354,58 @@ async function passA(c: Ctx, sc: Scenario) {
 
 async function passB(c: Ctx, sc: Scenario, profile = false) {
   const { page, cdp } = c;
-  await startAt(page, sc.from);
+  await ensure(c, sc);
+  const ex = settleOf(sc);
+  await startAt(page, sc.from, ex);
   if (profile) {
     await cdp.send('Profiler.enable');
     await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
     await cdp.send('Profiler.start');
-  } else await startTrace(cdp);
+  } else await startTrace(cdp, TRACE_B);
   const before = await metrics(cdp);
   await page.evaluate(lfBStart);
-  await page.evaluate(arm, { first: sc.steps ? 'now' : 'resize' } as Arm);
+  await page.evaluate(arm, { first: sc.steps ? 'now' : 'resize', extra: ex } as Arm & {
+    extra: string;
+  });
   const t0 = await page.evaluate(() => (window as unknown as { __feel: Feel }).__feel.t0);
+  await page.evaluate(lfMarks);
   const steps = await trigger(page, sc, profile ? undefined : cdp);
-  const r = (await page.evaluate(waitSettled, [QUIET, CAP, 'grid'] as const)) as Record<
+  const r = (await page.evaluate(waitSettled, [QUIET, CAP, ex] as const)) as Record<
     string,
     unknown
   >;
   const after = await metrics(cdp);
-  const extra = await page.evaluate(lfBCollect, [t0, t0 + (r.settled as number) + 1] as const);
+  // Jumps: the trace runs on to LATE_MS after the trigger (late frames), at least 1 s past "settled".
+  const lateMs =
+    !sc.steps && !profile && LATE_MS > 0 ? Math.max(LATE_MS, (r.settled as number) + 1000) : 0;
+  if (lateMs) await page.evaluate(lfUntil, lateMs);
+  const extra = await page.evaluate(lfBCollect, [
+    t0,
+    t0 + (r.settled as number) + 1,
+    lateMs ? t0 + lateMs : undefined,
+  ] as const);
   if (profile) {
     const { profile: p } = (await cdp.send('Profiler.stop')) as { profile: CpuProfile };
     c.profiles[sc.name] = profileByDir(p as Parameters<typeof profileByDir>[0]);
     return;
   }
-  const trace = await readTrace(cdp, sc.steps ?? 1);
+  const events = (await readTraceEvents(cdp)) as Ev[];
+  const trace = summarizeTrace(events, sc.steps ?? 1);
+  const m = marksOf(events);
+  const settledEnd = m.t0 !== undefined ? m.t0 + ((r.settled as number) + 1) * 1000 : Infinity;
+  const ph =
+    m.t0 !== undefined
+      ? phaseTrace(
+          events,
+          {
+            ...(m.first !== undefined ? { first: [m.t0, m.first] as [number, number] } : {}),
+            settled: [m.t0, settledEnd],
+          },
+          m.resize ?? m.t0,
+          lateMs ? [m.t0, m.t0 + lateMs * 1000] : undefined,
+        )
+      : {};
+  nameLate(ph, extra.loafsLate);
   const { rendered: _r, commits: _c, frames: _f, rectLast: _l, rectFrames: _rf, ...rest } = r;
   const sample: Record<string, unknown> = {
     ...rest,
@@ -1074,6 +1414,11 @@ async function passB(c: Ctx, sc: Scenario, profile = false) {
     forced: trace.forced,
     forcedCount: trace.forcedCount,
     ...extra,
+    ph,
+    resizeAfterT0:
+      m.t0 !== undefined && m.resize !== undefined
+        ? Math.round((m.resize - m.t0) / 100) / 10
+        : undefined,
   };
   if (steps) {
     const s = [...steps.times].sort((a, b) => a - b);
@@ -1463,6 +1808,46 @@ function lfKCss([parts, tokens]: readonly [string[], [string, string][]]) {
           `margin-inline:${p === 'fixedleft' ? '0 auto' : 'auto'}!important;${row ? 'flex-grow:0!important;' : ''}}`,
       );
     }
+    // Round 5: scene pictures off (the drawings of panorama and sky tiles, card pictures and signs), the top bar's
+    // backdrop filter, every box shadow and drop-shadow filter, and the root font fixed at 16 px at every width
+    // (beats the 2240 / 3000 px steps and the text-size setting of `ui/tokens.css`).
+    if (p === 'scenes') {
+      const sel =
+        '[data-testid="panorama"] > svg,[data-testid="sky-tile"] > svg,[data-testid="card-picture"],[data-testid="card-sign"]';
+      found.scenes = document.querySelectorAll(sel).length;
+      css.push(`${sel}{display:none!important}`);
+    }
+    if (p === 'backdrop') {
+      found.backdrop = Array.from(document.querySelectorAll('*')).filter(
+        (e) => !['', 'none'].includes(getComputedStyle(e).getPropertyValue('backdrop-filter')),
+      ).length;
+      css.push(
+        '[class*="_topbar_"]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
+      );
+    }
+    if (p === 'shadows') {
+      let box = 0;
+      let drop = 0;
+      for (const e of Array.from(document.querySelectorAll('*'))) {
+        const cs = getComputedStyle(e);
+        if (cs.boxShadow !== 'none') box++;
+        if (cs.filter.includes('drop-shadow')) {
+          drop++;
+          e.setAttribute('data-lf-ds', '');
+        }
+      }
+      found.shadows = { boxShadow: box, dropShadow: drop };
+      css.push(
+        '*,*::before,*::after{box-shadow:none!important}[data-lf-ds]{filter:none!important}',
+      );
+    }
+    // Not a round-5 knock-out of the brief: no CSS transitions at all (under reduced motion the global rule of
+    // `ui/global.css` turns `transition: all 0s` into 0.01 ms transitions of every changed property).
+    if (p === 'notrans') css.push('*,*::before,*::after{transition:none!important}');
+    if (p === 'font16') {
+      found.font16 = getComputedStyle(document.documentElement).fontSize;
+      css.push(':root{font-size:16px!important}');
+    }
     if (p === 'clipcards') {
       const cards = Array.from(grid.querySelectorAll(':scope > [data-testid^="widget-"]'));
       found.clipcards = cards.length;
@@ -1581,6 +1966,327 @@ function knockTrace(events: TraceEvent[]) {
     traceFirstMs:
       t0 !== undefined && t1 !== undefined ? Math.round((t1 - t0) / 100) / 10 : undefined,
   };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Round 5: pass B's phases per thread and the late frames (trace of `TRACE_B`)
+
+/** Pass B's trace: the main thread's phases, the compositor, raster and GPU/viz threads (`startTrace` adds these). */
+const TRACE_B = ['viz', 'gpu', 'blink', 'toplevel', 'disabled-by-default-devtools.timeline.frame'];
+/** After a jump, pass B keeps tracing until this many ms after the trigger (`LF_LATE`, 0 = off) for the late frames. */
+const LATE_MS = Number(process.env.LF_LATE ?? 3000);
+
+type Ev = TraceEvent & {
+  cat?: string;
+  kids?: Ev[];
+  up?: Ev;
+  self?: number;
+};
+interface Phases {
+  taskMs: number;
+  scriptMs: number;
+  styleMs: number;
+  styles: number;
+  styleElements: number;
+  layoutMs: number;
+  layouts: number;
+  prePaintMs: number;
+  paintMs: number;
+  commitMs: number;
+  gcMs: number;
+  otherMs: number;
+  forcedStyleMs: number;
+  forcedLayoutMs: number;
+  compositorMs: number;
+  rasterMs: number;
+  gpuMs: number;
+  vizMs: number;
+}
+const PHASE: Record<string, keyof Phases> = {
+  UpdateLayoutTree: 'styleMs',
+  Layout: 'layoutMs',
+  PrePaint: 'prePaintMs',
+  Paint: 'paintMs',
+  PaintImage: 'paintMs',
+  Layerize: 'commitMs',
+  Commit: 'commitMs',
+  UpdateLayer: 'commitMs',
+  UpdateLayerTree: 'commitMs',
+  CompositeLayers: 'commitMs',
+  FunctionCall: 'scriptMs',
+  EvaluateScript: 'scriptMs',
+  FireAnimationFrame: 'scriptMs',
+  TimerFire: 'scriptMs',
+  EventDispatch: 'scriptMs',
+  RunMicrotasks: 'scriptMs',
+  FireIdleCallback: 'scriptMs',
+  MinorGC: 'gcMs',
+  MajorGC: 'gcMs',
+};
+const phaseOf = (name: string): keyof Phases => {
+  const p = PHASE[name];
+  if (p) return p;
+  if (/GC/.test(name)) return 'gcMs';
+  if (/^v8\.|^V8\./.test(name)) return 'scriptMs';
+  return 'otherMs';
+};
+/** Main-thread events that form the phase tree (devtools timeline, top-level tasks, V8); `blink`/`cc` detail is left out. */
+const inTree = (e: Ev) =>
+  (e.cat ?? '')
+    .split(',')
+    .some((c) =>
+      [
+        'devtools.timeline',
+        'disabled-by-default-devtools.timeline',
+        'toplevel',
+        'v8',
+        'v8.execute',
+      ].includes(c),
+    );
+const forcedOf = (e: Ev) =>
+  (e.name === 'Layout' || e.name === 'UpdateLayoutTree') &&
+  !!(e.args?.beginData?.stackTrace ?? e.args?.data?.stackTrace)?.length;
+
+/** Nests one thread's complete events (by time) and sets each one's self time; returns the roots. */
+function nest(list: Ev[]): Ev[] {
+  list.sort((a, b) => a.ts! - b.ts! || b.dur! - a.dur!);
+  const roots: Ev[] = [];
+  const stack: Ev[] = [];
+  for (const e of list) {
+    e.kids = [];
+    while (stack.length && stack.at(-1)!.ts! + stack.at(-1)!.dur! <= e.ts!) stack.pop();
+    const up = stack.at(-1);
+    if (up) {
+      up.kids!.push(e);
+      e.up = up;
+    } else roots.push(e);
+    stack.push(e);
+  }
+  for (const e of list)
+    e.self = Math.max(0, e.dur! - e.kids!.reduce((a, k) => a + k.dur!, 0)) / 1000;
+  return roots;
+}
+const walkEv = (e: Ev, fn: (x: Ev) => void) => {
+  fn(e);
+  for (const k of e.kids ?? []) walkEv(k, fn);
+};
+
+function phasesOf(roots: Ev[]): Omit<Phases, 'compositorMs' | 'rasterMs' | 'gpuMs' | 'vizMs'> {
+  const p = {
+    taskMs: 0,
+    scriptMs: 0,
+    styleMs: 0,
+    styles: 0,
+    styleElements: 0,
+    layoutMs: 0,
+    layouts: 0,
+    prePaintMs: 0,
+    paintMs: 0,
+    commitMs: 0,
+    gcMs: 0,
+    otherMs: 0,
+    forcedStyleMs: 0,
+    forcedLayoutMs: 0,
+  };
+  for (const r of roots) {
+    p.taskMs += r.dur! / 1000;
+    walkEv(r, (e) => {
+      p[phaseOf(e.name) as keyof typeof p] += e.self!;
+      if (e.name === 'UpdateLayoutTree') {
+        p.styles++;
+        p.styleElements += Number(e.args?.elementCount ?? 0);
+        if (forcedOf(e)) p.forcedStyleMs += e.dur! / 1000;
+      }
+      if (e.name === 'Layout') {
+        p.layouts++;
+        if (forcedOf(e)) p.forcedLayoutMs += e.dur! / 1000;
+      }
+    });
+  }
+  return p;
+}
+
+const FN_VIA: Record<string, string> = {
+  FireAnimationFrame: 'rAF',
+  TimerFire: 'timer',
+  FireIdleCallback: 'idle callback',
+  RunMicrotasks: 'microtask',
+  EvaluateScript: 'script',
+};
+/** Where a script call came from: rAF, timer, event `type`, or the name of the event it runs in. */
+function viaOf(fc: Ev): string {
+  for (let u = fc.up; u; u = u.up) {
+    if (FN_VIA[u.name]) return FN_VIA[u.name]!;
+    if (u.name === 'EventDispatch')
+      return `event ${(u.args as { data?: { type?: string } } | undefined)?.data?.type ?? '?'}`;
+    if (u.name !== 'FunctionCall' && !/^v8|^V8/.test(u.name)) return `in ${u.name}`;
+  }
+  return 'task';
+}
+
+/**
+ * Phases per thread in [from, to] (trace µs) of the renderer that holds `lf:t0`: the main thread's phases by self time
+ * (script, style with count and elements, layout, pre-paint, paint, layerize + commit, GC, other; forced style/layout
+ * inclusive), its top-level task ms, and the busy ms (top-level events) of its compositor thread, its raster threads
+ * (sum) and of the GPU process's main thread and the viz compositor thread. With `late`: every top-level main-thread
+ * task over 16 ms in the window, its offset from `ref`, phases and its three heaviest script calls (where from, source
+ * via LF_MAPS).
+ */
+function phaseTrace(
+  events: Ev[],
+  windows: Record<string, [number, number]>,
+  ref: number,
+  late?: [number, number],
+) {
+  const threads = new Map<string, string>();
+  for (const e of events)
+    if (e.ph === 'M' && e.name === 'thread_name')
+      threads.set(`${e.pid}:${e.tid}`, e.args?.name ?? '?');
+  const mark = events.find((e) => e.name === 'lf:t0');
+  const pid = mark?.pid;
+  const mainKey = mark ? `${mark.pid}:${mark.tid}` : '';
+  const byThread = new Map<string, Ev[]>();
+  for (const e of events) {
+    if (e.ph !== 'X' || e.dur === undefined || e.ts === undefined) continue;
+    const k = `${e.pid}:${e.tid}`;
+    if (k === mainKey && !inTree(e)) continue;
+    let l = byThread.get(k);
+    if (!l) byThread.set(k, (l = []));
+    l.push(e);
+  }
+  const rootsOf = new Map<string, Ev[]>();
+  for (const [k, l] of byThread) rootsOf.set(k, nest(l));
+  const busy = (pred: (name: string, key: string) => boolean, from: number, to: number) => {
+    let ms = 0;
+    for (const [k, roots] of rootsOf) {
+      if (!pred(threads.get(k) ?? '?', k)) continue;
+      for (const r of roots) if (r.ts! >= from && r.ts! < to) ms += r.dur! / 1000;
+    }
+    return ms;
+  };
+  const inPid = (k: string) => pid !== undefined && k.startsWith(`${pid}:`);
+  const mainRoots = rootsOf.get(mainKey) ?? [];
+  const round = (o: Record<string, number>) =>
+    Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Math.round(v * 10) / 10]));
+  const out: Record<string, unknown> = {};
+  for (const [name, [from, to]] of Object.entries(windows)) {
+    out[name] = round({
+      ...phasesOf(mainRoots.filter((r) => r.ts! >= from && r.ts! < to)),
+      compositorMs: busy((n, k) => n === 'Compositor' && inPid(k), from, to),
+      rasterMs: busy((n, k) => n.startsWith('CompositorTileWorker') && inPid(k), from, to),
+      gpuMs: busy((n) => n === 'CrGpuMain', from, to),
+      vizMs: busy((n) => n === 'VizCompositorThread', from, to),
+    });
+  }
+  if (late) {
+    const [from, to] = late;
+    const long = mainRoots.filter((r) => r.ts! >= from && r.ts! < to && r.dur! > 16_000);
+    out.late = long.map((r) => {
+      const ph = phasesOf([r]);
+      // Script calls by where they come from: the outermost call with a source (the harness's rAF wrapper has none),
+      // grouped by where from, function and source, the three heaviest groups.
+      const groups = new Map<
+        string,
+        { via: string; fn: string; at: string; n: number; ms: number; forcedMs: number }
+      >();
+      walkEv(r, (e) => {
+        if (e.name !== 'FunctionCall' || !urlOf(e) || hasUpUrl(e.up)) return;
+        const d = (e.args as { data?: Record<string, unknown> } | undefined)?.data ?? {};
+        const [src, srcLine] = sourceOf(
+          urlOf(e),
+          Math.max(0, Number(d.lineNumber ?? 1) - 1),
+          Math.max(0, Number(d.columnNumber ?? 1) - 1),
+        );
+        let forced = 0;
+        walkEv(e, (x) => {
+          if (forcedOf(x)) forced += x.dur! / 1000;
+        });
+        const via = viaOf(e);
+        const fn = String(d.functionName ?? '') || '(anonymous)';
+        const at = `${src}:${srcLine}`;
+        const key = `${via}|${fn}|${at}`;
+        const g = groups.get(key) ?? { via, fn, at, n: 0, ms: 0, forcedMs: 0 };
+        g.n++;
+        g.ms += e.dur! / 1000;
+        g.forcedMs += forced;
+        groups.set(key, g);
+      });
+      const top = [...groups.values()]
+        .sort((a, b) => b.ms - a.ms)
+        .slice(0, 3)
+        .map((g) => ({
+          ...g,
+          ms: Math.round(g.ms * 10) / 10,
+          forcedMs: Math.round(g.forcedMs * 10) / 10,
+        }));
+      let frame = false;
+      walkEv(r, (e) => {
+        if (e.name === 'Paint' || e.name === 'PrePaint' || e.name === 'FireAnimationFrame')
+          frame = true;
+      });
+      return {
+        at: Math.round((r.ts! - ref) / 100) / 10,
+        ms: Math.round(r.dur! / 100) / 10,
+        kind: frame ? 'frame' : 'task',
+        ...round({
+          scriptMs: ph.scriptMs,
+          styleMs: ph.styleMs,
+          styleElements: ph.styleElements,
+          layoutMs: ph.layoutMs,
+          forcedStyleMs: ph.forcedStyleMs,
+          forcedLayoutMs: ph.forcedLayoutMs,
+          paintMs: ph.paintMs + ph.prePaintMs + ph.commitMs,
+        }),
+        top,
+      };
+    });
+    const last = long.at(-1);
+    out.tLastLong = last ? Math.round((last.ts! + last.dur! - ref) / 100) / 10 : 0;
+  }
+  return out;
+}
+const urlOf = (e: Ev) =>
+  String((e.args as { data?: { url?: string } } | undefined)?.data?.url ?? '');
+const hasUpUrl = (e: Ev | undefined): boolean =>
+  !!e && ((e.name === 'FunctionCall' && !!urlOf(e)) || hasUpUrl(e.up));
+
+/** A LoAF script's place (`sourceCharPosition` in the served file of LF_MAPS) as `source:line`. */
+const fileCache = new Map<string, string | null>();
+function posSource(file: string, pos: number): string {
+  if (!MAPS || !file || pos < 0) return '';
+  if (!fileCache.has(file)) {
+    const path = `${MAPS}/assets/${file}`;
+    fileCache.set(file, existsSync(path) ? readFileSync(path, 'utf8') : null);
+  }
+  const text = fileCache.get(file);
+  if (!text) return '';
+  const before = text.slice(0, pos);
+  const line = before.split('\n').length - 1;
+  const col = pos - (before.lastIndexOf('\n') + 1);
+  const [src, srcLine] = sourceOf(`/assets/${file}`, line, col);
+  return `${src}:${srcLine}`;
+}
+
+/** Names the late frames' calls that the trace only knows by their task (observers) from the LoAF scripts. */
+function nameLate(
+  ph: Record<string, unknown>,
+  loafs: { scripts?: (LoafScript & { at?: string })[] }[] | undefined,
+) {
+  const scripts = (loafs ?? []).flatMap((l) => l.scripts ?? []);
+  for (const s of scripts) s.at = posSource(s.url, s.pos);
+  for (const l of (ph.late ?? []) as { top: { via: string; at: string }[] }[])
+    for (const t of l.top)
+      if (t.via.startsWith('in ')) {
+        const hit = scripts.find((s) => s.at && s.at === t.at);
+        if (hit) t.via = hit.invoker;
+      }
+}
+
+/** The window bounds of one pass-B run in trace µs: `lf:t0` (and `lf:resize`, `lf:first`) marks. */
+function marksOf(events: Ev[]) {
+  const ts = (n: string) => events.find((e) => e.name === n)?.ts;
+  const t0 = ts('lf:t0');
+  return { t0, resize: ts('lf:resize') ?? t0, first: ts('lf:first') };
 }
 
 /** Where a node is: the top-level region of the shell or the overview. */
@@ -1743,30 +2449,37 @@ interface Applied {
   handle: Awaited<ReturnType<Page['addStyleTag']>> | null;
   extra: string;
   found: Record<string, unknown>;
+  /** What the page settles on without knock-outs (`settleOf`). */
+  base: string;
 }
 
 /** Start size, settled; then the CSS knock-outs, settled again. */
 async function applyKnock(page: Page, sc: Scenario, parts: string[]): Promise<Applied> {
-  await startAt(page, sc.from);
-  const extra = parts.some((p) => p === 'nogrid' || p === 'nooverview') ? '' : 'grid';
+  const base = settleOf(sc);
+  await startAt(page, sc.from, base);
+  const extra = parts.some((p) => p === 'nogrid' || p === 'nooverview') ? '' : base;
   const { css, found } = await page.evaluate(lfKCss, [parts, VW_TOKENS] as const);
   const handle = css ? await page.addStyleTag({ content: css }) : null;
   await page.evaluate(arm, { first: 'now', extra } as Arm & { extra: string });
   await page.evaluate(waitSettled, [QUIET, CAP, extra] as const);
-  return { handle, extra, found };
+  return { handle, extra, found, base };
 }
 
 async function removeKnock(page: Page, a: Applied) {
   if (!a.handle) return;
   await a.handle.evaluate((el) => (el as Element).remove());
-  await quiet(page);
+  await page.evaluate(() =>
+    document.querySelectorAll('[data-lf-ds]').forEach((e) => e.removeAttribute('data-lf-ds')),
+  );
+  await quiet(page, a.base);
 }
 
 /** One timing run (as pass B) under the knock-outs in `parts`. */
 async function passK(c: Ctx, sc: Scenario, parts: string[]) {
   const { page, cdp } = c;
+  await ensure(c, sc);
   const applied = await applyKnock(page, sc, parts);
-  await startTrace(cdp);
+  await startTrace(cdp, TRACE_B);
   const before = await metrics(cdp);
   await page.evaluate(lfBStart);
   await page.evaluate(() => ((window as unknown as { __lfK: LfK }).__lfK.exempt = true));
@@ -1774,14 +2487,20 @@ async function passK(c: Ctx, sc: Scenario, parts: string[]) {
     extra: string;
   });
   const t0 = await page.evaluate(() => (window as unknown as { __feel: Feel }).__feel.t0);
+  await page.evaluate(lfMarks);
   const on = await page.evaluate(lfKOn, parts);
   const steps = await trigger(page, sc, cdp);
   const r = await page.evaluate(waitSettled, [QUIET, CAP, applied.extra] as const);
   const after = await metrics(cdp);
   const dropped = await page.evaluate(lfKOff);
-  const extra = await page.evaluate(lfBCollect, [t0, t0 + (r.settled as number) + 1] as const);
-  const events = await readTraceEvents(cdp);
+  const extra = await page.evaluate(lfBCollect, [
+    t0,
+    t0 + (r.settled as number) + 1,
+    undefined,
+  ] as const);
+  const events = (await readTraceEvents(cdp)) as Ev[];
   const sum = summarizeTrace(events, sc.steps ?? 1);
+  const m = marksOf(events);
   const sample: Record<string, unknown> = {
     first: r.first,
     settled: r.settled,
@@ -1789,6 +2508,17 @@ async function passK(c: Ctx, sc: Scenario, parts: string[]) {
     ...cdpDeltas(before, after),
     paintMs: sum.paintMs,
     ...knockTrace(events),
+    ph:
+      m.t0 !== undefined
+        ? phaseTrace(
+            events,
+            {
+              ...(m.first !== undefined ? { first: [m.t0, m.first] as [number, number] } : {}),
+              settled: [m.t0, m.t0 + ((r.settled as number) + 1) * 1000],
+            },
+            m.resize ?? m.t0,
+          )
+        : {},
     commits: extra.commits,
     rendered: extra.rendered,
     found: applied.found,
@@ -1803,12 +2533,20 @@ async function passK(c: Ctx, sc: Scenario, parts: string[]) {
   return sample;
 }
 
-async function knockRun(c: Ctx, list: Scenario[]) {
+/** `all4` = the four knock-outs of round 5 together; otherwise parts joined with `+`. */
+const partsOf = (knock: string) =>
+  knock === 'none'
+    ? []
+    : knock
+        .split('+')
+        .flatMap((k) => (k === 'all4' ? ['scenes', 'backdrop', 'shadows', 'font16'] : [k]));
+
+async function knockRun(c: Ctx, list: Scenario[], active: number, cards: number) {
   const knocks = KNOCK!.includes('all') ? KNOCK_ALL : KNOCK!;
   const file = `${OUT}/${LABEL}-knock-${RATE}x.json`;
   if (KNOCK_INV) {
     const out: Record<string, unknown> = {};
-    for (const knock of knocks) out[knock] = await invalidations(c, knock.split('+'));
+    for (const knock of knocks) out[knock] = await invalidations(c, partsOf(knock));
     writeFileSync(`${OUT}/${LABEL}-invalidation-${RATE}x.json`, JSON.stringify(out, null, 2));
     console.log(`written ${OUT}/${LABEL}-invalidation-${RATE}x.json`);
     return;
@@ -1818,12 +2556,15 @@ async function knockRun(c: Ctx, list: Scenario[]) {
     const began = Date.now();
     for (const knock of knocks)
       for (const sc of list) {
-        const parts = knock === 'none' ? [] : knock.split('+');
-        ((res[sc.name] ??= {})[knock] ??= []).push(await passK(c, sc, parts));
+        ((res[sc.name] ??= {})[knock] ??= []).push(await passK(c, sc, partsOf(knock)));
       }
     writeFileSync(
       file,
-      JSON.stringify({ meta: { label: LABEL, rate: RATE, runs: r + 1, knocks }, res }, null, 2),
+      JSON.stringify(
+        { meta: { label: LABEL, rate: RATE, runs: r + 1, knocks, active, cards }, res },
+        null,
+        2,
+      ),
     );
     console.log(
       `knock ${RATE}x run ${r + 1}/${RUNS} (${Math.round((Date.now() - began) / 1000)} s)`,
@@ -1844,15 +2585,38 @@ async function run(page: Page) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Performance.enable');
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE });
-  const c: Ctx = { page, cdp, a: {}, b: {}, c: {}, profiles: {} };
+  const c: Ctx = { page, cdp, a: {}, b: {}, c: {}, profiles: {}, route: '/', reduced: false };
   if (SHOTS) await page.emulateMedia({ colorScheme: 'light' });
   await openOverview(page);
+  // How many modules are on (the real-window recording: 30) and how many cards the overview shows.
+  const active = await page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const open = indexedDB.open('taschenmesser');
+        open.onsuccess = () => {
+          const req = open.result.transaction('_modules').objectStore('_modules').getAll();
+          req.onsuccess = () => {
+            resolve(
+              (req.result as { enabled: boolean; deletedAt: unknown }[]).filter(
+                (m) => m.enabled && !m.deletedAt,
+              ).length,
+            );
+            open.result.close();
+          };
+          req.onerror = () => resolve(-1);
+        };
+        open.onerror = () => resolve(-1);
+      }),
+  );
+  const cards = await page.locator(`${GRID} > [data-testid^="widget-"]`).count();
+  console.log(`modules on: ${active}, overview cards: ${cards}`);
   const list = SCENARIOS.filter((s) => wanted(s.name));
   mkdirSync(OUT, { recursive: true });
   if (FILM) return film(c, FILM);
   if (SHOTS) return shots(page, SHOTS);
-  if (KNOCK) return knockRun(c, list);
+  if (KNOCK) return knockRun(c, list, active, cards);
   if (STEPDIAG) return stepDiag(c);
+  if (TRANS) return transDiag(c, list);
   if (CROSS) return crossDiag(c);
   if (STALE) {
     const diag: Record<string, unknown[]> = {};
@@ -1880,6 +2644,7 @@ async function run(page: Page) {
       await passB(c, sc);
     }
     if (RATE === 4 && wanted('cards')) {
+      await ensure(c, { name: 'cards', from: FHD, to: FHD });
       await startAt(page, FHD);
       const cost = await page.evaluate(cardCost, 5);
       for (const [k, v] of Object.entries(cost)) {
@@ -1938,6 +2703,8 @@ async function run(page: Page) {
       commit,
       quietMs: QUIET,
       capMs: CAP,
+      activeModules: active,
+      cards,
       at: new Date().toISOString(),
     },
     table,

@@ -1,6 +1,7 @@
 // Manual tooling (not part of `npm run e2e` / CI): how the overview's card layout gets final after a window resize
 // (timeline, timing and per-card cost) on the seeded Dev-Preview build, see e2e/perf/layout-first.spec.ts.
-// Usage: `npm run measure:layout` (env LF_RATE, LF_RUNS, LF_ONLY, LF_OUT, LF_LABEL, LF_PROFILE, LF_MAPS, LF_FILM).
+// Usage: `npm run measure:layout` (env LF_RATE, LF_RUNS, LF_ONLY, LF_OUT, LF_LABEL, LF_PROFILE, LF_MAPS, LF_FILM, LF_KNOCK,
+// LF_LATE, LF_CAP, LF_TRANS; see the spec).
 import { existsSync } from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
 
