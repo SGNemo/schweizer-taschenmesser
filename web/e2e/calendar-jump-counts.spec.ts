@@ -10,9 +10,9 @@ import { expect, test, type Page } from '@playwright/test';
  *
  * Unseeded app, calendar module on, 180 events in the month of the fixed date (6 a day). Per jump, until the
  * lines are there and the page has been quiet: React commits, and lines in the month view (the jump must add some).
- * Measured (4 runs of 3 jumps each; before -> after): commits per jump 6–49 (highest per run 20 / 21 / 49 / 20) -> 1 in
- * every jump; lines 120 -> 180 in both. How many reads one commit takes up varies, so the old count spreads: the limit
- * (3) sits above the new count and below the old highest per run, which the test checks.
+ * Measured (4 runs of 3 jumps each; before -> after): commits per jump 6–49 (highest per run 20 / 21 / 49 / 20)
+ * -> 1 in every jump; lines 120 -> 180 in both. How many reads one commit takes up varies, so the old count spreads
+ * down to 6: the limit (3) sits between the new count and that lowest old one.
  *
  * Counts, not times: the numbers do not depend on the machine.
  */
