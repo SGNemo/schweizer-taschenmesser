@@ -139,7 +139,7 @@ export default function BookmarksPage() {
   const tags = useMemo(() => tagCounts(items ?? []), [items]);
   const planner = useModuleStatesOn('planner');
   // M1: the head counts what to pick next ("3 fürs Wochenende", the widget's three), never what waits ("31 offen");
-  // its line names them.
+  // its line names their kinds (short: the head's context line stays whole, head-height.seed.spec).
   const next = useMemo(() => pickNext(items ?? [], 3, planner), [items, planner]);
   // "Lesezeichen": links as tiles, the first tag is the group (the former "Apps & Links").
   const links = useMemo(
@@ -341,7 +341,9 @@ export default function BookmarksPage() {
             label={tBookmarks.title}
             value={String(next.length)}
             unit={isWeekendNear(today()) ? tBookmarks.figureWeekend : tBookmarks.figureNext}
-            detail={next.map((i) => i.title).join(' · ') || undefined}
+            detail={
+              [...new Set(next.map((i) => tBookmarks.kinds[i.kind]))].join(' · ') || undefined
+            }
             testId="bookmarks-open"
           />
         </HeroSlot>
