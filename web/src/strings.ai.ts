@@ -247,7 +247,7 @@ export const deAi = {
       'qwen3-1.7b': 'Leicht und flott. Für einfache Fragen.',
     } as Record<string, string>,
     actions: {
-      download: 'Laden …',
+      download: 'Herunterladen …',
       pause: 'Pause',
       resume: 'Fortsetzen',
       discard: 'Verwerfen',

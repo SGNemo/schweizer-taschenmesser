@@ -44,6 +44,11 @@ const modelSchema = z.object({
   german: z.enum(['good', 'ok', 'basic']),
   /** What it is meant for: `chat` = the chat, `entry` = AI entry (forms), `light` = weak machines. */
   purpose: z.array(z.enum(['chat', 'entry', 'light'])).nonempty(),
+  /**
+   * Can the system prefix be reused between requests (prompt cache), measured in
+   * `docs/features/local-model-eval.md`; missing = not measured.
+   */
+  promptCache: z.boolean().optional(),
 });
 
 export type CatalogueModel = z.output<typeof modelSchema>;

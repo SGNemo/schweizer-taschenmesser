@@ -1,7 +1,7 @@
 import type { CatalogueModel } from '@/core/ai/local/catalogue';
 import type { Fit } from '@/core/ai/local/fit';
 import { tAi } from '@/strings.ai';
-import { Chip, Chips } from '@/ui';
+import { Chip, Chips, Switch } from '@/ui';
 import styles from './ModelsHub.module.css';
 
 export type SizeFilter = 'all' | 'small' | 'medium' | 'large';
@@ -67,7 +67,7 @@ function Group<T extends string>({
   );
 }
 
-/** The filter row of "Finden": one single choice per group, and the "Nur passende" toggle. */
+/** The filters of "Finden": one single choice per group, and the "Nur passende" switch on its own row. */
 export function Filters({
   value,
   onChange,
@@ -111,13 +111,13 @@ export function Filters({
         ]}
         onChange={(german) => onChange({ ...value, german })}
       />
-      <Chips>
-        <Chip
+      <div className={styles.filterSwitch}>
+        <Switch
           label={f.fitsOnly}
-          selected={value.fitsOnly}
-          onClick={() => onChange({ ...value, fitsOnly: !value.fitsOnly })}
+          checked={value.fitsOnly}
+          onChange={(fitsOnly) => onChange({ ...value, fitsOnly })}
         />
-      </Chips>
+      </div>
     </div>
   );
 }

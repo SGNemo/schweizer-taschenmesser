@@ -79,6 +79,9 @@
   gap: var(--space-1);
   min-width: 0;
 }
+.filterSwitch {
+  flex-basis: 100%;
+}
 .filterLabel {
   font-size: var(--text-sm);
   color: var(--text-muted);
@@ -142,13 +145,25 @@
   color: var(--text-muted);
   font-size: var(--text-sm);
 }
+/* "Details" reads as a button: a chevron that turns when open, the full touch height. */
 .details summary {
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  gap: var(--space-1);
   min-height: var(--touch);
   cursor: pointer;
+  list-style: none;
   color: var(--text-muted);
   font-size: var(--text-sm);
+}
+.details summary::-webkit-details-marker {
+  display: none;
+}
+.details summary svg {
+  transition: transform var(--dur) var(--ease);
+}
+.details[open] summary svg {
+  transform: rotate(180deg);
 }
 .details p {
   margin: 0 0 var(--space-1);
@@ -159,7 +174,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  margin: 0;
+  /* Pinned to the card's foot like `.actions`: the buttons of one grid row line up. */
+  margin: auto 0 0;
   font-size: var(--text-sm);
 }
 .actions {

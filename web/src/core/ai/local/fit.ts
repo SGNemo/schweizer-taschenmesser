@@ -43,8 +43,9 @@ export function deviceFit(model: CatalogueModel, device: DeviceFacts): Fit {
 const GERMAN_RANK = { good: 0, ok: 1, basic: 2 } as const;
 
 /**
- * The model to suggest: among the downloadable ones (pinned checksum) that fit well, the best German,
- * then one meant for AI entry, then catalogue order. `undefined` when none fits well or RAM is unknown.
+ * The model to suggest: among the downloadable ones (pinned checksum) that fit well, one not estimated
+ * slow, then the best German, then one meant for AI entry, then catalogue order. `undefined` when none
+ * fits well or RAM is unknown.
  */
 export function recommendedModel(
   models: readonly CatalogueModel[],
@@ -53,8 +54,10 @@ export function recommendedModel(
   const candidates = models
     .map((model, index) => ({ model, index }))
     .filter(({ model }) => isVerifiable(model) && deviceFit(model, device) === 'good');
+  const slow = (model: CatalogueModel) => Number(estimatedSpeed(model, device) === 'slow');
   candidates.sort(
     (a, b) =>
+      slow(a.model) - slow(b.model) ||
       GERMAN_RANK[a.model.german] - GERMAN_RANK[b.model.german] ||
       Number(b.model.purpose.includes('entry')) - Number(a.model.purpose.includes('entry')) ||
       a.index - b.index,
@@ -64,11 +67,14 @@ export function recommendedModel(
 
 /**
  * A rough speed class before anything was measured: on the GPU or a small file is fast, a big file on
- * the CPU is slow. `undefined` when the fit is unknown.
+ * the CPU is slow, and so is a file from 1 GB on the CPU whose system prefix cannot be reused between
+ * requests (`promptCache: false`: every request reads the whole prompt again). `undefined` when the
+ * fit is unknown.
  */
 export function estimatedSpeed(model: CatalogueModel, device: DeviceFacts): SpeedClass | undefined {
   if (deviceFit(model, device) === 'unknown') return undefined;
   const gpu = fitsGpu(model, device);
+  if (!gpu && model.promptCache === false && model.bytes >= GB) return 'slow';
   if (gpu || model.bytes < 1.5 * GB) return 'fast';
   if (model.bytes > 2.6 * GB) return 'slow';
   return 'medium';

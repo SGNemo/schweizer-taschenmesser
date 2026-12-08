@@ -70,6 +70,7 @@ export function ModelCard(p: ModelCardProps) {
   const l = tAi.local;
   const { model } = p;
   const [confirm, setConfirm] = useState<'remove' | 'discard'>();
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const ram = p.facts?.ramBytes;
   const speed = p.measured
     ? c.speedMeasured(numberFormat({ maximumFractionDigits: 1 }).format(p.measured))
@@ -121,8 +122,11 @@ export function ModelCard(p: ModelCardProps) {
         {speed ? <li>{speed}</li> : null}
         {fitHint ? <li>{fitHint}</li> : null}
       </ul>
-      <details className={styles.details}>
-        <summary>{c.details}</summary>
+      <details className={styles.details} onToggle={(e) => setDetailsOpen(e.currentTarget.open)}>
+        <summary aria-expanded={detailsOpen}>
+          {c.details}
+          <Icon name="chevronDown" size={16} />
+        </summary>
         <p>
           <a href={model.license.url} target="_blank" rel="noreferrer">
             {l.license(model.license.name)}
