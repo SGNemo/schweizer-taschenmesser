@@ -4,7 +4,7 @@ Usage:
   python proto.py --stage train --device cpu
   python proto.py --stage eval  --device cpu
   python proto.py --stage all   --device cuda   # dtype auto: bf16 on compute capability >= 8.0, else fp32
-  python proto.py --device cuda --train my/train.jsonl --test my/test.jsonl --no-style-checks
+  python proto.py --device cuda --train data/train.jsonl --test data/test.jsonl --rules data/rules.txt --no-style-checks
 Data: examples/train.jsonl, examples/test.jsonl ({"prompt","answer"}), examples/control.jsonl.
 """
 import argparse, json, math, os, re, time, random, difflib, pathlib, sys

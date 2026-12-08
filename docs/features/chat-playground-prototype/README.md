@@ -42,8 +42,9 @@ The model (`Qwen/Qwen3.5-0.8B` by default, pinned to the measured revision; `--r
 ## Own data
 
 - JSONL, one `{"prompt": "...", "answer": "..."}` per line: at least ~100 pairs for `--train`, 20–30 different held-out pairs for `--test`; all pairs are used by default. Keep `examples\control.jsonl`. Put own data in `data/` next to the script.
-- First write your own style rules as plain UTF-8 text into `data\rules.txt`: they replace the synthetic persona's rules in conditions B, B2 and D. Without rules, add `--conds A,C` instead of `--rules`.
+- First write your own style rules as plain UTF-8 text into `data\rules.txt`: they replace the synthetic persona's rules in conditions B, B2 and D.
 - Run with `--no-style-checks` (the style checks belong to the synthetic persona): `.venv\Scripts\python.exe proto.py --device cuda --train data\train.jsonl --test data\test.jsonl --rules data\rules.txt --out run_mine --no-style-checks`.
+- Without own rules: `.venv\Scripts\python.exe proto.py --device cuda --train data\train.jsonl --test data\test.jsonl --conds A,C --out run_mine --no-style-checks`.
 - `data/` and runs in `run*/` are ignored by git in this folder (`.gitignore`). Your data and the adapter are private: keep them out of the repo and do not send them.
 
 ## What to send back
