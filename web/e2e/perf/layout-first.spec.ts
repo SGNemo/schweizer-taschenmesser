@@ -810,7 +810,7 @@ function profileByDir(profile: CpuProfile & { nodes: { callFrame: { columnNumber
 
 interface LfD {
   on: boolean;
-  log: { kind: string; at: string; ms: number; n?: number }[];
+  log: { kind: string; at: string; ms: number; n?: number; targets?: string[] }[];
 }
 /** Init script: every ResizeObserver, window/visualViewport `resize` and MediaQueryList `change` callback timed while on. */
 function lfDInit() {
@@ -825,8 +825,15 @@ function lfDInit() {
       try {
         return fn.apply(this, a);
       } finally {
-        const n = Array.isArray(a[0]) ? a[0].length : undefined;
-        d.log.push({ kind, at, ms: performance.now() - t, n });
+        const ms = performance.now() - t;
+        const list = Array.isArray(a[0]) ? (a[0] as ResizeObserverEntry[]) : undefined;
+        // what an observer reported: element, first class, the card it is in
+        const targets = list?.map((e) => {
+          const el = e.target as HTMLElement;
+          const card = el.closest('[data-testid^="widget-"]')?.getAttribute('data-testid');
+          return `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}${card ? ` in ${card}` : ''}`;
+        });
+        d.log.push({ kind, at, ms, n: list?.length, targets });
       }
     };
   const RO = window.ResizeObserver;
@@ -891,13 +898,17 @@ async function stepDiag(c: Ctx) {
     return d.log;
   });
   const step1 = await probe();
-  const sites: Record<string, { kind: string; calls: number; ms: number; entries: number }> = {};
+  const sites: Record<
+    string,
+    { kind: string; calls: number; ms: number; entries: number; targets: Record<string, number> }
+  > = {};
   for (const e of log) {
     const k = `${e.kind} ${siteSource(e.at)}`;
-    const o = (sites[k] ??= { kind: e.kind, calls: 0, ms: 0, entries: 0 });
+    const o = (sites[k] ??= { kind: e.kind, calls: 0, ms: 0, entries: 0, targets: {} });
     o.calls++;
     o.ms += e.ms;
     o.entries += e.n ?? 0;
+    for (const t of e.targets ?? []) o.targets[t] = (o.targets[t] ?? 0) + 1;
   }
   const out = {
     steps: STEPS,
@@ -911,6 +922,7 @@ async function stepDiag(c: Ctx) {
             calls: v.calls / STEPS,
             totalMs: Math.round((v.ms / STEPS) * 100) / 100,
             entries: v.entries / STEPS,
+            targets: v.targets,
           },
         ]),
     ),
@@ -1656,6 +1668,28 @@ async function invalidations(c: Ctx, parts: string[]) {
     ),
     top: byReason('all').slice(0, 25),
     topFirst: byReason('first').slice(0, 25),
+    // per StyleRecalc reason, the elements it landed on (most events first): what a `:has()` or a related rule is
+    // anchored to
+    anchors: (() => {
+      const by: Record<string, Record<string, number>> = {};
+      for (const e of inv) {
+        if (e.name !== 'StyleRecalcInvalidationTracking') continue;
+        const d = ((e.args as { data?: Data } | undefined)?.data ?? {}) as Data;
+        const k = `${d.reason ?? '?'}${d.subtree ? ' (subtree)' : ''}`;
+        const n = (d.nodeName ?? '?').replace(/_[0-9a-z]{5}_\d+/g, '');
+        (by[k] ??= {})[n] = (by[k]![n] ?? 0) + 1;
+      }
+      return Object.fromEntries(
+        Object.entries(by).map(([k, v]) => [
+          k,
+          Object.fromEntries(
+            Object.entries(v)
+              .sort((a, b) => b[1] - a[1])
+              .slice(0, 12),
+          ),
+        ]),
+      );
+    })(),
     regions: await regionsOf('all'),
     regionsFirst: await regionsOf('first'),
     samples,
