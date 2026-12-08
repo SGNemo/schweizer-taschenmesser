@@ -2,8 +2,9 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
+import { setNow } from '@/core/time/now';
 import { ConnectorError } from '@/core/connectors/types';
 import type {
   MailAccountRef,
@@ -81,6 +82,8 @@ beforeEach(async () => {
   await db.table('_meta').clear();
 });
 
+afterEach(() => setNow());
+
 describe('mail page', () => {
   it('points to the connections when no account is connected', async () => {
     accounts = [];
@@ -125,6 +128,7 @@ describe('mail page', () => {
   });
 
   it('puts an appointment card under a row that names a date', async () => {
+    setNow(() => new Date(2026, 8, 29, 10, 0).getTime());
     threadsMock.mockResolvedValue({
       threads: [
         {
@@ -143,6 +147,25 @@ describe('mail page', () => {
     expect(card).toHaveTextContent('Termin in dieser Mail');
     expect(card).toHaveTextContent('um 09:00');
     expect(screen.getAllByTestId('mail-event-find')).toHaveLength(1);
+  });
+
+  it('puts no appointment card under a row whose date has passed', async () => {
+    setNow(() => new Date(2026, 9, 2, 10, 0).getTime());
+    threadsMock.mockResolvedValue({
+      threads: [
+        {
+          ...summary('t3', 'Termin Ablesung Heizung'),
+          snippet: 'Die Ablesung findet am 01.10. ab 9:00 Uhr statt. Bitte Zugang ermöglichen.',
+          // A fixed mail day: „01.10.“ is read against the mail's own date, never the run's.
+          date: new Date(2026, 8, 28, 16, 20).getTime(),
+          from: { name: 'Hausverwaltung Muster', email: 'info@hausverwaltung.example.org' },
+        },
+        summary('t4', 'Ihre Rechnung'),
+      ],
+    });
+    view();
+    await screen.findByText('Termin Ablesung Heizung');
+    expect(screen.queryByTestId('mail-event-find')).toBeNull();
   });
 
   it('passes the search text through to the provider and does not cache search results', async () => {
