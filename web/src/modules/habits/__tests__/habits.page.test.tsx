@@ -81,7 +81,11 @@ describe('Habits page', () => {
     draw();
     const card = await screen.findByTestId('habit-card');
     expect(within(card).getByText('0 von 8 Gläser')).toBeVisible();
-    await userEvent.click(within(card).getByRole('button', { name: '+1 Wasser trinken' }));
+    // The ring's name holds the count it shows (axe label-content-name-mismatch on the seeded build).
+    expect(
+      within(card).getByRole('button', { name: '+1 Wasser trinken, jetzt 0 von 8 Gläser' }),
+    ).toBeVisible();
+    await userEvent.click(within(card).getByRole('button', { name: /^\+1 Wasser trinken/ }));
     await waitFor(async () => expect((await entryRepo.get(entryId(g.id, DAY)))?.count).toBe(1));
     await waitFor(() =>
       expect(useUiStore.getState().toasts.at(-1)?.message).toBe('Wasser trinken: 1 von 8 Gläser'),
@@ -150,7 +154,9 @@ describe('Habits page', () => {
     const card = await screen.findByTestId('habit-card');
     expect(within(card).getByText('An 0 von 7 Tagen erledigt')).toBeVisible();
     expect(
-      within(card).getByRole('button', { name: '+1 Wasser trinken' }).querySelector('svg'),
+      within(card)
+        .getByRole('button', { name: /^\+1 Wasser trinken/ })
+        .querySelector('svg'),
     ).toBeNull();
     expect(within(card).getByText('0 von 8 Gläser')).toBeVisible();
   });

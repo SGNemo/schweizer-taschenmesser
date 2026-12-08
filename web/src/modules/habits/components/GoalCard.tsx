@@ -176,7 +176,9 @@ export function GoalCard({
         type="button"
         className={`${styles.ringButton} ${popped ? styles.pop : ''}`}
         aria-label={
-          isCount ? tHabits.today.plusFor(goal.name) : `${goal.name}: ${tHabits.today.markDone}`
+          isCount
+            ? tHabits.today.plusNow(goal.name, count, target, goal.unit)
+            : `${goal.name}: ${tHabits.today.markDone}`
         }
         aria-pressed={isCount ? undefined : done}
         data-row-tick

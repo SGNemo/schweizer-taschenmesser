@@ -72,6 +72,9 @@ export const deHabits = {
     daily: 'Täglich',
     perWeek: (n: number) => `${n} × pro Woche`,
     plusFor: (name: string) => `+1 ${name}`,
+    /** The ring's name on a counted habit: it holds the count the ring shows (axe: label in name). */
+    plusNow: (name: string, n: number, target: number, unit?: string) =>
+      `+1 ${name}, jetzt ${n} von ${target}${unit ? ` ${unit}` : ''}`,
     minusFor: (name: string) => `−1 ${name}`,
     nothing: 'Heute ist nichts geplant.',
   },

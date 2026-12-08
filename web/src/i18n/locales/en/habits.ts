@@ -75,6 +75,8 @@ export const habits: Strings['habits'] & HabitsStrings = {
     daily: 'Daily',
     perWeek: (n: number) => `${n} × a week`,
     plusFor: (name: string) => `+1 ${name}`,
+    plusNow: (name: string, n: number, target: number, unit?: string) =>
+      `+1 ${name}, now ${n} of ${target}${unit ? ` ${unit}` : ''}`,
     minusFor: (name: string) => `−1 ${name}`,
     nothing: 'Nothing planned today.',
   },
