@@ -156,7 +156,8 @@ export const downloads: Strings['downloads'] & DownloadsStrings = {
     ready: 'Ready',
     stopped: 'Stopped',
     failed: 'Won’t start',
-    offLine: 'For magnet links and .torrent files you have yourself. The switch only applies on this PC.',
+    offLine:
+      'For magnet links and .torrent files you have yourself. The switch only applies on this PC.',
     down: 'Download',
     up: 'Upload',
     count: (n: number) => (n === 1 ? 'Torrent' : 'Torrents'),
