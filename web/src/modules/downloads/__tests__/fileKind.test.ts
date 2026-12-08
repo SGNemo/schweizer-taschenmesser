@@ -12,9 +12,20 @@ describe('extensionOf', () => {
     expect(extensionOf('.bashrc')).toBeNull();
     expect(extensionOf('ende.')).toBeNull();
   });
+
+  it('needs at least one letter: version numbers are no extension', () => {
+    expect(extensionOf('Linux Mint 21.3')).toBeNull();
+    expect(extensionOf('tool-1.2')).toBeNull();
+    expect(extensionOf('a.mp3')).toBe('mp3');
+    expect(extensionOf('x.7z')).toBe('7z');
+  });
 });
 
 describe('kindOf', () => {
+  it('keeps a folder a folder even when its name ends in a version number', () => {
+    expect(kindOf('Linux Mint 21.3', 'folder')).toBe('folder');
+  });
+
   it('maps known extensions to their kind, case-insensitively', () => {
     expect(kindOf('a.iso')).toBe('disc');
     expect(kindOf('A.ISO')).toBe('disc');
