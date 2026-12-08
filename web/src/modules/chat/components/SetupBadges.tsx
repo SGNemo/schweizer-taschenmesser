@@ -166,6 +166,7 @@ export function SetupBadges({
         <ModelChoice
           setup={setup}
           current={model}
+          threadId={threadId}
           onClose={() => onModelOpen(false)}
           onOther={() => {
             onModelOpen(false);
@@ -236,12 +237,15 @@ function Choice({
 function ModelChoice({
   setup,
   current,
+  threadId,
   onClose,
   onOther,
   onPick,
 }: {
   setup: ThreadSetup;
   current: string;
+  /** For the link to the chat's models page. */
+  threadId: string;
   onClose: () => void;
   onOther: () => void;
   onPick: (model: string) => void;
@@ -276,6 +280,13 @@ function ModelChoice({
             <Choice current={false} main={tChat.setup.otherModel} onClick={onOther} />
           ) : null}
         </ul>
+        <Link
+          to={`/chat/models?thread=${encodeURIComponent(threadId)}`}
+          className={styles.choiceLink}
+          data-testid="chat-model-all"
+        >
+          {tAi.models.openAll}
+        </Link>
       </div>
     </Dialog>
   );

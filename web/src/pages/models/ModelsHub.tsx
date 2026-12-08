@@ -36,8 +36,18 @@ export interface ModelsHubProps {
   activeChoice?: { kind: 'builtin'; id: string } | { kind: 'ollama'; model: string };
   /** Default `models.actions.use`. */
   useLabel?: string;
-  /** Runs after the hub's own default handling. */
+  /**
+   * Takes over "use": the device default stays as it is (set only while there is none yet); without
+   * it, "use" sets the device default (`setDeviceDefault`).
+   */
   onUse?: (choice: ModelChoice) => Promise<void> | void;
+}
+
+/** Makes a built-in model the device default and unloads another one that is loaded. */
+export function setDeviceDefault(model: CatalogueModel): void {
+  writeLocalPrefs({ file: model.file });
+  const { status, unload } = useLocalModel.getState();
+  if (status?.loaded && status.loaded.file !== model.file) void unload();
 }
 
 type Tab = 'find' | 'installed';
@@ -62,7 +72,6 @@ export function ModelsHub({ back, activeChoice, useLabel, onUse }: ModelsHubProp
     pauseDownload,
     discardPartial,
     remove,
-    unload,
   } = useLocalModel();
   const config = useAiConfig();
   const ollamaEntry = ollamaEntryOf(config);
@@ -148,11 +157,14 @@ export function ModelsHub({ back, activeChoice, useLabel, onUse }: ModelsHubProp
   const errorOnCard = errorText !== undefined && catalogue.some((x) => x.file === actionFile);
 
   async function applyBuiltin(model: CatalogueModel) {
-    writeLocalPrefs({ file: model.file });
-    const loaded = useLocalModel.getState().status?.loaded;
-    if (loaded && loaded.file !== model.file) void unload();
-    if (onUse) await onUse({ kind: 'builtin', model });
-    else toast(m.used(model.label));
+    if (onUse) {
+      // A choice for one chat leaves the device default alone, unless there is none yet.
+      if (!prefs.file) writeLocalPrefs({ file: model.file });
+      await onUse({ kind: 'builtin', model });
+      return;
+    }
+    setDeviceDefault(model);
+    toast(m.used(model.label));
   }
 
   async function applyOllama(entryId: string, model: string) {

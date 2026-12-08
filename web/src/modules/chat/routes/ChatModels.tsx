@@ -6,7 +6,12 @@ import { useLocalPrefs } from '@/core/ai/local/prefs';
 import { useLocalModel } from '@/core/ai/local/state';
 import { setEntryModel } from '@/core/ai/ollamaSetup';
 import { setSettings } from '@/core/settings/settings';
-import { ModelsHub, type ModelChoice, type ModelsHubProps } from '@/pages/models/ModelsHub';
+import {
+  ModelsHub,
+  setDeviceDefault,
+  type ModelChoice,
+  type ModelsHubProps,
+} from '@/pages/models/ModelsHub';
 import { useUiStore } from '@/stores/ui';
 import { tAi } from '@/strings.ai';
 import { threadRepo } from '../repo';
@@ -76,6 +81,8 @@ export default function ChatModels() {
       toast(m.usedInChat(label));
     } else {
       if (choice.kind === 'builtin') {
+        // Without a chat the choice is meant for the device.
+        setDeviceDefault(choice.model);
         await setSettings('module.chat', { defaultEngine: 'local' }, settings.defaults);
       } else {
         await setSettings('module.chat', { defaultEngine: 'router' }, settings.defaults);
