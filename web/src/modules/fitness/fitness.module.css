@@ -83,6 +83,14 @@
   color: var(--text);
   font: inherit;
 }
+.plateFace {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-1);
+  width: 100%;
+  min-width: 0;
+}
 button.plate {
   cursor: pointer;
 }

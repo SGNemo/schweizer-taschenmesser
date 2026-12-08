@@ -112,10 +112,14 @@ export function WeekPlates({
           data-today={d.date === day || undefined}
           aria-pressed={selected === d.date}
           aria-current={d.date === day ? 'date' : undefined}
-          aria-label={dayName(d)}
           onClick={() => onSelect(selected === d.date ? undefined : d.date)}
         >
-          {plate(d)}
+          {/* The name is the day in words; the short visible marks stay out of it (no aria-label, so
+              the visible text never contradicts the name: axe label-content-name-mismatch). */}
+          <span className="sr-only">{dayName(d)}</span>
+          <span className={styles.plateFace} aria-hidden="true">
+            {plate(d)}
+          </span>
         </button>
       ))}
     </div>
