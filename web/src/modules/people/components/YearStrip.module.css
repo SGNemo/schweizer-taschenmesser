@@ -112,7 +112,8 @@ button.pick:focus-visible {
   width: 0.875rem;
   height: 0.875rem;
   border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--text-3) 55%, transparent);
+  /* The grey without a cast: the text greys are bluish and read as colour when they fill a mark (calm mode). */
+  background: color-mix(in srgb, var(--calm-ink) 55%, transparent);
 }
 .dot[data-soon='true'] {
   background: var(--module-color);
