@@ -109,7 +109,10 @@ export const dePeople = {
     status: 'Stand',
     statuses: { idea: 'Idee', bought: 'Gekauft', given: 'Verschenkt' } as Record<string, string>,
     openLink: 'Link öffnen',
-    total: (n: number, sum: string) => `${n} Geschenke gekauft oder verschenkt für ${sum}`,
+    total: (n: number, sum: string) =>
+      n === 1
+        ? `1 Geschenk gekauft oder verschenkt für ${sum}`
+        : `${n} Geschenke gekauft oder verschenkt für ${sum}`,
   },
   calendarGift: (who: string, what: string) => `Geschenk für ${who}: ${what}`,
   widgetEmpty: 'Noch keine Personen.',
