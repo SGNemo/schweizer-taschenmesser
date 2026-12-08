@@ -1,0 +1,312 @@
+/*
+ * An open feed: the stage carries the group's hue as the 16 % tint the tile's masthead uses (tokens.test.ts checks
+ * the hue on it for AA), the cards lie on the raised surface. Headlines in the module's serif: the newspaper page.
+ * On the tint every text is the first ink (quiet inks are not AA there).
+ */
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'back back'
+    'main actions';
+  align-items: end;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--module-color, var(--mod-slate)) 16%, var(--surface));
+  color: var(--text);
+}
+.back {
+  grid-area: back;
+  justify-self: start;
+  margin-inline-start: calc(-1 * var(--space-2));
+}
+.stageMain {
+  grid-area: main;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.plate {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 5rem;
+  height: 5rem;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--module-color, var(--mod-slate));
+  font-family: var(--font-serif);
+  font-size: 2.25rem;
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em;
+  overflow: hidden;
+}
+.plate[data-picture] {
+  padding: var(--space-1);
+}
+.plate img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.stageText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--text-2xl);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}
+.title:focus {
+  outline: none;
+}
+.title:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.stageMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+  margin: 0;
+  font-size: var(--text-meta);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.stageActions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  color: var(--text-muted);
+}
+.notice p {
+  margin: 0;
+}
+
+/* The articles: the newest across the whole width, the rest in a grid of cards. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.leadItem {
+  grid-column: 1 / -1;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  overflow: hidden;
+}
+.card:has(.cardLink:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.picture {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--surface-sunken);
+}
+.picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Episode or video: the icon on the picture repeats the word in the meta line. */
+.mediaMark {
+  position: absolute;
+  left: var(--space-2);
+  bottom: var(--space-2);
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--text);
+}
+.cardBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  /* room for the Merkliste button in the bottom right corner */
+  padding-inline-end: calc(var(--touch) + var(--space-2));
+  min-width: 0;
+}
+.cardTitle {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.cardLink {
+  color: var(--text);
+  text-decoration: none;
+}
+.cardLink:focus-visible {
+  outline: none;
+}
+@media (hover: hover) {
+  .cardLink:hover {
+    text-decoration: underline;
+  }
+}
+/* the whole card is the hit area of the article's link */
+.cardLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.teaser {
+  margin: 0;
+  color: var(--text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.cardMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+  margin: auto 0 0;
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
+.source {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: var(--weight-medium);
+}
+.save {
+  position: absolute;
+  right: var(--space-1);
+  bottom: var(--space-1);
+  z-index: var(--z-raised);
+}
+.savedMark {
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  color: var(--text-muted);
+}
+
+/* The lead: picture and text side by side, the title in the large serif. */
+.card[data-lead] .cardTitle {
+  font-size: var(--text-2xl);
+  -webkit-line-clamp: 5;
+}
+.card[data-lead] .teaser {
+  -webkit-line-clamp: 5;
+}
+@media (min-width: 900px) {
+  .card[data-lead][data-picture] {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+  .card[data-lead][data-picture] .picture {
+    aspect-ratio: auto;
+    min-height: 16rem;
+  }
+  .card[data-lead] .cardBody {
+    justify-content: center;
+    padding: var(--space-5);
+    padding-inline-end: calc(var(--touch) + var(--space-3));
+  }
+}
+
+/* Phone: after the lead every article is a row – text left, a square thumbnail right. */
+@media (max-width: 599px) {
+  .stage {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'back'
+      'main'
+      'actions';
+    padding: var(--space-3);
+  }
+  .stageActions {
+    justify-content: flex-start;
+  }
+  .plate {
+    width: 4rem;
+    height: 4rem;
+    font-size: 1.75rem;
+  }
+  .title {
+    font-size: var(--text-xl);
+  }
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+  .card:not([data-lead])[data-picture] {
+    flex-direction: row-reverse;
+    align-items: stretch;
+  }
+  .card:not([data-lead])[data-picture] .picture {
+    flex: none;
+    width: 6.5rem;
+    aspect-ratio: auto;
+  }
+  .card:not([data-lead]) .cardBody {
+    padding: var(--space-3);
+    padding-inline-end: calc(var(--touch) + var(--space-1));
+  }
+  .card:not([data-lead]) .cardTitle {
+    font-size: var(--text-md);
+    -webkit-line-clamp: 3;
+  }
+  .card[data-lead] .cardTitle {
+    font-size: var(--text-xl);
+  }
+  /* the Merkliste button stays at the text's bottom right, beside the thumbnail */
+  .card:not([data-lead])[data-picture] .save {
+    right: calc(6.5rem + var(--space-1));
+  }
+}
