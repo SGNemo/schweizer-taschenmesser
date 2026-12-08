@@ -6,8 +6,8 @@
  * never sees the password vault; modules without `aiSchema` do not exist for it.
  */
 import { recordAttempts } from '@/core/ai/assistant';
-import { findModelByFile } from '@/core/ai/local/catalogue';
-import { getLocalPrefs } from '@/core/ai/local/prefs';
+import { findModel, findModelByFile, type CatalogueModel } from '@/core/ai/local/catalogue';
+import { getLocalPrefs, recordLocalSpeed } from '@/core/ai/local/prefs';
 import { formatChatTurns } from '@/core/ai/local/prompts/chat';
 import { ensureLoaded } from '@/core/ai/local/state';
 import {
@@ -156,6 +156,21 @@ async function systemOf(
 }
 
 /**
+ * The built-in model that answers `thread`: its own (`localModel`) when that one is installed on this
+ * device, else the device's chosen model.
+ */
+async function localModelOf(thread: Stored<Thread>): Promise<CatalogueModel | undefined> {
+  const own = thread.localModel ? findModel(thread.localModel) : undefined;
+  if (own) {
+    const status = await getPlatform()
+      .localModel.status()
+      .catch(() => undefined);
+    if (status?.models.some((m) => m.file === own.file)) return own;
+  }
+  return findModelByFile(getLocalPrefs().file);
+}
+
+/**
  * Asks the chat's own engine (local model, or the router with the chat's provider pin and agent
  * options) for an answer to `turns` (ending with the user's turn). Books the provider call in the
  * usage statistics; stores nothing in the chat.
@@ -173,8 +188,8 @@ async function askEngine(
   let answer: EngineAnswer;
   try {
     if (thread.engine === 'local') {
-      const entry = findModelByFile(getLocalPrefs().file);
-      if (!entry || !(await ensureLoaded())) {
+      const entry = await localModelOf(thread);
+      if (!entry || !(await ensureLoaded(entry.file))) {
         return { ok: false, error: 'local-unavailable' };
       }
       const result = await getPlatform().localModel.generate(
@@ -186,6 +201,7 @@ async function askEngine(
         { signal: opts.signal, onToken: opts.onToken },
       );
       if (result.stop === 'cancelled') return { ok: false, error: 'aborted' };
+      recordLocalSpeed(entry.file, result);
       answer = {
         text: result.text.trim(),
         usage: { inputTokens: result.promptTokens, outputTokens: result.generatedTokens },
