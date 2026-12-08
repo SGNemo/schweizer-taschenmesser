@@ -35,9 +35,15 @@
   border-radius: var(--radius-lg);
   background: var(--surface-raised);
 }
-/* The birthday is today: the tile takes the module's hue (the word "Heute" says it, the ring is full). */
+/* The birthday is today: the tile takes the module's hue (the word "Heute" says it, the ring is full). On the hue the
+   quiet inks are the first ink (AA, as in Z1). */
 .tile[data-today='true'] {
   background: color-mix(in srgb, var(--module-color) 16%, var(--surface-raised));
+}
+.tile[data-today='true'] .tileWhen,
+.tile[data-today='true'] .tileChips,
+.tile[data-today='true'] .tileChips * {
+  color: var(--text);
 }
 .tileOpen {
   flex: 1;
