@@ -93,6 +93,8 @@ export function ManageLists({
           </span>
         ) : undefined
       }
+      onSwipeLeft={() => deleteListWithUndo(l.id)}
+      swipeLeftLabel={tLists.deleteList}
       menuLabel={tLists.editListNamed(l.name)}
       menu={[
         { id: 'edit', label: tLists.editList, onSelect: () => onEdit(l) },

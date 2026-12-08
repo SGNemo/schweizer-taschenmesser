@@ -171,10 +171,14 @@ export function bookmarkMenu(
       id: 'delete',
       label: t.actions.delete,
       danger: true,
-      onSelect: () => void deleteWithUndo(() => itemRepo.remove(item.id)),
+      onSelect: () => removeBookmark(item),
     },
   ];
 }
+
+/** Deletes an item, undoable (menu „Löschen“ and the row's left swipe). */
+const removeBookmark = (item: Stored<BookmarkItem>) =>
+  void deleteWithUndo(() => itemRepo.remove(item.id));
 
 /**
  * One saved item: the title is the one link (an item with an address opens it in a new tab, one
@@ -201,18 +205,23 @@ export function BookmarkRow({
   const narrow = usePageWidthAtLeast(48) === false;
   // „In den Plan“ in ⋯ only while there is a plan: the field stays stored when the planner is switched off.
   const planner = useModuleStates()?.planner === true;
+  const tick = (on: boolean) => void itemRepo.update(item.id, donePatch(on));
   return (
     <ItemRow
       title={item.title}
       href={linkOf(item.url)}
       onOpen={() => onEdit(item)}
       done={item.done}
+      onSwipeRight={() => tick(!item.done)}
+      swipeRightLabel={item.done ? tBookmarks.markOpen : tBookmarks.done}
+      onSwipeLeft={() => removeBookmark(item)}
+      swipeLeftLabel={t.actions.delete}
       lead={
         <DoneTick
           label={`${tBookmarks.done}: ${item.title}`}
           data-row-tick
           checked={item.done}
-          onChange={(on) => void itemRepo.update(item.id, donePatch(on))}
+          onChange={tick}
         />
       }
       meta={[

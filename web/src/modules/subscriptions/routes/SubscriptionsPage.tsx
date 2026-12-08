@@ -401,6 +401,7 @@ export default function SubscriptionsPage() {
                     onOpen={() => setTarget(s)}
                     onSwipeLeft={remove}
                     swipeLeftLabel={t.actions.delete}
+                    onDelete={remove}
                     // Phone (G4): no "⋯" per row. With one meta line more rows share the first screen, and a menu button
                     // on each would raise the actions there; its entries are shortcuts: "Aktiv" is in the dialog, deleting
                     // is the swipe and the dialog's "Löschen". Desktop: "Pausieren" lives here, not as a switch (A1).

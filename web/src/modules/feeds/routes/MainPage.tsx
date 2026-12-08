@@ -234,34 +234,39 @@ export default function MainPage() {
             count: g.feeds.length,
             children: (
               <ItemList>
-                {g.feeds.map((feed) => (
-                  <ItemRow
-                    key={feed.id}
-                    title={feed.title}
-                    meta={hostOf(feed.url)}
-                    href={safeHttpUrl(feed.siteUrl, feed.url) ?? feed.url}
-                    menuLabel={tFeeds.rowMenu(feed.title)}
-                    menu={[
-                      {
-                        id: 'edit',
-                        label: tFeeds.edit,
-                        onSelect: () =>
-                          setDraft({
-                            id: feed.id,
-                            title: feed.title,
-                            url: feed.url,
-                            category: feed.category,
-                          }),
-                      },
-                      {
-                        id: 'delete',
-                        label: tFeeds.remove,
-                        danger: true,
-                        onSelect: () => void deleteWithUndo(() => feedRepo.remove(feed.id)),
-                      },
-                    ]}
-                  />
-                ))}
+                {g.feeds.map((feed) => {
+                  const remove = () => void deleteWithUndo(() => feedRepo.remove(feed.id));
+                  return (
+                    <ItemRow
+                      key={feed.id}
+                      title={feed.title}
+                      meta={hostOf(feed.url)}
+                      href={safeHttpUrl(feed.siteUrl, feed.url) ?? feed.url}
+                      onSwipeLeft={remove}
+                      swipeLeftLabel={tFeeds.remove}
+                      menuLabel={tFeeds.rowMenu(feed.title)}
+                      menu={[
+                        {
+                          id: 'edit',
+                          label: tFeeds.edit,
+                          onSelect: () =>
+                            setDraft({
+                              id: feed.id,
+                              title: feed.title,
+                              url: feed.url,
+                              category: feed.category,
+                            }),
+                        },
+                        {
+                          id: 'delete',
+                          label: tFeeds.remove,
+                          danger: true,
+                          onSelect: remove,
+                        },
+                      ]}
+                    />
+                  );
+                })}
               </ItemList>
             ),
           }))}
