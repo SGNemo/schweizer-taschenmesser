@@ -59,20 +59,22 @@
    keeps its colours on the tint. */
 .picture {
   display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
   height: 3.5rem;
-  max-width: 70%;
+  margin-inline-end: var(--space-3);
   padding: var(--space-1);
   border-radius: var(--radius-sm);
   background: var(--surface);
 }
 .picture img {
   display: block;
+  width: 100%;
   height: 100%;
-  width: auto;
-  max-width: 100%;
   object-fit: contain;
 }
 .kindMark {
+  flex: none;
   display: inline-grid;
   place-items: center;
   padding-bottom: var(--space-1);
