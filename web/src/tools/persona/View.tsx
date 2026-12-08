@@ -240,7 +240,12 @@ function Generator({
       <p className={styles.muted}>{s.phoneNote}</p>
 
       <div className={styles.row}>
-        <Button variant="primary" onClick={() => setPersona(generatePersona(options))}>
+        <Button
+          variant="primary"
+          onClick={() => setPersona(generatePersona(options))}
+          // started from the overview: a persona is already made, "Neu" is the next step
+          data-launch-focus
+        >
           <Icon name="shuffle" size={18} />
           {s.rerollAll}
         </Button>

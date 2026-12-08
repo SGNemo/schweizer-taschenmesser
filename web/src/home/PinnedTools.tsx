@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import {
   closestCenter,
   DndContext,
@@ -12,20 +12,23 @@ import { arrayMove, rectSortingStrategy, SortableContext, useSortable } from '@d
 import { CSS as DndCss } from '@dnd-kit/utilities';
 import { useTools } from '@/core/tools/state';
 import type { ToolManifest } from '@/core/tools/types';
+import { ToolLaunch } from '@/layout/tools/ToolLaunch';
 import { ToolPlate } from '@/layout/tools/ToolPlate';
 import { t } from '@/strings';
-import { useUiStore } from '@/stores/ui';
 import styles from './PinnedTools.module.css';
 
 /**
  * The tools pinned to the overview (pinned at the tool: its head in the toolbox, the "⋯" menu on `/tools`), as one
- * compact row of chips at the top of the page; a chip opens its tool. Order: drag a chip (mouse; on a touch screen
+ * compact row of chips at the top of the page; a chip starts its tool right here, already at work (`ToolLaunch`:
+ * no detour through the toolbox list; finished or closed, the overview is back). Order: drag a chip (mouse; on a touch screen
  * after a long press, so scrolling never moves one) or Alt+arrow key on a focused chip. Stored with the tools
  * (synced scope "tools", `pinned`). Nothing pinned (or nothing of it on): no row, no space.
  */
 export function PinnedTools() {
   const tools = useTools();
-  const openTools = useUiStore((s) => s.openTools);
+  // The tool started from a chip (its id); the toolbox panel is not involved.
+  const [launched, setLaunched] = useState<string | undefined>();
+  const endLaunch = useCallback(() => setLaunched(undefined), []);
   // The order just dragged, until the stored one has caught up (no jump back while it is written).
   const [held, setHeld] = useState<string[] | undefined>();
   const [said, setSaid] = useState('');
@@ -39,6 +42,7 @@ export function PinnedTools() {
   const ids = held && sameSet(held, storedIds) ? held : storedIds;
   const byId = new Map(stored.map((tool) => [tool.id, tool]));
   const shown = ids.flatMap((id) => byId.get(id) ?? []);
+  const launchedTool = launched ? byId.get(launched) : undefined;
   const storedKey = storedIds.join('|');
   // adjusted during render (like `Dialog`): the stored order has caught up, the held one goes
   if (held && held.join('|') === storedKey) setHeld(undefined);
@@ -94,7 +98,7 @@ export function PinnedTools() {
               <Chip
                 key={tool.id}
                 tool={tool}
-                onOpen={() => openTools(tool.id)}
+                onOpen={() => setLaunched(tool.id)}
                 onKeyDown={onKey(tool)}
               />
             ))}
@@ -107,6 +111,7 @@ export function PinnedTools() {
       <p className="sr-only" aria-live="polite">
         {said}
       </p>
+      {launchedTool ? <ToolLaunch tool={launchedTool} onClose={endLaunch} /> : null}
     </nav>
   );
 }

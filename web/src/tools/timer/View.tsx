@@ -1,3 +1,4 @@
+import { useToolLaunch } from '@/core/tools/launch';
 import { now } from '@/core/time/now';
 import { t } from '@/strings';
 import { Button, Segmented, TextField } from '@/ui';
@@ -9,8 +10,14 @@ import { clock, elapsed, isRunning, left } from './logic';
 const s = t.tools.timer;
 const MODES: Mode[] = ['timer', 'stopwatch', 'pomodoro'];
 
+/**
+ * Started from the overview (pinned chip): the countdown opens on its minutes, Enter there starts it; a started
+ * countdown (timer, pomodoro) runs on by itself and announces its end, so starting it brings the overview back. The
+ * stopwatch stays open (focus on its start button) to take laps.
+ */
 export default function TimerTool() {
   const st = useTimer();
+  const launch = useToolLaunch();
   const t0 = now();
   const running =
     st.mode === 'timer'
@@ -40,6 +47,11 @@ export default function TimerTool() {
         ? 1
         : left(st.pomodoro.countdown, t0) / st.pomodoro.countdown.durationMs;
 
+  const begin = () => {
+    st.start();
+    if (st.mode !== 'stopwatch') launch.done();
+  };
+
   return (
     <div className={styles.stack}>
       <Segmented
@@ -56,6 +68,15 @@ export default function TimerTool() {
           max={1440}
           value={String(Math.round(st.timer.durationMs / 60_000))}
           onChange={(e) => st.setMinutes(Number(e.target.value) || 1)}
+          onKeyDown={
+            launch.direct
+              ? (e) => {
+                  if (e.key !== 'Enter') return;
+                  e.preventDefault();
+                  begin();
+                }
+              : undefined
+          }
         />
       ) : null}
       <TimerRing progress={progress}>
@@ -75,11 +96,16 @@ export default function TimerTool() {
       </TimerRing>
       <div className={kit.actions}>
         {running ? (
-          <Button variant="primary" onClick={st.pause}>
+          <Button variant="primary" onClick={st.pause} data-launch-focus>
             {s.pause}
           </Button>
         ) : (
-          <Button variant="primary" onClick={st.start}>
+          <Button
+            variant="primary"
+            onClick={begin}
+            // a countdown that is set waits for its minutes first; everything else starts with this button
+            data-launch-focus={st.mode === 'timer' ? undefined : ''}
+          >
             {started ? s.resume : s.start}
           </Button>
         )}
