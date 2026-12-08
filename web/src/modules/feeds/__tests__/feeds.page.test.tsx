@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
+import { setSettings } from '@/core/settings/settings';
 import { feedRepo } from '../repo';
 import { typedAddress } from '../routes/AddDialog';
 import MainPage from '../routes/MainPage';
@@ -19,6 +20,7 @@ const view = (url = '/feeds') =>
 describe('feeds page: adding made easy', () => {
   beforeEach(async () => {
     await db.table('feeds_feed').clear();
+    await db.table('_settings').clear();
   });
 
   it('the empty page offers three suggestions; one tap subscribes', async () => {
@@ -103,6 +105,24 @@ describe('feeds page: adding made easy', () => {
     await feedRepo.remove(feed!.id);
     await user.click(await screen.findByTestId('feeds-catalog-add-tagesschau'));
     await waitFor(async () => expect(await feedRepo.active().count()).toBe(1));
+  });
+
+  it('with grouping off, the tile keeps its group for the kind word and the edit form', async () => {
+    await setSettings('module.feeds', { grouped: false });
+    await feedRepo.create({
+      title: 'Kochen am Sonntag',
+      url: 'https://kochen.example.org/atom.xml',
+      category: 'Podcasts',
+    });
+    const user = userEvent.setup();
+    view();
+    const tile = await screen.findByTestId('feeds-tile');
+    expect(within(tile).getByText(tFeeds.kinds.podcast)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: tFeeds.rowMenu('Kochen am Sonntag') }));
+    await user.click(screen.getByRole('menuitem', { name: tFeeds.edit }));
+    expect(await screen.findByRole('combobox', { name: tFeeds.fields.category })).toHaveValue(
+      'Podcasts',
+    );
   });
 
   it('reads an address only where it ends in a top-level domain', () => {
