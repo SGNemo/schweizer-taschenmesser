@@ -497,6 +497,53 @@ describe('packElement with a probe: cached CSS reads', () => {
     expect(cardReads).toEqual([]);
   });
 
+  it('a step visited before reads nothing on the second visit (the reads are kept per step)', () => {
+    const { grid, probe, kids } = setup();
+    packElement(grid, true, probe);
+    step = '2px';
+    packElement(grid, true, probe);
+    cardReads = [];
+    step = '1px';
+    packElement(grid, true, probe);
+    expect(cardReads).toEqual([]);
+    step = '2px';
+    packElement(grid, true, probe);
+    expect(cardReads).toEqual([]);
+    // a step never seen still reads
+    step = '3px';
+    packElement(grid, true, probe);
+    expect(cardReads.length).toBe(kids.length);
+  });
+
+  it('a class change on a child still misses, also at a step visited before', () => {
+    const { grid, probe, kids } = setup();
+    packElement(grid, true, probe);
+    step = '2px';
+    packElement(grid, true, probe);
+    kids[0]!.className = 'other';
+    cardReads = [];
+    step = '1px';
+    packElement(grid, true, probe);
+    expect(cardReads.length).toBe(kids.length);
+  });
+
+  it('keeps a bounded number of steps: the oldest is read again', () => {
+    const { grid, probe, kids } = setup();
+    for (let i = 1; i <= 13; i++) {
+      step = `${i}px`;
+      packElement(grid, true, probe);
+    }
+    cardReads = [];
+    step = '13px';
+    packElement(grid, true, probe);
+    step = '2px';
+    packElement(grid, true, probe);
+    expect(cardReads).toEqual([]);
+    step = '1px';
+    packElement(grid, true, probe);
+    expect(cardReads.length).toBe(kids.length);
+  });
+
   it('a grid not laid out yet is not kept: the next pack at that step reads its columns again', () => {
     const { grid, probe } = setup();
     grid.style.gridTemplateColumns = '';
