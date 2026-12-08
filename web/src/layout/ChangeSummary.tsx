@@ -39,9 +39,7 @@ export function ChangeSummaryView({ summary }: { summary: ChangeSummary }) {
     <div className={styles.notes} data-testid="change-summary">
       {summary.sections.map((s) => (
         <section key={s.kind} className={styles.block} data-testid={`summary-${s.kind}`}>
-          <h4
-            className={[styles.heading, s.kind === 'breaking' ? styles.warning : ''].join(' ')}
-          >
+          <h4 className={[styles.heading, s.kind === 'breaking' ? styles.warning : ''].join(' ')}>
             {c.kinds[s.kind]}
           </h4>
           {s.groups.map((g) => (
