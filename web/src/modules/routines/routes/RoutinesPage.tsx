@@ -45,6 +45,7 @@ import { isStartId } from '../starts';
 import styles from './RoutinesPage.module.css';
 import { tRoutines } from '@/strings.routines';
 
+// comfort-custom-row: routines are step cards (plate, step dots, „Los“; R1) and rooms are tiles, not one-line rows.
 type View = 'due' | 'all';
 type Slot = Daypart | 'any';
 
