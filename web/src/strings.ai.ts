@@ -316,6 +316,9 @@ export const deAi = {
         strength: 'Stärken',
       },
       unknown: 'nicht bekannt',
+      about: (gb: string) => `etwa ${gb} GB`,
+      speedEstimated: (level: string) => `${level} (geschätzt)`,
+      speedMeasured: (tps: string) => `etwa ${tps} Tokens pro Sekunde (gemessen)`,
       ollama: 'Über Ollama',
       ollamaStrength: 'Läuft in Ollama. Größe und Stärken stehen dort.',
       trial: {

@@ -420,6 +420,9 @@ export const ai: Strings['ai'] & AiStrings = {
         strength: 'Strengths',
       },
       unknown: 'not known',
+      about: (gb: string) => `about ${gb} GB`,
+      speedEstimated: (level: string) => `${level} (estimated)`,
+      speedMeasured: (tps: string) => `about ${tps} tokens per second (measured)`,
       ollama: 'Via Ollama',
       ollamaStrength: 'Runs in Ollama. Size and strengths are listed there.',
       trial: {

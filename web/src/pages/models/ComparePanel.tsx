@@ -80,13 +80,13 @@ export function ComparePanel({
     const fit = fitOf(model);
     return [
       { label: r.size, value: m.card.size(gib(model.bytes)) },
-      { label: r.ram, value: m.card.ram(gbNumber(model.ramGb)) },
+      { label: r.ram, value: c.about(gbNumber(model.ramGb)) },
       {
         label: r.speed,
         value: tps
-          ? m.card.speedMeasured(oneDecimal().format(tps))
+          ? c.speedMeasured(oneDecimal().format(tps))
           : est
-            ? m.card.speedEstimated(m.card.speed[est] ?? est)
+            ? c.speedEstimated(m.card.speed[est] ?? est)
             : c.unknown,
       },
       { label: r.german, value: m.german[model.german] ?? model.german },
@@ -145,6 +145,41 @@ export function ComparePanel({
       </Button>
       <h2 id="models-compare">{c.title}</h2>
 
+      <Card className={styles.section} data-testid="models-trial">
+        <h3 className={styles.cardTitle}>{tr.title}</h3>
+        {askable.length === 0 ? (
+          <p className={styles.muted}>{tr.none}</p>
+        ) : (
+          <>
+            <p className={styles.muted}>{tr.intro}</p>
+            <TextArea
+              label={tr.label}
+              value={question}
+              onChange={(e) => setQuestion(e.currentTarget.value)}
+              rows={2}
+              disabled={running}
+              data-testid="models-trial-question"
+            />
+            <div className={styles.actions}>
+              {running ? (
+                <Button onClick={() => abort.current?.abort()} data-testid="models-trial-stop">
+                  {tr.stop}
+                </Button>
+              ) : (
+                <Button
+                  variant="primary"
+                  onClick={() => void ask()}
+                  disabled={!question.trim()}
+                  data-testid="models-trial-ask"
+                >
+                  {tr.ask}
+                </Button>
+              )}
+            </div>
+          </>
+        )}
+      </Card>
+
       <ul className={styles.compareGrid}>
         {items.map((item) => (
           <Card
@@ -173,40 +208,6 @@ export function ComparePanel({
           </Card>
         ))}
       </ul>
-
-      <Card className={styles.section} data-testid="models-trial">
-        <h3 className={styles.cardTitle}>{tr.title}</h3>
-        {askable.length === 0 ? (
-          <p className={styles.muted}>{tr.none}</p>
-        ) : (
-          <>
-            <p className={styles.muted}>{tr.intro}</p>
-            <TextArea
-              label={tr.label}
-              value={question}
-              onChange={(e) => setQuestion(e.currentTarget.value)}
-              disabled={running}
-              data-testid="models-trial-question"
-            />
-            <div className={styles.actions}>
-              {running ? (
-                <Button onClick={() => abort.current?.abort()} data-testid="models-trial-stop">
-                  {tr.stop}
-                </Button>
-              ) : (
-                <Button
-                  variant="primary"
-                  onClick={() => void ask()}
-                  disabled={!question.trim()}
-                  data-testid="models-trial-ask"
-                >
-                  {tr.ask}
-                </Button>
-              )}
-            </div>
-          </>
-        )}
-      </Card>
     </section>
   );
 }
