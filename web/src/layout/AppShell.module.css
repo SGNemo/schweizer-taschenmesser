@@ -76,9 +76,6 @@
   .shell {
     display: grid;
     grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
-    /* The wide sidebar's edge on the 4 px grid too (292.5 px at the 18 px root); a browser without `round()` keeps the
-       line above. */
-    grid-template-columns: round(var(--sidebar-w), 4px) minmax(0, 1fr);
     /* Desktop: sidebar and topbar stay put, the content area scrolls. Positioned, so nothing absolutely placed inside
        it (the sidebar's hidden texts) can make the document itself scroll. */
     position: relative;
@@ -144,6 +141,16 @@
   }
 }
 
+@supports (width: round(1px, 1px)) {
+  /* The wide sidebar's edge on the grid too (292.5 px at the 18 px root). Not beside the plain value: with `var()` in
+     it a browser without `round()` would drop the whole grid at computed-value time. After the plain value; the rail
+     and focus columns are more specific. */
+  @media (min-width: 900px) {
+    .shell {
+      grid-template-columns: round(var(--sidebar-w), 4px) minmax(0, 1fr);
+    }
+  }
+}
 .syncBadge {
   display: grid;
   place-items: center;

@@ -392,7 +392,11 @@ export function Sidebar({ tree, rail, canExpand }: Props) {
               className={rail ? styles.railLink : styles.link}
               aria-label={rail ? t.nav.expandSidebar : undefined}
               data-rail-link={rail ? '' : undefined}
-              onClick={() => setSidebar(rail ? 'wide' : 'narrow')}
+              onClick={(e) => {
+                // The same element in both forms: a tooltip hidden with Escape in the rail shows again next time.
+                delete e.currentTarget.dataset.tipOff;
+                setSidebar(rail ? 'wide' : 'narrow');
+              }}
             >
               <Icon name={rail ? 'panelOpen' : 'panelClose'} />
               <span hidden={rail}>{t.nav.collapseSidebar}</span>

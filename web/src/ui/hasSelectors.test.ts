@@ -42,7 +42,7 @@ function selectors(css: string): string[] {
 }
 
 /** Whether `selector` has a bare `:has()` compound with more selector after it. */
-export function bareHasBeforeCombinator(selector: string): boolean {
+function bareHasBeforeCombinator(selector: string): boolean {
   for (let i = selector.indexOf(':has('); i >= 0; i = selector.indexOf(':has(', i + 1)) {
     const before = selector.slice(0, i).trimEnd();
     if (before && !/[>+~]$/.test(before) && !/\s$/.test(selector.slice(0, i))) continue;
