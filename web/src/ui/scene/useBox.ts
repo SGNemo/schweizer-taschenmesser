@@ -29,6 +29,16 @@ interface Watcher {
 // One observer for every picture on the page (below): all boxes a notification changes are drawn in one commit.
 let shared: { ro: ResizeObserver; ctor: typeof ResizeObserver } | null = null;
 const watchers = new Map<Element, Set<Watcher>>();
+
+/**
+ * A layout read that belongs to a picture (the clock tile's text box): run in the shared observer's notification
+ * before any picture is drawn, so it finds the layout the notification reports instead of forcing a new one after the
+ * drawings; what it returns is applied in the same commit as the boxes.
+ */
+interface Reader {
+  read: () => (() => void) | undefined;
+}
+const readers = new Map<Element, Set<Reader>>();
 /** The element whose `observe()` is running: a callback inside it (test stubs) is already inside a layout effect. */
 let observing: Element | null = null;
 
@@ -49,6 +59,16 @@ function notify(entries: readonly ResizeObserverEntry[] | undefined) {
     updates.push(() => w.set(r));
   };
   let matched = false;
+  // the read phase: every reader whose element changed reads now, before the first write of this notification
+  const reading = new Set<Reader>();
+  for (const entry of entries ?? []) {
+    const rs = readers.get(entry.target);
+    if (rs) for (const r of rs) reading.add(r);
+  }
+  for (const r of reading) {
+    const u = r.read();
+    if (u) updates.push(u);
+  }
   for (const entry of entries ?? []) {
     const set = watchers.get(entry.target);
     if (!set) continue;
@@ -57,7 +77,7 @@ function notify(entries: readonly ResizeObserverEntry[] | undefined) {
   }
   // A callback without (matching) entries – test stubs: the element being observed, else everyone, takes the first
   // entry's size or measures itself (as each hook's own observer did).
-  if (!matched) {
+  if (!matched && reading.size === 0) {
     const targets = observing
       ? [watchers.get(observing) ?? new Set<Watcher>()]
       : [...watchers.values()];
@@ -127,12 +147,53 @@ function unwatch(w: Watcher) {
   set?.delete(w);
   if (set && set.size === 0) {
     watchers.delete(w.el);
-    w.ro.unobserve?.(w.el);
+    if (!readers.has(w.el)) w.ro.unobserve?.(w.el);
   }
-  if (watchers.size === 0 && shared) {
+  release();
+}
+
+function release() {
+  if (watchers.size === 0 && readers.size === 0 && shared) {
     shared.ro.disconnect();
     shared = null;
   }
+}
+
+/**
+ * Runs `read` whenever one of `els` changes its size, in the read phase of the observer every picture is drawn by
+ * (see `Reader`); its result (a state update) is applied in the same commit as the pictures' boxes. Returns the stop.
+ * Without a ResizeObserver it does nothing (the caller measures once itself).
+ */
+export function watchRead(
+  els: readonly Element[],
+  read: () => (() => void) | undefined,
+): () => void {
+  if (typeof ResizeObserver !== 'function') return () => undefined;
+  const ro = observer();
+  const r: Reader = { read };
+  for (const el of els) {
+    let set = readers.get(el);
+    if (!set) readers.set(el, (set = new Set()));
+    set.add(r);
+    if (watchers.has(el)) continue;
+    observing = el;
+    try {
+      ro.observe(el);
+    } finally {
+      observing = null;
+    }
+  }
+  return () => {
+    for (const el of els) {
+      const set = readers.get(el);
+      set?.delete(r);
+      if (set && set.size === 0) {
+        readers.delete(el);
+        if (!watchers.has(el)) shared?.ro.unobserve?.(el);
+      }
+    }
+    release();
+  };
 }
 
 /**

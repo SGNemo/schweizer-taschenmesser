@@ -12,7 +12,7 @@ import { startSeeded } from '../seed/guards';
  *
  * Env: FEEL_RUNS (5), FEEL_RATE (4; 1 = unthrottled), FEEL_LABEL (`baseline`), FEEL_OUT (node_modules/.cache/feel),
  * FEEL_ONLY (comma list of scenario names or prefixes), FEEL_PHONE=0 (skip the phone pass),
- * FEEL_PROFILE=1 (CDP CPU profile around the fullscreen scenarios: self time per file and per function – best on an
+ * FEEL_PROFILE=1 (CDP CPU profile around the fullscreen scenarios and the drags: self time per file and per function – best on an
  * unminified build, `vite build --mode e2e-seed --outDir dist-e2e-seed --minify false`),
  * FEEL_TRACE=1 (Chrome trace of the fullscreen-on, drag, jump and sidebar scenarios: main-thread/raster time per event,
  * forced layouts, per drag step),
@@ -934,7 +934,7 @@ async function drag(
   await quiet(page, extra);
   const times: number[] = [];
   const roots = new Set<number>([await rootPx(page)]);
-  await measure(c, name, { first: 'now', trace: true, steps }, async () => {
+  await measure(c, name, { first: 'now', trace: true, profile: true, steps }, async () => {
     for (let i = 1; i <= steps; i++) {
       const t = await page.evaluate(() => (window as unknown as { __feel: Feel }).__feel.now());
       await page.setViewportSize({ width: Math.round(from + ((to - from) * i) / steps), height });

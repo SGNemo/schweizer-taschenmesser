@@ -12,7 +12,7 @@ export { kindFor, pictureGate, type PictureGate, type PictureKind } from './gate
 export { panoramaScene, panoramaView, spotScene, tileScene, type PxBox } from './pictures';
 export { pictureWidget, scenePictures, usePictureVars } from './usePictureVars';
 export { useArrival, ARRIVAL_MS } from './useArrival';
-export { useBox, type Box } from './useBox';
+export { useBox, watchRead, type Box } from './useBox';
 export { useNear } from './useNear';
 export { useSceneEnv, type SceneEnv } from './useSceneEnv';
 export { useSceneMotion } from './useSceneMotion';

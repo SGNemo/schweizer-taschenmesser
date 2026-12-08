@@ -53,9 +53,12 @@ const untilText = (minutes: number): string =>
       ? tFocus.today.inMinutes(minutes)
       : tFocus.today.inHours(Math.floor(minutes / 60), minutes % 60);
 
-/** The card's width in px (its wrapper on the overview), kept current; 0 until the first layout reports it. */
-function useCardWidth(ref: RefObject<HTMLElement | null>): number {
-  const [w, setW] = useState(0);
+/**
+ * Whether the card (its wrapper on the overview) is at least `px` wide, kept current; false until the first layout
+ * reports it. Only a crossing of `px` renders the card again: a window resize step does not (resize, phase 2 package 3).
+ */
+function useCardWide(ref: RefObject<HTMLElement | null>, px: number): boolean {
+  const [wide, setWide] = useState(false);
   useLayoutEffect(() => {
     const el = ref.current?.closest<HTMLElement>('[data-size]') ?? ref.current?.parentElement;
     if (!el) return;
@@ -64,12 +67,13 @@ function useCardWidth(ref: RefObject<HTMLElement | null>): number {
     if (typeof ResizeObserver !== 'function') return;
     const ro = new ResizeObserver((entries) => {
       const last = entries?.at(-1);
-      if (last) setW(Math.round(last.borderBoxSize?.[0]?.inlineSize ?? last.contentRect.width));
+      if (last)
+        setWide(Math.round(last.borderBoxSize?.[0]?.inlineSize ?? last.contentRect.width) >= px);
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [ref]);
-  return w;
+  }, [ref, px]);
+  return wide;
 }
 
 /**
@@ -87,7 +91,7 @@ export default function NextWidget() {
   const narrow = !useWidePlace() || size === 's';
   const toast = useUiStore((s) => s.toast);
   const rootRef = useRef<HTMLDivElement>(null);
-  const cardWidth = useCardWidth(rootRef);
+  const cardWide = useCardWide(rootRef, AFTER_WIDE_PX);
   const navigate = useNavigate();
   const [settings] = useFocusSettings();
   const calm = settings.calmAttention;
@@ -187,7 +191,7 @@ export default function NextWidget() {
         : next,
     planShown: showPlan,
     narrow: compact,
-    rows: bothOff || cardWidth >= AFTER_WIDE_PX ? AFTER_ROWS.wide : AFTER_ROWS.base,
+    rows: bothOff || cardWide ? AFTER_ROWS.wide : AFTER_ROWS.base,
     doneToday: plan.doneToday,
   });
   const summary =

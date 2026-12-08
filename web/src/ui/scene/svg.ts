@@ -52,11 +52,28 @@ export function setPathLimit(v: number): number {
   return prev;
 }
 const ARGS: Record<string, number> = { m: 2, l: 2, h: 1, v: 1, q: 4, t: 2, c: 6, s: 4, a: 7, z: 0 };
+/** Paths already written, by right edge and data (see `compactPath`). */
+const written = new Map<string, string>();
+/** At most this many paths are kept; the whole cache starts again past it (a landscape has a few hundred). */
+const WRITTEN_MAX = 5000;
+
 /**
  * The same path, written short (A11Y §4 markup ceiling): every command relative, one decimal, no leading zeros. The
- * relative steps are taken between the rounded absolute points, so the shape does not drift.
+ * relative steps are taken between the rounded absolute points, so the shape does not drift. Pure in the path and the
+ * right edge, so a written path is kept: a picture drawn again for a box a few px wider writes the same landscape
+ * (resize, phase 2 package 3: about half the panorama's script time per drawing).
  */
 export function compactPath(d: string): string {
+  const key = `${LIM} ${d}`;
+  const hit = written.get(key);
+  if (hit !== undefined) return hit;
+  const out = writePath(d);
+  if (written.size >= WRITTEN_MAX) written.clear();
+  written.set(key, out);
+  return out;
+}
+
+function writePath(d: string): string {
   const tokens = d.match(/[a-zA-Z]|-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/g) ?? [];
   let out = '';
   // `ux, uy`: where the pen is in the drawing; `x, y`: where the written path is (cut at the right edge `LIM`).
