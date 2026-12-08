@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { setFavourite, useStoredFavourites } from '@/core/settings/nav';
 import { areaOfPath, type NavArea, type NavItem, type NavTree } from '@/core/modules/areas';
@@ -223,6 +223,57 @@ function useRailTipEscape(on: boolean) {
   }, [on]);
 }
 
+/**
+ * A part of the sidebar that only one of its two forms shows (the rail's area icons, the wide sidebar's favourites and
+ * areas): mounted once it was shown, then kept and only hidden, so folding and unfolding swaps no DOM (resize phase 2,
+ * package 4: removing the old tree took the focused toggle with it and forced a style pass of the page). The wrapper
+ * takes no box (`display: contents`); `hidden` takes the part out of layout and of the accessibility tree.
+ */
+function Part({ shown, children }: { shown: boolean; children: ReactNode }) {
+  const [seen, setSeen] = useState(shown);
+  if (shown && !seen) setSeen(true);
+  if (!seen && !shown) return null;
+  return (
+    <div className={styles.part} hidden={!shown}>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * A footer entry (Bibliothek, Einstellungen, the fold toggle) in both forms: one element whose class and name follow
+ * the form; in the rail the word is hidden and the name is the tooltip (`aria-label`, drawn in CSS).
+ */
+function FooterLink({
+  to,
+  icon,
+  label,
+  rail,
+  extra,
+}: {
+  to: string;
+  icon: NavItem['icon'];
+  label: string;
+  rail: boolean;
+  /** Beside the word in the wide form, a dot on the icon in the rail. */
+  extra?: { word: ReactNode; dot: boolean };
+}) {
+  return (
+    <li className={rail ? undefined : styles.row}>
+      <NavLink
+        to={to}
+        className={rail ? styles.railLink : styles.link}
+        aria-label={rail ? label : undefined}
+        data-rail-link={rail ? '' : undefined}
+      >
+        <Icon name={icon} />
+        <span hidden={rail}>{label}</span>
+        {extra ? rail ? extra.dot ? <NewDot floating /> : null : extra.word : null}
+      </NavLink>
+    </li>
+  );
+}
+
 export function Sidebar({ tree, rail, canExpand }: Props) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -234,6 +285,9 @@ export function Sidebar({ tree, rail, canExpand }: Props) {
   const favouritesReady = useStoredFavourites().ready;
   useRailTipEscape(rail);
 
+  // One tree for both forms: the brand, the footer and the toggle are the same elements in the rail and the wide
+  // sidebar (class and name follow `rail`), the parts only one form shows are kept and hidden (`Part`). The toggle
+  // keeps the focus across the switch.
   const link = (
     <a
       className={rail ? `${styles.brand} ${styles.brandTile}` : styles.brand}
@@ -244,7 +298,12 @@ export function Sidebar({ tree, rail, canExpand }: Props) {
         void navigate('/');
       }}
     >
-      {rail ? <Logo tile /> : <Wordmark height={44} title={t.appName} />}
+      <span className={styles.part} hidden={!rail}>
+        <Logo tile />
+      </span>
+      <span className={styles.part} hidden={rail}>
+        <Wordmark height={44} title={t.appName} />
+      </span>
     </a>
   );
   // The clock sits next to the home link, not in it: it opens the Uhr module (while that is on) or nothing.
@@ -257,10 +316,33 @@ export function Sidebar({ tree, rail, canExpand }: Props) {
     link
   );
 
-  if (rail) {
-    return (
-      <>
-        {brand}
+  return (
+    <>
+      {brand}
+      <Part shown={!rail}>
+        <SupporterBadge placement="sidebar" />
+        <nav aria-label={t.nav.main} className={styles.nav}>
+          {tree.favourites.length > 0 ? (
+            <FavouriteBar items={tree.favourites} />
+          ) : favouritesReady ? null : (
+            <FavouritesPending />
+          )}
+          <OverlayScroll>
+            <ul className={styles.list}>
+              <li className={styles.row}>
+                <NavLink to="/" end className={`${styles.link} ${styles.home}`}>
+                  <Icon name="home" />
+                  <span>{t.nav.home}</span>
+                </NavLink>
+              </li>
+            </ul>
+            {tree.areas.map((a) => (
+              <AreaGroup key={a.id} area={a} shown={shown} active={a.id === activeArea} />
+            ))}
+          </OverlayScroll>
+        </nav>
+      </Part>
+      <Part shown={rail}>
         <nav aria-label={t.nav.main} className={styles.nav}>
           <ul className={styles.list}>
             <RailLink to="/" icon="home" label={t.nav.home} active={pathname === '/'} first />
@@ -276,87 +358,38 @@ export function Sidebar({ tree, rail, canExpand }: Props) {
             ))}
           </ul>
         </nav>
-        <ul className={`${styles.list} ${styles.footer}`}>
-          <RailLink
-            to="/library"
-            icon="grid"
-            label={t.nav.library}
-            active={pathname.startsWith('/library')}
-          />
-          <RailLink
-            to="/settings"
-            icon="settings"
-            label={t.nav.settings}
-            active={pathname.startsWith('/settings')}
-            dot={newChanges}
-          />
-          {canExpand ? (
-            <li>
-              <button
-                type="button"
-                className={styles.railLink}
-                aria-label={t.nav.expandSidebar}
-                data-rail-link
-                onClick={() => setSidebar('wide')}
-              >
-                <Icon name="panelOpen" />
-              </button>
-            </li>
-          ) : null}
-        </ul>
-      </>
-    );
-  }
-
-  return (
-    <>
-      {brand}
-      <SupporterBadge placement="sidebar" />
-      <nav aria-label={t.nav.main} className={styles.nav}>
-        {tree.favourites.length > 0 ? (
-          <FavouriteBar items={tree.favourites} />
-        ) : favouritesReady ? null : (
-          <FavouritesPending />
-        )}
-        <OverlayScroll>
-          <ul className={styles.list}>
-            <li className={styles.row}>
-              <NavLink to="/" end className={`${styles.link} ${styles.home}`}>
-                <Icon name="home" />
-                <span>{t.nav.home}</span>
-              </NavLink>
-            </li>
-          </ul>
-          {tree.areas.map((a) => (
-            <AreaGroup key={a.id} area={a} shown={shown} active={a.id === activeArea} />
-          ))}
-        </OverlayScroll>
-      </nav>
+      </Part>
       <ul className={`${styles.list} ${styles.footer}`}>
-        <li className={styles.row}>
-          <NavLink to="/library" className={styles.link}>
-            <Icon name="grid" />
-            <span>{t.nav.library}</span>
-          </NavLink>
-        </li>
-        <li className={styles.row}>
-          <NavLink to="/settings" className={styles.link}>
-            <Icon name="settings" />
-            <span>{t.nav.settings}</span>
-            {/* A word, not a dot (QA round 7, E2): the dot alone did not say what is new. */}
-            {newChanges ? (
+        <FooterLink to="/library" icon="grid" label={t.nav.library} rail={rail} />
+        <FooterLink
+          to="/settings"
+          icon="settings"
+          label={t.nav.settings}
+          rail={rail}
+          extra={{
+            dot: newChanges,
+            // A word, not a dot (QA round 7, E2): the dot alone did not say what is new.
+            word: newChanges ? (
               <span className={styles.newWord} data-testid="settings-new">
                 {t.about.changes.fresh}
               </span>
-            ) : null}
-          </NavLink>
-        </li>
-        <li className={styles.row}>
-          <button type="button" className={styles.link} onClick={() => setSidebar('narrow')}>
-            <Icon name="panelClose" />
-            <span>{t.nav.collapseSidebar}</span>
-          </button>
-        </li>
+            ) : null,
+          }}
+        />
+        {!rail || canExpand ? (
+          <li className={rail ? undefined : styles.row}>
+            <button
+              type="button"
+              className={rail ? styles.railLink : styles.link}
+              aria-label={rail ? t.nav.expandSidebar : undefined}
+              data-rail-link={rail ? '' : undefined}
+              onClick={() => setSidebar(rail ? 'wide' : 'narrow')}
+            >
+              <Icon name={rail ? 'panelOpen' : 'panelClose'} />
+              <span hidden={rail}>{t.nav.collapseSidebar}</span>
+            </button>
+          </li>
+        ) : null}
       </ul>
     </>
   );
