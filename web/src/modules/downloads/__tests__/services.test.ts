@@ -1,10 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getPlatform, setPlatform } from '@/core/platform';
 import { bus } from '@/core/events';
+import { setNow } from '@/core/time/now';
 import manifest from '../manifest';
+import { noteJobs, resetSeen, seenAt } from '../lib/arrivals';
 import startDownloadsServices, { addFromBrowser, isHandOverUrl } from '../services';
 
-afterEach(() => setPlatform(undefined));
+afterEach(() => {
+  setPlatform(undefined);
+  setNow();
+  resetSeen();
+});
 
 describe('downloads services (DL2)', () => {
   it('switching the module off stops the torrent engine', async () => {
@@ -89,5 +95,30 @@ describe('browser hand-over (L1)', () => {
     const after = vi.fn();
     await bus.emit('downloads.addRequested', { url: 'https://example.org/b.zip', reply: after });
     expect(after).not.toHaveBeenCalled();
+  });
+
+  it('addFromBrowser marks the returned job as new', async () => {
+    resetSeen();
+    noteJobs([]);
+    setNow(() => 4242);
+    withDownloads(vi.fn(async () => ({ id: 77 })));
+    expect(await addFromBrowser('https://example.org/a.zip')).toBe('started');
+    expect(seenAt(77)).toBe(4242);
+  });
+});
+
+// Source scan: only the browser's click may raise `downloads.addRequested`; nothing else in the app emits it.
+const sources = import.meta.glob(['/src/**/*.ts', '/src/**/*.tsx', '!/src/**/*.test.*'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+describe('downloads.addRequested has one emitter', () => {
+  it('is emitted only by the browser page', () => {
+    const emitters = Object.entries(sources)
+      .filter(([, src]) => /emit\(\s*'downloads\.addRequested'/.test(String(src)))
+      .map(([path]) => path);
+    expect(emitters).toEqual(['/src/modules/browser/routes/DesktopBrowser.tsx']);
   });
 });

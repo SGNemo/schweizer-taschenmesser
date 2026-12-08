@@ -69,7 +69,24 @@ describe('toArrivals', () => {
     const [a] = toArrivals([file()], names);
     expect(a).not.toHaveProperty('path');
     expect(Object.keys(a!).sort()).toEqual(
-      ['at', 'canOpen', 'done', 'from', 'key', 'mime', 'name', 'size', 'state'].sort(),
+      ['asks', 'at', 'canOpen', 'done', 'from', 'key', 'mime', 'name', 'size', 'state'].sort(),
     );
+  });
+
+  it('`asks` is true only for a file waiting to be accepted', () => {
+    const states: ExchangeFileState[] = [
+      'asking',
+      'receiving',
+      'paused',
+      'done',
+      'failed',
+      'refused',
+      'mismatch',
+    ];
+    const list = toArrivals(
+      states.map((state, i) => file({ token: `t${i}`, state })),
+      names,
+    );
+    expect(list.filter((a) => a.asks).map((a) => a.key)).toEqual(['t0']);
   });
 });

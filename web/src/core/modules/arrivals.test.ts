@@ -45,6 +45,8 @@ describe('collectArrivals', () => {
     const ok = mk('ok', async () => ({ default: source('/ok') }));
     const found = await collectArrivals([bad, ok]);
     expect(found.map((f) => f.moduleId)).toEqual(['ok']);
+    // silent on purpose: the source may be the exchange, whose names never reach diagnostics
+    expect(err).not.toHaveBeenCalled();
     err.mockRestore();
   });
 });

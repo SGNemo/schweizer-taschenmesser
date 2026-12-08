@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setNow } from '@/core/time/now';
-import { hostOf, noteJobs, resetSeen, seenAt } from '../lib/arrivals';
+import { bareAddress, hostOf, markNew, noteJobs, resetSeen, seenAt } from '../lib/arrivals';
 
 beforeEach(() => {
   resetSeen();
@@ -50,5 +50,32 @@ describe('hostOf', () => {
     expect(hostOf('not an address')).toBeNull();
     expect(hostOf('')).toBeNull();
     expect(hostOf('file:///C:/a.zip')).toBeNull();
+  });
+});
+
+describe('markNew', () => {
+  it('a marked id is new now, and noteJobs does not overwrite it', () => {
+    noteJobs([1]);
+    setNow(() => 7000);
+    markNew(2);
+    expect(seenAt(2)).toBe(7000);
+    setNow(() => 8000);
+    noteJobs([1, 2]);
+    expect(seenAt(2)).toBe(7000);
+    expect(seenAt(1)).toBe(0);
+  });
+});
+
+describe('bareAddress', () => {
+  it('keeps origin and path, drops user, query and fragment', () => {
+    expect(bareAddress('https://user:pw@example.org/files/a.zip?token=abc#frag')).toBe(
+      'https://example.org/files/a.zip',
+    );
+    expect(bareAddress('http://example.org:8080/a')).toBe('http://example.org:8080/a');
+  });
+
+  it('gives null for anything but a web address', () => {
+    expect(bareAddress('magnet:?xt=urn:btih:abc')).toBeNull();
+    expect(bareAddress('not an address')).toBeNull();
   });
 });

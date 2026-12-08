@@ -94,4 +94,13 @@ describe('browser tab events', () => {
       setNow();
     }
   });
+
+  it('takes a download offer only from the shown tab', async () => {
+    const { id, send } = await openTab();
+    useBrowserTabs.setState({ offer: null });
+    send({ event: 'download', tab: id + 100, url: 'https://x.example/a.zip' });
+    expect(useBrowserTabs.getState().offer).toBeNull();
+    send({ event: 'download', tab: id, url: 'https://x.example/a.zip' });
+    expect(useBrowserTabs.getState().offer).toEqual({ url: 'https://x.example/a.zip', tab: id });
+  });
 });

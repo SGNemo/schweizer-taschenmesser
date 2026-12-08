@@ -193,17 +193,17 @@ async function offerFromBrowser(page: Page) {
   await address.fill('https://example.org/download-test');
   await address.press('Enter');
   await expect(
-    page.getByText('Die Seite bietet „beispiel-datei.zip“ zum Download an.'),
+    page.getByText('example.org bietet „beispiel-datei.zip“ zum Download an.'),
   ).toBeVisible();
   // The offer alone starts nothing.
   expect(await calls(page)).toEqual([]);
 }
 
-test('a download offered by a web page: „Ordner wählen…“ only opens the prefilled dialog', async ({
+test('a download offered by a web page: „Ordner wählen …“ only opens the prefilled dialog', async ({
   page,
 }) => {
   await offerFromBrowser(page);
-  await page.getByRole('button', { name: 'Ordner wählen…' }).click();
+  await page.getByRole('button', { name: 'Ordner wählen …' }).click();
   const dialog = page.getByRole('dialog', { name: 'Download eintragen' });
   await expect(dialog.getByLabel('Adresse (http:// oder https://)')).toHaveValue(
     'https://example.org/files/beispiel-datei.zip',
@@ -257,6 +257,12 @@ test('a file received through the exchange shows in the Eingang with its device,
   await expect(photo.getByTestId('tile-source')).toContainText('Pixel 7');
   await expect(photo).toContainText('Angekommen');
   await expect(photo.getByRole('button', { name: 'Öffnen: Urlaub-am-See.jpg' })).toBeVisible();
+  // The address goes to the phone only from the tile's ⋯, never as an icon on the tile.
+  await expect(
+    tiles(page)
+      .first()
+      .getByRole('button', { name: /^Adresse an/ }),
+  ).toHaveCount(0);
   // Two sources now: the source filter appears.
   await expect(page.getByRole('button', { name: 'Vom Handy', exact: true })).toBeVisible();
   await photo.getByRole('button', { name: 'Im Ordner zeigen: Urlaub-am-See.jpg' }).click();
@@ -269,7 +275,18 @@ test('a file received through the exchange shows in the Eingang with its device,
   await expect(exe).toBeVisible({ timeout: 10_000 });
   await expect(exe.getByRole('button', { name: /^Öffnen/ })).toHaveCount(0);
   await expect(exe.getByRole('button', { name: 'Im Ordner zeigen: setup.exe' })).toBeVisible();
+  // A large file asks first: it waits in „Kommt an“, accepting happens on the exchange page.
+  await fake(page, 'fileArrives', 'Film.mp4', 300 * 1024 * 1024);
+  const film = page.getByTestId('downloads-coming').getByTestId('arrival-tile');
+  await expect(film.filter({ hasText: 'Film.mp4' })).toContainText('Wartet aufs Annehmen', {
+    timeout: 10_000,
+  });
   await audit(page, 'eingang with arrivals');
+  await film
+    .filter({ hasText: 'Film.mp4' })
+    .getByRole('button', { name: /^Annehmen/ })
+    .click();
+  await expect(page).toHaveURL(/\/exchange$/);
 });
 
 test('the empty Eingang shows the three ways and is accessible', async ({ page }) => {
