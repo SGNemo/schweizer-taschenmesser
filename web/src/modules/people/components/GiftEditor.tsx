@@ -3,24 +3,116 @@ import { useState } from 'react';
 import type { Stored } from '@/core/db/types';
 import { formatMoneyInput, parseMoney } from '@/core/money';
 import { t } from '@/strings';
+import { formatMoney } from '@/core/money';
+import { getPlatform } from '@/core/platform';
+import { formatDay } from '@/core/time/dates';
 import {
   Button,
   DayField,
   Dialog,
+  type DotState,
   Form,
   FormActions,
+  Icon,
+  IconButton,
+  type MetaChip,
+  MetaChips,
   SelectField,
   Split,
+  StepDots,
   TextArea,
   TextField,
 } from '@/ui';
 import { safeUrl } from '../logic';
 import { giftRepo } from '../repo';
 import { GIFT_STATUSES, type Gift, type GiftStatus } from '../schema';
-import { deleteWithUndo } from '@/core/undo/withToast';
+import { changeWithUndo, deleteWithUndo } from '@/core/undo/withToast';
 import { tPeople } from '@/strings.people';
+import styles from './GiftEditor.module.css';
 
 export type GiftTarget = Stored<Gift> | { draft: true } | null;
+
+/** The step after a gift's status on its track Idee → Gekauft → Verschenkt; none once given. */
+export const NEXT_STEP: Record<GiftStatus, GiftStatus | undefined> = {
+  idea: 'bought',
+  bought: 'given',
+  given: undefined,
+};
+
+/** The three steps of the track as dots: every step up to the gift's status is done. */
+export function giftSteps(status: GiftStatus): DotState[] {
+  const reached = GIFT_STATUSES.indexOf(status);
+  return GIFT_STATUSES.map((_, i) => (i <= reached ? 'done' : 'open'));
+}
+
+/** One tap moves a gift one step on (idea → bought → given), undoable. */
+export function stepGift(id: string, to: GiftStatus) {
+  void changeWithUndo(
+    () => giftRepo.update(id, { status: to }),
+    to === 'given' ? tPeople.giftGiven : tPeople.giftBought,
+  );
+}
+
+/**
+ * A gift as a small card (CONCEPT ui-ideas-2026-12, Personen; P5, P6): the idea's name opens the editor, at most two
+ * chips (occasion or day, price), the track Idee → Gekauft → Verschenkt as step dots with the state in words, and the
+ * one next step as the card's verb. The card's whole surface is the name's hit area; the foot lies above it.
+ */
+export function GiftCard({
+  gift: g,
+  onEdit,
+  occasion = true,
+}: {
+  gift: Stored<Gift>;
+  onEdit: () => void;
+  /** The occasion as the first chip (off where the cards are grouped by it). */
+  occasion?: boolean;
+}) {
+  const next = NEXT_STEP[g.status];
+  const chips: MetaChip[] = [];
+  if (occasion && g.occasion) chips.push({ icon: 'gift', label: g.occasion });
+  if (g.date) chips.push({ icon: 'calendar', label: formatDay(g.date, 'd. MMM') });
+  if (g.priceCents !== undefined) chips.push({ icon: 'coins', label: formatMoney(g.priceCents) });
+  return (
+    <li className={styles.card} data-status={g.status}>
+      <button type="button" className={styles.title} onClick={onEdit}>
+        <span className={styles.name}>{g.title}</span>
+      </button>
+      {chips.length > 0 ? (
+        <span className={styles.meta}>
+          <MetaChips items={chips} />
+        </span>
+      ) : null}
+      <span className={styles.track}>
+        <StepDots steps={giftSteps(g.status)} name={g.title} />
+        <span className={styles.word}>{tPeople.gift.statuses[g.status]}</span>
+      </span>
+      {next || g.url ? (
+        <span className={styles.foot}>
+          {next ? (
+            <Button
+              size="sm"
+              aria-label={tPeople.giftStepAria(g.title, next)}
+              onClick={() => stepGift(g.id, next)}
+            >
+              {tPeople.gift.statuses[next]}
+            </Button>
+          ) : (
+            <span />
+          )}
+          {g.url ? (
+            <IconButton
+              label={`${tPeople.gift.openLink}: ${g.title}`}
+              onClick={() => void getPlatform().app.openUrl(g.url!)}
+            >
+              <Icon name="external" size={16} />
+            </IconButton>
+          ) : null}
+        </span>
+      ) : null}
+    </li>
+  );
+}
 
 export function GiftEditor({
   target,

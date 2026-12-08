@@ -7,8 +7,9 @@ import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { SignatureMark } from '@/ui/identity';
 import { formatMoney } from '@/core/money';
 import { getPlatform } from '@/core/platform';
+import { compareText } from '@/core/i18n/format';
 import { formatDay, today } from '@/core/time/dates';
-import { changeWithUndo } from '@/core/undo/withToast';
+import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import {
   Badge,
@@ -21,9 +22,12 @@ import {
   IconButton,
   ItemList,
   ItemRow,
+  type MetaChip,
+  MetaChips,
   PageAction,
   PageHeader,
   patternStyles,
+  Progress,
   SplitView,
   Tabs,
   TextField,
@@ -32,7 +36,8 @@ import {
   useSplitView,
 } from '@/ui';
 import { NextBirthdayHead, PersonRing } from '../components/PersonRing';
-import { GiftEditor, type GiftTarget } from '../components/GiftEditor';
+import { GiftCard, GiftEditor, type GiftTarget } from '../components/GiftEditor';
+import { monthKey, YearStrip } from '../components/YearStrip';
 import { PersonEditor, type PersonTarget } from '../components/PersonEditor';
 import {
   ageOn,
@@ -40,11 +45,11 @@ import {
   congratsLinks,
   daysUntil,
   nextBirthday,
+  metaLine,
   openGiftsWithPerson,
   sortByNext,
   sortGifts,
   totals,
-  metaLine,
   whenLabel,
 } from '../logic';
 import { inboxSchema, removeIdea, SCOPE as INBOX_SCOPE } from '../inbox';
@@ -54,9 +59,9 @@ import type { Gift, Person } from '../schema';
 import styles from './people.module.css';
 import { tPeople } from '@/strings.people';
 
-/** From this many people on, the list is grouped (QA 7 M6). */
+/** From this many people on, the tiles are grouped by month (QA 7 M6; P1 package: by the stage's months). */
 const GROUP_FROM = 8;
-/** "Diese Woche": today and the six days after it. */
+/** "Diese Woche": today and the six days after it (the tile offers "Gratulieren" then). */
 const WEEK_DAYS = 7;
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -149,53 +154,24 @@ function PeopleTabs({ value, onChange }: { value: PeopleView; onChange: (v: Peop
   );
 }
 
-/** One tap: "Verschenkt", undoable. */
-function markGiven(id: string) {
-  void changeWithUndo(() => giftRepo.update(id, { status: 'given' }), tPeople.giftGiven);
+// comfort-custom-row: people are tiles (ring, name, two chips; P3) and gifts are cards with a step track, not one-line rows.
+
+/** The ways to reach a person: with a birthday they carry the wish, without one they just open the app. */
+function reachLinks(person: Person) {
+  const b = !!person.birthday;
+  return congratsLinks(person, b ? tPeople.wish(person.name) : '', b ? tPeople.wishSubject : '');
 }
 
-/** Right side of a gift row: status badge, the one-tap "Verschenkt" and the link. */
-function GiftBadge({ gift: g }: { gift: Stored<Gift> }) {
-  return (
-    <Badge tone={g.status === 'idea' ? 'accent' : 'neutral'}>
-      {tPeople.gift.statuses[g.status]}
-    </Badge>
-  );
-}
-
-function GiftEnd({ gift }: { gift: Stored<Gift> }) {
-  return (
-    <span className={patternStyles.hstackTight}>
-      <GiftBadge gift={gift} />
-      <GiftActions gift={gift} />
-    </span>
-  );
-}
-
-/** What can be done with a gift from its row. In the narrow panel these lie under the row's text, not beside it. */
-function GiftActions({ gift: g }: { gift: Stored<Gift> }) {
-  if (g.status === 'given' && !g.url) return null;
-  return (
-    <span className={patternStyles.hstackTight}>
-      {g.status !== 'given' ? (
-        <Button
-          size="sm"
-          aria-label={tPeople.giftGivenAria(g.title)}
-          onClick={() => markGiven(g.id)}
-        >
-          {tPeople.giftGivenAction}
-        </Button>
-      ) : null}
-      {g.url ? (
-        <IconButton
-          label={`${tPeople.gift.openLink}: ${g.title}`}
-          onClick={() => void getPlatform().app.openUrl(g.url!)}
-        >
-          <Icon name="external" size={16} />
-        </IconButton>
-      ) : null}
-    </span>
-  );
+/** How the gifts of a person stand, in words for the tile's chip: „2 Ideen“, „1 gekauft“, „1 Idee · 1 gekauft“. */
+function giftState(gifts: readonly Gift[]): string | undefined {
+  let ideas = 0;
+  let bought = 0;
+  for (const g of gifts) {
+    if (g.status === 'idea') ideas++;
+    else if (g.status === 'bought') bought++;
+  }
+  if (ideas + bought === 0) return undefined;
+  return tPeople.tile.giftState(ideas, bought);
 }
 
 function PeopleList({
@@ -227,6 +203,8 @@ function PeopleList({
   const [query, setQuery] = useState('');
   const [target, setTarget] = useState<PersonTarget>(null);
   const [params, setParams] = useSearchParams();
+  const closedGroups = useUiStore((s) => s.closedGroups);
+  const toggleGroup = useUiStore((s) => s.toggleGroupOpen);
 
   const advancedItem = useAdvancedMenuItem('people');
   const day = today();
@@ -237,13 +215,11 @@ function PeopleList({
     if (params.get('new')) setParams({}, { replace: true });
   };
 
-  const open = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const g of gifts ?? [])
-      if (g.status !== 'given') map.set(g.personId, (map.get(g.personId) ?? 0) + 1);
+  const byPerson = useMemo(() => {
+    const map = new Map<string, Stored<Gift>[]>();
+    for (const g of gifts ?? []) map.set(g.personId, [...(map.get(g.personId) ?? []), g]);
     return map;
   }, [gifts]);
-  const pending = useMemo(() => openGiftsWithPerson(gifts ?? [], people ?? []), [gifts, people]);
   const soonest = useMemo(
     () => sortByNext(people ?? [], day).find((p) => p.birthday),
     [people, day],
@@ -270,57 +246,74 @@ function PeopleList({
     onOpen(id);
   };
 
-  const renderRow = (p: Stored<Person>) => {
-    const b = p.birthday;
-    const next = b ? nextBirthday(b, day) : undefined;
-    const age = b && next ? ageOn(b, next) : undefined;
-    const gifting = open.get(p.id) ?? 0;
-    return (
-      <ItemRow
-        key={p.id}
-        title={p.name}
-        lead={<PersonRing name={p.name} days={b ? daysUntil(b, day) : undefined} size={2.25} />}
-        // U47: the line breaks between phrases only ("in 75 / Tagen" read as two facts).
-        meta={metaLine([
-          next ? formatDay(next, 'EEE, d. MMMM') : undefined,
-          age !== undefined ? tPeople.turns(age) : undefined,
-          b ? whenLabel(daysUntil(b, day)) : undefined,
-          gifting ? tPeople.giftsOpen(gifting) : undefined,
-        ])}
-        current={detail?.id === p.id}
-        onOpen={() => pick(p.id)}
-        end={
-          b ? (
-            <IconButton label={tPeople.congratulate(p.name)} onClick={() => congratulate(p)}>
-              <Icon name="external" size={18} />
-            </IconButton>
-          ) : undefined
-        }
-      />
-    );
+  // A month of the stage: its group opens (a search is cleared first, it could hide the month), then the list
+  // scrolls to the month's first tile and that tile takes the focus.
+  const showMonth = (key: string) => {
+    setQuery('');
+    const groupKey = `people:m-${key}`;
+    if (closedGroups.includes(groupKey)) toggleGroup(groupKey);
+    requestAnimationFrame(() => {
+      const tile = document.querySelector<HTMLElement>(`main [data-month="${key}"] [data-row]`);
+      if (!tile) return;
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      tile.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
+      tile.focus({ preventScroll: true });
+    });
   };
 
-  // Only a long list is grouped: a handful of people reads fine as one list.
+  const tiles = (list: readonly Stored<Person>[]) => (
+    <ul className={styles.tiles} aria-label={tPeople.title}>
+      {list.map((p) => (
+        <PersonTile
+          key={p.id}
+          person={p}
+          gifts={byPerson.get(p.id) ?? []}
+          day={day}
+          current={detail?.id === p.id}
+          onOpen={() => pick(p.id)}
+        />
+      ))}
+    </ul>
+  );
+
+  // A long list is grouped by the month of the next birthday (the stage's months); a handful of people is one grid.
   const groups = ((): GroupedListGroup[] | undefined => {
     if (shown.length < GROUP_FROM) return undefined;
-    const near = shown.filter((p) => p.birthday && daysUntil(p.birthday, day) < WEEK_DAYS);
-    if (near.length === 0) return undefined;
-    const rest = shown.filter((p) => !near.includes(p));
-    const out: GroupedListGroup[] = [
-      {
-        id: 'week',
-        label: t.groups.week,
-        count: near.length,
-        children: <ItemList>{near.map(renderRow)}</ItemList>,
-      },
-    ];
-    if (rest.length > 0)
+    const out: GroupedListGroup[] = [];
+    const year = day.slice(0, 4);
+    let current: { key: string; list: Stored<Person>[] } | undefined;
+    const none: Stored<Person>[] = [];
+    const flush = () => {
+      if (!current) return;
+      const first = `${current.key}-01`;
+      const month = formatDay(first, 'MMMM');
+      const list = current.list;
       out.push({
-        id: 'later',
-        label: t.groups.later,
-        count: rest.length,
-        defaultClosed: true,
-        children: <ItemList>{rest.map(renderRow)}</ItemList>,
+        id: `m-${current.key}`,
+        label: current.key.slice(0, 4) === year ? month : `${month} ${current.key.slice(0, 4)}`,
+        count: list.length,
+        children: tiles(list),
+      });
+    };
+    for (const p of shown) {
+      if (!p.birthday) {
+        none.push(p);
+        continue;
+      }
+      const key = monthKey(p.birthday, day);
+      if (current?.key !== key) {
+        flush();
+        current = { key, list: [] };
+      }
+      current.list.push(p);
+    }
+    flush();
+    if (none.length > 0)
+      out.push({
+        id: 'none',
+        label: tPeople.noBirthday,
+        count: none.length,
+        children: tiles(none),
       });
     return out;
   })();
@@ -346,33 +339,8 @@ function PeopleList({
       {soonest ? (
         <NextBirthdayHead name={soonest.name} birthday={soonest.birthday!} today={day} />
       ) : null}
-      {view === 'gifts' ? (
-        <div>
-          {pending.length === 0 ? (
-            <p className={styles.firstRow}>{tPeople.giftsNoneOpen}</p>
-          ) : (
-            <ItemList label={tPeople.viewGifts}>
-              {pending.map(({ gift: g, person: p }) => (
-                <ItemRow
-                  key={g.id}
-                  title={g.title}
-                  meta={[
-                    p.name,
-                    g.occasion,
-                    g.date ? formatDay(g.date, 'dd.MM.yyyy') : undefined,
-                    g.priceCents !== undefined ? formatMoney(g.priceCents) : undefined,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                  onOpen={() => pick(p.id)}
-                  onSwipeRight={() => markGiven(g.id)}
-                  swipeRightLabel={tPeople.giftGivenAction}
-                  end={<GiftEnd gift={g} />}
-                />
-              ))}
-            </ItemList>
-          )}
-        </div>
+      {view === 'gifts' && people && gifts ? (
+        <GiftsByOccasion people={people} gifts={gifts} day={day} onPick={pick} />
       ) : null}
       {view === 'people' && people && people.length === 0 ? (
         <EmptyState
@@ -386,24 +354,26 @@ function PeopleList({
         </EmptyState>
       ) : null}
       {view === 'people' && people && people.length > 0 ? (
-        // The first row of the page: on the phone the page's "⋯" menu lies at its right edge (`besideContent`).
-        <div className={styles.firstRow}>
-          <TextField
-            label={tPeople.search}
-            labelHidden
-            placeholder={tPeople.search}
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            data-list-search
-          />
-        </div>
+        <>
+          <YearStrip people={people} today={day} onPick={showMonth} />
+          <div className={styles.search}>
+            <TextField
+              label={tPeople.search}
+              labelHidden
+              placeholder={tPeople.search}
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              data-list-search
+            />
+          </div>
+        </>
       ) : null}
       {view === 'people' && people && people.length > 0 && shown.length === 0 ? (
         // a search without a hit keeps the picture (it shows everyone's count, not the hits)
         <p>{tPeople.emptyFiltered}</p>
       ) : null}
-      {/* No list without a row: an empty list surface draws a bare strip under the empty state (phone). */}
+      {/* No list without a tile: an empty list surface draws a bare strip under the empty state (phone). */}
       {view === 'people' && shown.length > 0 ? (
         <SplitView
           enabled={detail !== undefined}
@@ -413,7 +383,7 @@ function PeopleList({
               <PersonPanel
                 key={detail.id}
                 person={detail}
-                gifts={(gifts ?? []).filter((g) => g.personId === detail.id)}
+                gifts={byPerson.get(detail.id) ?? []}
                 onClose={() => {
                   setClosed(true);
                   onClosePanel();
@@ -422,7 +392,7 @@ function PeopleList({
             ) : null
           }
         >
-          {/* QA 7 M6: with a long list the near birthdays stand apart; the rest folds. A search shows every hit. */}
+          {/* A long list is grouped by month, every month open (the stage leads there); a search shows every hit. */}
           {groups ? (
             <GroupedList
               listId="people"
@@ -431,12 +401,215 @@ function PeopleList({
               forceOpen={q !== ''}
             />
           ) : (
-            <ItemList label={tPeople.title}>{shown.map(renderRow)}</ItemList>
+            tiles(shown)
           )}
         </SplitView>
       ) : null}
       <PersonEditor target={openTarget} onClose={closeEditor} />
     </>
+  );
+}
+
+/**
+ * A person as a tile (CONCEPT ui-ideas-2026-12, Personen; P3): the ring with the monogram whose arc fills as the
+ * birthday comes closer, the name, when in words („Heute · wird 29“), and two chips – the day and how the gifts stand.
+ * The whole tile is the button that opens the person; "Gratulieren" sits above it only in the week of the birthday.
+ */
+function PersonTile({
+  person: p,
+  gifts,
+  day,
+  current,
+  onOpen,
+}: {
+  person: Stored<Person>;
+  gifts: readonly Gift[];
+  day: string;
+  current: boolean;
+  onOpen: () => void;
+}) {
+  const b = p.birthday;
+  const days = b ? daysUntil(b, day) : undefined;
+  const next = b ? nextBirthday(b, day) : undefined;
+  const age = b && next ? ageOn(b, next) : undefined;
+  const state = giftState(gifts);
+  const chips: MetaChip[] = [];
+  if (next) chips.push({ icon: 'cake', label: formatDay(next, 'EEE, d. MMM') });
+  if (state) chips.push({ icon: 'gift', label: state });
+  return (
+    <li
+      className={styles.tile}
+      data-month={b ? monthKey(b, day) : undefined}
+      data-today={days === 0 ? 'true' : undefined}
+    >
+      <button
+        type="button"
+        className={styles.tileOpen}
+        data-row
+        aria-current={current ? 'true' : undefined}
+        onClick={onOpen}
+      >
+        <PersonRing name={p.name} days={days} size={3.5} />
+        <span className={styles.tileName}>{p.name}</span>
+        {days !== undefined ? (
+          <span className={styles.tileWhen}>
+            <strong>{whenLabel(days)}</strong>
+            {age !== undefined ? <span>{` · ${tPeople.turns(age)}`}</span> : null}
+          </span>
+        ) : (
+          <span className={styles.tileWhen}>{tPeople.noBirthday}</span>
+        )}
+        {chips.length > 0 ? (
+          <span className={styles.tileChips}>
+            <MetaChips items={chips} />
+          </span>
+        ) : null}
+      </button>
+      {days !== undefined && days < WEEK_DAYS ? (
+        <span className={styles.tileAction}>
+          <IconButton label={tPeople.congratulate(p.name)} onClick={() => congratulate(p)}>
+            <Icon name="message" size={18} />
+          </IconButton>
+        </span>
+      ) : null}
+    </li>
+  );
+}
+
+/**
+ * "Offene Geschenke" (CONCEPT ui-ideas-2026-12, Personen): the gifts not given yet, grouped by occasion; inside an
+ * occasion a block per person with the budget as a bar and the gifts as cards. The person's head leads to the person.
+ */
+function GiftsByOccasion({
+  people,
+  gifts,
+  day,
+  onPick,
+}: {
+  people: readonly Stored<Person>[];
+  gifts: readonly Stored<Gift>[];
+  day: string;
+  onPick: (id: string) => void;
+}) {
+  const [editing, setEditing] = useState<{ gift: Stored<Gift> } | null>(null);
+  const pending = openGiftsWithPerson(gifts, people);
+  if (pending.length === 0) return <p className={styles.giftsNone}>{tPeople.giftsNoneOpen}</p>;
+  // Occasions in the order of their soonest gift (a gift without a day last), then by name; "Ohne Anlass" last.
+  const byOccasion = new Map<string, typeof pending>();
+  for (const entry of pending) {
+    const key = entry.gift.occasion?.trim() ?? '';
+    byOccasion.set(key, [...(byOccasion.get(key) ?? []), entry]);
+  }
+  const soonest = (list: typeof pending) =>
+    list.reduce((min, e) => (e.gift.date && e.gift.date < min ? e.gift.date : min), '9999');
+  const occasions = [...byOccasion.entries()].sort(
+    ([a, la], [b, lb]) =>
+      (a === '' ? 1 : 0) - (b === '' ? 1 : 0) ||
+      soonest(la).localeCompare(soonest(lb)) ||
+      compareText(a, b),
+  );
+  const groups: GroupedListGroup[] = occasions.map(([occasion, list]) => {
+    const persons: { person: Stored<Person>; gifts: Stored<Gift>[] }[] = [];
+    for (const { gift, person } of list) {
+      const block = persons.find((x) => x.person.id === person.id);
+      if (block) block.gifts.push(gift);
+      else persons.push({ person, gifts: [gift] });
+    }
+    return {
+      // The fold state is kept by occasion: an id-safe form of its name.
+      id: `o-${occasion.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-') || 'none'}`,
+      label: occasion || tPeople.giftsNoOccasion,
+      count: list.length,
+      children: (
+        <ul className={styles.giftPeople} aria-label={occasion || tPeople.giftsNoOccasion}>
+          {persons.map(({ person: p, gifts: own }) => (
+            <GiftPerson
+              key={p.id}
+              person={p}
+              gifts={own}
+              all={gifts.filter((g) => g.personId === p.id)}
+              day={day}
+              onPick={() => onPick(p.id)}
+              onEdit={(g) => setEditing({ gift: g })}
+            />
+          ))}
+        </ul>
+      ),
+    };
+  });
+  return (
+    <>
+      <GroupedList listId="people-gifts" groups={groups} label={tPeople.viewGifts} />
+      <GiftEditor
+        target={editing?.gift ?? null}
+        personId={editing?.gift.personId ?? ''}
+        onClose={() => setEditing(null)}
+      />
+    </>
+  );
+}
+
+/** One person in an occasion of "Offene Geschenke": head (ring, name, when), budget bar, the open gifts as cards. */
+function GiftPerson({
+  person: p,
+  gifts,
+  all,
+  day,
+  onPick,
+  onEdit,
+}: {
+  person: Stored<Person>;
+  /** The person's open gifts of this occasion. */
+  gifts: Stored<Gift>[];
+  /** Every gift of the person: what the budget counts. */
+  all: readonly Gift[];
+  day: string;
+  onPick: () => void;
+  onEdit: (g: Stored<Gift>) => void;
+}) {
+  const b = p.birthday;
+  const days = b ? daysUntil(b, day) : undefined;
+  return (
+    <li className={styles.giftPerson}>
+      <button type="button" className={styles.giftPersonHead} data-row onClick={onPick}>
+        <PersonRing name={p.name} days={days} size={2.5} />
+        <span className={styles.giftPersonText}>
+          <span className={styles.tileName}>{p.name}</span>
+          {b && days !== undefined ? (
+            <span className={styles.giftPersonWhen}>
+              {metaLine([formatDay(nextBirthday(b, day), 'EEE, d. MMM'), whenLabel(days)])}
+            </span>
+          ) : null}
+        </span>
+      </button>
+      {p.giftBudgetCents !== undefined ? <BudgetBar person={p} gifts={all} /> : null}
+      <ul className={styles.giftCards} aria-label={tPeople.giftsFor(p.name)}>
+        {sortGifts(gifts).map((g) => (
+          <GiftCard key={g.id} gift={g} onEdit={() => onEdit(g)} occasion={false} />
+        ))}
+      </ul>
+    </li>
+  );
+}
+
+/** The person's gift budget as a bar (what was bought or given against the budget) with the line in words. */
+function BudgetBar({ person, gifts }: { person: Stored<Person>; gifts: readonly Gift[] }) {
+  const budget = person.giftBudgetCents ?? 0;
+  const spent = totals(gifts).spentCents;
+  const left = budgetLeft(budget, gifts);
+  const line = tPeople.budgetLine(formatMoney(budget), formatMoney(Math.abs(left)), left < 0);
+  return (
+    <div className={styles.budget} data-testid="gift-budget">
+      <Progress
+        value={spent}
+        max={budget}
+        label={tPeople.budgetBarLabel(person.name)}
+        valueText={line}
+        over={left < 0}
+        minFill={0.02}
+      />
+      <span className={styles.budgetLine}>{line}</span>
+    </div>
   );
 }
 
@@ -504,7 +677,11 @@ function PersonDetail({
   );
 }
 
-/** What a person holds: the birthday line, ways to congratulate, tags, note, budget, gift ideas and gifts. */
+/**
+ * What a person holds, as a contact card (CONCEPT ui-ideas-2026-12, Personen): the large ring with when in words, the
+ * ways to reach them as icon actions with a word, tags, note, the budget as a bar, gift ideas from the Merkliste, and
+ * the gifts as cards with their track.
+ */
 function PersonBody({
   person,
   gifts,
@@ -522,9 +699,11 @@ function PersonBody({
   const [gift, setGift] = useState<GiftTarget>(null);
   const day = today();
   const b = person.birthday;
+  const days = b ? daysUntil(b, day) : undefined;
   const next = b ? nextBirthday(b, day) : undefined;
   const age = b && next ? ageOn(b, next) : undefined;
   const sum = totals(gifts);
+  const links = reachLinks(person);
   const ideaActions = (idea: (typeof ideas)[number], index: number) => (
     <span className={patternStyles.hstackTight}>
       <Button
@@ -550,43 +729,49 @@ function PersonBody({
   );
   return (
     <>
-      <p>
-        {[
-          next ? formatDay(next, 'EEE, d. MMMM') : tPeople.noBirthday,
-          age !== undefined ? tPeople.turns(age) : undefined,
-          b ? whenLabel(daysUntil(b, day)) : undefined,
-        ]
-          .filter(Boolean)
-          .join(' · ')}{' '}
-      </p>
-      {b ? (
-        <p className={patternStyles.hstackTight}>
-          {congratsLinks(person, tPeople.wish(person.name), tPeople.wishSubject).map((l) => (
-            <Button key={l.id} onClick={() => void getPlatform().app.openUrl(l.url)}>
-              {tPeople.congratsVia[l.id]}
-            </Button>
-          ))}
-        </p>
-      ) : null}
-      {person.tags.length > 0 ? (
-        <p className={patternStyles.hstackTight}>
-          {person.tags.map((tag) => (
-            <Badge key={tag} tone="neutral">
-              {tag}
-            </Badge>
-          ))}
-        </p>
-      ) : null}
+      <div className={styles.card} data-today={days === 0 ? 'true' : undefined}>
+        <PersonRing name={person.name} days={days} size={5} />
+        <div className={styles.cardText}>
+          <p className={styles.cardWhen}>
+            {days !== undefined ? whenLabel(days) : tPeople.noBirthday}
+          </p>
+          {next ? (
+            <p className={styles.cardDate}>
+              {metaLine([
+                formatDay(next, 'EEE, d. MMMM'),
+                age !== undefined ? tPeople.turns(age) : undefined,
+              ])}
+            </p>
+          ) : null}
+          {person.tags.length > 0 ? (
+            <p className={patternStyles.hstackTight}>
+              {person.tags.map((tag) => (
+                <Badge key={tag} tone="neutral">
+                  {tag}
+                </Badge>
+              ))}
+            </p>
+          ) : null}
+        </div>
+      </div>
+      <ul className={styles.reach} aria-label={tPeople.reachLabel(person.name)}>
+        {links.map((l) => (
+          <li key={l.id}>
+            <button
+              type="button"
+              className={styles.reachAction}
+              onClick={() => void getPlatform().app.openUrl(l.url)}
+            >
+              <span className={styles.reachPlate} aria-hidden="true">
+                <Icon name={REACH_ICON[l.id]} size={22} />
+              </span>
+              <span>{tPeople.congratsVia[l.id]}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
       {person.note ? <p>{person.note}</p> : null}
-      {person.giftBudgetCents !== undefined ? (
-        <p data-testid="gift-budget">
-          {tPeople.budgetLine(
-            formatMoney(person.giftBudgetCents),
-            formatMoney(Math.abs(budgetLeft(person.giftBudgetCents, gifts))),
-            budgetLeft(person.giftBudgetCents, gifts) < 0,
-          )}
-        </p>
-      ) : null}
+      {person.giftBudgetCents !== undefined ? <BudgetBar person={person} gifts={gifts} /> : null}
       {ideas.length > 0 ? (
         <section aria-label={tPeople.inbox.title} data-testid="gift-inbox">
           <Heading>{tPeople.inbox.title}</Heading>
@@ -605,43 +790,36 @@ function PersonBody({
           </ItemList>
         </section>
       ) : null}
-      <Heading>{tPeople.giftsHeading}</Heading>
-      <Button variant={inPanel ? 'secondary' : 'primary'} onClick={() => setGift({ draft: true })}>
-        <Icon name="plus" size={18} />
-        {tPeople.addGift}
-      </Button>
+      <div className={styles.giftsHead}>
+        <Heading>{tPeople.giftsHeading}</Heading>
+        <Button
+          variant={inPanel ? 'secondary' : 'primary'}
+          size="sm"
+          onClick={() => setGift({ draft: true })}
+        >
+          <Icon name="plus" size={18} />
+          {tPeople.addGift}
+        </Button>
+      </div>
       {gifts.length === 0 ? <p>{tPeople.giftsEmpty}</p> : null}
       {sum.bought + sum.given > 0 ? (
-        <p data-testid="gifts-total">
+        <p className={styles.total} data-testid="gifts-total">
           {tPeople.gift.total(sum.bought + sum.given, formatMoney(sum.spentCents))}
         </p>
       ) : null}
-      <ItemList label={tPeople.giftsHeading}>
-        {sortGifts(gifts).map((g) => (
-          <ItemRow
-            key={g.id}
-            title={g.title}
-            meta={[
-              g.occasion,
-              g.date ? formatDay(g.date, 'dd.MM.yyyy') : undefined,
-              g.priceCents !== undefined ? formatMoney(g.priceCents) : undefined,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-            onOpen={() => setGift(g)}
-            end={inPanel ? <GiftBadge gift={g} /> : <GiftEnd gift={g} />}
-            onSwipeRight={g.status !== 'given' ? () => markGiven(g.id) : undefined}
-            swipeRightLabel={tPeople.giftGivenAction}
-          >
-            {inPanel ? (
-              <div className={styles.rowFoot}>
-                <GiftActions gift={g} />
-              </div>
-            ) : null}
-          </ItemRow>
-        ))}
-      </ItemList>
+      {gifts.length > 0 ? (
+        <ul
+          className={inPanel ? `${styles.giftCards} ${styles.giftCardsPanel}` : styles.giftCards}
+          aria-label={tPeople.giftsHeading}
+        >
+          {sortGifts(gifts).map((g) => (
+            <GiftCard key={g.id} gift={g} onEdit={() => setGift(g)} />
+          ))}
+        </ul>
+      ) : null}
       <GiftEditor target={gift} personId={person.id} onClose={() => setGift(null)} />
     </>
   );
 }
+
+const REACH_ICON = { whatsapp: 'message', tel: 'phone', mail: 'mail' } as const;

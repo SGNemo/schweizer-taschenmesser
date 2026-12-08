@@ -1,13 +1,10 @@
-/* The page's first row (search, or the one line of an empty gift view): on the phone the page's "⋯" menu lies at its
-   right edge (`besideContent`), so the row ends before it and keeps the menu's height. */
-.firstRow {
+/* The search above the tiles. */
+.search {
   margin: 0 0 var(--space-4);
 }
-@media (max-width: 899px) {
-  .firstRow {
-    min-height: var(--touch);
-    padding-inline-end: calc(var(--touch) + var(--space-2));
-  }
+/* The one line of an empty gift view: on the phone the page's "⋯" menu would lie at its right edge. */
+.giftsNone {
+  margin: 0 0 var(--space-4);
 }
 /* In the narrow panel a row's actions lie under its text (the text keeps its width). */
 .rowFoot {
@@ -15,4 +12,253 @@
   flex-wrap: wrap;
   gap: var(--space-2);
   padding: 0 var(--space-3) var(--space-2);
+}
+
+/* P3: people as tiles. Two side by side on a phone; one surface step each, no frame, no shadow. */
+.tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: var(--grid-gap);
+}
+@media (min-width: 900px) {
+  .tiles {
+    grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+  }
+}
+.tile {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+/* The birthday is today: the tile takes the module's hue (the word "Heute" says it, the ring is full). */
+.tile[data-today='true'] {
+  background: color-mix(in srgb, var(--module-color) 16%, var(--surface-raised));
+}
+.tileOpen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: var(--touch);
+  padding: var(--space-3);
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tileOpen:hover .tileName {
+  text-decoration: underline;
+}
+.tileOpen:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* The person shown in the panel: a surface and a weight, never a frame (B7). */
+.tileOpen[aria-current='true'] {
+  background: var(--surface-sunken);
+}
+.tileOpen[aria-current='true'] .tileName {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tileOpen > :first-child {
+  margin-bottom: var(--space-2);
+}
+.tileName {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
+}
+.tileWhen {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+  font-variant-numeric: var(--font-num);
+}
+.tileWhen strong {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+.tileChips {
+  margin-top: var(--space-1);
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
+/* "Gratulieren" in the week of the birthday: top right, beside the ring, above the tile's button. */
+.tileAction {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+}
+
+/* "Offene Geschenke": per occasion a block per person. */
+.giftPeople {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: var(--grid-gap);
+}
+.giftPerson {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.giftPersonHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.giftPersonHead:hover .tileName {
+  text-decoration: underline;
+}
+.giftPersonHead:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.giftPersonText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.giftPersonWhen {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
+.giftCards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: var(--space-2);
+}
+/* In the narrow panel the cards stand two side by side at most. */
+.giftCardsPanel {
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+}
+
+/* The budget: a bar and its line in words. */
+.budget {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.budgetLine {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+  font-variant-numeric: var(--font-num);
+}
+
+/* The contact card: the large ring, when in words, the date and the tags. */
+.card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.cardText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.cardText p {
+  margin: 0;
+}
+.cardWhen {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  line-height: 1.15;
+}
+.cardDate {
+  color: var(--text-muted);
+  font-variant-numeric: var(--font-num);
+}
+/* Ways to reach the person: a round plate in the hue with the icon, the word under it. */
+.reach {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+}
+.reachAction {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 4.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-meta);
+  cursor: pointer;
+}
+.reachPlate {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--module-color) 18%, var(--surface-2));
+  color: var(--text);
+}
+.reachAction:hover span:last-child {
+  text-decoration: underline;
+}
+.reachAction:focus-visible {
+  outline: none;
+}
+.reachAction:focus-visible .reachPlate {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.giftsHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: var(--space-5) 0 var(--space-2);
+}
+.giftsHead h2,
+.giftsHead h3 {
+  margin: 0;
+}
+.total {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-meta);
+  color: var(--text-muted);
 }
