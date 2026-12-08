@@ -136,9 +136,9 @@ export default function DownloadsPage() {
   const missed = entries.filter((e) => entryTone(e) === 'problem');
   const arrived = entries.filter((e) => entryTone(e) === 'done');
   // Each source shows as soon as it is known; the empty state waits for both, so it never flashes before the exchange
-  // answers (and a source that never answers does not hide the other).
+  // answers (and a source that never answers does not hide the other). Running torrents are not „nothing“ either.
   const any = web.length + received.length > 0;
-  const nothing = !any && jobs !== undefined && arrivals !== undefined;
+  const nothing = !any && !torrents?.length && jobs !== undefined && arrivals !== undefined;
   // One source left: the filter goes back to „Alle“, so an old choice does not come back by itself with the second.
   if (sources <= 1 && filter !== 'all') setFilter('all');
   // The most recently started job (highest id) opens its folder: the quick way to the target folder.

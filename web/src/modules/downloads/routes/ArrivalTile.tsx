@@ -75,6 +75,15 @@ export function ArrivalTile({
       testId="arrival-tile"
       actions={
         <>
+          {item.state === 'problem' ? (
+            // why it did not arrive and what helps (a full disk, a refused file) is said on the source's own page
+            <Button
+              aria-label={`${tDownloads.arrival.inExchange}: ${item.name}`}
+              onClick={() => void navigate(source.page)}
+            >
+              {tDownloads.arrival.inExchange}
+            </Button>
+          ) : null}
           {item.asks ? (
             // accepting stays the user's act on the exchange page (docs/rules/device-exchange.md)
             <Button

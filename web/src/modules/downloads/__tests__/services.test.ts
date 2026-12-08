@@ -111,10 +111,13 @@ describe('browser hand-over (L1)', () => {
       return { id: 1 };
     });
     withDownloads(add, setLimit);
-    expect(await addFromBrowser('https://example.org/a.zip')).toBe('started');
-    expect(setLimit).toHaveBeenCalledWith(100 * 1024);
-    expect(order).toEqual(['limit', 'add']);
-    await setSettings('module.downloads', { limitKb: 0 });
+    try {
+      expect(await addFromBrowser('https://example.org/a.zip')).toBe('started');
+      expect(setLimit).toHaveBeenCalledWith(100 * 1024);
+      expect(order).toEqual(['limit', 'add']);
+    } finally {
+      await setSettings('module.downloads', { limitKb: 0 });
+    }
   });
 
   it('addFromBrowser marks the returned job as new', async () => {

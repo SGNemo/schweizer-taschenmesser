@@ -161,7 +161,7 @@ export const browser: Strings['browser'] & BrowserStrings = {
     start: 'Download',
     started: (name: string) => `“${name}” is arriving in Downloads.`,
     show: 'Show',
-    failed: 'The download could not start. “Choose folder …” shows why.',
+    failed: 'The download could not start. Try again with another folder under “Choose folder …”.',
     toManager: 'Choose folder …',
     openSystem: 'Open in system browser',
     dismiss: 'Dismiss',
