@@ -65,6 +65,57 @@ export const exchange: Strings['exchange'] & ExchangeStrings = {
     copyFailed: 'Could not copy',
   },
   empty: 'Nothing here yet. Send yourself a note, a link or a file.',
+  firstRun: {
+    stepOf: (n: number) => `Step ${n} of 3`,
+    state: { done: 'Done', now: 'Now', next: 'Next' },
+    pair: {
+      title: 'Pair your phone',
+      pc: 'In sync, scan the QR code with your phone.',
+      phone: 'In sync, scan the QR code on the PC.',
+      hubOff: 'First turn on home-network sync.',
+    },
+    allow: {
+      title: 'Allow at the PC',
+      pc: 'Choose which device may send you something. Windows asks once.',
+      phone: 'This only works at the PC: Device drop → Turn on.',
+    },
+    share: {
+      title: 'Share',
+      line: 'Notes, links, files and photos go both ways.',
+    },
+  },
+  kinds: {
+    title: 'What can come along',
+    text: { name: 'Note', line: 'A thought, an address, a code.' },
+    link: { name: 'Link', line: 'Opens with one click.' },
+    file: { name: 'File', line: 'Up to 4 GB. Over 100 MB, you accept it first.' },
+    photo: { name: 'Photo', line: 'Arrives with a preview.' },
+  },
+  stage: {
+    devices: 'Paired devices',
+    thisPc: 'This PC',
+    thisPhone: 'This phone',
+    word: {
+      connected: 'reachable',
+      away: 'not connected',
+      paused: 'paused',
+      off: 'off',
+    },
+    choose: (name: string) => `Conversation with ${name}`,
+    drop: {
+      title: 'Drag a file here',
+      line: 'or click to choose',
+      release: 'Release to send',
+    },
+  },
+  filter: {
+    label: 'Show',
+    all: 'All',
+    links: 'Links',
+    files: 'Files',
+    notes: 'Notes',
+    none: 'Nothing of that here right now.',
+  },
   footer: 'Cards stay for 30 days, the newest 1000 per device.',
   unsupported: 'Device drop works in the desktop app and on the phone.',
   pc: {
@@ -244,6 +295,7 @@ export const exchange: Strings['exchange'] & ExchangeStrings = {
     done: 'Done',
     asTodo: 'As a to-do',
     asNote: 'As a note',
+    toBookmarks: 'To Saved',
     saveFailed: 'Could not be saved right now.',
   },
 };

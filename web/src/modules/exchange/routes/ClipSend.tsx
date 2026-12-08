@@ -107,7 +107,11 @@ export function ClipSend({ ex }: { ex: ExchangeService }) {
         </div>
       )}
       {line ? (
-        <p role="status" className={`${styles.note} ${styles.clipRow}`} data-testid="exchange-clip-note">
+        <p
+          role="status"
+          className={`${styles.note} ${styles.clipRow}`}
+          data-testid="exchange-clip-note"
+        >
           {line}
         </p>
       ) : null}

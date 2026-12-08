@@ -623,7 +623,11 @@ function stateLine(row: Stored, side: 'pc' | 'phone'): string | null {
  * targets (no module is imported); the capture toast carries the undo. The first line is the title; a note keeps the
  * whole text; a link goes to the Merkliste with its address (the host names it).
  */
-async function keepAs(type: 'todo' | 'note' | 'bookmark', body: string, url?: string): Promise<void> {
+async function keepAs(
+  type: 'todo' | 'note' | 'bookmark',
+  body: string,
+  url?: string,
+): Promise<void> {
   const first =
     body
       .split('\n')
@@ -696,7 +700,11 @@ function Card({ row, side }: { row: Stored; side: 'pc' | 'phone' }) {
     const board = getPlatform().clipboard;
     // a phone's clipboard may hold what its app marked confidential (package 4): copied as a secret (NS8: not
     // in the clipboard history, cleared after a while), never as plain text
-    void (row.kind === 'clip' ? board.writeSensitive(row.body, CLIP_CLEAR_MS) : board.writeText(row.body))
+    void (
+      row.kind === 'clip'
+        ? board.writeSensitive(row.body, CLIP_CLEAR_MS)
+        : board.writeText(row.body)
+    )
       .then(() => setCopied('yes'))
       .catch(() => setCopied('no'));
   }

@@ -62,6 +62,61 @@ export const deExchange = {
     copyFailed: 'Kopieren ging nicht',
   },
   empty: 'Noch nichts hier. Schick dir eine Notiz, einen Link oder eine Datei.',
+  /** X1: the first run as three pictured steps; a step is done only by what the shell reports. */
+  firstRun: {
+    stepOf: (n: number) => `Schritt ${n} von 3`,
+    state: { done: 'Erledigt', now: 'Jetzt', next: 'Danach' },
+    pair: {
+      title: 'Handy koppeln',
+      pc: 'Im Abgleich den QR-Code mit dem Handy scannen.',
+      phone: 'Im Abgleich den QR-Code am PC scannen.',
+      hubOff: 'Zuerst den Abgleich im Heimnetz einschalten.',
+    },
+    allow: {
+      title: 'Am PC erlauben',
+      pc: 'Wähle, welches Gerät dir etwas schicken darf. Windows fragt einmal nach.',
+      phone: 'Das geht nur am PC: Austausch → Einschalten.',
+    },
+    share: {
+      title: 'Teilen',
+      line: 'Notizen, Links, Dateien und Fotos gehen in beide Richtungen.',
+    },
+  },
+  /** X1: the four tiles of what can travel. */
+  kinds: {
+    title: 'Was mitkommt',
+    text: { name: 'Notiz', line: 'Ein Gedanke, eine Adresse, ein Code.' },
+    link: { name: 'Link', line: 'Öffnet sich mit einem Klick.' },
+    file: { name: 'Datei', line: 'Bis 4 GB. Über 100 MB nimmst du sie erst an.' },
+    photo: { name: 'Foto', line: 'Kommt mit Vorschau an.' },
+  },
+  /** X1: the device stage. */
+  stage: {
+    devices: 'Gekoppelte Geräte',
+    thisPc: 'Dieser PC',
+    thisPhone: 'Dieses Handy',
+    word: {
+      connected: 'erreichbar',
+      away: 'nicht verbunden',
+      paused: 'pausiert',
+      off: 'aus',
+    },
+    choose: (name: string) => `Unterhaltung mit ${name}`,
+    drop: {
+      title: 'Datei hierher ziehen',
+      line: 'oder klicken zum Auswählen',
+      release: 'Loslassen zum Senden',
+    },
+  },
+  /** X1: the kind filter over the cards. */
+  filter: {
+    label: 'Zeigen',
+    all: 'Alle',
+    links: 'Links',
+    files: 'Dateien',
+    notes: 'Notizen',
+    none: 'Davon ist gerade nichts hier.',
+  },
   footer: 'Karten bleiben 30 Tage, je Gerät die neuesten 1000.',
   unsupported: 'Austausch geht in der Desktop-App und auf dem Handy.',
   pc: {
@@ -258,6 +313,7 @@ export const deExchange = {
     done: 'Fertig',
     asTodo: 'Als ToDo',
     asNote: 'Als Notiz',
+    toBookmarks: 'In die Merkliste',
     saveFailed: 'Ließ sich gerade nicht speichern.',
   },
 } as const;
