@@ -219,6 +219,8 @@ test.describe('Karten & Orte', () => {
     await ready(page, '/maps?view=map');
     // The first look at the map brings the one-time notice (clicked away by the helper); tiles follow.
     await expect(page.getByTestId('tile-map')).toBeVisible();
+    // An auto-waiting assertion runs the helper's notice handler (a bare poll would not); then the veil goes.
+    await expect(page.getByTestId('map-show')).toHaveCount(0);
     await expect.poll(() => seen.some((u) => hostOf(u) === 'tile.openstreetmap.org')).toBe(true);
 
     await page.getByLabel('Ort oder Adresse suchen').fill('Schlossplatz Erlangen');
@@ -297,6 +299,8 @@ test.describe('Karten & Orte', () => {
     const seen = await mockOsm(page);
     await enable(page, 'maps');
     await ready(page, '/maps?view=map');
+    // An auto-waiting assertion runs the helper's notice handler (a bare poll would not); then the veil goes.
+    await expect(page.getByTestId('map-show')).toHaveCount(0);
     await expect.poll(() => seen.some((u) => hostOf(u) === 'tile.openstreetmap.org')).toBe(true);
     await page.getByLabel('Ort oder Adresse suchen').fill('Schlossplatz Erlangen');
     await page.locator('main form').getByRole('button', { name: 'Suchen' }).click();

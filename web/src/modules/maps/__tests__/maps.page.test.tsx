@@ -12,6 +12,7 @@ import {
   confirmNotice,
   hasSeenNotice,
   registerNoticeHost,
+  useNoticeStore,
 } from '@/core/legal/notices';
 import { setSettings } from '@/core/settings/settings';
 import { clearTileCache } from '../tiles';
@@ -265,7 +266,8 @@ describe('Karten & Orte page', () => {
       expect(await hasSeenNotice('maps')).toBe(false);
 
       fireEvent.click(show);
-      await waitFor(() => expect(requests).toEqual([]));
+      await waitFor(() => expect(useNoticeStore.getState().queue).toContain('maps'));
+      expect(tileRequests()).toEqual([]);
       await confirmNotice('maps');
       await waitFor(() => expect(screen.queryByTestId('map-show')).toBeNull());
       expect(await hasSeenNotice('maps')).toBe(true);

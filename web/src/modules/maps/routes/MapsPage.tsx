@@ -1,5 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+} from 'react';
 import { useSearchParams } from 'react-router';
 import type { Stored } from '@/core/db/types';
 import { formatNumber } from '@/core/i18n/format';
@@ -237,7 +245,8 @@ function useStageHeight(min: number) {
 function useSheetCover() {
   const ref = useRef<HTMLDivElement>(null);
   const [cover, setCover] = useState(0);
-  useEffect(() => {
+  // Measured before paint, so a focus centred against the sheet does not jump a frame later.
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const measure = () => setCover(el.offsetHeight);
@@ -369,7 +378,7 @@ export default function MapsPage() {
   // are now, so a card that lowers with the sheet never covers it; the user's own move ends it.
   const [focus, setFocus] = useState<Focus>();
   const focused = focus ? ('at' in focus ? centred(focus.at) : fit(focus.points)) : undefined;
-  const camera = (focus ? focused : mapView) ?? fit(places ?? []) ?? GERMANY;
+  const camera = focused ?? mapView ?? fit(places ?? []) ?? GERMANY;
   const moveMap = (v: View) => {
     setFocus(undefined);
     setMapView(v);
