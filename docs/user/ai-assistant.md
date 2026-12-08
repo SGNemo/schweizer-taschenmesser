@@ -50,6 +50,10 @@ The built-in local model runs only on your device, offline and free. Whether you
 - **Test version (Dev-Preview):** if it is built without the model, it says "The local model is not built into the test version" with "Get the regular version". The regular Windows app always has it.
 - **Browser and Android:** there is no local model here. For AI answers, set up a provider under _AI assistant_.
 
+### The Models page
+
+Under _Chat → Models_ (open it from the model choice in the chat head, "All models …"; also in _Settings → AI → Local model_ via "Models") you see which local models suit your device: memory, graphics card and free space are compared, and one model is marked "Recommended for this device". You can filter by size, purpose and German, download with a pause and resume button, and delete models again. Pick a model for a single chat with "Use in this chat"; your default model stays as it is. Models you installed in Ollama are listed there too.
+
 ## Chat
 
 The **Chat** module (enable it in the module library) is a simple chat with several conversations. Each chat answers either with the **built-in local model** (Windows only, offline, free) or with **your providers** from Settings → AI.

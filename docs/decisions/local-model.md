@@ -20,3 +20,11 @@
 ## Modules without `aiSchema` (planner, package 4)
 
 - **A module without `aiSchema` may use the local stage with its own prompt and grammar (2026-11-06):** the entry pipeline (`stage.ts`, prompt `v1.ts`, `aiModules()`/`writableModules`) stays the one route for modules with a schema; a module that must stay invisible to the cloud, the search and the chat (changed 2026-12-07: chat context by per-chat opt-in, see plan-contract) (the planner, `decisions/plan.md`) may still ask the built-in model directly – new files under `core/ai/local/prompts/` only (`plan.ts`), the same catalogue, prefs, `ensureLoaded`, `localStageReady()` and chat templates, the platform seam `getPlatform().localModel.generate` as the only way to the model, its own GBNF grammar with every repetition bounded, and the same gate `(await isAiOn()) && localStageReady()`. Nothing of it may touch `core/ai/{scope,assistant}.ts` or `core/ai/write/*`, and such a module never gets a cloud stage: without a schema the cloud cannot even name it (`privacy.test.ts` pins 3 and 4).
+
+## Models page (2026-12-08, `feat/models-hub`)
+
+- **Own page, not a dialog over the chat:** the comparison needs width, the download consent would be a dialog in a dialog, and a running download stays visible while you move around. One component, mounted twice: `/models` (core) and `/chat/models` (the chat supplies `onUse`).
+- **Model per chat = thread field `localModel`** (catalogue id, not a file, so it survives sync). Not installed on this device: the device default answers. Choosing for a chat never changes the device default, which keeps driving the entry stage.
+- **Device fit:** rules in `core/ai/local/fit.ts`. `german` in the catalogue is an estimate from the model cards until measured. Speed is "estimated" until a real answer stored tokens/second for that file on this device (`recordLocalSpeed`); `promptCache` comes from the eval table.
+- **Downloads:** pause = cancel that keeps the `.part`; the shell refuses with `no-space` below remaining + 200 MiB; still one download at a time.
+- **Not in this package:** compare + trial question, catalogue extension + own GGUF file, Android runtime (the built-in model is not built for Android; the page lists light models read-only there).
