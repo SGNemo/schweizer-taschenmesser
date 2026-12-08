@@ -186,7 +186,7 @@ test.describe('connecting', () => {
     await addTask(page, 'bleibt lokal');
     await connect(page);
     await page.getByRole('button', { name: 'Trennen' }).click();
-    await expect(page.getByLabel('Server-Adresse')).toBeVisible();
+    await expect(page.getByLabel('Server-Adresse', { exact: true })).toBeVisible();
     await expect(page.getByTestId('sync-badge')).toHaveCount(0);
     await page.goto('/todos');
     await expect(page.getByRole('checkbox', { name: 'bleibt lokal' })).toBeVisible();

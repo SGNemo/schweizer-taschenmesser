@@ -1,9 +1,17 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/core/platform', () => ({
-  getPlatform: () => ({ kind: 'desktop', isNative: true, lanHub: { supported: false } }),
+  getPlatform: () => ({
+    kind: 'web',
+    isNative: false,
+    lanHub: { supported: false },
+    lanClient: undefined,
+    fetch: async () => {
+      throw new Error('no sync server here');
+    },
+  }),
 }));
 vi.mock('@/core/sync/service', () => ({
   connect: vi.fn(),
@@ -16,13 +24,70 @@ vi.mock('@/core/sync/service', () => ({
 vi.mock('./SyncConflicts', () => ({ SyncConflicts: () => null }));
 vi.mock('./SyncDevices', () => ({ SyncDevices: () => null }));
 
-import { ENCRYPT_BY_DEFAULT, SyncSection } from './SyncSection';
+import { ENCRYPT_BY_DEFAULT, SyncSection, firstPath } from './SyncSection';
+
+const choose = (name: string) => fireEvent.click(screen.getByRole('radio', { name }));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('firstPath', () => {
+  it('opens home where the app has LAN, the server where it serves the app, else nothing', () => {
+    expect(firstPath(true)).toBe('home');
+    expect(firstPath(false)).toBeUndefined();
+    expect(firstPath(false, true)).toBe('server');
+    expect(firstPath(true, true)).toBe('server');
+  });
+});
 
 describe('SyncSection before the first connect', () => {
-  it('proposes end-to-end encryption and shows no plaintext warning', () => {
+  it('starts with three tiles, none checked, and no server form', () => {
+    render(<SyncSection />);
+    const radios = screen.getAllByRole('radio');
+    expect(radios).toHaveLength(3);
+    expect(radios.every((r) => !(r as HTMLInputElement).checked)).toBe(true);
+    expect(screen.getByRole('group', { name: 'Wie sollen deine Geräte abgleichen?' })).toBeTruthy();
+    expect(screen.queryByLabelText('Server-Adresse')).toBeNull();
+  });
+
+  it('proposes end-to-end encryption under the own server and shows no plaintext warning', () => {
     expect(ENCRYPT_BY_DEFAULT).toBe(true);
     render(<SyncSection />);
+    choose('Eigener Server');
+    expect(screen.getByLabelText('Server-Adresse')).toBeTruthy();
     expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true');
     expect(screen.queryByTestId('sync-plain-warning')).toBeNull();
+  });
+
+  it('"Später" shows one sentence and no form', () => {
+    render(<SyncSection />);
+    choose('Später');
+    expect(screen.getByTestId('sync-later')).toBeTruthy();
+    expect(screen.queryByLabelText('Server-Adresse')).toBeNull();
+  });
+
+  it('the home tile in the browser offers the own server, which opens its form', () => {
+    render(<SyncSection />);
+    choose('Im Heimnetz mit meinem PC');
+    expect(screen.getByTestId('sync-home-web')).toBeTruthy();
+    expect(screen.queryByLabelText('Server-Adresse')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Eigenen Server einrichten' }));
+    expect(screen.getByLabelText('Server-Adresse')).toBeTruthy();
+    expect(screen.queryByTestId('sync-home-web')).toBeNull();
+  });
+
+  it('the paste button fills the address from the clipboard, trimmed', async () => {
+    const readText = vi.fn(async () => '  https://sync.example.org \n');
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { readText } });
+    render(<SyncSection />);
+    choose('Eigener Server');
+    fireEvent.click(screen.getByTestId('sync-paste-url'));
+    await waitFor(() =>
+      expect((screen.getByLabelText('Server-Adresse') as HTMLInputElement).value).toBe(
+        'https://sync.example.org',
+      ),
+    );
+    expect(readText).toHaveBeenCalledTimes(1);
   });
 });

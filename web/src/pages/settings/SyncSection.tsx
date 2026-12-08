@@ -18,7 +18,15 @@ import { t } from '@/strings';
 import { tSync } from '@/strings.sync';
 import { tSettingsConnect } from '@/strings.settingsConnect';
 import { Badge, Button, Card, Dialog, NoReadAid, Switch, TextField } from '@/ui';
-import { Actions, Facts, PathTiles, StateBanner, Step, WithPaste, type PathTile } from './ConnectParts';
+import {
+  Actions,
+  Facts,
+  PathTiles,
+  StateBanner,
+  Step,
+  WithPaste,
+  type PathTile,
+} from './ConnectParts';
 import parts from './ConnectParts.module.css';
 import { SyncConflicts } from './SyncConflicts';
 import { SyncDevices } from './SyncDevices';
