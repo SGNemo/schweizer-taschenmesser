@@ -151,26 +151,30 @@ pub struct GenerateRequest {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Sampling {
-    /// 0 to 2; 0 = greedy.
+    /// 0 (greedy) or 0.01 to 2; a tiny temperature would overflow the logits.
     pub temperature: Option<f32>,
     /// Nucleus sampling, above 0 up to 1 (1 = off).
     pub top_p: Option<f32>,
     /// Penalty for tokens of the last [`REPEAT_LAST_N`] generated ones, 1 to 2 (1 = off). Also applies
     /// when greedy.
     pub repeat_penalty: Option<f32>,
-    /// Makes a sampled answer repeatable. Without one every sampled answer differs.
+    /// Makes a sampled answer repeatable, 0 to `u32::MAX - 1` (`u32::MAX` is llama.cpp's "random").
+    /// Without one every sampled answer differs.
     pub seed: Option<u32>,
 }
 
-/// How many of the last generated tokens the repeat penalty looks at (llama.cpp's default).
-pub const REPEAT_LAST_N: i32 = 64;
+/// How many of the last generated tokens the repeat penalty looks at (llama.cpp's default). Only
+/// generated tokens count: the prompt is not fed in, unlike llama.cpp's server.
+const REPEAT_LAST_N: i32 = 64;
 /// llama.cpp's "pick a random seed" value.
 const RANDOM_SEED: u32 = u32::MAX;
+/// Smallest temperature above 0 (greedy); below it the logits divided by it overflow.
+const MIN_TEMPERATURE: f32 = 0.01;
 
 /// One step of the sampler chain, after the grammar. Kept apart from llama.cpp so it can be tested
 /// without a model.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub enum SamplerStep {
+enum SamplerStep {
     RepeatPenalty(f32),
     TopP(f32),
     Temperature(f32),
@@ -181,24 +185,28 @@ pub enum SamplerStep {
 impl Sampling {
     /// Rejects values outside the documented ranges (and NaN); nothing is clamped silently.
     pub fn validate(&self) -> Result<(), EngineError> {
+        // Same names and message as `samplingError` in `core/platform/localModel.ts`.
         let check = |name: &str, v: Option<f32>, ok: fn(f32) -> bool| match v {
             Some(v) if !(v.is_finite() && ok(v)) => {
-                Err(EngineError::Params(format!("{name} {v} out of range")))
+                Err(EngineError::Params(format!("{name} out of range")))
             }
             _ => Ok(()),
         };
         check("temperature", self.temperature, |v| {
-            (0.0..=2.0).contains(&v)
+            v == 0.0 || (MIN_TEMPERATURE..=2.0).contains(&v)
         })?;
-        check("top_p", self.top_p, |v| v > 0.0 && v <= 1.0)?;
-        check("repeat_penalty", self.repeat_penalty, |v| {
+        check("topP", self.top_p, |v| v > 0.0 && v <= 1.0)?;
+        check("repeatPenalty", self.repeat_penalty, |v| {
             (1.0..=2.0).contains(&v)
         })?;
+        if self.seed == Some(RANDOM_SEED) {
+            return Err(EngineError::Params("seed out of range".into()));
+        }
         Ok(())
     }
 
     /// The chain after the grammar. Steps that would change nothing are left out.
-    pub fn steps(&self) -> Vec<SamplerStep> {
+    fn steps(&self) -> Vec<SamplerStep> {
         let mut steps = Vec::new();
         if let Some(p) = self.repeat_penalty.filter(|p| *p != 1.0) {
             steps.push(SamplerStep::RepeatPenalty(p));
@@ -639,6 +647,14 @@ mod tests {
                 repeat_penalty: Some(f32::INFINITY),
                 ..Sampling::default()
             },
+            Sampling {
+                temperature: Some(1e-38),
+                ..Sampling::default()
+            },
+            Sampling {
+                seed: Some(u32::MAX),
+                ..Sampling::default()
+            },
         ];
         for s in bad {
             assert!(matches!(s.validate(), Err(EngineError::Params(_))), "{s:?}");
@@ -647,7 +663,7 @@ mod tests {
             temperature: Some(2.0),
             top_p: Some(1.0),
             repeat_penalty: Some(2.0),
-            seed: Some(u32::MAX),
+            seed: Some(u32::MAX - 1),
         };
         assert!(edges.validate().is_ok());
     }

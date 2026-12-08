@@ -8,7 +8,7 @@ describe('samplingError (same ranges as the shell)', () => {
     expect(samplingError({})).toBeUndefined();
     expect(samplingError({ temperature: 0, topP: 1, repeatPenalty: 1, seed: 0 })).toBeUndefined();
     expect(
-      samplingError({ temperature: 2, topP: 0.01, repeatPenalty: 2, seed: 0xffff_ffff }),
+      samplingError({ temperature: 0.01, topP: 0.01, repeatPenalty: 2, seed: 0xffff_fffe }),
     ).toBeUndefined();
   });
 
@@ -16,12 +16,14 @@ describe('samplingError (same ranges as the shell)', () => {
     [{ temperature: -0.1 }, 'temperature'],
     [{ temperature: 2.1 }, 'temperature'],
     [{ temperature: Number.NaN }, 'temperature'],
+    [{ temperature: 0.001 }, 'temperature'],
     [{ topP: 0 }, 'topP'],
     [{ topP: 1.2 }, 'topP'],
     [{ repeatPenalty: 0.9 }, 'repeatPenalty'],
     [{ repeatPenalty: Number.POSITIVE_INFINITY }, 'repeatPenalty'],
     [{ seed: -1 }, 'seed'],
     [{ seed: 1.5 }, 'seed'],
+    [{ seed: 0xffff_ffff }, 'seed'],
     [{ seed: 2 ** 32 }, 'seed'],
   ])('rejects %o', (s, field) => {
     expect(samplingError(s)).toBe(field);

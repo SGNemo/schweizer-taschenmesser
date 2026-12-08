@@ -243,7 +243,9 @@ fn sampling_parameters_change_the_pick_but_not_the_grammar() {
     let mut run = |req: GenerateRequest| engine.generate(&req, &no, |_| true);
 
     // Left out, temperature 0 or only a seed: the same greedy answer as before.
-    let greedy = run(request("Write a word", None, 60)).unwrap().text;
+    let greedy = run(sampled("Write a word", None, Sampling::default()))
+        .unwrap()
+        .text;
     for s in [
         Sampling {
             temperature: Some(0.0),

@@ -68,29 +68,34 @@ export interface LocalGenerateRequest {
 
 /**
  * Optional sampling parameters, the same ranges as the shell (`local-llm` crate, `Sampling`). Without
- * a `temperature` (or with 0) the model stays greedy; `topP` and `seed` only count above 0.
+ * a `temperature` (or with 0) the model stays greedy; `topP` and `seed` only take effect when
+ * `temperature` > 0.
  */
 export interface LocalSampling {
-  /** 0 to 2; 0 = greedy. */
+  /** 0 (greedy) or 0.01 to 2. */
   temperature?: number;
   /** Above 0 up to 1 (1 = off). */
   topP?: number;
   /** 1 to 2 (1 = off); also applies when greedy. */
   repeatPenalty?: number;
-  /** Whole number 0 to 4294967295; makes a sampled answer repeatable. */
+  /** Whole number 0 to 4294967294 (4294967295 means "random" to llama.cpp); makes a sampled answer repeatable. */
   seed?: number;
 }
 
 const inRange = (v: number | undefined, ok: (v: number) => boolean) =>
   v === undefined || (Number.isFinite(v) && ok(v));
 
-/** The first parameter out of range, or `undefined`; the shell rejects the same values (`params: …`). */
+/**
+ * The first parameter out of range, or `undefined`. The shell refuses the same values with
+ * `params: <name> out of range`; a value that is not a number at all fails there earlier, as a
+ * Tauri argument error. Check before sending and match only the `params:` prefix.
+ */
 export function samplingError(s: LocalSampling | undefined): string | undefined {
   if (!s) return undefined;
-  if (!inRange(s.temperature, (v) => v >= 0 && v <= 2)) return 'temperature';
+  if (!inRange(s.temperature, (v) => v === 0 || (v >= 0.01 && v <= 2))) return 'temperature';
   if (!inRange(s.topP, (v) => v > 0 && v <= 1)) return 'topP';
   if (!inRange(s.repeatPenalty, (v) => v >= 1 && v <= 2)) return 'repeatPenalty';
-  if (!inRange(s.seed, (v) => Number.isInteger(v) && v >= 0 && v <= 0xffff_ffff)) return 'seed';
+  if (!inRange(s.seed, (v) => Number.isInteger(v) && v >= 0 && v < 0xffff_ffff)) return 'seed';
   return undefined;
 }
 
