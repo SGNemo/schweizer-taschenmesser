@@ -23,3 +23,28 @@ Question: which open model should be the built-in stage 1 ("Standard" profile)? 
 
 ## Limits of this round
 40 inputs per model, one run each (± ~8 points of noise), tuning set only, CPU only. Treat differences below ~10 points as a tie.
+
+## Android, light profile (package 4, step 1, 2026-12-08)
+
+Question: does `crates/local-llm` (llama.cpp, CPU, no Vulkan) carry the "Leicht" profile on a phone, and what does it cost? The cloud sandbox has no Android NDK (`dl.google.com` blocked), no KVM (no emulator) and no device, so the build was measured for `aarch64-unknown-linux-gnu` (same ISA and NEON kernels as `aarch64-linux-android`), run once under qemu as a function check, and timed natively on the sandbox CPU as a stand-in. **Phone numbers are not measured yet.**
+
+| What | Value | How |
+|---|---|---|
+| Rust + llama.cpp build, cold, 4 cores | 2 min 53 s (user 9 min 36 s) | `cargo build --release --target aarch64-unknown-linux-gnu --bin llm-batch` |
+| CI job "Android APK builds" today | 6 min 12 s (APK step 4 min 47 s, warm cache) | run 48070052625 |
+| CI job with the model (estimate) | +2–3 min cold, ≈ +1 min warm | cold build above; desktop Dev-Preview measured +2 min warm |
+| Code size, aarch64, stripped | 4.6 MB (gzip -9: 2.0 MB), incl. ~1 MB serde/ureq/rustls the app already has | `llm-batch` |
+| APK size today | 20.6 MB (v0.3.1, aarch64 + armv7) | release asset |
+| APK size with the model (estimate) | +3.5–4.5 MB per ABI if native libs are stored uncompressed (AGP default), +1.5–2 MB if compressed | from the line above |
+| Function check, aarch64 under qemu | Qwen3.5 0.8B loads and answers in German | 16 tokens, speed meaningless |
+
+| Model (Q4_K_M), chat, 3 German questions × 128 tokens, context 2048 | generate | prompt | load | peak RAM |
+|---|---|---|---|---|
+| Qwen3.5 0.8B, 4 threads (sandbox x86) | 26.0 tok/s | 130 tok/s | 0.9 s | 0.86 GB |
+| Qwen3.5 0.8B, 2 threads | 15.6 tok/s | 69 tok/s | 1.0 s | 0.86 GB |
+| Qwen3.5 2B, 4 threads | 12.9 tok/s | 52 tok/s | 2.1 s | 1.95 GB |
+| Qwen3.5 2B, 2 threads | 7.1 tok/s | 27 tok/s | 1.2 s | 1.95 GB |
+
+- **RAM does not depend on the CPU:** 0.86 GB (0.8B) and 1.95 GB (2B) are what a phone needs too (qemu run, aarch64: 0.72 GB with a 16-token answer). On a phone with 4 GB, 2B leaves little for the rest; 0.8B fits on 3 GB devices.
+- **Speed on a phone is an estimate:** a current mid-range phone (4 big cores) is in the range of the 2–4-thread rows; older or budget phones are clearly slower. Chat (short prompt, streamed) is usable at these rates; the entry stage is not: its ~2k-token prompt cannot be cached by Qwen3.5 (see above), so every request would take 15–40 s of prompt reading before the first token, and ≤ 2B models are not accurate enough for entries anyway ("What the numbers say").
+- **Still to measure on a real device** (manual test): tok/s, RAM, heat and battery for both models; APK size and CI time from the first CI run with the feature.
