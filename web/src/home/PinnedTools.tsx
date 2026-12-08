@@ -26,6 +26,10 @@ import styles from './PinnedTools.module.css';
  */
 export function PinnedTools() {
   const tools = useTools();
+  // The order just dragged, until the stored one has caught up (no jump back while it is written).
+  const [held, setHeld] = useState<string[] | undefined>();
+  const [said, setSaid] = useState('');
+  const refocus = useRef<string | undefined>(undefined);
   // The tool started from a chip (its id); the toolbox panel is not involved.
   const [launched, setLaunched] = useState<string | undefined>();
   const launchedFrom = useRef<string | undefined>(undefined);
@@ -34,10 +38,6 @@ export function PinnedTools() {
     refocus.current = launchedFrom.current;
     setLaunched(undefined);
   }, []);
-  // The order just dragged, until the stored one has caught up (no jump back while it is written).
-  const [held, setHeld] = useState<string[] | undefined>();
-  const [said, setSaid] = useState('');
-  const refocus = useRef<string | undefined>(undefined);
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 6 } }),
