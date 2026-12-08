@@ -18,6 +18,7 @@ except ImportError:  # Windows
 
 HERE = pathlib.Path(__file__).resolve().parent
 DEFAULT_MODEL = "Qwen/Qwen3.5-0.8B"  # the model measured in results.md
+DEFAULT_REVISION = "2fc06364715b967f1860aea9cf38778875588b17"  # pinned commit of DEFAULT_MODEL
 
 RULES = (
     "Du bist ein persönlicher Alltagsassistent. Halte dich bei jeder Antwort streng an diese Regeln:\n"
@@ -109,18 +110,18 @@ def fewshot_msgs(examples):
     return m
 
 
-def build_messages(cond, prompt, train, bm25):
+def build_messages(cond, prompt, train, bm25, rules=RULES):
     q = [{"role": "user", "content": prompt}]
     if cond in ("A", "C"):
         return q
     if cond == "D":
-        return [{"role": "system", "content": RULES}] + q
+        return [{"role": "system", "content": rules}] + q
     if cond == "B":
-        return [{"role": "system", "content": RULES}] + fewshot_msgs(train[:6]) + q
+        return [{"role": "system", "content": rules}] + fewshot_msgs(train[:6]) + q
     if cond == "B2":
         sc = bm25.scores(prompt)
         order = sorted(range(len(train)), key=lambda i: -sc[i])
-        budget = PROMPT_CAP - len(RULES) - len(prompt)
+        budget = PROMPT_CAP - len(rules) - len(prompt)
         chosen = []
         for i in order:
             c = len(train[i]["prompt"]) + len(train[i]["answer"])
@@ -128,7 +129,7 @@ def build_messages(cond, prompt, train, bm25):
                 continue  # skip and try shorter ones
             chosen.append(train[i]); budget -= c
         chosen.reverse()  # most similar closest to the question
-        return [{"role": "system", "content": RULES}] + fewshot_msgs(chosen) + q
+        return [{"role": "system", "content": rules}] + fewshot_msgs(chosen) + q
     raise ValueError(cond)
 
 
@@ -180,7 +181,7 @@ def control_ok(row, out):
 # ---------------- model helpers ----------------
 def load(args, adapter=None):
     dtype = args.torch_dtype
-    tok = AutoTokenizer.from_pretrained(args.model)
+    tok = AutoTokenizer.from_pretrained(args.model, revision=args.revision)
     tok.padding_side = "left"
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
@@ -192,12 +193,14 @@ def load(args, adapter=None):
         from transformers import BitsAndBytesConfig
         q = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
                                bnb_4bit_compute_dtype=dtype)
-        m = AutoModelForCausalLM.from_pretrained(args.model, dtype=dtype, quantization_config=q, device_map={"": 0})
+        m = AutoModelForCausalLM.from_pretrained(args.model, revision=args.revision, use_safetensors=True, dtype=dtype,
+                                                 quantization_config=q, device_map={"": 0})
     else:
-        m = AutoModelForCausalLM.from_pretrained(args.model, dtype=dtype).to(args.device)
+        m = AutoModelForCausalLM.from_pretrained(args.model, revision=args.revision, use_safetensors=True,
+                                                 dtype=dtype).to(args.device)
     if adapter:
         from peft import PeftModel
-        m = PeftModel.from_pretrained(m, adapter)
+        m = PeftModel.from_pretrained(m, adapter, use_safetensors=True)
     m.eval()
     return tok, m
 
@@ -249,7 +252,7 @@ def train(args):
     trainable = sum(p.numel() for p in m.parameters() if p.requires_grad)
     total = sum(p.numel() for p in m.parameters())
     print("trainable", trainable, "of", total, flush=True)
-    data = read_jsonl(args.train)[: args.n_train]
+    data = read_jsonl(args.train)[: args.n_train or None]  # 0 = all pairs
     end = "<|im_end|>\n"
     ex = []
     for r in data:
@@ -289,17 +292,17 @@ def train(args):
             "optimizer_steps": step}
     if args.device == "cuda":
         info["peak_vram_mb_train"] = round(vram_mb())
-    (args.out / "train_info.json").write_text(json.dumps(info, indent=1))
+    (args.out / "train_info.json").write_text(json.dumps(info, indent=1), encoding="utf-8")
     print(info, flush=True)
 
 
 # ---------------- evaluation ----------------
 def evaluate(args):
     train_rows = read_jsonl(args.train)
-    test = read_jsonl(args.test)[: args.n_test]
+    test = read_jsonl(args.test)[: args.n_test or None]  # 0 = all pairs
     control = read_jsonl(args.control)
     bm25 = BM25([r["prompt"] for r in train_rows])
-    results = json.loads((args.out / "results.json").read_text()) if (args.out / "results.json").exists() else {}
+    results = json.loads((args.out / "results.json").read_text(encoding="utf-8")) if (args.out / "results.json").exists() else {}
     results.setdefault("conditions", {})
     outf = open(args.out / "outputs.jsonl", "a", encoding="utf-8")
     if args.style_checks:
@@ -314,8 +317,8 @@ def evaluate(args):
             del m; tok, m = load(args, adapter); cur = str(adapter)
         print(f"== {cond}", flush=True)
         r = {}
-        tt = [render(tok, build_messages(cond, x["prompt"], train_rows, bm25)) for x in test]
-        tc = [render(tok, build_messages(cond, x["prompt"], train_rows, bm25)) for x in control]
+        tt = [render(tok, build_messages(cond, x["prompt"], train_rows, bm25, args.rules_text)) for x in test]
+        tc = [render(tok, build_messages(cond, x["prompt"], train_rows, bm25, args.rules_text)) for x in control]
         r["prompt_tokens_mean_test"] = round(sum(len(tok(t, add_special_tokens=False)["input_ids"]) for t in tt) / len(tt), 1)
         r["prompt_chars_mean_test"] = round(sum(len(t) for t in tt) / len(tt))
         # NLL
@@ -361,7 +364,7 @@ def evaluate(args):
         if args.device == "cuda":
             r["peak_vram_mb_so_far"] = round(vram_mb())
         results["conditions"][cond] = r
-        (args.out / "results.json").write_text(json.dumps(results, indent=1, ensure_ascii=False))
+        (args.out / "results.json").write_text(json.dumps(results, indent=1, ensure_ascii=False), encoding="utf-8")
         outf.flush()
         print(json.dumps({k: v for k, v in r.items() if k != "control_failures"}), flush=True)
     outf.close()
@@ -389,18 +392,28 @@ def write_side_by_side(args):
 
 def print_summary(args):
     print("== summary", flush=True)
+    card = torch.cuda.get_device_name(0) if args.device == "cuda" else "cpu"
+    print(f"model {args.model} | revision {args.revision or '-'} | device {card} | "
+          f"dtype {str(args.torch_dtype).replace('torch.', '')}{' 4-bit' if args.load_4bit else ''} | batch {args.batch}",
+          flush=True)
+    rss, vram = [rss_mb()], [v for v in [vram_mb()] if v is not None]
     ti = args.out / "train_info.json"
     if ti.exists():
-        info = json.loads(ti.read_text())
+        info = json.loads(ti.read_text(encoding="utf-8"))
         print(f"training wall time {info['train_wall_s']} s", flush=True)
+        rss.append(info.get("peak_rss_mb_train", 0))
+        if "peak_vram_mb_train" in info:
+            vram.append(info["peak_vram_mb_train"])
     res = args.out / "results.json"
     if res.exists():
         for cond, r in json.loads(res.read_text(encoding="utf-8")).get("conditions", {}).items():
             st = f" style-all {r['style']['all']:.0%}" if "style" in r else ""
             print(f"{cond}: nll/token {r['nll_per_token']}{st} control {r['control_acc']:.0%} "
                   f"gen {r['gen_tokens_per_s']} tok/s", flush=True)
-    vram = vram_mb()
-    print(f"peak RSS {rss_mb():.0f} MB" + (f", peak VRAM {vram:.0f} MB" if vram is not None else ""), flush=True)
+            rss.append(r.get("peak_rss_mb_so_far", 0))
+            if "peak_vram_mb_so_far" in r:
+                vram.append(r["peak_vram_mb_so_far"])
+    print(f"peak RSS {max(rss):.0f} MB" + (f", peak VRAM {max(vram):.0f} MB" if vram else ""), flush=True)
 
 
 def main():
@@ -411,6 +424,10 @@ def main():
     ap.add_argument("--load-4bit", dest="load_4bit", action="store_true",
                     help="QLoRA: load the base model in 4 bit via bitsandbytes (cuda only)")
     ap.add_argument("--model", default=DEFAULT_MODEL, help="Hugging Face repo id or local model folder")
+    ap.add_argument("--revision", default=None,
+                    help=f"model commit; default {DEFAULT_REVISION[:12]}... for {DEFAULT_MODEL}, else none")
+    ap.add_argument("--rules", type=pathlib.Path, default=None,
+                    help="UTF-8 text file that replaces the built-in persona RULES in conditions B, B2, D")
     ap.add_argument("--train", type=pathlib.Path, default=HERE / "examples" / "train.jsonl")
     ap.add_argument("--test", type=pathlib.Path, default=HERE / "examples" / "test.jsonl")
     ap.add_argument("--control", type=pathlib.Path, default=HERE / "examples" / "control.jsonl")
@@ -424,12 +441,15 @@ def main():
     ap.add_argument("--batch", type=int, default=4)
     ap.add_argument("--grad_accum", type=int, default=1)
     ap.add_argument("--max-len", "--max_len", dest="max_len", type=int, default=256)
-    ap.add_argument("--n_train", type=int, default=120)
-    ap.add_argument("--n_test", type=int, default=30)
+    ap.add_argument("--n_train", type=int, default=0, help="0 = all pairs")
+    ap.add_argument("--n_test", type=int, default=0, help="0 = all pairs")
     ap.add_argument("--gen_batch", type=int, default=8)
     ap.add_argument("--threads", type=int, default=0)
     args = ap.parse_args()
     args.conds = args.conds.split(",")
+    if args.revision is None and args.model == DEFAULT_MODEL:
+        args.revision = DEFAULT_REVISION
+    args.rules_text = args.rules.read_text(encoding="utf-8").strip() if args.rules else RULES
     if args.device == "cuda" and not torch.cuda.is_available():
         sys.exit("--device cuda, but torch sees no CUDA device (CPU-only torch build?)")
     if args.load_4bit and args.device != "cuda":
