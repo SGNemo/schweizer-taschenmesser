@@ -1,4 +1,5 @@
 import { HeroFigure, HeroSlot } from '@/ui/identity';
+import { useUiStore } from '@/stores/ui';
 import { ageOn, closeness, daysUntil, monogram, nextBirthday, whenLabel } from '../logic';
 import type { Birthday } from '../schema';
 import styles from './PersonRing.module.css';
@@ -9,6 +10,8 @@ import { tPeople } from '@/strings.people';
  * by the frame): the monogram inside a ring that fills as the birthday comes closer
  * (a month ahead is empty, the day itself is full). On the day itself a few small static confetti pieces sit
  * around the ring: very quiet, no motion. Decoration only; the name and the countdown are text beside it.
+ * P3 tiles and the contact card draw it larger (`size`); "Bilder: Aufgeräumt" drops the arc and the confetti, the
+ * countdown stays in words beside it.
  */
 export function PersonRing({
   name,
@@ -21,12 +24,17 @@ export function PersonRing({
   /** Diameter in rem. */
   size?: number;
 }) {
-  const fill = days === undefined ? 0 : Math.round(closeness(days) * 100);
+  const tidy = useUiStore((s) => s.pictures === 'tidy');
+  const fill = days === undefined || tidy ? 0 : Math.round(closeness(days) * 100);
   return (
     <span
       className={styles.ring}
-      style={{ width: `${size}rem`, ['--fill' as string]: `${fill}%` }}
-      data-confetti={days === 0 ? 'true' : undefined}
+      style={{
+        width: `${size}rem`,
+        fontSize: `${size * 0.34}rem`,
+        ['--fill' as string]: `${fill}%`,
+      }}
+      data-confetti={days === 0 && !tidy ? 'true' : undefined}
       aria-hidden="true"
     >
       <span className={styles.face}>{monogram(name)}</span>

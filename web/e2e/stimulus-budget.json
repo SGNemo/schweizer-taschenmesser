@@ -163,10 +163,10 @@
     },
     "d1920--downloads": {
       "height": 1080,
-      "buttons": 28,
+      "buttons": 33,
       "links": 12,
-      "icons": 35,
-      "firstScreenActions": 39,
+      "icons": 53,
+      "firstScreenActions": 45,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
@@ -354,15 +354,15 @@
       "signatureBlocks": 14
     },
     "d1920--people": {
-      "height": 1080,
-      "buttons": 42,
+      "height": 3426,
+      "buttons": 87,
       "links": 19,
-      "icons": 48,
-      "firstScreenActions": 60,
+      "icons": 101,
+      "firstScreenActions": 73,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 4,
+      "colouredAboveFold": 13,
       "signatureBlocks": 0
     },
     "d1920--planner": {
@@ -954,15 +954,15 @@
       "signatureBlocks": 14
     },
     "p412--people": {
-      "height": 915,
-      "buttons": 19,
+      "height": 4566,
+      "buttons": 64,
       "links": 5,
-      "icons": 17,
-      "firstScreenActions": 23,
+      "icons": 66,
+      "firstScreenActions": 32,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 1,
+      "colouredAboveFold": 9,
       "signatureBlocks": 0
     },
     "p412--planner": {
