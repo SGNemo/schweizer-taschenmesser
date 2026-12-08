@@ -124,6 +124,8 @@ function SortableRow({
       label={t.homeEdit.handle(label)}
       className={styles.handle}
       ref={setActivatorNodeRef}
+      // A row can tell its grip apart (a long press there drags; it never opens the row's menu).
+      data-sort-handle=""
       {...attributes}
       {...listeners}
     >

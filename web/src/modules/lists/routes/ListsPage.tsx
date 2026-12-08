@@ -280,44 +280,47 @@ export default function ListsPage() {
   const groupLabel = (id: string) =>
     isShopping ? (id ? tLists.sections[id]! : tLists.noSection) : id || tLists.sections.other!;
 
-  const renderRow = (i: Stored<Item>) => (
-    <ItemRow
-      key={i.id}
-      title={i.name}
-      titleFull
-      done={i.done}
-      className={styles.itemRow}
-      lead={
-        // The shared done tick: tinted with the module hue once done, never the accent (the page's one action, B7).
-        <DoneTick label={i.name} checked={i.done} onChange={(on) => tick(i, on)} data-row-tick />
-      }
-      end={
-        <span className={styles.meta}>
-          {i.toBuy ? <Badge tone="info">{tLists.toBuyBadge}</Badge> : null}
-          {i.recurring ? <Badge>{tLists.recurringBadge}</Badge> : null}
-          {i.priceCents !== undefined ? (
-            <span className={styles.quantity}>{formatMoney(i.priceCents)}</span>
-          ) : null}
-          {i.quantity ? <span className={styles.quantity}>{i.quantity}</span> : null}
-        </span>
-      }
-      // The whole row ticks; the pencil (and the dialog behind it) edits and deletes.
-      onOpen={() => tick(i, !i.done)}
-      onSwipeRight={() => tick(i, !i.done)}
-      swipeRightLabel={tLists.swipeDone}
-      onSwipeLeft={() =>
-        void undoableWithToast(tLists.removedItem(i.name), tLists.removedItem(i.name), () =>
-          itemRepo.remove(i.id),
-        )
-      }
-      swipeLeftLabel={t.actions.delete}
-      actions={
-        <IconButton label={tLists.editItem} onClick={() => setEditingItem(i)}>
-          <Icon name="edit" />
-        </IconButton>
-      }
-    />
-  );
+  const renderRow = (i: Stored<Item>) => {
+    const remove = () =>
+      void undoableWithToast(tLists.removedItem(i.name), tLists.removedItem(i.name), () =>
+        itemRepo.remove(i.id),
+      );
+    return (
+      <ItemRow
+        key={i.id}
+        title={i.name}
+        titleFull
+        done={i.done}
+        className={styles.itemRow}
+        lead={
+          // The shared done tick: tinted with the module hue once done, never the accent (the page's one action, B7).
+          <DoneTick label={i.name} checked={i.done} onChange={(on) => tick(i, on)} data-row-tick />
+        }
+        end={
+          <span className={styles.meta}>
+            {i.toBuy ? <Badge tone="info">{tLists.toBuyBadge}</Badge> : null}
+            {i.recurring ? <Badge>{tLists.recurringBadge}</Badge> : null}
+            {i.priceCents !== undefined ? (
+              <span className={styles.quantity}>{formatMoney(i.priceCents)}</span>
+            ) : null}
+            {i.quantity ? <span className={styles.quantity}>{i.quantity}</span> : null}
+          </span>
+        }
+        // The whole row ticks; the pencil (and the dialog behind it) edits and deletes.
+        onOpen={() => tick(i, !i.done)}
+        onSwipeRight={() => tick(i, !i.done)}
+        swipeRightLabel={tLists.swipeDone}
+        onSwipeLeft={remove}
+        swipeLeftLabel={t.actions.delete}
+        onDelete={remove}
+        actions={
+          <IconButton label={tLists.editItem} onClick={() => setEditingItem(i)}>
+            <Icon name="edit" />
+          </IconButton>
+        }
+      />
+    );
+  };
 
   const openCount = shown.filter((i) => !i.done).length;
   // An empty list's next step is its first entry (follow-up (a) of 0b-8): the field's own button carries the verb and

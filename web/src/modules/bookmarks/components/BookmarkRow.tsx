@@ -8,7 +8,7 @@ import { loadModuleStates, useModuleStates } from '@/core/modules/activation';
 import { offerEnableModule } from '@/core/modules/offerEnable';
 import { whenServicesSettled } from '@/core/modules/servicesReady';
 import { getPlatform } from '@/core/platform';
-import { deleteWithUndo, undoableWithToast } from '@/core/undo/withToast';
+import { changeWithUndo, deleteWithUndo, undoableWithToast } from '@/core/undo/withToast';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { DoneTick, ItemRow, type RowMenuItem } from '@/ui';
@@ -58,14 +58,14 @@ export function bookmarkMenu(
           {
             id: 'done',
             label: tBookmarks.markDone,
-            onSelect: () => void itemRepo.update(item.id, { ...donePatch(true), started: false }),
+            onSelect: () => setDone(item, true),
           },
         ]
       : [
           {
             id: 'reopen',
             label: tBookmarks.markOpen,
-            onSelect: () => void itemRepo.update(item.id, { ...donePatch(false), started: false }),
+            onSelect: () => setDone(item, false, true),
           },
         ]),
     ...(on.plan && status !== 'done' && item.kind !== 'link'
@@ -171,10 +171,26 @@ export function bookmarkMenu(
       id: 'delete',
       label: t.actions.delete,
       danger: true,
-      onSelect: () => void deleteWithUndo(() => itemRepo.remove(item.id)),
+      onSelect: () => removeBookmark(item),
     },
   ];
 }
+
+/**
+ * Ticks an item off or reopens it, undoable (the done tick, the right swipe and the menu). Done ends „begonnen“; the
+ * tick that reopens keeps it, the menu's „Wieder öffnen“ (`restart`) clears it as well.
+ */
+const setDone = (item: Stored<BookmarkItem>, done: boolean, restart = false) =>
+  void changeWithUndo(() =>
+    itemRepo.update(item.id, {
+      ...donePatch(done),
+      ...(done || restart ? { started: false } : {}),
+    }),
+  );
+
+/** Deletes an item, undoable (menu „Löschen“ and the row's left swipe). */
+const removeBookmark = (item: Stored<BookmarkItem>) =>
+  void deleteWithUndo(() => itemRepo.remove(item.id));
 
 /**
  * One saved item: the title is the one link (an item with an address opens it in a new tab, one
@@ -207,12 +223,16 @@ export function BookmarkRow({
       href={linkOf(item.url)}
       onOpen={() => onEdit(item)}
       done={item.done}
+      onSwipeRight={() => setDone(item, !item.done)}
+      swipeRightLabel={item.done ? tBookmarks.markOpen : tBookmarks.done}
+      onSwipeLeft={() => removeBookmark(item)}
+      swipeLeftLabel={t.actions.delete}
       lead={
         <DoneTick
           label={`${tBookmarks.done}: ${item.title}`}
           data-row-tick
           checked={item.done}
-          onChange={(on) => void itemRepo.update(item.id, donePatch(on))}
+          onChange={(on) => setDone(item, on)}
         />
       }
       meta={[

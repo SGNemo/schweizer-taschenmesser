@@ -187,6 +187,8 @@ export default function FitnessPage() {
         .filter(Boolean)
         .join(' · ')}
       onOpen={() => setSession(s)}
+      onSwipeRight={s.planned ? () => void markDone(s) : undefined}
+      swipeRightLabel={tFitness.planned.done}
       lead={<ExercisePicto pattern={s.exercises[0] ? patternOf(s.exercises[0].name) : 'other'} />}
       end={
         s.planned ? (

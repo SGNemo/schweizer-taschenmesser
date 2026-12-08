@@ -44,10 +44,13 @@ function setEnabled(
   );
 }
 
+/** A one-off reminder that still rings offers „Später“. */
+const snoozable = (r: Stored<CalendarEvent>) => !r.recurrence && isActive(r);
+
 /** The "⋯" entries of a reminder: Später (one-off), pause/resume, edit, delete; the first four are all undoable. */
 export function reminderMenu(r: Stored<CalendarEvent>, onEdit: () => void): RowMenuItem[] {
   const items: RowMenuItem[] = [];
-  if (!r.recurrence && isActive(r)) {
+  if (snoozable(r)) {
     for (const option of snoozeOptions(now(), getPlatform().kind)) {
       if (option === 'pc') continue;
       items.push({
@@ -80,10 +83,14 @@ export function reminderMenu(r: Stored<CalendarEvent>, onEdit: () => void): RowM
     id: 'delete',
     label: t.actions.delete,
     danger: true,
-    onSelect: () => void deleteWithUndo(() => eventRepo.remove(r.id)),
+    onSelect: () => removeReminder(r),
   });
   return items;
 }
+
+/** Deletes a reminder, undoable (menu „Löschen“ and the row's left swipe). */
+const removeReminder = (r: Stored<CalendarEvent>) =>
+  void deleteWithUndo(() => eventRepo.remove(r.id));
 
 /**
  * One reminder: a row with the title and the next time, the one main action "Erledigt" (a one-off
@@ -95,11 +102,17 @@ export function ReminderRow({ r, onOpen }: { r: Stored<CalendarEvent>; onOpen: (
   const next = nextOccurrenceAt(r, now());
   // „einmal“ (from the quick capture) takes the place of „Einmalig“, so a one-off row never says it twice.
   const recurrence = r.once && !r.recurrence ? '' : describeRecurrence(r.recurrence);
+  const markDone = () => void setEnabled(r, false, tCalendar.reminders.markedDone);
   return (
     <ItemRow
       title={r.title}
       done={status !== 'upcoming'}
       onOpen={onOpen}
+      onSwipeRight={status === 'upcoming' && !r.recurrence ? markDone : undefined}
+      swipeRightLabel={tCalendar.reminders.markDone}
+      // „Später“ stays in the menu for a reminder that still rings; the swipe deletes the others.
+      onSwipeLeft={snoozable(r) ? undefined : () => removeReminder(r)}
+      swipeLeftLabel={t.actions.delete}
       meta={
         <>
           {recurrence ? `${recurrence} · ` : null}
@@ -113,10 +126,7 @@ export function ReminderRow({ r, onOpen }: { r: Stored<CalendarEvent>; onOpen: (
       }
       end={
         status === 'upcoming' && !r.recurrence ? (
-          <Button
-            size="sm"
-            onClick={() => void setEnabled(r, false, tCalendar.reminders.markedDone)}
-          >
+          <Button size="sm" onClick={markDone}>
             {tCalendar.reminders.markDone}
           </Button>
         ) : null

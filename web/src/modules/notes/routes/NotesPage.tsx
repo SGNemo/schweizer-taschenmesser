@@ -493,7 +493,7 @@ export default function NotesPage() {
         current={moving?.notebookId ?? null}
         onClose={() => setMoving(null)}
         onPick={(notebookId) => {
-          if (moving) void noteRepo.update(moving.id, { notebookId });
+          if (moving) void changeWithUndo(() => noteRepo.update(moving.id, { notebookId }));
           setMoving(null);
         }}
       />
