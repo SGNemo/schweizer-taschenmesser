@@ -38,26 +38,217 @@
   border-radius: var(--radius-full);
   flex: none;
 }
-.starts {
+/* Stage (P1): the day, as the first block of "Heute". Idle it is a raised surface; running it takes the project's hue. */
+.stage,
+.running {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--surface-raised);
+}
+.stageLine {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  font-weight: var(--weight-medium);
 }
+/* Running: the project's colour carries the surface (the music player's cover tone); text keeps its ink (AA). */
 .running {
+  background: color-mix(in srgb, var(--job) 22%, var(--surface-raised));
+}
+.running[data-tidy='true'] {
+  background: var(--surface-raised);
+}
+/* On a hue surface the quiet inks lose AA: there they are the first ink (the size keeps the order). */
+.running:not([data-tidy='true']),
+.tile[data-running='true']:not([data-tidy='true']) {
+  --text-muted: var(--text);
+  --text-3: var(--text);
+}
+.running .dot {
+  background: var(--job);
+}
+.runningTop {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  margin-bottom: var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--surface-raised);
+  gap: var(--space-2) var(--space-3);
 }
 .runningName {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
+  font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
+  min-width: 0;
+}
+.runningState {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+.runningMain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+}
+.runningTime {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-light);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.running[data-paused='true'] .runningTime {
+  color: var(--text-muted);
+}
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+/* Pause/Weiter: the round main control of the player; Stopp beside it is the one labelled, filled action. */
+.round {
+  width: calc(var(--touch) + var(--space-2));
+  height: calc(var(--touch) + var(--space-2));
+  border-radius: var(--radius-full);
+}
+.stopGlyph {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: var(--radius-xs);
+  background: currentColor;
+}
+.switchList {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.switchItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  text-align: start;
+  cursor: pointer;
+}
+.switchItem:hover {
+  background: var(--surface-2);
+}
+
+/* The day bar: hours as a track, a block per entry in its project's colour, the "now" line in the accent. */
+.day {
+  display: grid;
+  gap: var(--space-1);
+}
+.dayTrack {
+  position: relative;
+  height: 3rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  overflow: hidden;
+}
+.dayBlock {
+  position: absolute;
+  inset-block: var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--job);
+  cursor: pointer;
+}
+.dayBlock[data-picked='true'] {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+/* The running block's open end: a soft edge, so it reads as "still growing" without moving. */
+.dayBlock[data-running='true'] {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 0.75rem), transparent);
+}
+.dayGap {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  opacity: 0;
+  cursor: copy;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.dayGap:hover {
+  opacity: 1;
+}
+.dayNow {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  margin-inline-start: -1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.dayHours {
+  position: relative;
+  height: 1.25em;
+  color: var(--text-muted);
+  font-size: var(--text-caps);
+  font-variant-numeric: tabular-nums;
+}
+.dayHours span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.dayHours span:first-child {
+  transform: none;
+}
+.dayHours span:last-child {
+  transform: translateX(-100%);
+}
+.daySentence {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* Project tiles (P3): the whole tile starts the project; a plate in its colour, the name, today and this week. */
+.starts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+@media (max-width: 599px) {
+  .starts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .meta {
   margin: 0;
@@ -138,24 +329,133 @@
   min-width: 0;
 }
 
-/* Project start tiles: bigger than chips, a play plate in the project colour. */
-.starts .tile {
-  display: inline-flex;
-  align-items: center;
+.tile {
+  position: relative;
+  display: grid;
   gap: var(--space-2);
-  min-height: var(--touch);
-  padding: var(--space-2) var(--space-4);
-  /* Tone steps: a raised tile, the project is told by its dot and its name. */
-  border: 0;
+  padding: var(--space-3);
   border-radius: var(--radius-lg);
   background: var(--surface-raised);
+}
+.tile:hover:not([data-running='true']) {
+  background: var(--surface-2);
+}
+.tile[data-running='true']:not([data-tidy='true']) {
+  background: color-mix(in srgb, var(--job) 22%, var(--surface-raised));
+}
+.tileHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--text);
-  font-family: inherit;
-  font-weight: var(--weight-medium);
+  font: inherit;
+  text-align: start;
+}
+/* The start button's hit area covers the whole tile (the chips below it are text). */
+button.tileHead {
   cursor: pointer;
 }
-.starts .tile:hover {
-  background: var(--surface-2);
+button.tileHead::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+button.tileHead:focus-visible {
+  outline: none;
+}
+button.tileHead:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.tileName {
+  min-width: 0;
+  font-weight: var(--weight-semibold);
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+/* A 40 px plate in the project's colour with the play sign (P4): the colour names the project, the icon the action. */
+.plate {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--job) 35%, var(--surface));
+  color: var(--text);
+}
+
+/* This week: seven bars stacked by project, today marked, the time under each day. */
+.week {
+  margin-top: var(--space-5);
+}
+.weekHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.weekHead .section {
+  margin: 0;
+}
+.weekTotal {
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.weekDays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  list-style: none;
+}
+.weekDays li {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.weekBar {
+  display: flex;
+  flex-direction: column-reverse;
+  width: min(100%, 2.5rem);
+  height: 6rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  overflow: hidden;
+}
+.weekBar i {
+  display: block;
+  background: var(--job);
+}
+.weekBar i + i {
+  border-bottom: 2px solid var(--surface-raised);
+}
+.weekDay {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.weekValue {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.weekDays li[aria-current='date'] .weekDay {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+.weekDays li[data-future='true'] .weekValue {
+  color: var(--text-muted);
 }
 /* Phone: "Start" at the dial's top edge; the dial starts the head's one gap under it (content from y ≤ 220 px). */
 @media (max-width: 899px) {

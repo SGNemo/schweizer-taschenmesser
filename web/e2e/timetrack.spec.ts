@@ -50,4 +50,25 @@ test.describe('Time tracking (plan group, new module)', () => {
     await expect(page.getByTestId('report-total')).toHaveText('2 Std 30 Min');
     await expect(page.getByTestId('report-amount')).toContainText('150,00');
   });
+
+  test('the running hero switches to another project and the week bars show', async ({ page }) => {
+    await enable(page, 'timetrack');
+    await addJob(page, 'Website', '60');
+    await addJob(page, 'Buchhaltung', '50');
+    await page.goto('/timetrack');
+    await page.getByRole('button', { name: 'Website starten' }).click();
+    const card = page.getByTestId('running-card');
+    await expect(card).toContainText('Website');
+    await expect(page.getByTestId('day-timeline')).toBeVisible();
+    await card.getByRole('button', { name: 'Projekt wechseln' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Wechseln zu' });
+    await dialog.getByRole('button', { name: 'Buchhaltung' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(card).toContainText('Buchhaltung');
+    await card.getByRole('button', { name: 'Stopp' }).click();
+    await expect(page.getByTestId('running-card')).toHaveCount(0);
+    const week = page.getByTestId('week-bars');
+    await expect(week).toBeVisible();
+    await expect(week).toContainText('Diese Woche');
+  });
 });

@@ -1,18 +1,125 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import type { Stored } from '@/core/db/types';
-import { dateTimeFormat } from '@/core/i18n/format';
+import { dateTimeFormat, formatMinutes } from '@/core/i18n/format';
 import { formatMoney } from '@/core/money';
 import { getPlatform } from '@/core/platform';
 import { useWeekStart } from '@/core/settings/core';
-import { today } from '@/core/time/dates';
+import { addDaysStr, today } from '@/core/time/dates';
 import { now } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
-import { Button, Icon, Progress } from '@/ui';
+import { Button, Icon, Progress, categoryColor } from '@/ui';
 import { rangeOf, report, sessionMinutes, shiftPeriod, toCsv, type Period } from '../logic';
 import type { Client, Job, Session } from '../schema';
 import { duration } from './format';
 import styles from '../timetrack.module.css';
 import { tTimetrack } from '@/strings.timetrack';
+
+/** A day's bar is full at this many minutes, or at the week's longest day when that is longer. */
+const WEEK_DAY_FULL = 8 * 60;
+
+export interface WeekDay {
+  date: string;
+  minutes: number;
+  /** Minutes per project (`''` = without a project), largest first: the stack from the bottom. */
+  parts: { key: string; minutes: number }[];
+}
+
+/** The seven days of the week around `day` with their minutes per project. Pure. */
+export function weekDays(
+  sessions: readonly Pick<
+    Session,
+    'jobId' | 'date' | 'startTime' | 'endDate' | 'endTime' | 'breakMin' | 'pausedDate' | 'pausedAt'
+  >[],
+  day: string,
+  weekStart: 1 | 7,
+  nowMs: number,
+): WeekDay[] {
+  const { from } = rangeOf('week', day, weekStart);
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = addDaysStr(from, i);
+    const byJob = new Map<string, number>();
+    for (const s of sessions)
+      if (s.date === date)
+        byJob.set(s.jobId ?? '', (byJob.get(s.jobId ?? '') ?? 0) + sessionMinutes(s, nowMs));
+    const parts = [...byJob]
+      .map(([key, minutes]) => ({ key, minutes }))
+      .filter((p) => p.minutes > 0)
+      .sort((a, b) => b.minutes - a.minutes || a.key.localeCompare(b.key));
+    return { date, minutes: parts.reduce((sum, p) => sum + p.minutes, 0), parts };
+  });
+}
+
+/**
+ * This week on "Heute" (P6): Mo–So as bars stacked in the projects' colours, today marked, each day's time as a
+ * figure under its bar. Under "Bilder: Aufgeräumt" the bars go and the days stay as figures.
+ */
+export function WeekBars({
+  sessions,
+  jobs,
+  nowMs,
+  tidy = false,
+}: {
+  sessions: readonly Stored<Session>[];
+  jobs: ReadonlyMap<string, Pick<Job, 'name' | 'tone'>>;
+  nowMs: number;
+  tidy?: boolean;
+}) {
+  const weekStart = useWeekStart();
+  const day = today();
+  const days = weekDays(sessions, day, weekStart === 7 ? 7 : 1, nowMs);
+  const total = days.reduce((sum, d) => sum + d.minutes, 0);
+  const full = Math.max(WEEK_DAY_FULL, ...days.map((d) => d.minutes));
+  const short = dateTimeFormat({ weekday: 'short' });
+  const long = dateTimeFormat({ weekday: 'long' });
+  const at = (date: string) => new Date(`${date}T12:00`);
+  return (
+    <section className={styles.week} aria-labelledby="timetrack-week" data-testid="week-bars">
+      <div className={styles.weekHead}>
+        <h2 id="timetrack-week" className={styles.section}>
+          {tTimetrack.week.title}
+        </h2>
+        <span className={styles.weekTotal}>{duration(total)}</span>
+      </div>
+      <ol className={styles.weekDays} data-tidy={tidy ? 'true' : undefined}>
+        {days.map((d) => (
+          <li
+            key={d.date}
+            aria-current={d.date === day ? 'date' : undefined}
+            data-future={d.date > day ? 'true' : undefined}
+          >
+            {tidy ? null : (
+              <span className={styles.weekBar} aria-hidden="true">
+                {d.parts.map((p) => (
+                  <i
+                    key={p.key}
+                    style={
+                      {
+                        height: `${((p.minutes / full) * 100).toFixed(2)}%`,
+                        '--job': categoryColor((p.key && jobs.get(p.key)?.tone) || 0),
+                      } as CSSProperties
+                    }
+                  />
+                ))}
+              </span>
+            )}
+            <span className={styles.weekDay} aria-hidden="true">
+              {short.format(at(d.date))}
+            </span>
+            <span className={styles.weekValue} aria-hidden="true">
+              {d.minutes > 0 ? formatMinutes(d.minutes, { compact: true }) : '–'}
+            </span>
+            <span className="sr-only">
+              {tTimetrack.week.dayLabel(
+                long.format(at(d.date)),
+                d.minutes > 0 ? duration(d.minutes) : tTimetrack.week.nothing,
+              )}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
 
 /** Week / month: totals, bars per project and client, amount, CSV. */
 export function Report({

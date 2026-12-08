@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useNow } from '@/core/focus/useNow';
+import type { CSSProperties } from 'react';
+import { formatMinutes } from '@/core/i18n/format';
 import { formatMoney } from '@/core/money';
+import { useWeekStart } from '@/core/settings/core';
 import { addDaysStr, formatDay, today } from '@/core/time/dates';
 import { changeWithUndo } from '@/core/undo/withToast';
 import { useUiStore } from '@/stores/ui';
@@ -14,6 +17,7 @@ import {
   IconButton,
   ItemList,
   ItemRow,
+  MetaChips,
   PageAction,
   PageHeader,
   SplitView,
@@ -28,14 +32,14 @@ import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { HeroFigure, HeroSlot, SignatureMark } from '@/ui/identity';
 import { IdlePrompt } from '../components/IdlePrompt';
 import { JobEditor, type JobTarget } from '../components/JobEditor';
-import { Report } from '../components/Report';
-import { TimerHead } from '../components/TimerHead';
+import { Report, WeekBars } from '../components/Report';
+import { DayTimeline, TimerHead } from '../components/TimerHead';
 import { RunningCard } from '../components/RunningCard';
 import { SessionEditor, type SessionTarget } from '../components/SessionEditor';
 import { SessionSourceLink, useSessionSource } from '../components/SessionSource';
 import { duration } from '../components/format';
 import { useClients, useJobs, useSessions } from '../data';
-import { runningSeconds, runningSession, sessionMinutes, stopwatch } from '../logic';
+import { rangeOf, runningSeconds, runningSession, sessionMinutes, stopwatch } from '../logic';
 import { jobRepo, sessionRepo, startSession } from '../repo';
 import styles from '../timetrack.module.css';
 import { tTimetrack } from '@/strings.timetrack';
@@ -64,13 +68,29 @@ export default function TimetrackPage() {
 
   const running = runningSession(sessions ?? []);
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
-  const nowMs = useNow(reduced ? 30_000 : 1000, Boolean(running) && !running?.pausedAt);
+  // A running entry ticks every second (every 30 s with reduced motion); otherwise the day bar's "now" line moves
+  // once a minute.
+  const ticking = Boolean(running) && !running?.pausedAt;
+  const nowMs = useNow(ticking ? (reduced ? 30_000 : 1000) : 60_000);
   const jobMap = useMemo(
     () => new Map((jobs ?? []).concat(archived ?? []).map((j) => [j.id, j])),
     [jobs, archived],
   );
   const todays = (sessions ?? []).filter((s) => s.date === day);
   const todayMinutes = todays.reduce((sum, s) => sum + sessionMinutes(s, nowMs), 0);
+  const tidy = useUiStore((s) => s.pictures === 'tidy');
+  const weekStart = useWeekStart();
+  // Today's and this week's minutes per project, for the start tiles.
+  const weekFrom = rangeOf('week', day, weekStart === 7 ? 7 : 1).from;
+  const perJob = (from: string) => {
+    const sums = new Map<string, number>();
+    for (const s of sessions ?? [])
+      if (s.jobId && s.date >= from && s.date <= day)
+        sums.set(s.jobId, (sums.get(s.jobId) ?? 0) + sessionMinutes(s, nowMs));
+    return sums;
+  };
+  const jobToday = perJob(day);
+  const jobWeek = perJob(weekFrom);
 
   // `?new=1` (Quick-Add) opens the manual entry; closing it drops the parameter.
   const openSession: SessionTarget = session ?? (params.get('new') ? 'new' : null);
@@ -103,20 +123,60 @@ export default function TimetrackPage() {
   // „Für: <title>“ in the panel: what the session was started for, read through that module (TT1).
   const detailSource = useSessionSource(detail?.ref);
 
+  // A click in a gap of the day bar adds that stretch for the project worked on just before (else the first one),
+  // with "Rückgängig"; on a wide page the new entry opens in the panel.
+  async function addGap(start: string, end: string) {
+    const before = todays
+      .filter((s) => s.endTime && s.endTime <= start)
+      .sort((a, b) => (b.endTime ?? '').localeCompare(a.endTime ?? ''))[0];
+    const jobId = before?.jobId ?? jobs?.[0]?.id;
+    const created = await changeWithUndo(
+      () =>
+        sessionRepo.create({
+          ...(jobId ? { jobId } : {}),
+          date: day,
+          startTime: start,
+          endTime: end,
+          breakMin: 0,
+        }),
+      tTimetrack.day.added(start, end),
+    );
+    if (wide) setPicked(created.id);
+  }
+
   // U10: without a project the page says one thing (the empty state); idle line and day list follow the first project.
   const noJobs = !!jobs && jobs.length === 0;
   const runJob = running?.jobId ? jobMap.get(running.jobId) : undefined;
-  const figure = running
+  // On "Heute" the running entry has its own large clock on the stage: the head then says the day's total.
+  const headRuns = running && view !== 'today';
+  const figure = headRuns
     ? stopwatch(runningSeconds(running, nowMs), !reduced)
     : stopwatch(todayMinutes * 60, false);
+
+  const timeline = (
+    <DayTimeline
+      sessions={todays}
+      day={day}
+      nowMs={nowMs}
+      jobs={jobMap}
+      tidy={tidy}
+      picked={detail?.id}
+      onPick={(id) => {
+        const s = todays.find((x) => x.id === id);
+        if (wide) setPicked(id);
+        else if (s) setSession(s);
+      }}
+      onGap={(start, end) => void addGap(start, end)}
+    />
+  );
 
   return (
     <>
       <PageHeader
         title={tTimetrack.title}
-        // Phone: the "⋯" menu lies beside the status line or the report's range, not on a row of its own. A running
-        // card and the project rows reach the right edge: there the menu keeps its row.
-        besideContent={!running && view !== 'jobs'}
+        // Phone: the "⋯" menu lies beside the report's range, not on a row of its own. The stage on "Heute" and the
+        // project rows reach the right edge: there the menu keeps its row.
+        besideContent={view === 'report'}
         views={
           <Tabs
             label={tTimetrack.tabs.label}
@@ -154,10 +214,16 @@ export default function TimetrackPage() {
         <HeroFigure
           type="mono"
           testId="timetrack-figure"
-          label={running ? (runJob?.name ?? tTimetrack.running) : tTimetrack.head.idle}
+          label={
+            headRuns
+              ? (runJob?.name ?? tTimetrack.running)
+              : running
+                ? tTimetrack.today
+                : tTimetrack.head.idle
+          }
           value={figure}
           detail={
-            running
+            headRuns
               ? `${running.pausedAt ? `${tTimetrack.paused} · ` : ''}${tTimetrack.since(running.startTime)}`
               : tTimetrack.todayTotal(duration(todayMinutes))
           }
@@ -166,19 +232,34 @@ export default function TimetrackPage() {
 
       {running ? <IdlePrompt session={running} /> : null}
 
-      <TimerHead
-        sessions={todays}
-        running={running}
-        firstJob={(jobs ?? [])[0]}
-        showStop={view !== 'today'}
-      />
+      {/* "Auswertung" reads the past: no dial and no Start/Stopp on top of it (the head figure still runs). */}
+      {view === 'report' ? null : (
+        <TimerHead
+          sessions={todays}
+          running={running}
+          firstJob={(jobs ?? [])[0]}
+          showStop={view !== 'today'}
+        />
+      )}
 
       {view === 'today' ? (
         <>
-          {running ? (
-            <RunningCard session={running} job={runJob} />
-          ) : noJobs ? null : (
-            <p className={styles.meta}>{tTimetrack.idleNow}</p>
+          {noJobs ? null : running ? (
+            <RunningCard session={running} job={runJob} jobs={jobs ?? []} nowMs={nowMs} tidy={tidy}>
+              {timeline}
+            </RunningCard>
+          ) : (
+            <section className={styles.stage} aria-label={tTimetrack.day.label}>
+              <p className={styles.stageLine}>
+                <span>{tTimetrack.idleNow}</span>
+                {todayMinutes > 0 ? (
+                  <span className={styles.meta}>
+                    {tTimetrack.todayTotal(duration(todayMinutes))}
+                  </span>
+                ) : null}
+              </p>
+              {timeline}
+            </section>
           )}
           {noJobs ? (
             <EmptyState
@@ -191,25 +272,59 @@ export default function TimetrackPage() {
               </Button>
             </EmptyState>
           ) : (
-            <div className={styles.starts} role="group" aria-label={tTimetrack.start}>
-              {(jobs ?? []).map((j) => (
-                <button
-                  key={j.id}
-                  type="button"
-                  className={styles.tile}
-                  aria-label={tTimetrack.startFor(j.name)}
-                  onClick={() => void start(j.id, j.name)}
-                >
-                  <span
-                    className={styles.dot}
-                    style={{ background: categoryColor(j.tone) }}
-                    aria-hidden="true"
-                  />
-                  <Icon name="play" size={16} />
-                  {j.name}
-                </button>
-              ))}
-            </div>
+            <ul className={styles.starts} aria-label={tTimetrack.tiles.label}>
+              {(jobs ?? []).map((j) => {
+                const runs = running?.jobId === j.id;
+                return (
+                  <li
+                    key={j.id}
+                    className={styles.tile}
+                    data-running={runs ? 'true' : undefined}
+                    data-tidy={tidy ? 'true' : undefined}
+                    style={{ '--job': categoryColor(j.tone) } as CSSProperties}
+                  >
+                    {/* The whole tile is the start button (its hit area covers the tile); the running one is not. */}
+                    {runs ? (
+                      <span className={styles.tileHead}>
+                        <span className={styles.plate} aria-hidden="true">
+                          <Icon name="timer" size={18} />
+                        </span>
+                        <span className={styles.tileName}>{j.name}</span>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className={styles.tileHead}
+                        aria-label={tTimetrack.startFor(j.name)}
+                        onClick={() => void start(j.id, j.name)}
+                      >
+                        <span className={styles.plate} aria-hidden="true">
+                          <Icon name="play" size={18} />
+                        </span>
+                        <span className={styles.tileName}>{j.name}</span>
+                      </button>
+                    )}
+                    <MetaChips
+                      items={[
+                        {
+                          icon: 'clock',
+                          label: tTimetrack.tiles.today(
+                            formatMinutes(jobToday.get(j.id) ?? 0, { compact: true }),
+                          ),
+                        },
+                        {
+                          icon: 'calendarDays',
+                          label: tTimetrack.tiles.week(
+                            formatMinutes(jobWeek.get(j.id) ?? 0, { compact: true }),
+                          ),
+                        },
+                      ]}
+                      state={runs ? tTimetrack.running : undefined}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
           )}
           {todays.length === 0 ? (
             noJobs ? null : (
@@ -311,6 +426,9 @@ export default function TimetrackPage() {
                 })}
               </ItemList>
             </SplitView>
+          )}
+          {noJobs ? null : (
+            <WeekBars sessions={sessions ?? []} jobs={jobMap} nowMs={nowMs} tidy={tidy} />
           )}
         </>
       ) : null}
