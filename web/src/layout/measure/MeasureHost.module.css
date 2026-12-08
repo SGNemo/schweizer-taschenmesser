@@ -1,0 +1,50 @@
+/* Dev-Preview measuring mode. The pill is static (no animation). It sits on the toasts' baseline at the right edge
+   (desktop: the sidebar's controls are on the left, the top bar is full; phone: above the bottom bar), and while it is
+   shown the toasts are lifted above it through `--toast-lift` (MeasureHost), so it covers no chrome and no toast. */
+.pill {
+  position: fixed;
+  right: var(--space-3);
+  bottom: calc(var(--bottom-nav-h) + var(--space-5) + env(safe-area-inset-bottom));
+  z-index: var(--z-hint);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--measure-pill-h, 2.75rem);
+  padding: 0 var(--space-1) 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: var(--shadow-1);
+  font-size: var(--text-sm);
+}
+@media (min-width: 900px) {
+  .pill {
+    right: var(--space-4);
+    bottom: var(--space-5);
+  }
+}
+.label {
+  font-weight: var(--weight-semibold);
+}
+.time {
+  font-variant-numeric: var(--font-num);
+  color: var(--text-muted);
+}
+.text {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 60vh;
+  padding: var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  line-height: 1.45;
+  resize: vertical;
+  white-space: pre;
+}
