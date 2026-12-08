@@ -1,0 +1,154 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { ProviderEntry } from '@/core/ai/config';
+import { detectOllama } from '@/core/ai/detectOllama';
+import { OLLAMA_DOWNLOAD_URL, addOllamaEntry, ollamaHelp } from '@/core/ai/ollamaSetup';
+import { DEFAULT_OLLAMA_URL } from '@/core/ai/providers/ollama';
+import { getPlatform } from '@/core/platform';
+import { tAi } from '@/strings.ai';
+import { Badge, Button, Card, Icon } from '@/ui';
+import styles from './ModelsHub.module.css';
+
+export type OllamaState =
+  | { phase: 'idle' }
+  | { phase: 'searching' }
+  | { phase: 'found'; models: string[] }
+  | { phase: 'down' };
+
+/**
+ * The reach of a local Ollama: with an enabled provider entry its address is probed at once; without
+ * one nothing is sent until the user asks (`search`), and a found server gets an entry as in Settings.
+ */
+export function useOllama(entry: ProviderEntry | undefined) {
+  const baseUrl = entry?.baseUrl;
+  const hasEntry = entry !== undefined;
+  // What a probe found, for the address it asked (a new entry or address starts over).
+  const key = hasEntry ? `entry|${baseUrl ?? ''}` : 'none';
+  const [probed, setProbed] = useState<{ key: string; state: OllamaState }>();
+  const state: OllamaState =
+    probed?.key === key ? probed.state : hasEntry ? { phase: 'searching' } : { phase: 'idle' };
+
+  useEffect(() => {
+    if (!hasEntry) return;
+    let live = true;
+    void detectOllama(undefined, 1500, baseUrl || undefined).then(
+      (r) =>
+        live &&
+        setProbed({
+          key: `entry|${baseUrl ?? ''}`,
+          state: r.found ? { phase: 'found', models: r.models } : { phase: 'down' },
+        }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [hasEntry, baseUrl]);
+
+  /** Probes the entry's address (or the default one) and creates the entry when Ollama answers. */
+  const search = useCallback(async () => {
+    setProbed({ key, state: { phase: 'searching' } });
+    const r = await detectOllama(undefined, 1500, baseUrl || undefined);
+    setProbed({ key, state: r.found ? { phase: 'found', models: r.models } : { phase: 'down' } });
+    if (r.found && !hasEntry) await addOllamaEntry(r.models[0]);
+  }, [key, baseUrl, hasEntry]);
+
+  return { state, search, count: state.phase === 'found' ? state.models.length : 0 };
+}
+
+/** "Ollama" under "Installiert": the models of a local Ollama, or the next step to get it running. */
+export function OllamaPanel({
+  entry,
+  state,
+  onSearch,
+  activeModel,
+  useLabel,
+  onUse,
+}: {
+  entry: ProviderEntry | undefined;
+  state: OllamaState;
+  onSearch: () => void;
+  /** The model shown as "Aktiv". */
+  activeModel?: string;
+  useLabel: string;
+  onUse: (entryId: string, model: string) => void;
+}) {
+  const o = tAi.models.ollama;
+  const m = tAi.models;
+  const web = !getPlatform().isNative;
+  let body;
+  if (state.phase === 'searching') {
+    body = (
+      <p role="status" className={styles.muted}>
+        {o.searching}
+      </p>
+    );
+  } else if (state.phase === 'found') {
+    body =
+      state.models.length === 0 ? (
+        <div className={styles.notice} data-testid="models-ollama-empty">
+          <strong>{o.empty.title}</strong>
+          <p className={styles.muted}>{o.empty.body('ollama pull qwen3:4b')}</p>
+        </div>
+      ) : (
+        <ul className={styles.rows} data-testid="models-ollama-list">
+          {state.models.map((name) => (
+            <li key={name} className={styles.row}>
+              <span className={styles.rowName}>
+                <span className={styles.mono}>{name}</span>
+                {name === activeModel ? (
+                  <Badge tone="info">
+                    <span className={styles.badge}>
+                      <Icon name="check" size={14} />
+                      {m.card.active}
+                    </span>
+                  </Badge>
+                ) : null}
+              </span>
+              {name === activeModel || !entry ? null : (
+                <Button size="sm" onClick={() => onUse(entry.id, name)}>
+                  {useLabel}
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      );
+  } else if (state.phase === 'down') {
+    body = (
+      <div className={styles.notice} data-testid="models-ollama-down">
+        <strong>{o.down.title}</strong>
+        <ol className={styles.steps}>
+          <li>{o.down.step1}</li>
+          <li>{o.down.step2}</li>
+          <li>{o.down.step3}</li>
+        </ol>
+        {web ? (
+          <p className={styles.muted}>{ollamaHelp({ kind: 'ollama' }, 'unavailable', false)}</p>
+        ) : null}
+        <div className={styles.actions}>
+          <Button onClick={() => void getPlatform().app.openUrl(OLLAMA_DOWNLOAD_URL)}>
+            {o.down.get}
+          </Button>
+          <Button onClick={onSearch}>{m.actions.retry}</Button>
+        </div>
+      </div>
+    );
+  } else {
+    body = (
+      <div className={styles.notice}>
+        <p className={styles.muted}>{o.intro}</p>
+        <Button onClick={onSearch} data-testid="models-ollama-search">
+          {o.search}
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <Card className={styles.section} data-testid="models-ollama">
+      <h2>{o.title}</h2>
+      {entry ? (
+        <p className={styles.muted}>{o.address(entry.baseUrl || DEFAULT_OLLAMA_URL)}</p>
+      ) : null}
+      {body}
+    </Card>
+  );
+}
