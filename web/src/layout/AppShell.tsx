@@ -20,7 +20,7 @@ import { ToolsPanel } from './tools/ToolsPanel';
 import { PendingImports } from './PendingImports';
 import { UpdateBanner } from './UpdateBanner';
 import { DevNotice } from './DevNotice';
-import { SeedBanner } from './devTools';
+import { MeasureHost, SeedBanner } from './devTools';
 import { QuickAdd } from './QuickAdd';
 import { ShortcutSheet } from './ShortcutSheet';
 import { Sidebar } from './Sidebar';
@@ -233,6 +233,11 @@ export function AppShell() {
       <ResumeTracker />
       <SupporterEffects />
       <NoticeHost />
+      {MeasureHost ? (
+        <Suspense fallback={null}>
+          <MeasureHost />
+        </Suspense>
+      ) : null}
       <Toaster />
     </div>
   );
