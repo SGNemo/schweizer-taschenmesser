@@ -15,6 +15,7 @@ import {
 } from '@/pages/models/ModelsHub';
 import { useUiStore } from '@/stores/ui';
 import { tAi } from '@/strings.ai';
+import { tChat } from '@/strings.chat';
 import { threadRepo } from '../repo';
 import type { Thread } from '../schema';
 import { settings } from '../settings';
@@ -65,6 +66,12 @@ export default function ChatModels() {
 
   async function onUse(choice: ModelChoice) {
     const label = choice.kind === 'ollama' ? choice.model : choice.model.label;
+    // A chat with a profile keeps its engine and base model: another model means a new chat.
+    if (thread?.profileId) {
+      toast(tChat.profile.modelsLocked);
+      void navigate(chatPath(threadId));
+      return;
+    }
     if (threadId) {
       if (choice.kind !== 'ollama') {
         await threadRepo.update(threadId, { engine: 'local', localModel: choice.model.id });

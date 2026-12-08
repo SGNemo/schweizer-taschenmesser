@@ -1,5 +1,5 @@
 {
-  "version": 42,
+  "version": 43,
   "stores": {
     "_aiCache": "key, createdAt",
     "_aiUsage": "++id, at",
@@ -28,6 +28,7 @@
     "calendar_event": "id, updatedAt, startDate",
     "calendar_external": "id, updatedAt, startDate, source",
     "chat_message": "id, updatedAt, threadId",
+    "chat_profile": "id, updatedAt, createdAt",
     "chat_thread": "id, updatedAt, pinned, archived",
     "clock_place": "id, updatedAt, order",
     "example_entry": "id, updatedAt, createdAt",

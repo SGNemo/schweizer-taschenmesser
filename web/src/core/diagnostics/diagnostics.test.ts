@@ -24,6 +24,7 @@ import { setHidden } from '@/core/connectors/hiddenTracks';
 import { setMusic } from '@/core/focus/music';
 import { cacheKey, writeCache } from '@/core/weather/cache';
 import { chooseWeatherPlace } from '@/core/weather/settings';
+import chatManifest from '@/modules/chat/manifest';
 import todosManifest from '@/modules/todos/manifest';
 import { buildDiagnostics, describeOs, renderDiagnostics } from './export';
 import { logError } from './logError';
@@ -154,6 +155,11 @@ const CANARIES = {
   // Remote control (transient state of the PC): the name of a paired or controlling device.
   remoteDevice: 'Geheimes-Fernsteuer-Handy',
   remoteDeviceId: 'f00dfeedf00dfeedf00dfeedf00dfeedf00dfeedf00dfeedf00dfeedf00dfeed',
+  // Chat profiles (device-local user entries): name, instructions and examples never leave in a report.
+  profileName: 'Geheimes-Profil-Erika',
+  profileInstructions: 'GEHEIME-PROFIL-ANWEISUNG',
+  profileQuestion: 'GEHEIME-BEISPIEL-FRAGE',
+  profileAnswer: 'GEHEIME-BEISPIEL-ANTWORT',
 };
 
 describe('diagnostics export', () => {
@@ -178,6 +184,20 @@ describe('diagnostics export', () => {
       todosManifest.dataSchema.collections.list!.schema,
     );
     await lists.create({ name: CANARIES.entry, order: 0 } as never);
+    const profiles = createRepo(
+      tableName('chat', 'profile'),
+      chatManifest.dataSchema.collections.profile!.schema,
+      undefined,
+      { local: true },
+    );
+    await profiles.create({
+      name: CANARIES.profileName,
+      baseModel: 'qwen3.5-0.8b',
+      instructions: CANARIES.profileInstructions,
+      examples: [{ question: CANARIES.profileQuestion, answer: CANARIES.profileAnswer }],
+      preset: 'free',
+      contextModules: [],
+    } as never);
     useSyncStatus.setState({ phase: 'idle', server: CANARIES.server, encrypted: true });
     await chooseWeatherPlace(
       CANARIES.weatherPlace,

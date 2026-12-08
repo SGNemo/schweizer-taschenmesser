@@ -1,10 +1,10 @@
 # Chat playground: a personal version of a local model
 
-Status: **stage 1 decided, P1 (runtime parameters) built; stage 2 open** (2026-12-08). Stage 1 = profile without training; stage 2 = LoRA training on a PC with a graphics card.
+Status: **stage 1 decided, P1 (runtime parameters) and P2 (profile data, engine, locked choice) built; stage 2 open** (2026-12-08). Stage 1 = profile without training; stage 2 = LoRA training on a PC with a graphics card.
 
 ## Stage 1 – profile without training (concept)
 
-**What a profile is.** New collection `chat_profile` in the chat module: name, base model (catalogue id), instructions, examples (`question` + `answer`: "this is how I want answers"), parameters, module data preset (module ids + options of the existing per-chat context). Threads get `profileId?`. Shape change → `manifest.version` 6, `db:bump`. The chat module keeps no `aiSchema`, no `searchable`, `dataApi: false`. Profiles are user entries: never in diagnostics or bug reports (negative-list test in P2).
+**What a profile is.** New collection `chat_profile` in the chat module: name, base model (catalogue id), instructions, examples (`question` + `answer`: "this is how I want answers"), parameters, module data preset (module ids + options of the existing per-chat context). Threads get `profileId?`. Shape change → `manifest.version` 7 (6 went to the models hub), `db:bump`. The chat module keeps no `aiSchema`, no `searchable`, `dataApi: false`. Profiles are user entries: never in diagnostics or bug reports (negative-list test in P2).
 
 **Sync – decided (2026-12-08): profiles stay on the device.** `chat_profile` is a device-local collection (`local: true` in the manifest, repo with `{ local: true }` – the existing mechanism the browser module uses; no change to the sync layer). Consequence: it is also left out of the JSON backup, so profiles do not move to a new PC; an export/import of a profile file is a later option, not decided.
 

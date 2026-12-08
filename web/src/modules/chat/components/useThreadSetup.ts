@@ -7,6 +7,7 @@ import { costTier, modelPrice, type CostTier } from '@/core/ai/usage';
 import type { Thread } from '../schema';
 import { defaultChatEntry, fittingModel } from '../providerChoice';
 import { effectiveEffort } from '../tokens';
+import { engineOf } from '../profile';
 
 /** Claude's suggestions only (free text wins): model names change often, the Console has the full list. */
 export const MODEL_SUGGESTIONS = suggestedModels('anthropic');
@@ -42,11 +43,11 @@ export interface ThreadSetup {
  * chat not pinned yet it reads the router's entries (usable ones with a key), like the provider chooser.
  */
 export function useThreadSetup(
-  thread: Pick<Thread, 'engine' | 'providerId' | 'model' | 'effort'> | undefined,
+  thread: Pick<Thread, 'engine' | 'providerId' | 'model' | 'effort' | 'profileId'> | undefined,
 ): ThreadSetup {
   const aiConfig = useAiConfig();
   const [first, setFirst] = useState<ProviderEntry>();
-  const unpinned = thread?.engine === 'router' && !thread.providerId;
+  const unpinned = !!thread && engineOf(thread) === 'router' && !thread.providerId;
   useEffect(() => {
     if (!unpinned) return;
     let live = true;
@@ -60,7 +61,7 @@ export function useThreadSetup(
     };
   }, [unpinned, aiConfig]);
 
-  if (!thread || thread.engine !== 'router')
+  if (!thread || engineOf(thread) !== 'router')
     return { tier: 'unknown', anthropic: false, models: [] };
   const entry = thread.providerId
     ? aiConfig?.providers.find((p) => p.id === thread.providerId)
