@@ -113,6 +113,8 @@ export const de = {
     undo: 'Rückgängig',
     undone: 'Rückgängig gemacht.',
     rowMenu: 'Weitere Aktionen',
+    /** The text field of the title edited in the row (ItemRow `onRename`). */
+    renameRow: 'Titel bearbeiten',
     /** The first entry of a ⋯ second level: back to the first one (← does the same). */
     rowMenuBack: 'Zurück',
     datePresetsLabel: 'Schnell wählen',
@@ -201,7 +203,12 @@ export const de = {
       { keys: ['J', 'K'], text: 'Nächste / vorherige Zeile (auch ↓ ↑)' },
       { keys: ['Enter'], text: 'Zeile öffnen' },
       { keys: ['E'], text: 'Zeile bearbeiten' },
+      {
+        keys: ['F2'],
+        text: 'Titel in der Zeile ändern (auch Doppelklick; Enter speichert, Esc verwirft)',
+      },
       { keys: ['Leertaste'], text: 'Zeile abhaken' },
+      { keys: ['Entf'], text: 'Fokussierte Zeile löschen (rückgängig mit Strg+Z)' },
       { keys: ['/'], text: 'Liste durchsuchen' },
       { keys: ['Strg', 'Z'], text: 'Letzte Aktion rückgängig machen' },
       { keys: ['Alt', 'L'], text: 'Lesehilfe ein- oder ausschalten' },

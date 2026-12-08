@@ -677,8 +677,12 @@
   --text-3: var(--ink-dark);
   color: var(--text);
 }
-/* The frame's head lies on the scene too: above it. */
-:has(> .widgetScene) > :not(.widgetScene) {
+/* The frame's head lies on the scene too: above it. The card's other children, written as the scene's siblings: a
+   `:has()` with a child after it (`:has(> .widgetScene) > :not(.widgetScene)`) made Chromium restyle nearly the whole
+   document on DOM changes anywhere, e.g. each sidebar toggle on every page once this sheet was loaded (docs/perf/
+   FEEL-2026-12.md, resize phase 2 package 4). The `:not()` keeps the old specificity. */
+:has(~ .widgetScene):not(.widgetScene),
+.widgetScene ~ :not(.widgetScene) {
   position: relative;
   z-index: 1;
 }

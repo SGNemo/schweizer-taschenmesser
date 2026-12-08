@@ -209,6 +209,7 @@ export const finance: Strings['finance'] & FinanceStrings = {
   account: 'Account',
   noCategory: 'No category',
   changeCategory: 'Change category',
+  renamePayee: 'Edit payee',
   fromInvoice: 'Booked automatically from a paid invoice.',
   repeat: 'Repeat',
   repeatHint: 'The next booking is created automatically when its date comes.',
