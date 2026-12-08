@@ -73,7 +73,8 @@ export const useLocalModel = create<LocalModelState>((set, get) => ({
     } finally {
       downloadAbort = undefined;
       pausing = false;
-      set({ busy: undefined, downloadFile: undefined, progress: undefined });
+      // A load that started while the download ran owns `busy` from here on (it left it alone).
+      set({ busy: loading ? 'load' : undefined, downloadFile: undefined, progress: undefined });
       await get().refresh();
     }
   },
@@ -175,13 +176,19 @@ export async function ensureLoaded(file?: string): Promise<boolean> {
 /**
  * Runs `run` with `file` (default: the chosen model) loaded, one section after another: another
  * caller cannot swap the model between this load and this generate. `undefined` without calling
- * `run` when the model cannot be loaded.
+ * `run` when the model cannot be loaded, or when `signal` aborted while the section waited its turn
+ * (then nothing is loaded for it).
  */
 export function withLocalModel<T>(
   file: string | undefined,
   run: () => Promise<T>,
+  signal?: AbortSignal,
 ): Promise<T | undefined> {
-  const section = tail.then(async () => ((await loadIfNeeded(file)) ? await run() : undefined));
+  const section = tail.then(async () => {
+    if (signal?.aborted) return undefined;
+    if (!(await loadIfNeeded(file)) || signal?.aborted) return undefined;
+    return await run();
+  });
   tail = section.catch(() => undefined);
   return section;
 }

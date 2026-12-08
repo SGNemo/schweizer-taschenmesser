@@ -32,3 +32,11 @@
 - **Device fit:** rules in `core/ai/local/fit.ts`. `german` in the catalogue is an estimate from the model cards until measured. Speed is "estimated" until a real answer stored tokens/second for that file on this device (`recordLocalSpeed`); `promptCache` comes from the eval table.
 - **Downloads:** pause = cancel that keeps the `.part`; the shell refuses with `no-space` below remaining + 200 MiB; still one download at a time.
 - **Not in this package:** compare + trial question, catalogue extension + own GGUF file, Android runtime (the built-in model is not built for Android; the page lists light models read-only there).
+
+## Compare and trial question (2026-12-08, `feat/models-compare`)
+
+- **Pick on the cards, compare in a view of the same page:** a "Vergleichen" box on every card and Ollama row, at most 3 (three columns still fit a laptop); the bar under the tabs opens the view from 2 on. No own route: the choice is page state and the back step is one button.
+- **Trial question one model after another** (`pages/models/compare.ts` `runTrial`): built-in models through `withLocalModel` (one runtime, one loaded model; the next loads only after the answer), Ollama models through their provider entry. Not installed = skipped, abort = the rest never start, leaving the page aborts. 256 tokens, a short system line in the UI language; time = whole wait incl. load, speed = the shell's generate time (Ollama: over the whole wait). A built-in answer also records the measured speed.
+- **"Finden" thinned:** filters fold under one summary that counts the active ones; the "Deutsch" help icon moved from every card to one line above the list.
+- **Settings → Lokales Modell** keeps status, next step, switches, folder and test; the model list there is gone (the models page is the one list).
+- **`withLocalModel(file, run, signal)`:** a section cancelled while it waited loads nothing. Mail's built-in path runs load + generate in that section too (`builtinSection`).

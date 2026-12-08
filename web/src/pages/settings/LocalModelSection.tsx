@@ -6,7 +6,6 @@ import {
   findModelByFile,
   isVerifiable,
   LOCAL_MODELS,
-  modelCardUrl,
   type CatalogueModel,
 } from '@/core/ai/local/catalogue';
 import { useLocalPrefs, writeLocalPrefs } from '@/core/ai/local/prefs';
@@ -68,7 +67,7 @@ export function LocalModelSection({
 }) {
   const prefs = useLocalPrefs();
   const navigate = useNavigate();
-  const { status, busy, progress, error, refresh, download, cancelDownload, remove, load, unload } =
+  const { status, busy, progress, error, refresh, download, cancelDownload, load, unload } =
     useLocalModel();
   const recommended = useRecommendedProfile();
   const [asking, setAsking] = useState<(CatalogueModel & { sha256: string }) | undefined>();
@@ -270,66 +269,6 @@ export function LocalModelSection({
           onChange={(on) => writeLocalPrefs({ gpu: on })}
         />
       </SettingRow>
-
-      <h3>{l.models}</h3>
-      <ul className={styles.models} data-testid="local-models">
-        {models.map((m) => {
-          const has = downloaded.has(m.file);
-          const using = prefs.file === m.file;
-          const verifiable = isVerifiable(m);
-          return (
-            <li key={m.id} className={styles.model} data-testid={`local-model-${m.id}`}>
-              <div className={styles.modelHead}>
-                <strong>{m.label}</strong>
-                <Badge tone="neutral">{l.profile[m.profile]}</Badge>
-                {recommended === m.profile ? <Badge tone="accent">{l.recommended}</Badge> : null}
-                {has ? <Badge tone="neutral">{using ? l.inUse : l.downloaded}</Badge> : null}
-              </div>
-              <p className={styles.modelMeta}>
-                {l.size(gb(m.bytes))} ·{' '}
-                <a href={m.license.url} target="_blank" rel="noreferrer">
-                  {l.license(m.license.name)}
-                </a>{' '}
-                ·{' '}
-                <a href={modelCardUrl(m)} target="_blank" rel="noreferrer">
-                  {l.modelCard}
-                </a>
-              </p>
-              {!has && !verifiable ? <p className={styles.note}>{l.noChecksum}</p> : null}
-              <div className={styles.modelActions}>
-                {has ? (
-                  <>
-                    <Button
-                      onClick={() => {
-                        writeLocalPrefs({ file: m.file });
-                        if (loaded && loaded.file !== m.file) void unload();
-                      }}
-                      disabled={using}
-                    >
-                      {l.use}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      onClick={() => void remove(m.file)}
-                      disabled={busy !== undefined}
-                    >
-                      {l.remove}
-                    </Button>
-                  </>
-                ) : (
-                  <Button
-                    onClick={() => verifiable && setAsking(m)}
-                    disabled={!verifiable || busy !== undefined}
-                    data-testid={`local-download-${m.id}`}
-                  >
-                    {l.download}
-                  </Button>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
 
       <SettingRow id="ai-local--folder" label={l.folder} description={status.folder}>
         {getPlatform().desktop.supported ? (

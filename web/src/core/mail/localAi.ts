@@ -15,7 +15,7 @@ import { loadAiConfig, isEntryUsable, type AiConfig } from '@/core/ai/config';
 import { findModelByFile } from '@/core/ai/local/catalogue';
 import { getLocalPrefs } from '@/core/ai/local/prefs';
 import { formatChat } from '@/core/ai/local/prompts/v1';
-import { ensureLoaded, useLocalModel } from '@/core/ai/local/state';
+import { useLocalModel, withLocalModel } from '@/core/ai/local/state';
 import { createOllamaProvider } from '@/core/ai/providers/ollama';
 import { getPlatform } from '@/core/platform';
 
@@ -53,8 +53,11 @@ export interface LocalDeps {
   fetch: typeof fetch;
   /** Is the built-in model downloaded and chosen? */
   builtinReady(): Promise<boolean>;
-  /** Loads it if needed; false = could not. */
-  builtinLoad(): Promise<boolean>;
+  /**
+   * Runs `run` with the model loaded, in the one serialized section of `withLocalModel` (no other
+   * caller swaps the model between load and generate); `undefined` = it could not be loaded.
+   */
+  builtinSection<T>(run: () => Promise<T>, signal?: AbortSignal): Promise<T | undefined>;
   generate(prompt: string, maxTokens: number, signal?: AbortSignal): Promise<string>;
   builtinTemplate(): ReturnType<typeof findModelByFile>;
 }
@@ -77,7 +80,7 @@ export function defaultLocalDeps(): LocalDeps {
         findModelByFile(prefs.file),
       );
     },
-    builtinLoad: ensureLoaded,
+    builtinSection: (run, signal) => withLocalModel(undefined, run, signal),
     async generate(prompt, maxTokens, signal) {
       const result = await getPlatform().localModel.generate({ prompt, maxTokens }, { signal });
       return result.text;
@@ -115,14 +118,21 @@ export async function findLocalMailModel(
         source: 'built-in',
         model: entry.file,
         async complete(system, user, opts) {
-          if (!(await deps.builtinLoad())) throw new LocalOnlyError('no-model');
-          return (
-            await deps.generate(
-              formatChat(entry.template, system, user),
-              opts?.maxTokens ?? 400,
-              opts?.signal,
-            )
-          ).trim();
+          const text = await deps.builtinSection(
+            () =>
+              deps.generate(
+                formatChat(entry.template, system, user),
+                opts?.maxTokens ?? 400,
+                opts?.signal,
+              ),
+            opts?.signal,
+          );
+          // Same code as a generate cancelled by the signal; a model that cannot load is `no-model`.
+          if (text === undefined) {
+            if (opts?.signal?.aborted) throw new Error('cancelled');
+            throw new LocalOnlyError('no-model');
+          }
+          return text.trim();
         },
       };
   }
