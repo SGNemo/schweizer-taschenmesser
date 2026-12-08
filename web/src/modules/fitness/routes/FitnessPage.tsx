@@ -171,13 +171,19 @@ export default function FitnessPage() {
 
   const advancedItem = useAdvancedMenuItem('fitness');
   // F2: a plate of the week strip filters the list to its day; a second tap shows every day again.
-  const [picked, setPicked] = useState<string | undefined>(undefined);
+  const [chosen, setPicked] = useState<string | undefined>(undefined);
   const thisWeek = weekOf(day, weekStart);
   const planWeek = sessions && templates ? planDays(templates, sessions, day, thisWeek.to) : [];
   const strip = stripDays(thisWeek.from, sessions ?? [], planWeek, day, sessionTitle);
+  // A day of another week (the week rolled over) or of a hidden stage is no filter any more.
+  const picked =
+    chosen && sessions?.length && strip.some((d) => d.date === chosen) ? chosen : undefined;
   const weekPlanned = strip.filter((d) => d.state === 'planned').length;
-  const when = (s: Pick<Session, 'date' | 'time'>) =>
-    tFitness.card.when(relativeDayLabel(s.date, day), s.time ?? '');
+  const when = (s: Pick<Session, 'date' | 'time' | 'planned'>) => {
+    const at = tFitness.card.when(relativeDayLabel(s.date, day), s.time ?? '');
+    // A planned card says so in words: the dashed plate is a picture only (and gone under "Aufgeräumt").
+    return s.planned ? tFitness.card.planned(at) : at;
+  };
   const doneButton = (s: Stored<Session>) => (
     <Button
       size="sm"
@@ -224,7 +230,7 @@ export default function FitnessPage() {
       pattern={sessionPattern(live)}
       session={live}
       steps={live.exercises.map((e, i) =>
-        e.log?.length ? (i === live.index ? 'part' : 'done') : 'open',
+        i === live.index ? 'part' : e.log?.length ? 'done' : 'open',
       )}
       actions={
         <Button variant="secondary" onClick={() => setLiveOpen(true)}>
@@ -563,7 +569,7 @@ export default function FitnessPage() {
                 {tFitness.empty.foodAdd}
               </Button>
             </EmptyState>
-          ) : (
+          ) : meals ? (
             <DayRing
               parts={todayParts}
               kcal={todayKcal}
@@ -576,7 +582,7 @@ export default function FitnessPage() {
                 )
               }
             />
-          )}
+          ) : null}
           {meals && meals.length > 0 ? (
             <GroupedList
               listId="fitness-meals"

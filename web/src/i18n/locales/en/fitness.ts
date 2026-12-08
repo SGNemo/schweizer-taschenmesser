@@ -164,8 +164,13 @@ export const fitness: Strings['fitness'] & FitnessStrings = {
       ]
         .filter(Boolean)
         .join('; '),
-    past: (range, trained) =>
-      trained ? `Trained ${range}: ${trained}` : `${range}: nothing logged`,
+    past: (range, trained, planned) =>
+      [
+        trained ? `Trained ${range}: ${trained}` : `${range}: nothing logged`,
+        planned ? `planned: ${planned}` : '',
+      ]
+        .filter(Boolean)
+        .join('; '),
   },
   goal: {
     open: 'Daily goal',
@@ -315,7 +320,6 @@ export const fitness: Strings['fitness'] & FitnessStrings = {
       legs: 'Legs',
     },
     applied: (n) => (n === 1 ? 'Plan created: 1 template.' : `Plan created: ${n} templates.`),
-    today: (title) => `Today’s plan: ${title}`,
     start: 'Start',
     startFor: (title) => `Start ${title}`,
     week: (title) => `planned: ${title}`,
@@ -343,6 +347,7 @@ export const fitness: Strings['fitness'] & FitnessStrings = {
     exercises: 'Exercises',
     volume: 'Volume',
     when: (day, time) => (time ? `${day} · ${time}` : day),
+    planned: (when) => `planned · ${when}`,
     more: (n) => `+${n}`,
     moreLabel: (n) => (n === 1 ? 'and 1 more exercise' : `and ${n} more exercises`),
     list: 'Sessions',
@@ -365,7 +370,5 @@ export const fitness: Strings['fitness'] & FitnessStrings = {
       evening: 'Evening',
       none: 'No time',
     },
-    part: (name, kcal) => `${name} ${kcal} kcal`,
-    sentence: (line, parts) => (parts ? `${line}: ${parts}` : line),
   },
 };

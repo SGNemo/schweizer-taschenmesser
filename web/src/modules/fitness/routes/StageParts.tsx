@@ -96,10 +96,12 @@ export function SessionCard({
   onOpen: () => void;
   foot?: ReactNode;
 }) {
+  const tidy = useTidy();
   return (
     <article
       className={styles.card}
       data-state={planned ? 'planned' : 'done'}
+      data-tidy={tidy || undefined}
       data-testid="fitness-session-card"
     >
       <div className={styles.cardHead}>

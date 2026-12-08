@@ -40,7 +40,7 @@ export function weekSentence(days: readonly StripDay[], range?: string): string 
       .map((d) => formatDay(d.date, 'EEEE'))
       .join(', ');
   return range
-    ? tFitness.plates.past(range, list('done'))
+    ? tFitness.plates.past(range, list('done'), list('planned'))
     : tFitness.plates.label(list('done'), list('planned'));
 }
 
@@ -104,6 +104,7 @@ export function WeekPlates({
           data-state={d.state}
           data-today={d.date === day || undefined}
           aria-pressed={selected === d.date}
+          aria-current={d.date === day ? 'date' : undefined}
           aria-label={dayName(d)}
           onClick={() => onSelect(selected === d.date ? undefined : d.date)}
         >

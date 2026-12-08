@@ -147,8 +147,13 @@ export const deFitness = {
       ]
         .filter(Boolean)
         .join('; '),
-    past: (range: string, trained: string) =>
-      trained ? `${range} trainiert: ${trained}` : `${range}: kein Training eingetragen`,
+    past: (range: string, trained: string, planned: string) =>
+      [
+        trained ? `${range} trainiert: ${trained}` : `${range}: kein Training eingetragen`,
+        planned ? `geplant: ${planned}` : '',
+      ]
+        .filter(Boolean)
+        .join('; '),
   },
   goal: {
     open: 'Tagesziel',
@@ -301,7 +306,6 @@ export const deFitness = {
     },
     applied: (n: number) =>
       n === 1 ? 'Plan angelegt: 1 Vorlage.' : `Plan angelegt: ${n} Vorlagen.`,
-    today: (title: string) => `Heute laut Plan: ${title}`,
     start: 'Starten',
     startFor: (title: string) => `${title} starten`,
     week: (title: string) => `laut Plan: ${title}`,
@@ -332,6 +336,7 @@ export const deFitness = {
     exercises: 'Übungen',
     volume: 'Volumen',
     when: (day: string, time: string) => (time ? `${day} · ${time}` : day),
+    planned: (when: string) => `geplant · ${when}`,
     more: (n: number) => `+${n}`,
     moreLabel: (n: number) => (n === 1 ? 'und 1 weitere Übung' : `und ${n} weitere Übungen`),
     list: 'Einheiten',
@@ -354,8 +359,6 @@ export const deFitness = {
       evening: 'Abends',
       none: 'Ohne Uhrzeit',
     },
-    part: (name: string, kcal: string) => `${name} ${kcal} kcal`,
-    sentence: (line: string, parts: string) => (parts ? `${line}: ${parts}` : line),
   },
 } as const;
 

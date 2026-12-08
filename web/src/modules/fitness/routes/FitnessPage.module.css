@@ -29,6 +29,12 @@
   border-radius: var(--radius-xl);
   background: var(--surface-raised);
 }
+/* Narrow (phones of 340–400 px): less inset, so each of the seven plates keeps its 44 px column. */
+@container (max-width: 26rem) {
+  .week {
+    padding-inline: var(--space-2);
+  }
+}
 .stageHead {
   display: flex;
   flex-wrap: wrap;
@@ -87,10 +93,10 @@
   border-radius: var(--radius-lg);
   background: var(--surface);
 }
-.next[data-kind='live'] .bigPlate {
+.next[data-kind='live']:not([data-tidy]) .bigPlate {
   background: var(--module-color);
 }
-.next[data-kind='live'] .bigPlate svg {
+.next[data-kind='live']:not([data-tidy]) .bigPlate svg {
   color: var(--surface);
 }
 .nextText {
@@ -220,6 +226,15 @@
 .card[data-state='planned'] .cardPlate {
   background: none;
   border: 2px dashed var(--module-color);
+}
+/* "Aufgeräumt": the pictogram stays as the card's icon, without a plate or hue. */
+.card[data-tidy] .cardPlate,
+.next[data-tidy] .bigPlate {
+  border: 0;
+  background: none;
+}
+.next[data-tidy][data-kind='live'] .bigPlate svg {
+  color: var(--module-color);
 }
 .cardTitles {
   display: grid;

@@ -63,12 +63,11 @@
   stroke-linejoin: round;
   color: var(--module-color);
 }
-/* F2: the week as seven plates (WeekPlates). Seven equal columns; the plate shrinks with the page, never below
-   the 44 px hit area of its column. */
+/* F2: the week as seven plates (WeekPlates). Seven equal columns without a gap (the hover and pressed surfaces part
+   them), so each column keeps its 44 px hit area from a 340 px phone on; the plate shrinks inside it. */
 .plates {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--space-1);
 }
 .plate {
   display: grid;
@@ -97,6 +96,9 @@ button.plate:focus-visible {
 /* A chosen day is a surface and a weight (B7), never a frame; `aria-pressed` says it to a screen reader. */
 .plate[aria-pressed='true'] {
   background: var(--surface-sunken);
+}
+.plate[aria-pressed='true'][data-today] .plateDay {
+  background: var(--surface);
 }
 .plate[aria-pressed='true'] .plateDay {
   text-decoration: underline;
