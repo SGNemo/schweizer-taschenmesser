@@ -65,7 +65,7 @@ export function bookmarkMenu(
           {
             id: 'reopen',
             label: tBookmarks.markOpen,
-            onSelect: () => setDone(item, false),
+            onSelect: () => setDone(item, false, true),
           },
         ]),
     ...(on.plan && status !== 'done' && item.kind !== 'link'
@@ -176,9 +176,17 @@ export function bookmarkMenu(
   ];
 }
 
-/** Ticks an item off or reopens it, undoable (the done tick, the right swipe and the menu). */
-const setDone = (item: Stored<BookmarkItem>, done: boolean) =>
-  void changeWithUndo(() => itemRepo.update(item.id, { ...donePatch(done), started: false }));
+/**
+ * Ticks an item off or reopens it, undoable (the done tick, the right swipe and the menu). Done ends „begonnen“; the
+ * tick that reopens keeps it, the menu's „Wieder öffnen“ (`restart`) clears it as well.
+ */
+const setDone = (item: Stored<BookmarkItem>, done: boolean, restart = false) =>
+  void changeWithUndo(() =>
+    itemRepo.update(item.id, {
+      ...donePatch(done),
+      ...(done || restart ? { started: false } : {}),
+    }),
+  );
 
 /** Deletes an item, undoable (menu „Löschen“ and the row's left swipe). */
 const removeBookmark = (item: Stored<BookmarkItem>) =>

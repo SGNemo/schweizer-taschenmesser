@@ -396,6 +396,8 @@ function Row({
           ? (e) => {
               if (e.key !== 'Delete' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
               if (e.repeat || e.defaultPrevented || menuOpen || isTypingTarget(e.target)) return;
+              // The plan mark's link and the grip are controls of their own, not the page.
+              if ((e.target as Element).closest(`.${styles.markLine}, [data-sort-handle]`)) return;
               e.preventDefault();
               deleteKeepingFocus(e.currentTarget, onDelete);
             }
