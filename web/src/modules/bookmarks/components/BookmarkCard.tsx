@@ -4,6 +4,7 @@ import { PlanMarkLink } from '@/core/entitylinks/PlanMark';
 import type { PlanMarkState } from '@/core/entitylinks/planMarkRead';
 import { useModuleStates } from '@/core/modules/activation';
 import { useUiStore } from '@/stores/ui';
+import { t } from '@/strings';
 import { Button, LeadPlate, MetaChips, RowMenu } from '@/ui';
 import { hostOf, linkOf, statusOf } from '../logic';
 import { usePreviewImage } from '../preview';
@@ -127,7 +128,7 @@ export function BookmarkCard({
         )}
         <span className={styles.menu}>
           <RowMenu
-            label={`${tBookmarks.moreOptions}: ${item.title}`}
+            label={`${t.ui.rowMenu}: ${item.title}`}
             open={menuOpen}
             onOpenChange={setMenuOpen}
             items={bookmarkMenu(item, {

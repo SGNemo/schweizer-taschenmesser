@@ -28,8 +28,8 @@ const rowOf = (page: Page, title: string) =>
     .getByRole('listitem')
     .filter({ has: page.getByText(title, { exact: true }) });
 
-/** The "⋯" of a row (list) or a card (pinboard, the default since M1). */
-const MENU = /^Weitere (Aktionen|Optionen)/;
+/** The "⋯" of a row (list) or a card (pinboard, the default since M1: „Weitere Aktionen: <Titel>“). */
+const MENU = /^Weitere Aktionen/;
 async function rowMenu(page: Page, title: string) {
   await rowOf(page, title).getByRole('button', { name: MENU }).click();
   const menu = page.getByRole('menu', { name: MENU });
@@ -337,7 +337,7 @@ test.describe('Pinboard (M1: default view, cards by kind, done as a verb)', () =
     await expect(card.getByRole('checkbox')).toHaveCount(0);
     // The head counts what to pick next, not what waits.
     await expect(page.getByTestId('bookmarks-open')).toContainText('als Nächstes');
-    await card.getByRole('button', { name: 'Weitere Optionen: Pasta Rezept' }).click();
+    await card.getByRole('button', { name: 'Weitere Aktionen: Pasta Rezept' }).click();
     await page.getByRole('menuitem', { name: 'Als angefangen markieren' }).click();
     await expect(card).toContainText('Angefangen');
     await card.getByRole('button', { name: 'Gelesen: Pasta Rezept' }).click();
