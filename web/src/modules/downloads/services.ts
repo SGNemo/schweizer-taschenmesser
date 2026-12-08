@@ -21,21 +21,12 @@ export function isHandOverUrl(url: string): boolean {
   }
 }
 
-/** The newest job id the browser handed over in this run: the Eingang lifts its tile once. */
-let handedOver: number | null = null;
-export function takeHandedOver(): number | null {
-  const id = handedOver;
-  handedOver = null;
-  return id;
-}
-
 export async function addFromBrowser(url: string): Promise<'started' | 'failed'> {
   const platform = getPlatform().downloads;
   if (!platform.supported || !isHandOverUrl(url)) return 'failed';
   try {
     const dir = readDevicePrefs().folder || (await platform.defaultDir());
-    const job = await platform.add(url, dir);
-    handedOver = job.id;
+    await platform.add(url, dir);
     return 'started';
   } catch {
     return 'failed';
