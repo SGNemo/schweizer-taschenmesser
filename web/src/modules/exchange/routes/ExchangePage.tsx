@@ -287,6 +287,28 @@ function phoneLine(problem: PhoneProblem | null, minutes: number | null): string
 function PhoneView({ ex }: { ex: ExchangeService }) {
   const { problem, minutes, open } = useExchangeView();
   const [lines, setLines] = useState<string[]>([]);
+  // has anything been exchanged yet? Then the conversation stays, whatever the PC says now
+  const any = useLiveQuery(
+    () =>
+      itemRepo.table
+        .filter((r: Stored) => r.deletedAt === null)
+        .limit(1)
+        .count(),
+    [],
+  );
+  if ((problem === 'exchangeOff' || problem === 'notGranted') && any === 0) {
+    // paired, but not allowed at the PC yet: step 2 is the PC's, the phone only says where
+    return (
+      <>
+        <PageHeader title={t.exchange.meta.name} />
+        <FirstRun side="phone" current={2}>
+          <p className={styles.note} role="status">
+            {phoneLine(problem, minutes)}
+          </p>
+        </FirstRun>
+      </>
+    );
+  }
   if (problem === 'notPaired') {
     return (
       <>
@@ -463,10 +485,11 @@ function Conversation({
     [entries, filter],
   );
 
-  // what is on screen is seen: the widget's „neu“ clears
+  // what is on screen is seen: the widget's „neu“ clears (not for cards the filter hides)
   useEffect(() => {
-    for (const r of rows ?? []) if (r.unseen) void itemRepo.update(r.id, { unseen: false });
-  }, [rows]);
+    for (const e of visible)
+      if ('row' in e && e.row.unseen) void itemRepo.update(e.row.id, { unseen: false });
+  }, [visible]);
 
   async function send() {
     if (!text.trim() || sending) return;
@@ -478,7 +501,11 @@ function Conversation({
       const sent = text;
       const outcome = await sendRequested(ex, { body: sent, peer });
       // what was typed meanwhile stays
-      if (outcome === 'queued') setText((now) => (now === sent ? '' : now));
+      if (outcome === 'queued') {
+        setText((now) => (now === sent ? '' : now));
+        // what was just sent shows, whatever kind was filtered
+        setFilter('all');
+      }
       else
         setProblem(outcome === 'too-long' ? tExchange.compose.tooLong : tExchange.compose.failed);
     } finally {
@@ -533,9 +560,10 @@ function Conversation({
       {rows && entries.length > 0 && visible.length === 0 ? (
         <p className={styles.note}>{f.none}</p>
       ) : null}
-      {/* only once the cards are there: an empty log that fills up would read them all aloud */}
+      {/* only once the cards are there: an empty log that fills up would read them all aloud; a new filter mounts a
+          fresh log already filled, so its cards are not read out as new */}
       {rows ? (
-        <div key={peer} role="log" aria-relevant="additions">
+        <div key={`${peer}:${filter}`} role="log" aria-relevant="additions">
           <ul className={styles.list}>
             {visible.map((e) =>
               'row' in e ? (
@@ -690,7 +718,10 @@ function Card({ row, side }: { row: Stored; side: 'pc' | 'phone' }) {
   // (package 4): it is the user's paste, not a note.
   const incoming = row.direction === 'in';
   const keepable = incoming && row.kind === 'text';
-  const bookmarkable = incoming && (row.kind === 'text' || openable(row)) && !!states?.bookmarks;
+  // a Merkliste entry has a title only: a note goes there whole only when it is one short line
+  const short = row.body.trim().length <= 120 && !row.body.trim().includes('\n');
+  const bookmarkable =
+    incoming && ((row.kind === 'text' && short) || openable(row)) && !!states?.bookmarks;
   const lead =
     row.kind === 'link' ? hostOf(row.body) : row.body.trim().split(/\s+/).slice(0, 4).join(' ');
   const link = row.kind === 'link';

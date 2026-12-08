@@ -109,7 +109,7 @@ export function FirstRun({
       data-tidy={tidy ? '' : undefined}
     >
       <h2 id="exchange-setup" className={styles.firstRunTitle}>
-        {tExchange.pc.setupTitle}
+        {side === 'pc' && current === 2 ? tExchange.pc.setupTitle : f.title}
       </h2>
       <PairPicture bond={current === 1 ? 'none' : 'paired'} side={side} phoneName={phoneName} />
       <ol className={styles.steps}>
