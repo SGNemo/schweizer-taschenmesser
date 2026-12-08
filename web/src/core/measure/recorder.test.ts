@@ -287,6 +287,27 @@ describe('markRoute', () => {
     expect(finished().visits[0]).toMatchObject({ mark: 900, t0: 400 });
   });
 
+  it("a click is timed by the event's own time, not by when its listener runs", () => {
+    const clickAt = (timeStamp: number) => {
+      const ev = new MouseEvent('click', { bubbles: true });
+      Object.defineProperty(ev, 'timeStamp', { value: timeStamp });
+      document.dispatchEvent(ev);
+    };
+    rec.startRecording();
+    clock = 1000;
+    clickAt(700); // the main thread was busy: the listener runs 300 ms late
+    rec.markRoute('notes');
+    clock = 1500;
+    clickAt(2000); // a timestamp from the future is not trusted: the listener's time
+    rec.markRoute('todos');
+    rec.stopRecording();
+    expect(finished().click).toEqual([700, 1500]);
+    expect(finished().visits).toMatchObject([
+      { moduleId: 'notes', mark: 1000, t0: 700 },
+      { moduleId: 'todos', mark: 1500, t0: 1500 },
+    ]);
+  });
+
   it('an input older than 1000 ms is not the start', () => {
     rec.startRecording();
     clock = 100;
