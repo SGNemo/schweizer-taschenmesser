@@ -10,8 +10,9 @@ import { expect, test, type Page } from '@playwright/test';
  *
  * Unseeded app, calendar module on, 180 events in the month of the fixed date (6 a day). Per jump, until the
  * lines are there and the page has been quiet: React commits, and lines in the month view (the jump must add some).
- * Measured (2 runs of 3 jumps each; before -> after): commits per jump 10–21 (highest per run 20 / 21) -> 1 in every
- * jump (limit 6; how many reads one commit takes up varies, so the old count spreads), lines 120 -> 180 in both.
+ * Measured (4 runs of 3 jumps each; before -> after): commits per jump 6–49 (highest per run 20 / 21 / 49 / 20)
+ * -> 1 in every jump; lines 120 -> 180 in both. How many reads one commit takes up varies, so the old count spreads
+ * down to 6: the limit (3) sits between the new count and that lowest old one.
  *
  * Counts, not times: the numbers do not depend on the machine.
  */
@@ -21,7 +22,7 @@ test.skip(
   'desktop month lines',
 );
 
-const COMMITS_LIMIT = 6;
+const COMMITS_LIMIT = 3;
 const TODAY = '2026-09-29';
 
 /** Calendar on and 180 events in September 2026, straight into IndexedDB (as e2e/sidebar-toggle-counts.spec.ts). */
