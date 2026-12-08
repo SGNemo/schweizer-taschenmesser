@@ -1632,7 +1632,8 @@ fn the_phone_gets_the_built_in_model_without_own_files() {
     );
     // the phone loads with a smaller context (RAM)
     assert!(llm.contains("#[cfg(target_os = \"android\")]\npub const MAX_CONTEXT: u32 = 4096;"));
-    let cargo = read("Cargo.toml");
+    // LF line ends: a Windows checkout has CRLF
+    let cargo = read("Cargo.toml").replace("\r\n", "\n");
     let android = cargo
         .find(
             "[target.'cfg(all(target_os = \"android\", target_arch = \"aarch64\"))'.dependencies]",
