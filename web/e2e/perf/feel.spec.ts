@@ -521,6 +521,7 @@ interface TraceEvent {
   tid: number;
   args?: {
     name?: string;
+    elementCount?: number;
     beginData?: { stackTrace?: { functionName: string; url: string; lineNumber: number }[] };
     data?: { stackTrace?: { functionName: string; url: string; lineNumber: number }[] };
   };
@@ -558,6 +559,8 @@ async function readTrace(cdp: CDPSession, steps = 1): Promise<Record<string, unk
   const forced: Record<string, number> = {};
   const forcedCount: Record<string, number> = {};
   const perStep: Record<string, number> = {};
+  /** Elements whose style each recalc touched (`UpdateLayoutTree` elementCount), in order. */
+  const styleElements: number[] = [];
   const short = (url: string) => url.replace(/^.*\/assets\//, '').replace(/-[\w-]{8}\.js$/, '');
   for (const e of events) {
     if (e.ph !== 'X' || !e.dur) continue;
@@ -572,6 +575,8 @@ async function readTrace(cdp: CDPSession, steps = 1): Promise<Record<string, unk
     const k = `${thread}:${e.name}`;
     byName[k] = (byName[k] ?? 0) + e.dur / 1000;
     counts[k] = (counts[k] ?? 0) + 1;
+    if (thread === 'CrRendererMain' && e.name === 'UpdateLayoutTree')
+      styleElements.push(Number(e.args?.elementCount ?? 0));
     if (thread === 'CrRendererMain' && (e.name === 'Layout' || e.name === 'UpdateLayoutTree')) {
       const st = e.args?.beginData?.stackTrace ?? e.args?.data?.stackTrace;
       if (st?.length) {
@@ -608,6 +613,7 @@ async function readTrace(cdp: CDPSession, steps = 1): Promise<Record<string, unk
     counts: Object.fromEntries(Object.keys(topOf(byName, 28)).map((k) => [k, counts[k] ?? 0])),
     forced: topOf(forced, 15),
     forcedCount: topOf(forcedCount, 10),
+    styleElements: steps === 1 ? styleElements : styleElements.reduce((a, b) => a + b, 0) / steps,
     forcedPerStep: {
       layout:
         Math.round((((perStep['Layout'] ?? 0) + (perStep['Layout app'] ?? 0)) / steps) * 10) / 10,
@@ -966,7 +972,7 @@ async function drag(
 async function measureRoot(
   c: Ctx,
   name: string,
-  o: Arm & { extra?: string },
+  o: Arm & { extra?: string; profile?: boolean },
   trigger: () => Promise<void>,
 ) {
   const before = await rootPx(c.page);
@@ -986,11 +992,17 @@ async function sidebarToggle(
   const expand = page.getByRole('button', { name: 'Seitenleiste ausklappen' });
   if (await expand.isVisible()) await expand.click();
   await quiet(page, extra);
-  await measureRoot(c, `sidebar-off-${vp.width}-${id}`, { first: 'input', extra }, () =>
-    page.getByRole('button', { name: 'Einklappen', exact: true }).click(),
+  await measureRoot(
+    c,
+    `sidebar-off-${vp.width}-${id}`,
+    { first: 'input', extra, profile: true },
+    () => page.getByRole('button', { name: 'Einklappen', exact: true }).click(),
   );
-  await measureRoot(c, `sidebar-on-${vp.width}-${id}`, { first: 'input', extra }, () =>
-    expand.click(),
+  await measureRoot(
+    c,
+    `sidebar-on-${vp.width}-${id}`,
+    { first: 'input', extra, profile: true },
+    () => expand.click(),
   );
 }
 

@@ -47,6 +47,7 @@ import { useFirstReadHold } from './firstReadHold';
 import { PageContainer, PageFallback } from './PageContainer';
 import { useModuleHeadline } from './useModuleHeadline';
 import { useNavTree } from './useNavItems';
+import { usePageMark } from './pageMark';
 import styles from './AreaFrame.module.css';
 import sheetStyles from './SheetList.module.css';
 
@@ -169,6 +170,11 @@ export function AreaFrame({
   const { figure: headline, pending: headlinePending } = useModuleHeadline(manifest);
   const stage = id?.head === 'stage';
   const slot = id ? SIGNATURE_SLOTS[id.head] : 'none';
+  // The sticky module head's room for what is scrolled into view: the content area (desktop) and the document
+  // (phone) carry it as an attribute, not as `:has()` over the page (AppShell.module.css, ui/global.css).
+  const headMark = framed && !stage ? 'standard' : undefined;
+  usePageMark('data-page-head', headMark);
+  usePageMark('data-page-head', headMark, 'root');
   const phone = useMediaQuery(PHONE_QUERY);
   // Phone (QA 7 HD4): the sheet of the title's module switch; a new page closes it.
   const [switching, setSwitching] = useState(false);

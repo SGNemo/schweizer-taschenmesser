@@ -27,7 +27,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-1);
+  /* The rail's gaps are on the pixel grid at the larger root steps (AppShell.module.css). */
+  gap: var(--rail-gap-s, var(--space-1));
 }
 /* The rows outside a group stand as far in as the rows inside one: one icon column down the sidebar. */
 .nav,
@@ -263,7 +264,7 @@
   padding-right: calc(var(--touch) + var(--space-1));
 }
 .footer {
-  padding-top: var(--space-2);
+  padding-top: var(--rail-gap, var(--space-2));
   border-top: 1px solid var(--border);
 }
 /* Low windows with a mouse only (identity v3.1, F06): rows 36 px, group padding 2 px, favourites 36 px, area heads
@@ -314,7 +315,7 @@
   height: var(--rail-tile);
   padding: 0;
 }
-.brandTile > svg {
+.brandTile svg {
   display: block;
 }
 .brandTile:hover {
@@ -322,14 +323,15 @@
   opacity: 0.88;
 }
 .railFirst {
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--rail-gap, var(--space-2));
 }
 .railLink {
   position: relative;
   display: grid;
   place-items: center;
   width: 100%;
-  min-height: 2.75rem;
+  /* As tall as the tile is wide (2.75rem at 16 px; on the 4 px grid above, AppShell.module.css). */
+  min-height: var(--rail-tile, 2.75rem);
   border: 0;
   border-radius: var(--radius-md);
   background: none;
@@ -416,4 +418,13 @@ li[data-area] .railLink[aria-current='page'] {
   .link:has(+ .pin) {
     padding-right: calc(var(--touch) + var(--space-1));
   }
+}
+
+/* A part only one form of the sidebar shows (`Part` in Sidebar.tsx): no box of its own, so its children lie in the
+   sidebar's column as before; hidden, it takes no room. */
+.part {
+  display: contents;
+}
+.part[hidden] {
+  display: none;
 }

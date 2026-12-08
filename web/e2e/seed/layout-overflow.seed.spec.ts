@@ -180,8 +180,9 @@ function report(page: Page): Promise<Report> {
           )
       : [];
     // The sidebar is the navigation with the area groups (labels follow the UI language, so none is used here).
-    const nav = [...document.querySelectorAll<HTMLElement>('nav')].find((n) =>
-      n.querySelector('section[data-area]'),
+    // The shown one: the other form of the sidebar stays mounted, hidden (layout/Sidebar.tsx).
+    const nav = [...document.querySelectorAll<HTMLElement>('nav')].find(
+      (n) => n.checkVisibility() && n.querySelector('section[data-area]'),
     );
     const groups = nav ? [...nav.querySelectorAll<HTMLElement>('section[data-area]')] : [];
     const sidebar =

@@ -126,7 +126,8 @@ describe('sidebar', () => {
       const link = screen.getByRole('link', { name });
       expect(link).toHaveAttribute('aria-label', name);
       expect(link).not.toHaveAttribute('title');
-      expect(link).toHaveTextContent('');
+      // The word of the wide form stays in the element (one tree for both forms), hidden.
+      for (const span of link.querySelectorAll('span')) expect(span).not.toBeVisible();
     }
     // The brand is the app icon tile; it fills the home link, whose box sets the size.
     const tile = screen.getByRole('link', { name: t.nav.homeAria }).querySelector('svg')!;
@@ -135,6 +136,36 @@ describe('sidebar', () => {
     expect(tile).toHaveAttribute('height', '100%');
     await user.click(screen.getByRole('button', { name: t.nav.expandSidebar }));
     expect(useUiStore.getState().sidebar).toBe('wide');
+  });
+
+  it('folding and unfolding keeps one tree: the same toggle and footer elements, the focus stays on the toggle', async () => {
+    const user = userEvent.setup();
+    useUiStore.getState().setSidebar('wide');
+    function Live() {
+      const rail = useUiStore((s) => s.sidebar) === 'narrow';
+      return <Sidebar tree={tree} rail={rail} canExpand />;
+    }
+    render(
+      <MemoryRouter initialEntries={['/finance']}>
+        <Live />
+      </MemoryRouter>,
+    );
+    const toggle = screen.getByRole('button', { name: t.nav.collapseSidebar });
+    const library = screen.getByRole('link', { name: t.nav.library });
+    const wideNav = screen.getByRole('navigation', { name: t.nav.main });
+    await user.click(toggle);
+    expect(useUiStore.getState().sidebar).toBe('narrow');
+    expect(screen.getByRole('button', { name: t.nav.expandSidebar })).toBe(toggle);
+    expect(toggle).toHaveFocus();
+    expect(screen.getByRole('link', { name: t.nav.library })).toBe(library);
+    // The wide sidebar's list is kept, hidden; the rail's is the one in the accessibility tree.
+    expect(wideNav).toBeInTheDocument();
+    expect(wideNav).not.toBeVisible();
+    expect(screen.getAllByRole('navigation', { name: t.nav.main })).toHaveLength(1);
+    await user.click(toggle);
+    expect(screen.getByRole('button', { name: t.nav.collapseSidebar })).toBe(toggle);
+    expect(screen.getByRole('navigation', { name: t.nav.main })).toBe(wideNav);
+    expect(toggle).toHaveFocus();
   });
 
   it('Escape hides the name of the focused rail icon until the focus moves on (WCAG 1.4.13)', async () => {
