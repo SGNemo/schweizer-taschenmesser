@@ -174,7 +174,8 @@ button.plate:focus-visible {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 100%;
+  width: 100%;
+  text-align: center;
 }
 .plate[data-state='done'] .plateFigure {
   color: var(--text);
