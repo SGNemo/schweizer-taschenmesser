@@ -78,8 +78,14 @@ export interface ConnectOptions {
 /** Fills the connection form and submits it; the caller asserts the outcome. */
 export async function submitConnect(page: Page, o: ConnectOptions = {}): Promise<void> {
   await openSettings(page);
-  await page.getByLabel('Server-Adresse').fill(o.url ?? SERVER);
-  await page.getByLabel('Zugangstoken').fill(o.token ?? TOKEN);
+  // Nothing connected yet: the form sits behind the "Eigener Server" tile. Wait for either (right after „Trennen“
+  // the page still shows the connected state for a moment), then open the tile if the form is not out yet.
+  const serverTile = page.getByTestId('sync-path-server');
+  const url = page.getByLabel('Server-Adresse', { exact: true });
+  await expect(serverTile.or(url).first()).toBeVisible();
+  if (!(await url.isVisible())) await serverTile.click();
+  await url.fill(o.url ?? SERVER);
+  await page.getByLabel('Zugangstoken', { exact: true }).fill(o.token ?? TOKEN);
   if (o.deviceName) await page.getByLabel('Gerätename').fill(o.deviceName);
   // Encryption is on by default; tests that want a plain server switch it off explicitly.
   const encrypt = page.getByRole('switch', { name: /Ende-zu-Ende/ });
