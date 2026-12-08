@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import { Badge, HelpHint, type IconName } from '@/ui';
+import { HelpHint, type IconName } from '@/ui';
 import { StatusCard } from './components/StatusCard';
 import styles from './ConnectParts.module.css';
 
@@ -183,11 +183,7 @@ export function PathTiles<V extends string>({
               <span id={`${id}-${tile.value}-line`} className={styles.pathLine}>
                 {tile.line}
               </span>
-              {tile.badge ? (
-                <span className={styles.pathBadge}>
-                  <Badge tone="neutral">{tile.badge}</Badge>
-                </span>
-              ) : null}
+              {tile.badge ? <span className={styles.pathBadge}>{tile.badge}</span> : null}
             </span>
           </label>
         ))}

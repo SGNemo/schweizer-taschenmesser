@@ -162,8 +162,16 @@
   color: var(--text-muted);
   font-size: var(--text-sm);
 }
+/* the state word as a small pill one tone up from the tile (the shared Badge sits on --surface-2 and would vanish) */
 .pathBadge {
-  display: flex;
+  align-self: flex-start;
+  margin-top: var(--space-1);
+  padding: var(--space-hair) var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
 }
 @container (min-width: 30rem) {
   .pathList {
