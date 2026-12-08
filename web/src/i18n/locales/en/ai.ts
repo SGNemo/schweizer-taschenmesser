@@ -310,6 +310,7 @@ export const ai: Strings['ai'] & AiStrings = {
     >,
     german: { good: 'good', ok: 'usable', basic: 'basic' } as Record<string, string>,
     germanLabel: (level: string) => `German: ${level}`,
+    more: (n: number) => (n === 1 ? 'Show one more model' : `Show ${n} more models`),
     germanNote: 'The German ratings are estimates, not measured yet.',
     fit: {
       recommended: 'Recommended for this device',

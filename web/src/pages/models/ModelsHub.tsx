@@ -33,7 +33,7 @@ import { ComparePanel } from './ComparePanel';
 import { builtinKey, MAX_COMPARE, ollamaKey, ownKey, toggleKey, type CompareItem } from './compare';
 import { ConsentDialog } from './ConsentDialog';
 import { DeviceStrip } from './DeviceStrip';
-import { Filters, NO_FILTERS, passes, type ModelFilters } from './Filters';
+import { activeFilters, Filters, NO_FILTERS, passes, type ModelFilters } from './Filters';
 import { ModelCard, type CardState } from './ModelCard';
 import { gib } from './format';
 import { OllamaPanel, useOllama } from './OllamaPanel';
@@ -77,6 +77,12 @@ export function setDeviceDefault(model: CatalogueModel): void {
 
 type Tab = 'find' | 'installed';
 
+/**
+ * Cards "Finden" shows before "Weitere Modelle": the best-ranked ones for this device. Keeps the
+ * page's stimulus budget as the catalogue grows; an active filter shows every match.
+ */
+const FIRST_CARDS = 9;
+
 const FIT_ORDER: Record<Fit, number> = { good: 1, tight: 2, unknown: 3, tooBig: 4 };
 
 /**
@@ -113,6 +119,7 @@ export function ModelsHub({ back, activeChoice, useLabel, onUse, ownUse }: Model
   /** Models chosen to compare (`compare.ts` keys), in the order they were ticked. */
   const [picked, setPicked] = useState<string[]>([]);
   const [comparing, setComparing] = useState(false);
+  const [allCards, setAllCards] = useState(false);
 
   useEffect(() => {
     void refresh();
@@ -160,6 +167,8 @@ export function ModelsHub({ back, activeChoice, useLabel, onUse, ownUse }: Model
     .map((x) => x.model);
 
   const shown = ordered.filter((model) => passes(model, fitOf(model), filters));
+  const folded = activeFilters(filters) === 0 && !allCards ? shown.length - FIRST_CARDS : 0;
+  const visible = folded > 0 ? shown.slice(0, FIRST_CARDS) : shown;
   const mine = readOnly ? [] : ordered.filter((model) => stateOf(model) !== 'none');
   const owns = readOnly ? [] : ownModels(status, prefs);
   // Own files come in through the shell's file dialog: the desktop app with the built-in model only.
@@ -389,7 +398,20 @@ export function ModelsHub({ back, activeChoice, useLabel, onUse, ownUse }: Model
                   <Button onClick={() => setFilters(NO_FILTERS)}>{m.filter.reset}</Button>
                 </EmptyState>
               ) : (
-                <ul className={styles.cards}>{shown.map(card)}</ul>
+                <>
+                  <ul className={styles.cards}>{visible.map(card)}</ul>
+                  {folded > 0 ? (
+                    <div className={styles.actions}>
+                      <Button
+                        variant="ghost"
+                        onClick={() => setAllCards(true)}
+                        data-testid="models-more"
+                      >
+                        {m.more(folded)}
+                      </Button>
+                    </div>
+                  ) : null}
+                </>
               )}
             </section>
           ) : (

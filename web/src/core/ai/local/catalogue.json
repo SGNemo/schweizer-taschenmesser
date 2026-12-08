@@ -126,6 +126,68 @@
       "purpose": ["chat"]
     },
     {
+      "id": "qwen3.5-2b",
+      "label": "Qwen3.5 2B",
+      "profile": "light",
+      "repo": "unsloth/Qwen3.5-2B-GGUF",
+      "file": "Qwen3.5-2B-Q4_K_M.gguf",
+      "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
+      "bytes": 1280835840,
+      "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+      "template": "chatml-nothink",
+      "baseModel": "Qwen/Qwen3.5-2B",
+      "license": {
+        "id": "apache-2.0",
+        "name": "Apache License 2.0",
+        "url": "https://www.apache.org/licenses/LICENSE-2.0"
+      },
+      "ramGb": 2,
+      "german": "ok",
+      "purpose": ["chat", "light"],
+      "promptCache": false
+    },
+    {
+      "id": "qwen3.5-0.8b",
+      "label": "Qwen3.5 0.8B",
+      "profile": "light",
+      "repo": "unsloth/Qwen3.5-0.8B-GGUF",
+      "file": "Qwen3.5-0.8B-Q4_K_M.gguf",
+      "revision": "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0",
+      "bytes": 532517120,
+      "sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+      "template": "chatml-nothink",
+      "baseModel": "Qwen/Qwen3.5-0.8B",
+      "license": {
+        "id": "apache-2.0",
+        "name": "Apache License 2.0",
+        "url": "https://www.apache.org/licenses/LICENSE-2.0"
+      },
+      "ramGb": 1,
+      "german": "basic",
+      "purpose": ["light"],
+      "promptCache": false
+    },
+    {
+      "id": "qwen3-1.7b",
+      "label": "Qwen3 1.7B (Q8)",
+      "profile": "light",
+      "repo": "Qwen/Qwen3-1.7B-GGUF",
+      "file": "Qwen3-1.7B-Q8_0.gguf",
+      "revision": "90862c4b9d2787eaed51d12237eafdfe7c5f6077",
+      "bytes": 1834426016,
+      "sha256": "061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a",
+      "template": "chatml-nothink",
+      "baseModel": "Qwen/Qwen3-1.7B",
+      "license": {
+        "id": "apache-2.0",
+        "name": "Apache License 2.0",
+        "url": "https://www.apache.org/licenses/LICENSE-2.0"
+      },
+      "ramGb": 3,
+      "german": "basic",
+      "purpose": ["light"]
+    },
+    {
       "id": "qwen3-8b",
       "label": "Qwen3 8B",
       "profile": "standard",
@@ -204,68 +266,6 @@
       "ramGb": 3,
       "german": "ok",
       "purpose": ["chat"]
-    },
-    {
-      "id": "qwen3.5-2b",
-      "label": "Qwen3.5 2B",
-      "profile": "light",
-      "repo": "unsloth/Qwen3.5-2B-GGUF",
-      "file": "Qwen3.5-2B-Q4_K_M.gguf",
-      "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
-      "bytes": 1280835840,
-      "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
-      "template": "chatml-nothink",
-      "baseModel": "Qwen/Qwen3.5-2B",
-      "license": {
-        "id": "apache-2.0",
-        "name": "Apache License 2.0",
-        "url": "https://www.apache.org/licenses/LICENSE-2.0"
-      },
-      "ramGb": 2,
-      "german": "ok",
-      "purpose": ["chat", "light"],
-      "promptCache": false
-    },
-    {
-      "id": "qwen3.5-0.8b",
-      "label": "Qwen3.5 0.8B",
-      "profile": "light",
-      "repo": "unsloth/Qwen3.5-0.8B-GGUF",
-      "file": "Qwen3.5-0.8B-Q4_K_M.gguf",
-      "revision": "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0",
-      "bytes": 532517120,
-      "sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
-      "template": "chatml-nothink",
-      "baseModel": "Qwen/Qwen3.5-0.8B",
-      "license": {
-        "id": "apache-2.0",
-        "name": "Apache License 2.0",
-        "url": "https://www.apache.org/licenses/LICENSE-2.0"
-      },
-      "ramGb": 1,
-      "german": "basic",
-      "purpose": ["light"],
-      "promptCache": false
-    },
-    {
-      "id": "qwen3-1.7b",
-      "label": "Qwen3 1.7B (Q8)",
-      "profile": "light",
-      "repo": "Qwen/Qwen3-1.7B-GGUF",
-      "file": "Qwen3-1.7B-Q8_0.gguf",
-      "revision": "90862c4b9d2787eaed51d12237eafdfe7c5f6077",
-      "bytes": 1834426016,
-      "sha256": "061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a",
-      "template": "chatml-nothink",
-      "baseModel": "Qwen/Qwen3-1.7B",
-      "license": {
-        "id": "apache-2.0",
-        "name": "Apache License 2.0",
-        "url": "https://www.apache.org/licenses/LICENSE-2.0"
-      },
-      "ramGb": 3,
-      "german": "basic",
-      "purpose": ["light"]
     }
   ]
 }

@@ -234,6 +234,10 @@ describe('ModelsHub: compare', () => {
     renderHub();
     await user.click(await screen.findByRole('button', { name: m.tabs.find }));
     const find = await screen.findByTestId('models-find');
+    // The first nine cards; the rest wait behind "Weitere Modelle" (stimulus budget).
+    expect(within(find).getAllByTestId(/^models-card-/)).toHaveLength(9);
+    await user.click(within(find).getByTestId('models-more'));
+    expect(within(find).queryByTestId('models-more')).toBeNull();
     const cards = within(find).getAllByTestId(/^models-compare-pick-/);
     await user.click(screen.getByTestId(`models-compare-pick-${QWEN.id}`));
     expect(screen.getByTestId('models-compare-open')).toBeDisabled();

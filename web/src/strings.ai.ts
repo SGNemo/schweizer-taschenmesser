@@ -206,6 +206,7 @@ export const deAi = {
     german: { good: 'gut', ok: 'brauchbar', basic: 'einfach' } as Record<string, string>,
     germanLabel: (level: string) => `Deutsch: ${level}`,
     germanNote: 'Die Deutsch-Angaben sind geschätzt, noch nicht gemessen.',
+    more: (n: number) => (n === 1 ? 'Ein weiteres Modell zeigen' : `${n} weitere Modelle zeigen`),
     fit: {
       recommended: 'Empfohlen für dieses Gerät',
       good: 'Passt gut',
