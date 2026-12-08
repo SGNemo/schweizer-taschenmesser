@@ -8,11 +8,6 @@
   font-size: var(--text-sm);
 }
 
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-  gap: var(--grid-gap, var(--space-4));
-}
 /* The page's first row. Phone: the page's "⋯" menu sits at its right edge (`PageHeader besideContent`). */
 .search {
   margin-bottom: var(--space-3);
@@ -22,4 +17,21 @@
     min-height: var(--touch);
     padding-inline-end: calc(var(--touch) + var(--space-3));
   }
+}
+
+/* M1: a shelf of the pinboard – one row of cards that scrolls sideways (like "Zuletzt gespielt"), never a frame. */
+.shelf {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(13rem, 15rem);
+  gap: var(--grid-gap, var(--space-4));
+  margin: 0;
+  padding: 0 0 var(--space-2);
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+}
+.shelfItem {
+  scroll-snap-align: start;
 }

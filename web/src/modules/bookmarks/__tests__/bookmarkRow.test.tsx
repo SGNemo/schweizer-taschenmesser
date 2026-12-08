@@ -6,7 +6,6 @@ import { db } from '@/core/db/db';
 import type { Stored } from '@/core/db/types';
 import { resetUndoJournal, undoLast } from '@/core/undo';
 import { ItemList } from '@/ui';
-import { createPageWidthStore, PageWidthContext } from '@/ui/pageWidth';
 import { BookmarkRow, bookmarkMenu } from '../components/BookmarkRow';
 import { itemRepo } from '../repo';
 import { itemSchema, type BookmarkItem } from '../schema';
@@ -52,26 +51,34 @@ describe('BookmarkRow', () => {
     expect(links[0]).toHaveAccessibleName(/^Pasta Rezept/);
     expect(links[0]).toHaveAttribute('href', 'https://www.koch.de/pasta');
     expect(links[0]).toHaveAttribute('rel', 'noreferrer noopener');
-    expect(within(row).getByText(/koch\.de.*#Kochen/)).toBeVisible(); // domain and tags as text
+    // M1: two fact chips (kind, domain); the tag is counted as "+1" and stands in the editor.
+    expect(within(row).getByText('Link')).toBeVisible();
+    expect(within(row).getByText('koch.de')).toBeVisible();
+    expect(within(row).queryByText('#Kochen')).toBeNull();
+    expect(row).toHaveTextContent('+1');
   });
 
-  it('on the phone the line leaves the tags out; type and domain stay', () => {
-    const store = createPageWidthStore();
-    store.set(380);
-    render(
-      <PageWidthContext.Provider value={store}>
-        <ItemList label="Merkliste">
-          <BookmarkRow
-            item={stored({ title: 'Pasta', url: 'https://www.koch.de/pasta', tags: ['Kochen'] })}
-            onEdit={vi.fn()}
-            onFilterTag={vi.fn()}
-          />
-        </ItemList>
-      </PageWidthContext.Provider>,
-    );
+  it('M1: a kind plate leads, no tick; done is the verb of the kind', () => {
+    const { row } = setup(stored({ title: 'Dune', kind: 'watch' }));
+    expect(within(row).queryByRole('checkbox')).toBeNull();
+    expect(row.querySelector('[data-face="icon"]')).not.toBeNull();
+    const verb = within(row).getByRole('button', { name: 'Gesehen: Dune' });
+    expect(verb).toHaveTextContent('Gesehen');
+    expect(verb).toHaveAttribute('data-row-tick');
+  });
+
+  it('M1: a done item names its verb as its state; a link has no done button', () => {
+    setup(stored({ title: 'Kopfhörer', kind: 'buy', done: true }));
     const row = screen.getByRole('listitem');
-    expect(within(row).getByText(/koch\.de/)).toBeVisible();
-    expect(within(row).queryByText(/#Kochen/)).toBeNull();
+    expect(row).toHaveTextContent('Gekauft');
+    expect(within(row).queryByTestId('bookmark-done')).toBeNull();
+  });
+
+  it('M1: the menu says the verb of the kind', async () => {
+    const { row } = setup(stored({ title: 'Ein Buch', kind: 'book' }));
+    const menu = await openMenu(row);
+    expect(within(menu).getByRole('menuitem', { name: 'Gelesen' })).toBeVisible();
+    expect(within(menu).queryByRole('menuitem', { name: 'Als erledigt markieren' })).toBeNull();
   });
 
   it('an item without an address has no link: the title opens the editor', async () => {
@@ -146,10 +153,10 @@ describe('BookmarkRow', () => {
     ]);
   });
 
-  it('the done tick is undoable (the right swipe and the menu share the same call)', async () => {
-    const created = await itemRepo.create(itemSchema.parse({ title: 'Pasta' }));
+  it('the done verb is undoable (the right swipe and the menu share the same call)', async () => {
+    const created = await itemRepo.create(itemSchema.parse({ title: 'Pasta', kind: 'try' }));
     const { row } = setup({ ...stored({}), ...created });
-    await userEvent.setup().click(within(row).getByRole('checkbox'));
+    await userEvent.setup().click(within(row).getByRole('button', { name: 'Ausprobiert: Pasta' }));
     await waitFor(async () => expect((await itemRepo.get(created.id))?.done).toBe(true));
     expect(await undoLast()).toBeDefined();
     expect((await itemRepo.get(created.id))?.done).toBe(false);

@@ -18,11 +18,11 @@
       "signatureBlocks": 0
     },
     "d1920--bookmarks": {
-      "height": 2012,
-      "buttons": 54,
+      "height": 1643,
+      "buttons": 81,
       "links": 48,
-      "icons": 100,
-      "firstScreenActions": 73,
+      "icons": 167,
+      "firstScreenActions": 99,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
@@ -678,11 +678,11 @@
       "signatureBlocks": 0
     },
     "p412--bookmarks": {
-      "height": 2635,
-      "buttons": 40,
+      "height": 1724,
+      "buttons": 67,
       "links": 36,
-      "icons": 74,
-      "firstScreenActions": 32,
+      "icons": 141,
+      "firstScreenActions": 69,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
