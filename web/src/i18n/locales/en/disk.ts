@@ -21,7 +21,6 @@ export const disk: Strings['disk'] & DiskStrings = {
     system: 'System',
     history: 'History',
   } as const,
-  lead: 'What’s using the space? Scan a drive and explore the biggest folders. Nothing is changed or uploaded.',
   loading: 'Reading drives …',
   empty: 'No drives were found.',
   failedDrives: 'The drives couldn’t be read.',
@@ -96,6 +95,43 @@ export const disk: Strings['disk'] & DiskStrings = {
   quick: {
     biggest: 'Biggest folders in the last scan',
     biggestHint: 'From this session’s scan.',
+  },
+  glance: {
+    label: 'At a glance',
+    storage: 'Storage',
+    storageWord: { ok: 'Enough free', tight: 'Getting tight', full: 'Almost full' },
+    storageRing: 'System drive used',
+    autostart: 'Startup',
+    autostartWord: (n: number) =>
+      n === 0 ? 'Nothing starts with it' : n === 1 ? '1 program' : `${n} programs`,
+    tidy: 'Tidy up',
+    tidyWord: {
+      idle: 'Not looked yet',
+      searching: 'Looking now',
+      none: 'Nothing to do',
+      failed: 'Not read',
+    },
+    tidyFound: (size: string) => `${size} can go`,
+    battery: 'Battery',
+    batteryWord: (charging: boolean, plugged: boolean) =>
+      charging ? 'Charging' : plugged ? 'Plugged in' : 'On battery',
+    batteryRing: 'Charge',
+  },
+  places: {
+    title: 'Open in Windows',
+    help: 'These places belong to Windows. Nemo only opens them; what you do there, Windows does.',
+    recycle: 'Recycle bin',
+    startup: 'Startup apps',
+    storage: 'Storage',
+    taskManager: 'Task Manager',
+    updates: 'Update leftovers',
+    openFailed: 'That couldn’t be opened.',
+  },
+  help: {
+    on: (topic: string) => `Help: ${topic}`,
+    drives: 'Scan a drive and see which folders take up the most space.',
+    privacy:
+      'Everything stays on this PC: nothing is uploaded. Only what you confirm is changed or deleted.',
   },
   actions: {
     reveal: 'Show in Explorer',
@@ -484,17 +520,11 @@ export const disk: Strings['disk'] & DiskStrings = {
     changed: (when: string) => `changed ${when}`,
     windows: {
       title: 'Windows does this itself',
-      lead: 'Some things are tidied up most safely by Windows itself. Nemo opens the right place for you.',
+      lead: 'Some things are tidied up most safely by Windows itself; Nemo opens the right place. What Nemo tidies up lands in the recycle bin: there you restore it or empty it. Windows removes old update files under Settings → System → Storage.',
       recycle: 'Recycle bin',
-      recycleHint:
-        'What Nemo tidies up lands here. In the recycle bin you can restore it or empty it for good.',
-      recycleOpen: 'Open recycle bin',
-      updates: 'Update leftovers and system files',
-      updatesHint: 'Windows removes old update files under Settings → System → Storage.',
-      updatesOpen: 'Open storage settings',
+      updates: 'Update leftovers',
       openFailed: 'That couldn’t be opened.',
     },
-    pointer: 'Temporary files, browser caches and old downloads are under “Tidy up”.',
   },
   history: {
     lead: 'What Nemo changed on this PC, with the way back. What you tidy up is listed until you close Nemo; changes to startup programs and Windows settings stay listed.',

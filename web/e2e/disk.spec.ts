@@ -673,8 +673,6 @@ test('"Im Scan ansehen" in the tidy tab starts a scan of that folder', async ({ 
   await asDesktop(page);
   await enableDisk(page);
   await page.goto('/disk');
-  // The drives tab points to the tab that took over the clean-up places.
-  await expect(page.getByText('findest du unter „Aufräumen“')).toBeVisible();
   await openTab(page, 'Aufräumen', 'Bereich');
   await expect(page).toHaveURL(/tab=tidy/);
   await page.getByTestId('page').getByRole('button', { name: 'Suchen', exact: true }).click();
@@ -722,6 +720,11 @@ test('tab System shows CPU, memory, battery, graphics, network and the biggest p
   await expect(procs.getByRole('row').nth(1)).toContainText('browser.exe');
   await expect(procs.getByRole('row').nth(1)).toContainText('14 Prozesse');
   await expect(procs.getByRole('row').nth(1)).toContainText('4,2 %');
+  // The explanation is on demand: a "?" beside the heading.
+  await expect(page.getByText('Nur zur Ansicht')).toBeHidden();
+  await page
+    .getByRole('button', { name: 'Hilfe: Programme mit dem größten Speicherverbrauch' })
+    .click();
   await expect(page.getByText('Nur zur Ansicht')).toBeVisible();
   await page.getByRole('button', { name: 'Im Task-Manager öffnen' }).click();
   expect(
@@ -733,6 +736,82 @@ test('tab System shows CPU, memory, battery, graphics, network and the biggest p
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
   expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+});
+
+test('D1: the overview row says the state in words and opens its tab', async ({ page }) => {
+  await asDesktop(page);
+  await enableDisk(page);
+  await page.goto('/disk');
+  const glance = page.getByRole('region', { name: 'Auf einen Blick' });
+  // The nearly full system drive: a word and an icon, never colour alone.
+  const storage = glance.locator('[data-glance="storage"]');
+  await expect(storage).toContainText('Speicher');
+  await expect(storage).toContainText('Fast voll');
+  await expect(storage).toHaveAttribute('aria-current', 'true');
+  await expect(glance.locator('[data-glance="autostart"]')).toContainText('3 Programme');
+  await expect(glance.locator('[data-glance="tidy"]')).toContainText('Noch nicht nachgesehen');
+  await expect(glance.locator('[data-glance="battery"]')).toContainText('Lädt');
+  // No paragraph on top: the explanation waits behind the "?", the privacy line stands once.
+  await expect(page.getByText('Scanne ein Laufwerk und sieh')).toBeHidden();
+  await page.getByRole('button', { name: 'Hilfe: Laufwerke' }).click();
+  await expect(page.getByText('Scanne ein Laufwerk und sieh')).toBeVisible();
+  await expect(page.getByText('Alles bleibt auf diesem PC')).toHaveCount(1);
+
+  // Autostart lands on "Optimieren" with the autostart list open.
+  await glance.locator('[data-glance="autostart"]').click();
+  await expect(page).toHaveURL(/\/disk\?tab=optimize$/);
+  await expect(page.getByRole('list', { name: 'Für dein Konto' })).toBeVisible();
+  await expect(glance.locator('[data-glance="autostart"]')).toHaveAttribute('aria-current', 'true');
+  await glance.locator('[data-glance="battery"]').click();
+  await expect(page).toHaveURL(/tab=system/);
+  await expect(page.getByTestId('tile-battery')).toBeVisible();
+  await glance.locator('[data-glance="tidy"]').click();
+  await expect(page).toHaveURL(/tab=tidy/);
+  await page.getByTestId('page').getByRole('button', { name: 'Suchen', exact: true }).click();
+  await expect(glance.locator('[data-glance="tidy"]')).toContainText('können weg');
+});
+
+test('D1: quick tiles open the place in Windows', async ({ page }) => {
+  await asDesktop(page);
+  await enableDisk(page);
+  await page.goto('/disk');
+  const places = page.getByRole('list', { name: 'In Windows öffnen' });
+  await expect(places.getByRole('button')).toHaveText([
+    /Papierkorb\s*1,1 GB/,
+    'Autostart',
+    'Speicher',
+    'Task-Manager',
+  ]);
+  await places.getByRole('button', { name: /Papierkorb/ }).click();
+  await places.getByRole('button', { name: 'Autostart' }).click();
+  expect(
+    await page.evaluate(() => (globalThis as { __tmCareTools?: string[] }).__tmCareTools),
+  ).toEqual(['recycleBin', 'startupApps']);
+  await places.getByRole('button', { name: 'Task-Manager' }).click();
+  expect(
+    await page.evaluate(
+      () => (globalThis as { __tmTaskManagerOpened?: number }).__tmTaskManagerOpened,
+    ),
+  ).toBeGreaterThan(0);
+});
+
+test('D1: "Dieser Computer" is icon tiles; "Alles kopieren" copies them as text', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await asDesktop(page);
+  await enableDisk(page);
+  await page.goto('/disk?tab=system');
+  const info = page.getByTestId('system-info');
+  for (const id of ['cpu', 'memory', 'board', 'display', 'audio', 'os'])
+    await expect(info.locator(`[data-spec="${id}"]`)).toBeVisible();
+  await expect(info.locator('[data-spec="board"]')).toContainText('Beispiel Mainboard B650');
+  await page.getByRole('button', { name: 'Alles kopieren' }).click();
+  await expect(page.getByText('Kopiert.')).toBeVisible();
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  expect(text).toContain('Prozessor: Beispiel-Prozessor 3000');
+  expect(text).toContain('Mainboard: Beispiel Mainboard B650');
 });
 
 test('drive cards and system tiles pass axe in the dark theme too', async ({ page }) => {
