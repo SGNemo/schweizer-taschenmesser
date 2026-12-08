@@ -3,6 +3,7 @@ import {
   cloneElement,
   isValidElement,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -137,6 +138,39 @@ export function ErrorState({ title, onRetry }: { title: string; onRetry?: () => 
 }
 
 const TOAST_MS = 6000;
+/** Air between a toast's top edge and the last control scrolled up above it. */
+const TOAST_SPACE_GAP = 8;
+
+/**
+ * While a toast is shown, the room it takes at the viewport's foot (its height, its distance to the bottom edge and a
+ * little air) as `--toast-space` on the root. The page's scroller grows its bottom padding and scroll padding by it
+ * (layout/AppShell.module.css), so every control of the page can still be scrolled up out from under the toast and
+ * focus or a search hit stops above it. Without a toast the property is gone (fallback 0px). Measured from layout
+ * sizes, not the box on screen, so the rise animation does not count.
+ */
+function useToastSpace(el: HTMLElement | null, count: number) {
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (!el || count === 0) {
+      root.style.removeProperty('--toast-space');
+      return;
+    }
+    const measure = () => {
+      const bottom = Number.parseFloat(getComputedStyle(el).bottom) || 0;
+      const space = Math.ceil(el.offsetHeight + bottom + TOAST_SPACE_GAP);
+      root.style.setProperty('--toast-space', `${space}px`);
+    };
+    measure();
+    const seen = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    seen?.observe(el);
+    window.addEventListener('resize', measure);
+    return () => {
+      seen?.disconnect();
+      window.removeEventListener('resize', measure);
+      root.style.removeProperty('--toast-space');
+    };
+  }, [el, count]);
+}
 
 export function Toaster() {
   const toasts = useUiStore((s) => s.toasts);
@@ -150,6 +184,8 @@ export function Toaster() {
   const [focus, setFocus] = useState<number | null>(null);
   const held = stay || toasts.some((x) => x.id === pointer || x.id === focus);
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  useToastSpace(box, toasts.length);
 
   // One timer per toast: a new toast never restarts the countdown of an older one. Holding clears
   // the clocks; letting go gives every toast the full time again.
@@ -189,7 +225,7 @@ export function Toaster() {
   };
 
   return (
-    <div className={styles.toasts} role="status" aria-live="polite">
+    <div ref={setBox} className={styles.toasts} role="status" aria-live="polite">
       {toasts.map((x) => (
         <div
           key={x.id}

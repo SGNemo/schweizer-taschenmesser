@@ -58,14 +58,19 @@
   /* Phone: the height of the top bar, for what sticks under it (the tabs of a module head); 0 while the bar is
      folded away (layout/TopBar.module.css). */
   --topbar-h: calc(var(--touch) + 2 * var(--space-3) + 1px + env(safe-area-inset-top));
-  /* Room for the bottom bar and the plus that rises above it, so they never cover the last field. */
+  /* Room for the bottom bar and the plus that rises above it, so they never cover the last field. While a toast is
+     shown, at least the room it takes (`--toast-space`, ui/Misc.tsx): no control of the page stays out of reach under
+     it (fix planner toast overlap, 2026-12). */
   padding: var(--space-5) var(--page-gutter)
-    calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + var(--space-6));
+    max(
+      calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + var(--space-6)),
+      var(--toast-space, 0px)
+    );
 }
 /* Focus is moved here programmatically after navigation; a ring around the whole page is noise. */
 /* Cockpit (phone): no bottom bar, so no room kept for it; the mini bar floats over the top edge. */
 .shell[data-cockpit='true'] .main {
-  padding: var(--space-3) var(--space-3) var(--space-5);
+  padding: var(--space-3) var(--space-3) max(var(--space-5), var(--toast-space, 0px));
 }
 .main:focus,
 .main:focus-visible {
@@ -94,7 +99,7 @@
   .shell[data-cockpit='true'] .main {
     --frame-bleed-end: initial;
     scrollbar-gutter: auto;
-    padding: var(--space-3) var(--space-3) var(--space-4);
+    padding: var(--space-3) var(--space-3) max(var(--space-4), var(--toast-space, 0px));
   }
   .col {
     display: flex;
@@ -132,7 +137,9 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: var(--space-5) var(--page-gutter) var(--space-6);
+    padding: var(--space-5) var(--page-gutter) max(var(--space-6), var(--toast-space, 0px));
+    /* What is scrolled into view (keyboard focus, a search hit, a tap target) stops above a shown toast. */
+    scroll-padding-bottom: var(--toast-space, 0px);
     /* Right edge flush with the top bar's (0b-R): a classic scrollbar (Windows) always keeps its gutter, short page
        or long, and comes off the right padding; overlay scrollbars measure 0 (core/shell/scrollbars.ts). */
     scrollbar-gutter: stable;
