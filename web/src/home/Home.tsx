@@ -52,6 +52,7 @@ import { t } from '@/strings';
 import { tComfort } from '@/strings.comfort';
 import { tCockpit } from '@/strings.cockpit';
 import { enterCockpit, exitCockpit } from '@/layout/useCockpit';
+import { usePageMark } from '@/layout/pageMark';
 import { HOME_VIEWS, usePictures, useUiStore } from '@/stores/ui';
 import { skyToneOf, useSharedSky } from '@/core/scene/sharedSky';
 import { OverviewShownContext } from './shown';
@@ -832,6 +833,8 @@ function Frame({
   children: ReactNode;
 }) {
   const shown = useContext(OverviewShownContext);
+  // The content area takes the tone through an attribute (home/Pictures.css), set while the overview is shown.
+  usePageMark('data-page-tone', shown ? tone : undefined);
   return (
     <div
       className={className}

@@ -3,7 +3,26 @@
   /* The rail's tile: its content box (the paddings below), 2.75rem = 44 px at 16 px root. A fixed size, so the brand
      tile never follows a wider box it might be laid out in for a moment (layout/Sidebar.module.css). */
   --rail-tile: calc(var(--rail-w) - var(--space-2) - var(--space-3));
+  --rail-start: var(--space-2);
   min-height: 100dvh;
+}
+/* The pixel grid at the larger root steps (18 px from 2240 px, 20 px from 3000 px, tokens.css): rail width, tile and
+   the tile's left edge on multiples of 4 px, so every tile edge across the rail is a whole device pixel at 100, 125 and
+   150 % (at 18 px the tile was 49.5 px from 9 px). At 16 px these are the values above. */
+@supports (width: round(1px, 1px)) {
+  .shell {
+    --rail-w: round(4rem, 4px);
+    --rail-tile: round(var(--rail-w) - var(--space-2) - var(--space-3), 4px);
+    --rail-start: round(var(--space-2), 4px);
+  }
+  /* Down the rail too: its paddings and gaps (read in layout/Sidebar.module.css and LogoClock.module.css, which fall
+     back to the plain spaces), so the tiles' top and bottom edges are whole pixels as at 16 px. */
+  .shell[data-rail='true'] .sidebar {
+    --rail-pad-y: round(var(--space-3), 4px);
+    --rail-gap: round(var(--space-2), 4px);
+    --rail-gap-s: round(var(--space-1), 4px);
+    --rail-clock-h: round(1.5rem, 4px);
+  }
 }
 .skip {
   position: absolute;
@@ -95,8 +114,12 @@
   }
   .shell[data-rail='true'] .sidebar {
     /* The tiles fill the content box: 4rem rail - 0.5rem - 0.75rem (1 px of it is the border) = 2.75rem, starting at
-       0.5rem. At a 16 px root every edge is then a multiple of 4 px, so it is a whole device pixel at 100, 125 and 150 %. */
-    padding: var(--space-3) calc(var(--space-3) - 1px) var(--space-3) var(--space-2);
+       0.5rem (on the 4 px grid, see `.shell`). Every edge across the rail is then a multiple of 4 px, so it is a whole
+       device pixel at 100, 125 and 150 %. */
+    padding: var(--rail-pad-y, var(--space-3))
+      calc(var(--rail-w) - var(--rail-start) - var(--rail-tile) - 1px)
+      var(--rail-pad-y, var(--space-3)) var(--rail-start);
+    gap: var(--rail-gap, var(--space-2));
     align-items: stretch;
     /* The rail's tooltips reach over the page and the top bar (layout/Sidebar.module.css); this is their effective
        layer, page popovers and toasts stay above them. */
@@ -118,6 +141,16 @@
   }
 }
 
+@supports (width: round(1px, 1px)) {
+  /* The wide sidebar's edge on the grid too (292.5 px at the 18 px root). Not beside the plain value: with `var()` in
+     it a browser without `round()` would drop the whole grid at computed-value time. After the plain value; the rail
+     and focus columns are more specific. */
+  @media (min-width: 900px) {
+    .shell {
+      grid-template-columns: round(var(--sidebar-w), 4px) minmax(0, 1fr);
+    }
+  }
+}
 .syncBadge {
   display: grid;
   place-items: center;
@@ -201,9 +234,10 @@
 }
 
 /* Desktop, a page with a module head: what is scrolled into view (keyboard focus, a search hit) stops below the
-   sticky head, not under it. */
+   sticky head, not under it. The page sets the attribute (layout/pageMark.ts; a `:has()` here was re-checked on every
+   DOM change around it). */
 @media (min-width: 900px) {
-  .main:has([data-head='standard']) {
+  .main[data-page-head='standard'] {
     scroll-padding-top: calc(var(--head-pad) + var(--head-row) + var(--touch) + var(--space-4));
   }
 }

@@ -11,7 +11,7 @@ import { clock, isOver, timeLeft, type FocusSession } from '@/core/focus/session
 import { useNow } from '@/core/focus/useNow';
 import { t } from '@/strings';
 import { formatDay } from '@/core/time/dates';
-import { Button, Card, Icon, IconButton, type IconName, ItemList } from '@/ui';
+import { Card, Icon, IconButton, type IconName, ItemList } from '@/ui';
 import type { BoardBlocker, BoardDay, BoardRow } from '../board';
 import { pickHint, roomParts, ROOM_ROWS, type HintCandidate } from '../room';
 import { AppointmentLinks } from './appointmentLinks';
@@ -54,8 +54,8 @@ export function DayRoom({
   day: BoardDay;
   renderRow: (row: BoardRow, next: boolean) => ReactNode;
   renderBlocker?: (blocker: BoardBlocker) => ReactNode;
-  /** The room bar's controls: „Zur Woche“, previous day (not on today), next day; „Heute“ for a room left over midnight. */
-  bar: { onPrev?: () => void; onNext: () => void; onToWeek: () => void; onToday?: () => void };
+  /** The room bar's controls: previous day (not on today), next day („Heute“ and the way up are the page's view switch). */
+  bar: { onPrev?: () => void; onNext: () => void };
   /** At the bar's end (the page's ⋯ on the phone). */
   headEnd?: ReactNode;
   titleRef?: Ref<HTMLHeadingElement>;
@@ -207,18 +207,9 @@ export function DayRoom({
       onTouchStart={onSwipe ? onTouchStart : undefined}
       onTouchEnd={onSwipe ? onTouchEnd : undefined}
     >
-      {/* Two levels (week above, the day inside it): „Zur Woche“ first, then where you are – the date with the „Heute“
-      chip – and ‹ › as a pair. Phone: two rows of one grid (`planner.module.css`), the same DOM order. */}
+      {/* Where you are – the date with the „Heute“ chip – and ‹ › as a pair. The way up to the week is the page's view
+      switch above („Tag | Woche | 4 Wochen“, the same place as in the overview). */}
       <div className={styles.roomBar} data-testid="room-nav">
-        <Button
-          variant="ghost"
-          className={styles.roomToWeek}
-          data-testid="to-week"
-          onClick={bar.onToWeek}
-        >
-          <Icon name="chevronLeft" size={18} />
-          {tPlanner.room.toWeek}
-        </Button>
         <span className={styles.roomWhere}>
           <h2
             id={`${id}-title`}
@@ -247,11 +238,6 @@ export function DayRoom({
           >
             <Icon name="chevronRight" size={20} />
           </IconButton>
-          {bar.onToday ? (
-            <button type="button" className={styles.textLink} onClick={bar.onToday}>
-              {tPlanner.board.today}
-            </button>
-          ) : null}
         </span>
         <span className={styles.roomSpacer} />
         {headEnd ? <span className={styles.roomEnd}>{headEnd}</span> : null}

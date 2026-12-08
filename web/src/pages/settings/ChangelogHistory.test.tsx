@@ -69,6 +69,7 @@ describe('ChangelogHistory every build number', () => {
     const { ChangelogHistory: History } = await import('./ChangelogHistory');
     render(<History version="1.0.0-dev.744+abc" />);
     await waitFor(() => expect(screen.getByTestId('changelog-history')).toBeTruthy());
+    await userEvent.click(screen.getByTestId('changelog-view-toggle'));
     const box = screen.getByTestId('changelog-history');
     // 30 rows at first: a card for 744, quiet lines for the others; the installed build carries its mark.
     expect(within(box).getAllByTestId(/^history-(build|empty)/)).toHaveLength(30);
@@ -91,6 +92,7 @@ describe('ChangelogHistory per build', () => {
     const { ChangelogHistory: History } = await import('./ChangelogHistory');
     render(<History version="1.0.0-dev.683+abc1234" />);
     await waitFor(() => expect(screen.getByTestId('changelog-history')).toBeTruthy());
+    await userEvent.click(screen.getByTestId('changelog-view-toggle'));
     const ids = within(screen.getByTestId('changelog-history'))
       .getAllByTestId(/^history-/)
       .map((c) => c.getAttribute('data-testid'));
@@ -112,6 +114,7 @@ describe('ChangelogHistory', () => {
   it('lists the latest versions newest first, all open, without versions newer than the build', async () => {
     render(<ChangelogHistory version="1.0.0" />);
     await waitFor(() => expect(screen.getByTestId('changelog-history')).toBeTruthy());
+    await userEvent.click(screen.getByTestId('changelog-view-toggle'));
     const cards = within(screen.getByTestId('changelog-history')).getAllByTestId(/^history-/);
     expect(cards.map((c) => c.getAttribute('data-testid'))).toEqual([
       'history-unreleased',
@@ -124,5 +127,64 @@ describe('ChangelogHistory', () => {
     expect(screen.getByText(/alte Notiz/)).toBeTruthy();
     expect(screen.queryByText(/neuer als laufend/)).toBeNull();
     expect(document.querySelector('details')).toBeNull();
+  });
+});
+
+describe('ChangelogHistory since the last update', () => {
+  const sinceData: ChangelogData = {
+    areas: data.areas,
+    versions: [
+      {
+        version: 'unreleased',
+        date: '',
+        builds: [686, 685, 684, 683, 682],
+        entries: [
+          { ...e('three', 'drei'), build: 686 },
+          { ...e('two', 'zwei'), build: 685 },
+          { ...e('one', 'eins'), build: 682 },
+        ],
+      },
+      data.versions[2]!,
+    ],
+  };
+  async function renderSince() {
+    vi.doMock('@/core/changelog/load', () => ({ loadChangelog: async () => sinceData }));
+    vi.resetModules();
+    const { db } = await import('@/core/db/db');
+    // Build 683 ran before this one: the summary covers 684 … 686.
+    await db.table('_meta').put({ key: 'changelog.builds', value: { current: 683 } });
+    const { ChangelogHistory: History } = await import('./ChangelogHistory');
+    render(<History version="1.0.0-dev.686+abc1234" />);
+    await waitFor(() => expect(screen.getByTestId('history-summary')).toBeTruthy());
+  }
+
+  it('shows one summary card with the range, the notes of the range and a quiet-builds line', async () => {
+    await renderSince();
+    const card = screen.getByTestId('history-summary');
+    await waitFor(() =>
+      expect(within(card).getByTestId('summary-range')).toHaveTextContent('Build 684 bis 686'),
+    );
+    expect(within(card).getByText(/drei/)).toBeTruthy();
+    expect(within(card).getByText(/zwei/)).toBeTruthy();
+    expect(within(card).queryByText(/eins/)).toBeNull(); // build 682 is older than the last update
+    expect(within(card).getByTestId('summary-quiet')).toHaveTextContent('1 Build ohne');
+    expect(screen.queryByTestId('history-build-686')).toBeNull(); // no per-build cards by default
+    vi.doUnmock('@/core/changelog/load');
+  });
+
+  it('switches to the per-build list and back with the toggle', async () => {
+    await renderSince();
+    const user = userEvent.setup();
+    const toggle = screen.getByTestId('changelog-view-toggle');
+    expect(toggle).toHaveTextContent('Alle Builds anzeigen');
+    await user.click(toggle);
+    expect(screen.queryByTestId('history-summary')).toBeNull();
+    expect(screen.getByTestId('history-build-686')).toBeTruthy();
+    expect(screen.getByTestId('changelog-view-toggle')).toHaveTextContent(
+      'Zusammenfassung anzeigen',
+    );
+    await user.click(screen.getByTestId('changelog-view-toggle'));
+    expect(screen.getByTestId('history-summary')).toBeTruthy();
+    vi.doUnmock('@/core/changelog/load');
   });
 });

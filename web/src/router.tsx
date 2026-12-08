@@ -70,6 +70,9 @@ const LibraryDetail = lazyOnline<object>(() =>
 const ToolLibrary = lazyOnline<object>(() =>
   import('@/pages/ToolLibrary').then((m) => ({ default: m.ToolLibrary })),
 );
+const ModelsHub = lazyOnline<object>(() =>
+  import('@/pages/models/ModelsHub').then((m) => ({ default: m.ModelsHub })),
+);
 const OAuthCallback = lazyOnline<object>(() =>
   import('@/pages/OAuthCallback').then((m) => ({ default: m.OAuthCallback })),
 );
@@ -214,6 +217,14 @@ export function buildRoutes(states: ModuleStates): RouteObject[] {
           ),
         },
         { path: 'tools/:id', element: <ToolRoute /> },
+        {
+          path: 'models',
+          element: (
+            <PageContainer key="ModelsHub" variant="wide">
+              {page(<ModelsHub />)}
+            </PageContainer>
+          ),
+        },
         {
           path: 'oauth/callback',
           element: (

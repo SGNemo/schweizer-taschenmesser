@@ -129,6 +129,8 @@ const PAGES = [
   ['feeds', '/feeds'],
   ['notes', '/notes'],
   ['chat', '/chat'],
+  ['models', '/models'],
+  ['chat models', '/chat/models'],
   ['budgets', '/budgets'],
   ['budgets goals', '/budgets?tab=goals'],
   ['vault', '/vault'],

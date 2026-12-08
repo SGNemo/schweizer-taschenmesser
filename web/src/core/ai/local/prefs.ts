@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { LocalGenerateResult } from '@/core/platform/localModel';
 
 /**
  * Per-device choices for the built-in local model. They stay in `localStorage`, not in the synced
@@ -13,22 +14,35 @@ export interface LocalPrefs {
   first: boolean;
   /** Load the model when it is first needed (it takes seconds and RAM, so not at app start). */
   autoLoad: boolean;
+  /** Measured generation speed per model file on this device (tokens per second, last run wins). */
+  speed?: Record<string, number>;
 }
 
 export const DEFAULT_LOCAL_PREFS: LocalPrefs = { file: '', gpu: true, first: true, autoLoad: true };
 
 const KEY = 'tm-local-model';
 
+/** Keeps only `file → positive number` entries of a stored speed map. */
+function readSpeed(raw: unknown): Record<string, number> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const entries = Object.entries(raw).filter(
+    (e): e is [string, number] => typeof e[1] === 'number' && Number.isFinite(e[1]) && e[1] > 0,
+  );
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
 export function readLocalPrefs(): LocalPrefs {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return DEFAULT_LOCAL_PREFS;
     const v = JSON.parse(raw) as Partial<LocalPrefs>;
+    const speed = readSpeed(v.speed);
     return {
       file: typeof v.file === 'string' ? v.file : DEFAULT_LOCAL_PREFS.file,
       gpu: v.gpu !== false,
       first: v.first !== false,
       autoLoad: v.autoLoad !== false,
+      ...(speed ? { speed } : {}),
     };
   } catch {
     return DEFAULT_LOCAL_PREFS;
@@ -58,3 +72,22 @@ const subscribe = (l: () => void) => {
 export const getLocalPrefs = (): LocalPrefs => snapshot;
 
 export const useLocalPrefs = (): LocalPrefs => useSyncExternalStore(subscribe, getLocalPrefs);
+
+/** Fewer generated tokens say little about the speed (the first ones are the slowest). */
+const MIN_SPEED_TOKENS = 16;
+
+/**
+ * Remembers how fast `file` generated on this device (tokens per second, one decimal) after a
+ * successful run with enough tokens; shorter or empty runs are ignored.
+ */
+export function recordLocalSpeed(
+  file: string,
+  result: Pick<LocalGenerateResult, 'generatedTokens' | 'generateMs'>,
+): void {
+  if (!file || result.generatedTokens < MIN_SPEED_TOKENS || !(result.generateMs > 0)) return;
+  const perSecond = Math.round((result.generatedTokens / result.generateMs) * 10_000) / 10;
+  if (!Number.isFinite(perSecond) || perSecond <= 0) return;
+  // From the live prefs, not storage: where storage is blocked a write must not reset the choice.
+  const prefs = getLocalPrefs();
+  writeLocalPrefs({ ...prefs, speed: { ...prefs.speed, [file]: perSecond } });
+}

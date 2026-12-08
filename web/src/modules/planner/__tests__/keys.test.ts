@@ -4,7 +4,7 @@ import { plannerShortcutItems } from '../keys';
 import manifest from '../manifest';
 
 describe('the planner keys in the `?` sheet (QA 7 P17)', () => {
-  it('lists rows, done, open, move, next and previous day/week, the level switch and back, with their keys', () => {
+  it('lists rows, done, open, move, next and previous day/week, the level switch, today and back, with their keys', () => {
     expect(manifest.contributions?.shortcuts?.items).toBe(plannerShortcutItems);
     expect(plannerShortcutItems().map((i) => [i.id, i.keys.join('/')])).toEqual([
       ['rows', 'J/K'],
@@ -15,6 +15,7 @@ describe('the planner keys in the `?` sheet (QA 7 P17)', () => {
       ['prev', '['],
       ['back', 'Esc'],
       ['week', 'W'],
+      ['today', 'H'],
     ]);
     expect(manifest.contributions?.shortcuts?.title).toBe('Planer (auf der Planer-Seite)');
   });

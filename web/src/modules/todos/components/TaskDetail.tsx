@@ -4,6 +4,8 @@ import { describeRecurrence } from '@/core/recurrence/describe';
 import { formatDay, relativeDayLabel } from '@/core/time/dates';
 import { t } from '@/strings';
 import { Button, DetailPanel } from '@/ui';
+import { tFocus } from '@/strings.focus';
+import type { Streak } from '../progress';
 import type { Task } from '../schema';
 import { tTodos } from '@/strings.todos';
 
@@ -23,6 +25,7 @@ export function TaskDetail({
   day,
   onEdit,
   onFocus,
+  streak,
   onClose,
 }: {
   task: Stored<Task>;
@@ -34,6 +37,8 @@ export function TaskDetail({
   onEdit: () => void;
   /** Starts a focus round for the task (not offered for a done task or a subtask). */
   onFocus?: () => void;
+  /** „n in Folge“ of the series (an opt-in setting): left the row with the diet (T1). */
+  streak?: Streak;
   onClose: () => void;
 }) {
   const checklist = task.checklist ?? [];
@@ -63,6 +68,17 @@ export function TaskDetail({
       : []),
     ...(task.recurrence
       ? [{ label: t.recurrence.label, value: describeRecurrence(task.recurrence) }]
+      : []),
+    ...(streak
+      ? [
+          {
+            label: tTodos.detail.streak,
+            value:
+              streak.rest > 0
+                ? tFocus.progress.streakRest(streak.streak)
+                : tFocus.progress.streak(streak.streak),
+          },
+        ]
       : []),
     ...(person ? [{ label: t.assign.label, value: person }] : []),
     ...(task.tags?.length

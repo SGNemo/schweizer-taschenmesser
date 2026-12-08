@@ -16,6 +16,7 @@ import {
 import { localModelOffered } from '@/core/ai/local/availability';
 import { useLocalModel } from '@/core/ai/local/state';
 import { detectOllama, type OllamaDetection } from '@/core/ai/detectOllama';
+import { OLLAMA_DOWNLOAD_URL, ollamaHelp } from '@/core/ai/ollamaSetup';
 import { ownFailureText } from '@/core/ai/failureText';
 import { PRESETS, getPreset, type PresetId } from '@/core/ai/providers/presets';
 import { coolingDown, clearCooldown } from '@/core/ai/router';
@@ -47,18 +48,6 @@ function parseNumber(text: string): number | undefined {
   return trimmed === '' ? undefined : Number(trimmed);
 }
 const show = (n: number | undefined) => (n === undefined ? '' : String(n).replace('.', ','));
-
-/** Concrete next step when a local Ollama can't be reached (the common first-run problem). */
-function ollamaHelp(
-  entry: ProviderEntry,
-  code: string | undefined,
-  localOffered: boolean,
-): string | undefined {
-  if (entry.kind !== 'ollama' || code !== 'unavailable') return undefined;
-  if (!getPlatform().isNative) return t.ai.settings.ollamaHelpWeb(window.location.origin);
-  // Only point to "Lokales Modell" when this build can actually download one there.
-  return localOffered ? t.ai.settings.ollamaHelpNative : t.ai.settings.ollamaHelpNoLocal;
-}
 
 /**
  * Title + body of a failed connection test: the shared texts (`failureText`); for a code without
@@ -239,7 +228,7 @@ function ProviderCard({
           {getPlatform().isNative ? (
             <>
               {' '}
-              <Button onClick={() => void getPlatform().app.openUrl('https://ollama.com/download')}>
+              <Button onClick={() => void getPlatform().app.openUrl(OLLAMA_DOWNLOAD_URL)}>
                 {s.ollamaDownload}
               </Button>
             </>

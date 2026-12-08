@@ -878,20 +878,7 @@ test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', () => {
           await overviewReady(page);
           await page.waitForTimeout(500);
           await page.screenshot({ path: `${at}-planner-week.png`, fullPage: true });
-          const phone = size.width < 900;
-          if (phone) {
-            await page
-              .getByRole('button', { name: 'Weitere Optionen', exact: true })
-              .first()
-              .click();
-            await page.getByRole('menuitem', { name: '4 Wochen zeigen' }).click();
-          } else
-            await page
-              .getByTestId('grid-switch')
-              .getByRole('radio', { name: '4 Wochen' })
-              .or(page.getByTestId('grid-switch').getByRole('button', { name: '4 Wochen' }))
-              .first()
-              .click();
+          await page.getByTestId('grid-switch').getByRole('button', { name: '4 Wochen' }).click();
           await page.waitForTimeout(500);
           await page.screenshot({ path: `${at}-planner-weeks.png` });
         }

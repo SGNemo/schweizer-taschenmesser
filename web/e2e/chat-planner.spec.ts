@@ -195,7 +195,8 @@ test.describe('Mit KI planen (cloud)', () => {
     const toWeek = page.getByTestId('to-week');
     await expect(page.locator('main h1')).toHaveText('Planer');
     await expect(toWeek.or(page.getByTestId(`week-${TOMORROW}`))).toBeVisible();
-    if (await toWeek.isVisible()) await toWeek.click();
+    if ((await toWeek.isVisible()) && (await toWeek.getAttribute('aria-pressed')) !== 'true')
+      await toWeek.click();
     await expect(page.getByTestId(`week-${TOMORROW}`)).toBeVisible();
     await page.getByTestId(`week-${TOMORROW}`).click();
     await expect(page.getByTestId(`day-${TOMORROW}`)).toContainText(THING);
@@ -258,7 +259,8 @@ test.describe('Mit KI planen (cloud)', () => {
     const toWeek = page.getByTestId('to-week');
     await expect(page.locator('main h1')).toHaveText('Planer');
     await expect(toWeek.or(page.getByTestId(`week-${TOMORROW}`))).toBeVisible();
-    if (await toWeek.isVisible()) await toWeek.click();
+    if ((await toWeek.isVisible()) && (await toWeek.getAttribute('aria-pressed')) !== 'true')
+      await toWeek.click();
     await page.getByTestId(`week-${TOMORROW}`).click();
     await expect(page.getByTestId(`day-${TOMORROW}`)).toContainText(THING);
     await expect(page.getByTestId(`day-${TOMORROW}`)).toContainText('20 Min');

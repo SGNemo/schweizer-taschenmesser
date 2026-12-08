@@ -47,8 +47,10 @@ describe('PinnedTools', () => {
     withPinned(['qr', 'calc']);
     render(<PinnedTools />);
     fireEvent.click(chips()[1]!);
-    expect(useUiStore.getState().toolsOpen).toBe(true);
-    expect(useUiStore.getState().activeTool).toBe('calc');
+    const launch = screen.getByTestId('tool-launch');
+    expect(launch.dataset.tool).toBe('calc');
+    // the toolbox panel stays closed: the tool starts on its own
+    expect(useUiStore.getState().toolsOpen).toBe(false);
   });
 
   it('Alt+ArrowRight moves a chip one place later, saves the order and says where it stands', () => {

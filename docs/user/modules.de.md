@@ -105,7 +105,7 @@ Ist der Planer an, sagt jedes offene ToDo, wo es steht: _im Plan: Mi_, _im Plan:
 
 ## Der Planer: dein Tag
 
-Der Planer öffnet mit dem Tag von heute (Einstellung _Planer öffnet mit: Heute · Woche_). Oben steht der nächste Schritt – _Anfangen · 5 Min_ startet eine kurze Runde –, darunter _Heute noch_, die festen Zeiten, die Routinen als eine zugeklappte Zeile und _Geschafft_: was heute erledigt ist. ToDos, Merkzettel und Rechnungen ohne Teilzahlung lassen sich dort _wieder öffnen_. _Zur Woche_ zeigt die Übersicht.
+Der Planer öffnet mit dem Tag von heute (Einstellung _Planer öffnet mit: Heute · Woche_). Oben steht der nächste Schritt – _Anfangen · 5 Min_ startet eine kurze Runde –, darunter _Heute noch_, die festen Zeiten, die Routinen als eine zugeklappte Zeile und _Geschafft_: was heute erledigt ist. ToDos, Merkzettel und Rechnungen ohne Teilzahlung lassen sich dort _wieder öffnen_. Der Umschalter _Tag · Woche · 4 Wochen_ darüber zeigt die Übersicht, in beiden an derselben Stelle; _Heute_ (Taste H) führt immer zurück zu heute.
 
 Warst du ein paar Tage weg, bietet der Tag einmal _Einmal durchgehen_ an: abhaken, was schon erledigt ist, wählen, was heute dran ist, den Rest verteilen. Am Abend schließt _Tag abschließen_ den Tag: du siehst, was geschafft ist, und entscheidest einmal, was mit dem Offenen passiert – _Auf die nächsten Tage verteilen_, _Ohne Tag_ oder _Liegen lassen_. Feste Zeilen bleiben, wo sie sind; ein Rückgängig nimmt es zurück. Nichts davon zählt über Tage.
 

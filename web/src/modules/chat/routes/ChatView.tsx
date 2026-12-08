@@ -205,7 +205,7 @@ export default function ChatPage() {
   if (selected && threads?.some((x) => x.id === selected)) {
     return (
       <>
-        <SetupHint setup={setup} />
+        <SetupHint setup={setup} threadId={selected} />
         {setupRead ? (
           <ThreadView
             // A fresh view per chat: its entrance memory and tips belong to that chat.

@@ -6,10 +6,10 @@
  * never sees the password vault; modules without `aiSchema` do not exist for it.
  */
 import { recordAttempts } from '@/core/ai/assistant';
-import { findModelByFile } from '@/core/ai/local/catalogue';
-import { getLocalPrefs } from '@/core/ai/local/prefs';
+import { findModel, findModelByFile, type CatalogueModel } from '@/core/ai/local/catalogue';
+import { getLocalPrefs, recordLocalSpeed } from '@/core/ai/local/prefs';
 import { formatChatTurns } from '@/core/ai/local/prompts/chat';
-import { ensureLoaded } from '@/core/ai/local/state';
+import { withLocalModel } from '@/core/ai/local/state';
 import {
   AiError,
   type AiErrorCode,
@@ -156,6 +156,21 @@ async function systemOf(
 }
 
 /**
+ * The built-in model that answers `thread`: its own (`localModel`) when that one is installed on this
+ * device, else the device's chosen model.
+ */
+async function localModelOf(thread: Stored<Thread>): Promise<CatalogueModel | undefined> {
+  const own = thread.localModel ? findModel(thread.localModel) : undefined;
+  if (own) {
+    const status = await getPlatform()
+      .localModel.status()
+      .catch(() => undefined);
+    if (status?.models.some((m) => m.file === own.file)) return own;
+  }
+  return findModelByFile(getLocalPrefs().file);
+}
+
+/**
  * Asks the chat's own engine (local model, or the router with the chat's provider pin and agent
  * options) for an answer to `turns` (ending with the user's turn). Books the provider call in the
  * usage statistics; stores nothing in the chat.
@@ -173,19 +188,25 @@ async function askEngine(
   let answer: EngineAnswer;
   try {
     if (thread.engine === 'local') {
-      const entry = findModelByFile(getLocalPrefs().file);
-      if (!entry || !(await ensureLoaded())) {
-        return { ok: false, error: 'local-unavailable' };
-      }
-      const result = await getPlatform().localModel.generate(
-        {
-          prompt: formatChatTurns(entry.template, system, turns),
-          // A module's answer format (a plan over many days) needs more room; the context window still holds it.
-          maxTokens: instructed ? MAX_TOKENS_LOCAL_CONTEXT : MAX_TOKENS_LOCAL,
-        },
-        { signal: opts.signal, onToken: opts.onToken },
-      );
-      if (result.stop === 'cancelled') return { ok: false, error: 'aborted' };
+      const entry = await localModelOf(thread);
+      if (!entry) return { ok: false, error: 'local-unavailable' };
+      // Load, generate and speed record in one section: another caller cannot swap the model in between.
+      const result = await withLocalModel(entry.file, async () => {
+        if (opts.signal?.aborted) return 'aborted' as const;
+        const generated = await getPlatform().localModel.generate(
+          {
+            prompt: formatChatTurns(entry.template, system, turns),
+            // A module's answer format (a plan over many days) needs more room; the context window still holds it.
+            maxTokens: instructed ? MAX_TOKENS_LOCAL_CONTEXT : MAX_TOKENS_LOCAL,
+          },
+          { signal: opts.signal, onToken: opts.onToken },
+        );
+        if (generated.stop === 'cancelled') return 'aborted' as const;
+        recordLocalSpeed(entry.file, generated);
+        return generated;
+      });
+      if (!result) return { ok: false, error: 'local-unavailable' };
+      if (result === 'aborted') return { ok: false, error: 'aborted' };
       answer = {
         text: result.text.trim(),
         usage: { inputTokens: result.promptTokens, outputTokens: result.generatedTokens },

@@ -219,7 +219,7 @@ describe('the round in the room', () => {
     await within(next).findByRole('timer');
     await foldWithEsc();
     await waitFor(() => expect(within(next).queryByRole('timer')).toBeNull());
-    fireEvent.click(screen.getByRole('button', { name: 'Zur Woche' }));
+    fireEvent.click(screen.getByTestId('to-week'));
     const sheet = await screen.findByTestId(`day-${TODAY}`);
     fireEvent.click(await within(sheet).findByRole('button', { name: 'Tag öffnen' }));
     const again = await screen.findByRole('region', { name: 'Als Nächstes' });
