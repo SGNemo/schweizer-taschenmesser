@@ -236,12 +236,24 @@
   color: var(--text-muted);
 }
 
+/* Tiles and this week: stacked, side by side from 1200 px (the week stays on the first screen). */
+.overview {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+@media (min-width: 1200px) {
+  .overview {
+    grid-template-columns: minmax(0, 3fr) minmax(18rem, 2fr);
+    align-items: start;
+  }
+}
 /* Project tiles (P3): the whole tile starts the project; a plate in its colour, the name, today and this week. */
 .starts {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
   gap: var(--space-3);
-  margin: 0 0 var(--space-4);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -392,9 +404,6 @@ button.tileHead:focus-visible::after {
 }
 
 /* This week: seven bars stacked by project, today marked, the time under each day. */
-.week {
-  margin-top: var(--space-5);
-}
 .weekHead {
   display: flex;
   align-items: baseline;

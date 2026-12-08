@@ -272,59 +272,63 @@ export default function TimetrackPage() {
               </Button>
             </EmptyState>
           ) : (
-            <ul className={styles.starts} aria-label={tTimetrack.tiles.label}>
-              {(jobs ?? []).map((j) => {
-                const runs = running?.jobId === j.id;
-                return (
-                  <li
-                    key={j.id}
-                    className={styles.tile}
-                    data-running={runs ? 'true' : undefined}
-                    data-tidy={tidy ? 'true' : undefined}
-                    style={{ '--job': categoryColor(j.tone) } as CSSProperties}
-                  >
-                    {/* The whole tile is the start button (its hit area covers the tile); the running one is not. */}
-                    {runs ? (
-                      <span className={styles.tileHead}>
-                        <span className={styles.plate} aria-hidden="true">
-                          <Icon name="timer" size={18} />
+            // Wide: the tiles and this week side by side, so the week is on the first screen.
+            <div className={styles.overview}>
+              <ul className={styles.starts} aria-label={tTimetrack.tiles.label}>
+                {(jobs ?? []).map((j) => {
+                  const runs = running?.jobId === j.id;
+                  return (
+                    <li
+                      key={j.id}
+                      className={styles.tile}
+                      data-running={runs ? 'true' : undefined}
+                      data-tidy={tidy ? 'true' : undefined}
+                      style={{ '--job': categoryColor(j.tone) } as CSSProperties}
+                    >
+                      {/* The whole tile is the start button (its hit area covers the tile); the running one is not. */}
+                      {runs ? (
+                        <span className={styles.tileHead}>
+                          <span className={styles.plate} aria-hidden="true">
+                            <Icon name="timer" size={18} />
+                          </span>
+                          <span className={styles.tileName}>{j.name}</span>
                         </span>
-                        <span className={styles.tileName}>{j.name}</span>
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        className={styles.tileHead}
-                        aria-label={tTimetrack.startFor(j.name)}
-                        onClick={() => void start(j.id, j.name)}
-                      >
-                        <span className={styles.plate} aria-hidden="true">
-                          <Icon name="play" size={18} />
-                        </span>
-                        <span className={styles.tileName}>{j.name}</span>
-                      </button>
-                    )}
-                    <MetaChips
-                      items={[
-                        {
-                          icon: 'clock',
-                          label: tTimetrack.tiles.today(
-                            formatMinutes(jobToday.get(j.id) ?? 0, { compact: true }),
-                          ),
-                        },
-                        {
-                          icon: 'calendarDays',
-                          label: tTimetrack.tiles.week(
-                            formatMinutes(jobWeek.get(j.id) ?? 0, { compact: true }),
-                          ),
-                        },
-                      ]}
-                      state={runs ? tTimetrack.running : undefined}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
+                      ) : (
+                        <button
+                          type="button"
+                          className={styles.tileHead}
+                          aria-label={tTimetrack.startFor(j.name)}
+                          onClick={() => void start(j.id, j.name)}
+                        >
+                          <span className={styles.plate} aria-hidden="true">
+                            <Icon name="play" size={18} />
+                          </span>
+                          <span className={styles.tileName}>{j.name}</span>
+                        </button>
+                      )}
+                      <MetaChips
+                        items={[
+                          {
+                            icon: 'clock',
+                            label: tTimetrack.tiles.today(
+                              formatMinutes(jobToday.get(j.id) ?? 0, { compact: true }),
+                            ),
+                          },
+                          {
+                            icon: 'calendarDays',
+                            label: tTimetrack.tiles.week(
+                              formatMinutes(jobWeek.get(j.id) ?? 0, { compact: true }),
+                            ),
+                          },
+                        ]}
+                        state={runs ? tTimetrack.running : undefined}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+              <WeekBars sessions={sessions ?? []} jobs={jobMap} nowMs={nowMs} tidy={tidy} />
+            </div>
           )}
           {todays.length === 0 ? (
             noJobs ? null : (
@@ -426,9 +430,6 @@ export default function TimetrackPage() {
                 })}
               </ItemList>
             </SplitView>
-          )}
-          {noJobs ? null : (
-            <WeekBars sessions={sessions ?? []} jobs={jobMap} nowMs={nowMs} tidy={tidy} />
           )}
         </>
       ) : null}
