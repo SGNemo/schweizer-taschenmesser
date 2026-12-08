@@ -72,12 +72,13 @@ describe('InvoiceLine', () => {
 
 describe('EventLine', () => {
   const finding: MailFinding = {
-    messageId: 'm1',
+    ref: 'gmail:m1',
     kind: 'event',
     title: 'Ablesung',
+    mailDate: '2026-09-28',
     date: '2026-10-01',
     time: '09:00',
-  } as MailFinding;
+  };
 
   it('names the day, the event and the time chip', () => {
     render(<EventLine finding={finding} />);
