@@ -23,7 +23,9 @@ const PAGES: PageRule[] = [
   { path: '/notes', colouredMax: 10, tabsMin: 0, figure: false, action: true },
   // The seed has no AI provider: the set-up hint owns the filled button and "Neuer Chat" steps back (C23).
   { path: '/chat', colouredMax: 10, tabsMin: 0, figure: false, action: false },
-  { path: '/feeds', colouredMax: 10, tabsMin: 0, figure: true, action: true },
+  // F1 (feed tiles): every tile's masthead is a surface in its group's hue with the letters and kind icon in it;
+  // the adopted design goes before the budget (CONCEPT ui-ideas-2026-12 §1), 11 measured at 1920 × 1080 light.
+  { path: '/feeds', colouredMax: 14, tabsMin: 0, figure: true, action: true },
 ];
 const DESKTOP_ONLY: PageRule[] = [
   // The demo account cannot send, so its head holds no "Neue Mail"; the unread count is the head's figure.

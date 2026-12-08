@@ -24,6 +24,7 @@ export const deFeeds = {
   exported: 'OPML gespeichert.',
   opmlTitle: 'Meine Feeds',
   rowMenu: (name: string) => `Aktionen für ${name}`,
+  kinds: { articles: 'Artikel', podcast: 'Podcast', video: 'Video' },
   fields: {
     url: 'Adresse des Feeds',
     urlHint: 'Zum Beispiel example.org/feed.xml',
