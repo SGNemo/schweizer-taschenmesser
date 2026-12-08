@@ -234,7 +234,7 @@ export const dePlanner = {
     ctxLate: (count: string) => `Frist vorbei: ${count}`,
   },
   // Planner view switch row (level bar) above day room and week overview.
-  level: { label: 'Ansicht', day: 'Tag', today: 'Heute' },
+  level: { label: 'Zeitraum', day: 'Tag', today: 'Heute' },
   board: {
     label: 'Woche',
     prev: 'Woche davor',

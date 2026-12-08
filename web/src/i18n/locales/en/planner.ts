@@ -274,7 +274,7 @@ export const planner: Strings['planner'] & PlannerStrings = {
     noTodos: 'to-dos',
     ctxLate: (count: string) => `Deadline passed: ${count}`,
   },
-  level: { label: 'View', day: 'Day', today: 'Today' },
+  level: { label: 'Time span', day: 'Day', today: 'Today' },
   board: {
     label: 'Week',
     prev: 'Previous week',

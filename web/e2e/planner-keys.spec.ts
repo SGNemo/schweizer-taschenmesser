@@ -342,6 +342,26 @@ test.describe('Planer: Tag und Woche als zwei Ebenen', () => {
     await expect(page.getByTestId('room-nav')).toBeVisible();
   });
 
+  test('a day opened from „4 Wochen“: Esc goes back to the four weeks, not to a new week entry', async ({
+    page,
+  }) => {
+    await enablePlanner(page);
+    await ready(page, '/planner?week=2026-11-30&span=4');
+    await expect(
+      page.getByTestId('grid-switch').getByRole('button', { name: '4 Wochen' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    const gridUrl = page.url();
+    await page.getByTestId('open-day').click();
+    await expect(page).toHaveURL(/[?&]day=2026-12-02/);
+    await expect(page.getByTestId('room-nav')).toBeVisible();
+    await page.locator('main h1').click();
+    await page.keyboard.press('Escape');
+    // History back (the room's entry popped): the same four weeks, and the planner was one entry.
+    await expect(page).toHaveURL(gridUrl);
+    await page.goBack();
+    await expect(page).not.toHaveURL(/\/planner/);
+  });
+
   test('W switches between day and week, but not while typing', async ({ page }) => {
     await enablePlanner(page);
     await ready(page, '/planner?day=2026-12-02');

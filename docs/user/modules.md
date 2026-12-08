@@ -8,39 +8,39 @@ In the **module library** you turn modules on and off (when turning one off: kee
 
 <!-- modules:start -->
 
-| Area | Module | What it does | Status |
-|---|---|---|---|
-| **Plan** | Calendar | Events in month, week and day view | on by default |
-|  | Planner | Spreads your open to-dos over the coming days | on for new installations |
-|  | To-dos | Tasks in lists with priorities, due date and subtasks | on by default |
-|  | Habits | Daily and weekly goals with rings | optional |
-|  | Time tracking | Start and stop with one click, projects and clients with colour and hourly rate | optional |
-|  | Weather | A page of its own for the weather at your place | on by default |
-|  | Clock | Add places and always see their time | preview |
-|  | Maps & places | Places and routes you need often | preview |
-|  | People | Never forget a birthday again and collect gifts per person | optional |
-| **Money** | Finances | Accounts, income and expenses with categories | on by default |
-|  | Invoices | Open invoices with amount, payee and due date | on by default |
-|  | Subscriptions | Subscriptions and recurring payments | on by default |
-|  | Budgets & savings goals | Spending limits per category (from Finances) and savings goals with deposits and progress | on for new installations |
-| **Household** | Lists | Shopping, packing lists and checklists | on for new installations |
-|  | Routines | Routines for the day and the household | on for new installations |
-|  | Pantry | What’s in the fridge, the cupboard and the freezer? | optional |
-|  | Fitness | Keep a rough log of training and food | preview |
-| **Knowledge** | Saved | What you still want to look at, read, buy, try out or visit | optional |
-|  | Notes | Notebook with formatted text (Markdown), a fixed scratchpad always at the top, pinning and search | optional |
-|  | Chat | Conversations with the built-in local model or your providers | preview |
-|  | Browser | Simple browser with tabs, bookmarks and a private mode | preview, Windows and Android apps only |
-|  | Feeds | Your subscribed feeds (news, blogs, podcasts) in one place, sorted by group | optional |
-|  | Mail | Inbox, search and reading mail | preview, Windows app only |
-|  | Music | Spotify on one page | preview |
-|  | Device drop | Send notes, links, images and files between phone and PC | preview, Windows and Android apps only |
-| **Vault** | Documents | IDs, contracts, insurance and warranties with end date, notice period and an attached file | optional |
-|  | Passwords | Password vault | optional |
-| **System** | Device status | Backup, sync, storage and updates of this device on one page, plus a backup to download | on for new installations |
-|  | This PC | Drives with a scan of the biggest folders, tidy-up suggestions and system info | optional, Windows app only |
-|  | Downloads | Downloads files | on for new installations, Windows app only |
-|  | Remote | Control media, volume, mouse and keyboard of your PC from your phone | preview, Android app only |
+| Area          | Module                  | What it does                                                                                      | Status                                     |
+| ------------- | ----------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| **Plan**      | Calendar                | Events in month, week and day view                                                                | on by default                              |
+|               | Planner                 | Spreads your open to-dos over the coming days                                                     | on for new installations                   |
+|               | To-dos                  | Tasks in lists with priorities, due date and subtasks                                             | on by default                              |
+|               | Habits                  | Daily and weekly goals with rings                                                                 | optional                                   |
+|               | Time tracking           | Start and stop with one click, projects and clients with colour and hourly rate                   | optional                                   |
+|               | Weather                 | A page of its own for the weather at your place                                                   | on by default                              |
+|               | Clock                   | Add places and always see their time                                                              | preview                                    |
+|               | Maps & places           | Places and routes you need often                                                                  | preview                                    |
+|               | People                  | Never forget a birthday again and collect gifts per person                                        | optional                                   |
+| **Money**     | Finances                | Accounts, income and expenses with categories                                                     | on by default                              |
+|               | Invoices                | Open invoices with amount, payee and due date                                                     | on by default                              |
+|               | Subscriptions           | Subscriptions and recurring payments                                                              | on by default                              |
+|               | Budgets & savings goals | Spending limits per category (from Finances) and savings goals with deposits and progress         | on for new installations                   |
+| **Household** | Lists                   | Shopping, packing lists and checklists                                                            | on for new installations                   |
+|               | Routines                | Routines for the day and the household                                                            | on for new installations                   |
+|               | Pantry                  | What’s in the fridge, the cupboard and the freezer?                                               | optional                                   |
+|               | Fitness                 | Keep a rough log of training and food                                                             | preview                                    |
+| **Knowledge** | Saved                   | What you still want to look at, read, buy, try out or visit                                       | optional                                   |
+|               | Notes                   | Notebook with formatted text (Markdown), a fixed scratchpad always at the top, pinning and search | optional                                   |
+|               | Chat                    | Conversations with the built-in local model or your providers                                     | preview                                    |
+|               | Browser                 | Simple browser with tabs, bookmarks and a private mode                                            | preview, Windows and Android apps only     |
+|               | Feeds                   | Your subscribed feeds (news, blogs, podcasts) in one place, sorted by group                       | optional                                   |
+|               | Mail                    | Inbox, search and reading mail                                                                    | preview, Windows app only                  |
+|               | Music                   | Spotify on one page                                                                               | preview                                    |
+|               | Device drop             | Send notes, links, images and files between phone and PC                                          | preview, Windows and Android apps only     |
+| **Vault**     | Documents               | IDs, contracts, insurance and warranties with end date, notice period and an attached file        | optional                                   |
+|               | Passwords               | Password vault                                                                                    | optional                                   |
+| **System**    | Device status           | Backup, sync, storage and updates of this device on one page, plus a backup to download           | on for new installations                   |
+|               | This PC                 | Drives with a scan of the biggest folders, tidy-up suggestions and system info                    | optional, Windows app only                 |
+|               | Downloads               | Downloads files                                                                                   | on for new installations, Windows app only |
+|               | Remote                  | Control media, volume, mouse and keyboard of your PC from your phone                              | preview, Android app only                  |
 
 “On for new installations”: switched on when you install Nemo fresh. An installation that already existed stays as it is; there you turn the module on in the module library.
 
@@ -105,7 +105,7 @@ With the planner on, every open to-do says where it stands: _in the plan: Wed_, 
 
 ## The planner: your day
 
-The planner opens with today (setting _Planner opens with: Today · Week_). At the top stands the next step – _Start · 5 min_ starts a short round –, below it _Later today_, the fixed times, the routines as one folded line and _Done_: what is finished today. To-dos, saved items and invoices without part payments can be _reopened_ there. _To the week_ shows the overview.
+The planner opens with today (setting _Planner opens with: Today · Week_). At the top stands the next step – _Start · 5 min_ starts a short round –, below it _Later today_, the fixed times, the routines as one folded line and _Done_: what is finished today. To-dos, saved items and invoices without part payments can be _reopened_ there. The switch _Day · Week · 4 weeks_ above it shows the overview, at the same place in both; _Today_ (key H) always leads back to today.
 
 After a few days away, the day offers _Go through once_: tick what is already done, pick what is on today, spread the rest. In the evening _Close the day_ closes it: you see what is done and decide once what happens to what is open – _Spread over the coming days_, _Without a day_ or _Leave it_. Fixed rows stay where they are; one undo takes it back. Nothing of this counts across days.
 
