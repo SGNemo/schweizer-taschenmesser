@@ -5,7 +5,13 @@ import { createFakeLocalModel, type FakeLocalModel } from '@/core/platform/fakeL
 import { createWebPlatform } from '@/core/platform/web';
 import { LOCAL_MODELS, type CatalogueModel } from './catalogue';
 import { writeLocalPrefs } from './prefs';
-import { ensureLoaded, useLocalModel, withLocalModel } from './state';
+import {
+  ensureLoaded,
+  localModelActive,
+  localStageReady,
+  useLocalModel,
+  withLocalModel,
+} from './state';
 
 const pin = (m: CatalogueModel): CatalogueModel & { sha256: string } => ({
   ...m,
@@ -169,5 +175,19 @@ describe('ensureLoaded', () => {
     expect(await second).toBeUndefined();
     expect(ran).toBe(false);
     expect((await fake.status()).loaded?.file).toBe(A.file);
+  });
+});
+
+describe('the phone: chat only', () => {
+  it('never serves the entry stage on Android, the same model does on the desktop', async () => {
+    fake = createFakeLocalModel({ models: [{ file: A.file, bytes: A.bytes }] });
+    setPlatform({ ...createWebPlatform(), kind: 'desktop', localModel: fake });
+    await useLocalModel.getState().refresh();
+    expect(localStageReady()).toBe(true);
+    expect(localModelActive()).toBe(true);
+
+    setPlatform({ ...createWebPlatform(), kind: 'android', localModel: fake });
+    expect(localStageReady()).toBe(false);
+    expect(localModelActive()).toBe(false);
   });
 });

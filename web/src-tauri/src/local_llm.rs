@@ -1,15 +1,19 @@
-//! Built-in local language model (stage 1 of the AI entry pipeline, 0 tokens, desktop only).
+//! Built-in local language model (stage 1 of the AI entry pipeline, 0 tokens): the desktop app, and the
+//! 64-bit Android app for the chat with the "Leicht" models (CPU; no own files: the phone has no file
+//! dialog of the shell, so `llm_import` exists on the desktop only).
 //!
 //! The model runs in this process (`crates/local-llm`, llama.cpp); nothing is sent anywhere. The only
 //! network access is the model download the user confirmed in the settings: https from Hugging Face
 //! only, size and SHA-256 are checked, a file that does not match is deleted. The webview passes file
-//! names, never paths: models live in `<data folder>/models`.
+//! names, never paths: models live in `<data folder>/models` (Android: the app's private data folder).
 //!
 //! Without the `local-llm` cargo feature the commands exist but answer "build" (the app is built
-//! without llama.cpp); the frontend then hides the feature.
+//! without llama.cpp); an armv7 APK answers "platform" (llama.cpp is built for aarch64 only). The
+//! frontend then hides the feature.
 
 // Helpers and event types are only used by the real implementation (and the tests) without the feature.
-#![cfg_attr(not(feature = "local-llm"), allow(dead_code))]
+// The import helpers are desktop-only (no file dialog on the phone).
+#![cfg_attr(not(all(local_llm_built, desktop)), allow(dead_code))]
 
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -71,8 +75,22 @@ pub fn check_spec(spec: &DownloadSpec) -> Result<(), &'static str> {
 }
 
 pub fn models_dir(app: &AppHandle) -> Option<PathBuf> {
-    crate::capture::app_data_folder(app).map(|d| d.join("models"))
+    #[cfg(desktop)]
+    let data = crate::capture::app_data_folder(app);
+    #[cfg(not(desktop))]
+    let data = {
+        use tauri::Manager as _;
+        app.path().app_local_data_dir().ok()
+    };
+    data.map(|d| d.join("models"))
 }
+
+/// Largest context the shell loads a model with. A phone keeps it at 4096 tokens: the KV cache grows
+/// with it, and the "Leicht" models need 0.9–2 GB at 2048 already (docs/features/local-model-eval.md).
+#[cfg(not(target_os = "android"))]
+pub const MAX_CONTEXT: u32 = 16384;
+#[cfg(target_os = "android")]
+pub const MAX_CONTEXT: u32 = 4096;
 
 fn sidecar(file: &Path) -> PathBuf {
     let mut name = file
@@ -210,6 +228,7 @@ pub fn check_import(header: &[u8], bytes: u64) -> Result<(), &'static str> {
 
 /// Copies `from` to `to` and returns the SHA-256 (lower-case hex) of what was copied; `None` when
 /// `cancel` was set meanwhile. `progress` gets the bytes copied so far.
+#[cfg(desktop)] // `sha2` is a desktop dependency: own files are imported on the desktop only
 pub fn copy_hashed(
     mut from: impl std::io::Read,
     to: &mut impl std::io::Write,
@@ -239,7 +258,7 @@ pub fn copy_hashed(
     Ok(Some(format!("{:x}", hasher.finalize())))
 }
 
-#[cfg(feature = "local-llm")]
+#[cfg(local_llm_built)]
 mod real {
     use super::*;
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -440,7 +459,8 @@ mod real {
     /// never sees a path), it is checked for the GGUF header and size, copied into the models folder
     /// as `own-<name>.gguf` while its SHA-256 is computed, and the checksum sidecar marks it complete.
     /// `None` when the dialog was closed. Shares the download slot: one transfer at a time, and
-    /// `llm_download_cancel` / "Alle Daten löschen" stop it.
+    /// `llm_download_cancel` / "Alle Daten löschen" stop it. Desktop only.
+    #[cfg(desktop)]
     #[tauri::command]
     pub async fn llm_import(
         app: AppHandle,
@@ -618,7 +638,7 @@ mod real {
                 &path,
                 &local_llm::LoadParams {
                     gpu_layers,
-                    context: context.clamp(1024, 16384),
+                    context: context.clamp(1024, MAX_CONTEXT),
                     threads: None,
                 },
             )
@@ -691,7 +711,7 @@ mod real {
     }
 }
 
-#[cfg(not(feature = "local-llm"))]
+#[cfg(not(local_llm_built))]
 mod real {
     use super::*;
     use tauri::ipc::Channel;
@@ -733,11 +753,17 @@ mod real {
     }
 
     const BUILD: &str = "build";
+    /// Why the model is missing: a 32-bit Android build never has it, any other build lacks the feature.
+    const MISSING: &str = if cfg!(all(target_os = "android", not(target_arch = "aarch64"))) {
+        "platform"
+    } else {
+        BUILD
+    };
 
     #[tauri::command]
     pub async fn llm_status(app: AppHandle) -> Result<Status, String> {
         Ok(Status {
-            unavailable: Some(BUILD),
+            unavailable: Some(MISSING),
             models: Vec::new(),
             loaded: None,
             devices: Vec::new(),

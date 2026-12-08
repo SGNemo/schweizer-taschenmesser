@@ -83,6 +83,16 @@ describe('LocalModelSection', () => {
     expect(screen.queryByTestId('local-get-stable')).toBeNull();
   });
 
+  it('on the phone points to the models page only: chat, no entry stage, test or GPU', async () => {
+    setPlatform({ ...createWebPlatform(), kind: 'android', localModel: createFakeLocalModel() });
+    render(<LocalModelSection models={[pinned]} />);
+    expect(await screen.findByTestId('local-open-models')).toBeTruthy();
+    expect(screen.getByText(l.phoneDescription)).toBeTruthy();
+    expect(screen.queryByTestId('local-next')).toBeNull();
+    expect(screen.queryByTestId('local-test')).toBeNull();
+    expect(screen.queryByRole('switch', { name: l.first })).toBeNull();
+  });
+
   it('tells the Dev-Preview without the model where to get it', async () => {
     const fake = createFakeLocalModel();
     const openUrl = vi.fn(async () => undefined);

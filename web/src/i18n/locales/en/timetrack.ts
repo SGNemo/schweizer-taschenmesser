@@ -103,4 +103,24 @@ export const timetrack: Strings['timetrack'] & TimetrackStrings = {
     idle: 'today · nothing running',
   },
   head: { running: 'Running', idle: 'Ready' },
+  day: {
+    label: 'Your day',
+    none: 'Nothing tracked today yet.',
+    sentence: (parts: readonly string[]) => `Today: ${parts.join(', ')}`,
+    part: (from: string, to: string, name: string) => `${from}–${to} ${name}`,
+    now: 'now',
+    addHere: 'Add time here',
+    added: (from: string, to: string) => `Added: ${from}–${to}`,
+  },
+  hero: { switch: 'Switch project', switchTitle: 'Switch to' },
+  tiles: {
+    label: 'Projects',
+    today: (time: string) => `Today ${time}`,
+    week: (time: string) => `Week ${time}`,
+  },
+  week: {
+    title: 'This week',
+    dayLabel: (day: string, time: string) => `${day}: ${time}`,
+    nothing: 'nothing tracked',
+  },
 };

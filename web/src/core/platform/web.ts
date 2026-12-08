@@ -479,7 +479,7 @@ export function createWebPlatform(): PlatformService {
             configure: unsupported,
             clearData: unsupported,
           },
-    localModel: IS_E2E && e2eKind() === 'desktop' ? e2eLocalModel() : noLocalModel,
+    localModel: IS_E2E && e2eKind() !== 'web' ? e2eLocalModel() : noLocalModel,
     desktop: webDesktop,
     share: webShare,
     // E2E desktop builds only: the watched bank folder without a file system.

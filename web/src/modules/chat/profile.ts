@@ -12,8 +12,16 @@ import {
 } from '@/core/platform/localModel';
 import { getPlatform } from '@/core/platform';
 import type { Stored } from '@/core/db/types';
-import { profileRepo } from './repo';
-import { PROFILE_BUDGET, type Profile, type ProfilePreset, type Thread } from './schema';
+import { profileRepo, threadRepo } from './repo';
+import { CHAT_CONTEXT_NEVER } from '@/core/modules/chatContextNever';
+import {
+  PROFILE_BUDGET,
+  PROFILE_MAX_EXAMPLES,
+  type Profile,
+  type ProfileExample,
+  type ProfilePreset,
+  type Thread,
+} from './schema';
 
 /**
  * Sampling of each preset. „Genau“ promises today's answer (same question, same answer), so it sends no `sampling`
@@ -137,4 +145,180 @@ export const engineOf = (thread: Pick<Thread, 'engine' | 'profileId'>): Thread['
 export async function listProfiles(): Promise<Stored<Profile>[]> {
   const all = await profileRepo.active().toArray();
   return all.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The own numbers of „Erweitert“, in the form's order. */
+export const PROFILE_PARAMS = ['temperature', 'topP', 'repeatPenalty', 'seed'] as const;
+export type ProfileParam = (typeof PROFILE_PARAMS)[number];
+
+/**
+ * A number field of the form: empty = the preset's value (`undefined`); a German comma counts as the decimal point;
+ * anything else that is not a number stays `NaN`, so `samplingError` names the field (never clamped, never dropped).
+ */
+export function parseParam(text: string): number | undefined {
+  const s = text.trim().replace(',', '.');
+  if (!s) return undefined;
+  return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : Number.NaN;
+}
+
+/**
+ * The first own number out of range, checked alone (not merged with the preset): also under „Genau“, which ignores
+ * them, so a value that would fail after a switch to „Frei“ is named while it is typed.
+ */
+export function ownParamsError(sampling: Profile['sampling']): ProfileParam | undefined {
+  return samplingError(sampling) as ProfileParam | undefined;
+}
+
+/** A new profile: the base model given (the device's), „Genau“, nothing else. */
+export function blankProfile(baseModel: string): Profile {
+  return {
+    name: '',
+    baseModel,
+    instructions: '',
+    examples: [],
+    preset: 'exact',
+    contextModules: [],
+  };
+}
+
+/**
+ * A new chat with the profile (playground „Im Chat verwenden“): the built-in model, its base model, its module data
+ * preset (never the vault, whatever a row holds), locked from the first message on as any chat with a profile.
+ */
+export async function newProfileChat(
+  profile: Stored<Profile>,
+  title: string,
+): Promise<Stored<Thread>> {
+  return threadRepo.create({
+    title,
+    autoTitle: true,
+    pinned: false,
+    archived: false,
+    engine: 'local',
+    profileId: profile.id,
+    localModel: profile.baseModel,
+    contextModules: profile.contextModules.filter((id) => !CHAT_CONTEXT_NEVER.includes(id)),
+    ...(profile.contextOptions ? { contextOptions: { ...profile.contextOptions } } : {}),
+    tokensIn: 0,
+    tokensOut: 0,
+    costUsd: 0,
+  });
+}
+
+const LAST_KEY = 'tm-chat-last-profile';
+
+/** The profile „Als Beispiel übernehmen“ chose last on this device (preselected next time). */
+export function lastProfileId(): string | undefined {
+  try {
+    return localStorage.getItem(LAST_KEY) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function rememberProfile(id: string): void {
+  try {
+    localStorage.setItem(LAST_KEY, id);
+  } catch {
+    // Storage blocked: nothing is preselected next time.
+  }
+}
+
+export type AddExampleResult =
+  { ok: true; undo: () => Promise<void> } | { ok: false; reason: 'missing' | 'full' };
+
+/**
+ * „Als Beispiel übernehmen“: appends the pair (as the user edited it) to the profile. `undo` puts the examples back as
+ * they were before, unless the profile changed since (then it only removes this pair, if it is still the last one).
+ */
+export async function addExample(
+  profileId: string,
+  example: ProfileExample,
+): Promise<AddExampleResult> {
+  const profile = await profileRepo.get(profileId);
+  if (!profile) return { ok: false, reason: 'missing' };
+  if (profile.examples.length >= PROFILE_MAX_EXAMPLES) return { ok: false, reason: 'full' };
+  const pair = { question: example.question.trim(), answer: example.answer.trim() };
+  const next = [...profile.examples, pair];
+  await profileRepo.update(profileId, { examples: next });
+  rememberProfile(profileId);
+  return {
+    ok: true,
+    undo: async () => {
+      const now = await profileRepo.get(profileId);
+      const last = now?.examples[now.examples.length - 1];
+      if (!now || last?.question !== pair.question || last.answer !== pair.answer) return;
+      await profileRepo.update(profileId, { examples: now.examples.slice(0, -1) });
+    },
+  };
+}
+
+/** The playground's form: the profile as typed (numbers as text, pairs that may still be half filled). */
+export interface ProfileDraft extends Record<string, unknown> {
+  name: string;
+  baseModel: string;
+  instructions: string;
+  examples: ProfileExample[];
+  preset: ProfilePreset;
+  params: Record<ProfileParam, string>;
+  contextModules: string[];
+  contextOptions?: Record<string, string[]>;
+}
+
+const paramText = (v: number | undefined): string => (v === undefined ? '' : String(v));
+
+export function draftOf(profile: Profile): ProfileDraft {
+  const s = profile.sampling ?? {};
+  return {
+    name: profile.name,
+    baseModel: profile.baseModel,
+    instructions: profile.instructions,
+    examples: profile.examples.map((e) => ({ ...e })),
+    preset: profile.preset,
+    params: {
+      temperature: paramText(s.temperature),
+      topP: paramText(s.topP),
+      repeatPenalty: paramText(s.repeatPenalty),
+      seed: paramText(s.seed),
+    },
+    contextModules: [...profile.contextModules],
+    ...(profile.contextOptions ? { contextOptions: profile.contextOptions } : {}),
+  };
+}
+
+/** The own numbers of a draft (`NaN` for text that is no number, so the check names that field). */
+export function samplingOfDraft(draft: Pick<ProfileDraft, 'params'>): Profile['sampling'] {
+  const out: NonNullable<Profile['sampling']> = {};
+  for (const key of PROFILE_PARAMS) {
+    const v = parseParam(draft.params[key]);
+    if (v !== undefined) out[key] = v;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** Pairs with a question or an answer missing: their numbers, counted from 1. */
+export function incompleteExamples(draft: Pick<ProfileDraft, 'examples'>): number[] {
+  return draft.examples.flatMap((e, i) =>
+    e.question.trim() && e.answer.trim() ? [] : e.question.trim() || e.answer.trim() ? [i + 1] : [],
+  );
+}
+
+/**
+ * The draft as a profile: for the try-out (as it stands, not saved) and for saving. Empty pairs are left out; a half
+ * filled one too (saving refuses it first, see `incompleteExamples`).
+ */
+export function profileOfDraft(draft: ProfileDraft): Profile {
+  const sampling = samplingOfDraft(draft);
+  return {
+    name: draft.name.trim(),
+    baseModel: draft.baseModel,
+    instructions: draft.instructions,
+    examples: draft.examples
+      .filter((e) => e.question.trim() && e.answer.trim())
+      .map((e) => ({ question: e.question.trim(), answer: e.answer.trim() })),
+    preset: draft.preset,
+    ...(sampling ? { sampling } : {}),
+    contextModules: draft.contextModules.filter((id) => !CHAT_CONTEXT_NEVER.includes(id)),
+    ...(draft.contextOptions ? { contextOptions: draft.contextOptions } : {}),
+  };
 }

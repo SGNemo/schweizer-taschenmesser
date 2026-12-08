@@ -408,6 +408,8 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" "platforms;android-34" "platforms;android-35" "platforms;android-36" "build-tools;35.0.0" "ndk;$NDK_VERSION"
           echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          # llama.cpp (feature local-llm) builds with this NDK, not the newest one the runner has.
+          echo "ANDROID_NDK=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
 
       # The dev identifier is applied at `init`, so the generated project gets the package id
       # io.github.sgnemo.taschenmesser.dev and the label "Nemo Dev" (the stable app is a different app).
@@ -427,7 +429,10 @@ jobs:
           VITE_RELEASE_CHANNEL: dev
           VITE_BUILD_SHA: ${{ github.sha }}
           ANDROID_VERSION_CONFIG: ${{ needs.prepare.outputs.android_config }}
-        run: npx tauri android build --apk --target aarch64 armv7 --config src-tauri/tauri.dev.conf.json --config "$ANDROID_VERSION_CONFIG"
+          # Built-in model (llama.cpp, CPU, 64-bit only; armv7 keeps the stub): built for the app's
+          # minSdkVersion, so older phones never meet a symbol they lack.
+          ANDROID_API_LEVEL: '24'
+        run: npx tauri android build --apk --target aarch64 armv7 --config src-tauri/tauri.dev.conf.json --config "$ANDROID_VERSION_CONFIG" --features local-llm
 
       - name: Locate the APK
         id: apk
