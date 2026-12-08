@@ -81,6 +81,7 @@ export function TileRing({
  * actions as icons; checksum, full path and address wait in the detail.
  */
 export function FileTile({
+  source,
   name,
   kind,
   pct,
@@ -99,6 +100,8 @@ export function FileTile({
   onOpen,
   testId,
 }: {
+  /** Where the file came from (L1 „Eingang“): an icon with a short word above the name, not a fact chip. */
+  source?: { icon: IconName; label: string };
   name: string;
   kind: FileKind;
   pct: number | null;
@@ -132,6 +135,12 @@ export function FileTile({
       <div className={styles.top}>
         <TileRing kind={kind} pct={pct} tone={tone} name={name} />
         <div className={styles.head}>
+          {source ? (
+            <span className={styles.source} data-testid="tile-source">
+              <Icon name={source.icon} size={14} />
+              <span>{source.label}</span>
+            </span>
+          ) : null}
           <button
             type="button"
             className={styles.open}

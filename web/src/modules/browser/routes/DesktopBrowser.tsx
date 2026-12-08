@@ -245,6 +245,29 @@ export default function DesktopBrowser() {
     void navigate(`/notes?${q.toString()}`);
   }
 
+  /** „Herunterladen“: the click is the user's yes; Downloads loads it into its folder and shows it in its Eingang. */
+  function download() {
+    if (!offer) return;
+    const url = offer.url;
+    const go = () => {
+      useBrowserTabs.getState().dismissOffer();
+      void bus.emit('downloads.addRequested', {
+        url,
+        reply: (outcome) =>
+          outcome === 'started'
+            ? toast(
+                tBrowser.download.started(offerName(url)),
+                { label: tBrowser.download.show, run: () => void navigate('/downloads') },
+                'download',
+              )
+            : toast(tBrowser.download.failed),
+      });
+    };
+    if (states?.downloads) go();
+    else offerEnableModule('downloads', tBrowser.download.needModule, go);
+  }
+
+  /** „Ordner wählen…“: the add dialog of Downloads, prefilled; nothing starts before its own click. */
   function sendToManager() {
     if (!offer) return;
     const go = () => {
@@ -344,13 +367,20 @@ export default function DesktopBrowser() {
         <div className={styles.offer} role="status">
           <span>{tBrowser.download.offer(offerName(offer.url))}</span>
           <span className={styles.actions}>
+            <Button variant="primary" onClick={download}>
+              <Icon name="download" size={18} />
+              {tBrowser.download.start}
+            </Button>
             <Button onClick={sendToManager}>{tBrowser.download.toManager}</Button>
             <Button onClick={() => void getPlatform().app.openUrl(offer.url)}>
               {tBrowser.download.openSystem}
             </Button>
-            <Button onClick={() => useBrowserTabs.getState().dismissOffer()}>
-              {tBrowser.download.dismiss}
-            </Button>
+            <IconButton
+              label={tBrowser.download.dismiss}
+              onClick={() => useBrowserTabs.getState().dismissOffer()}
+            >
+              <Icon name="close" size={18} />
+            </IconButton>
           </span>
         </div>
       ) : null}

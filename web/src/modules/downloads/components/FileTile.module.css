@@ -77,6 +77,25 @@
 }
 
 /* The state chip: icon and word; red only for a problem (with the alert icon and the word). */
+/* L1: where the file came from – a quiet eyebrow with its icon (the word carries it, the icon only helps). */
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+  line-height: 1.4;
+}
+.source > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.source > svg {
+  flex: none;
+}
+
 .state {
   display: inline-flex;
   align-items: center;

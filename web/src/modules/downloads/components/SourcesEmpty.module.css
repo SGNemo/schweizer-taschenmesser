@@ -1,0 +1,65 @@
+/* L1: the three ways into the Eingang – three tiles in a row on a wide page, stacked rows on the phone. */
+.ways {
+  list-style: none;
+  margin: var(--space-2) 0 var(--space-2);
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-3);
+  width: min(100%, 44rem);
+  text-align: left;
+}
+.way {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--text);
+}
+/* The source's plate in the module's hue: the picture says which way it is (P4), the word names it. */
+.plate {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--module-color) 16%, var(--surface));
+  color: var(--module-color);
+}
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: var(--weight-semibold);
+}
+.go {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2.75rem;
+  margin-top: auto;
+  color: var(--link);
+  font-size: var(--text-sm);
+  text-decoration: var(--link-line);
+  text-decoration-color: var(--link-line-color);
+  text-underline-offset: var(--link-line-offset);
+}
+
+@media (max-width: 600px) {
+  .way {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: var(--space-3);
+    row-gap: 0;
+  }
+  .plate {
+    grid-row: span 2;
+  }
+  .go {
+    margin-top: 0;
+  }
+}

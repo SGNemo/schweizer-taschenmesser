@@ -1,0 +1,149 @@
+import { useNavigate } from 'react-router';
+import { dateTimeFormat } from '@/core/i18n/format';
+import type { ArrivalGroup } from '@/core/modules/arrivals';
+import type { Arrival } from '@/core/modules/types';
+import { Button, Icon, IconButton, type MetaChip } from '@/ui';
+import { t } from '@/strings';
+import { tDownloads } from '@/strings.downloads';
+import type { FileDetailContent } from '../components/FileDetail';
+import { FileTile, type TileTone } from '../components/FileTile';
+import { extensionOf, kindOf } from '../components/fileKind';
+import { formatBytes, percent } from '../lib/format';
+
+/** An arrival's tone is its state: the tile reads the same as a download's. */
+export const ARRIVAL_TONE: Record<Arrival['state'], TileTone> = {
+  run: 'run',
+  wait: 'wait',
+  done: 'done',
+  problem: 'problem',
+};
+
+function stateWords(item: Arrival): string {
+  const word = tDownloads.arrival.state[item.state];
+  if (item.state !== 'run' || item.size <= 0) return word;
+  return tDownloads.tile.share(word, t.ui.rowPieces.percent(percent(item.done, item.size)));
+}
+
+function whenOf(item: Arrival): string {
+  return dateTimeFormat({ dateStyle: 'medium', timeStyle: 'short' }).format(new Date(item.at));
+}
+
+/** The source's actions by its own handle: „Öffnen“ only where it offers it, the folder always. */
+function act(run: () => Promise<void>) {
+  void run().catch(() => undefined);
+}
+
+/**
+ * A file another module received (L1 „Eingang“, the exchange today): the device as the source line, the size as the
+ * one fact, its next steps as icons. Accepting a large file and everything else stay on the source's own page.
+ */
+export function ArrivalTile({
+  group,
+  item,
+  current,
+  onOpen,
+}: {
+  group: ArrivalGroup;
+  item: Arrival;
+  current: boolean;
+  onOpen: () => void;
+}) {
+  const navigate = useNavigate();
+  const { source } = group;
+  const facts: MetaChip[] =
+    item.state === 'done'
+      ? [{ icon: 'file', label: formatBytes(item.size) }]
+      : [
+          {
+            icon: 'download',
+            label: tDownloads.row.progress(formatBytes(item.done), formatBytes(item.size)),
+          },
+        ];
+  return (
+    <FileTile
+      source={{ icon: 'smartphone', label: item.from ?? tDownloads.arrival.someDevice }}
+      name={item.name}
+      kind={kindOf(item.name)}
+      pct={item.size > 0 ? percent(item.done, item.size) : null}
+      tone={ARRIVAL_TONE[item.state]}
+      state={stateWords(item)}
+      stateIcon={item.state === 'wait' ? 'clock' : undefined}
+      facts={facts}
+      current={current}
+      onOpen={onOpen}
+      testId="arrival-tile"
+      actions={
+        <>
+          {item.canOpen ? (
+            <IconButton
+              label={`${tDownloads.actions.open}: ${item.name}`}
+              onClick={() => act(() => source.open(item.key))}
+            >
+              <Icon name="external" />
+            </IconButton>
+          ) : null}
+          {item.state === 'done' ? (
+            <IconButton
+              label={`${tDownloads.actions.reveal}: ${item.name}`}
+              onClick={() => act(() => source.reveal(item.key))}
+            >
+              <Icon name="folder" />
+            </IconButton>
+          ) : null}
+        </>
+      }
+      menuLabel={tDownloads.actions.more}
+      menu={[
+        {
+          id: 'source-page',
+          label: tDownloads.arrival.inExchange,
+          onSelect: () => void navigate(source.page),
+        },
+      ]}
+    />
+  );
+}
+
+/** The detail of an arrival: kind, size, who sent it and when; never a path (the source keeps it). */
+export function arrivalDetail(
+  group: ArrivalGroup,
+  item: Arrival,
+  toPage: () => void,
+): FileDetailContent {
+  const { source } = group;
+  const kind = kindOf(item.name);
+  const ext = extensionOf(item.name);
+  const kindWords = ext
+    ? tDownloads.detail.eyebrow(tDownloads.kinds[kind], ext)
+    : tDownloads.kinds[kind];
+  return {
+    eyebrow: tDownloads.arrival.eyebrow(kindWords),
+    title: item.name,
+    figure: formatBytes(item.size),
+    facts: [
+      { label: tDownloads.detail.state, value: stateWords(item) },
+      { label: tDownloads.arrival.from, value: item.from ?? tDownloads.arrival.someDevice },
+      ...(item.state === 'done' ? [{ label: tDownloads.arrival.at, value: whenOf(item) }] : []),
+    ],
+    long: [],
+    actions: (
+      <>
+        {item.canOpen ? (
+          <Button onClick={() => act(() => source.open(item.key))}>
+            <Icon name="external" size={18} />
+            {tDownloads.actions.open}
+          </Button>
+        ) : null}
+        {item.state === 'done' ? (
+          <Button onClick={() => act(() => source.reveal(item.key))}>
+            <Icon name="folder" size={18} />
+            {tDownloads.actions.reveal}
+          </Button>
+        ) : null}
+        <Button variant="ghost" onClick={toPage}>
+          {tDownloads.arrival.inExchange}
+        </Button>
+      </>
+    ),
+  };
+}

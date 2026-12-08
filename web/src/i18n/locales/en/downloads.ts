@@ -30,29 +30,26 @@ export const downloads: Strings['downloads'] & DownloadsStrings = {
     title: 'The download manager is only available in the desktop app',
     body: 'On this device your device’s browser downloads files.',
   },
-  hint: 'Files only go to the chosen folder. Nemo never opens or starts them.',
-  filter: {
-    label: 'Show',
+  hint: 'Files only go to the chosen folder. Nemo never opens or starts them by itself.',
+  source: {
+    label: 'Source',
     all: 'All',
-    active: 'Active',
-    done: 'Done',
-    problems: 'Problems',
-    none: 'Nothing in this view.',
+    web: 'From the web',
+    exchange: 'From the phone',
+    none: 'Nothing from this source.',
+  },
+  sections: {
+    coming: 'Arriving',
+    arrived: 'Arrived',
   },
   band: {
-    idle: 'Nothing running',
-    one: '1 running',
-    many: (n: number) => `${n} running`,
     unit: () => 'running',
-    short: 'Download',
     context: (speed: string) => `at ${speed}/s`,
-    contextIdle: 'New downloads appear here.',
   },
   folder: {
     show: 'Show target folder',
   },
   add: {
-    button: 'Add a download',
     title: 'Add a download',
     url: 'Address (http:// or https://)',
     folder: 'Folder',
@@ -76,7 +73,7 @@ export const downloads: Strings['downloads'] & DownloadsStrings = {
     queued: 'Waiting',
     running: 'Downloading',
     paused: 'Paused',
-    done: 'Done',
+    done: 'Arrived',
     failed: 'Failed',
   },
   failed: {
@@ -96,7 +93,6 @@ export const downloads: Strings['downloads'] & DownloadsStrings = {
     progress: (done: string, total: string) => `${done} of ${total}`,
     unknownTotal: (done: string) => `${done} downloaded`,
     speed: (perSecond: string) => `${perSecond}/s`,
-    limited: (perSecond: string) => `Limit ${perSecond}/s`,
   },
   actions: {
     pause: 'Pause',
@@ -106,6 +102,22 @@ export const downloads: Strings['downloads'] & DownloadsStrings = {
     remove: 'Remove from list',
     removeData: 'Delete with file',
     more: 'More',
+    paste: 'Paste an address …',
+    open: 'Open',
+    linkToPhone: (device: string) => `Send the address to ${device}`,
+  },
+  arrival: {
+    state: {
+      run: 'Arriving',
+      wait: 'Waiting',
+      done: 'Arrived',
+      problem: 'Did not arrive',
+    },
+    someDevice: 'Another device',
+    from: 'From',
+    at: 'Arrived',
+    inExchange: 'Show in Device drop',
+    eyebrow: (kind: string) => `Device drop · ${kind}`,
   },
   checksum: {
     label: 'SHA-256',
@@ -168,8 +180,22 @@ export const downloads: Strings['downloads'] & DownloadsStrings = {
     eyebrow: (kind: string) => `BitTorrent · ${kind}`,
   },
   empty: {
-    title: 'No downloads yet',
-    body: 'Paste an address or download something in the browser. Nothing is opened automatically.',
+    title: 'What you download arrives here',
+    browser: {
+      title: 'From the browser',
+      help: 'When a page in Nemo’s browser offers a file, “Download” brings it here.',
+      action: 'Open the browser',
+    },
+    phone: {
+      title: 'From the phone',
+      help: 'What you send from your phone with “Device drop” lands in the receive folder and shows up here.',
+      action: 'Open Device drop',
+    },
+    torrent: {
+      title: 'BitTorrent',
+      help: 'Magnet links and .torrent files you have yourself. Switch it on in the BitTorrent tile below.',
+    },
+    help: (topic: string) => `Help: ${topic}`,
   },
   torrent: {
     title: 'BitTorrent',
@@ -177,11 +203,8 @@ export const downloads: Strings['downloads'] & DownloadsStrings = {
       'Magnet links and .torrent files that you paste or open yourself. Nemo searches for nothing and recommends no sites.',
     hint: 'Only for legal content. While you download you upload at the same time.',
     off: {
-      title: 'BitTorrent is off',
       body: 'The torrent part is switched off. The switch applies to this PC only; your torrents stay saved. A short notice comes first when you switch it on.',
-      turnOn: 'Switch the torrent part on',
     },
-    turnOff: 'Switch the torrent part off',
     deviceOnly:
       'The torrent switches and the folder apply on this PC only. Changing a switch restarts BitTorrent briefly.',
     stopped: 'BitTorrent is stopped. Your torrents are saved and come back when it starts.',

@@ -158,7 +158,11 @@ export const browser: Strings['browser'] & BrowserStrings = {
   unfiltered: 'The ad blocker is not running in this tab. Close the tab and open it again.',
   download: {
     offer: (name: string) => `The page offers “${name}” for download.`,
-    toManager: 'Open in the download manager',
+    start: 'Download',
+    started: (name: string) => `“${name}” is arriving in Downloads.`,
+    show: 'Show',
+    failed: 'The download could not start. “Choose folder…” shows why.',
+    toManager: 'Choose folder…',
     openSystem: 'Open in system browser',
     dismiss: 'Dismiss',
     needModule: 'That needs the “Downloads” module.',

@@ -10,29 +10,27 @@ export const deDownloads = {
     title: 'Den Download-Manager gibt es nur in der Desktop-App',
     body: 'Auf diesem Gerät lädt der Browser deines Geräts Dateien herunter.',
   },
-  hint: 'Dateien landen nur im gewählten Ordner. Nemo öffnet oder startet sie nie.',
-  filter: {
-    label: 'Anzeige',
+  hint: 'Dateien landen nur im gewählten Ordner. Nemo öffnet oder startet sie nie von selbst.',
+  /** L1 „Eingang“: where a file came from, as the tile's top line and the filter. */
+  source: {
+    label: 'Quelle',
     all: 'Alle',
-    active: 'Läuft',
-    done: 'Fertig',
-    problems: 'Probleme',
-    none: 'Nichts in dieser Ansicht.',
+    web: 'Aus dem Netz',
+    exchange: 'Vom Handy',
+    none: 'Nichts von dieser Quelle.',
+  },
+  sections: {
+    coming: 'Kommt an',
+    arrived: 'Angekommen',
   },
   band: {
-    idle: 'Nichts läuft',
-    one: '1 läuft',
-    many: (n: number) => `${n} laufen`,
     unit: (n: number) => (n === 1 ? 'läuft' : 'laufen'),
-    short: 'Download',
     context: (speed: string) => `mit ${speed}/s`,
-    contextIdle: 'Neue Downloads erscheinen hier.',
   },
   folder: {
     show: 'Zielordner zeigen',
   },
   add: {
-    button: 'Download eintragen',
     title: 'Download eintragen',
     url: 'Adresse (http:// oder https://)',
     folder: 'Ordner',
@@ -56,7 +54,7 @@ export const deDownloads = {
     queued: 'Wartet',
     running: 'Lädt',
     paused: 'Pausiert',
-    done: 'Fertig',
+    done: 'Angekommen',
     failed: 'Fehlgeschlagen',
   },
   failed: {
@@ -76,7 +74,6 @@ export const deDownloads = {
     progress: (done: string, total: string) => `${done} von ${total}`,
     unknownTotal: (done: string) => `${done} geladen`,
     speed: (perSecond: string) => `${perSecond}/s`,
-    limited: (perSecond: string) => `Limit ${perSecond}/s`,
   },
   actions: {
     pause: 'Pausieren',
@@ -86,6 +83,23 @@ export const deDownloads = {
     remove: 'Aus der Liste entfernen',
     removeData: 'Mit Datei löschen',
     more: 'Mehr',
+    paste: 'Adresse einfügen …',
+    open: 'Öffnen',
+    linkToPhone: (device: string) => `Adresse an ${device} senden`,
+  },
+  /** A file received through the exchange (L1): its words here; accepting stays on the exchange page. */
+  arrival: {
+    state: {
+      run: 'Kommt an',
+      wait: 'Wartet',
+      done: 'Angekommen',
+      problem: 'Nicht angekommen',
+    },
+    someDevice: 'Anderes Gerät',
+    from: 'Von',
+    at: 'Angekommen',
+    inExchange: 'Im Austausch ansehen',
+    eyebrow: (kind: string) => `Austausch · ${kind}`,
   },
   checksum: {
     label: 'SHA-256',
@@ -149,9 +163,24 @@ export const deDownloads = {
     help: (topic: string) => `Hilfe: ${topic}`,
     eyebrow: (kind: string) => `BitTorrent · ${kind}`,
   },
+  /** The empty Eingang: the three ways a file arrives, each with its help on demand (P8). */
   empty: {
-    title: 'Noch keine Downloads',
-    body: 'Füge eine Adresse ein oder lade im Browser etwas herunter. Nichts wird automatisch geöffnet.',
+    title: 'Hier kommt an, was du lädst',
+    browser: {
+      title: 'Aus dem Browser',
+      help: 'Bietet eine Seite in Nemos Browser eine Datei an, lädt „Herunterladen“ sie hierher.',
+      action: 'Browser öffnen',
+    },
+    phone: {
+      title: 'Vom Handy',
+      help: 'Was du mit „Austausch“ vom Handy schickst, liegt im Empfangsordner und erscheint hier.',
+      action: 'Austausch öffnen',
+    },
+    torrent: {
+      title: 'BitTorrent',
+      help: 'Magnet-Links und .torrent-Dateien, die du selbst hast. Einschalten unten in der BitTorrent-Kachel.',
+    },
+    help: (topic: string) => `Hilfe: ${topic}`,
   },
 } as const;
 

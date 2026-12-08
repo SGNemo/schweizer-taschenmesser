@@ -140,7 +140,11 @@ export const deBrowser = {
   unfiltered: 'Der Werbeblocker läuft in diesem Tab nicht. Schließ den Tab und öffne ihn neu.',
   download: {
     offer: (name: string) => `Die Seite bietet „${name}“ zum Download an.`,
-    toManager: 'Im Download-Manager öffnen',
+    start: 'Herunterladen',
+    started: (name: string) => `„${name}“ kommt in Downloads an.`,
+    show: 'Ansehen',
+    failed: 'Der Download ließ sich nicht starten. „Ordner wählen…“ zeigt, woran es liegt.',
+    toManager: 'Ordner wählen…',
     openSystem: 'Im Systembrowser öffnen',
     dismiss: 'Verwerfen',
     needModule: 'Dafür braucht es das Modul „Downloads“.',
