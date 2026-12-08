@@ -18,6 +18,11 @@ export const threadSchema = z.object({
    * device). Used where it is installed; elsewhere, or absent, the device's chosen model answers.
    */
   localModel: z.string().max(60).optional(),
+  /**
+   * Personal profile (`profile` collection, this device only) that answers this chat. Set: the chat runs on the
+   * built-in model and nowhere else, also when the profile is missing here (then it is read-only, see `profile.ts`).
+   */
+  profileId: z.string().max(60).optional(),
   /** Own instruction for this chat, added to the standard one. */
   systemPrompt: z.string().optional(),
   /**
@@ -118,3 +123,50 @@ export const messageSchema = z.object({
 });
 export type Message = z.output<typeof messageSchema>;
 export type InputChars = NonNullable<Message['inputChars']>;
+
+/**
+ * Characters a profile's instructions and examples may take of the local prompt (`MAX_PROMPT_CHARS` = 7000); the
+ * history gets the rest. Instructions count first, examples fill what is left (`profile.ts`).
+ */
+export const PROFILE_BUDGET = 2500;
+
+/** Presets of a profile's parameters: „Genau“ = today's greedy answer (no `sampling` at all). */
+export const PROFILE_PRESETS = ['exact', 'balanced', 'free'] as const;
+export type ProfilePreset = (typeof PROFILE_PRESETS)[number];
+
+/** One example of a profile: „this is how I want answers“. */
+export const profileExampleSchema = z.object({
+  question: z.string().trim().min(1).max(4000),
+  answer: z.string().trim().min(1).max(4000),
+});
+export type ProfileExample = z.output<typeof profileExampleSchema>;
+
+/**
+ * A personal profile for the built-in model (chat playground, stage 1): another way to build the local prompt, no
+ * training. Stays on this device (`local: true`): never synced, never in a backup, never in diagnostics.
+ */
+export const profileSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  /** Base model (catalogue id). */
+  baseModel: z.string().min(1).max(60),
+  /** Instructions: take the place of a chat's own instruction; always sent whole (fit the budget by themselves). */
+  instructions: z.string().max(PROFILE_BUDGET).default(''),
+  examples: z.array(profileExampleSchema).max(50).default([]),
+  preset: z.enum(PROFILE_PRESETS).default('exact'),
+  /**
+   * Own numbers („Erweitert“), on top of the preset. Not clamped: out of range is refused before sending
+   * (`samplingError`), as the shell refuses it.
+   */
+  sampling: z
+    .object({
+      temperature: z.number().optional(),
+      topP: z.number().optional(),
+      repeatPenalty: z.number().optional(),
+      seed: z.number().optional(),
+    })
+    .optional(),
+  /** Module data preset for new chats (the same shape as a thread's). Never `accounts`. */
+  contextModules: z.array(z.string()).default([]),
+  contextOptions: z.record(z.string(), z.array(z.string())).optional(),
+});
+export type Profile = z.output<typeof profileSchema>;

@@ -25,7 +25,7 @@ import {
   summarizeToNewChat,
 } from '@/modules/chat/engine';
 import { CONTEXT_NOT_REPEATED } from '@/modules/chat/logic';
-import { messageRepo, threadRepo } from '@/modules/chat/repo';
+import { messageRepo, profileRepo, threadRepo } from '@/modules/chat/repo';
 import { PLAN_INSTRUCTIONS } from '@/modules/planner/chatContext';
 import plannerManifest from '@/modules/planner/manifest';
 import { assignmentRepo, dayRepo, itemRepo } from '@/modules/planner/repo';
@@ -679,6 +679,153 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
       engine: 'router',
     });
     expect(attachment).toBeUndefined();
+  });
+});
+
+/**
+ * Pin (5), chat profiles (decisions/local-model.md, „Chat playground“): a chat with a profile runs on the built-in
+ * model and nowhere else – answer, regenerate, retry and „new chat with summary“ stay local; without the runtime, with
+ * the profile missing or with a parameter out of range nothing is sent anywhere, and the lock is never lifted.
+ */
+describe('pin (5): a chat with a profile never reaches a provider', () => {
+  const MODEL = findModel('qwen3.5-4b')!;
+  const SECRET_INSTRUCTION = 'Profil-Anweisung-Geheim-4711';
+  const SECRET_EXAMPLE = 'Profil-Beispiel-Geheim-0815';
+
+  afterEach(async () => {
+    setPlatform(undefined);
+    writeLocalPrefs({ file: '', first: true, autoLoad: true, gpu: true });
+    await useLocalModel.getState().refresh();
+  });
+
+  async function setup(opts: { runtime?: boolean; installed?: boolean } = {}) {
+    const fake = createFakeLocalModel({
+      models: opts.installed === false ? [] : [{ file: MODEL.file, bytes: MODEL.bytes }],
+      answer: () => 'Profilantwort.',
+    });
+    setPlatform({
+      ...createWebPlatform(),
+      localModel: opts.runtime === false ? { ...fake, supported: false } : fake,
+    });
+    writeLocalPrefs({ file: MODEL.file, first: true, autoLoad: true, gpu: true });
+    await useLocalModel.getState().refresh();
+    for (const name of ['chat_thread', 'chat_message', 'chat_profile'])
+      await db.table(name).clear();
+    const profile = await profileRepo.create({
+      name: 'Knapp',
+      baseModel: MODEL.id,
+      instructions: SECRET_INSTRUCTION,
+      examples: [{ question: 'Wie geht es?', answer: SECRET_EXAMPLE }],
+      preset: 'balanced',
+      contextModules: [],
+    });
+    // `engine: 'router'` on purpose: a chat changed on another device must not leave the built-in model.
+    const thread = await threadRepo.create({
+      title: 'Profil',
+      autoTitle: true,
+      pinned: false,
+      archived: false,
+      engine: 'router',
+      profileId: profile.id,
+      contextModules: [],
+      tokensIn: 0,
+      tokensOut: 0,
+      costUsd: 0,
+    });
+    return { fake, profile, thread };
+  }
+
+  /** Every adapter behind a router with a recording fetch: nothing may be sent. */
+  function routers() {
+    return CASES.map((c) => {
+      const { sent, fetchFn } = recording(textAnswer(c.answer));
+      const e: ProviderEntry = { ...entryFromPreset(c.preset), ...c.patch, keySet: true };
+      return {
+        name: c.name,
+        sent,
+        provider: createRouter({
+          members: [{ entry: e, provider: createProviderFor(e, KEY, fetchFn) }],
+        }),
+      };
+    });
+  }
+
+  it('answers, regenerates, retries and summarises on the built-in model only, with the profile in the local prompt', async () => {
+    const { fake, profile, thread } = await setup();
+    for (const r of routers()) {
+      await addQuestion(thread.id, `Frage an ${r.name}`);
+      const first = await generateReply(thread.id, { provider: r.provider });
+      expect(first.ok && first.message.stage, r.name).toBe('local');
+      // „Neu generieren“ and „Erneut versuchen“ are the same call again.
+      await dropLastAnswer(thread.id);
+      expect((await generateReply(thread.id, { provider: r.provider })).ok, r.name).toBe(true);
+      const summary = await summarizeToNewChat(thread.id, { provider: r.provider });
+      expect(summary.ok, r.name).toBe(true);
+      if (summary.ok) {
+        const created = await threadRepo.get(summary.threadId);
+        expect(created).toMatchObject({ engine: 'local', profileId: profile.id });
+      }
+      expect(r.sent, r.name).toHaveLength(0);
+    }
+    expect(fake.requests.length).toBeGreaterThan(0);
+    for (const req of fake.requests) {
+      expect(req.prompt).toContain(SECRET_INSTRUCTION);
+      expect(req.prompt).toContain(SECRET_EXAMPLE);
+      expect(req.sampling).toEqual({ temperature: 0.6, topP: 0.9, repeatPenalty: 1.1 });
+    }
+    expect((await threadRepo.get(thread.id))?.profileId).toBe(profile.id);
+  });
+
+  it('without the runtime (browser, phone) the chat is read-only: nothing is sent, the lock stays', async () => {
+    const { fake, profile, thread } = await setup({ runtime: false });
+    await addQuestion(thread.id, 'Hallo');
+    for (const r of routers()) {
+      expect(await generateReply(thread.id, { provider: r.provider }), r.name).toEqual({
+        ok: false,
+        error: 'profile-no-runtime',
+      });
+      expect((await summarizeToNewChat(thread.id, { provider: r.provider })).ok).toBe(false);
+      expect(r.sent, r.name).toHaveLength(0);
+    }
+    expect(fake.requests).toHaveLength(0);
+    expect((await threadRepo.get(thread.id))?.profileId).toBe(profile.id);
+  });
+
+  it('a missing profile (deleted, or made on another PC) keeps the chat local and read-only', async () => {
+    const { fake, profile, thread } = await setup();
+    await profileRepo.remove(profile.id);
+    await addQuestion(thread.id, 'Hallo');
+    for (const r of routers()) {
+      expect(await generateReply(thread.id, { provider: r.provider }), r.name).toEqual({
+        ok: false,
+        error: 'profile-missing',
+      });
+      expect(r.sent, r.name).toHaveLength(0);
+    }
+    expect(fake.requests).toHaveLength(0);
+    expect((await threadRepo.get(thread.id))?.profileId).toBe(profile.id);
+  });
+
+  it('a base model not on this PC or a parameter out of range: nothing is sent, not even to the device model', async () => {
+    const missing = await setup({ installed: false });
+    await addQuestion(missing.thread.id, 'Hallo');
+    const [r] = routers();
+    expect(await generateReply(missing.thread.id, { provider: r!.provider })).toMatchObject({
+      ok: false,
+      error: 'profile-model-missing',
+    });
+    expect(missing.fake.requests).toHaveLength(0);
+
+    const bad = await setup();
+    await profileRepo.update(bad.profile.id, { sampling: { temperature: 5 } });
+    await addQuestion(bad.thread.id, 'Hallo');
+    expect(await generateReply(bad.thread.id, { provider: r!.provider })).toEqual({
+      ok: false,
+      error: 'profile-params',
+      detail: 'temperature',
+    });
+    expect(bad.fake.requests).toHaveLength(0);
+    expect(r!.sent).toHaveLength(0);
   });
 });
 

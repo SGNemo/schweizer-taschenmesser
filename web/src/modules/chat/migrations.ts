@@ -17,4 +17,7 @@ export const migrations: ModuleManifest['migrations'] = {
   5: () => Promise.resolve(),
   // Models hub: threads gained the optional `localModel` (catalogue id). Nothing is written, as for version 2.
   6: () => Promise.resolve(),
+  // Chat profiles: threads gained the optional `profileId`; the new `profile` collection stays on the device.
+  // Nothing is written, as for version 2.
+  7: () => Promise.resolve(),
 };

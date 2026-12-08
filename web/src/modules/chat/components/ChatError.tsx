@@ -23,6 +23,11 @@ const LOCAL_CODES: readonly string[] = [
   'no-thread',
   'aborted',
   'limit-reached',
+  // A chat with a profile: the built-in model only, no provider was asked.
+  'profile-no-runtime',
+  'profile-missing',
+  'profile-model-missing',
+  'profile-params',
 ];
 /** The fix is in Settings → KI (key, credit, model access, setup). */
 const AI_SETTINGS_CODES: readonly string[] = ['auth', 'billing', 'permission', 'not-configured'];
@@ -30,6 +35,9 @@ const AI_SETTINGS_CODES: readonly string[] = ['auth', 'billing', 'permission', '
 const CHAT_SETTINGS_CODES: readonly string[] = ['model-not-found', 'bad-request', 'truncated'];
 /** Sending the same request again cannot help: the key, credit, access, model or setup must change first. */
 const NO_RETRY_CODES: readonly string[] = [
+  'profile-no-runtime',
+  'profile-missing',
+  'profile-params',
   'auth',
   'permission',
   'billing',

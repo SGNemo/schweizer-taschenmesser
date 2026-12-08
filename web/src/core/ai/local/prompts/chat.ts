@@ -28,12 +28,23 @@ export function fitTurns(turns: readonly Turn[], maxChars = MAX_PROMPT_CHARS): T
   return kept;
 }
 
+export interface ChatPromptOptions {
+  /**
+   * Turns that go before the history and are never trimmed (a chat profile's examples, question/answer pairs).
+   * Their size is the caller's budget: pass `maxChars` for what is left to the history.
+   */
+  prefix?: readonly Turn[];
+  /** Size allowed for history + question (default `MAX_PROMPT_CHARS`). */
+  maxChars?: number;
+}
+
 export function formatChatTurns(
   template: TemplateId,
   system: string,
   turns: readonly Turn[],
+  { prefix = [], maxChars = MAX_PROMPT_CHARS }: ChatPromptOptions = {},
 ): string {
-  const fitted = fitTurns(turns);
+  const fitted = [...prefix, ...fitTurns(turns, maxChars)];
   switch (template) {
     case 'chatml-nothink':
       return (
