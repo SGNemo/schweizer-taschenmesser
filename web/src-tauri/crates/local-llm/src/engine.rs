@@ -23,6 +23,8 @@ pub enum EngineError {
     Prompt(String),
     Decode(String),
     Grammar(String),
+    /// A sampling parameter is out of range (see [`Sampling::validate`]).
+    Params(String),
     /// The worker thread is gone (the model was unloaded or crashed).
     Closed,
 }
@@ -36,6 +38,7 @@ impl std::fmt::Display for EngineError {
             Self::Prompt(e) => ("prompt", e.as_str()),
             Self::Decode(e) => ("decode", e.as_str()),
             Self::Grammar(e) => ("grammar", e.as_str()),
+            Self::Params(e) => ("params", e.as_str()),
             Self::Closed => ("closed", ""),
         };
         write!(f, "{kind}: {detail}")
@@ -137,6 +140,83 @@ pub struct GenerateRequest {
     /// GBNF grammar; the answer can only be text the grammar allows. `None` = free text.
     pub grammar: Option<String>,
     pub max_tokens: u32,
+    /// How the next token is picked. The default is greedy, the behaviour of the entry pipeline.
+    #[serde(default)]
+    pub sampling: Sampling,
+}
+
+/// Optional sampling parameters (chat profiles). Every field left out keeps today's behaviour:
+/// with no `temperature` (or `0`) the most likely token is taken (greedy), so the answer only depends
+/// on the prompt; `top_p` and `seed` only matter when a temperature above 0 turns sampling on.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Sampling {
+    /// 0 to 2; 0 = greedy.
+    pub temperature: Option<f32>,
+    /// Nucleus sampling, above 0 up to 1 (1 = off).
+    pub top_p: Option<f32>,
+    /// Penalty for tokens of the last [`REPEAT_LAST_N`] generated ones, 1 to 2 (1 = off). Also applies
+    /// when greedy.
+    pub repeat_penalty: Option<f32>,
+    /// Makes a sampled answer repeatable. Without one every sampled answer differs.
+    pub seed: Option<u32>,
+}
+
+/// How many of the last generated tokens the repeat penalty looks at (llama.cpp's default).
+pub const REPEAT_LAST_N: i32 = 64;
+/// llama.cpp's "pick a random seed" value.
+const RANDOM_SEED: u32 = u32::MAX;
+
+/// One step of the sampler chain, after the grammar. Kept apart from llama.cpp so it can be tested
+/// without a model.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum SamplerStep {
+    RepeatPenalty(f32),
+    TopP(f32),
+    Temperature(f32),
+    Draw { seed: u32 },
+    Greedy,
+}
+
+impl Sampling {
+    /// Rejects values outside the documented ranges (and NaN); nothing is clamped silently.
+    pub fn validate(&self) -> Result<(), EngineError> {
+        let check = |name: &str, v: Option<f32>, ok: fn(f32) -> bool| match v {
+            Some(v) if !(v.is_finite() && ok(v)) => {
+                Err(EngineError::Params(format!("{name} {v} out of range")))
+            }
+            _ => Ok(()),
+        };
+        check("temperature", self.temperature, |v| {
+            (0.0..=2.0).contains(&v)
+        })?;
+        check("top_p", self.top_p, |v| v > 0.0 && v <= 1.0)?;
+        check("repeat_penalty", self.repeat_penalty, |v| {
+            (1.0..=2.0).contains(&v)
+        })?;
+        Ok(())
+    }
+
+    /// The chain after the grammar. Steps that would change nothing are left out.
+    pub fn steps(&self) -> Vec<SamplerStep> {
+        let mut steps = Vec::new();
+        if let Some(p) = self.repeat_penalty.filter(|p| *p != 1.0) {
+            steps.push(SamplerStep::RepeatPenalty(p));
+        }
+        match self.temperature.filter(|t| *t > 0.0) {
+            Some(t) => {
+                if let Some(p) = self.top_p.filter(|p| *p < 1.0) {
+                    steps.push(SamplerStep::TopP(p));
+                }
+                steps.push(SamplerStep::Temperature(t));
+                steps.push(SamplerStep::Draw {
+                    seed: self.seed.unwrap_or(RANDOM_SEED),
+                });
+            }
+            None => steps.push(SamplerStep::Greedy),
+        }
+        steps
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -246,6 +326,7 @@ impl Engine {
         cancel: &AtomicBool,
         mut on_piece: impl FnMut(&str) -> bool,
     ) -> Result<GenerateResult, EngineError> {
+        req.sampling.validate()?;
         let vocab = self.model.vocab();
         let tokens = vocab.tokenize(req.prompt.as_bytes(), vocab.should_add_bos(), true);
         if tokens.is_empty() {
@@ -307,14 +388,24 @@ impl Engine {
         }
         let prompt_ms = started.elapsed().as_millis() as u64;
 
-        let mut sampler = match &req.grammar {
-            Some(grammar) => LlamaSampler::chain_simple([
+        let mut chain = Vec::new();
+        if let Some(grammar) = &req.grammar {
+            chain.push(
                 LlamaSampler::grammar(&self.model, grammar, "root")
                     .map_err(|e| EngineError::Grammar(e.to_string()))?,
-                LlamaSampler::greedy(),
-            ]),
-            None => LlamaSampler::chain_simple([LlamaSampler::greedy()]),
-        };
+            );
+        }
+        let n_vocab = self.model.n_vocab();
+        chain.extend(req.sampling.steps().into_iter().map(|step| match step {
+            SamplerStep::RepeatPenalty(p) => {
+                LlamaSampler::penalties(n_vocab, REPEAT_LAST_N, p, 0.0, 0.0)
+            }
+            SamplerStep::TopP(p) => LlamaSampler::top_p(p, 1),
+            SamplerStep::Temperature(t) => LlamaSampler::temp(t),
+            SamplerStep::Draw { seed } => LlamaSampler::dist(seed),
+            SamplerStep::Greedy => LlamaSampler::greedy(),
+        }));
+        let mut sampler = LlamaSampler::chain_simple(chain);
 
         let generating = Instant::now();
         let mut text = String::new();
@@ -447,5 +538,137 @@ impl Drop for Worker {
         if let Some(t) = self.thread.take() {
             let _ = t.join();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn without_parameters_it_stays_greedy() {
+        assert_eq!(Sampling::default().steps(), vec![SamplerStep::Greedy]);
+        // top_p and seed alone do not turn sampling on.
+        let s = Sampling {
+            top_p: Some(0.9),
+            seed: Some(7),
+            ..Sampling::default()
+        };
+        assert_eq!(s.steps(), vec![SamplerStep::Greedy]);
+        let zero = Sampling {
+            temperature: Some(0.0),
+            ..s
+        };
+        assert_eq!(zero.steps(), vec![SamplerStep::Greedy]);
+    }
+
+    #[test]
+    fn a_temperature_turns_sampling_on_in_order() {
+        let s = Sampling {
+            temperature: Some(0.7),
+            top_p: Some(0.9),
+            repeat_penalty: Some(1.1),
+            seed: Some(42),
+        };
+        assert_eq!(
+            s.steps(),
+            vec![
+                SamplerStep::RepeatPenalty(1.1),
+                SamplerStep::TopP(0.9),
+                SamplerStep::Temperature(0.7),
+                SamplerStep::Draw { seed: 42 },
+            ]
+        );
+        // No seed: a random one; top_p 1 and penalty 1 change nothing and are left out.
+        let plain = Sampling {
+            temperature: Some(1.0),
+            top_p: Some(1.0),
+            repeat_penalty: Some(1.0),
+            seed: None,
+        };
+        assert_eq!(
+            plain.steps(),
+            vec![
+                SamplerStep::Temperature(1.0),
+                SamplerStep::Draw { seed: RANDOM_SEED },
+            ]
+        );
+    }
+
+    #[test]
+    fn the_repeat_penalty_also_applies_when_greedy() {
+        let s = Sampling {
+            repeat_penalty: Some(1.3),
+            ..Sampling::default()
+        };
+        assert_eq!(
+            s.steps(),
+            vec![SamplerStep::RepeatPenalty(1.3), SamplerStep::Greedy]
+        );
+    }
+
+    #[test]
+    fn out_of_range_values_are_rejected_not_clamped() {
+        assert!(Sampling::default().validate().is_ok());
+        let bad = [
+            Sampling {
+                temperature: Some(-0.1),
+                ..Sampling::default()
+            },
+            Sampling {
+                temperature: Some(2.5),
+                ..Sampling::default()
+            },
+            Sampling {
+                temperature: Some(f32::NAN),
+                ..Sampling::default()
+            },
+            Sampling {
+                top_p: Some(0.0),
+                ..Sampling::default()
+            },
+            Sampling {
+                top_p: Some(1.5),
+                ..Sampling::default()
+            },
+            Sampling {
+                repeat_penalty: Some(0.9),
+                ..Sampling::default()
+            },
+            Sampling {
+                repeat_penalty: Some(f32::INFINITY),
+                ..Sampling::default()
+            },
+        ];
+        for s in bad {
+            assert!(matches!(s.validate(), Err(EngineError::Params(_))), "{s:?}");
+        }
+        let edges = Sampling {
+            temperature: Some(2.0),
+            top_p: Some(1.0),
+            repeat_penalty: Some(2.0),
+            seed: Some(u32::MAX),
+        };
+        assert!(edges.validate().is_ok());
+    }
+
+    #[test]
+    fn a_request_without_sampling_reads_as_greedy() {
+        let req: GenerateRequest =
+            serde_json::from_str(r#"{"prompt":"p","grammar":null,"max_tokens":8}"#).unwrap();
+        assert_eq!(req.sampling, Sampling::default());
+        let req: GenerateRequest = serde_json::from_str(
+            r#"{"prompt":"p","grammar":null,"max_tokens":8,"sampling":{"temperature":0.5,"topP":0.9,"repeatPenalty":1.1,"seed":3}}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            req.sampling,
+            Sampling {
+                temperature: Some(0.5),
+                top_p: Some(0.9),
+                repeat_penalty: Some(1.1),
+                seed: Some(3),
+            }
+        );
     }
 }

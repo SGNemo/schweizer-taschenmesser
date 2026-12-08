@@ -77,7 +77,9 @@ describe('the planner’s local stage', () => {
     });
     expect(onModel).toHaveBeenCalledTimes(1);
     expect(fake.requests).toHaveLength(1);
-    const { prompt, grammar, maxTokens } = fake.requests[0]!;
+    const { prompt, grammar, maxTokens, sampling } = fake.requests[0]!;
+    // The entry pipeline stays greedy: no sampling parameters (those belong to chat profiles).
+    expect(sampling).toBeUndefined();
     expect(prompt).toContain('Heute: 2026-11-09 (Montag)');
     expect(prompt).toContain('k1 | Steuer | 120 min | prio 2 | due 2026-11-12 | day Mo 2026-11-09');
     expect(prompt).toContain('k3 | Blogpost schreiben | 90 min | prio 1 | waits');

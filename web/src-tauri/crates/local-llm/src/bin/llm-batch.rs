@@ -4,9 +4,10 @@
 //! app ships), so what is measured is what runs.
 //!
 //! `llm-batch --model m.gguf --input cases.jsonl --output out.jsonl [--gpu-layers N] [--context N] [--threads N]`
-//! Input line: `{"id": "...", "prompt": "...", "grammar": "...", "max_tokens": 400}`.
+//! Input line: `{"id": "...", "prompt": "...", "grammar": "...", "max_tokens": 400}`, optionally with
+//! `"sampling": {"temperature": 0.7, "topP": 0.9, "repeatPenalty": 1.1, "seed": 1}` (left out = greedy).
 
-use local_llm::{peak_memory_bytes, Engine, GenerateRequest, LoadParams};
+use local_llm::{peak_memory_bytes, Engine, GenerateRequest, LoadParams, Sampling};
 use serde::Deserialize;
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
@@ -18,6 +19,8 @@ struct Case {
     prompt: String,
     grammar: Option<String>,
     max_tokens: Option<u32>,
+    #[serde(default)]
+    sampling: Sampling,
 }
 
 fn arg(args: &[String], name: &str) -> Option<String> {
@@ -54,6 +57,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             prompt: case.prompt,
             grammar: case.grammar,
             max_tokens: case.max_tokens.unwrap_or(400),
+            sampling: case.sampling,
         };
         let row = match engine.generate(&request, &cancel, |_| true) {
             Ok(r) => serde_json::json!({ "id": case.id, "ok": true, "result": r }),

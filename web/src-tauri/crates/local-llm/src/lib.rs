@@ -15,6 +15,7 @@ mod memory;
 pub use download::{download_verified, DownloadError, Progress};
 pub use engine::{
     backend_devices, cpu_supported, Backend, BackendDevice, Engine, EngineError, GenerateRequest,
-    GenerateResult, LoadParams, ModelInfo, StopReason, Worker,
+    GenerateResult, LoadParams, ModelInfo, SamplerStep, Sampling, StopReason, Worker,
+    REPEAT_LAST_N,
 };
 pub use memory::peak_memory_bytes;

@@ -24,6 +24,7 @@
 ## Chat playground (profiles, LoRA)
 
 - **Personal profiles for the built-in model (2026-12-08):** a profile (base model, instructions, examples, parameters, module data preset) is a different way to build the local prompt, no training; PC only, bound to the local engine (never the router), no Android runtime – the phone keeps online models. Code waits for the new model management. LoRA training (stage 2) is not decided: repeat the prototype on the maintainer's PC with real examples first. Open: whether profiles sync between the user's devices. Concept, feasibility, numbers: [features/chat-playground.md](../features/chat-playground.md).
+- **Sampling parameters in the runtime (P1, 2026-12-08):** `GenerateRequest.sampling` (crate `local-llm`), `llm_generate(sampling?)` and `LocalGenerateRequest.sampling` take optional `temperature` 0–2, `topP` (0, 1], `repeatPenalty` 1–2 and `seed`. Left out = greedy, byte for byte today's behaviour; the entry pipeline and the planner never pass it (pinned in `stage.test.ts`, `localStage.test.ts`). Sampling is on only with a temperature above 0; the repeat penalty also works when greedy and looks at the last 64 generated tokens. Out-of-range values are refused (`params: …`), never clamped; `samplingError()` mirrors the Rust ranges for the fake and for P2. Chain: grammar → penalty → top-p → temperature → draw, so a grammar still decides what can come out.
 
 ## Models page (2026-12-08, `feat/models-hub`)
 
