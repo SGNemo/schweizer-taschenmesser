@@ -28,7 +28,12 @@ export function PinnedTools() {
   const tools = useTools();
   // The tool started from a chip (its id); the toolbox panel is not involved.
   const [launched, setLaunched] = useState<string | undefined>();
-  const endLaunch = useCallback(() => setLaunched(undefined), []);
+  const launchedFrom = useRef<string | undefined>(undefined);
+  // Closed: the dialog unmounts (no native focus return), so the chip it came from takes focus back.
+  const endLaunch = useCallback(() => {
+    refocus.current = launchedFrom.current;
+    setLaunched(undefined);
+  }, []);
   // The order just dragged, until the stored one has caught up (no jump back while it is written).
   const [held, setHeld] = useState<string[] | undefined>();
   const [said, setSaid] = useState('');
@@ -98,7 +103,10 @@ export function PinnedTools() {
               <Chip
                 key={tool.id}
                 tool={tool}
-                onOpen={() => setLaunched(tool.id)}
+                onOpen={() => {
+                  launchedFrom.current = tool.id;
+                  setLaunched(tool.id);
+                }}
                 onKeyDown={onKey(tool)}
               />
             ))}

@@ -33,7 +33,7 @@ export function launchFocusTarget(body: ParentNode): HTMLElement | null {
 /**
  * One pinned tool started from the overview: the tool alone (no list, no search) in its own colours, already at
  * work. Esc, the close button, Android's Back or the tool's own "done" end it, and the overview is back with focus
- * on the chip (the native dialog returns it). On every platform the first field takes the focus, also on a phone:
+ * on the chip (`PinnedTools` puts it back). On every platform the first field takes the focus, also on a phone:
  * a tool started for typing opens its keyboard.
  */
 export function ToolLaunch({ tool, onClose }: { tool: ToolManifest; onClose: () => void }) {
