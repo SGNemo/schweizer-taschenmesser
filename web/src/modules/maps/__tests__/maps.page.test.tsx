@@ -799,10 +799,14 @@ describe('places tab (plan group)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Einkaufen' }));
     await waitFor(() => expect(screen.queryByText('Zahnarzt')).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: 'Alle' }));
-    fireEvent.change(screen.getByLabelText('Ort oder Adresse suchen'), { target: { value: 'hugenott' } });
+    fireEvent.change(screen.getByLabelText('Ort oder Adresse suchen'), {
+      target: { value: 'hugenott' },
+    });
     await waitFor(() => expect(screen.queryByText('Büro')).toBeNull());
     expect(screen.getByText('Wochenmarkt')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Ort oder Adresse suchen'), { target: { value: 'nichts' } });
+    fireEvent.change(screen.getByLabelText('Ort oder Adresse suchen'), {
+      target: { value: 'nichts' },
+    });
     expect(await screen.findByText('Keine passenden Orte.')).toBeTruthy();
   });
 
