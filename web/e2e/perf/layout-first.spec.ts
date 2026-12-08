@@ -14,10 +14,12 @@ import {
   readTrace,
   readTraceEvents,
   startTrace,
+  summarizeTrace,
   waitSettled,
   type Arm,
   type CpuProfile,
   type Feel,
+  type TraceEvent,
 } from './feelProbe';
 
 /**
@@ -50,7 +52,9 @@ import {
  * and top functions), LF_FILM=<dir> (screencast of `jump-max`, one png per frame named by ms after the trigger),
  * LF_STALE=1 (pass A of the jumps under a trace, keeping the samples it would drop: what was painted between such a
  * read and the packer's placement), LF_SHOTS=<dir> (light scheme, six window sizes, each window as high as the
- * content: `<LF_LABEL>-<width>.png` and the grid's columns and card widths in `<LF_LABEL>-facts.json`).
+ * content: `<LF_LABEL>-<width>.png` and the grid's columns and card widths in `<LF_LABEL>-facts.json`),
+ * LF_KNOCK=<knock-out>[+<knock-out>][,…] (pass B only, each knock-out in turn per run, see `KNOCK`; `all` = every single
+ * one), with LF_KNOCK_INV=1 one `jump-1920-on` per knock-out with style invalidation tracking.
  */
 const RATE = Number(process.env.LF_RATE ?? 4);
 const RUNS = Number(process.env.LF_RUNS ?? 5);
@@ -1079,10 +1083,549 @@ const summary = (xs: number[]) =>
     ? { med: Math.round(med(xs) * 10) / 10, min: Math.min(...xs), max: Math.max(...xs) }
     : undefined;
 
+// ---------------------------------------------------------------------------------------------------------------
+// LF_KNOCK: knock-out attribution of the resize frame (pass B only, nothing rebuilt)
+
+/**
+ * Knock-outs, each applied after the page settled at the start size and before the trigger. CSS (a style tag, taken
+ * off after the run): `nogrid` (the grid hidden), `nooverview` (every child of the overview frame hidden: the shell's
+ * floor), `nohead`, `noagenda`, `nostrip`, `novw` (every viewport-unit token of `ui/tokens.css` fixed on `:root` at its
+ * start-size value), `fixedleft` / `fixedcentre` (the overview frame `[data-view]` at its start-size width, left /
+ * centred, and the `page` container itself as in V2 of round 1, so the grid's container steps stay), `clipcards` (each
+ * card at its height, its content `content-visibility: hidden`). Script (wrapped before the app loads, active only from
+ * right before the trigger until settled): `noro` (every ResizeObserver callback dropped), `noro-pack` (the observers of
+ * the grid's width probe), `noro-scene` (the observers of a scene box: panorama, sky tile, card picture), `noresize`
+ * (window `resize` and MediaQueryList `change` listeners not called). Combined with `+`, listed with `,`.
+ */
+const KNOCK = process.env.LF_KNOCK?.split(',').filter(Boolean);
+/** LF_KNOCK_INV=1: one traced `jump-1920-on` per knock-out with style invalidation tracking instead of the rounds. */
+const KNOCK_INV = process.env.LF_KNOCK_INV === '1';
+const KNOCK_ALL = [
+  'none',
+  'nogrid',
+  'nooverview',
+  'nohead',
+  'noagenda',
+  'nostrip',
+  'novw',
+  'fixedleft',
+  'fixedcentre',
+  'clipcards',
+  'noro',
+  'noro-pack',
+  'noro-scene',
+  'noresize',
+];
+/** Tokens of `ui/tokens.css` with viewport units (grep `[0-9](vw|vh|dvh|svh|lvh|vmin|vmax)`), and the property to read
+ * each one through. */
+const VW_TOKENS: [string, 'width' | 'font-size'][] = [
+  ['--text-2xl', 'font-size'],
+  ['--text-3xl', 'font-size'],
+  ['--page-reading', 'width'],
+  ['--page-gutter', 'width'],
+];
+
+interface LfK {
+  on: boolean;
+  parts: string[];
+  /** Listeners added while set are not wrapped (the harness's own). */
+  exempt: boolean;
+  targets: Map<ResizeObserver, Set<Element>>;
+  kind: Map<ResizeObserver, string>;
+  dropped: Record<string, number>;
+}
+
+/** Runs before app code: wraps ResizeObserver, window `resize` and MediaQueryList `change` listeners. Inert while off. */
+function lfKInit() {
+  const k: LfK = {
+    on: false,
+    parts: [],
+    exempt: false,
+    targets: new Map(),
+    kind: new Map(),
+    dropped: {},
+  };
+  (window as unknown as { __lfK: LfK }).__lfK = k;
+  const count = (key: string) => (k.dropped[key] = (k.dropped[key] ?? 0) + 1);
+  const drops = (ro: ResizeObserver) => {
+    if (!k.on) return false;
+    if (k.parts.includes('noro')) return true;
+    const kind = k.kind.get(ro);
+    return (
+      (kind === 'pack' && k.parts.includes('noro-pack')) ||
+      (kind === 'scene' && k.parts.includes('noro-scene'))
+    );
+  };
+  const Native = window.ResizeObserver;
+  class Wrapped extends Native {
+    constructor(cb: ResizeObserverCallback) {
+      const box: { self?: ResizeObserver } = {};
+      super((entries, obs) => {
+        if (box.self && drops(box.self)) {
+          count(`ro:${k.kind.get(box.self) ?? 'other'}`);
+          return;
+        }
+        cb(entries, obs);
+      });
+      box.self = this;
+      k.targets.set(this, new Set());
+    }
+    observe(t: Element, o?: ResizeObserverOptions) {
+      k.targets.get(this)?.add(t);
+      super.observe(t, o);
+    }
+    unobserve(t: Element) {
+      k.targets.get(this)?.delete(t);
+      super.unobserve(t);
+    }
+    disconnect() {
+      k.targets.get(this)?.clear();
+      super.disconnect();
+    }
+  }
+  window.ResizeObserver = Wrapped;
+  type L = EventListenerOrEventListenerObject;
+  type Target = { addEventListener: unknown; removeEventListener: unknown };
+  const patch = (target: Target, type: string, key: string) => {
+    const add = target.addEventListener as EventTarget['addEventListener'];
+    const remove = target.removeEventListener as EventTarget['removeEventListener'];
+    const map = new WeakMap<object, L>();
+    target.addEventListener = function (
+      this: EventTarget,
+      t: string,
+      fn: L | null,
+      o?: boolean | AddEventListenerOptions,
+    ) {
+      if (t !== type || !fn || k.exempt) return add.call(this, t, fn, o);
+      let w = map.get(fn);
+      if (!w) {
+        w = function (this: unknown, e: Event) {
+          if (k.on && k.parts.includes('noresize')) {
+            count(key);
+            return;
+          }
+          if (typeof fn === 'function') fn.call(this, e);
+          else fn.handleEvent(e);
+        };
+        map.set(fn, w);
+      }
+      add.call(this, t, w, o);
+    };
+    target.removeEventListener = function (
+      this: EventTarget,
+      t: string,
+      fn: L | null,
+      o?: boolean | EventListenerOptions,
+    ) {
+      remove.call(this, t, (fn && map.get(fn)) ?? fn, o);
+    };
+  };
+  patch(window, 'resize', 'resize');
+  const mq = MediaQueryList.prototype as unknown as Target & {
+    addListener: (fn: L | null) => void;
+    removeListener: (fn: L | null) => void;
+  };
+  patch(mq, 'change', 'mq-change');
+  mq.addListener = function (this: MediaQueryList, fn: L | null) {
+    if (fn) this.addEventListener('change', fn);
+  };
+  mq.removeListener = function (this: MediaQueryList, fn: L | null) {
+    if (fn) this.removeEventListener('change', fn);
+  };
+}
+
+/** The CSS of the knock-outs in `parts`, from the page as it stands (start size); marks the overview frame. */
+function lfKCss([parts, tokens]: readonly [string[], [string, string][]]) {
+  const grid = document.querySelector('[data-testid="home-grid"]')!;
+  const frame = grid.closest('[data-view]') as HTMLElement;
+  frame.setAttribute('data-lf-frame', '');
+  const css: string[] = [];
+  const found: Record<string, unknown> = {};
+  for (const p of parts) {
+    if (p === 'nogrid') css.push('[data-testid="home-grid"]{display:none!important}');
+    if (p === 'nooverview') css.push('[data-lf-frame] > *{display:none!important}');
+    const hide = { nohead: 'overview-head', noagenda: 'agenda', nostrip: 'attention' }[p];
+    if (hide) {
+      found[p] = document.querySelectorAll(`[data-testid="${hide}"]`).length;
+      css.push(`[data-testid="${hide}"]{display:none!important}`);
+    }
+    if (p === 'novw') {
+      const vals: Record<string, string> = {};
+      for (const [name, prop] of tokens) {
+        const el = document.createElement('div');
+        el.style.cssText = `position:absolute;visibility:hidden;${prop}:var(${name})`;
+        document.body.append(el);
+        vals[name] = getComputedStyle(el).getPropertyValue(prop);
+        el.remove();
+      }
+      found.novw = vals;
+      css.push(
+        `:root{${Object.entries(vals)
+          .map(([n, v]) => `${n}:${v}!important`)
+          .join(';')}}`,
+      );
+    }
+    if (p === 'fixedleft' || p === 'fixedcentre') {
+      const w = frame.getBoundingClientRect().width;
+      const row = getComputedStyle(frame.parentElement!).flexDirection.startsWith('row');
+      found[p] = { width: w, parentRow: row };
+      css.push(
+        `[data-lf-frame]{container:page / inline-size;width:${w}px!important;max-width:none!important;` +
+          `margin-inline:${p === 'fixedleft' ? '0 auto' : 'auto'}!important;${row ? 'flex-grow:0!important;' : ''}}`,
+      );
+    }
+    if (p === 'clipcards') {
+      const cards = Array.from(grid.querySelectorAll(':scope > [data-testid^="widget-"]'));
+      found.clipcards = cards.length;
+      for (const c of cards)
+        css.push(
+          `[data-testid="${c.getAttribute('data-testid')}"]{height:${c.getBoundingClientRect().height}px!important}`,
+        );
+      css.push('[data-testid^="widget-"] > *{content-visibility:hidden!important}');
+    }
+  }
+  return { css: css.join('\n'), found };
+}
+
+/** Right before the trigger: sorts the observers, marks the trace and switches the script knock-outs on. */
+function lfKOn(parts: string[]) {
+  const k = (window as unknown as { __lfK: LfK }).__lfK;
+  const f = (window as unknown as { __feel: Feel }).__feel;
+  const grid = document.querySelector('[data-testid="home-grid"]');
+  const probe = grid?.previousElementSibling;
+  const scene = (t: Element) =>
+    t.matches('[data-testid="panorama"],[data-testid="sky-tile"]') ||
+    (t.getAttribute('aria-hidden') === 'true' &&
+      t.firstElementChild?.tagName.toLowerCase() === 'svg');
+  const kinds: Record<string, { observers: number; targets: number }> = {};
+  for (const [ro, ts] of k.targets) {
+    const list = [...ts];
+    const kind = probe && ts.has(probe) ? 'pack' : list.some(scene) ? 'scene' : 'other';
+    k.kind.set(ro, kind);
+    const e = (kinds[kind] ??= { observers: 0, targets: 0 });
+    e.observers++;
+    e.targets += list.length;
+  }
+  k.exempt = true;
+  addEventListener('resize', () => f.raf(() => f.raf(() => performance.mark('lfK:first'))), {
+    once: true,
+  });
+  k.exempt = false;
+  performance.mark('lfK:t0');
+  k.dropped = {};
+  k.parts = parts;
+  k.on = true;
+  return { kinds, probeHeight: probe ? probe.getBoundingClientRect().height : -1 };
+}
+
+function lfKOff() {
+  const k = (window as unknown as { __lfK: LfK }).__lfK;
+  k.on = false;
+  k.parts = [];
+  return k.dropped;
+}
+
+/**
+ * Counts on the main thread, over the run and between the trigger and the first frame's double rAF (`lfK:t0` →
+ * `lfK:first`, jumps only): style recalcs and their elements, layouts and their dirty / total objects, paints, and
+ * raster ms (tile workers).
+ */
+function knockTrace(events: TraceEvent[]) {
+  const threads = new Map<string, string>();
+  for (const e of events)
+    if (e.ph === 'M' && e.name === 'thread_name')
+      threads.set(`${e.pid}:${e.tid}`, e.args?.name ?? '?');
+  const t0 = events.find((e) => e.name === 'lfK:t0')?.ts;
+  const t1 = events.find((e) => e.name === 'lfK:first')?.ts;
+  const zero = () => ({
+    styleMs: 0,
+    styles: 0,
+    styleElements: 0,
+    layoutMs: 0,
+    layoutCount: 0,
+    dirtyObjects: 0,
+    totalObjects: 0,
+    paints: 0,
+    paintMs: 0,
+    rasterMs: 0,
+  });
+  const all = zero();
+  const first = zero();
+  for (const e of events) {
+    if (e.ph !== 'X' || e.dur === undefined) continue;
+    const thread = threads.get(`${e.pid}:${e.tid}`) ?? '?';
+    const inFirst = t0 !== undefined && t1 !== undefined && e.ts! >= t0 && e.ts! <= t1;
+    const add = (fn: (s: ReturnType<typeof zero>) => void) => {
+      fn(all);
+      if (inFirst) fn(first);
+    };
+    if (thread.startsWith('CompositorTileWorker') && e.name === 'RasterTask')
+      add((s) => (s.rasterMs += e.dur! / 1000));
+    if (thread !== 'CrRendererMain') continue;
+    const a = e.args as
+      | { elementCount?: number; beginData?: { dirtyObjects?: number; totalObjects?: number } }
+      | undefined;
+    if (e.name === 'UpdateLayoutTree')
+      add((s) => {
+        s.styles++;
+        s.styleMs += e.dur! / 1000;
+        s.styleElements += Number(a?.elementCount ?? 0);
+      });
+    if (e.name === 'Layout')
+      add((s) => {
+        s.layoutCount++;
+        s.layoutMs += e.dur! / 1000;
+        s.dirtyObjects += Number(a?.beginData?.dirtyObjects ?? 0);
+        s.totalObjects += Number(a?.beginData?.totalObjects ?? 0);
+      });
+    if (e.name === 'Paint')
+      add((s) => {
+        s.paints++;
+        s.paintMs += e.dur! / 1000;
+      });
+  }
+  const r = (s: ReturnType<typeof zero>) =>
+    Object.fromEntries(Object.entries(s).map(([k, v]) => [k, Math.round(v * 10) / 10]));
+  return {
+    trace: r(all),
+    traceFirst: t0 !== undefined && t1 !== undefined ? r(first) : undefined,
+    traceFirstMs:
+      t0 !== undefined && t1 !== undefined ? Math.round((t1 - t0) / 100) / 10 : undefined,
+  };
+}
+
+/** Where a node is: the top-level region of the shell or the overview. */
+function regionOf(this: Node) {
+  const el = this instanceof Element ? this : this.parentElement;
+  if (!el) return 'detached';
+  if (!el.isConnected) return 'detached';
+  const pairs: [string, string][] = [
+    ['[data-testid="overview-head"]', 'head'],
+    ['[data-testid="attention"]', 'strip'],
+    ['[data-testid="agenda"]', 'agenda'],
+    ['[data-testid^="widget-"]', 'grid cards'],
+    ['[data-testid="home-grid"]', 'grid'],
+    ['[data-view]', 'overview other'],
+    ['header', 'top bar'],
+    ['nav, aside', 'sidebar'],
+    ['main', 'main other'],
+  ];
+  for (const [sel, name] of pairs) if (el.closest(sel)) return name;
+  return el === document.documentElement || el === document.body
+    ? el.tagName.toLowerCase()
+    : 'other';
+}
+
+/** LF_KNOCK_INV: style invalidation reasons by affected element count, and the regions of the invalidated nodes. */
+async function invalidations(c: Ctx, parts: string[]) {
+  const { page, cdp } = c;
+  const sc = SCENARIOS.find((s) => s.name === 'jump-1920-on')!;
+  const tag = await applyKnock(page, sc, parts);
+  await startTrace(cdp, ['disabled-by-default-devtools.timeline.invalidationTracking']);
+  await page.evaluate(() => ((window as unknown as { __lfK: LfK }).__lfK.exempt = true));
+  await page.evaluate(arm, { first: 'resize' } as Arm);
+  await page.evaluate(lfKOn, parts);
+  await trigger(page, sc);
+  const r = await page.evaluate(waitSettled, [QUIET, CAP, tag.extra] as const);
+  await page.evaluate(lfKOff);
+  const events = await readTraceEvents(cdp);
+  const t0 = events.find((e) => e.name === 'lfK:t0')?.ts ?? 0;
+  const t1 = events.find((e) => e.name === 'lfK:first')?.ts ?? Infinity;
+  type Data = {
+    reason?: string;
+    nodeId?: number;
+    nodeName?: string;
+    subtree?: boolean;
+    extraData?: string;
+    invalidationList?: Record<string, unknown>[];
+    invalidatedSelectorId?: string;
+    changedClass?: string;
+    changedAttribute?: string;
+    changedId?: string;
+    changedPseudo?: string;
+    selectors?: unknown[];
+  };
+  const inv = events.filter((e) => /Invalidation/.test(e.name));
+  const samples: Record<string, unknown[]> = {};
+  const byReason = (window: 'all' | 'first') => {
+    const out: Record<string, { events: number; nodes: Set<number>; subtree: number }> = {};
+    for (const e of inv) {
+      if (window === 'first' && (e.ts! < t0 || e.ts! > t1)) continue;
+      const d = ((e.args as { data?: Data } | undefined)?.data ?? {}) as Data;
+      const detail = [
+        d.reason,
+        d.changedClass && `class .${d.changedClass}`,
+        d.changedAttribute && `attr [${d.changedAttribute}]`,
+        d.changedId && `id #${d.changedId}`,
+        d.changedPseudo && `pseudo ${d.changedPseudo}`,
+        d.extraData,
+        d.invalidationList?.length
+          ? `list ${JSON.stringify(d.invalidationList).slice(0, 140)}`
+          : '',
+        d.selectors?.length ? `sel ${JSON.stringify(d.selectors).slice(0, 140)}` : '',
+      ]
+        .filter(Boolean)
+        .join(' | ');
+      const key = `${e.name}: ${detail || '?'}`;
+      const o = (out[key] ??= { events: 0, nodes: new Set(), subtree: 0 });
+      o.events++;
+      if (d.nodeId !== undefined) o.nodes.add(d.nodeId);
+      if (d.subtree) o.subtree++;
+      if ((samples[e.name] ??= []).length < 8) samples[e.name]!.push(e.args);
+    }
+    return Object.entries(out)
+      .map(([k, v]) => ({ key: k, events: v.events, nodes: v.nodes.size, subtree: v.subtree }))
+      .sort((a, b) => b.nodes - a.nodes || b.events - a.events);
+  };
+  // the regions of the nodes whose style recalc was scheduled (StyleRecalcInvalidationTracking)
+  const regionsOf = async (window: 'all' | 'first') => {
+    const ids = new Set<number>();
+    for (const e of inv) {
+      if (e.name !== 'StyleRecalcInvalidationTracking') continue;
+      if (window === 'first' && (e.ts! < t0 || e.ts! > t1)) continue;
+      const id = (e.args as { data?: Data } | undefined)?.data?.nodeId;
+      if (id !== undefined) ids.add(id);
+    }
+    const regions: Record<string, number> = {};
+    let n = 0;
+    await cdp.send('DOM.getDocument', { depth: 0 });
+    for (const id of ids) {
+      if (n++ >= 4000) break;
+      let region = 'gone';
+      try {
+        const { object } = (await cdp.send('DOM.resolveNode', { backendNodeId: id })) as {
+          object: { objectId?: string };
+        };
+        if (object.objectId) {
+          const res = (await cdp.send('Runtime.callFunctionOn', {
+            objectId: object.objectId,
+            functionDeclaration: regionOf.toString(),
+            returnByValue: true,
+          })) as { result: { value?: string } };
+          region = res.result.value ?? '?';
+          await cdp.send('Runtime.releaseObject', { objectId: object.objectId });
+        }
+      } catch {
+        // node gone
+      }
+      regions[region] = (regions[region] ?? 0) + 1;
+    }
+    return { nodes: ids.size, regions };
+  };
+  const out = {
+    first: r.first,
+    ...knockTrace(events),
+    names: Object.fromEntries(
+      [...new Set(inv.map((e) => e.name))].map((n) => [n, inv.filter((e) => e.name === n).length]),
+    ),
+    top: byReason('all').slice(0, 25),
+    topFirst: byReason('first').slice(0, 25),
+    regions: await regionsOf('all'),
+    regionsFirst: await regionsOf('first'),
+    samples,
+  };
+  await removeKnock(page, tag);
+  return out;
+}
+
+interface Applied {
+  handle: Awaited<ReturnType<Page['addStyleTag']>> | null;
+  extra: string;
+  found: Record<string, unknown>;
+}
+
+/** Start size, settled; then the CSS knock-outs, settled again. */
+async function applyKnock(page: Page, sc: Scenario, parts: string[]): Promise<Applied> {
+  await startAt(page, sc.from);
+  const extra = parts.some((p) => p === 'nogrid' || p === 'nooverview') ? '' : 'grid';
+  const { css, found } = await page.evaluate(lfKCss, [parts, VW_TOKENS] as const);
+  const handle = css ? await page.addStyleTag({ content: css }) : null;
+  await page.evaluate(arm, { first: 'now', extra } as Arm & { extra: string });
+  await page.evaluate(waitSettled, [QUIET, CAP, extra] as const);
+  return { handle, extra, found };
+}
+
+async function removeKnock(page: Page, a: Applied) {
+  if (!a.handle) return;
+  await a.handle.evaluate((el) => (el as Element).remove());
+  await quiet(page);
+}
+
+/** One timing run (as pass B) under the knock-outs in `parts`. */
+async function passK(c: Ctx, sc: Scenario, parts: string[]) {
+  const { page, cdp } = c;
+  const applied = await applyKnock(page, sc, parts);
+  await startTrace(cdp);
+  const before = await metrics(cdp);
+  await page.evaluate(lfBStart);
+  await page.evaluate(() => ((window as unknown as { __lfK: LfK }).__lfK.exempt = true));
+  await page.evaluate(arm, { first: sc.steps ? 'now' : 'resize', extra: applied.extra } as Arm & {
+    extra: string;
+  });
+  const t0 = await page.evaluate(() => (window as unknown as { __feel: Feel }).__feel.t0);
+  const on = await page.evaluate(lfKOn, parts);
+  const steps = await trigger(page, sc, cdp);
+  const r = await page.evaluate(waitSettled, [QUIET, CAP, applied.extra] as const);
+  const after = await metrics(cdp);
+  const dropped = await page.evaluate(lfKOff);
+  const extra = await page.evaluate(lfBCollect, [t0, t0 + (r.settled as number) + 1] as const);
+  const events = await readTraceEvents(cdp);
+  const sum = summarizeTrace(events, sc.steps ?? 1);
+  const sample: Record<string, unknown> = {
+    first: r.first,
+    settled: r.settled,
+    capped: r.capped,
+    ...cdpDeltas(before, after),
+    paintMs: sum.paintMs,
+    ...knockTrace(events),
+    commits: extra.commits,
+    rendered: extra.rendered,
+    found: applied.found,
+    observers: on.kinds,
+    dropped,
+  };
+  if (steps) {
+    sample.stepTimes = steps.times.map((x) => Math.round(x * 10) / 10);
+    sample.stepWork = steps.work;
+  }
+  await removeKnock(page, applied);
+  return sample;
+}
+
+async function knockRun(c: Ctx, list: Scenario[]) {
+  const knocks = KNOCK!.includes('all') ? KNOCK_ALL : KNOCK!;
+  const file = `${OUT}/${LABEL}-knock-${RATE}x.json`;
+  if (KNOCK_INV) {
+    const out: Record<string, unknown> = {};
+    for (const knock of knocks) out[knock] = await invalidations(c, knock.split('+'));
+    writeFileSync(`${OUT}/${LABEL}-invalidation-${RATE}x.json`, JSON.stringify(out, null, 2));
+    console.log(`written ${OUT}/${LABEL}-invalidation-${RATE}x.json`);
+    return;
+  }
+  const res: Record<string, Record<string, Record<string, unknown>[]>> = {};
+  for (let r = 0; r < RUNS; r++) {
+    const began = Date.now();
+    for (const knock of knocks)
+      for (const sc of list) {
+        const parts = knock === 'none' ? [] : knock.split('+');
+        ((res[sc.name] ??= {})[knock] ??= []).push(await passK(c, sc, parts));
+      }
+    writeFileSync(
+      file,
+      JSON.stringify({ meta: { label: LABEL, rate: RATE, runs: r + 1, knocks }, res }, null, 2),
+    );
+    console.log(
+      `knock ${RATE}x run ${r + 1}/${RUNS} (${Math.round((Date.now() - began) / 1000)} s)`,
+    );
+  }
+  console.log(`written ${file}`);
+}
+
 async function run(page: Page) {
   test.setTimeout(6 * 3_600_000);
   await page.addInitScript(feelProbe, { renders: false });
   await page.addInitScript(lfInit);
+  if (KNOCK) await page.addInitScript(lfKInit);
   await page.addInitScript(() => localStorage.setItem('tm-home-view', 'all'));
   await startSeeded(page);
   await page.addInitScript(nativeFrames);
@@ -1096,6 +1639,7 @@ async function run(page: Page) {
   mkdirSync(OUT, { recursive: true });
   if (FILM) return film(c, FILM);
   if (SHOTS) return shots(page, SHOTS);
+  if (KNOCK) return knockRun(c, list);
   if (STALE) {
     const diag: Record<string, unknown[]> = {};
     for (let r = 0; r < RUNS; r++) {

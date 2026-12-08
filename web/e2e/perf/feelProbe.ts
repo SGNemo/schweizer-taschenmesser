@@ -402,7 +402,11 @@ export interface TraceEvent {
  * (top frame in `/assets/`, without the harness's own reads).
  */
 export async function readTrace(cdp: CDPSession, steps = 1): Promise<Record<string, unknown>> {
-  const events = await readTraceEvents(cdp);
+  return summarizeTrace(await readTraceEvents(cdp), steps);
+}
+
+/** `readTrace` on events already read (`readTraceEvents`). */
+export function summarizeTrace(events: TraceEvent[], steps = 1): Record<string, unknown> {
   const threads = new Map<string, string>();
   for (const e of events)
     if (e.ph === 'M' && e.name === 'thread_name')
@@ -503,7 +507,8 @@ export async function readTraceEvents(cdp: CDPSession): Promise<TraceEvent[]> {
   return Array.isArray(parsed) ? parsed : (parsed.traceEvents ?? []);
 }
 
-export async function startTrace(cdp: CDPSession) {
+/** `extra`: more trace categories (e.g. `disabled-by-default-devtools.timeline.invalidationTracking`). */
+export async function startTrace(cdp: CDPSession, extra: string[] = []) {
   await cdp.send('Tracing.start', {
     transferMode: 'ReturnAsStream',
     traceConfig: {
@@ -513,6 +518,7 @@ export async function startTrace(cdp: CDPSession) {
         'disabled-by-default-devtools.timeline.stack',
         'blink.user_timing',
         'cc',
+        ...extra,
       ],
     },
   });
