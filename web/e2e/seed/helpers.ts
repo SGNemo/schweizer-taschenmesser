@@ -48,6 +48,20 @@ type State = Exclude<BrowserContextOptions['storageState'], string | undefined>;
  * (no viewport or phone emulation; no seed code reads them) and built by the first test that needs it, which
  * gets two extra minutes on its timeout for that.
  */
+/**
+ * FEEL_ARRIVAL=<fade>,<hold|nohold> (e.g. `out60,nohold`): the Dev-Preview's "Seitenwechsel" setting
+ * (`layout/arrival/devArrival.ts`) written before boot, so the feel measurement and the seed guards run per variant.
+ * Unset: nothing written (the default, `linear120,hold`).
+ */
+export function arrivalFromEnv(): { fade: string; hold: boolean } | undefined {
+  const raw = process.env.FEEL_ARRIVAL;
+  if (!raw) return undefined;
+  const [fade = 'linear120', hold = 'hold'] = raw.split(',');
+  if (!['linear120', 'out60', 'none'].includes(fade) || !['hold', 'nohold'].includes(hold))
+    throw new Error(`FEEL_ARRIVAL: expected <linear120|out60|none>,<hold|nohold>, got ${raw}`);
+  return { fade, hold: hold === 'hold' };
+}
+
 export const test = base.extend<
   { seeded: SeedSnapshot | null },
   { seedSnapshot: { has: (o: SeedSnapshot) => boolean; get: (o: SeedSnapshot) => Promise<State> } }
@@ -89,6 +103,18 @@ export const test = base.extend<
     },
     { scope: 'worker' },
   ],
+  context: async ({ context }, provide) => {
+    const arrival = arrivalFromEnv();
+    if (arrival)
+      await context.addInitScript((value) => {
+        try {
+          localStorage.setItem('nemo-dev-arrival', value);
+        } catch {
+          // storage blocked: the default arrival
+        }
+      }, JSON.stringify(arrival));
+    await provide(context);
+  },
   storageState: async ({ seeded, seedSnapshot, storageState }, provide, testInfo) => {
     if (!seeded) return provide(storageState);
     // Building the snapshot runs inside this test's time budget: give it the time seedApp may take.
