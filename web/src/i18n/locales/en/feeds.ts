@@ -64,6 +64,32 @@ export const feeds: Strings['feeds'] & FeedsStrings = {
     tapHint: 'Tap a name to see the latest articles.',
     previewOf: (name: string) => `Preview ${name}`,
   },
+  headlines: {
+    open: (name: string) => `Open ${name}`,
+    back: 'All feeds',
+    refresh: 'Refresh',
+    refreshing: 'Refreshing …',
+    website: 'Open website',
+    label: 'Headlines',
+    fetched: (age: string) => `Fetched ${age}`,
+    notFetched: 'Not fetched yet. “Refresh” brings the latest headlines.',
+    noItems: 'This feed has no articles right now.',
+    noProxy:
+      'Nemo fetches headlines in the app or with your own sync server. The website is one tap away.',
+    network: 'The feed is not answering right now. Try “Refresh” again later.',
+    notFeed: 'There is no feed at this address right now. You can change it under “Edit”.',
+    privacy:
+      'Nemo fetches headlines only when you open a feed or tap “Refresh”, and keeps them only until the next fetch. Nothing is saved.',
+    save: (title: string) => `Save to list: ${title}`,
+    saved: 'Saved to the list',
+    savedMark: (title: string) => `On the list: ${title}`,
+    media: { audio: 'Episode', video: 'Video' },
+    age: {
+      now: 'just now',
+      minutes: (n: number) => `${n} min ago`,
+      hours: (n: number) => `${n} h ago`,
+    },
+  },
   catalog: {
     label: 'Starter catalogue',
     lang: 'Language of the sources',
