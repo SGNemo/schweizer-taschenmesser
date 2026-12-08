@@ -42,7 +42,9 @@ export function ComparePanel({
   // Leaving the page stops the run: the model that answers now ends, the rest never start.
   useEffect(() => () => abort.current?.abort(), []);
 
-  const askable = items.filter((x) => x.kind === 'ollama' || (x.installed && !readOnly));
+  const askable = items.filter(
+    (x) => x.kind === 'ollama' || (!readOnly && (x.kind === 'own' || x.installed)),
+  );
 
   async function ask() {
     const text = question.trim();
@@ -74,6 +76,16 @@ export function ComparePanel({
         { label: r.speed, value: c.unknown },
         { label: r.strength, value: c.ollamaStrength },
       ];
+    if (item.kind === 'own') {
+      const tps = measured?.[item.model.file];
+      return [
+        { label: r.size, value: m.card.size(gib(item.model.bytes)) },
+        { label: r.ram, value: c.unknown },
+        { label: r.speed, value: tps ? c.speedMeasured(oneDecimal().format(tps)) : c.unknown },
+        { label: r.german, value: c.notEstimated },
+        { label: r.strength, value: c.ownStrength },
+      ];
+    }
     const model = item.model;
     const tps = measured?.[model.file];
     const est = facts ? estimatedSpeed(model, facts) : undefined;
@@ -98,7 +110,9 @@ export function ComparePanel({
   const answer = (item: CompareItem) => {
     const s: TrialState | undefined =
       states[item.key] ??
-      (item.kind === 'builtin' && (!item.installed || readOnly) ? { state: 'skipped' } : undefined);
+      (item.kind !== 'ollama' && (readOnly || (item.kind === 'builtin' && !item.installed))
+        ? { state: 'skipped' }
+        : undefined);
     if (!s) return null;
     if (s.state === 'skipped') return <p className={styles.muted}>{tr.notInstalled}</p>;
     if (s.state === 'waiting') return <p className={styles.muted}>{tr.waiting}</p>;
@@ -189,13 +203,14 @@ export function ComparePanel({
             data-testid={`models-compare-${item.key}`}
           >
             <h3 className={styles.cardTitle}>
-              {item.kind === 'builtin' ? (
-                item.model.label
-              ) : (
+              {item.kind === 'ollama' ? (
                 <span className={styles.mono}>{item.model}</span>
+              ) : (
+                item.model.label
               )}
             </h3>
             {item.kind === 'ollama' ? <p className={styles.muted}>{c.ollama}</p> : null}
+            {item.kind === 'own' ? <p className={styles.muted}>{m.own.badge}</p> : null}
             <dl className={styles.compareFacts}>
               {rowsOf(item).map((f) => (
                 <div key={f.label}>

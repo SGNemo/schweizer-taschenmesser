@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { findModel, findModelByFile, LOCAL_MODELS } from '@/core/ai/local/catalogue';
+import {
+  defaultOwnLabel,
+  isOwnFile,
+  isReady,
+  ownModels,
+  type LocalChatModel,
+} from '@/core/ai/local/own';
 import { useLocalPrefs } from '@/core/ai/local/prefs';
 import { useLocalModel } from '@/core/ai/local/state';
 import { supportsEffort } from '@/core/ai/providers/claude';
@@ -73,11 +80,19 @@ export function SetupBadges({
     );
   }
   if (thread.engine === 'local') {
-    const installed = LOCAL_MODELS.filter((m) => status?.models.some((x) => x.file === m.file));
-    const own = thread.localModel ? findModel(thread.localModel) : undefined;
-    const ownHere = own !== undefined && installed.includes(own);
+    // Installed catalogue models, then own GGUF files that have a template (chat only).
+    const installed: LocalChatModel[] = [
+      ...LOCAL_MODELS.filter((m) => status?.models.some((x) => x.file === m.file)),
+      ...ownModels(status, prefs).filter(isReady),
+    ];
+    const chosen = thread.localModel;
+    const ownHere = chosen ? installed.find((m) => m.id === chosen) : undefined;
+    const missingLabel =
+      chosen && !ownHere
+        ? (findModel(chosen)?.label ?? (isOwnFile(chosen) ? defaultOwnLabel(chosen) : undefined))
+        : undefined;
     // The model that answers: the chat's own where it is installed, else the device's chosen one.
-    const answering = ownHere ? own : findModelByFile(prefs.file);
+    const answering: LocalChatModel | undefined = ownHere ?? findModelByFile(prefs.file);
     return (
       <div className={styles.setupRow}>
         <button
@@ -95,16 +110,16 @@ export function SetupBadges({
         {localOpen ? (
           <Dialog open onClose={() => setLocalOpen(false)} title={tAi.models.chatSwitch.label}>
             <div className={styles.facts}>
-              {own && !ownHere ? (
+              {missingLabel ? (
                 <p className={styles.usage} role="status" data-testid="chat-local-missing">
-                  {tAi.models.chatSwitch.missing(own.label)}
+                  {tAi.models.chatSwitch.missing(missingLabel)}
                 </p>
               ) : null}
               <ul className={styles.choices} data-testid="chat-local-choices">
                 {installed.map((m) => (
                   <Choice
                     key={m.id}
-                    current={m === answering}
+                    current={m.id === answering?.id}
                     main={m.label}
                     onClick={() => {
                       setLocalOpen(false);

@@ -54,6 +54,8 @@ The built-in local model runs only on your device, offline and free. Whether you
 
 Under _Chat → Models_ (open it from the model choice in the chat head, "All models …"; also in _Settings → AI → Local model_ via "Models") you see which local models suit your device: memory, graphics card and free space are compared, and one model is marked "Recommended for this device". You can filter by size, purpose and German, download with a pause and resume button, and delete models again. Pick a model for a single chat with "Use in this chat"; your default model stays as it is. Models you installed in Ollama are listed there too.
 
+**Your own GGUF file (Windows app only):** under "Installed" → "Add your own GGUF file …" you pick a model you already have on your computer. Nemo checks the file format, copies the file into the models folder and computes its checksum on the way; your original file stays where it is. Then choose the template (for example "Llama 3" or "ChatML"); the model won't answer before that. Own models are for the chat only, not for entries or the planner, and Nemo doesn't estimate their German.
+
 ## Chat
 
 The **Chat** module (enable it in the module library) is a simple chat with several conversations. Each chat answers either with the **built-in local model** (Windows only, offline, free) or with **your providers** from Settings → AI.

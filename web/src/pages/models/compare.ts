@@ -4,6 +4,7 @@
  */
 import type { ProviderEntry } from '@/core/ai/config';
 import type { CatalogueModel } from '@/core/ai/local/catalogue';
+import type { LocalChatModel } from '@/core/ai/local/own';
 import { recordLocalSpeed } from '@/core/ai/local/prefs';
 import { formatChat } from '@/core/ai/local/prompts/v1';
 import { withLocalModel } from '@/core/ai/local/state';
@@ -18,10 +19,13 @@ export const TRIAL_MAX_TOKENS = 256;
 
 export type CompareItem =
   | { kind: 'builtin'; key: string; model: CatalogueModel; installed: boolean }
+  /** An own GGUF file with a template (only those can be picked): always installed. */
+  | { kind: 'own'; key: string; model: LocalChatModel }
   | { kind: 'ollama'; key: string; entry: ProviderEntry; model: string };
 
 export const builtinKey = (id: string): string => `builtin:${id}`;
 export const ollamaKey = (model: string): string => `ollama:${model}`;
+export const ownKey = (file: string): string => `own:${file}`;
 
 /** Adds or removes `key`; adding beyond `MAX_COMPARE` changes nothing. */
 export function toggleKey(keys: readonly string[], key: string, on: boolean): string[] {
@@ -47,7 +51,7 @@ export interface TrialAnswer {
 
 export interface TrialDeps {
   builtin(
-    model: CatalogueModel,
+    model: LocalChatModel,
     system: string,
     question: string,
     signal: AbortSignal,
@@ -124,7 +128,7 @@ export async function runTrial(
   report: (key: string, state: TrialState) => void,
   deps: TrialDeps = defaultTrialDeps(),
 ): Promise<void> {
-  const runnable = (x: CompareItem) => x.kind === 'ollama' || x.installed;
+  const runnable = (x: CompareItem) => x.kind !== 'builtin' || x.installed;
   for (const item of items)
     report(item.key, runnable(item) ? { state: 'waiting' } : { state: 'skipped' });
   for (const item of items) {
@@ -142,9 +146,9 @@ export async function runTrial(
     const started = deps.clock();
     try {
       const answer =
-        item.kind === 'builtin'
-          ? await deps.builtin(item.model, system, question, signal, onToken)
-          : await deps.ollama(item.entry, item.model, system, question, signal, onToken);
+        item.kind === 'ollama'
+          ? await deps.ollama(item.entry, item.model, system, question, signal, onToken)
+          : await deps.builtin(item.model, system, question, signal, onToken);
       const ms = deps.clock() - started;
       if (signal.aborted) report(item.key, { state: 'cancelled' });
       else if (!answer || !answer.text.trim()) report(item.key, { state: 'failed' });

@@ -148,6 +148,97 @@ pub fn has_room(free: Option<u64>, remaining: u64) -> bool {
     }
 }
 
+/// Prefix of the files the user added from their own disk ("Eigene GGUF-Datei"). No catalogue file
+/// starts with it, so an own file can never pass for a catalogue model (the webview resolves the
+/// entry stage and the planner through the catalogue only).
+pub const OWN_PREFIX: &str = "own-";
+/// Longest cleaned stem of an own file: `own-` + 40 + `-99.gguf` stays far below the 60 characters a
+/// chat may store as its model.
+const OWN_STEM_MAX: usize = 40;
+/// A GGUF file starts with these four bytes.
+pub const GGUF_MAGIC: &[u8; 4] = b"GGUF";
+/// Smaller files cannot hold a language model.
+const OWN_MIN_BYTES: u64 = 1024 * 1024;
+
+/// The name an imported file gets in the models folder: `own-<cleaned stem>.gguf`, with `-2`, `-3`, …
+/// when `taken` says the name is in use. `None` when 99 names are taken.
+pub fn own_file_name(original: &str, taken: impl Fn(&str) -> bool) -> Option<String> {
+    let stem = original.rsplit(['/', '\\']).next().unwrap_or(original);
+    let stem = match stem.len().checked_sub(5) {
+        Some(cut) if stem.is_char_boundary(cut) && stem[cut..].eq_ignore_ascii_case(".gguf") => {
+            &stem[..cut]
+        }
+        _ => stem,
+    };
+    let mut clean = String::new();
+    for c in stem.chars() {
+        let c = if c.is_ascii_alphanumeric() || matches!(c, '.' | '_') {
+            c
+        } else {
+            '-'
+        };
+        if c == '-' && (clean.is_empty() || clean.ends_with('-')) {
+            continue;
+        }
+        clean.push(c);
+        if clean.len() >= OWN_STEM_MAX {
+            break;
+        }
+    }
+    let clean = clean.trim_matches(['-', '.']);
+    let clean = if clean.is_empty() { "model" } else { clean };
+    (1..100).find_map(|n| {
+        let name = if n == 1 {
+            format!("{OWN_PREFIX}{clean}.gguf")
+        } else {
+            format!("{OWN_PREFIX}{clean}-{n}.gguf")
+        };
+        (valid_file_name(&name) && !taken(&name)).then_some(name)
+    })
+}
+
+/// Can the picked file be a model at all? Checked before anything is copied.
+pub fn check_import(header: &[u8], bytes: u64) -> Result<(), &'static str> {
+    if !header.starts_with(GGUF_MAGIC) {
+        return Err("not-gguf");
+    }
+    if !(OWN_MIN_BYTES..=MAX_BYTES).contains(&bytes) {
+        return Err("bad-size");
+    }
+    Ok(())
+}
+
+/// Copies `from` to `to` and returns the SHA-256 (lower-case hex) of what was copied; `None` when
+/// `cancel` was set meanwhile. `progress` gets the bytes copied so far.
+pub fn copy_hashed(
+    mut from: impl std::io::Read,
+    to: &mut impl std::io::Write,
+    cancel: &std::sync::atomic::AtomicBool,
+    mut progress: impl FnMut(u64),
+) -> std::io::Result<Option<String>> {
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    let mut buf = vec![0u8; 1 << 20];
+    let mut done = 0u64;
+    loop {
+        if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+            return Ok(None);
+        }
+        let n = match from.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => n,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e),
+        };
+        hasher.update(&buf[..n]);
+        to.write_all(&buf[..n])?;
+        done += n as u64;
+        progress(done);
+    }
+    to.flush()?;
+    Ok(Some(format!("{:x}", hasher.finalize())))
+}
+
 #[cfg(feature = "local-llm")]
 mod real {
     use super::*;
@@ -332,6 +423,139 @@ mod real {
             Err(local_llm::DownloadError::Http(_)) => Err("network".into()),
             Err(_) => Err("io".into()),
         }
+    }
+
+    /// What "Eigene GGUF-Datei hinzufügen" put into the models folder.
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub struct Imported {
+        file: String,
+        bytes: u64,
+        sha256: String,
+        /// The picked file's own name (without folder), for the label the user can change.
+        name: String,
+    }
+
+    /// "Eigene GGUF-Datei hinzufügen": the user picks a file in the shell's own dialog (the webview
+    /// never sees a path), it is checked for the GGUF header and size, copied into the models folder
+    /// as `own-<name>.gguf` while its SHA-256 is computed, and the checksum sidecar marks it complete.
+    /// `None` when the dialog was closed. Shares the download slot: one transfer at a time, and
+    /// `llm_download_cancel` / "Alle Daten löschen" stop it.
+    #[tauri::command]
+    pub async fn llm_import(
+        app: AppHandle,
+        state: State<'_, LocalLlm>,
+        on_event: Channel<ProgressEvent>,
+    ) -> Result<Option<Imported>, String> {
+        use std::io::Read as _;
+        use tauri::Manager as _;
+        use tauri_plugin_dialog::DialogExt as _;
+        if !local_llm::cpu_supported() {
+            return Err("cpu".into());
+        }
+        let models = dir(&app)?;
+        // A copy cut off by a crash leaves an `own-….part` the page cannot offer to discard: gone here.
+        if state.downloading.lock().map_err(|_| "internal")?.is_none() {
+            for part in list_partials(&models) {
+                if part.file.starts_with(OWN_PREFIX) {
+                    let _ = std::fs::remove_file(models.join(format!("{}.part", part.file)));
+                }
+            }
+        }
+        let lang = crate::capture::native_lang(&app);
+        let mut dialog = app
+            .dialog()
+            .file()
+            .set_title(crate::texts::llm_import_title(lang))
+            .add_filter("GGUF", &["gguf"]);
+        if let Some(window) = app.get_webview_window("main") {
+            dialog = dialog.set_parent(&window);
+        }
+        let picked = tauri::async_runtime::spawn_blocking(move || dialog.blocking_pick_file())
+            .await
+            .map_err(|_| "internal".to_owned())?;
+        let Some(source) = picked.and_then(|f| f.into_path().ok()) else {
+            return Ok(None);
+        };
+        let name = source
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let mut input = std::fs::File::open(&source).map_err(|_| "io".to_owned())?;
+        let meta = input.metadata().map_err(|_| "io".to_owned())?;
+        if !meta.is_file() {
+            return Err("not-gguf".into());
+        }
+        let bytes = meta.len();
+        let mut header = [0u8; 4];
+        let header = match input.read_exact(&mut header) {
+            Ok(()) => &header[..],
+            Err(_) => &[][..],
+        };
+        check_import(header, bytes).map_err(str::to_owned)?;
+        std::fs::create_dir_all(&models).map_err(|_| "io".to_owned())?;
+        if !has_room(crate::exchange_files::free_bytes(&models), bytes) {
+            return Err("no-space".into());
+        }
+        let cancel = Arc::new(AtomicBool::new(false));
+        {
+            let mut slot = state.downloading.lock().map_err(|_| "internal")?;
+            if slot.is_some() {
+                return Err("busy".into());
+            }
+            *slot = Some(cancel.clone());
+        }
+        let result = tauri::async_runtime::spawn_blocking({
+            let models = models.clone();
+            let cancel = cancel.clone();
+            move || -> Result<Imported, String> {
+                let taken = |n: &str| {
+                    let p = models.join(n);
+                    p.exists() || sidecar(&p).exists() || models.join(format!("{n}.part")).exists()
+                };
+                let file = own_file_name(&name, taken).ok_or("io")?;
+                let dest = models.join(&file);
+                let part = models.join(format!("{file}.part"));
+                // start over from the header: the four bytes above were only a look
+                let input = std::fs::File::open(&source).map_err(|_| "io")?;
+                let mut out = std::fs::File::create(&part).map_err(|_| "io")?;
+                let mut last = 0u64;
+                let copied = copy_hashed(input, &mut out, &cancel, |done| {
+                    if done == bytes || done.saturating_sub(last) >= 8 << 20 {
+                        last = done;
+                        let _ = on_event.send(ProgressEvent::Progress { done, total: bytes });
+                    }
+                });
+                drop(out);
+                let fail = |code: &str| {
+                    let _ = std::fs::remove_file(&part);
+                    code.to_owned()
+                };
+                let sha256 = match copied {
+                    Ok(Some(sha)) => sha,
+                    Ok(None) => return Err(fail("cancelled")),
+                    Err(_) => return Err(fail("io")),
+                };
+                // the file changed while it was copied: not what the user picked
+                if std::fs::metadata(&part).map(|m| m.len()).ok() != Some(bytes) {
+                    return Err(fail("size"));
+                }
+                std::fs::rename(&part, &dest).map_err(|_| fail("io"))?;
+                if std::fs::write(sidecar(&dest), &sha256).is_err() {
+                    let _ = std::fs::remove_file(&dest);
+                    return Err("io".into());
+                }
+                Ok(Imported {
+                    file,
+                    bytes,
+                    sha256,
+                    name,
+                })
+            }
+        })
+        .await;
+        *state.downloading.lock().map_err(|_| "internal")? = None;
+        result.map_err(|_| "internal".to_owned())?.map(Some)
     }
 
     #[tauri::command]
@@ -532,6 +756,11 @@ mod real {
     }
 
     #[tauri::command]
+    pub async fn llm_import(_on_event: Channel<ProgressEvent>) -> Result<(), String> {
+        Err(BUILD.into())
+    }
+
+    #[tauri::command]
     pub fn llm_download_cancel() {}
 
     #[tauri::command]
@@ -680,5 +909,64 @@ mod tests {
         assert!(!has_room(Some(1000 * MIB - 1), 800 * MIB));
         assert!(has_room(Some(200 * MIB), 0));
         assert!(!has_room(Some(u64::MAX - 1), u64::MAX));
+    }
+
+    #[test]
+    fn names_own_files_apart_from_the_catalogue() {
+        let none = |_: &str| false;
+        assert_eq!(
+            own_file_name("C:\\Modelle\\Mistral 7B (Q4_K_M).GGUF", none).as_deref(),
+            Some("own-Mistral-7B-Q4_K_M.gguf")
+        );
+        assert_eq!(
+            own_file_name("/home/a/.hidden.gguf", none).as_deref(),
+            Some("own-hidden.gguf")
+        );
+        assert_eq!(
+            own_file_name("äöü.gguf", none).as_deref(),
+            Some("own-model.gguf")
+        );
+        let long = own_file_name(&format!("{}.gguf", "x".repeat(300)), none).unwrap();
+        assert_eq!(long, format!("own-{}.gguf", "x".repeat(40)));
+        assert!(valid_file_name(&long));
+        // a name in use gets a number; a full range gives up
+        let taken = |n: &str| n == "own-a.gguf" || n == "own-a-2.gguf";
+        assert_eq!(
+            own_file_name("a.gguf", taken).as_deref(),
+            Some("own-a-3.gguf")
+        );
+        assert_eq!(own_file_name("a.gguf", |_| true), None);
+    }
+
+    #[test]
+    fn imports_only_gguf_files_of_a_model_size() {
+        assert_eq!(check_import(b"GGUF\x03", 2 << 20), Ok(()));
+        assert_eq!(check_import(b"PK\x03\x04", 2 << 20), Err("not-gguf"));
+        assert_eq!(check_import(b"", 2 << 20), Err("not-gguf"));
+        assert_eq!(check_import(b"GGUF", 1000), Err("bad-size"));
+        assert_eq!(check_import(b"GGUF", MAX_BYTES + 1), Err("bad-size"));
+    }
+
+    #[test]
+    fn copies_and_hashes_or_stops_when_cancelled() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let data = b"abc".repeat(1000);
+        let mut out = Vec::new();
+        let mut seen = 0;
+        let sha = copy_hashed(&data[..], &mut out, &AtomicBool::new(false), |d| seen = d)
+            .unwrap()
+            .unwrap();
+        assert_eq!(out, data);
+        assert_eq!(seen, 3000);
+        // sha256("abc" × 1000), as `sha256sum` prints it
+        use sha2::{Digest, Sha256};
+        assert_eq!(sha, format!("{:x}", Sha256::digest(&data)));
+        assert_eq!(sha.len(), 64);
+        let cancel = AtomicBool::new(false);
+        cancel.store(true, Ordering::Relaxed);
+        assert_eq!(
+            copy_hashed(&data[..], &mut Vec::new(), &cancel, |_| {}).unwrap(),
+            None
+        );
     }
 }

@@ -4,11 +4,12 @@
  */
 import { create } from 'zustand';
 import { getPlatform } from '@/core/platform';
-import type { LocalModelStatus } from '@/core/platform/localModel';
+import type { LocalModelImport, LocalModelStatus } from '@/core/platform/localModel';
 import { downloadUrl, findModelByFile, isVerifiable, type CatalogueModel } from './catalogue';
+import { forgetOwnMeta, isOwnFile, suggestTemplate, writeOwnMeta } from './own';
 import { getLocalPrefs } from './prefs';
 
-type Busy = 'download' | 'load' | 'unload' | undefined;
+type Busy = 'download' | 'import' | 'load' | 'unload' | undefined;
 
 interface LocalModelState {
   status?: LocalModelStatus;
@@ -24,6 +25,12 @@ interface LocalModelState {
   /** Stops the download without an error; the part stays (`status.partials`) and `download` resumes it. */
   pauseDownload(): void;
   remove(file: string): Promise<void>;
+  /**
+   * "Eigene GGUF-Datei hinzufügen": the shell's file dialog, then the copy with its checksum. Remembers
+   * the label and a guessed template; `undefined` when the dialog was closed or the copy failed
+   * (`error` says why). `cancelDownload` stops the copy.
+   */
+  importOwn(): Promise<LocalModelImport | undefined>;
   /** Deletes the part of an unfinished download. */
   discardPartial(file: string): Promise<void>;
   load(file?: string): Promise<boolean>;
@@ -37,6 +44,9 @@ let loading: Promise<boolean> | undefined;
 let loadingFile: string | undefined;
 /** Tail of the `withLocalModel` section chain; never rejects, so a failing section does not break the next. */
 let tail: Promise<unknown> = Promise.resolve();
+
+/** A download or an import runs: it owns `busy` and its progress until it ends. */
+const transferring = (b: Busy) => b === 'download' || b === 'import';
 
 const codeOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
@@ -87,12 +97,41 @@ export const useLocalModel = create<LocalModelState>((set, get) => ({
   async remove(file) {
     try {
       await getPlatform().localModel.remove(file);
+      if (isOwnFile(file)) forgetOwnMeta(file);
     } catch (e) {
       set({ error: codeOf(e) });
     }
     await get().refresh();
   },
   discardPartial: (file) => get().remove(file),
+  async importOwn() {
+    if (get().busy) return undefined;
+    downloadAbort = new AbortController();
+    pausing = false;
+    set({ busy: 'import', progress: undefined, error: undefined });
+    try {
+      const done = await getPlatform().localModel.importFile(
+        (d, total) => set({ progress: { done: d, total } }),
+        downloadAbort.signal,
+      );
+      if (done) {
+        const template = suggestTemplate(done.name);
+        writeOwnMeta(done.file, {
+          label: done.name.replace(/\.gguf$/i, '').slice(0, 80),
+          sha256: done.sha256,
+          ...(template ? { template } : {}),
+        });
+      }
+      return done;
+    } catch (e) {
+      if (codeOf(e) !== 'cancelled') set({ error: codeOf(e) });
+      return undefined;
+    } finally {
+      downloadAbort = undefined;
+      set({ busy: loading ? 'load' : undefined, progress: undefined });
+      await get().refresh();
+    }
+  },
   async load(file) {
     const prefs = getLocalPrefs();
     const target = file ?? prefs.file;
@@ -104,8 +143,8 @@ export const useLocalModel = create<LocalModelState>((set, get) => ({
     }
     loadingFile = target;
     loading = (async () => {
-      // A running download keeps its `busy` (its progress UI stays).
-      if (get().busy !== 'download') set({ busy: 'load', error: undefined });
+      // A running download or import keeps its `busy` (its progress UI stays).
+      if (!transferring(get().busy)) set({ busy: 'load', error: undefined });
       else set({ error: undefined });
       try {
         const service = getPlatform().localModel;
@@ -122,7 +161,7 @@ export const useLocalModel = create<LocalModelState>((set, get) => ({
         // Cleared before the refresh: a download ending meanwhile must not hand `busy` to a finished load.
         loading = undefined;
         loadingFile = undefined;
-        if (get().busy !== 'download') set({ busy: undefined });
+        if (!transferring(get().busy)) set({ busy: undefined });
         await get().refresh();
       }
     })();
@@ -160,7 +199,8 @@ export function localModelActive(): boolean {
     prefs.file &&
     status &&
     !status.unavailable &&
-    status.models.some((m) => m.file === prefs.file),
+    status.models.some((m) => m.file === prefs.file) &&
+    findModelByFile(prefs.file) !== undefined, // an own file never serves the entry stage
   );
 }
 

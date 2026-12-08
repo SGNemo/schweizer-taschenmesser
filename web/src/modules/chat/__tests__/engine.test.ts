@@ -248,6 +248,32 @@ describe('chat engine', () => {
       const { result } = await askLocal([device, own], undefined);
       expect(result.ok && result.message.model).toBe(device!.label);
     });
+    it('answers with an own GGUF file in its chosen template, and not before one is chosen', async () => {
+      const file = 'own-Mein-Modell.gguf';
+      const fake = createFakeLocalModel({
+        models: [
+          { file: device!.file, bytes: device!.bytes },
+          { file, bytes: 2 ** 31 },
+        ],
+        answer: () => 'Eigene Antwort',
+      });
+      setPlatform({ ...createWebPlatform(), localModel: fake });
+      writeLocalPrefs({ file: device!.file, first: true, autoLoad: true, own: undefined });
+      await useLocalModel.getState().refresh();
+      const thread = await threadRepo.create({ ...base, engine: 'local', localModel: file });
+      await addQuestion(thread.id, 'Hallo');
+      // no template yet: the device default answers
+      const before = await generateReply(thread.id, {});
+      expect(before.ok && before.message.model).toBe(device!.label);
+
+      writeLocalPrefs({ own: { [file]: { label: 'Mein Modell', template: 'llama3' } } });
+      await addQuestion(thread.id, 'Noch einmal');
+      const after = await generateReply(thread.id, {});
+      expect(after.ok && after.message.model).toBe('Mein Modell');
+      expect((await fake.status()).loaded?.file).toBe(file);
+      expect(fake.requests.at(-1)?.prompt).toContain('<|start_header_id|>user<|end_header_id|>');
+      expect(getLocalPrefs().file).toBe(device!.file);
+    });
   });
 
   it('regenerate, edit and delete clean up the conversation', async () => {

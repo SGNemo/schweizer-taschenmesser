@@ -141,6 +141,7 @@
     "allow-llm-status",
     "allow-llm-download",
     "allow-llm-download-cancel",
+    "allow-llm-import",
     "allow-llm-remove",
     "allow-llm-load",
     "allow-llm-unload",

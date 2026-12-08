@@ -234,6 +234,10 @@ describe('ModelsHub: compare', () => {
     renderHub();
     await user.click(await screen.findByRole('button', { name: m.tabs.find }));
     const find = await screen.findByTestId('models-find');
+    // The first nine cards; the rest wait behind "Weitere Modelle" (stimulus budget).
+    expect(within(find).getAllByTestId(/^models-card-/)).toHaveLength(9);
+    await user.click(within(find).getByTestId('models-more'));
+    expect(within(find).queryByTestId('models-more')).toBeNull();
     const cards = within(find).getAllByTestId(/^models-compare-pick-/);
     await user.click(screen.getByTestId(`models-compare-pick-${QWEN.id}`));
     expect(screen.getByTestId('models-compare-open')).toBeDisabled();
@@ -258,5 +262,60 @@ describe('ModelsHub: compare', () => {
 
     await user.click(screen.getByTestId('models-compare-back'));
     expect(await screen.findByTestId('models-compare-bar')).toBeInTheDocument();
+  });
+});
+
+describe('ModelsHub: own GGUF files', () => {
+  const OWN = 'own-Mein-Modell.gguf';
+
+  it('adds a file, asks for the template where the name says nothing, and offers no "use" on /models', async () => {
+    const user = userEvent.setup();
+    writeLocalPrefs({ own: undefined });
+    install({ pick: { name: 'Mein Modell.gguf', bytes: 2 * GIB } });
+    renderHub();
+    await user.click(await screen.findByRole('button', { name: m.tabs.installed(0) }));
+    await user.click(await screen.findByTestId('models-own-add'));
+    const card = await screen.findByTestId(`models-own-${OWN}`);
+    expect(within(card).getByText(m.own.templateNeeded)).toBeInTheDocument();
+    expect(within(card).queryByTestId(/^models-compare-pick-/)).toBeNull();
+    await user.selectOptions(within(card).getByTestId(`models-own-template-${OWN}`), 'chatml');
+    expect(getLocalPrefs().own?.[OWN]?.template).toBe('chatml');
+    expect(within(card).queryByText(m.own.templateNeeded)).toBeNull();
+    expect(within(card).getByTestId(`models-compare-pick-${OWN}`)).toBeInTheDocument();
+    expect(within(card).queryByTestId(`models-use-${OWN}`)).toBeNull();
+    expect(getLocalPrefs().file).toBe('');
+  });
+
+  it('for one chat "use" hands the own file over, the device default stays', async () => {
+    const user = userEvent.setup();
+    const onUse = vi.fn();
+    writeLocalPrefs({ own: { [OWN]: { label: 'Mein Modell', template: 'llama3' } } });
+    install({ models: [{ file: OWN, bytes: 2 * GIB }] });
+    renderHub({ onUse, ownUse: true });
+    await user.click(await screen.findByTestId(`models-use-${OWN}`));
+    expect(onUse).toHaveBeenCalledWith({
+      kind: 'own',
+      model: expect.objectContaining({ id: OWN, file: OWN, template: 'llama3' }),
+    });
+    expect(getLocalPrefs().file).toBe('');
+  });
+
+  it('says why a picked file was refused', async () => {
+    const user = userEvent.setup();
+    writeLocalPrefs({ own: undefined });
+    install({ pick: { error: 'not-gguf' } });
+    renderHub();
+    await user.click(await screen.findByRole('button', { name: m.tabs.installed(0) }));
+    await user.click(await screen.findByTestId('models-own-add'));
+    expect(await screen.findByTestId('models-own-error')).toHaveTextContent(
+      m.own.errors['not-gguf']!,
+    );
+  });
+
+  it('a browser has no add button', async () => {
+    setPlatform({ ...createWebPlatform(), kind: 'web' });
+    renderHub();
+    await screen.findByTestId('models-unavailable');
+    expect(screen.queryByTestId('models-own-add')).toBeNull();
   });
 });

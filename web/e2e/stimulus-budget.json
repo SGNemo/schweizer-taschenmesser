@@ -218,7 +218,7 @@
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 2,
+      "colouredAboveFold": 6,
       "signatureBlocks": 0
     },
     "d1920--home-all": {
@@ -813,12 +813,12 @@
       "height": 915,
       "buttons": 18,
       "links": 5,
-      "icons": 19,
+      "icons": 23,
       "firstScreenActions": 22,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 1,
+      "colouredAboveFold": 5,
       "signatureBlocks": 0
     },
     "p412--home-all": {

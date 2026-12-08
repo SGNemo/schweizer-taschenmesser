@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Stored } from '@/core/db/types';
 import { weekdayShort } from '@/core/recurrence/describe';
 import { formatDay, today as todayStr, addDaysStr } from '@/core/time/dates';
@@ -13,13 +13,15 @@ import {
   rate,
 } from '../logic';
 import type { Entry, Goal } from '../schema';
+import { DayDots, Icon, IconButton, LeadPlate } from '@/ui';
+import { weekDots } from './GoalCard';
 import styles from '../habits.module.css';
 import { tHabits } from '@/strings.habits';
 
 const STATES = ['done', 'partial', 'open', 'rest'] as const;
 
 /**
- * The goal picker of the "Verlauf" tab with the picked goal's history below it.
+ * The "Verlauf" tab: the week of all habits first (G1), then the goal picker with the picked goal's year below it.
  */
 export function History({
   goals,
@@ -35,6 +37,8 @@ export function History({
   if (!goal) return null;
   return (
     <div>
+      <WeekMatrix goals={goals} entries={entries} weekStart={weekStart} />
+      <h2 className={`${styles.sectionTitle} ${styles.singleTitle}`}>{tHabits.history.single}</h2>
       <div className={styles.viewBar} role="group" aria-label={tHabits.history.pick}>
         {goals.map((g) => (
           <button
@@ -50,6 +54,76 @@ export function History({
       </div>
       <GoalHistory goal={goal} entries={entries} weekStart={weekStart} />
     </div>
+  );
+}
+
+/**
+ * The week matrix (G1): one row per habit with its seven day dots, the days as columns; ‹ › page back through
+ * the weeks (never past this week). The row names the habit, its dots say the week; under "Bilder: Aufgeräumt" they
+ * become their sentence.
+ */
+export function WeekMatrix({
+  goals,
+  entries,
+  weekStart,
+}: {
+  goals: Stored<Goal>[];
+  entries: Stored<Entry>[];
+  weekStart: 1 | 7;
+}) {
+  const [back, setBack] = useState(0);
+  const titleId = useId();
+  const day = todayStr();
+  const anchor = addDaysStr(day, -7 * back);
+  const maps = useMemo(() => {
+    const all = new Map<string, Map<string, Entry>>();
+    for (const g of goals) all.set(g.id, byDate(entries, g.id));
+    return all;
+  }, [goals, entries]);
+  const rows = goals.map((g) => ({
+    goal: g,
+    week: weekDots(g, maps.get(g.id) ?? new Map(), anchor, day, weekStart),
+  }));
+  const dates = rows[0]?.week.dates ?? [];
+  const label =
+    back === 0
+      ? tHabits.history.thisWeek
+      : tHabits.history.range(
+          formatDay(dates[0] ?? anchor, 'd. MMM'),
+          formatDay(dates[6] ?? anchor, 'd. MMM'),
+        );
+  return (
+    <section className={styles.weekSection} aria-labelledby={titleId}>
+      <div className={styles.weekHead}>
+        <h2 id={titleId} className={styles.sectionTitle}>
+          {tHabits.history.week}
+        </h2>
+        <span className={styles.weekPager}>
+          <IconButton label={tHabits.history.prevWeek} onClick={() => setBack(back + 1)}>
+            <Icon name="chevronLeft" size={16} />
+          </IconButton>
+          <span className={styles.weekLabel} aria-live="polite" data-testid="habit-week-label">
+            {label}
+          </span>
+          <IconButton
+            label={tHabits.history.nextWeek}
+            onClick={() => setBack(Math.max(0, back - 1))}
+            disabled={back === 0}
+          >
+            <Icon name="chevronRight" size={16} />
+          </IconButton>
+        </span>
+      </div>
+      <ul className={styles.matrix} data-testid="habit-week">
+        {rows.map(({ goal, week }) => (
+          <li key={goal.id} className={styles.matrixRow}>
+            <LeadPlate name={goal.name} />
+            <span className={styles.matrixName}>{goal.name}</span>
+            <DayDots days={week.days} marks={week.marks} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

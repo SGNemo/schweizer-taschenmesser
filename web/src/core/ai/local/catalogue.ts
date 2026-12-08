@@ -15,6 +15,15 @@ export const TEMPLATES = {
   phi: '<|system|>{system}<|end|><|user|>{user}<|end|><|assistant|>',
   mistral: '[SYSTEM_PROMPT]{system}[/SYSTEM_PROMPT][INST]{user}[/INST]',
   gemma: '<start_of_turn>user\n{system}\n\n{user}<end_of_turn>\n<start_of_turn>model\n',
+  /** Plain ChatML for models without a reasoning switch (EuroLLM, older Qwen, many fine-tunes). */
+  chatml:
+    '<|im_start|>system\n{system}<|im_end|>\n<|im_start|>user\n{user}<|im_end|>\n<|im_start|>assistant\n',
+  /** IBM Granite 3 / 4. */
+  granite:
+    '<|start_of_role|>system<|end_of_role|>{system}<|end_of_text|>\n<|start_of_role|>user<|end_of_role|>{user}<|end_of_text|>\n<|start_of_role|>assistant<|end_of_role|>',
+  /** Llama 3 and its fine-tunes (own files only: Llama's licence is not open); the runtime adds the BOS token. */
+  llama3:
+    '<|start_header_id|>system<|end_header_id|>\n\n{system}<|eot_id|><|start_header_id|>user<|end_header_id|>\n\n{user}<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n',
 } as const;
 
 export type TemplateId = keyof typeof TEMPLATES;
