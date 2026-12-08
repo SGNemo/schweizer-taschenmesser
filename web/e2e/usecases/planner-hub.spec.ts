@@ -1419,7 +1419,7 @@ test('W Vorschlag ansehen: Einstiege je Ansicht', async ({ page, isMobile }, inf
   const menu = await page.getByRole('menuitem').allInnerTexts();
   expect(menu).toContain('Durchgehen');
   expect(menu.filter((item) => old.test(item) || item === 'Nur das hier …')).toEqual([]);
-  // The phone's week adds „4 Wochen zeigen“ (no band row there): one more, as priced in the README (B: 5 / 6).
+  // The view switch moved out of the ⋯ (it heads the column on every width); the budget of 6 on the phone stays a ceiling.
   expect(menu.length, 'page ⋯ of the week').toBeLessThanOrEqual(isMobile ? 6 : 5);
   facts(info, 'W', { shown, menu });
 });

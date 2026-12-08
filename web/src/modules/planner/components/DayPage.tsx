@@ -131,7 +131,7 @@ export function DayHead({
   dayEnd?: string;
   headEnd?: ReactNode;
   titleRef?: Ref<HTMLHeadingElement>;
-  /** The room's own controls (previous / next day, „Zur Woche“), after the capacity line. */
+  /** The room's own controls (previous / next day), after the capacity line. */
   nav?: ReactNode;
 }) {
   const id = titleId;

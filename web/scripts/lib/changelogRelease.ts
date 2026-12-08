@@ -22,7 +22,7 @@ export interface ChangelogData {
   versions: VersionData[];
 }
 
-const HEADINGS: Record<Lang, Record<ChangeType | 'highlights' | 'breaking', string>> = {
+export const HEADINGS: Record<Lang, Record<ChangeType | 'highlights' | 'breaking', string>> = {
   en: {
     highlights: 'Highlights',
     breaking: 'Breaking changes',

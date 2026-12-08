@@ -344,6 +344,21 @@
   overflow-wrap: break-word;
   hyphens: auto;
 }
+/* The title edited in the row (ItemRow `onRename`): the same line, size and weight as the title, a field frame. */
+.renameInput {
+  width: 100%;
+  min-height: var(--touch);
+  padding: 0 var(--space-2);
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+.renameInput:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
 /* Full wrap: the text is the point of the row (shopping list); long words hyphenate, never overflow (max-width above). */
 .titleFull {
   display: block;

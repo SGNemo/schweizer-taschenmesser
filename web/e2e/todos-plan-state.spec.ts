@@ -113,7 +113,9 @@ const markedTasks = (page: Page) =>
       }),
   );
 
-const unplanned = (page: Page) => page.getByTestId('plan-filter-unplanned');
+/** T1: the plan filter is one select; its „Noch nicht im Plan · n“ option carries the number. */
+const filter = (page: Page) => page.getByTestId('plan-filter');
+const unplanned = (page: Page) => filter(page).locator('option[value="unplanned"]');
 /** The marks on the list's rows (a wide page also shows the picked task's mark in its detail panel). */
 const rowMarks = (page: Page) => page.locator('main li [data-testid="plan-mark"]');
 
@@ -134,7 +136,7 @@ test('20 imported, 5 laid in the planner → 15 not in the plan; three into the 
   await expect(rowMarks(page).first()).toHaveText(/^Im Plan · Mi \d+\.\d+\.$/);
 
   // Only what still needs a day.
-  await unplanned(page).click();
+  await filter(page).selectOption('unplanned');
   await expect(page.getByRole('checkbox', { name: 'Ding 01', exact: true })).toHaveCount(0);
   await expect(page.getByRole('checkbox', { name: 'Ding 06', exact: true })).toHaveCount(1);
   // Not in the plan: no mark (the entry is in ⋯).
@@ -151,7 +153,7 @@ test('20 imported, 5 laid in the planner → 15 not in the plan; three into the 
   // The filter still shows what needs a day: the three left it.
   await expect(page.getByRole('checkbox', { name: 'Ding 06', exact: true })).toHaveCount(0);
 
-  await page.getByTestId('plan-filter-planned').click();
+  await filter(page).selectOption('planned');
   await expect(rowMarks(page)).toHaveCount(8);
 
   // One undo takes the three back.
@@ -175,7 +177,7 @@ test('20 imported, 5 laid in the planner → 15 not in the plan; three into the 
 
   // Accessibility of the filter and the marks.
   await ready(page, '/todos');
-  await expect(unplanned(page)).toBeVisible();
+  await expect(filter(page)).toBeVisible();
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();

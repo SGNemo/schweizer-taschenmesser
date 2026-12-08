@@ -274,6 +274,7 @@ export const planner: Strings['planner'] & PlannerStrings = {
     noTodos: 'to-dos',
     ctxLate: (count: string) => `Deadline passed: ${count}`,
   },
+  level: { label: 'Time span', day: 'Day', today: 'Today' },
   board: {
     label: 'Week',
     prev: 'Previous week',
@@ -281,10 +282,7 @@ export const planner: Strings['planner'] & PlannerStrings = {
     today: 'Today',
     gridView: '4 weeks',
     weekView: 'Week',
-    viewSwitch: 'View of the days',
     weekNo: (n: number) => `Week ${n}`,
-    gridViewMenu: 'Show 4 weeks',
-    weekViewMenu: 'Show the week',
     gridLabel: 'Four weeks',
     gridPrev: 'Previous four weeks',
     gridNext: 'Next four weeks',
@@ -329,7 +327,6 @@ export const planner: Strings['planner'] & PlannerStrings = {
   },
   room: {
     week: 'Week',
-    toWeek: 'To the week',
     openDay: 'Open day',
     openDayName: (day: string) => `${day}: Open day`,
     prevDay: 'Previous day',
@@ -553,6 +550,7 @@ export const planner: Strings['planner'] & PlannerStrings = {
     prev: 'Previous day; in the overview: previous week (4 weeks: the previous four)',
     back: 'From the day back to the week; in the week: back to the day it came from',
     week: 'Switch between day and week',
+    today: 'Today: open today',
   },
   wait: {
     suggestName: 'See proposal for everything without a day',

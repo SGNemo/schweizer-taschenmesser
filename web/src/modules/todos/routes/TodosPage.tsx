@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useBackToPlan } from '@/core/entitylinks/returnTo';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { copyData } from '@/core/db/copy';
 import type { Stored } from '@/core/db/types';
@@ -31,11 +31,14 @@ import {
   ItemList,
   Icon,
   ItemRow,
+  MetaChips,
+  type MetaChip,
   PageAction,
   PageHeader,
   Tabs,
   Progress,
   RowMenu,
+  SelectField,
   SelectionBar,
   SplitView,
   type RowMenuItem,
@@ -49,6 +52,7 @@ import { TaskDetail } from '../components/TaskDetail';
 import { BoardView } from '../components/BoardView';
 import { InboxSorter } from '../components/InboxSorter';
 import { TodayCard } from '../components/TodayCard';
+import { ListDot } from '../components/ListDot';
 import { LakePicture, type LakePlace } from '../components/LakePicture';
 import { PlanDayDialog } from '../components/PlanDayDialog';
 import {
@@ -62,7 +66,6 @@ import {
 } from '../planState';
 import { ListEditor } from '../components/ListEditor';
 import { TaskEditor } from '../components/TaskEditor';
-import { describeRecurrence } from '@/core/recurrence/describe';
 import { dueTone, groupTasks, isActionable } from '../logic';
 import { replan, type PickTask } from '../next';
 import { beginFocus, focusPath } from '../focus';
@@ -111,8 +114,8 @@ interface RowProps {
   subs: StoredTask[];
   allSubs: StoredTask[];
   day: string;
-  /** Name of the task's list, shown in the "all" view. */
-  showList?: string;
+  /** The task's list, drawn as a hue dot in the "all" view (T1). */
+  list?: { id: string; name: string };
   /** Name of the person the task is for. */
   person?: string;
   sub?: boolean;
@@ -149,7 +152,7 @@ function TaskRow({
   subs,
   allSubs,
   day,
-  showList,
+  list,
   person,
   sub,
   calm,
@@ -172,6 +175,8 @@ function TaskRow({
   const tone = dueTone(task.dueDate, task.done, day);
   const waiting = calm && tone === 'overdue';
   const streak = !task.done && task.recurrence ? streaks?.get(seriesKey(task.id)) : undefined;
+  const prioId = useId();
+  const tidy = useUiStore((s) => s.pictures === 'tidy');
   // T10: „Auf morgen“ (the calm „Später“ rule, as the swipe) is the menu's first entry for every open task – no setting.
   const tomorrowItem: RowMenuItem = {
     id: 'later',
@@ -216,6 +221,32 @@ function TaskRow({
       onSelect: () =>
         void changeWithUndo(() => taskRepo.update(task.id, { priority: p }), tTodos.changed),
     }));
+  // The due date is the row's one icon chip: „Überfällig: Mo“ in words, the tone itself is the row's `tone`.
+  const dueLabel = task.dueDate
+    ? ((waiting
+        ? formatDay(task.dueDate, 'EEE, d. MMM')
+        : relativeDayLabel(task.dueDate, day)) as string)
+    : '';
+  const chips: MetaChip[] = task.dueDate
+    ? [
+        {
+          icon: 'calendar',
+          label: `${tone === 'overdue' && !waiting ? `${tTodos.overdue}: ` : ''}${
+            task.dueTime ? tTodos.dueAt(dueLabel, task.dueTime) : dueLabel
+          }`,
+        },
+      ]
+    : [];
+  // What the row no longer says: counted as „+n“, it stands in the detail panel (and in the editor on the phone).
+  const hidden = [
+    !!person,
+    !!(task.startDate && task.startDate > day),
+    !!task.recurrence,
+    !!task.tags?.length,
+    !!task.checklist?.length,
+    !!streak,
+  ].filter(Boolean).length;
+  const showPrio = task.priority >= 2 && !task.done;
   const planItem = rowPlanEntry({
     mark,
     plan,
@@ -232,11 +263,14 @@ function TaskRow({
       onSelectChange={onSelectChange ? (_, extend) => onSelectChange(task, extend) : undefined}
 
       tone={tone === 'overdue' && !waiting ? 'overdue' : tone === 'today' ? 'today' : undefined}
-      className={
-        [sub ? styles.sub : '', fresh ? styles.fresh : ''].filter(Boolean).join(' ') || undefined
-      }
+      className={[styles.taskRow, sub ? styles.sub : '', fresh ? styles.fresh : '']
+        .filter(Boolean)
+        .join(' ')}
       rowKey={`todos:${task.id}`}
       onOpen={() => onOpen(task)}
+      onRename={(title) =>
+        void changeWithUndo(() => taskRepo.update(task.id, { title }), tTodos.changed)
+      }
       onSwipeRight={() => onToggle(task, !task.done)}
       swipeRightLabel={task.done ? tTodos.markedOpen : tTodos.markedDone}
       onSwipeLeft={task.done ? undefined : () => postpone(task, day)}
@@ -279,6 +313,7 @@ function TaskRow({
             size="sm"
             className={styles.rowQuick}
             onClick={() => moveDue(task, presetDate('today', day))}
+            aria-label={tTodos.moveTodayNamed(task.title)}
             data-testid="move-today"
           >
             {tTodos.moveToday}
@@ -289,6 +324,7 @@ function TaskRow({
             size="sm"
             className={styles.rowQuick}
             onClick={() => postpone(task, day)}
+            aria-label={tTodos.moveTomorrowNamed(task.title)}
             data-testid="move-tomorrow"
           >
             {tTodos.moveTomorrow}
@@ -296,80 +332,54 @@ function TaskRow({
         ) : undefined
       }
       // T4: while „Auswählen“ runs the row has one control – the selection box; the tick waits until it ends.
+      // T1: the priority stays a mark at the tick (a medium or high one of an open task), said in words for a screen reader.
       lead={
         selectable ? undefined : (
-          <DoneTick
-            label={task.title}
-            data-row-tick
-            checked={task.done}
-            onChange={(on) => onToggle(task, on)}
-          />
+          <span className={styles.tickWrap}>
+            <DoneTick
+              label={task.title}
+              data-row-tick
+              checked={task.done}
+              onChange={(on) => onToggle(task, on)}
+              aria-describedby={showPrio ? prioId : undefined}
+            />
+            {showPrio ? (
+              <>
+                <span className={styles.prioMark} data-prio={task.priority} aria-hidden="true">
+                  {task.priority === 3 ? '▲' : '△'}
+                </span>
+                <span id={prioId} className="sr-only">
+                  {tTodos.priorityMark(tTodos.prio[task.priority]!)}
+                </span>
+              </>
+            ) : null}
+          </span>
         )
       }
+      // T1 (CONCEPT P5): the list as a hue dot, at most two chips – the due date (icon chip) and the place in the plan
+      // (state chip) – and the step bar. Start date, repeat, tags, checklist, person and „n in Folge“ are in the detail;
+      // „+n“ counts them.
       meta={
         <span className={styles.meta}>
-          {showList ? <span>{showList}</span> : null}
-          {person ? <span>{t.assign.forName(person)}</span> : null}
-          {task.priority >= 2 ? (
-            <span className={task.priority === 3 ? styles.prio3 : styles.prio2}>
-              {task.priority === 3 ? <span aria-hidden="true">▲</span> : null}{' '}
-              {tTodos.prio[task.priority]}
-            </span>
-          ) : null}
-          {task.dueDate ? (
-            <span
-              className={
-                waiting
-                  ? styles.waitingDate
-                  : tone === 'overdue'
-                    ? styles.overdue
-                    : tone === 'today'
-                      ? styles.today
-                      : ''
-              }
-            >
-              {tone === 'overdue' && !waiting ? `${tTodos.overdue}: ` : ''}
-              {(() => {
-                const label = waiting
-                  ? formatDay(task.dueDate, 'EEE, d. MMM')
-                  : relativeDayLabel(task.dueDate, day);
-                return task.dueTime ? tTodos.dueAt(label, task.dueTime) : label;
-              })()}
-            </span>
-          ) : null}
-          {/* „Im Plan · Mi“ as words: a link and a glyph per row broke the page's stimulus budget, so the way to the
-              plan row is ⋯ „Im Planer zeigen“ and the mark in the detail (package 10b, hand-off 10 „Stimulus“; planner
-              day room 4 measured L8 again: links 19 → 39, icons 87 → 107 at 1920 – held back). */}
-          {mark ? <PlanMarkWords state={mark} /> : null}
-          {task.startDate && task.startDate > day ? (
-            <span>{tTodos.startsOn(formatDay(task.startDate, 'EEE, d. MMM'))}</span>
-          ) : null}
-          {task.recurrence ? <span>↻ {describeRecurrence(task.recurrence)}</span> : null}
-          {task.tags?.length ? <span>{task.tags.map((x) => `#${x}`).join(' ')}</span> : null}
-          {task.checklist?.length ? (
-            <span>
-              {tTodos.checklist.progress(
-                task.checklist.filter((c) => c.done).length,
-                task.checklist.length,
-              )}
-            </span>
-          ) : null}
-          {streak ? (
-            <span data-testid="streak">
-              {streak.rest > 0
-                ? tFocus.progress.streakRest(streak.streak)
-                : tFocus.progress.streak(streak.streak)}
+          {list ? <ListDot id={list.id} name={list.name} /> : null}
+          <MetaChips items={chips} state={mark ? <PlanMarkWords state={mark} /> : undefined} />
+          {hidden > 0 ? (
+            <span className={styles.more}>
+              <span aria-hidden="true">{t.ui.rowPieces.more(hidden)}</span>
+              <span className="sr-only">{t.ui.rowPieces.moreLabel(hidden)}</span>
             </span>
           ) : null}
           {allSubs.length > 0 ? (
             <span className={styles.subProgress}>
-              <span className={styles.subTrack}>
-                <Progress
-                  value={allSubs.filter((x) => x.done).length}
-                  max={allSubs.length}
-                  label={task.title}
-                />
-              </span>
+              {tidy ? null : (
+                <span className={styles.subTrack}>
+                  <Progress
+                    value={allSubs.filter((x) => x.done).length}
+                    max={allSubs.length}
+                    label={task.title}
+                  />
+                </span>
+              )}
               {tTodos.progress(allSubs.filter((x) => x.done).length, allSubs.length)}
             </span>
           ) : null}
@@ -693,7 +703,11 @@ export default function TodosPage() {
         subs={children.get(task.id) ?? []}
         allSubs={(tasks ?? []).filter((x) => x.parentId === task.id)}
         day={day}
-        showList={selected === ALL || selected === SOMEDAY ? listName(task.listId) : undefined}
+        list={
+          selected === ALL || selected === SOMEDAY
+            ? { id: task.listId, name: listName(task.listId) }
+            : undefined
+        }
         person={personName(people, task.personId)}
         calm={focus.calmAttention}
         quickTomorrow={pageView === 'today'}
@@ -1000,22 +1014,27 @@ export default function TodosPage() {
         <div className={styles.main}>
           {plannerOn && !isEmpty ? (
             <div className={styles.planBar}>
-              <div className={styles.planFilter} role="group" aria-label={tTodos.plan.filter}>
+              {/* One select (T1): „Alle · Noch nicht im Plan · Im Plan“, remembered per device as before. */}
+              <SelectField
+                label={tTodos.plan.filter}
+                labelHidden
+                className={styles.planSelect}
+                value={planFilter}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if ((PLAN_FILTERS as readonly string[]).includes(v))
+                    pickPlanFilter(v as PlanFilter);
+                }}
+                data-testid="plan-filter"
+              >
                 {PLAN_FILTERS.map((f) => (
-                  <button
-                    key={f}
-                    type="button"
-                    className={styles.tagChip}
-                    aria-pressed={planFilter === f}
-                    onClick={() => pickPlanFilter(f)}
-                    data-testid={`plan-filter-${f}`}
-                  >
+                  <option key={f} value={f}>
                     {f === 'unplanned'
                       ? `${tTodos.plan.filters[f]} · ${unplannedCount}`
                       : tTodos.plan.filters[f]}
-                  </button>
+                  </option>
                 ))}
-              </div>
+              </SelectField>
               {pageView !== 'board' && pickable.length > 0 ? (
                 <Button
                   variant="ghost"
@@ -1117,6 +1136,11 @@ export default function TodosPage() {
                     onFocus={
                       detail.done || detail.parentId ? undefined : () => void startFocus(detail.id)
                     }
+                    streak={
+                      !detail.done && detail.recurrence
+                        ? streaks?.get(seriesKey(detail.id))
+                        : undefined
+                    }
                     onClose={() => setPicked('closed')}
                   />
                 </div>
@@ -1131,6 +1155,8 @@ export default function TodosPage() {
                 onMove={moveTo}
                 onTomorrow={(x) => postpone(x, day)}
                 planner={plannerOn}
+                listName={listName}
+                all={tasks ?? []}
               />
             ) : null}
             {pageView !== 'board' ? (

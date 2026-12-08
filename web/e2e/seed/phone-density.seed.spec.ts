@@ -45,7 +45,7 @@ test.describe('phone density (QA 7 HD5)', () => {
         const r = (el: Element | null | undefined) => el?.getBoundingClientRect() ?? null;
         const mid = (b: DOMRect | null) => (b ? Math.round(b.top + b.height / 2) : null);
         const card = r(document.querySelector('[data-testid="today-card"]'));
-        const filter = document.querySelector('[data-testid="plan-filter-all"]');
+        const filter = document.querySelector('[data-testid="plan-filter"]');
         const select = r(document.querySelector('[data-testid="todos-select"]'));
         const row = document.querySelector<HTMLElement>('main [data-list-surface] li');
         return {
@@ -56,7 +56,7 @@ test.describe('phone density (QA 7 HD5)', () => {
           filterMid: mid(r(filter)),
           selectMid: mid(select),
           selectRight: select ? Math.round(select.right) : null,
-          barHeight: Math.round(r(filter?.parentElement)?.height ?? 0),
+          barHeight: Math.round(r(filter?.closest('[class*="planBar"]'))?.height ?? 0),
           hint: !!document.querySelector('[data-testid="todos-swipe-hint"]'),
           first: row ? Math.round(row.getBoundingClientRect().top) : null,
           picture: [

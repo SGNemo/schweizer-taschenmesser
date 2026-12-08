@@ -42,7 +42,10 @@ test.describe('ToDos', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0); // write is done once the dialog closed
 
     const row = page.getByRole('button', { name: /Steuererklärung/ });
-    await expect(row).toContainText('Hoch');
+    // T1: the priority is a mark at the tick, said in words for a screen reader – not a word in the row's text.
+    await expect(
+      page.getByRole('checkbox', { name: 'Steuererklärung', exact: true }),
+    ).toHaveAccessibleDescription('Priorität: Hoch');
     await expect(row).toContainText('Morgen');
     await expect(row).toContainText('0/1');
     await expect(page.getByRole('checkbox', { name: 'Belege sortieren' })).toBeVisible();

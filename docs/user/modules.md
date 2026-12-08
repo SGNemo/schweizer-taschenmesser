@@ -105,7 +105,7 @@ With the planner on, every open to-do says where it stands: _in the plan: Wed_, 
 
 ## The planner: your day
 
-The planner opens with today (setting _Planner opens with: Today · Week_). At the top stands the next step – _Start · 5 min_ starts a short round –, below it _Later today_, the fixed times, the routines as one folded line and _Done_: what is finished today. To-dos, saved items and invoices without part payments can be _reopened_ there. _To the week_ shows the overview.
+The planner opens with today (setting _Planner opens with: Today · Week_). At the top stands the next step – _Start · 5 min_ starts a short round –, below it _Later today_, the fixed times, the routines as one folded line and _Done_: what is finished today. To-dos, saved items and invoices without part payments can be _reopened_ there. The switch _Day · Week · 4 weeks_ above it shows the overview, at the same place in both; _Today_ (key H) always leads back to today.
 
 After a few days away, the day offers _Go through once_: tick what is already done, pick what is on today, spread the rest. In the evening _Close the day_ closes it: you see what is done and decide once what happens to what is open – _Spread over the coming days_, _Without a day_ or _Leave it_. Fixed rows stay where they are; one undo takes it back. Nothing of this counts across days.
 

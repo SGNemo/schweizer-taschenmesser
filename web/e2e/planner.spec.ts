@@ -66,9 +66,11 @@ const today = (page: Page) => page.getByTestId('day-2026-11-09');
  * its tile first.
  */
 async function day(page: Page, date: string) {
-  // In a day's room (package 1a) the tiles are one control away: „Zur Woche“.
+  // In a day's room (package 1a) the tiles are one control away: „Woche“ of the view switch.
   const toWeek = page.getByTestId('to-week');
-  if (await toWeek.isVisible()) await toWeek.click();
+  // „Woche“ is lit in the overview (the switch is there in both levels).
+  if ((await toWeek.isVisible()) && (await toWeek.getAttribute('aria-pressed')) !== 'true')
+    await toWeek.click();
   const tile = page.getByTestId(`week-${date}`);
   await expect(tile).toBeVisible();
   // A tap on the tile that is picked already opens its room (package 1a): only another day is tapped.
@@ -452,6 +454,8 @@ test.describe('Planer (week board, package 1)', () => {
     await page.getByRole('button', { name: 'Rückgängig' }).last().click();
     await expect(today(page)).toContainText('Keller');
     // „Verschieben …“ lays the thing on the chosen day – it is not „fest“ by that.
+    // The view switch row above pushes the rows down: at 720 px the row's ⋯ sits under the toast, so close it first.
+    await page.getByRole('status').getByRole('button', { name: 'Schließen' }).first().click();
     await today(page).getByRole('button', { name: 'Aktionen für Keller' }).click();
     await expect(page.getByRole('menuitem', { name: /Festnageln/ })).toHaveCount(0);
     await page.getByRole('menuitem', { name: 'Verschieben …' }).click();
@@ -1351,11 +1355,13 @@ test.describe('Planer (planner rethink, package 4: more than a week)', () => {
     await page.getByRole('button', { name: 'Woche danach' }).click();
     await expect(row).toContainText('KW 47');
     await expect(page.getByTestId('week-2026-11-22')).toBeVisible();
-    await row.getByRole('button', { name: 'Heute' }).click();
+    // „Heute“ is the level bar's (it opens today's room); the band pages back by week.
+    await page.getByRole('button', { name: 'Woche davor' }).click();
     await expect(row).toContainText('KW 46');
 
-    await row.getByRole('button', { name: '4 Wochen' }).click();
-    await expect(row.getByRole('button', { name: '4 Wochen' })).toHaveAttribute(
+    const gridSwitch = page.getByTestId('grid-switch');
+    await gridSwitch.getByRole('button', { name: '4 Wochen' }).click();
+    await expect(gridSwitch.getByRole('button', { name: '4 Wochen' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -1372,12 +1378,13 @@ test.describe('Planer (planner rethink, package 4: more than a week)', () => {
     await page.getByTestId('week-2026-11-26').click();
     await expect(page.getByTestId('week-2026-11-26')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('week-2026-11-09')).toBeVisible();
-    await expect(row.getByRole('button', { name: 'Heute' })).toHaveCount(0);
     // Back in the week view the band shows that day's week.
-    await row.getByRole('button', { name: 'Woche', exact: true }).click();
+    await gridSwitch.getByRole('button', { name: 'Woche', exact: true }).click();
     await expect(row).toContainText('KW 48');
-    await row.getByRole('button', { name: 'Heute' }).click();
-    await row.getByRole('button', { name: '4 Wochen' }).click();
+    await page.getByRole('button', { name: 'Woche davor' }).click();
+    await page.getByRole('button', { name: 'Woche davor' }).click();
+    await expect(row).toContainText('KW 46');
+    await gridSwitch.getByRole('button', { name: '4 Wochen' }).click();
     await monday.click();
     await expect(page).toHaveURL(/tab=open/);
     await expect(page.getByTestId('planner-open')).toContainText('Keller');

@@ -315,6 +315,15 @@ export function TransactionsTab({
                     title={title}
                     meta={`${metaCategory}${isTr ? '' : ` · ${account.get(x.accountId) ?? '–'}`}${x.repeat ? ` · ${tFinance.repeatMeta(tFinance.repeatOptions[x.repeat])}` : ''}`}
                     onOpen={() => (pair ? setTransfer(pair) : onOpen(x))}
+                    // The payee in the row (F2 / double click); a transfer keeps its own editor.
+                    onRename={
+                      pair || isTr
+                        ? undefined
+                        : (payee) =>
+                            void changeWithUndo(() => transactionRepo.update(x.id, { payee }))
+                    }
+                    renameValue={pair || isTr ? undefined : (x.payee ?? '')}
+                    renameLabel={tFinance.renamePayee}
                     onSwipeLeft={remove}
                     swipeLeftLabel={t.actions.delete}
                     menu={[

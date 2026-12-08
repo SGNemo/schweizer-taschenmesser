@@ -2,6 +2,8 @@ import { t } from '@/strings';
 import { tFocus } from '@/strings.focus';
 import { useState } from 'react';
 import { Button, RowMenu } from '@/ui';
+import { Ring } from '@/ui/widgets';
+import { useUiStore } from '@/stores/ui';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
 import { usePageWidthAtLeast } from '@/ui/pageWidth';
 import { focusMinutesFor } from '../focus';
@@ -27,6 +29,27 @@ export function todayFigure(
   const pool = tasks.filter((x) => !x.parentId && viewOf(x, day, planner) === 'today');
   const today = pool.filter((x) => isToday(x, day, planner));
   return { today, minutes: today.reduce((sum, x) => sum + (x.estimateMin ?? 0), 0), pool };
+}
+
+/**
+ * T1: what lay on today and how much of it is ticked off – the stage's ring. `done` counts top-level tasks completed
+ * today, `total` those plus what is still open today (`isToday`), so a task ticked off stays in the count instead of
+ * shrinking it; a day with nothing on it has no ring.
+ */
+export function todayProgress(
+  tasks: readonly (CardTask & Pick<Task, 'done' | 'completedAt'>)[],
+  day: string,
+  planner = false,
+): { done: number; total: number } {
+  const open = todayFigure(tasks, day, planner).today.length;
+  const done = tasks.filter(
+    (x) =>
+      !x.parentId &&
+      x.done &&
+      x.completedAt !== undefined &&
+      toDateString(new Date(x.completedAt)) === day,
+  ).length;
+  return { done, total: done + open };
 }
 
 /**
@@ -70,7 +93,9 @@ export function TodayCard({
   // T6: 32 px row buttons are for a mouse; the phone gets the full touch height.
   const size = narrow ? undefined : 'sm';
   const tasks = loaded ?? [];
+  const tidy = useUiStore((s) => s.pictures === 'tidy');
   const { today, minutes, pool } = todayFigure(tasks, day, planner);
+  const progress = todayProgress(tasks, day, planner);
   const next = pickNext(pool, day, [], planner);
   const detail = next
     ? next.estimateMin
@@ -107,7 +132,36 @@ export function TodayCard({
         data-testid="today-card"
         data-quiet={loaded && !next && quiet ? 'true' : undefined}
         data-narrow={narrow ? 'true' : undefined}
+        data-ring={loaded && progress.total > 0 ? 'true' : undefined}
       >
+        {/* T1 (P1): the stage – today's ring, e.g. 2 of 5. A picture that carries a count; „Aufgeräumt“ writes it. */}
+        {loaded && progress.total > 0 ? (
+          tidy ? (
+            <span className={styles.todayRingText} data-testid="today-ring">
+              {/* the phone's one line has no room for the sentence: the count is seen, the sentence is heard */}
+              {narrow ? (
+                <>
+                  <span aria-hidden="true">{`${progress.done}/${progress.total}`}</span>
+                  <span className="sr-only">
+                    {tTodos.todayCard.ring(progress.done, progress.total)}
+                  </span>
+                </>
+              ) : (
+                tTodos.todayCard.ring(progress.done, progress.total)
+              )}
+            </span>
+          ) : (
+            <span className={styles.todayRing} data-testid="today-ring">
+              <Ring
+                percent={(progress.done / progress.total) * 100}
+                size="sm"
+                label={tTodos.todayCard.ring(progress.done, progress.total)}
+              >
+                {`${progress.done}/${progress.total}`}
+              </Ring>
+            </span>
+          )
+        ) : null}
         <div className={styles.nextTask}>
           {!loaded ? (
             <span aria-hidden="true">{'\u00a0'}</span>
