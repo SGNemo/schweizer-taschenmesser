@@ -1,7 +1,8 @@
-import { Fragment, memo, useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { getPlatform } from '@/core/platform';
-import type { GpuInfo, NetIface } from '@/core/platform/system';
-import { Badge, Button, Card, Icon, patternStyles } from '@/ui';
+import type { GpuInfo, NetIface, SystemInfo } from '@/core/platform/system';
+import { useUiStore } from '@/stores/ui';
+import { Badge, Button, Card, Icon, LeadPlate, patternStyles, type IconName } from '@/ui';
 import { formatUptime, percent } from '../format';
 import { useSystemLive } from '../live';
 import { formatCapacity } from '../logic/drives';
@@ -16,6 +17,7 @@ import {
 } from '../logic/system';
 import { LiveTile } from './LiveTile';
 import { PublicIp } from './PublicIp';
+import { TabHead } from './QuickOverview';
 import styles from './SystemTab.module.css';
 import page from '@/pages/Page.module.css';
 import { tSystem } from '@/strings.system';
@@ -64,12 +66,16 @@ export default function SystemTab() {
 
   return (
     <>
-      <p className={page.lead}>{tSystem.lead}</p>
-      <div className={patternStyles.gapBottom}>
-        <Button variant="secondary" onClick={() => setManual((n) => n + 1)}>
-          {tSystem.refreshNow}
-        </Button>
-      </div>
+      <TabHead
+        id="system-now"
+        title={tSystem.now}
+        help={tSystem.lead}
+        action={
+          <Button size="sm" variant="ghost" onClick={() => setManual((n) => n + 1)}>
+            {tSystem.refreshNow}
+          </Button>
+        }
+      />
       {failed ? <p role="alert">{tSystem.failed}</p> : null}
       {!loaded && !failed ? <p aria-live="polite">{tSystem.loading}</p> : null}
       {loaded ? (
@@ -86,7 +92,6 @@ export default function SystemTab() {
         </div>
       ) : null}
       <Processes />
-      <p className={page.lead}>{tSystem.refresh}</p>
     </>
   );
 }
@@ -172,43 +177,107 @@ const BatteryTile = memo(function BatteryTile() {
   );
 });
 
+/** One hardware tile of "Dieser Computer": its kind as an icon plate, a name and up to a few short lines. */
+export interface SpecTile {
+  id: 'cpu' | 'memory' | 'board' | 'display' | 'audio' | 'os';
+  icon: IconName;
+  title: string;
+  lines: string[];
+}
+
+/**
+ * The hardware as tiles (CONCEPT ui-ideas-2026-12 D1): Prozessor, Arbeitsspeicher, Mainboard, Bildschirm, Audio and
+ * the system with its uptime. A tile without a value is left out. Pure: the same facts the table held.
+ */
+export function specTiles(info: SystemInfo): SpecTile[] {
+  const hw = info.hardware;
+  const up = formatUptime(info.uptimeSecs);
+  const ram = ramSummary(hw.ram) ?? formatCapacity(info.memory.totalBytes);
+  const board = tSystem.boardValue(hw.board, hw.bios);
+  const tiles: SpecTile[] = [
+    {
+      id: 'cpu',
+      icon: 'cpu',
+      title: tSystem.cpu,
+      lines: [info.cpu.brand, tSystem.cores(info.cpu.physicalCores, info.cpu.threads)],
+    },
+    { id: 'memory', icon: 'memory', title: tSystem.memory, lines: [ram] },
+    { id: 'board', icon: 'grid', title: tSystem.board, lines: board ? [board] : [] },
+    {
+      id: 'display',
+      icon: 'monitor',
+      title: hw.displays.length > 1 ? tSystem.displays : tSystem.displayTile,
+      lines: hw.displays.map((d) => tSystem.display(d.width, d.height, d.refreshHz, d.primary)),
+    },
+    {
+      id: 'audio',
+      icon: 'volume',
+      title: tSystem.audio,
+      lines: [
+        ...(hw.audioOutput ? [tSystem.audioOut(hw.audioOutput)] : []),
+        ...(hw.audioInput ? [tSystem.audioIn(hw.audioInput)] : []),
+      ],
+    },
+    {
+      id: 'os',
+      icon: 'settings',
+      title: tSystem.osTile,
+      lines: [
+        hw.windowsBuild ? `${info.os} · ${hw.windowsBuild}` : info.os,
+        tSystem.uptimeLine(
+          tSystem.uptimeValue(up.days, up.hours, up.minutes),
+          formatBoot(info.bootTimeSecs),
+        ),
+      ],
+    },
+  ];
+  return tiles.filter((t) => t.lines.some(Boolean));
+}
+
+/** All tiles as plain text, one line a tile ("Prozessor: … · …"), for the clipboard. */
+export function specText(tiles: readonly SpecTile[]): string {
+  return tiles.map((t) => `${t.title}: ${t.lines.filter(Boolean).join(' · ')}`).join('\n');
+}
+
 function ThisPc() {
   const info = useSystemLive((s) => s.info);
+  const toast = useUiStore((s) => s.toast);
   if (!info) return null;
-  const up = formatUptime(info.uptimeSecs);
-  const hw = info.hardware;
-  const ram = ramSummary(hw.ram);
-  const facts: [string, string][] = [
-    [tSystem.os, info.os],
-    ...(hw.windowsBuild ? ([[tSystem.windowsBuild, hw.windowsBuild]] as [string, string][]) : []),
-    ...(hw.board ? ([[tSystem.board, hw.board]] as [string, string][]) : []),
-    ...(hw.bios ? ([[tSystem.bios, hw.bios]] as [string, string][]) : []),
-    ...(ram ? ([[tSystem.ram, ram]] as [string, string][]) : []),
-    [tSystem.uptime, tSystem.uptimeValue(up.days, up.hours, up.minutes)],
-    [tSystem.lastBoot, formatBoot(info.bootTimeSecs)],
-    ...hw.displays.map((d, i): [string, string] => [
-      i === 0 ? tSystem.displays : '',
-      tSystem.display(d.width, d.height, d.refreshHz, d.primary),
-    ]),
-    ...(hw.audioOutput
-      ? ([[tSystem.audio, tSystem.audioOut(hw.audioOutput)]] as [string, string][])
-      : []),
-    ...(hw.audioInput ? ([['', tSystem.audioIn(hw.audioInput)]] as [string, string][]) : []),
-    [tSystem.cpuTemp, tSystem.cpuTempGap],
-  ];
+  const tiles = specTiles(info);
+  const copy = () =>
+    void getPlatform()
+      .clipboard.writeText(specText(tiles))
+      .then(
+        () => toast(tSystem.copied),
+        () => toast(tSystem.copyFailed),
+      );
   return (
-    <section className={styles.section} aria-label={tSystem.thisPc}>
-      <h2>{tSystem.thisPc}</h2>
-      <Card>
-        <dl className={styles.facts}>
-          {facts.map(([k, v], i) => (
-            <Fragment key={`${k}-${i}`}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
-            </Fragment>
-          ))}
-        </dl>
-      </Card>
+    <section className={styles.section} aria-labelledby="system-this-pc">
+      <TabHead
+        id="system-this-pc"
+        title={tSystem.thisPc}
+        action={
+          <Button size="sm" variant="ghost" onClick={copy}>
+            <Icon name="copy" size={16} />
+            {tSystem.copyAll}
+          </Button>
+        }
+      />
+      <ul className={styles.specs}>
+        {tiles.map((t) => (
+          <li key={t.id} className={styles.spec} data-spec={t.id}>
+            <LeadPlate icon={t.icon} />
+            <div className={styles.specText}>
+              <h3 className={styles.specTitle}>{t.title}</h3>
+              {t.lines.filter(Boolean).map((l, i) => (
+                <p key={i} className={styles.specLine} title={l}>
+                  {l}
+                </p>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -239,8 +308,8 @@ function Graphics() {
   const gpus = useSystemLive((s) => s.info?.gpus);
   if (!gpus) return null;
   return (
-    <section className={styles.section} aria-label={tSystem.gpu}>
-      <h2>{tSystem.gpu}</h2>
+    <section className={styles.section} aria-labelledby="system-gpu">
+      <TabHead id="system-gpu" title={tSystem.gpu} help={tSystem.gpuNote} />
       <Card>
         {gpus.length === 0 ? (
           <p>{tSystem.noGpu}</p>
@@ -251,7 +320,6 @@ function Graphics() {
             ))}
           </ul>
         )}
-        <p className={styles.muted}>{tSystem.gpuNote}</p>
       </Card>
     </section>
   );
@@ -310,8 +378,8 @@ function Adapters() {
   const { real, virtual } = splitAdapters(network);
   const hasMore = network.some((n) => n.ipv6Other.length > 0);
   return (
-    <section className={styles.section} aria-label={tSystem.adapters}>
-      <h2>{tSystem.adapters}</h2>
+    <section className={styles.section} aria-labelledby="system-net">
+      <TabHead id="system-net" title={tSystem.adapters} />
       {network.length === 0 ? <p>{tSystem.noNetwork}</p> : null}
       <ul className={styles.adapters}>
         {[...real, ...virtual].map((n) => (
@@ -335,14 +403,21 @@ function Processes() {
   const procs = useSystemLive((s) => s.procs);
   if (procs.length === 0) return null;
   return (
-    <section className={styles.section} aria-label={tSystem.processes}>
-      <h2>{tSystem.processes}</h2>
-      <p className={page.lead}>{tSystem.processesHint}</p>
-      <div className={patternStyles.gapBottom}>
-        <Button variant="secondary" onClick={() => void getPlatform().system.openTaskManager()}>
-          {tSystem.openTaskManager}
-        </Button>
-      </div>
+    <section className={styles.section} aria-labelledby="system-procs">
+      <TabHead
+        id="system-procs"
+        title={tSystem.processes}
+        help={tSystem.processesHint}
+        action={
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => void getPlatform().system.openTaskManager()}
+          >
+            {tSystem.openTaskManager}
+          </Button>
+        }
+      />
       <table data-testid="system-processes" className={patternStyles.dataTable}>
         <thead>
           <tr>

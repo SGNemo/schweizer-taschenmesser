@@ -5,7 +5,7 @@ import { useUiStore } from '@/stores/ui';
 import type { DriveInfo } from '@/core/platform/disk';
 import type { CareHealth } from '@/core/platform/optimize';
 import type { DiskIo } from '@/core/platform/system';
-import { EmptyState, PageHeader, Skeleton, Tabs } from '@/ui';
+import { EmptyState, Icon, PageHeader, Skeleton, Tabs } from '@/ui';
 import SystemTab from '../components/SystemTab';
 import { Advice } from '../components/Advice';
 import { trimFact } from '../logic/advice';
@@ -14,7 +14,7 @@ import { HistoryTab } from '../components/HistoryTab';
 import { OptimizeTab } from '../components/OptimizeTab';
 import { DiskHead } from '../components/DiskHead';
 import { DriveCard } from '../components/DriveCard';
-import { QuickOverview } from '../components/QuickOverview';
+import { Glance, QuickOverview, TabHead, type GlanceJump } from '../components/QuickOverview';
 import { ScanStatusLine, soFarOf } from '../components/ScanStatusLine';
 import { useDriveHistory } from '../history';
 import { useDiskStore } from '../store';
@@ -53,6 +53,14 @@ export default function ThisPcPage() {
     setParams(k === 'drives' ? {} : { tab: k }, { replace: true });
   };
   const startScan = useStartScan();
+  // A state tile of the overview row opens its tab; Autostart goes through the old link, which lands on
+  // "Optimieren" with its group open and in view.
+  const jump = (to: GlanceJump) => {
+    if (to === 'startup') {
+      setFocusTidy(false);
+      setParams({ tab: 'startup' }, { replace: true });
+    } else setTab(to);
+  };
   return (
     <>
       <DiskHead drives={list.drives} failed={list.failed} />
@@ -67,6 +75,7 @@ export default function ThisPcPage() {
           />
         }
       />
+      <Glance drives={list.drives} tab={tab} onJump={jump} />
       {tab === 'system' ? <SystemTab /> : null}
       {tab === 'tidy' ? (
         <CleanupTab onScan={startScan} onDrives={() => setTab('drives')} focusHeading={focusTidy} />
@@ -83,6 +92,11 @@ export default function ThisPcPage() {
       {tab === 'drives' ? (
         <DrivesTab {...list} onScan={startScan} onTidy={() => setTab('tidy')} />
       ) : null}
+      {/* The one privacy sentence of the page (P8), in place of one in every tab's paragraph. */}
+      <p className={styles.privacy}>
+        <Icon name="lock" size={16} />
+        <span>{tDisk.help.privacy}</span>
+      </p>
     </>
   );
 }
@@ -231,7 +245,7 @@ function DrivesTab({
   return (
     <>
       {drives && drives.length > 0 ? <Advice drives={drives} /> : null}
-      <p className={styles.lead}>{tDisk.lead}</p>
+      <TabHead id="disk-drives" title={tDisk.tabs.drives} help={tDisk.help.drives} />
       {scanOnCard ? null : <ScanLine />}
       {failed ? <p role="alert">{tDisk.failedDrives}</p> : null}
       {!drives && !failed ? (
@@ -241,7 +255,7 @@ function DrivesTab({
       ) : null}
       {drives && drives.length === 0 ? <EmptyState title={tDisk.empty} /> : null}
       {drives && drives.length > 0 ? (
-        <ul className={styles.grid} aria-label={tDisk.tabs.drives}>
+        <ul className={styles.grid} aria-labelledby="disk-drives">
           {drives.map((d) => (
             <li key={d.root}>
               <DriveCard

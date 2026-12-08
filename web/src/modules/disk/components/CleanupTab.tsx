@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatTimestamp } from '@/core/i18n/format';
 import { getPlatform } from '@/core/platform';
-import type { CareTool, CleanupPlace } from '@/core/platform/optimize';
-import { useUiStore } from '@/stores/ui';
+import type { CleanupPlace } from '@/core/platform/optimize';
 import { Button, Card, Checkbox, EmptyState } from '@/ui';
 import { useCleanupStore } from '../cleanupStore';
 import { formatBytes } from '../format';
@@ -16,6 +15,7 @@ import {
   type Selection,
 } from '../logic/cleanup';
 import { DeleteDialog } from './DeleteDialog';
+import { PlaceTiles, TabHead, useRecycleSize } from './QuickOverview';
 import styles from './CleanupTab.module.css';
 import { tDisk } from '@/strings.disk';
 
@@ -68,10 +68,7 @@ export function CleanupTab({ onScan, onDrives, focusHeading = false }: Props) {
 
   return (
     <div className={styles.tab}>
-      <h2 ref={heading} tabIndex={-1} className="sr-only">
-        {tDisk.tabs.tidy}
-      </h2>
-      <p className={styles.lead}>{x.lead}</p>
+      <TabHead id="disk-tidy" title={tDisk.tabs.tidy} help={x.lead} headingRef={heading} />
       <div className={styles.bar}>
         {/* One status region for searching, the result figure and a failure: it changes in place. */}
         <p className={styles.status} role="status">
@@ -214,51 +211,31 @@ function Suggestion({
 /** What Windows tidies up itself: the page only opens the right place (fixed list, checked natively). */
 function WindowsTools() {
   const optimize = getPlatform().disk.optimize;
-  const toast = useUiStore((s) => s.toast);
-  const [recycle, setRecycle] = useState<number | null>(null);
+  const recycle = useRecycleSize();
   const w = tDisk.tidy.windows;
-
-  useEffect(() => {
-    let alive = true;
-    getPlatform()
-      .disk.recycleSize()
-      .then((b) => alive && setRecycle(b))
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  const open = (tool: CareTool) => {
-    optimize.openTool(tool).catch(() => toast(w.openFailed));
-  };
-
   // Other systems have none of these tools: nothing to show.
   if (!optimize.windows) return null;
   return (
-    <section className={styles.windows} aria-label={w.title}>
-      <h2>{w.title}</h2>
-      <p className={styles.muted}>{w.lead}</p>
-      <Card as="div">
-        <ul className={styles.tools}>
-          <li className={styles.tool}>
-            <div className={styles.toolText}>
-              <span className={styles.toolName}>{w.recycle}</span>
-              <span className={styles.muted}>{w.recycleHint}</span>
-            </div>
-            <span className={styles.size}>{recycle === null ? '' : formatBytes(recycle)}</span>
-            <Button onClick={() => open('recycleBin')}>{w.recycleOpen}</Button>
-          </li>
-          <li className={styles.tool}>
-            <div className={styles.toolText}>
-              <span className={styles.toolName}>{w.updates}</span>
-              <span className={styles.muted}>{w.updatesHint}</span>
-            </div>
-            <span />
-            <Button onClick={() => open('storageSettings')}>{w.updatesOpen}</Button>
-          </li>
-        </ul>
-      </Card>
+    <section className={styles.windows} aria-labelledby="disk-tidy-windows">
+      <TabHead id="disk-tidy-windows" title={w.title} help={w.lead} />
+      <PlaceTiles
+        label={w.title}
+        places={[
+          {
+            id: 'recycle',
+            icon: 'trash',
+            name: w.recycle,
+            ...(recycle === null ? {} : { detail: formatBytes(recycle) }),
+            open: () => optimize.openTool('recycleBin'),
+          },
+          {
+            id: 'updates',
+            icon: 'download',
+            name: w.updates,
+            open: () => optimize.openTool('storageSettings'),
+          },
+        ]}
+      />
     </section>
   );
 }

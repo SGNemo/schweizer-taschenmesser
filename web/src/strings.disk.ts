@@ -16,7 +16,6 @@ export const deDisk = {
     system: 'System',
     history: 'Verlauf',
   } as const,
-  lead: 'Was belegt den Platz? Scanne ein Laufwerk und erkunde die größten Ordner. Es wird nichts verändert oder hochgeladen.',
   loading: 'Laufwerke werden gelesen …',
   empty: 'Es wurden keine Laufwerke gefunden.',
   failedDrives: 'Die Laufwerke konnten nicht gelesen werden.',
@@ -91,6 +90,49 @@ export const deDisk = {
   quick: {
     biggest: 'Größte Ordner im letzten Scan',
     biggestHint: 'Aus dem Scan dieser Sitzung.',
+  },
+  /** D1: the row of state tiles above every tab, each a jump to its tab. */
+  glance: {
+    label: 'Auf einen Blick',
+    storage: 'Speicher',
+    storageWord: { ok: 'Genug frei', tight: 'Wird knapp', full: 'Fast voll' } as Record<
+      string,
+      string
+    >,
+    storageRing: 'Systemlaufwerk belegt',
+    autostart: 'Autostart',
+    autostartWord: (n: number) =>
+      n === 0 ? 'Nichts startet mit' : n === 1 ? '1 Programm' : `${n} Programme`,
+    tidy: 'Aufräumen',
+    tidyWord: {
+      idle: 'Noch nicht nachgesehen',
+      searching: 'Sieht gerade nach',
+      none: 'Nichts zu tun',
+      failed: 'Nicht gelesen',
+    } as Record<string, string>,
+    tidyFound: (size: string) => `${size} können weg`,
+    battery: 'Akku',
+    batteryWord: (charging: boolean, plugged: boolean) =>
+      charging ? 'Lädt' : plugged ? 'Am Netz' : 'Im Akkubetrieb',
+    batteryRing: 'Ladestand',
+  },
+  /** D1: quick tiles that open a place of Windows (fixed list, checked natively). */
+  places: {
+    title: 'In Windows öffnen',
+    help: 'Diese Stellen gehören zu Windows. Nemo öffnet sie nur; was du dort tust, macht Windows.',
+    recycle: 'Papierkorb',
+    startup: 'Autostart',
+    storage: 'Speicher',
+    taskManager: 'Task-Manager',
+    updates: 'Update-Reste',
+    openFailed: 'Das ließ sich nicht öffnen.',
+  },
+  /** D1: explanations on demand (a `HelpHint` beside a tab's first heading) and the one privacy line. */
+  help: {
+    on: (topic: string) => `Hilfe: ${topic}`,
+    drives: 'Scanne ein Laufwerk und sieh, welche Ordner den meisten Platz belegen.',
+    privacy:
+      'Alles bleibt auf diesem PC: nichts wird hochgeladen. Geändert oder gelöscht wird nur, was du bestätigst.',
   },
   actions: {
     reveal: 'Im Explorer zeigen',
@@ -485,19 +527,11 @@ export const deDisk = {
     changed: (when: string) => `geändert ${when}`,
     windows: {
       title: 'Macht Windows selbst',
-      lead: 'Manches räumt Windows am sichersten selbst auf. Nemo öffnet dir die richtige Stelle.',
+      lead: 'Manches räumt Windows am sichersten selbst auf; Nemo öffnet die richtige Stelle. Was Nemo aufräumt, landet im Papierkorb: dort holst du es zurück oder leerst ihn. Alte Update-Dateien entfernt Windows unter Einstellungen → System → Speicher.',
       recycle: 'Papierkorb',
-      recycleHint:
-        'Was Nemo aufräumt, landet hier. Im Papierkorb holst du es zurück oder leerst ihn endgültig.',
-      recycleOpen: 'Papierkorb öffnen',
-      updates: 'Update-Reste und Systemdateien',
-      updatesHint: 'Alte Update-Dateien entfernt Windows unter Einstellungen → System → Speicher.',
-      updatesOpen: 'Speicher-Einstellungen öffnen',
+      updates: 'Update-Reste',
       openFailed: 'Das ließ sich nicht öffnen.',
     },
-    /** The drives tab's pointer to this tab (replaces the former list of places there). */
-    pointer:
-      'Temporäre Dateien, Browser-Zwischenspeicher und alte Downloads findest du unter „Aufräumen“.',
   },
   /** Tab "Verlauf": what the page changed on this PC, with the way back. */
   history: {

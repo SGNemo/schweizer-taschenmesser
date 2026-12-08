@@ -31,6 +31,7 @@ import { useFold } from '../optimizeFolds';
 import { Befund } from './Befund';
 import { Measures } from './Measures';
 import { Profiles } from './Profiles';
+import { TabHead } from './QuickOverview';
 import { Since } from './Since';
 import { useTweakActions } from './useTweakActions';
 import styles from './OptimizeTab.module.css';
@@ -342,7 +343,7 @@ export function OptimizeTab({ onTidy }: { onTidy: () => void }) {
 
   return (
     <div className={styles.tab}>
-      <p className={styles.lead}>{o.lead}</p>
+      <TabHead id="disk-optimize" title={tDisk.tabs.optimize} help={o.lead} />
       {loading ? (
         <div role="status">
           <span className="sr-only">{o.loading}</span>
