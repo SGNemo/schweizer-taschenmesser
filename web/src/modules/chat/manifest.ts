@@ -48,6 +48,14 @@ const manifest: ModuleManifest = {
       },
       component: () => import('./routes/ChatModels'),
     },
+    {
+      // Personal profiles of the built-in model (`?profile=<id|new>`): create, edit, try (PC app only).
+      path: '/chat/playground',
+      get label() {
+        return t.chat.meta.profiles;
+      },
+      component: () => import('./routes/ChatPlayground'),
+    },
   ],
   dataSchema: {
     collections: {

@@ -145,7 +145,7 @@ interface ChatSystem {
   /** A module with answer instructions is attached (a local answer may then be longer). */
   instructed: boolean;
   /** The chat's profile (ready on this device): the engine is the built-in model, nothing else. */
-  profile?: Stored<Profile>;
+  profile?: Profile;
 }
 
 /**
@@ -154,7 +154,7 @@ interface ChatSystem {
  */
 async function systemOf(
   thread: Pick<Thread, 'systemPrompt' | 'contextModules'>,
-  profile?: Stored<Profile>,
+  profile?: Profile,
 ): Promise<ChatSystem> {
   const manifests = activeManifests(await loadModuleStates().catch(() => undefined));
   // How to attach data only while nothing is attached to this chat.
@@ -350,7 +350,7 @@ async function askEngine(
  * its parameters, checked before anything is sent. Never the router, never the device's other model.
  */
 async function askProfile(
-  profile: Stored<Profile>,
+  profile: Profile,
   system: string,
   instructed: boolean,
   turns: Turn[],
@@ -500,6 +500,69 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
     ...(thread.autoTitle && first ? { title: autoTitle(first.content) } : {}),
   });
   return { ok: true, message };
+}
+
+/** One try-out answer of the playground: text and figures, nothing is stored. */
+export type TryResult =
+  { ok: true; text: string; tokensIn: number; tokensOut: number } | ReplyFailure;
+
+/**
+ * The playground's try-out (`/chat/playground`): one question to the profile as it stands in the form (saved or not),
+ * or – `side: 'base'` – to its base model without instructions, examples or parameters (the comparison). The same way
+ * a chat with this profile answers: the built-in model and its base model only, checked before sending, never the
+ * router and never the device's other model. Nothing is stored, no chat is created; usage counts as a local answer.
+ */
+export async function tryProfile(
+  profile: Profile,
+  question: string,
+  side: 'profile' | 'base',
+  opts: Pick<ReplyOptions, 'signal' | 'onToken'>,
+): Promise<TryResult> {
+  if (!(await isAiOn())) return { ok: false, error: 'ai-off' };
+  const turns: Turn[] = [{ role: 'user', content: question.trim() }];
+  const empty = { contextModules: [] };
+  let result: { ok: true; answer: EngineAnswer } | ReplyFailure;
+  if (side === 'profile') {
+    const { system, instructed } = await systemOf(empty, profile);
+    result = await askProfile(profile, system, instructed, turns, opts);
+  } else {
+    const entry = baseModelOf(profile);
+    const status = await getPlatform()
+      .localModel.status()
+      .catch(() => undefined);
+    if (!entry || !status?.models.some((m) => m.file === entry.file)) {
+      return {
+        ok: false,
+        error: 'profile-model-missing',
+        model: entry?.label ?? profile.baseModel,
+      };
+    }
+    const { system, instructed } = await systemOf(empty);
+    result = await generateLocal(
+      entry,
+      formatChatTurns(entry.template, system, turns),
+      instructed,
+      opts,
+    );
+  }
+  if (!result.ok) return result;
+  const { answer } = result;
+  if (!answer.text) return { ok: false, error: 'invalid-response' };
+  await recordUsage({
+    provider: 'local-model',
+    model: answer.model,
+    inputTokens: answer.usage.inputTokens,
+    outputTokens: answer.usage.outputTokens,
+    cacheHit: false,
+    outcome: 'ok',
+    stage: 'local',
+  });
+  return {
+    ok: true,
+    text: answer.text,
+    tokensIn: answer.usage.inputTokens,
+    tokensOut: answer.usage.outputTokens,
+  };
 }
 
 /** What the engine is asked for when a long chat continues in a new one (English, like the system prompt). */

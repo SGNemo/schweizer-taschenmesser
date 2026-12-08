@@ -1,7 +1,9 @@
 import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { expect, type CDPSession, type Page } from '@playwright/test';
+import { expect, type CDPSession, type Locator, type Page } from '@playwright/test';
 import { mainNav, openNavArea } from '../helpers';
+import { settingsSearch } from '../settingsSearch';
+import { mainAction } from './clickProbe';
 import { test } from '../seed/helpers';
 import { startSeeded } from '../seed/guards';
 import {
@@ -26,6 +28,7 @@ import {
  *
  * Env: FEEL_RUNS (5), FEEL_RATE (4; 1 = unthrottled), FEEL_LABEL (`baseline`), FEEL_OUT (node_modules/.cache/feel),
  * FEEL_ONLY (comma list of scenario names or prefixes), FEEL_PHONE=0 (skip the phone pass),
+ * FEEL_LATENCY (added latency per request in ms through CDP network emulation; unset = none),
  * FEEL_PROFILE=1 (CDP CPU profile around the fullscreen scenarios and the drags: self time per file and per function – best on an
  * unminified build, `vite build --mode e2e-seed --outDir dist-e2e-seed --minify false`),
  * FEEL_TRACE=1 (Chrome trace of the fullscreen-on, drag, jump and sidebar scenarios: main-thread/raster time per event,
@@ -45,6 +48,14 @@ import {
  * 2560×1440 and sidebar off/on at 1920 and 2560 px, each on the overview, calendar, finance and settings.
  * `rootChanges` = distinct root font sizes seen in the scenario (drags: read once per step after the step's frame
  * is timed; jumps and sidebar: before the trigger and at settled).
+ *
+ * Typing, idle, module scroll (`typeRun`, `idleRun`, `moduleScroll`; phone with the `phone-` prefix):
+ * `type-<target>` types `abcdefghijklmnopqrst` (80 ms key delay) into the palette, quick add, the to-dos dialog's
+ * title, a new notes page, the settings search and the finance bookings search: per character keydown → second frame,
+ * Event Timing, long tasks, IndexedDB and renders per character. `idle-overview`/`idle-calendar`: 10 s without input
+ * after settled, with the probe's frame loop off (CDP deltas, `taskPerS`, app rAF frames, long tasks, IndexedDB,
+ * commits). `scroll-<module>`: the scroll measurement on the longest scrollable element of finance (bookings), to-dos,
+ * mail and settings.
  *
  * Clock: the seed helpers fix the date with `page.clock.setFixedTime`, which also replaces `performance`,
  * `requestAnimationFrame` (timer-driven, 16 ms) and friends. The probe keeps the native ones and puts rAF and
@@ -160,6 +171,8 @@ interface Ctx {
   raw: Record<string, Sample[]>;
   profiles: Record<string, Record<string, number>[]>;
   traces: Record<string, Record<string, unknown>[]>;
+  /** Scenarios that could not run (last reason). */
+  failed: Record<string, string>;
 }
 
 /** Arms the probe, runs `trigger`, waits for settled; CDP deltas around it. Optional CPU profile / trace. */
@@ -265,23 +278,45 @@ async function fullscreen(
   );
 }
 
-async function scrollOverview(c: Ctx, name: string) {
+/**
+ * 60 wheel steps of 120 px, one per frame, frame log per frame. The scroller is `main` or the document; with
+ * `largest` (the module pages) the element in `main` (or `main`, or the document) with the largest scroll range, the
+ * wheel over its visible middle.
+ */
+async function scrollOverview(c: Ctx, name: string, largest = false) {
   const { page } = c;
-  const box = await page.evaluate(() => {
+  const box = await page.evaluate((largest) => {
     const main = document.querySelector('main')!;
-    const scroller =
+    const doc = document.scrollingElement as HTMLElement;
+    let scroller =
       main.scrollHeight > main.clientHeight + 4 && getComputedStyle(main).overflowY !== 'visible'
         ? main
-        : (document.scrollingElement as HTMLElement);
+        : doc;
+    let target: Element = main;
+    if (largest) {
+      const range = (el: Element) => el.scrollHeight - el.clientHeight;
+      for (const el of [main, ...main.querySelectorAll('*')]) {
+        const oy = getComputedStyle(el).overflowY;
+        if ((oy === 'auto' || oy === 'scroll') && range(el) > range(scroller) + 4) {
+          scroller = el as HTMLElement;
+          target = el;
+        }
+      }
+    }
+    for (const el of document.querySelectorAll('[data-feel-scroller]'))
+      el.removeAttribute('data-feel-scroller');
+    scroller.setAttribute('data-feel-scroller', '');
     scroller.scrollTop = 0;
-    const r = main.getBoundingClientRect();
+    const r = target.getBoundingClientRect();
+    const top = Math.max(0, r.y);
+    const bottom = Math.min(innerHeight, r.y + r.height);
     return {
       x: r.x + r.width / 2,
-      y: Math.min(innerHeight - 40, r.y + r.height / 2),
+      y: largest ? (top + bottom) / 2 : Math.min(innerHeight - 40, r.y + r.height / 2),
       range: scroller.scrollHeight - scroller.clientHeight,
       own: scroller === main,
     };
-  });
+  }, largest);
   await page.mouse.move(box.x, box.y);
   await quiet(page);
   const s = await measure(c, name, { first: 'now', frames: true }, async () => {
@@ -309,9 +344,215 @@ async function scrollOverview(c: Ctx, name: string) {
   Object.assign(s, frameStats(log), { scrollRange: box.range, scrollMs });
   const top = await page.evaluate(() => {
     const main = document.querySelector('main')!;
-    return Math.max(main.scrollTop, document.scrollingElement?.scrollTop ?? 0);
+    const own = document.querySelector('[data-feel-scroller]')?.scrollTop ?? 0;
+    return Math.max(own, main.scrollTop, document.scrollingElement?.scrollTop ?? 0);
   });
   s.scrolledTo = top;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Typing, idle, module scroll
+
+const TYPED = 'abcdefghijklmnopqrst';
+
+const q = (xs: number[], p: number) => {
+  const s = [...xs].sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.floor(p * s.length))] ?? 0;
+};
+const r1 = (x: number) => Math.round(x * 10) / 10;
+
+/** Opens a typing target and returns the focused field; `null` when the target is not on this page/window. */
+type TypeTarget = (page: Page, phone: boolean) => Promise<Locator | null>;
+
+const TYPE_TARGETS: Record<string, TypeTarget> = {
+  palette: async (page, phone) => {
+    if (phone) return null;
+    await openOverview(page);
+    await page.keyboard.press('Control+k');
+    return page.getByRole('combobox', { name: /Suchen, springen/ });
+  },
+  'quick-add': async (page) => {
+    await openOverview(page);
+    await page.getByRole('button', { name: /Neu: etwas eintragen|Neu eintragen/ }).click();
+    return page.getByRole('textbox', { name: 'Was möchtest du festhalten?' });
+  },
+  todos: async (page) => {
+    await openRoute(page, '/todos');
+    const action = await mainAction(page);
+    if (!action) return null;
+    await action.click();
+    return page.getByRole('dialog').getByLabel('Titel');
+  },
+  notes: async (page) => {
+    await openRoute(page, '/notes?new=1');
+    return page.getByRole('textbox', { name: 'Text der Seite' });
+  },
+  settings: async (page) => {
+    await openRoute(page, '/settings');
+    return settingsSearch(page);
+  },
+  finance: async (page) => {
+    await openRoute(page, '/finance?tab=transactions');
+    const box = page.getByRole('searchbox', { name: 'Buchungen durchsuchen' });
+    return (await box.count()) ? box : null;
+  },
+};
+
+async function openRoute(page: Page, path: string) {
+  await page.goto(path);
+  await expect(page.locator('main h1').first()).toBeVisible({ timeout: 30_000 });
+  await quiet(page, 'h1');
+}
+
+/**
+ * `type-<target>`: TYPED with an 80 ms key delay into the field; per character keydown → second frame (median, p95,
+ * max; from the keydown handler, so without the input queue – Event Timing has that), Event Timing (entries ≥ 16 ms: count, interactions, max), long tasks, IndexedDB requests and (FEEL_RENDERS)
+ * React commits/rendered components per character. Long tasks, IndexedDB and renders run to settled (autosave etc.).
+ */
+async function typeRun(c: Ctx, prefix: string, phone: boolean) {
+  const { page } = c;
+  for (const [id, open] of Object.entries(TYPE_TARGETS)) {
+    const name = `${prefix}type-${id}`;
+    if (!wanted(name)) continue;
+    try {
+      const field = await open(page, phone);
+      if (!field) {
+        c.failed[name] = 'not on this page';
+        continue;
+      }
+      await expect(field).toBeVisible();
+      await field.click();
+      await field.fill('').catch(() => undefined);
+      await quiet(page);
+      const s = await measure(c, name, { first: 'now' }, async () => {
+        await page.evaluate(() => {
+          const f = (window as unknown as { __feel: Feel }).__feel;
+          f.keys = [];
+          f.evts = [];
+        });
+        await page.keyboard.type(TYPED, { delay: 80 });
+      });
+      const { keys, evts } = await page.evaluate(() => {
+        const f = (window as unknown as { __feel: Feel }).__feel;
+        const out = { keys: f.keys ?? [], evts: f.evts ?? [] };
+        f.keys = f.evts = null;
+        return out;
+      });
+      const n = TYPED.length;
+      const perInteraction = new Map<number, number>();
+      for (const e of evts)
+        if (e.id) perInteraction.set(e.id, Math.max(perInteraction.get(e.id) ?? 0, e.dur));
+      Object.assign(s, {
+        chars: keys.length,
+        charMed: r1(q(keys, 0.5)),
+        charP95: r1(q(keys, 0.95)),
+        charMax: r1(Math.max(0, ...keys)),
+        evtCount: evts.length,
+        evtSlow: perInteraction.size,
+        evtMax: Math.round(Math.max(0, ...evts.map((e) => e.dur))),
+        idbPerChar: r1((s.idbOps as number) / n),
+      });
+      if (RENDERS) {
+        s.commitsPerChar = r1((s.commits as number) / n);
+        s.renderedPerChar = r1((s.renderedTotal as number) / n);
+      }
+      await field.fill('').catch(() => undefined);
+    } catch (e) {
+      c.failed[name] = String(e).split('\n')[0]!.slice(0, 200);
+      console.log(`${name} failed: ${c.failed[name]}`);
+    }
+    // Leave dialogs and drafts behind: a fresh document for the next target.
+    await page.keyboard.press('Escape').catch(() => undefined);
+    await page.goto('/');
+  }
+}
+
+/**
+ * `idle-<page>`: IDLE_MS without any input after the page settled. The probe's own frame loop is off meanwhile, so
+ * frames come only from the app: `appFrames` = app rAF callbacks, `frame…` = gaps between them; CDP deltas, long
+ * tasks, IndexedDB requests, mutation batches and React commits over the window, `taskPerS` = task ms per second.
+ */
+const IDLE_MS = 10_000;
+async function idle(c: Ctx, name: string) {
+  const { page, cdp } = c;
+  await quiet(page);
+  const before = await metrics(cdp);
+  await page.evaluate(arm, { first: 'now' } as Arm);
+  await page.evaluate(() => {
+    const f = (window as unknown as { __feel: Feel }).__feel;
+    f.loopOff = true;
+    f.appFrames = [];
+  });
+  await page.waitForTimeout(IDLE_MS);
+  const r = await page.evaluate(() => {
+    const f = (window as unknown as { __feel: Feel }).__feel;
+    const end = f.now();
+    const g = f as unknown as { mut0: number; idb0: number };
+    const lts = f.lts.filter((l) => l.start + l.dur > f.t0 && l.start < end);
+    const out = {
+      windowMs: Math.round(end - f.t0),
+      ltCount: lts.length,
+      ltSum: Math.round(lts.reduce((a, l) => a + l.dur, 0)),
+      ltMax: Math.round(Math.max(0, ...lts.map((l) => l.dur))),
+      mutBatches: f.mutBatches - g.mut0,
+      idbOps: f.idbOps - g.idb0,
+      commits: f.commits,
+      rendered: f.rendered,
+      appFrames: f.appFrames ?? [],
+    };
+    f.countRenders = false;
+    f.appFrames = null;
+    f.loopOff = false;
+    (window as unknown as { __feelLoop?: () => void }).__feelLoop?.();
+    return out;
+  });
+  const after = await metrics(cdp);
+  const { appFrames, rendered, ...rest } = r;
+  const d = cdpDeltas(before, after);
+  const sample: Sample = {
+    ...rest,
+    ...d,
+    taskPerS: r1(d.taskMs / (r.windowMs / 1000)),
+    appFrames: appFrames.length,
+    ...(appFrames.length > 1 ? frameStats(appFrames) : {}),
+  };
+  delete sample.frameCount;
+  if (RENDERS) sample.renderedTotal = Object.values(rendered).reduce((a, b) => a + b, 0);
+  else delete sample.commits;
+  (c.raw[name] ??= []).push(sample);
+}
+
+/** `idle-overview`, `idle-calendar`. */
+async function idleRun(c: Ctx, prefix: string) {
+  if (wanted(`${prefix}idle-overview`)) {
+    await openOverview(c.page);
+    await idle(c, `${prefix}idle-overview`);
+  }
+  if (wanted(`${prefix}idle-calendar`)) {
+    await openRoute(c.page, '/calendar');
+    await idle(c, `${prefix}idle-calendar`);
+  }
+}
+
+/** `scroll-<module>`: the per-frame scroll measurement on the page's longest scrollable list. */
+const SCROLL_PAGES: Record<string, string> = {
+  finance: '/finance?tab=transactions',
+  todos: '/todos',
+  mail: '/mail',
+  settings: '/settings',
+};
+async function moduleScroll(c: Ctx, prefix: string) {
+  for (const [id, path] of Object.entries(SCROLL_PAGES)) {
+    const name = `${prefix}scroll-${id}`;
+    if (!wanted(name)) continue;
+    try {
+      await openRoute(c.page, path);
+      await scrollOverview(c, name, true);
+    } catch (e) {
+      c.failed[name] = String(e).split('\n')[0]!.slice(0, 200);
+      console.log(`${name} failed: ${c.failed[name]}`);
+    }
+  }
 }
 
 async function desktopRun(c: Ctx) {
@@ -416,6 +657,10 @@ async function desktopRun(c: Ctx) {
     await quiet(page, 'h1');
     await fullscreen(c, id, DESKTOP, FULL, RECTS_PAGE);
   }
+  // 10 typing, idle, module scroll
+  await typeRun(c, '', false);
+  await idleRun(c, '');
+  await moduleScroll(c, '');
   // 9 around and above full HD
   await wideRun(c);
 }
@@ -567,6 +812,9 @@ async function phoneRun(c: Ctx) {
     await quiet(page, 'grid');
     await scrollOverview(c, 'phone-scroll-overview');
   }
+  await typeRun(c, 'phone-', true);
+  await idleRun(c, 'phone-');
+  await moduleScroll(c, 'phone-');
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -602,6 +850,19 @@ const NUM_KEYS = [
   'commits',
   'renderedTotal',
   'rootChanges',
+  'chars',
+  'charMed',
+  'charP95',
+  'charMax',
+  'evtCount',
+  'evtSlow',
+  'evtMax',
+  'idbPerChar',
+  'commitsPerChar',
+  'renderedPerChar',
+  'windowMs',
+  'taskPerS',
+  'appFrames',
 ];
 
 function summarise(samples: Sample[]) {
@@ -666,6 +927,8 @@ function printTable(kind: string, summary: Record<string, Record<string, unknown
       s.frameP95
         ? `frame p95 ${cell(s, 'frameP95')} max ${cell(s, 'frameMax')} >33:${cell(s, 'framesOver33')}`
         : '',
+      s.charMed ? `char ${cell(s, 'charMed')}/${cell(s, 'charP95')}/${cell(s, 'charMax')}` : '',
+      s.taskPerS ? `task/s ${cell(s, 'taskPerS')} rAF ${cell(s, 'appFrames')}` : '',
       s.idbOps ? `idb ${cell(s, 'idbOps')}` : '',
       s.rootChanges ? `root ${cell(s, 'rootChanges')}` : '',
       s.capped ? `capped ${String(s.capped)}` : '',
@@ -687,7 +950,16 @@ async function run(page: Page, kind: 'desktop' | 'phone') {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Performance.enable');
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE });
-  const c: Ctx = { page, cdp, raw: {}, profiles: {}, traces: {} };
+  if (process.env.FEEL_LATENCY) {
+    await cdp.send('Network.enable');
+    await cdp.send('Network.emulateNetworkConditions', {
+      offline: false,
+      latency: Number(process.env.FEEL_LATENCY),
+      downloadThroughput: -1,
+      uploadThroughput: -1,
+    });
+  }
+  const c: Ctx = { page, cdp, raw: {}, profiles: {}, traces: {}, failed: {} };
   for (let r = 0; r < RUNS; r++) {
     const began = Date.now();
     if (kind === 'desktop') await desktopRun(c);
@@ -715,6 +987,7 @@ async function run(page: Page, kind: 'desktop' | 'phone') {
       at: new Date().toISOString(),
     },
     scenarios: summary,
+    ...(Object.keys(c.failed).length ? { failed: c.failed } : {}),
     ...(PROFILE
       ? {
           profile: Object.fromEntries(

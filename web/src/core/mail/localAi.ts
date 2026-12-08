@@ -12,6 +12,7 @@
  * carry the text off the machine. Pinned by `localAi.test.ts` and `isolation.test.ts`.
  */
 import { loadAiConfig, isEntryUsable, type AiConfig } from '@/core/ai/config';
+import { builtinBeyondChat } from '@/core/ai/local/availability';
 import { findModelByFile } from '@/core/ai/local/catalogue';
 import { getLocalPrefs } from '@/core/ai/local/prefs';
 import { formatChat } from '@/core/ai/local/prompts/v1';
@@ -68,7 +69,7 @@ export function defaultLocalDeps(): LocalDeps {
     fetch: (input, init) => getPlatform().fetch(input, init),
     async builtinReady() {
       const service = getPlatform().localModel;
-      if (!service.supported) return false;
+      if (!service.supported || !builtinBeyondChat(getPlatform().kind)) return false;
       await useLocalModel.getState().refresh();
       const { status } = useLocalModel.getState();
       const prefs = getLocalPrefs();

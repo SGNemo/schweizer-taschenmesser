@@ -603,7 +603,7 @@ pub fn remote_tooltip(lang: Lang, base: &str, name: &str) -> String {
 }
 
 /// Models page: the title of the shell's own dialog for "Eigene GGUF-Datei hinzufügen".
-#[cfg_attr(not(feature = "local-llm"), allow(dead_code))]
+#[cfg_attr(not(all(local_llm_built, desktop)), allow(dead_code))]
 pub fn llm_import_title(lang: Lang) -> &'static str {
     if german(lang) {
         "GGUF-Modelldatei auswählen"

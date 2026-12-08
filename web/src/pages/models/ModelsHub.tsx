@@ -319,7 +319,7 @@ export function ModelsHub({ back, activeChoice, useLabel, onUse, ownUse }: Model
         </Link>
       ) : null}
       <PageHeader title={m.title} />
-      <p className={styles.intro}>{m.intro}</p>
+      <p className={styles.intro}>{kind === 'android' ? m.introPhone : m.intro}</p>
 
       <DeviceStrip facts={facts} status={status} />
 

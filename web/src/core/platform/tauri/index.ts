@@ -341,7 +341,7 @@ export async function createTauriPlatform(): Promise<PlatformService> {
     launch: createLaunch(kind === 'desktop'),
     downloads: createDownloads(kind === 'desktop'),
     torrent: createTorrent(kind === 'desktop'),
-    localModel: createLocalModel(kind === 'desktop'),
+    localModel: createLocalModel(kind === 'desktop' || kind === 'android'),
     desktop: createDesktopService(kind === 'desktop'),
     share: createShare(kind === 'android'),
     bankFolder: createBankFolder(kind === 'desktop'),

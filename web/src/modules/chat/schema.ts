@@ -135,6 +135,9 @@ export const PROFILE_BUDGET = 2500;
 export const PROFILE_PRESETS = ['exact', 'balanced', 'free'] as const;
 export type ProfilePreset = (typeof PROFILE_PRESETS)[number];
 
+/** At most this many examples per profile (the budget sends fewer anyway). */
+export const PROFILE_MAX_EXAMPLES = 50;
+
 /** One example of a profile: „this is how I want answers“. */
 export const profileExampleSchema = z.object({
   question: z.string().trim().min(1).max(4000),
@@ -152,7 +155,7 @@ export const profileSchema = z.object({
   baseModel: z.string().min(1).max(60),
   /** Instructions: take the place of a chat's own instruction; always sent whole (fit the budget by themselves). */
   instructions: z.string().max(PROFILE_BUDGET).default(''),
-  examples: z.array(profileExampleSchema).max(50).default([]),
+  examples: z.array(profileExampleSchema).max(PROFILE_MAX_EXAMPLES).default([]),
   preset: z.enum(PROFILE_PRESETS).default('exact'),
   /**
    * Own numbers („Erweitert“), on top of the preset. Not clamped: out of range is refused before sending

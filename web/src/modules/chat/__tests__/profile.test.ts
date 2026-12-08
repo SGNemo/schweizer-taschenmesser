@@ -14,8 +14,17 @@ import { createWebPlatform } from '@/core/platform/web';
 import { setNow } from '@/core/time/now';
 import { addQuestion, generateReply } from '../engine';
 import {
+  addExample,
+  blankProfile,
+  draftOf,
   fitProfile,
   gateOf,
+  incompleteExamples,
+  lastProfileId,
+  newProfileChat,
+  ownParamsError,
+  parseParam,
+  profileOfDraft,
   profileGate,
   profileParamsError,
   samplingOf,
@@ -24,6 +33,7 @@ import {
 import { profileRepo, threadRepo } from '../repo';
 import {
   PROFILE_BUDGET,
+  PROFILE_MAX_EXAMPLES,
   PROFILE_PRESETS,
   profileSchema,
   type Profile,
@@ -203,5 +213,121 @@ describe('profile in the engine', () => {
     expect(prompt).toContain('BEISPIEL-ANTWORT');
     expect(prompt).toContain('FRAGE-5');
     expect(prompt).not.toContain('FRAGE-0');
+  });
+});
+
+describe('playground helpers', () => {
+  it('parseParam: empty is the preset, a comma is a decimal point, text stays NaN', () => {
+    expect(parseParam('')).toBeUndefined();
+    expect(parseParam('  ')).toBeUndefined();
+    expect(parseParam('0,7')).toBe(0.7);
+    expect(parseParam('42')).toBe(42);
+    expect(parseParam('abc')).toBeNaN();
+  });
+
+  it('ownParamsError names the first field out of range, nothing for empty', () => {
+    expect(ownParamsError({ temperature: 3 })).toBe('temperature');
+    expect(ownParamsError({ seed: 1.5 })).toBe('seed');
+    expect(ownParamsError(undefined)).toBeUndefined();
+    expect(ownParamsError({})).toBeUndefined();
+  });
+
+  it('blankProfile is „Genau“ with the given base model', () => {
+    expect(blankProfile(base!.id)).toMatchObject({
+      name: '',
+      baseModel: base!.id,
+      preset: 'exact',
+      examples: [],
+    });
+  });
+
+  it('draft round trip keeps values and drops empty pairs; half filled ones are reported', () => {
+    const draft = draftOf(
+      profileData({
+        preset: 'free',
+        sampling: { temperature: 0.5, seed: 3 },
+        examples: [{ question: 'Q1', answer: 'A1' }],
+      }),
+    );
+    expect(draft.params).toEqual({ temperature: '0.5', topP: '', repeatPenalty: '', seed: '3' });
+    expect(profileOfDraft(draft)).toEqual(
+      profileData({
+        preset: 'free',
+        sampling: { temperature: 0.5, seed: 3 },
+        examples: [{ question: 'Q1', answer: 'A1' }],
+      }),
+    );
+    draft.examples = [
+      { question: ' Q1 ', answer: ' A1 ' },
+      { question: '', answer: '' },
+      { question: 'nur Frage', answer: ' ' },
+      { question: '', answer: 'nur Antwort' },
+    ];
+    expect(incompleteExamples(draft)).toEqual([3, 4]);
+    expect(profileOfDraft(draft).examples).toEqual([{ question: 'Q1', answer: 'A1' }]);
+  });
+
+  it('profileOfDraft never keeps the vault in the module data', () => {
+    const draft = draftOf(profileData());
+    draft.contextModules = ['todos', 'accounts'];
+    expect(profileOfDraft(draft).contextModules).toEqual(['todos']);
+  });
+
+  it('addExample appends the trimmed pair, remembers the profile, undo removes it', async () => {
+    const p = await profileRepo.create(profileData({ examples: [{ question: 'a', answer: 'b' }] }));
+    expect(lastProfileId()).toBeUndefined();
+    const r = await addExample(p.id, { question: '  Frage ', answer: ' Antwort\n' });
+    expect(r.ok).toBe(true);
+    expect((await profileRepo.get(p.id))!.examples).toEqual([
+      { question: 'a', answer: 'b' },
+      { question: 'Frage', answer: 'Antwort' },
+    ]);
+    expect(lastProfileId()).toBe(p.id);
+    if (r.ok) await r.undo();
+    expect((await profileRepo.get(p.id))!.examples).toEqual([{ question: 'a', answer: 'b' }]);
+  });
+
+  it('undo does nothing when the profile changed since', async () => {
+    const p = await profileRepo.create(profileData());
+    const r = await addExample(p.id, { question: 'Q', answer: 'A' });
+    await profileRepo.update(p.id, {
+      examples: [
+        { question: 'Q', answer: 'A' },
+        { question: 'X', answer: 'Y' },
+      ],
+    });
+    if (r.ok) await r.undo();
+    expect((await profileRepo.get(p.id))!.examples).toHaveLength(2);
+  });
+
+  it('addExample refuses at the limit and for an unknown profile', async () => {
+    const full = Array.from({ length: PROFILE_MAX_EXAMPLES }, (_, i) => ({
+      question: `q${i}`,
+      answer: `a${i}`,
+    }));
+    const p = await profileRepo.create(profileData({ examples: full }));
+    expect(await addExample(p.id, { question: 'Q', answer: 'A' })).toEqual({
+      ok: false,
+      reason: 'full',
+    });
+    expect(await addExample('nope', { question: 'Q', answer: 'A' })).toEqual({
+      ok: false,
+      reason: 'missing',
+    });
+    expect((await profileRepo.get(p.id))!.examples).toHaveLength(PROFILE_MAX_EXAMPLES);
+  });
+
+  it('newProfileChat starts a locked local chat on the base model, without the vault', async () => {
+    const p = await profileRepo.create(profileData());
+    // A row from another device may hold the vault: the chat never gets it.
+    const t = await newProfileChat({ ...p, contextModules: ['todos', 'accounts'] }, 'Neuer Chat');
+    expect(t).toMatchObject({
+      engine: 'local',
+      profileId: p.id,
+      localModel: p.baseModel,
+      contextModules: ['todos'],
+      title: 'Neuer Chat',
+    });
+    expect(await threadRepo.get(t.id)).toBeTruthy();
   });
 });

@@ -203,6 +203,17 @@ const COMMANDS: &[&str] = &[
 ];
 
 fn main() {
+    // `local_llm_built`: the `local-llm` feature is on and llama.cpp is a dependency of this target
+    // (desktop, or 64-bit Android; Cargo.toml declares the crate per target). An armv7 APK built with the
+    // feature keeps the stub.
+    println!("cargo::rustc-check-cfg=cfg(local_llm_built)");
+    let os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    let arch = std::env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default();
+    if std::env::var_os("CARGO_FEATURE_LOCAL_LLM").is_some()
+        && (os != "android" || arch == "aarch64")
+    {
+        println!("cargo::rustc-cfg=local_llm_built");
+    }
     tauri_build::try_build(
         tauri_build::Attributes::new()
             .app_manifest(tauri_build::AppManifest::new().commands(COMMANDS)),

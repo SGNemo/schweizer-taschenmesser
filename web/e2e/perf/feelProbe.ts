@@ -32,6 +32,14 @@ export interface Feel {
   commits: number;
   rendered: Record<string, number>;
   countRenders: boolean;
+  /** Typing: ms from each keydown (its `timeStamp`) to the second frame after it; on while not null. */
+  keys: number[] | null;
+  /** Event Timing entries (duration ≥ 16 ms) while not null. */
+  evts: { name: string; dur: number; id: number }[] | null;
+  /** Idle: the probe's own frame loop stops while true (it would keep frames coming by itself). */
+  loopOff: boolean;
+  /** Idle: frame times of the app's own rAF callbacks while not null. */
+  appFrames: number[] | null;
 }
 
 /** Runs before any app code (added before the seed start, so before Playwright's clock): keeps the native clock. */
@@ -65,6 +73,10 @@ export function feelProbe(opts: { renders: boolean }) {
     commits: 0,
     rendered: {},
     countRenders: false,
+    keys: null,
+    evts: null,
+    loopOff: false,
+    appFrames: null,
   };
   (window as unknown as { __feel: Feel }).__feel = f;
   new MutationObserver((recs) => {
@@ -135,6 +147,30 @@ export function feelProbe(opts: { renders: boolean }) {
   } catch {
     // no long-task timing in this engine
   }
+  // Typing latency: keydown (window, capture: before any app handler) to the next presented frame (double rAF); only
+  // the duration is kept. Not `event.timeStamp`: Playwright's clock moves that off the native timeline.
+  addEventListener(
+    'keydown',
+    () => {
+      if (!f.keys) return;
+      const at = f.now();
+      f.raf(() => f.raf(() => f.keys?.push(f.now() - at)));
+    },
+    true,
+  );
+  try {
+    new PerformanceObserver((list) => {
+      if (!f.evts) return;
+      for (const e of list.getEntries())
+        f.evts.push({
+          name: e.name,
+          dur: e.duration,
+          id: (e as PerformanceEntry & { interactionId?: number }).interactionId ?? 0,
+        });
+    }).observe({ type: 'event', durationThreshold: 16 } as PerformanceObserverInit);
+  } catch {
+    // no Event Timing in this engine
+  }
   // Cold start: the first frame after navigation start, and the first frame with the overview grid built up.
   f.raf(() => f.raf(() => (f.first = f.now())));
   if (location.pathname === '/') {
@@ -155,6 +191,11 @@ export function feelProbe(opts: { renders: boolean }) {
       .join('|');
   // Rect sampler and frame log: one native frame loop, idle unless a scenario switches one on.
   const loop = () => {
+    if (f.loopOff) {
+      // Idle measurement: no frames of our own; `idle()` starts the loop again.
+      (window as unknown as { __feelLoop: () => void }).__feelLoop = loop;
+      return;
+    }
     if (f.frames) f.frames.push(f.now());
     if (f.rectSel) {
       const key = f.rectKey();
@@ -218,7 +259,13 @@ export function feelProbe(opts: { renders: boolean }) {
 export function nativeFrames() {
   const f = (window as unknown as { __feel?: Feel }).__feel;
   if (!f) return;
-  window.requestAnimationFrame = f.raf;
+  // The app's frames go through here; only the idle measurement logs them (`appFrames`).
+  window.requestAnimationFrame = (cb) =>
+    f.raf((t) => {
+      // the frame's time: every callback of one frame gets the same one
+      if (f.appFrames && f.appFrames.at(-1) !== t) f.appFrames.push(t);
+      cb(t);
+    });
   window.cancelAnimationFrame = f.caf;
   try {
     Object.defineProperty(window, 'performance', {

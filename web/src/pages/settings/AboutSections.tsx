@@ -318,7 +318,7 @@ export function DeviceResetSection() {
           </>
         )}
         {kind === 'android' && <p>{tAbout.reset.alsoAndroid}</p>}
-        {kind === 'desktop' && localModel.supported && (
+        {kind !== 'web' && localModel.supported && (
           <Checkbox
             label={tAbout.reset.models}
             description={tAbout.reset.modelsHint}
