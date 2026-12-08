@@ -299,8 +299,7 @@
 }
 
 .pairBond {
-  flex: 1 1 12rem;
-  max-width: 20rem;
+  flex: 0 1 20rem;
   display: flex;
   align-items: center;
   height: 4.5rem;
