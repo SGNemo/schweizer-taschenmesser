@@ -114,7 +114,7 @@
   background: var(--surface);
 }
 .sheet[data-up='true'] {
-  height: 64%;
+  height: 58%;
   max-height: none;
 }
 .sheetHead,
