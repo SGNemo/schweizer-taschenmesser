@@ -71,7 +71,8 @@ export default function TimerTool() {
           onKeyDown={
             launch.direct
               ? (e) => {
-                  if (e.key !== 'Enter') return;
+                  // a held Enter from the chip repeats into this field: only a fresh press starts
+                  if (e.key !== 'Enter' || e.repeat || e.nativeEvent.isComposing) return;
                   e.preventDefault();
                   begin();
                 }

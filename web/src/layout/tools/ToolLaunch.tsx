@@ -40,7 +40,23 @@ export function ToolLaunch({ tool, onClose }: { tool: ToolManifest; onClose: () 
   const phone = useMediaQuery(PHONE);
   const [focus] = useFocusSettings();
   const stageRef = useRef<HTMLDivElement>(null);
-  const launch = useMemo<Launch>(() => ({ direct: true, done: onClose }), [onClose]);
+  // A late `done()` (a save or picker that resolves after the dialog was closed) must not end a later launch.
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  const launch = useMemo<Launch>(
+    () => ({
+      direct: true,
+      done: () => {
+        if (alive.current) onClose();
+      },
+    }),
+    [onClose],
+  );
 
   // Starting a tool counts as using it (device-local, off with "Verlauf in der Suche"), as a pick in the toolbox.
   useEffect(() => {
