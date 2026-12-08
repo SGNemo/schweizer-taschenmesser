@@ -247,7 +247,8 @@ class Hand {
         .or(this.page.getByRole('navigation', { name: 'Ansicht' }))
         .first(),
     ).toBeVisible();
-    if (!(await toWeek.isVisible())) return;
+    // The view switch is in both levels: only a room (where „Woche“ is not lit) needs the tap.
+    if (!(await toWeek.isVisible()) || (await toWeek.getAttribute('aria-pressed')) === 'true') return;
     await this.tap(toWeek);
     await expect(this.page).toHaveURL(/[?&]week=/);
   }
@@ -697,7 +698,8 @@ async function spread(page: Page) {
   // „Woche vorschlagen“ is the overview's (package 1a): „Zur Woche“ first, not counted either.
   const toWeek = page.getByTestId('to-week');
   await expect(toWeek.or(page.locator('[data-testid^="week-"]').first())).toBeVisible();
-  if (await toWeek.isVisible()) await toWeek.click();
+  if ((await toWeek.isVisible()) && (await toWeek.getAttribute('aria-pressed')) !== 'true')
+    await toWeek.click();
   await expect(page).toHaveURL(/[?&]week=/);
   // QA 7 P15: „Vorschlag ansehen“ at „Noch ohne Tag“ (on the phone inside the group).
   await suggestWeek(page);
@@ -796,13 +798,7 @@ test('U5 Ding auf einen Tag in drei Wochen', async ({ page }, info) => {
   const after = await settled(page);
   const bySentence = after['Angebot'] === IN_THREE_WEEKS;
   // Is the day there to look at (package 4: the switch „4 Wochen“ in the band's row; not counted – a look)?
-  const gridSwitch = page.getByTestId('grid-switch');
-  if (await gridSwitch.count()) await gridSwitch.getByRole('button', { name: '4 Wochen' }).click();
-  else {
-    // The phone in this week: „4 Wochen zeigen“ in the page's ⋯.
-    await page.getByRole('button', { name: 'Weitere Optionen', exact: true }).first().click();
-    await page.getByRole('menuitem', { name: '4 Wochen zeigen' }).click();
-  }
+  await page.getByTestId('grid-switch').getByRole('button', { name: '4 Wochen' }).click();
   // The grid is a word in the URL since package 1a (`&span=4`): it is drawn a moment after the tap.
   const weekTile = await page
     .getByTestId(`week-${IN_THREE_WEEKS}`)

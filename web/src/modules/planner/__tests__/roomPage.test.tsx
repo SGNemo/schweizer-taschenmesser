@@ -180,7 +180,7 @@ describe('the overview', () => {
     expect(await screen.findByRole('checkbox', { name: 'Erledigt: Vorher E' })).toBeInTheDocument();
   });
 
-  it('switching modes writes nothing: „Tag öffnen“, the row link, „Zur Woche“, next day', async () => {
+  it('switching modes writes nothing: „Tag öffnen“, the row link, „Woche“, next day', async () => {
     draw(`/planner?week=${TODAY}`);
     const sheet = await screen.findByTestId(`day-${TODAY}`);
     await within(sheet).findByText('Heute B');
@@ -192,7 +192,7 @@ describe('the overview', () => {
       await waitFor(() => expect(document.activeElement).toHaveTextContent('Montag, 9. November'));
       fireEvent.click(screen.getByRole('button', { name: 'Nächster Tag' }));
       await screen.findByTestId('day-2026-11-10');
-      fireEvent.click(screen.getByRole('button', { name: 'Zur Woche' }));
+      fireEvent.click(screen.getByTestId('to-week'));
       await waitFor(() => expect(at()).toBe(`/planner?week=${TODAY}&at=2026-11-10`));
       const day = await screen.findByTestId('day-2026-11-10');
       fireEvent.click(within(day).getByRole('link', { name: /^Morgen C.*Öffnet den Tag\.$/ }));
@@ -243,5 +243,51 @@ describe('QA 7 P10: the next deadline in the day room', () => {
     draw(`/planner?day=${TODAY}`);
     await screen.findByTestId(`day-${TODAY}`);
     expect(screen.queryByTestId('room-deadline')).toBeNull();
+  });
+  describe('the view switch row and „Heute“', () => {
+    const lastDay = '2026-11-10';
+    it('the level bar heads the room and the overview, with Tag | Woche | 4 Wochen', async () => {
+      draw(`/planner?day=${TODAY}`);
+      const bar = await screen.findByTestId('level-bar');
+      expect(within(bar).getByTestId('grid-switch')).toBeInTheDocument();
+      expect(within(bar).getByTestId('to-day')).toHaveAttribute('aria-pressed', 'true');
+      expect(within(bar).getByTestId('to-week')).toHaveAttribute('aria-pressed', 'false');
+      expect(within(bar).getByRole('button', { name: '4 Wochen' })).toBeInTheDocument();
+      expect(within(bar).getByTestId('go-today')).toHaveTextContent('Heute');
+      fireEvent.click(screen.getByTestId('to-week'));
+      await waitFor(() => expect(at()).toBe(`/planner?week=${TODAY}&at=${TODAY}`));
+      const bar2 = await screen.findByTestId('level-bar');
+      expect(within(bar2).getByTestId('to-week')).toHaveAttribute('aria-pressed', 'true');
+      expect(within(bar2).getByTestId('to-day')).toBeInTheDocument();
+      expect(within(bar2).getByTestId('go-today')).toBeInTheDocument();
+    });
+
+    it('„Heute“ in the overview opens today\'s room; in another day\'s room it goes to today', async () => {
+      draw(`/planner?week=2026-11-16`);
+      await screen.findByTestId('level-bar');
+      fireEvent.click(screen.getByTestId('go-today'));
+      await waitFor(() => expect(at()).toBe(`/planner?day=${TODAY}`));
+      fireEvent.click(await screen.findByRole('button', { name: 'Nächster Tag' }));
+      await screen.findByTestId(`day-${lastDay}`);
+      await waitFor(() => expect(at()).toBe(`/planner?day=${lastDay}`));
+      fireEvent.click(screen.getByTestId('go-today'));
+      await waitFor(() => expect(at()).toBe(`/planner?day=${TODAY}`));
+    });
+
+    it('in today\'s room „Heute“ carries aria-current="date"; elsewhere it does not', async () => {
+      draw(`/planner?day=${TODAY}`);
+      const today = await screen.findByTestId('go-today');
+      expect(today).toHaveAttribute('aria-current', 'date');
+      await screen.findByRole('region', { name: 'Als Nächstes' });
+      fireEvent.click(screen.getByRole('button', { name: 'Nächster Tag' }));
+      await waitFor(() => expect(at()).toBe(`/planner?day=${lastDay}`));
+      expect(screen.getByTestId('go-today')).not.toHaveAttribute('aria-current');
+    });
+
+    it('„Woche“ from the room opens that day\'s week', async () => {
+      draw(`/planner?day=${lastDay}`);
+      fireEvent.click(await screen.findByTestId('to-week'));
+      await waitFor(() => expect(at()).toBe(`/planner?week=${TODAY}&at=${lastDay}`));
+    });
   });
 });

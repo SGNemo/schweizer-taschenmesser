@@ -309,7 +309,7 @@ test.describe('Planer: Tag und Woche als zwei Ebenen', () => {
     test.skip(isMobile, 'keyboard: desktop');
   });
 
-  test('„Zur Woche“ and „Tag öffnen“ pop instead of piling up history', async ({ page }) => {
+  test('„Woche“ and „Tag öffnen“ pop instead of piling up history', async ({ page }) => {
     await enablePlanner(page);
     await ready(page, '/planner?day=2026-12-02');
     await expect(page.getByTestId('room-nav')).toBeVisible();
@@ -356,7 +356,7 @@ test.describe('Planer: Tag und Woche als zwei Ebenen', () => {
     await expect(page.getByTestId('room-nav')).toBeVisible();
   });
 
-  test('overview first: a row link opens the day, „Zur Woche“ pops back, history does not grow', async ({
+  test('overview first: a row link opens the day, „Woche“ pops back, history does not grow', async ({
     page,
     context,
   }) => {
@@ -391,15 +391,82 @@ test.describe('Planer: Tag und Woche als zwei Ebenen', () => {
   });
 });
 
-test.describe('Planer am Handy: Zur Woche mit Wort, Woche mit Titel', () => {
+test.describe('Planer: Ansichtsleiste und „Heute“', () => {
+  test.beforeEach(({ isMobile }) => {
+    test.skip(isMobile, 'keyboard and layout: desktop');
+  });
+
+  test('the level bar sits at the same spot in the room and in the overview', async ({ page }) => {
+    await enablePlanner(page);
+    await ready(page, '/planner?day=2026-12-02');
+    const bar = page.getByTestId('level-bar');
+    await expect(bar).toBeVisible();
+    const inRoom = (await bar.boundingBox())!;
+    await page.getByTestId('to-week').click();
+    await expect(page).toHaveURL(/[?&]week=/);
+    await expect(page.getByTestId('band-row')).toBeVisible();
+    const inWeek = (await bar.boundingBox())!;
+    expect(Math.abs(inRoom.y - inWeek.y)).toBeLessThanOrEqual(2);
+    expect(Math.abs(inRoom.x - inWeek.x)).toBeLessThanOrEqual(2);
+  });
+
+  test('„Heute“ from a later week opens today\'s room, back returns to the week', async ({
+    page,
+  }) => {
+    await enablePlanner(page);
+    await ready(page, '/planner?week=2026-12-14');
+    const weekUrl = page.url();
+    await page.getByTestId('go-today').click();
+    await expect(page).toHaveURL(/[?&]day=2026-12-02/);
+    await expect(page.getByTestId('go-today')).toHaveAttribute('aria-current', 'date');
+    await page.goBack();
+    await expect(page).toHaveURL(weekUrl);
+  });
+
+  test('H: overview to today\'s room; in another day\'s room to today', async ({ page }) => {
+    await enablePlanner(page);
+    await ready(page, '/planner?week=2026-12-14');
+    await page.locator('main h1').click();
+    await page.keyboard.press('h');
+    await expect(page).toHaveURL(/[?&]day=2026-12-02/);
+    await ready(page, '/planner?day=2026-12-05');
+    await page.locator('main h1').click();
+    await page.keyboard.press('h');
+    await expect(page).toHaveURL(/[?&]day=2026-12-02/);
+    await expect(page.getByTestId('go-today')).toHaveAttribute('aria-current', 'date');
+  });
+
+  test('`?` lists „Heute“', async ({ page }) => {
+    await enablePlanner(page);
+    await ready(page, '/planner');
+    await page.locator('main h1').click();
+    await page.keyboard.press('?');
+    await expect(page.getByRole('dialog', { name: 'Tastenkürzel' })).toContainText(
+      'Heute: den heutigen Tag öffnen',
+    );
+  });
+});
+
+test.describe('Planer am Handy: Ansichtsleiste', () => {
   test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
 
-  test('the room bar names „Zur Woche“ and the week shows its title', async ({ page }) => {
+  test('switch and „Heute“ are in view and big enough; „Woche“ opens the week with its title', async ({
+    page,
+  }) => {
     await enablePlanner(page);
     await ready(page, '/planner?day=2026-12-02');
     const toWeek = page.getByTestId('to-week');
-    await expect(toWeek).toBeVisible();
-    await expect(toWeek).toContainText('Zur Woche');
+    const controls = [
+      toWeek,
+      page.getByTestId('to-day'),
+      page.getByTestId('grid-switch').getByRole('button', { name: '4 Wochen' }),
+      page.getByTestId('go-today'),
+    ];
+    for (const c of controls) {
+      await expect(c).toBeInViewport({ ratio: 1 });
+      const box = (await c.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
     await toWeek.tap();
     await expect(page).toHaveURL(/[?&]week=/);
     await expect(page.getByTestId('band-row')).toBeVisible();

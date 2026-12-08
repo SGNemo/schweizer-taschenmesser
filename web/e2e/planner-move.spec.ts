@@ -185,7 +185,7 @@ test.describe('Planer: Bewegen (package 5)', () => {
       const before = await rowDays(page);
       // Grid and sheet in one view (a mouse drags within the window).
       await page.setViewportSize({ width: 1280, height: 1400 });
-      await page.getByTestId('grid-switch').click();
+      await page.getByTestId('grid-switch').getByRole('button', { name: '4 Wochen' }).click();
       await mouseDrag(
         page,
         rowOf(page, 'Fenster').getByText('Fenster', { exact: true }),

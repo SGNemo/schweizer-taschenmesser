@@ -4869,6 +4869,7 @@ export const de = {
       prev: 'Voriger Tag; in der Übersicht: vorige Woche (4 Wochen: die vorigen vier)',
       back: 'Vom Tag zurück zur Woche; in der Woche: zurück zum Tag, von dem sie kam',
       week: 'Zwischen Tag und Woche wechseln',
+      today: 'Heute: den heutigen Tag öffnen',
     },
     wait: {
       suggestName: 'Vorschlag ansehen für alles noch ohne Tag',
