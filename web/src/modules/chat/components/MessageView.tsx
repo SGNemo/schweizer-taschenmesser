@@ -146,6 +146,7 @@ export function MessageView({
   editRequest = 0,
   proposals = NO_PROPOSALS,
   engine,
+  onTakeAsExample,
 }: {
   message: Stored<Message>;
   /** The thread's engine: a question's attached data went along only when it was previewed for this one. */
@@ -166,6 +167,8 @@ export function MessageView({
   editRequest?: number;
   /** Modules attached to the chat that can take over an answer (a plan): a card when one recognises it. */
   proposals?: readonly ProposalSource[];
+  /** „Als Beispiel übernehmen“ (PC app with profiles): opens the pair for editing. */
+  onTakeAsExample?: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(message.content);
@@ -324,6 +327,16 @@ export function MessageView({
           >
             <Icon name="note" size={16} />
           </IconButton>
+          {onTakeAsExample && !busy ? (
+            <IconButton
+              label={tChat.takeExample.action}
+              className={styles.quietIcon}
+              onClick={onTakeAsExample}
+              data-testid="msg-take-example"
+            >
+              <Icon name="plus" size={16} />
+            </IconButton>
+          ) : null}
           {isLastAnswer && !busy ? (
             <IconButton
               label={tChat.regenerate}

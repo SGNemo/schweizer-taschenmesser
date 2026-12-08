@@ -56,7 +56,7 @@ import { engineOf, gateOf, hasLocalRuntime, listProfiles } from '../profile';
 import { CONTEXT_NOT_REPEATED, exportMarkdown } from '../logic';
 import { entryOfThread, fittingModel } from '../providerChoice';
 import { profileRepo, threadRepo } from '../repo';
-import type { ChatEngine, Thread } from '../schema';
+import type { ChatEngine, Message, Thread } from '../schema';
 import styles from '../chat.module.css';
 import { MAX_TOKEN_OPTIONS as MAX_TOKEN_STRINGS } from '../settings';
 import { chatKeyAction } from '../keys';
@@ -68,6 +68,7 @@ import { ChatBalance } from './ChatBalance';
 import { formatUsd } from './AnswerFigures';
 import { SavingTip, useHiddenTips } from './SavingTip';
 import { SetupBadges } from './SetupBadges';
+import { TakeExampleDialog } from './TakeExampleDialog';
 import { useThreadSetup } from './useThreadSetup';
 import { useProposalSources } from './ProposalCard';
 import { modelFits } from '@/core/ai/providers/models';
@@ -164,6 +165,12 @@ export function ThreadView({
   );
   const localStatus = useLocalModel((st) => st.status);
   const localError = useLocalModel((st) => st.error);
+  // „Als Beispiel übernehmen“: PC app with the runtime and at least one profile on this device.
+  const canTakeExample = useLiveQuery(
+    async () => (await hasLocalRuntime()) && (await listProfiles()).length > 0,
+    [],
+  );
+  const [example, setExample] = useState<Stored<Message>>();
   useEffect(() => {
     if (profileId) void useLocalModel.getState().refresh();
   }, [profileId]);
@@ -559,6 +566,11 @@ export function ThreadView({
               void editQuestion(threadId, m.id, content, now()).then(() => reply())
             }
             onIncreaseLength={engine === 'router' ? () => setSettingsOpen(true) : undefined}
+            onTakeAsExample={
+              canTakeExample && m.role === 'assistant' && questionBefore(messages, m)
+                ? () => setExample(m)
+                : undefined
+            }
           />
         ))}
         {busy && streaming ? (
@@ -867,6 +879,16 @@ export function ThreadView({
         >
           <p>{engine === 'local' ? tChat.tips.summaryBodyLocal : tChat.tips.summaryBody}</p>
         </Dialog>
+      ) : null}
+
+      {example ? (
+        <TakeExampleDialog
+          question={questionBefore(messages, example)?.content ?? ''}
+          answer={example.content}
+          withData={!!questionBefore(messages, example)?.context}
+          profileId={gate.kind === 'ready' ? gate.profile.id : undefined}
+          onClose={() => setExample(undefined)}
+        />
       ) : null}
 
       {settingsOpen ? (
@@ -1232,6 +1254,16 @@ function ThreadSettings({
       </div>
     </Dialog>
   );
+}
+
+/** The question an answer replied to: the closest user message before it. */
+function questionBefore(
+  messages: readonly Stored<Message>[],
+  answer: Stored<Message>,
+): Stored<Message> | undefined {
+  const at = messages.findIndex((m) => m.id === answer.id);
+  for (let i = at - 1; i >= 0; i--) if (messages[i]!.role === 'user') return messages[i];
+  return undefined;
 }
 
 /** A chat with a profile: the engine is fixed; leaving the profile starts a new chat. */

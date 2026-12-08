@@ -131,6 +131,7 @@ const PAGES = [
   ['chat', '/chat'],
   ['models', '/models'],
   ['chat models', '/chat/models'],
+  ['chat profiles (browser note)', '/chat/playground'],
   ['budgets', '/budgets'],
   ['budgets goals', '/budgets?tab=goals'],
   ['vault', '/vault'],
@@ -171,6 +172,18 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.locator('main h1')).toBeVisible();
       await expect(page.getByLabel('Adresse oder Suchbegriff')).toBeVisible();
       await audit(page, `browser (${scheme})`);
+    });
+
+    // Profiles run in the PC app: pose as the desktop with the fake shell (E2E builds), the editor of a new profile.
+    test('page: chat profile editor (desktop)', async ({ page }) => {
+      await page.addInitScript(() => {
+        localStorage.setItem('__tmPlatformKind', 'desktop');
+        localStorage.setItem('__tmLocalModel', 'ready');
+      });
+      await page.goto('/chat/playground?profile=new');
+      await expect(page.locator('main h1')).toBeVisible();
+      await expect(page.getByTestId('profile-name')).toBeVisible();
+      await audit(page, `chat profile editor (${scheme})`);
     });
 
     test('tools: toolbar sheet and every tool', async ({ page }) => {
