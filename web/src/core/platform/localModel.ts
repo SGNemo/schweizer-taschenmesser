@@ -39,6 +39,13 @@ export interface LocalModelStatus {
   devices: LocalModelDevice[];
   /** The models folder (inside the data folder). */
   folder?: string;
+  /** Free space on the volume of the models folder; missing when the shell cannot read it. */
+  freeBytes?: number;
+  /**
+   * Unfinished downloads (`<name>.gguf.part` on disk) as the model file with the bytes so far; a
+   * second `download` of the same file resumes there.
+   */
+  partials?: LocalModelFile[];
 }
 
 /** What is downloaded: size and SHA-256 come from the catalogue and are checked by the shell. */
@@ -74,7 +81,11 @@ export interface LocalModelService {
   /** True only in the desktop app (the Rust build may still lack the model: see `status().unavailable`). */
   supported: boolean;
   status(): Promise<LocalModelStatus>;
-  /** Downloads and verifies; rejects with `checksum`, `size`, `network`, `cancelled`, `busy` or `io`. */
+  /**
+   * Downloads and verifies (resuming a part already on disk); rejects with `checksum`, `size`,
+   * `network`, `cancelled`, `busy`, `io` or `no-space` (the missing bytes plus 200 MiB do not fit;
+   * the part stays).
+   */
   download(
     spec: LocalModelDownload,
     onProgress: (done: number, total: number) => void,

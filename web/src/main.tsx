@@ -9,6 +9,7 @@ import { startConnectorSync } from '@/core/connectors/service';
 import { startPushSync } from '@/core/notifications/push';
 import { initPlatform } from '@/core/platform';
 import { startUpdateChecks } from '@/core/update/controller';
+import { recordRunningBuild } from '@/core/changelog/lastBuild';
 import { startNotificationScheduler } from '@/core/notifications/scheduler';
 import { initCore } from '@/core/startup';
 import { decideFreshStart } from '@/core/setup/detect';
@@ -81,6 +82,7 @@ void Promise.all([initPlatform(), initLang(hasExistingData)]).then(async () => {
       startSync();
       startPushSync();
       startUpdateChecks();
+      void recordRunningBuild().catch(() => undefined);
       startAutoBackup();
       startRemoteBusyReport();
     })

@@ -1,6 +1,7 @@
 import { noOnboarding } from '@/core/importer/types';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
 import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
 import { chatShortcuts } from './keys';
 import { migrations } from './migrations';
 import { messageSchema, threadSchema } from './schema';
@@ -25,7 +26,7 @@ const manifest: ModuleManifest = {
     head: 'standard',
     signature: 'bubble',
   },
-  version: 5,
+  version: 6,
   dataApi: false,
   get description() {
     return t.chat.meta.description;
@@ -38,6 +39,14 @@ const manifest: ModuleManifest = {
       },
       nav: true,
       component: () => import('./routes/ChatPage'),
+    },
+    {
+      // The models page from the chat (`?thread=<id>`: „use“ applies to that chat).
+      path: '/chat/models',
+      get label() {
+        return tAi.models.title;
+      },
+      component: () => import('./routes/ChatModels'),
     },
   ],
   dataSchema: {

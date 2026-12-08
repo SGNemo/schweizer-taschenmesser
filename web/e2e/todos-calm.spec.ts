@@ -106,12 +106,63 @@ test.describe('Calm ToDo page (focus audit 2, package 2b)', () => {
     if (info.project.name === 'pixel-7') {
       await waiting.getByRole('button', { name: 'Weitere Aktionen' }).click();
       await page.getByRole('menuitem', { name: 'Auf heute', exact: true }).click();
-    } else await waiting.getByRole('button', { name: 'Auf heute' }).click();
+    } else {
+      // T1: the button shows on the hovered, the focused or the selected row (see the next test).
+      const row = waiting.getByRole('listitem').first();
+      await row.hover();
+      await row.getByRole('button', { name: 'Auf heute: Alte Sache' }).click();
+    }
     await expect(page.locator('[data-group="overdue"]')).toHaveCount(0);
     await expect(page.getByRole('checkbox', { name: 'Alte Sache' })).toBeVisible();
     // Undo is one tap away.
     await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
     await expect(page.locator('[data-group="overdue"]')).toHaveCount(1);
+  });
+
+  test('T1: „Auf heute“ is on the selected, hovered or focused row only; the keyboard and „⋯“ reach it', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name === 'pixel-7', 'the phone has no row button: „⋯“ holds it');
+    await addTodo(page, 'Alte Sache', '2026-09-01');
+    await addTodo(page, 'Zweite Sache', '2026-09-02');
+    const fold = page
+      .locator('[data-group="overdue"]')
+      .getByRole('button', { name: /ausklappen$/ });
+    if (await fold.count()) await fold.click();
+    const quick = (title: string) =>
+      page.getByRole('button', { name: `Auf heute: ${title}`, exact: true });
+    // A screen reader always has both buttons, named with their task.
+    await expect(quick('Alte Sache')).toHaveCount(1);
+    await expect(quick('Zweite Sache')).toHaveCount(1);
+    // At rest only the picked row (the panel's task) shows it.
+    await page.mouse.move(0, 0);
+    const buttons = page.locator('button[data-testid="move-today"]');
+    await expect
+      .poll(() =>
+        buttons.evaluateAll(
+          (els) => els.filter((el) => getComputedStyle(el).opacity === '1').length,
+        ),
+      )
+      .toBe(1);
+    const titleOf = (i: number) =>
+      buttons
+        .nth(i)
+        .evaluate((el) => (el.getAttribute('aria-label') ?? '').replace('Auf heute: ', ''));
+    const opacities = await buttons.evaluateAll((els) =>
+      els.map((el) => getComputedStyle(el).opacity),
+    );
+    const idle = opacities.indexOf('0');
+    expect(idle).toBeGreaterThanOrEqual(0);
+    const idleTitle = await titleOf(idle);
+    const idleButton = quick(idleTitle);
+    const row = page.getByRole('listitem').filter({ hasText: idleTitle }).last();
+    await row.hover();
+    await expect(idleButton).toHaveCSS('opacity', '1');
+    // The keyboard: focus on the row's title shows it.
+    await page.mouse.move(0, 0);
+    await expect(idleButton).toHaveCSS('opacity', '0');
+    await row.getByRole('button', { name: new RegExp(`^${idleTitle}`) }).focus();
+    await expect(idleButton).toHaveCSS('opacity', '1');
   });
 
   test('touch targets on the page head, the add field and the waiting rows are at least 44 px', async ({

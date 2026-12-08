@@ -50,6 +50,10 @@ Das eingebaute lokale Modell läuft nur auf deinem Gerät, offline und kostenlos
 - **Testversion (Dev-Preview):** Bauen wir sie ohne das Modell, steht dort „In der Testversion ist das lokale Modell nicht eingebaut“ mit „Normale Version holen“. Die normale Windows-App hat es immer.
 - **Browser und Android:** Hier gibt es kein lokales Modell. Für KI-Antworten richtest du unter _KI-Assistent_ einen Anbieter ein.
 
+### Die Seite „Modelle“
+
+Unter _Chat → Modelle_ (und in _Einstellungen → KI → Lokales Modell_ über „Modelle“) siehst du, welche lokalen Modelle zu deinem Gerät passen: Arbeitsspeicher, Grafikkarte und freier Platz werden verglichen, ein Modell trägt die Marke „Empfohlen für dieses Gerät“. Du kannst nach Größe, Zweck und Deutsch filtern, mit Pause und Fortsetzen herunterladen und Modelle wieder löschen. Für einen einzelnen Chat wählst du ein Modell mit „In diesem Chat nutzen“; dein Standardmodell bleibt unverändert. Modelle, die du in Ollama installiert hast, stehen am selben Ort.
+
 ## Chat
 
 Das Modul **Chat** (in der Modulbibliothek aktivieren) ist ein einfacher Chat mit mehreren Gesprächen. Jeder Chat antwortet entweder mit dem **eingebauten lokalen Modell** (nur Windows, offline, kostenlos) oder mit **deinen Anbietern** aus Einstellungen → KI.

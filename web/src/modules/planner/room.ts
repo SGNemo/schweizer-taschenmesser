@@ -62,9 +62,9 @@ export const roomSearch = (date: string, item?: string): string => {
   return `?${q.toString()}`;
 };
 
-/** „Zur Woche“: the overview of the day's week with that day's rows below the band. */
-export const overviewSearch = (date: string, today: string): string =>
-  `?${new URLSearchParams({ week: weekOf(date, today), at: date }).toString()}`;
+/** „Woche“ of the view switch: the overview of the day's week with that day's rows below the band (`span4`: the four weeks). */
+export const overviewSearch = (date: string, today: string, span4 = false): string =>
+  `?${new URLSearchParams({ week: weekOf(date, today), ...(span4 ? { span: '4' } : {}), at: date }).toString()}`;
 
 /**
  * Two levels in the history (week above, day inside it): the router state of an entry the planner pushed between its
@@ -75,6 +75,8 @@ export const overviewSearch = (date: string, today: string): string =>
 export interface LevelState {
   plannerUp: 'overview' | 'room';
   day: string;
+  /** A room opened from the four weeks (`&span=4`): only „4 Wochen“ goes back up to that entry. */
+  span4?: true;
 }
 
 /** The level state of a router state, if it is one (other states – `stepsFresh`, `passFrom` – read as none). */
@@ -82,14 +84,17 @@ export function levelOf(state: unknown): LevelState | undefined {
   if (!state || typeof state !== 'object') return undefined;
   const s = state as Partial<LevelState>;
   return (s.plannerUp === 'overview' || s.plannerUp === 'room') && typeof s.day === 'string'
-    ? { plannerUp: s.plannerUp, day: s.day }
+    ? { plannerUp: s.plannerUp, day: s.day, ...(s.span4 === true ? { span4: true as const } : {}) }
     : undefined;
 }
 
-/** „Zur Woche“ goes back (pops) iff this room entry was opened from the overview for exactly this date. */
-export const popsToWeek = (state: unknown, roomDate: string): boolean => {
+/**
+ * „Woche“ / „4 Wochen“ of the view switch (and Esc, W) go back (pops) iff this room entry was opened from the overview
+ * for exactly this date, in that form (`span4`).
+ */
+export const popsToWeek = (state: unknown, roomDate: string, span4 = false): boolean => {
   const l = levelOf(state);
-  return l?.plannerUp === 'overview' && l.day === roomDate;
+  return l?.plannerUp === 'overview' && l.day === roomDate && (l.span4 ?? false) === span4;
 };
 
 /**

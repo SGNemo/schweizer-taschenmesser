@@ -195,11 +195,8 @@ for (const scheme of ['light', 'dark'] as const) {
     // The overview of this week (the room has no band, package 1a).
     await page.goto('/planner?week=2026-10-04');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    // Direction A: the switch „Woche | 4 Wochen“ in the band's row; the phone in this week keeps it in ⋯.
-    if (isMobile) {
-      await page.getByRole('button', { name: 'Weitere Optionen', exact: true }).first().click();
-      await page.getByRole('menuitem', { name: '4 Wochen zeigen' }).click();
-    } else await page.getByTestId('grid-switch').getByRole('button', { name: '4 Wochen' }).click();
+    // The view switch „Tag | Woche | 4 Wochen“ heads the main column (phone and desktop alike).
+    await page.getByTestId('grid-switch').getByRole('button', { name: '4 Wochen' }).click();
     await expect(page.getByRole('grid', { name: 'Vier Wochen' })).toBeVisible();
     await expect(page.getByTestId('week-2026-09-29')).toHaveAccessibleName(
       'Dienstag, 29. September: offen',

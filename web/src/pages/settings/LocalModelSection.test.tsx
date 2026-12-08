@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render as rtlRender, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LOCAL_MODELS, type CatalogueModel } from '@/core/ai/local/catalogue';
 import { getLocalPrefs } from '@/core/ai/local/prefs';
@@ -12,6 +14,9 @@ import type * as BuildInfo from '@/core/update/buildInfo';
 import { tAi } from '@/strings.ai';
 import { LocalModelSection } from './LocalModelSection';
 import { TAB_SETTLE_MS, TabBody } from './SettingsLayout';
+
+// The section links to the models page: it needs a router around it.
+const render = (ui: ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
 
 // The Dev-Preview flavour: a desktop build without the model must say "Testversion", not "built without".
 vi.mock('@/core/update/buildInfo', async (original) => ({

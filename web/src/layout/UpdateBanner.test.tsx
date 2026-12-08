@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setPlatform, type PlatformService } from '@/core/platform';
@@ -46,7 +46,6 @@ describe('UpdateBanner', () => {
     expect(screen.getByText('add Groq', { exact: false })).toBeInTheDocument();
     expect(screen.getByText('ai:')).toBeInTheDocument();
     expect(screen.getByText('<img src=x onerror=alert(1)>')).toBeInTheDocument(); // as text
-    expect(screen.getByText(/Version 1\.2\.0-beta\.1/)).toBeInTheDocument();
     expect(container.querySelector('img')).toBeNull();
     expect(screen.getByRole('button', { name: t.update.updateNow })).toBeEnabled();
   });
@@ -77,6 +76,10 @@ describe('UpdateBanner', () => {
       .getState()
       .set({ phase: 'available', info: { ...info, version: '1.0.0-dev.686', notes } });
     render(<UpdateBanner />);
+    // The default is the short view; the per-build list is one click away.
+    await userEvent
+      .setup()
+      .click(await screen.findByRole('button', { name: t.about.changes.allBuilds }));
     // The installed build is read asynchronously; once known, older builds disappear.
     await vi.waitFor(() => {
       const titles = screen.getAllByText(/^Build \d+/).map((el) => el.textContent?.trim());
@@ -93,7 +96,7 @@ describe('UpdateBanner', () => {
     expect(screen.getByText(/^Build 685/).textContent).toContain(t.about.changes.installed);
   });
 
-  it('shows every build since the installed one (it ends the list), newest first, and nothing older', () => {
+  it('shows every build since the installed one (it ends the list), newest first, and nothing older', async () => {
     const platform = fakeNative();
     platform.app.version = async () => '1.0.0-dev.700+abc1234';
     const notes = Array.from({ length: 60 }, (_, i) => 740 - i) // builds 740 … 681
@@ -105,7 +108,10 @@ describe('UpdateBanner', () => {
       .getState()
       .set({ phase: 'available', info: { ...info, version: '1.0.0-dev.740', notes } });
     render(<UpdateBanner />);
-    return vi.waitFor(() => {
+    await userEvent
+      .setup()
+      .click(await screen.findByRole('button', { name: t.about.changes.allBuilds }));
+    await vi.waitFor(() => {
       const titles = screen
         .getAllByText(/^Build \d+/)
         .map((el) => Number(/\d+/.exec(el.textContent ?? '')![0]));
@@ -128,9 +134,76 @@ describe('UpdateBanner', () => {
       .getState()
       .set({ phase: 'available', info: { ...info, version: '1.0.0-dev.740', notes } });
     render(<UpdateBanner />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: t.about.changes.allBuilds }));
     expect(screen.getAllByText(/^Build \d+/)).toHaveLength(10);
-    await userEvent.setup().click(screen.getByRole('button', { name: /anzeigen \(15\)/ }));
+    await user.click(screen.getByRole('button', { name: /anzeigen \(15\)/ }));
     expect(screen.getAllByText(/^Build \d+/)).toHaveLength(25);
+  });
+
+  describe('summary view', () => {
+    const notes = [
+      '## Build 690',
+      '### Behoben',
+      '- **App:** Kleiner Fehler A.',
+      '- **App:** Kleiner Fehler B.',
+      '- **App:** Kleiner Fehler C.',
+      '',
+      '## Build 689',
+      '### Neu',
+      '- **Kalender:** Feiertage.',
+      '- **Notizen:** Vorlagen.',
+      '',
+      '## Build 688',
+      '### Highlights',
+      '- **App:** Neuer Import.',
+      '',
+      '## Build 687',
+      '',
+      '## Build 686',
+      '### Neu',
+      '- **App:** Installierter Stand.',
+    ].join('\n');
+    const offer = () => {
+      const platform = fakeNative();
+      platform.app.version = async () => '1.0.0-dev.686+abc1234';
+      useUpdateStore
+        .getState()
+        .set({ phase: 'available', info: { ...info, version: '1.0.0-dev.690', notes } });
+    };
+
+    it('starts with the range and the 3 most important points, the rest on request', async () => {
+      offer();
+      render(<UpdateBanner />);
+      await vi.waitFor(() =>
+        expect(screen.getByTestId('summary-range')).toHaveTextContent(
+          t.about.changes.range(687, 690),
+        ),
+      );
+      const rows = within(screen.getByTestId('summary-top')).getAllByRole('listitem');
+      expect(rows).toHaveLength(3);
+      expect(rows[0]).toHaveTextContent('Neuer Import.'); // the highlight first
+      expect(screen.queryByText(/Kleiner Fehler/)).toBeNull();
+      expect(screen.queryByText(/Installierter Stand/)).toBeNull();
+      // 3 fixes + 2 added + 1 highlight = 6 notes, 3 shown.
+      const more = screen.getByRole('button', { name: t.about.changes.more(3) });
+      await userEvent.setup().click(more);
+      expect(screen.getByTestId('change-summary')).toBeInTheDocument();
+      expect(screen.getByTestId('summary-small')).toHaveTextContent(t.about.changes.smallFixes(3));
+      expect(screen.getByTestId('summary-quiet')).toHaveTextContent(t.about.changes.quietBuilds(1));
+      expect(screen.queryByTestId('summary-top')).toBeNull();
+    });
+
+    it('goes from the summary to the per-build list and back', async () => {
+      offer();
+      render(<UpdateBanner />);
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('button', { name: t.about.changes.allBuilds }));
+      expect(screen.queryByTestId('summary-range')).toBeNull();
+      expect(screen.getAllByText(/^Build \d+/).length).toBeGreaterThan(1);
+      await user.click(screen.getByRole('button', { name: t.about.changes.summaryView }));
+      expect(await screen.findByTestId('summary-range')).toBeInTheDocument();
+    });
   });
 
   it('"Später" hides the offer without installing anything', async () => {

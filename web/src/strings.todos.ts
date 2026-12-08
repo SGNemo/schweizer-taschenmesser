@@ -121,6 +121,8 @@ export const deTodos = {
     nothing: 'Für heute ist nichts eingetragen.',
     /** C22: the accessible name of the head's buttons says which task they act on ("Anfangen: Steuer"). */
     named: (action: string, title: string) => `${action}: ${title}`,
+    /** T1: today's ring on the stage: what is ticked off of what lay on the day (a count, never a goal missed). */
+    ring: (done: number, total: number) => `${done} von ${total} heute erledigt`,
   },
   somedayLabel: 'Irgendwann (nicht in den offenen Listen zeigen)',
   allOpen: 'Alle offenen',
@@ -131,6 +133,13 @@ export const deTodos = {
   added: 'ToDo hinzugefügt.',
   listGroup: 'Liste',
   moveToday: 'Auf heute',
+  /** T1: the row's „Auf heute“ / „Auf morgen“ names the task it acts on (the button shows on hover and selection only). */
+  moveTodayNamed: (title: string) => `Auf heute: ${title}`,
+  moveTomorrowNamed: (title: string) => `Auf morgen: ${title}`,
+  /** T1: a list as a hue dot (rows of „Alle“, board cards); the name is its text for a screen reader and under „Aufgeräumt“. */
+  listDot: (name: string) => `Liste: ${name}`,
+  /** T1: the priority mark at the tick, said in words. */
+  priorityMark: (word: string) => `Priorität: ${word}`,
   showingList: (name: string) => `Liste: ${name}`,
   deleteList: 'Liste löschen',
   deleteListHint: 'Die Liste und alle ihre Aufgaben werden gelöscht.',
@@ -179,7 +188,7 @@ export const deTodos = {
   planToday: 'Für heute einplanen',
   planClear: 'Nicht einplanen',
   /** The detail panel of the wide page (master–detail). */
-  detail: { label: 'Aufgabe im Detail', starts: 'Beginnt am' },
+  detail: { label: 'Aufgabe im Detail', starts: 'Beginnt am', streak: 'Wiederholung' },
   subtasks: 'Unteraufgaben',
   addSubtask: 'Unteraufgabe hinzufügen',
   editTask: 'Aufgabe bearbeiten',

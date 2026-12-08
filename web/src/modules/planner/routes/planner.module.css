@@ -1452,16 +1452,26 @@ section.sheet .headEnd button[aria-expanded='true'],
 .roomSpacer {
   flex: 1;
 }
-/* „Zur Woche“: the way up, first in the bar – a quiet pill on the raised tone, no border. */
-button.roomToWeek {
+/* The view switch (two levels, one place): „Tag | Woche | 4 Wochen“ and „Heute“ head the column in the room and in
+   the overview alike; it never moves on a level change (no arrival animation). */
+.levelBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.levelBar .bandSwitch {
+  margin-inline-start: 0;
+}
+/* „Heute“: always there – a quiet pill on the raised tone, no border (never the filled one: „Einplanen“ stays that). */
+button.levelToday {
   flex: none;
   min-height: var(--touch);
-  gap: var(--space-1);
-  padding-inline: var(--space-3) var(--space-4);
+  padding-inline: var(--space-4);
   border-radius: var(--radius-full);
   background: var(--surface-raised);
 }
-button.roomToWeek:hover:not(:disabled) {
+button.levelToday:hover:not(:disabled) {
   background: var(--surface-2);
 }
 .roomCols {
@@ -1559,25 +1569,14 @@ button.roomToWeek:hover:not(:disabled) {
   inset: calc((100% - var(--touch)) / 2) 0;
 }
 @media (max-width: 899px) {
-  /* Two rows of one grid, the same DOM: „Zur Woche“ left and the pager (+ „Heute“, ⋯) right above; the date with its
-     chip below, on one line where it fits – it breaks between its words at 320 px. */
+  /* One row of one grid: the date with its chip (it breaks between its words where it must), then ‹ › and ⋯. The way
+     up is the view switch above, so the bar takes one row where it took two. */
   .roomBar {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-    grid-template-areas:
-      'up . pager end'
-      'where where where where';
-    /* no row gap: the first view keeps its rows; ‹ › and ⋯ stand apart (never one grey lump) */
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'where pager end';
+    /* ‹ › and ⋯ stand apart (never one grey lump) */
     gap: 0 var(--space-3);
-  }
-  /* Row 1 draws 36 px and answers on 44 (hit box), so the two rows take no more height than the one row did. */
-  .roomBar button.roomToWeek {
-    min-height: 2.25rem;
-  }
-  .roomBar button.roomToWeek::after {
-    content: '';
-    position: absolute;
-    inset: calc((100% - var(--touch)) / 2) 0;
   }
   /* 36 px drawn, 44 px hit boxes: 12 px keeps the boxes (46 px) from overlapping */
   .roomPager {
@@ -1604,10 +1603,6 @@ button.roomToWeek:hover:not(:disabled) {
   /* its text actions keep the line's height; the hit box stays 44 px */
   .roomHint .textLink {
     min-height: 0;
-  }
-  .roomToWeek {
-    grid-area: up;
-    justify-self: start;
   }
   .roomPager {
     grid-area: pager;

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, afterEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
-import { writeLocalPrefs } from '@/core/ai/local/prefs';
+import { getLocalPrefs, writeLocalPrefs } from '@/core/ai/local/prefs';
 import { useLocalModel } from '@/core/ai/local/state';
 import { LOCAL_MODELS } from '@/core/ai/local/catalogue';
 import { switchAiOff, switchAiOn } from '@/core/ai/switch';
@@ -212,6 +212,42 @@ describe('chat engine', () => {
     const thread = await threadRepo.create({ ...base, engine: 'local' });
     await addQuestion(thread.id, 'Hallo');
     expect(await generateReply(thread.id, {})).toEqual({ ok: false, error: 'local-unavailable' });
+  });
+
+  describe('model of a local chat', () => {
+    const [device, own] = LOCAL_MODELS;
+
+    async function askLocal(installed: (typeof device)[], localModel: string | undefined) {
+      const fake = createFakeLocalModel({
+        models: installed.map((m) => ({ file: m!.file, bytes: m!.bytes })),
+        answer: () => 'Lokale Antwort',
+      });
+      setPlatform({ ...createWebPlatform(), localModel: fake });
+      writeLocalPrefs({ file: device!.file, first: true, autoLoad: true });
+      await useLocalModel.getState().refresh();
+      const thread = await threadRepo.create({ ...base, engine: 'local', localModel });
+      await addQuestion(thread.id, 'Hallo lokal');
+      const result = await generateReply(thread.id, {});
+      return { result, loaded: (await fake.status()).loaded?.file };
+    }
+
+    it('uses the model of the chat when it is installed, the device default stays chosen', async () => {
+      const { result, loaded } = await askLocal([device, own], own!.id);
+      expect(result.ok && result.message.model).toBe(own!.label);
+      expect(loaded).toBe(own!.file);
+      expect(getLocalPrefs().file).toBe(device!.file);
+    });
+
+    it('falls back to the device default when the chat model is not installed here', async () => {
+      const { result, loaded } = await askLocal([device], own!.id);
+      expect(result.ok && result.message.model).toBe(device!.label);
+      expect(loaded).toBe(device!.file);
+    });
+
+    it('uses the device default for a chat without its own model', async () => {
+      const { result } = await askLocal([device, own], undefined);
+      expect(result.ok && result.message.model).toBe(device!.label);
+    });
   });
 
   it('regenerate, edit and delete clean up the conversation', async () => {

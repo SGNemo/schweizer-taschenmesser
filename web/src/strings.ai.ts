@@ -176,6 +176,142 @@ export const deAi = {
     licensesIntro:
       'Die Gewichte stammen von den Herstellern und stehen unter freien Lizenzen. Nemo lädt sie nur nach deiner Zustimmung herunter und liefert sie nicht mit.',
   },
+  models: {
+    title: 'Modelle',
+    intro: 'KI-Modelle, die auf diesem Gerät laufen: finden, laden, nutzen.',
+    open: 'Modelle',
+    openAll: 'Alle Modelle …',
+    backToChat: 'Zurück zum Chat',
+    tabs: { find: 'Finden', installed: (n: number) => `Installiert (${n})` },
+    device: {
+      title: 'Dieses Gerät',
+      ram: (gb: string) => `${gb} GB Arbeitsspeicher`,
+      gpu: (name: string, gb: string) => `Grafikkarte ${name} (${gb} GB)`,
+      gpuNone: 'keine eigene Grafikkarte',
+      free: (gb: string) => `${gb} GB frei`,
+      unknown: 'Die Gerätedaten sind hier nicht lesbar. Die Empfehlung fehlt deshalb.',
+    },
+    filter: {
+      size: 'Größe',
+      purpose: 'Zweck',
+      german: 'Deutsch',
+      all: 'Alle',
+      sizeSmall: 'bis 2 GB',
+      sizeMedium: '2 bis 4 GB',
+      sizeLarge: 'über 4 GB',
+      fitsOnly: 'Nur passende',
+      none: 'Kein Modell passt zu diesen Filtern.',
+      reset: 'Filter zurücksetzen',
+    },
+    purpose: { chat: 'Chat', entry: 'Eintragen', light: 'Schwache Geräte' } as Record<
+      string,
+      string
+    >,
+    german: { good: 'gut', ok: 'brauchbar', basic: 'einfach' } as Record<string, string>,
+    germanLabel: (level: string) => `Deutsch: ${level}`,
+    germanHint: 'Einschätzung, noch nicht gemessen.',
+    fit: {
+      recommended: 'Empfohlen für dieses Gerät',
+      good: 'Passt gut',
+      tight: 'Wird knapp',
+      tooBig: 'Zu groß für dieses Gerät',
+      tightHint: (need: string, have: string) =>
+        `Braucht etwa ${need} GB Arbeitsspeicher, das Gerät hat ${have} GB. Andere Programme werden dabei langsamer.`,
+      tooBigHint: (need: string, have: string) =>
+        `Braucht etwa ${need} GB Arbeitsspeicher, das Gerät hat ${have} GB.`,
+    },
+    card: {
+      size: (gb: string) => `${gb} GB`,
+      ram: (gb: string) => `braucht etwa ${gb} GB Arbeitsspeicher`,
+      speedLabel: 'Tempo',
+      speed: { fast: 'schnell', medium: 'mittel', slow: 'langsam' } as Record<string, string>,
+      speedEstimated: (level: string) => `Tempo: ${level} (geschätzt)`,
+      speedMeasured: (tps: string) => `Tempo: etwa ${tps} Tokens pro Sekunde (hier gemessen)`,
+      details: 'Details',
+      active: 'Aktiv',
+      installed: 'Installiert',
+      paused: (percent: string) => `Pausiert bei ${percent} %`,
+      downloading: (done: string, total: string) => `${done} von ${total} GB`,
+      notMeasured: 'Im Nemo-Test noch nicht gemessen.',
+    },
+    strength: {
+      'qwen3.5-4b':
+        'Erkennt Einträge am genauesten (78 % exakt im Nemo-Test), antwortet ohne Grafikkarte aber langsam.',
+      'qwen3-4b': 'Ausgewogen: fast so genau und deutlich schneller.',
+      'phi-4-mini': 'Schnell. Bei Einträgen etwas ungenauer.',
+      'ministral-3-3b': 'Von Mistral aus Frankreich, auf europäische Sprachen ausgelegt.',
+      'smollm3-3b': 'Kompakt. Deutsch gehört zu seinen sechs Sprachen.',
+      'gemma-4-e4b': 'Das größte Modell im Katalog. Braucht viel Arbeitsspeicher.',
+      'qwen3.5-2b': 'Leicht. Für kurze Fragen und schwächere Geräte.',
+      'qwen3.5-0.8b': 'Sehr klein. Läuft fast überall, macht aber mehr Fehler.',
+      'qwen3-1.7b': 'Leicht und flott. Für einfache Fragen.',
+    } as Record<string, string>,
+    actions: {
+      download: 'Herunterladen …',
+      pause: 'Pause',
+      resume: 'Fortsetzen',
+      discard: 'Verwerfen',
+      use: 'Nutzen',
+      useHere: 'In diesem Chat nutzen',
+      remove: 'Löschen',
+      retry: 'Erneut prüfen',
+    },
+    busyOther: (label: string) =>
+      `Gerade lädt ${label}. Danach kannst du das nächste Modell laden.`,
+    space: {
+      line: (free: string, after: string) => `Frei: ${free} GB, danach ${after} GB`,
+      short: (need: string, free: string) =>
+        `Zu wenig Platz: Das Modell braucht ${need} GB, frei sind ${free} GB. Gib Platz frei oder wähle ein kleineres Modell.`,
+    },
+    used: (label: string) => `${label} ist jetzt aktiv.`,
+    usedInChat: (label: string) => `${label} ist jetzt in diesem Chat aktiv.`,
+    removeConfirm: {
+      title: (label: string) => `${label} löschen?`,
+      body: (gb: string) => `${gb} GB werden frei. Du kannst das Modell später wieder laden.`,
+      confirm: 'Löschen',
+      keep: 'Behalten',
+    },
+    discardConfirm: {
+      title: 'Angefangenen Download verwerfen?',
+      body: 'Der bisher geladene Teil wird gelöscht.',
+      confirm: 'Verwerfen',
+      keep: 'Behalten',
+    },
+    installedEmpty: {
+      title: 'Noch kein Modell installiert',
+      body: 'Unter „Finden“ steht, welches zu diesem Gerät passt.',
+      action: 'Modell finden',
+    },
+    builtIn: 'Eingebaut in Nemo',
+    ollama: {
+      title: 'Ollama',
+      intro: 'Modelle, die du in Ollama installiert hast, erscheinen hier.',
+      search: 'Nach Ollama suchen',
+      searching: 'Ollama wird gesucht …',
+      down: {
+        title: 'Ollama ist nicht erreichbar',
+        step1: 'Ollama installieren, falls es noch fehlt.',
+        step2: 'Ollama starten. Das Symbol erscheint dann neben der Uhr.',
+        step3: 'Hier erneut prüfen.',
+        get: 'Ollama herunterladen',
+      },
+      empty: {
+        title: 'Ollama läuft, hat aber noch kein Modell',
+        body: (command: string) => `Lade eines im Terminal, zum Beispiel mit: ${command}`,
+      },
+      address: (url: string) => `Adresse: ${url}`,
+    },
+    chatSwitch: {
+      label: 'Modell für diesen Chat',
+      missing: (label: string) =>
+        `${label} ist auf diesem Gerät nicht installiert. Es antwortet das Standardmodell.`,
+    },
+    errors: {
+      'no-space': 'Der Speicherplatz reicht nicht. Der bisher geladene Teil bleibt erhalten.',
+      network:
+        'Die Verbindung ist abgebrochen. Der bisher geladene Teil bleibt erhalten, du kannst fortsetzen.',
+    } as Record<string, string>,
+  },
   write: {
     heading: (n: number) => (n === 1 ? 'Vorschlag' : `${n} Vorschläge`),
     intro: 'Es wird erst etwas gespeichert oder geändert, wenn du bestätigst.',
