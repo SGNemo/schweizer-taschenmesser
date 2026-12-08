@@ -19,10 +19,10 @@ export function SummaryItems({ items }: { items: readonly SummaryItem[] }) {
     <ul className={styles.list} data-testid="summary-top">
       {items.map((i, n) => (
         <li key={n} className={styles.item}>
-          <strong className={styles.lead}>{i.areaLabel || c.general}:</strong> {i.text}
           {i.kind === 'breaking' ? (
-            <span className={styles.warningTag}> · {c.kinds.breaking}</span>
+            <span className={styles.warningTag}>{c.kinds.breaking} · </span>
           ) : null}
+          <strong className={styles.lead}>{i.areaLabel || c.general}:</strong> {i.text}
         </li>
       ))}
     </ul>

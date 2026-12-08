@@ -62,11 +62,29 @@
 .fold > summary {
   display: flex;
   align-items: center;
+  gap: var(--space-2);
   min-height: var(--touch);
   cursor: pointer;
+  list-style: none;
   color: var(--text-muted);
   font-weight: var(--weight-medium);
 }
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+/* The fold marker: a chevron that turns when open (transform only). */
+.fold > summary::before {
+  content: '›';
+  display: inline-block;
+  width: 1ch;
+  font-size: var(--text-lg);
+  line-height: 1;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.fold[open] > summary::before {
+  transform: rotate(90deg);
+}
+
 .quietList {
   margin: 0;
   padding-bottom: var(--space-2);
