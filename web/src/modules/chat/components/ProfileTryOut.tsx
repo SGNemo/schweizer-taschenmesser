@@ -160,7 +160,7 @@ function Answer({
         {writing && !side.text ? <p className={styles.meta}>{p.writing}</p> : null}
         {(side.state === 'writing' || side.state === 'done' || side.state === 'stopped') &&
         side.text ? (
-          <div className={styles.text}>
+          <div>
             <Markdown text={side.text} />
           </div>
         ) : null}

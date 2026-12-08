@@ -41,10 +41,6 @@
   color: var(--text);
 }
 
-.text {
-  max-width: 68ch;
-}
-
 .meta {
   margin: 0;
   font-size: var(--text-sm);
