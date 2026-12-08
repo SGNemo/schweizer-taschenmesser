@@ -124,7 +124,7 @@ export interface LocalGenerateResult {
 }
 
 export interface LocalModelService {
-  /** True only in the desktop app (the Rust build may still lack the model: see `status().unavailable`). */
+  /** True in the desktop and Android apps (the build may still lack the model: see `status().unavailable`). */
   supported: boolean;
   status(): Promise<LocalModelStatus>;
   /**
@@ -158,7 +158,7 @@ export interface LocalModelService {
 
 const unsupported = (): Promise<never> => Promise.reject(new Error('unsupported'));
 
-/** For the browser, Android and tests that do not care: nothing to offer. */
+/** For the browser and tests that do not care: nothing to offer. */
 export const noLocalModel: LocalModelService = {
   supported: false,
   status: () => Promise.resolve({ unavailable: 'platform', models: [], devices: [] }),

@@ -1586,3 +1586,57 @@ fn exchange_file_commands_take_tokens_never_paths() {
     let open = &src[src.find("pub fn exchange_open_file(").unwrap()..];
     assert!(open[..open.find("\n}\n").unwrap()].contains("exchange_files::openable("));
 }
+
+/// Built-in model on the phone (package 4): the same commands as on the desktop, granted in
+/// `mobile.json`, except `llm_import` (no file dialog of the shell on the phone: own GGUF files stay
+/// desktop-only). llama.cpp is a dependency of the desktop and of 64-bit Android only.
+#[test]
+fn the_phone_gets_the_built_in_model_without_own_files() {
+    let shared = [
+        "llm_status",
+        "llm_download",
+        "llm_download_cancel",
+        "llm_remove",
+        "llm_load",
+        "llm_unload",
+        "llm_generate",
+        "llm_cancel",
+    ];
+    let mobile = mobile_handler_commands();
+    let desktop = handler_commands();
+    let mobile_json = permissions_of("capabilities/mobile.json");
+    let desktop_json = permissions_of("capabilities/desktop.json");
+    for name in shared {
+        let permission = format!("allow-{}", name.replace('_', "-"));
+        assert!(mobile.iter().any(|c| c == name), "{name}: not on the phone");
+        assert!(desktop.iter().any(|c| c == name), "{name}: not on the PC");
+        assert!(
+            mobile_json.contains(&permission),
+            "{permission}: mobile.json"
+        );
+        assert!(
+            desktop_json.contains(&permission),
+            "{permission}: desktop.json"
+        );
+    }
+    assert!(!mobile.iter().any(|c| c == "llm_import"));
+    assert!(!mobile_json.contains(&"allow-llm-import".to_owned()));
+    assert!(!permissions_of("capabilities/default.json").contains(&"allow-llm-import".to_owned()));
+    let llm = source("local_llm.rs");
+    assert!(
+        llm.contains("#[cfg(desktop)]\n    #[tauri::command]\n    pub async fn llm_import(\n        app: AppHandle,"),
+        "the real llm_import is desktop-only"
+    );
+    // the phone loads with a smaller context (RAM)
+    assert!(llm.contains("#[cfg(target_os = \"android\")]\npub const MAX_CONTEXT: u32 = 4096;"));
+    let cargo = read("Cargo.toml");
+    let android = cargo
+        .find(
+            "[target.'cfg(all(target_os = \"android\", target_arch = \"aarch64\"))'.dependencies]",
+        )
+        .expect("aarch64 table");
+    assert!(cargo[android..].starts_with(
+        "[target.'cfg(all(target_os = \"android\", target_arch = \"aarch64\"))'.dependencies]\ntaschenmesser-local-llm"
+    ));
+    assert!(!cargo[..cargo.find("[target.").unwrap()].contains("taschenmesser-local-llm ="));
+}

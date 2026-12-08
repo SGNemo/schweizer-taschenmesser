@@ -92,7 +92,7 @@ export interface ResetDeps {
 }
 
 export interface ResetOptions {
-  /** Also remove downloaded local AI models (desktop; a checkbox in the dialog). */
+  /** Also remove downloaded local AI models (desktop, Android; a checkbox in the dialog). */
   models?: boolean;
 }
 

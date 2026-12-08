@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { localModelGap } from '@/core/ai/local/availability';
+import { builtinBeyondChat, localModelGap } from '@/core/ai/local/availability';
 import { readRamBytes } from '@/core/ai/local/device';
 import {
   findModelByFile,
@@ -124,6 +124,28 @@ export function LocalModelSection({
             </Button>
           </p>
         ) : null}
+      </SettingsGroup>
+    );
+  }
+
+  // The phone: chat only (no entry stage, test or GPU); the models page does download and choice.
+  if (!builtinBeyondChat(getPlatform().kind)) {
+    return (
+      <SettingsGroup
+        id="ai-local"
+        title={l.title}
+        description={l.phoneDescription}
+        hint={tHelp.aiLocal}
+      >
+        <SettingRow
+          id="ai-local--models"
+          label={tAi.models.title}
+          description={tAi.models.introPhone}
+        >
+          <Button onClick={() => void navigate('/models')} data-testid="local-open-models">
+            {tAi.models.open}
+          </Button>
+        </SettingRow>
       </SettingsGroup>
     );
   }

@@ -172,13 +172,35 @@ pub(crate) mod mobile {
         webview: tauri::Webview<R>,
         models: bool,
     ) -> Result<WipeReport, String> {
-        let _ = models; // no local models on the phone
         if webview.label() != "main" {
             return Err("forbidden".into());
         }
-        tauri::async_runtime::spawn_blocking(move || steps(&app))
-            .await
-            .map_err(|_| "internal".to_owned())
+        tauri::async_runtime::spawn_blocking(move || {
+            let mut report = steps(&app);
+            if models {
+                models_step(&app, &mut report);
+            }
+            report
+        })
+        .await
+        .map_err(|_| "internal".to_owned())
+    }
+
+    /// The built-in model's files (the user ticks it): what a running download or generation holds is
+    /// let go first, as on the desktop.
+    #[cfg(mobile)]
+    fn models_step<R: Runtime>(app: &AppHandle<R>, report: &mut WipeReport) {
+        use tauri::Manager as _;
+        if let Some(llm) = app.try_state::<crate::local_llm::LocalLlm>() {
+            llm.release();
+        }
+        // the same folder as `local_llm::models_dir` on the phone
+        report.step(
+            "models",
+            app.path()
+                .app_local_data_dir()
+                .map_or(Ok(()), |d| remove_dir(&d.join("models"))),
+        );
     }
 
     /// Blocking: the pairing with the PC (told once if reachable), then the exchange inbox.

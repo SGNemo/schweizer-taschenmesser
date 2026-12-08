@@ -203,7 +203,7 @@ jobs:
                 # manifests), the Tauri configs, the Cargo manifests, the Android scripts of the build, and the
                 # Tauri CLI that generates the Gradle project. Dev-Preview and release build it after the merge only,
                 # so a broken Gradle dependency (biometric 1.4.0, PR #1333) turned develop red: built on the PR now.
-                has '^web/src-tauri/(plugins/[^/]+/android/|tauri[^/]*\.conf\.json$|Cargo\.(toml|lock)$|icons/android/)|^web/scripts/android-' && android=true
+                has '^web/src-tauri/(plugins/[^/]+/android/|tauri[^/]*\.conf\.json$|Cargo\.(toml|lock)$|icons/android/|crates/local-llm/)|^web/scripts/android-' && android=true
                 git diff "$range" -- web/package.json 2>/dev/null | grep -Eq '^[-+].*"@tauri-apps/(cli|api)"' && android=true
               fi
             fi
@@ -920,6 +920,8 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" "platforms;android-34" "platforms;android-35" "platforms;android-36" "build-tools;35.0.0" "ndk;$NDK_VERSION"
           echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          # llama.cpp (feature local-llm) builds with this NDK, not the newest one the runner has.
+          echo "ANDROID_NDK=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
       - run: npx tauri android init --ci --config src-tauri/tauri.dev.conf.json
       - name: Android manifest hardening (allowBackup off)
         run: node scripts/android-manifest.mjs
@@ -930,7 +932,10 @@ jobs:
       - name: Build the (unsigned) APK, arm64 only
         env:
           VITE_RELEASE_CHANNEL: dev
-        run: npx tauri android build --apk --target aarch64 --config src-tauri/tauri.dev.conf.json
+          # Built-in model (llama.cpp, CPU, 64-bit only; armv7 keeps the stub): built for the app's
+          # minSdkVersion, so older phones never meet a symbol they lack.
+          ANDROID_API_LEVEL: '24'
+        run: npx tauri android build --apk --target aarch64 --config src-tauri/tauri.dev.conf.json --features local-llm
 
   # Signed Dev-Preview (portable exe + APK) as the rolling pre-release `dev-preview`, only after a green
   # push to develop that changed more than documentation. Never on pull requests, never a stable release.

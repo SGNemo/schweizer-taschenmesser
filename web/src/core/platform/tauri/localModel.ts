@@ -31,7 +31,7 @@ function toStatus(raw: RawStatus): LocalModelStatus {
 /** Rust errors arrive as plain strings (`checksum`, `network`, …); keep them as the message. */
 const asError = (e: unknown): Error => (e instanceof Error ? e : new Error(String(e)));
 
-/** Bridge to `src-tauri/src/local_llm.rs`. Only the desktop shell has the commands. */
+/** Bridge to `src-tauri/src/local_llm.rs`: the desktop shell and the Android app (no `llm_import` there). */
 export function createLocalModel(supported: boolean): LocalModelService {
   if (!supported) return noLocalModel;
   return {

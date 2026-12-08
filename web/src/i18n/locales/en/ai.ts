@@ -199,10 +199,12 @@ export const ai: Strings['ai'] & AiStrings = {
   local: {
     title: 'Local model',
     description: 'Step 1 when adding entries: free and offline, before the cloud.',
+    phoneDescription:
+      'On the phone, the built-in model answers in the chat only. Entries, the planner and mail don’t use it here.',
     unavailable: {
       browser: 'There is no local model in the browser. The Windows app has one.',
       android:
-        'There is no local model on Android. The Windows app has one. Here the AI answers through a provider under “AI assistant”.',
+        'No local model runs on this phone: it needs 64-bit Android. Here the AI answers through a provider under “AI assistant”.',
       testBuild:
         'The local model is not built into the test version. The regular version of Nemo has it – there you download a model right here.',
       build: 'This version was built without the local model.',
@@ -278,6 +280,7 @@ export const ai: Strings['ai'] & AiStrings = {
   models: {
     title: 'Models',
     intro: 'AI models that run on this device: find, download, use.',
+    introPhone: 'Light AI models for the chat on this phone: find, download, use.',
     open: 'Models',
     openAll: 'All models …',
     backToChat: 'Back to chat',

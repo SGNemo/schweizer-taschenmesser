@@ -48,7 +48,8 @@ Das eingebaute lokale Modell läuft nur auf deinem Gerät, offline und kostenlos
 
 - **Windows-App:** Der Abschnitt zeigt den nächsten Schritt – zuerst zwei, drei empfohlene Modelle mit Größe und „Herunterladen …“, dann den Fortschritt, danach „Testfrage stellen“. Nach dem Download wird die Prüfsumme geprüft.
 - **Testversion (Dev-Preview):** Bauen wir sie ohne das Modell, steht dort „In der Testversion ist das lokale Modell nicht eingebaut“ mit „Normale Version holen“. Die normale Windows-App hat es immer.
-- **Browser und Android:** Hier gibt es kein lokales Modell. Für KI-Antworten richtest du unter _KI-Assistent_ einen Anbieter ein.
+- **Android:** Auf einem 64-Bit-Telefon bietet die Seite _Modelle_ die leichten Modelle (bis 2B) zum Herunterladen an, nach deiner Zustimmung wie unter Windows. Auf dem Telefon antworten sie nur im Chat; Einträge, Planer und Mail nutzen dort einen Anbieter. Eigene GGUF-Dateien gibt es nur in der Windows-App. Ein 32-Bit-Telefon hat kein lokales Modell.
+- **Browser:** Hier gibt es kein lokales Modell. Für KI-Antworten richtest du unter _KI-Assistent_ einen Anbieter ein.
 
 ### Die Seite „Modelle“
 

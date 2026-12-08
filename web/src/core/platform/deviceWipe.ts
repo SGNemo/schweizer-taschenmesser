@@ -29,7 +29,7 @@ export interface DeviceWipeReport {
 
 export interface DeviceWipeService {
   readonly supported: boolean;
-  /** `models`: also remove downloaded local AI models (desktop; the user ticks it). */
+  /** `models`: also remove downloaded local AI models (desktop, Android; the user ticks it). */
   wipe(options: { models: boolean }): Promise<DeviceWipeReport>;
 }
 

@@ -16,7 +16,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 [features]
 # The built-in local model (llama.cpp, ~5 MB of code). Off by default: a normal `cargo build` and the CI
 # jobs do not compile llama.cpp. A release that should ship it builds with `--features local-llm`
-# (`local-llm-vulkan` adds the GPU backend; needs the Vulkan SDK at build time).
+# (`local-llm-vulkan` adds the GPU backend; needs the Vulkan SDK at build time). On Android only the
+# aarch64 target takes it (CPU, profile "Leicht"; see the target tables below).
 local-llm = ["dep:taschenmesser-local-llm"]
 local-llm-vulkan = ["local-llm", "taschenmesser-local-llm/vulkan"]
 
@@ -69,6 +70,15 @@ libc = "0.2"
 # The desktop updater. Android updates through the apk-installer plugin instead.
 # `minisign-verify` + `base64` re-check the signature of the portable executable before it replaces
 # the running program (see src/portable.rs).
+# Built-in local model (stage 1 of the AI entry pipeline); see the `local-llm` feature. Declared per target
+# so the feature builds llama.cpp on the desktop and on 64-bit Android only: an armv7 APK built with
+# `--features local-llm` gets the stub (`unavailable: platform`).
+[target.'cfg(not(target_os = "android"))'.dependencies]
+taschenmesser-local-llm = { path = "crates/local-llm", optional = true }
+
+[target.'cfg(all(target_os = "android", target_arch = "aarch64"))'.dependencies]
+taschenmesser-local-llm = { path = "crates/local-llm", optional = true }
+
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 # The main window opens as it was left, maximised the first time (src/window_state.rs).
 taschenmesser-window-state = { path = "crates/window-state" }
@@ -107,8 +117,6 @@ taschenmesser-torrent = { path = "crates/torrent" }
 taschenmesser-os-association = { path = "crates/os-association" }
 # Timeouts and background tasks of the torrent adapter (the runtime itself is Tauri's).
 tokio = { version = "1", features = ["time", "sync", "rt"] }
-# Built-in local model (stage 1 of the AI entry pipeline); see the `local-llm` feature.
-taschenmesser-local-llm = { path = "crates/local-llm", optional = true }
 # Checksum of an own model file while it is copied into the models folder (src/local_llm.rs).
 sha2 = "0.10"
 # Browser extension bridge (native messaging host + pipe server; src/vault_bridge.rs).
