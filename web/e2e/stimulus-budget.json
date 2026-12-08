@@ -546,15 +546,15 @@
       "signatureBlocks": 0
     },
     "d1920--settings-sync": {
-      "height": 2558,
-      "buttons": 18,
+      "height": 2059,
+      "buttons": 16,
       "links": 26,
-      "icons": 39,
-      "firstScreenActions": 38,
+      "icons": 41,
+      "firstScreenActions": 37,
       "borders": 1,
       "shadows": 0,
       "surfaceLanguages": 1,
-      "colouredAboveFold": 4,
+      "colouredAboveFold": 3,
       "signatureBlocks": 0
     },
     "d1920--settings-ueber": {
@@ -1134,11 +1134,11 @@
       "signatureBlocks": 0
     },
     "p412--settings-sync": {
-      "height": 3233,
-      "buttons": 12,
+      "height": 2456,
+      "buttons": 11,
       "links": 6,
-      "icons": 14,
-      "firstScreenActions": 11,
+      "icons": 17,
+      "firstScreenActions": 12,
       "borders": 1,
       "shadows": 0,
       "surfaceLanguages": 1,
