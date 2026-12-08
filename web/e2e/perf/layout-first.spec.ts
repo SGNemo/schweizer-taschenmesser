@@ -1770,8 +1770,10 @@ function lfKInit() {
 
 /** The CSS of the knock-outs in `parts`, from the page as it stands (start size); marks the overview frame. */
 function lfKCss([parts, tokens]: readonly [string[], [string, string][]]) {
-  const grid = document.querySelector('[data-testid="home-grid"]')!;
-  const frame = grid.closest('[data-view]') as HTMLElement;
+  // `main` stands in for the grid and the frame on another page (only the page-independent knock-outs make sense there)
+  const grid =
+    document.querySelector('[data-testid="home-grid"]') ?? document.querySelector('main')!;
+  const frame = (grid.closest('[data-view]') ?? grid) as HTMLElement;
   frame.setAttribute('data-lf-frame', '');
   const css: string[] = [];
   const found: Record<string, unknown> = {};
