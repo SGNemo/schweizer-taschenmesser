@@ -60,9 +60,7 @@ test('a PC without a webcam says so calmly and points to the own server', async 
   await page.getByTestId('lan-pair-other-pc').click();
   const line = page.getByTestId('lan-pair-failure');
   await expect(line).toContainText('Ohne Kamera geht das Koppeln mit einem anderen PC noch nicht.');
-  await expect(page.getByTestId('lan-no-camera-server')).toContainText(
-    '„Eigener Server (erweitert)“',
-  );
+  await expect(page.getByTestId('lan-no-camera-server')).toContainText('„Eigener Server“');
   // still the hub's calm start screen: nothing turned on, the link stays as it was
   await expect(page.getByTestId('lan-pair-other-pc')).toHaveText('Mit einem anderen PC koppeln');
   await expect(page.getByTestId('lan-hub-intro')).toBeVisible();
