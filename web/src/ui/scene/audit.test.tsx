@@ -119,11 +119,17 @@ describe('a vars hook that returns a new object on every call (criterion E: endl
         screen.getByTestId('panorama').querySelectorAll('[data-spot="way"] [data-part="post"]'),
       ).toHaveLength(4),
     );
-    // settled: no further calls of the hook without a change
-    await new Promise((r) => setTimeout(r, 100));
-    const calls = live.calls;
-    await new Promise((r) => setTimeout(r, 100));
-    expect(live.calls).toBe(calls);
+    // settled: no further calls of the hook without a change. A slow runner may still draw late boxes, so wait
+    // for a quiet 100 ms instead of a fixed one; an endless render never gets quiet and times out here.
+    let calls = -1;
+    await waitFor(
+      async () => {
+        calls = live.calls;
+        await new Promise((r) => setTimeout(r, 100));
+        expect(live.calls).toBe(calls);
+      },
+      { timeout: 2000 },
+    );
     expect(calls).toBeLessThan(40);
     expect(err.mock.calls.some((c) => /Maximum update depth/.test(String(c[0])))).toBe(false);
   });

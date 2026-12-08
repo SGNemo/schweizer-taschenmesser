@@ -298,3 +298,23 @@ test('desktop: at the end of a long settings page the category column stays insi
   expect(colBox.y + colBox.height).toBeLessThanOrEqual(mainBox.y + mainBox.height + 1);
   await expect(col.getByRole('searchbox').or(col.getByRole('combobox')).first()).toBeInViewport();
 });
+
+test('desktop: in a low window the open category stays fully visible in the category column', async ({
+  page,
+}, info) => {
+  test.skip(isPhone(info), 'master-detail layout is desktop only');
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.goto('/settings/about');
+  await expect(page.locator('main h1')).toBeVisible();
+  const nav = page.getByTestId('settings-nav');
+  const active = nav.locator('a[aria-current="page"]', { hasText: /Über Nemo/ });
+  await expect(active).toBeVisible();
+  await expect
+    .poll(async () => {
+      const n = await nav.boundingBox();
+      const a = await active.boundingBox();
+      if (!n || !a) return false;
+      return a.y >= n.y - 1 && a.y + a.height <= n.y + n.height + 1;
+    })
+    .toBe(true);
+});
