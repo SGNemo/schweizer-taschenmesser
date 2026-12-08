@@ -14,6 +14,7 @@ import { startSeeded } from '../seed/guards';
  *
  * Env: FEEL_RUNS (5), FEEL_RATE (4; 1 = unthrottled), FEEL_LABEL (`baseline`), FEEL_OUT (node_modules/.cache/feel),
  * FEEL_ONLY (comma list of scenario names or prefixes), FEEL_PHONE=0 (skip the phone pass),
+ * FEEL_LATENCY (added latency per request in ms through CDP network emulation; unset = none),
  * FEEL_PROFILE=1 (CDP CPU profile around the fullscreen scenarios and the drags: self time per file and per function – best on an
  * unminified build, `vite build --mode e2e-seed --outDir dist-e2e-seed --minify false`),
  * FEEL_TRACE=1 (Chrome trace of the fullscreen-on, drag, jump and sidebar scenarios: main-thread/raster time per event,
@@ -1493,6 +1494,15 @@ async function run(page: Page, kind: 'desktop' | 'phone') {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Performance.enable');
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE });
+  if (process.env.FEEL_LATENCY) {
+    await cdp.send('Network.enable');
+    await cdp.send('Network.emulateNetworkConditions', {
+      offline: false,
+      latency: Number(process.env.FEEL_LATENCY),
+      downloadThroughput: -1,
+      uploadThroughput: -1,
+    });
+  }
   const c: Ctx = { page, cdp, raw: {}, profiles: {}, traces: {}, failed: {} };
   for (let r = 0; r < RUNS; r++) {
     const began = Date.now();
