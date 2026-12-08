@@ -189,6 +189,8 @@ export function ModelsHub({ back, activeChoice, useLabel, onUse }: ModelsHubProp
     return name && ollamaEntry ? [{ kind: 'ollama', key, entry: ollamaEntry, model: name }] : [];
   });
   const full = compareItems.length >= MAX_COMPARE;
+  // An Ollama model that vanished (Ollama stopped) can leave fewer than two: back to the list, once.
+  if (comparing && compareItems.length < 2) setComparing(false);
   const pick = (key: string) => {
     const checked = compareItems.some((x) => x.key === key);
     return {

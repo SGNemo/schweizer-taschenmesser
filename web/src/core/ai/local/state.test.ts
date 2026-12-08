@@ -137,6 +137,13 @@ describe('ensureLoaded', () => {
     expect(seenB).toBe(B.file);
   });
 
+  it('withLocalModel with force loads even with "Automatisch laden" off', async () => {
+    await install({ models: [{ file: A.file, bytes: A.bytes }] });
+    writeLocalPrefs({ file: A.file, first: true, autoLoad: false, gpu: true });
+    expect(await withLocalModel(A.file, async () => 'plain')).toBeUndefined();
+    expect(await withLocalModel(A.file, async () => 'forced', undefined, true)).toBe('forced');
+  });
+
   it('withLocalModel loads nothing for a section cancelled while it waited', async () => {
     await install({
       models: [

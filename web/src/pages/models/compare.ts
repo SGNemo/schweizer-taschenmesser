@@ -85,6 +85,7 @@ export function defaultTrialDeps(): TrialDeps {
           };
         },
         signal,
+        true, // "Allen stellen" asks for these models: load them even with "Automatisch laden" off
       );
     },
     async ollama(entry, model, system, question, signal, onToken) {
