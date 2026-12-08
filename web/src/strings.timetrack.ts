@@ -104,7 +104,38 @@ export const deTimetrack = {
     /** The idle widget's one context line under today's figure (U30). */
     idle: 'heute · nichts läuft',
   },
-  head: { running: 'Läuft', idle: 'Bereit' },
+  /** The stage of "Heute" (Z1): the day as one bar over the working hours, a block per entry. */
+  stage: {
+    label: 'Der Tag',
+    /** The bar's sentence: what a screen reader hears and the text line of "Bilder: Aufgeräumt". */
+    day: (total: string, parts: string) => `Heute ${total}: ${parts}.`,
+    part: (name: string, from: string, to: string) => `${name} ${from} bis ${to}`,
+    partRunning: (name: string, from: string) => `${name} seit ${from}`,
+  },
+  /** The running timer as the stage's hero: icon controls, one labelled main action (Stopp). */
+  hero: {
+    switch: 'Projekt wechseln',
+    switchTo: (name: string) => `Zu ${name} wechseln`,
+    switchList: 'Anderes Projekt',
+  },
+  /** Project tiles (P3): one tap starts the project. */
+  tiles: {
+    today: (duration: string) => `heute ${duration}`,
+    week: (duration: string) => `Woche ${duration}`,
+  },
+  /** Week bars (P6): Mo–So, stacked by project. */
+  week: {
+    title: 'Diese Woche',
+    none: 'nichts erfasst',
+    day: (weekday: string, duration: string) => `${weekday}: ${duration}`,
+  },
+  head: {
+    running: 'Läuft',
+    idle: 'Bereit',
+    /** The context line under today's total while a timer runs (the time itself is the stage's hero). */
+    todayRunning: (name: string) => `heute · läuft: ${name}`,
+    todayPaused: (name: string) => `heute · pausiert: ${name}`,
+  },
 } as const;
 
 /** Shape of these texts in every language. */

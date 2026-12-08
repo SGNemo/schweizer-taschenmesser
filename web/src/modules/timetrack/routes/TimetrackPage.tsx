@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { useSearchParams } from 'react-router';
 import { useNow } from '@/core/focus/useNow';
 import { formatMoney } from '@/core/money';
@@ -14,31 +14,49 @@ import {
   IconButton,
   ItemList,
   ItemRow,
+  LeadPlate,
+  MetaChips,
   PageAction,
   PageHeader,
   SplitView,
   Tabs,
   categoryColor,
-  useMediaQuery,
   useOpenParam,
   useAdvancedMenuItem,
   useSplitView,
 } from '@/ui';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
+import { useWeekStart } from '@/core/settings/core';
 import { HeroFigure, HeroSlot, SignatureMark } from '@/ui/identity';
 import { IdlePrompt } from '../components/IdlePrompt';
 import { JobEditor, type JobTarget } from '../components/JobEditor';
-import { Report } from '../components/Report';
-import { TimerHead } from '../components/TimerHead';
+import { Report, WeekBars } from '../components/Report';
+import { DayLine, TimerHead } from '../components/TimerHead';
 import { RunningCard } from '../components/RunningCard';
 import { SessionEditor, type SessionTarget } from '../components/SessionEditor';
 import { SessionSourceLink, useSessionSource } from '../components/SessionSource';
 import { duration } from '../components/format';
 import { useClients, useJobs, useSessions } from '../data';
-import { runningSeconds, runningSession, sessionMinutes, stopwatch } from '../logic';
+import { rangeOf, runningSession, sessionMinutes, stopwatch } from '../logic';
 import { jobRepo, sessionRepo, startSession } from '../repo';
 import styles from '../timetrack.module.css';
 import { tTimetrack } from '@/strings.timetrack';
+import type { Stored } from '@/core/db/types';
+import type { Job, Session } from '../schema';
+
+/** The project's colour as the hue of the plates inside (`LeadPlate` reads `--module-color`). */
+const jobHue = (tone: number | undefined): CSSProperties | undefined =>
+  tone === undefined ? undefined : ({ '--module-color': categoryColor(tone) } as CSSProperties);
+
+/** Minutes per project in `sessions` (time without a project under ''). */
+function minutesByJob(sessions: readonly Stored<Session>[], nowMs: number): Map<string, number> {
+  const by = new Map<string, number>();
+  for (const s of sessions) {
+    const key = s.jobId ?? '';
+    by.set(key, (by.get(key) ?? 0) + sessionMinutes(s, nowMs));
+  }
+  return by;
+}
 
 const VIEWS = ['today', 'report', 'jobs'] as const;
 type View = (typeof VIEWS)[number];
@@ -63,14 +81,19 @@ export default function TimetrackPage() {
   );
 
   const running = runningSession(sessions ?? []);
-  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
-  const nowMs = useNow(reduced ? 30_000 : 1000, Boolean(running) && !running?.pausedAt);
+  // Minutes are enough for the totals and the day line; the hero ticks its seconds itself.
+  const nowMs = useNow(30_000, Boolean(running) && !running?.pausedAt);
   const jobMap = useMemo(
     () => new Map((jobs ?? []).concat(archived ?? []).map((j) => [j.id, j])),
     [jobs, archived],
   );
   const todays = (sessions ?? []).filter((s) => s.date === day);
   const todayMinutes = todays.reduce((sum, s) => sum + sessionMinutes(s, nowMs), 0);
+  const weekStart = useWeekStart();
+  const week = rangeOf('week', day, weekStart === 7 ? 7 : 1);
+  const weeks = (sessions ?? []).filter((s) => s.date >= week.from && s.date <= week.to);
+  const todayBy = minutesByJob(todays, nowMs);
+  const weekBy = minutesByJob(weeks, nowMs);
 
   // `?new=1` (Quick-Add) opens the manual entry; closing it drops the parameter.
   const openSession: SessionTarget = session ?? (params.get('new') ? 'new' : null);
@@ -106,9 +129,7 @@ export default function TimetrackPage() {
   // U10: without a project the page says one thing (the empty state); idle line and day list follow the first project.
   const noJobs = !!jobs && jobs.length === 0;
   const runJob = running?.jobId ? jobMap.get(running.jobId) : undefined;
-  const figure = running
-    ? stopwatch(runningSeconds(running, nowMs), !reduced)
-    : stopwatch(todayMinutes * 60, false);
+  const runName = runJob?.name ?? running?.note ?? tTimetrack.noJob;
 
   return (
     <>
@@ -150,35 +171,51 @@ export default function TimetrackPage() {
         )}
         <StartDataMenu moduleId="timetrack" items={[advancedItem]} />
       </PageHeader>
-      <HeroSlot area="figure">
-        <HeroFigure
-          type="mono"
-          testId="timetrack-figure"
-          label={running ? (runJob?.name ?? tTimetrack.running) : tTimetrack.head.idle}
-          value={figure}
-          detail={
-            running
-              ? `${running.pausedAt ? `${tTimetrack.paused} · ` : ''}${tTimetrack.since(running.startTime)}`
-              : tTimetrack.todayTotal(duration(todayMinutes))
-          }
-        />
-      </HeroSlot>
+      {/* Z1: the running time is the stage's hero, so the head holds today's total; "Auswertung" has no timer and
+          its head shows the period's total (`Report`). */}
+      {view === 'report' ? null : (
+        <>
+          <HeroSlot area="figure">
+            <HeroFigure
+              type="mono"
+              testId="timetrack-figure"
+              label={tTimetrack.today}
+              value={stopwatch(todayMinutes * 60, false)}
+              detail={
+                running
+                  ? running.pausedAt
+                    ? tTimetrack.head.todayPaused(runName)
+                    : tTimetrack.head.todayRunning(runName)
+                  : tTimetrack.widgetText.idle
+              }
+            />
+          </HeroSlot>
+          <TimerHead
+            sessions={todays}
+            running={running}
+            firstJob={(jobs ?? [])[0]}
+            showStop={view !== 'today'}
+          />
+        </>
+      )}
 
       {running ? <IdlePrompt session={running} /> : null}
 
-      <TimerHead
-        sessions={todays}
-        running={running}
-        firstJob={(jobs ?? [])[0]}
-        showStop={view !== 'today'}
-      />
-
       {view === 'today' ? (
         <>
-          {running ? (
-            <RunningCard session={running} job={runJob} />
-          ) : noJobs ? null : (
-            <p className={styles.meta}>{tTimetrack.idleNow}</p>
+          {noJobs ? null : running ? (
+            <RunningCard session={running} job={runJob} jobs={jobs ?? []}>
+              <DayLine sessions={todays} jobs={jobMap} nowMs={nowMs} />
+            </RunningCard>
+          ) : (
+            <section
+              className={styles.stage}
+              aria-label={tTimetrack.stage.label}
+              data-testid="timetrack-stage"
+            >
+              <p className={styles.meta}>{tTimetrack.idleNow}</p>
+              <DayLine sessions={todays} jobs={jobMap} nowMs={nowMs} />
+            </section>
           )}
           {noJobs ? (
             <EmptyState
@@ -191,25 +228,21 @@ export default function TimetrackPage() {
               </Button>
             </EmptyState>
           ) : (
-            <div className={styles.starts} role="group" aria-label={tTimetrack.start}>
-              {(jobs ?? []).map((j) => (
-                <button
-                  key={j.id}
-                  type="button"
-                  className={styles.tile}
-                  aria-label={tTimetrack.startFor(j.name)}
-                  onClick={() => void start(j.id, j.name)}
-                >
-                  <span
-                    className={styles.dot}
-                    style={{ background: categoryColor(j.tone) }}
-                    aria-hidden="true"
+            <>
+              <ul className={styles.tiles} aria-label={tTimetrack.start}>
+                {(jobs ?? []).map((j) => (
+                  <JobTile
+                    key={j.id}
+                    job={j}
+                    running={running?.jobId === j.id}
+                    today={todayBy.get(j.id) ?? 0}
+                    week={weekBy.get(j.id) ?? 0}
+                    onStart={() => void start(j.id, j.name)}
                   />
-                  <Icon name="play" size={16} />
-                  {j.name}
-                </button>
-              ))}
-            </div>
+                ))}
+              </ul>
+              <WeekBars sessions={weeks} jobs={jobMap} day={day} nowMs={nowMs} />
+            </>
           )}
           {todays.length === 0 ? (
             noJobs ? null : (
@@ -284,13 +317,16 @@ export default function TimetrackPage() {
                     <ItemRow
                       key={s.id}
                       title={j?.name ?? s.note ?? tTimetrack.noJob}
-                      meta={`${s.startTime} – ${s.endTime ?? '…'} · ${duration(sessionMinutes(s, nowMs))}`}
-                      lead={
-                        <span
-                          className={styles.dot}
-                          style={{ background: categoryColor(j?.tone ?? 0) }}
-                          aria-hidden="true"
+                      meta={
+                        <MetaChips
+                          items={[{ icon: 'clock', label: `${s.startTime} – ${s.endTime ?? '…'}` }]}
+                          state={duration(sessionMinutes(s, nowMs))}
                         />
+                      }
+                      lead={
+                        <span className={styles.lead} style={jobHue(j?.tone)}>
+                          <LeadPlate name={j?.name ?? s.note ?? tTimetrack.noJob} />
+                        </span>
                       }
                       current={detail?.id === s.id}
                       onOpen={() => (wide ? setPicked(s.id) : setSession(s))}
@@ -328,25 +364,33 @@ export default function TimetrackPage() {
           <ItemList>
             {[...(jobs ?? []), ...(archived ?? [])].map((j) => {
               const client = (clients ?? []).find((c) => c.id === j.clientId);
-              const bits = [
-                client?.name,
-                j.rateCents && j.billable
-                  ? tTimetrack.job.rateLine(formatMoney(j.rateCents))
-                  : undefined,
-                !j.billable ? tTimetrack.job.notBillable : undefined,
-                j.archived ? tTimetrack.job.archived : undefined,
-              ].filter(Boolean);
+              const chips = [
+                ...(client ? [{ icon: 'users' as const, label: client.name }] : []),
+                ...(j.rateCents && j.billable
+                  ? [
+                      {
+                        icon: 'coins' as const,
+                        label: tTimetrack.job.rateLine(formatMoney(j.rateCents)),
+                      },
+                    ]
+                  : []),
+              ];
+              const state = j.archived
+                ? tTimetrack.job.archived
+                : !j.billable
+                  ? tTimetrack.job.notBillable
+                  : undefined;
               return (
                 <ItemRow
                   key={j.id}
                   title={j.name}
-                  meta={bits.join(' · ')}
+                  meta={
+                    chips.length || state ? <MetaChips items={chips} state={state} /> : undefined
+                  }
                   lead={
-                    <span
-                      className={styles.dot}
-                      style={{ background: categoryColor(j.tone) }}
-                      aria-hidden="true"
-                    />
+                    <span className={styles.lead} style={jobHue(j.tone)}>
+                      <LeadPlate name={j.name} />
+                    </span>
                   }
                   onOpen={() => setJob(j)}
                   end={
@@ -378,5 +422,56 @@ export default function TimetrackPage() {
         onClose={() => setJob(null)}
       />
     </>
+  );
+}
+
+/**
+ * A project tile (Z1, P3): the project's plate and name with today's and the week's time; one tap starts it (and
+ * stops whatever runs). The start button is the name; it stretches over the whole tile, so the tile is the target
+ * while the button's name stays „<Projekt> starten“. The running project's tile says so and starts nothing.
+ */
+function JobTile({
+  job,
+  running,
+  today,
+  week,
+  onStart,
+}: {
+  job: Stored<Job>;
+  running: boolean;
+  today: number;
+  week: number;
+  onStart: () => void;
+}) {
+  return (
+    <li
+      className={styles.tile}
+      style={jobHue(job.tone)}
+      data-running={running ? '' : undefined}
+      data-testid="job-tile"
+    >
+      <LeadPlate icon={running ? 'timer' : 'play'} />
+      <span className={styles.tileText}>
+        {running ? (
+          <span className={styles.tileName}>{job.name}</span>
+        ) : (
+          <button
+            type="button"
+            className={styles.tileStart}
+            aria-label={tTimetrack.startFor(job.name)}
+            onClick={onStart}
+          >
+            {job.name}
+          </button>
+        )}
+        <MetaChips
+          items={[
+            { icon: 'clock', label: tTimetrack.tiles.today(duration(today)) },
+            { icon: 'calendarDays', label: tTimetrack.tiles.week(duration(week)) },
+          ]}
+          state={running ? tTimetrack.running : undefined}
+        />
+      </span>
+    </li>
   );
 }

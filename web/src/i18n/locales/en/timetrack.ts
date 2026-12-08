@@ -102,5 +102,30 @@ export const timetrack: Strings['timetrack'] & TimetrackStrings = {
     running: (name: string, since: string) => `${name} · since ${since}`,
     idle: 'today · nothing running',
   },
-  head: { running: 'Running', idle: 'Ready' },
+  stage: {
+    label: 'The day',
+    day: (total: string, parts: string) => `Today ${total}: ${parts}.`,
+    part: (name: string, from: string, to: string) => `${name} ${from} to ${to}`,
+    partRunning: (name: string, from: string) => `${name} since ${from}`,
+  },
+  hero: {
+    switch: 'Switch project',
+    switchTo: (name: string) => `Switch to ${name}`,
+    switchList: 'Another project',
+  },
+  tiles: {
+    today: (duration: string) => `today ${duration}`,
+    week: (duration: string) => `week ${duration}`,
+  },
+  week: {
+    title: 'This week',
+    none: 'nothing tracked',
+    day: (weekday: string, duration: string) => `${weekday}: ${duration}`,
+  },
+  head: {
+    running: 'Running',
+    idle: 'Ready',
+    todayRunning: (name: string) => `today · running: ${name}`,
+    todayPaused: (name: string) => `today · paused: ${name}`,
+  },
 };

@@ -1,20 +1,140 @@
 import { useMemo, useState } from 'react';
 import type { Stored } from '@/core/db/types';
-import { dateTimeFormat } from '@/core/i18n/format';
+import type { CSSProperties } from 'react';
+import { dateTimeFormat, formatMinutes } from '@/core/i18n/format';
 import { formatMoney } from '@/core/money';
 import { getPlatform } from '@/core/platform';
+import { weekdayShort } from '@/core/recurrence/describe';
 import { useWeekStart } from '@/core/settings/core';
-import { today } from '@/core/time/dates';
+import { addDaysStr, isoWeekday, today } from '@/core/time/dates';
 import { now } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
-import { Button, Icon, Progress } from '@/ui';
+import { Button, Icon, Progress, categoryColor } from '@/ui';
+import { HeroFigure, HeroSlot } from '@/ui/identity';
 import { rangeOf, report, sessionMinutes, shiftPeriod, toCsv, type Period } from '../logic';
 import type { Client, Job, Session } from '../schema';
 import { duration } from './format';
 import styles from '../timetrack.module.css';
 import { tTimetrack } from '@/strings.timetrack';
 
-/** Week / month: totals, bars per project and client, amount, CSV. */
+/** One project's share of a day in the week bars; `tone` is absent for time without a project. */
+export interface WeekPart {
+  key: string;
+  tone?: number;
+  minutes: number;
+}
+export interface WeekColumn {
+  date: string;
+  minutes: number;
+  parts: WeekPart[];
+}
+
+/**
+ * The seven days from `from` (the week's first day) with the worked minutes per project, in the projects' order
+ * (time without a project last). A running session counts up to `nowMs`.
+ */
+export function weekColumns(
+  sessions: readonly Pick<
+    Session,
+    'jobId' | 'date' | 'startTime' | 'endDate' | 'endTime' | 'breakMin' | 'pausedDate' | 'pausedAt'
+  >[],
+  jobs: ReadonlyMap<string, Pick<Job, 'tone' | 'order'>>,
+  from: string,
+  nowMs: number,
+): WeekColumn[] {
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = addDaysStr(from, i);
+    const byJob = new Map<string, WeekPart>();
+    for (const s of sessions) {
+      if (s.date !== date) continue;
+      const minutes = sessionMinutes(s, nowMs);
+      if (minutes <= 0) continue;
+      const job = s.jobId ? jobs.get(s.jobId) : undefined;
+      const key = job ? s.jobId! : '';
+      const part = byJob.get(key) ?? { key, ...(job ? { tone: job.tone } : {}), minutes: 0 };
+      part.minutes += minutes;
+      byJob.set(key, part);
+    }
+    const order = (p: WeekPart) => (p.key ? (jobs.get(p.key)?.order ?? 0) : Infinity);
+    const parts = [...byJob.values()].sort((a, b) => order(a) - order(b));
+    return { date, minutes: parts.reduce((sum, p) => sum + p.minutes, 0), parts };
+  });
+}
+
+/**
+ * Week bars on "Heute" (P6): Mo–So, each day a bar stacked by project in the project's colour, the day's name and
+ * its total in words below (the bars are the picture of those words, so they are hidden from a screen reader). Under
+ * "Bilder: Aufgeräumt" the bars go and the day names with their totals stay.
+ */
+export function WeekBars({
+  sessions,
+  jobs,
+  day,
+  nowMs,
+}: {
+  sessions: readonly Stored<Session>[];
+  jobs: ReadonlyMap<string, Stored<Job>>;
+  day: string;
+  nowMs: number;
+}) {
+  const weekStart = useWeekStart();
+  const tidy = useUiStore((s) => s.pictures === 'tidy');
+  const { from } = rangeOf('week', day, weekStart === 7 ? 7 : 1);
+  const columns = weekColumns(sessions, jobs, from, nowMs);
+  const total = columns.reduce((sum, c) => sum + c.minutes, 0);
+  // A full bar is a long working day; a longer day fills the bar and the others scale with it.
+  const top = Math.max(DAY_FULL, ...columns.map((c) => c.minutes));
+  return (
+    <section className={styles.week} aria-labelledby="timetrack-week" data-testid="week-bars">
+      <h2 className={styles.weekHead}>
+        <span id="timetrack-week">{tTimetrack.week.title}</span>
+        <span className={styles.weekTotal}>{duration(total)}</span>
+      </h2>
+      <ol className={styles.weekCols} data-tidy={tidy ? '' : undefined}>
+        {columns.map((c) => (
+          <li
+            key={c.date}
+            className={styles.weekCol}
+            aria-current={c.date === day ? 'date' : undefined}
+          >
+            {tidy ? null : (
+              <span className={styles.weekBar} aria-hidden="true">
+                {c.parts.map((p) => (
+                  <i
+                    key={p.key}
+                    data-nojob={p.tone === undefined ? '' : undefined}
+                    style={
+                      {
+                        '--share': p.minutes / top,
+                        ...(p.tone !== undefined ? { '--c': categoryColor(p.tone) } : {}),
+                      } as CSSProperties
+                    }
+                  />
+                ))}
+              </span>
+            )}
+            <span className={styles.weekDay}>{weekdayShort(isoWeekday(c.date))}</span>
+            <span className={styles.weekMinutes}>
+              {c.minutes > 0 ? (
+                formatMinutes(c.minutes, { compact: true })
+              ) : (
+                <>
+                  <span aria-hidden="true">–</span>
+                  <span className="sr-only">{tTimetrack.week.none}</span>
+                </>
+              )}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** Minutes of a full week bar (a long working day). */
+const DAY_FULL = 9 * 60;
+
+/** Week / month: totals, bars per project and client, amount, CSV. The head's figure is the shown period's total. */
 export function Report({
   sessions,
   jobs,
@@ -88,6 +208,16 @@ export function Report({
 
   return (
     <div data-testid="report">
+      {/* "Auswertung" without the timer (Z1): the head shows what the page is about, the period's total. */}
+      <HeroSlot area="figure">
+        <HeroFigure
+          type="mono"
+          testId="timetrack-figure"
+          label={tTimetrack.report.total}
+          value={formatMinutes(r.minutes, { compact: true })}
+          detail={`${tTimetrack.report[period]} · ${range}`}
+        />
+      </HeroSlot>
       <div className={styles.periodBar} role="group" aria-label={tTimetrack.report.period}>
         {(['week', 'month'] as const).map((p) => (
           <button

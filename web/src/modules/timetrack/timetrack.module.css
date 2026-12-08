@@ -38,23 +38,6 @@
   border-radius: var(--radius-full);
   flex: none;
 }
-.starts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-}
-.running {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  margin-bottom: var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--surface-raised);
-}
 .runningName {
   margin: 0;
   font-weight: var(--weight-semibold);
@@ -67,14 +50,6 @@
 .actions {
   display: flex;
   gap: var(--space-2);
-}
-.heroTime {
-  font-variant-numeric: tabular-nums;
-}
-.split {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
-  gap: var(--space-3);
 }
 .totals {
   display: flex;
@@ -138,25 +113,6 @@
   min-width: 0;
 }
 
-/* Project start tiles: bigger than chips, a play plate in the project colour. */
-.starts .tile {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--touch);
-  padding: var(--space-2) var(--space-4);
-  /* Tone steps: a raised tile, the project is told by its dot and its name. */
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: var(--surface-raised);
-  color: var(--text);
-  font-family: inherit;
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-}
-.starts .tile:hover {
-  background: var(--surface-2);
-}
 /* Phone: "Start" at the dial's top edge; the dial starts the head's one gap under it (content from y ≤ 220 px). */
 @media (max-width: 899px) {
   .timerHead {
@@ -168,5 +124,262 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  white-space: nowrap;
+}
+
+/*
+ * Z1 – the stage of "Heute" (P1): one raised surface with the day line; while a timer runs it is the hero, tinted
+ * with the project's colour (10 % on the raised tone, lighter than the lead plate's 16 %, so the plate stands out; --text stays AA).
+ */
+.stage {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.hero {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  background: color-mix(in srgb, var(--module-color) 10%, var(--surface-raised));
+}
+.hero > :not(.heroHead, .heroTime, .heroControls) {
+  grid-column: 1 / -1;
+}
+.heroHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.heroText {
+  min-width: 0;
+}
+.runningName {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+.heroTime {
+  grid-column: 1;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-3xl);
+  font-variant-numeric: var(--font-num);
+  line-height: 1.1;
+}
+.heroControls {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* Phone: head, time and controls one below the other; the controls stay one row. */
+@media (max-width: 599px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .heroControls {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+.switchList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.switchTo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The day line: a block per entry over the working hours, a mark at now; no motion, it grows with each render. */
+.day {
+  display: grid;
+  gap: var(--space-1);
+}
+.dayTrack {
+  position: relative;
+  height: 2rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+}
+.dayBlock {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--x) * 100%);
+  width: calc(var(--w) * 100%);
+  min-width: 2px;
+  background: var(--c, var(--text-3));
+}
+.dayNow {
+  position: absolute;
+  top: calc(-1 * var(--space-1));
+  bottom: calc(-1 * var(--space-1));
+  left: calc(var(--x) * 100%);
+  width: 2px;
+  background: var(--text);
+}
+.dayHours {
+  position: relative;
+  height: 1.25rem;
+  color: var(--text-3);
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
+}
+.dayHours span {
+  position: absolute;
+  left: calc(var(--x) * 100%);
+  transform: translateX(-50%);
+}
+.dayHours span:first-child {
+  transform: none;
+}
+.dayHours span:last-child:not(:first-child) {
+  transform: translateX(-100%);
+}
+.dayText {
+  margin: 0;
+}
+
+/* Project tiles (P3): the plate in the project's colour, today and the week; the name is the start button. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: var(--grid-gap);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+.tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.tile:has(.tileStart:hover) {
+  background: var(--surface-2);
+}
+.tile[data-running] {
+  background: color-mix(in srgb, var(--module-color) 16%, var(--surface-raised));
+}
+.tileText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.tileName,
+.tileStart {
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+.tileStart {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  text-align: start;
+  cursor: pointer;
+}
+/* The whole tile is the target (44 px and more); the focus ring goes round the tile. */
+.tileStart::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+}
+.tileStart:focus-visible {
+  outline: none;
+}
+.tileStart:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.lead {
+  display: inline-flex;
+}
+
+/* Week bars (P6): Mo–So stacked by project; the day's name and total below say it in words. */
+.week {
+  margin: 0 0 var(--space-4);
+}
+.weekHead {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+}
+.weekTotal {
+  color: var(--text-muted);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: var(--font-num);
+}
+.weekCols {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  list-style: none;
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.weekCol {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.weekBar {
+  display: flex;
+  flex-direction: column-reverse;
+  width: min(100%, 2.5rem);
+  height: 6rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  overflow: hidden;
+}
+.weekBar i {
+  display: block;
+  flex: none;
+  height: calc(var(--share) * 100%);
+  background: var(--c, var(--text-3));
+}
+.weekBar i + i {
+  margin-bottom: 1px;
+}
+.weekDay {
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+}
+.weekCol[aria-current] .weekDay {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+.weekMinutes {
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
   white-space: nowrap;
 }

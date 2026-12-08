@@ -50,4 +50,39 @@ test.describe('Time tracking (plan group, new module)', () => {
     await expect(page.getByTestId('report-total')).toHaveText('2 Std 30 Min');
     await expect(page.getByTestId('report-amount')).toContainText('150,00');
   });
+
+  // Z1: the day is the stage, projects are tiles, the week is bars; the running timer is the hero with icon controls,
+  // and "Auswertung" shows no timer.
+  test('Heute shows the day line, project tiles and week bars; the hero switches project', async ({
+    page,
+  }) => {
+    await enable(page, 'timetrack');
+    await addJob(page, 'Website', '60');
+    await addJob(page, 'Buchhaltung', '50');
+    await page.goto('/timetrack');
+    await expect(page.getByTestId('timetrack-stage').getByTestId('day-line')).toBeVisible();
+    await expect(page.getByTestId('job-tile')).toHaveCount(2);
+    await expect(page.getByTestId('week-bars').getByRole('listitem')).toHaveCount(7);
+
+    await page.getByRole('button', { name: 'Website starten' }).click();
+    const hero = page.getByTestId('running-card');
+    await expect(hero).toContainText('Website');
+    await expect(hero.getByTestId('day-line')).toBeVisible();
+    // The running project's tile starts nothing; the others still do.
+    await expect(page.getByRole('button', { name: 'Website starten' })).toHaveCount(0);
+    await hero.getByRole('button', { name: 'Projekt wechseln' }).click();
+    await hero.getByRole('button', { name: 'Zu Buchhaltung wechseln' }).click();
+    await expect(hero).toContainText('Buchhaltung');
+    await expect(page.getByRole('button', { name: 'Website starten' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Auswertung', exact: true }).click();
+    await expect(page.getByTestId('report')).toBeVisible();
+    await expect(page.getByTestId('timer-head')).toHaveCount(0);
+    await expect(page.getByTestId('running-card')).toHaveCount(0);
+
+    await page.goto('/timetrack');
+    await page.getByTestId('running-card').getByRole('button', { name: 'Stopp' }).click();
+    await expect(page.getByTestId('running-card')).toHaveCount(0);
+    await expect(page.getByText('Nichts läuft.')).toBeVisible();
+  });
 });
