@@ -384,6 +384,8 @@ function Row({
       onContextMenu={
         onMenu
           ? (e) => {
+              // A long press on the grip of the manual order starts the drag, never the menu.
+              if ((e.target as Element).closest('[data-sort-handle]')) return;
               e.preventDefault();
               onMenu();
             }
@@ -395,7 +397,7 @@ function Row({
               if (e.key !== 'Delete' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
               if (e.repeat || e.defaultPrevented || menuOpen || isTypingTarget(e.target)) return;
               e.preventDefault();
-              onDelete();
+              deleteKeepingFocus(e.currentTarget, onDelete);
             }
           : undefined
       }
@@ -414,6 +416,26 @@ function Row({
       {menu}
     </div>
   );
+}
+
+/**
+ * Deletes a page from the keyboard and keeps the place: the next page row's button (the previous one at the end) gets
+ * the focus, unless the delete moved the focus elsewhere itself.
+ */
+function deleteKeepingFocus(row: HTMLElement, run: () => void): void {
+  const rows = [
+    ...(row.closest('nav') ?? document).querySelectorAll<HTMLElement>(`.${styles.row}`),
+  ];
+  const at = rows.indexOf(row);
+  const neighbour = at < 0 ? undefined : (rows[at + 1] ?? rows[at - 1]);
+  const target = neighbour?.querySelector<HTMLElement>(`.${styles.main}`);
+  run();
+  if (!target) return;
+  requestAnimationFrame(() => {
+    const active = document.activeElement;
+    const kept = !active || active === document.body || row.contains(active);
+    if (kept && target.isConnected) target.focus();
+  });
 }
 
 function RowMain({

@@ -8,7 +8,7 @@ import { loadModuleStates, useModuleStates } from '@/core/modules/activation';
 import { offerEnableModule } from '@/core/modules/offerEnable';
 import { whenServicesSettled } from '@/core/modules/servicesReady';
 import { getPlatform } from '@/core/platform';
-import { deleteWithUndo, undoableWithToast } from '@/core/undo/withToast';
+import { changeWithUndo, deleteWithUndo, undoableWithToast } from '@/core/undo/withToast';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { DoneTick, ItemRow, type RowMenuItem } from '@/ui';
@@ -58,14 +58,14 @@ export function bookmarkMenu(
           {
             id: 'done',
             label: tBookmarks.markDone,
-            onSelect: () => void itemRepo.update(item.id, { ...donePatch(true), started: false }),
+            onSelect: () => setDone(item, true),
           },
         ]
       : [
           {
             id: 'reopen',
             label: tBookmarks.markOpen,
-            onSelect: () => void itemRepo.update(item.id, { ...donePatch(false), started: false }),
+            onSelect: () => setDone(item, false),
           },
         ]),
     ...(on.plan && status !== 'done' && item.kind !== 'link'
@@ -176,6 +176,10 @@ export function bookmarkMenu(
   ];
 }
 
+/** Ticks an item off or reopens it, undoable (the done tick, the right swipe and the menu). */
+const setDone = (item: Stored<BookmarkItem>, done: boolean) =>
+  void changeWithUndo(() => itemRepo.update(item.id, { ...donePatch(done), started: false }));
+
 /** Deletes an item, undoable (menu „Löschen“ and the row's left swipe). */
 const removeBookmark = (item: Stored<BookmarkItem>) =>
   void deleteWithUndo(() => itemRepo.remove(item.id));
@@ -205,14 +209,13 @@ export function BookmarkRow({
   const narrow = usePageWidthAtLeast(48) === false;
   // „In den Plan“ in ⋯ only while there is a plan: the field stays stored when the planner is switched off.
   const planner = useModuleStates()?.planner === true;
-  const tick = (on: boolean) => void itemRepo.update(item.id, donePatch(on));
   return (
     <ItemRow
       title={item.title}
       href={linkOf(item.url)}
       onOpen={() => onEdit(item)}
       done={item.done}
-      onSwipeRight={() => tick(!item.done)}
+      onSwipeRight={() => setDone(item, !item.done)}
       swipeRightLabel={item.done ? tBookmarks.markOpen : tBookmarks.done}
       onSwipeLeft={() => removeBookmark(item)}
       swipeLeftLabel={t.actions.delete}
@@ -221,7 +224,7 @@ export function BookmarkRow({
           label={`${tBookmarks.done}: ${item.title}`}
           data-row-tick
           checked={item.done}
-          onChange={tick}
+          onChange={(on) => setDone(item, on)}
         />
       }
       meta={[
