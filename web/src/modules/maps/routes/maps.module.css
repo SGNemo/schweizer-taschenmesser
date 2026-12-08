@@ -152,7 +152,9 @@
   width: 2.5rem;
   height: 4px;
   border-radius: var(--radius-full);
-  background: var(--border-strong);
+  /* Neutral ink, faded (the calm-colour rule reads --border-strong as tinted); about 3:1 on the surface. */
+  background: var(--text);
+  opacity: 0.45;
 }
 
 /* "Orte · Routen" inside the list, the sort in its "⋯". */
