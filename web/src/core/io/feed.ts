@@ -118,7 +118,10 @@ function firstImageIn(html: string): string | undefined {
       const n = Number.parseInt(img.getAttribute(a) ?? '', 10);
       return Number.isFinite(n) && n < 40;
     });
-    if (!small) return img.getAttribute('src') ?? undefined;
+    const src = img.getAttribute('src')?.trim() ?? '';
+    // A `data:` or other non-web address could never be fetched: try the next picture.
+    const otherScheme = /^[a-z][a-z0-9+.-]*:/i.test(src) && !/^https?:/i.test(src);
+    if (!small && src && !otherScheme) return src;
   }
   return undefined;
 }
@@ -138,7 +141,12 @@ function mediaOfEntry(el: Element, markup: string): { image?: string; media?: 'a
     for (const content of nsKids(scope, MEDIA_NS, 'content')) {
       const type = content.getAttribute('type');
       const medium = (content.getAttribute('medium') ?? '').toLowerCase();
-      if (medium === 'image' || isImageType(type))
+      // Without type and medium, a picture's file name says it (`<media:content url="….jpg" width="140">`).
+      const pictureFile =
+        !type &&
+        !medium &&
+        /\.(jpe?g|png|webp|gif)(\?|#|$)/i.test(content.getAttribute('url') ?? '');
+      if (medium === 'image' || isImageType(type) || pictureFile)
         image ??= content.getAttribute('url') ?? undefined;
       else
         media ??= mediaOf(type) ?? (medium === 'audio' || medium === 'video' ? medium : undefined);

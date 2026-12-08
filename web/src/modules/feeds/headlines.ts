@@ -177,8 +177,6 @@ export async function fetchHeadlines(
     const reason: ErrorReason =
       e instanceof PublicFetchError && e.code === 'no-proxy' ? 'no-proxy' : 'network';
     put(feedId, { status: 'error', reason, previous });
-  } finally {
-    reading.delete(feedId);
   }
 }
 

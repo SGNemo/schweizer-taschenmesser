@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ModuleHue } from '@/core/modules/types';
 import { useModuleStates } from '@/core/modules/activation';
+import { whenServicesSettled } from '@/core/modules/servicesReady';
 import { bus } from '@/core/events/bus';
 import { dateTimeFormat, relativeDays } from '@/core/i18n/format';
 import { getPlatform } from '@/core/platform';
@@ -174,9 +175,11 @@ export function FeedView({
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), [feed.id]);
 
-  function save(item: Headline) {
+  async function save(item: Headline) {
     if (!item.url) return;
-    void bus.emit('bookmark.requested', { title: item.title, url: item.url, kind: 'read' });
+    // The Merkliste listens once its service runs; the bus keeps no event for later (as in finance's CheckSheet).
+    await whenServicesSettled();
+    await bus.emit('bookmark.requested', { title: item.title, url: item.url, kind: 'read' });
     setSaved((s) => new Set(s).add(item.guid));
     toast(h.saved);
   }
@@ -268,7 +271,7 @@ export function FeedView({
                   feedName={feed.title}
                   nowMs={nowMs}
                   saved={saved.has(item.guid)}
-                  onSave={bookmarks ? save : undefined}
+                  onSave={bookmarks ? (i) => void save(i) : undefined}
                 />
               </li>
             ))}

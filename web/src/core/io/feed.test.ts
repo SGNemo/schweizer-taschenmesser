@@ -175,6 +175,19 @@ describe('parseFeed: pictures and media', () => {
     );
   });
 
+  it('takes media:content without type or medium as a picture when its file name says so', () => {
+    expect(imageOf('<media:content url="https://example.org/p.jpg" width="140"/>')).toBe(
+      'https://example.org/p.jpg',
+    );
+    expect(imageOf('<media:content url="https://example.org/clip"/>')).toBeUndefined();
+  });
+
+  it('skips a data: picture in the markup and takes the next one', () => {
+    const html =
+      '&lt;img src="data:image/png;base64,AAAA"&gt;&lt;img src="https://example.org/r.png"&gt;';
+    expect(imageOf(`<description>${html}</description>`)).toBe('https://example.org/r.png');
+  });
+
   it('reads media:content with medium image, also inside media:group', () => {
     expect(imageOf('<media:content medium="image" url="https://example.org/c.jpg"/>')).toBe(
       'https://example.org/c.jpg',
