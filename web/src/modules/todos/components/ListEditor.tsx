@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import type { Stored } from '@/core/db/types';
 import { Button, Dialog, FormActions, patternStyles, Switch, TextField } from '@/ui';
 import { t } from '@/strings';
+import { deleteWithUndo } from '@/core/undo/withToast';
 import { deleteList, listRepo } from '../repo';
 import type { TodoList } from '../schema';
 import { tTodos } from '@/strings.todos';
@@ -90,7 +91,7 @@ function ListForm({
             <Button
               variant="danger"
               onClick={async () => {
-                await deleteList(existing.id);
+                await deleteWithUndo(() => deleteList(existing.id));
                 onClose();
               }}
             >
