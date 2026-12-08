@@ -47,6 +47,7 @@ import { lastPlace, viewPlaces, type PlaceSort } from '../placesView';
 import { CATEGORY_ICON, MODE_ICON } from '../icons';
 import {
   MAP_APPS,
+  clampZoom,
   distanceMeters,
   fitView,
   formatDistance,
@@ -259,6 +260,47 @@ function useSheetCover() {
   return { ref, cover };
 }
 
+/**
+ * Where an element floating on the map lies, in map px (its offset parent is the map area), measured before paint
+ * and on every resize: the map draws no pin under it.
+ */
+function useCoverBox() {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [box, setBox] = useState<{ left: number; top: number; right: number; bottom: number }>();
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const measure = () => {
+      const area = el?.closest<HTMLElement>('[data-map-area]');
+      if (!el || !area) return setBox((b) => (b ? undefined : b));
+      const r = el.getBoundingClientRect();
+      const a = area.getBoundingClientRect();
+      const next = {
+        left: r.left - a.left,
+        top: r.top - a.top,
+        right: r.right - a.left,
+        bottom: r.bottom - a.top,
+      };
+      setBox((b) =>
+        b &&
+        b.left === next.left &&
+        b.top === next.top &&
+        b.right === next.right &&
+        b.bottom === next.bottom
+          ? b
+          : next,
+      );
+    };
+    measure();
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    const area = el.closest('[data-map-area]');
+    if (area) ro.observe(area);
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
+  return { ref, box };
+}
+
 type ListTab = 'places' | 'routes';
 
 export default function MapsPage() {
@@ -365,6 +407,7 @@ export default function MapsPage() {
   const results = searching !== 'idle' || hits !== undefined || ownHits !== undefined;
   const sheetUp = view !== 'map' || results;
   const sheet = useSheetCover();
+  const veil = useCoverBox();
   // The size the map really has (measured by the map): the first frame fits the places into it. What floats on the
   // map (the search on top, the phone's sheet below) is left out, so no place lies under it.
   const [mapSize, setMapSize] = useState({ w: 800, h: 480 });
@@ -1087,7 +1130,7 @@ export default function MapsPage() {
           </aside>
         ) : null}
 
-        <div className={styles.mapArea}>
+        <div className={styles.mapArea} data-map-area>
           {regions && prefs ? (
             <TileMap
               fill
@@ -1114,12 +1157,30 @@ export default function MapsPage() {
                 const p = (places ?? []).find((x) => x.id === id);
                 if (p) setSelected({ lat: p.lat, lon: p.lon, label: p.name, place: p });
               }}
+              onCluster={(ids) => {
+                const group = (places ?? []).filter((p) => ids.includes(p.id));
+                if (!group.length) return;
+                // Closer either way: the group's fit, or two steps in where the fit would not zoom in.
+                const v = fit(group);
+                if (v && Math.round(v.zoom) > Math.round(camera.zoom)) setFocus({ points: group });
+                else
+                  setFocus({
+                    at: {
+                      lat: group.reduce((a, p) => a + p.lat, 0) / group.length,
+                      lon: group.reduce((a, p) => a + p.lon, 0) / group.length,
+                      zoom: clampZoom(Math.round(camera.zoom) + 2),
+                    },
+                  });
+              }}
+              inset={inset}
+              covers={veil.box ? [veil.box] : undefined}
               onLocate={locate}
               labels={{
                 map: tMaps.map.label,
                 zoomIn: tMaps.map.zoomIn,
                 zoomOut: tMaps.map.zoomOut,
                 locate: tMaps.map.locate,
+                cluster: tMaps.map.cluster,
                 blocked: tMaps.map.blocked,
                 failed: tMaps.map.failed,
               }}
@@ -1197,7 +1258,7 @@ export default function MapsPage() {
           {/* "Nur eigene Karte": nothing goes online, so there is nothing to show more. */}
           {!ready && !offlineOnly ? (
             <div className={styles.veil}>
-              <Button variant="secondary" onClick={showMap} data-testid="map-show">
+              <Button ref={veil.ref} variant="secondary" onClick={showMap} data-testid="map-show">
                 <Icon name="map" size={18} />
                 {tMaps.map.show}
               </Button>

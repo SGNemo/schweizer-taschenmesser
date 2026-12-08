@@ -9,6 +9,7 @@ import {
 import { Icon, IconButton } from '@/ui';
 import {
   clampZoom,
+  pinSpots,
   fromScreen,
   panBy,
   tileUrl,
@@ -40,9 +41,18 @@ export interface TileMapLabels {
   zoomIn: string;
   zoomOut: string;
   locate?: string;
+  /** A group of pins that would cover each other: its name for screen readers. */
+  cluster?: (count: number, names: string) => string;
   blocked: string;
   failed: string;
 }
+
+const NO_INSET = { top: 0, bottom: 0 };
+const NO_COVERS: readonly { left: number; top: number; right: number; bottom: number }[] = [];
+/** The pin box (the touch size, 44 px) and the zoom buttons' corner (margin, padding, buttons and gaps). */
+const PIN = 44;
+const CONTROLS_W = 12 + 8 + PIN;
+const controlsHeight = (buttons: number) => 12 + 8 + buttons * PIN + (buttons - 1) * 4;
 
 /** Pointer travel (px) below which a press counts as a click, not a drag. */
 const CLICK_PX = 5;
@@ -121,10 +131,19 @@ export function TileMap({
   resolveKey = '',
   onSize,
   fill = false,
+  inset = NO_INSET,
+  covers = NO_COVERS,
+  onCluster,
 }: {
   view: View;
   /** The map fills its parent's height (the page's stage) instead of its own fixed height. */
   fill?: boolean;
+  /** Bands the page lays over the map (the search on top, the phone sheet below): no pin is drawn under them. */
+  inset?: { top: number; bottom: number };
+  /** Further things the page lays over the map (map px), e.g. the "Karte zeigen" button: no pin under them. */
+  covers?: readonly { left: number; top: number; right: number; bottom: number }[];
+  /** A group of pins was clicked: the page shows them (fits the view to them). */
+  onCluster?: (ids: string[]) => void;
   onView: (view: View) => void;
   template: string;
   /** Where tiles come from; default: the online template only. */
@@ -269,20 +288,21 @@ export function TileMap({
   }
   const zoomBy = (d: number) => onView({ ...view, zoom: clampZoom(Math.round(view.zoom) + d) });
 
-  const pins = [
-    ...markers,
-    ...(selected
-      ? [
-          {
-            id: '__selected',
-            lat: selected.lat,
-            lon: selected.lon,
-            label: '',
-            kind: 'selected' as const,
-          },
-        ]
-      : []),
-  ];
+  const controlsH = controlsHeight(onLocate ? 3 : 2);
+  const spots = pinSpots(
+    markers
+      .filter((m) => m.kind === 'place')
+      .map((m) => ({ id: m.id, label: m.label, ...toScreen(view, m.lat, m.lon, size.w, size.h) })),
+    (left, top, right, bottom) =>
+      left < 0 ||
+      right > size.w ||
+      top < inset.top ||
+      bottom > size.h - inset.bottom ||
+      (right > size.w - CONTROLS_W && top < controlsH) ||
+      covers.some((c) => left < c.right && right > c.left && top < c.bottom && bottom > c.top),
+    PIN,
+  );
+  const mark = selected ? toScreen(view, selected.lat, selected.lon, size.w, size.h) : undefined;
   return (
     <div className={fill ? `${styles.wrap} ${styles.fill}` : styles.wrap}>
       <div
@@ -345,33 +365,47 @@ export function TileMap({
             />
           </svg>
         ) : null}
-        {pins.map((m) => {
-          const p = toScreen(view, m.lat, m.lon, size.w, size.h);
-          if (p.x < -24 || p.y < -48 || p.x > size.w + 24 || p.y > size.h + 24) return null;
-          return m.kind === 'selected' ? (
-            <span
-              key={m.id}
-              className={`${styles.pin} ${styles.selected}`}
-              style={{ left: p.x, top: p.y }}
-            >
-              <Icon name="mapPin" size={32} />
-            </span>
-          ) : (
+        {spots.map((spot) =>
+          spot.ids.length === 1 ? (
             <button
-              key={m.id}
+              key={spot.ids[0]}
               type="button"
               className={styles.pin}
-              style={{ left: p.x, top: p.y }}
-              aria-label={m.label}
-              title={m.label}
+              style={{ left: spot.x, top: spot.y }}
+              aria-label={spot.labels[0]}
+              title={spot.labels[0]}
               data-testid="map-marker"
               onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => onMarker?.(m.id)}
+              onClick={() => onMarker?.(spot.ids[0]!)}
             >
               <Icon name="mapPin" size={28} />
             </button>
-          );
-        })}
+          ) : (
+            <button
+              key={spot.ids.join(':')}
+              type="button"
+              className={`${styles.pin} ${styles.cluster}`}
+              style={{ left: spot.x, top: spot.y }}
+              aria-label={
+                labels.cluster?.(spot.ids.length, spot.labels.join(', ')) ?? spot.labels.join(', ')
+              }
+              title={spot.labels.join(', ')}
+              data-testid="map-cluster"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => onCluster?.(spot.ids)}
+            >
+              <span>{spot.ids.length}</span>
+            </button>
+          ),
+        )}
+        {mark && mark.x > -24 && mark.y > -48 && mark.x < size.w + 24 && mark.y < size.h + 24 ? (
+          <span
+            className={`${styles.pin} ${styles.selected}`}
+            style={{ left: mark.x, top: mark.y }}
+          >
+            <Icon name="mapPin" size={32} />
+          </span>
+        ) : null}
         {problem ? (
           <p className={styles.problem} role="status">
             {problem.why === 'blocked'

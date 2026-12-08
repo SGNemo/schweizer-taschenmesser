@@ -79,6 +79,7 @@ export const deMaps = {
     zoomIn: 'Vergrößern',
     zoomOut: 'Verkleinern',
     locate: 'Mein Standort',
+    cluster: (count: number, names: string) => `${count} Orte, näher zeigen: ${names}`,
     locateFailed: 'Der Standort ist nicht verfügbar.',
     blocked: 'Die Karte lädt nicht: das Netzwerk ist gesperrt (Einstellungen → Verbindungen).',
     failed: 'Einige Kartenteile konnten nicht geladen werden.',

@@ -106,6 +106,7 @@ export const maps: Strings['maps'] & MapsStrings = {
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
     locate: 'My location',
+    cluster: (count: number, names: string) => `${count} places, show closer: ${names}`,
     locateFailed: 'The location is not available.',
     blocked: 'The map does not load: the network is blocked (Settings → Connections).',
     failed: 'Some parts of the map could not be loaded.',

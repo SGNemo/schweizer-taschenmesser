@@ -50,6 +50,20 @@
 .pin svg {
   fill: var(--surface);
 }
+/* Pins that would cover each other: one round count, the tip on the first place. */
+.cluster span {
+  display: grid;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--text);
+  color: var(--surface);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
 .selected {
   pointer-events: none;
   color: var(--accent);
