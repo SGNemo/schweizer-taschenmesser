@@ -111,6 +111,11 @@ export function InvoiceLine({ offer, onAct }: { offer: InvoiceOffer; onAct: () =
       <FindChip icon="repeat">
         {read.date ? tMail.invoice.debit(day(read.date)) : tMail.invoice.debitNoDay}
       </FindChip>
+    ) : offer.kind === 'note' ? (
+      // The reminder's own demand: its amount and new deadline („92,40 € bis 20. Nov.“).
+      amount && read.date ? (
+        <FindChip icon="clock">{tMail.invoice.reminderNew(amount, day(read.date))}</FindChip>
+      ) : null
     ) : offer.kind === 'check' || !read.date ? null : read.date < todayStr ? (
       <FindChip icon="alert" tone="late">
         {tMail.invoice.late(day(read.date))}

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -104,6 +104,47 @@ describe('mail page', () => {
     await waitFor(async () => expect(await db.table('mail_thread').count()).toBe(1));
   });
 
+  it('shows the sender plate, the unread dot with its words and the attachment chip', async () => {
+    threadsMock.mockResolvedValue({
+      threads: [
+        { ...summary('t1', 'Ihre Rechnung', true), hasAttachment: true },
+        summary('t2', 'Gelesen'),
+      ],
+    });
+    view();
+    const row = (await screen.findByText('Ihre Rechnung')).closest('li')!;
+    // „Stadtwerke“ → the plate's initials
+    expect(row).toHaveTextContent('S');
+    expect(within(row).getByTestId('mail-unread-dot')).toHaveAttribute('aria-hidden', 'true');
+    expect(row).toHaveTextContent('Ungelesen: Stadtwerke');
+    expect(within(row).getByTestId('mail-attachment')).toHaveTextContent('Anhang');
+    const read = screen.getByText('Gelesen').closest('li')!;
+    expect(within(read).queryByTestId('mail-unread-dot')).toBeNull();
+    expect(within(read).queryByTestId('mail-attachment')).toBeNull();
+    expect(screen.getAllByTestId('mail-unread-dot')).toHaveLength(1);
+  });
+
+  it('puts an appointment card under a row that names a date', async () => {
+    threadsMock.mockResolvedValue({
+      threads: [
+        {
+          ...summary('t3', 'Termin Ablesung Heizung'),
+          snippet: 'Die Ablesung findet am 01.10. ab 9:00 Uhr statt. Bitte Zugang ermöglichen.',
+          // A fixed mail day: „01.10.“ is read against the mail's own date, never the run's.
+          date: new Date(2026, 8, 28, 16, 20).getTime(),
+          from: { name: 'Hausverwaltung Muster', email: 'info@hausverwaltung.example.org' },
+        },
+        summary('t4', 'Ihre Rechnung'),
+      ],
+    });
+    view();
+    await screen.findByText('Termin Ablesung Heizung');
+    const card = await screen.findByTestId('mail-event-find');
+    expect(card).toHaveTextContent('Termin in dieser Mail');
+    expect(card).toHaveTextContent('um 09:00');
+    expect(screen.getAllByTestId('mail-event-find')).toHaveLength(1);
+  });
+
   it('passes the search text through to the provider and does not cache search results', async () => {
     threadsMock.mockResolvedValue({ threads: [summary('t7', 'Treffer')] });
     view('/mail?q=from:stadtwerke%20has:attachment');
@@ -118,7 +159,10 @@ describe('mail page', () => {
   it('submits a search from the field', async () => {
     threadsMock.mockResolvedValue({ threads: [] });
     view();
-    await userEvent.type(await screen.findByLabelText('Suchen'), 'newer_than:7d{enter}');
+    await userEvent.type(
+      await screen.findByPlaceholderText(/Hier und im Postfach suchen/),
+      'newer_than:7d{enter}',
+    );
     await waitFor(() =>
       expect(threadsMock).toHaveBeenLastCalledWith(
         account,
