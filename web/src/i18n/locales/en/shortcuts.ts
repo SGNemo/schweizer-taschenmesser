@@ -16,6 +16,7 @@ export const shortcuts: Strings['shortcuts'] = {
     { keys: ['Enter'], text: 'Open row' },
     { keys: ['E'], text: 'Edit row' },
     { keys: ['Space'], text: 'Tick off row' },
+    { keys: ['Del'], text: 'Delete the focused row (undo with Ctrl+Z)' },
     { keys: ['/'], text: 'Search list' },
     { keys: ['Ctrl', 'Z'], text: 'Undo last action' },
     { keys: ['Alt', 'L'], text: 'Turn reading aid on or off' },
