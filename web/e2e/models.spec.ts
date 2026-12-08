@@ -111,6 +111,26 @@ test('download two models, then choose one for a single chat', async ({ page }) 
   await expect(page.getByTestId('chat-model-badge')).toContainText(SECOND.label);
 });
 
+test('the phone: light models only, download after consent, no own files', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('__tmPlatformKind', 'android');
+    localStorage.setItem('__tmLocalModel', 'ready');
+  });
+  await ready(page, '/models');
+  await expect(page.getByTestId('models-find')).toBeVisible();
+  await expect(page.getByText('Leichte KI-Modelle für den Chat auf diesem Telefon')).toBeVisible();
+  await expect(page.getByTestId('models-unavailable')).toHaveCount(0);
+  // a "Standard" model is not offered on the phone
+  await expect(page.getByTestId('models-card-qwen3.5-4b')).toHaveCount(0);
+  await download(page, SECOND.id);
+
+  await page.getByRole('button', { name: /^Installiert/ }).click();
+  await expect(
+    page.getByTestId('models-installed').getByTestId(`models-card-${SECOND.id}`),
+  ).toBeVisible();
+  await expect(page.getByTestId('models-own-add')).toHaveCount(0);
+});
+
 test('too little free space: the consent says so and cannot be confirmed', async ({ page }) => {
   await pose(page, 'tight');
   await ready(page, '/models');

@@ -48,7 +48,8 @@ The built-in local model runs only on your device, offline and free. Whether you
 
 - **Windows app:** the section shows the next step – first two or three recommended models with their size and "Download …", then the progress, then "Ask a test question". The checksum is verified after the download.
 - **Test version (Dev-Preview):** if it is built without the model, it says "The local model is not built into the test version" with "Get the regular version". The regular Windows app always has it.
-- **Browser and Android:** there is no local model here. For AI answers, set up a provider under _AI assistant_.
+- **Android:** on a 64-bit phone, the _Models_ page offers the light models (up to 2B) for download, after your consent as on Windows. On the phone they answer in the chat only; entries, the planner and mail use a provider there. Own GGUF files are Windows-only. A 32-bit phone has no local model.
+- **Browser:** there is no local model here. For AI answers, set up a provider under _AI assistant_.
 
 ### The Models page
 

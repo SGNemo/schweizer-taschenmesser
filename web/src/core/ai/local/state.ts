@@ -5,6 +5,7 @@
 import { create } from 'zustand';
 import { getPlatform } from '@/core/platform';
 import type { LocalModelImport, LocalModelStatus } from '@/core/platform/localModel';
+import { builtinBeyondChat } from './availability';
 import { downloadUrl, findModelByFile, isVerifiable, type CatalogueModel } from './catalogue';
 import { forgetOwnMeta, isOwnFile, suggestTemplate, writeOwnMeta } from './own';
 import { getLocalPrefs } from './prefs';
@@ -185,6 +186,7 @@ export const useLocalModel = create<LocalModelState>((set, get) => ({
 export function localStageReady(): boolean {
   const { status } = useLocalModel.getState();
   const prefs = getLocalPrefs();
+  if (!builtinBeyondChat(getPlatform().kind)) return false; // the phone: chat only
   if (!prefs.first || !prefs.file || !status || status.unavailable) return false;
   const present = status.models.some((m) => m.file === prefs.file);
   return present && findModelByFile(prefs.file) !== undefined;
@@ -195,6 +197,7 @@ export function localModelActive(): boolean {
   const { status } = useLocalModel.getState();
   const prefs = getLocalPrefs();
   return Boolean(
+    builtinBeyondChat(getPlatform().kind) &&
     prefs.first &&
     prefs.file &&
     status &&

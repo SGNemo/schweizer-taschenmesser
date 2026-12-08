@@ -25,7 +25,8 @@ mod lan_sync;
 mod lan_sync_net;
 #[cfg(desktop)]
 mod local_api;
-#[cfg(desktop)]
+// Built-in local model: the desktop app, and the phone for the chat ("Leicht" models, 64-bit only;
+// any other build gets the stub that answers `build` / `platform`).
 mod local_llm;
 #[cfg(desktop)]
 mod oauth;
@@ -229,7 +230,8 @@ pub fn run() {
     #[cfg(mobile)]
     let builder = builder
         .manage(remote_client::RemoteClient::default())
-        .manage(exchange_client::ExchangeClient::default());
+        .manage(exchange_client::ExchangeClient::default())
+        .manage(local_llm::LocalLlm::new());
 
     // Desktop self-update (signature-verified by the plugin; see update.rs).
     #[cfg(desktop)]
@@ -438,7 +440,9 @@ pub fn run() {
         ]);
 
     // Android has no other app command: only the device side of home-network sync (granted in
-    // capabilities/default.json; the desktop list above is the one `tests/commands.rs` reads).
+    // capabilities/default.json; the desktop list above is the one `tests/commands.rs` reads), the
+    // phone side of remote control and device exchange, and the built-in model without `llm_import`
+    // (granted in capabilities/mobile.json).
     #[cfg(mobile)]
     let builder = builder.invoke_handler(tauri::generate_handler![
         lan_client::lan_client_pair,
@@ -471,7 +475,15 @@ pub fn run() {
         exchange_client::exchange_client_share,
         exchange_client::exchange_client_save,
         exchange_client::exchange_client_clip,
-        exchange_client::exchange_client_space
+        exchange_client::exchange_client_space,
+        local_llm::llm_status,
+        local_llm::llm_download,
+        local_llm::llm_download_cancel,
+        local_llm::llm_remove,
+        local_llm::llm_load,
+        local_llm::llm_unload,
+        local_llm::llm_generate,
+        local_llm::llm_cancel
     ]);
 
     // Windows creates the main window itself (portable data folder); every desktop OS then sets up

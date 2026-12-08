@@ -5,7 +5,7 @@
 - **Runtime:** llama.cpp through `llama-cpp-2` (MIT/Apache) in `crates/local-llm`. GBNF grammar per action set forces valid JSON; the system prefix is cached between requests. Cargo feature `local-llm` is off by default so normal CI/release do not compile it; separate CI job covers it. Release builds need the feature, cmake/LLVM (Windows) and for GPU the Vulkan SDK – a `release.yml` change, to be made only after the maintainer agrees.
 - **GPU:** Vulkan + CPU (target GTX 1070 / Ryzen 5 7600X). CUDA is out: Pascal is dropped by current CUDA and it adds ~0.5 GB of DLLs.
 - **Models:** open licences only (Apache-2.0, MIT). Not bundled; the catalogue is data (`catalogue.json`), downloads are locked until `revision` and `sha256` are pinned. The choice between candidates is the maintainer's, based on `npm run ai:eval` tables; first round and a preliminary recommendation (Qwen3 4B for Standard, Leicht open) in [features/local-model-eval.md](../features/local-model-eval.md).
-- **Not in scope here:** Android (CPU "Leicht" profile is a proposal), PWA (no built-in model).
+- **Not in scope here:** PWA (no built-in model). Android: see "Android" below.
 - **Size:** +4.9 MB Linux release exe with the feature (CPU build).
 - **Dev-Preview builds with `local-llm-vulkan` too (2026-11-06):** measured warm cost ≈ +2 min on the Windows job (same commit: release 8:25 vs. preview 6:22); without it testers saw "built without" and could not try the model. Where a build lacks it, the UI names the case (browser, Android, test version, other build, CPU) via `core/ai/local/availability.ts`, and hints only send users to "Lokales Modell" when it can be downloaded there.
 
@@ -50,3 +50,6 @@
 - **"Finden" shows the nine best-ranked cards**, the rest behind "n weitere Modelle zeigen"; an active filter shows every match. Keeps the stimulus budget (d1920: 56 icons, 39 first-screen actions) while the catalogue grows.
 - **Own GGUF file = chat only (maintainer's call):** the shell picks the file in its own dialog (`llm_import`, the webview never sees a path), checks the `GGUF` header and 1 MiB–20 GiB, copies to `own-<name>.gguf` while hashing (SHA-256 sidecar = "complete", like a download) and shares the download slot (one transfer, `llm_download_cancel`, wipe). Label, template and checksum stay in the device prefs (`LocalPrefs.own`). No catalogue file starts with `own-`, so `findModelByFile` – the only route of the entry stage, the planner, `localStageReady` and `localModelActive` – never resolves one, and the page never offers an own file as the device default (`ownUse` only for one chat). A chat stores the file name as `localModel`; `chatModelOf` resolves it only with a template. No free Hugging Face search; no German estimate for own files.
 
+## Android (2026-12-08, `feat/android-local-llm`)
+
+- **64-bit phones: built-in model for the chat only** (maintainer, after measuring): `builtinBeyondChat` keeps entries, planner, mail off; light models; no `llm_import`; armv7 = stub. Build: [eval](../features/local-model-eval.md), "Android".

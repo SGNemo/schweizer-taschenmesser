@@ -28,6 +28,15 @@ export function localModelGap(
 }
 
 /**
+ * Does the built-in model serve more than the chat here (the entry stage, the planner, mail)? Not on the
+ * phone: it only has the "Leicht" models (≤ 2B, CPU), which are too inaccurate for entries and too slow
+ * for their ~2k-token prompt (docs/features/local-model-eval.md, "Android").
+ */
+export function builtinBeyondChat(kind: PlatformKind): boolean {
+  return kind !== 'android';
+}
+
+/**
  * Can the user get the model here (download it in Settings → Lokales Modell)? Hints that send the
  * user there (Ollama card, setup step) only appear when this is true. Unknown status → false.
  */

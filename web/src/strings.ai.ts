@@ -93,10 +93,12 @@ export const deAi = {
   local: {
     title: 'Lokales Modell',
     description: 'Stufe 1 beim Eintragen: kostenlos und offline, vor der Cloud.',
+    phoneDescription:
+      'Auf dem Telefon antwortet das eingebaute Modell nur im Chat. Einträge, Planer und Mail nutzen es hier nicht.',
     unavailable: {
       browser: 'Im Browser gibt es kein lokales Modell. In der Windows-App schon.',
       android:
-        'Auf Android gibt es kein lokales Modell. In der Windows-App schon. Hier antwortet die KI über einen Anbieter unter „KI-Assistent“.',
+        'Auf diesem Telefon läuft kein lokales Modell: Es braucht ein 64-Bit-Android. Hier antwortet die KI über einen Anbieter unter „KI-Assistent“.',
       testBuild:
         'In der Testversion ist das lokale Modell nicht eingebaut. Die normale Version von Nemo hat es – dort lädst du hier ein Modell herunter.',
       build: 'Diese Version wurde ohne lokales Modell gebaut.',
@@ -173,6 +175,7 @@ export const deAi = {
   models: {
     title: 'Modelle',
     intro: 'KI-Modelle, die auf diesem Gerät laufen: finden, laden, nutzen.',
+    introPhone: 'Leichte KI-Modelle für den Chat auf diesem Telefon: finden, laden, nutzen.',
     open: 'Modelle',
     openAll: 'Alle Modelle …',
     backToChat: 'Zurück zum Chat',
