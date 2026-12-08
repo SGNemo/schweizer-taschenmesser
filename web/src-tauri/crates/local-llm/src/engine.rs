@@ -149,7 +149,7 @@ pub struct GenerateRequest {
 /// with no `temperature` (or `0`) the most likely token is taken (greedy), so the answer only depends
 /// on the prompt; `top_p` and `seed` only matter when a temperature above 0 turns sampling on.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
+#[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct Sampling {
     /// 0 (greedy) or 0.01 to 2; a tiny temperature would overflow the logits.
     pub temperature: Option<f32>,
@@ -686,5 +686,10 @@ mod tests {
                 seed: Some(3),
             }
         );
+        // A misspelt key (snake_case) is an error, not a quiet fall back to greedy.
+        let wrong = serde_json::from_str::<GenerateRequest>(
+            r#"{"prompt":"p","grammar":null,"max_tokens":8,"sampling":{"top_p":0.9}}"#,
+        );
+        assert!(wrong.is_err());
     }
 }
