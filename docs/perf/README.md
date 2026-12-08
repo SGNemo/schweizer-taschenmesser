@@ -60,7 +60,7 @@ What the text answers:
 
 ## Open points, ranked (2026-12-08)
 
-One list for every open point from the reports above, the notes of earlier chats and today's measurement. Order: expected felt gain against effort and risk. "Lab" numbers are unthrottled / CPU 4×. Not ranked here because another chat owns them: resize and the overview's build-up (FEEL open points 1, 2, 7, 8, 9), the browser's native side (BROWSER).
+One list for every open point from the reports above, the notes of earlier chats and today's measurement. Order: expected felt gain against effort and risk. "Lab" numbers are unthrottled / CPU 4×. Not ranked here because another chat owns them: resize and the overview's build-up (FEEL open points 1, 2, 7, 8, 9), the browser's native side (BROWSER). `FEEL_LATENCY=<ms>` adds a latency per request to a feel run (a rough stand-in for the asset protocol).
 
 | #   | Point                                                                                                                                                                                 | Expected felt gain                                                                                                                                                        | Effort                                  | Risk                                                                    | Evidence                                                                                                    | Next                                                                  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -86,6 +86,43 @@ One list for every open point from the reports above, the notes of earlier chats
 | 20  | `e2e/perf/clickProbe.ts` counts pending requests below zero with cursors (FEEL open point 6)                                                                                          | none (tooling)                                                                                                                                                            | XS                                      | none                                                                    | FEEL                                                                                                        | with the next change of the probe                                     |
 
 No separate collection of theories from an earlier chat was found in the notes repository, in branches or in pull requests; this list replaces it.
+
+## Done 2026-12-08 (ranks 2 and 8)
+
+Before = `f6c18af32`, after = this change; headless Chromium, seeded `medium`, median (min–max) in ms; start: `FEEL_ONLY=start npm run measure:feel:ab`, alternating runs.
+
+Start path (`npm run check:bundle`, production build):
+
+|        | critical requests | critical gzip | precache              |
+| ------ | ----------------- | ------------- | --------------------- |
+| before | 185               | 960.1 KB      | 788 files / 8059.1 KB |
+| after  | 107               | 737.0 KB      | 782 files / 8046.5 KB |
+
+Back inside the budget (109 requests, 747 KB) without re-baselining. `web/scripts/lib/chunkGroups.ts` holds the chunk groups; its test pins that `legacyRoutes.tsx` stays out of the settings group.
+
+Start:
+
+| Series                                                 | Build  | First frame   | Grid built       | Settled          | Task             |
+| ------------------------------------------------------ | ------ | ------------- | ---------------- | ---------------- | ---------------- |
+| CPU 1×, 15 rounds                                      | before | 100 (76–120)  | 1394 (1067–1609) | 2152 (1628–2462) | 923 (642–1195)   |
+|                                                        | after  | 98 (73–140)   | 1370 (1037–1719) | 1957 (1626–2424) | 927 (493–1172)   |
+| CPU 4×, 15 rounds                                      | before | 326 (187–410) | 4941 (3641–5649) | 8347 (6402–9990) | 4407 (2524–6442) |
+|                                                        | after  | 208 (159–369) | 4981 (4429–5464) | 8364 (6979–9543) | 4816 (3364–6412) |
+| CPU 1× + 5 ms per request (`FEEL_LATENCY=5`), 7 rounds | before | 86 (77–113)   | 1396 (1147–1653) | 1931 (1719–2326) | 833 (677–973)    |
+|                                                        | after  | 81 (70–91)    | 1161 (1059–1335) | 1759 (1586–1992) | 855 (579–1012)   |
+
+Reading: in the lab the start itself hardly moves unthrottled (settled −9 %), at 4× only the first frame is earlier (−36 %); grid built and task time are within the spread (task +9 % at 4×, probably the idle preloads starting earlier). With 5 ms added per request, the closest the lab gets to Tauri's asset protocol, the grid is built 17 % earlier. Whether the real window gains more is for the measuring mode to show. The start's main cost stays the overview's build-up and its about 300 widget files (rank 3).
+
+Library, first click (first / done):
+
+|            | 1st visit before → after | 2nd visit before → after |
+| ---------- | ------------------------ | ------------------------ |
+| desktop 1× | 335/335 → 42/42          | 33/33 → 35/35            |
+| desktop 4× | 488/488 → 229/229        | 188/296 → 200/336        |
+| phone 1×   | 330/330 → 39/39          | 31/31 → 31/31            |
+| phone 4×   | 454/454 → 290/290        | 158/181 → 133/141        |
+
+`ModuleLibrary`, `ToolLibrary`, `LibraryDetail` and `ModelsHub` are preloaded when idle (`web/src/router.tsx`); all four are in the precache.
 
 ## Packages (one chat each)
 
