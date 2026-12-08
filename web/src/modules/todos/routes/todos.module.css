@@ -43,6 +43,62 @@
     display: none;
   }
 }
+/* T1: the quick button ("Auf heute", "Auf morgen") is not on every row: it shows on the hovered, the focused and the
+   selected (open) row – the keyboard reaches it (focus-within), a screen reader always has it, "⋯" and the swipe hold
+   the same move. Opacity only; `pointer-events` keep a hidden one from catching a click. */
+button.rowQuick {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast);
+}
+.taskRow:hover > div > button.rowQuick,
+.taskRow:focus-within > div > button.rowQuick,
+.taskRow:has(> div > [data-row][aria-current='true']) > div > button.rowQuick {
+  opacity: 1;
+  pointer-events: auto;
+}
+/* T1: the tick with its priority mark: a small glyph at the tick's upper corner (a word for a screen reader is set on
+   the tick); no space of its own, so the row keeps its height. */
+.tickWrap {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.prioMark {
+  position: absolute;
+  inset-block-start: -0.125rem;
+  inset-inline-end: -0.25rem;
+  color: var(--text);
+  font-size: var(--text-xs);
+  line-height: 1;
+  pointer-events: none;
+}
+/* T1: a list as a dot in its hue; under "Aufgeräumt" its name as a word. */
+.listDot {
+  display: inline-block;
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: var(--radius-full);
+  background: var(--module-color, var(--mod-slate));
+}
+.listName {
+  white-space: nowrap;
+}
+/* T1: what the row no longer says is counted, the detail panel has it. */
+.more {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+/* T1: the plan filter is one select at the head of the strip. */
+.planSelect {
+  min-width: 11rem;
+}
 .open {
   flex: 1;
   min-width: 0;
@@ -198,6 +254,16 @@
   background: var(--surface-raised);
   color: var(--text);
 }
+.todayRing,
+.todayRingText {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+.todayRingText {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
 .nextTask {
   display: flex;
   align-items: baseline;
@@ -228,6 +294,10 @@
   margin-bottom: var(--space-2);
   padding: 0 calc(var(--touch) + var(--space-2)) 0 0;
   background: none;
+}
+/* T1: with today's ring in front, the phone's line gives its room to the title: the ring is the label. */
+.todayCard[data-narrow='true'][data-ring='true'] .nextLabel {
+  display: none;
 }
 .todayCard[data-narrow='true'] .nextTask {
   align-items: center;
@@ -356,6 +426,23 @@
 .cardMeta {
   color: var(--text-muted);
   font-size: var(--text-sm);
+}
+.cardFacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+.cardSteps {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.cardStepTrack {
+  width: 4rem;
 }
 .cardActions {
   display: flex;

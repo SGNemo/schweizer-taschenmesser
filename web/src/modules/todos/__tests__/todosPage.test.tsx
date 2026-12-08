@@ -66,7 +66,8 @@ describe('ToDos views', () => {
     unmount();
     draw('/todos?view=soon');
     expect(await screen.findByText('Noch nicht dran')).toBeVisible();
-    expect(screen.getByText(/ab /)).toBeVisible();
+    // T1: the start date is a fact of the detail now; the row counts it as „+1“.
+    expect(screen.getByText('+1')).toBeVisible();
   });
 
   it('filters by tag', async () => {
