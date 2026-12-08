@@ -1,22 +1,18 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { formatNumber } from '@/core/i18n/format';
 import { requireNotice } from '@/core/legal/notices';
 import { getPlatform } from '@/core/platform';
 import type { TorrentInfo } from '@/core/platform/torrent';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
-import {
-  Button,
-  Dialog,
-  FormActions,
-  Icon,
-  IconButton,
-  ItemList,
-  ItemRow,
-  Progress,
-  Switch,
-} from '@/ui';
+import { Button, HelpHint, Icon, IconButton, LeadPlate, Switch, type MetaChip } from '@/ui';
+import type { IconName } from '@/ui/icons';
 import { useDevicePrefs } from '../devicePrefs';
 import { formatBytes, percent } from '../lib/format';
+import { FileTile, type TileTone } from '../components/FileTile';
+import type { FileDetailContent } from '../components/FileDetail';
+import tileStyles from '../components/FileTile.module.css';
+import { kindOf } from '../components/fileKind';
 import type { DownloadsPrefs } from '../settings';
 import {
   clearStopped,
@@ -48,15 +44,26 @@ export function asTorrentSource(value: string): TorrentIncoming | null {
   return null;
 }
 
-/** The BitTorrent part of the Downloads page. Off until the user switches it on (after the notice). */
+/**
+ * The BitTorrent part of the Downloads page: one state tile with its switch (P8), then the torrents as file tiles.
+ * Off until the user switches it on (after the notice); network and Windows settings fold away below the tiles.
+ */
 export function TorrentSection({
   prefs,
   incoming,
   onIncomingHandled,
+  currentId,
+  onOpen,
+  onDeleteData,
 }: {
   prefs: DownloadsPrefs;
   incoming: TorrentIncoming | null;
   onIncomingHandled: () => void;
+  /** The torrent whose detail is open, if any. */
+  currentId: number | null;
+  onOpen: (id: number) => void;
+  /** "Mit Dateien löschen": the page asks first. */
+  onDeleteData: (torrent: TorrentInfo) => void;
 }) {
   const platform = getPlatform().torrent;
   // on/off, DHT, UPnP and the folder: this PC only (DL10)
@@ -69,7 +76,6 @@ export function TorrentSection({
   // What the dialog starts with; it only pre-fills, the user still reviews the files and confirms.
   const [initial, setInitial] = useState<TorrentIncoming | null>(null);
   const [launchRegistered, setLaunchRegistered] = useState(false);
-  const [deleting, setDeleting] = useState<TorrentInfo | null>(null);
 
   const limits = {
     uploadKb: prefs.torrentUpKb,
@@ -164,22 +170,6 @@ export function TorrentSection({
 
   if (!platform.supported) return null;
 
-  if (!device.torrent) {
-    return (
-      // Off: one quiet block (heading, one line, a secondary button) – the page's one filled action stays „Download eintragen“ (U11).
-      <section className={styles.torrent}>
-        <h2>{t.downloads.torrent.off.title}</h2>
-        <p className={styles.hint}>{t.downloads.torrent.off.body}</p>
-        {incoming ? <p role="status">{t.downloads.torrent.launch.pendingOff}</p> : null}
-        <div className={styles.bar}>
-          <Button variant="secondary" onClick={() => void turnOn()}>
-            {t.downloads.torrent.off.turnOn}
-          </Button>
-        </div>
-      </section>
-    );
-  }
-
   async function turnOn() {
     await requireNotice('downloads-torrent');
     resume.current = true;
@@ -204,159 +194,272 @@ export function TorrentSection({
     setDevice(patch);
   }
 
+  const on = device.torrent;
+  const state: StateWord = !on
+    ? 'off'
+    : stopped
+      ? 'stopped'
+      : status === 'failed'
+        ? 'failed'
+        : status === 'ready'
+          ? 'ready'
+          : 'starting';
+  const list = on ? (torrents ?? []) : [];
+  const downBps = list.reduce((sum, x) => sum + x.downBps, 0);
+  const upBps = list.reduce((sum, x) => sum + x.upBps, 0);
+
   return (
-    <section className={styles.torrent}>
-      <h2>{t.downloads.torrent.title}</h2>
-      <p className={styles.hint}>{t.downloads.torrent.intro}</p>
-      <p className={styles.hint}>{t.downloads.torrent.hint}</p>
-      <div className={styles.bar}>
-        <Button
-          variant="primary"
-          disabled={status !== 'ready' || stopped}
-          onClick={() => setAdding(true)}
-        >
-          {t.downloads.torrent.add.button}
-        </Button>
-        <Button onClick={() => void turnOff()}>{t.downloads.torrent.turnOff}</Button>
-      </div>
-      {status === 'starting' && !stopped ? (
-        <p role="status">{t.downloads.torrent.starting}</p>
-      ) : null}
-      {stopped ? (
-        <div className={styles.bar}>
+    <section className={styles.torrent} aria-labelledby={`${hintId}-title`}>
+      {/* The state tile: what BitTorrent is doing on this PC, its switch and its one action (P8). */}
+      <div className={styles.status} data-state={state} data-testid="torrent-status">
+        <div className={styles.statusHead}>
+          <LeadPlate icon="network" />
+          <div className={styles.statusTitle}>
+            <span className={styles.titleRow}>
+              <h2 id={`${hintId}-title`}>{t.downloads.torrent.title}</h2>
+              <HelpHint
+                text={on ? t.downloads.torrent.intro : t.downloads.torrent.off.body}
+                label={tDownloads.torrentTile.help(t.downloads.torrent.title)}
+              />
+            </span>
+            <span className={styles.stateChip} data-state={state}>
+              <Icon name={STATE_ICON[state]} size={14} />
+              <span>{tDownloads.torrentTile[state]}</span>
+            </span>
+          </div>
+          <Switch
+            label={tDownloads.torrentTile.switch}
+            labelHidden
+            checked={on}
+            onChange={(next) => void (next ? turnOn() : turnOff())}
+          />
+        </div>
+        <p className={styles.statusLine}>
+          {on ? t.downloads.torrent.hint : tDownloads.torrentTile.offLine}
+        </p>
+        {incoming && !on ? <p role="status">{t.downloads.torrent.launch.pendingOff}</p> : null}
+        {state === 'ready' ? (
+          <dl className={styles.figures}>
+            <div>
+              <dt>{tDownloads.torrentTile.down}</dt>
+              <dd>
+                <Icon name="download" size={18} />
+                {tDownloads.row.speed(formatBytes(downBps))}
+              </dd>
+            </div>
+            <div>
+              <dt>{tDownloads.torrentTile.up}</dt>
+              <dd>
+                <Icon name="upload" size={18} />
+                {tDownloads.row.speed(formatBytes(upBps))}
+              </dd>
+            </div>
+            <div>
+              <dt>{tDownloads.torrentTile.count(list.length)}</dt>
+              <dd>{formatNumber(list.length)}</dd>
+            </div>
+          </dl>
+        ) : null}
+        {state === 'starting' ? <p role="status">{t.downloads.torrent.starting}</p> : null}
+        {state === 'stopped' ? (
           <p role="status" className={styles.hint}>
             {t.downloads.torrent.stopped}
           </p>
-          <Button
-            onClick={() => {
-              setStatus('starting');
-              resume.current = true;
-              clearStopped();
-            }}
-          >
-            {t.downloads.torrent.restart}
-          </Button>
-        </div>
-      ) : null}
-      {status === 'failed' ? (
-        <p role="alert" className={styles.error}>
-          {t.downloads.torrent.startFailed}
-        </p>
-      ) : null}
+        ) : null}
+        {state === 'failed' ? (
+          <p role="alert" className={styles.error}>
+            {t.downloads.torrent.startFailed}
+          </p>
+        ) : null}
+        {on ? (
+          <div className={styles.statusActions}>
+            {state === 'stopped' ? (
+              <Button
+                onClick={() => {
+                  setStatus('starting');
+                  resume.current = true;
+                  clearStopped();
+                }}
+              >
+                {t.downloads.torrent.restart}
+              </Button>
+            ) : (
+              <Button disabled={state !== 'ready'} onClick={() => setAdding(true)}>
+                <Icon name="plus" size={18} />
+                {t.downloads.torrent.add.button}
+              </Button>
+            )}
+          </div>
+        ) : null}
+      </div>
 
-      {status === 'ready' && torrents && torrents.length === 0 ? (
+      {on && status === 'ready' && torrents && torrents.length === 0 ? (
         <DownloadsEmpty title={t.downloads.torrent.empty.title}>
           {t.downloads.torrent.empty.body}
         </DownloadsEmpty>
       ) : null}
-      <ItemList label={t.downloads.torrent.title}>
-        {(torrents ?? []).map((x) => (
-          <TorrentRow key={x.id} torrent={x} onDeleteData={() => setDeleting(x)} />
-        ))}
-      </ItemList>
-
-      {launch.supported ? (
-        <div>
-          <h3>{t.downloads.torrent.launch.title}</h3>
-          <p className={styles.hint}>{t.downloads.torrent.launch.help}</p>
-          <Button onClick={() => void toggleAssociation()}>
-            {launchRegistered
-              ? t.downloads.torrent.launch.remove
-              : t.downloads.torrent.launch.register}
-          </Button>
-        </div>
+      {on ? (
+        <ul
+          className={`${tileStyles.grid} ${styles.torrentTiles}`}
+          aria-label={t.downloads.torrent.title}
+        >
+          {list.map((x) => (
+            <TorrentTile
+              key={x.id}
+              torrent={x}
+              current={currentId === x.id}
+              onOpen={() => onOpen(x.id)}
+              onDeleteData={() => onDeleteData(x)}
+            />
+          ))}
+        </ul>
       ) : null}
-      <div role="group" aria-describedby={hintId}>
-        <Switch
-          label={t.downloads.settings.torrentDht}
-          checked={dht}
-          onChange={(on) => void setNetwork({ dht: on })}
-        />
-        <Switch
-          label={t.downloads.settings.torrentUpnp}
-          checked={upnp}
-          onChange={(on) => void setNetwork({ upnp: on })}
-        />
-        <p id={hintId} className={styles.hint}>
-          {t.downloads.torrent.deviceOnly}
-        </p>
-      </div>
-      <TorrentIp />
+
+      {on ? (
+        // Settings that are set once: folded away under the tiles (P8), opened on demand.
+        <details className={styles.more}>
+          <summary>
+            <span>{tDownloads.torrentTile.more}</span>
+            <Icon name="chevronDown" size={18} />
+          </summary>
+          <div className={styles.moreBody}>
+            {launch.supported ? (
+              <div>
+                <h3>{t.downloads.torrent.launch.title}</h3>
+                <p className={styles.hint}>{t.downloads.torrent.launch.help}</p>
+                <Button onClick={() => void toggleAssociation()}>
+                  {launchRegistered
+                    ? t.downloads.torrent.launch.remove
+                    : t.downloads.torrent.launch.register}
+                </Button>
+              </div>
+            ) : null}
+            <div role="group" aria-describedby={hintId}>
+              <Switch
+                label={t.downloads.settings.torrentDht}
+                checked={dht}
+                onChange={(v) => void setNetwork({ dht: v })}
+              />
+              <Switch
+                label={t.downloads.settings.torrentUpnp}
+                checked={upnp}
+                onChange={(v) => void setNetwork({ upnp: v })}
+              />
+              <p id={hintId} className={styles.hint}>
+                {t.downloads.torrent.deviceOnly}
+              </p>
+            </div>
+            <TorrentIp />
+          </div>
+        </details>
+      ) : null}
       <AddTorrentDialog
         open={adding}
         defaultFolder={device.folder}
         initial={initial}
         onClose={() => setAdding(false)}
       />
-      <Dialog
-        open={deleting !== null}
-        onClose={() => setDeleting(null)}
-        title={t.downloads.torrent.deleteData.title}
-        footer={
-          <FormActions>
-            <Button onClick={() => setDeleting(null)}>{tDownloads.add.cancel}</Button>
-            <Button
-              variant="danger"
-              onClick={() => {
-                if (deleting) void platform.remove(deleting.id, true);
-                setDeleting(null);
-              }}
-            >
-              {t.downloads.torrent.deleteData.confirm}
-            </Button>
-          </FormActions>
-        }
-      >
-        <p>{deleting ? t.downloads.torrent.deleteData.body(deleting.name) : null}</p>
-      </Dialog>
     </section>
   );
 }
 
-function TorrentRow({
+type StateWord = 'off' | 'starting' | 'ready' | 'stopped' | 'failed';
+
+const STATE_ICON: Record<StateWord, IconName> = {
+  off: 'power',
+  starting: 'clock',
+  ready: 'check',
+  stopped: 'pause',
+  failed: 'alert',
+};
+
+const TONE: Record<TorrentInfo['state'], TileTone> = {
+  starting: 'wait',
+  downloading: 'run',
+  seeding: 'run',
+  paused: 'wait',
+  done: 'done',
+  error: 'problem',
+};
+
+/** "220 MB von 480 MB" */
+const sizesOf = (x: TorrentInfo) =>
+  tDownloads.row.progress(formatBytes(x.progressBytes), formatBytes(x.totalBytes));
+
+/** The state chip's words: the share rides along while it still loads. */
+function stateOf(x: TorrentInfo): string {
+  const word = t.downloads.torrent.state[x.state];
+  if (x.state !== 'downloading' && x.state !== 'paused' && x.state !== 'starting') return word;
+  return tDownloads.tile.share(
+    word,
+    t.ui.rowPieces.percent(percent(x.progressBytes, x.totalBytes)),
+  );
+}
+
+function TorrentTile({
   torrent: x,
+  current,
+  onOpen,
   onDeleteData,
 }: {
   torrent: TorrentInfo;
+  current: boolean;
+  onOpen: () => void;
   onDeleteData: () => void;
 }) {
   const platform = getPlatform().torrent;
-  const pct = percent(x.progressBytes, x.totalBytes);
   const running = x.state === 'downloading' || x.state === 'seeding' || x.state === 'starting';
-  const live = x.state === 'downloading' || x.state === 'seeding';
-  const parts = [
-    t.downloads.torrent.state[x.state],
-    tDownloads.row.progress(formatBytes(x.progressBytes), formatBytes(x.totalBytes)),
-    ...(live
-      ? [
-          t.downloads.torrent.row.down(formatBytes(x.downBps)),
-          t.downloads.torrent.row.up(formatBytes(x.upBps)),
-          t.downloads.torrent.row.peers(x.peers),
-        ]
-      : []),
-    t.downloads.torrent.row.ratio(x.ratio.toFixed(2)),
-  ];
+  const loading = x.state === 'downloading';
+  const seeding = x.state === 'seeding';
+  const facts: MetaChip[] = loading
+    ? [
+        { icon: 'download', label: sizesOf(x) },
+        { icon: 'users', label: t.downloads.torrent.row.peers(x.peers) },
+      ]
+    : [
+        { icon: 'download', label: sizesOf(x) },
+        { icon: 'swap', label: t.downloads.torrent.row.ratio(x.ratio.toFixed(2)) },
+      ];
   return (
-    <ItemRow
-      title={x.name}
-      meta={parts.join(' · ')}
-      lead={<Icon name="download" />}
+    <FileTile
+      name={x.name}
+      kind={kindOf(x.name, 'folder')}
+      pct={x.totalBytes > 0 ? percent(x.progressBytes, x.totalBytes) : null}
+      tone={TONE[x.state]}
+      state={stateOf(x)}
+      stateIcon={seeding ? 'upload' : x.state === 'starting' ? 'clock' : undefined}
+      figure={
+        loading
+          ? tDownloads.row.speed(formatBytes(x.downBps))
+          : seeding
+            ? tDownloads.row.speed(formatBytes(x.upBps))
+            : undefined
+      }
+      figureIcon={seeding ? 'upload' : 'download'}
+      figureNote={loading ? t.downloads.torrent.row.up(formatBytes(x.upBps)) : undefined}
+      facts={facts}
+      error={x.error}
+      current={current}
+      onOpen={onOpen}
+      testId="torrent-tile"
       actions={
-        running ? (
-          <IconButton
-            label={t.downloads.torrent.actions.pause}
-            onClick={() => void platform.pause(x.id)}
-          >
-            <Icon name="pause" />
-          </IconButton>
-        ) : (
-          <IconButton
-            label={t.downloads.torrent.actions.resume}
-            onClick={() => void platform.resume(x.id)}
-          >
-            <Icon name="play" />
-          </IconButton>
-        )
+        <>
+          {running ? (
+            <IconButton
+              label={t.downloads.torrent.actions.pause}
+              onClick={() => void platform.pause(x.id)}
+            >
+              <Icon name="pause" />
+            </IconButton>
+          ) : (
+            <IconButton
+              label={t.downloads.torrent.actions.resume}
+              onClick={() => void platform.resume(x.id)}
+            >
+              <Icon name="play" />
+            </IconButton>
+          )}
+        </>
       }
       menuLabel={tDownloads.actions.more}
       menu={[
@@ -372,18 +475,64 @@ function TorrentRow({
           onSelect: onDeleteData,
         },
       ]}
-    >
-      <div className={styles.detail}>
-        {x.state === 'downloading' || x.state === 'paused' || x.state === 'starting' ? (
-          <Progress
-            value={x.progressBytes}
-            max={Math.max(x.totalBytes, 1)}
-            label={`${x.name} ${pct} %`}
-          />
-        ) : null}
-        {x.error ? <span className={styles.error}>{x.error}</span> : null}
-        <span className={styles.sub}>{x.dir}</span>
-      </div>
-    </ItemRow>
+    />
   );
+}
+
+/** What the detail of a torrent shows: speeds, peers, ratio, folder and info hash (P5). */
+export function torrentDetail(x: TorrentInfo, onDeleteData: () => void): FileDetailContent {
+  const platform = getPlatform().torrent;
+  const kind = kindOf(x.name, 'folder');
+  const running = x.state === 'downloading' || x.state === 'seeding' || x.state === 'starting';
+  const live = x.state === 'downloading' || x.state === 'seeding';
+  return {
+    eyebrow: tDownloads.torrentTile.eyebrow(tDownloads.kinds[kind]),
+    title: x.name,
+    figure: formatBytes(x.totalBytes),
+    facts: [
+      { label: tDownloads.detail.state, value: stateOf(x) },
+      { label: tDownloads.detail.size, value: sizesOf(x) },
+      ...(live
+        ? [
+            {
+              label: tDownloads.torrentTile.down,
+              value: tDownloads.row.speed(formatBytes(x.downBps)),
+            },
+            {
+              label: tDownloads.torrentTile.up,
+              value: tDownloads.row.speed(formatBytes(x.upBps)),
+            },
+            { label: tDownloads.torrentTile.peers, value: formatNumber(x.peers) },
+          ]
+        : []),
+      { label: tDownloads.torrentTile.ratio, value: x.ratio.toFixed(2) },
+      ...(x.error ? [{ label: tDownloads.detail.error, value: x.error }] : []),
+    ],
+    long: [
+      { label: tDownloads.detail.path, value: x.dir },
+      {
+        label: tDownloads.torrentTile.infoHash,
+        value: <span className={styles.hash}>{x.infoHash}</span>,
+      },
+    ],
+    actions: (
+      <>
+        {running ? (
+          <Button onClick={() => void platform.pause(x.id)}>
+            <Icon name="pause" size={18} />
+            {t.downloads.torrent.actions.pause}
+          </Button>
+        ) : (
+          <Button onClick={() => void platform.resume(x.id)}>
+            <Icon name="play" size={18} />
+            {t.downloads.torrent.actions.resume}
+          </Button>
+        )}
+        <Button variant="ghost" onClick={onDeleteData}>
+          <Icon name="trash" size={18} />
+          {t.downloads.torrent.actions.removeData}
+        </Button>
+      </>
+    ),
+  };
 }

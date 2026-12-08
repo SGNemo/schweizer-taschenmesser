@@ -66,22 +66,17 @@ test.beforeEach(async ({ page }) => {
   await expect(list(page).getByRole('listitem')).toHaveCount(3);
 });
 
-test('list shows progress, state and checksum in words; the page is accessible', async ({
-  page,
-}) => {
+test('list shows progress and state in words; the page is accessible', async ({ page }) => {
   const rows = list(page).getByRole('listitem');
   await expect(rows.nth(0)).toContainText('beispiel-linux-12.iso');
   await expect(rows.nth(0)).toContainText('Lädt');
   await expect(rows.nth(1)).toContainText('Fertig');
-  await expect(rows.nth(1)).toContainText('SHA-256');
   await expect(rows.nth(2)).toContainText('Pausiert');
   await expect(page.getByText('Nemo öffnet oder startet sie nie.')).toBeVisible();
   await audit(page, 'downloads page');
 });
 
-test('one filled action per page; checksum and folder lines start where the title starts (U11, U29)', async ({
-  page,
-}) => {
+test('one filled action per page (U11)', async ({ page }) => {
   const primaries = await page
     .locator('main button')
     .evaluateAll((els) => els.filter((e) => /primary/.test(e.className)).map((e) => e.textContent));
@@ -91,11 +86,31 @@ test('one filled action per page; checksum and folder lines start where the titl
     expect(primaries).toEqual([]);
     await expect(plus).toHaveAccessibleName('Neu: Download');
   } else expect(primaries).toEqual(['Download eintragen']);
+});
+
+test('checksum and full path are in the detail, not on the tile (U29)', async ({ page }) => {
   const done = list(page).getByRole('listitem').nth(1);
-  const left = async (text: RegExp | string) =>
-    Math.round((await done.getByText(text).first().boundingBox())!.x);
-  const title = await left('handbuch.pdf');
-  expect(await left(/SHA-256/)).toBe(title);
+  await expect(done).toContainText('handbuch.pdf');
+  await expect(done).not.toContainText('SHA-256');
+  await expect(done).not.toContainText('C:\\Beispiel');
+  await expect(page.getByTestId('downloads-detail')).toHaveCount(0);
+});
+
+test('the detail of a tile shows checksum and full path, is accessible and closes', async ({
+  page,
+}) => {
+  const done = list(page).getByRole('listitem').nth(1);
+  await done.getByRole('button', { name: 'handbuch.pdf', exact: true }).click();
+  // A side panel on a wide window, a dialog on the phone: the content is the same.
+  const detail = page.getByTestId('downloads-detail');
+  await expect(detail).toBeVisible();
+  await expect(detail).toContainText('SHA-256');
+  await expect(detail).toContainText('C:\\Beispiel\\Downloads\\handbuch.pdf');
+  await audit(page, 'download detail');
+  const dialog = page.getByRole('dialog', { name: 'handbuch.pdf' });
+  if (await dialog.isVisible()) await page.keyboard.press('Escape');
+  else await done.getByRole('button', { name: 'handbuch.pdf', exact: true }).click();
+  await expect(detail).toHaveCount(0);
 });
 
 test('the head counts what runs, the filter shows the history, the folder button reveals the last job', async ({
@@ -127,7 +142,7 @@ test('pause, resume and remove call the manager; deleting the file asks first', 
   await rows.nth(1).getByRole('button', { name: 'Im Ordner zeigen' }).click();
   expect(await calls(page)).toEqual(['pause:1', 'resume:3', 'reveal:2']);
 
-  await rows.nth(1).getByRole('button', { name: 'Mehr' }).click();
+  await rows.nth(1).getByRole('button', { name: 'Mehr: handbuch.pdf' }).click();
   await page.getByRole('menuitem', { name: /Mit Datei löschen/ }).click();
   await expect(page.getByRole('dialog', { name: 'Datei löschen?' })).toContainText('handbuch.pdf');
   expect(await calls(page)).not.toContain('remove:2:data');
@@ -163,11 +178,11 @@ test('adding needs a click, warns about HTTP and explains a wrong address', asyn
 
 test('checksum of a finished file can be compared later', async ({ page }) => {
   const row = list(page).getByRole('listitem').nth(1);
-  await row.getByRole('button', { name: 'Mehr' }).click();
+  await row.getByRole('button', { name: 'Mehr: handbuch.pdf' }).click();
   await page.getByRole('menuitem', { name: 'Prüfsumme vergleichen' }).click();
   await page.getByLabel('Prüfsumme (SHA-256 oder SHA-512)').fill('ab'.repeat(32));
   await page.getByRole('button', { name: 'Vergleichen' }).click();
-  await expect(row).toContainText('Stimmt überein');
+  await expect(row).toContainText(/Prüfsumme stimmt(?! nicht)/);
 });
 
 test('a download offered by a web page waits for a click in the manager', async ({ page }) => {
@@ -194,8 +209,11 @@ const torrentCalls = (page: Page) =>
     () => (window as unknown as { __tmTorrentCalls?: string[] }).__tmTorrentCalls ?? [],
   );
 
+const torrentSwitch = (page: Page) =>
+  page.getByRole('switch', { name: 'BitTorrent auf diesem PC' });
+
 const turnOnTorrent = async (page: Page) => {
-  await page.getByRole('button', { name: 'Torrent-Teil einschalten' }).click();
+  await torrentSwitch(page).click();
   // The one-time notice comes first; nothing starts before it is confirmed.
   const notice = page.getByRole('dialog', { name: 'BitTorrent: bitte kurz lesen' });
   await expect(notice).toContainText('Linux-Distributionen');
@@ -206,16 +224,18 @@ const turnOnTorrent = async (page: Page) => {
 test('BitTorrent is off by default; switching it on shows the notice once, then the engine starts', async ({
   page,
 }) => {
-  await expect(page.getByText('BitTorrent ist aus')).toBeVisible();
+  await expect(torrentSwitch(page)).not.toBeChecked();
+  await expect(page.getByTestId('torrent-status')).toContainText('Aus');
   expect(await torrentCalls(page)).toEqual([]);
   await audit(page, 'torrent off');
   await turnOnTorrent(page);
   await expect(page.getByRole('list', { name: 'BitTorrent' }).getByRole('listitem')).toHaveCount(3);
   expect((await torrentCalls(page))[0]).toMatch(/^configure:true:false:0:0:1:0$/);
   // Off again and on again: the notice does not come back.
-  await page.getByRole('button', { name: 'Torrent-Teil ausschalten' }).click();
-  await expect(page.getByText('BitTorrent ist aus')).toBeVisible();
-  await page.getByRole('button', { name: 'Torrent-Teil einschalten' }).click();
+  await torrentSwitch(page).click();
+  await expect(torrentSwitch(page)).not.toBeChecked();
+  await expect(page.getByTestId('torrent-status')).toContainText('Aus');
+  await torrentSwitch(page).click();
   await expect(page.getByRole('dialog', { name: 'BitTorrent: bitte kurz lesen' })).toHaveCount(0);
   await expect(page.getByRole('list', { name: 'BitTorrent' })).toBeVisible();
 });
@@ -239,12 +259,18 @@ test('torrent rows say state, speed and ratio in words and can pause, resume and
   expect(calls).toContain('pause:2');
   expect(calls).toContain('resume:3');
 
-  await rows.nth(0).getByRole('button', { name: 'Mehr' }).click();
+  await rows
+    .nth(0)
+    .getByRole('button', { name: /^Mehr: / })
+    .click();
   await page.getByRole('menuitem', { name: 'Aus der Liste entfernen' }).click();
   await expect(rows).toHaveCount(2);
   expect(await torrentCalls(page)).toContain('remove:1:keep');
 
-  await rows.nth(0).getByRole('button', { name: 'Mehr' }).click();
+  await rows
+    .nth(0)
+    .getByRole('button', { name: /^Mehr: / })
+    .click();
   await page.getByRole('menuitem', { name: /Mit Dateien löschen/ }).click();
   await expect(page.getByRole('dialog', { name: 'Dateien löschen?' })).toContainText(
     'freie-musik-sammlung',
@@ -289,6 +315,7 @@ test('a .torrent file is chosen in the system dialog; the public IP is only aske
   expect(await torrentCalls(page)).toContain('preview:file');
   await dialog.getByRole('button', { name: 'Zurück' }).click();
   await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+  await page.getByText('Netz und Windows', { exact: true }).click();
   await expect(page.getByText('Deine öffentliche IP-Adresse')).toBeVisible();
   await expect(page.getByTestId('torrent-ip')).toHaveCount(0);
 });
@@ -319,6 +346,7 @@ test('registering with Windows is a click and can be undone', async ({ page }) =
     page.evaluate(
       () => (window as unknown as { __tmBrowserCalls?: string[] }).__tmBrowserCalls ?? [],
     );
+  await page.getByText('Netz und Windows', { exact: true }).click();
   await expect(page.getByText('Ein bestehender Standard wird nicht ersetzt')).toBeVisible();
   expect(await calls()).not.toContain('association:on');
   await page.getByRole('button', { name: 'Bei Windows eintragen' }).click();

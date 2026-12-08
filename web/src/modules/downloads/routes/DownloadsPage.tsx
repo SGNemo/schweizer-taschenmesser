@@ -5,6 +5,7 @@ import type { DownloadJob } from '@/core/platform/downloads';
 import { useSettings } from '@/core/settings/settings';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { t } from '@/strings';
+import type { TorrentInfo } from '@/core/platform/torrent';
 import {
   Button,
   Dialog,
@@ -12,19 +13,21 @@ import {
   FormActions,
   Icon,
   IconButton,
-  ItemList,
-  ItemRow,
   PageAction,
   PageHeader,
-  Progress,
   Segmented,
+  SplitView,
   TextField,
+  useSplitView,
+  type MetaChip,
 } from '@/ui';
 import { formatNumber } from '@/core/i18n/format';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
-import { MEANINGS } from '@/ui/semantics';
-import type { IconName } from '@/ui/icons';
 import { DownloadsEmpty } from '../components/DownloadsEmpty';
+import { FileDetail, type FileDetailContent } from '../components/FileDetail';
+import { FileTile, type TileTone } from '../components/FileTile';
+import tileStyles from '../components/FileTile.module.css';
+import { extensionOf, kindOf } from '../components/fileKind';
 import {
   bandSummary,
   etaSeconds,
@@ -38,16 +41,26 @@ import { settingsRepo } from '@/core/settings/settings';
 import { adoptSyncedOnce, readDevicePrefs, setDevicePrefs } from '../devicePrefs';
 import { settings, type DownloadsPrefs } from '../settings';
 import { ensureWatching, useJobs } from '../store';
-import { TorrentSection, asTorrentSource, type TorrentIncoming } from './TorrentSection';
+import { useTorrents } from '../torrentStore';
+import {
+  TorrentSection,
+  asTorrentSource,
+  torrentDetail,
+  type TorrentIncoming,
+} from './TorrentSection';
 import styles from './DownloadsPage.module.css';
 import { tDownloads } from '@/strings.downloads';
 
 const ERRORS = ['scheme', 'url', 'dir', 'hash', 'blocked'] as const;
 
+/** The tile picked for the detail: a plain download or a torrent (their ids are separate). */
+type Picked = { kind: 'job' | 'torrent'; id: number };
+
 export default function DownloadsPage() {
   const platform = getPlatform().downloads;
   const [params, setParams] = useSearchParams();
   const jobs = useJobs((s) => s.jobs);
+  const torrents = useTorrents((s) => s.torrents);
   const [stored] = useSettings('module.downloads', settings.schema, settings.defaults);
   const prefs = (stored ?? settings.defaults) as DownloadsPrefs;
 
@@ -57,6 +70,10 @@ export default function DownloadsPage() {
   const [incoming, setIncoming] = useState<TorrentIncoming | null>(null);
   const [verifying, setVerifying] = useState<DownloadJob | null>(null);
   const [deleting, setDeleting] = useState<DownloadJob | null>(null);
+  const [deletingTorrent, setDeletingTorrent] = useState<TorrentInfo | null>(null);
+  // Master–detail (P7): on a wide page the picked tile's detail lies beside the tiles, below that width in a sheet.
+  const wide = useSplitView();
+  const [picked, setPicked] = useState<Picked | null>(null);
 
   useEffect(() => {
     ensureWatching();
@@ -101,6 +118,30 @@ export default function DownloadsPage() {
     undefined,
   );
 
+  const pickedJob = picked?.kind === 'job' ? all.find((j) => j.id === picked.id) : undefined;
+  const pickedTorrent =
+    picked?.kind === 'torrent' ? torrents?.find((x) => x.id === picked.id) : undefined;
+  const close = () => setPicked(null);
+  const detail: FileDetailContent | null = pickedJob
+    ? jobDetail(pickedJob, {
+        onVerify: () => {
+          if (!wide) close();
+          setVerifying(pickedJob);
+        },
+        onDeleteData: () => {
+          close();
+          setDeleting(pickedJob);
+        },
+      })
+    : pickedTorrent
+      ? torrentDetail(pickedTorrent, () => {
+          close();
+          setDeletingTorrent(pickedTorrent);
+        })
+      : null;
+  const toggle = (next: Picked) =>
+    setPicked((p) => (p && p.kind === next.kind && p.id === next.id ? null : next));
+
   return (
     <>
       {/* The head's one figure: what runs right now, with its progress as the context line. Nothing runs: no figure
@@ -142,9 +183,9 @@ export default function DownloadsPage() {
           }
         />
       </PageHeader>
-      <p className={styles.hint}>{tDownloads.hint}</p>
-      {all.length > 0 ? (
-        <div className={styles.bar}>
+      {/* The promise stands once, as one quiet line beside the filter (P8), not as a paragraph on top. */}
+      <div className={styles.bar}>
+        {all.length > 0 ? (
           <Segmented
             label={tDownloads.filter.label}
             value={filter}
@@ -156,38 +197,56 @@ export default function DownloadsPage() {
             ]}
             onChange={(v) => setFilter(v as JobFilter)}
           />
-        </div>
-      ) : null}
+        ) : null}
+        <p className={styles.safe}>
+          <Icon name="lock" size={16} />
+          <span>{tDownloads.hint}</span>
+        </p>
+      </div>
 
-      {jobs && jobs.length === 0 ? (
-        <DownloadsEmpty title={tDownloads.empty.title}>
-          <p>{tDownloads.empty.body}</p>
-          <Button variant="primary" onClick={() => setAdding('')}>
-            {tDownloads.add.button}
-          </Button>
-        </DownloadsEmpty>
-      ) : null}
+      <SplitView
+        enabled={wide && detail !== null}
+        asideLabel={tDownloads.detail.label}
+        aside={<FileDetail wide content={detail} label={tDownloads.detail.label} onClose={close} />}
+      >
+        {jobs && jobs.length === 0 ? (
+          <DownloadsEmpty title={tDownloads.empty.title}>
+            <p>{tDownloads.empty.body}</p>
+            <Button variant="primary" onClick={() => setAdding('')}>
+              {tDownloads.add.button}
+            </Button>
+          </DownloadsEmpty>
+        ) : null}
 
-      {jobs && jobs.length > 0 && shown.length === 0 ? (
-        <p className={styles.hint}>{tDownloads.filter.none}</p>
-      ) : null}
+        {jobs && jobs.length > 0 && shown.length === 0 ? (
+          <p className={styles.hint}>{tDownloads.filter.none}</p>
+        ) : null}
 
-      <ItemList label={t.downloads.meta.name}>
-        {shown.map((j) => (
-          <JobRow
-            key={j.id}
-            job={j}
-            onVerify={() => setVerifying(j)}
-            onDeleteData={() => setDeleting(j)}
-          />
-        ))}
-      </ItemList>
+        <ul className={tileStyles.grid} aria-label={t.downloads.meta.name}>
+          {shown.map((j) => (
+            <JobTile
+              key={j.id}
+              job={j}
+              current={picked?.kind === 'job' && picked.id === j.id}
+              onOpen={() => toggle({ kind: 'job', id: j.id })}
+              onVerify={() => setVerifying(j)}
+              onDeleteData={() => setDeleting(j)}
+            />
+          ))}
+        </ul>
 
-      <TorrentSection
-        prefs={prefs}
-        incoming={incoming}
-        onIncomingHandled={() => setIncoming(null)}
-      />
+        <TorrentSection
+          prefs={prefs}
+          incoming={incoming}
+          onIncomingHandled={() => setIncoming(null)}
+          currentId={picked?.kind === 'torrent' ? picked.id : null}
+          onOpen={(id) => toggle({ kind: 'torrent', id })}
+          onDeleteData={setDeletingTorrent}
+        />
+      </SplitView>
+      {wide ? null : (
+        <FileDetail wide={false} content={detail} label={tDownloads.detail.label} onClose={close} />
+      )}
 
       <AddDialog
         open={adding !== null}
@@ -217,59 +276,115 @@ export default function DownloadsPage() {
       >
         <p>{deleting ? tDownloads.deleteData.body(deleting.fileName) : null}</p>
       </Dialog>
+      <Dialog
+        open={deletingTorrent !== null}
+        onClose={() => setDeletingTorrent(null)}
+        title={t.downloads.torrent.deleteData.title}
+        footer={
+          <FormActions>
+            <Button onClick={() => setDeletingTorrent(null)}>{tDownloads.add.cancel}</Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                if (deletingTorrent) void getPlatform().torrent.remove(deletingTorrent.id, true);
+                setDeletingTorrent(null);
+              }}
+            >
+              {t.downloads.torrent.deleteData.confirm}
+            </Button>
+          </FormActions>
+        }
+      >
+        <p>{deletingTorrent ? t.downloads.torrent.deleteData.body(deletingTorrent.name) : null}</p>
+      </Dialog>
     </>
   );
 }
 
-function JobRow({
+const TONE: Record<DownloadJob['state'], TileTone> = {
+  queued: 'wait',
+  running: 'run',
+  paused: 'wait',
+  done: 'done',
+  failed: 'problem',
+};
+
+/** The failure of a job in words, or `null`. */
+function failureOf(job: DownloadJob): string | null {
+  return job.state === 'failed'
+    ? ((tDownloads.failed as Record<string, string>)[job.error ?? ''] ?? tDownloads.errors.other)
+    : null;
+}
+
+/** "612 MB von 1,4 GB", or "612 MB geladen" while the size is unknown. */
+function sizesOf(job: DownloadJob): string {
+  return job.total
+    ? tDownloads.row.progress(formatBytes(job.done), formatBytes(job.total))
+    : tDownloads.row.unknownTotal(formatBytes(job.done));
+}
+
+/** The state chip's words: the share rides along until the file is done. */
+function stateOf(job: DownloadJob): string {
+  const word = tDownloads.state[job.state];
+  if (job.state === 'done' || job.state === 'failed' || !job.total) return word;
+  return tDownloads.tile.share(word, t.ui.rowPieces.percent(percent(job.done, job.total)));
+}
+
+/** The full path of the file: its folder and its name, with the folder's own separator. */
+function pathOf(dir: string, name: string): string {
+  const sep = dir.includes('\\') ? '\\' : '/';
+  return dir.endsWith(sep) ? `${dir}${name}` : `${dir}${sep}${name}`;
+}
+
+function JobTile({
   job,
+  current,
+  onOpen,
   onVerify,
   onDeleteData,
 }: {
   job: DownloadJob;
+  current: boolean;
+  onOpen: () => void;
   onVerify: () => void;
   onDeleteData: () => void;
 }) {
   const platform = getPlatform().downloads;
-  const pct = percent(job.done, job.total);
-  const sizes = job.total
-    ? tDownloads.row.progress(formatBytes(job.done), formatBytes(job.total))
-    : tDownloads.row.unknownTotal(formatBytes(job.done));
+  const tone = TONE[job.state];
+  const moving = job.state === 'running' && job.speedBps > 0;
   const eta = etaSeconds(job);
-  const speed =
-    job.state === 'running' && job.speedBps > 0
-      ? ` · ${tDownloads.row.speed(formatBytes(job.speedBps))}${eta !== null ? ` · ${tDownloads.row.eta(formatEta(eta))}` : ''}`
-      : '';
-  const failed =
-    job.state === 'failed'
-      ? ((tDownloads.failed as Record<string, string>)[job.error ?? ''] ?? tDownloads.errors.other)
-      : null;
+  const facts: MetaChip[] =
+    job.state === 'done'
+      ? [
+          { icon: 'file', label: formatBytes(job.total ?? job.done) },
+          ...(job.hashCheck
+            ? [
+                job.hashCheck === 'match'
+                  ? { icon: 'check' as const, label: tDownloads.tile.hashMatch }
+                  : { icon: 'alert' as const, label: tDownloads.tile.hashMismatch },
+              ]
+            : []),
+        ]
+      : [{ icon: 'download', label: sizesOf(job) }];
   const canPause = job.state === 'running' || job.state === 'queued';
   const canResume = job.state === 'paused' || job.state === 'failed';
 
   return (
-    <ItemRow
-      title={job.fileName}
-      meta={
-        job.state === 'done' ? (
-          // Checksum and folder sit in the row's main slot, flush with the title (U29).
-          <span className={styles.metaLines}>
-            <span>{`${tDownloads.state[job.state]} · ${sizes}${speed}`}</span>
-            {job.sha256 ? (
-              <span>
-                {tDownloads.checksum.label}: <span className={styles.hash}>{job.sha256}</span>
-                {job.hashCheck
-                  ? ` · ${job.hashCheck === 'match' ? tDownloads.checksum.match : tDownloads.checksum.mismatch}`
-                  : ''}
-              </span>
-            ) : null}
-            <span>{job.dir}</span>
-          </span>
-        ) : (
-          `${tDownloads.state[job.state]} · ${sizes}${speed}`
-        )
-      }
-      lead={<StateIcon state={job.state} />}
+    <FileTile
+      name={job.fileName}
+      kind={kindOf(job.fileName)}
+      pct={job.total ? percent(job.done, job.total) : null}
+      tone={tone}
+      state={stateOf(job)}
+      stateIcon={job.state === 'queued' ? 'clock' : undefined}
+      figure={moving ? tDownloads.row.speed(formatBytes(job.speedBps)) : undefined}
+      figureIcon="download"
+      figureNote={eta !== null ? tDownloads.row.eta(formatEta(eta)) : undefined}
+      facts={facts}
+      error={failureOf(job)}
+      current={current}
+      onOpen={onOpen}
+      testId="download-tile"
       actions={
         <>
           {canPause ? (
@@ -292,12 +407,15 @@ function JobRow({
             label={tDownloads.actions.reveal}
             onClick={() => void platform.reveal(job.id)}
           >
-            <Icon name="external" />
+            <Icon name="folder" />
           </IconButton>
         </>
       }
       menuLabel={tDownloads.actions.more}
       menu={[
+        ...(job.state === 'done'
+          ? [{ id: 'verify', label: tDownloads.checksum.verify, onSelect: onVerify }]
+          : []),
         {
           id: 'remove',
           label: tDownloads.actions.remove,
@@ -309,42 +427,78 @@ function JobRow({
           danger: true,
           onSelect: onDeleteData,
         },
-        ...(job.state === 'done'
-          ? [{ id: 'verify', label: tDownloads.checksum.verify, onSelect: onVerify }]
-          : []),
       ]}
-    >
-      {job.state !== 'done' || failed ? (
-        <div className={styles.detail}>
-          {job.state !== 'done' ? (
-            <Progress
-              value={job.done}
-              max={job.total ?? Math.max(job.done, 1)}
-              label={`${job.fileName} ${pct} %`}
-            />
-          ) : null}
-          {failed ? <span className={styles.error}>{failed}</span> : null}
-        </div>
-      ) : null}
-    </ItemRow>
+    />
   );
 }
 
-const STATE_ICON: Record<DownloadJob['state'], IconName> = {
-  queued: 'clock',
-  running: 'download',
-  paused: 'pause',
-  done: 'check',
-  failed: 'alert',
-};
-
-/** The state as an icon; only a failed job is coloured (red), the word is in the row's context line. */
-function StateIcon({ state }: { state: DownloadJob['state'] }) {
-  return (
-    <span style={state === 'failed' ? { color: MEANINGS.overdue.color } : undefined}>
-      <Icon name={STATE_ICON[state]} />
-    </span>
-  );
+/** What the detail of a plain download shows: everything the tile leaves out (P5). */
+function jobDetail(
+  job: DownloadJob,
+  on: { onVerify: () => void; onDeleteData: () => void },
+): FileDetailContent {
+  const platform = getPlatform().downloads;
+  const kind = kindOf(job.fileName);
+  const ext = extensionOf(job.fileName);
+  const eta = etaSeconds(job);
+  const failed = failureOf(job);
+  const facts = [
+    { label: tDownloads.detail.state, value: stateOf(job) },
+    // a finished file's size is the figure already
+    ...(job.state === 'done' ? [] : [{ label: tDownloads.detail.size, value: sizesOf(job) }]),
+    ...(job.state === 'running' && job.speedBps > 0
+      ? [
+          {
+            label: tDownloads.detail.speed,
+            value: `${tDownloads.row.speed(formatBytes(job.speedBps))}${eta !== null ? ` · ${tDownloads.row.eta(formatEta(eta))}` : ''}`,
+          },
+        ]
+      : []),
+    ...(failed ? [{ label: tDownloads.detail.error, value: failed }] : []),
+  ];
+  const long = [
+    { label: tDownloads.detail.path, value: pathOf(job.dir, job.fileName) },
+    { label: tDownloads.detail.address, value: job.url },
+    ...(job.sha256
+      ? [
+          {
+            label: tDownloads.checksum.label,
+            value: <span className={styles.hash}>{job.sha256}</span>,
+          },
+        ]
+      : []),
+    ...(job.hashCheck
+      ? [
+          {
+            label: tDownloads.detail.check,
+            value:
+              job.hashCheck === 'match' ? tDownloads.checksum.match : tDownloads.checksum.mismatch,
+          },
+        ]
+      : []),
+  ];
+  return {
+    eyebrow: ext ? tDownloads.detail.eyebrow(tDownloads.kinds[kind], ext) : tDownloads.kinds[kind],
+    title: job.fileName,
+    figure: formatBytes(job.total ?? job.done),
+    facts,
+    long,
+    actions: (
+      <>
+        <Button onClick={() => void platform.reveal(job.id)}>
+          <Icon name="folder" size={18} />
+          {tDownloads.actions.reveal}
+        </Button>
+        {job.state === 'done' ? (
+          <Button onClick={on.onVerify}>{tDownloads.checksum.verify}</Button>
+        ) : null}
+        <Button variant="ghost" onClick={on.onDeleteData}>
+          <Icon name="trash" size={18} />
+          {tDownloads.actions.removeData}
+        </Button>
+      </>
+    ),
+  };
 }
 
 function AddDialog({
