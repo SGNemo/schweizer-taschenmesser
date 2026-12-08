@@ -65,7 +65,6 @@ export const people: Strings['people'] & PeopleStrings = {
   emptyFiltered: 'Nothing found.',
   back: 'All people',
   deleted: 'Person deleted.',
-  giftsOpen: (n: number) => (n === 1 ? '1 gift open' : `${n} gifts open`),
   giftsHeading: 'Gifts',
   viewLabel: 'View',
   viewPeople: 'Birthdays',

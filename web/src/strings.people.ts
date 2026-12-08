@@ -55,7 +55,6 @@ export const dePeople = {
   emptyFiltered: 'Nichts gefunden.',
   back: 'Alle Personen',
   deleted: 'Person gelöscht.',
-  giftsOpen: (n: number) => (n === 1 ? '1 Geschenk offen' : `${n} Geschenke offen`),
   giftsHeading: 'Geschenke',
   viewLabel: 'Ansicht',
   /** Names what the list shows (everyone, next birthday first); never the h1 "Personen" (M8). */
