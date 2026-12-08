@@ -299,6 +299,11 @@ button.rowQuick {
 .todayCard[data-narrow='true'][data-ring='true'] .nextLabel {
   display: none;
 }
+/* The ring is 3rem; the phone's line is one touch target (44 px) high, so the ring gives the 4 px back. */
+.todayCard[data-narrow='true'] .todayRing > span {
+  width: 2.5rem;
+  height: 2.5rem;
+}
 .todayCard[data-narrow='true'] .nextTask {
   align-items: center;
   min-height: var(--touch);
