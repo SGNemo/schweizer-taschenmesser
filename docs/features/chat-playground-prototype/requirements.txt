@@ -1,0 +1,7 @@
+torch
+transformers>=4.57
+peft
+accelerate
+safetensors
+huggingface_hub
+psutil
