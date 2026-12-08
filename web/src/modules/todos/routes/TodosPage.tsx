@@ -237,6 +237,9 @@ function TaskRow({
       }
       rowKey={`todos:${task.id}`}
       onOpen={() => onOpen(task)}
+      onRename={(title) =>
+        void changeWithUndo(() => taskRepo.update(task.id, { title }), tTodos.changed)
+      }
       onSwipeRight={() => onToggle(task, !task.done)}
       swipeRightLabel={task.done ? tTodos.markedOpen : tTodos.markedDone}
       onSwipeLeft={task.done ? undefined : () => postpone(task, day)}

@@ -337,6 +337,55 @@ function deleteRowKeepingFocus(row: HTMLElement, run: () => void): void {
  * element for keyboard navigation; put `data-row-edit` / `data-row-tick` on an element inside
  * the row to give the E and Space shortcuts something to press.
  */
+/**
+ * The title edited in the row (`ItemRow` `onRename`): Enter or leaving the field saves, Esc discards. An empty or
+ * unchanged text saves nothing. No animation: the field takes the title's place in the same line.
+ */
+function RowRenameField({
+  value,
+  label,
+  onDone,
+}: {
+  value: string;
+  label: string;
+  onDone: (next: string | null) => void;
+}) {
+  const done = useRef(false);
+  const field = useRef<HTMLInputElement>(null);
+  // The person asked for the field (F2 / double click): it takes the focus at once, its text selected.
+  useLayoutEffect(() => {
+    field.current?.focus();
+    field.current?.select();
+  }, []);
+  const finish = (next: string | null) => {
+    if (done.current) return;
+    done.current = true;
+    onDone(next);
+  };
+  return (
+    <div className={`${styles.main} ${styles.static}`}>
+      <input
+        className={styles.renameInput}
+        aria-label={label}
+        ref={field}
+        defaultValue={value}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            finish(e.currentTarget.value);
+          } else if (e.key === 'Escape') {
+            // The row's Esc only: never also a dialog's or the page's Esc.
+            e.preventDefault();
+            e.stopPropagation();
+            finish(null);
+          }
+        }}
+        onBlur={(e) => finish(e.currentTarget.value)}
+      />
+    </div>
+  );
+}
+
 export function ItemRow({
   title,
   titleFull,
@@ -361,6 +410,10 @@ export function ItemRow({
   onSwipeLeft,
   swipeLeftLabel,
   onDelete,
+  onRename,
+  renameValue,
+  renameLabel,
+  renameOnDoubleClick = true,
   className,
   signatureBlock,
   controls = 'hover',
@@ -424,6 +477,18 @@ export function ItemRow({
    * it the key picks the menu entry with the id `delete` (top level or one level down); with neither the key does nothing.
    */
   onDelete?: () => void;
+  /**
+   * Edit the title in the row (shorter paths, package 2): F2 on the focused row or a double click on it turns the title
+   * into a text field; Enter saves, Esc discards. Called with the trimmed new text only when it is not empty and
+   * differs; wrap the write in `changeWithUndo`. The menu's „Bearbeiten“ and the E key stay the full editor.
+   */
+  onRename?: (next: string) => void;
+  /** The text to edit when it is not the plain `title` (finance: the payee). */
+  renameValue?: string;
+  /** The text field's name for the screen reader; default „Titel bearbeiten“. */
+  renameLabel?: string;
+  /** `false` where a click on the row already does something that a second click would undo (lists: tick); F2 stays. */
+  renameOnDoubleClick?: boolean;
   className?: string;
   /**
    * Marks the row as one of the framed signature blocks (`data-signature-block`). Every value is listed in
@@ -474,20 +539,58 @@ export function ItemRow({
       {disclosure ? <span className="sr-only">{disclosure.hint}</span> : null}
     </>
   );
-  const swipe = useSwipeRow({ onSwipeRight, onSwipeLeft });
+  const [renaming, setRenaming] = useState(false);
+  const renameText = renameValue ?? (typeof title === 'string' ? title : undefined);
+  const canRename = !!onRename && renameText !== undefined;
+  const swipe = useSwipeRow(renaming ? {} : { onSwipeRight, onSwipeLeft });
   const [menuOpen, setMenuOpen] = useState(false);
   const belowRef = useRef<HTMLDivElement>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
   const deleteAction = onDelete ?? findDeleteItem(menu)?.onSelect;
-  const onRowKeyDown = deleteAction
-    ? (e: ReactKeyboardEvent<HTMLDivElement>) => {
-        if (e.key !== 'Delete' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
-        if (e.repeat || e.defaultPrevented || menuOpen || isTypingTarget(e.target)) return;
-        if (belowRef.current?.contains(e.target as Node)) return;
-        e.preventDefault();
-        deleteRowKeepingFocus(e.currentTarget, deleteAction);
-      }
-    : undefined;
-  const main = link ? (
+  const startRename = canRename ? () => setRenaming(true) : undefined;
+  const endRename = (next: string | null) => {
+    setRenaming(false);
+    const text = next?.trim();
+    if (text && text !== renameText) onRename?.(text);
+    // Back to the row, so J/K, Delete and F2 go on from here.
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body && !rowRef.current?.contains(active)) return;
+      rowRef.current?.querySelector<HTMLElement>('[data-row]')?.focus();
+    });
+  };
+  const onRowKeyDown =
+    deleteAction || startRename
+      ? (e: ReactKeyboardEvent<HTMLDivElement>) => {
+          if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+          if (e.key !== 'Delete' && e.key !== 'F2') return;
+          if (e.repeat || e.defaultPrevented || menuOpen || isTypingTarget(e.target)) return;
+          if (belowRef.current?.contains(e.target as Node)) return;
+          if (e.key === 'F2') {
+            if (!startRename) return;
+            e.preventDefault();
+            startRename();
+            return;
+          }
+          if (!deleteAction) return;
+          e.preventDefault();
+          deleteRowKeepingFocus(e.currentTarget, deleteAction);
+        }
+      : undefined;
+  const onDoubleClick =
+    startRename && renameOnDoubleClick
+      ? (e: { preventDefault: () => void }) => {
+          e.preventDefault();
+          startRename();
+        }
+      : undefined;
+  const main = renaming ? (
+    <RowRenameField
+      value={renameText ?? ''}
+      label={renameLabel ?? t.ui.renameRow}
+      onDone={endRename}
+    />
+  ) : link ? (
     // Never the browser's own link drag: a page may lift the row itself (the planner's drag onto a day).
     <Link className={styles.main} data-row to={link.to} draggable={false}>
       {body}
@@ -517,12 +620,22 @@ export function ItemRow({
             onBlur: () => setPeek(false),
           }
         : {})}
-      onClick={onOpen}
+      // The second click of a double click is the rename's, not a second open.
+      onClick={(e) => {
+        if (onDoubleClick && e.detail > 1) return;
+        onOpen();
+      }}
+      onDoubleClick={onDoubleClick}
     >
       {body}
     </button>
   ) : (
-    <div className={`${styles.main} ${styles.static}`} data-row tabIndex={-1}>
+    <div
+      className={`${styles.main} ${styles.static}`}
+      data-row
+      tabIndex={-1}
+      onDoubleClick={onDoubleClick}
+    >
       {body}
     </div>
   );
@@ -538,6 +651,7 @@ export function ItemRow({
       }
       data-tone={tone}
       data-row-key={rowKey}
+      data-row-rename={canRename && !renaming ? '' : undefined}
       data-expanded={disclosure?.open ? '' : undefined}
       data-signature-block={signatureBlock}
       className={[
@@ -561,7 +675,13 @@ export function ItemRow({
           {swipe.dx > 0 ? swipeRightLabel : swipeLeftLabel}
         </div>
       ) : null}
-      <div className={styles.row} style={swipe.style} {...swipe.bind} onKeyDown={onRowKeyDown}>
+      <div
+        ref={rowRef}
+        className={styles.row}
+        style={swipe.style}
+        {...swipe.bind}
+        onKeyDown={onRowKeyDown}
+      >
         {selectable ? (
           <Checkbox
             label={

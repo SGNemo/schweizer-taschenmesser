@@ -8,7 +8,8 @@
  *  ?                shortcut sheet           Ctrl+Z               undo the last action
  *  Delete           delete the focused row; handled by the row itself in `ui/Patterns.tsx` (ItemRow), not here
  *  T then letter    open a tool (`TOOL_CHORDS` in `map.ts`; only tools that are on)
- *  F2 F3 F6–F10     top actions, rebindable (`map.ts`); work inside text fields too (they type nothing)
+ *  F2 F3 F6–F10     top actions, rebindable (`map.ts`); work inside text fields too (they type nothing).
+ *                   F2 on a focused row that can be renamed (`data-row-rename`) is left to the row: it edits the title
  *  F4 (settable)    voice input: hold to talk or tap, tap again to finish; Esc cancels. Works inside
  *                   text fields too and is wired in `layout/voice/useVoiceKey.ts` (it needs key up).
  */
@@ -90,6 +91,8 @@ export function createShortcutHandler(ctx: ShortcutContext): (e: Key) => void {
     // key while it records; a held key does not repeat the action.
     if (/^F\d{1,2}$/.test(key) && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
       if ((e.target as Element | null)?.closest?.('[data-hotkey-recording]')) return;
+      // Rename in the row (ItemRow `onRename`): the row's own key wins over the F2 top action.
+      if (key === 'F2' && !typing && focusedRowItem()?.hasAttribute('data-row-rename')) return;
       const action = ctx.fkeys()[key];
       if (!action) return;
       e.preventDefault?.();
