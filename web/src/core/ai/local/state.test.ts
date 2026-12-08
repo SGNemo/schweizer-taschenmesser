@@ -1,0 +1,101 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { setPlatform } from '@/core/platform';
+import { createFakeLocalModel, type FakeLocalModel } from '@/core/platform/fakeLocalModel';
+import { createWebPlatform } from '@/core/platform/web';
+import { LOCAL_MODELS, type CatalogueModel } from './catalogue';
+import { writeLocalPrefs } from './prefs';
+import { ensureLoaded, useLocalModel } from './state';
+
+const pin = (m: CatalogueModel): CatalogueModel & { sha256: string } => ({
+  ...m,
+  revision: 'a'.repeat(40),
+  sha256: 'b'.repeat(64),
+});
+const A = pin(LOCAL_MODELS[0]!);
+const B = pin(LOCAL_MODELS[1]!);
+
+let fake: FakeLocalModel;
+async function install(options: Parameters<typeof createFakeLocalModel>[0] = {}) {
+  fake = createFakeLocalModel(options);
+  setPlatform({ ...createWebPlatform(), localModel: fake });
+  await useLocalModel.getState().refresh();
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  writeLocalPrefs({ file: A.file, first: true, autoLoad: true, gpu: true });
+  useLocalModel.setState({
+    status: undefined,
+    busy: undefined,
+    progress: undefined,
+    downloadFile: undefined,
+    error: undefined,
+  });
+});
+afterEach(() => setPlatform(undefined));
+
+describe('download pause and resume', () => {
+  it('keeps the part on pause without an error, resume finishes it', async () => {
+    await install({ stepMs: 5 });
+    const running = useLocalModel.getState().download(A);
+    await new Promise((r) => setTimeout(r, 8));
+    useLocalModel.getState().pauseDownload();
+    await running;
+    const paused = useLocalModel.getState();
+    expect(paused.error).toBeUndefined();
+    expect(paused.busy).toBeUndefined();
+    expect(paused.status?.partials?.map((p) => p.file)).toEqual([A.file]);
+    expect(paused.status?.models).toEqual([]);
+
+    await useLocalModel.getState().download(A);
+    const done = useLocalModel.getState();
+    expect(done.error).toBeUndefined();
+    expect(done.status?.partials).toEqual([]);
+    expect(done.status?.models.map((m) => m.file)).toEqual([A.file]);
+  });
+
+  it('a cancel that is not a pause reports the error', async () => {
+    await install({ stepMs: 5 });
+    const running = useLocalModel.getState().download(A);
+    await new Promise((r) => setTimeout(r, 8));
+    useLocalModel.getState().cancelDownload();
+    await running;
+    expect(useLocalModel.getState().error).toBe('cancelled');
+  });
+
+  it('discardPartial removes the part', async () => {
+    await install({ stepMs: 5 });
+    const running = useLocalModel.getState().download(A);
+    await new Promise((r) => setTimeout(r, 8));
+    useLocalModel.getState().pauseDownload();
+    await running;
+    expect(useLocalModel.getState().status?.partials).toHaveLength(1);
+    await useLocalModel.getState().discardPartial(A.file);
+    expect(useLocalModel.getState().status?.partials).toEqual([]);
+  });
+
+  it('ends with no-space when the volume is too small', async () => {
+    await install({ freeBytes: 1024 ** 3 });
+    await useLocalModel.getState().download(A);
+    const s = useLocalModel.getState();
+    expect(s.error).toBe('no-space');
+    expect(s.busy).toBeUndefined();
+    expect(s.status?.models).toEqual([]);
+  });
+});
+
+describe('ensureLoaded', () => {
+  it('loads another file than the one that is loaded', async () => {
+    await install({
+      models: [
+        { file: A.file, bytes: A.bytes },
+        { file: B.file, bytes: B.bytes },
+      ],
+    });
+    expect(await ensureLoaded(A.file)).toBe(true);
+    expect((await fake.status()).loaded?.file).toBe(A.file);
+    expect(await ensureLoaded(B.file)).toBe(true);
+    expect((await fake.status()).loaded?.file).toBe(B.file);
+  });
+});
