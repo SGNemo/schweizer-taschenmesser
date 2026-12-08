@@ -289,6 +289,60 @@ test.describe('Karten & Orte', () => {
     await expect(page.getByTestId('map-selection')).toContainText('Schloss');
   });
 
+  test('phone: a place clicked in the list is centred above the lowered sheet', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, 'the bottom sheet exists on the phone only');
+    const seen = await mockOsm(page);
+    await enable(page, 'maps');
+    await ready(page, '/maps?view=map');
+    await expect.poll(() => seen.some((u) => hostOf(u) === 'tile.openstreetmap.org')).toBe(true);
+    await page.getByLabel('Ort oder Adresse suchen').fill('Schlossplatz Erlangen');
+    await page.locator('main form').getByRole('button', { name: 'Suchen' }).click();
+    await page
+      .getByTestId('map-hits')
+      .getByText(/Schlossplatz, Erlangen/)
+      .click();
+    await page
+      .getByTestId('map-selection')
+      .getByRole('button', { name: 'Als Ort speichern' })
+      .click();
+    await page.getByLabel('Name').fill('Schloss');
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^(Speichern|.+ eintragen)$/ })
+      .click();
+    await expect(page.getByTestId('map-marker')).toHaveAttribute('aria-label', 'Schloss');
+
+    // Fresh page (notice already read): the list is the only way to send the map to the place.
+    await ready(page, '/maps?view=places');
+    const sheet = page.getByRole('region', { name: 'Orte und Routen' });
+    await page.getByRole('button', { name: 'Liste einklappen' }).click();
+    await expect(page.getByRole('button', { name: 'Liste aufklappen' })).toBeVisible();
+    await page.getByRole('button', { name: 'Liste aufklappen' }).click();
+    const row = sheet.getByRole('listitem').filter({ hasText: 'Schloss' });
+    await row
+      .getByRole('button', { name: /Schloss/ })
+      .first()
+      .click();
+
+    const pin = page.locator('[data-testid="map-marker"][aria-label="Schloss"]');
+    await expect(pin).toBeVisible();
+    await expect
+      .poll(async () => {
+        const m = await pin.boundingBox();
+        const sh = await sheet.boundingBox();
+        const map = await page.getByTestId('tile-map').boundingBox();
+        if (!m || !sh || !map) return 'missing box';
+        const ok = m.y + m.height <= sh.y && m.y >= map.y;
+        return ok
+          ? 'above sheet'
+          : `pin bottom ${m.y + m.height}, sheet top ${sh.y}, map top ${map.y}`;
+      })
+      .toBe('above sheet');
+  });
+
   test('K1a one view: list and map together, the map stays mounted', async ({ page, isMobile }) => {
     await mockOsm(page);
     await enable(page, 'maps');
@@ -495,6 +549,7 @@ test.describe('Karten & Orte', () => {
 
   test('the own map is built from the map data service only on click, cell by cell, and can be deleted', async ({
     page,
+    isMobile,
   }) => {
     const seen = await mockOsm(page);
     await enable(page, 'maps');
@@ -534,8 +589,10 @@ test.describe('Karten & Orte', () => {
     await expect(row.getByRole('button', { name: 'Genauer machen' })).toHaveCount(0);
 
     // Zoomed out, the shown area has cells no own map holds: "Hier erweitern" builds just those
-    // (two steps: a wide desktop window at z12 would mean dozens of cells, a second each).
-    for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Verkleinern' }).click();
+    // (two steps: a wide desktop window at z12 would mean dozens of cells, a second each; the narrow
+    // phone stage at z14 still lies inside the built area, so it takes a third).
+    for (let i = 0; i < (isMobile ? 3 : 2); i++)
+      await page.getByRole('button', { name: 'Verkleinern' }).click();
     await page.getByTestId('map-extend').click();
     await expect(page.getByTestId('map-region')).toHaveCount(2);
     // The e2e clock is frozen, so both regions share a creation time: find the new one by name.

@@ -6,6 +6,13 @@ import { db } from '@/core/db/db';
 import { NetBlockedError } from '@/core/net/netlog';
 import { setPlatform, type PlatformService } from '@/core/platform';
 import { createWebPlatform } from '@/core/platform/web';
+import {
+  NOTICES_KEY,
+  acknowledgeNotice,
+  confirmNotice,
+  hasSeenNotice,
+  registerNoticeHost,
+} from '@/core/legal/notices';
 import { setSettings } from '@/core/settings/settings';
 import { clearTileCache } from '../tiles';
 import { resetBuilder } from '../own/builder';
@@ -166,6 +173,7 @@ beforeEach(async () => {
   await db.table('maps_tile').clear();
   await db.table('maps_name').clear();
   await db.table('_settings').clear();
+  await db.table('_meta').delete(NOTICES_KEY);
   resetBuilder();
 });
 afterEach(() => {
@@ -240,6 +248,42 @@ describe('Karten & Orte page', () => {
       'https://www.openstreetmap.org/copyright',
     );
     expect(await screen.findByTestId('map-marker')).toHaveAttribute('aria-label', 'Wohnung');
+  });
+
+  it('privacy gate: no online tile before the notice "maps" is read; "Karte zeigen" asks it, then tiles load', async () => {
+    const tileRequests = () =>
+      requests.filter((u) => u.startsWith('https://tile.openstreetmap.org/'));
+    const unregister = registerNoticeHost();
+    try {
+      await place('Wohnung', 49.5981, 11.0044);
+      open('/maps');
+      await screen.findByTestId('tile-map');
+      const show = await screen.findByTestId('map-show');
+      // Settle: let an (unwanted) async tile resolve run.
+      await new Promise((r) => setTimeout(r, 150));
+      expect(tileRequests()).toEqual([]);
+      expect(await hasSeenNotice('maps')).toBe(false);
+
+      fireEvent.click(show);
+      await waitFor(() => expect(requests).toEqual([]));
+      await confirmNotice('maps');
+      await waitFor(() => expect(screen.queryByTestId('map-show')).toBeNull());
+      expect(await hasSeenNotice('maps')).toBe(true);
+      await waitFor(() => expect(tileRequests().length).toBeGreaterThan(0));
+    } finally {
+      unregister();
+    }
+  });
+
+  it('privacy gate: a notice read on an earlier visit loads the tiles at once, no "Karte zeigen"', async () => {
+    await acknowledgeNotice('maps');
+    await place('Wohnung', 49.5981, 11.0044);
+    open('/maps');
+    await screen.findByTestId('tile-map');
+    await waitFor(() =>
+      expect(requests.some((u) => u.startsWith('https://tile.openstreetmap.org/'))).toBe(true),
+    );
+    expect(screen.queryByTestId('map-show')).toBeNull();
   });
 
   it('says so when the network is blocked', async () => {
