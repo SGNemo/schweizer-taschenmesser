@@ -22,6 +22,8 @@ import {
   ItemList,
   ItemRow,
   EmptyState,
+  LeadPlate,
+  MetaChips,
   PageAction,
   PageHeader,
   SelectField,
@@ -30,15 +32,19 @@ import {
   useMediaQuery,
   useSelection,
   type GroupedListGroup,
+  type IconName,
   type RowMenuItem,
 } from '@/ui';
+import { analyzeMessage } from '@/core/mail/heuristics';
+import type { MailFinding } from '@/core/connectors/types';
+import { MODULE_HUES, type ModuleHue } from '@/core/modules/types';
 import { SignatureMark } from '@/ui/identity';
 import { DEMO_ACCOUNT, DEMO_EMAIL, type CachedThreadView } from '../cache';
 import { MailError } from '../components/MailError';
 import { MailSettingsPanel } from '../components/MailSettingsPanel';
 import { ComposeDialog } from '../components/ComposeDialog';
 import { PendingSendBar } from '../components/PendingSendBar';
-import { InvoiceLine } from '../components/InvoiceLine';
+import { EventLine, InvoiceLine } from '../components/InvoiceLine';
 import { ThreadView } from '../components/ThreadView';
 import { BatchBar } from '../components/BatchBar';
 import { createInvoice, noteReminder, type InvoiceOffer } from '../invoiceRow';
@@ -97,6 +103,43 @@ const DEFAULT_LABELS: MailLabel[] = ['INBOX', 'STARRED', 'IMPORTANT', 'SENT'].ma
 
 const labelName = (l: MailLabel) => t.mail.page.labels[l.id] ?? l.name;
 
+/** The folder rail's icons (E1): the system folders by their meaning, every own label a folder. */
+const LABEL_ICONS: Record<string, IconName> = {
+  INBOX: 'mail',
+  STARRED: 'star',
+  IMPORTANT: 'bookmark',
+  SENT: 'arrowRight',
+  DRAFT: 'edit',
+  TRASH: 'trash',
+  SPAM: 'alert',
+};
+const labelIcon = (l: MailLabel): IconName => LABEL_ICONS[l.id] ?? 'folder';
+
+/** Sender plates take a module hue, never slate (the plate's own fallback): the same address always the same hue. */
+const SENDER_HUES = MODULE_HUES.filter((h) => h !== 'slate');
+function senderHue(email: string): ModuleHue {
+  let h = 0;
+  for (const c of email.trim().toLowerCase()) h = (h * 31 + c.codePointAt(0)!) >>> 0;
+  return SENDER_HUES[h % SENDER_HUES.length]!;
+}
+
+/**
+ * The appointment a row's own lines name (local rules, nothing leaves the device): only where no invoice was read,
+ * and never for a newsletter or a thread the person wrote in last.
+ */
+function eventOf(th: CachedThreadView): MailFinding | undefined {
+  if (th.lastFromMe || th.personal === false) return undefined;
+  const found = analyzeMessage({
+    id: th.lastMessageId ?? th.id,
+    from: th.from.name ? `${th.from.name} <${th.from.email}>` : th.from.email,
+    subject: th.subject,
+    snippet: th.snippet,
+    dateMs: th.date,
+    bulk: false,
+  });
+  return found?.kind === 'event' && found.date ? found : undefined;
+}
+
 /** A part of the search result: „Auf diesem Gerät“ or „Im Postfach“, with a quiet line when it has no rows. */
 interface ListSection {
   id: string;
@@ -127,8 +170,14 @@ function ThreadList({
   sections,
   terms,
   hitLines,
+  events,
+  currentId,
 }: {
   threads: CachedThreadView[];
+  /** Appointments read from the rows (`eventOf`): a card under the row. */
+  events: ReadonlyMap<string, MailFinding>;
+  /** The thread open beside the list (wide page): its row carries the current tone. */
+  currentId?: string | null;
   /** A running search: these parts instead of the day groups (every part open). */
   sections?: ListSection[];
   /** Search words to mark in sender, subject and preview (as text, never HTML). */
@@ -178,13 +227,29 @@ function ThreadList({
       {rows.map((th) => (
         <ItemRow
           key={th.id}
-          // Sender and time share the title line, subject and snippet are two lines at most: a row keeps
-          // its height beside the reading pane (design check G1, G4).
+          current={!!currentId && th.id === currentId}
+          // E1: the sender's plate (initials in the sender's hue) with the unread dot; sender and time on the title
+          // line, the subject in the first ink, one snippet line, a file chip for an attachment.
+          lead={
+            <span className={styles.plate}>
+              <LeadPlate name={personName(th.from)} hue={senderHue(th.from.email)} />
+              {th.unread ? (
+                <span
+                  className={styles.unreadDot}
+                  aria-hidden="true"
+                  data-testid="mail-unread-dot"
+                />
+              ) : null}
+            </span>
+          }
           title={
             <span className={styles.rowTitle} data-thread-id={th.id}>
               <span className={th.unread ? styles.unreadRow : styles.rowFrom}>
+                {th.unread ? <span className="sr-only">{tMail.finds.unread}: </span> : null}
                 <Highlight text={personName(th.from)} terms={terms} />
-                {th.messageCount > 1 ? ` (${th.messageCount})` : ''}
+                {th.messageCount > 1 ? (
+                  <span className={styles.rowCount}> ({th.messageCount})</span>
+                ) : null}
               </span>
               <span className={styles.rowWhen}>
                 {th.labelIds.includes('STARRED') ? (
@@ -210,13 +275,21 @@ function ThreadList({
           }
           meta={
             <span className={styles.rowText}>
-              <span className={th.unread ? styles.unreadRow : undefined}>
+              <span
+                className={th.unread ? `${styles.subject} ${styles.unreadRow}` : styles.subject}
+              >
                 <Highlight text={subjectOf(th.subject)} terms={terms} />
               </span>
               {th.snippet ? (
                 <span className={styles.snippet}>
-                  {' – '}
+                  {' '}
                   <Highlight text={th.snippet} terms={terms} />
+                </span>
+              ) : null}
+              {th.hasAttachment ? (
+                <span className={styles.rowChips} data-testid="mail-attachment">
+                  {' '}
+                  <MetaChips items={[{ icon: 'file', label: tMail.finds.attachment }]} />
                 </span>
               ) : null}
             </span>
@@ -257,6 +330,8 @@ function ThreadList({
               offer={invoices.get(th.id)!}
               onAct={() => onInvoice(th, invoices.get(th.id)!)}
             />
+          ) : events.get(th.id) ? (
+            <EventLine finding={events.get(th.id)!} />
           ) : null}
           {answered.get(th.id) ? (
             <AnsweredLine title={titleOf(th)} onDone={() => onAnswered(answered.get(th.id)!)} />
@@ -267,45 +342,52 @@ function ThreadList({
   );
   if (sections)
     return (
-      <GroupedList
-        listId="mail-search"
-        forceOpen
-        groups={sections.map((sec) => ({
-          id: sec.id,
-          label: sec.label,
-          count: sec.total ?? sec.threads.length,
-          countHidden: (sec.total ?? sec.threads.length) === 0,
-          detail: sec.detail,
-          children: (
-            <>
-              {/* A status line that stays mounted (a live region must exist before its text changes): a screen
+      <div className={styles.list}>
+        <GroupedList
+          listId="mail-search"
+          forceOpen
+          groups={sections.map((sec) => ({
+            id: sec.id,
+            label: sec.label,
+            count: sec.total ?? sec.threads.length,
+            countHidden: (sec.total ?? sec.threads.length) === 0,
+            detail: sec.detail,
+            children: (
+              <>
+                {/* A status line that stays mounted (a live region must exist before its text changes): a screen
                   reader hears „nothing more“ or „not reachable“ when the part settles. */}
-              <p className={sec.note ? styles.sectionNote : 'sr-only'} role="status">
-                {sec.note ?? ''}
-              </p>
-              {sec.threads.length > 0 ? rowsOf(sec.threads) : null}
-              {sec.more ? (
-                <div className={styles.row}>
-                  <Button variant="ghost" onClick={sec.more.onShow}>
-                    {tMail.find.onDeviceMore(sec.more.count)}
-                  </Button>
-                </div>
-              ) : null}
-            </>
-          ),
-        }))}
-      />
+                <p className={sec.note ? styles.sectionNote : 'sr-only'} role="status">
+                  {sec.note ?? ''}
+                </p>
+                {sec.threads.length > 0 ? rowsOf(sec.threads) : null}
+                {sec.more ? (
+                  <div className={styles.row}>
+                    <Button variant="ghost" onClick={sec.more.onShow}>
+                      {tMail.find.onDeviceMore(sec.more.count)}
+                    </Button>
+                  </div>
+                ) : null}
+              </>
+            ),
+          }))}
+        />
+      </div>
     );
   const groups: GroupedListGroup[] = GROUPS.map((g) => {
     const rows = threads.filter((th) => dayGroup(th.date) === g);
     return { id: g, label: t.mail.page.groups[g], count: rows.length, children: rowsOf(rows) };
   }).filter((g) => g.count > 0);
-  return <GroupedList listId="mail" groups={groups} />;
+  return (
+    <div className={styles.list}>
+      <GroupedList listId="mail" groups={groups} />
+    </div>
+  );
 }
 
 const NO_OFFERS: ReadonlyMap<string, InvoiceOffer> = new Map();
 const NO_ANSWERED: ReadonlyMap<string, string> = new Map();
 const NO_PLANS: ReadonlyMap<string, string> = new Map();
+const NO_EVENTS: ReadonlyMap<string, MailFinding> = new Map();
 
 /** „Beantwortet? · Erledigt“: a question, never a claim; the one verb ticks the ToDo off (with undo). */
 function AnsweredLine({ title, onDone }: { title: string; onDone: () => void }) {
@@ -319,8 +401,8 @@ function AnsweredLine({ title, onDone }: { title: string; onDone: () => void }) 
   );
 }
 
-/** Page width (rem) from which folders, list and reading pane stand side by side: 12 + 20 + 24 rem and two gaps. */
-const MAIL_COLUMNS_REM = 58;
+/** Page width (rem) from which folders, list and reading pane stand side by side: 13 + 20 + 24 rem and two gaps. */
+const MAIL_COLUMNS_REM = 59;
 /** Hits of the device part shown at once, and added per „weitere zeigen“. */
 const DEVICE_PAGE = 50;
 
@@ -392,6 +474,14 @@ export default function MailPage() {
       : DEFAULT_LABELS;
 
   const box = useMailbox(account, labelId, query);
+  const summary = useMailSummary();
+  // The standard folders carry no counts of their own (demo, a failed label fetch): the inbox then shows the unread
+  // count the head shows – only with one account, where both mean the same mailbox.
+  const unreadOf = (l: MailLabel): number | undefined =>
+    l.unread ??
+    (l.id === 'INBOX' && accounts.length === 1 && summary && summary.total > 0
+      ? summary.unread
+      : undefined);
   // A running search: the hits on this device first (instant, also offline), the mailbox's answer below without them.
   const searching = query.trim() !== '';
   const inQueue = queueOpen && !searching;
@@ -444,7 +534,6 @@ export default function MailPage() {
   const pageWide = usePageWidthAtLeast(MAIL_COLUMNS_REM);
   const windowWide = useMediaQuery('(min-width: 1200px)');
   const wide = pageWide ?? windowWide;
-  const summary = useMailSummary();
   const [recent, setRecent] = useState<string[]>(readSearches);
   const [saved, setSaved] = useState<string[]>(readSaved);
   const searchForm = useRef<HTMLFormElement>(null);
@@ -473,6 +562,17 @@ export default function MailPage() {
   }, [inQueue, searching, listed, localIds, deviceLimit.n, personalOnly, kind, offerPersonal]);
   const offerInvoices = (prefs as { offerInvoices?: boolean } | undefined)?.offerInvoices ?? true;
   const invoices = useInvoiceOffers(shown, offerInvoices) ?? NO_OFFERS;
+  // Appointments are read like invoices, from the row's own lines and on this device only; a row that holds an
+  // invoice keeps that card.
+  const events = useMemo(() => {
+    if (!offerInvoices) return NO_EVENTS;
+    const out = new Map<string, MailFinding>();
+    for (const th of shown) {
+      const found = eventOf(th);
+      if (found) out.set(th.id, found);
+    }
+    return out;
+  }, [shown, offerInvoices]);
   // Select mode (manage permission): checkboxes on the rows and the batch bar. A new folder, search or
   // account starts without a selection.
   const [selecting, setSelecting] = useState(false);
@@ -730,7 +830,7 @@ export default function MailPage() {
       </div>
     ) : null;
 
-  // Phone and narrow windows: the mail replaces the list. From 58 rem of page both stay (see below).
+  // Phone and narrow windows: the mail replaces the list. From 59 rem of page both stay (see below).
   if (threadId && !wide)
     return (
       <>
@@ -915,7 +1015,7 @@ export default function MailPage() {
               {labels.map((l) => (
                 <option key={l.id} value={l.id}>
                   {labelName(l)}
-                  {l.unread ? ` (${l.unread})` : ''}
+                  {unreadOf(l) ? ` (${unreadOf(l)})` : ''}
                 </option>
               ))}
               {saved.length > 0 ? (
@@ -934,7 +1034,6 @@ export default function MailPage() {
           <TextField
             label={t.mail.page.searchLabel}
             labelHidden
-            hint={t.mail.page.searchHint}
             placeholder={t.mail.page.searchPlaceholder}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -947,8 +1046,11 @@ export default function MailPage() {
             ))}
           </datalist>
         </div>
-        {/* The head's "Neue Mail" is the page's one filled button. */}
-        <Button type="submit">{t.mail.page.searchLabel}</Button>
+        {/* The head's "Neue Mail" is the page's one filled button; the search's own is the magnifier, so the field keeps
+            the room for its placeholder in the 20 rem list column. */}
+        <IconButton type="submit" label={tMail.find.go}>
+          <Icon name="search" />
+        </IconButton>
         {query ? (
           <Button onClick={() => update({ q: null })}>{t.mail.page.searchEnd}</Button>
         ) : null}
@@ -1146,6 +1248,8 @@ export default function MailPage() {
           onPlan={selecting ? undefined : onPlan}
           titleOf={(th) => planTitle(account, th)}
           invoices={invoices}
+          events={selecting ? NO_EVENTS : events}
+          currentId={wide ? threadId : undefined}
           selection={selecting ? selection : undefined}
           answered={selecting ? NO_ANSWERED : answered}
           onAnswered={(todoId) => void closeAnswered(todoId)}
@@ -1191,6 +1295,8 @@ export default function MailPage() {
           onPlan={selecting ? undefined : onPlan}
           titleOf={(th) => planTitle(account, th)}
           invoices={invoices}
+          events={selecting ? NO_EVENTS : events}
+          currentId={wide ? threadId : undefined}
           selection={selecting ? selection : undefined}
           answered={selecting ? NO_ANSWERED : answered}
           onAnswered={(todoId) => void closeAnswered(todoId)}
@@ -1225,7 +1331,8 @@ export default function MailPage() {
                 }}
                 data-testid="mail-queue"
               >
-                <span>{tMail.queue.title}</span>
+                <Icon name="hourglass" size={18} />
+                <span className={styles.labelName}>{tMail.queue.title}</span>
                 {/* A calm count, like a folder's: no colour, no badge that grows louder. */}
                 {waiting.length ? (
                   <span className={styles.labelCount}>{waiting.length}</span>
@@ -1243,8 +1350,9 @@ export default function MailPage() {
                   update({ label: l.id, q: null, thread: null });
                 }}
               >
-                <span>{labelName(l)}</span>
-                {l.unread ? <span className={styles.labelCount}>{l.unread}</span> : null}
+                <Icon name={labelIcon(l)} size={18} />
+                <span className={styles.labelName}>{labelName(l)}</span>
+                {unreadOf(l) ? <span className={styles.labelCount}>{unreadOf(l)}</span> : null}
               </button>
             ))}
             {saved.length > 0 ? (
@@ -1258,6 +1366,7 @@ export default function MailPage() {
                       aria-current={q === savedQuery ? 'true' : undefined}
                       onClick={() => update({ q, thread: null })}
                     >
+                      <Icon name="search" size={18} />
                       <span className={styles.savedText}>{q}</span>
                     </button>
                     <IconButton
@@ -1274,7 +1383,16 @@ export default function MailPage() {
           <div className={styles.listCol}>{listPane}</div>
           <section className={styles.reading} aria-label={tMail.view.back}>
             {stepBar}
-            {threadView ?? <p className={styles.hint}>{t.mail.page.pickThread}</p>}
+            {threadView ?? (
+              <div className={styles.pickPane} data-testid="mail-pick">
+                <EmptyState
+                  title={t.mail.page.pickThread}
+                  motif={<SignatureMark id="stamp" size={64} />}
+                >
+                  {shortcuts ? <p>{tMail.finds.pickKeys}</p> : null}
+                </EmptyState>
+              </div>
+            )}
           </section>
         </div>
       ) : (

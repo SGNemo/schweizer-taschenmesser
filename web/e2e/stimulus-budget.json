@@ -294,15 +294,15 @@
       "signatureBlocks": 0
     },
     "d1920--mail": {
-      "height": 1435,
+      "height": 1881,
       "buttons": 54,
       "links": 17,
-      "icons": 46,
+      "icons": 60,
       "firstScreenActions": 63,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 0,
+      "colouredAboveFold": 7,
       "signatureBlocks": 0
     },
     "d1920--maps": {
