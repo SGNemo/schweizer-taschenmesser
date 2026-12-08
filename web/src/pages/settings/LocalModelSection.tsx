@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { localModelGap } from '@/core/ai/local/availability';
+import { readRamBytes } from '@/core/ai/local/device';
 import {
   findModelByFile,
   isVerifiable,
@@ -32,15 +33,10 @@ function useRecommendedProfile(): 'standard' | 'light' | undefined {
   const [profile, setProfile] = useState<'standard' | 'light' | undefined>();
   useEffect(() => {
     let alive = true;
-    const system = getPlatform().system;
-    if (!system.supported) return;
-    void system
-      .info()
-      .then(
-        (info) =>
-          alive && setProfile(info.memory.totalBytes >= 12 * 1024 ** 3 ? 'standard' : 'light'),
-      )
-      .catch(() => undefined);
+    void readRamBytes().then(
+      (ram) =>
+        alive && ram !== undefined && setProfile(ram >= 12 * 1024 ** 3 ? 'standard' : 'light'),
+    );
     return () => {
       alive = false;
     };
