@@ -96,7 +96,6 @@
 }
 .statusLine {
   margin: 0;
-  max-width: 60ch;
   color: var(--text-muted);
   font-size: var(--text-sm);
 }

@@ -41,7 +41,7 @@
 /* The name opens the detail; its hit area is the whole tile (the actions lie above it). */
 .open {
   display: block;
-  max-width: 100%;
+  align-self: stretch;
   min-height: var(--touch);
   padding: 0;
   border: 0;
