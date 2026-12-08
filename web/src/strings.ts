@@ -4122,6 +4122,7 @@ export const de = {
       route: 'Chat',
       widget: 'Chat',
       quickAdd: 'Neuer Chat',
+      profiles: 'Profile',
     },
     engineLocal: 'Lokales Modell',
     engineRouter: 'Meine Anbieter',

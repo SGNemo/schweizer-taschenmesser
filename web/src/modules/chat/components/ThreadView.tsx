@@ -1086,24 +1086,42 @@ function ThreadSettings({
   const typed = model.trim().slice(0, 100);
   const wrong = !!typed && !!setup.entry && !modelFits(setup.entry, typed);
   const providerLabel = setup.entry ? setup.entry.label || setup.entry.id : '';
+  const navigate = useNavigate();
+  function close() {
+    void threadRepo.update(thread.id, {
+      // A chat with a profile takes its instruction from the profile: the own one stays as it was.
+      ...(thread.profileId ? {} : { systemPrompt: prompt.trim() || undefined }),
+      ...(wrong || thread.profileId ? {} : { model: typed || undefined }),
+    });
+    onClose();
+  }
+  /** To the profiles (playground): what was typed here is kept, as on closing. */
+  const openProfiles = (to: string) => {
+    close();
+    void navigate(to);
+  };
   return (
-    <Dialog
-      open
-      onClose={() => {
-        void threadRepo.update(thread.id, {
-          // A chat with a profile takes its instruction from the profile: the own one stays as it was.
-          ...(thread.profileId ? {} : { systemPrompt: prompt.trim() || undefined }),
-          ...(wrong || thread.profileId ? {} : { model: typed || undefined }),
-        });
-        onClose();
-      }}
-      title={tChat.systemPrompt}
-    >
+    <Dialog open onClose={close} title={tChat.systemPrompt}>
       <div className={styles.facts}>
         {thread.profileId ? (
-          <ProfileLock profileName={profileName} onNewChat={onNewChat} />
+          <ProfileLock
+            profileName={profileName}
+            onNewChat={onNewChat}
+            onOpen={
+              profileName
+                ? () =>
+                    openProfiles(
+                      `/chat/playground?profile=${encodeURIComponent(thread.profileId!)}`,
+                    )
+                : undefined
+            }
+          />
         ) : (
-          <EngineChoice thread={thread} empty={empty} />
+          <EngineChoice
+            thread={thread}
+            empty={empty}
+            onManage={() => openProfiles('/chat/playground')}
+          />
         )}
         {!thread.profileId && thread.engine === 'router' && localData ? (
           <p className={styles.usage} role="status" data-testid="chat-earlier-data">
@@ -1217,7 +1235,16 @@ function ThreadSettings({
 }
 
 /** A chat with a profile: the engine is fixed; leaving the profile starts a new chat. */
-function ProfileLock({ profileName, onNewChat }: { profileName?: string; onNewChat?: () => void }) {
+function ProfileLock({
+  profileName,
+  onNewChat,
+  onOpen,
+}: {
+  profileName?: string;
+  onNewChat?: () => void;
+  /** „Profil öffnen“: the profile in the playground (only when it is on this device). */
+  onOpen?: () => void;
+}) {
   return (
     <div data-testid="chat-profile-lock">
       <p>
@@ -1225,7 +1252,16 @@ function ProfileLock({ profileName, onNewChat }: { profileName?: string; onNewCh
         {profileName ? tChat.profile.option(profileName) : t.chat.engineLocal}
       </p>
       <p className={styles.usage}>{tChat.profile.locked}</p>
-      {onNewChat ? <Button onClick={onNewChat}>{tChat.profile.newWithout}</Button> : null}
+      {onOpen || onNewChat ? (
+        <div className={styles.profileActions}>
+          {onOpen ? (
+            <Button variant="ghost" onClick={onOpen} data-testid="chat-profile-open">
+              {tChat.playground.open}
+            </Button>
+          ) : null}
+          {onNewChat ? <Button onClick={onNewChat}>{tChat.profile.newWithout}</Button> : null}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -1235,7 +1271,17 @@ function ProfileLock({ profileName, onNewChat }: { profileName?: string; onNewCh
  * device with the runtime – the profiles on this device. Picking one presets the chat from the profile (base model,
  * module data); from then on the choice is locked.
  */
-function EngineChoice({ thread, empty }: { thread: Stored<Thread>; empty: boolean }) {
+function EngineChoice({
+  thread,
+  empty,
+  onManage,
+}: {
+  thread: Stored<Thread>;
+  empty: boolean;
+  /** „Profile verwalten“: to the playground (PC app only). */
+  onManage: () => void;
+}) {
+  const runtime = useLiveQuery(() => hasLocalRuntime(), []);
   const profiles = useLiveQuery(
     async () => (empty && (await hasLocalRuntime()) ? listProfiles() : []),
     [empty],
@@ -1256,7 +1302,7 @@ function EngineChoice({ thread, empty }: { thread: Stored<Thread>; empty: boolea
       contextOptions: profile.contextOptions ? { ...profile.contextOptions } : undefined,
     });
   }
-  return (
+  const select = (
     <SelectField
       label={tChat.engine}
       value={thread.engine}
@@ -1271,6 +1317,15 @@ function EngineChoice({ thread, empty }: { thread: Stored<Thread>; empty: boolea
         </option>
       ))}
     </SelectField>
+  );
+  if (!runtime) return select;
+  return (
+    <div>
+      {select}
+      <Button variant="ghost" onClick={onManage} data-testid="chat-profiles-manage">
+        {tChat.playground.manage}
+      </Button>
+    </div>
   );
 }
 
