@@ -131,4 +131,19 @@ describe('toasts', () => {
     });
     expect(screen.queryByText('zwei')).toBeNull();
   });
+
+  it('a shown toast publishes the room it takes as `--toast-space`; without one it is gone', () => {
+    const root = document.documentElement;
+    render(<Toaster />);
+    expect(root.style.getPropertyValue('--toast-space')).toBe('');
+    act(() => {
+      useUiStore.getState().toast('Erledigt', { label: 'Rückgängig', run: () => {} });
+    });
+    // jsdom has no layout: height and bottom offset are 0, the air above the toast remains.
+    expect(root.style.getPropertyValue('--toast-space')).toBe('8px');
+    act(() => {
+      vi.advanceTimersByTime(6100);
+    });
+    expect(root.style.getPropertyValue('--toast-space')).toBe('');
+  });
 });

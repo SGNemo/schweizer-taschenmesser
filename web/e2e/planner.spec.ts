@@ -174,6 +174,28 @@ const overload = (page: Page) => page.getByTestId('planner-overload');
  */
 const OVERVIEW = '/planner?week=2026-11-09';
 
+/**
+ * Scrolled to the page's end with the undo toast up: the controls of the page that still lie under the toast. The
+ * page makes room for a shown toast (`--toast-space`), so this is empty (fix planner toast overlap).
+ */
+async function underToast(page: Page) {
+  return page.evaluate(() => {
+    for (const el of [document.scrollingElement!, ...document.querySelectorAll('*')])
+      if (el.scrollHeight > el.clientHeight) el.scrollTop = el.scrollHeight;
+    const undo = [...document.querySelectorAll('[role="status"] button')].find(
+      (b) => b.textContent === 'Rückgängig',
+    )!;
+    const box = undo.parentElement!.getBoundingClientRect();
+    return [...document.querySelectorAll('main :is(button, a, input, select, [role="checkbox"])')]
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width <= 1 || r.height <= 1) return false;
+        return r.bottom > box.top && r.top < box.bottom && r.right > box.left && r.left < box.right;
+      })
+      .map((el) => el.getAttribute('aria-label') || el.textContent?.trim() || el.tagName);
+  });
+}
+
 test.describe('Planer (week board, package 1)', () => {
   // These tests read the page at desktop width; the phone has its own test below.
   test.beforeEach(({ isMobile }, info) => {
@@ -454,8 +476,6 @@ test.describe('Planer (week board, package 1)', () => {
     await page.getByRole('button', { name: 'Rückgängig' }).last().click();
     await expect(today(page)).toContainText('Keller');
     // „Verschieben …“ lays the thing on the chosen day – it is not „fest“ by that.
-    // The view switch row above pushes the rows down: at 720 px the row's ⋯ sits under the toast, so close it first.
-    await page.getByRole('status').getByRole('button', { name: 'Schließen' }).first().click();
     await today(page).getByRole('button', { name: 'Aktionen für Keller' }).click();
     await expect(page.getByRole('menuitem', { name: /Festnageln/ })).toHaveCount(0);
     await page.getByRole('menuitem', { name: 'Verschieben …' }).click();
@@ -582,6 +602,57 @@ test.describe('Planer (week board, package 1)', () => {
     await expect(await day(page, '2026-11-13')).toContainText('Keller');
     await expect((await day(page, '2026-11-12')).locator('li')).toHaveCount(1);
     await expect(await day(page, '2026-11-12')).toContainText('Angebot');
+  });
+
+  test('a toast covers no control of the page: scrolled to the end, the last row lies above the undo (1280×720)', async ({
+    page,
+  }) => {
+    await enablePlanner(page);
+    await ready(page, '/planner');
+    for (const n of [1, 2, 3, 4, 5]) await enter(page, `Ding ${n} 5min`);
+    await today(page).getByRole('checkbox', { name: 'Erledigt: Ding 1', exact: true }).click();
+    await expect(today(page)).not.toContainText('Ding 1');
+    const done = page.getByRole('status').filter({ hasText: /^Erledigt/ });
+    await expect(done.getByRole('button', { name: 'Rückgängig' })).toBeVisible();
+    expect(await underToast(page)).toEqual([]);
+    // The last row's ⋯ is reached without closing the toast first, and the toast stays usable.
+    await today(page)
+      .getByRole('button', { name: /^Aktionen für Ding/ })
+      .last()
+      .click();
+    await expect(page.getByRole('menuitem', { name: 'Verschieben …' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await done.getByRole('button', { name: 'Rückgängig' }).click();
+    await expect(today(page)).toContainText('Ding 1');
+  });
+
+  test('phone: a toast covers no control of the page (412×915)', async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 915 });
+    await enablePlanner(page);
+    await ready(page, '/planner');
+    await page.getByTestId('bottom-plus').click();
+    const sheet = page.getByRole('dialog', { name: 'Was steht an?' });
+    const field = sheet.getByRole('textbox', { name: 'Was steht an?' });
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      await field.fill(`Ding ${n} 5min`);
+      await page.keyboard.press('Enter');
+      await expect(field).toHaveValue('');
+    }
+    await sheet.getByRole('button', { name: 'Fertig' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(headContext(page)).toContainText('8 Dinge');
+    // The first row's tick (the order of the rows is the plan's); its toast replaces the capture's.
+    await today(page)
+      .getByRole('checkbox', { name: /^Erledigt: Ding/ })
+      .first()
+      .click();
+    await expect(headContext(page)).toContainText('7 Dinge');
+    const done = page.getByRole('status').filter({ hasText: /^Erledigt/ });
+    await expect(done.getByRole('button', { name: 'Rückgängig' })).toBeVisible();
+    expect(await underToast(page)).toEqual([]);
+    await done.getByRole('button', { name: 'Rückgängig' }).click();
+    // Back on today (the row may lie in the folded rest of the list).
+    await expect(headContext(page)).toContainText('8 Dinge');
   });
 
   test('phone: one day per screen under a band of seven tiles from today, the plus opens the field, no horizontal overflow at 412 px', async ({
