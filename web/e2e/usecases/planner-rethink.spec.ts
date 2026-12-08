@@ -248,7 +248,8 @@ class Hand {
         .first(),
     ).toBeVisible();
     // The view switch is in both levels: only a room (where „Woche“ is not lit) needs the tap.
-    if (!(await toWeek.isVisible()) || (await toWeek.getAttribute('aria-pressed')) === 'true') return;
+    if (!(await toWeek.isVisible()) || (await toWeek.getAttribute('aria-pressed')) === 'true')
+      return;
     await this.tap(toWeek);
     await expect(this.page).toHaveURL(/[?&]week=/);
   }

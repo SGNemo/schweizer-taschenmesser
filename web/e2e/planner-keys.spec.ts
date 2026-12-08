@@ -148,6 +148,9 @@ test.describe('Planer: Tastatur (QA 7 P16, P17)', () => {
   test('`?` lists the planner keys', async ({ page }) => {
     await enablePlanner(page);
     await ready(page, '/planner');
+    // Bare `/planner` redirects into today's room, and the arrival puts the focus into the field: wait for it, so the
+    // click below is not undone by it (a `?` would then be typed into the field).
+    await expect(page.getByRole('textbox', { name: 'Was steht an?', exact: true })).toBeFocused();
     await page.locator('main h1').click();
     await page.keyboard.press('?');
     const sheet = page.getByRole('dialog', { name: 'Tastenkürzel' });
@@ -383,6 +386,9 @@ test.describe('Planer: Tag und Woche als zwei Ebenen', () => {
   test('`?` lists the level switch', async ({ page }) => {
     await enablePlanner(page);
     await ready(page, '/planner');
+    // Bare `/planner` redirects into today's room, and the arrival puts the focus into the field: wait for it, so the
+    // click below is not undone by it (a `?` would then be typed into the field).
+    await expect(page.getByRole('textbox', { name: 'Was steht an?', exact: true })).toBeFocused();
     await page.locator('main h1').click();
     await page.keyboard.press('?');
     const sheet = page.getByRole('dialog', { name: 'Tastenkürzel' });
@@ -410,7 +416,7 @@ test.describe('Planer: Ansichtsleiste und „Heute“', () => {
     expect(Math.abs(inRoom.x - inWeek.x)).toBeLessThanOrEqual(2);
   });
 
-  test('„Heute“ from a later week opens today\'s room, back returns to the week', async ({
+  test("„Heute“ from a later week opens today's room, back returns to the week", async ({
     page,
   }) => {
     await enablePlanner(page);
@@ -423,7 +429,7 @@ test.describe('Planer: Ansichtsleiste und „Heute“', () => {
     await expect(page).toHaveURL(weekUrl);
   });
 
-  test('H: overview to today\'s room; in another day\'s room to today', async ({ page }) => {
+  test("H: overview to today's room; in another day's room to today", async ({ page }) => {
     await enablePlanner(page);
     await ready(page, '/planner?week=2026-12-14');
     await page.locator('main h1').click();
@@ -439,6 +445,9 @@ test.describe('Planer: Ansichtsleiste und „Heute“', () => {
   test('`?` lists „Heute“', async ({ page }) => {
     await enablePlanner(page);
     await ready(page, '/planner');
+    // Bare `/planner` redirects into today's room, and the arrival puts the focus into the field: wait for it, so the
+    // click below is not undone by it (a `?` would then be typed into the field).
+    await expect(page.getByRole('textbox', { name: 'Was steht an?', exact: true })).toBeFocused();
     await page.locator('main h1').click();
     await page.keyboard.press('?');
     await expect(page.getByRole('dialog', { name: 'Tastenkürzel' })).toContainText(

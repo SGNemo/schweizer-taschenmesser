@@ -262,7 +262,7 @@ describe('QA 7 P10: the next deadline in the day room', () => {
       expect(within(bar2).getByTestId('go-today')).toBeInTheDocument();
     });
 
-    it('„Heute“ in the overview opens today\'s room; in another day\'s room it goes to today', async () => {
+    it("„Heute“ in the overview opens today's room; in another day's room it goes to today", async () => {
       draw(`/planner?week=2026-11-16`);
       await screen.findByTestId('level-bar');
       fireEvent.click(screen.getByTestId('go-today'));
@@ -284,7 +284,7 @@ describe('QA 7 P10: the next deadline in the day room', () => {
       expect(screen.getByTestId('go-today')).not.toHaveAttribute('aria-current');
     });
 
-    it('„Woche“ from the room opens that day\'s week', async () => {
+    it("„Woche“ from the room opens that day's week", async () => {
       draw(`/planner?day=${lastDay}`);
       fireEvent.click(await screen.findByTestId('to-week'));
       await waitFor(() => expect(at()).toBe(`/planner?week=${TODAY}&at=${lastDay}`));

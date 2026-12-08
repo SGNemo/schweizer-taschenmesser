@@ -7,15 +7,7 @@ import type { ModuleShortcut, ModuleShortcuts } from '@/core/modules/types';
 import { t } from '@/strings';
 
 export type PlannerKey =
-  | 'rows'
-  | 'done'
-  | 'open'
-  | 'move'
-  | 'next'
-  | 'prev'
-  | 'back'
-  | 'week'
-  | 'today';
+  'rows' | 'done' | 'open' | 'move' | 'next' | 'prev' | 'back' | 'week' | 'today';
 
 const KEYS: Readonly<Record<PlannerKey, readonly string[]>> = {
   rows: ['J', 'K'],

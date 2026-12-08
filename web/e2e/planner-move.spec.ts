@@ -115,6 +115,16 @@ async function settledBox(page: Page, target: Locator) {
 async function mouseDrag(page: Page, from: Locator, to: Locator) {
   // The page settles first (a toast, the open line): the hand grabs the row where it is now.
   await from.scrollIntoViewIfNeeded();
+  // The grab point stays out of the window's bottom edge band (48 px, `dragMove.ts`): resting there while the drag
+  // starts scrolls the page by itself, and on a busy machine the target has moved away before the pointer arrives.
+  const grab = (await from.boundingBox())!;
+  const viewport = page.viewportSize()!;
+  const below = grab.y + grab.height / 2 - (viewport.height - 80);
+  if (below > 0)
+    await page.evaluate(
+      (dy) => document.getElementById('main')?.scrollBy(0, dy) ?? window.scrollBy(0, dy),
+      below,
+    );
   await page.waitForTimeout(300);
   const a = (await from.boundingBox())!;
   const b = (await to.boundingBox())!;

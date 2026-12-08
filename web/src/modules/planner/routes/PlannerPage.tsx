@@ -3680,9 +3680,12 @@ function PlannerBoard() {
                 onAnimationEnd={endArrival}
                 onClickCapture={room ? undefined : onOverviewClick}
               >
-                {/* Reading order = DOM order: field → room, or field → band → sheet → context. The field is first in the
-              column in both, there from the first paint, and never moves under the typing hand (U01, QA 7 P6). The
-              phone has no field in the page: only what the planner answers stands here while the sheet is closed. */}
+                {/* Reading order = DOM order: view switch → field → room, or view switch → field → band → sheet →
+              context. The switch heads the column in both levels – the same spot whatever the field below holds (its
+              example chips wrap in the narrower overview column); the field follows it, there from the first paint, and
+              never moves under the typing hand (U01, QA 7 P6). The phone has no field in the page: only what the
+              planner answers stands here while the sheet is closed. */}
+                {levelBar}
                 {phone ? null : capture(false)}
                 {phone && capturing ? null : answer}
                 {/* T4's „Alles zeigen“ on the phone: its own line right under the head, first in the column. */}
@@ -3692,7 +3695,6 @@ function PlannerBoard() {
 
                 {/* The tabs are there while something is open from earlier (or that tab is shown): an empty „Noch
               offen“ is no control worth a row – on the phone it would push the field under the bottom bar. */}
-                {levelBar}
                 {room ? roomBody : null}
                 {!room && (openRows.length > 0 || tab === 'open') ? tabs : null}
 
