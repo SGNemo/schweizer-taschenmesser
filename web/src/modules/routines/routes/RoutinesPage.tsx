@@ -1,4 +1,5 @@
 import { PlanMarkLink, usePlanMarks } from '@/core/entitylinks/PlanMark';
+import type { PlanMarkState } from '@/core/entitylinks/planMarkRead';
 import { useBackToPlan } from '@/core/entitylinks/returnTo';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
@@ -13,17 +14,21 @@ import {
   EmptyState,
   GroupedList,
   Icon,
-  ItemList,
-  ItemRow,
+  LeadPlate,
+  MetaChips,
   PageAction,
   PageHeader,
+  StepDots,
   Tabs,
   useOpenParam,
+  type DotState,
+  type IconName,
+  type MetaChip,
 } from '@/ui';
 import { HeroFigure, HeroSlot, SignatureMark } from '@/ui/identity';
 import { markDone } from '../actions';
 import { RoutineEditor, type RoutineTarget } from '../components/RoutineEditor';
-import { RoutineRun } from '../components/RoutineRun';
+import { DAYPART_ICONS, RoutineRun } from '../components/RoutineRun';
 import {
   doneSteps,
   groupByRoom,
@@ -35,14 +40,59 @@ import {
   turnDayOf,
 } from '../logic';
 import { routineRepo } from '../repo';
+import { DAYPARTS, type Daypart } from '../schema';
 import { isStartId } from '../starts';
+import styles from './RoutinesPage.module.css';
 import { tRoutines } from '@/strings.routines';
 
 type View = 'due' | 'all';
+type Slot = Daypart | 'any';
+
+/**
+ * The icon of a room by its name (R1: rooms as tiles). Room names are free text, so a few common words in German and
+ * English pick a picture of the kind of room; anything else is a place pin.
+ */
+const ROOM_ICONS: [RegExp, IconName][] = [
+  [/bad|bath|wc|dusche|shower|toilet/i, 'droplets'],
+  [/küche|kitchen|koch/i, 'flame'],
+  [/schlaf|bed/i, 'moon'],
+  [/wohn|living|lounge/i, 'home'],
+  [/flur|diele|hall|eingang|entrance/i, 'footprints'],
+  [/garten|balkon|terrasse|garden|balcony|terrace|yard/i, 'sun'],
+  [/keller|abstell|dachboden|speicher|cellar|basement|storage|attic/i, 'package'],
+  [/büro|arbeits|office|study/i, 'monitor'],
+  [/kinder|kids|nursery|spiel/i, 'puzzle'],
+  [/wasch|wäsche|laundry/i, 'wind'],
+  [/auto|garage|car/i, 'car'],
+];
+
+export function roomIcon(room: string): IconName {
+  if (!room) return 'grid';
+  return ROOM_ICONS.find(([re]) => re.test(room))?.[1] ?? 'mapPin';
+}
+
+/** „Dran“ by time of day (R1): morning · midday · evening · any time, empty slots left out, order kept within. */
+export function groupByDaypart<T extends { daypart?: Daypart }>(
+  list: readonly T[],
+): { slot: Slot; items: T[] }[] {
+  return [...DAYPARTS, 'any' as const]
+    .map((slot) => ({
+      slot,
+      items: list.filter((r) => (r.daypart ?? 'any') === slot),
+    }))
+    .filter((g) => g.items.length > 0);
+}
+
+/** The step dots of a turn: a ticked step is done, the rest open. */
+export function stepStates(r: StoredRoutine): DotState[] {
+  const done = doneSteps(r);
+  return stepsOf(r).map((s) => (done.has(s.id) ? 'done' : 'open'));
+}
 
 export default function RoutinesPage() {
   const routines = useLiveQuery(() => routineRepo.active().toArray(), []);
   const [view, setView] = useState<View>('due');
+  const [room, setRoom] = useState<string | null>(null);
   const [target, setTarget] = useState<RoutineTarget>(null);
   const [running, setRunning] = useState<string | null>(null);
   // A link to a routine (search, plan) opens its steps when it has some, else its form.
@@ -68,10 +118,10 @@ export default function RoutinesPage() {
 
   const sorted = useMemo(() => sortRoutines(routines ?? [], day), [routines, day]);
   const due = sorted.filter((r) => isDue(r, day));
-  const rooms = useMemo(
-    () => groupByRoom(sorted).flatMap((g) => (g.room ? [g.room] : [])),
-    [sorted],
-  );
+  const byRoom = useMemo(() => groupByRoom(sorted), [sorted]);
+  const rooms = useMemo(() => byRoom.flatMap((g) => (g.room ? [g.room] : [])), [byRoom]);
+  // A room that went away (its last routine moved or deleted) no longer filters.
+  const picked = room !== null && byRoom.some((g) => g.room === room) ? room : null;
   const none = !!routines && routines.length === 0;
   // „Im Plan · Mi“ (planner hub 2, 10b): one read for every routine (its turns are planned as `<id>:<due>`).
   // Planner day room 2a (CONCEPT-LINKS L5): a turn stands in the plan by the routine's rule – no row needed for the
@@ -86,70 +136,21 @@ export default function RoutinesPage() {
     }),
   );
 
-  const row = (r: StoredRoutine) => {
-    const who = whoseTurn(r);
-    const dueNow = isDue(r, day);
-    const steps = stepsOf(r).length;
-    const ticked = doneSteps(r).size;
-    return (
-      <ItemRow
-        key={r.id}
-        title={r.name}
-        meta={[
-          view === 'due' ? r.room : undefined,
-          describeRecurrence(r.repeat),
-          r.daypart ? tRoutines.dayparts[r.daypart] : undefined,
-          steps
-            ? ticked
-              ? tRoutines.run.progress(ticked, steps)
-              : tRoutines.stepCount(steps)
-            : undefined,
-          who ? tRoutines.turnOf(who) : undefined,
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-        onOpen={() => setTarget(r)}
-        // A routine with steps is gone through step by step; only one without is ticked by a swipe.
-        onSwipeRight={steps ? undefined : () => void markDone(r)}
-        swipeRightLabel={tRoutines.done}
-        below={marks?.get(r.id) ? <PlanMarkLink state={marks.get(r.id)} /> : undefined}
-        end={
-          <>
-            {/* "dran" is a calm word on a neutral badge: no red, no count of days. */}
-            {dueNow ? (
-              <Badge>{tRoutines.due}</Badge>
-            ) : (
-              <span>
-                {/* Said for screen readers: the date is the next time, not the last. */}
-                <span className="sr-only">{tRoutines.fields.dueDate}: </span>
-                {relativeDayLabel(r.dueDate, day)}
-              </span>
-            )}
-            {/* A routine with steps is gone through step by step; one without is ticked as a whole. */}
-            {steps ? (
-              <Button
-                size="sm"
-                variant={dueNow ? 'secondary' : 'ghost'}
-                aria-label={tRoutines.run.startFor(r.name)}
-                onClick={() => setRunning(r.id)}
-              >
-                {ticked ? tRoutines.run.resume : tRoutines.run.start}
-              </Button>
-            ) : (
-              <Button
-                size="sm"
-                variant={dueNow ? 'secondary' : 'ghost'}
-                aria-label={tRoutines.doneFor(r.name)}
-                onClick={() => void markDone(r)}
-              >
-                {tRoutines.done}
-              </Button>
-            )}
-          </>
-        }
-      />
-    );
-  };
+  const cards = (list: readonly StoredRoutine[], label: string) => (
+    <ul className={styles.cards} aria-label={label}>
+      {list.map((r) => (
+        <li key={r.id} className={styles.cell}>
+          <RoutineCard
+            r={r}
+            day={day}
+            mark={marks?.get(r.id)}
+            onOpen={() => setTarget(r)}
+            onRun={() => setRunning(r.id)}
+          />
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     <>
@@ -208,27 +209,43 @@ export default function RoutinesPage() {
           <GroupedList
             listId="routines-due"
             label={tRoutines.views.due}
-            groups={[
-              {
-                id: 'due',
-                label: tRoutines.dueGroup,
-                count: due.length,
-                children: <ItemList>{due.map(row)}</ItemList>,
-              },
-            ]}
+            groups={groupByDaypart(due).map((g) => ({
+              id: g.slot,
+              label: tRoutines.slots[g.slot],
+              count: g.items.length,
+              children: cards(g.items, tRoutines.slots[g.slot]),
+            }))}
           />
         )
       ) : (
-        <GroupedList
-          listId="routines-rooms"
-          label={tRoutines.views.all}
-          groups={groupByRoom(sorted).map((g) => ({
-            id: g.room || 'none',
-            label: g.room || tRoutines.noRoom,
-            count: g.items.length,
-            children: <ItemList>{g.items.map(row)}</ItemList>,
-          }))}
-        />
+        <>
+          {routines ? (
+            <div className={styles.rooms} role="group" aria-label={tRoutines.rooms.label}>
+              {byRoom.map((g) => (
+                <RoomTile
+                  key={g.room || 'none'}
+                  room={g.room}
+                  items={g.items}
+                  day={day}
+                  pressed={picked === g.room}
+                  onPick={() => setRoom(picked === g.room ? null : g.room)}
+                />
+              ))}
+            </div>
+          ) : null}
+          <GroupedList
+            listId="routines-rooms"
+            label={tRoutines.views.all}
+            groups={byRoom
+              .filter((g) => picked === null || g.room === picked)
+              .map((g) => ({
+                id: g.room || 'none',
+                label: g.room || tRoutines.noRoom,
+                count: g.items.length,
+                children: cards(g.items, g.room || tRoutines.noRoom),
+              }))}
+          />
+        </>
       )}
 
       <RoutineEditor target={openTarget} rooms={rooms} onClose={close} />
@@ -244,5 +261,140 @@ export default function RoutinesPage() {
         }}
       />
     </>
+  );
+}
+
+/**
+ * A routine as a step card (R1, P4–P6): the plate says whose turn it is (initials) or, with nobody named, the time of
+ * day; two chips with an icon carry the facts, the step dots how far this turn got; the foot holds the state word and
+ * the one action – „Los“ into the steps, or „Erledigt“ for a chore without steps. The title opens the form.
+ */
+function RoutineCard({
+  r,
+  day,
+  mark,
+  onOpen,
+  onRun,
+}: {
+  r: StoredRoutine;
+  day: string;
+  mark?: PlanMarkState | null;
+  onOpen: () => void;
+  onRun: () => void;
+}) {
+  const who = whoseTurn(r);
+  const dueNow = isDue(r, day);
+  const states = stepStates(r);
+  const ticked = states.filter((s) => s === 'done').length;
+  const chips: MetaChip[] = [
+    ...(who ? [{ icon: 'users' as const, label: tRoutines.turnOf(who) }] : []),
+    ...(r.daypart
+      ? [{ icon: DAYPART_ICONS[r.daypart], label: tRoutines.dayparts[r.daypart] }]
+      : []),
+    { icon: 'repeat', label: describeRecurrence(r.repeat) },
+  ];
+  return (
+    <article className={styles.card} data-testid="routine-card" data-due={dueNow ? '' : undefined}>
+      <div className={styles.head}>
+        {who ? (
+          <LeadPlate name={who} label={tRoutines.turnOf(who)} />
+        ) : (
+          <LeadPlate icon={DAYPART_ICONS[r.daypart ?? 'any']} />
+        )}
+        <button type="button" className={styles.title} onClick={onOpen}>
+          <span className={styles.name}>{r.name}</span>
+        </button>
+      </div>
+      <p className={styles.meta}>
+        <MetaChips items={chips} />
+      </p>
+      {states.length > 0 ? (
+        <p className={styles.dots}>
+          <StepDots steps={states} />
+        </p>
+      ) : null}
+      {mark ? (
+        <p className={styles.meta}>
+          <PlanMarkLink state={mark} />
+        </p>
+      ) : null}
+      <div className={styles.foot}>
+        {/* "dran" is a calm word on a neutral badge: no red, no count of days. */}
+        {dueNow ? (
+          <Badge>{tRoutines.due}</Badge>
+        ) : (
+          <span className={styles.when}>
+            {/* Said for screen readers: the date is the next time, not the last. */}
+            <span className="sr-only">{tRoutines.fields.dueDate}: </span>
+            {relativeDayLabel(r.dueDate, day)}
+          </span>
+        )}
+        {/* A routine with steps is gone through step by step; one without is ticked as a whole. */}
+        {states.length ? (
+          <Button
+            size="sm"
+            variant={dueNow ? 'secondary' : 'ghost'}
+            aria-label={tRoutines.run.startFor(r.name)}
+            onClick={onRun}
+          >
+            <Icon name="play" size={16} />
+            {ticked ? tRoutines.run.resume : tRoutines.run.start}
+          </Button>
+        ) : (
+          <Button
+            size="sm"
+            variant={dueNow ? 'secondary' : 'ghost'}
+            aria-label={tRoutines.doneFor(r.name)}
+            onClick={() => void markDone(r)}
+          >
+            {tRoutines.done}
+          </Button>
+        )}
+      </div>
+    </article>
+  );
+}
+
+/**
+ * A room as a tile (R1, P3): its picture, its name, how many routines live there and the one that comes next. A press
+ * shows only that room's cards below; a second press shows all again.
+ */
+function RoomTile({
+  room,
+  items,
+  day,
+  pressed,
+  onPick,
+}: {
+  room: string;
+  items: readonly StoredRoutine[];
+  day: string;
+  pressed: boolean;
+  onPick: () => void;
+}) {
+  // `items` come sorted: due ones first, then by day and time of day.
+  const next = items[0];
+  const name = room || tRoutines.noRoom;
+  return (
+    <button
+      type="button"
+      className={styles.room}
+      aria-pressed={pressed}
+      data-testid="routine-room"
+      onClick={onPick}
+    >
+      <LeadPlate icon={roomIcon(room)} />
+      <span className={styles.roomText}>
+        <span className={styles.roomName}>{name}</span>
+        <span className={styles.roomCount}>{tRoutines.rooms.count(items.length)}</span>
+        {next ? (
+          <span className={styles.roomNext}>
+            {isDue(next, day)
+              ? tRoutines.rooms.dueNow(next.name)
+              : tRoutines.rooms.next(next.name, relativeDayLabel(next.dueDate, day))}
+          </span>
+        ) : null}
+      </span>
+    </button>
   );
 }

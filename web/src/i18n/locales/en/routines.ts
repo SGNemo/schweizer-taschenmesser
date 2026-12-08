@@ -29,6 +29,13 @@ export const routines: Strings['routines'] & RoutinesStrings = {
   views: { label: 'Views', due: 'Due', all: 'All by room' },
   stepCount: (n: number) => (n === 1 ? '1 step' : `${n} steps`),
   dayparts: { morning: 'mornings', midday: 'middays', evening: 'evenings' },
+  slots: { morning: 'Morning', midday: 'Midday', evening: 'Evening', any: 'Any time' },
+  rooms: {
+    label: 'Rooms',
+    count: (n: number) => (n === 1 ? '1 routine' : `${n} routines`),
+    next: (name: string, when: string) => `Next: ${name}, ${when}`,
+    dueNow: (name: string) => `Due now: ${name}`,
+  },
   starts: {
     label: 'Start from',
     blank: 'Blank',
