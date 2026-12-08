@@ -221,18 +221,22 @@ export default function RoutinesPage() {
       ) : (
         <>
           {routines ? (
-            <div className={styles.rooms} role="group" aria-label={tRoutines.rooms.label}>
-              {byRoom.map((g) => (
-                <RoomTile
-                  key={g.room || 'none'}
-                  room={g.room}
-                  items={g.items}
-                  day={day}
-                  pressed={picked === g.room}
-                  onPick={() => setRoom(picked === g.room ? null : g.room)}
-                />
-              ))}
-            </div>
+            // The view starts with a short heading at the left: the phone's "⋯" lies beside it.
+            <>
+              <h2 className={styles.roomsHead}>{tRoutines.rooms.label}</h2>
+              <div className={styles.rooms} role="group" aria-label={tRoutines.rooms.label}>
+                {byRoom.map((g) => (
+                  <RoomTile
+                    key={g.room || 'none'}
+                    room={g.room}
+                    items={g.items}
+                    day={day}
+                    pressed={picked === g.room}
+                    onPick={() => setRoom(picked === g.room ? null : g.room)}
+                  />
+                ))}
+              </div>
+            </>
           ) : null}
           <GroupedList
             listId="routines-rooms"
