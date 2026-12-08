@@ -11,13 +11,59 @@ import { getPlatform } from '@/core/platform';
 import { changeWithUndo, deleteWithUndo, undoableWithToast } from '@/core/undo/withToast';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
-import { DoneTick, ItemRow, type RowMenuItem } from '@/ui';
-import { usePageWidthAtLeast } from '@/ui/pageWidth';
+import {
+  Button,
+  ItemRow,
+  LeadPlate,
+  MetaChips,
+  type IconName,
+  type MetaChip,
+  type RowMenuItem,
+} from '@/ui';
 import { donePatch, hostOf, linkOf, statusOf } from '../logic';
-import { fetchPreviewNow } from '../preview';
+import { fetchPreviewNow, usePreviewImage } from '../preview';
 import { itemRepo } from '../repo';
-import type { BookmarkItem } from '../schema';
+import type { BookmarkItem, Kind } from '../schema';
 import { tBookmarks } from '@/strings.bookmarks';
+import styles from './BookmarkRow.module.css';
+
+/** The icon of each kind: the plate that leads a row or a card (CONCEPT ui-ideas-2026-12 P4, package M1). */
+export const KIND_ICONS: Record<Kind, IconName> = {
+  link: 'globe',
+  read: 'text',
+  watch: 'play',
+  book: 'bookmark',
+  place: 'mapPin',
+  buy: 'cart',
+  try: 'target',
+  idea: 'sparkles',
+  other: 'note',
+};
+
+/** Done as the verb of the kind: „Gesehen“, „Gelesen“, „Gekauft“ (package M1). */
+export const doneVerbOf = (kind: Kind): string => tBookmarks.doneVerbs[kind] ?? tBookmarks.done;
+
+/**
+ * The facts of an item as icon chips (P5): its kind, its site, then its tags; past the second they are counted as
+ * "+n" and stand in the editor.
+ */
+export function bookmarkChips(item: BookmarkItem, site = hostOf(item.url)): MetaChip[] {
+  return [
+    { icon: KIND_ICONS[item.kind], label: tBookmarks.kinds[item.kind] ?? item.kind },
+    ...(site ? [{ icon: 'globe' as const, label: site }] : []),
+    ...item.tags.map((tag) => ({ icon: 'hash' as const, label: `#${tag}` })),
+  ];
+}
+
+/** The state word beside the chips: „Angefangen“ or the done verb; an open item says nothing. */
+export function stateWord(item: BookmarkItem): string | undefined {
+  const status = statusOf(item);
+  return status === 'done'
+    ? doneVerbOf(item.kind)
+    : status === 'started'
+      ? tBookmarks.statuses.started
+      : undefined;
+}
 
 /**
  * The "⋯" entries of one saved item: edit, copy the link, filter by one of its tags (only where
@@ -57,7 +103,7 @@ export function bookmarkMenu(
       ? [
           {
             id: 'done',
-            label: tBookmarks.markDone,
+            label: item.kind === 'link' ? tBookmarks.markDone : doneVerbOf(item.kind),
             onSelect: () => setDone(item, true),
           },
         ]
@@ -180,7 +226,7 @@ export function bookmarkMenu(
  * Ticks an item off or reopens it, undoable (the done tick, the right swipe and the menu). Done ends „begonnen“; the
  * tick that reopens keeps it, the menu's „Wieder öffnen“ (`restart`) clears it as well.
  */
-const setDone = (item: Stored<BookmarkItem>, done: boolean, restart = false) =>
+export const setDone = (item: Stored<BookmarkItem>, done: boolean, restart = false) =>
   void changeWithUndo(() =>
     itemRepo.update(item.id, {
       ...donePatch(done),
@@ -193,10 +239,10 @@ const removeBookmark = (item: Stored<BookmarkItem>) =>
   void deleteWithUndo(() => itemRepo.remove(item.id));
 
 /**
- * One saved item: the title is the one link (an item with an address opens it in a new tab, one
- * without opens the editor), one context line (type, domain, tags as text), the done box and a "⋯"
- * menu for everything else. On the phone the line leaves the tags out (0b-8 follow-up 15: they wrapped it to a
- * second line, rows 104 px); the "⋯" menu filters by them, the editor and the wide list show them.
+ * One saved item: a plate of its kind leads (the preview picture when there is one; "Bilder: Aufgeräumt" keeps the
+ * plate), the title is the one link (an item with an address opens it in a new tab, one without opens the editor),
+ * at most two fact chips and a state word, done as the verb of its kind at the end („Gesehen“), and a "⋯" menu for
+ * everything else. No tick: the Merkliste holds wishes, not duties (decisions/modules-ui-ideas, 2026-12-07).
  * Under the line: the shared mark „Im Plan · Mi“ (`mark`, read by the page for all rows from the planner, with
  * `inPlan` as its fallback) – in `below`, since the line is inside the row's link or button.
  */
@@ -214,9 +260,11 @@ export function BookmarkRow({
   onFilterTag: (tag: string) => void;
   onRead?: (item: Stored<BookmarkItem>) => void;
 }) {
-  const narrow = usePageWidthAtLeast(48) === false;
   // „In den Plan“ in ⋯ only while there is a plan: the field stays stored when the planner is switched off.
   const planner = useModuleStates()?.planner === true;
+  const picture = usePreviewImage(item.id, item.preview?.image);
+  const verb = doneVerbOf(item.kind);
+  const word = stateWord(item);
   return (
     <ItemRow
       title={item.title}
@@ -224,25 +272,26 @@ export function BookmarkRow({
       onOpen={() => onEdit(item)}
       done={item.done}
       onSwipeRight={() => setDone(item, !item.done)}
-      swipeRightLabel={item.done ? tBookmarks.markOpen : tBookmarks.done}
+      swipeRightLabel={item.done ? tBookmarks.markOpen : verb}
       onSwipeLeft={() => removeBookmark(item)}
       swipeLeftLabel={t.actions.delete}
-      lead={
-        <DoneTick
-          label={`${tBookmarks.done}: ${item.title}`}
-          data-row-tick
-          checked={item.done}
-          onChange={(on) => setDone(item, on)}
-        />
+      lead={<LeadPlate icon={KIND_ICONS[item.kind]} picture={picture} />}
+      meta={<MetaChips items={bookmarkChips(item)} state={word} />}
+      end={
+        item.done || item.kind === 'link' ? undefined : (
+          <Button
+            variant="ghost"
+            size="sm"
+            className={styles.verb}
+            data-row-tick
+            data-testid="bookmark-done"
+            aria-label={tBookmarks.doneVerbNamed(verb, item.title)}
+            onClick={() => setDone(item, true)}
+          >
+            {verb}
+          </Button>
+        )
       }
-      meta={[
-        tBookmarks.kinds[item.kind],
-        statusOf(item) === 'started' ? tBookmarks.statuses.started : undefined,
-        hostOf(item.url),
-        ...(narrow ? [] : item.tags.map((x) => `#${x}`)),
-      ]
-        .filter(Boolean)
-        .join(' · ')}
       below={mark && item.kind !== 'link' && !item.done ? <PlanMarkLink state={mark} /> : undefined}
       menu={bookmarkMenu(item, {
         edit: onEdit,

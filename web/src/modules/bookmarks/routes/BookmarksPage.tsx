@@ -16,6 +16,7 @@ import {
   Icon,
   ItemList,
   ItemRow,
+  LeadPlate,
   PageAction,
   PageHeader,
   RowMenu,
@@ -36,9 +37,11 @@ import {
   groupLinks,
   GROUPINGS,
   hostOf,
+  isWeekendNear,
   lastLetGo,
   linkOf,
   normalizeUrl,
+  pickNext,
   tagCounts,
   thinkGroup,
   type Filter,
@@ -89,7 +92,9 @@ export default function BookmarksPage() {
     moduleSettings.defaults as never,
   );
   const prefs = stored ?? (moduleSettings.defaults as BookmarksSettings);
-  const grouping: Grouping = prefs.groupBy;
+  const pinboard = prefs.view === 'cards';
+  // M1: the pinboard stands in shelves by kind or collection, never by date: "Zuletzt hinzugefügt" is the list's.
+  const grouping: Grouping = pinboard && prefs.groupBy === 'recent' ? 'kind' : prefs.groupBy;
   const navigate = useNavigate();
   const read = (i: { id: string }) => void navigate(`/bookmarks/read/${i.id}`);
   const [filter, setFilter] = useState<Filter>({ view: 'open', kind: 'all', query: '' });
@@ -126,17 +131,10 @@ export default function BookmarksPage() {
   );
   const marks = usePlanMarks('bookmarks', markThings);
   const tags = useMemo(() => tagCounts(items ?? []), [items]);
-  const openItems = useMemo(() => (items ?? []).filter((i) => !i.done), [items]);
-  // Head context line: the biggest kinds among the open entries ("3 Lesen · 2 Ansehen").
-  const kindLine = useMemo(() => {
-    const n = new Map<string, number>();
-    for (const i of openItems) n.set(i.kind, (n.get(i.kind) ?? 0) + 1);
-    return [...n.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 3)
-      .map(([k, c]) => `${c} ${tBookmarks.kinds[k] ?? k}`)
-      .join(' · ');
-  }, [openItems]);
+  const planner = useModuleStatesOn('planner');
+  // M1: the head counts what to pick next ("3 fürs Wochenende", the widget's three), never what waits ("31 offen");
+  // its line names them.
+  const next = useMemo(() => pickNext(items ?? [], 3, planner), [items, planner]);
   // "Lesezeichen": links as tiles, the first tag is the group (the former "Apps & Links").
   const links = useMemo(
     () =>
@@ -154,7 +152,6 @@ export default function BookmarksPage() {
     () => (prefs.letGoLine ? lastLetGo(items ?? [], today()) : undefined),
     [items, prefs.letGoLine],
   );
-  const planner = useModuleStatesOn('planner');
   // After "Doch nicht" focus goes to the next row's title, else to the group head (A11Y §5).
   const focusAfterLetGo = (id: string) => {
     const at = thinking.findIndex((i) => i.id === id);
@@ -210,29 +207,32 @@ export default function BookmarksPage() {
         grouping,
         today(),
         prefs.sort,
-      ).map((g) => ({
-        id: g.id,
-        label:
+      ).map((g) => {
+        const label =
           grouping === 'recent'
             ? tBookmarks.recent[g.id as keyof typeof tBookmarks.recent]
             : grouping === 'kind'
               ? tBookmarks.kinds[g.id]!
-              : g.tag || tBookmarks.noGroup,
-        count: g.items.length,
-        children:
-          prefs.view === 'cards' ? (
-            <div className={styles.cards}>
+              : g.tag || tBookmarks.noGroup;
+        return {
+          id: g.id,
+          label,
+          count: g.items.length,
+          children: pinboard ? (
+            // A shelf: one row of cards to scroll sideways, like "Zuletzt gespielt" (M1).
+            <ul className={styles.shelf} aria-label={label}>
               {g.items.map((i) => (
-                <BookmarkCard
-                  key={i.id}
-                  item={i}
-                  mark={marks?.get(i.id)}
-                  onEdit={setTarget}
-                  onFilterTag={filterTag}
-                  onRead={read}
-                />
+                <li key={i.id} className={styles.shelfItem}>
+                  <BookmarkCard
+                    item={i}
+                    mark={marks?.get(i.id)}
+                    onEdit={setTarget}
+                    onFilterTag={filterTag}
+                    onRead={read}
+                  />
+                </li>
               ))}
-            </div>
+            </ul>
           ) : (
             <ItemList>
               {g.items.map((i) => (
@@ -247,9 +247,10 @@ export default function BookmarksPage() {
               ))}
             </ItemList>
           ),
-      })),
+        };
+      }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [shown, thinking, grouping, prefs.view, prefs.sort, marks],
+    [shown, thinking, grouping, pinboard, prefs.sort, marks],
   );
   const sameTag = (a?: string, b?: string) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
   function filterTag(tag: string) {
@@ -298,7 +299,7 @@ export default function BookmarksPage() {
       checked: prefs.sort === m,
       onSelect: () => void setPrefs({ sort: m satisfies SortMode }),
     })),
-    ...GROUPINGS.map((g) => ({
+    ...GROUPINGS.filter((g) => !pinboard || g !== 'recent').map((g) => ({
       id: `group-${g}`,
       group: tBookmarks.groupBy,
       label: t.bookmarks.groupings[g],
@@ -328,13 +329,13 @@ export default function BookmarksPage() {
 
   return (
     <>
-      {items && items.length > 0 ? (
+      {next.length > 0 ? (
         <HeroSlot area="figure">
           <HeroFigure
             label={tBookmarks.title}
-            value={String(openItems.length)}
-            unit={tBookmarks.figureUnit(openItems.length)}
-            detail={kindLine || undefined}
+            value={String(next.length)}
+            unit={isWeekendNear(today()) ? tBookmarks.figureWeekend : tBookmarks.figureNext}
+            detail={next.map((i) => i.title).join(' · ') || undefined}
             testId="bookmarks-open"
           />
         </HeroSlot>
@@ -418,10 +419,11 @@ export default function BookmarksPage() {
                 {list.map((i) => {
                   const link = linkOf(i.url);
                   return (
+                    // M1: a bookmark is a small icon tile – the site's plate and the name; the address is the title's.
                     <ItemRow
                       key={i.id}
                       title={i.title}
-                      meta={hostOf(i.url)}
+                      lead={<LeadPlate name={hostOf(i.url) ?? i.title} />}
                       onOpen={
                         link ? () => void getPlatform().app.openUrl(link) : () => setTarget(i)
                       }

@@ -3,25 +3,32 @@ import type { Stored } from '@/core/db/types';
 import { PlanMarkLink } from '@/core/entitylinks/PlanMark';
 import type { PlanMarkState } from '@/core/entitylinks/planMarkRead';
 import { useModuleStates } from '@/core/modules/activation';
-import { RowMenu } from '@/ui';
+import { useUiStore } from '@/stores/ui';
+import { Button, LeadPlate, MetaChips, RowMenu } from '@/ui';
 import { hostOf, linkOf, statusOf } from '../logic';
 import { usePreviewImage } from '../preview';
-import type { BookmarkItem } from '../schema';
-import { bookmarkMenu } from './BookmarkRow';
+import type { BookmarkItem, Kind } from '../schema';
+import {
+  bookmarkChips,
+  bookmarkMenu,
+  doneVerbOf,
+  KIND_ICONS,
+  setDone,
+  stateWord,
+} from './BookmarkRow';
 import styles from './BookmarkCard.module.css';
 import { tBookmarks } from '@/strings.bookmarks';
 
-/** First letter of the site (or the title) on a tile in the module hue: the card's "picture" without a preview. */
-const monogramOf = (item: BookmarkItem): string =>
-  (hostOf(item.url) ?? item.title)
-    .replace(/^[^\p{L}\p{N}]+/u, '')
-    .charAt(0)
-    .toUpperCase() || '·';
+/** The shape of a card's picture by kind (P2, P3): a film is a poster, a book stands upright, the rest is wide. */
+export const shapeOf = (kind: Kind): 'poster' | 'upright' | 'wide' =>
+  kind === 'watch' ? 'poster' : kind === 'book' ? 'upright' : 'wide';
 
 /**
- * One saved item as a card on the pinboard: the picture of the link (or a monogram tile), the title as
- * the one link, a context line (type, status, site) and the tags as text. The status is a word, never
- * only a colour.
+ * One saved item as a card on the pinboard (package M1). The preview picture of the page, shaped by kind (a film as a
+ * poster, a book upright, a link wide), carries what the thing looks like; without one – and always under "Bilder:
+ * Aufgeräumt" – a plate of its kind leads the title. The title is the one link, at most two fact chips and a state
+ * word follow (P5), done is the verb of the kind at the foot („Gesehen“, „Gelesen“, „Gekauft“) beside "⋯". The state
+ * is a word, never only a colour.
  */
 export function BookmarkCard({
   item,
@@ -31,88 +38,107 @@ export function BookmarkCard({
   mark,
 }: {
   item: Stored<BookmarkItem>;
-  /** The plan mark „Im Plan · Mi“ (`usePlanMarks`), last on the context line. */
+  /** The plan mark „Im Plan · Mi“ (`usePlanMarks`), under the chips. */
   mark?: PlanMarkState | null;
   onEdit: (item: Stored<BookmarkItem>) => void;
   onFilterTag: (tag: string) => void;
   onRead?: (item: Stored<BookmarkItem>) => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const tidy = useUiStore((s) => s.pictures === 'tidy');
   const image = usePreviewImage(item.id, item.preview?.image);
+  const [broken, setBroken] = useState<string | undefined>(undefined);
+  const picture = !tidy && image && broken !== image ? image : undefined;
   const status = statusOf(item);
   const planner = useModuleStates()?.planner === true;
   const site = item.preview?.site ?? hostOf(item.url);
+  const verb = doneVerbOf(item.kind);
   const title = (
-    <>
-      <span className={styles.name} title={item.title}>
-        {item.title}
-      </span>
-    </>
+    <span className={styles.name} title={item.title}>
+      {item.title}
+    </span>
   );
   return (
     <article
       className={styles.card}
       data-testid="bookmark-card"
       data-status={status}
+      data-kind={item.kind}
+      data-shape={picture ? shapeOf(item.kind) : 'plate'}
       aria-label={item.title}
     >
-      <div className={styles.media} aria-hidden="true">
-        {image ? (
-          <img className={styles.image} src={image} alt="" loading="lazy" />
-        ) : (
-          <span className={styles.monogram}>{monogramOf(item)}</span>
-        )}
-      </div>
+      {picture ? (
+        <div className={styles.media} aria-hidden="true">
+          <img
+            className={styles.image}
+            src={picture}
+            alt=""
+            loading="lazy"
+            onError={() => setBroken(picture)}
+          />
+        </div>
+      ) : null}
       <div className={styles.body}>
-        {linkOf(item.url) ? (
-          <a
-            className={styles.link}
-            href={linkOf(item.url)}
-            target="_blank"
-            rel="noreferrer noopener"
-          >
-            {title}
-          </a>
-        ) : (
-          <button type="button" className={styles.link} onClick={() => onEdit(item)}>
-            {title}
-          </button>
-        )}
+        <div className={styles.head}>
+          {picture ? null : (
+            <LeadPlate
+              icon={KIND_ICONS[item.kind]}
+              name={item.kind === 'link' ? site : undefined}
+            />
+          )}
+          {linkOf(item.url) ? (
+            <a
+              className={styles.link}
+              href={linkOf(item.url)}
+              target="_blank"
+              rel="noreferrer noopener"
+            >
+              {title}
+            </a>
+          ) : (
+            <button type="button" className={styles.link} onClick={() => onEdit(item)}>
+              {title}
+            </button>
+          )}
+        </div>
         <p className={styles.meta}>
-          {[
-            tBookmarks.kinds[item.kind],
-            status === 'open' ? undefined : tBookmarks.statuses[status],
-            site,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-          {mark && item.kind !== 'link' && !item.done ? (
-            <>
-              {' · '}
-              <PlanMarkLink state={mark} />
-            </>
-          ) : null}
+          <MetaChips items={bookmarkChips(item, site)} state={stateWord(item)} />
         </p>
+        {mark && item.kind !== 'link' && !item.done ? (
+          <p className={styles.meta}>
+            <PlanMarkLink state={mark} />
+          </p>
+        ) : null}
         {item.preview?.description ? (
           <p className={styles.description}>{item.preview.description}</p>
         ) : null}
-        {item.tags.length > 0 ? (
-          <p className={styles.tags}>{item.tags.map((x) => `#${x}`).join(' ')}</p>
-        ) : null}
       </div>
-      <div className={styles.menu}>
-        <RowMenu
-          label={`${tBookmarks.moreOptions}: ${item.title}`}
-          open={menuOpen}
-          onOpenChange={setMenuOpen}
-          items={bookmarkMenu(item, {
-            edit: onEdit,
-            filterTag: onFilterTag,
-            read: onRead,
-            preview: true,
-            plan: planner,
-          })}
-        />
+      <div className={styles.foot}>
+        {item.done || item.kind === 'link' ? null : (
+          <Button
+            variant="ghost"
+            size="sm"
+            data-testid="bookmark-done"
+            aria-label={tBookmarks.doneVerbNamed(verb, item.title)}
+            onClick={() => setDone(item, true)}
+          >
+            {verb}
+          </Button>
+        )}
+        <span className={styles.menu}>
+          <RowMenu
+            label={`${tBookmarks.moreOptions}: ${item.title}`}
+            open={menuOpen}
+            onOpenChange={setMenuOpen}
+            items={bookmarkMenu(item, {
+              edit: onEdit,
+              filterTag: onFilterTag,
+              read: onRead,
+              preview: true,
+              plan: planner,
+            })}
+          />
+        </span>
       </div>
     </article>
   );
