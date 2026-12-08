@@ -59,7 +59,7 @@ test.describe('Habits (plan group, new module)', () => {
     const ring = card.getByRole('button', { name: 'Dehnen: Erledigt' });
     await expect(ring).toHaveAttribute('aria-pressed', 'false');
     await expect(card.getByRole('button', { name: /Zurücknehmen/ })).toHaveCount(0);
-    await expect(card.getByText('Täglich')).toBeVisible();
+    await expect(card.getByText('3 × pro Woche')).toBeVisible();
     await ring.click();
     await expect(ring).toHaveAttribute('aria-pressed', 'true');
     await expect(
