@@ -59,10 +59,7 @@ export const people: Strings['people'] & PeopleStrings = {
   wishSubject: 'Happy birthday',
   budgetLine: (budget: string, amount: string, over: boolean) =>
     over ? `Budget ${budget}, ${amount} over` : `Budget ${budget}, ${amount} left`,
-  congratsVia: { whatsapp: 'WhatsApp', tel: 'Call', mail: 'Write an email' } as Record<
-    string,
-    string
-  >,
+  congratsVia: { whatsapp: 'WhatsApp', tel: 'Call', mail: 'Email' } as Record<string, string>,
   search: 'Search people',
   empty: 'No people yet.',
   emptyFiltered: 'Nothing found.',
@@ -74,9 +71,39 @@ export const people: Strings['people'] & PeopleStrings = {
   viewPeople: 'Birthdays',
   viewGifts: 'Open gifts',
   giftsNoneOpen: 'No open gift ideas. All given.',
-  giftGivenAction: 'Given',
-  giftGivenAria: (what: string) => `Mark "${what}" as given`,
   giftGiven: 'Marked as given.',
+  giftBought: 'Marked as bought.',
+  giftStepAria: (what: string, step: string) =>
+    step === 'bought' ? `Mark “${what}” as bought` : `Mark “${what}” as given`,
+  giftsNoOccasion: 'No occasion',
+  giftsFor: (name: string) => `Gifts for ${name}`,
+  budgetBarLabel: (name: string) => `Gift budget for ${name}`,
+  reachLabel: (name: string) => `Reach ${name}`,
+  tile: {
+    giftState: (ideas: number, bought: number) =>
+      [
+        ideas > 0 ? (ideas === 1 ? '1 idea' : `${ideas} ideas`) : '',
+        bought > 0 ? `${bought} bought` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+  },
+  stage: {
+    label: 'Birthdays through the year',
+    week: (n: number) =>
+      n === 0
+        ? 'No birthdays this week'
+        : n === 1
+          ? '1 birthday this week'
+          : `${n} birthdays this week`,
+    soon: (n: number) => (n === 1 ? '1 in the next 30 days' : `${n} in the next 30 days`),
+    month: (month: string, n: number) =>
+      n === 0
+        ? `${month}: no birthdays`
+        : n === 1
+          ? `${month}: 1 birthday`
+          : `${month}: ${n} birthdays`,
+  },
   giftsEmpty: 'No gift ideas for this person yet.',
   addGift: 'Add gift idea',
   editGift: 'Edit gift idea',

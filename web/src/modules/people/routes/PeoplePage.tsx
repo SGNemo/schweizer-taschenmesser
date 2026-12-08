@@ -323,7 +323,7 @@ function PeopleList({
       <PageHeader
         title={tPeople.title}
         views={<PeopleTabs value={view} onChange={setView} />}
-        besideContent={!isEmpty && view === 'people'}
+        besideContent={!isEmpty}
       >
         {/* While nobody is there the empty state owns the filled button of the view. */}
         <PageAction
@@ -520,26 +520,23 @@ function GiftsByOccasion({
       id: `o-${occasion.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-') || 'none'}`,
       label: occasion || tPeople.giftsNoOccasion,
       count: list.length,
-      children: (
-        <ul className={styles.giftPeople} aria-label={occasion || tPeople.giftsNoOccasion}>
-          {persons.map(({ person: p, gifts: own }) => (
-            <GiftPerson
-              key={p.id}
-              person={p}
-              gifts={own}
-              all={gifts.filter((g) => g.personId === p.id)}
-              day={day}
-              onPick={() => onPick(p.id)}
-              onEdit={(g) => setEditing({ gift: g })}
-            />
-          ))}
-        </ul>
-      ),
+      // Columns (newspaper): the occasions stand side by side on a wide page; the people are the group's items.
+      children: persons.map(({ person: p, gifts: own }) => (
+        <GiftPerson
+          key={p.id}
+          person={p}
+          gifts={own}
+          all={gifts.filter((g) => g.personId === p.id)}
+          day={day}
+          onPick={() => onPick(p.id)}
+          onEdit={(g) => setEditing({ gift: g })}
+        />
+      )),
     };
   });
   return (
     <>
-      <GroupedList listId="people-gifts" groups={groups} label={tPeople.viewGifts} />
+      <GroupedList listId="people-gifts" groups={groups} label={tPeople.viewGifts} columns />
       <GiftEditor
         target={editing?.gift ?? null}
         personId={editing?.gift.personId ?? ''}
@@ -607,6 +604,7 @@ function BudgetBar({ person, gifts }: { person: Stored<Person>; gifts: readonly 
         valueText={line}
         over={left < 0}
         minFill={0.02}
+        outline
       />
       <span className={styles.budgetLine}>{line}</span>
     </div>

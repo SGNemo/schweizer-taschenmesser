@@ -49,10 +49,7 @@ export const dePeople = {
   wishSubject: 'Alles Gute zum Geburtstag',
   budgetLine: (budget: string, amount: string, over: boolean) =>
     over ? `Budget ${budget}, ${amount} überschritten` : `Budget ${budget}, noch ${amount} übrig`,
-  congratsVia: { whatsapp: 'WhatsApp', tel: 'Anrufen', mail: 'E-Mail schreiben' } as Record<
-    string,
-    string
-  >,
+  congratsVia: { whatsapp: 'WhatsApp', tel: 'Anrufen', mail: 'E-Mail' } as Record<string, string>,
   search: 'Personen durchsuchen',
   empty: 'Noch keine Personen.',
   emptyFiltered: 'Nichts gefunden.',
@@ -65,9 +62,39 @@ export const dePeople = {
   viewPeople: 'Geburtstage',
   viewGifts: 'Offene Geschenke',
   giftsNoneOpen: 'Keine offenen Geschenkideen. Alles verschenkt.',
-  giftGivenAction: 'Verschenkt',
-  giftGivenAria: (what: string) => `„${what}“ als verschenkt markieren`,
   giftGiven: 'Als verschenkt markiert.',
+  giftBought: 'Als gekauft markiert.',
+  giftStepAria: (what: string, step: string) =>
+    step === 'bought' ? `„${what}“ als gekauft markieren` : `„${what}“ als verschenkt markieren`,
+  giftsNoOccasion: 'Ohne Anlass',
+  giftsFor: (name: string) => `Geschenke für ${name}`,
+  budgetBarLabel: (name: string) => `Geschenkbudget für ${name}`,
+  reachLabel: (name: string) => `${name} erreichen`,
+  tile: {
+    giftState: (ideas: number, bought: number) =>
+      [
+        ideas > 0 ? (ideas === 1 ? '1 Idee' : `${ideas} Ideen`) : '',
+        bought > 0 ? `${bought} gekauft` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+  },
+  stage: {
+    label: 'Geburtstage im Jahr',
+    week: (n: number) =>
+      n === 0
+        ? 'Diese Woche keine Geburtstage'
+        : n === 1
+          ? '1 Geburtstag diese Woche'
+          : `${n} Geburtstage diese Woche`,
+    soon: (n: number) => (n === 1 ? '1 in den nächsten 30 Tagen' : `${n} in den nächsten 30 Tagen`),
+    month: (month: string, n: number) =>
+      n === 0
+        ? `${month}: keine Geburtstage`
+        : n === 1
+          ? `${month}: 1 Geburtstag`
+          : `${month}: ${n} Geburtstage`,
+  },
   giftsEmpty: 'Noch keine Geschenkideen für diese Person.',
   addGift: 'Geschenkidee hinzufügen',
   editGift: 'Geschenkidee bearbeiten',

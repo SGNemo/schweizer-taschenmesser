@@ -70,9 +70,11 @@ export function GiftCard({
 }) {
   const next = NEXT_STEP[g.status];
   const chips: MetaChip[] = [];
-  if (occasion && g.occasion) chips.push({ icon: 'gift', label: g.occasion });
-  if (g.date) chips.push({ icon: 'calendar', label: formatDay(g.date, 'd. MMM') });
-  if (g.priceCents !== undefined) chips.push({ icon: 'coins', label: formatMoney(g.priceCents) });
+  // Two chips at most (P5): the occasion with its day, and the price.
+  const day = g.date ? formatDay(g.date, 'd. MMM') : undefined;
+  const what = occasion ? g.occasion : undefined;
+  if (what || day) chips.push({ icon: 'calendar', label: [what, day].filter(Boolean).join(' · ') });
+  if (g.priceCents !== undefined) chips.push({ icon: 'wallet', label: formatMoney(g.priceCents) });
   return (
     <li className={styles.card} data-status={g.status}>
       <button type="button" className={styles.title} onClick={onEdit}>
