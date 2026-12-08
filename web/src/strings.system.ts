@@ -99,7 +99,7 @@ export const deSystem = {
   osTile: 'System',
   displayTile: 'Bildschirm',
   boardValue: (board: string | null, bios: string | null) =>
-    [board, bios ? `BIOS ${bios}` : null].filter(Boolean).join(' · '),
+    [board, bios && !/bios/i.test(bios) ? `BIOS ${bios}` : bios].filter(Boolean).join(' · '),
   uptimeLine: (up: string, boot: string) => `${up} · seit ${boot}`,
 } as const;
 

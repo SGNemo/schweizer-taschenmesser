@@ -84,11 +84,19 @@ describe('"Dieser Computer" as tiles (D1)', () => {
     expect(tiles.map((t) => t.id)).toEqual(['cpu', 'memory', 'board', 'display', 'audio', 'os']);
     const text = specText(tiles);
     expect(text).toContain('Prozessor: Beispiel-Prozessor 3000 · 8 Kerne, 16 Threads');
-    expect(text).toContain('Beispiel Mainboard B650');
+    expect(text).toContain('Mainboard: Beispiel Mainboard B650 · Beispiel BIOS F31');
     expect(text).toContain('2 × 8,0 GB DDR5 · 6000 MHz');
     expect(text).toContain('2560 × 1440, 144 Hz (Hauptbildschirm)');
     expect(text).toContain('3 Tage, 5 Std.');
     expect(text.split('\n')).toHaveLength(tiles.length);
+  });
+
+  it('names a BIOS value that does not say so itself', async () => {
+    const info = await createFakeSystem().info();
+    const tiles = specTiles({ ...info, hardware: { ...info.hardware, bios: 'AMI 1.20' } });
+    expect(tiles.find((t) => t.id === 'board')!.lines).toEqual([
+      'Beispiel Mainboard B650 · BIOS AMI 1.20',
+    ]);
   });
 
   it('leaves out a tile without a value', async () => {
