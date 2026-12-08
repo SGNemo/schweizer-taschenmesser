@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { getPlatform, setPlatform } from '@/core/platform';
 import { createFakeTorrent } from '@/core/platform/fakeTorrent';
 import { t } from '@/strings';
+import { tDownloads } from '@/strings.downloads';
 import {
   adoptSyncedOnce,
   DEVICE_DEFAULTS,
@@ -78,9 +79,14 @@ describe('downloads device prefs (DL10)', () => {
         }
         incoming={null}
         onIncomingHandled={() => {}}
+        currentId={null}
+        onOpen={() => {}}
+        onDeleteData={() => {}}
       />,
     );
-    expect(screen.getByRole('heading', { name: t.downloads.torrent.off.title })).toBeTruthy();
-    expect(screen.getByRole('button', { name: t.downloads.torrent.off.turnOn })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: t.downloads.torrent.title })).toBeTruthy();
+    const sw = screen.getByRole('switch', { name: tDownloads.torrentTile.switch });
+    expect(sw.getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByText(tDownloads.torrentTile.off)).toBeTruthy();
   });
 });
