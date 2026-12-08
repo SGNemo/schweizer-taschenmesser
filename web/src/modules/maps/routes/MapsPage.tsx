@@ -1278,6 +1278,15 @@ export default function MapsPage() {
                 {note}
               </p>
             ) : null}
+            {/* "Nur eigene Karte": nothing goes online, so there is nothing to show more. */}
+            {!ready && !offlineOnly ? (
+              <div>
+                <Button variant="secondary" onClick={showMap} data-testid="map-show" data-map-cover>
+                  <Icon name="map" size={18} />
+                  {tMaps.map.show}
+                </Button>
+              </div>
+            ) : null}
             {extendable && uncovered > 0 && !build.active ? (
               <div data-map-cover>
                 <Button
@@ -1291,16 +1300,6 @@ export default function MapsPage() {
               </div>
             ) : null}
           </div>
-
-          {/* "Nur eigene Karte": nothing goes online, so there is nothing to show more. */}
-          {!ready && !offlineOnly ? (
-            <div className={styles.veil}>
-              <Button variant="secondary" onClick={showMap} data-testid="map-show" data-map-cover>
-                <Icon name="map" size={18} />
-                {tMaps.map.show}
-              </Button>
-            </div>
-          ) : null}
 
           {!split ? (
             <div
