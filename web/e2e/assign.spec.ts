@@ -64,7 +64,7 @@ test.describe('"Für" – a person or client on appointments and ToDos (QA V14)'
     await expect(page.getByText('Workshop')).toHaveCount(0);
   });
 
-  test('a ToDo can be for a person: the name shows in the list and the filter narrows it', async ({
+  test('a ToDo can be for a person: the editor keeps the name and the filter narrows it', async ({
     page,
   }) => {
     await enable(page, 'people');
@@ -90,7 +90,13 @@ test.describe('"Für" – a person or client on appointments and ToDos (QA V14)'
     await dialog.getByLabel('Für', { exact: true }).selectOption({ label: 'Lena' });
     await dialog.getByRole('button', { name: /^(Speichern|.+ eintragen)$/ }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.getByText('für Lena')).toBeVisible();
+    // Since the row diet (T1) the person stands in the detail, not in the row: the editor keeps it.
+    await openEditor(page, page.getByRole('button', { name: /Zahnarzt anrufen/ }));
+    await expect(
+      page.getByRole('dialog').getByLabel('Für', { exact: true }).locator('option:checked'),
+    ).toHaveText('Lena');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
 
     await page.getByLabel('Für wen').selectOption({ label: 'Lena' });
     await expect(page.getByText('Zahnarzt anrufen').first()).toBeVisible();
