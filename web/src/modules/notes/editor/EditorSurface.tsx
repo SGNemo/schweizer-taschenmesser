@@ -45,6 +45,17 @@ export interface EditorSurfaceProps {
 
 const noTitles = (): string[] => [];
 
+/** A field that takes typing (the page's title, a search box …); the editor never takes the caret from one. */
+function isTypingField(el: Element | null): boolean {
+  if (!el) return false;
+  if (el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) return true;
+  if (el instanceof HTMLInputElement)
+    return !['button', 'submit', 'reset', 'checkbox', 'radio', 'range', 'color', 'file'].includes(
+      el.type,
+    );
+  return el instanceof HTMLElement && el.isContentEditable;
+}
+
 /** The rich-text surface (lazy chunk of the notes route). Markdown in, Markdown out. */
 export default function EditorSurface({
   initial,
@@ -89,8 +100,9 @@ export default function EditorSurface({
     extensions: noteExtensions(relay.navigate),
     content: initial,
     contentType: 'markdown',
-    // TipTap's own option (not the DOM attribute): outside a Dialog nobody reads `data-autofocus`.
-    autofocus: focusOnOpen ? 'end' : false,
+    // Not TipTap's `autofocus`: it focuses a tick later without looking, and so took the caret out of the title
+    // field while someone was already typing there (the title landed in the text). See `focusOnOpen` below.
+    autofocus: false,
     shouldRerenderOnTransaction: false,
     editorProps: {
       attributes: {
@@ -138,21 +150,21 @@ export default function EditorSurface({
           void editor.chain().setContent(markdown, { contentType: 'markdown' }).run(),
       };
     if (editor) onReady?.();
-    // The shell moves focus to the page's main region after a navigation; when that lands after the
-    // editor's own autofocus, take focus back (only from the page itself, never from a field).
+    // Caret to the end of the text once the editor is there (a tick later, as TipTap's own option did), but never
+    // out of another field the user is already typing in. The shell moves focus to the page's main region after a
+    // navigation; when that lands later, take focus back (only from the page itself).
     const timers: ReturnType<typeof setTimeout>[] = [];
     if (editor && focusOnOpen) {
+      const focusEnd = (from: (active: Element | null) => boolean) => {
+        if (editor.isDestroyed || editor.isFocused || !from(document.activeElement)) return;
+        // Synchronous: checking the focus and taking it happen in one step.
+        editor.view.dispatch(editor.state.tr.setSelection(TextSelection.atEnd(editor.state.doc)));
+        editor.view.focus();
+      };
+      timers.push(setTimeout(() => focusEnd((a) => !isTypingField(a)), 0));
       for (const ms of [50, 250]) {
         timers.push(
-          setTimeout(() => {
-            const a = document.activeElement;
-            if (
-              !editor.isDestroyed &&
-              !editor.isFocused &&
-              (a === document.body || a?.tagName === 'MAIN')
-            )
-              editor.commands.focus('end');
-          }, ms),
+          setTimeout(() => focusEnd((a) => a === document.body || a?.tagName === 'MAIN'), ms),
         );
       }
     }
