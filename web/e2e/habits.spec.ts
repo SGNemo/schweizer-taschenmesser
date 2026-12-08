@@ -43,6 +43,40 @@ test.describe('Habits (plan group, new module)', () => {
       await expect(page.getByRole('list').getByText(word, { exact: true }).first()).toBeVisible();
   });
 
+  test('G1: the ring is the button, the toast takes it back; "Verlauf" opens with the week of all habits', async ({
+    page,
+  }) => {
+    await enable(page, 'habits');
+    await page.goto('/habits?new=1');
+    await page.getByRole('dialog').getByRole('button', { name: 'Dehnen' }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^(Speichern|.+ eintragen)$/ })
+      .click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    const card = page.getByTestId('habit-card');
+    const ring = card.getByRole('button', { name: 'Dehnen: Erledigt' });
+    await expect(ring).toHaveAttribute('aria-pressed', 'false');
+    await expect(card.getByRole('button', { name: /Zurücknehmen/ })).toHaveCount(0);
+    await expect(card.getByText('Täglich')).toBeVisible();
+    await ring.click();
+    await expect(ring).toHaveAttribute('aria-pressed', 'true');
+    await expect(
+      card.getByRole('img', { name: /^Dehnen: An 1 von 7 Tagen erledigt/ }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Rückgängig' }).click();
+    await expect(ring).toHaveAttribute('aria-pressed', 'false');
+
+    await page.getByRole('button', { name: 'Verlauf', exact: true }).click();
+    const week = page.getByTestId('habit-week');
+    await expect(week.getByText('Dehnen', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('habit-week-label')).toHaveText('Diese Woche');
+    await expect(page.getByRole('button', { name: 'Woche danach' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Woche davor' }).click();
+    await expect(page.getByTestId('habit-week-label')).not.toHaveText('Diese Woche');
+  });
+
   test('the old path no longer leads away from the module', async ({ page }) => {
     await enable(page, 'habits');
     await page.goto('/habits');

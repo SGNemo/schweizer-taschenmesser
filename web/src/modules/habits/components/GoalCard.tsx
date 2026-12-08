@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Stored } from '@/core/db/types';
+import { formatList } from '@/core/i18n/format';
+import { weekdayShort } from '@/core/recurrence/describe';
+import { addDaysStr, isoWeekday, startOfWeekStr } from '@/core/time/dates';
+import { changeWithUndo, undoableWithToast } from '@/core/undo/withToast';
 import { undoable } from '@/core/undo';
-import { changeWithUndo } from '@/core/undo/withToast';
 import { t } from '@/strings';
-import { Button, Ring, RowMenu, type RowMenuItem } from '@/ui';
+import { useUiStore } from '@/stores/ui';
+import { DayDots, MetaChips, Ring, RowMenu, type DotState, type RowMenuItem } from '@/ui';
 import { markAct } from '@/ui/scene/act';
-import { dailyTarget, dayProgress, weekDone } from '../logic';
+import { dailyTarget, dayProgress, dayState, type DayState } from '../logic';
 import { archiveGoal, bump, setEntry } from '../repo';
 import type { Entry, Goal } from '../schema';
 import styles from '../habits.module.css';
@@ -14,9 +18,45 @@ import { tHabits } from '@/strings.habits';
 type StoredGoal = Stored<Goal>;
 
 /**
- * One goal today: a ring (percent of the day's target, the count inside), the name, the progress
- * as words, and the one action ("+1" for a number, "Erledigt" for a tick). Taps are silent (Ctrl+Z
- * undoes them), so a glass of water never raises a toast. A rest day greys the card and counts for nothing.
+ * A day of a habit as a day dot (G1): done, part and open as they are; a rest day and a day the habit does not ask
+ * for are both the dash (a pause, never a miss). A day after `today` is still open.
+ */
+export function dotOf(state: DayState): DotState {
+  if (state === 'partial') return 'part';
+  if (state === 'off') return 'rest';
+  return state;
+}
+
+/** The seven days of the week that holds `date` (first day per `weekStart`) with their dots and short names. */
+export function weekDots(
+  goal: Pick<Goal, 'kind' | 'target' | 'period' | 'weekdays' | 'weeklyTimes'>,
+  map: ReadonlyMap<string, Entry>,
+  date: string,
+  today: string,
+  weekStart: 1 | 7,
+): { dates: string[]; days: DotState[]; marks: string[] } {
+  const first = startOfWeekStr(date, weekStart);
+  const dates = Array.from({ length: 7 }, (_, i) => addDaysStr(first, i));
+  return {
+    dates,
+    days: dates.map((d) => (d > today ? 'open' : dotOf(dayState(goal, map.get(d), d)))),
+    marks: dates.map((d) => weekdayShort(isoWeekday(d))),
+  };
+}
+
+/** The habit's rhythm in words: „Täglich“, „Mo, Mi, Fr“ or „3 × pro Woche“. */
+export function rhythmOf(goal: Pick<Goal, 'period' | 'weekdays' | 'weeklyTimes'>): string {
+  if (goal.period === 'week') return tHabits.today.perWeek(goal.weeklyTimes ?? 3);
+  const days = goal.weekdays ?? [];
+  if (days.length === 0 || days.length === 7) return tHabits.today.daily;
+  return formatList([...days].sort((a, b) => a - b).map(weekdayShort));
+}
+
+/**
+ * One habit today as a tile (CONCEPT ui-ideas-2026-12 §2 "Gewohnheiten", package G1): the ring is the button (a
+ * number counts +1, a tick toggles done), the name, the rhythm as a chip with the day's state, and the seven day dots
+ * of this week. A tap shows a toast with "Rückgängig"; "−1", "Pausentag", "Bearbeiten" and "Archivieren" stay in "⋯".
+ * Under "Bilder: Aufgeräumt" the ring loses its arc (the count stays) and the dots become their sentence.
  */
 export function GoalCard({
   goal,
@@ -38,6 +78,7 @@ export function GoalCard({
   current?: boolean;
   onPick?: () => void;
 }) {
+  const tidy = useUiStore((s) => s.pictures === 'tidy');
   const [popped, setPopped] = useState(false);
   const [menu, setMenu] = useState(false);
   const popTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -48,6 +89,7 @@ export function GoalCard({
   const rest = Boolean(entry?.skipped) && count === 0;
   const percent = Math.round(dayProgress(goal, entry) * 100);
   const isCount = goal.kind === 'count';
+  const done = count >= 1;
 
   const pop = () => {
     setPopped(true);
@@ -55,6 +97,29 @@ export function GoalCard({
     popTimer.current = setTimeout(() => setPopped(false), 250);
   };
   const silent = (label: string, fn: () => Promise<void>) => void undoable(label, fn);
+
+  const tap = () => {
+    if (isCount) {
+      pop();
+      markAct('habits');
+      void undoableWithToast(
+        goal.name,
+        tHabits.today.counted(goal.name, count + 1, target, goal.unit),
+        () => bump(goal.id, day, 1),
+      );
+      return;
+    }
+    if (!done) {
+      pop();
+      markAct('habits');
+    }
+    void undoableWithToast(
+      goal.name,
+      done ? tHabits.today.openAgain(goal.name) : tHabits.today.doneFor(goal.name),
+      () =>
+        setEntry(goal.id, day, { count: done ? 0 : 1, skipped: undefined }).then(() => undefined),
+    );
+  };
 
   const items: RowMenuItem[] = [
     { id: 'edit', label: t.actions.edit, onSelect: onEdit },
@@ -92,91 +157,67 @@ export function GoalCard({
     },
   ];
 
-  const week = goal.period === 'week' ? weekDone(goal, map, day, weekStart) : undefined;
-  const progressText = rest
+  const state = rest
     ? tHabits.today.restOn
     : isCount
       ? tHabits.today.progress(count, target, goal.unit)
-      : count >= 1
+      : done
         ? tHabits.today.done
         : '';
+  const week = weekDots(goal, map, day, day, weekStart);
+  const face = isCount ? count : done ? '✓' : '';
 
   return (
     <li
       className={`${styles.card} ${rest ? styles.cardRest : ''} ${current ? styles.cardCurrent : ''}`}
       data-testid="habit-card"
     >
-      <span className={`${styles.ringHue} ${popped ? styles.pop : ''}`}>
-        <Ring percent={percent} size="md" label={goal.name}>
-          {isCount ? count : count >= 1 ? '✓' : ''}
-        </Ring>
-      </span>
+      <button
+        type="button"
+        className={`${styles.ringButton} ${popped ? styles.pop : ''}`}
+        aria-label={
+          isCount ? tHabits.today.plusFor(goal.name) : `${goal.name}: ${tHabits.today.markDone}`
+        }
+        aria-pressed={isCount ? undefined : done}
+        data-row-tick
+        onClick={tap}
+      >
+        {tidy ? (
+          // "Aufgeräumt": no arc; the count (or the tick) stays, the state chip says the rest in words.
+          <span className={styles.ringPlain} aria-hidden="true">
+            {face}
+          </span>
+        ) : (
+          <span className={styles.ringHue} aria-hidden="true">
+            <Ring percent={percent} size="md" label={goal.name}>
+              {face}
+            </Ring>
+          </span>
+        )}
+      </button>
       {onPick ? (
-        // Wide page: the name and its line are the row's button, it shows the goal's history in the panel.
+        // Wide page: the name is the tile's button, it shows the goal's history in the panel.
         <button
           type="button"
-          className={styles.pick}
+          className={`${styles.name} ${styles.pick}`}
           data-row
           aria-current={current ? 'true' : undefined}
           onClick={onPick}
         >
-          <span className={styles.name}>{goal.name}</span>
-          <span className={styles.meta}>
-            {[progressText, week ? tHabits.today.weekProgress(week.done, week.of) : '']
-              .filter(Boolean)
-              .join(' · ')}
-          </span>
+          {goal.name}
         </button>
       ) : (
-        <div>
-          <p className={styles.name}>{goal.name}</p>
-          <p className={styles.meta}>
-            {[progressText, week ? tHabits.today.weekProgress(week.done, week.of) : '']
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-        </div>
+        <p className={styles.name}>{goal.name}</p>
       )}
-      <div className={styles.actions}>
-        {isCount ? (
-          // U09: a card action is a quiet everyday tap; the page head keeps the one filled button.
-          <Button
-            variant="secondary"
-            size="sm"
-            aria-label={tHabits.today.plusFor(goal.name)}
-            onClick={() => {
-              pop();
-              markAct('habits');
-              silent(goal.name, () => bump(goal.id, day, 1));
-            }}
-          >
-            {tHabits.today.plus}
-          </Button>
-        ) : (
-          // QA 7 M3: "Erledigt" is the open question (secondary); once done, "Zurücknehmen" is a quiet ghost
-          // beside the ring's check, so the two states do not look alike.
-          <Button
-            variant={count >= 1 ? 'ghost' : 'secondary'}
-            size="sm"
-            aria-pressed={count >= 1}
-            aria-label={`${goal.name}: ${count >= 1 ? tHabits.today.undo : tHabits.today.markDone}`}
-            onClick={() => {
-              if (count < 1) {
-                pop();
-                markAct('habits');
-              }
-              silent(goal.name, () =>
-                setEntry(goal.id, day, { count: count >= 1 ? 0 : 1, skipped: undefined }).then(
-                  () => undefined,
-                ),
-              );
-            }}
-          >
-            {count >= 1 ? tHabits.today.undo : tHabits.today.markDone}
-          </Button>
-        )}
+      <span className={styles.menu}>
         <RowMenu label={goal.name} open={menu} onOpenChange={setMenu} items={items} />
-      </div>
+      </span>
+      <span className={styles.meta}>
+        <MetaChips items={[{ icon: 'repeat', label: rhythmOf(goal) }]} state={state || undefined} />
+      </span>
+      <span className={styles.dots}>
+        <DayDots days={week.days} marks={week.marks} name={goal.name} />
+      </span>
     </li>
   );
 }

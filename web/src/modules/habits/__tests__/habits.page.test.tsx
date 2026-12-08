@@ -33,6 +33,7 @@ beforeEach(async () => {
   await db.table('habits_goal').clear();
   await db.table('habits_entry').clear();
   await db.table('_settings').clear();
+  useUiStore.getState().setPictures('playful');
 });
 afterEach(() => {
   cleanup();
@@ -75,13 +76,16 @@ describe('Habits page', () => {
     expect(primaries.map((b) => b.textContent)).toEqual(['Gewohnheit eintragen']);
   });
 
-  it('a tap on +1 counts one glass; the menu takes it back and sets a rest day', async () => {
+  it('a tap on the ring counts one glass (toast with Rückgängig); the menu sets a rest day', async () => {
     const g = await water();
     draw();
     const card = await screen.findByTestId('habit-card');
     expect(within(card).getByText('0 von 8 Gläser')).toBeVisible();
     await userEvent.click(within(card).getByRole('button', { name: '+1 Wasser trinken' }));
     await waitFor(async () => expect((await entryRepo.get(entryId(g.id, DAY)))?.count).toBe(1));
+    await waitFor(() =>
+      expect(useUiStore.getState().toasts.at(-1)?.message).toBe('Wasser trinken: 1 von 8 Gläser'),
+    );
     await userEvent.click(within(card).getByRole('button', { name: 'Wasser trinken' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Pausentag' }));
     await waitFor(async () => {
@@ -92,7 +96,7 @@ describe('Habits page', () => {
     expect(await screen.findByText('Pausentag: heute zählt nicht.')).toBeVisible();
   });
 
-  it('a yes/no goal toggles done and back', async () => {
+  it('G1: the ring of a yes/no goal is the button; it toggles done and back, each with a toast', async () => {
     const g = await goalRepo.create({
       name: 'Dehnen',
       kind: 'yesno',
@@ -103,15 +107,77 @@ describe('Habits page', () => {
     });
     draw();
     resetActs();
-    await userEvent.click(await screen.findByRole('button', { name: 'Dehnen: Erledigt' }));
+    const ring = await screen.findByRole('button', { name: 'Dehnen: Erledigt' });
+    expect(ring).toHaveAttribute('aria-pressed', 'false');
+    // the words "Erledigt" and "Zurücknehmen" as buttons are gone (G1)
+    expect(screen.queryByRole('button', { name: 'Dehnen: Zurücknehmen' })).toBeNull();
+    await userEvent.click(ring);
     // the tick is the user's own act: the garden may open the bloom (living scenes, package 4)
     expect(actedRecently(['habits'])).toBe(true);
     await waitFor(async () => expect((await entryRepo.get(entryId(g.id, DAY)))?.count).toBe(1));
+    await waitFor(() =>
+      expect(useUiStore.getState().toasts.at(-1)?.message).toBe('Dehnen: geschafft'),
+    );
+    expect(useUiStore.getState().toasts.at(-1)?.action?.label).toBe('Rückgängig');
+    await waitFor(() => expect(ring).toHaveAttribute('aria-pressed', 'true'));
     resetActs();
-    await userEvent.click(await screen.findByRole('button', { name: 'Dehnen: Zurücknehmen' }));
+    await userEvent.click(ring);
     // taking it back celebrates nothing
     expect(actedRecently(['habits'])).toBe(false);
     await waitFor(async () => expect((await entryRepo.get(entryId(g.id, DAY)))?.count).toBe(0));
+  });
+
+  it('G1: a tile shows the rhythm chip and this week as day dots', async () => {
+    const g = await water();
+    await setEntry(g.id, '2026-11-02', { count: 8 });
+    await setEntry(g.id, '2026-11-03', { count: 3 });
+    draw();
+    const card = await screen.findByTestId('habit-card');
+    expect(within(card).getByText('Täglich')).toBeVisible();
+    await waitFor(() =>
+      expect(
+        within(card).getByRole('img', {
+          name: 'Wasser trinken: An 1 von 7 Tagen erledigt, an 1 Tag teilweise',
+        }),
+      ).toBeVisible(),
+    );
+  });
+
+  it('G1: under "Bilder: Aufgeräumt" the dots are their sentence and the ring has no arc', async () => {
+    useUiStore.getState().setPictures('tidy');
+    await water();
+    draw();
+    const card = await screen.findByTestId('habit-card');
+    expect(within(card).getByText('Wasser trinken: An 0 von 7 Tagen erledigt')).toBeVisible();
+    expect(
+      within(card).getByRole('button', { name: '+1 Wasser trinken' }).querySelector('svg'),
+    ).toBeNull();
+    expect(within(card).getByText('0 von 8 Gläser')).toBeVisible();
+  });
+
+  it('G1: "Verlauf" opens with the week of all habits; ‹ pages back, › never past this week', async () => {
+    const g = await water();
+    await goalRepo.create({
+      name: 'Lesen',
+      kind: 'yesno',
+      target: 1,
+      period: 'day',
+      weeklyTimes: 3,
+      order: 1,
+    });
+    await setEntry(g.id, '2026-10-28', { count: 8 });
+    draw('/habits?view=history');
+    const week = await screen.findByTestId('habit-week');
+    await waitFor(() => expect(within(week).getAllByRole('listitem')).toHaveLength(2));
+    expect(screen.getByTestId('habit-week-label')).toHaveTextContent('Diese Woche');
+    const next = screen.getByRole('button', { name: 'Woche danach' });
+    expect(next).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Woche davor' }));
+    expect(screen.getByTestId('habit-week-label')).not.toHaveTextContent('Diese Woche');
+    expect(
+      within(week).getByRole('img', { name: 'Wasser trinken: An 1 von 7 Tagen erledigt' }),
+    ).toBeVisible();
+    expect(next).toBeEnabled();
   });
 
   it('creates the water goal from the template, with a reminder window', async () => {
