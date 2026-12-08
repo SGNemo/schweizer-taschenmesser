@@ -11,6 +11,7 @@ import {
   Icon,
   ItemList,
   ItemRow,
+  LeadPlate,
   PageAction,
   PageHeader,
   SplitView,
@@ -175,6 +176,7 @@ export default function HabitsPage() {
             {/* The day the list is about; on the phone it is the page's first line. */}
             <p className={styles.dayLine}>{formatDay(day, 'EEEE, d. MMMM')}</p>
             <div className={styles.today}>
+              {/* G1: habit tiles, two or three per row; the ring of each is its button. */}
               <ul className={styles.cards} aria-label={tHabits.tabs.today}>
                 {planned.map((g) => (
                   <GoalCard
@@ -207,6 +209,7 @@ export default function HabitsPage() {
             {(archived ?? []).map((g) => (
               <ItemRow
                 key={g.id}
+                lead={<LeadPlate name={g.name} />}
                 title={g.name}
                 onOpen={() => setTarget(g)}
                 end={

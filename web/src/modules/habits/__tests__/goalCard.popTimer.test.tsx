@@ -36,7 +36,7 @@ describe('GoalCard pop animation timer', () => {
         />
       </ul>,
     );
-    fireEvent.click(screen.getByRole('button', { name: '+1 Wasser trinken' }));
+    fireEvent.click(screen.getByRole('button', { name: /^\+1 Wasser trinken/ }));
     expect(vi.getTimerCount()).toBeGreaterThan(0);
     unmount();
     expect(vi.getTimerCount()).toBe(0);

@@ -58,19 +58,34 @@ export const deHabits = {
     progress: (n: number, target: number, unit?: string) =>
       `${n} von ${target}${unit ? ` ${unit}` : ''}`,
     done: 'Geschafft',
-    plus: '+1',
     minus: '−1',
     markDone: 'Erledigt',
-    undo: 'Zurücknehmen',
     rest: 'Pausentag',
     restOn: 'Pausentag: heute zählt nicht.',
     restOff: 'Pausentag aufheben',
-    weekProgress: (done: number, of: number) => `${done} von ${of} diese Woche`,
+    /** The toasts of a tap on the ring (G1: the ring is the button, "Rückgängig" in the toast). */
+    counted: (name: string, n: number, target: number, unit?: string) =>
+      `${name}: ${n} von ${target}${unit ? ` ${unit}` : ''}`,
+    doneFor: (name: string) => `${name}: geschafft`,
+    openAgain: (name: string) => `${name}: wieder offen`,
+    /** The rhythm chip of a tile. */
+    daily: 'Täglich',
+    perWeek: (n: number) => `${n} × pro Woche`,
     plusFor: (name: string) => `+1 ${name}`,
+    /** The ring's name on a counted habit: it holds the count the ring shows (axe: label in name). */
+    plusNow: (name: string, n: number, target: number, unit?: string) =>
+      `+1 ${name}, jetzt ${n} von ${target}${unit ? ` ${unit}` : ''}`,
     minusFor: (name: string) => `−1 ${name}`,
     nothing: 'Heute ist nichts geplant.',
   },
   history: {
+    /** G1: the week of all habits (rows = habits, columns = days) above the single habit's year. */
+    week: 'Die Woche',
+    thisWeek: 'Diese Woche',
+    range: (from: string, to: string) => `${from} – ${to}`,
+    prevWeek: 'Woche davor',
+    nextWeek: 'Woche danach',
+    single: 'Eine Gewohnheit',
     pick: 'Gewohnheit',
     last30: 'Letzte 30 Tage',
     ofDays: (done: number, of: number) => `${done} von ${of} geplanten Tagen`,

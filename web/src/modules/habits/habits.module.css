@@ -33,31 +33,31 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  /* Identity 4.0: the goals of today are rows of one raised surface, parted by hairlines. */
+  /* G1: habit tiles, two or three per row (never four: the `max()` keeps a tile at least a third of the row); one on
+     the phone, where seven day dots with their names need the width. */
   display: grid;
-  border-radius: var(--radius-lg);
-  background: var(--surface-raised);
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(max(15rem, calc((100% - 2 * var(--grid-gap)) / 3)), 1fr)
+  );
+  gap: var(--grid-gap);
 }
-/* No `overflow: hidden` on the surface (it would cut the row's "⋯" menu): the outer rows are rounded instead. */
-.card:first-child {
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-}
-.card:last-child {
-  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-}
-.card:only-child {
-  border-radius: var(--radius-lg);
-}
+/* A tile: the ring (the button) and the name on top, the rhythm chip, then this week's day dots. */
 .card {
   display: grid;
-  /* minmax(0, …): a long name wraps instead of pushing the card past a 390 px window (QA round 4). */
   grid-template-columns: auto minmax(0, 1fr) auto;
+  /* "⋯" sits at the end of the dots row, so the name keeps the tile's width beside the ring (seed floor: text ≥ 144 px
+     beside the detail panel at 1100 px). */
+  grid-template-areas:
+    'ring name name'
+    'ring meta meta'
+    'dots dots menu';
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-}
-.card + .card {
-  border-top: 1px solid var(--border);
+  column-gap: var(--space-3);
+  row-gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-4) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
 }
 .cardRest {
   background: var(--surface-2);
@@ -66,41 +66,122 @@
 .cardCurrent {
   background: var(--surface-sunken);
 }
-.pick {
-  display: grid;
+.ringButton {
+  grid-area: ring;
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--touch);
   min-height: var(--touch);
-  align-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+/* "Bilder: Aufgeräumt": the ring without its arc, the count or tick on a quiet disc. */
+.ringPlain {
+  display: inline-grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-full);
+  border: 2px solid var(--border-strong);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: var(--font-num);
+}
+.ringButton[aria-pressed='true'] .ringPlain {
+  border-color: var(--module-color);
+}
+.pick {
+  min-height: var(--touch);
   padding: 0;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
+  font-weight: var(--weight-semibold);
   text-align: start;
   cursor: pointer;
 }
 .name {
+  grid-area: name;
+  align-self: end;
   margin: 0;
   font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
 }
+.menu {
+  grid-area: menu;
+  align-self: center;
+}
 .meta {
-  margin: 0;
+  grid-area: meta;
+  align-self: start;
+  min-width: 0;
   color: var(--text-muted);
   font-size: var(--text-sm);
 }
-.actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
+.dots {
+  grid-area: dots;
 }
 .pop {
-  display: inline-flex;
   animation: ring-pop var(--dur) var(--ease-out);
 }
 @keyframes ring-pop {
   50% {
     transform: scale(1.12);
   }
+}
+/* G1: the week of all habits in "Verlauf", rows = habits, columns = days. */
+.weekSection {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+.weekHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.weekPager {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.weekLabel {
+  min-width: 8rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: var(--font-num);
+}
+.matrix {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.matrixRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--row-h);
+  padding: var(--space-2) var(--space-4);
+}
+.matrixRow + .matrixRow {
+  border-top: 1px solid var(--border);
+}
+.matrixName {
+  overflow-wrap: anywhere;
+}
+.singleTitle {
+  margin-bottom: var(--space-2);
 }
 .section {
   margin-top: var(--space-5);
@@ -202,6 +283,9 @@
 }
 
 /* The rings take the module hue (the shared Ring uses the accent; this only recolours the arc). */
+.ringHue {
+  display: inline-flex;
+}
 .ringHue svg circle:last-child {
   stroke: var(--module-color);
 }
