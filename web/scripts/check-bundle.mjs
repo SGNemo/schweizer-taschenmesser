@@ -23,7 +23,7 @@
  *   node scripts/check-bundle.mjs --budget <path>       compare with another budget file
  *   node scripts/check-bundle.mjs --enforce             blocking (CI): exit 1 on a gate error or nothing to measure
  *   node scripts/check-bundle.mjs --base-budget <path>  budget of the PR's base commit (checks raises; missing = none)
- *   node scripts/check-bundle.mjs --accepted            the PR carries the label (also env BUNDLE_BUDGET_ACCEPTED=1)
+ *   BUNDLE_BUDGET_ACCEPTED=1 node scripts/check-bundle.mjs --enforce   the PR carries the label
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -34,6 +34,7 @@ import {
   BLOCKING_METRICS,
   BUDGET_LABEL,
   budgetGate,
+  budgetLimit,
   compareBudget,
   criticalPath,
   entries,
@@ -62,27 +63,49 @@ const budgetPath = resolve(web, valueOf('--budget') ?? 'scripts/bundle-budget.js
 const basePath = valueOf('--base-budget');
 const reasonArg = valueOf('--reason');
 const enforce = has('--enforce');
-const accepted = has('--accepted') || process.env.BUNDLE_BUDGET_ACCEPTED === '1';
+const accepted = process.env.BUNDLE_BUDGET_ACCEPTED === '1';
 const onActions = Boolean(process.env.GITHUB_ACTIONS);
-const fixHint = `Fix: make the critical path smaller, or raise the budget on purpose with \`npm run check:bundle -- --baseline --reason "<why>"\`, commit scripts/bundle-budget.json and add the PR label \`${BUDGET_LABEL}\` (docs/HOW-TO.md).`;
+const raiseHint = `raise the budget on purpose with \`npm run check:bundle -- --baseline --reason "<why>"\`, commit scripts/bundle-budget.json and add the PR label \`${BUDGET_LABEL}\` (docs/HOW-TO.md).`;
+const overHint = `Fix: make the critical path smaller, or ${raiseHint} If this change did not grow the start path, the limit was reached by earlier merges: raise the budget the same way with a reason saying so, or leave it to the maintainer.`;
+const labelHint = `Fix: add the label \`${BUDGET_LABEL}\` to the pull request, then re-run the job "Web static" (labelling starts no new run; do not push to restart CI).`;
+const reasonHint = `Fix: run \`npm run check:bundle -- --baseline --reason "<why>"\` with a new one-line reason (at least 10 characters) and commit scripts/bundle-budget.json.`;
+const setupHint =
+  'Fix: the measured build has to be made with VITE_BUNDLE_REPORT=1 (check-bundle.mjs does that unless --dir/--no-build) and the budget file has to exist.';
+const fileHint =
+  'Fix: repair the budget file (valid JSON with a number in every field): resolve the merge conflict, or rewrite it with `npm run check:bundle -- --baseline --reason "<why>"`.';
+const annotate = (level, message) => {
+  if (onActions)
+    console.log(
+      `::${level} title=Bundle budget (job Web static)::${message.replace(/\r?\n/g, ' ')}`,
+    );
+};
 
-/** Prints the gate errors (plus GitHub annotations in Actions) and the closing hint, then exits 1. */
-function fail(errors, hint = fixHint) {
+/** Prints the errors (plus GitHub annotations in Actions) and the closing hints, then exits 1. */
+function fail(errors, hints) {
   for (const e of errors) {
     console.error(`ERROR: ${e}`);
-    if (onActions) console.log(`::error title=Bundle budget::${e.replace(/\r?\n/g, ' ')}`);
+    annotate('error', e);
   }
-  console.error(hint);
+  for (const h of hints) console.error(h);
   process.exit(1);
+}
+
+/** Reads a JSON file; undefined when missing. Invalid JSON: exit 1 with `--enforce`, else exit 0. */
+function readJson(path) {
+  if (!existsSync(path)) return undefined;
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    const message = `${path} is not valid JSON (merge conflict?).`;
+    if (enforce) fail([message], [fileHint]);
+    console.error(message);
+    process.exit(0);
+  }
 }
 
 /** Nothing to measure: exit 1 with `--enforce`, else 0 as before. */
 function nothingToMeasure(message) {
-  if (enforce)
-    fail(
-      [message],
-      'Fix: the measured build has to be made with VITE_BUNDLE_REPORT=1 (check-bundle.mjs does that unless --dir/--no-build) and the budget file has to exist.',
-    );
+  if (enforce) fail([message], [setupHint]);
   console.error(message);
   process.exit(0);
 }
@@ -232,44 +255,57 @@ const measured = {
   precacheBytes,
 };
 if (has('--baseline')) {
-  const old = existsSync(budgetPath) ? JSON.parse(readFileSync(budgetPath, 'utf8')) : undefined;
+  const old = readJson(budgetPath);
   const reason = reasonArg?.trim() || old?.reason;
   const next = makeBudget(measured, old?.tolerancePercent);
   writeFileSync(budgetPath, `${JSON.stringify(reason ? { ...next, reason } : next, null, 2)}\n`);
   console.log(`\nBundle budget written → ${budgetPath}`);
   if (!reasonArg?.trim()) {
-    console.log(
-      `Note: kept the old reason. A raise of the critical path needs \`--reason "<why>"\` and the PR label \`${BUDGET_LABEL}\` in CI.`,
-    );
+    if (old?.reason) console.log('Note: kept the old reason.');
+    const raised = old && BLOCKING_METRICS.some((m) => budgetLimit(next, m) > budgetLimit(old, m));
+    if (raised) {
+      console.warn(
+        `WARNING: this raises the critical-path limit without \`--reason\`: CI will reject it. Run again with \`--reason "<why>"\` and add the PR label \`${BUDGET_LABEL}\`.`,
+      );
+    }
   }
   process.exit(0);
 }
 if (!existsSync(budgetPath)) {
   nothingToMeasure(`\nNo budget at ${budgetPath}: npm run check:bundle -- --baseline`);
 }
-const budget = JSON.parse(readFileSync(budgetPath, 'utf8'));
+const budget = readJson(budgetPath);
 const lines = compareBudget(budget, measured);
 console.log(`\n${formatBudget(lines)}`);
 
 if (enforce) {
-  let base;
-  if (basePath !== undefined) {
-    try {
-      base = JSON.parse(readFileSync(resolve(web, basePath), 'utf8'));
-    } catch {
-      console.log(`\nNote: no base budget at ${basePath}; raises of the budget are not checked.`);
-    }
+  const base = basePath === undefined ? undefined : readJson(resolve(web, basePath));
+  if (basePath !== undefined && !base) {
+    console.log(`\nNote: no base budget at ${basePath}; raises of the budget are not checked.`);
   }
   const errors = budgetGate({ budget, measured, base, accepted });
   if (leaked.length || lines.some((l) => l.over && !BLOCKING_METRICS.includes(l.metric))) {
     console.warn('\nWARNING: precache over budget or lazy-online chunks in it (warning only).');
   }
-  if (errors.length) fail(errors);
+  if (errors.length) {
+    const blockingOver = lines.some((l) => l.over && BLOCKING_METRICS.includes(l.metric));
+    const hints = [
+      blockingOver && overHint,
+      errors.some((e) => e.includes('no label')) && labelHint,
+      errors.some((e) => e.includes('`reason`')) && reasonHint,
+    ].filter(Boolean);
+    fail(errors, hints.length ? hints : [fileHint]);
+  }
   console.log(
     `\nBundle budget: critical path within the limit${accepted ? ` (label \`${BUDGET_LABEL}\` set)` : ''}.`,
   );
+} else if (lines.some((l) => l.over && BLOCKING_METRICS.includes(l.metric))) {
+  const message = `critical path over the limit: CI will fail on the pull request. Make it smaller, or ${raiseHint}`;
+  console.warn(`\nWARNING: ${message}`);
+  annotate('warning', message);
 } else if (lines.some((l) => l.over) || leaked.length) {
-  console.warn(
-    `\nWARNING: over the bundle budget (warning only here; CI blocks on the critical path). Intended? Run \`npm run check:bundle -- --baseline --reason "<why>"\`, commit scripts/bundle-budget.json and add the PR label \`${BUDGET_LABEL}\`.`,
-  );
+  const message =
+    'precache over budget (warning only, CI stays green). Intended? Run `npm run check:bundle -- --baseline` and commit scripts/bundle-budget.json.';
+  console.warn(`\nWARNING: ${message}`);
+  annotate('warning', message);
 }

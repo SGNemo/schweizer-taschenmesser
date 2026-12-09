@@ -206,6 +206,15 @@ export interface GateInput {
  *   {@link BUDGET_LABEL} and a new `reason` of at least {@link MIN_REASON_LENGTH} characters. Lowering needs neither.
  */
 export function budgetGate({ budget, measured, base, accepted }: GateInput): string[] {
+  // A missing or non-numeric field would give a NaN limit, and nothing is ever over NaN: fail instead.
+  const invalid = (b: Budget) =>
+    (['tolerancePercent', ...BLOCKING_METRICS] as const).filter((f) => !Number.isFinite(b[f]));
+  const bad = invalid(budget);
+  if (bad.length) return [`The bundle budget is invalid: ${bad.join(', ')} not a finite number.`];
+  const badBase = base ? invalid(base) : [];
+  if (badBase.length) {
+    return [`The base budget is invalid: ${badBase.join(', ')} not a finite number.`];
+  }
   const errors: string[] = [];
   for (const metric of BLOCKING_METRICS) {
     const limit = budgetLimit(budget, metric);
