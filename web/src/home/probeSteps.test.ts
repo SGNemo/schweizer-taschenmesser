@@ -26,9 +26,11 @@ function block(from: number): string {
 const prop = (body: string, name: string) =>
   new RegExp(`(?:^|[\\s;{])${name}:\\s*([^;]+);`).exec(body)?.[1]?.trim();
 
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /** The declarations of `selector { … }` inside a rule's body. */
 const decls = (body: string, selector: string) =>
-  new RegExp(`(?:^|[\\s}])${selector.replace(/\./g, '\\.')}\\s*\\{([^}]*)\\}`).exec(body)?.[1];
+  new RegExp(`(?:^|[\\s}])${escapeRe(selector)}\\s*\\{([^}]*)\\}`).exec(body)?.[1];
 
 const rules = [...css.matchAll(STEP)].map((m) => {
   const body = block(m.index + m[0].length);
