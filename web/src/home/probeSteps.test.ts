@@ -118,7 +118,7 @@ describe('layout steps of the overview', () => {
           const s = at(CLASSES[kind] ?? [], width);
           const where = `${kind} ${r.x}rem gap ${gap}rem`;
           // the frame fits the page container from the row's threshold on
-          expect(width, where).toBeLessThanOrEqual(r.x + 0.001);
+          expect(width, where).toBeLessThanOrEqual(r.x);
           expect(s.cols, where).toBe(`repeat(${n}, minmax(0, 1fr))`);
           expect(s.m, where).toBe('span 2');
           expect(s.l, where).toBe(n < 3 ? '1 / -1' : 'span 2');
@@ -139,16 +139,13 @@ describe('layout steps of the overview', () => {
     }
   });
 
-  it('above its last row the cockpit fills the page again, with the columns it had before the table and steps of its own', () => {
-    // the columns the cockpit had before the stepped rows (fluid, read against the page): four; dense five, six from
-    // 120 rem; `m` and `l` two columns each
-    const BEFORE: Record<string, { gap: number; cols: (width: number) => number }> = {
-      '.stepsCockpit': { gap: 0.75, cols: () => 4 },
-      '.stepsDense': { gap: 0.5, cols: (w) => (w < 120 ? 5 : 6) },
-    };
+  it('above its last row the cockpit fills the page again, with the columns of that row and a step of its own', () => {
+    // the cockpit's gaps; the fluid frame keeps the last row's columns (four, as before the table; dense six: the
+    // column count never drops as the window widens), `m` and `l` two columns each
+    const WIDE: Record<string, number> = { '.stepsCockpit': 0.75, '.stepsDense': 0.5 };
     // the page container of a 1920 and a 2560 px fullscreen cockpit
     const FULLSCREEN = [118.5, 158.5];
-    for (const [frame, { gap, cols }] of Object.entries(BEFORE)) {
+    for (const [frame, gap] of Object.entries(WIDE)) {
       const classes = CLASSES[frame] ?? [];
       const own = rows.filter((r) => classes.includes(r.selector));
       const fill = own.filter((r) => filling.includes(r));
@@ -172,19 +169,19 @@ describe('layout steps of the overview', () => {
           return at(classes, width).step;
         }),
       );
-      const fluidSteps = new Map<number, string | undefined>();
+      const last = ownStepped.reduce((a, b) => (b.x > a.x ? b : a));
+      const { n } = frameWidth(last.body, gap);
+      const fluidSteps = new Set<string | undefined>();
       for (const width of [from, from + 0.5, 119.9, 120, ...FULLSCREEN, 200]) {
         const s = at(classes, width);
-        const n = cols(width);
         const where = `${frame} ${width}rem`;
         expect(s.cols, where).toBe(`repeat(${n}, minmax(0, 1fr))`);
         expect(s.m, where).toBe('span 2');
         expect(s.l, where).toBe('span 2');
         expect(steppedSteps.has(s.step), where).toBe(false);
-        if (fluidSteps.has(n)) expect(s.step, where).toBe(fluidSteps.get(n));
-        fluidSteps.set(n, s.step);
+        fluidSteps.add(s.step);
       }
-      expect(new Set(fluidSteps.values()).size, frame).toBe(fluidSteps.size);
+      expect(fluidSteps.size, frame).toBe(1);
     }
     // the overview's own frame stays stepped
     expect(filling.map((r) => r.selector)).not.toContain('.steps');

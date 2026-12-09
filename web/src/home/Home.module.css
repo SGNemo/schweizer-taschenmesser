@@ -123,12 +123,13 @@
    1280 / 1366 / 1440 / 1536 / 1920 px window, so there the overview is as wide as the page within 1 rem. Each of those
    widths lies at least 0.5 rem above its row's threshold, so a window up to 8 px narrower (a scrollbar gutter,
    rounding, the Tauri window) keeps the row. Card widths: (2) 22.3333 · 26 · 29 · 31.75rem,
-   (3) 22.1666 · 24 · 25.6667 · 27.3333rem, (4) 22.3333 · 23.5rem.
+   (3) 22.1666 · 24 · 25.6666 · 27.3333rem, (4) 22.3333 · 23.5rem.
    Dense: w_d = (56rem − 2 × 0.5rem) / 3 = 18.3333rem, E = (98.5rem − 4 × 0.5rem) / 5 = 19.3rem.
    Above the last row: the cockpit's frame (from 100 rem, wider than the overview page gets, `--page-wide`) and the
-   dense one (from 115 rem) are as wide as the page again, fluid as before the table, with the columns they had then
-   (cockpit four; dense five, six from 120 rem) and probe steps of their own; such a screen re-packs per pixel, as
-   before. Their columns rules lie above every stepped frame of their kind.
+   dense one (from 115 rem) are as wide as the page again, fluid as before the table, with the columns of their last
+   row (cockpit four, as then; dense six, so the column count never drops as the window widens) and a probe step of
+   their own; such a screen re-packs per pixel, as before. Their columns rules lie above every stepped frame of their
+   kind.
    Figure sizes: `--text-2xl` and `--text-3xl` (`ui/tokens.css`) follow the viewport width, so KPI figures would change
    size (and the packer re-pack) on every pixel. The first stepped row of each frame kind fixes them on the frame; its
    query matches every wider window too, so no later row changes them. The phone and the fluid 44 rem row keep the
@@ -183,10 +184,10 @@
     width: calc(3 * 24rem + 2 * var(--step-gap));
   }
 }
-/* (3, 25.6667rem) */
+/* (3, 25.6666rem) */
 @container page (min-width: 80rem) {
   .steps {
-    width: calc(3 * 25.6667rem + 2 * var(--step-gap));
+    width: calc(3 * 25.6666rem + 2 * var(--step-gap));
   }
 }
 /* (3, 27.3333rem) */
@@ -320,7 +321,7 @@
     outline-offset: 7px;
   }
 }
-/* (3, 25.6667rem) */
+/* (3, 25.6666rem) */
 @container page (min-width: 78rem) {
   .steps .widthProbe {
     outline-offset: 8px;
@@ -413,22 +414,10 @@
     outline-offset: 27px;
   }
 }
-/* The fluid dense cockpit (frame from 115 rem, wider than every stepped frame): five columns, six from 120 rem, as
-   before the table. */
+/* The fluid dense cockpit (frame from 115 rem, wider than every stepped frame): six columns, as above. */
 @container page (min-width: 115rem) {
-  .stepsDense .grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
   .stepsDense .widthProbe {
     outline-offset: 28px;
-  }
-}
-@container page (min-width: 120rem) {
-  .stepsDense .grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-  .stepsDense .widthProbe {
-    outline-offset: 29px;
   }
 }
 /* ══ end of the layout steps ══════════════════════════════════════════════════════════════════════════════════════ */
