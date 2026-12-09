@@ -62,6 +62,13 @@ const LETTER = '[\\p{L}\\d]';
 export const word = (src: string): RegExp =>
   new RegExp(`(?<!${LETTER})(?:${src})(?!${LETTER})`, 'iu');
 
+/**
+ * A word that is also no part of a hyphenated name: „QA-Heute heute“ reads the second „heute“, never the
+ * one in the name (QA round 8, N3).
+ */
+export const wordAlone = (src: string): RegExp =>
+  new RegExp(`(?<!${LETTER})(?<!${LETTER}-)(?:${src})(?!${LETTER})(?!-${LETTER})`, 'iu');
+
 /** Working text the extractors carve matches out of. */
 export interface Scan {
   t: string;

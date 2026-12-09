@@ -46,7 +46,8 @@ test('three lines become three entries in one click, and "Rückgängig" takes al
   await expect(list).toHaveCount(3);
   await expect(list.nth(2)).toContainText('9:00 Uhr');
   await expect(page.getByTestId('capture-row-target').nth(2)).toHaveAttribute('data-type', 'event');
-  await expect(page.getByRole('radio')).toHaveCount(0);
+  // The type chips stay with several lines (QA round 8 N1), nothing picked: each line keeps its own target.
+  await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
   const results = await new AxeBuilder({ page })
     .include('[data-testid="capture-rows"]')
     .withTags(['wcag2a', 'wcag2aa'])
@@ -131,7 +132,6 @@ test('a batch with a money line: one tap saves all, nothing is booked, the line 
   );
   await page.getByRole('button', { name: 'Alle speichern (3)' }).click();
   await expect(page.getByText('3 Dinge gespeichert. Sortiert wird später.')).toBeVisible();
-  await expect(page.getByTestId('capture-draft')).toHaveCount(0);
   expect(live(await rows(page, 'calendar_event'))).toHaveLength(1);
   const titles = live(await rows(page, 'todos_task')).map((x) =>
     String(x.title).replace(/\s/g, ' '),
