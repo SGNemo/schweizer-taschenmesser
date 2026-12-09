@@ -5,7 +5,7 @@ export const notes: Strings['notes'] & NotesStrings = {
   meta: {
     name: 'Notes',
     description:
-      'Notebook with formatted text (Markdown), a fixed scratchpad always at the top, pinning and search.',
+      'A notebook with formatting, a fixed scratchpad always at the top, pinning and search.',
     route: 'Notes',
     widget: 'Notes',
     quickAdd: 'Note',

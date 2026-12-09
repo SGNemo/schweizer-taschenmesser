@@ -180,7 +180,7 @@ describe('sheet foot, detail panel, current row, neutral switch', () => {
     expect(screen.getByRole('switch', { name: 'Aktiv' })).toHaveAttribute('data-tone', 'neutral');
     const fields = css('Fields.module.css').replace(/\s+/g, ' ');
     expect(fields).toMatch(
-      /\.track\[data-tone='neutral'\]\[aria-checked='true'\] \{ background: var\(--calm-ink\);/,
+      /\.track\[data-tone='neutral'\]\[aria-checked='true'\]::before \{ background: var\(--calm-ink\);/,
     );
   });
 

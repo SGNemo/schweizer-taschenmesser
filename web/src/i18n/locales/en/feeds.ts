@@ -5,7 +5,7 @@ export const feeds: Strings['feeds'] & FeedsStrings = {
   meta: {
     name: 'Feeds',
     description:
-      'Your subscribed feeds (news, blogs, podcasts) in one place, sorted by group, with a starter catalogue to pick from. Nemo fetches a feed only when you click, for the preview; a tap opens the site.',
+      'The news, blogs and podcasts you follow in one place – with suggestions to pick from. Nemo only loads them when you ask.',
     quickAdd: 'Add feed',
     settings: {
       grouped: 'Sort into groups',

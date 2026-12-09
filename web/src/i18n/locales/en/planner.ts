@@ -5,7 +5,7 @@ export const planner: Strings['planner'] & PlannerStrings = {
   meta: {
     name: 'Planner',
     description:
-      'Spreads your open to-dos over the coming days: by the time you have each day, by deadlines and by importance. Appointments from the calendar block time, nothing moves forward by itself, and every move has a reason.',
+      'Spreads your open to-dos over the coming days, fitted to the time you have and to your deadlines. Nothing moves forward by itself, and every move has a reason.',
     quickAdd: 'Add to plan',
     widget: 'Week load',
     settings: {

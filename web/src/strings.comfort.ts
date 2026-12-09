@@ -46,7 +46,8 @@ export const tComfort = defineBundle(
       noResults: 'Kein Werkzeug passt. Probiere ein anderes Wort.',
     },
     library: {
-      toggle: (name: string) => `${name} einschalten`,
+      // The switch is named after its state: "Kalender ist an" / "Kalender einschalten" (QA 8 O10).
+      toggle: (name: string, on: boolean) => (on ? `${name} ist an` : `${name} einschalten`),
       turnedOff: (name: string) => `„${name}“ ist aus; die Daten sind noch da.`,
       enable: (name: string) => `${name} in der Bibliothek einschalten`,
       search: 'Module durchsuchen',
@@ -157,7 +158,7 @@ export const tComfort = defineBundle(
         noResults: 'No tool matches. Try another word.',
       },
       library: {
-        toggle: (name: string) => `Turn on ${name}`,
+        toggle: (name: string, on: boolean) => (on ? `${name} is on` : `Turn on ${name}`),
         turnedOff: (name: string) => `“${name}” is off; your data is still there.`,
         enable: (name: string) => `Turn on ${name} in the library`,
         search: 'Search modules',

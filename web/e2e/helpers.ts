@@ -58,7 +58,8 @@ export async function ready(page: Page, url: string) {
 }
 
 /** The on/off switch of a module card in the library (`/library`). */
-export const moduleSwitch = (card: Locator) => card.getByRole('switch', { name: /einschalten/ });
+export const moduleSwitch = (card: Locator) =>
+  card.getByRole('switch', { name: /einschalten| ist an$/ });
 
 /** Switches a module on in the library and waits for its "Aktiv" badge. */
 export async function enable(page: Page, id: string) {

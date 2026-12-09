@@ -8,7 +8,7 @@ export const bookmarks: Strings['bookmarks'] & BookmarksStrings = {
   meta: {
     name: 'Saved',
     description:
-      'What you still want to look at, read, buy, try out or visit – with tags and a status. Every saved item has an end: done or gone. The few links you need every day live in the “Bookmarks” tab. On your phone also via “Share” from other apps.',
+      'What you still want to look at, read, buy, try out or visit – with tags and a status. Every saved item has an end: done or gone.',
     route: 'Saved',
     widget: 'Saved',
     widgetLinks: 'Bookmarks',

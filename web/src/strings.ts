@@ -1498,7 +1498,7 @@ export const de = {
     meta: {
       name: 'Kalender',
       description:
-        'Termine in Monats-, Wochen- und Tagesansicht – zeigt auch Fälligkeiten und Fristen anderer Module (ToDos, Erinnerungen, Rechnungen, Abos, Verträge, Geburtstage, Vorräte).',
+        'Termine im Monat, in der Woche und am Tag – dazu Fristen aus ToDos, Rechnungen, Abos und Geburtstagen.',
       route: 'Kalender',
       widget: 'Heute & Morgen',
       quickAdd: 'Termin',
@@ -3171,7 +3171,7 @@ export const de = {
     meta: {
       name: 'Merkliste',
       description:
-        'Was du dir noch anschauen, lesen, kaufen, ausprobieren oder besuchen willst – mit Tags und Status. Jeder Merkzettel hat ein Ende: erledigt oder weg. Die paar Links, die du täglich brauchst, liegen im Tab „Lesezeichen“. Auf dem Handy auch über „Teilen“ aus anderen Apps.',
+        'Was du dir noch anschauen, lesen, kaufen, ausprobieren oder besuchen willst – mit Tags und Status. Jeder Merkzettel hat ein Ende: erledigt oder weg.',
       route: 'Merkliste',
       widget: 'Merkliste',
       widgetLinks: 'Lesezeichen',
@@ -3215,7 +3215,7 @@ export const de = {
     meta: {
       name: 'Notizen',
       description:
-        'Notizblock mit formatiertem Text (Markdown), einem festen Zettel immer oben, Anheften und Suche.',
+        'Ein Notizblock mit Formatierung, einem festen Zettel immer oben, Anheften und Suche.',
       route: 'Notizen',
       widget: 'Notizen',
       quickAdd: 'Notiz',
@@ -3495,7 +3495,7 @@ export const de = {
     meta: {
       name: 'Passwörter',
       description:
-        'Passwort-Tresor: Zugangsdaten mit Master-Passwort verschlüsselt (Argon2id, AES-256), Generator, Einmalcodes (TOTP), Import/Export. Komplett von der KI ausgeschlossen.',
+        'Passwort-Tresor: Zugangsdaten mit einem Master-Passwort gesichert, dazu Passwort-Generator und Einmalcodes. Die KI sieht hier nie etwas.',
       route: 'Passwörter',
       widget: 'Passwort-Tresor',
       settings: {
@@ -4134,7 +4134,7 @@ export const de = {
     meta: {
       name: 'Chat',
       description:
-        'Gespräche mit dem eingebauten lokalen Modell oder deinen Anbietern; auf Wunsch mit Daten aus ausgewählten Modulen.',
+        'Gespräche mit einer KI – eingebaut auf diesem Gerät oder bei deinem Anbieter. Auf Wunsch mit Daten aus Modulen, die du auswählst.',
       route: 'Chat',
       widget: 'Chat',
       quickAdd: 'Neuer Chat',
@@ -4677,7 +4677,7 @@ export const de = {
     meta: {
       name: 'Zeiterfassung',
       description:
-        'Start und Stopp mit einem Klick, Projekte und Kunden mit Farbe und Stundensatz, manuelle Einträge, Pausen, Wochen- und Monatsauswertung, CSV-Export und eine Nachfrage bei Leerlauf.',
+        'Zeit mit einem Klick starten und stoppen, je Projekt und Kunde. Dazu Stundensatz, Pausen, Auswertung pro Woche und Monat und Export als Tabelle.',
       quickAdd: 'Zeit starten',
       widget: 'Zeiterfassung',
       settings: {
@@ -4704,7 +4704,7 @@ export const de = {
     meta: {
       name: 'Feeds',
       description:
-        'Deine abonnierten Feeds (Nachrichten, Blogs, Podcasts) an einem Ort, nach Gruppen sortiert, mit einem Startkatalog zum Aussuchen. Nemo ruft Feeds nur auf deinen Klick ab, für die Vorschau; ein Tipp öffnet die Seite.',
+        'Nachrichten, Blogs und Podcasts, die du verfolgst, an einem Ort – mit Vorschlägen zum Aussuchen. Nemo lädt sie nur, wenn du es willst.',
       quickAdd: 'Feed eintragen',
       settings: {
         grouped: 'Nach Gruppen ordnen',
@@ -4716,7 +4716,7 @@ export const de = {
     meta: {
       name: 'Planer',
       description:
-        'Verteilt deine offenen ToDos auf die nächsten Tage – nach der Zeit, die du je Tag hast, nach Fristen und Wichtigkeit. Termine aus dem Kalender blocken Zeit, nichts rückt von selbst nach vorn, jede Verschiebung hat einen Grund.',
+        'Verteilt deine offenen ToDos auf die nächsten Tage, passend zur Zeit, die du hast, und zu den Fristen. Nichts rückt von selbst nach vorn; jede Verschiebung hat einen Grund.',
       quickAdd: 'Eintragen',
       widget: 'Wochenlast',
       settings: {
@@ -5128,7 +5128,7 @@ export const de = {
     meta: {
       name: 'Routinen',
       description:
-        'Abläufe mit Schritten zum Abhaken, die wiederkehren – für den Tag und den Haushalt, auch reihum. Ohne Rückstand. Ziele zum Zählen sind Gewohnheiten.',
+        'Wiederkehrende Abläufe zum Abhaken, für den Tag und den Haushalt, auch reihum – ohne Rückstand. Ziele zum Zählen sind Gewohnheiten.',
       quickAdd: 'Routine',
       widget: 'Heute dran',
     },

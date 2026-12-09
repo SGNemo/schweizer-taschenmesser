@@ -5,7 +5,7 @@ export const accounts: Strings['accounts'] & AccountsStrings = {
   meta: {
     name: 'Passwords',
     description:
-      'Password vault: logins encrypted with a master password (Argon2id, AES-256), generator, one-time codes (TOTP), import/export. Completely excluded from AI.',
+      'Password vault: logins locked with a master password, plus a password generator and one-time codes. The AI never sees anything here.',
     route: 'Passwords',
     widget: 'Password vault',
     settings: {
