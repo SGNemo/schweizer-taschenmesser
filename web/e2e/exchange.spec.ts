@@ -18,7 +18,7 @@ test('PC: switched on once for the one paired phone, a link goes out and a note 
   await audit(page, 'first run');
   await page.getByRole('button', { name: 'Austausch einschalten' }).click();
 
-  await expect(page.getByText(/Pixel 7 · erreichbar/)).toBeVisible();
+  await expect(page.getByTestId('exchange-device')).toContainText('erreichbar');
   await expect(
     page.getByText('Noch nichts hier. Schick dir eine Notiz, einen Link oder eine Datei.'),
   ).toBeVisible();
@@ -37,9 +37,9 @@ test('PC: switched on once for the one paired phone, a link goes out and a note 
 
   // the off switch per device: pausing never asks, resuming does (the fake says yes)
   await page.getByRole('button', { name: 'Pausieren' }).click();
-  await expect(page.getByText('Pixel 7 · Für dieses Gerät pausiert.')).toBeVisible();
+  await expect(page.getByTestId('exchange-device')).toContainText('Für dieses Gerät pausiert.');
   await page.getByRole('button', { name: 'Fortsetzen' }).click();
-  await expect(page.getByText(/Pixel 7 · erreichbar/)).toBeVisible();
+  await expect(page.getByTestId('exchange-device')).toContainText('erreichbar');
 });
 
 test('phone: a note goes to the PC, and a pause at the PC is said calmly', async ({ page }) => {

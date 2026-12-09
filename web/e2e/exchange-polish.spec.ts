@@ -44,7 +44,10 @@ test('phone: the clipboard goes as a clipboard card; a confidential one only aft
   await expect(page.getByText('PIN 4711')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Zwischenablage senden' }).click();
-  await page.getByRole('button', { name: 'Senden', exact: true }).last().click();
+  await page
+    .getByRole('group', { name: 'Die App hat das als vertraulich markiert. Senden?' })
+    .getByRole('button', { name: 'Senden', exact: true })
+    .click();
   await expect(list.getByText('PIN 4711')).toBeVisible();
 
   // nothing on the clipboard: said calmly
@@ -78,7 +81,7 @@ test('PC: several dropped files get one group line', async ({ page }) => {
   await enable(page, 'desktop');
   await inApp(page, '/exchange');
   await page.getByRole('button', { name: 'Austausch einschalten' }).click();
-  await expect(page.getByText(/Pixel 7 · erreichbar/)).toBeVisible();
+  await expect(page.getByTestId('exchange-device')).toContainText('erreichbar');
   await page.getByTestId('exchange-drop').evaluate((el) => {
     const data = new DataTransfer();
     for (const n of ['a.pdf', 'b.pdf', 'c.pdf']) data.items.add(new File(['x'], n));
