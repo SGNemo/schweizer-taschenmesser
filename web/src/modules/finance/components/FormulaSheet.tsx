@@ -16,7 +16,7 @@ import type { Account } from '../schema';
 import type { FinanceData } from '../types';
 import { freeOver } from '../freeView';
 import { AccountEditor } from './Editors';
-import { dayOfMonth, Masked, Num, sentence, shortDate, weekdayName } from './Amounts';
+import { dayOfMonth, Masked, Num, sentence, shortDate, slot, weekdayName } from './Amounts';
 import styles from '../widgets/FreeWidget.module.css';
 import { tFinance } from '@/strings.finance';
 
@@ -137,7 +137,7 @@ export function FormulaBody({
       <Num>{money(m)}</Num>
     </SensitiveValue>
   );
-  // Per day / per week: "12,90 € über" where the view went past 0, the same words as the figure (QA 7 G2), never 0,00 €.
+  // Per day / per week: "12,90 € fehlen" where the view went past 0, the same words as the figure (QA 7 G2), never 0,00 €.
   const viewAmount = (view: 'today' | 'week', m: number): ReactNode => {
     const over = freeOver(free, view);
     if (over === 0) return amount(m);
@@ -276,12 +276,29 @@ export function FormulaBody({
                 <span className={styles.fxValue}>{total(free.freeMinor)}</span>
               </div>
               <div className={styles.fxRow}>
-                <span>{arrowLine(tFinance.sheet.perDay(free.days))}</span>
+                <span data-testid="formula-per-day">
+                  {arrowLine(
+                    tFinance.sheet.perDay(
+                      slot(0),
+                      free.days,
+                      free.spentTodayMinor > 0 ? slot(1) : undefined,
+                    ),
+                    [
+                      money(Math.max(0, free.freeMinor + free.spentTodayMinor)),
+                      money(free.spentTodayMinor),
+                    ],
+                    hide,
+                  )}
+                </span>
                 <span className={styles.fxValue}>{viewAmount('today', free.todayMinor)}</span>
               </div>
               <div className={styles.fxRow}>
                 <span>
-                  {arrowLine(tFinance.sheet.perWeek(weekdayName(lastWeekDay), free.weekDays))}
+                  {arrowLine(
+                    tFinance.sheet.perWeek(weekdayName(lastWeekDay), free.weekDays),
+                    [],
+                    hide,
+                  )}
                 </span>
                 <span className={styles.fxValue}>{viewAmount('week', free.weekMinor)}</span>
               </div>
@@ -311,16 +328,19 @@ export function FormulaBody({
   );
 }
 
-/** "geteilt durch 19 Tage → heute": the arrow is hidden, the screen reader hears a comma. */
-function arrowLine(text: string): ReactNode {
-  const [before, after] = text.split(' → ');
-  if (after === undefined) return text;
+/**
+ * "1.165,13 € geteilt durch 23 Tage → heute": the arrow is hidden, the screen reader hears a comma. Amounts stand in
+ * slots (`slot(i)`), masked while values are hidden. QA 8 G1: the sentence always names both numbers it divides.
+ */
+function arrowLine(text: string, amounts: readonly string[], hide: boolean): ReactNode {
+  const [before = '', after] = text.split(' → ');
+  if (after === undefined) return sentence(text, amounts, hide);
   return (
     <>
-      {before}
+      {sentence(before, amounts, hide)}
       <span aria-hidden="true"> → </span>
       <span className="sr-only">, </span>
-      {after}
+      {sentence(after, amounts, hide)}
     </>
   );
 }

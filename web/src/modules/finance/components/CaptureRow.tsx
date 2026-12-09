@@ -20,6 +20,7 @@ import { transactionRepo } from '../repo';
 import { loadRules } from '../rulesStore';
 import type { FinanceData } from '../types';
 import { sentence, slot } from './Amounts';
+import { asksForBalance } from '../emptyHead';
 import { figureText } from './FreeParts';
 import styles from '../widgets/FreeWidget.module.css';
 import { tFinance } from '@/strings.finance';
@@ -108,10 +109,12 @@ export function CaptureRow({
     if (inside) setTimeout(() => field.current?.focus(), 0);
   }
 
-  async function freeTodayText(): Promise<string> {
-    if (hide) return tFinance.sr.hiddenAmount;
+  /** Undefined while no balance is entered (QA 8 G1): the sentence then says no figure. */
+  async function freeTodayText(): Promise<string | undefined> {
     const { free } = await loadFree(today());
-    // Past 0 it says "… über" like the figure (QA 7 G2); waiting: what is still there.
+    if (asksForBalance(free)) return undefined;
+    if (hide) return tFinance.sr.hiddenAmount;
+    // Past 0 it says "… fehlen" like the figure (QA 7 G2); waiting: what is still there.
     return free.state === 'waiting'
       ? money(free.stillThereMinor ?? 0)
       : figureText(free, 'today', money).text;
