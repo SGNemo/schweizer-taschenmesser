@@ -92,51 +92,42 @@ test.describe('Calm ToDo page (focus audit 2, package 2b)', () => {
     }
   });
 
-  test('"Wartet noch" appears once, as a group; each row can move to today right there', async ({
+  test('an overdue ToDo stands in „Heute“ (no „Wartet noch“ group), calm; the row menu moves it to today', async ({
     page,
-  }, info) => {
+  }) => {
     await addTodo(page, 'Alte Sache', '2026-09-01');
-    await expect(page.locator('[data-group="overdue"]')).toHaveCount(1);
-    await expect(page.getByTestId('todos-waiting')).toHaveCount(1);
-    // The old separate card with its own count is gone.
-    await expect(page.getByText('wartet noch.', { exact: false })).toHaveCount(0);
-
-    const waiting = page.locator('[data-group="overdue"]');
-    // On the phone the row's button gives way to the title (UI round 6, U21); the row menu has it.
-    if (info.project.name === 'pixel-7') {
-      await waiting.getByRole('button', { name: 'Weitere Aktionen' }).click();
-      await page.getByRole('menuitem', { name: 'Auf heute', exact: true }).click();
-    } else {
-      // T1: the button shows on the hovered, the focused or the selected row (see the next test).
-      const row = waiting.getByRole('listitem').first();
-      await row.hover();
-      await row.getByRole('button', { name: 'Auf heute: Alte Sache' }).click();
-    }
     await expect(page.locator('[data-group="overdue"]')).toHaveCount(0);
-    await expect(page.getByRole('checkbox', { name: 'Alte Sache' })).toBeVisible();
+    await expect(page.getByTestId('todos-waiting')).toHaveCount(0);
+    await expect(page.getByTestId('all-today')).toHaveCount(0);
+    const today = page.locator('[data-group="today"]');
+    const row = today.getByRole('listitem').filter({ hasText: 'Alte Sache' });
+    // Calm mode: days, no date, no „Überfällig“.
+    await expect(row).toContainText('seit 28 Tagen fällig');
+    await expect(row).not.toContainText('Überfällig');
+    await row.getByRole('button', { name: 'Weitere Aktionen' }).click();
+    await page.getByRole('menuitem', { name: 'Auf heute', exact: true }).click();
+    await expect(row).not.toContainText('fällig');
     // Undo is one tap away.
     await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
-    await expect(page.locator('[data-group="overdue"]')).toHaveCount(1);
+    await expect(row).toContainText('seit 28 Tagen fällig');
   });
 
-  test('T1: „Auf heute“ is on the selected, hovered or focused row only; the keyboard and „⋯“ reach it', async ({
+  test('T1: „Auf morgen“ is on the selected, hovered or focused row only; the keyboard reaches it', async ({
     page,
   }, info) => {
     test.skip(info.project.name === 'pixel-7', 'the phone has no row button: „⋯“ holds it');
     await addTodo(page, 'Alte Sache', '2026-09-01');
     await addTodo(page, 'Zweite Sache', '2026-09-02');
-    const fold = page
-      .locator('[data-group="overdue"]')
-      .getByRole('button', { name: /ausklappen$/ });
-    if (await fold.count()) await fold.click();
+    await ready(page, '/todos?view=today');
     const quick = (title: string) =>
-      page.getByRole('button', { name: `Auf heute: ${title}`, exact: true });
+      page.getByRole('button', { name: `Auf morgen: ${title}`, exact: true });
     // A screen reader always has both buttons, named with their task.
     await expect(quick('Alte Sache')).toHaveCount(1);
     await expect(quick('Zweite Sache')).toHaveCount(1);
+    await expect(page.locator('button[data-testid="move-today"]')).toHaveCount(0);
     // At rest only the picked row (the panel's task) shows it.
     await page.mouse.move(0, 0);
-    const buttons = page.locator('button[data-testid="move-today"]');
+    const buttons = page.locator('button[data-testid="move-tomorrow"]');
     await expect
       .poll(() =>
         buttons.evaluateAll(
@@ -147,7 +138,7 @@ test.describe('Calm ToDo page (focus audit 2, package 2b)', () => {
     const titleOf = (i: number) =>
       buttons
         .nth(i)
-        .evaluate((el) => (el.getAttribute('aria-label') ?? '').replace('Auf heute: ', ''));
+        .evaluate((el) => (el.getAttribute('aria-label') ?? '').replace('Auf morgen: ', ''));
     const opacities = await buttons.evaluateAll((els) =>
       els.map((el) => getComputedStyle(el).opacity),
     );
@@ -165,7 +156,7 @@ test.describe('Calm ToDo page (focus audit 2, package 2b)', () => {
     await expect(idleButton).toHaveCSS('opacity', '1');
   });
 
-  test('touch targets on the page head, the add field and the waiting rows are at least 44 px', async ({
+  test('touch targets on the page head, the add field and the overdue rows are at least 44 px', async ({
     page,
   }) => {
     await addTodo(page, 'Alte Sache', '2026-09-01');

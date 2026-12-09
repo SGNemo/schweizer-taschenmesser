@@ -201,7 +201,7 @@ describe('cost, tokens and the panorama', () => {
   });
 });
 
-describe('the sign `ticks` (the today card with up to three ticks)', () => {
+describe('the sign `ticks` (up to three ticks, no frame)', () => {
   it('draws 0 … 3 ticks for 0 … 3+ things, nothing for no value', () => {
     for (const [v, n] of [
       [0, 0],
@@ -212,7 +212,9 @@ describe('the sign `ticks` (the today card with up to three ticks)', () => {
     ] as const) {
       const html = renderToStaticMarkup(ticks.render(v)!);
       expect((html.match(/data-part="tick"/g) ?? []).length).toBe(n);
-      expect(html).toContain('currentColor');
+      // QA 8 H5: no outlined square that reads as a checkbox – at 0 nothing is drawn at all
+      expect(html).not.toContain('<rect');
+      if (n > 0) expect(html).toContain('currentColor');
     }
     expect(ticks.render(null)).toBeNull();
     expect(ticks.render([1, 2])).toBeNull();

@@ -170,13 +170,39 @@ describe('NextWidget (Jetzt dran)', () => {
     renderWidget({ wide: false });
     await screen.findByTestId('next-card');
     const line = screen.getByTestId('todos-summary');
-    expect(line).toHaveTextContent('2 offen · 1 heute erledigt');
+    // QA 8 H1: what is due today or earlier is „fällig“, never „warten“
+    expect(line).toHaveTextContent('2 offen · 1 fällig · 1 heute erledigt');
     expect(within(line).getByRole('link', { name: 'Alle ToDos' })).toHaveAttribute(
       'href',
       '/todos',
     );
     expect(screen.queryByTestId('day-plan')).toBeNull();
     expect(screen.queryByTestId('todos-after')).toBeNull();
+  });
+
+  it('QA 8 H1: „Jetzt dran“ names the deadline of today before a plan rest and says it in words, no red', async () => {
+    await taskRepo.create({ ...base, title: 'Wohnung putzen', plannedFor: '2026-09-28' });
+    await taskRepo.create({ ...base, title: 'Bewerbung', dueDate: '2026-10-02' });
+    renderWidget({ wide: false });
+    const card = await screen.findByTestId('next-card');
+    expect(card).toHaveTextContent('Bewerbung');
+    expect(card).toHaveTextContent('heute fällig');
+    expect(card).not.toHaveTextContent('Wohnung putzen');
+  });
+
+  it('QA 8 H1: an overdue one under „Jetzt dran“ carries „seit n Tagen fällig“; „Danach“ says it too, calm', async () => {
+    await taskRepo.create({ ...base, title: 'Bewerbung', dueDate: '2026-09-30' });
+    await taskRepo.create({ ...base, title: 'Steuer', dueDate: '2026-09-29' });
+    await taskRepo.create({ ...base, title: 'Wohnung putzen', plannedFor: '2026-09-28' });
+    renderWidget();
+    // the older deadline first
+    const card = await screen.findByTestId('next-card');
+    expect(card).toHaveTextContent('Steuer');
+    expect(card).toHaveTextContent('seit 3 Tagen fällig');
+    const after = await screen.findByTestId('todos-after');
+    expect(after).toHaveTextContent('Bewerbung');
+    expect(after).toHaveTextContent('seit 2 Tagen fällig');
+    expect(after).not.toHaveTextContent(/war am|überfällig/);
   });
 
   it('never an empty card: both focus parts off and nothing open says „Alles erledigt.“', async () => {
