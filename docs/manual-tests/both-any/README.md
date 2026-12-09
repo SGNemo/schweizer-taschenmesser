@@ -9,8 +9,8 @@ _[Gesamt-Index](../../MANUAL-TESTS.md)_
 | [Logo und Icons](logo-und-icons.md) | 3 | CF-N13 |
 | [Darstellung](darstellung.md) | 3 |  |
 | [Sprache](sprache.md) | 1 |  |
-| [Übersicht](uebersicht.md) | 1 | DV-V7 |
-| [Einstellungen](einstellungen.md) | 12 | EN-E3–EN-E6 |
+| [Übersicht](uebersicht.md) | 2 | DV-V7–Q8-H14 |
+| [Einstellungen](einstellungen.md) | 13 | EN-E3–Q8-H11 |
 | [Modul-Bibliothek](modul-bibliothek.md) | 2 |  |
 | [Einrichtung](einrichtung.md) | 2 | EA-E3–EA-E4 |
 | [Testdaten](testdaten.md) | 4 | TS-T2–TS-T5 |
@@ -31,7 +31,7 @@ _[Gesamt-Index](../../MANUAL-TESTS.md)_
 | [Uhr](uhr.md) | 2 |  |
 | [Finanzen](finanzen.md) | 8 | GV-C7 |
 | [Rechnungen](rechnungen.md) | 2 | KO-K4 |
-| [Abos](abos.md) | 3 |  |
+| [Abos](abos.md) | 4 | Q8-H13 |
 | [Budgets](budgets.md) | 3 |  |
 | [Unterlagen und Fristen](unterlagen-und-fristen.md) | 3 | FR-F1–LU-U1 |
 | [Vorräte](vorraete.md) | 0 |  |
@@ -44,5 +44,5 @@ _[Gesamt-Index](../../MANUAL-TESTS.md)_
 | [Feeds](feeds.md) | 0 |  |
 | [Chat](chat.md) | 0 |  |
 | [Import aus anderen Apps](import-aus-anderen-apps.md) | 0 |  |
-| [Wetter](wetter.md) | 2 |  |
+| [Wetter](wetter.md) | 3 | Q8-H12 |
 | [Werkzeuge](werkzeuge.md) | 11 | WZ-T1–RM-C4 |

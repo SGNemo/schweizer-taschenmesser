@@ -19,7 +19,7 @@ _[Gesamt-Index](../../MANUAL-TESTS.md)_
 | [Fokus](fokus.md) | 4 | FO-F6–FO-F11 |
 | [KI](ki.md) | 0 |  |
 | [Lokale API (KI-Zugriff)](lokale-api-ki-zugriff.md) | 1 | KZ-K4b |
-| [Heimnetz-Sync](heimnetz-sync.md) | 13 |  |
+| [Heimnetz-Sync](heimnetz-sync.md) | 14 | Q8-H10 |
 | [Teilen](teilen.md) | 2 | QR-Q1–QR-Q2 |
 | [Fernsteuerung](fernsteuerung.md) | 27 | FS-R1–FS-R11 |
 | [Austausch](austausch.md) | 19 | AX-T1–AX-F3 |

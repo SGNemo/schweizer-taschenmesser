@@ -25,3 +25,7 @@ FU-W1. _Android:_ ToDo mit Frist heute und „Uhrzeit der Frist“ in gut einer 
 
 EZ-A1. _Android:_ Termin mit Uhrzeit anlegen, „Erinnern → 1 h“ und „Als Vorgabe merken“; ein neuer Termin startet mit „1 h“, ein Termin ohne Uhrzeit bekommt nichts. Ohne Benachrichtigungs-Erlaubnis erscheint ein ruhiger Satz mit „Erlauben“ und „Nicht mehr zeigen“. ☐
 EZ-A3. _Android:_ Erinnerung mit „Einnahme“ anlegen: Karte und Glocke zeigen „Genommen“, danach ist sie weg, nichts wird gezählt. ☐
+
+### QA-Runde 8 (docs/qa/round-8/PLAN.md)
+
+Q8-H7. _Android, eine Woche Alltag:_ bei geschlossener App kommen an: Erinnerung einer Gewohnheit, fällige Rechnung, Geburtstag, Routine und (eingeschaltet) die Morgen-Übersicht; die Erlaubnis wird beim ersten Mal verständlich erfragt. Ergänzt EG-E1–E6. ☐

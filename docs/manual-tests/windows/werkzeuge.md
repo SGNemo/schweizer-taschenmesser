@@ -25,3 +25,7 @@ PL3. _Tastatur (Windows):_ Graph anklicken oder mit Tab erreichen, Pfeiltasten v
 ### Werkzeuge: Panel (Handtest)
 
 - TP3 · Windows: Strg+. öffnet, Suchfeld hat den Fokus, Alt+1…9 wechselt, Pfeil runter/hoch geht durch die Liste, Esc leert die Suche, dann schließt es, der Fokus liegt wieder auf „Werkzeuge“; Alt+Zahl kollidiert mit keinem Windows-Kürzel.
+
+### QA-Runde 8 (docs/qa/round-8/PLAN.md)
+
+Q8-H2. _Windows:_ „Bildschirmfoto“ finden (Werkzeuge, Suche „Screenshot“ und „Bildschirm“, Alt+5) und auslösen; Klicks bis zum Bild zählen. Strg+K und „?“ im echten Fenster. ☐
