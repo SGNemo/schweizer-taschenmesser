@@ -6,11 +6,10 @@ import type { Shape } from '@/core/i18n/shape';
  * English stays in the catalog part `i18n/locales/en/maps.ts`.
  */
 export const deMaps = {
-  tabs: { label: 'Ansicht', places: 'Orte', routes: 'Routen', map: 'Karte' },
+  tabs: { label: 'Ansicht', places: 'Orte', routes: 'Routen' },
   empty: { places: 'Noch keine Orte.', routes: 'Noch keine Routen.' },
   add: { place: 'Ort eintragen', route: 'Route eintragen' },
   placesBar: {
-    search: 'Orte durchsuchen',
     unit: (n: number) => (n === 1 ? 'Ort' : 'Orte'),
     all: 'Alle',
     sortLabel: 'Sortierung',
@@ -63,12 +62,13 @@ export const deMaps = {
     chosen: (label: string) => `Gewählt: ${label}`,
     needEnds: 'Wähle Start und Ziel.',
     distance: (value: string) => `Luftlinie etwa ${value}`,
+    /** Before figures estimated on the device (straight line, average speed). */
+    about: 'ca.',
     openIn: 'Öffnen in',
     saved: 'Route gespeichert',
   },
   map: {
     search: 'Ort oder Adresse suchen',
-    searchHint: 'Name, Adresse oder Koordinaten – zum Beispiel „Schlossplatz Erlangen“.',
     ownHits: 'Aus deiner Karte',
     onlineHits: 'Online gefunden',
     searchOnline: 'Online weitersuchen',
@@ -81,6 +81,7 @@ export const deMaps = {
     zoomIn: 'Vergrößern',
     zoomOut: 'Verkleinern',
     locate: 'Mein Standort',
+    cluster: (count: number, names: string) => `${count} Orte, näher zeigen: ${names}`,
     locateFailed: 'Der Standort ist nicht verfügbar.',
     blocked: 'Die Karte lädt nicht: das Netzwerk ist gesperrt (Einstellungen → Verbindungen).',
     failed: 'Einige Kartenteile konnten nicht geladen werden.',
@@ -93,8 +94,14 @@ export const deMaps = {
     openIn: 'In Karten-App öffnen',
     clear: 'Auswahl aufheben',
     showOnMap: 'Auf der Karte zeigen',
-    hint: 'Tippe auf die Karte, um einen Punkt zu wählen.',
+    results: 'Treffer',
+    closeResults: 'Treffer schließen',
+    clearSearch: 'Suche leeren',
+    show: 'Karte zeigen',
   },
+  /** The card of a chosen place on the map (K1b): three actions as icons with a word, the rest in "⋯". */
+  card: { route: 'Route', app: 'Karten-App', save: 'Speichern', more: 'Mehr zu diesem Ort' },
+  panel: { label: 'Orte und Routen', raise: 'Liste aufklappen', lower: 'Liste einklappen' },
   plan: {
     show: 'Route auf der Karte berechnen',
     busy: 'Berechne …',

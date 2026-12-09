@@ -414,7 +414,7 @@
       },
       "offerInvoices": {
         "type": "boolean",
-        "label": "Rechnungen in der Liste erkennen",
+        "label": "Rechnungen und Termine in der Liste erkennen",
         "default": true
       },
       "showAnswered": {

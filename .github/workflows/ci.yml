@@ -368,6 +368,11 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.web != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # A job-level block replaces the workflow-level one: `contents: read` has to be repeated. `pull-requests: read`:
+    # the bundle budget step reads the PR's labels live.
+    permissions:
+      contents: read
+      pull-requests: read
     defaults:
       run:
         working-directory: web
@@ -392,6 +397,48 @@ jobs:
       - run: npm run typecheck
       - name: Open legal placeholders (warning only)
         run: npm run check:legal
+      # Bundle budget: builds the production app (dist-bundle/, deterministic, a few seconds) and measures its critical
+      # path (files and gzip of index.html + static imports) against web/scripts/bundle-budget.json + tolerance;
+      # precache numbers are always a warning. BLOCKING on pull requests only: a PR that raises the critical-path
+      # budget needs the label `bundle-budget` and a new `reason` in the raised budget file of the same PR; the label
+      # never lets a build over budget pass. Labels are read live (fail-closed: no answer = no label), so re-running
+      # this job after labelling works. How-to: docs/HOW-TO.md.
+      # Push, nightly and dispatch runs only warn: two PRs that each fit can together put develop over, and that must
+      # not stop the Dev-Preview; the next PR is then red and re-baselines.
+      # Here and not in the E2E job: the E2E build (--mode e2e, example module) is larger than what ships.
+      # PR_BASE, not the merge base: the checkout is the PR merge commit, whose budget file already holds develop's
+      # value when the PR did not touch it, so comparing with the base tip is the PR's own diff.
+      - name: Bundle budget inputs (base budget, label)
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! git fetch --quiet --depth=1 origin "$PR_BASE"; then
+            echo "::error title=Bundle budget (job Web static)::Could not fetch the base commit $PR_BASE; re-run the job."
+            exit 1
+          fi
+          if git cat-file -e "$PR_BASE:web/scripts/bundle-budget.json" 2>/dev/null; then
+            git show "$PR_BASE:web/scripts/bundle-budget.json" > "$RUNNER_TEMP/base-budget.json"
+            echo "Base budget from $PR_BASE"
+          else
+            echo "The base commit $PR_BASE has no budget file: raises are not checked"
+          fi
+          if labels="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/labels" --jq '.[].name')"; then
+            echo "Labels (live): $(echo "$labels" | paste -sd, -)"
+            if echo "$labels" | grep -qx 'bundle-budget'; then
+              echo "BUNDLE_BUDGET_ACCEPTED=1" >> "$GITHUB_ENV"
+            fi
+          else
+            echo "Could not read the labels: label treated as missing (re-run the job to retry)"
+          fi
+      - name: Bundle budget (critical path, blocking on pull requests)
+        if: ${{ github.event_name == 'pull_request' }}
+        run: node scripts/check-bundle.mjs --enforce --base-budget "$RUNNER_TEMP/base-budget.json"
+      - name: Bundle budget (warning only)
+        if: ${{ github.event_name != 'pull_request' }}
+        run: node scripts/check-bundle.mjs
 
   # The licence check reads only the lock files, so it needs no install; it runs on every code change as it always did,
   # whatever package the change touches (the pre-check's package flags do not apply to it).
@@ -461,14 +508,6 @@ jobs:
         run: npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         env:
           E2E_PROFILE: smoke
-          # Shard 1 also writes the build manifest for the bundle budget below (no extra build).
-          VITE_BUNDLE_REPORT: ${{ matrix.shard == 1 && '1' || '' }}
-      # Non-blocking bundle budget (critical path, precache) on the build the E2E step just made; the
-      # numbers and how to rebaseline: docs/perf/COLD-START-2026-10.md.
-      - name: Bundle budget (warning only)
-        if: ${{ !cancelled() && matrix.shard == 1 }}
-        continue-on-error: true
-        run: node scripts/check-bundle.mjs --dir dist
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

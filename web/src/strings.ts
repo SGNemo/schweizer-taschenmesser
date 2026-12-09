@@ -430,9 +430,10 @@ export const de = {
       timeZoneHint: 'Folgt der Uhr dieses Geräts.',
       formats: 'Zahlen und Datum',
       formatsHint: 'Schreibweise von Datum, Uhrzeit und Zahlen, nur auf diesem Gerät.',
-      formatsAuto: (example: string) => `Wie die Sprache (${example})`,
-      formatsExample: (date: string, amount: string) => `${date}, ${amount}`,
-      formatsRegion: (region: string, example: string) => `${region}: ${example}`,
+      formatsAuto: (region: string) => `Wie die Sprache – ${region}`,
+      formatsSample: (date: string, time: string, amount: string) =>
+        `${date} · ${time} · ${amount}`,
+      formatsSampleLabel: 'Beispiel:',
       fixedHint: 'Fest eingestellt',
     },
     rows: {
@@ -593,6 +594,8 @@ export const de = {
     },
     textSize: 'Textgröße',
     textSizeOptions: { small: 'Klein', normal: 'Normal', large: 'Groß', xlarge: 'Sehr groß' },
+    /** The type specimen on the text size tiles (CONCEPT S2). */
+    textSizeSpecimen: 'Aa',
     leading: 'Zeilenabstand',
     leadingOptions: { compact: 'Kompakt', normal: 'Normal', airy: 'Luftig' },
     color: 'Farben',
@@ -4395,9 +4398,9 @@ export const de = {
       offerPlanAll: '„Alle in den Plan…“ anbieten',
       offerPlanAllHelp:
         'Ein Knopf über der Liste legt die angehakten Mails mit Vorschau als ToDos in den Plan.',
-      offerInvoices: 'Rechnungen in der Liste erkennen',
+      offerInvoices: 'Rechnungen und Termine in der Liste erkennen',
       offerInvoicesHelp:
-        'Unter einer Rechnungsmail stehen Empfänger, Betrag und Fälligkeit mit „Anlegen“; bei einer Mahnung zur offenen Rechnung „Mahnung vermerken“. Gelesen wird nur auf diesem Gerät.',
+        'Unter einer Rechnungsmail stehen Empfänger, Betrag und Fälligkeit mit „Anlegen“; bei einer Mahnung zur offenen Rechnung „Mahnung vermerken“; unter einer Mail mit Termin dessen Tag, Uhrzeit und Ort. Gelesen wird nur auf diesem Gerät.',
       showAnswered: '„Beantwortet?“ anzeigen',
       showAnsweredHelp:
         'Unter einer Mail im Plan, deren letzte Nachricht von dir ist, steht „Beantwortet? · Erledigt“. Nichts wird von selbst erledigt; geprüft wird nur auf diesem Gerät.',
@@ -4419,7 +4422,7 @@ export const de = {
       loading: 'Mails werden geladen …',
       more: 'Mehr laden',
       searchLabel: 'Suchen',
-      searchPlaceholder: 'Absender, Betreff, Text oder Anhang',
+      searchPlaceholder: 'Hier und im Postfach suchen …',
       searchHint: 'Sucht zuerst auf diesem Gerät, dann im Postfach.',
       searchEnd: 'Suche beenden',
       account: 'Konto',
@@ -4566,11 +4569,8 @@ export const de = {
         'Magnet-Links und .torrent-Dateien, die du selbst einfügst oder öffnest. Nemo sucht nichts und empfiehlt keine Seiten.',
       hint: 'Nur für legale Inhalte. Beim Herunterladen lädst du zugleich hoch.',
       off: {
-        title: 'BitTorrent ist aus',
         body: 'Der Torrent-Teil ist ausgeschaltet. Der Schalter gilt nur auf diesem PC; deine Torrents bleiben gespeichert. Beim Einschalten kommt vorher ein kurzer Hinweis.',
-        turnOn: 'Torrent-Teil einschalten',
       },
-      turnOff: 'Torrent-Teil ausschalten',
       deviceOnly:
         'Torrent-Schalter und Ordner gelten nur auf diesem PC. Ein Schalter-Wechsel startet BitTorrent kurz neu.',
       stopped:

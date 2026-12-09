@@ -296,3 +296,90 @@ export const isHttpsUrl = (url: string): boolean => /^https:\/\/[^\s/]+(\/\S*)?$
 /** Fills a tile template. */
 export const tileUrl = (template: string, z: number, x: number, y: number): string =>
   template.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y));
+
+/* ------------------------------------------------------------------ pins on the screen */
+
+/** One spot on the map: a single pin, or a group of pins that would cover each other. */
+export interface PinSpot {
+  x: number;
+  y: number;
+  ids: string[];
+  labels: string[];
+}
+
+/**
+ * Lays pins out so that no two overlap (WCAG 2.5.8: a target that another covers is too small): a pin whose box
+ * (`size` square, tip at the point) would touch an earlier spot's box joins that spot. Pins whose box lies under
+ * something on top of the map (`covered`: the search, the phone sheet, the zoom buttons) are left out: there they
+ * could neither be seen nor tapped, and the list holds every place. Such a pin is not counted in a nearby group either.
+ */
+export function pinSpots(
+  pins: readonly { id: string; label: string; x: number; y: number }[],
+  covered: (left: number, top: number, right: number, bottom: number) => boolean,
+  size = 44,
+): PinSpot[] {
+  const spots: PinSpot[] = [];
+  for (const p of pins) {
+    if (covered(p.x - size / 2, p.y - size, p.x + size / 2, p.y)) continue;
+    const near = spots.find((s) => Math.abs(s.x - p.x) < size && Math.abs(s.y - p.y) < size);
+    if (near) {
+      near.ids.push(p.id);
+      near.labels.push(p.label);
+    } else spots.push({ x: p.x, y: p.y, ids: [p.id], labels: [p.label] });
+  }
+  return spots;
+}
+
+/**
+ * The view moved as little as needed so that the pin standing on `point` (its box: `pin` wide, `pin` tall above the
+ * point) lies inside the free part of the map: `free` are the bands covered at each edge (the search on top, the
+ * phone sheet and the place card below), `margin` the air kept to them. A pin that already lies inside keeps the view
+ * as it is (the same object), so a tap on a visible pin never moves the map (K1b, S13).
+ */
+export function keepInView(
+  view: View,
+  point: { lat: number; lon: number },
+  width: number,
+  height: number,
+  free: { top: number; bottom: number; left?: number; right?: number },
+  pin = 44,
+  margin = 8,
+): View {
+  const p = toScreen(view, point.lat, point.lon, width, height);
+  const left = (free.left ?? 0) + margin + pin / 2;
+  const right = width - (free.right ?? 0) - margin - pin / 2;
+  const top = free.top + margin + pin;
+  const bottom = height - free.bottom - margin;
+  // Where the room is too small for the pin, it stands in the middle of what is left.
+  const dx =
+    left > right
+      ? (left + right) / 2 - p.x
+      : p.x < left
+        ? left - p.x
+        : p.x > right
+          ? right - p.x
+          : 0;
+  const dy =
+    top > bottom
+      ? (top + bottom) / 2 - p.y
+      : p.y < top
+        ? top - p.y
+        : p.y > bottom
+          ? bottom - p.y
+          : 0;
+  return dx === 0 && dy === 0 ? view : panBy(view, dx, dy);
+}
+
+/** Average speeds (km/h) of the rough time a route row shows before anything was calculated. */
+const ROUGH_KMH: Record<Exclude<RouteMode, 'transit'>, number> = { walk: 4.5, bike: 15, car: 45 };
+/** Roads are longer than the straight line: the usual factor between the two in towns. */
+const DETOUR = 1.3;
+
+/**
+ * A rough travel time (seconds) for the straight-line distance `meters`: the detour factor and an average speed per
+ * mode, never asked of a service. None for public transport: there the waiting decides, only the timetable knows it.
+ */
+export function roughSeconds(mode: RouteMode, meters: number): number | undefined {
+  if (mode === 'transit') return undefined;
+  return ((meters * DETOUR) / 1000 / ROUGH_KMH[mode]) * 3600;
+}

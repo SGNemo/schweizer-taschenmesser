@@ -1,10 +1,16 @@
 import { dateTimeFormat, formatNumber } from '@/core/i18n/format';
 import { Button, Icon } from '@/ui';
+import { MODE_ICON } from '../icons';
+import { formatDistance } from '../logic';
+import { splitDuration } from '../routing';
+import type { Route } from '../schema';
 import type { Connection, Leg } from '../transit';
 import styles from '../routes/maps.module.css';
 import { tMaps } from '@/strings.maps';
 
 export interface Trip {
+  /** The route the connections are for: its card head names it with its ends (K1b). */
+  route?: Pick<Route, 'name' | 'mode' | 'from' | 'to'>;
   name: string;
   status: 'busy' | 'ok' | 'none' | 'blocked' | 'error';
   options?: Connection[];
@@ -24,6 +30,65 @@ function legText(l: Leg): string {
   const k = tMaps.transit.kinds[l.kind];
   const label = l.kind === 'walk' ? k : [k, l.line].filter(Boolean).join(' ');
   return l.kind === 'walk' || !l.headsign ? label : `${label} → ${l.headsign}`;
+}
+
+/** "2,3 km" in the language's decimal mark. */
+export const distanceText = (meters: number): { value: string; unit: string } =>
+  formatDistance(meters, (n) => formatNumber(n, { maximumFractionDigits: 1 }));
+
+/**
+ * The head of a route card (K1b): the mode's icon, the route's name, one line "from → to", then the figures large –
+ * distance and time – each with its unit; `rough` marks figures estimated on the device ("ca.").
+ */
+export function RouteHead({
+  route,
+  distance,
+  seconds,
+  rough = false,
+}: {
+  route: Pick<Route, 'name' | 'mode' | 'from' | 'to'>;
+  distance?: number;
+  seconds?: number;
+  rough?: boolean;
+}) {
+  const time = seconds === undefined ? undefined : splitDuration(seconds);
+  const d = distance === undefined ? undefined : distanceText(distance);
+  return (
+    <div className={styles.routeHead}>
+      <span className={styles.plate} aria-hidden="true">
+        <Icon name={MODE_ICON[route.mode]} size={20} />
+      </span>
+      <div className={styles.routeText}>
+        <p className={styles.cardTitle}>{route.name}</p>
+        <p className={styles.fromTo}>
+          {route.from.label} → {route.to.label}
+        </p>
+      </div>
+      {d || time ? (
+        <p className={styles.figures} data-testid="route-figures">
+          {d ? (
+            <span className={styles.figure}>
+              {rough ? <span className={styles.figureUnit}>{tMaps.route.about} </span> : null}
+              {d.value}
+              <span className={styles.figureUnit}> {d.unit}</span>
+            </span>
+          ) : null}
+          {time ? (
+            <span className={styles.figure}>
+              {time.h > 0 ? (
+                <>
+                  {formatNumber(time.h)}
+                  <span className={styles.figureUnit}> {tMaps.plan.hours} </span>
+                </>
+              ) : null}
+              {formatNumber(time.m)}
+              <span className={styles.figureUnit}> {tMaps.plan.minutes}</span>
+            </span>
+          ) : null}
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 /** The connections found for a public transport route: a short list to choose from, the steps of the chosen one. */
@@ -55,8 +120,18 @@ export function TransitCard({
       aria-label={trip.name}
       aria-live="polite"
     >
-      <p className={styles.cardTitle}>{trip.name}</p>
-      <p className={styles.note}>{p.title}</p>
+      {trip.route ? (
+        <RouteHead route={trip.route} seconds={chosen?.duration} />
+      ) : (
+        <p className={styles.cardTitle}>{trip.name}</p>
+      )}
+      {chosen ? (
+        <p className={styles.note}>
+          {clock(chosen.start)} → {clock(chosen.end)} · {p.changes(chosen.transfers)}
+        </p>
+      ) : (
+        <p className={styles.note}>{p.title}</p>
+      )}
       {message ? <p className={styles.note}>{message}</p> : null}
       {trip.status === 'none' || trip.status === 'error' ? (
         <p className={styles.note}>{p.fallback}</p>

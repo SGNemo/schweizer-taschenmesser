@@ -163,14 +163,14 @@
     },
     "d1920--downloads": {
       "height": 1080,
-      "buttons": 33,
-      "links": 12,
-      "icons": 53,
-      "firstScreenActions": 45,
+      "buttons": 28,
+      "links": 13,
+      "icons": 55,
+      "firstScreenActions": 40,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 3,
+      "colouredAboveFold": 1,
       "signatureBlocks": 0
     },
     "d1920--exchange": {
@@ -294,27 +294,27 @@
       "signatureBlocks": 0
     },
     "d1920--mail": {
-      "height": 1435,
+      "height": 1748,
       "buttons": 54,
       "links": 17,
-      "icons": 46,
+      "icons": 60,
       "firstScreenActions": 63,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 0,
+      "colouredAboveFold": 7,
       "signatureBlocks": 0
     },
     "d1920--maps": {
       "height": 1080,
-      "buttons": 49,
-      "links": 19,
-      "icons": 54,
-      "firstScreenActions": 67,
+      "buttons": 61,
+      "links": 20,
+      "icons": 77,
+      "firstScreenActions": 80,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 3,
+      "colouredAboveFold": 5,
       "signatureBlocks": 0
     },
     "d1920--music": {
@@ -427,10 +427,10 @@
     },
     "d1920--settings-allgemein": {
       "height": 4356,
-      "buttons": 38,
+      "buttons": 47,
       "links": 37,
-      "icons": 37,
-      "firstScreenActions": 52,
+      "icons": 43,
+      "firstScreenActions": 58,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
@@ -470,7 +470,7 @@
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 14,
+      "colouredAboveFold": 12,
       "signatureBlocks": 0
     },
     "d1920--settings-einrichtung": {
@@ -906,15 +906,15 @@
       "signatureBlocks": 0
     },
     "p412--maps": {
-      "height": 1013,
-      "buttons": 33,
-      "links": 5,
-      "icons": 26,
-      "firstScreenActions": 39,
+      "height": 915,
+      "buttons": 47,
+      "links": 6,
+      "icons": 49,
+      "firstScreenActions": 46,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 2,
+      "colouredAboveFold": 5,
       "signatureBlocks": 0
     },
     "p412--music": {
@@ -1015,10 +1015,10 @@
     },
     "p412--settings-allgemein": {
       "height": 5660,
-      "buttons": 36,
+      "buttons": 42,
       "links": 6,
-      "icons": 13,
-      "firstScreenActions": 13,
+      "icons": 19,
+      "firstScreenActions": 19,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,

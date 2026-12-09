@@ -91,7 +91,9 @@ export default function DesktopBrowser() {
   const tab = active.has && activeId !== null ? { ...active, id: activeId } : null;
   const noTabs = useBrowserTabs((s) => s.tabs.length === 0);
   const pausedHosts = useBrowserTabs((s) => s.pausedHosts);
-  const offer = useBrowserTabs((s) => s.offer);
+  const offerUrl = useBrowserTabs((s) => (activeId === null ? undefined : s.offers[activeId]));
+  const offer =
+    offerUrl !== undefined && activeId !== null ? { url: offerUrl, tab: activeId } : null;
   const [view, setView] = useState<View>('page');
   const [panel, setPanel] = useState<Panel | null>(null);
   // Narrow window: the panel takes the whole body row and the page is not shown while it is open.
@@ -245,10 +247,44 @@ export default function DesktopBrowser() {
     void navigate(`/notes?${q.toString()}`);
   }
 
+  /**
+   * „Herunterladen“: the click is the user's yes; Downloads loads it into its folder and shows it in its Eingang. Only
+   * a start takes the offer away; when it fails (or nobody answers) the bar stays and the toast leads to the dialog.
+   */
+  function download(): Promise<void> | undefined {
+    if (!offer) return;
+    const url = offer.url;
+    const go = async () => {
+      let outcome = 'failed' as 'started' | 'failed';
+      await bus.emit('downloads.addRequested', {
+        url,
+        reply: (o) => {
+          outcome = o;
+        },
+      });
+      if (outcome === 'started') {
+        if (useBrowserTabs.getState().offers[offer.tab] === url)
+          useBrowserTabs.getState().dismissOffer(offer.tab);
+        toast(
+          tBrowser.download.started(offerName(url)),
+          { label: tBrowser.download.show, run: () => void navigate('/downloads') },
+          'download',
+        );
+      } else
+        toast(tBrowser.download.failed, {
+          label: tBrowser.download.toManager,
+          run: () => void navigate(`/downloads?add=${encodeURIComponent(url)}`),
+        });
+    };
+    if (states?.downloads) return go();
+    offerEnableModule('downloads', tBrowser.download.needModule, go);
+  }
+
+  /** „Ordner wählen …“: the add dialog of Downloads, prefilled; nothing starts before its own click. */
   function sendToManager() {
     if (!offer) return;
     const go = () => {
-      useBrowserTabs.getState().dismissOffer();
+      useBrowserTabs.getState().dismissOffer(offer.tab);
       void navigate(`/downloads?add=${encodeURIComponent(offer.url)}`);
     };
     if (states?.downloads) go();
@@ -341,18 +377,13 @@ export default function DesktopBrowser() {
       </div>
 
       {offer ? (
-        <div className={styles.offer} role="status">
-          <span>{tBrowser.download.offer(offerName(offer.url))}</span>
-          <span className={styles.actions}>
-            <Button onClick={sendToManager}>{tBrowser.download.toManager}</Button>
-            <Button onClick={() => void getPlatform().app.openUrl(offer.url)}>
-              {tBrowser.download.openSystem}
-            </Button>
-            <Button onClick={() => useBrowserTabs.getState().dismissOffer()}>
-              {tBrowser.download.dismiss}
-            </Button>
-          </span>
-        </div>
+        <OfferBar
+          key={`${offer.tab}-${offer.url}`}
+          url={offer.url}
+          onDownload={download}
+          onChooseFolder={sendToManager}
+          onDismiss={() => useBrowserTabs.getState().dismissOffer(offer.tab)}
+        />
       ) : null}
 
       <div className={styles.body}>
@@ -517,6 +548,57 @@ export default function DesktopBrowser() {
           </SidePanel>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+/** How long „Herunterladen“ waits after an offer appears or changes: a page cannot swap the file under a click. */
+const OFFER_ARM_MS = 500;
+
+/**
+ * A page's download, waiting for the user (L1): name and host in words, „Herunterladen“ as the one filled action. Keyed
+ * by tab and address, so a new offer starts disarmed again; while a hand-over runs „Herunterladen“ takes no second
+ * click (no second job for the same file).
+ */
+function OfferBar({
+  url,
+  onDownload,
+  onChooseFolder,
+  onDismiss,
+}: {
+  url: string;
+  onDownload: () => Promise<void> | undefined;
+  onChooseFolder: () => void;
+  onDismiss: () => void;
+}) {
+  const [armed, setArmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const start = () => {
+    const running = onDownload();
+    if (!running) return;
+    setBusy(true);
+    void running.finally(() => setBusy(false));
+  };
+  useEffect(() => {
+    const timer = setTimeout(() => setArmed(true), OFFER_ARM_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <div className={styles.offer} role="status">
+      <span>{tBrowser.download.offer(offerName(url), hostOf(url))}</span>
+      <span className={styles.actions}>
+        <Button variant="primary" onClick={start} disabled={!armed || busy}>
+          <Icon name="download" size={18} />
+          {tBrowser.download.start}
+        </Button>
+        <Button onClick={onChooseFolder}>{tBrowser.download.toManager}</Button>
+        <Button onClick={() => void getPlatform().app.openUrl(url)} disabled={!armed}>
+          {tBrowser.download.openSystem}
+        </Button>
+        <IconButton label={tBrowser.download.dismiss} onClick={onDismiss}>
+          <Icon name="close" size={18} />
+        </IconButton>
+      </span>
     </div>
   );
 }

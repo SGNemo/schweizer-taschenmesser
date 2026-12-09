@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { bandSummary, etaSeconds, formatEta, matchesFilter } from '../lib/format';
+import { bandSummary, etaSeconds, formatEta } from '../lib/format';
 
 const j = (over: Partial<Parameters<typeof bandSummary>[0][number]> = {}) => ({
   state: 'running',
@@ -27,17 +27,7 @@ describe('band summary', () => {
   });
 });
 
-describe('filters and remaining time', () => {
-  it('splits active, done and problems; all shows everything', () => {
-    expect(matchesFilter('running', 'active')).toBe(true);
-    expect(matchesFilter('paused', 'active')).toBe(true);
-    expect(matchesFilter('done', 'active')).toBe(false);
-    expect(matchesFilter('done', 'done')).toBe(true);
-    expect(matchesFilter('failed', 'problems')).toBe(true);
-    expect(matchesFilter('failed', 'done')).toBe(false);
-    expect(matchesFilter('failed', 'all')).toBe(true);
-  });
-
+describe('remaining time', () => {
   it('knows the remaining time only for a running job with speed and size', () => {
     expect(etaSeconds({ state: 'running', done: 40, total: 100, speedBps: 2 })).toBe(30);
     expect(etaSeconds({ state: 'paused', done: 40, total: 100, speedBps: 2 })).toBeNull();

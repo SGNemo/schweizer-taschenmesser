@@ -84,4 +84,18 @@ describe('fake exchange (e2e builds)', () => {
     expect((await phone.files())[0]).toMatchObject({ state: 'done', direction: 'out' });
     expect(events).toContainEqual({ type: 'file', token: queued, progress: false });
   });
+
+  it('readFile: refuses what the shell refuses, and records a read', async () => {
+    const pc = createFakeExchange('pc');
+    await expect(pc.readFile('nope')).rejects.toThrow('gone');
+    const ok = hooks().fileArrives('Foto.jpg', 4000);
+    const exe = hooks().fileArrives('setup.exe', 4000);
+    const big = hooks().fileArrives('Scan.pdf', 11 * 1024 * 1024);
+    vi.advanceTimersByTime(1000);
+    await expect(pc.readFile(exe)).rejects.toThrow('not-readable');
+    await expect(pc.readFile(big)).rejects.toThrow('too-large');
+    const blob = await pc.readFile(ok);
+    expect(blob.size).toBeGreaterThan(0);
+    expect(hooks().calls.read).toEqual([ok]);
+  });
 });

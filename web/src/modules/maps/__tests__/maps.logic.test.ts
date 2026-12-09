@@ -5,13 +5,16 @@ import {
   fitView,
   formatDistance,
   fromScreen,
+  pinSpots,
   isHttpsUrl,
   isTileTemplate,
+  keepInView,
   panBy,
   parseCoordinates,
   placeLink,
   project,
   roundCoord,
+  roughSeconds,
   routeLink,
   tileUrl,
   toScreen,
@@ -189,5 +192,109 @@ describe('tile and service addresses', () => {
     expect(tileUrl('https://t.test/{z}/{x}/{y}.png', 12, 2181, 1417)).toBe(
       'https://t.test/12/2181/1417.png',
     );
+  });
+});
+
+describe('pinSpots', () => {
+  const free = () => false;
+  it('keeps pins apart that do not touch, groups pins that would cover each other', () => {
+    const spots = pinSpots(
+      [
+        { id: 'a', label: 'A', x: 100, y: 100 },
+        { id: 'b', label: 'B', x: 120, y: 110 },
+        { id: 'c', label: 'C', x: 200, y: 100 },
+      ],
+      free,
+    );
+    expect(spots.map((s) => s.ids)).toEqual([['a', 'b'], ['c']]);
+    expect(spots[0]).toMatchObject({ x: 100, y: 100, labels: ['A', 'B'] });
+  });
+
+  it('no two spots overlap: boxes are at least one pin apart on one axis', () => {
+    const pins = Array.from({ length: 40 }, (_, i) => ({
+      id: String(i),
+      label: String(i),
+      x: (i * 37) % 300,
+      y: (i * 53) % 200,
+    }));
+    const spots = pinSpots(pins, free);
+    for (const a of spots)
+      for (const b of spots)
+        if (a !== b) expect(Math.abs(a.x - b.x) >= 44 || Math.abs(a.y - b.y) >= 44).toBe(true);
+    expect(spots.flatMap((s) => s.ids).sort()).toEqual(pins.map((p) => p.id).sort());
+  });
+
+  it('leaves out pins whose box lies under something on the map', () => {
+    const spots = pinSpots(
+      [
+        { id: 'top', label: 'T', x: 100, y: 50 },
+        { id: 'ok', label: 'O', x: 100, y: 200 },
+      ],
+      (_l, top) => top < 64,
+    );
+    expect(spots.map((s) => s.ids)).toEqual([['ok']]);
+  });
+});
+
+describe('keepInView', () => {
+  const W = 640;
+  const H = 420;
+  const view = { ...ERLANGEN, zoom: 15 };
+  const free = { top: 64, bottom: 200 };
+  /** The view that has the point at the given screen position. */
+  const withPointAt = (x: number, y: number) => {
+    const c = fromScreen(view, W / 2 + (W / 2 - x), H / 2 + (H / 2 - y), W, H);
+    return { ...c, zoom: 15 };
+  };
+
+  it('keeps the very same view when the pin box lies inside the free part', () => {
+    expect(keepInView(view, ERLANGEN, W, H, free)).toBe(view);
+  });
+
+  it('moves up just enough when the point lies below the free bottom', () => {
+    const v = withPointAt(W / 2, 300);
+    const next = keepInView(v, ERLANGEN, W, H, free);
+    expect(next).not.toBe(v);
+    const p = toScreen(next, ERLANGEN.lat, ERLANGEN.lon, W, H);
+    expect(p.x).toBeCloseTo(W / 2, 3);
+    expect(p.y).toBeCloseTo(H - free.bottom - 8, 3);
+  });
+
+  it('moves down when the pin would stand in the top band', () => {
+    const v = withPointAt(W / 2, 70);
+    const next = keepInView(v, ERLANGEN, W, H, free);
+    const p = toScreen(next, ERLANGEN.lat, ERLANGEN.lon, W, H);
+    expect(p.y).toBeCloseTo(free.top + 8 + 44, 3);
+  });
+
+  it('moves sideways when the pin lies at the edge', () => {
+    const v = withPointAt(5, 200);
+    const next = keepInView(v, ERLANGEN, W, H, free);
+    const p = toScreen(next, ERLANGEN.lat, ERLANGEN.lon, W, H);
+    expect(p.x).toBeCloseTo(8 + 22, 3);
+    expect(p.y).toBeCloseTo(200, 3);
+  });
+
+  it('centres the pin in what is left when the room is too small', () => {
+    const tiny = { top: 200, bottom: 200 };
+    const v = withPointAt(W / 2, 40);
+    const next = keepInView(v, ERLANGEN, W, H, tiny);
+    const p = toScreen(next, ERLANGEN.lat, ERLANGEN.lon, W, H);
+    const top = tiny.top + 8 + 44;
+    const bottom = H - tiny.bottom - 8;
+    expect(p.y).toBeCloseTo((top + bottom) / 2, 3);
+  });
+});
+
+describe('roughSeconds', () => {
+  it('has no guess for public transport', () => {
+    expect(roughSeconds('transit', 5000)).toBeUndefined();
+  });
+
+  it('adds the detour and divides by the mode speed', () => {
+    expect(roughSeconds('walk', 4500)).toBeCloseTo(1.3 * 3600, 6);
+    expect(roughSeconds('bike', 15000)).toBeCloseTo(1.3 * 3600, 6);
+    expect(roughSeconds('car', 45000)).toBeCloseTo(1.3 * 3600, 6);
+    expect(roughSeconds('walk', 0)).toBe(0);
   });
 });

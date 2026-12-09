@@ -1,3 +1,4 @@
+import { DOCUMENT_MAX_BYTES } from '@/core/io/documentFile';
 import type {
   ExchangeAnswer,
   ExchangeAnswerState,
@@ -39,7 +40,13 @@ export interface FakeExchangeHooks {
   /** The names the next pick (dialog or picker) chooses; empty = the user cancels. */
   pickNext(names: string[]): void;
   /** What the page asked the shell to open, show, share or save (tokens, in order). */
-  readonly calls: { open: string[]; reveal: string[]; share: string[]; save: string[] };
+  readonly calls: {
+    open: string[];
+    reveal: string[];
+    share: string[];
+    save: string[];
+    read: string[];
+  };
   /**
    * Phone (package 3): another app shares `n` files with Nemo (`Foto-1.jpg` …); the share page's
    * „An deinen PC senden“ queues them (`sendShared`). Names starting with `huge` are too large.
@@ -138,6 +145,7 @@ export function createFakeExchange(side: 'pc' | 'phone'): ExchangeService {
   const calls = {
     open: [] as string[],
     reveal: [] as string[],
+    read: [] as string[],
     share: [] as string[],
     save: [] as string[],
   };
@@ -419,6 +427,16 @@ export function createFakeExchange(side: 'pc' | 'phone'): ExchangeService {
       if (!f || f.direction !== 'in' || f.state !== 'done' || f.risk !== 'plain')
         throw new Error('not-openable');
       calls.open.push(token);
+    },
+    readFile: async (token) => {
+      if (side !== 'pc') throw new Error('unsupported');
+      const f = files.find((x) => x.token === token);
+      // as the shell: only a received, finished, plain file of at most 10 MB
+      if (!f || f.direction !== 'in' || f.state !== 'done') throw new Error('gone');
+      if (f.risk !== 'plain') throw new Error('not-readable');
+      if (f.size > DOCUMENT_MAX_BYTES) throw new Error('too-large');
+      calls.read.push(token);
+      return new Blob([new Uint8Array(f.size)], { type: f.mime });
     },
     revealFile: async (token) => {
       if (side !== 'pc') throw new Error('unsupported');

@@ -88,6 +88,14 @@ export interface EventMap {
     /** End of the thinking time, 'YYYY-MM-DD'. */
     thinkUntil?: string;
   };
+  /**
+   * A file that arrived (Downloads' „Zu Unterlagen …“, L1b) should become a document. The documents module keeps it in
+   * memory only and opens its „Unterlage eintragen“ dialog prefilled at `/vault?incoming=1`; nothing is stored before
+   * that dialog's button, and the file is dropped on „Abbrechen“, on leaving the page, when the app locks and after 30 s
+   * if the page never opens. `reply`: `ok` (held, the asker navigates), `too-large` (over the documents' limit). No
+   * reply while the documents module is off or the app is locked.
+   */
+  'document.requested': { title: string; file: File; reply: (outcome: 'ok' | 'too-large') => void };
   /** Something is running low (pantry). The shopping list adds the item unless it is already open there. */
   'shopping.requested': {
     name: string;
@@ -199,6 +207,15 @@ export interface EventMap {
     body: string;
     peer?: string;
     reply: (outcome: 'queued' | 'too-long' | 'failed') => void;
+  };
+  /**
+   * The built-in browser hands over a page's download after the user's click on „Herunterladen“ in its offer bar
+   * (L1, CONCEPT ui-ideas-2026-12 Q3). Only `downloads` listens: it loads the plain `http(s)` address into the default
+   * folder (the shell checks folder and scheme again). In-process only – no address or deep link can raise it.
+   */
+  'downloads.addRequested': {
+    url: string;
+    reply: (outcome: 'started' | 'failed') => void;
   };
   'module.enabled': { moduleId: string };
   /**

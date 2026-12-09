@@ -1,10 +1,12 @@
+import { DOCUMENT_MAX_BYTES } from '@/core/io/documentFile';
 import { compareText } from '@/core/i18n/format';
 import { minusNotice } from '@/core/deadline/notice';
 import { addDaysStr, addMonthsStr, daysBetween } from '@/core/time/dates';
 import { isBuiltin } from './categories';
 import type { BuiltinCategory, DocCategory, VaultDocument } from './schema';
 
-export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+/** One file's limit: the same as „Zu Unterlagen …“ in Downloads and the shell's read (`core/io/documentFile.ts`). */
+export const MAX_FILE_BYTES = DOCUMENT_MAX_BYTES;
 
 export function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;

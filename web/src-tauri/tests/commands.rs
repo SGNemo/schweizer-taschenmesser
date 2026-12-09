@@ -250,8 +250,8 @@ fn blocking_commands_never_run_on_the_main_thread() {
         downloads
             .matches("#[tauri::command(async)]\npub fn downloads_")
             .count(),
-        // + downloads_pick_dir (the native folder dialog, DL6)
-        11
+        // + downloads_pick_dir (the native folder dialog, DL6), + downloads_read (L1b, a file read)
+        12
     );
     assert_eq!(downloads.matches("#[tauri::command]").count(), 1);
     assert!(downloads.contains("#[tauri::command]\npub fn downloads_default_dir("));
@@ -1100,6 +1100,7 @@ fn exchange_commands_sit_on_their_side_only() {
         "exchange_open_file",
         "exchange_reveal",
         "exchange_thumb",
+        "exchange_read",
         "exchange_folder",
         "exchange_choose_folder",
         "exchange_reset_folder",
@@ -1544,6 +1545,36 @@ fn exchange_file_commands_take_tokens_never_paths() {
         }
         assert!(seen >= 8, "{file}: commands not found");
     }
+    // L1b „Zu Unterlagen …“: the two read commands take an id or a token and give bytes only
+    for (file, name, arg) in [
+        ("exchange.rs", "exchange_read", "token: String"),
+        ("downloads.rs", "downloads_read", "id: u64"),
+    ] {
+        let src = source(file);
+        let at = src.find(&format!("pub fn {name}(")).expect(name);
+        let sig = &src[at..at + src[at..].find('{').unwrap()];
+        assert!(
+            !sig.contains("PathBuf") && !sig.contains("path") && !sig.contains("Path"),
+            "{name}: takes or gives a path: {sig}"
+        );
+        assert!(sig.contains(arg), "{name}: {sig}");
+        assert!(
+            sig.contains("Result<tauri::ipc::Response, String>"),
+            "{name}: bytes only: {sig}"
+        );
+        let body = &src[at..];
+        let body = &body[..body.find("\n}\n").unwrap()];
+        assert!(
+            body.contains("crate::file_read::read_capped("),
+            "{name}: not capped"
+        );
+    }
+    // the exchange's read is refused while a phone controls mouse and keyboard, like _Öffnen_
+    let src = source("exchange.rs");
+    let at = src.find("pub fn exchange_read(").unwrap();
+    let body = &src[at..];
+    let body = &body[..body.find("\n}\n").unwrap()];
+    assert!(body.contains("still_uncontrolled_in(") && body.contains("exchange_files::openable("));
     let build = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins/exchange-files/build.rs"),
     )

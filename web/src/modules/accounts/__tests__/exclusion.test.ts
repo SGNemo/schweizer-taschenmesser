@@ -58,6 +58,7 @@ describe('module definition', () => {
     expect(c).not.toHaveProperty('calendarItems');
     expect(c).not.toHaveProperty('notifications');
     expect(c).not.toHaveProperty('quickAdd');
+    expect(c).not.toHaveProperty('arrivals');
     expect(c).not.toHaveProperty('aiComputed');
     expect(c).not.toHaveProperty('aiCreateDefaults');
   });
