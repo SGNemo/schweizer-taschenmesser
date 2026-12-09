@@ -5,8 +5,8 @@ import { compareTasks } from './logic';
 import { taskRepo } from './repo';
 import { dueMark, isToday } from './views';
 
-/** How many of today's ToDos the context line names; the rest is counted („1 weiteres“). */
-export const NAMED_TODOS = 2;
+/** How many of today's ToDos the context line names (one: the strip stays short on a phone; „Jetzt dran“ names the next); the rest is counted. */
+export const NAMED_TODOS = 1;
 
 /** Only a passed deadline is marked here („seit 2 Tagen fällig“): „heute“ is what the entry says already. */
 const sinceText = (x: Parameters<typeof dueMark>[0], today: string): string | undefined => {
