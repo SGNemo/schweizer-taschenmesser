@@ -19,6 +19,10 @@ import { mockWeather, pickWeatherPlace } from '../weather-mock';
  * Env: ARRIVAL_FRAMES_OUT (node_modules/.cache/arrival-frames), ARRIVAL_VARIANTS (comma list of `<fade>-<hold|nohold>`;
  * default all four), FRAMES_RATE (CPU slowdown, 1), FEEL_BASE_URL (a server of a seeded build; default :4174).
  */
+if (process.env.FEEL_ARRIVAL)
+  throw new Error(
+    'arrival-frames: unset FEEL_ARRIVAL (the seed fixture writes it on every goto and would override each variant); pick variants with ARRIVAL_VARIANTS',
+  );
 const OUT = process.env.ARRIVAL_FRAMES_OUT ?? 'node_modules/.cache/arrival-frames';
 const RATE = Number(process.env.FRAMES_RATE ?? 1);
 const SWITCH_MS = 250;

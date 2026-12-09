@@ -196,20 +196,15 @@ export default function DeveloperSection() {
         <Segmented<ArrivalFade>
           label={tDev.arrival.fade}
           value={arrival.fade}
-          options={ARRIVAL_FADES.map((v) => ({
-            value: v,
-            label: tDev.arrival.fades[v],
-            testId: `arrival-fade-${v}`,
-          }))}
+          options={ARRIVAL_FADES.map((v) => ({ value: v, label: tDev.arrival.fades[v] }))}
           onChange={(fade) => setDevArrival({ fade })}
         />
-        <div data-testid="arrival-hold">
-          <Switch
-            label={tDev.arrival.hold}
-            checked={arrival.hold}
-            onChange={(hold) => setDevArrival({ hold })}
-          />
-        </div>
+        <Switch
+          label={tDev.arrival.hold}
+          hint={tDev.arrival.holdHint}
+          checked={arrival.hold}
+          onChange={(hold) => setDevArrival({ hold })}
+        />
 
         <RemoteLatencyProbe />
 

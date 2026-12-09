@@ -41,19 +41,11 @@ export interface SeedSnapshot {
 type State = Exclude<BrowserContextOptions['storageState'], string | undefined>;
 
 /**
- * `test` with a seeded start: `test.use({ seeded: { scale: 'medium' } })` gives every test a fresh context
- * whose IndexedDB and localStorage are a copy of an app that went through "Testdaten laden" once per worker
- * (`seedApp`, the real UI path; 10 to 13 s per call). Tests still write only to their own copy. Specs about
- * loading the seed itself (`seed.spec.ts`) keep calling `seedApp`. The snapshot is taken in a plain context
- * (no viewport or phone emulation; no seed code reads them) and built by the first test that needs it, which
- * gets two extra minutes on its timeout for that.
- */
-/**
  * FEEL_ARRIVAL=<fade>,<hold|nohold> (e.g. `out60,nohold`): the Dev-Preview's "Seitenwechsel" setting
  * (`layout/arrival/devArrival.ts`) written before boot, so the feel measurement and the seed guards run per variant.
  * Unset: nothing written (the default, `linear120,hold`).
  */
-export function arrivalFromEnv(): { fade: string; hold: boolean } | undefined {
+function arrivalFromEnv(): { fade: string; hold: boolean } | undefined {
   const raw = process.env.FEEL_ARRIVAL;
   if (!raw) return undefined;
   const [fade = 'linear120', hold = 'hold'] = raw.split(',');
@@ -62,6 +54,14 @@ export function arrivalFromEnv(): { fade: string; hold: boolean } | undefined {
   return { fade, hold: hold === 'hold' };
 }
 
+/**
+ * `test` with a seeded start: `test.use({ seeded: { scale: 'medium' } })` gives every test a fresh context
+ * whose IndexedDB and localStorage are a copy of an app that went through "Testdaten laden" once per worker
+ * (`seedApp`, the real UI path; 10 to 13 s per call). Tests still write only to their own copy. Specs about
+ * loading the seed itself (`seed.spec.ts`) keep calling `seedApp`. The snapshot is taken in a plain context
+ * (no viewport or phone emulation; no seed code reads them) and built by the first test that needs it, which
+ * gets two extra minutes on its timeout for that.
+ */
 export const test = base.extend<
   { seeded: SeedSnapshot | null },
   { seedSnapshot: { has: (o: SeedSnapshot) => boolean; get: (o: SeedSnapshot) => Promise<State> } }

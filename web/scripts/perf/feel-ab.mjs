@@ -32,7 +32,11 @@ const envOf = (text) =>
     (text ?? '')
       .split(/\s+/)
       .filter(Boolean)
-      .map((pair) => [pair.slice(0, pair.indexOf('=')), pair.slice(pair.indexOf('=') + 1)]),
+      .map((pair) => {
+        const at = pair.indexOf('=');
+        if (at <= 0) throw new Error(`AB_ENV_*: expected KEY=value, got "${pair}"`);
+        return [pair.slice(0, at), pair.slice(at + 1)];
+      }),
   );
 const LABEL_ENV = {
   before: envOf(process.env.AB_ENV_BEFORE),

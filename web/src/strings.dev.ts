@@ -290,10 +290,11 @@ export const tDev = {
     intro: 'Nur zum Vergleichen in der Dev-Preview; Freigabe-Builds nutzen immer den Standard.',
     fade: 'Überblendung',
     fades: {
-      linear120: 'Überblendung 120 ms (Standard)',
-      out60: 'Überblendung 60 ms, weich auslaufend',
-      none: 'Ohne Überblendung',
+      linear120: '120 ms (Standard)',
+      out60: '60 ms, weich',
+      none: 'Ohne',
     },
-    hold: 'Halten beim ersten Lesen (Wetter, Musik)',
+    hold: 'Wetter und Musik erst zeigen, wenn die Werte da sind',
+    holdHint: 'Wirkt beim ersten Öffnen nach dem Neuladen.',
   },
 } as const;
