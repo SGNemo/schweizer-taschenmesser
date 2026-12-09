@@ -18,7 +18,7 @@ import { useLocalModel } from '@/core/ai/local/state';
 import { detectOllama, type OllamaDetection } from '@/core/ai/detectOllama';
 import { OLLAMA_DOWNLOAD_URL, ollamaHelp } from '@/core/ai/ollamaSetup';
 import { ownFailureText } from '@/core/ai/failureText';
-import { PRESETS, getPreset, type PresetId } from '@/core/ai/providers/presets';
+import { PRESETS, getPreset, type Preset, type PresetId } from '@/core/ai/providers/presets';
 import { coolingDown, clearCooldown } from '@/core/ai/router';
 import { testConnection, type ConnectionTest } from '@/core/ai/testConnection';
 import {
@@ -34,9 +34,10 @@ import { getPlatform } from '@/core/platform';
 import { now } from '@/core/time/now';
 import { t } from '@/strings';
 import { tSettingsConnect } from '@/strings.settingsConnect';
-import { Badge, Button, Icon, IconButton, SelectField, Switch, TextField } from '@/ui';
+import { Badge, Button, Icon, IconButton, PickTiles, Switch, TextField, type IconName } from '@/ui';
 import { Card } from '@/ui';
-import { Actions, StateBanner, Step } from './ConnectParts';
+import { Actions, PathTiles, StateBanner, Step, type PathTile } from './ConnectParts';
+import { RankPlate, ServiceTile, ServiceTiles, TileNote, type TileTone } from './ServiceTiles';
 import { PendingSection } from './SettingsLayout';
 import styles from './settings.module.css';
 
@@ -66,7 +67,31 @@ function testFailureText(
   return { title: s.testFailed(s.errors[failure.code] ?? failure.code), body: help };
 }
 
-function ProviderCard({
+/** One line per preset in the "Anbieter hinzufügen" tiles: where it runs, what it costs, whether it needs a key. */
+function presetLine(p: Preset, c: ReturnType<typeof tSettingsConnect.use>['ai']): string {
+  if (p.id === 'custom') return c.lineCustom;
+  if (p.tier === 'local') return c.lineLocal;
+  return p.tier === 'free' ? c.lineFree : c.linePaid;
+}
+
+/** The tile's state word: the first thing that stops the provider from answering, else "Bereit". */
+function providerState(
+  entry: ProviderEntry,
+  c: ReturnType<typeof tSettingsConnect.use>['ai'],
+  down: boolean,
+  paused: boolean,
+  modelMissing: boolean,
+): { word: string; tone: TileTone; icon?: IconName } {
+  if (!entry.enabled) return { word: c.stateOff, tone: 'neutral' };
+  if (down) return { word: t.ai.settings.statusDown, tone: 'attention' };
+  if (paused) return { word: c.statePaused, tone: 'attention', icon: 'pause' };
+  if (entry.kind !== 'ollama' && entry.keyRequired && !entry.keySet)
+    return { word: c.stateNoKey, tone: 'attention' };
+  if (modelMissing) return { word: c.stateModelMissing, tone: 'attention' };
+  return { word: c.stateReady, tone: 'ok' };
+}
+
+function ProviderTile({
   entry,
   index,
   count,
@@ -109,6 +134,7 @@ function ProviderCard({
   }, [entry.kind, entry.baseUrl, test]);
   const cooling = coolingDown(entry.id, now());
   const s = t.ai.settings;
+  const c = tSettingsConnect.use().ai;
 
   const set = (patch: Partial<ProviderEntry>) => {
     setDraft((d) => ({ ...d, ...patch }));
@@ -169,86 +195,81 @@ function ProviderCard({
   /** What is missing and where to fix it – the same words as the chat's error card. */
   const failed = failure ? testFailureText(entry, failure, draft.model, localOffered) : undefined;
 
+  const name = entry.label || preset.label;
+  const down = reach !== undefined && !reach.found;
+  const modelMissing = reach?.found === true && !reach.models.includes(entry.model);
+  const state = providerState(entry, c, down, cooling !== undefined, modelMissing);
+  const used = stats !== undefined && stats.requests + stats.errors + stats.fallbacks > 0;
+
   return (
-    <li className={styles.provider} data-testid={`provider-${entry.id}`}>
-      <div className={styles.providerHead}>
-        <span className={styles.providerTitle}>
-          {entry.label || preset.label}
-          <Badge>{s.tiers[entry.tier]}</Badge>
-          {reach ? (
-            <Badge tone={reach.found ? undefined : 'accent'}>
-              {reach.found ? s.statusRunning : s.statusDown}
-            </Badge>
+    <ServiceTile
+      testId={`provider-${entry.id}`}
+      lead={<RankPlate n={index + 1} label={c.rank(index + 1)} />}
+      title={name}
+      badge={<Badge>{s.tiers[entry.tier]}</Badge>}
+      state={state.word}
+      tone={state.tone}
+      stateIcon={state.icon}
+      open={open}
+      onToggle={onToggleOpen}
+      buttonLabel={open ? s.collapse : s.edit}
+      notes={
+        <>
+          {used ? (
+            <p className={styles.muted} data-testid={`stats-${entry.id}`}>
+              {s.stats(stats.requests, stats.errors, stats.fallbacks)}
+              {stats.requests > 0
+                ? ` · ${s.statsTokens(stats.inputTokens, stats.outputTokens)}`
+                : ''}
+              {stats.costUsd !== undefined ? ` · ${s.statsCost(usd(stats.costUsd))}` : ''}
+            </p>
           ) : null}
-          {entry.mayTrainOnInputs ? <Badge tone="accent">{s.trainingNotice}</Badge> : null}
-        </span>
-        <span className={styles.row}>
+          {entry.mayTrainOnInputs ? <TileNote>{s.trainingNotice}</TileNote> : null}
+          {modelMissing ? <TileNote>{s.statusModelMissing(entry.model)}</TileNote> : null}
+          {down ? <TileNote>{ollamaHelp(entry, 'unavailable', localOffered)}</TileNote> : null}
+          {cooling && !down ? (
+            <TileNote>
+              {s.coolingDown(Math.max(1, Math.ceil((cooling.until - now()) / 60_000)))}{' '}
+              {s.errors[cooling.code] ?? ''} {ollamaHelp(entry, cooling.code, localOffered) ?? ''}
+            </TileNote>
+          ) : null}
+        </>
+      }
+    >
+      <div className={styles.form}>
+        <div className={styles.row} role="group" aria-label={c.order}>
           <Switch
             label={s.enabled}
             checked={entry.enabled}
             onChange={(enabled) =>
-              void onConfig((c) => ({
-                ...c,
-                providers: c.providers.map((p) => (p.id === entry.id ? { ...p, enabled } : p)),
+              void onConfig((cfg) => ({
+                ...cfg,
+                providers: cfg.providers.map((p) => (p.id === entry.id ? { ...p, enabled } : p)),
               }))
             }
           />
           <IconButton
-            label={s.moveUp(entry.label || preset.label)}
+            label={s.moveUp(name)}
             disabled={index === 0}
-            onClick={() => void onConfig((c) => moveProvider(c, entry.id, -1))}
+            onClick={() => void onConfig((cfg) => moveProvider(cfg, entry.id, -1))}
           >
             <Icon name="chevronUp" size={18} />
           </IconButton>
           <IconButton
-            label={s.moveDown(entry.label || preset.label)}
+            label={s.moveDown(name)}
             disabled={index === count - 1}
-            onClick={() => void onConfig((c) => moveProvider(c, entry.id, 1))}
+            onClick={() => void onConfig((cfg) => moveProvider(cfg, entry.id, 1))}
           >
             <Icon name="chevronDown" size={18} />
           </IconButton>
-        </span>
-      </div>
-
-      <p className={styles.muted} data-testid={`stats-${entry.id}`}>
-        {stats ? s.stats(stats.requests, stats.errors, stats.fallbacks) : s.stats(0, 0, 0)}
-        {stats && stats.requests > 0
-          ? ` · ${s.statsTokens(stats.inputTokens, stats.outputTokens)}`
-          : ''}
-        {stats?.costUsd !== undefined ? ` · ${s.statsCost(usd(stats.costUsd))}` : ''}
-      </p>
-      {reach?.found && !reach.models.includes(entry.model) ? (
-        <p className={styles.muted} role="status">
-          {s.statusModelMissing(entry.model)}
-        </p>
-      ) : null}
-      {reach && !reach.found ? (
-        <p className={styles.muted} role="status">
-          {ollamaHelp(entry, 'unavailable', localOffered)}
-          {getPlatform().isNative ? (
-            <>
-              {' '}
-              <Button onClick={() => void getPlatform().app.openUrl(OLLAMA_DOWNLOAD_URL)}>
-                {s.ollamaDownload}
-              </Button>
-            </>
-          ) : null}
-        </p>
-      ) : null}
-      {cooling && !(reach && !reach.found) ? (
-        <p className={styles.muted} role="status">
-          {s.coolingDown(Math.max(1, Math.ceil((cooling.until - now()) / 60_000)))}{' '}
-          {s.errors[cooling.code] ?? ''} {ollamaHelp(entry, cooling.code, localOffered) ?? ''}
-        </p>
-      ) : null}
-
-      <div className={styles.row}>
-        <Button onClick={onToggleOpen} aria-expanded={open}>
-          {open ? s.collapse : s.edit}
-        </Button>
-      </div>
-
-      {open ? (
+        </div>
+        {down && getPlatform().isNative ? (
+          <Actions>
+            <Button onClick={() => void getPlatform().app.openUrl(OLLAMA_DOWNLOAD_URL)}>
+              {s.ollamaDownload}
+            </Button>
+          </Actions>
+        ) : null}
         <form className={styles.form} onSubmit={(e) => void save(e)}>
           <TextField
             label={s.label}
@@ -296,14 +317,18 @@ function ProviderCard({
             </p>
           ) : null}
           {entry.kind === 'openai-compatible' ? (
-            <SelectField
-              label={s.toolMode}
-              value={draft.toolMode}
-              onChange={(e) => set({ toolMode: e.target.value as ProviderEntry['toolMode'] })}
-            >
-              <option value="native">{s.toolModeNative}</option>
-              <option value="json">{s.toolModeJson}</option>
-            </SelectField>
+            <div className={styles.form}>
+              <span className={styles.legend}>{s.toolMode}</span>
+              <PickTiles
+                label={s.toolMode}
+                value={draft.toolMode}
+                onChange={(toolMode) => set({ toolMode })}
+                options={[
+                  { value: 'native', label: s.toolModeNative },
+                  { value: 'json', label: s.toolModeJson },
+                ]}
+              />
+            </div>
           ) : null}
           <details className={styles.form}>
             <summary>{s.advanced}</summary>
@@ -414,8 +439,8 @@ function ProviderCard({
             )}
           </div>
         </form>
-      ) : null}
-    </li>
+      </div>
+    </ServiceTile>
   );
 }
 
@@ -460,6 +485,9 @@ export function AiSection() {
   const config = useAiConfig();
   const rows = useUsageRows();
   const [openId, setOpenId] = useState<string | undefined>();
+  /** "Anbieter hinzufügen" open; undefined = open exactly while no provider is set up. */
+  const [adding, setAdding] = useState<boolean | undefined>();
+  const [pick, setPick] = useState<PresetId | undefined>();
   const s = t.ai.settings;
   const c = tSettingsConnect.use().ai;
 
@@ -473,6 +501,13 @@ export function AiSection() {
     );
   const stats = totalsByProvider(rows);
   const active = config.providers.filter((p) => p.enabled).length;
+  const showAdd = adding ?? config.providers.length === 0;
+  const presetTiles: PathTile<PresetId>[] = PRESETS.map((p) => ({
+    value: p.id,
+    title: p.label,
+    line: presetLine(p, c),
+    badge: p.mayTrainOnInputs ? c.trainingBadge : undefined,
+  }));
 
   // Always start from the stored config (not the last render): quick successive changes must not
   // overwrite each other.
@@ -482,12 +517,14 @@ export function AiSection() {
 
   async function add(id: PresetId) {
     let addedId = '';
-    await apply((c) => {
-      const entry = entryFromPreset(id, c.providers);
+    await apply((cfg) => {
+      const entry = entryFromPreset(id, cfg.providers);
       addedId = entry.id;
-      return addProvider(c, entry);
+      return addProvider(cfg, entry);
     });
     setOpenId(addedId);
+    setAdding(false);
+    setPick(undefined);
   }
 
   return (
@@ -497,40 +534,50 @@ export function AiSection() {
           icon="sparkles"
           tone={active > 0 ? 'ok' : 'neutral'}
           title={active > 0 ? c.on(active, config.providers.length) : c.off}
-          line={active > 0 ? s.intro : c.offLine}
+          line={active > 0 ? undefined : c.offLine}
           testId="ai-state"
         />
-        <p className={styles.muted}>{s.privacy}</p>
-        <Step title={s.providers} hint={c.stepProvidersHint}>
-          {config.providers.length === 0 ? <p className={styles.muted}>{s.noProviders}</p> : null}
-          <ul className={styles.providerList} aria-label={s.providers}>
-            {config.providers.map((p, i) => (
-              <ProviderCard
-                key={p.id}
-                entry={p}
-                index={i}
-                count={config.providers.length}
-                stats={stats.get(p.id)}
-                open={openId === p.id}
-                onToggleOpen={() => setOpenId(openId === p.id ? undefined : p.id)}
-                onConfig={apply}
+        <Step title={c.stepProviders} hint={c.stepProvidersHint} help={s.intro}>
+          {config.providers.length > 0 ? (
+            <ServiceTiles label={c.stepProviders}>
+              {config.providers.map((p, i) => (
+                <ProviderTile
+                  key={p.id}
+                  entry={p}
+                  index={i}
+                  count={config.providers.length}
+                  stats={stats.get(p.id)}
+                  open={openId === p.id}
+                  onToggleOpen={() => setOpenId(openId === p.id ? undefined : p.id)}
+                  onConfig={apply}
+                />
+              ))}
+            </ServiceTiles>
+          ) : null}
+          <Actions>
+            <Button aria-expanded={showAdd} onClick={() => setAdding(!showAdd)}>
+              {s.addProvider}
+            </Button>
+          </Actions>
+          {showAdd ? (
+            <div className={styles.form}>
+              <PathTiles
+                legend={c.addLegend}
+                value={pick}
+                onChange={setPick}
+                tiles={presetTiles}
+                testId="ai-presets"
               />
-            ))}
-          </ul>
-          <SelectField
-            label={s.addProvider}
-            value=""
-            onChange={(e) => {
-              if (e.target.value) void add(e.target.value as PresetId);
-            }}
-          >
-            <option value="">{s.addPlaceholder}</option>
-            {PRESETS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label}
-              </option>
-            ))}
-          </SelectField>
+              <Actions>
+                <Button variant="primary" disabled={!pick} onClick={() => pick && void add(pick)}>
+                  {t.actions.add}
+                </Button>
+              </Actions>
+            </div>
+          ) : null}
+          <p className={styles.muted}>
+            <Icon name="lock" size={16} /> {s.privacy}
+          </p>
         </Step>
         <UsageBlock rows={rows} />
       </div>

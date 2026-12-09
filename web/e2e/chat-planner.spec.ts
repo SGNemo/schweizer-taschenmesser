@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { dismissNotices, ready, showPreview } from './helpers';
+import { addAiPreset, dismissNotices, ready, showPreview } from './helpers';
 
 /**
  * „Mit KI planen …“: the planner attached to a chat. Cloud (fake Anthropic), the local model (fake shell, desktop only)
@@ -82,7 +82,7 @@ async function arrange(page: Page, settings: Record<string, unknown> = {}) {
 async function addAnthropic(page: Page) {
   await page.goto('/settings/ai');
   const section = page.locator('section[aria-labelledby="ai"]');
-  await section.getByLabel('Anbieter hinzufügen').selectOption({ label: 'Claude (Anthropic)' });
+  await addAiPreset(section, 'Claude (Anthropic)');
   const provider = section.getByTestId('provider-anthropic');
   await provider.getByLabel('API-Schlüssel').fill('sk-ant-e2e-key'); // gitleaks:allow (fixture)
   await provider.getByRole('button', { name: /^(Speichern|.+ eintragen)$/ }).click();

@@ -1,0 +1,139 @@
+/* Provider and service tiles (KI, Verbindungen) and the module chip grid of "Eintragen per KI". */
+.grid {
+  --tile-bg: var(--surface-2);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* On the page itself (Verbindungen) the tiles are the raised step; inside a card (KI) the second surface. */
+.grid[data-on='page'] {
+  --tile-bg: var(--surface-raised);
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--tile-bg);
+}
+/* The open tile takes the whole row: its form needs the width. */
+.tile[data-open] {
+  grid-column: 1 / -1;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.lead {
+  flex: none;
+}
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hair);
+  min-width: 0;
+}
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.title {
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.state[data-tone='ok'] {
+  color: var(--success-ink);
+}
+.state[data-tone='attention'] {
+  color: var(--warning-ink);
+}
+.line,
+.note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.note {
+  color: var(--text);
+}
+.foot {
+  display: flex;
+  margin-top: auto;
+  padding-top: var(--space-1);
+}
+.panel {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.rank {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  gap: var(--space-2);
+  width: 100%;
+}
+.chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: start;
+  cursor: pointer;
+}
+.chip:hover:not([aria-pressed='true']) {
+  color: var(--text);
+}
+.chip[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+.chip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.chipLabel {
+  flex: 1;
+  min-width: 0;
+  padding-block: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.tick {
+  display: inline-flex;
+  flex: none;
+}

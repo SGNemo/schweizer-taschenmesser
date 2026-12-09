@@ -212,3 +212,21 @@ export async function planEnter(page: Page, text: string) {
   if (isPhoneWidth(page)) await expect(page.getByTestId('capture-log')).toContainText(text);
   await closePlanField(page);
 }
+
+/**
+ * Settings → KI: adds a provider from its preset tile ("Anbieter hinzufügen" → tile → "Hinzufügen"); the picker is
+ * open by itself while no provider is set up. `section` is the "ai" settings section.
+ */
+export async function addAiPreset(section: Locator, presetLabel: string) {
+  const toggle = section.getByRole('button', { name: 'Anbieter hinzufügen' });
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  await section.getByRole('radio', { name: presetLabel, exact: true }).check();
+  await section.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+}
+
+/** Settings → Verbindungen: opens a service tile's form ("Einrichten" / "Verwalten"); returns the tile. */
+export async function openConnector(page: Page, id: string): Promise<Locator> {
+  const tile = page.getByTestId(`connector-${id}`);
+  await tile.getByRole('button', { name: /^(Einrichten|Verwalten)$/ }).click();
+  return tile;
+}

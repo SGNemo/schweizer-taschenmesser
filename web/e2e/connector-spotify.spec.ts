@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { enable, ready, showAllWidgets, showPreview } from './helpers';
+import { enable, openConnector, ready, showAllWidgets, showPreview } from './helpers';
 import { CORS, mockSpotify, seedConnected } from './spotify-mock';
 
 /**
@@ -20,6 +20,7 @@ test.describe('Spotify connector', () => {
     const card = page.getByTestId('connector-spotify');
     await expect(card).toBeVisible();
     await expect(card.getByText('Nicht verbunden')).toBeVisible();
+    await openConnector(page, 'spotify');
     await expect(card.getByText(/Windows-App und im Browser/)).toBeVisible();
     await expect(card.getByRole('button', { name: 'Verbinden' })).toHaveCount(0);
   });
@@ -30,6 +31,7 @@ test.describe('Spotify connector', () => {
     await ready(page, '/settings/connections');
     const card = page.getByTestId('connector-spotify');
     await expect(card.getByText('Nicht verbunden')).toBeVisible();
+    await openConnector(page, 'spotify');
     await expect(card.getByText(/\/oauth\/callback/)).toBeVisible();
     await expect(card.getByText(/38417/)).toHaveCount(0);
     // Fresh card: the two basic features are ticked, the optional ones are not.
@@ -66,7 +68,7 @@ test.describe('Spotify connector', () => {
       });
     });
     await ready(page, '/settings/connections');
-    const card = page.getByTestId('connector-spotify');
+    const card = await openConnector(page, 'spotify');
     await card.getByLabel('Client-ID').fill('client-invented-123');
     await card.getByRole('button', { name: /^(Speichern|.+ eintragen)$/ }).click();
     await expect(card.getByPlaceholder('••••••••')).toBeVisible();
@@ -117,7 +119,7 @@ test.describe('Spotify connector', () => {
       return route.fulfill({ status: 302, headers: { location: back.toString() } });
     });
     await ready(page, '/settings/connections');
-    const card = page.getByTestId('connector-spotify');
+    const card = await openConnector(page, 'spotify');
     await card.getByLabel('Client-ID').fill('client-invented-123');
     await card.getByRole('button', { name: /^(Speichern|.+ eintragen)$/ }).click();
     await card.getByRole('button', { name: 'Verbinden' }).click();
