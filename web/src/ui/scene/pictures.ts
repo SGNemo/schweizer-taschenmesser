@@ -77,11 +77,21 @@ export function panoramaView(box: readonly [number, number], phone: boolean): Vi
   const [w, h] = box[0] > 0 && box[1] > 0 ? box : phone ? [412, 168] : [1240, 240];
   // desktop: the right 1240 units, and on wider content one unit per px (up to the whole landscape), so the picture
   // always keeps 240 units of height – sky above the summits, as in the mockup
-  const vw = phone
+  const fit = phone
     ? Math.min(LAND.W, w / PANORAMA.phoneK)
     : Math.min(LAND.W, Math.max(PANORAMA.desktopUnits, w));
-  const k = w / vw;
-  const vh = Math.min(LAND.H + 200, h / k);
+  const exact = (h * fit) / w;
+  let vw = fit;
+  let vh = Math.min(LAND.H + 200, exact);
+  // A scaled desktop crop (a box narrower than 1240 px or wider than the landscape): whole units in the box's own
+  // ratio – the height rounded towards more landscape (never past its edge), the width from it. Rounding only the
+  // height put the drawing up to 0.3 % off its box (a 1112 px head: 1240 × 178 units for 6.95:1). The phone keeps
+  // its fixed scale.
+  if (!phone && vh === exact && fit !== w) {
+    const grow = fit > w && fit < LAND.W;
+    vh = grow ? Math.ceil(exact - 1e-6) : Math.floor(exact + 1e-6);
+    vw = Math.min(LAND.W, Math.round((vh * w) / h));
+  }
   // a strip lower than the overview's 240 px (the cockpit's, 2026-12-01) keeps the middle of the 240-unit band – sky,
   // summits and the lake – instead of only the foreground at the bottom; the overview's head is never lower
   const y =

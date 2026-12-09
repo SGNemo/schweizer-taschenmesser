@@ -211,27 +211,42 @@ interface Natural {
 }
 
 /**
- * What the slow path read (`readNatural`), kept for the packs after it. A key holds the probe's container step and the
- * grid's classes (and for a child its own classes and inline `display`/`hidden`): spans, `display: none` and the
- * column count only change with a container step or a class (`Home.module.css`), not on every width. A new child, a
- * class or a step that changed misses, and that pack reads everything again.
+ * What the slow path read (`readNatural`), kept for the packs after it, per key: the last `KEPT_KEYS` keys of each grid
+ * and each child, so coming back to a step visited before (a window dragged back and forth, a jump and back) reads
+ * nothing. A key holds the probe's container step and the grid's classes (and for a child its own classes and inline
+ * `display`/`hidden`): spans, `display: none` and the column count only change with a container step or a class
+ * (`Home.module.css`), not on every width. A new child, a class or a step not seen under its key misses, and that pack
+ * reads everything again.
  */
-const gridReads = new WeakMap<HTMLElement, { key: string; cols: number }>();
-const childReads = new WeakMap<
-  HTMLElement,
-  { key: string; shown: boolean } & Pick<PackItem, 'span' | 'full'>
->();
+const KEPT_KEYS = 12;
+type ChildRead = { shown: boolean } & Pick<PackItem, 'span' | 'full'>;
+const gridReads = new WeakMap<HTMLElement, Map<string, number>>();
+const childReads = new WeakMap<HTMLElement, Map<string, ChildRead>>();
 const childKey = (base: string, el: HTMLElement) =>
   `${base}|${el.className}|${el.hidden}|${el.style.display}`;
 
+/** Keeps `value` under `key` as the newest entry; the oldest goes beyond `KEPT_KEYS`. */
+function keep<V>(
+  store: WeakMap<HTMLElement, Map<string, V>>,
+  el: HTMLElement,
+  key: string,
+  value: V,
+) {
+  let byKey = store.get(el);
+  if (!byKey) store.set(el, (byKey = new Map()));
+  byKey.delete(key);
+  byKey.set(key, value);
+  if (byKey.size > KEPT_KEYS) byKey.delete(byKey.keys().next().value!);
+}
+
 /** The cached natural layout, or null when one key misses. */
 function cachedNatural(grid: HTMLElement, children: readonly HTMLElement[], base: string) {
-  const g = gridReads.get(grid);
-  if (!g || g.key !== base) return null;
-  const read: Natural = { kids: [], natural: [], cols: g.cols };
+  const cols = gridReads.get(grid)?.get(base);
+  if (cols === undefined) return null;
+  const read: Natural = { kids: [], natural: [], cols };
   for (const el of children) {
-    const c = childReads.get(el);
-    if (!c || c.key !== childKey(base, el)) return null;
+    const c = childReads.get(el)?.get(childKey(base, el));
+    if (!c) return null;
     if (!c.shown) continue;
     read.kids.push(el);
     read.natural.push({ span: c.span, full: c.full });
@@ -262,8 +277,8 @@ function readNatural(grid: HTMLElement, children: readonly HTMLElement[], base: 
   read.cols = tracks ?? 1;
   // Not laid out: nothing kept, or its one column would stand for this step until a class changes.
   if (base !== null && tracks !== null) {
-    gridReads.set(grid, { key: base, cols: tracks });
-    children.forEach((el, i) => childReads.set(el, { key: childKey(base, el), ...reads[i]! }));
+    keep(gridReads, grid, base, tracks);
+    children.forEach((el, i) => keep(childReads, el, childKey(base, el), reads[i]!));
   }
   if (read.cols >= 2)
     children.forEach((el, i) =>

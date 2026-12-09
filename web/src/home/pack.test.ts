@@ -39,9 +39,9 @@ describe('packGrid', () => {
 
   it('a wide card takes the start column with the lowest top', () => {
     const places = packGrid([card(300), card(100), card(100), card(50, 2)], 3, 10);
-    // columns 1 and 2 end at 110: the wide card goes there, not under the tall one; the stretch takes it down to the
-    // band's end (310) because nothing stands under it
-    expect(places[3]).toEqual({ col: 1, row: 110, rows: 200, span: 2 });
+    // columns 1 and 2 end at 110: the wide card goes there, not under the tall one; nothing stands under it, so it
+    // keeps its own height (never pulled to the band's end, 310)
+    expect(places[3]).toEqual({ col: 1, row: 110, rows: 60, span: 2 });
     const items = [card(300), card(100), card(100), card(50, 2)];
     expect(packGrid(items, 3, 10, { stretch: false })[3]).toEqual({
       col: 1,
@@ -99,8 +99,8 @@ describe('packGrid', () => {
 
   it('widened cards are packed with their new span', () => {
     const places = packGrid([card(200, 2), card(100), head(), card(80)], 4, 16);
-    // the widened card is as high as its neighbour: the stretch lifts it from 116 to 216 rows
-    expect(places[1]).toEqual({ col: 2, row: 0, rows: 216, span: 2 });
+    // the widened card keeps its own 116 rows beside its 216-row neighbour: nothing stands under it in the band
+    expect(places[1]).toEqual({ col: 2, row: 0, rows: 116, span: 2 });
     expect(places[3]).toEqual({ col: 0, row: 216 + 60, rows: 96, span: 4 });
   });
 
@@ -165,7 +165,7 @@ describe('packGrid', () => {
     ]);
   });
 
-  it('stretch: every column of a band ends on the same row', () => {
+  it('stretch: a card reaches down to the card under it, never to the band end (QA round 7 Ü2)', () => {
     const items = [
       card(300),
       card(100),
@@ -187,11 +187,31 @@ describe('packGrid', () => {
             .map((p) => p.row + p.rows),
         ),
       );
-    expect(new Set(bandEnds([0, 1, 2, 3, 4], places)).size).toBe(1);
-    expect(new Set(bandEnds([6, 7], places)).size).toBe(1);
-    // without the stretch the band end is ragged
-    const ragged = packGrid(items, 3, 10, { stretch: false, search: false, deadSpace: false });
-    expect(new Set(bandEnds([0, 1, 2, 3, 4], ragged)).size).toBeGreaterThan(1);
+    // the band ends stay ragged: no card is pulled down to the tallest column
+    expect(new Set(bandEnds([0, 1, 2, 3, 4], places)).size).toBeGreaterThan(1);
+    expect(new Set(bandEnds([6, 7], places)).size).toBeGreaterThan(1);
+    // a card with a card under it reaches down to it; one with nothing under it keeps its own rows
+    for (const band of [
+      [0, 1, 2, 3, 4],
+      [6, 7],
+    ])
+      for (const i of band) {
+        const p = places[i]!;
+        const under = band
+          .map((j) => places[j]!)
+          .filter(
+            (q) =>
+              q !== p &&
+              q.row >= p.row + p.rows &&
+              q.col < p.col + p.span &&
+              p.col < q.col + q.span,
+          )
+          .map((q) => q.row);
+        if (under.length > 0) expect(p.row + p.rows).toBe(Math.min(...under));
+        else expect(p.rows).toBe(packedRows(items[i]!.height, 10));
+      }
+    // the heading of the next band stands below everything before it
+    expect(places[5]!.row).toBe(Math.max(...bandEnds([0, 1, 2, 3, 4], places)));
   });
 
   it('adding or removing a card still packs without holes', () => {
@@ -199,13 +219,8 @@ describe('packGrid', () => {
     const check = (items: PackItem[]) => {
       const places = packGrid(items, 3, 8);
       noOverlap(places);
-      const ends = [0, 1, 2].map((c) =>
-        Math.max(
-          ...places.filter((p) => p.col <= c && c < p.col + p.span).map((p) => p.row + p.rows),
-        ),
-      );
-      expect(new Set(ends).size).toBe(1);
-      // a card reaches down to the next card under it: no gap in any column
+      // a card reaches down to the next card under it: no gap in any column; with none (the band's end) it keeps its
+      // own rows
       for (const [i, p] of places.entries()) {
         const under = places
           .filter(
@@ -217,6 +232,7 @@ describe('packGrid', () => {
           )
           .map((q) => q.row);
         if (under.length > 0) expect(p.row + p.rows).toBe(Math.min(...under));
+        else expect(p.rows).toBe(packedRows(items[i]!.height, 8));
       }
     };
     check(base);
