@@ -20,18 +20,23 @@ export default function TestDataOffer() {
       <p className={styles.text}>{tDev.offer.hint}</p>
       <Button
         disabled={busy}
-        aria-live="polite"
         data-testid="welcome-testdata"
         onClick={async () => {
           setBusy(true);
           setFailed(false);
+          // Every 500 rows and the last one, like the loader in Settings → Entwickler (no flood of updates).
+          let shown = 0;
           setTestDataLoading(true);
           try {
             await (
               await loadSeed?.()
             )?.autoFillIfEmpty(undefined, {
               asked: true,
-              onProgress: (done, total) => setProgress(tDev.load.busy(done, total)),
+              onProgress: (done, total) => {
+                if (shown > 0 && done - shown < 500 && done !== total) return;
+                shown = done;
+                setProgress(tDev.load.busy(done, total));
+              },
               onRowsWritten: () => setTestDataLoading(false),
             });
           } catch (e) {

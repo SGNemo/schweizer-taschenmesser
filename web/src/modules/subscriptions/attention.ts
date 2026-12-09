@@ -22,7 +22,7 @@ let pending: Promise<void> = Promise.resolve();
  * Remembers the first sight of these rises on this device. Never call it inside a Dexie `liveQuery`:
  * "Jetzt wichtig" runs the source in one, and a write there throws (the whole source fails).
  */
-export async function rememberPriceHints(keys: readonly string[], day: string): Promise<void> {
+async function rememberPriceHints(keys: readonly string[], day: string): Promise<void> {
   if (keys.length === 0) return;
   const seen = (await getMeta<Record<string, string>>(PRICE_HINTS_KEY)) ?? {};
   const fresh = keys.filter((key) => !seen[key]);

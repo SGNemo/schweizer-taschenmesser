@@ -410,16 +410,22 @@ export async function autoFillIfEmpty(
     safeLocal(() => localStorage.setItem(AUTOFILL_MARK, '1'));
     return false;
   }
-  await applySeed({
-    scale: 'medium',
-    database,
-    onProgress: opts.onProgress,
-    // The banner comes with the filled modules, not after the slow hooks (QA 8, R2).
-    onRowsWritten: async () => {
-      await meta(database).put({ key: SEED_BANNER_KEY, value: true });
-      opts.onRowsWritten?.();
-    },
-  });
+  try {
+    await applySeed({
+      scale: 'medium',
+      database,
+      onProgress: opts.onProgress,
+      // The banner comes with the filled modules, not after the slow hooks (QA 8, R2).
+      onRowsWritten: async () => {
+        await meta(database).put({ key: SEED_BANNER_KEY, value: true });
+        opts.onRowsWritten?.();
+      },
+    });
+  } catch (e) {
+    // A hook failed after the banner: it must not say "geladen" for a load that did not finish.
+    await meta(database).delete(SEED_BANNER_KEY);
+    throw e;
+  }
   safeLocal(() => localStorage.setItem(AUTOFILL_MARK, '1'));
   return true;
 }

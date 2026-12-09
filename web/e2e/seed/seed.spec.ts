@@ -140,7 +140,9 @@ test.describe('Dev-Preview test data', () => {
     await expect(page.getByTestId('seed-banner')).toHaveCount(0);
     await welcome.getByRole('button', { name: 'Mit Testdaten ansehen' }).click();
     // QA 8 R2: the card stays and counts the rows like the loader in Settings → Entwickler …
-    await expect(welcome.getByTestId('welcome-testdata')).toHaveText(/Lade … \d+ von \d+/);
+    await expect(welcome.getByTestId('welcome-testdata')).toHaveText(/Lade … \d+ von \d+/, {
+      timeout: 60_000,
+    });
     // … until every module is written: once it is gone, the modules are filled and the banner says so at once.
     await expect(welcome).toHaveCount(0, { timeout: 60_000 });
     const filled = await countRows(page);

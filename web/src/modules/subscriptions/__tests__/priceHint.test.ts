@@ -39,9 +39,13 @@ async function add(history = [rise('2026-10-01')]) {
 /** Like the overview: the source runs inside a Dexie liveQuery; resolves with the first result. */
 function firstLiveResult(day: string): Promise<AttentionItem[]> {
   return new Promise((resolve, reject) => {
-    const sub = liveQuery(() => collectAttention(day, [manifest])).subscribe({
+    const sub = liveQuery(async () => {
+      const items = await collectAttention(day, [manifest]);
+      // The end of the query: a write before this line ran inside it.
+      log.push('result');
+      return items;
+    }).subscribe({
       next: (items) => {
-        log.push('result');
         sub.unsubscribe();
         resolve(items);
       },
@@ -122,10 +126,10 @@ describe('"Preis erhöht" under Jetzt wichtig', () => {
     // QA 8 R4: a write inside the liveQuery threw ReadOnlyError and the whole source failed
     // ("[attention] source "subscriptions" failed"): the price notice never reached "Jetzt wichtig".
     expect(errors).not.toHaveBeenCalled();
-    expect(log).toEqual(['result']);
     expect(items.map((i) => i.id)).toEqual([expect.stringMatching(/^subscriptions:price:/)]);
     await priceHintsSettled();
-    expect(log).toEqual(['result', 'write']);
+    // The first write comes after the query's end (the write may make the query run once more).
+    expect(log.slice(0, 2)).toEqual(['result', 'write']);
     expect(Object.values((await getMeta<Record<string, string>>(PRICE_HINTS_KEY)) ?? {})).toEqual([
       '2026-10-02',
     ]);
