@@ -109,14 +109,16 @@ export const deDownloads = {
     action: 'Zu Unterlagen …',
     needModule: 'Dafür braucht es das Modul „Unterlagen“.',
     /** Why the detail offers no „Zu Unterlagen …“. */
-    why: 'Unterlagen',
+    why: 'Zu Unterlagen',
     notPlain:
-      'Diese Dateiart kommt nicht in die Unterlagen. Bilder, PDFs, Texte und Office-Dateien gehen.',
+      'Diese Dateiart kommt nicht in die Unterlagen. Bilder, PDFs, Texte, Office-Dateien, Audio und Video gehen.',
     tooLarge: (max: string) => `Zu groß für die Unterlagen (höchstens ${max}).`,
     failed: {
-      tooLarge: 'Die Datei ist zu groß für die Unterlagen (höchstens 10 MB).',
-      gone: 'Die Datei ist nicht mehr da. Im Ordner siehst du, wo sie hin ist.',
+      tooLarge: (max: string) => `Die Datei ist zu groß für die Unterlagen (höchstens ${max}).`,
+      gone: 'Die Datei ist nicht mehr im Ordner – verschoben oder gelöscht.',
       notReadable: 'Diese Datei lässt sich nicht in die Unterlagen kopieren.',
+      busy: 'Gerade steuert ein Handy diesen PC. Danach geht das wieder.',
+      noAnswer: 'Die Unterlagen haben nicht geantwortet. Versuch es gleich noch einmal.',
     },
   },
   checksum: {

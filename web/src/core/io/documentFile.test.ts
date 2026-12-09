@@ -60,4 +60,10 @@ describe('allow-list drift guard', () => {
     expect(rust.length).toBeGreaterThan(0);
     expect(rust).toEqual([...PLAIN_EXTENSIONS]);
   });
+
+  it('has the shell’s read limit', () => {
+    const rs = readFileSync(resolve(__dirname, '../../../src-tauri/src/file_read.rs'), 'utf8');
+    expect(rs).toContain('pub const MAX_BYTES: u64 = 10 * 1024 * 1024;');
+    expect(DOCUMENT_MAX_BYTES).toBe(10 * 1024 * 1024);
+  });
 });

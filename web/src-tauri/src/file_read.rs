@@ -49,7 +49,8 @@ fn read_at_most(path: &Path, max: u64) -> Result<Vec<u8>, &'static str> {
     let file = open_no_follow(path).map_err(io_code)?;
     let opened = file.metadata().map_err(|_| NOT_READABLE)?;
     if !opened.is_file() || !same_file(&before, &opened) {
-        // swapped for a link or another file between the check and the open
+        // swapped for a link or another file between the check and the open (Windows: a link, or a
+        // file of another size or time; see `same_file`)
         return Err(NOT_READABLE);
     }
     let mut bytes = Vec::with_capacity(usize::try_from(opened.len().min(max)).unwrap_or(0));
@@ -79,7 +80,8 @@ fn open_no_follow(path: &Path) -> std::io::Result<std::fs::File> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt as _;
-        options.custom_flags(libc::O_NOFOLLOW);
+        // non-blocking: a FIFO swapped in after the check never hangs the read (refused below)
+        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     }
     #[cfg(windows)]
     {
@@ -96,9 +98,11 @@ fn same_file(a: &std::fs::Metadata, b: &std::fs::Metadata) -> bool {
     a.dev() == b.dev() && a.ino() == b.ino()
 }
 
+/// Windows: the file index is not stable Rust yet, so size and write time stand in; a link is
+/// refused by opening the reparse point itself.
 #[cfg(not(unix))]
 fn same_file(a: &std::fs::Metadata, b: &std::fs::Metadata) -> bool {
-    a.len() == b.len()
+    a.len() == b.len() && a.modified().ok() == b.modified().ok()
 }
 
 /// The finished file of a download job; `None` while it is not done.

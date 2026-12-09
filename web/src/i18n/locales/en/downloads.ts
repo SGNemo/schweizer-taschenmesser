@@ -125,14 +125,16 @@ export const downloads: Strings['downloads'] & DownloadsStrings = {
   toVault: {
     action: 'To Documents …',
     needModule: 'That needs the “Documents” module.',
-    why: 'Documents',
+    why: 'To Documents',
     notPlain:
-      'This kind of file does not go into Documents. Pictures, PDFs, texts and office files do.',
+      'This kind of file does not go into Documents. Pictures, PDFs, texts, office files, audio and video do.',
     tooLarge: (max: string) => `Too large for Documents (at most ${max}).`,
     failed: {
-      tooLarge: 'The file is too large for Documents (at most 10 MB).',
-      gone: 'The file is no longer there. The folder shows where it went.',
+      tooLarge: (max: string) => `The file is too large for Documents (at most ${max}).`,
+      gone: 'The file is no longer in its folder – moved or deleted.',
       notReadable: 'This file cannot be copied into Documents.',
+      busy: 'A phone is controlling this PC right now. It works again afterwards.',
+      noAnswer: 'Documents did not answer. Try again in a moment.',
     },
   },
   checksum: {

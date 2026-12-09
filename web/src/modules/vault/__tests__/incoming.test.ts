@@ -1,3 +1,4 @@
+import { DOCUMENT_MAX_BYTES } from '@/core/io/documentFile';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '@/core/events';
 import { dropIncoming, heldIncoming, viewIncoming } from '../incoming';
@@ -60,6 +61,24 @@ describe('document.requested', () => {
 });
 
 describe('viewIncoming', () => {
+  it('drops a hand-over whose page never opens, after 30 s', async () => {
+    vi.useFakeTimers();
+    await request('A', small());
+    vi.advanceTimersByTime(29_000);
+    expect(heldIncoming()).not.toBeNull();
+    vi.advanceTimersByTime(1_000);
+    expect(heldIncoming()).toBeNull();
+  });
+
+  it('keeps it past 30 s while its page is open', async () => {
+    vi.useFakeTimers();
+    await request('A', small());
+    const leave = viewIncoming();
+    vi.advanceTimersByTime(60_000);
+    expect(heldIncoming()).not.toBeNull();
+    leave();
+  });
+
   it('drops the file after a tick when the page is left', async () => {
     vi.useFakeTimers();
     await request('A', small());
@@ -81,5 +100,11 @@ describe('viewIncoming', () => {
     again();
     vi.runAllTimers();
     expect(heldIncoming()).toBeNull();
+  });
+});
+
+describe('one limit', () => {
+  it('the documents’ file limit is the one „Zu Unterlagen …“ offers and the shell reads', () => {
+    expect(MAX_FILE_BYTES).toBe(DOCUMENT_MAX_BYTES);
   });
 });

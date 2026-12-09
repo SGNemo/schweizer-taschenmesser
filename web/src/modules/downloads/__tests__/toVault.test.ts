@@ -59,8 +59,9 @@ describe('fileToVault', () => {
   });
 
   it.each([
-    ['too-large', tDownloads.toVault.failed.tooLarge],
+    ['too-large', tDownloads.toVault.failed.tooLarge('10 MB')],
     ['gone', tDownloads.toVault.failed.gone],
+    ['busy-controlled', tDownloads.toVault.failed.busy],
     ['other', tDownloads.toVault.failed.notReadable],
   ])('says a refused read (%s) and emits nothing', async (code, words) => {
     const heard = vi.fn();
@@ -82,7 +83,7 @@ describe('fileToVault', () => {
     bus.on('document.requested', (r) => r.reply('too-large'));
     const navigate = vi.fn();
     await fileToVault('a.pdf', async () => new Blob(['x']), navigate);
-    expect(toast).toHaveBeenCalledWith(tDownloads.toVault.failed.tooLarge);
+    expect(toast).toHaveBeenCalledWith(tDownloads.toVault.failed.tooLarge('10 MB'));
     expect(navigate).not.toHaveBeenCalled();
   });
 
@@ -105,9 +106,26 @@ describe('fileToVault', () => {
     expect(read).toHaveBeenCalledTimes(1);
   });
 
-  it('offers to switch on when nobody answers', async () => {
-    await fileToVault('a.pdf', async () => new Blob(['x']), vi.fn());
-    expect(offer).toHaveBeenCalledTimes(1);
+  it('says so when nobody answers, without offering to switch on again (no loop)', async () => {
+    const navigate = vi.fn();
+    await fileToVault('a.pdf', async () => new Blob(['x']), navigate);
+    expect(offer).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith(tDownloads.toVault.failed.noAnswer);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('ignores a second click while the first file is still read', async () => {
+    bus.on('document.requested', (r) => r.reply('ok'));
+    let release: (b: Blob) => void = () => undefined;
+    const slow = vi.fn(() => new Promise<Blob>((r) => (release = r)));
+    const navigate = vi.fn();
+    const first = fileToVault('a.pdf', slow, navigate);
+    await vi.waitFor(() => expect(slow).toHaveBeenCalledTimes(1));
+    await fileToVault('a.pdf', slow, navigate);
+    expect(slow).toHaveBeenCalledTimes(1);
+    release(new Blob(['x']));
+    await first;
+    expect(navigate).toHaveBeenCalledTimes(1);
   });
 });
 

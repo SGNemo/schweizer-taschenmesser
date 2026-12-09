@@ -42,8 +42,15 @@ export function refusalWords(name: string, size: number): string | null {
 export function readFailure(e: unknown): string {
   const code = e instanceof Error ? e.message : '';
   const words = tDownloads.toVault.failed;
-  return code === 'too-large' ? words.tooLarge : code === 'gone' ? words.gone : words.notReadable;
+  if (code === 'too-large') return words.tooLarge(formatBytes(DOCUMENT_MAX_BYTES));
+  if (code === 'gone') return words.gone;
+  // the exchange refuses while a phone controls mouse and keyboard: only for now
+  if (code === 'busy-controlled') return words.busy;
+  return words.notReadable;
 }
+
+/** One hand-over at a time: a second click while a file is read does nothing. */
+let inFlight = false;
 
 /** Reads, hands over and – once the documents hold the file – goes to their dialog. */
 export async function fileToVault(
@@ -53,24 +60,32 @@ export async function fileToVault(
 ): Promise<void> {
   const { toast } = useUiStore.getState();
   const go = async () => {
-    let blob: Blob;
+    if (inFlight) return;
+    inFlight = true;
     try {
-      blob = await read();
-    } catch (e) {
-      toast(readFailure(e));
-      return;
+      let blob: Blob;
+      try {
+        blob = await read();
+      } catch (e) {
+        toast(readFailure(e));
+        return;
+      }
+      const file = new File([blob], name, { type: mimeOfName(name) || blob.type });
+      let answer: 'ok' | 'too-large' | undefined;
+      await bus.emit('document.requested', {
+        title: documentTitle(name),
+        file,
+        reply: (o) => (answer = o),
+      });
+      if (answer === 'ok') navigate('/vault?incoming=1');
+      else if (answer === 'too-large')
+        toast(tDownloads.toVault.failed.tooLarge(formatBytes(DOCUMENT_MAX_BYTES)));
+      // no answer although the module is on (it went off in between, or its service has not started): said, not
+      // offered again, so the switch-on offer never loops
+      else toast(tDownloads.toVault.failed.noAnswer);
+    } finally {
+      inFlight = false;
     }
-    const file = new File([blob], name, { type: mimeOfName(name) || blob.type });
-    let answer: 'ok' | 'too-large' | undefined;
-    await bus.emit('document.requested', {
-      title: documentTitle(name),
-      file,
-      reply: (o) => (answer = o),
-    });
-    if (answer === 'ok') navigate('/vault?incoming=1');
-    else if (answer === 'too-large') toast(tDownloads.toVault.failed.tooLarge);
-    // no answer: the documents went off in between
-    else offerEnableModule('vault', tDownloads.toVault.needModule, go);
   };
   const states = await loadModuleStates();
   if (states.vault) await go();

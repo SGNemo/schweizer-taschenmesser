@@ -1,3 +1,4 @@
+import { DOCUMENT_MAX_BYTES } from '@/core/io/documentFile';
 import type {
   ExchangeAnswer,
   ExchangeAnswerState,
@@ -433,7 +434,7 @@ export function createFakeExchange(side: 'pc' | 'phone'): ExchangeService {
       // as the shell: only a received, finished, plain file of at most 10 MB
       if (!f || f.direction !== 'in' || f.state !== 'done') throw new Error('gone');
       if (f.risk !== 'plain') throw new Error('not-readable');
-      if (f.size > 10 * 1024 * 1024) throw new Error('too-large');
+      if (f.size > DOCUMENT_MAX_BYTES) throw new Error('too-large');
       calls.read.push(token);
       return new Blob([new Uint8Array(f.size)], { type: f.mime });
     },

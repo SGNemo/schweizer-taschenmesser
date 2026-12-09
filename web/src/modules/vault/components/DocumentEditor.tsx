@@ -46,7 +46,13 @@ export function DocumentEditor({
 }) {
   const existing = target && 'id' in target ? target : null;
   return (
-    <Dialog open={target !== null} onClose={onClose} title={existing ? tVault.edit : tVault.add}>
+    <Dialog
+      open={target !== null}
+      onClose={onClose}
+      title={existing ? tVault.edit : tVault.add}
+      // a file from Downloads is gone with the dialog: Esc or a tap beside it asks first („Abbrechen“ does not)
+      dirty={Boolean(incoming) && !existing}
+    >
       {target ? (
         <Fields
           key={existing?.id ?? (incoming ? `incoming-${incoming.id}` : 'new')}

@@ -14,15 +14,24 @@ export interface Incoming {
 }
 
 let held: Incoming | null = null;
+/** How many pages showing the held file are mounted (`viewIncoming`). */
+let viewers = 0;
 let counter = 0;
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((l) => l());
 
+/** A hand-over whose page never opens (navigation cut short) is dropped after this long. */
+const UNSEEN_MS = 30_000;
+
 /** Holds the file; `too-large` (nothing held) over the documents' own limit. */
 export function holdIncoming(title: string, file: File): 'ok' | 'too-large' {
   if (file.size > MAX_FILE_BYTES) return 'too-large';
-  held = { id: ++counter, title, file };
+  const id = ++counter;
+  held = { id, title, file };
   changed();
+  setTimeout(() => {
+    if (held?.id === id && viewers === 0) dropIncoming();
+  }, UNSEEN_MS);
   return 'ok';
 }
 
@@ -49,7 +58,6 @@ export function useIncoming(): Incoming | null {
  * The page that shows the held file is mounted: leaving it drops the file. A remount in the same tick (React's
  * development double-mount) keeps it.
  */
-let viewers = 0;
 export function viewIncoming(): () => void {
   viewers++;
   return () => {
