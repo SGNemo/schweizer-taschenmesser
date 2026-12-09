@@ -1,4 +1,5 @@
 import { lazy } from 'react';
+import { applyStoredArrival } from './arrival/devArrival';
 
 /**
  * Dev-Preview-only UI. The literal comparisons are replaced at build time, so stable builds get
@@ -47,6 +48,8 @@ export const MEASURE_RELOAD_KEY = 'nemo-measure-reload';
 // "Neu laden und Start messen": start as early as this gate is evaluated at boot (when the shell's code loads),
 // stop after 2 s of quiet (at most 20 s). The host offers the result once it is mounted.
 if (import.meta.env.VITE_RELEASE_CHANNEL === 'dev') {
+  // "Seitenwechsel" (Entwicklerbereich): the stored crossfade variant before the first page arrives.
+  applyStoredArrival();
   try {
     if (sessionStorage.getItem(MEASURE_RELOAD_KEY)) {
       sessionStorage.removeItem(MEASURE_RELOAD_KEY);

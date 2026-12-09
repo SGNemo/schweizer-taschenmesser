@@ -20,6 +20,8 @@ const MARKERS = [
   'nemo-remote-latency', // remote control latency probe (pages/settings/remoteLatencyStats.ts)
   'nemo-measure-reload', // measuring mode: reload-and-measure flag (layout/devTools.ts)
   'Messung läuft', // measuring mode: recording pill (strings.dev.ts)
+  'nemo-dev-arrival', // Seitenwechsel switch storage key (layout/arrival/devArrival.ts)
+  'Wetter und Musik erst zeigen', // Seitenwechsel switch label (strings.dev.ts)
 ];
 
 // Must not ship in ANY of these builds: the public test key only exists in the E2E build.

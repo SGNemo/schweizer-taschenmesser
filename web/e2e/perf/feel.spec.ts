@@ -6,6 +6,8 @@ import { settingsSearch } from '../settingsSearch';
 import { mainAction } from './clickProbe';
 import { test } from '../seed/helpers';
 import { startSeeded } from '../seed/guards';
+import { mockSpotify, seedConnected } from '../spotify-mock';
+import { mockWeather, pickWeatherPlace } from '../weather-mock';
 
 /**
  * "How the app feels" (manual tooling, `npm run measure:feel`; not in CI or `npm run e2e`). Same set-up as the click
@@ -19,11 +21,16 @@ import { startSeeded } from '../seed/guards';
  * unminified build, `vite build --mode e2e-seed --outDir dist-e2e-seed --minify false`),
  * FEEL_TRACE=1 (Chrome trace of the fullscreen-on, drag, jump and sidebar scenarios: main-thread/raster time per event,
  * forced layouts, per drag step),
- * FEEL_RENDERS=1 (React commits and rendered components through a minimal devtools hook; adds walk cost).
+ * FEEL_RENDERS=1 (React commits and rendered components through a minimal devtools hook; adds walk cost),
+ * FEEL_ARRIVAL=<fade>,<hold|nohold> (e.g. `out60,hold`; the seed fixture writes the Dev-Preview's "Seitenwechsel"
+ * setting `nemo-dev-arrival` before boot, `layout/arrival/devArrival.ts`; unset = the default `linear120,hold`).
  *
  * Every scenario runs from a start mark to "settled": no DOM mutation in `main`, no pending IndexedDB request and no
  * long task for QUIET ms (capped at CAP); `settled` is the time of the last such activity after the mark (the quiet
- * window is not counted). Per scenario: `first` (first frame after the trigger, double rAF), CDP `Performance` deltas
+ * window is not counted). Per scenario: `first` (first frame after the trigger, double rAF), on page arrivals
+ * (`module-switch-*`, `arrival-*`) `visible50` / `visible` (the first rAF frame after the trigger in which a new page
+ * container is in `main` with its h1 – the overview: its grid built up –, no `[data-held]` in `main`, and the page's
+ * computed opacity ≥ 0.5 / ≥ 0.95: what the crossfade and the first-read hold add), CDP `Performance` deltas
  * (task/script/layout/style ms, layout and style counts; mark to end of the quiet window), long tasks (max, sum,
  * count), mutation batches in `main`, IndexedDB requests. Fullscreen scenarios also run a second, separate pass
  * (`…-stable`) that samples the bounding rects of the cards every frame: `rectLast` = the last frame in which any
@@ -34,6 +41,12 @@ import { startSeeded } from '../seed/guards';
  * 2560×1440 and sidebar off/on at 1920 and 2560 px, each on the overview, calendar, finance and settings.
  * `rootChanges` = distinct root font sizes seen in the scenario (drags: read once per step after the step's frame
  * is timed; jumps and sidebar: before the trigger and at settled).
+ *
+ * Arrival (`arrival-weather-first|second`, `arrival-music-first|second`; FEEL_ONLY=arrival): the weather and music entry
+ * pages (the first-read hold, `identity.firstRead`) opened from the sidebar, the first visit of the document without a
+ * cached forecast and the second one, open-meteo and Spotify mocked with answers after ARRIVAL_NET_MS (a normal
+ * network); also `cls`: the layout shift from the click to settled, every entry counted (a click's own 500 ms
+ * `hadRecentInput` window would hide the arrival's shifts).
  *
  * Typing, idle, module scroll (`typeRun`, `idleRun`, `moduleScroll`; phone with the `phone-` prefix):
  * `type-<target>` types `abcdefghijklmnopqrst` (80 ms key delay) into the palette, quick add, the to-dos dialog's
@@ -56,6 +69,8 @@ const PROFILE = process.env.FEEL_PROFILE === '1';
 const TRACE = process.env.FEEL_TRACE === '1';
 const RENDERS = process.env.FEEL_RENDERS === '1';
 const QUIET = 500;
+/** Arrival scenarios: the mocked services answer after this long. */
+const ARRIVAL_NET_MS = 300;
 const CAP = 15_000;
 
 const DESKTOP = { width: 1280, height: 800 };
@@ -113,6 +128,12 @@ interface Feel {
   loopOff: boolean;
   /** Idle: frame times of the app's own rAF callbacks while not null. */
   appFrames: number[] | null;
+  /** Page arrival: first frame with the new page shown at opacity ≥ 0.5 / ≥ 0.95 (0 = not yet); run id of the watch. */
+  vis50: number;
+  vis: number;
+  visRun: number;
+  /** Layout shifts (every entry, time and value). */
+  shifts: { t: number; v: number }[];
 }
 
 /** Runs before any app code (added before the seed start, so before Playwright's clock): keeps the native clock. */
@@ -150,6 +171,10 @@ function feelProbe(opts: { renders: boolean }) {
     evts: null,
     loopOff: false,
     appFrames: null,
+    vis50: 0,
+    vis: 0,
+    visRun: 0,
+    shifts: [],
   };
   (window as unknown as { __feel: Feel }).__feel = f;
   new MutationObserver((recs) => {
@@ -219,6 +244,14 @@ function feelProbe(opts: { renders: boolean }) {
     }).observe({ type: 'longtask' });
   } catch {
     // no long-task timing in this engine
+  }
+  try {
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries())
+        f.shifts.push({ t: e.startTime, v: (e as PerformanceEntry & { value: number }).value });
+    }).observe({ type: 'layout-shift', buffered: true });
+  } catch {
+    // no layout-shift entries in this engine
   }
   // Typing latency: keydown (window, capture: before any app handler) to the next presented frame (double rAF); only
   // the duration is kept. Not `event.timeStamp`: Playwright's clock moves that off the native timeline.
@@ -388,11 +421,36 @@ interface Arm {
   first: FirstMode;
   rects?: string;
   frames?: boolean;
+  /** A page arrives: watch for `visible50` / `visible` from the trigger on. */
+  visible?: boolean;
 }
 
-function arm({ first, rects, frames, extra }: Arm & { extra?: string }) {
+function arm({ first, rects, frames, extra, visible }: Arm & { extra?: string }) {
   const f = (window as unknown as { __feel: Feel }).__feel;
   f.t0 = f.now();
+  f.vis = f.vis50 = 0;
+  const run = ++f.visRun;
+  // The page in view before the trigger: the arrival is a different page container.
+  const old = document.querySelector('main [data-testid="page"]');
+  const watchVisible = () => {
+    if (f.visRun !== run) return;
+    const main = document.querySelector('main');
+    const pg = main?.querySelector('[data-testid="page"]');
+    let ready = !!main && !!pg && pg !== old && !main.querySelector('[data-held]');
+    if (ready && extra === 'grid') {
+      const g = document.querySelector('[data-testid="home-grid"]');
+      ready = !!g?.checkVisibility() && !g.hasAttribute('data-settling') && g.children.length > 0;
+    } else if (ready) ready = !!main!.querySelector('h1');
+    if (ready) {
+      const opacity = parseFloat(getComputedStyle(pg!).opacity);
+      if (opacity >= 0.5) f.vis50 ||= f.now();
+      if (opacity >= 0.95) {
+        f.vis = f.now();
+        return;
+      }
+    }
+    if (f.now() - f.t0 < 15_000) f.raf(watchVisible);
+  };
   if (first !== 'cold') {
     f.gridAt = 0;
     // The first frame with the overview grid visible and built up (a hidden overview, `<Activity>`, does not count).
@@ -418,6 +476,7 @@ function arm({ first, rects, frames, extra }: Arm & { extra?: string }) {
   (window as unknown as { __feelRects?: string }).__feelRects = rects ? f.rectKey() : undefined;
   f.frames = frames ? [] : null;
   const dbl = () => f.raf(() => f.raf(() => (f.first ||= f.now())));
+  if (visible && first !== 'input') f.raf(watchVisible);
   if (first === 'now') dbl();
   else if (first === 'resize')
     addEventListener(
@@ -434,6 +493,7 @@ function arm({ first, rects, frames, extra }: Arm & { extra?: string }) {
       document.removeEventListener('keydown', on, true);
       f.t0 = f.now();
       dbl();
+      if (visible) f.raf(watchVisible);
     };
     document.addEventListener('pointerdown', on, true);
     document.addEventListener('keydown', on, true);
@@ -470,6 +530,10 @@ function waitSettled([quiet, cap, extra]: readonly [number, number, string]) {
       };
       const lastBy = Object.entries(by).sort((a, b) => b[1] - a[1])[0]![0];
       const lts = f.lts.filter((l) => l.start + l.dur > f.t0 && l.start < end);
+      const cls = f.shifts.filter((e) => e.t >= f.t0 && e.t <= now).reduce((a, e) => a + e.v, 0);
+      const visible = f.vis ? Math.round(f.vis - f.t0) : -1;
+      const visible50 = f.vis50 ? Math.round(f.vis50 - f.t0) : -1;
+      f.visRun++;
       const g = f as unknown as { mut0: number; idb0: number };
       f.rectSel = '';
       f.countRenders = false;
@@ -480,6 +544,9 @@ function waitSettled([quiet, cap, extra]: readonly [number, number, string]) {
         capped: !quietNow,
         lastBy: (quietNow ? '' : `capped, pending ${f.pending}, `) + lastBy,
         first: f.first ? Math.round(f.first - f.t0) : -1,
+        visible,
+        visible50,
+        cls: Math.round(cls * 10_000) / 10_000,
         resizeAt: f.resizeAt ? Math.round(f.resizeAt - f.t0) : undefined,
         gridAt: f.gridAt ? Math.round(f.gridAt - f.t0) : undefined,
         ltMax: Math.round(Math.max(0, ...lts.map((l) => l.dur))),
@@ -759,6 +826,11 @@ async function measure(
   if (!o.rects) {
     delete sample.rectLast;
     delete sample.rectFrames;
+  }
+  if (!o.visible) {
+    delete sample.visible;
+    delete sample.visible50;
+    delete sample.cls;
   }
   if (frames) Object.assign(sample, frameStats(frames));
   (c.raw[name] ??= []).push(sample);
@@ -1094,6 +1166,70 @@ async function moduleScroll(c: Ctx, prefix: string) {
   }
 }
 
+/** Mocks and connections of the arrival scenarios, once per page (a seeded start). */
+const arrivalReady = new WeakSet<Page>();
+
+async function prepareArrival(page: Page) {
+  if (arrivalReady.has(page)) return;
+  arrivalReady.add(page);
+  await mockWeather(page);
+  await mockSpotify(page);
+  // Answers of a normal network: later than the mock alone (a delayed route falls back to the mock).
+  const late = (route: Parameters<Parameters<Page['route']>[1]>[0]) =>
+    new Promise<void>((done) =>
+      setTimeout(() => void route.fallback().then(done, done), ARRIVAL_NET_MS),
+    );
+  for (const host of [
+    '**://api.open-meteo.com/**',
+    '**://air-quality-api.open-meteo.com/**',
+    'https://api.spotify.com/**',
+    'https://accounts.spotify.com/api/token',
+  ])
+    await page.route(host, late);
+  expect(await pickWeatherPlace(page), 'a place was picked').toBe(true);
+  await seedConnected(page, ['show', 'control', 'playlists', 'library', 'history']);
+}
+
+/**
+ * `arrival-<weather|music>-<first|second>`: the entry page from the sidebar, first in a fresh document (the overview
+ * opened, no forecast in the device cache), then again after a stop on the calendar.
+ */
+async function arrivalRun(c: Ctx) {
+  const { page } = c;
+  await prepareArrival(page);
+  for (const [id, area] of [
+    ['weather', 'Planen'],
+    ['music', 'Wissen'],
+  ] as const) {
+    if (!wanted(`arrival-${id}`)) continue;
+    await page.evaluate(() =>
+      ['tm-weather', 'tm-weather-tried'].forEach((k) => localStorage.removeItem(k)),
+    );
+    await openOverview(page);
+    // The overview's weather widget may have read the forecast already: the page's own read starts without it.
+    await page.evaluate(() =>
+      ['tm-weather', 'tm-weather-tried'].forEach((k) => localStorage.removeItem(k)),
+    );
+    for (const visit of ['first', 'second'] as const) {
+      if (visit === 'second') {
+        await openNavArea(page, 'Planen');
+        await mainNav(page).locator('a[href="/calendar"]').first().click();
+        await expect(page).toHaveURL(/\/calendar/);
+        await quiet(page, 'h1');
+      }
+      await openNavArea(page, area);
+      const link = mainNav(page).locator(`a[href="/${id}"]`).first();
+      await measure(
+        c,
+        `arrival-${id}-${visit}`,
+        { first: 'input', extra: 'h1', visible: true },
+        () => link.click(),
+      );
+      await expect(page).toHaveURL(new RegExp(`/${id}`));
+    }
+  }
+}
+
 async function desktopRun(c: Ctx) {
   const { page } = c;
   await page.setViewportSize(DESKTOP);
@@ -1167,7 +1303,13 @@ async function desktopRun(c: Ctx) {
       await measure(
         c,
         `module-switch-${id}`,
-        { first: 'input', extra: id === 'overview' ? 'grid' : 'h1', profile: true, trace: true },
+        {
+          first: 'input',
+          extra: id === 'overview' ? 'grid' : 'h1',
+          profile: true,
+          trace: true,
+          visible: true,
+        },
         () => link.click(),
       );
       await expect(page).toHaveURL(new RegExp(`${href === '/' ? '/$' : href}`));
@@ -1184,11 +1326,13 @@ async function desktopRun(c: Ctx) {
     await measure(
       c,
       'module-switch-overview-away',
-      { first: 'input', extra: 'grid', profile: true },
+      { first: 'input', extra: 'grid', profile: true, visible: true },
       () => mainNav(page).locator('a[href="/"]').first().click(),
     );
     await expect(page).toHaveURL(/\/$/);
   }
+  // 7b arrival of the entry pages with a first-read hold
+  if (wanted('arrival')) await arrivalRun(c);
   // 5 modules
   for (const id of MODULES) {
     if (!wanted(`fullscreen-on-${id}`) && !wanted(`fullscreen-off-${id}`)) continue;
@@ -1362,6 +1506,9 @@ async function phoneRun(c: Ctx) {
 const NUM_KEYS = [
   'settled',
   'first',
+  'visible50',
+  'visible',
+  'cls',
   'gridAt',
   'resizeAt',
   'taskMs',
@@ -1458,6 +1605,7 @@ function printTable(kind: string, summary: Record<string, Record<string, unknown
     settled: cell(s, 'settled'),
     'settled min–max': range(s, 'settled'),
     first: cell(s, 'first'),
+    'vis50/vis': s.visible ? `${cell(s, 'visible50')}/${cell(s, 'visible')}` : '-',
     task: cell(s, 'taskMs'),
     script: cell(s, 'scriptMs'),
     layout: cell(s, 'layoutMs'),
@@ -1475,6 +1623,7 @@ function printTable(kind: string, summary: Record<string, Record<string, unknown
       s.taskPerS ? `task/s ${cell(s, 'taskPerS')} rAF ${cell(s, 'appFrames')}` : '',
       s.idbOps ? `idb ${cell(s, 'idbOps')}` : '',
       s.rootChanges ? `root ${cell(s, 'rootChanges')}` : '',
+      s.cls ? `cls ${cell(s, 'cls')}` : '',
       s.capped ? `capped ${String(s.capped)}` : '',
     ]
       .filter(Boolean)
@@ -1526,6 +1675,7 @@ async function run(page: Page, kind: 'desktop' | 'phone') {
       runs: RUNS,
       kind,
       commit,
+      arrival: process.env.FEEL_ARRIVAL ?? 'linear120,hold',
       quietMs: QUIET,
       capMs: CAP,
       at: new Date().toISOString(),

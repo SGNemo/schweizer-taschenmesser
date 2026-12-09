@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FIRST_READ_HOLD_MS } from '@/core/status/settled';
+import { devHoldOff } from './arrival/devArrival';
+
+/**
+ * Dev-Preview's "Seitenwechsel" comparison without the hold: the key starts as if the bound had already run out (not
+ * held, late layout). Stable builds compare two different literals here and drop the read.
+ */
+const startsLate = (key: string | undefined) =>
+  !!key && import.meta.env.VITE_RELEASE_CHANNEL === 'dev' && devHoldOff();
 
 /**
  * The hold of an entry page with `identity.firstRead` (0b-8): its hint above the head (the weather's severe-weather
@@ -14,9 +22,15 @@ import { FIRST_READ_HOLD_MS } from '@/core/status/settled';
 export function useFirstReadHold(
   key: string | undefined,
 ): [held: boolean, settle: () => void, late: boolean] {
-  const [state, setState] = useState({ key, done: false, late: false });
+  const [state, setState] = useState(() => {
+    const late = startsLate(key);
+    return { key, done: late, late };
+  });
   // A new route holds again in the same render.
-  if (state.key !== key) setState({ key, done: false, late: false });
+  if (state.key !== key) {
+    const late = startsLate(key);
+    setState({ key, done: late, late });
+  }
   const settle = useCallback(() => setState((s) => (s.done ? s : { ...s, done: true })), []);
   useEffect(() => {
     if (!key) return;
