@@ -143,6 +143,12 @@ function install() {
   setPlatform(platform);
 }
 
+/** Opens the "⋯" menu of the selection card and picks one entry. */
+const pickMore = async (card: HTMLElement, name: string) => {
+  fireEvent.click(within(card).getByRole('button', { name: 'Mehr zu diesem Ort' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name }));
+};
+
 /** The own-map card lies at the end of the list: with the phone sheet down it is hidden, so raise it. */
 const raiseSheet = () => {
   const grip = screen.queryByRole('button', { name: 'Liste aufklappen' });
@@ -229,8 +235,11 @@ describe('Karten & Orte page', () => {
     expect(await screen.findByText('Wohnung')).toBeTruthy();
     expect(screen.getByText('Zuhause · Schlossplatz')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Routen' }));
-    const row = await screen.findByText(/Fahrrad · Wohnung → Büro · Luftlinie etwa 3[.,]\d km/);
-    expect(row).toBeTruthy();
+    expect(await screen.findByText('Wohnung → Büro')).toBeTruthy();
+    expect(screen.getByTestId('route-row-figures')).toHaveAttribute(
+      'aria-label',
+      expect.stringMatching(/^Fahrrad · Luftlinie etwa 3[.,]\d km · ca\. \d+ Min\.$/),
+    );
     expect(requests).toEqual([]);
   });
 
@@ -291,9 +300,12 @@ describe('Karten & Orte page', () => {
   it('pins on one spot are one group: a tap brings the map closer, at the closest zoom it picks the place', async () => {
     await place('Wohnung', 49.5981, 11.0044);
     await place('Zweitwohnung', 49.5981, 11.0044);
-    open('/maps');
+    open('/maps?view=map');
     const group = await screen.findByTestId('map-cluster');
-    expect(group.getAttribute('aria-label')).toBe('2 Orte, näher zeigen: Wohnung, Zweitwohnung');
+    // Both saved in the same millisecond: the order of the two names is not fixed.
+    expect(group.getAttribute('aria-label')).toMatch(
+      /^2 Orte, näher zeigen: (Wohnung, Zweitwohnung|Zweitwohnung, Wohnung)$/,
+    );
     expect(screen.queryByTestId('map-marker')).toBeNull();
     // Same address: no zoom pulls them apart (15 → 17 → 19), so the third tap picks the first place.
     for (let i = 0; i < 2; i++) {
@@ -301,7 +313,30 @@ describe('Karten & Orte page', () => {
       expect(screen.queryByTestId('map-selection')).toBeNull();
     }
     fireEvent.click(await screen.findByTestId('map-cluster'));
-    expect(await screen.findByTestId('map-selection')).toHaveTextContent('Wohnung');
+    expect(await screen.findByTestId('map-selection')).toHaveTextContent(/wohnung/i);
+  });
+
+  it('a tapped pin is the current one, carries its name on the map and its card shows category and address', async () => {
+    await placeRepo.create({
+      name: 'Wohnung',
+      lat: 49.5981,
+      lon: 11.0044,
+      address: 'Schlossplatz',
+      category: 'home',
+      pinned: false,
+    });
+    open('/maps?view=map');
+    const pin = await screen.findByTestId('map-marker');
+    expect(pin).not.toHaveAttribute('aria-current');
+    expect(screen.queryByTestId('map-pin-label')).toBeNull();
+    fireEvent.click(pin);
+    const card = await screen.findByTestId('map-selection');
+    expect(card).toHaveTextContent('Zuhause · Schlossplatz');
+    expect(screen.getByTestId('map-marker')).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByTestId('map-pin-label')).toHaveTextContent('Wohnung');
+    fireEvent.click(within(card).getByRole('button', { name: 'Auswahl aufheben' }));
+    await waitFor(() => expect(screen.queryByTestId('map-selection')).toBeNull());
+    expect(screen.getByTestId('map-marker')).not.toHaveAttribute('aria-current');
   });
 
   it('says so when the network is blocked', async () => {
@@ -324,7 +359,8 @@ describe('Karten & Orte page', () => {
     );
     fireEvent.click(within(hits).getByText(/Erlangen, Bayern/));
     const card = await screen.findByTestId('map-selection');
-    expect(card).toHaveTextContent('49.5981, 11.0044');
+    expect(card).toHaveTextContent('Schlossplatz');
+    expect(card).toHaveTextContent('Erlangen, Bayern, Deutschland');
     fireEvent.click(within(card).getByRole('button', { name: 'Als Ort speichern' }));
     const name = await screen.findByLabelText('Name');
     expect(name).toHaveValue('Schlossplatz');
@@ -346,7 +382,7 @@ describe('Karten & Orte page', () => {
     fireEvent.submit(input.closest('form')!);
     fireEvent.click(await screen.findByText('49.5981, 11.0044', { selector: 'span' }));
     const card = await screen.findByTestId('map-selection');
-    fireEvent.click(within(card).getByRole('button', { name: 'Route von hier' }));
+    await pickMore(card, 'Route von hier');
     const dialog = await screen.findByRole('dialog');
     const to = within(dialog).getByTestId('endpoint-Ziel');
     fireEvent.change(within(to).getByLabelText('Gespeicherter Ort'), {
@@ -402,16 +438,26 @@ describe('Karten & Orte page', () => {
     await place('Wohnung', 49.5981, 11.0044);
     open('/maps?open=' + (await placeRepo.active().toArray())[0]!.id);
     const card = await screen.findByTestId('map-selection');
-    expect(within(card).getByRole('link', { name: 'OpenStreetMap' })).toHaveAttribute(
-      'href',
-      expect.stringContaining('openstreetmap.org/?mlat=49.5981'),
-    );
-    expect(within(card).getByRole('link', { name: 'Google Maps' })).toHaveAttribute(
-      'href',
-      'https://www.google.com/maps/search/?api=1&query=49.5981,11.0044',
-    );
-    expect(within(card).queryByRole('link', { name: 'Karten-App des Geräts' })).toBeNull();
-    expect(within(card).getByRole('link', { name: 'Apple Karten' })).toBeTruthy();
+    const opened: string[] = [];
+    const platform = createWebPlatform();
+    setPlatform({
+      ...platform,
+      app: { ...platform.app, openUrl: async (u: string) => void opened.push(u) },
+    } as PlatformService);
+    fireEvent.click(within(card).getByRole('button', { name: 'Mehr zu diesem Ort' }));
+    expect(screen.queryByRole('link', { name: 'OpenStreetMap' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Karten-App des Geräts' })).toBeNull();
+    expect(screen.getByRole('menuitem', { name: 'Apple Karten' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'OpenStreetMap' }));
+    expect(opened).toHaveLength(1);
+    expect(opened[0]).toContain('openstreetmap.org/?mlat=49.5981');
+    fireEvent.click(within(card).getByRole('button', { name: 'Mehr zu diesem Ort' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Google Maps' }));
+    expect(opened[1]).toBe('https://www.google.com/maps/search/?api=1&query=49.5981,11.0044');
+    fireEvent.click(within(card).getByRole('button', { name: 'In Karten-App öffnen' }));
+    expect(opened).toHaveLength(3);
+    expect(opened[2]).toContain('openstreetmap.org');
+    expect(requests.filter((u) => hostOf(u) !== 'tile.openstreetmap.org')).toEqual([]);
   });
 
   describe('route on the map', () => {
@@ -611,7 +657,7 @@ describe('own map build (Overpass)', () => {
   it('a search hit with an area offers the own map; a click builds it cell by cell, nothing before', async () => {
     const card = await chooseErlangen();
     expect(overpassRequests()).toEqual([]);
-    fireEvent.click(within(card).getByRole('button', { name: 'Eigene Karte erzeugen' }));
+    await pickMore(card, 'Eigene Karte erzeugen');
     const row = await screen.findByTestId('map-region');
     expect(row).toHaveTextContent('Schlossplatz');
     await waitFor(() => expect(row).toHaveAttribute('data-status', 'done'), { timeout: 5000 });
@@ -638,11 +684,14 @@ describe('own map build (Overpass)', () => {
     fireEvent.submit(input.closest('form')!);
     fireEvent.click(await screen.findByText('49.5981, 11.0044', { selector: 'span' }));
     const card = await screen.findByTestId('map-selection');
-    expect(within(card).queryByRole('button', { name: 'Eigene Karte erzeugen' })).toBeNull();
+    fireEvent.click(within(card).getByRole('button', { name: 'Mehr zu diesem Ort' }));
+    await screen.findByRole('menuitem', { name: 'Route von hier' });
+    expect(screen.queryByRole('menuitem', { name: 'Eigene Karte erzeugen' })).toBeNull();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
     cleanup();
 
     const hit = await chooseErlangen();
-    fireEvent.click(within(hit).getByRole('button', { name: 'Eigene Karte erzeugen' }));
+    await pickMore(hit, 'Eigene Karte erzeugen');
     const row = await screen.findByTestId('map-region');
     await waitFor(() => expect(row).toHaveAttribute('data-status', 'done'), { timeout: 5000 });
     raiseSheet();
@@ -660,7 +709,7 @@ describe('own map build (Overpass)', () => {
   it('a blocked network pauses the build with a calm reason and "Weiter"', async () => {
     const card = await chooseErlangen();
     blockTiles = true;
-    fireEvent.click(within(card).getByRole('button', { name: 'Eigene Karte erzeugen' }));
+    await pickMore(card, 'Eigene Karte erzeugen');
     const row = await screen.findByTestId('map-region');
     await waitFor(() => expect(row).toHaveAttribute('data-status', 'paused'), { timeout: 5000 });
     raiseSheet();
@@ -670,7 +719,7 @@ describe('own map build (Overpass)', () => {
 
   it('a finished lean map can be made detailed; two maps offer "Alle Karten löschen"', async () => {
     const card = await chooseErlangen();
-    fireEvent.click(within(card).getByRole('button', { name: 'Eigene Karte erzeugen' }));
+    await pickMore(card, 'Eigene Karte erzeugen');
     const row = await screen.findByTestId('map-region');
     await waitFor(() => expect(row).toHaveAttribute('data-status', 'done'), { timeout: 5000 });
     expect(row).toHaveTextContent(/KB|MB/);
@@ -717,7 +766,7 @@ describe('own map from a region file', () => {
     await setSettings('module.maps', { regionUrl: FILE_URL });
     const card = await chooseErlangen();
     expect(fileRequests()).toEqual([]);
-    fireEvent.click(within(card).getByRole('button', { name: 'Eigene Karte erzeugen' }));
+    await pickMore(card, 'Eigene Karte erzeugen');
     const row = await screen.findByTestId('map-region');
     await waitFor(() => expect(row).toHaveAttribute('data-status', 'done'), { timeout: 10_000 });
     expect(row).toHaveTextContent(/aus Kartendatei · genau · Fertig · \d+ Teile/);
@@ -738,7 +787,7 @@ describe('own map from a region file', () => {
     await setSettings('module.maps', { regionUrl: FILE_URL });
     fileStatus = 404;
     const card = await chooseErlangen();
-    fireEvent.click(within(card).getByRole('button', { name: 'Eigene Karte erzeugen' }));
+    await pickMore(card, 'Eigene Karte erzeugen');
     const row = await screen.findByTestId('map-region');
     await waitFor(() => expect(row).toHaveAttribute('data-status', 'done'), { timeout: 5000 });
     expect(screen.getByText(/Die Kartendatei ist gerade nicht erreichbar/)).toBeTruthy();
@@ -759,7 +808,7 @@ describe('own map from a region file', () => {
     await db.table('maps_region').clear();
     await db.table('maps_tile').clear();
     const again = await chooseErlangen();
-    fireEvent.click(within(again).getByRole('button', { name: 'Eigene Karte erzeugen' }));
+    await pickMore(again, 'Eigene Karte erzeugen');
     const second = await screen.findByTestId('map-region');
     await waitFor(() => expect(second).toHaveAttribute('data-status', 'done'), { timeout: 5000 });
     expect(screen.getByText(/Die Kartendatei deckt dieses Gebiet nicht ab/)).toBeTruthy();

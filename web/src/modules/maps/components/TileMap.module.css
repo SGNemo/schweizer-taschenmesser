@@ -35,7 +35,8 @@
 .pin {
   position: absolute;
   display: grid;
-  place-items: center;
+  justify-items: center;
+  align-content: end;
   width: var(--touch);
   height: var(--touch);
   padding: 0;
@@ -47,8 +48,71 @@
   cursor: pointer;
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.4));
 }
-.pin svg {
-  fill: var(--surface);
+/*
+ * K1b: the pin is a round head in the category's hue with its icon, and a tip that points at the place. The hue is
+ * the category (the chip, the row's plate say the same); the icon carries it for those who do not tell the hues apart.
+ */
+.pinHead {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-bottom: 6px;
+  /* The surface ring keeps the head apart from any tile below it. */
+  border: 2px solid var(--surface);
+  border-radius: var(--radius-full);
+  background: var(--pin-hue, var(--text));
+  color: var(--surface);
+}
+.pinHead::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid var(--pin-hue, var(--text));
+  transform: translateX(-50%);
+}
+.pin:focus-visible {
+  outline: none;
+}
+.pin:focus-visible .pinHead,
+.cluster:focus-visible span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* The chosen place: a larger head, drawn above its neighbours; its name stands beside it (`.tag`). */
+.chosen {
+  z-index: 1;
+}
+.chosen .pinHead {
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-bottom: 4px;
+  border-width: 3px;
+}
+.tag {
+  position: absolute;
+  max-width: 12rem;
+  overflow: hidden;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  /* Beside the head of the pin (its middle lies about 26 px above the place). */
+  transform: translate(calc(var(--touch) / 2), -170%);
+}
+.tag[data-side='left'] {
+  transform: translate(calc(-100% - var(--touch) / 2), -170%);
 }
 /* Pins that would cover each other: one round count, standing on the first place. */
 .cluster {
@@ -67,6 +131,11 @@
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
 }
+/* A group that holds the chosen place says so with a ring. */
+.cluster.chosen span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .selected {
   pointer-events: none;
   color: var(--accent);
@@ -74,6 +143,17 @@
 .selected svg {
   fill: var(--accent);
   stroke: var(--surface);
+}
+@media (forced-colors: active) {
+  /* Backgrounds turn to one colour there: the head keeps a line and the icon its ink. */
+  .pinHead {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+  .pinHead::after {
+    border-top-color: CanvasText;
+  }
 }
 .problem {
   position: absolute;

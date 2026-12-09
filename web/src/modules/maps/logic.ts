@@ -329,3 +329,57 @@ export function pinSpots(
   }
   return spots;
 }
+
+/**
+ * The view moved as little as needed so that the pin standing on `point` (its box: `pin` wide, `pin` tall above the
+ * point) lies inside the free part of the map: `free` are the bands covered at each edge (the search on top, the
+ * phone sheet and the place card below), `margin` the air kept to them. A pin that already lies inside keeps the view
+ * as it is (the same object), so a tap on a visible pin never moves the map (K1b, S13).
+ */
+export function keepInView(
+  view: View,
+  point: { lat: number; lon: number },
+  width: number,
+  height: number,
+  free: { top: number; bottom: number; left?: number; right?: number },
+  pin = 44,
+  margin = 8,
+): View {
+  const p = toScreen(view, point.lat, point.lon, width, height);
+  const left = (free.left ?? 0) + margin + pin / 2;
+  const right = width - (free.right ?? 0) - margin - pin / 2;
+  const top = free.top + margin + pin;
+  const bottom = height - free.bottom - margin;
+  // Where the room is too small for the pin, it stands in the middle of what is left.
+  const dx =
+    left > right
+      ? (left + right) / 2 - p.x
+      : p.x < left
+        ? left - p.x
+        : p.x > right
+          ? right - p.x
+          : 0;
+  const dy =
+    top > bottom
+      ? (top + bottom) / 2 - p.y
+      : p.y < top
+        ? top - p.y
+        : p.y > bottom
+          ? bottom - p.y
+          : 0;
+  return dx === 0 && dy === 0 ? view : panBy(view, dx, dy);
+}
+
+/** Average speeds (km/h) of the rough time a route row shows before anything was calculated. */
+const ROUGH_KMH: Record<Exclude<RouteMode, 'transit'>, number> = { walk: 4.5, bike: 15, car: 45 };
+/** Roads are longer than the straight line: the usual factor between the two in towns. */
+const DETOUR = 1.3;
+
+/**
+ * A rough travel time (seconds) for the straight-line distance `meters`: the detour factor and an average speed per
+ * mode, never asked of a service. None for public transport: there the waiting decides, only the timetable knows it.
+ */
+export function roughSeconds(mode: RouteMode, meters: number): number | undefined {
+  if (mode === 'transit') return undefined;
+  return ((meters * DETOUR) / 1000 / ROUGH_KMH[mode]) * 3600;
+}

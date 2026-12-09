@@ -51,5 +51,29 @@ for (const vp of [
         }
       });
     }
+
+    // K1b: the card on the map, the chosen pin with its name and the route rows with figures show only after a click;
+    // `target-size` holds for them as for every page (no exception).
+    for (const scheme of ['light', 'dark'] as const) {
+      test(`maps: the place card on the map and the route rows (${scheme})`, async ({ page }) => {
+        test.setTimeout(120_000);
+        await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+        await startSeeded(page, { phone: vp.phone });
+        // No tile from the network: the map stays empty, the card and the pins are what is checked.
+        await page.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 204 }));
+        await openPage(page, '/maps');
+        await page.locator('main').getByText('Büro', { exact: true }).first().click();
+        const ok = page.getByRole('button', { name: 'Verstanden' });
+        if (await ok.isVisible().catch(() => false)) await ok.click();
+        await expect(page.getByTestId('map-selection')).toBeVisible();
+        await expect(page.getByTestId('map-pin-label')).toHaveText('Büro');
+        let found = await violations(page);
+        expect.soft(found, `/maps card\n${found.join('\n')}`).toEqual([]);
+        await openPage(page, '/maps?view=routes');
+        await expect(page.getByTestId('route-row-figures').first()).toBeVisible();
+        found = await violations(page);
+        expect.soft(found, `/maps routes\n${found.join('\n')}`).toEqual([]);
+      });
+    }
   });
 }

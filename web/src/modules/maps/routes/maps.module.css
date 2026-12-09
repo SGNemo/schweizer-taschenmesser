@@ -320,3 +320,151 @@
   background: color-mix(in srgb, var(--cat, var(--text-3)) 14%, var(--surface-sunken));
   color: var(--cat, var(--text));
 }
+
+/*
+ * K1b: the card of the chosen place floats on the map (P7 on the stage): above the phone's sheet (its `bottom` comes
+ * from the page), at the lower left of a wide map. A tone step on the tiles, no frame and no shadow (Identity 4.0
+ * rule 1). It is a `data-map-cover`: no pin is drawn under it, and the page centres its places above it.
+ */
+.placeCard {
+  position: absolute;
+  left: var(--space-3);
+  right: var(--space-3);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+@container maparea (min-width: 40rem) {
+  .placeCard {
+    right: auto;
+    width: 24rem;
+  }
+}
+.placeHead {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+.placeText {
+  min-width: 0;
+}
+.fact {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: var(--text-meta);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* Three actions as an icon with its word, the rarer ones in the "⋯" at the end. */
+.cardActions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+.cardAction {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 3.5rem;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+.cardAction:hover {
+  background: var(--surface-sunken);
+}
+.cardAction:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.cardAction span {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* A point that is no place yet: saving it is the one primary on the page (the head's action steps back). */
+.cardPrimary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+.cardPrimary:hover {
+  background: var(--accent-hover);
+}
+
+/* The head of a route card: the mode's plate, name, "from → to", then distance and time as figures. */
+.routeHead {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.routeText {
+  min-width: 0;
+}
+.fromTo {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--text-meta);
+  overflow-wrap: anywhere;
+}
+.figures {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+  margin: 0;
+}
+.figure {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.figureUnit {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  font-weight: normal;
+}
+/* A route row ends with its figures: the distance, the time below it. */
+.rowFigures {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rowFigure {
+  font-weight: var(--weight-semibold);
+}
+.rowTime {
+  color: var(--text-3);
+  font-size: var(--text-meta);
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+/* The figures stand at the row's end next to its "⋯": the name may wrap instead of pushing the menu down. */
+.routeRow [data-row] {
+  min-width: 6rem;
+}

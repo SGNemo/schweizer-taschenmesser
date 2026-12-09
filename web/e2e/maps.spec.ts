@@ -233,11 +233,20 @@ test.describe('Karten & Orte', () => {
       .getByText(/Schlossplatz, Erlangen/)
       .click();
     const card = page.getByTestId('map-selection');
-    await expect(card).toContainText('49.5981, 11.0044');
-    await expect(card.getByRole('link', { name: 'Google Maps' })).toHaveAttribute(
-      'href',
+    await expect(card).toContainText('Schlossplatz');
+    // The map apps live in the card's "⋯" and open through the platform (no links): window.open on the web.
+    await page.evaluate(() => {
+      (window as unknown as { opened: string[] }).opened = [];
+      window.open = (u) => {
+        (window as unknown as { opened: string[] }).opened.push(String(u));
+        return null;
+      };
+    });
+    await card.getByRole('button', { name: 'Mehr zu diesem Ort' }).click();
+    await page.getByRole('menuitem', { name: 'Google Maps' }).click();
+    expect(await page.evaluate(() => (window as unknown as { opened: string[] }).opened)).toEqual([
       'https://www.google.com/maps/search/?api=1&query=49.5981,11.0044',
-    );
+    ]);
     await card.getByRole('button', { name: 'Als Ort speichern' }).click();
     await page.getByLabel('Name').fill('Schloss');
     await page.getByRole('switch', { name: 'Auf der Übersicht zeigen' }).click();
@@ -423,9 +432,14 @@ test.describe('Karten & Orte', () => {
       .getByRole('dialog')
       .getByRole('button', { name: /^(Speichern|.+ eintragen)$/ })
       .click();
-    const row = page.getByText(/Fahrrad · 49\.5981, 11\.0044 → 49\.5712, 11\.0257/);
+    // K1b: the row says "from → to"; mode, distance and time are its figures.
+    const row = page.getByText(/^49\.5981, 11\.0044 → 49\.5712, 11\.0257$/);
     await expect(row).toBeVisible();
     await expect(page.getByText('Zum Markt')).toBeVisible();
+    await expect(page.getByTestId('route-row-figures').first()).toHaveAttribute(
+      'aria-label',
+      /^Fahrrad · Luftlinie etwa 3,\d km · ca\. \d+ Min\.$/,
+    );
   });
 
   test('a saved route is calculated on the map only on click: line, distance, time and steps', async ({
@@ -567,7 +581,8 @@ test.describe('Karten & Orte', () => {
     const card = page.getByTestId('map-selection');
     expect(seen.filter((u) => hostOf(u) === 'overpass-api.de')).toEqual([]);
     // The first build brings its own one-time notice (clicked away by the helper), then the requests.
-    await card.getByRole('button', { name: 'Eigene Karte erzeugen' }).click();
+    await card.getByRole('button', { name: 'Mehr zu diesem Ort' }).click();
+    await page.getByRole('menuitem', { name: 'Eigene Karte erzeugen' }).click();
     const row = page.getByTestId('map-region');
     await expect(row).toContainText('Schlossplatz');
     await expect(row).toHaveAttribute('data-status', 'done', { timeout: 20_000 });
@@ -657,8 +672,9 @@ test.describe('Karten & Orte', () => {
       .click();
     await page
       .getByTestId('map-selection')
-      .getByRole('button', { name: 'Eigene Karte erzeugen' })
+      .getByRole('button', { name: 'Mehr zu diesem Ort' })
       .click();
+    await page.getByRole('menuitem', { name: 'Eigene Karte erzeugen' }).click();
     const row = page.getByTestId('map-region');
     await expect(row).toHaveAttribute('data-status', 'done', { timeout: 30_000 });
     await expect(row).toContainText(/aus Kartendatei · genau · Fertig/);
