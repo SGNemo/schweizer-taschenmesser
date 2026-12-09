@@ -72,6 +72,10 @@ test.describe('mail (demo mails)', () => {
     await expect(page.getByText('Ihre Rechnung für Oktober')).toBeVisible();
     await expect(page.getByRole('heading', { name: /Heute/ })).toBeVisible();
     await expect(page.getByRole('heading', { name: /Gestern/ })).toBeVisible();
+    // the heating-reading mail names a day: the list offers it as an appointment card
+    await expect(page.getByTestId('mail-event-find')).toBeVisible();
+    await expect(page.getByTestId('mail-event-find')).toContainText('Termin in dieser Mail');
+    await expect(page.getByTestId('mail-unread-dot')).toHaveCount(2);
   });
 
   test('opens a mail in a script-free sandbox; trackers are gone, nothing is written', async ({
@@ -178,7 +182,9 @@ test.describe('mail (demo mails)', () => {
     // The mail of a debit shows its day as text and offers nothing to create.
     await page.goto('/mail');
     const debit = page.getByTestId('mail-invoice-line').filter({ hasText: 'Abbuchung am' });
-    await expect(debit).toContainText('Internetanbieter Muster · 39,99');
+    // E1: the card shows the amount large above the payee.
+    await expect(debit).toContainText('39,99');
+    await expect(debit).toContainText('Internetanbieter Muster');
     await expect(debit.getByRole('button')).toHaveCount(0);
   });
 
@@ -211,6 +217,7 @@ test.describe('mail (demo mails)', () => {
     await expect(page.getByTestId('mail-columns')).toBeVisible();
     await expect(page.getByTestId('mail-unread')).toContainText('ungelesen');
     await expect(page.getByRole('navigation', { name: 'Ordner' })).toBeVisible();
+    await expect(page.getByTestId('mail-pick')).toBeVisible();
     await page.getByText('Ihre Rechnung für Oktober').click();
     await expect(page.getByTitle(/Inhalt der Mail/)).toBeVisible();
     // the list stays next to the open mail
@@ -223,7 +230,7 @@ test.describe('mail (demo mails)', () => {
   test('a finished search is offered again as a suggestion (device-local)', async ({ page }) => {
     await page.goto('/mail');
     await page.getByLabel('Suchen', { exact: true }).fill('Rechnung');
-    await page.getByRole('search').getByRole('button', { name: 'Suchen' }).click();
+    await page.getByRole('search').getByRole('button', { name: 'Suche starten' }).click();
     await page.getByRole('button', { name: 'Suche beenden' }).click();
     await expect(page.locator('#mail-suggest option[value="Rechnung"]')).toBeAttached();
     expect(await page.evaluate(() => localStorage.getItem('tm-mail-searches'))).toContain(

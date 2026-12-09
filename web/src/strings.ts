@@ -4395,9 +4395,9 @@ export const de = {
       offerPlanAll: '„Alle in den Plan…“ anbieten',
       offerPlanAllHelp:
         'Ein Knopf über der Liste legt die angehakten Mails mit Vorschau als ToDos in den Plan.',
-      offerInvoices: 'Rechnungen in der Liste erkennen',
+      offerInvoices: 'Rechnungen und Termine in der Liste erkennen',
       offerInvoicesHelp:
-        'Unter einer Rechnungsmail stehen Empfänger, Betrag und Fälligkeit mit „Anlegen“; bei einer Mahnung zur offenen Rechnung „Mahnung vermerken“. Gelesen wird nur auf diesem Gerät.',
+        'Unter einer Rechnungsmail stehen Empfänger, Betrag und Fälligkeit mit „Anlegen“; bei einer Mahnung zur offenen Rechnung „Mahnung vermerken“; unter einer Mail mit Termin dessen Tag, Uhrzeit und Ort. Gelesen wird nur auf diesem Gerät.',
       showAnswered: '„Beantwortet?“ anzeigen',
       showAnsweredHelp:
         'Unter einer Mail im Plan, deren letzte Nachricht von dir ist, steht „Beantwortet? · Erledigt“. Nichts wird von selbst erledigt; geprüft wird nur auf diesem Gerät.',
@@ -4419,7 +4419,7 @@ export const de = {
       loading: 'Mails werden geladen …',
       more: 'Mehr laden',
       searchLabel: 'Suchen',
-      searchPlaceholder: 'Absender, Betreff, Text oder Anhang',
+      searchPlaceholder: 'Hier und im Postfach suchen …',
       searchHint: 'Sucht zuerst auf diesem Gerät, dann im Postfach.',
       searchEnd: 'Suche beenden',
       account: 'Konto',

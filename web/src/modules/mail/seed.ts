@@ -7,6 +7,7 @@ import type { SeedContext, SeedModule, SeedRows } from '@/core/seed/types';
 interface Mock {
   from: { name: string; email: string };
   subject: string;
+  /** `{day+N}` stands for the day `today + N` as „TT.MM.“ (an appointment the list can read as a date). */
   text: string;
   html?: string;
   days: number;
@@ -46,7 +47,7 @@ const MAILS: Mock[] = [
   {
     from: { name: 'Hausverwaltung Muster', email: 'info@hausverwaltung.example.org' },
     subject: 'Termin Ablesung Heizung',
-    text: 'Die Ablesung findet am Donnerstag zwischen 9 und 12 Uhr statt. Bitte Zugang ermöglichen.',
+    text: 'Die Ablesung findet am {day+2} ab 9:00 Uhr statt. Bitte Zugang ermöglichen.',
     days: -1,
     time: '16:20',
     unread: false,
@@ -117,10 +118,19 @@ const MAILS: Mock[] = [
   },
 ];
 
+/** „TT.MM.“ of `today + days`: the way a letter names a day, read by the list's appointment card. */
+const dayText = (ctx: SeedContext, days: number) => {
+  const [, m, d] = ctx.day(days).split('-');
+  return `${d}.${m}.`;
+};
+
 function seed(ctx: SeedContext): SeedRows {
   // The letter (last) only in the large seed: the medium one is the stimulus inventory's page.
   const n = ctx.count({ small: 4, medium: MAILS.length - 1, large: MAILS.length });
-  const rows = MAILS.slice(0, n);
+  const rows = MAILS.slice(0, n).map((m) => ({
+    ...m,
+    text: m.text.replace(/\{day\+(\d+)\}/g, (_, k: string) => dayText(ctx, Number(k))),
+  }));
   const thread = rows.map((m, i) => {
     const threadId = ctx.id('mail', 'thread', i);
     const newest = m.reply ?? m;

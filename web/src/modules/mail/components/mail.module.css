@@ -30,7 +30,36 @@
   background: var(--surface-2);
   font-size: var(--text-sm);
 }
-/* A row of the list: sender and time on the title line, subject and snippet below in two lines at most. */
+/* A row of the list (E1): the sender's plate, sender and time on the title line, the subject in the first ink, one
+   snippet line. The title and meta take the row's width, so the time stands at its right end. */
+[data-row] > span:has(> .rowTitle),
+[data-row] > span:has(> .rowText) {
+  align-self: stretch;
+}
+/* The one-line subject and snippet must not widen the row's text column past the room left by its actions. */
+[data-row]:has(.rowText) {
+  flex-basis: 0;
+}
+.plate {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+/* Unread: a dot on the plate in the module's hue; the heavier sender and subject and the screen reader's word say it too. */
+.unreadDot {
+  position: absolute;
+  top: calc(-1 * var(--space-hair));
+  right: calc(-1 * var(--space-hair));
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: var(--radius-full);
+  background: var(--module-color, var(--accent));
+}
+.rowCount {
+  color: var(--text-muted);
+  font-weight: normal;
+  font-variant-numeric: var(--font-num);
+}
 .rowTitle {
   display: flex;
   width: 100%;
@@ -53,10 +82,24 @@
   font-variant-numeric: var(--font-num);
 }
 .rowText {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hair);
+  min-width: 0;
+}
+.subject,
+.rowText > .snippet {
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.subject {
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+.rowChips {
+  display: flex;
+  margin-top: var(--space-1);
 }
 .rowFrom {
   font-weight: var(--weight-medium);
@@ -122,6 +165,14 @@
   gap: var(--space-2) var(--space-3);
   font-size: var(--text-sm);
   color: var(--text-muted);
+}
+.imageChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.imageChip > svg {
+  flex: none;
 }
 .frame {
   width: 100%;
@@ -231,10 +282,10 @@
   font-size: var(--text-sm);
 }
 
-/* Three columns when the page is wide enough (58 rem): folders, list, reading pane. */
+/* Three columns when the page is wide enough (59 rem): folders (icon, name, count), list, reading pane. */
 .cols {
   display: grid;
-  grid-template-columns: 12rem minmax(20rem, 26rem) minmax(0, 1fr);
+  grid-template-columns: 13rem minmax(20rem, 26rem) minmax(0, 1fr);
   gap: var(--space-4);
   align-items: start;
 }
@@ -248,7 +299,6 @@
 .labelBtn {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
   min-height: var(--touch);
   padding: 0 var(--space-3);
@@ -263,28 +313,52 @@
 .labelBtn:hover {
   background: var(--surface-2);
 }
+.labelBtn > svg {
+  flex: none;
+  color: var(--text-muted);
+}
 .labelBtn[aria-current='true'] {
-  /* The open folder is a recess and a weight (no tint, no edge bar). */
+  /* The open folder is a recess and a weight (no tint, no edge bar); its icon takes the module's hue. */
   background: var(--surface-sunken);
   font-weight: var(--weight-semibold);
 }
+.labelBtn[aria-current='true'] > svg {
+  color: var(--module-color, var(--text));
+}
+.labelName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A count badge: a quiet pill, no colour (a count never grows louder). */
 .labelCount {
+  flex: none;
+  min-width: 1.5rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text);
   font-size: var(--text-meta);
-  color: var(--text-muted);
+  font-weight: var(--weight-medium);
+  line-height: 1.5rem;
+  text-align: center;
   font-variant-numeric: var(--font-num);
 }
-.listCol {
+.listCol,
+.list {
   min-width: 0;
 }
-/* Beside the reading pane the list is 20 to 26 rem wide: the row's hover actions ("In den Plan", "⋯") lie over the
-   end of the row instead of holding a column free, so sender, time and text keep the row's width (they show on hover
-   and on focus, as everywhere). */
+/* The row's hover actions ("In den Plan", "⋯") lie over the end of the row instead of holding a column free, so
+   sender, time and the one-line subject keep the row's width – beside the reading pane (20 to 26 rem) and in a
+   narrow window alike (they show on hover and on focus, as everywhere). */
 /* Only where a pointer hovers: on a touch screen the actions always show and would cover the time. */
 @media (hover: hover) {
-  .listCol li:has([data-row-actions]) {
+  .list li:has([data-row-actions]) {
     position: relative;
   }
-  .listCol [data-row-actions] {
+  .list [data-row-actions] {
     position: absolute;
     top: var(--space-1);
     right: var(--space-1);
@@ -299,6 +373,12 @@
   border-radius: var(--radius-md);
   background: var(--surface-raised);
   min-height: 12rem;
+}
+/* The reading pane at rest: the stamp and one line, centred in a pane as tall as the first screen's list. */
+.pickPane {
+  display: grid;
+  place-items: center;
+  min-height: min(32rem, 60dvh);
 }
 
 /* „Alle in den Plan…“: one tick per mail, a quiet list. */
@@ -328,10 +408,6 @@
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
-/* After the due day: a warning tone with its words („Frist war …“), never red in the mail list. */
-.invoiceLate {
-  color: var(--warning-ink);
-}
 /* The values wrap; the verb stays at the end of the line. */
 .invoiceText {
   flex: 1 1 auto;
@@ -339,6 +415,83 @@
 }
 .invoiceLine > button {
   flex-shrink: 0;
+}
+
+/* What Nemo found in a mail, as a card under its row (E1, P2): a plate for the kind, one
+   large value, a line, icon chips, at most one verb. */
+.find {
+  display: grid;
+  /* The plate column is as wide as the calendar leaf, so every card's text starts at the same edge. */
+  grid-template-columns: 3.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  /* Flush with the row's plate: the card's own plate column carries the row's lead line on, and the values keep
+     their width in the 20 to 26 rem list beside the reading pane. */
+  margin: 0 var(--space-2) var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+.findBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hair);
+  min-width: 0;
+}
+.findFigure {
+  color: var(--text);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: var(--font-num);
+  line-height: 1.25;
+}
+.findLine {
+  color: var(--text);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.findChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
+}
+.findChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.findChip > svg {
+  flex: none;
+}
+/* After the due day: the warning ink with its words („Frist war …“), never red in the mail list. */
+.findChip[data-tone='late'] {
+  color: var(--warning-ink);
+}
+.findChip[data-tone='done'] {
+  color: var(--success-ink);
+}
+.find > :first-child {
+  justify-self: center;
+}
+.findLeaf {
+  display: inline-flex;
+}
+/* The leaf lies flat on the card: the mail page keeps one surface language (tone steps, no shadow). */
+.findLeaf > * {
+  box-shadow: none;
+}
+/* Phone: the verb goes under the values, so the amount and the payee keep their width. */
+@media (max-width: 30rem) {
+  .find {
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+  }
+  .find > button {
+    grid-column: 2;
+    justify-self: start;
+  }
 }
 
 /* The thread's own labels: quiet chips, each with a remove button that keeps the touch size. */

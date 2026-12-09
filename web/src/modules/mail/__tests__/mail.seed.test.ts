@@ -44,4 +44,15 @@ describe('mail seed', () => {
     );
     expect(JSON.stringify(small)).not.toContain('lastFromMe');
   });
+
+  it("names the appointment mail's day as „TT.MM.“ two days after today (the list reads it as a date)", () => {
+    const rows = seedModule.seed(
+      createSeedContext({ moduleId: manifest.id, today: '2026-09-29', scale: 'medium' }),
+    );
+    const text = rows
+      .body!.map((r) => (r.data as { demo: { text?: string } }).demo.text)
+      .find((x) => x?.includes('Ablesung findet'));
+    expect(text).toContain('am 01.10. ab 9:00 Uhr');
+    expect(text).not.toContain('{day');
+  });
 });

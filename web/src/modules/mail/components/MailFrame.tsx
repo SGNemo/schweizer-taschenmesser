@@ -7,7 +7,7 @@ import {
 } from '@/core/mail/sanitize';
 import { getPlatform } from '@/core/platform';
 import { t } from '@/strings';
-import { Button, Dialog } from '@/ui';
+import { Button, Dialog, Icon } from '@/ui';
 import { linkDecision } from '../linkCheck';
 import styles from './mail.module.css';
 import { tMail } from '@/strings.mail';
@@ -91,8 +91,19 @@ export function MailFrame({
     <div className={styles.frameBox}>
       {missing > 0 || result.trackers > 0 ? (
         <div className={styles.imageBar} role="status">
-          {missing > 0 ? <span>{tMail.view.blockedImages(missing)}</span> : null}
-          {result.trackers > 0 ? <span>{tMail.view.trackers(result.trackers)}</span> : null}
+          {/* E1: what the guard held back, as icon chips (an image off, a tracker removed), then the one verb. */}
+          {missing > 0 ? (
+            <span className={styles.imageChip}>
+              <Icon name="image" size={16} />
+              {tMail.view.blockedImages(missing)}
+            </span>
+          ) : null}
+          {result.trackers > 0 ? (
+            <span className={styles.imageChip}>
+              <Icon name="eyeOff" size={16} />
+              {tMail.view.trackers(result.trackers)}
+            </span>
+          ) : null}
           {result.blocked > 0 ? (
             <Button disabled={loadingImages} onClick={() => void loadImages()}>
               {loadingImages ? tMail.view.loadingImages : tMail.view.loadImages}

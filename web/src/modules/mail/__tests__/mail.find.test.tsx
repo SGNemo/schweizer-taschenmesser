@@ -198,7 +198,7 @@ describe('keyboard shortcuts', () => {
     page();
     await screen.findByText('Rechnung');
     key('/');
-    expect(document.activeElement).toBe(screen.getByPlaceholderText(/Absender, Betreff/));
+    expect(document.activeElement).toBe(screen.getByPlaceholderText(/Hier und im Postfach suchen/));
     (document.activeElement as HTMLElement).blur();
     key('c');
     expect(await screen.findByRole('dialog', { name: 'Neue Mail' })).toBeInTheDocument();
@@ -262,7 +262,7 @@ describe('keyboard shortcuts', () => {
     page();
     await screen.findByText('Rechnung');
     key('/', { shiftKey: true });
-    expect(document.activeElement).toBe(screen.getByPlaceholderText(/Absender, Betreff/));
+    expect(document.activeElement).toBe(screen.getByPlaceholderText(/Hier und im Postfach suchen/));
   });
 
   it('switched off in the settings: the keys do nothing', async () => {
