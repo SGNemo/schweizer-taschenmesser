@@ -89,6 +89,7 @@ export const maps: Strings['maps'] & MapsStrings = {
     chosen: (label: string) => `Chosen: ${label}`,
     needEnds: 'Choose a start and a destination.',
     distance: (value: string) => `About ${value} as the crow flies`,
+    about: 'approx.',
     openIn: 'Open in',
     saved: 'Route saved',
   },
@@ -124,6 +125,7 @@ export const maps: Strings['maps'] & MapsStrings = {
     clearSearch: 'Clear search',
     show: 'Show map',
   },
+  card: { route: 'Route', app: 'Map app', save: 'Save', more: 'More for this place' },
   panel: { label: 'Places and routes', raise: 'Expand list', lower: 'Collapse list' },
   plan: {
     show: 'Calculate the route on the map',

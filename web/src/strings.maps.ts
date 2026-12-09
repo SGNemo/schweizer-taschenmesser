@@ -62,6 +62,8 @@ export const deMaps = {
     chosen: (label: string) => `Gewählt: ${label}`,
     needEnds: 'Wähle Start und Ziel.',
     distance: (value: string) => `Luftlinie etwa ${value}`,
+    /** Before figures estimated on the device (straight line, average speed). */
+    about: 'ca.',
     openIn: 'Öffnen in',
     saved: 'Route gespeichert',
   },
@@ -97,6 +99,8 @@ export const deMaps = {
     clearSearch: 'Suche leeren',
     show: 'Karte zeigen',
   },
+  /** The card of a chosen place on the map (K1b): three actions as icons with a word, the rest in "⋯". */
+  card: { route: 'Route', app: 'Karten-App', save: 'Speichern', more: 'Mehr zu diesem Ort' },
   panel: { label: 'Orte und Routen', raise: 'Liste aufklappen', lower: 'Liste einklappen' },
   plan: {
     show: 'Route auf der Karte berechnen',

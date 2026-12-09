@@ -2,12 +2,13 @@ import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
 } from 'react';
 import { formatNumber } from '@/core/i18n/format';
-import { Icon, IconButton } from '@/ui';
+import { Icon, IconButton, type IconName } from '@/ui';
 import {
   clampZoom,
   pinSpots,
@@ -35,6 +36,9 @@ export interface MapMarker {
   lon: number;
   label: string;
   kind: 'place' | 'selected';
+  /** The category's icon and hue (K1b): the pin wears them; without, a plain pin. */
+  icon?: IconName;
+  hue?: string;
 }
 
 export interface TileMapLabels {
@@ -57,6 +61,13 @@ const NO_COVERS: readonly { left: number; top: number; right: number; bottom: nu
 const PIN = 44;
 const CONTROLS_W = 12 + 8 + PIN;
 const controlsHeight = (buttons: number) => 12 + 8 + buttons * PIN + (buttons - 1) * 4;
+
+/** A pin's name beside it is cut after this many characters (the full name is the pin's label and the card's title). */
+const TAG_CHARS = 24;
+const tagText = (text: string) =>
+  text.length > TAG_CHARS ? `${text.slice(0, TAG_CHARS - 1).trimEnd()}…` : text;
+/** About how wide a pin's name is drawn (px): enough to choose its side. */
+const tagWidth = (text: string) => tagText(text).length * 8 + 16;
 
 /** Pointer travel (px) below which a press counts as a click, not a drag. */
 const CLICK_PX = 5;
@@ -138,7 +149,16 @@ export function TileMap({
   inset = NO_INSET,
   covers = NO_COVERS,
   onCluster,
+  chosen,
+  free,
 }: {
+  /** The marker of the place the page shows (its card is open): the pin stands out and carries its name (K1b). */
+  chosen?: string;
+  /**
+   * The part of the map the page centres into (the search above, the phone sheet and the place card below): the zoom
+   * buttons and keys zoom about its middle, so what the page centred stays put (K1b, S14). Default: the inset.
+   */
+  free?: { top: number; bottom: number };
   view: View;
   /** The map fills its parent's height (the page's stage) instead of its own fixed height. */
   fill?: boolean;
@@ -156,7 +176,7 @@ export function TileMap({
   /** The map element's size in CSS px, whenever it changes (the page derives the shown area from it). */
   onSize?: (width: number, height: number) => void;
   markers: readonly MapMarker[];
-  selected?: { lat: number; lon: number };
+  selected?: { lat: number; lon: number; label?: string };
   /** A route line to draw (already thinned). */
   line?: readonly { lat: number; lon: number }[];
   onPick?: (lat: number, lon: number) => void;
@@ -303,18 +323,38 @@ export function TileMap({
       e.preventDefault();
       onView(panBy(view, m[0], m[1]));
     } else if (e.key === '+' || e.key === '=') {
-      onView({ ...view, zoom: clampZoom(Math.round(view.zoom) + 1) });
+      zoomBy(1);
     } else if (e.key === '-') {
-      onView({ ...view, zoom: clampZoom(Math.round(view.zoom) - 1) });
+      zoomBy(-1);
     }
   }
-  const zoomBy = (d: number) => onView({ ...view, zoom: clampZoom(Math.round(view.zoom) + d) });
+  // About the middle of the free part, not of the whole map: a place centred above the sheet stays where it is.
+  const band = free ?? inset;
+  const zoomBy = (d: number) =>
+    onView(
+      zoomAt(
+        view,
+        clampZoom(Math.round(view.zoom) + d),
+        size.w / 2,
+        (band.top + size.h - band.bottom) / 2,
+        size.w,
+        size.h,
+      ),
+    );
 
   const controlsH = controlsHeight(onLocate && labels.locate ? 3 : 2);
+  const byId = new Map(markers.map((m) => [m.id, m] as const));
+  // The chosen place goes first: a group it falls into stands on it, and its own pin is drawn last (on top).
+  const placePins = markers.filter((m) => m.kind === 'place');
+  const ordered = chosen
+    ? [...placePins.filter((m) => m.id === chosen), ...placePins.filter((m) => m.id !== chosen)]
+    : placePins;
   const spots = pinSpots(
-    markers
-      .filter((m) => m.kind === 'place')
-      .map((m) => ({ id: m.id, label: m.label, ...toScreen(view, m.lat, m.lon, size.w, size.h) })),
+    ordered.map((m) => ({
+      id: m.id,
+      label: m.label,
+      ...toScreen(view, m.lat, m.lon, size.w, size.h),
+    })),
     (left, top, right, bottom) =>
       left < 0 ||
       right > size.w ||
@@ -326,6 +366,17 @@ export function TileMap({
     PIN,
   );
   const mark = selected ? toScreen(view, selected.lat, selected.lon, size.w, size.h) : undefined;
+  const chosenSpot = chosen
+    ? spots.find((s) => s.ids.length === 1 && s.ids[0] === chosen)
+    : undefined;
+  const markShown =
+    mark && mark.x > -24 && mark.y > -48 && mark.x < size.w + 24 && mark.y < size.h + 24;
+  // The name beside the chosen pin (or the picked point): right of it, left where the map's edge is near.
+  const tag = chosenSpot
+    ? { x: chosenSpot.x, y: chosenSpot.y, text: chosenSpot.labels[0]!, big: true }
+    : markShown && selected?.label
+      ? { x: mark.x, y: mark.y, text: selected.label }
+      : undefined;
   return (
     <div className={fill ? `${styles.wrap} ${styles.fill}` : styles.wrap}>
       <div
@@ -388,26 +439,57 @@ export function TileMap({
             />
           </svg>
         ) : null}
-        {spots.map((spot) =>
-          spot.ids.length === 1 ? (
-            <button
-              key={spot.ids[0]}
-              type="button"
-              className={styles.pin}
-              style={{ left: spot.x, top: spot.y }}
-              aria-label={spot.labels[0]}
-              title={spot.labels[0]}
-              data-testid="map-marker"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => onMarker?.(spot.ids[0]!)}
-            >
-              <Icon name="mapPin" size={28} />
-            </button>
-          ) : (
+        {/* Under the pins: a name never covers another pin's target. */}
+        {tag ? (
+          <span
+            className={styles.tag}
+            data-side={tag.x + PIN / 2 + tagWidth(tag.text) > size.w ? 'left' : 'right'}
+            style={{ left: tag.x, top: tag.y }}
+            aria-hidden="true"
+            data-testid="map-pin-label"
+          >
+            {tagText(tag.text)}
+          </span>
+        ) : null}
+        {spots.map((spot) => {
+          if (spot.ids.length === 1) {
+            const m = byId.get(spot.ids[0]!);
+            const isChosen = spot.ids[0] === chosen;
+            return (
+              <button
+                key={spot.ids[0]}
+                type="button"
+                className={isChosen ? `${styles.pin} ${styles.chosen}` : styles.pin}
+                style={
+                  {
+                    left: spot.x,
+                    top: spot.y,
+                    ...(m?.hue ? { '--pin-hue': m.hue } : {}),
+                  } as CSSProperties
+                }
+                aria-label={spot.labels[0]}
+                aria-current={isChosen ? 'true' : undefined}
+                title={spot.labels[0]}
+                data-testid="map-marker"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => onMarker?.(spot.ids[0]!)}
+              >
+                <span className={styles.pinHead} aria-hidden="true">
+                  <Icon name={m?.icon ?? 'mapPin'} size={isChosen ? 18 : 16} />
+                </span>
+              </button>
+            );
+          }
+          const withChosen = !!chosen && spot.ids.includes(chosen);
+          return (
             <button
               key={spot.ids.join(':')}
               type="button"
-              className={`${styles.pin} ${styles.cluster}`}
+              className={
+                withChosen
+                  ? `${styles.pin} ${styles.cluster} ${styles.chosen}`
+                  : `${styles.pin} ${styles.cluster}`
+              }
               style={{ left: spot.x, top: spot.y }}
               aria-label={
                 labels.cluster?.(spot.ids.length, names(spot.labels)) ?? names(spot.labels)
@@ -423,9 +505,9 @@ export function TileMap({
             >
               <span>{formatNumber(spot.ids.length)}</span>
             </button>
-          ),
-        )}
-        {mark && mark.x > -24 && mark.y > -48 && mark.x < size.w + 24 && mark.y < size.h + 24 ? (
+          );
+        })}
+        {markShown ? (
           <span
             className={`${styles.pin} ${styles.selected}`}
             style={{ left: mark.x, top: mark.y }}

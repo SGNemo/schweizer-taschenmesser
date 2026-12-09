@@ -10,7 +10,6 @@ import {
 } from 'react';
 import { useSearchParams } from 'react-router';
 import type { Stored } from '@/core/db/types';
-import { formatNumber } from '@/core/i18n/format';
 import { getLang } from '@/core/i18n/lang';
 import { hasSeenNotice, requireNotice } from '@/core/legal/notices';
 import { getPlatform } from '@/core/platform';
@@ -20,7 +19,6 @@ import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { t } from '@/strings';
 import {
   Button,
-  categoryColor,
   EmptyState,
   Icon,
   IconButton,
@@ -40,21 +38,22 @@ import { PlaceEditor, type PlaceTarget } from '../components/PlaceEditor';
 import { RouteEditor, type RouteTarget } from '../components/RouteEditor';
 import { RegionsCard } from '../components/RegionsCard';
 import { TileMap, type MapMarker, type TileResolver } from '../components/TileMap';
-import { TransitCard, type Trip } from '../components/TransitCard';
+import { RouteHead, TransitCard, distanceText, type Trip } from '../components/TransitCard';
 import { SignatureMark } from '@/ui/identity';
 import { searchPlaces, MapsError, type Hit } from '../geocode';
 import { lastPlace, viewPlaces, type PlaceSort } from '../placesView';
-import { CATEGORY_ICON, MODE_ICON } from '../icons';
+import { CATEGORY_ICON, MODE_ICON, categoryHue } from '../icons';
 import {
   MAP_APPS,
   MAX_ZOOM,
   clampZoom,
   distanceMeters,
   fitView,
-  formatDistance,
+  keepInView,
   panBy,
   parseCoordinates,
   placeLink,
+  roughSeconds,
   roundCoord,
   routeLink,
   type MapApp,
@@ -91,10 +90,16 @@ import { tMaps } from '@/strings.maps';
 type PageView = 'places' | 'routes' | 'map';
 const VIEWS: readonly PageView[] = ['places', 'routes', 'map'];
 const LISTS = ['places', 'routes'] as const;
-type Focus = { at: View } | { points: readonly { lat: number; lon: number }[] };
+type Focus =
+  | { at: View }
+  | { points: readonly { lat: number; lon: number }[] }
+  /** A tapped pin or point: the map moves only as far as needed to keep it clear of its card (K1b, S13). */
+  | { keep: { lat: number; lon: number }; base: View };
 /** Room the floating search takes at the map's top (px); fits and centring leave it out. */
 const SEARCH_ROOM = 64;
 const GERMANY: View = { lat: 51.1657, lon: 10.4515, zoom: 5 };
+/** Air (px) between the place card and what lies below it (the map's edge or the phone sheet): the credit fits in. */
+const CARD_AIR = 28;
 
 interface Shown {
   route: Stored<Route>;
@@ -165,16 +170,20 @@ function PlanCard({ shown, onHide }: { shown: Shown; onHide: () => void }) {
       aria-label={route.name}
       aria-live="polite"
     >
-      <p className={styles.cardTitle}>{route.name}</p>
+      {/* Until the plan is there, the rough figures (straight line, average speed), marked "ca.". */}
+      <RouteHead
+        route={route}
+        distance={plan?.distance ?? distanceMeters(route.from, route.to)}
+        seconds={plan?.duration ?? roughSeconds(route.mode, distanceMeters(route.from, route.to))}
+        rough={!plan}
+      />
       {message ? <p className={styles.note}>{message}</p> : null}
       {plan ? (
         <>
-          <p className={styles.note} data-testid="map-plan-summary">
+          <p className={styles.srOnly} data-testid="map-plan-summary">
             {p.summary(
               (() => {
-                const d = formatDistance(plan.distance, (n) =>
-                  formatNumber(n, { maximumFractionDigits: 1 }),
-                );
+                const d = distanceText(plan.distance);
                 return `${d.value} ${d.unit}`;
               })(),
               formatTime(plan.duration),
@@ -244,20 +253,23 @@ function useStageHeight(min: number) {
  * The phone's bottom sheet over the map: its head (grip, cards, the switch) always shows, the list below it only while
  * the sheet is up. Its height is measured so the map's credit and messages stay above it.
  */
-function useSheetCover() {
-  const ref = useRef<HTMLDivElement>(null);
+function useCoverHeight<T extends HTMLElement = HTMLDivElement>(present: boolean) {
+  const ref = useRef<T>(null);
   const [cover, setCover] = useState(0);
-  // Measured before paint, so a focus centred against the sheet does not jump a frame later.
+  // Measured before paint, so a focus centred against the sheet does not jump a frame later; `present` says whether
+  // the element is there (it comes and goes with the window's width, the card with the choice).
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!present || !el) return;
     const measure = () => setCover(el.offsetHeight);
     measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  });
+    const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
+    ro?.observe(el);
+    return () => {
+      ro?.disconnect();
+      setCover(0);
+    };
+  }, [present]);
   return { ref, cover };
 }
 
@@ -402,12 +414,18 @@ export default function MapsPage() {
   const [category, setCategory] = useState<PlaceCategory | 'all'>('all');
   const [sort, setSort] = useState<PlaceSort>('recent');
   const [sortOpen, setSortOpen] = useState(false);
+  const [cardMenu, setCardMenu] = useState(false);
   const [hits, setHits] = useState<Hit[]>();
   const [ownHits, setOwnHits] = useState<Hit[]>();
   const [searching, setSearching] = useState<'idle' | 'busy' | 'error'>('idle');
   const [note, setNote] = useState('');
   const [shown, setShown] = useState<Shown>();
   const [trip, setTrip] = useState<Trip>();
+  // What a calculation found per route (this visit only): its row shows those figures instead of the rough ones.
+  // Keyed by the route's id and `updatedAt`: an edited route shows its rough figures again (S2, K1b review).
+  const [measured, setMeasured] = useState<Record<string, { distance?: number; seconds: number }>>(
+    {},
+  );
   const searchInput = useRef<HTMLInputElement>(null);
   const shownPlaces = useMemo(
     () => viewPlaces(places ?? [], { category, query, sort }),
@@ -416,11 +434,19 @@ export default function MapsPage() {
   // Search answers (own map, online, or why not): they fill the list until closed or picked.
   const results = searching !== 'idle' || hits !== undefined || ownHits !== undefined;
   const sheetUp = view !== 'map' || results;
-  const sheet = useSheetCover();
+  const sheet = useCoverHeight(!split);
+  // The card of the chosen place floats on the map above the sheet (K1b): the centring leaves it out as well.
+  // On the phone the raised sheet is the list's turn: the card waits until the sheet goes down again.
+  const cardShown = !!selected && (split || !sheetUp);
+  const card = useCoverHeight<HTMLElement>(cardShown);
   // The size the map really has (measured by the map): the first frame fits the places into it. What floats on the
   // map (the search on top, the phone's sheet below) is left out, so no place lies under it.
   const [mapSize, setMapSize] = useState({ w: 800, h: 480 });
-  const inset = { top: SEARCH_ROOM, bottom: split ? 0 : sheet.cover };
+  const sheetCover = split ? 0 : sheet.cover;
+  const inset = {
+    top: SEARCH_ROOM,
+    bottom: sheetCover + (card.cover > 0 ? card.cover + CARD_AIR : 0),
+  };
   const centred = (v: View, bottom = inset.bottom): View => panBy(v, 0, (inset.top - bottom) / 2);
   const fit = (points: readonly { lat: number; lon: number }[]) => {
     const v = fitView(points, mapSize.w, Math.max(160, mapSize.h - inset.top - inset.bottom));
@@ -429,7 +455,13 @@ export default function MapsPage() {
   // What the map was sent to (a point, a line): centred anew on every render, against the sheet and the map as they
   // are now, so a card that lowers with the sheet never covers it; the user's own move ends it.
   const [focus, setFocus] = useState<Focus>();
-  const focused = focus ? ('at' in focus ? centred(focus.at) : fit(focus.points)) : undefined;
+  const focused = focus
+    ? 'at' in focus
+      ? centred(focus.at)
+      : 'keep' in focus
+        ? keepInView(focus.base, focus.keep, mapSize.w, mapSize.h, inset)
+        : fit(focus.points)
+    : undefined;
   const camera = focused ?? mapView ?? fit(places ?? []) ?? GERMANY;
   const moveMap = (v: View) => {
     setFocus(undefined);
@@ -447,6 +479,11 @@ export default function MapsPage() {
       offlineOnly,
       split,
       sheet.cover,
+      // The card comes with a choice and moves with the sheet and the stage: each moves what lies on the map.
+      cardShown,
+      card.cover,
+      mapSize.h,
+      stage.height,
       note,
       showProgress && !!activeRegion,
       extendable && uncovered > 0 && !build.active,
@@ -522,6 +559,22 @@ export default function MapsPage() {
       return { view: 'routes' };
     },
   );
+
+  /** A pin tapped on the map: its card opens, the map moves only if the card would cover the pin (S13). */
+  function pickPlace(p: Stored<Place>) {
+    pickPoint({ lat: p.lat, lon: p.lon, label: p.name, place: p });
+  }
+
+  /** A pin or a point tapped on the map: on the phone the sheet goes down, so the card can show. */
+  function pickPoint(s: Selection) {
+    setSelected(s);
+    setFocus({ keep: { lat: s.lat, lon: s.lon }, base: camera });
+    // As a drag on the grip: the search's answers close with the sheet (S10, K1b review).
+    if (!split && sheetUp) {
+      closeResults();
+      setView('map');
+    }
+  }
 
   /** A point on the map: the map moves there; the phone's sheet goes down so the map has the room. */
   function show(s: Selection) {
@@ -625,6 +678,10 @@ export default function MapsPage() {
       await requireNotice('maps-route');
       const plan = await fetchPlan(r.mode, [r.from, ...r.via, r.to], { template: routingUrl });
       setShown({ route: r, status: 'ok', plan });
+      setMeasured((m) => ({
+        ...m,
+        [`${r.id}@${r.updatedAt}`]: { distance: plan.distance, seconds: plan.duration },
+      }));
       setFocus({ points: plan.line });
     } catch (e) {
       const why = e instanceof MapsError ? e.message : 'error';
@@ -640,15 +697,20 @@ export default function MapsPage() {
     setView('map');
     setSelected(undefined);
     setShown(undefined);
-    setTrip({ name: r.name, status: 'busy', index: 0 });
+    setTrip({ route: r, name: r.name, status: 'busy', index: 0 });
     try {
       await requireNotice('maps-transit');
       const options = await fetchConnections(r.from, r.to, { template: transitUrl });
-      setTrip({ name: r.name, status: 'ok', options, index: 0 });
+      setTrip({ route: r, name: r.name, status: 'ok', options, index: 0 });
+      setMeasured((m) => ({
+        ...m,
+        [`${r.id}@${r.updatedAt}`]: { seconds: Math.min(...options.map((o) => o.duration)) },
+      }));
       setFocus({ points: connectionPath(options[0]!) });
     } catch (e) {
       const why = e instanceof MapsError ? e.message : 'error';
       setTrip({
+        route: r,
         name: r.name,
         status: why === 'noroute' ? 'none' : why === 'blocked' ? 'blocked' : 'error',
         index: 0,
@@ -738,18 +800,14 @@ export default function MapsPage() {
     lon: p.lon,
     label: p.name,
     kind: 'place',
+    icon: CATEGORY_ICON[p.category],
+    hue: categoryHue(p.category),
   }));
   const asEnd = (s: Selection): Endpoint => ({
     label: shortLabel(s.label),
     lat: s.lat,
     lon: s.lon,
   });
-  const dist = (a: Endpoint, b: Endpoint) => {
-    const d = formatDistance(distanceMeters(a, b), (n) =>
-      formatNumber(n, { maximumFractionDigits: 1 }),
-    );
-    return `${d.value} ${d.unit}`;
-  };
 
   /** Opens the place in the device's map app (geo: on Android, OpenStreetMap elsewhere). */
   const navigateTo = (p: Stored<Place>) =>
@@ -831,79 +889,140 @@ export default function MapsPage() {
     (places ?? []).some((p) => p.category === c),
   );
 
-  /** What was picked (a point, a calculated route, connections): the detail beside the list (P7). */
+  /** A calculated route or connections: the detail beside the list (P7); a place's card floats on the map. */
   const cards = (
     <>
       {shown ? <PlanCard shown={shown} onHide={() => setShown(undefined)} /> : null}
       {trip ? (
         <TransitCard trip={trip} onPick={pickConnection} onHide={() => setTrip(undefined)} />
       ) : null}
-      {selected ? (
-        <section className={styles.card} data-testid="map-selection" aria-label={selected.label}>
-          <p className={styles.cardTitle}>{selected.label}</p>
-          <p className={styles.note}>
-            {roundCoord(selected.lat)}, {roundCoord(selected.lon)}
-          </p>
-          <div className={styles.actions}>
-            {selected.place ? (
-              <Button onClick={() => setPlaceTarget(selected.place!)}>{t.actions.edit}</Button>
-            ) : (
-              <Button
-                variant="primary"
-                onClick={() =>
-                  setPlaceTarget({
-                    draft: true,
-                    lat: selected.lat,
-                    lon: selected.lon,
-                    name:
-                      selected.label === tMaps.map.picked
-                        ? ''
-                        : selected.label.split(',')[0]!.trim(),
-                    address: selected.label === tMaps.map.picked ? undefined : selected.label,
-                  })
-                }
-              >
-                <Icon name="plus" size={18} />
-                {tMaps.map.saveHere}
-              </Button>
-            )}
-            <Button onClick={() => setRouteTarget({ draft: true, from: asEnd(selected) })}>
-              {tMaps.map.routeFrom}
-            </Button>
-            <Button onClick={() => setRouteTarget({ draft: true, to: asEnd(selected) })}>
-              {tMaps.map.routeTo}
-            </Button>
-            {selected.bbox && !selected.place ? (
-              <Button onClick={() => void buildOwnMap()}>
-                <Icon name="map" size={18} />
-                {tMaps.own.build}
-              </Button>
-            ) : null}
-            <Button variant="ghost" onClick={() => setSelected(undefined)}>
-              {tMaps.map.clear}
-            </Button>
-          </div>
-          <p className={styles.openIn}>
-            <span>{tMaps.map.openIn}:</span>
-            {apps().map((a) => (
-              <a
-                key={a}
-                href={placeLink(a, {
-                  lat: selected.lat,
-                  lon: selected.lon,
-                  label: selected.label,
-                })}
-                target="_blank"
-                rel="noreferrer noopener"
-              >
-                {tMaps.apps[a]}
-              </a>
-            ))}
-          </p>
-        </section>
-      ) : null}
     </>
   );
+
+  /**
+   * The card of the chosen point on the map (K1b): its plate, name and one fact line, then three actions as icons with
+   * a word – Route, Karten-App, Bearbeiten (or "Speichern" for a point that is no place yet) – and the rarer ones in
+   * "⋯". It floats above the phone's sheet (on the desktop at the map's lower left); no pin is drawn under it.
+   */
+  const placeCard =
+    selected && cardShown
+      ? (() => {
+          const place = selected.place;
+          const title = place ? place.name : shortLabel(selected.label);
+          const fact = place
+            ? [tMaps.categories[place.category], place.address].filter(Boolean).join(' · ')
+            : selected.label !== title && selected.label !== tMaps.map.picked
+              ? selected.label.slice(selected.label.indexOf(',') + 1).trim()
+              : `${roundCoord(selected.lat)}, ${roundCoord(selected.lon)}`;
+          const here = { lat: selected.lat, lon: selected.lon, label: title };
+          const more: RowMenuItem[] = [
+            {
+              id: 'route-from',
+              label: tMaps.map.routeFrom,
+              onSelect: () => setRouteTarget({ draft: true, from: asEnd(selected) }),
+            },
+            ...apps().map((a) => ({
+              id: `open-${a}`,
+              group: tMaps.map.openIn,
+              label: tMaps.apps[a],
+              onSelect: () => openUrl(placeLink(a, here)),
+            })),
+            ...(selected.bbox && !place
+              ? [{ id: 'build', label: tMaps.own.build, onSelect: () => void buildOwnMap() }]
+              : []),
+          ];
+          return (
+            <section
+              ref={card.ref}
+              className={styles.placeCard}
+              style={{ bottom: sheetCover + CARD_AIR } as CSSProperties}
+              data-testid="map-selection"
+              aria-label={title}
+              data-map-cover
+            >
+              <div className={styles.placeHead}>
+                <span
+                  className={styles.plate}
+                  aria-hidden="true"
+                  style={
+                    place ? ({ '--cat': categoryHue(place.category) } as CSSProperties) : undefined
+                  }
+                >
+                  <Icon name={place ? CATEGORY_ICON[place.category] : 'mapPin'} size={20} />
+                </span>
+                <div className={styles.placeText}>
+                  <p className={styles.cardTitle}>{title}</p>
+                  {fact && fact !== title ? <p className={styles.fact}>{fact}</p> : null}
+                </div>
+                <IconButton
+                  label={tMaps.map.clear}
+                  onClick={() => {
+                    // The map stays where it is: without the card the focus would centre anew.
+                    moveMap(camera);
+                    setSelected(undefined);
+                  }}
+                >
+                  <Icon name="close" size={18} />
+                </IconButton>
+              </div>
+              <div className={styles.cardActions}>
+                <button
+                  type="button"
+                  className={styles.cardAction}
+                  aria-label={tMaps.map.routeTo}
+                  onClick={() => setRouteTarget({ draft: true, to: asEnd(selected) })}
+                >
+                  <Icon name="route" size={20} />
+                  <span>{tMaps.card.route}</span>
+                </button>
+                <button
+                  type="button"
+                  className={styles.cardAction}
+                  aria-label={tMaps.map.openIn}
+                  onClick={() => openUrl(placeLink(isAndroid() ? 'geo' : 'osm', here))}
+                >
+                  <Icon name="navigation" size={20} />
+                  <span>{tMaps.card.app}</span>
+                </button>
+                {place ? (
+                  <button
+                    type="button"
+                    className={styles.cardAction}
+                    onClick={() => setPlaceTarget(place)}
+                  >
+                    <Icon name="edit" size={20} />
+                    <span>{t.actions.edit}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className={`${styles.cardAction} ${styles.cardPrimary}`}
+                    aria-label={tMaps.map.saveHere}
+                    onClick={() =>
+                      setPlaceTarget({
+                        draft: true,
+                        lat: selected.lat,
+                        lon: selected.lon,
+                        name: selected.label === tMaps.map.picked ? '' : title,
+                        address: selected.label === tMaps.map.picked ? undefined : selected.label,
+                      })
+                    }
+                  >
+                    <Icon name="plus" size={20} />
+                    <span>{tMaps.card.save}</span>
+                  </button>
+                )}
+                <RowMenu
+                  label={tMaps.card.more}
+                  open={cardMenu}
+                  onOpenChange={setCardMenu}
+                  items={more}
+                />
+              </div>
+            </section>
+          );
+        })()
+      : null;
 
   /** "Orte · Routen" inside the list, with the sort of the places in its "⋯". */
   const switchRow = (
@@ -997,11 +1116,7 @@ export default function MapsPage() {
                 className={styles.catChip}
                 aria-pressed={category === c}
                 onClick={() => setCategory(c)}
-                style={
-                  c === 'all'
-                    ? undefined
-                    : ({ '--cat': categoryColor(PLACE_CATEGORIES.indexOf(c)) } as CSSProperties)
-                }
+                style={c === 'all' ? undefined : ({ '--cat': categoryHue(c) } as CSSProperties)}
               >
                 <Icon name={c === 'all' ? 'map' : CATEGORY_ICON[c]} size={16} />
                 {c === 'all' ? tMaps.placesBar.all : tMaps.categories[c]}
@@ -1022,13 +1137,15 @@ export default function MapsPage() {
                   aria-hidden="true"
                   style={
                     {
-                      '--cat': categoryColor(PLACE_CATEGORIES.indexOf(p.category)),
+                      '--cat': categoryHue(p.category),
                     } as CSSProperties
                   }
                 >
                   <Icon name={CATEGORY_ICON[p.category]} size={20} />
                 </span>
               }
+              // The row of the place whose card is open on the map (P7: list and detail stay linked).
+              current={selected?.place?.id === p.id}
               onOpen={() => show({ lat: p.lat, lon: p.lon, label: p.name, place: p })}
               onSwipeRight={() => navigateTo(p)}
               swipeRightLabel={tMaps.placesBar.navigate}
@@ -1049,23 +1166,57 @@ export default function MapsPage() {
       </EmptyState>
     ) : (
       <ItemList>
-        {(routes ?? []).map((r) => (
-          <ItemRow
-            key={r.id}
-            title={r.name}
-            meta={`${tMaps.modes[r.mode]} · ${r.from.label} → ${r.to.label} · ${tMaps.route.distance(dist(r.from, r.to))}`}
-            lead={
-              <span className={styles.plate} aria-hidden="true">
-                <Icon name={MODE_ICON[r.mode]} size={20} />
-              </span>
-            }
-            onOpen={() => setRouteTarget(r)}
-            onSwipeLeft={() => removeRoute(r)}
-            swipeLeftLabel={t.actions.delete}
-            menu={routeMenu(r)}
-            menuLabel={t.maps.meta.name}
-          />
-        ))}
+        {(routes ?? []).map((r) => {
+          const straight = distanceMeters(r.from, r.to);
+          const found = measured[`${r.id}@${r.updatedAt}`];
+          const seconds = found ? found.seconds : roughSeconds(r.mode, straight);
+          const d = distanceText(found?.distance ?? straight);
+          const rough = !found?.distance;
+          const time = seconds === undefined ? undefined : formatTime(seconds);
+          return (
+            <ItemRow
+              key={r.id}
+              className={styles.routeRow}
+              title={r.name}
+              meta={`${r.from.label} → ${r.to.label}`}
+              lead={
+                <span className={styles.plate} aria-hidden="true">
+                  <Icon name={MODE_ICON[r.mode]} size={20} />
+                </span>
+              }
+              end={
+                <span
+                  className={styles.rowFigures}
+                  data-testid="route-row-figures"
+                  role="img"
+                  aria-label={[
+                    tMaps.modes[r.mode],
+                    rough ? tMaps.route.distance(`${d.value} ${d.unit}`) : `${d.value} ${d.unit}`,
+                    time && (found ? time : `${tMaps.route.about} ${time}`),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                >
+                  <span className={styles.rowFigure} aria-hidden="true">
+                    {rough ? <span className={styles.figureUnit}>{tMaps.route.about} </span> : null}
+                    {d.value}
+                    <span className={styles.figureUnit}> {d.unit}</span>
+                  </span>
+                  {time ? (
+                    <span className={styles.rowTime} aria-hidden="true">
+                      {found ? time : `${tMaps.route.about} ${time}`}
+                    </span>
+                  ) : null}
+                </span>
+              }
+              onOpen={() => setRouteTarget(r)}
+              onSwipeLeft={() => removeRoute(r)}
+              swipeLeftLabel={t.actions.delete}
+              menu={routeMenu(r)}
+              menuLabel={t.maps.meta.name}
+            />
+          );
+        })}
       </ItemList>
     );
 
@@ -1138,6 +1289,8 @@ export default function MapsPage() {
           {
             ...(stage.height ? { '--stage-h': `${stage.height}px` } : {}),
             ...(split ? {} : { '--sheet-cover': `${sheet.cover}px` }),
+            // The map's messages stand above the place card too (S7, K1b review).
+            '--card-cover': `${card.cover > 0 ? card.cover + CARD_AIR : 0}px`,
           } as CSSProperties
         }
         data-testid="maps-stage"
@@ -1161,21 +1314,29 @@ export default function MapsPage() {
               resolveKey={`${sourceVersion}:${offlineOnly ? 'own' : 'all'}:${ready ? 'on' : 'local'}`}
               onSize={(w, h) => setMapSize((s) => (s.w === w && s.h === h ? s : { w, h }))}
               markers={markers}
-              selected={selected && !selected.place ? selected : undefined}
+              selected={
+                selected && !selected.place
+                  ? {
+                      lat: selected.lat,
+                      lon: selected.lon,
+                      ...(selected.label === tMaps.map.picked
+                        ? {}
+                        : { label: shortLabel(selected.label) }),
+                    }
+                  : undefined
+              }
+              chosen={selected?.place?.id}
+              free={inset}
               line={
                 shown?.plan?.line ??
                 (trip?.options ? connectionPath(trip.options[trip.index]!) : undefined)
               }
               onPick={(lat, lon) =>
-                setSelected({
-                  lat: roundCoord(lat),
-                  lon: roundCoord(lon),
-                  label: tMaps.map.picked,
-                })
+                pickPoint({ lat: roundCoord(lat), lon: roundCoord(lon), label: tMaps.map.picked })
               }
               onMarker={(id) => {
                 const p = (places ?? []).find((x) => x.id === id);
-                if (p) setSelected({ lat: p.lat, lon: p.lon, label: p.name, place: p });
+                if (p) pickPlace(p);
               }}
               onCluster={(ids) => {
                 const group = (places ?? []).filter((p) => ids.includes(p.id));
@@ -1185,7 +1346,7 @@ export default function MapsPage() {
                 // the list holds the others.
                 const first = group[0]!;
                 if (Math.round(camera.zoom) >= MAX_ZOOM) {
-                  setSelected({ lat: first.lat, lon: first.lon, label: first.name, place: first });
+                  pickPlace(first);
                   return;
                 }
                 const v = fit(group);
@@ -1199,7 +1360,8 @@ export default function MapsPage() {
                     },
                   });
               }}
-              inset={{ top: 0, bottom: inset.bottom }}
+              // Only the sheet spans the map's width; the card is one of the covers (S1, K1b review).
+              inset={{ top: 0, bottom: sheetCover }}
               covers={covers.boxes}
               onLocate={locate}
               labels={{
@@ -1300,6 +1462,8 @@ export default function MapsPage() {
               </div>
             ) : null}
           </div>
+
+          {placeCard}
 
           {!split ? (
             <div
