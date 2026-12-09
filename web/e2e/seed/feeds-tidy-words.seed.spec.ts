@@ -26,7 +26,7 @@ test.describe('phone', () => {
         const probe = document.createElement('span');
         probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font:inherit';
         name.appendChild(probe);
-        for (const word of (name.textContent ?? '').split(/\s+/)) {
+        for (const word of (name.textContent ?? '').split(/[\s-]+/)) {
           probe.textContent = word;
           if (probe.getBoundingClientRect().width > box + 0.5) out.push(word);
         }
