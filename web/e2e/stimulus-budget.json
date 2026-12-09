@@ -427,10 +427,10 @@
     },
     "d1920--settings-allgemein": {
       "height": 4356,
-      "buttons": 38,
+      "buttons": 47,
       "links": 37,
-      "icons": 37,
-      "firstScreenActions": 52,
+      "icons": 43,
+      "firstScreenActions": 58,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
@@ -470,7 +470,7 @@
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 14,
+      "colouredAboveFold": 12,
       "signatureBlocks": 0
     },
     "d1920--settings-einrichtung": {
@@ -1015,10 +1015,10 @@
     },
     "p412--settings-allgemein": {
       "height": 5660,
-      "buttons": 36,
+      "buttons": 42,
       "links": 6,
-      "icons": 13,
-      "firstScreenActions": 13,
+      "icons": 19,
+      "firstScreenActions": 19,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
