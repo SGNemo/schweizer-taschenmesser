@@ -69,7 +69,19 @@ describe('toArrivals', () => {
     const [a] = toArrivals([file()], names);
     expect(a).not.toHaveProperty('path');
     expect(Object.keys(a!).sort()).toEqual(
-      ['asks', 'at', 'canOpen', 'done', 'from', 'key', 'mime', 'name', 'size', 'state'].sort(),
+      [
+        'asks',
+        'at',
+        'canFile',
+        'canOpen',
+        'done',
+        'from',
+        'key',
+        'mime',
+        'name',
+        'size',
+        'state',
+      ].sort(),
     );
   });
 
@@ -88,5 +100,16 @@ describe('toArrivals', () => {
       names,
     );
     expect(list.filter((a) => a.asks).map((a) => a.key)).toEqual(['t0']);
+  });
+
+  it('canFile only for an incoming, done, plain file of at most 10 MB', () => {
+    const tenMb = 10 * 1024 * 1024;
+    const can = (over: Partial<ExchangeFile>) => toArrivals([file(over)], names)[0]?.canFile;
+    expect(can({})).toBe(true);
+    expect(can({ size: tenMb })).toBe(true);
+    expect(can({ size: tenMb + 1 })).toBe(false);
+    expect(can({ risk: 'other' })).toBe(false);
+    expect(can({ state: 'receiving' })).toBe(false);
+    expect(can({ direction: 'out' })).toBeUndefined();
   });
 });

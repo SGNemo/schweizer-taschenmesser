@@ -122,6 +122,19 @@ export const downloads: Strings['downloads'] & DownloadsStrings = {
     failed: 'That did not work. Device drop shows whether the file is still there.',
     eyebrow: (kind: string) => `Device drop · ${kind}`,
   },
+  toVault: {
+    action: 'To Documents …',
+    needModule: 'That needs the “Documents” module.',
+    why: 'Documents',
+    notPlain:
+      'This kind of file does not go into Documents. Pictures, PDFs, texts and office files do.',
+    tooLarge: (max: string) => `Too large for Documents (at most ${max}).`,
+    failed: {
+      tooLarge: 'The file is too large for Documents (at most 10 MB).',
+      gone: 'The file is no longer there. The folder shows where it went.',
+      notReadable: 'This file cannot be copied into Documents.',
+    },
+  },
   checksum: {
     label: 'SHA-256',
     verify: 'Compare checksum',

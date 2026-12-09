@@ -467,3 +467,127 @@ test('registering with Windows is a click and can be undone', async ({ page }) =
   await expect.poll(calls).toContain('association:off');
   await audit(page, 'association');
 });
+
+// ---- L1b „Zu Unterlagen …“: a copy of a file that arrived goes into the documents, after their own „Speichern“ ----
+
+test('a finished web download goes into Unterlagen: ⋯ → prefilled dialog → Speichern; Abbrechen keeps nothing', async ({
+  page,
+}) => {
+  const done = tile(page, 'handbuch.pdf');
+  await done.getByRole('button', { name: 'Mehr: handbuch.pdf' }).click();
+  await page.getByRole('menuitem', { name: 'Zu Unterlagen …' }).click();
+  // the documents are off: switched on from the note, then the file goes on by itself
+  const note = page
+    .getByRole('status')
+    .filter({ hasText: 'Dafür braucht es das Modul „Unterlagen“.' });
+  await note.getByRole('button').click();
+  await expect(page).toHaveURL(/\/vault\?incoming=1$/);
+  let dialog = page.getByRole('dialog', { name: 'Unterlage eintragen' });
+  await expect(dialog.getByLabel('Titel')).toHaveValue('handbuch');
+  await expect(dialog.getByLabel('Kategorie')).toHaveValue('other');
+  await expect(dialog).toContainText('handbuch.pdf');
+  await audit(page, 'prefilled document dialog');
+  // „Abbrechen“ drops the file: nothing is stored, the address forgets the hand-over
+  await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+  await expect(page).toHaveURL(/\/vault$/);
+  await expect(page.getByText('handbuch', { exact: true })).toHaveCount(0);
+
+  await goInApp(page, '/downloads');
+  await tile(page, 'handbuch.pdf').getByRole('button', { name: 'Mehr: handbuch.pdf' }).click();
+  await page.getByRole('menuitem', { name: 'Zu Unterlagen …' }).click();
+  dialog = page.getByRole('dialog', { name: 'Unterlage eintragen' });
+  await expect(dialog.getByLabel('Titel')).toHaveValue('handbuch');
+  await dialog.getByRole('button', { name: 'Unterlage eintragen' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText('handbuch', { exact: true }).first()).toBeVisible();
+  // the entry holds the file (on this device)
+  const stored = await page.evaluate(
+    () =>
+      new Promise<{ fileName?: string; blobs: number }>((resolve, reject) => {
+        const open = indexedDB.open('taschenmesser');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction(['vault_document', '_blobs'], 'readonly');
+          const docs = tx.objectStore('vault_document').getAll();
+          const blobs = tx.objectStore('_blobs').count();
+          tx.oncomplete = () => {
+            const doc = (docs.result as { title: string; fileName?: string }[]).find(
+              (d) => d.title === 'handbuch',
+            );
+            db.close();
+            resolve({ fileName: doc?.fileName, blobs: blobs.result });
+          };
+        };
+      }),
+  );
+  expect(stored).toEqual({ fileName: 'handbuch.pdf', blobs: 1 });
+  // copied, not moved: the download stays, nothing was removed
+  const all = await calls(page);
+  expect(all.filter((c) => c === 'read:2')).toHaveLength(2);
+  expect(all.some((c) => c.startsWith('remove:'))).toBe(false);
+  await goInApp(page, '/downloads');
+  await expect(tile(page, 'handbuch.pdf')).toContainText('Angekommen');
+});
+
+test('a program or a file over 10 MB offers no „Zu Unterlagen …“; the detail says why', async ({
+  page,
+}) => {
+  for (const address of [
+    'https://fertig.example.org/setup.exe?mb=1',
+    'https://fertig.example.org/Vortrag.mp4?mb=40',
+  ]) {
+    await openAddDialog(page);
+    const dialog = page.getByRole('dialog', { name: 'Download eintragen' });
+    await dialog.getByLabel('Adresse (http:// oder https://)').fill(address);
+    await dialog.getByRole('button', { name: 'Herunterladen' }).click();
+    await expect(dialog).toHaveCount(0);
+  }
+  for (const [name, why] of [
+    ['setup.exe', 'Diese Dateiart kommt nicht in die Unterlagen.'],
+    ['Vortrag.mp4', 'Zu groß für die Unterlagen'],
+  ] as const) {
+    const row = tile(page, name);
+    await expect(row).toContainText('Angekommen');
+    await row.getByRole('button', { name: `Mehr: ${name}` }).click();
+    await expect(page.getByRole('menuitem', { name: 'Prüfsumme vergleichen' })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Zu Unterlagen …' })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await row.getByRole('button', { name, exact: true }).click();
+    // beside the tiles on a wide page, a sheet on the phone
+    await expect(page.getByTestId('downloads-detail').filter({ visible: true })).toContainText(why);
+    await expect(page.getByRole('button', { name: 'Zu Unterlagen …' })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+  }
+  expect((await calls(page)).some((c) => c.startsWith('read:'))).toBe(false);
+});
+
+test('a file from the phone goes into Unterlagen from the detail; it stays in the exchange folder', async ({
+  page,
+}) => {
+  await enableExchange(page, 'desktop', ['downloads', 'browser', 'vault']);
+  await page.goto('/exchange');
+  await page.getByRole('button', { name: 'Austausch einschalten' }).click();
+  await expect(page.getByTestId('exchange-device')).toContainText('erreichbar');
+  await fake(page, 'fileArrives', 'Mietvertrag.pdf', 300_000);
+  await expect(
+    page.getByTestId('exchange-file').filter({ hasText: 'Mietvertrag.pdf' }),
+  ).toContainText('vom Handy', { timeout: 10_000 });
+  await goInApp(page, '/downloads');
+  const scan = page.getByTestId('arrival-tile').filter({ hasText: 'Mietvertrag.pdf' });
+  await expect(scan).toContainText('Angekommen', { timeout: 10_000 });
+  await scan.getByRole('button', { name: 'Mietvertrag.pdf', exact: true }).click();
+  // the detail's own button (beside the tiles, or in the sheet on the phone)
+  await page.getByRole('button', { name: 'Zu Unterlagen …', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Unterlage eintragen' });
+  await expect(dialog.getByLabel('Titel')).toHaveValue('Mietvertrag');
+  await dialog.getByRole('button', { name: 'Unterlage eintragen' }).click();
+  await expect(page.getByText('Mietvertrag', { exact: true }).first()).toBeVisible();
+  const token = await fakeGet(page, 'last');
+  const read = await page.evaluate(
+    () =>
+      (window as unknown as { __exchangeFake: { calls: { read: string[] } } }).__exchangeFake.calls
+        .read,
+  );
+  expect(read).toEqual([token]);
+});

@@ -1033,6 +1033,11 @@ export interface Arrival {
   asks: boolean;
   /** „Öffnen“ is offered (the source still checks at the click). */
   canOpen: boolean;
+  /**
+   * „Zu Unterlagen …“ (L1b) is offered: done, a harmless type and at most 10 MB (`core/io/documentFile.ts`). The
+   * source checks again when it reads.
+   */
+  canFile: boolean;
 }
 
 /**
@@ -1045,6 +1050,11 @@ export interface ArrivalsSource {
   subscribe(onChange: () => void): () => void;
   open(key: string): Promise<void>;
   reveal(key: string): Promise<void>;
+  /**
+   * „Zu Unterlagen …“ (L1b): the bytes of a done arrival, only when `canFile` allows it; checked again by the source.
+   * Rejects with a short code: `gone`, `too-large`, `not-readable`. A source without it offers no such entry.
+   */
+  read?(key: string): Promise<Blob>;
   /** The module's own page, where whatever the Eingang does not do happens (accepting a large file). */
   page: string;
 }

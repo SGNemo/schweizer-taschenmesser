@@ -88,6 +88,13 @@ export interface EventMap {
     /** End of the thinking time, 'YYYY-MM-DD'. */
     thinkUntil?: string;
   };
+  /**
+   * A file that arrived (Downloads' „Zu Unterlagen …“, L1b) should become a document. The documents module keeps it in
+   * memory only and opens its „Neuer Eintrag“ dialog prefilled at `/vault?incoming=1`; nothing is stored before
+   * „Speichern“, and the file is dropped on „Abbrechen“, on leaving the page and when the app locks. `reply`: `ok` (held,
+   * the asker navigates), `too-large` (over the documents' limit). No reply while the documents module is off.
+   */
+  'document.requested': { title: string; file: File; reply: (outcome: 'ok' | 'too-large') => void };
   /** Something is running low (pantry). The shopping list adds the item unless it is already open there. */
   'shopping.requested': {
     name: string;

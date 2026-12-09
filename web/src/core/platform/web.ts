@@ -444,6 +444,7 @@ export function createWebPlatform(): PlatformService {
           setJobLimit: unsupported,
           verify: unsupported,
           reveal: unsupported,
+          read: unsupported,
         },
     // E2E builds only: invented torrents, no peers, no network.
     torrent: IS_E2E

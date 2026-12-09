@@ -19,6 +19,7 @@ export function createDownloads(supported: boolean): DownloadsService {
       setJobLimit: unsupported,
       verify: unsupported,
       reveal: unsupported,
+      read: unsupported,
     };
   return {
     supported: true,
@@ -40,5 +41,13 @@ export function createDownloads(supported: boolean): DownloadsService {
     setJobLimit: (id, bps) => invoke<void>('downloads_set_job_limit', { id, bps }),
     verify: (id, expected) => invoke<void>('downloads_verify', { id, expected }),
     reveal: (id) => invoke<void>('downloads_reveal', { id }),
+    // bytes only, never a path; the shell answers a refusal with a short code
+    read: (id) =>
+      invoke<ArrayBuffer>('downloads_read', { id }).then(
+        (bytes) => new Blob([bytes]),
+        (e: unknown) => {
+          throw new Error(typeof e === 'string' ? e : 'not-readable');
+        },
+      ),
   };
 }

@@ -34,6 +34,7 @@ import tileStyles from '../components/FileTile.module.css';
 import { extensionOf, kindOf } from '../components/fileKind';
 import { bandSummary, etaSeconds, formatBytes, formatEta, percent } from '../lib/format';
 import { hostOf, markNew, sendableAddress, seenAt } from '../lib/arrivals';
+import { fileToVault, jobCanFile, refusalWords } from '../lib/toVault';
 import { ARRIVAL_TONE, ArrivalTile, arrivalDetail } from './ArrivalTile';
 import { settingsRepo } from '@/core/settings/settings';
 import { adoptSyncedOnce, readDevicePrefs, setDevicePrefs } from '../devicePrefs';
@@ -168,6 +169,12 @@ export default function DownloadsPage() {
           if (!wide) close();
           setDeleting(pickedJob);
         },
+        onToVault: () =>
+          void fileToVault(
+            pickedJob.fileName,
+            () => platform.read(pickedJob.id),
+            (to) => void navigate(to),
+          ),
       })
     : pickedTorrent
       ? torrentDetail(pickedTorrent, () => {
@@ -175,10 +182,15 @@ export default function DownloadsPage() {
           setDeletingTorrent(pickedTorrent);
         })
       : pickedArrival
-        ? arrivalDetail(pickedArrival.group, pickedArrival.item, () => {
-            close();
-            void navigate(pickedArrival.group.source.page);
-          })
+        ? arrivalDetail(
+            pickedArrival.group,
+            pickedArrival.item,
+            () => {
+              close();
+              void navigate(pickedArrival.group.source.page);
+            },
+            (to) => void navigate(to),
+          )
         : null;
   // The picked item is gone (removed, or the torrent list went with an engine stop): the pick goes too, so a
   // torrent that comes back under the same id after a restart does not reopen its detail by itself.
@@ -463,6 +475,7 @@ function JobTile({
     );
   const deviceName = (name: string) => name.trim() || tExchange.peer.phone;
   const host = hostOf(job.url);
+  const navigate = useNavigate();
 
   return (
     <FileTile
@@ -516,6 +529,21 @@ function JobTile({
               onSelect: () => toPhone(plainAddress, d.id),
             }))
           : []),
+        // L1b: a copy into the documents, only a harmless type of at most 10 MB (the shell checks again)
+        ...(jobCanFile(job)
+          ? [
+              {
+                id: 'toVault',
+                label: tDownloads.toVault.action,
+                onSelect: () =>
+                  void fileToVault(
+                    job.fileName,
+                    () => platform.read(job.id),
+                    (to) => void navigate(to),
+                  ),
+              },
+            ]
+          : []),
         ...(job.state === 'done'
           ? [{ id: 'verify', label: tDownloads.checksum.verify, onSelect: onVerify }]
           : []),
@@ -538,7 +566,7 @@ function JobTile({
 /** What the detail of a plain download shows: everything the tile leaves out (P5). */
 function jobDetail(
   job: DownloadJob,
-  on: { onVerify: () => void; onDeleteData: () => void },
+  on: { onVerify: () => void; onDeleteData: () => void; onToVault: () => void },
 ): FileDetailContent {
   const platform = getPlatform().downloads;
   const kind = kindOf(job.fileName);
@@ -558,6 +586,15 @@ function jobDetail(
         ]
       : []),
     ...(failed ? [{ label: tDownloads.detail.error, value: failed }] : []),
+    // L1b: a finished file that may not go into the documents says why
+    ...(job.state === 'done' && refusalWords(job.fileName, job.total ?? job.done)
+      ? [
+          {
+            label: tDownloads.toVault.why,
+            value: refusalWords(job.fileName, job.total ?? job.done) ?? '',
+          },
+        ]
+      : []),
   ];
   const long = [
     { label: tDownloads.detail.path, value: pathOf(job.dir, job.fileName) },
@@ -592,6 +629,12 @@ function jobDetail(
           <Icon name="folder" size={18} />
           {tDownloads.actions.reveal}
         </Button>
+        {jobCanFile(job) ? (
+          <Button onClick={on.onToVault}>
+            <Icon name="file" size={18} />
+            {tDownloads.toVault.action}
+          </Button>
+        ) : null}
         {job.state === 'done' ? (
           <Button onClick={on.onVerify}>{tDownloads.checksum.verify}</Button>
         ) : null}

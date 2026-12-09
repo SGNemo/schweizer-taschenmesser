@@ -10,6 +10,7 @@ import type { FileDetailContent } from '../components/FileDetail';
 import { FileTile, type TileTone } from '../components/FileTile';
 import { extensionOf, kindOf } from '../components/fileKind';
 import { formatBytes, percent } from '../lib/format';
+import { fileToVault, refusalWords } from '../lib/toVault';
 
 /** An arrival's tone is its state: the tile reads the same as a download's. */
 export const ARRIVAL_TONE: Record<Arrival['state'], TileTone> = {
@@ -113,6 +114,16 @@ export function ArrivalTile({
       }
       menuLabel={tDownloads.actions.more}
       menu={[
+        // L1b: a copy into the documents, only when the source can read it and it may go there
+        ...(item.canFile && source.read
+          ? [
+              {
+                id: 'toVault',
+                label: tDownloads.toVault.action,
+                onSelect: () => void toVault(group, item, (to) => void navigate(to)),
+              },
+            ]
+          : []),
         {
           id: 'source-page',
           label: tDownloads.arrival.inExchange,
@@ -123,11 +134,19 @@ export function ArrivalTile({
   );
 }
 
+/** „Zu Unterlagen …“ for an arrival: the source reads the bytes by its own key. */
+function toVault(group: ArrivalGroup, item: Arrival, navigate: (to: string) => void) {
+  const read = group.source.read;
+  if (!read) return;
+  return fileToVault(item.name, () => read(item.key), navigate);
+}
+
 /** The detail of an arrival: kind, size, who sent it and when; never a path (the source keeps it). */
 export function arrivalDetail(
   group: ArrivalGroup,
   item: Arrival,
   toPage: () => void,
+  navigate: (to: string) => void,
 ): FileDetailContent {
   const { source } = group;
   const kind = kindOf(item.name);
@@ -143,6 +162,10 @@ export function arrivalDetail(
       { label: tDownloads.detail.state, value: stateWords(item) },
       { label: tDownloads.arrival.from, value: item.from ?? tDownloads.arrival.someDevice },
       ...(item.state === 'done' ? [{ label: tDownloads.arrival.at, value: whenOf(item) }] : []),
+      // L1b: a done file that may not go into the documents says why
+      ...(item.state === 'done' && !item.canFile && refusalWords(item.name, item.size)
+        ? [{ label: tDownloads.toVault.why, value: refusalWords(item.name, item.size) ?? '' }]
+        : []),
     ],
     long: [],
     actions: (
@@ -151,6 +174,12 @@ export function arrivalDetail(
           <Button onClick={() => act(() => source.open(item.key))}>
             <Icon name="external" size={18} />
             {tDownloads.actions.open}
+          </Button>
+        ) : null}
+        {item.canFile && source.read ? (
+          <Button onClick={() => void toVault(group, item, navigate)}>
+            <Icon name="file" size={18} />
+            {tDownloads.toVault.action}
           </Button>
         ) : null}
         {item.state === 'done' ? (

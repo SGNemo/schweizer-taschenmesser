@@ -480,6 +480,12 @@ export interface ExchangeService {
   openFile(token: string): Promise<void>;
   /** PC: shows a received file in its folder. */
   revealFile(token: string): Promise<void>;
+  /**
+   * PC: „Zu Unterlagen …“ (L1b) – the bytes of a received, finished file; only a harmless type (`plain`) of at most
+   * 10 MB, checked by the shell (`exchange_read`), refused while a phone controls mouse and keyboard. Rejects with a
+   * short code: `gone`, `too-large`, `not-readable`.
+   */
+  readFile(token: string): Promise<Blob>;
   /** Phone: the share sheet for a received file. */
   shareFile(token: string): Promise<void>;
   /** Phone: „Speichern unter“; `true` when saved. */
