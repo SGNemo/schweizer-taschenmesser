@@ -12,9 +12,11 @@ import { createWebPlatform } from '@/core/platform/web';
 import { useLocalModel } from '@/core/ai/local/state';
 import { t } from '@/strings';
 import { tAi } from '@/strings.ai';
+import { tSettingsConnect } from '@/strings.settingsConnect';
 import { AiSection } from './AiSection';
 
 const s = t.ai.settings;
+const c = tSettingsConnect.get().ai;
 
 beforeEach(async () => {
   clearCooldown();
@@ -30,9 +32,13 @@ async function cardOf(id: string) {
   return card;
 }
 
+/** "Anbieter hinzufügen" → the preset's tile → "Hinzufügen" (the picker is open by itself while the list is empty). */
 async function addProvider(label: string) {
   const user = userEvent.setup();
-  await user.selectOptions(await screen.findByLabelText(s.addProvider), label);
+  const toggle = await screen.findByRole('button', { name: s.addProvider });
+  if (toggle.getAttribute('aria-expanded') !== 'true') await user.click(toggle);
+  await user.click(await screen.findByRole('radio', { name: label }));
+  await user.click(screen.getByRole('button', { name: t.actions.add }));
   return user;
 }
 
@@ -66,8 +72,33 @@ describe('AI settings', () => {
 
   it('starts without providers and explains the local-only mode', async () => {
     render(<AiSection />);
-    expect(await screen.findByText(s.noProviders)).toBeInTheDocument();
+    expect(await screen.findByText(c.offLine)).toBeInTheDocument();
     expect(screen.getByText(s.privacy)).toBeInTheDocument();
+    // Nothing set up yet: the preset tiles are open, nothing is chosen, so nothing can be added.
+    expect(screen.getByRole('button', { name: s.addProvider })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: t.actions.add })).toBeDisabled();
+  });
+
+  it('shows each provider as a tile with its priority, a state word and one button', async () => {
+    render(<AiSection />);
+    const user = await addProvider('Groq');
+    await addProvider('Ollama (lokal)');
+    const groq = await screen.findByTestId('provider-groq');
+    // Ollama is put first (local before free); Groq has no key yet.
+    expect(await within(groq).findByRole('img', { name: c.rank(2) })).toBeInTheDocument();
+    expect(within(groq).getByText(c.stateNoKey)).toBeInTheDocument();
+    // Closed: one button and no form; the open tile (the one just added) shows its form.
+    expect(within(groq).getAllByRole('button')).toHaveLength(1);
+    expect(within(groq).queryByLabelText(s.model)).toBeNull();
+    await user.click(within(groq).getByRole('button', { name: s.edit }));
+    expect(await within(groq).findByLabelText(s.model)).toBeInTheDocument();
+    expect(within(groq).getByRole('button', { name: s.collapse })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
   });
 
   it('adds a free provider from a preset (with the training notice) and opens its form', async () => {
@@ -110,6 +141,10 @@ describe('AI settings', () => {
       ]),
     );
     const user = userEvent.setup();
+    // The order buttons sit in the open tile.
+    await user.click(
+      within(await screen.findByTestId('provider-groq')).getByRole('button', { name: s.edit }),
+    );
     await user.click(await screen.findByRole('button', { name: s.moveDown('Groq') }));
     await waitFor(async () =>
       expect((await loadAiConfig()).providers.map((p) => p.id)).toEqual([
@@ -120,8 +155,10 @@ describe('AI settings', () => {
     );
     // the list re-renders after the stored config changed
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: s.moveUp('Ollama (lokal)') })).toBeDisabled();
       expect(screen.getByRole('button', { name: s.moveDown('Groq') })).toBeDisabled();
+      expect(
+        within(screen.getByTestId('provider-groq')).getByRole('img', { name: c.rank(3) }),
+      ).toBeInTheDocument();
     });
   });
 

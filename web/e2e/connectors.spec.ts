@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ready, calendarEntry } from './helpers';
+import { ready, calendarEntry, openConnector } from './helpers';
 import { dismissNotices } from './helpers';
 
 test.beforeEach(({ page }) => dismissNotices(page));
@@ -75,10 +75,11 @@ test.describe('connectors', () => {
     const google = page.getByTestId('connector-google');
     await expect(google).toBeVisible();
     await expect(google.getByText('Nicht verbunden')).toBeVisible();
+    await openConnector(page, 'google');
     await expect(google.getByText(/nur in der Windows-App/)).toBeVisible();
     await expect(google.getByRole('button', { name: 'Verbinden' })).toHaveCount(0);
 
-    const ics = page.getByTestId('connector-ics');
+    const ics = await openConnector(page, 'ics');
     await ics.getByLabel('Adresse des Kalenders').fill('webcal://cal.example.test/verein.ics');
     await ics.getByRole('button', { name: 'Kalender hinzufügen' }).click();
     await expect(ics.getByRole('alert')).toContainText('Sync-Server');
@@ -92,7 +93,7 @@ test.describe('connectors', () => {
   }) => {
     await useMockSyncServer(page);
     await ready(page, '/settings/connections');
-    const ics = page.getByTestId('connector-ics');
+    const ics = await openConnector(page, 'ics');
     await ics.getByLabel('Name (optional)').fill('Verein');
     await ics.getByLabel('Adresse des Kalenders').fill('webcal://cal.example.test/verein.ics');
     await ics.getByRole('button', { name: 'Kalender hinzufügen' }).click();
@@ -122,10 +123,7 @@ test.describe('connectors', () => {
 
     // Removing the subscription removes its events again.
     await page.goto('/settings/connections');
-    await page
-      .getByTestId('connector-ics')
-      .getByRole('button', { name: /entfernen/ })
-      .click();
+    await (await openConnector(page, 'ics')).getByRole('button', { name: /entfernen/ }).click();
     await page.goto('/calendar?view=day&date=2026-09-30');
     await expect(calendarEntry(page, /Vereinssitzung/)).toHaveCount(0);
   });

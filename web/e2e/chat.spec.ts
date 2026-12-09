@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { dismissNotices, moduleSwitch, showPreview } from './helpers';
+import { addAiPreset, dismissNotices, moduleSwitch, showPreview } from './helpers';
 
 // Preview modules, tools, connectors and sections are listed only with "In Arbeit anzeigen" (maturity).
 test.beforeEach(({ page }) => showPreview(page));
@@ -143,7 +143,7 @@ async function setUp(page: Page) {
   await expect(card.getByText('Aktiv', { exact: true })).toBeVisible();
   await page.goto('/settings/ai');
   const section = page.locator('section[aria-labelledby="ai"]');
-  await section.getByLabel('Anbieter hinzufügen').selectOption({ label: 'Claude (Anthropic)' });
+  await addAiPreset(section, 'Claude (Anthropic)');
   const provider = section.getByTestId('provider-anthropic');
   await provider.getByLabel('API-Schlüssel').fill('sk-ant-e2e-key'); // gitleaks:allow (fixture)
   await provider.getByRole('button', { name: /^(Speichern|.+ eintragen)$/ }).click();
@@ -210,7 +210,7 @@ test.describe('Chat', () => {
     const sent = await mockClaude(page, ['Antwort von Claude']);
     await page.goto('/settings/ai');
     const section = page.locator('section[aria-labelledby="ai"]');
-    await section.getByLabel('Anbieter hinzufügen').selectOption({ label: 'Ollama (lokal)' });
+    await addAiPreset(section, 'Ollama (lokal)');
     await expect(section.getByTestId('provider-ollama')).toBeVisible();
     await setUp(page); // adds Claude with a key; Ollama stays first in the list
 

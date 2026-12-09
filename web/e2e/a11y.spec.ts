@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { openToolbox, pickTool, showPreview } from './helpers';
+import { addAiPreset, openConnector, openToolbox, pickTool, showPreview } from './helpers';
 import { pickTab } from './tabs-helper';
 
 // Preview modules, tools, connectors and sections are listed only with "In Arbeit anzeigen" (maturity).
@@ -235,11 +235,25 @@ for (const scheme of ['light', 'dark'] as const) {
     test('settings: AI providers (list, expanded form)', async ({ page }) => {
       await page.goto('/settings/ai');
       const section = page.locator('section[aria-labelledby="ai"]');
-      await section.getByLabel('Anbieter hinzufügen').selectOption({ label: 'Groq' });
+      // Nothing set up yet: the preset tiles stand open.
+      await section.getByRole('radio', { name: 'Groq', exact: true }).check();
+      await audit(page, `ai presets (${scheme})`);
+      await addAiPreset(section, 'Groq');
       await expect(section.getByTestId('provider-groq')).toBeVisible();
-      await section.getByLabel('Anbieter hinzufügen').selectOption({ label: 'Ollama (lokal)' });
+      await addAiPreset(section, 'Ollama (lokal)');
       await expect(section.getByTestId('provider-ollama')).toBeVisible();
       await audit(page, `ai providers (${scheme})`);
+    });
+
+    test('settings: connection tiles (closed, one open)', async ({ page }) => {
+      await page.goto('/settings/connections');
+      await expect(page.getByTestId('connector-ics')).toBeVisible();
+      await audit(page, `connection tiles (${scheme})`);
+      await openConnector(page, 'ics');
+      await expect(
+        page.getByTestId('connector-ics').getByLabel('Adresse des Kalenders'),
+      ).toBeVisible();
+      await audit(page, `connection tile open (${scheme})`);
     });
 
     test('accounts: lock screen, list, entry dialogs, tools', async ({ page }) => {
