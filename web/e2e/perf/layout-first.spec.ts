@@ -65,7 +65,8 @@ import {
  * trigger and lists every main-thread task over 16 ms (`ph.late`: offset from the resize, phases, heaviest script
  * calls by where from and source, mapped with LF_MAPS). LF_CAP: the settle cap (10000 ms). Knock-outs `scenes`,
  * `backdrop`, `shadows`, `font16`, `all4` (the four), `notrans` (no CSS transitions). LF_TRANS=1: the transition
- * events after each jump by property and element.
+ * events after each jump by property and element. Round 6: LF_MOTION (`reduce` | `no-preference` | `both`) for the
+ * round-5 jumps, see `MOTION`; LF_LATEDIAG=1: what changes the probed width late after a jump (`lateDiag`).
  */
 const RATE = Number(process.env.LF_RATE ?? 4);
 const RUNS = Number(process.env.LF_RUNS ?? 5);
@@ -134,16 +135,30 @@ const SCENARIOS: Scenario[] = [
 const R1100 = { width: 1100, height: 800 };
 const R2560 = { width: 2560, height: 1369 };
 const R2200 = { width: 2200, height: 1369 };
+/** LF_MOTION (round 6): the round-5 jumps under `reduce` (default, as in round 5), under `no-preference`, or `both`
+ * (each jump twice; the `no-preference` one named `<name>@motion`). */
+const MOTION = process.env.LF_MOTION ?? 'reduce';
 for (const [prefix, route] of [
   ['', undefined],
   ['set-', '/settings'],
 ] as const)
-  SCENARIOS.push(
-    { name: `${prefix}real-max`, from: R1100, to: R2560, route, reduced: true },
-    { name: `${prefix}real-restore`, from: R2560, to: R1100, route, reduced: true },
-    { name: `${prefix}nostep-max`, from: R1100, to: R2200, route, reduced: true },
-    { name: `${prefix}nostep-restore`, from: R2200, to: R1100, route, reduced: true },
-  );
+  for (const [name, from, to] of [
+    ['real-max', R1100, R2560],
+    ['real-restore', R2560, R1100],
+    ['nostep-max', R1100, R2200],
+    ['nostep-restore', R2200, R1100],
+  ] as const) {
+    if (MOTION !== 'no-preference')
+      SCENARIOS.push({ name: `${prefix}${name}`, from, to, route, reduced: true });
+    if (MOTION !== 'reduce')
+      SCENARIOS.push({
+        name: `${prefix}${name}${MOTION === 'both' ? '@motion' : ''}`,
+        from,
+        to,
+        route,
+        reduced: false,
+      });
+  }
 const wanted = (name: string) => !ONLY || ONLY.some((o) => name === o || name.startsWith(o));
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1249,6 +1264,92 @@ async function transDiag(c: Ctx, list: Scenario[]) {
     c.route = '';
   }
   const file = `${OUT}/${LABEL}-trans-${RATE}x.json`;
+  writeFileSync(file, JSON.stringify(out, null, 2));
+  console.log(`written ${file}`);
+}
+
+/** In-page (LF_LATEDIAG): before a jump, every size the overview's width probe, its ancestors up to `html` and the grid
+ * report to ResizeObservers of their own (after layout, nothing forced), with the window's inner and client width and
+ * the root font size at that moment; and every transition event on those elements. Times from the trigger. */
+function lfLStart() {
+  const w = window as unknown as { __lfL: { t0: number; resize?: number; log: unknown[] } };
+  const L: { t0: number; resize?: number; log: unknown[] } = { t0: performance.now(), log: [] };
+  w.__lfL = L;
+  const at = () => Math.round(performance.now() - L.t0);
+  const probe = document.querySelector('[data-testid="home-grid"]')?.previousElementSibling;
+  const grid = document.querySelector('[data-testid="home-grid"]');
+  const name = (el: Element) => {
+    const cls = String(el.className?.toString?.() ?? '')
+      .split(' ')
+      .filter(Boolean)
+      .map((c) => c.replace(/_[0-9a-z]{5}_\d+$/, '').replace(/^_/, ''))
+      .slice(0, 3)
+      .join('.');
+    return `${el.tagName.toLowerCase()}${cls ? '.' + cls : ''}`;
+  };
+  const chain: Element[] = [];
+  for (let el: Element | null = probe ?? null; el; el = el.parentElement) chain.push(el);
+  if (grid) chain.push(grid);
+  const ids = new Map(chain.map((el, i) => [el, `${i}:${name(el)}`]));
+  const last = new Map<Element, string>();
+  addEventListener('resize', () => (L.resize ??= at()), { once: true });
+  const ro = new ResizeObserver((entries) => {
+    const sizes: Record<string, string> = {};
+    for (const e of entries) {
+      const v = `${Math.round(e.contentRect.width * 100) / 100}x${Math.round(e.contentRect.height)}`;
+      if (last.get(e.target) === v) continue;
+      last.set(e.target, v);
+      sizes[ids.get(e.target)!] = v;
+    }
+    if (Object.keys(sizes).length)
+      L.log.push({
+        t: at(),
+        ro: sizes,
+        inner: innerWidth,
+        client: document.documentElement.clientWidth,
+        font: getComputedStyle(document.documentElement).fontSize,
+      });
+  });
+  for (const el of chain) ro.observe(el);
+  for (const type of ['run', 'start', 'end', 'cancel'])
+    document.addEventListener(
+      `transition${type}`,
+      (e) => {
+        const te = e as TransitionEvent;
+        const el = te.target as Element;
+        if (ids.has(el)) L.log.push({ t: at(), tr: type, el: ids.get(el), prop: te.propertyName });
+      },
+      true,
+    );
+}
+
+/** LF_LATEDIAG=1 (round 6): what changes the overview's probed width late after a jump (`lfLStart`), LF_RUNS times per
+ * jump of LF_ONLY (overview only); up to LF_LATE ms after the trigger, at least 1 s past "settled". */
+async function lateDiag(c: Ctx, list: Scenario[]) {
+  const out: Record<string, unknown[]> = {};
+  for (let r = 0; r < RUNS; r++)
+    for (const sc of list.filter((x) => !x.steps && !x.route)) {
+      await ensure(c, sc);
+      await startAt(c.page, sc.from);
+      await c.page.evaluate(arm, { first: 'resize', extra: 'grid' } as Arm & { extra: string });
+      await c.page.evaluate(lfMarks);
+      await c.page.evaluate(lfLStart);
+      await c.page.setViewportSize(sc.to);
+      const settled = (await c.page.evaluate(waitSettled, [QUIET, CAP, 'grid'] as const)) as {
+        settled: number;
+      };
+      const until = Math.max(LATE_MS, settled.settled + 1000);
+      await c.page.evaluate(lfUntil, until);
+      (out[sc.name] ??= []).push({
+        settled: settled.settled,
+        ...(await c.page.evaluate(
+          () => (window as unknown as { __lfL: { resize?: number; log: unknown[] } }).__lfL,
+        )),
+      });
+      // a fresh page for the next jump: the observers and listeners stay on this document
+      c.route = '';
+    }
+  const file = `${OUT}/${LABEL}-late-${RATE}x.json`;
   writeFileSync(file, JSON.stringify(out, null, 2));
   console.log(`written ${file}`);
 }
@@ -2619,6 +2720,7 @@ async function run(page: Page) {
   if (KNOCK) return knockRun(c, list, active, cards);
   if (STEPDIAG) return stepDiag(c);
   if (TRANS) return transDiag(c, list);
+  if (process.env.LF_LATEDIAG === '1') return lateDiag(c, list);
   if (CROSS) return crossDiag(c);
   if (STALE) {
     const diag: Record<string, unknown[]> = {};
