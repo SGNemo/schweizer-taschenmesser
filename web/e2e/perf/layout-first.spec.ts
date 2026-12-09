@@ -1944,8 +1944,8 @@ function lfKCss([parts, tokens]: readonly [string[], [string, string][]]) {
         '*,*::before,*::after{box-shadow:none!important}[data-lf-ds]{filter:none!important}',
       );
     }
-    // Not a round-5 knock-out of the brief: no CSS transitions at all (under reduced motion the global rule of
-    // `ui/global.css` turns `transition: all 0s` into 0.01 ms transitions of every changed property).
+    // Not a round-5 knock-out of the brief: no CSS transitions at all (before round 7 the reduced-motion rule of
+    // `ui/global.css` turned `transition: all 0s` into 0.01 ms transitions of every changed property).
     if (p === 'notrans') css.push('*,*::before,*::after{transition:none!important}');
     if (p === 'font16') {
       found.font16 = getComputedStyle(document.documentElement).fontSize;
