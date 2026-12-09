@@ -234,7 +234,8 @@ function TaskRow({
         {
           icon: 'calendar',
           label: `${tone === 'overdue' && !since ? `${tTodos.overdue}: ` : ''}${
-            task.dueTime ? tTodos.dueAt(dueLabel, task.dueTime) : dueLabel
+            // a passed deadline says how long ago, its time adds nothing
+            task.dueTime && !since ? tTodos.dueAt(dueLabel, task.dueTime) : dueLabel
           }`,
         },
       ]

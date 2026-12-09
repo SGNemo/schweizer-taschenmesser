@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayPlan, nextTier, pickNext, rankNext, replan, waitingTasks, type PickTask } from './next';
+import { dayPlan, nextTier, pickNext, replan, waitingTasks, type PickTask } from './next';
 
 const TODAY = '2026-10-02';
 let n = 0;
@@ -47,12 +47,6 @@ describe('pickNext (nächste eine Sache)', () => {
     expect(pickNext([old, soon, rest], TODAY)?.id).toBe('old');
     expect(pickNext([soon, rest], TODAY)?.id).toBe('rest');
     expect(pickNext([soon], TODAY)?.id).toBe('soon');
-    expect(rankNext([soon, rest, old, today], TODAY).map((x) => x.id)).toEqual([
-      'today',
-      'old',
-      'rest',
-      'soon',
-    ]);
   });
 
   it('inside a tier: higher priority, then the shorter estimate', () => {

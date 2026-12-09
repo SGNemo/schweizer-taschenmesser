@@ -157,8 +157,8 @@ export default function NextWidget() {
     planMarks: plannerOn,
   });
   // The plan's next step is a ToDo with a deadline of today or earlier: said in words below its name (QA 8 H1).
-  const planNextTask = fromPlan?.next
-    ? all.find((x) => fromPlan.next!.key === `todos:${x.id}`)
+  const planNextTask = planLeads
+    ? all.find((x) => fromPlan?.next?.key === `todos:${x.id}`)
     : undefined;
   const planNextDue = planNextTask ? dueWords(dueMark(planNextTask, day)) : undefined;
   // The fold below the step: the planned ToDos – the plan's next one not a second time.
@@ -193,11 +193,7 @@ export default function NextWidget() {
     })[],
     day,
     // what stands under „Jetzt dran“: the picked ToDo, or the plan's next step when it is a ToDo
-    next: !settings.nextOne
-      ? undefined
-      : planLeads
-        ? all.find((x) => fromPlan?.next?.key === `todos:${x.id}`)
-        : next,
+    next: !settings.nextOne ? undefined : planLeads ? planNextTask : next,
     planShown: showPlan,
     narrow: compact,
     rows: bothOff || cardWide ? AFTER_ROWS.wide : AFTER_ROWS.base,

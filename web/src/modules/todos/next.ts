@@ -63,29 +63,18 @@ function compareNext(a: PickTask, b: PickTask, today: string): number {
 }
 
 /**
- * The open tasks in the order „Jetzt dran“ picks them: open, not "Irgendwann", not a subtask, not skipped today.
- * `planner` (the module is on): a thing the planner put on a later day waits for that day – unless it is due today or
- * earlier (`isLaterInPlan`).
+ * The one task to suggest: open, not "Irgendwann", not a subtask, not skipped today. `planner` (the module is on):
+ * a thing the planner put on a later day waits for that day – unless it is due today or earlier (`isLaterInPlan`).
  */
-export function rankNext<T extends PickTask>(
-  tasks: readonly T[],
-  today: string,
-  skipped: readonly string[] = [],
-  planner = false,
-): T[] {
-  return tasks
-    .filter((t) => isOpenTop(t) && !skipped.includes(t.id) && !(planner && isLaterInPlan(t, today)))
-    .sort((a, b) => compareNext(a, b, today));
-}
-
-/** The one task to suggest: the first of `rankNext`. */
 export function pickNext<T extends PickTask>(
   tasks: readonly T[],
   today: string,
   skipped: readonly string[] = [],
   planner = false,
 ): T | undefined {
-  return rankNext(tasks, today, skipped, planner)[0];
+  return tasks
+    .filter((t) => isOpenTop(t) && !skipped.includes(t.id) && !(planner && isLaterInPlan(t, today)))
+    .sort((a, b) => compareNext(a, b, today))[0];
 }
 
 export interface DayPlan<T> {
