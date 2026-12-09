@@ -54,6 +54,9 @@ describe('urlPolicy', () => {
     expect(displayUrl('https://www.a.test/p/q')).toBe('a.test/p/q');
     expect(offerName('https://a.test/files/mein%20buch.pdf?x=1')).toBe('mein buch.pdf');
     expect(offerName('https://a.test/')).toBe('a.test');
+    // a right-to-left mark must not turn „rechnungfdp.exe“ into „rechnungexe.pdf“ on the bar
+    expect(offerName('https://a.test/rechnung%E2%80%AEfdp.exe')).toBe('rechnungfdp.exe');
+    expect(offerName('https://a.test/a%E2%80%8B%00b.zip')).toBe('ab.zip');
   });
 });
 

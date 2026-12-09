@@ -1010,6 +1010,45 @@ export interface LinkTarget {
   resolve(id: string): Promise<LinkState>;
 }
 
+/**
+ * One file that arrived through a module's own channel (`contributions.arrivals`). Never a path, never the bytes:
+ * the source keeps its handle (`key`) and does the actions itself, so its own rules (a shell-checked „Öffnen“, tokens
+ * only) stay where they are.
+ */
+export interface Arrival {
+  /** Opaque, unique within the source. */
+  key: string;
+  /** Already cleaned by the source. */
+  name: string;
+  mime: string;
+  /** Bytes; `done` of `size` while it comes in. */
+  size: number;
+  done: number;
+  /** Unix ms of its arrival (orders the Eingang). */
+  at: number;
+  /** Who sent it, in words (a device name); `null` when unknown. */
+  from: string | null;
+  state: 'run' | 'wait' | 'done' | 'problem';
+  /** It waits for the user's yes, which is given on the source's own page (`page`). */
+  asks: boolean;
+  /** „Öffnen“ is offered (the source still checks at the click). */
+  canOpen: boolean;
+}
+
+/**
+ * A module's arrivals (`contributions.arrivals`): read on open and on its own change signal, nothing stored. One source
+ * today (the exchange: „Vom Handy“); a second one needs its own label and icon in Downloads' Eingang.
+ */
+export interface ArrivalsSource {
+  list(): Promise<Arrival[]>;
+  /** Calls back when the list may have changed. Returns the unsubscribe. */
+  subscribe(onChange: () => void): () => void;
+  open(key: string): Promise<void>;
+  reveal(key: string): Promise<void>;
+  /** The module's own page, where whatever the Eingang does not do happens (accepting a large file). */
+  page: string;
+}
+
 /** `resolveLink`'s answer: the target's state, or `unavailable` from core itself (module off or not on this platform). */
 export type ResolvedState = LinkState | { state: 'unavailable'; url?: string };
 
@@ -1253,6 +1292,11 @@ export interface ModuleContributions {
   headline?: () => Promise<{ default: HeadlineSource }>;
   /** The calendar module only: receives events synced by connectors. */
   externalCalendar?: () => Promise<{ default: ExternalCalendarSink }>;
+  /**
+   * Files that arrived on this device through the module's own channel, shown in Downloads' „Eingang“
+   * (`core/modules/arrivals.ts`, CONCEPT ui-ideas-2026-12 Q3). Never from `accounts`.
+   */
+  arrivals?: () => Promise<{ default: ArrivalsSource }>;
   /**
    * Background service that runs while the module is enabled (e.g. reacting to bus events).
    * The default export starts it and returns a function that stops it.

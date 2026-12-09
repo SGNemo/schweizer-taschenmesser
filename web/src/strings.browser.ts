@@ -139,8 +139,13 @@ export const deBrowser = {
   popupBlocked: 'Ein Pop-up wurde blockiert.',
   unfiltered: 'Der Werbeblocker läuft in diesem Tab nicht. Schließ den Tab und öffne ihn neu.',
   download: {
-    offer: (name: string) => `Die Seite bietet „${name}“ zum Download an.`,
-    toManager: 'Im Download-Manager öffnen',
+    offer: (name: string, host: string) => `${host} bietet „${name}“ zum Download an.`,
+    start: 'Herunterladen',
+    started: (name: string) => `„${name}“ kommt in Downloads an.`,
+    show: 'Ansehen',
+    failed:
+      'Der Download ließ sich nicht starten. Unter „Ordner wählen …“ versuchst du es noch einmal und siehst, woran es liegt.',
+    toManager: 'Ordner wählen …',
     openSystem: 'Im Systembrowser öffnen',
     dismiss: 'Verwerfen',
     needModule: 'Dafür braucht es das Modul „Downloads“.',

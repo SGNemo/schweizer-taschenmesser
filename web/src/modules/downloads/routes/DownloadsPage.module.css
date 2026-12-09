@@ -189,3 +189,17 @@
   border-radius: var(--radius-sm);
   background: var(--surface-2);
 }
+
+/* L1 „Eingang“: two runs of tiles – what is coming in, then what arrived – each under a quiet heading. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.section + .section {
+  margin-top: var(--space-6);
+}
+.sectionTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+}

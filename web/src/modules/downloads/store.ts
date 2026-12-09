@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { getPlatform } from '@/core/platform';
 import type { DownloadJob } from '@/core/platform/downloads';
+import { noteJobs } from './lib/arrivals';
 
 interface JobsState {
   /** `undefined` until the first list arrived. */
@@ -17,7 +18,10 @@ export function ensureWatching(): void {
   if (watching || !service.supported) return;
   watching = true;
   service
-    .watch((jobs) => useJobs.setState({ jobs }))
+    .watch((jobs) => {
+      noteJobs(jobs.map((j) => j.id));
+      useJobs.setState({ jobs });
+    })
     .catch(() => {
       watching = false;
     });
