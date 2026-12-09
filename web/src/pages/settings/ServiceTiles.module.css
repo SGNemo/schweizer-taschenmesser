@@ -21,9 +21,14 @@
   border-radius: var(--radius-lg);
   background: var(--tile-bg);
 }
-/* The open tile takes the whole row: its form needs the width. */
+/* The open tile takes the whole row: its form needs the width. Inside a card its form lies on the card's own surface
+   (the controls are made for it, AA on surface-2 is not given for all of them), framed by a ring in the tile tone. */
 .tile[data-open] {
   grid-column: 1 / -1;
+}
+.grid[data-on='card'] .tile[data-open] {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--surface-2);
 }
 .head {
   display: flex;
