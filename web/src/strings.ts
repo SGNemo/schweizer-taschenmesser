@@ -415,7 +415,7 @@ export const de = {
     general: {
       title: 'Name und Region',
       name: 'Dein Name',
-      nameHint: 'Wird in der Begrüßung auf der Übersicht gezeigt.',
+      nameHint: 'Bleibt in deinen Daten. Die Begrüßung auf der Übersicht kommt ohne Namen aus.',
       namePlaceholder: 'Vorname',
       weekStart: 'Woche beginnt am',
       weekStartHint: 'Gilt für Kalender und Wochenansichten.',
@@ -653,11 +653,11 @@ export const de = {
     paletteCommand: 'Einrichtung',
     welcomeTitle: 'Willkommen bei Nemo',
     welcomeText:
-      'Möchtest du die App Schritt für Schritt einrichten? Du kannst das auch später in den Einstellungen tun.',
+      'Ein paar kurze Fragen richten die App für dich ein. Alles lässt sich später in den Einstellungen ändern.',
     welcomeLater: 'Später',
     welcomePlanDays: 'Tage einteilen',
     dialogTitle: 'Einrichtung',
-    stepOf: (n: number, total: number) => `Schritt ${n} von ${total}`,
+    stepsLabel: 'Weitere Schritte, alle freiwillig',
     progressLabel: 'Fortschritt der Einrichtung',
     back: 'Zurück',
     next: 'Weiter',
@@ -684,7 +684,8 @@ export const de = {
     statusOpen: 'Offen',
     isNew: 'Neu',
     showChecklist: 'Checkliste auf der Übersicht anzeigen',
-    checklistProgress: (done: number, total: number) => `${done} von ${total} Schritten erledigt`,
+    openNow: (names: string) => `Noch offen: ${names}`,
+    openNowMore: (names: string, n: number) => `Noch offen: ${names} und ${n} weitere`,
     moreOpen: (n: number) => `… und ${n} weitere`,
     hideChecklist: 'Ausblenden',
     showSteps: 'Offene Schritte zeigen',
@@ -695,24 +696,25 @@ export const de = {
     finishQuestions: 'Fragen abschließen',
     overviewNow: 'Jetzt',
     overviewQuestions: (n: number) => `Alle ${n} Fragen und was danach kommt`,
-    overviewSteps: (n: number) => `Alle ${n} Schritte im Überblick`,
+    overviewSteps: 'Alle Schritte im Überblick',
     overviewAfter:
       'Nach der letzten Frage schließt sich die Einrichtung. Die übrigen Schritte sind freiwillig und stehen danach als Checkliste auf der Übersicht.',
     quick: {
       basics: {
-        title: 'Sprache, Name und Textgröße',
+        title: 'Sprache und Textgröße',
         description:
-          'Hier stellst du die Sprache, deinen Namen und die Textgröße ein. Unter „Weitere Einstellungen“ folgen Farbschema und Wochenstart. Alles lässt sich später in den Einstellungen ändern.',
+          'Unter „Weitere Einstellungen“ folgen Farbschema und Wochenstart. Alles lässt sich später in den Einstellungen ändern.',
       },
       profiles: {
         title: 'Was passt zu dir?',
         description:
-          'Das Profil schaltet passende Module ein. Jedes Profil sagt, was es abschaltet. Passt keins genau, wähle das nächste: Einzelne Module schaltest du danach unter Mehr → Modul-Bibliothek ein oder aus. „Weiter“ ohne Auswahl lässt die Module, wie sie sind.',
+          'Das Profil schaltet passende Module ein; was schon Einträge hat, bleibt an. Passt keins genau, wähle das nächste: Einzelne Module schaltest du danach unter Seitenleiste → Modul-Bibliothek ein oder aus. „Weiter“ ohne Auswahl lässt die Module, wie sie sind.',
+        descriptionPhone:
+          'Das Profil schaltet passende Module ein; was schon Einträge hat, bleibt an. Passt keins genau, wähle das nächste: Einzelne Module schaltest du danach unter Mehr → Modul-Bibliothek ein oder aus. „Weiter“ ohne Auswahl lässt die Module, wie sie sind.',
       },
       focus: {
         title: 'Wie ruhig soll die App sein?',
-        description:
-          'Vier Schalter: Bewegung, Erinnerungen, Serien und Rückblicke, Hinweise; dazu die Lesehilfe.',
+        description: 'Fünf Hilfen machen die App ruhiger. Alles lässt sich später ändern.',
       },
       ai: {
         title: 'Soll eine KI helfen?',
@@ -728,9 +730,7 @@ export const de = {
       },
       basics: {
         title: 'Grundlagen',
-        description: 'Sprache, Name, Farbschema und Wochenstart. Alles lässt sich später ändern.',
-        name: 'Dein Name (optional)',
-        nameHint: 'Nur für Begrüßungen, bleibt in deinen Daten.',
+        description: 'Sprache, Farbschema und Wochenstart. Alles lässt sich später ändern.',
         weekStart: 'Woche beginnt am',
         monday: 'Montag',
         sunday: 'Sonntag',
@@ -771,36 +771,43 @@ export const de = {
         needConfirm: 'Hake bei „Das ändert sich“ an, dass du die Änderungen geprüft hast.',
         switchesOff: (names: string) => `Schaltet ab: ${names}.`,
         switchesNothingOff: 'Schaltet nichts ab.',
+        keeps: (name: string) => `${name} bleibt an.`,
+        keepsCount: (name: string, n: number) =>
+          `${name} bleibt an: ${n === 1 ? '1 Eintrag' : `${n} Einträge`}.`,
+        keepsWithEntries: (name: string) => `${name} bleibt an: hat Einträge.`,
+        keepsMore: (n: number) =>
+          n === 1
+            ? '1 weiteres Modul mit Einträgen bleibt an.'
+            : `${n} weitere Module mit Einträgen bleiben an.`,
         dataKept: 'Daten bleiben erhalten, alles lässt sich wieder einschalten.',
         pick: 'Wählen',
         picked: 'Gewählt',
       },
       focus: {
         title: 'Fokus-Hilfen',
-        description: 'Fünf Schalter bestimmen, wie ruhig sich die App verhält.',
-        preselect:
-          'Empfohlen und vorausgewählt: Die ersten vier Schalter sind an, die Lesehilfe bleibt, wie sie gerade ist. Gespeichert wird erst, wenn du mit dem hervorgehobenen Knopf weitergehst, genau so, wie die Schalter hier stehen.',
-        preselectDone:
-          'Die Schalter zeigen, wie sie gerade eingestellt sind. Gespeichert wird erst, wenn du mit dem hervorgehobenen Knopf weitergehst, genau so, wie die Schalter hier stehen.',
+        description: 'Fünf Hilfen machen die App ruhiger.',
+        ways: 'Wie möchtest du die Hilfen einstellen?',
+        recommended: 'Empfohlen übernehmen',
+        recommendedHint:
+          'Weniger Bewegung, nur deine eigenen Erinnerungen, keine Serien, Hinweise bleiben stehen; die Lesehilfe bleibt, wie sie ist.',
+        custom: 'Einzeln einstellen',
+        customHint: 'Fünf Schalter, an heißt: Die Hilfe ist an.',
+        saveNote: 'Gespeichert wird erst beim Weitergehen.',
         laterFull: '„Später“ ändert nichts.',
         laterQuick: '„Rest später“ ändert nichts.',
         motion: 'Bewegung reduzieren',
-        motionHint:
-          'An: Übergänge und Animationen der App sind aus, Inhalte erscheinen sofort an ihrer Stelle.',
-        ownReminders: 'Keine Morgen-Übersicht und keine Vorab-Erinnerungen',
+        motionHint: 'Übergänge und Animationen sind aus, Inhalte erscheinen sofort.',
+        ownReminders: 'Nur eigene Erinnerungen',
         ownRemindersHint:
-          'An: Die App schickt keine Morgen-Übersicht der heutigen ToDos und keine zusätzlichen Vorab-Erinnerungen vor Terminen. Erinnerungen, die du an einem Eintrag selbst einstellst, kommen weiterhin.',
-        noCounts: 'Keine Serien und Rückblicke',
-        noCountsHint:
-          'An: Wiederkehrende ToDos zeigen kein „n in Folge“, Gewohnheiten keine längste Serie, und „Jetzt dran“ zeigt keinen „Rückblick auf die Woche“.',
+          'Ohne Morgen-Übersicht und Vorab-Erinnerungen; was du an einem Eintrag einstellst, kommt weiterhin.',
+        noCounts: 'Serien und Rückblicke ausblenden',
+        noCountsHint: 'Kein „n in Folge“, keine längste Serie und kein Wochenrückblick.',
         toastStay: 'Hinweise bleiben stehen',
-        toastStayHint:
-          'An: Kurze Hinweise am unteren Rand (zum Beispiel „ToDo geändert.“ mit „Rückgängig“) bleiben stehen, bis du „Schließen“ oder die Aktion tippst oder ein neuer Hinweis sie ersetzt. Aus: Sie verschwinden nach 6 Sekunden; solange du sie berührst, mit der Maus darauf zeigst oder mit der Tastatur darin bist, warten sie.',
+        toastStayHint: 'Kurze Hinweise am unteren Rand bleiben, bis du sie schließt.',
         readAid: 'Lesehilfe',
-        readAidHint:
-          'An: Die Anfänge der Wörter in längeren Texten werden fett, das führt den Blick. Zahlen und Eingabefelder bleiben ohne. Nicht vorausgewählt, probiere sie aus, wenn du magst.',
+        readAidHint: 'Wortanfänge in längeren Texten werden fett und führen den Blick.',
         where:
-          'Jeder Schalter lässt sich später in den Einstellungen ändern: Bewegung, Hinweise und Lesehilfe unter „Barrierefreiheit“ (nur dieses Gerät), die Erinnerungen unter „Ruhige Erinnerungen“, Serien und Rückblick unter „Fokus & Aufmerksamkeit“. Erinnerungen, Serien und Rückblick gelten mit Sync auf allen deinen Geräten.',
+          'Später in den Einstellungen unter „Barrierefreiheit“, „Ruhige Erinnerungen“ und „Fokus & Aufmerksamkeit“.',
       },
       tools: {
         title: 'Werkzeugkasten',

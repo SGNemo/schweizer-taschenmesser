@@ -157,3 +157,26 @@ describe('A01: resume exactly where the setup was paused', () => {
     expect(resumeTarget(steps, state)).toEqual({ step: steps[1], quick: false });
   });
 });
+
+describe('QA round 8, E2: one measure, and a reload continues at the same question', () => {
+  const steps = [
+    { id: 'core.basics', since: 1 },
+    { id: 'core.sync', since: 1 },
+    { id: 'core.look', since: 1 },
+    { id: 'core.profiles', since: 1 },
+  ];
+
+  it('an answered question notes the next one, so "Fortsetzen" opens it as a question', async () => {
+    await markStepDone('core.basics', undefined, { step: 'core.look', quick: true });
+    const s = await markStepSkipped('core.look', undefined, { step: 'core.profiles', quick: true });
+    expect(s).toMatchObject({ pausedAt: 'core.profiles', pausedQuick: true });
+    // Not the first open step of the whole list ("Schritt 2 von 14"), but question 3.
+    expect(resumeStep(steps, s)?.id).toBe('core.sync');
+    expect(resumeTarget(steps, s)).toEqual({ step: steps[3], quick: true });
+  });
+
+  it('a step answered outside the questions notes nothing', async () => {
+    await markStepDone('core.basics', undefined, { step: 'core.look', quick: true });
+    expect((await markStepDone('core.sync')).pausedAt).toBeUndefined();
+  });
+});

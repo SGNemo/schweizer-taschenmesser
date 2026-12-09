@@ -61,6 +61,39 @@ export async function appHasEntries(
   });
 }
 
+/**
+ * Live entries per module, counted like `appHasEntries` (no tombstones, no defaults the app made itself, no caches);
+ * modules without any are left out. Only the number leaves here, never a row (the setup's profile cards, E1).
+ */
+export async function entriesByModule(
+  database: TaschenmesserDB = defaultDb,
+  manifests: readonly ModuleManifest[] = allManifests,
+): Promise<Record<string, number>> {
+  const perModule = manifests.map((m) => ({
+    id: m.id,
+    tables: Object.entries(m.dataSchema.collections)
+      .filter(([, def]) => !def.local)
+      .map(([collection]) => tableName(m.id, collection)),
+  }));
+  return readTransaction(
+    database,
+    perModule.flatMap((m) => m.tables),
+    async () => {
+      const out: Record<string, number> = {};
+      for (const m of perModule) {
+        let n = 0;
+        for (const name of m.tables)
+          n += await database
+            .table<{ id: string; deletedAt?: unknown }>(name)
+            .filter((r) => !r.deletedAt && MADE_ID.test(String(r.id)))
+            .count();
+        if (n > 0) out[m.id] = n;
+      }
+      return out;
+    },
+  );
+}
+
 export async function appHasData(
   database: TaschenmesserDB = defaultDb,
   manifests: readonly ModuleManifest[] = allManifests,

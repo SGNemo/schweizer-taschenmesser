@@ -11,11 +11,11 @@ export const setup: Strings['setup'] = {
   paletteCommand: 'Setup',
   welcomeTitle: 'Welcome to Nemo',
   welcomeText:
-    'Would you like to set up the app step by step? You can also do this later in Settings.',
+    'A few short questions set the app up for you. You can change everything later in Settings.',
   welcomeLater: 'Later',
   welcomePlanDays: 'Plan my days',
   dialogTitle: 'Setup',
-  stepOf: (n: number, total: number) => `Step ${n} of ${total}`,
+  stepsLabel: 'More steps, all optional',
   progressLabel: 'Setup progress',
   back: 'Back',
   next: 'Next',
@@ -41,7 +41,8 @@ export const setup: Strings['setup'] = {
   statusOpen: 'Open',
   isNew: 'New',
   showChecklist: 'Show checklist on the overview',
-  checklistProgress: (done: number, total: number) => `${done} of ${total} steps done`,
+  openNow: (names: string) => `Still open: ${names}`,
+  openNowMore: (names: string, n: number) => `Still open: ${names} and ${n} more`,
   moreOpen: (n: number) => `… and ${n} more`,
   hideChecklist: 'Hide',
   showSteps: 'Show open steps',
@@ -52,24 +53,25 @@ export const setup: Strings['setup'] = {
   finishQuestions: 'Finish the questions',
   overviewNow: 'Now',
   overviewQuestions: (n: number) => `All ${n} questions and what comes after`,
-  overviewSteps: (n: number) => `All ${n} steps at a glance`,
+  overviewSteps: 'All steps at a glance',
   overviewAfter:
     'After the last question the setup closes. The remaining steps are optional and appear afterwards as a checklist on the overview.',
   quick: {
     basics: {
-      title: 'Language, name and text size',
+      title: 'Language and text size',
       description:
-        'Here you set the language, your name and the text size. Under “More settings” you find colour scheme and week start. You can change all of it later in Settings.',
+        'Under “More settings” you find colour scheme and week start. You can change all of it later in Settings.',
     },
     profiles: {
       title: 'What fits you?',
       description:
-        'The profile switches on matching modules. Each profile says what it switches off. If none fits exactly, pick the closest: you can switch single modules on or off afterwards under More → Module library. “Next” without a choice leaves the modules as they are.',
+        'The profile switches on matching modules; whatever already has entries stays on. If none fits exactly, pick the closest: you can switch single modules on or off afterwards under Sidebar → Module library. “Next” without a choice leaves the modules as they are.',
+      descriptionPhone:
+        'The profile switches on matching modules; whatever already has entries stays on. If none fits exactly, pick the closest: you can switch single modules on or off afterwards under More → Module library. “Next” without a choice leaves the modules as they are.',
     },
     focus: {
       title: 'How calm should the app be?',
-      description:
-        'Four switches: motion, reminders, streaks and reviews, notices; plus the reading aid.',
+      description: 'Five aids make the app calmer. You can change everything later.',
     },
     ai: {
       title: 'Should an AI help?',
@@ -84,9 +86,7 @@ export const setup: Strings['setup'] = {
     },
     basics: {
       title: 'Basics',
-      description: 'Language, name, colour scheme and week start. You can change all of it later.',
-      name: 'Your name (optional)',
-      nameHint: 'Only for greetings, stays in your data.',
+      description: 'Language, colour scheme and week start. You can change all of it later.',
       weekStart: 'Week starts on',
       monday: 'Monday',
       sunday: 'Sunday',
@@ -127,36 +127,42 @@ export const setup: Strings['setup'] = {
       needConfirm: 'Tick the box under “What changes” to confirm you’ve checked the changes.',
       switchesOff: (names: string) => `Switches off: ${names}.`,
       switchesNothingOff: 'Switches nothing off.',
+      keeps: (name: string) => `${name} stays on.`,
+      keepsCount: (name: string, n: number) =>
+        `${name} stays on: ${n === 1 ? '1 entry' : `${n} entries`}.`,
+      keepsWithEntries: (name: string) => `${name} stays on: it has entries.`,
+      keepsMore: (n: number) =>
+        n === 1
+          ? '1 more module with entries stays on.'
+          : `${n} more modules with entries stay on.`,
       dataKept: 'Data is kept; you can switch everything back on.',
       pick: 'Choose',
       picked: 'Chosen',
     },
     focus: {
       title: 'Focus aids',
-      description: 'Five switches decide how calm the app behaves.',
-      preselect:
-        'Recommended and preselected: the first four switches are on, the reading aid stays as it is now. Nothing is saved until you go on with the highlighted button, exactly as the switches stand here.',
-      preselectDone:
-        'The switches show how they are set right now. Nothing is saved until you go on with the highlighted button, exactly as the switches stand here.',
+      description: 'Five aids make the app calmer.',
+      ways: 'How would you like to set the aids?',
+      recommended: 'Use the recommendation',
+      recommendedHint:
+        'Less motion, only your own reminders, no streaks, notices stay; the reading aid stays as it is.',
+      custom: 'Set them one by one',
+      customHint: 'Five switches; on means the aid is on.',
+      saveNote: 'Nothing is saved until you go on.',
       laterFull: '“Later” changes nothing.',
       laterQuick: '“Rest later” changes nothing.',
       motion: 'Reduce motion',
-      motionHint:
-        'On: the app’s transitions and animations are off; content appears in place at once.',
-      ownReminders: 'No morning overview and no early reminders',
+      motionHint: 'Transitions and animations are off; content appears at once.',
+      ownReminders: 'Only your own reminders',
       ownRemindersHint:
-        'On: the app sends no morning overview of today’s to-dos and no extra early reminders before appointments. Reminders you set on an entry yourself still come.',
-      noCounts: 'No streaks or reviews',
-      noCountsHint:
-        'On: recurring to-dos show no “n in a row”, habits no longest run, and “Up next” shows no “Look back on the week”.',
+        'No morning overview or early reminders; whatever you set on an entry still comes.',
+      noCounts: 'Hide streaks and reviews',
+      noCountsHint: 'No “n in a row”, no longest run and no week review.',
       toastStay: 'Notices stay',
-      toastStayHint:
-        'On: short notices at the bottom (for example “Task changed.” with “Undo”) stay until you tap “Close” or the action, or a new notice replaces them. Off: they disappear after 6 seconds; while you touch them, point at them with the mouse or are inside with the keyboard, they wait.',
+      toastStayHint: 'Short notices at the bottom stay until you close them.',
       readAid: 'Reading aid',
-      readAidHint:
-        'On: the beginnings of words in longer texts are bold, which guides the eye. Numbers and input fields stay without. Not preselected; try it if you like.',
-      where:
-        'You can change every switch later in Settings: motion, notices and reading aid under “Accessibility” (this device only), the reminders under “Calm reminders”, streaks and review under “Focus & attention”. Reminders, streaks and review apply on all your devices when sync is on.',
+      readAidHint: 'Word beginnings in longer texts turn bold and guide the eye.',
+      where: 'Later in Settings under “Accessibility”, “Calm reminders” and “Focus & attention”.',
     },
     tools: {
       title: 'Toolbox',
