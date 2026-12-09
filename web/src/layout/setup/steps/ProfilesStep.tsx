@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { deselectInSetup, enableModule, useModuleStates } from '@/core/modules/activation';
 import { availableManifests, isVisible } from '@/core/modules/available';
 import { setSettings, useSettings } from '@/core/settings/settings';
+import { useEntriesByModule } from '@/core/setup/hooks';
 import {
   diffSelection,
   modulesSwitchedOff,
   PROFILES,
   resolveProfile,
+  type ProfileKeep,
   toggleModule,
   withDependencies,
 } from '@/core/setup/profiles';
@@ -26,10 +28,27 @@ const toolNames = (ids: string[]) =>
 
 const nonDevTools = allTools.filter((tool) => tool.group !== 'dev');
 
+/** The vault's size is never shown (as in the storage view): it says only that it holds entries. */
+const NO_COUNT: ReadonlySet<string> = new Set(['accounts']);
+/** Card lines for what a profile leaves on; more than this many fold into one line. */
+const MAX_KEPT = 3;
+
+function keptLines(kept: readonly string[], entries: Readonly<Record<string, number>>): string[] {
+  const lines = kept.slice(0, MAX_KEPT).map((id) => {
+    const n = entries[id] ?? 0;
+    const name = names([id]);
+    if (n === 0) return s.keeps(name);
+    return NO_COUNT.has(id) ? s.keepsWithEntries(name) : s.keepsCount(name, n);
+  });
+  if (kept.length > MAX_KEPT) lines.push(s.keepsMore(kept.length - MAX_KEPT));
+  return lines;
+}
+
 /**
  * Profiles are presets; the switches are the fine selection. Nothing changes until "Weiter", and a
  * change that switches something off has to be confirmed after looking at the diff. Disabled
- * modules always keep their data.
+ * modules always keep their data. A profile leaves on what holds entries and the planner, and its
+ * card says so (QA round 8, E1); a switch below can still turn such a module off by hand.
  */
 export default function ProfilesStep({
   registerCommit,
@@ -50,6 +69,7 @@ export default function ProfilesStep({
   const [confirmed, setConfirmed] = useState(false);
   const [pickedId, setPickedId] = useState<string | undefined>();
   const [via, setVia] = useState<Record<string, string[]>>({});
+  const entries = useEntriesByModule();
 
   const current = useMemo(
     () =>
@@ -112,11 +132,14 @@ export default function ProfilesStep({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the commit callback reads the other selections at commit time
   }, [touched, changed, tools]);
 
-  if (!states) return null;
+  // The cards wait for the entry counts: without them a card would name a module with entries as switched off.
+  if (!states || !entries) return null;
+  // A profile never switches off what holds entries, nor the planner (QA round 8, E1).
+  const keep: ProfileKeep = { current, entries };
 
   const pick = (id: string) => {
     const profile = PROFILES.find((p) => p.id === id)!;
-    const r = resolveProfile(profile, availableManifests(), nonDevTools);
+    const r = resolveProfile(profile, availableManifests(), nonDevTools, keep);
     setPickedId(id);
     setVia(r.viaDependency);
     setConfirmed(false);
@@ -134,10 +157,8 @@ export default function ProfilesStep({
   const profileCards = (
     <ul className={patternStyles.gridList}>
       {shownProfiles.map((p) => {
-        const off = modulesSwitchedOff(
-          current,
-          resolveProfile(p, availableManifests(), nonDevTools),
-        );
+        const result = resolveProfile(p, availableManifests(), nonDevTools, keep);
+        const off = modulesSwitchedOff(current, result);
         const chosen = pickedId === p.id;
         return (
           <li key={p.id}>
@@ -147,6 +168,11 @@ export default function ProfilesStep({
               <p className={patternStyles.muted}>
                 {off.length ? `${s.switchesOff(names(off))} ${s.dataKept}` : s.switchesNothingOff}
               </p>
+              {keptLines(result.kept, entries).map((line) => (
+                <p key={line} className={patternStyles.muted} data-testid={`profile-${p.id}-kept`}>
+                  {line}
+                </p>
+              ))}
               <Button
                 data-testid={`profile-${p.id}`}
                 aria-pressed={chosen}

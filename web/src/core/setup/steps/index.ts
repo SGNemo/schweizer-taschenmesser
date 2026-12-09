@@ -25,6 +25,9 @@ export const CORE_STEPS: SetupStepDef[] = [
     },
     order: 10,
     since: 1,
+    // Language and text size apply at once, so what is shown is the answer (no name field since QA round 8, E4):
+    // "Weiter" settles the step even when tapped before the step's part has loaded.
+    settledByContinue: true,
     component: () => import('@/layout/setup/steps/BasicsStep'),
   },
   {

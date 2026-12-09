@@ -7,12 +7,13 @@ import { setChecklistHidden } from '@/core/setup/state';
 import { t } from '@/strings';
 import { Badge, Button, Card, Icon, patternStyles, useCardActionVariant } from '@/ui';
 import styles from './ChecklistCard.module.css';
+import { openLine } from './openLine';
 
 const MAX_SHOWN = 5;
 
 /**
  * What is still open of the setup, as one slim line on the overview (QA round 7, Ü3: the card of up to 400 px pushed
- * „Jetzt wichtig“ off the first screen): the progress, „Einrichtung fortsetzen“, the open steps behind one disclosure,
+ * „Jetzt wichtig“ off the first screen): what is open by name (no „x von 14“, QA round 8, E2), „Einrichtung fortsetzen“, the open steps behind one disclosure,
  * „Ausblenden“. Hidden once everything is done, and once the app holds entries – unless the move from another app
  * („Umzug“, which brings entries by design) is still open.
  */
@@ -40,7 +41,7 @@ export function ChecklistCard() {
       <Card>
         <div className={styles.line}>
           <h2 className={styles.title}>{t.setup.title}</h2>
-          <p className={styles.progress}>{t.setup.checklistProgress(list.done, list.total)}</p>
+          <p className={styles.progress}>{openLine(list.open)}</p>
           <div className={styles.actions}>
             <Button variant={resumeVariant} onClick={() => open()}>
               {t.setup.resume}
@@ -60,12 +61,6 @@ export function ChecklistCard() {
           </div>
         </div>
         <div id={listId} hidden={!expanded} className={styles.steps}>
-          <progress
-            value={list.done}
-            max={list.total}
-            aria-label={t.setup.progressLabel}
-            style={{ width: '100%' }}
-          />
           <ul
             style={{
               listStyle: 'none',

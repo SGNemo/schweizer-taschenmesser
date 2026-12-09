@@ -25,9 +25,20 @@ import {
 import type { SetupCtx, SetupStepDef, SetupStepProps } from '@/core/setup/types';
 import { t } from '@/strings';
 import { tSettingsV31 } from '@/strings.settingsV31';
-import { Badge, Button, Dialog, EmptyState, HeadEyebrow, HeadSurface, ReadableText } from '@/ui';
+import {
+  Badge,
+  Button,
+  Dialog,
+  EmptyState,
+  HeadEyebrow,
+  HeadSurface,
+  PHONE_QUERY,
+  ReadableText,
+  useMediaQuery,
+} from '@/ui';
 import { Ring } from '@/ui/identity';
 import { PageContainer, PageFallback } from '../PageContainer';
+import { openLine } from './openLine';
 import { StepPrimaryContext } from './stepPrimary';
 import styles from './SetupWizard.module.css';
 
@@ -45,10 +56,18 @@ function quickTitle(step: SetupStepDef): string {
   return q ? q.title : step.title;
 }
 
+/** The short description of a first-run question; the phone names its own way to the library (QA round 8, E5). */
+function quickDescription(
+  quick: { description: string; descriptionPhone?: string },
+  phone: boolean,
+) {
+  return phone && quick.descriptionPhone ? quick.descriptionPhone : quick.description;
+}
+
 /**
  * The whole way at a glance (A02, round 5): every question or step with its state, the current one
- * marked, and in the questions also what comes afterwards – so "Frage 3 von 4" and the checklist's
- * "x von y" never contradict each other.
+ * marked, and in the questions also what comes afterwards. Only the questions carry a number
+ * ("Frage 3 von 5"); the steps after them are listed by name (QA round 8, E2).
  */
 function StepOverview({
   items,
@@ -86,9 +105,7 @@ function StepOverview({
       }}
       data-testid="setup-overview"
     >
-      <summary>
-        {quick ? t.setup.overviewQuestions(items.length) : t.setup.overviewSteps(items.length)}
-      </summary>
+      <summary>{quick ? t.setup.overviewQuestions(items.length) : t.setup.overviewSteps}</summary>
       <ol className={styles.overviewList}>
         {items.map((s) => (
           <li key={s.id} aria-current={s.id === current ? 'step' : undefined}>
@@ -121,11 +138,18 @@ function StepView({ step, ...props }: SetupStepProps & { step: SetupStepDef }) {
 const SETUP_HUE = 'fern';
 
 /**
- * Head of a step (settings identity v3.1): a compact tinted surface in the setup hue with the plate, "Schritt n von m"
- * and the step signature – one dot per step, the done ones filled in the hue, the current one ringed. The track is the
- * progress bar for assistive tech; the dots are decoration.
+ * Head of a step (settings identity v3.1): a compact tinted surface in the setup hue with the plate and the label. In
+ * the questions it also carries "Frage n von m" and the step signature – one dot per question, the done ones filled in
+ * the hue, the current one ringed; the track is the progress bar for assistive tech, the dots are decoration. The
+ * steps after the questions have no count and no track: one measure only (QA round 8, E2).
  */
-function StepHead({ position, of, label }: { position: number; of: number; label: string }) {
+function StepHead({
+  progress,
+  label,
+}: {
+  progress?: { position: number; of: number };
+  label: string;
+}) {
   return (
     <HeadSurface
       className={styles.head}
@@ -136,23 +160,31 @@ function StepHead({ position, of, label }: { position: number; of: number; label
     >
       {/* The dialog title already says "Einrichtung": the eyebrow carries the position instead. */}
       <HeadEyebrow icon="checklist">{label}</HeadEyebrow>
-      <div
-        className={styles.track}
-        role="progressbar"
-        aria-label={t.setup.progressLabel}
-        aria-valuemin={0}
-        aria-valuemax={of}
-        aria-valuenow={position}
-      >
-        {Array.from({ length: of }, (_, i) => (
-          <span
-            key={i}
-            className={styles.dot}
-            data-state={i + 1 < position ? 'done' : i + 1 === position ? 'current' : 'open'}
-            aria-hidden="true"
-          />
-        ))}
-      </div>
+      {progress ? (
+        <div
+          className={styles.track}
+          role="progressbar"
+          aria-label={t.setup.progressLabel}
+          aria-valuemin={0}
+          aria-valuemax={progress.of}
+          aria-valuenow={progress.position}
+        >
+          {Array.from({ length: progress.of }, (_, i) => (
+            <span
+              key={i}
+              className={styles.dot}
+              data-state={
+                i + 1 < progress.position
+                  ? 'done'
+                  : i + 1 === progress.position
+                    ? 'current'
+                    : 'open'
+              }
+              aria-hidden="true"
+            />
+          ))}
+        </div>
+      ) : null}
     </HeadSurface>
   );
 }
@@ -189,6 +221,7 @@ export function SetupWizard({ onClose, stepId, steps = allSetupSteps }: Props) {
   const [overviewOpen, setOverviewOpen] = useState<boolean | null>(null);
   const commit = useRef<(() => Promise<void | 'skipped'>) | null>(null);
   const cancelled = useRef(false);
+  const phone = useMediaQuery(PHONE_QUERY);
 
   // Load the applicable steps once.
   useEffect(() => {
@@ -270,8 +303,16 @@ export function SetupWizard({ onClose, stepId, steps = allSetupSteps }: Props) {
     }
     setBusy(false);
     if (cancelled.current) return;
-    if (continueOutcome(step, committed, outcome) === 'skipped') await markStepSkipped(step.id);
-    else await markStepDone(step.id);
+    // In the questions the next open one is noted, so a reload (or "Fortsetzen") continues at it as a question
+    // (QA round 8, E2) – also after "Zurück" to an answered question.
+    const nextQuick =
+      view === 'quick' && state
+        ? quickSteps.slice(quickIndex + 1).find((q) => stepProgress(state, q.id) === 'open')
+        : undefined;
+    const at = nextQuick ? { step: nextQuick.id, quick: true } : undefined;
+    if (continueOutcome(step, committed, outcome) === 'skipped')
+      await markStepSkipped(step.id, undefined, at);
+    else await markStepDone(step.id, undefined, at);
     if (view === 'quick') nextQuestion();
     else go(index + 1);
   }
@@ -376,21 +417,19 @@ export function SetupWizard({ onClose, stepId, steps = allSetupSteps }: Props) {
       </div>
     );
   } else if (view === 'summary') {
-    const doneCount = counted.filter(
-      (s) => stepProgress(state, s.id, auto.has(s.id)) === 'done',
-    ).length;
+    const openSteps = counted.filter((s) => stepProgress(state, s.id, auto.has(s.id)) !== 'done');
     body = (
       <div className={styles.body} data-testid="setup-summary">
         <h3 className={styles.stepTitle}>{t.setup.summaryTitle}</h3>
         <p className={styles.desc}>
           <ReadableText text={t.setup.summaryIntro} />
         </p>
-        {doneCount === counted.length && counted.length > 0 ? (
+        {openSteps.length === 0 && counted.length > 0 ? (
           <EmptyState
             title={tSettingsV31.get().setup.doneTitle}
             motif={
               <Ring
-                label={t.setup.checklistProgress(doneCount, counted.length)}
+                label={tSettingsV31.get().setup.doneTitle}
                 parts={[{ label: '', share: 1 }]}
                 size={5}
               />
@@ -400,9 +439,7 @@ export function SetupWizard({ onClose, stepId, steps = allSetupSteps }: Props) {
             <p>{tSettingsV31.get().setup.doneLine}</p>
           </EmptyState>
         ) : null}
-        {doneCount < counted.length ? (
-          <p className={styles.meta}>{t.setup.checklistProgress(doneCount, counted.length)}</p>
-        ) : null}
+        {openSteps.length > 0 ? <p className={styles.meta}>{openLine(openSteps)}</p> : null}
         <ul className={styles.list}>
           {counted.map((s) => {
             const i = list.findIndex((x) => x.id === s.id);
@@ -442,15 +479,14 @@ export function SetupWizard({ onClose, stepId, steps = allSetupSteps }: Props) {
     const isQuick = view === 'quick';
     const quickText = t.setup.quick[step.id.replace('core.', '') as keyof typeof t.setup.quick];
     const position = isQuick ? quickIndex + 1 : numberOf(step);
-    const of = isQuick ? quickSteps.length : counted.length;
+    const of = quickSteps.length;
     const last = isQuick ? quickIndex + 1 >= quickSteps.length : index + 1 >= total;
     body = (
       <div className={styles.body} key={step.id}>
         {position > 0 ? (
           <StepHead
-            position={position}
-            of={of}
-            label={isQuick ? t.setup.questionOf(position, of) : t.setup.stepOf(position, of)}
+            progress={isQuick ? { position, of } : undefined}
+            label={isQuick ? t.setup.questionOf(position, of) : t.setup.stepsLabel}
           />
         ) : null}
         <StepOverview
@@ -463,7 +499,9 @@ export function SetupWizard({ onClose, stepId, steps = allSetupSteps }: Props) {
         />
         <h3 className={styles.stepTitle}>{isQuick && quickText ? quickText.title : step.title}</h3>
         <p className={styles.desc}>
-          <ReadableText text={isQuick && quickText ? quickText.description : step.description} />
+          <ReadableText
+            text={isQuick && quickText ? quickDescription(quickText, phone) : step.description}
+          />
         </p>
         <Suspense fallback={<PageFallback />}>
           <StepPrimaryContext.Provider value={setStepPrimary}>
