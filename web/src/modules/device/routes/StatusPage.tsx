@@ -11,7 +11,7 @@ import PhoneFacts from '../components/PhoneFacts';
 import { SpecsBlock } from '../components/Specs';
 import { StateScene } from '../components/StateScene';
 import { StatusCardLine } from '../components/StatusCardLine';
-import { lookCount, useDeviceStatus } from '../useDeviceStatus';
+import { useDeviceStatus } from '../useDeviceStatus';
 import { useLiveSystem, usePaused } from '../useLive';
 import styles from './StatusPage.module.css';
 import { tBackup } from '@/strings.backup';
@@ -27,7 +27,7 @@ import { tDevice } from '@/strings.device';
  * hardware passport on the PC (`DesktopFacts`), battery and a short passport on the phone (`PhoneFacts`).
  */
 export default function StatusPage() {
-  const { groups, look, noBackup, ready } = useDeviceStatus();
+  const { groups, look, counted, noBackup, ready } = useDeviceStatus();
   // This page shows and explains (live load, drives, passport); acting – cleaning up, finding big folders – is
   // "Dieser PC"'s job, so the desktop page points there.
   const kind = getPlatform().kind;
@@ -49,11 +49,11 @@ export default function StatusPage() {
               while only the backup is missing: said, never red), else which lines. */}
           <div data-testid="device-summary">
             <HeroFigure
-              value={String(lookCount(look, noBackup))}
-              unit={tDevice.page.figureUnit(lookCount(look, noBackup))}
+              value={String(counted.length)}
+              unit={tDevice.page.figureUnit(counted.length)}
               detail={
                 look.length > 0
-                  ? look.map((l) => l.title).join(', ')
+                  ? counted.map((l) => l.title).join(', ')
                   : noBackup
                     ? tDevice.summary.noBackup
                     : tDevice.summary.ok

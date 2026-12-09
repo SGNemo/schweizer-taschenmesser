@@ -29,7 +29,7 @@ export default function RoutinesWidget() {
   return (
     <ChecklistWidget
       loading={!all}
-      empty={all && all.length > 0 ? tRoutines.nothingDue : tRoutines.empty}
+      empty={all && all.length > 0 ? tRoutines.nothingDue : tRoutines.widgetEmpty}
       emptyAction={
         all && all.length > 0 ? undefined : { label: tRoutines.add, to: '/routines?new=1' }
       }
