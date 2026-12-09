@@ -19,7 +19,7 @@
  *   node scripts/check-bundle.mjs --if-stale     rebuild only when a source is newer than the last build
  *                                                (used by `npm run check`, so a repeat run takes seconds)
  *   node scripts/check-bundle.mjs --build-only   only the build (used by playwright.coldstart.config.ts)
- *   node scripts/check-bundle.mjs --dir dist     report on another build folder (needs VITE_BUNDLE_REPORT=1)
+ *   node scripts/check-bundle.mjs --dir <folder>  report on another build folder (built with VITE_BUNDLE_REPORT=1)
  *   node scripts/check-bundle.mjs --budget <path>       compare with another budget file
  *   node scripts/check-bundle.mjs --enforce             blocking (CI): exit 1 on a gate error or nothing to measure
  *   node scripts/check-bundle.mjs --base-budget <path>  budget of the PR's base commit (checks raises; missing = none)
@@ -81,7 +81,7 @@ function nothingToMeasure(message) {
   if (enforce)
     fail(
       [message],
-      'Fix: the CI build has to write the Vite manifest (VITE_BUNDLE_REPORT=1) and scripts/bundle-budget.json has to exist.',
+      'Fix: the measured build has to be made with VITE_BUNDLE_REPORT=1 (check-bundle.mjs does that unless --dir/--no-build) and the budget file has to exist.',
     );
   console.error(message);
   process.exit(0);

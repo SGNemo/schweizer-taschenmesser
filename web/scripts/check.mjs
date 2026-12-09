@@ -8,7 +8,7 @@
  * three run in parallel and the tools reuse their caches under node_modules/.cache, so a repeat run
  * after a small edit takes seconds. Output of every check is shown after all have finished.
  * The bundle budget (scripts/check-bundle.mjs) runs alongside as a warning only: it never fails this gate.
- * CI runs it with `--enforce` on the E2E build, where the critical path over budget blocks the PR.
+ * CI (job Web static) runs it with `--enforce` on the production build, where the critical path over budget blocks.
  * It rebuilds dist-bundle/ only when a source is newer than the last build (`--if-stale`), so a repeat run
  * without changes stays at seconds; after an edit it costs one production build. CHECK_BUNDLE=0 skips it.
  */
