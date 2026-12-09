@@ -98,8 +98,8 @@ status line (`core/net/OnlineChunk.tsx`, `strings.offline.ts`); back online "Ern
 Chromium remembers a failed dynamic import for the page. Proof: `web/e2e/offline.spec.ts`.
 
 ## Budget
-`web/scripts/bundle-budget.json` (+5 % tolerance): critical path 615 396 B gzip, 68 requests, 313 precache files,
-4 728 579 B precached. `npm run check` shows WARN when over (never fails); CI (Web static) blocks on the critical path.
+`web/scripts/bundle-budget.json` (+5 % tolerance; current limits are in that file). At the time of this report (2026-10): critical path 615 396 B gzip, 68 requests, 313 precache files,
+4 728 579 B precached. `npm run check` shows WARN when over (never fails); CI (Web static) blocks pull requests on the critical path, other events (push, nightly, dispatch) only warn.
 Intended change: `npm run check:bundle -- --baseline --reason "<why>"`, commit the JSON, PR label `bundle-budget`.
 
 ## Decided without asking (calmer/safer option)
