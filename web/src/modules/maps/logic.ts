@@ -296,3 +296,36 @@ export const isHttpsUrl = (url: string): boolean => /^https:\/\/[^\s/]+(\/\S*)?$
 /** Fills a tile template. */
 export const tileUrl = (template: string, z: number, x: number, y: number): string =>
   template.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y));
+
+/* ------------------------------------------------------------------ pins on the screen */
+
+/** One spot on the map: a single pin, or a group of pins that would cover each other. */
+export interface PinSpot {
+  x: number;
+  y: number;
+  ids: string[];
+  labels: string[];
+}
+
+/**
+ * Lays pins out so that no two overlap (WCAG 2.5.8: a target that another covers is too small): a pin whose box
+ * (`size` square, tip at the point) would touch an earlier spot's box joins that spot. Pins whose box lies under
+ * something on top of the map (`covered`: the search, the phone sheet, the zoom buttons) are left out: there they
+ * could neither be seen nor tapped, and the list holds every place. Such a pin is not counted in a nearby group either.
+ */
+export function pinSpots(
+  pins: readonly { id: string; label: string; x: number; y: number }[],
+  covered: (left: number, top: number, right: number, bottom: number) => boolean,
+  size = 44,
+): PinSpot[] {
+  const spots: PinSpot[] = [];
+  for (const p of pins) {
+    if (covered(p.x - size / 2, p.y - size, p.x + size / 2, p.y)) continue;
+    const near = spots.find((s) => Math.abs(s.x - p.x) < size && Math.abs(s.y - p.y) < size);
+    if (near) {
+      near.ids.push(p.id);
+      near.labels.push(p.label);
+    } else spots.push({ x: p.x, y: p.y, ids: [p.id], labels: [p.label] });
+  }
+  return spots;
+}

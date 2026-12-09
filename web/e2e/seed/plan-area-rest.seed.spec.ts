@@ -12,17 +12,10 @@ import { checkPlanPage, type PageRule } from './planArea';
  */
 const PAGES: PageRule[] = [
   { path: '/planner', colouredMax: 10, tabsMin: 0, figure: true, action: false },
-  { path: '/maps', colouredMax: 10, tabsMin: 3, figure: true, action: true },
-  // U41 (#1230) took the routes list's -12 px margin away (nothing may reach into the head's gap): the first row's
-  // text sits at 226 px until the phone head shrinks with HD1 (docs/design/qa7-heads); then back to 220.
-  {
-    path: '/maps?view=routes',
-    colouredMax: 10,
-    tabsMin: 3,
-    figure: true,
-    action: true,
-    contentYMax: 230,
-  },
+  // K1a moved "Orte · Routen" into the list: the maps head has no tab row any more.
+  { path: '/maps', colouredMax: 10, tabsMin: 0, figure: true, action: true },
+  // K1a: the map stage starts under the head (phone 174 px), so the routes list's exception of 230 px went.
+  { path: '/maps?view=routes', colouredMax: 10, tabsMin: 0, figure: true, action: true },
 ];
 
 test.describe('plan area, Planer and Karten on tone steps (package 0b-4b, part 2)', () => {

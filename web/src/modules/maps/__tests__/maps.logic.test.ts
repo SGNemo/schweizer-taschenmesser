@@ -5,6 +5,7 @@ import {
   fitView,
   formatDistance,
   fromScreen,
+  pinSpots,
   isHttpsUrl,
   isTileTemplate,
   panBy,
@@ -189,5 +190,46 @@ describe('tile and service addresses', () => {
     expect(tileUrl('https://t.test/{z}/{x}/{y}.png', 12, 2181, 1417)).toBe(
       'https://t.test/12/2181/1417.png',
     );
+  });
+});
+
+describe('pinSpots', () => {
+  const free = () => false;
+  it('keeps pins apart that do not touch, groups pins that would cover each other', () => {
+    const spots = pinSpots(
+      [
+        { id: 'a', label: 'A', x: 100, y: 100 },
+        { id: 'b', label: 'B', x: 120, y: 110 },
+        { id: 'c', label: 'C', x: 200, y: 100 },
+      ],
+      free,
+    );
+    expect(spots.map((s) => s.ids)).toEqual([['a', 'b'], ['c']]);
+    expect(spots[0]).toMatchObject({ x: 100, y: 100, labels: ['A', 'B'] });
+  });
+
+  it('no two spots overlap: boxes are at least one pin apart on one axis', () => {
+    const pins = Array.from({ length: 40 }, (_, i) => ({
+      id: String(i),
+      label: String(i),
+      x: (i * 37) % 300,
+      y: (i * 53) % 200,
+    }));
+    const spots = pinSpots(pins, free);
+    for (const a of spots)
+      for (const b of spots)
+        if (a !== b) expect(Math.abs(a.x - b.x) >= 44 || Math.abs(a.y - b.y) >= 44).toBe(true);
+    expect(spots.flatMap((s) => s.ids).sort()).toEqual(pins.map((p) => p.id).sort());
+  });
+
+  it('leaves out pins whose box lies under something on the map', () => {
+    const spots = pinSpots(
+      [
+        { id: 'top', label: 'T', x: 100, y: 50 },
+        { id: 'ok', label: 'O', x: 100, y: 200 },
+      ],
+      (_l, top) => top < 64,
+    );
+    expect(spots.map((s) => s.ids)).toEqual([['ok']]);
   });
 });
