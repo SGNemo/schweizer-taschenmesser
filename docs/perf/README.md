@@ -58,7 +58,7 @@ What the text answers:
 - MODULES: from the click to the painted heading and to quiet, first and later visits.
 - Header: WebView2 version, display scaling, GPU renderer, page-start times, number of files loaded before the recording.
 
-**Page arrival variants (package D).** Einstellungen → Entwickler → Seitenwechsel switches, on this device only, the page crossfade (120 ms linear = the default, 60 ms ease-out, none) and the first-read hold of weather and music (on/off; off = the late layout from the first frame). Release builds always use the default. In the lab: `FEEL_ARRIVAL=<linear120|out60|none>,<hold|nohold>` for `measure:feel` and the seed specs; `AB_ENV_BEFORE` / `AB_ENV_AFTER` let `measure:feel:ab` compare two variants on one build (metrics `visible50` / `visible`: page opacity ≥ 0.5 / ≥ 0.95 with the heading there and nothing held); frame series: `npx playwright test -c playwright.arrival.config.ts`.
+**Page arrival variants (package D).** Einstellungen → Entwickler → Seitenwechsel switches, on this device only, the page crossfade (120 ms linear = the default, 60 ms ease-out, none) and the first-read hold of weather and music (on/off; off = the late layout from the first frame). Release builds always use the default. In the lab: `FEEL_ARRIVAL=<linear120|out60|none>,<hold|nohold>` for `measure:feel` and the seed specs; `AB_ENV_BEFORE` / `AB_ENV_AFTER` let `measure:feel:ab` compare two variants on one build (metrics `visible50` / `visible`: page opacity ≥ 0.5 / ≥ 0.95 with the heading there and nothing held); frame series: `npm run measure:arrival`.
 
 ## Open points, ranked (2026-12-08)
 

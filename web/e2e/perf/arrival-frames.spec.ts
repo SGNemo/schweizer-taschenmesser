@@ -7,7 +7,7 @@ import { startSeeded } from '../seed/guards';
 import { mockWeather, pickWeatherPlace } from '../weather-mock';
 
 /**
- * Frame series of a page arrival (manual tooling, not in CI: `npx playwright test -c playwright.arrival.config.ts`), for
+ * Frame series of a page arrival (manual tooling, not in CI: `npm run measure:arrival`), for
  * the "Seitenwechsel" decision (docs/perf/README.md, package D). Per variant of the Dev-Preview setting
  * (`layout/arrival/devArrival.ts`): overview → calendar and calendar → finance (from the click to SWITCH_MS after it),
  * and the first visit of /weather (to WEATHER_MS: the first-read hold's bound is 600 ms), every composited frame through
