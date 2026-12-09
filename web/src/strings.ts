@@ -4566,11 +4566,8 @@ export const de = {
         'Magnet-Links und .torrent-Dateien, die du selbst einfügst oder öffnest. Nemo sucht nichts und empfiehlt keine Seiten.',
       hint: 'Nur für legale Inhalte. Beim Herunterladen lädst du zugleich hoch.',
       off: {
-        title: 'BitTorrent ist aus',
         body: 'Der Torrent-Teil ist ausgeschaltet. Der Schalter gilt nur auf diesem PC; deine Torrents bleiben gespeichert. Beim Einschalten kommt vorher ein kurzer Hinweis.',
-        turnOn: 'Torrent-Teil einschalten',
       },
-      turnOff: 'Torrent-Teil ausschalten',
       deviceOnly:
         'Torrent-Schalter und Ordner gelten nur auf diesem PC. Ein Schalter-Wechsel startet BitTorrent kurz neu.',
       stopped:

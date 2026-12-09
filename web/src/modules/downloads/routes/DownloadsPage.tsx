@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
+import { useArrivals, type ArrivalGroup } from '@/core/modules/arrivals';
+import type { Arrival } from '@/core/modules/types';
+import { sendLine, sendToDevice, useDeviceTargets } from '@/core/exchange/send';
+import { useUiStore } from '@/stores/ui';
 import { getPlatform } from '@/core/platform';
 import type { DownloadJob } from '@/core/platform/downloads';
 import { useSettings } from '@/core/settings/settings';
@@ -13,7 +17,6 @@ import {
   FormActions,
   Icon,
   IconButton,
-  PageAction,
   PageHeader,
   Segmented,
   SplitView,
@@ -24,25 +27,21 @@ import {
 import { formatNumber } from '@/core/i18n/format';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
 import { DownloadsEmpty } from '../components/DownloadsEmpty';
+import { SourcesEmpty } from '../components/SourcesEmpty';
 import { FileDetail, type FileDetailContent } from '../components/FileDetail';
 import { FileTile, type TileTone } from '../components/FileTile';
 import tileStyles from '../components/FileTile.module.css';
 import { extensionOf, kindOf } from '../components/fileKind';
-import {
-  bandSummary,
-  etaSeconds,
-  formatBytes,
-  formatEta,
-  matchesFilter,
-  percent,
-  type JobFilter,
-} from '../lib/format';
+import { bandSummary, etaSeconds, formatBytes, formatEta, percent } from '../lib/format';
+import { hostOf, markNew, sendableAddress, seenAt } from '../lib/arrivals';
+import { ARRIVAL_TONE, ArrivalTile, arrivalDetail } from './ArrivalTile';
 import { settingsRepo } from '@/core/settings/settings';
 import { adoptSyncedOnce, readDevicePrefs, setDevicePrefs } from '../devicePrefs';
 import { settings, type DownloadsPrefs } from '../settings';
 import { ensureWatching, useJobs } from '../store';
 import { useTorrents } from '../torrentStore';
 import {
+  TORRENT_TILE_ID,
   TorrentSection,
   asTorrentSource,
   torrentDetail,
@@ -50,21 +49,33 @@ import {
 } from './TorrentSection';
 import styles from './DownloadsPage.module.css';
 import { tDownloads } from '@/strings.downloads';
+import { tExchange } from '@/strings.exchange';
 
 const ERRORS = ['scheme', 'url', 'dir', 'hash', 'blocked'] as const;
 
-/** The tile picked for the detail: a plain download or a torrent (their ids are separate). */
-type Picked = { kind: 'job' | 'torrent'; id: number };
+/** The tile picked for the detail: a plain download, a torrent (their ids are separate) or another module's arrival. */
+type Picked =
+  { kind: 'job' | 'torrent'; id: number } | { kind: 'arrival'; module: string; key: string };
+
+/** The Eingang's source filter (L1): shown only when files came from more than one source. */
+type SourceFilter = 'all' | 'web' | 'exchange';
+
+/** One tile of the Eingang: a plain download or a file another module received. */
+type Entry =
+  | { type: 'job'; job: DownloadJob; at: number }
+  | { type: 'arrival'; group: ArrivalGroup; item: Arrival; at: number };
 
 export default function DownloadsPage() {
   const platform = getPlatform().downloads;
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const jobs = useJobs((s) => s.jobs);
   const torrents = useTorrents((s) => s.torrents);
+  const arrivals = useArrivals();
   const [stored] = useSettings('module.downloads', settings.schema, settings.defaults);
   const prefs = (stored ?? settings.defaults) as DownloadsPrefs;
 
-  const [filter, setFilter] = useState<JobFilter>('all');
+  const [filter, setFilter] = useState<SourceFilter>('all');
   const [adding, setAdding] = useState<string | null>(null);
   // A magnet link / .torrent path from `?add=` (OS association, browser): the torrent dialog takes it.
   const [incoming, setIncoming] = useState<TorrentIncoming | null>(null);
@@ -89,7 +100,7 @@ export default function DownloadsPage() {
     if (platform.supported) void platform.setLimit(Math.round(prefs.limitKb * 1024));
   }, [platform, prefs.limitKb]);
 
-  // `?add=<address>` (from the browser or the widget) opens the add dialog; nothing starts by itself.
+  // `?add=<address>` (the browser's „Ordner wählen …“, the widget, the OS) opens the add dialog; nothing starts by itself.
   useEffect(() => {
     if (!params.has('add')) return;
     const url = params.get('add') ?? '';
@@ -111,7 +122,25 @@ export default function DownloadsPage() {
 
   const all = jobs ?? [];
   const summary = bandSummary(all);
-  const shown = all.filter((j) => matchesFilter(j.state, filter));
+  const received = (arrivals ?? []).flatMap((group) =>
+    group.items.map((item): Entry => ({ type: 'arrival', group, item, at: item.at })),
+  );
+  const web = all.map((job): Entry => ({ type: 'job', job, at: seenAt(job.id) }));
+  const sources = (web.length > 0 ? 1 : 0) + (received.length > 0 ? 1 : 0);
+  const effective: SourceFilter = sources > 1 ? filter : 'all';
+  const entries = [
+    ...(effective === 'exchange' ? [] : web),
+    ...(effective === 'web' ? [] : received),
+  ].sort(byNewest);
+  const coming = entries.filter((e) => entryTone(e) === 'run' || entryTone(e) === 'wait');
+  const missed = entries.filter((e) => entryTone(e) === 'problem');
+  const arrived = entries.filter((e) => entryTone(e) === 'done');
+  // Each source shows as soon as it is known; the empty state waits for both, so it never flashes before the exchange
+  // answers (and a source that never answers does not hide the other). Torrents in the list are not „nothing“ either.
+  const any = web.length + received.length > 0;
+  const nothing = !any && !torrents?.length && jobs !== undefined && arrivals !== undefined;
+  // One source left: the filter goes back to „Alle“, so an old choice does not come back by itself with the second.
+  if (sources <= 1 && filter !== 'all') setFilter('all');
   // The most recently started job (highest id) opens its folder: the quick way to the target folder.
   const latest = all.reduce<DownloadJob | undefined>(
     (a, j) => (!a || j.id > a.id ? j : a),
@@ -121,6 +150,13 @@ export default function DownloadsPage() {
   const pickedJob = picked?.kind === 'job' ? all.find((j) => j.id === picked.id) : undefined;
   const pickedTorrent =
     picked?.kind === 'torrent' ? torrents?.find((x) => x.id === picked.id) : undefined;
+  const pickedArrival =
+    picked?.kind === 'arrival'
+      ? received.find(
+          (e): e is Extract<Entry, { type: 'arrival' }> =>
+            e.type === 'arrival' && e.group.moduleId === picked.module && e.item.key === picked.key,
+        )
+      : undefined;
   const close = () => setPicked(null);
   const detail: FileDetailContent | null = pickedJob
     ? jobDetail(pickedJob, {
@@ -138,12 +174,42 @@ export default function DownloadsPage() {
           if (!wide) close();
           setDeletingTorrent(pickedTorrent);
         })
-      : null;
+      : pickedArrival
+        ? arrivalDetail(pickedArrival.group, pickedArrival.item, () => {
+            close();
+            void navigate(pickedArrival.group.source.page);
+          })
+        : null;
   // The picked item is gone (removed, or the torrent list went with an engine stop): the pick goes too, so a
   // torrent that comes back under the same id after a restart does not reopen its detail by itself.
   if (picked && detail === null) setPicked(null);
-  const toggle = (next: Picked) =>
-    setPicked((p) => (p && p.kind === next.kind && p.id === next.id ? null : next));
+  const isPicked = (next: Picked) =>
+    picked !== null &&
+    picked.kind === next.kind &&
+    (next.kind === 'arrival'
+      ? picked.kind === 'arrival' && picked.module === next.module && picked.key === next.key
+      : picked.kind !== 'arrival' && picked.id === next.id);
+  const toggle = (next: Picked) => setPicked(isPicked(next) ? null : next);
+
+  const tile = (e: Entry) =>
+    e.type === 'job' ? (
+      <JobTile
+        key={`job-${e.job.id}`}
+        job={e.job}
+        current={isPicked({ kind: 'job', id: e.job.id })}
+        onOpen={() => toggle({ kind: 'job', id: e.job.id })}
+        onVerify={() => setVerifying(e.job)}
+        onDeleteData={() => setDeleting(e.job)}
+      />
+    ) : (
+      <ArrivalTile
+        key={`${e.group.moduleId}-${e.item.key}`}
+        group={e.group}
+        item={e.item}
+        current={isPicked({ kind: 'arrival', module: e.group.moduleId, key: e.item.key })}
+        onOpen={() => toggle({ kind: 'arrival', module: e.group.moduleId, key: e.item.key })}
+      />
+    );
 
   return (
     <>
@@ -161,20 +227,12 @@ export default function DownloadsPage() {
         </HeroSlot>
       ) : null}
       <PageHeader title={t.downloads.meta.name}>
-        {/* The page's one entry; an empty page's own button is filled instead. */}
-        <PageAction
-          short={tDownloads.band.short}
-          variant={jobs && jobs.length === 0 ? 'secondary' : 'primary'}
-          onClick={() => setAdding('')}
-        >
-          <Icon name="plus" size={18} />
-          {tDownloads.add.button}
-        </PageAction>
-        {/* QA 7 (HD3): the way to the target folder is rare – in the head's ⋯ beside the gear, no second text button. */}
+        {/* L1: the Eingang has no typing on top – a pasted address and the target folder wait in the head's ⋯. */}
         <StartDataMenu
           moduleId="downloads"
-          items={
-            latest
+          items={[
+            { id: 'paste', label: tDownloads.actions.paste, onSelect: () => setAdding('') },
+            ...(latest
               ? [
                   {
                     id: 'folder',
@@ -182,61 +240,73 @@ export default function DownloadsPage() {
                     onSelect: () => void platform.reveal(latest.id),
                   },
                 ]
-              : []
-          }
+              : []),
+          ]}
         />
       </PageHeader>
       {/* The promise stands once, as one quiet line beside the filter (P8), not as a paragraph on top. */}
-      <div className={styles.bar}>
-        {all.length > 0 ? (
-          <Segmented
-            label={tDownloads.filter.label}
-            value={filter}
-            options={[
-              { value: 'all', label: tDownloads.filter.all },
-              { value: 'active', label: tDownloads.filter.active },
-              { value: 'done', label: tDownloads.filter.done },
-              { value: 'problems', label: tDownloads.filter.problems },
-            ]}
-            onChange={(v) => setFilter(v as JobFilter)}
-          />
-        ) : null}
-        <p className={styles.safe}>
-          <Icon name="lock" size={16} />
-          <span>{tDownloads.hint}</span>
-        </p>
-      </div>
+      {!any ? null : (
+        <div className={styles.bar}>
+          {sources > 1 ? (
+            <Segmented
+              label={tDownloads.source.label}
+              value={effective}
+              options={[
+                { value: 'all', label: tDownloads.source.all },
+                { value: 'web', label: tDownloads.source.web },
+                { value: 'exchange', label: tDownloads.source.exchange },
+              ]}
+              onChange={(v) => setFilter(v as SourceFilter)}
+            />
+          ) : null}
+          <p className={styles.safe}>
+            <Icon name="lock" size={16} />
+            <span>{tDownloads.hint}</span>
+          </p>
+        </div>
+      )}
 
       <SplitView
         enabled={wide && detail !== null}
         asideLabel={tDownloads.detail.label}
         aside={<FileDetail wide content={detail} label={tDownloads.detail.label} onClose={close} />}
       >
-        {jobs && jobs.length === 0 ? (
-          <DownloadsEmpty title={tDownloads.empty.title}>
-            <p>{tDownloads.empty.body}</p>
-            <Button variant="primary" onClick={() => setAdding('')}>
-              {tDownloads.add.button}
-            </Button>
-          </DownloadsEmpty>
+        {nothing ? (
+          <SourcesEmpty onPaste={() => setAdding('')} torrentTile={TORRENT_TILE_ID} />
         ) : null}
 
-        {jobs && jobs.length > 0 && shown.length === 0 ? (
-          <p className={styles.hint}>{tDownloads.filter.none}</p>
+        {coming.length > 0 ? (
+          <section className={styles.section} aria-labelledby="downloads-coming">
+            <h2 id="downloads-coming" className={styles.sectionTitle}>
+              {tDownloads.sections.coming}
+            </h2>
+            <ul className={tileStyles.grid} data-testid="downloads-coming">
+              {coming.map(tile)}
+            </ul>
+          </section>
         ) : null}
 
-        <ul className={tileStyles.grid} aria-label={t.downloads.meta.name}>
-          {shown.map((j) => (
-            <JobTile
-              key={j.id}
-              job={j}
-              current={picked?.kind === 'job' && picked.id === j.id}
-              onOpen={() => toggle({ kind: 'job', id: j.id })}
-              onVerify={() => setVerifying(j)}
-              onDeleteData={() => setDeleting(j)}
-            />
-          ))}
-        </ul>
+        {missed.length > 0 ? (
+          <section className={styles.section} aria-labelledby="downloads-missed">
+            <h2 id="downloads-missed" className={styles.sectionTitle}>
+              {tDownloads.sections.missed}
+            </h2>
+            <ul className={tileStyles.grid} data-testid="downloads-missed">
+              {missed.map(tile)}
+            </ul>
+          </section>
+        ) : null}
+
+        {arrived.length > 0 ? (
+          <section className={styles.section} aria-labelledby="downloads-arrived">
+            <h2 id="downloads-arrived" className={styles.sectionTitle}>
+              {tDownloads.sections.arrived}
+            </h2>
+            <ul className={tileStyles.grid} data-testid="downloads-arrived">
+              {arrived.map(tile)}
+            </ul>
+          </section>
+        ) : null}
 
         <TorrentSection
           prefs={prefs}
@@ -312,6 +382,17 @@ const TONE: Record<DownloadJob['state'], TileTone> = {
   failed: 'problem',
 };
 
+function entryTone(e: Entry): TileTone {
+  return e.type === 'job' ? TONE[e.job.state] : ARRIVAL_TONE[e.item.state];
+}
+
+/** Newest first; jobs of the same moment (the first snapshot) by id, the newest job first. */
+function byNewest(a: Entry, b: Entry): number {
+  if (b.at !== a.at) return b.at - a.at;
+  if (a.type === 'job' && b.type === 'job') return b.job.id - a.job.id;
+  return a.type === 'job' ? 1 : b.type === 'job' ? -1 : 0;
+}
+
 /** The failure of a job in words, or `null`. */
 function failureOf(job: DownloadJob): string | null {
   return job.state === 'failed'
@@ -371,9 +452,21 @@ function JobTile({
       : [{ icon: 'download', label: sizesOf(job) }];
   const canPause = job.state === 'running' || job.state === 'queued';
   const canResume = job.state === 'paused' || job.state === 'failed';
+  // „Adresse an … senden“ (L1): the address goes as a link card through the exchange, only from „⋯“ and only whole
+  // (`sendableAddress`: no signed or token address, no shortened dead link); the file itself is package L1c.
+  const deviceSide = useDeviceTargets((s) => s.side);
+  const devices = useDeviceTargets((s) => s.targets);
+  const plainAddress = sendableAddress(job.url);
+  const toPhone = (body: string, peer: string) =>
+    void sendToDevice({ body, peer }).then((o) =>
+      useUiStore.getState().toast(sendLine(deviceSide, o)),
+    );
+  const deviceName = (name: string) => name.trim() || tExchange.peer.phone;
+  const host = hostOf(job.url);
 
   return (
     <FileTile
+      source={{ icon: 'globe', label: host ?? tDownloads.source.web }}
       name={job.fileName}
       kind={kindOf(job.fileName)}
       pct={job.total ? percent(job.done, job.total) : null}
@@ -416,6 +509,13 @@ function JobTile({
       }
       menuLabel={tDownloads.actions.more}
       menu={[
+        ...(plainAddress
+          ? devices.map((d) => ({
+              id: `send-${d.id}`,
+              label: tDownloads.actions.linkToPhone(deviceName(d.name)),
+              onSelect: () => toPhone(plainAddress, d.id),
+            }))
+          : []),
         ...(job.state === 'done'
           ? [{ id: 'verify', label: tDownloads.checksum.verify, onSelect: onVerify }]
           : []),
@@ -542,7 +642,7 @@ function AddDialog({
 
   async function submit() {
     try {
-      await platform.add(url.trim(), dir, hash.trim() || undefined);
+      markNew((await platform.add(url.trim(), dir, hash.trim() || undefined)).id);
       onClose();
     } catch (e) {
       const code = e instanceof Error ? e.message : String(e);
