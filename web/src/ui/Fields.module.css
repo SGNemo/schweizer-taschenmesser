@@ -203,7 +203,9 @@
   .track::before {
     border-color: ButtonText;
   }
-  .track[aria-checked='true']::before {
+  /* As specific as the colour rules above, so the system colours win over them. */
+  .track[aria-checked='true']::before,
+  .track[data-tone='neutral'][aria-checked='true']::before {
     background: Highlight;
     border-color: Highlight;
   }
@@ -214,10 +216,12 @@
     background: HighlightText;
   }
   .track:disabled::before,
-  .track:disabled .thumb {
+  .track:disabled[aria-checked='true']::before {
+    background: Canvas;
     border-color: GrayText;
   }
-  .track:disabled .thumb {
+  .track:disabled .thumb,
+  .track:disabled[aria-checked='true'] .thumb {
     background: GrayText;
   }
 }
