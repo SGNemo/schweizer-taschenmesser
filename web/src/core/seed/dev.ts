@@ -423,7 +423,9 @@ export async function autoFillIfEmpty(
     });
   } catch (e) {
     // A hook failed after the banner: it must not say "geladen" for a load that did not finish.
-    await meta(database).delete(SEED_BANNER_KEY);
+    await meta(database)
+      .delete(SEED_BANNER_KEY)
+      .catch(() => undefined);
     throw e;
   }
   safeLocal(() => localStorage.setItem(AUTOFILL_MARK, '1'));
