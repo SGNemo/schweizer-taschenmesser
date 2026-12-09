@@ -657,7 +657,7 @@ export const de = {
     welcomeLater: 'Später',
     welcomePlanDays: 'Tage einteilen',
     dialogTitle: 'Einrichtung',
-    stepsLabel: 'Weitere Schritte, alle freiwillig',
+    stepsLabel: 'Alle Schritte sind freiwillig',
     progressLabel: 'Fortschritt der Einrichtung',
     back: 'Zurück',
     next: 'Weiter',
@@ -776,9 +776,7 @@ export const de = {
           `${name} bleibt an: ${n === 1 ? '1 Eintrag' : `${n} Einträge`}.`,
         keepsWithEntries: (name: string) => `${name} bleibt an: hat Einträge.`,
         keepsMore: (n: number) =>
-          n === 1
-            ? '1 weiteres Modul mit Einträgen bleibt an.'
-            : `${n} weitere Module mit Einträgen bleiben an.`,
+          n === 1 ? '1 weiteres Modul bleibt an.' : `${n} weitere Module bleiben an.`,
         dataKept: 'Daten bleiben erhalten, alles lässt sich wieder einschalten.',
         pick: 'Wählen',
         picked: 'Gewählt',

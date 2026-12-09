@@ -303,8 +303,12 @@ export function SetupWizard({ onClose, stepId, steps = allSetupSteps }: Props) {
     }
     setBusy(false);
     if (cancelled.current) return;
-    // In the questions the next one is noted, so a reload (or "Fortsetzen") continues at it (QA round 8, E2).
-    const nextQuick = view === 'quick' ? quickSteps[quickIndex + 1] : undefined;
+    // In the questions the next open one is noted, so a reload (or "Fortsetzen") continues at it as a question
+    // (QA round 8, E2) – also after "Zurück" to an answered question.
+    const nextQuick =
+      view === 'quick' && state
+        ? quickSteps.slice(quickIndex + 1).find((q) => stepProgress(state, q.id) === 'open')
+        : undefined;
     const at = nextQuick ? { step: nextQuick.id, quick: true } : undefined;
     if (continueOutcome(step, committed, outcome) === 'skipped')
       await markStepSkipped(step.id, undefined, at);

@@ -59,7 +59,7 @@ async function startFull(page: Page) {
   await page.getByRole('button', { name: 'Einrichtung starten' }).click();
   await wizard(page).getByRole('button', { name: 'Alle Schritte ansehen' }).click();
   // QA round 8, E2: the steps after the questions carry no count of their own.
-  await expect(wizard(page).getByText('Weitere Schritte, alle freiwillig')).toBeVisible();
+  await expect(wizard(page).getByText('Alle Schritte sind freiwillig')).toBeVisible();
   await expect(wizard(page).getByRole('heading', { name: 'Grundlagen' })).toBeVisible();
 }
 

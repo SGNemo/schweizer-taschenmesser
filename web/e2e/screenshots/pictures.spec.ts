@@ -41,7 +41,7 @@ for (const [w, h] of VIEWPORTS)
       const dialog = page.getByRole('dialog', { name: 'Einrichtung' });
       const all = dialog.getByRole('button', { name: 'Alle Schritte ansehen' });
       await all.click();
-      await expect(dialog.getByText(/^Schritt 1 von \d+$/)).toBeVisible();
+      await expect(dialog.getByRole('heading', { name: 'Grundlagen' })).toBeVisible();
       await dialog.getByRole('button', { name: 'Weiter' }).click();
       await expect(dialog.getByRole('heading', { name: 'Aussehen' })).toBeVisible();
       await page.waitForTimeout(300);

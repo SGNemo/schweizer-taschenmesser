@@ -15,7 +15,7 @@ export const setup: Strings['setup'] = {
   welcomeLater: 'Later',
   welcomePlanDays: 'Plan my days',
   dialogTitle: 'Setup',
-  stepsLabel: 'More steps, all optional',
+  stepsLabel: 'All steps are optional',
   progressLabel: 'Setup progress',
   back: 'Back',
   next: 'Next',
@@ -132,9 +132,7 @@ export const setup: Strings['setup'] = {
         `${name} stays on: ${n === 1 ? '1 entry' : `${n} entries`}.`,
       keepsWithEntries: (name: string) => `${name} stays on: it has entries.`,
       keepsMore: (n: number) =>
-        n === 1
-          ? '1 more module with entries stays on.'
-          : `${n} more modules with entries stay on.`,
+        n === 1 ? '1 more module stays on.' : `${n} more modules stay on.`,
       dataKept: 'Data is kept; you can switch everything back on.',
       pick: 'Choose',
       picked: 'Chosen',
