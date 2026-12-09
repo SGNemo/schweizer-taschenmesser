@@ -569,7 +569,11 @@ export default function MapsPage() {
   function pickPoint(s: Selection) {
     setSelected(s);
     setFocus({ keep: { lat: s.lat, lon: s.lon }, base: camera });
-    if (!split && sheetUp) setView('map');
+    // As a drag on the grip: the search's answers close with the sheet (S10, K1b review).
+    if (!split && sheetUp) {
+      closeResults();
+      setView('map');
+    }
   }
 
   /** A point on the map: the map moves there; the phone's sheet goes down so the map has the room. */

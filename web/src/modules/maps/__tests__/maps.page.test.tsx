@@ -347,6 +347,18 @@ describe('Karten & Orte page', () => {
     expect(screen.getByRole('button', { name: 'Liste aufklappen' })).toBeTruthy();
   });
 
+  it('phone: tapping a pin with search answers open closes the answers so the card shows (S3)', async () => {
+    await place('Wohnung', 49.5981, 11.0044);
+    open('/maps');
+    const input = await screen.findByLabelText('Ort oder Adresse suchen');
+    fireEvent.change(input, { target: { value: '49.5981, 11.0044' } });
+    fireEvent.submit(input.closest('form')!);
+    expect(await screen.findByTestId('map-results')).toBeTruthy();
+    fireEvent.click(await screen.findByTestId('map-marker'));
+    expect(await screen.findByTestId('map-selection')).toHaveTextContent('Wohnung');
+    expect(screen.queryByTestId('map-results')).toBeNull();
+  });
+
   it('says so when the network is blocked', async () => {
     blockTiles = true;
     open('/maps?view=map');
