@@ -7,6 +7,7 @@ import {
   useState,
   type DragEvent,
   type KeyboardEvent,
+  type ReactNode,
 } from 'react';
 import { Link } from 'react-router';
 import { dateTimeFormat } from '@/core/i18n/format';
@@ -26,12 +27,13 @@ import {
   EmptyState,
   Icon,
   IconButton,
+  LeadPlate,
   PageAction,
   PageHeader,
-  SelectField,
+  Segmented,
   TextArea,
 } from '@/ui';
-import { hostOf, openable, PHONE_PEER } from '../logic';
+import { hostOf, openable, PHONE_PEER, type PhoneProblem } from '../logic';
 import { now } from '@/core/time/now';
 import { itemRepo } from '../repo';
 import { refreshFiles, refreshPc, sendRequested } from '../services';
@@ -39,14 +41,25 @@ import { useExchangeView } from '../state';
 import { pickProblem, shown } from '../files';
 import { AskingBar, FileCard, FolderLine, askingOf, pickAndSend } from './FileCards';
 import { ClipSend, SpaceLine } from './ClipSend';
+import {
+  DeviceTile,
+  DropZone,
+  FirstRun,
+  KindTiles,
+  PairPicture,
+  widenProblem,
+  wordOf,
+  type Bond,
+} from './Stage';
 import styles from '../exchange.module.css';
 import { tExchange } from '@/strings.exchange';
 
 type Stored = NonNullable<Awaited<ReturnType<typeof itemRepo.get>>>;
 
 /**
- * Device exchange: one conversation with a paired device (cards, newest at the bottom), a field
- * to send a note or a link. No read receipts, no typing indicator, no counters in the head.
+ * Device exchange: first a pictured first run (pair → allow at the PC → share), then a stage with the devices and,
+ * on the PC, a large drop zone; below it one conversation with a paired device (cards by kind, newest at the bottom,
+ * a kind filter) and one bar to send a note or a link. No read receipts, no typing indicator, no counters in the head.
  */
 export default function ExchangePage() {
   const ex = getPlatform().exchange;
@@ -102,6 +115,7 @@ function PcView({ ex }: { ex: ExchangeService }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const device = granted.find((d) => d.id === chosen) ?? granted[0];
   const [lines, setLines] = useState<string[]>([]);
+  const tidy = useUiStore((s) => s.pictures === 'tidy');
   const head = (peer: string | null) => <Head ex={ex} peer={peer} onLines={setLines} />;
 
   if (!pc) return head(null);
@@ -109,9 +123,9 @@ function PcView({ ex }: { ex: ExchangeService }) {
     return (
       <>
         {head(null)}
-        <EmptyState title={tExchange.pc.hubOff}>
+        <FirstRun side="pc" current={1} hubOff>
           <Link to={settingsPath('sync', 'sync')}>{tExchange.pc.hubOn}</Link>
-        </EmptyState>
+        </FirstRun>
       </>
     );
   }
@@ -119,9 +133,9 @@ function PcView({ ex }: { ex: ExchangeService }) {
     return (
       <>
         {head(null)}
-        <EmptyState title={tExchange.pc.notPaired}>
+        <FirstRun side="pc" current={1}>
           <Link to={settingsPath('sync', 'sync')}>{tExchange.pc.pair}</Link>
-        </EmptyState>
+        </FirstRun>
       </>
     );
   }
@@ -129,31 +143,19 @@ function PcView({ ex }: { ex: ExchangeService }) {
     return (
       <>
         {head(null)}
-        <Setup ex={ex} devices={pc.devices} enabled={pc.enabled} />
+        <FirstRun
+          side="pc"
+          current={2}
+          phoneName={pc.devices.length === 1 ? pc.devices[0]!.name : undefined}
+        >
+          <Setup ex={ex} devices={pc.devices} enabled={pc.enabled} />
+        </FirstRun>
       </>
     );
+  const choosing = granted.length > 1;
   return (
     <>
       {head(device.id)}
-      {granted.length > 1 ? (
-        <SelectField
-          label={tExchange.pc.device}
-          value={device.id}
-          onChange={(e) => setChosen(e.target.value)}
-        >
-          {granted.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name || tExchange.peer.phone}
-            </option>
-          ))}
-        </SelectField>
-      ) : null}
-      <ul className={styles.devices}>
-        {pc.devices.map((d) => (
-          <DeviceLine key={d.id} ex={ex} device={d} />
-        ))}
-      </ul>
-      <FolderLine ex={ex} />
       {/* a fresh history per device: no cards of the last one read out as new */}
       <Conversation
         key={device.id}
@@ -162,12 +164,44 @@ function PcView({ ex }: { ex: ExchangeService }) {
         side="pc"
         lines={lines}
         setLines={setLines}
+        stage={({ dragging, pick }) => (
+          <div className={styles.stage}>
+            <div className={styles.stageDevices}>
+              <PairPicture bond={bondOf(device)} side="pc" phoneName={device.name} />
+              <ul className={styles.deviceTiles} aria-label={tExchange.stage.devices}>
+                {pc.devices.map((d) => (
+                  <DeviceTile
+                    key={d.id}
+                    ex={ex}
+                    device={d}
+                    chosen={d.id === device.id}
+                    onChoose={choosing && d.on ? () => setChosen(d.id) : undefined}
+                    bare={pc.devices.length === 1 && !tidy}
+                  />
+                ))}
+              </ul>
+            </div>
+            <div className={styles.stageDrop}>
+              <DropZone dragging={dragging} onPick={() => pick()} />
+              <FolderLine ex={ex} />
+            </div>
+          </div>
+        )}
       />
     </>
   );
 }
 
-/** First run at the PC: which devices may exchange. Preselected only when exactly one is paired. */
+/** The bond the PC's stage draws to the chosen device. */
+function bondOf(d: ExchangeDevice): Bond {
+  const word = wordOf(d);
+  return word === 'connected' ? 'open' : word === 'off' ? 'paired' : word;
+}
+
+/**
+ * Step 2 at the PC: which devices may exchange. Preselected only when exactly one is paired. The button only asks
+ * the shell; the step stays „Jetzt“ until the shell reports the grant (its native dialog can still say no).
+ */
 function Setup({
   ex,
   devices,
@@ -202,10 +236,8 @@ function Setup({
   }
 
   return (
-    <section aria-labelledby="exchange-setup">
-      <h2 id="exchange-setup">{tExchange.pc.setupTitle}</h2>
-      <p>{tExchange.pc.setupLead}</p>
-      <ul className={styles.devices}>
+    <>
+      <ul className={styles.pickList}>
         {devices.map((d) => (
           <li key={d.id}>
             <Checkbox
@@ -223,7 +255,6 @@ function Setup({
           </li>
         ))}
       </ul>
-      <p className={styles.note}>{tExchange.pc.setupHint}</p>
       <Button
         variant="primary"
         disabled={busy || picked.length === 0}
@@ -236,99 +267,105 @@ function Setup({
           {problem}
         </p>
       ) : null}
-    </section>
+    </>
   );
 }
 
-/** Why widening failed, as a calm line. */
-function widenProblem(e: unknown): string {
-  const code = e instanceof Error ? e.message : '';
-  return code === 'cancelled'
-    ? tExchange.pc.cancelled
-    : code === 'busy-controlled'
-      ? tExchange.pc.busyControlled
-      : tExchange.pc.failed;
-}
-
-/**
- * One paired device at the PC: its state and the one thing to do with it. Switching on and
- * resuming widen what it may do, so the shell asks in a native dialog; pausing never asks.
- */
-function DeviceLine({ ex, device }: { ex: ExchangeService; device: ExchangeDevice }) {
-  const [problem, setProblem] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const name = device.name || tExchange.peer.phone;
-  const state = !device.on
-    ? tExchange.pc.deviceOff
-    : device.paused
-      ? tExchange.pc.paused
-      : device.connected
-        ? tExchange.reach.connected
-        : tExchange.reach.away;
-  const [label, on, paused] = !device.on
-    ? [tExchange.pc.enable, true, false]
-    : device.paused
-      ? [tExchange.pc.resume, true, false]
-      : [tExchange.pc.pause, true, true];
-
-  function act() {
-    setBusy(true);
-    setProblem(null);
-    void ex
-      .setDevice(device.id, on, paused)
-      .then(() => refreshPc(ex))
-      .catch((e: unknown) => setProblem(widenProblem(e)))
-      .finally(() => setBusy(false));
-  }
-
-  return (
-    <li className={styles.device}>
-      <span className={styles.note}>
-        {name} · {state}
-        <span role="status">{problem ? ` ${problem}` : null}</span>
-      </span>
-      <Button variant="secondary" disabled={busy} onClick={act}>
-        {label}
-      </Button>
-    </li>
-  );
+/** The phone's sentence for why nothing goes right now (or `null`). */
+function phoneLine(problem: PhoneProblem | null, minutes: number | null): string | null {
+  return problem === 'exchangeOff'
+    ? tExchange.phone.exchangeOff
+    : problem === 'notGranted'
+      ? tExchange.phone.notGranted
+      : problem === 'paused'
+        ? tExchange.phone.paused
+        : problem === 'limit'
+          ? tExchange.phone.limit(minutes ?? 60)
+          : null;
 }
 
 function PhoneView({ ex }: { ex: ExchangeService }) {
-  const { problem, minutes } = useExchangeView();
+  const { problem, minutes, open } = useExchangeView();
   const [lines, setLines] = useState<string[]>([]);
+  // has anything been exchanged yet? Then the conversation stays, whatever the PC says now
+  const any = useLiveQuery(
+    () =>
+      itemRepo.table
+        .filter((r: Stored) => r.deletedAt === null)
+        .limit(1)
+        .count(),
+    [],
+  );
+  const notAllowed = problem === 'exchangeOff' || problem === 'notGranted';
+  // until it is known whether anything was exchanged, only the head (no conversation that would vanish again)
+  if (notAllowed && any === undefined) return <PageHeader title={t.exchange.meta.name} />;
+  if (notAllowed && any === 0) {
+    // paired, but not allowed at the PC yet: step 2 is the PC's, the phone only says where
+    return (
+      <>
+        <PageHeader title={t.exchange.meta.name} />
+        <FirstRun side="phone" current={2}>
+          <p className={styles.note} role="status">
+            {phoneLine(problem, minutes)}
+          </p>
+        </FirstRun>
+      </>
+    );
+  }
   if (problem === 'notPaired') {
     return (
       <>
         <PageHeader title={t.exchange.meta.name} />
-        <EmptyState title={tExchange.phone.notPaired}>
+        <FirstRun side="phone" current={1}>
           <Link to={settingsPath('sync', 'sync')}>{tExchange.phone.pair}</Link>
-        </EmptyState>
+        </FirstRun>
       </>
     );
   }
-  const line =
-    problem === 'exchangeOff'
-      ? tExchange.phone.exchangeOff
-      : problem === 'notGranted'
-        ? tExchange.phone.notGranted
-        : problem === 'paused'
-          ? tExchange.phone.paused
-          : problem === 'limit'
-            ? tExchange.phone.limit(minutes ?? 60)
-            : null;
+  const line = phoneLine(problem, minutes);
+  const word: keyof typeof tExchange.stage.word =
+    problem === 'paused'
+      ? 'paused'
+      : problem === 'exchangeOff' || problem === 'notGranted'
+        ? 'off'
+        : open
+          ? 'connected'
+          : 'away';
   return (
     <>
       <Head ex={ex} peer="" onLines={setLines} />
-      {line ? (
-        <p className={styles.note} role="status">
-          {line}
-        </p>
-      ) : null}
-      <Conversation ex={ex} peer={PHONE_PEER} side="phone" lines={lines} setLines={setLines} />
+      <Conversation
+        ex={ex}
+        peer={PHONE_PEER}
+        side="phone"
+        lines={lines}
+        setLines={setLines}
+        stage={() => (
+          <div className={styles.phoneStage}>
+            <div className={styles.deviceTile} data-word={word} data-testid="exchange-device">
+              <LeadPlate icon="monitor" />
+              <span className={styles.deviceText}>
+                <span className={styles.deviceName}>{tExchange.peer.pc}</span>
+                <span className={styles.deviceWord}>
+                  <span className={styles.dot} aria-hidden="true" />
+                  {tExchange.stage.word[word]}
+                </span>
+                {line ? (
+                  <span className={styles.deviceLong} role="status">
+                    {line}
+                  </span>
+                ) : null}
+              </span>
+            </div>
+          </div>
+        )}
+      />
     </>
   );
 }
+
+/** The kind filter over the cards (Alle · Links · Dateien · Notizen). */
+type KindFilter = 'all' | 'links' | 'files' | 'notes';
 
 function Conversation({
   ex,
@@ -336,6 +373,7 @@ function Conversation({
   side,
   lines,
   setLines,
+  stage,
 }: {
   ex: ExchangeService;
   peer: string;
@@ -343,6 +381,8 @@ function Conversation({
   /** What a pick or drop could not send, and file problems (calm lines). */
   lines: string[];
   setLines: (lines: string[]) => void;
+  /** The stage above the cards; it learns whether a drag is over the page and how to open the dialog. */
+  stage?: (s: { dragging: boolean; pick: () => void }) => ReactNode;
 }) {
   // E1: the newest 300 straight from the index, never the whole history into memory
   const rows = useLiveQuery(
@@ -361,6 +401,8 @@ function Conversation({
   const [problem, setProblem] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [filter, setFilter] = useState<KindFilter>('all');
+  const tidy = useUiStore((s) => s.pictures === 'tidy');
   const dragTicket = useRef<Promise<void> | null>(null);
   /** Folders in the last drop (the shell counts them as unreadable; the page says „als ZIP“). */
   const droppedFolders = useRef(0);
@@ -432,11 +474,25 @@ function Conversation({
     for (const f of files) list.push({ at: f.at, file: f });
     return list.sort((a, b) => a.at - b.at);
   }, [rows, files]);
+  const visible = useMemo(
+    () =>
+      filter === 'all'
+        ? entries
+        : entries.filter((e) =>
+            'file' in e
+              ? filter === 'files'
+              : filter === 'links'
+                ? e.row.kind === 'link'
+                : filter === 'notes' && e.row.kind !== 'link',
+          ),
+    [entries, filter],
+  );
 
-  // what is on screen is seen: the widget's „neu“ clears
+  // what is on screen is seen: the widget's „neu“ clears (not for cards the filter hides)
   useEffect(() => {
-    for (const r of rows ?? []) if (r.unseen) void itemRepo.update(r.id, { unseen: false });
-  }, [rows]);
+    for (const e of visible)
+      if ('row' in e && e.row.unseen) void itemRepo.update(e.row.id, { unseen: false });
+  }, [visible]);
 
   async function send() {
     if (!text.trim() || sending) return;
@@ -448,8 +504,11 @@ function Conversation({
       const sent = text;
       const outcome = await sendRequested(ex, { body: sent, peer });
       // what was typed meanwhile stays
-      if (outcome === 'queued') setText((now) => (now === sent ? '' : now));
-      else
+      if (outcome === 'queued') {
+        setText((now) => (now === sent ? '' : now));
+        // what was just sent shows, whatever kind was filtered
+        setFilter('all');
+      } else
         setProblem(outcome === 'too-long' ? tExchange.compose.tooLong : tExchange.compose.failed);
     } finally {
       setSending(false);
@@ -463,6 +522,7 @@ function Conversation({
     }
   }
 
+  const f = tExchange.filter;
   return (
     <div
       className={`${styles.drop} ${dragging ? styles.dragging : ''}`}
@@ -473,18 +533,41 @@ function Conversation({
       }}
       onDrop={onDrop}
       data-testid="exchange-drop"
+      data-tidy={tidy ? '' : undefined}
     >
-      {dragging ? (
-        <p className={styles.dropHint} aria-hidden="true">
-          {tExchange.files.dropHere}
-        </p>
+      {stage?.({ dragging, pick: () => pick() })}
+      {rows && entries.length === 0 ? (
+        <EmptyState
+          title={tExchange.empty}
+          motif={<Icon name={side === 'pc' ? 'smartphone' : 'monitor'} size={48} />}
+        >
+          <KindTiles />
+        </EmptyState>
       ) : null}
-      {rows && entries.length === 0 ? <EmptyState title={tExchange.empty} /> : null}
-      {/* only once the cards are there: an empty log that fills up would read them all aloud */}
+      {rows && entries.length > 0 ? (
+        <div className={styles.filterBar}>
+          <Segmented<KindFilter>
+            label={f.label}
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'all', label: f.all },
+              { value: 'links', label: f.links },
+              { value: 'files', label: f.files },
+              { value: 'notes', label: f.notes },
+            ]}
+          />
+        </div>
+      ) : null}
+      {rows && entries.length > 0 && visible.length === 0 ? (
+        <p className={styles.note}>{f.none}</p>
+      ) : null}
+      {/* only once the cards are there: an empty log that fills up would read them all aloud; a new filter mounts a
+          fresh log already filled, so its cards are not read out as new */}
       {rows ? (
-        <div key={peer} role="log" aria-relevant="additions">
+        <div key={`${peer}:${filter}`} role="log" aria-relevant="additions">
           <ul className={styles.list}>
-            {entries.map((e) =>
+            {visible.map((e) =>
               'row' in e ? (
                 <Card key={e.row.id} row={e.row} side={side} />
               ) : (
@@ -511,12 +594,19 @@ function Conversation({
       ) : null}
       {rows && rows.length > 0 ? <p className={styles.footer}>{tExchange.footer}</p> : null}
       <div className={styles.compose}>
+        {side === 'phone' ? (
+          <IconButton label={tExchange.files.pickName} onClick={() => pick()}>
+            <Icon name="paperclip" />
+          </IconButton>
+        ) : null}
+        {side === 'phone' ? <ClipSend ex={ex} /> : null}
         <div className={styles.composeField}>
           <TextArea
             label={tExchange.compose.label}
+            labelHidden
             placeholder={tExchange.compose.placeholder}
             value={text}
-            rows={2}
+            rows={1}
             onChange={(e) => {
               setText(e.target.value);
               if (problem) setProblem(null);
@@ -528,7 +618,6 @@ function Conversation({
           {tExchange.compose.send}
         </Button>
       </div>
-      {side === 'phone' ? <ClipSend ex={ex} /> : null}
       {side === 'phone' ? <SpaceLine ex={ex} files={files} /> : null}
       {problem ? (
         <p role="status" className={styles.note}>
@@ -560,10 +649,15 @@ function stateLine(row: Stored, side: 'pc' | 'phone'): string | null {
 }
 
 /**
- * „Als ToDo“ / „Als Notiz“ on a text card (package 3): through the quick-capture targets (no module is imported);
- * the capture toast carries the undo. The first line is the title; a note keeps the whole text.
+ * „Als ToDo“ / „Als Notiz“ / „In die Merkliste“ on a received card (package 3, X1): through the quick-capture
+ * targets (no module is imported); the capture toast carries the undo. The first line is the title; a note keeps the
+ * whole text; a link goes to the Merkliste with its address (the host names it).
  */
-async function keepAs(type: 'todo' | 'note', body: string): Promise<void> {
+async function keepAs(
+  type: 'todo' | 'note' | 'bookmark',
+  body: string,
+  url?: string,
+): Promise<void> {
   const first =
     body
       .split('\n')
@@ -572,15 +666,28 @@ async function keepAs(type: 'todo' | 'note', body: string): Promise<void> {
   const title = first.length > 120 ? `${first.slice(0, 119)}…` : first;
   try {
     void announceSaved(
-      // a ToDo keeps a longer text as its note, a note the whole text
       await saveCapture(
         type,
-        type === 'note' || body.trim() !== first ? { title, note: body } : { title },
+        type === 'bookmark'
+          ? url
+            ? { title: '', url }
+            : { title }
+          : // a ToDo keeps a longer text as its note, a note the whole text
+            type === 'note' || body.trim() !== first
+            ? { title, note: body }
+            : { title },
       ),
     );
   } catch {
     useUiStore.getState().toast(tExchange.send.saveFailed);
   }
+}
+
+/** The plate of a card: a link shows its site's initial, a clipboard card its icon; a note is a bubble without. */
+function CardPlate({ row }: { row: Stored }) {
+  if (row.kind === 'link') return <LeadPlate name={hostOf(row.body).replace(/^www\./, '')} />;
+  if (row.kind === 'clip') return <LeadPlate icon="clipboard" />;
+  return null;
 }
 
 function Card({ row, side }: { row: Stored; side: 'pc' | 'phone' }) {
@@ -608,74 +715,109 @@ function Card({ row, side }: { row: Stored; side: 'pc' | 'phone' }) {
         ? tExchange.from.phone
         : tExchange.from.pc;
   const state = row.direction === 'out' ? stateLine(row, side) : null;
-  // a received text can be kept as a ToDo or a note (package 3); named by its first words for screen readers. The
-  // clipboard of the phone only gets „Kopieren“ (package 4): it is the user's paste, not a note.
-  const keepable = row.direction === 'in' && row.kind === 'text';
-  const lead = row.body.trim().split(/\s+/).slice(0, 4).join(' ');
+  // a received text can be kept as a ToDo, a note or in the Merkliste (package 3, X1); a received link in the
+  // Merkliste. Named by their first words for screen readers. The clipboard of the phone only gets „Kopieren“
+  // (package 4): it is the user's paste, not a note.
+  const incoming = row.direction === 'in';
+  const keepable = incoming && row.kind === 'text';
+  // a Merkliste entry has a title only: a note goes there whole only when it is one short line
+  const short = row.body.trim().length <= 120 && !row.body.trim().includes('\n');
+  const bookmarkable =
+    incoming && ((row.kind === 'text' && short) || openable(row)) && !!states?.bookmarks;
+  const lead =
+    row.kind === 'link' ? hostOf(row.body) : row.body.trim().split(/\s+/).slice(0, 4).join(' ');
+  const link = row.kind === 'link';
+  const path = link ? row.body.replace(/^https?:\/\/[^/]+/i, '') : '';
+
+  function copy() {
+    const board = getPlatform().clipboard;
+    // a phone's clipboard may hold what its app marked confidential (package 4): copied as a secret (NS8: not
+    // in the clipboard history, cleared after a while), never as plain text
+    void (
+      row.kind === 'clip'
+        ? board.writeSensitive(row.body, CLIP_CLEAR_MS)
+        : board.writeText(row.body)
+    )
+      .then(() => setCopied('yes'))
+      .catch(() => setCopied('no'));
+  }
+
+  // the one next step as words; the rest as icons (P4)
+  const main = openable(row) ? (
+    <Button
+      variant="secondary"
+      size="sm"
+      onClick={() => void getPlatform().app.openUrl(row.body)}
+      aria-label={`${tExchange.actions.open}: ${hostOf(row.body)}`}
+    >
+      <Icon name="external" size={16} />
+      {tExchange.actions.open}
+    </Button>
+  ) : (
+    <Button variant="secondary" size="sm" onClick={copy}>
+      <Icon name="copy" size={16} />
+      {tExchange.actions.copy}
+    </Button>
+  );
+
   return (
-    <li className={`${styles.card} ${row.direction === 'out' ? styles.out : styles.in}`}>
-      <span className={styles.meta}>
-        {from} · {tExchange.kind[row.kind]} · {time}
-      </span>
-      {row.kind === 'link' ? (
-        <>
-          <span className={styles.host}>{hostOf(row.body)}</span>
-          <span className={styles.link}>{row.body}</span>
-        </>
-      ) : (
-        <p className={styles.body}>{row.body}</p>
-      )}
-      {state ? <span className={styles.meta}>{state}</span> : null}
+    <li
+      className={`${styles.card} ${row.direction === 'out' ? styles.out : styles.in}`}
+      data-kind={row.kind}
+    >
+      <div className={styles.cardMain}>
+        <CardPlate row={row} />
+        <div className={styles.cardBody}>
+          <span className={styles.meta}>
+            {from} · {tExchange.kind[row.kind]} · {time}
+          </span>
+          {link ? (
+            <>
+              <span className={styles.host}>{hostOf(row.body)}</span>
+              {path && path !== '/' ? <span className={styles.link}>{path}</span> : null}
+              <span className={styles.srOnly}>{row.body}</span>
+            </>
+          ) : (
+            <p className={styles.body}>{row.body}</p>
+          )}
+          {state ? (
+            <span className={styles.stateLine} data-state={row.state}>
+              {row.state === 'delivered' ? <Icon name="check" size={14} /> : null}
+              {state}
+            </span>
+          ) : null}
+        </div>
+      </div>
       <div className={styles.actions}>
+        {main}
         {openable(row) ? (
-          <Button
-            variant="secondary"
-            onClick={() => void getPlatform().app.openUrl(row.body)}
-            aria-label={`${tExchange.actions.open}: ${hostOf(row.body)}`}
-          >
-            {tExchange.actions.open}
-          </Button>
+          <IconButton label={tExchange.actions.copy} onClick={copy}>
+            <Icon name="copy" />
+          </IconButton>
         ) : null}
-        <Button
-          variant="secondary"
-          onClick={() => {
-            const board = getPlatform().clipboard;
-            // a phone's clipboard may hold what its app marked confidential (package 4): copied as a secret (NS8: not
-            // in the clipboard history, cleared after a while), never as plain text
-            void (
-              row.kind === 'clip'
-                ? board.writeSensitive(row.body, CLIP_CLEAR_MS)
-                : board.writeText(row.body)
-            )
-              .then(() => setCopied('yes'))
-              .catch(() => setCopied('no'));
-          }}
-        >
-          {copied === 'yes'
-            ? row.kind === 'clip'
-              ? tExchange.actions.copiedMinute
-              : tExchange.actions.copied
-            : copied === 'no'
-              ? tExchange.actions.copyFailed
-              : tExchange.actions.copy}
-        </Button>
         {keepable && states?.todos ? (
-          <Button
-            variant="secondary"
-            aria-label={`${tExchange.send.asTodo}: ${lead}`}
+          <IconButton
+            label={`${tExchange.send.asTodo}: ${lead}`}
             onClick={() => void keepAs('todo', row.body)}
           >
-            {tExchange.send.asTodo}
-          </Button>
+            <Icon name="checklist" />
+          </IconButton>
         ) : null}
         {keepable && states?.notes ? (
-          <Button
-            variant="secondary"
-            aria-label={`${tExchange.send.asNote}: ${lead}`}
+          <IconButton
+            label={`${tExchange.send.asNote}: ${lead}`}
             onClick={() => void keepAs('note', row.body)}
           >
-            {tExchange.send.asNote}
-          </Button>
+            <Icon name="note" />
+          </IconButton>
+        ) : null}
+        {bookmarkable ? (
+          <IconButton
+            label={`${tExchange.send.toBookmarks}: ${lead}`}
+            onClick={() => void keepAs('bookmark', row.body, link ? row.body : undefined)}
+          >
+            <Icon name="bookmark" />
+          </IconButton>
         ) : null}
         <IconButton
           label={tExchange.actions.remove}
@@ -683,6 +825,15 @@ function Card({ row, side }: { row: Stored; side: 'pc' | 'phone' }) {
         >
           <Icon name="trash" />
         </IconButton>
+        <span role="status" className={styles.copied}>
+          {copied === 'yes'
+            ? row.kind === 'clip'
+              ? tExchange.actions.copiedMinute
+              : tExchange.actions.copied
+            : copied === 'no'
+              ? tExchange.actions.copyFailed
+              : null}
+        </span>
       </div>
     </li>
   );

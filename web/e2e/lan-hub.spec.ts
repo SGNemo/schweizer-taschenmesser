@@ -16,8 +16,9 @@ test('pair a phone by QR without typing, then see it in the device list', async 
   await expect(page.getByTestId('lan-hub-intro')).toContainText(
     'Gleiche dein Handy im Heimnetz mit diesem PC ab.',
   );
-  // the own-server form is folded away, not gone
-  await expect(page.getByTestId('sync-group-server')).toBeVisible();
+  // three ways as tiles, home preselected; the own-server form is behind its tile
+  await expect(page.getByTestId('sync-path')).toBeVisible();
+  await expect(page.getByTestId('sync-path-home').getByRole('radio')).toBeChecked();
   await expect(page.getByRole('textbox', { name: 'Server-Adresse' })).toBeHidden();
   await page
     .getByTestId('lan-hub')

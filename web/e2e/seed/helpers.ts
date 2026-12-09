@@ -41,6 +41,20 @@ export interface SeedSnapshot {
 type State = Exclude<BrowserContextOptions['storageState'], string | undefined>;
 
 /**
+ * FEEL_ARRIVAL=<fade>,<hold|nohold> (e.g. `out60,nohold`): the Dev-Preview's "Seitenwechsel" setting
+ * (`layout/arrival/devArrival.ts`) written before boot, so the feel measurement and the seed guards run per variant.
+ * Unset: nothing written (the default, `linear120,hold`).
+ */
+function arrivalFromEnv(): { fade: string; hold: boolean } | undefined {
+  const raw = process.env.FEEL_ARRIVAL;
+  if (!raw) return undefined;
+  const [fade = 'linear120', hold = 'hold'] = raw.split(',');
+  if (!['linear120', 'out60', 'none'].includes(fade) || !['hold', 'nohold'].includes(hold))
+    throw new Error(`FEEL_ARRIVAL: expected <linear120|out60|none>,<hold|nohold>, got ${raw}`);
+  return { fade, hold: hold === 'hold' };
+}
+
+/**
  * `test` with a seeded start: `test.use({ seeded: { scale: 'medium' } })` gives every test a fresh context
  * whose IndexedDB and localStorage are a copy of an app that went through "Testdaten laden" once per worker
  * (`seedApp`, the real UI path; 10 to 13 s per call). Tests still write only to their own copy. Specs about
@@ -89,6 +103,18 @@ export const test = base.extend<
     },
     { scope: 'worker' },
   ],
+  context: async ({ context }, provide) => {
+    const arrival = arrivalFromEnv();
+    if (arrival)
+      await context.addInitScript((value) => {
+        try {
+          localStorage.setItem('nemo-dev-arrival', value);
+        } catch {
+          // storage blocked: the default arrival
+        }
+      }, JSON.stringify(arrival));
+    await provide(context);
+  },
   storageState: async ({ seeded, seedSnapshot, storageState }, provide, testInfo) => {
     if (!seeded) return provide(storageState);
     // Building the snapshot runs inside this test's time budget: give it the time seedApp may take.

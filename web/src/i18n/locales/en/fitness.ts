@@ -164,6 +164,13 @@ export const fitness: Strings['fitness'] & FitnessStrings = {
       ]
         .filter(Boolean)
         .join('; '),
+    past: (range, trained, planned) =>
+      [
+        trained ? `Trained ${range}: ${trained}` : `${range}: nothing logged`,
+        planned ? `planned: ${planned}` : '',
+      ]
+        .filter(Boolean)
+        .join('; '),
   },
   goal: {
     open: 'Daily goal',
@@ -313,9 +320,55 @@ export const fitness: Strings['fitness'] & FitnessStrings = {
       legs: 'Legs',
     },
     applied: (n) => (n === 1 ? 'Plan created: 1 template.' : `Plan created: ${n} templates.`),
-    today: (title) => `Today’s plan: ${title}`,
     start: 'Start',
     startFor: (title) => `Start ${title}`,
     week: (title) => `planned: ${title}`,
+  },
+  stage: {
+    label: 'This week',
+    strip: 'Days of this week',
+    day: (day, state) => `${day}: ${state}`,
+    dayPlanned: (title, time) => (time ? `planned: ${title}, ${time}` : `planned: ${title}`),
+    dayRest: 'nothing logged',
+    planned: 'planned',
+    rest: '–',
+    showAll: 'All days',
+    dayEmpty: 'Nothing logged on this day.',
+    dayList: (day) => `Sessions on ${day}`,
+  },
+  next: {
+    label: 'Up next',
+    when: (day, time) => (time ? `Up next · ${day} · ${time}` : `Up next · ${day}`),
+    plan: 'Today’s plan',
+    progress: 'Exercises of this session',
+  },
+  card: {
+    time: 'Time',
+    exercises: 'Exercises',
+    volume: 'Volume',
+    when: (day, time) => (time ? `${day} · ${time}` : day),
+    planned: (when) => `planned · ${when}`,
+    more: (n) => `+${n}`,
+    moreLabel: (n) => (n === 1 ? 'and 1 more exercise' : `and ${n} more exercises`),
+    list: 'Sessions',
+  },
+  weeks: {
+    this: 'This week',
+    last: 'Last week',
+  },
+  food: {
+    ring: 'Eaten today',
+    unit: 'kcal',
+    of: (goal) => `of ${goal}`,
+    pastGoal: (goal) => `Goal ${goal}`,
+    setGoal: 'Set a daily goal',
+    nothing: 'Nothing logged today yet.',
+    parts: {
+      morning: 'Morning',
+      midday: 'Midday',
+      afternoon: 'Afternoon',
+      evening: 'Evening',
+      none: 'No time',
+    },
   },
 };

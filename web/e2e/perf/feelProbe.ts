@@ -40,6 +40,12 @@ export interface Feel {
   loopOff: boolean;
   /** Idle: frame times of the app's own rAF callbacks while not null. */
   appFrames: number[] | null;
+  /** Page arrival: first frame with the new page shown at opacity ≥ 0.5 / ≥ 0.95 (0 = not yet); run id of the watch. */
+  vis50: number;
+  vis: number;
+  visRun: number;
+  /** Layout shifts (every entry, time and value). */
+  shifts: { t: number; v: number }[];
 }
 
 /** Runs before any app code (added before the seed start, so before Playwright's clock): keeps the native clock. */
@@ -77,6 +83,10 @@ export function feelProbe(opts: { renders: boolean }) {
     evts: null,
     loopOff: false,
     appFrames: null,
+    vis50: 0,
+    vis: 0,
+    visRun: 0,
+    shifts: [],
   };
   (window as unknown as { __feel: Feel }).__feel = f;
   new MutationObserver((recs) => {
@@ -146,6 +156,14 @@ export function feelProbe(opts: { renders: boolean }) {
     }).observe({ type: 'longtask' });
   } catch {
     // no long-task timing in this engine
+  }
+  try {
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries())
+        f.shifts.push({ t: e.startTime, v: (e as PerformanceEntry & { value: number }).value });
+    }).observe({ type: 'layout-shift', buffered: true });
+  } catch {
+    // no layout-shift entries in this engine
   }
   // Typing latency: keydown (window, capture: before any app handler) to the next presented frame (double rAF); only
   // the duration is kept. Not `event.timeStamp`: Playwright's clock moves that off the native timeline.
@@ -283,11 +301,36 @@ export interface Arm {
   first: FirstMode;
   rects?: string;
   frames?: boolean;
+  /** A page arrives: watch for `visible50` / `visible` from the trigger on. */
+  visible?: boolean;
 }
 
-export function arm({ first, rects, frames, extra }: Arm & { extra?: string }) {
+export function arm({ first, rects, frames, extra, visible }: Arm & { extra?: string }) {
   const f = (window as unknown as { __feel: Feel }).__feel;
   f.t0 = f.now();
+  f.vis = f.vis50 = 0;
+  const run = ++f.visRun;
+  // The page in view before the trigger: the arrival is a different page container.
+  const old = document.querySelector('main [data-testid="page"]');
+  const watchVisible = () => {
+    if (f.visRun !== run) return;
+    const main = document.querySelector('main');
+    const pg = main?.querySelector('[data-testid="page"]');
+    let ready = !!main && !!pg && pg !== old && !main.querySelector('[data-held]');
+    if (ready && extra === 'grid') {
+      const g = document.querySelector('[data-testid="home-grid"]');
+      ready = !!g?.checkVisibility() && !g.hasAttribute('data-settling') && g.children.length > 0;
+    } else if (ready) ready = !!main!.querySelector('h1');
+    if (ready) {
+      const opacity = parseFloat(getComputedStyle(pg!).opacity);
+      if (opacity >= 0.5) f.vis50 ||= f.now();
+      if (opacity >= 0.95) {
+        f.vis = f.now();
+        return;
+      }
+    }
+    if (f.now() - f.t0 < 15_000) f.raf(watchVisible);
+  };
   if (first !== 'cold') {
     f.gridAt = 0;
     // The first frame with the overview grid visible and built up (a hidden overview, `<Activity>`, does not count).
@@ -313,6 +356,7 @@ export function arm({ first, rects, frames, extra }: Arm & { extra?: string }) {
   (window as unknown as { __feelRects?: string }).__feelRects = rects ? f.rectKey() : undefined;
   f.frames = frames ? [] : null;
   const dbl = () => f.raf(() => f.raf(() => (f.first ||= f.now())));
+  if (visible && first !== 'input') f.raf(watchVisible);
   if (first === 'now') dbl();
   else if (first === 'resize')
     addEventListener(
@@ -329,6 +373,7 @@ export function arm({ first, rects, frames, extra }: Arm & { extra?: string }) {
       document.removeEventListener('keydown', on, true);
       f.t0 = f.now();
       dbl();
+      if (visible) f.raf(watchVisible);
     };
     document.addEventListener('pointerdown', on, true);
     document.addEventListener('keydown', on, true);
@@ -365,6 +410,10 @@ export function waitSettled([quiet, cap, extra]: readonly [number, number, strin
       };
       const lastBy = Object.entries(by).sort((a, b) => b[1] - a[1])[0]![0];
       const lts = f.lts.filter((l) => l.start + l.dur > f.t0 && l.start < end);
+      const cls = f.shifts.filter((e) => e.t >= f.t0 && e.t <= now).reduce((a, e) => a + e.v, 0);
+      const visible = f.vis ? Math.round(f.vis - f.t0) : -1;
+      const visible50 = f.vis50 ? Math.round(f.vis50 - f.t0) : -1;
+      f.visRun++;
       const g = f as unknown as { mut0: number; idb0: number };
       f.rectSel = '';
       f.countRenders = false;
@@ -375,6 +424,9 @@ export function waitSettled([quiet, cap, extra]: readonly [number, number, strin
         capped: !quietNow,
         lastBy: (quietNow ? '' : `capped, pending ${f.pending}, `) + lastBy,
         first: f.first ? Math.round(f.first - f.t0) : -1,
+        visible,
+        visible50,
+        cls: Math.round(cls * 10_000) / 10_000,
         resizeAt: f.resizeAt ? Math.round(f.resizeAt - f.t0) : undefined,
         gridAt: f.gridAt ? Math.round(f.gridAt - f.t0) : undefined,
         ltMax: Math.round(Math.max(0, ...lts.map((l) => l.dur))),

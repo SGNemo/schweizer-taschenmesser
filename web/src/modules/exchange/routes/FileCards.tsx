@@ -3,7 +3,7 @@ import { dateTimeFormat } from '@/core/i18n/format';
 import type { ExchangeFile, ExchangeFolder, ExchangeService } from '@/core/platform/types';
 import { now } from '@/core/time/now';
 import { queuedLines } from '@/core/exchange/lines';
-import { Button, Icon, IconButton, Progress } from '@/ui';
+import { Button, Icon, IconButton, LeadPlate, type IconName } from '@/ui';
 import {
   fileLine,
   finished,
@@ -156,36 +156,105 @@ export function FileCard({
       .catch(() => onProblem(fail));
   };
 
+  // the one next step as words, the rest as icons (P4)
+  const asking = incoming && file.state === 'asking' && !answered.has(file.token);
+  const main =
+    done && side === 'pc' ? (
+      file.risk === 'plain' ? (
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => act(() => ex.openFile(file.token), s.openFailed)}
+          aria-label={named(s.actions.open)}
+        >
+          <Icon name="external" size={16} />
+          {s.actions.open}
+        </Button>
+      ) : (
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => act(() => ex.revealFile(file.token))}
+          aria-label={named(s.actions.reveal)}
+        >
+          <Icon name="folder" size={16} />
+          {s.actions.reveal}
+        </Button>
+      )
+    ) : done && side === 'phone' ? (
+      <Button
+        variant="secondary"
+        size="sm"
+        aria-label={named(s.actions.share)}
+        onClick={() => act(() => ex.shareFile(file.token))}
+      >
+        {s.actions.share}
+      </Button>
+    ) : !incoming && finished(file) && file.state !== 'done' ? (
+      <Button
+        variant="secondary"
+        size="sm"
+        aria-label={named(s.actions.resend)}
+        onClick={() => {
+          onProblem(null);
+          void ex
+            .resendFile(file.token)
+            .then(() => refreshFiles(ex))
+            .catch((e: unknown) => {
+              if (e instanceof Error && e.message === 'gone') onPick(s.gone);
+              else {
+                onProblem(pickProblem(e instanceof Error ? e.message : 'failed'));
+              }
+            });
+        }}
+      >
+        <Icon name="reset" size={16} />
+        {s.actions.resend}
+      </Button>
+    ) : null;
+
   return (
     <li
       className={`${styles.card} ${incoming ? styles.in : styles.out}`}
       data-testid="exchange-file"
       data-state={file.state}
+      data-kind="file"
     >
-      <span className={styles.meta}>
-        {from} · {image ? s.kind.image : s.kind.file} · {time}
-      </span>
-      {thumb ? <img className={styles.preview} src={thumb} alt={s.preview(file.name)} /> : null}
-      <span className={styles.fileName} title={file.name}>
-        <span className={styles.srOnly}>{file.name}</span>
-        {start ? (
-          <span className={styles.nameStart} aria-hidden="true">
-            {start}
+      <div className={styles.cardMain}>
+        <LeadPlate
+          icon={iconOf(file)}
+          ring={running ? percentOf(file) : undefined}
+          label={running ? s.progress(file.name) : undefined}
+        />
+        <div className={styles.cardBody}>
+          <span className={styles.meta}>
+            {from} · {image ? s.kind.image : s.kind.file} · {time}
           </span>
-        ) : null}
-        <span className={styles.nameEnd} aria-hidden="true">
-          {end}
-        </span>
-      </span>
-      <span className={styles.meta}>{formatBytes(file.size)}</span>
-      {running ? (
-        <Progress value={percentOf(file)} max={100} label={s.progress(file.name)} thin />
-      ) : null}
-      {line ? (
-        <span className={styles.meta} role={running || finished(file) ? undefined : 'status'}>
-          {line}
-        </span>
-      ) : null}
+          <span className={styles.fileName} title={file.name}>
+            <span className={styles.srOnly}>{file.name}</span>
+            {start ? (
+              <span className={styles.nameStart} aria-hidden="true">
+                {start}
+              </span>
+            ) : null}
+            <span className={styles.nameEnd} aria-hidden="true">
+              {end}
+            </span>
+          </span>
+          <span className={styles.meta}>{formatBytes(file.size)}</span>
+          {line ? (
+            <span
+              className={styles.stateLine}
+              data-state={file.state}
+              role={running || finished(file) ? undefined : 'status'}
+            >
+              {file.state === 'done' ? <Icon name="check" size={14} /> : null}
+              {line}
+            </span>
+          ) : null}
+        </div>
+      </div>
+      {thumb ? <img className={styles.preview} src={thumb} alt={s.preview(file.name)} /> : null}
       {done && hasGuard(file.name) ? <span className={styles.meta}>{s.underscore}</span> : null}
       {other ? (
         <span className={styles.warning}>
@@ -194,10 +263,11 @@ export function FileCard({
         </span>
       ) : null}
       <div className={styles.actions}>
-        {incoming && file.state === 'asking' && !answered.has(file.token) ? (
+        {asking ? (
           <>
             <Button
               variant={grouped ? 'secondary' : 'primary'}
+              size="sm"
               aria-label={named(s.actions.accept)}
               onClick={() => {
                 answered.add(file.token);
@@ -215,6 +285,7 @@ export function FileCard({
             </Button>
             <Button
               variant="secondary"
+              size="sm"
               aria-label={named(s.actions.decline)}
               onClick={() => act(() => ex.answerFiles([file.token], false))}
             >
@@ -222,52 +293,32 @@ export function FileCard({
             </Button>
           </>
         ) : null}
+        {main}
         {done && side === 'pc' && file.risk === 'plain' ? (
-          <Button
-            variant="secondary"
-            onClick={() => act(() => ex.openFile(file.token), s.openFailed)}
-            aria-label={named(s.actions.open)}
-          >
-            {s.actions.open}
-          </Button>
-        ) : null}
-        {done && side === 'pc' ? (
-          <Button
-            variant="secondary"
+          <IconButton
+            label={named(s.actions.reveal)}
             onClick={() => act(() => ex.revealFile(file.token))}
-            aria-label={named(s.actions.reveal)}
           >
-            {s.actions.reveal}
-          </Button>
+            <Icon name="folder" />
+          </IconButton>
         ) : null}
         {done && side === 'phone' ? (
-          <>
-            <Button
-              variant="secondary"
-              aria-label={named(s.actions.share)}
-              onClick={() => act(() => ex.shareFile(file.token))}
-            >
-              {s.actions.share}
-            </Button>
-            <Button
-              variant="secondary"
-              aria-label={named(s.actions.save)}
-              onClick={() => {
-                onProblem(null);
-                void ex
-                  .saveFileAs(file.token)
-                  .then((saved) => onProblem(saved ? s.saveDone : null))
-                  .catch(() => onProblem(tExchange.files.failed));
-              }}
-            >
-              {s.actions.save}
-            </Button>
-          </>
+          <IconButton
+            label={named(s.actions.save)}
+            onClick={() => {
+              onProblem(null);
+              void ex
+                .saveFileAs(file.token)
+                .then((saved) => onProblem(saved ? s.saveDone : null))
+                .catch(() => onProblem(tExchange.files.failed));
+            }}
+          >
+            <Icon name="download" />
+          </IconButton>
         ) : null}
         {!incoming && !finished(file) ? (
-          <Button
-            variant="secondary"
-            aria-label={named(s.actions.withdraw)}
+          <IconButton
+            label={named(s.actions.withdraw)}
             onClick={() =>
               // a withdrawn file disappears quietly: it leaves the queue and the list
               act(async () => {
@@ -276,28 +327,8 @@ export function FileCard({
               })
             }
           >
-            {s.actions.withdraw}
-          </Button>
-        ) : null}
-        {!incoming && finished(file) && file.state !== 'done' ? (
-          <Button
-            variant="secondary"
-            aria-label={named(s.actions.resend)}
-            onClick={() => {
-              onProblem(null);
-              void ex
-                .resendFile(file.token)
-                .then(() => refreshFiles(ex))
-                .catch((e: unknown) => {
-                  if (e instanceof Error && e.message === 'gone') onPick(s.gone);
-                  else {
-                    onProblem(pickProblem(e instanceof Error ? e.message : 'failed'));
-                  }
-                });
-            }}
-          >
-            {s.actions.resend}
-          </Button>
+            <Icon name="close" />
+          </IconButton>
         ) : null}
         {finished(file) ? (
           <IconButton
@@ -313,6 +344,19 @@ export function FileCard({
       </div>
     </li>
   );
+}
+
+const PACKED = /\.(zip|7z|rar|tar|gz|tgz|bz2|xz)$/i;
+const SOUND = /\.(mp3|m4a|aac|ogg|opus|flac|wav)$/i;
+const FILM = /\.(mp4|m4v|mov|mkv|webm|avi)$/i;
+
+/** The plate's icon by kind (P4): picture, archive, sound, film, else a document. */
+function iconOf(f: ExchangeFile): IconName {
+  if (isImage(f)) return 'image';
+  if (PACKED.test(f.name)) return 'package';
+  if (SOUND.test(f.name)) return 'music';
+  if (FILM.test(f.name)) return 'play';
+  return 'file';
 }
 
 /** PC: where received files land, and the way to another folder. */
@@ -331,16 +375,24 @@ export function FolderLine({ ex }: { ex: ExchangeService }) {
   if (!folder) return null;
   return (
     <div className={styles.folder}>
-      <span className={styles.note}>{folder.name ? s.lead(folder.name) : s.none}</span>
+      <span className={styles.folderLine}>
+        <Icon name="folder" size={16} />
+        {folder.name ? s.lead(folder.name) : s.none}
+      </span>
       <div className={styles.actions}>
         {folder.name ? (
-          <Button variant="secondary" onClick={() => void ex.revealFolder().catch(() => undefined)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => void ex.revealFolder().catch(() => undefined)}
+          >
             {s.show}
           </Button>
         ) : null}
         {folder.name ? (
           <Button
             variant="ghost"
+            size="sm"
             aria-expanded={open}
             aria-controls="exchange-folder-change"
             onClick={() => setOpen((o) => !o)}

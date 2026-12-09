@@ -20,6 +20,8 @@ import {
   type CpuProfile,
   type Feel,
 } from './feelProbe';
+import { mockSpotify, seedConnected } from '../spotify-mock';
+import { mockWeather, pickWeatherPlace } from '../weather-mock';
 
 /**
  * "How the app feels" (manual tooling, `npm run measure:feel`; not in CI or `npm run e2e`). Same set-up as the click
@@ -33,11 +35,16 @@ import {
  * unminified build, `vite build --mode e2e-seed --outDir dist-e2e-seed --minify false`),
  * FEEL_TRACE=1 (Chrome trace of the fullscreen-on, drag, jump and sidebar scenarios: main-thread/raster time per event,
  * forced layouts, per drag step),
- * FEEL_RENDERS=1 (React commits and rendered components through a minimal devtools hook; adds walk cost).
+ * FEEL_RENDERS=1 (React commits and rendered components through a minimal devtools hook; adds walk cost),
+ * FEEL_ARRIVAL=<fade>,<hold|nohold> (e.g. `out60,hold`; the seed fixture writes the Dev-Preview's "Seitenwechsel"
+ * setting `nemo-dev-arrival` before boot, `layout/arrival/devArrival.ts`; unset = the default `linear120,hold`).
  *
  * Every scenario runs from a start mark to "settled": no DOM mutation in `main`, no pending IndexedDB request and no
  * long task for QUIET ms (capped at CAP); `settled` is the time of the last such activity after the mark (the quiet
- * window is not counted). Per scenario: `first` (first frame after the trigger, double rAF), CDP `Performance` deltas
+ * window is not counted). Per scenario: `first` (first frame after the trigger, double rAF), on page arrivals
+ * (`module-switch-*`, `arrival-*`) `visible50` / `visible` (the first rAF frame after the trigger in which a new page
+ * container is in `main` with its h1 – the overview: its grid built up –, no `[data-held]` in `main`, and the page's
+ * computed opacity ≥ 0.5 / ≥ 0.95: what the crossfade and the first-read hold add), CDP `Performance` deltas
  * (task/script/layout/style ms, layout and style counts; mark to end of the quiet window), long tasks (max, sum,
  * count), mutation batches in `main`, IndexedDB requests. Fullscreen scenarios also run a second, separate pass
  * (`…-stable`) that samples the bounding rects of the cards every frame: `rectLast` = the last frame in which any
@@ -48,6 +55,12 @@ import {
  * 2560×1440 and sidebar off/on at 1920 and 2560 px, each on the overview, calendar, finance and settings.
  * `rootChanges` = distinct root font sizes seen in the scenario (drags: read once per step after the step's frame
  * is timed; jumps and sidebar: before the trigger and at settled).
+ *
+ * Arrival (`arrival-weather-first|second`, `arrival-music-first|second`; FEEL_ONLY=arrival): the weather and music entry
+ * pages (the first-read hold, `identity.firstRead`) opened from the sidebar, the first visit of the document without a
+ * cached forecast and the second one, open-meteo and Spotify mocked with answers after ARRIVAL_NET_MS (a normal
+ * network); also `cls`: the layout shift from the click to settled, every entry counted (a click's own 500 ms
+ * `hadRecentInput` window would hide the arrival's shifts).
  *
  * Typing, idle, module scroll (`typeRun`, `idleRun`, `moduleScroll`; phone with the `phone-` prefix):
  * `type-<target>` types `abcdefghijklmnopqrst` (80 ms key delay) into the palette, quick add, the to-dos dialog's
@@ -70,6 +83,8 @@ const PROFILE = process.env.FEEL_PROFILE === '1';
 const TRACE = process.env.FEEL_TRACE === '1';
 const RENDERS = process.env.FEEL_RENDERS === '1';
 const QUIET = 500;
+/** Arrival scenarios: the mocked services answer after this long. */
+const ARRIVAL_NET_MS = 300;
 const CAP = 15_000;
 
 const DESKTOP = { width: 1280, height: 800 };
@@ -220,6 +235,11 @@ async function measure(
   if (!o.rects) {
     delete sample.rectLast;
     delete sample.rectFrames;
+  }
+  if (!o.visible) {
+    delete sample.visible;
+    delete sample.visible50;
+    delete sample.cls;
   }
   if (frames) Object.assign(sample, frameStats(frames));
   (c.raw[name] ??= []).push(sample);
@@ -555,6 +575,70 @@ async function moduleScroll(c: Ctx, prefix: string) {
   }
 }
 
+/** Mocks and connections of the arrival scenarios, once per page (a seeded start). */
+const arrivalReady = new WeakSet<Page>();
+
+async function prepareArrival(page: Page) {
+  if (arrivalReady.has(page)) return;
+  arrivalReady.add(page);
+  await mockWeather(page);
+  await mockSpotify(page);
+  // Answers of a normal network: later than the mock alone (a delayed route falls back to the mock).
+  const late = (route: Parameters<Parameters<Page['route']>[1]>[0]) =>
+    new Promise<void>((done) =>
+      setTimeout(() => void route.fallback().then(done, done), ARRIVAL_NET_MS),
+    );
+  for (const host of [
+    '**://api.open-meteo.com/**',
+    '**://air-quality-api.open-meteo.com/**',
+    'https://api.spotify.com/**',
+    'https://accounts.spotify.com/api/token',
+  ])
+    await page.route(host, late);
+  expect(await pickWeatherPlace(page), 'a place was picked').toBe(true);
+  await seedConnected(page, ['show', 'control', 'playlists', 'library', 'history']);
+}
+
+/**
+ * `arrival-<weather|music>-<first|second>`: the entry page from the sidebar, first in a fresh document (the overview
+ * opened, no forecast in the device cache), then again after a stop on the calendar.
+ */
+async function arrivalRun(c: Ctx) {
+  const { page } = c;
+  await prepareArrival(page);
+  for (const [id, area] of [
+    ['weather', 'Planen'],
+    ['music', 'Wissen'],
+  ] as const) {
+    if (!wanted(`arrival-${id}`)) continue;
+    await page.evaluate(() =>
+      ['tm-weather', 'tm-weather-tried'].forEach((k) => localStorage.removeItem(k)),
+    );
+    await openOverview(page);
+    // The overview's weather widget may have read the forecast already: the page's own read starts without it.
+    await page.evaluate(() =>
+      ['tm-weather', 'tm-weather-tried'].forEach((k) => localStorage.removeItem(k)),
+    );
+    for (const visit of ['first', 'second'] as const) {
+      if (visit === 'second') {
+        await openNavArea(page, 'Planen');
+        await mainNav(page).locator('a[href="/calendar"]').first().click();
+        await expect(page).toHaveURL(/\/calendar/);
+        await quiet(page, 'h1');
+      }
+      await openNavArea(page, area);
+      const link = mainNav(page).locator(`a[href="/${id}"]`).first();
+      await measure(
+        c,
+        `arrival-${id}-${visit}`,
+        { first: 'input', extra: 'h1', visible: true },
+        () => link.click(),
+      );
+      await expect(page).toHaveURL(new RegExp(`/${id}`));
+    }
+  }
+}
+
 async function desktopRun(c: Ctx) {
   const { page } = c;
   await page.setViewportSize(DESKTOP);
@@ -628,7 +712,13 @@ async function desktopRun(c: Ctx) {
       await measure(
         c,
         `module-switch-${id}`,
-        { first: 'input', extra: id === 'overview' ? 'grid' : 'h1', profile: true, trace: true },
+        {
+          first: 'input',
+          extra: id === 'overview' ? 'grid' : 'h1',
+          profile: true,
+          trace: true,
+          visible: true,
+        },
         () => link.click(),
       );
       await expect(page).toHaveURL(new RegExp(`${href === '/' ? '/$' : href}`));
@@ -645,11 +735,13 @@ async function desktopRun(c: Ctx) {
     await measure(
       c,
       'module-switch-overview-away',
-      { first: 'input', extra: 'grid', profile: true },
+      { first: 'input', extra: 'grid', profile: true, visible: true },
       () => mainNav(page).locator('a[href="/"]').first().click(),
     );
     await expect(page).toHaveURL(/\/$/);
   }
+  // 7b arrival of the entry pages with a first-read hold
+  if (wanted('arrival')) await arrivalRun(c);
   // 5 modules
   for (const id of MODULES) {
     if (!wanted(`fullscreen-on-${id}`) && !wanted(`fullscreen-off-${id}`)) continue;
@@ -823,6 +915,9 @@ async function phoneRun(c: Ctx) {
 const NUM_KEYS = [
   'settled',
   'first',
+  'visible50',
+  'visible',
+  'cls',
   'gridAt',
   'resizeAt',
   'taskMs',
@@ -914,6 +1009,7 @@ function printTable(kind: string, summary: Record<string, Record<string, unknown
     settled: cell(s, 'settled'),
     'settled min–max': range(s, 'settled'),
     first: cell(s, 'first'),
+    'vis50/vis': s.visible ? `${cell(s, 'visible50')}/${cell(s, 'visible')}` : '-',
     task: cell(s, 'taskMs'),
     script: cell(s, 'scriptMs'),
     layout: cell(s, 'layoutMs'),
@@ -931,6 +1027,7 @@ function printTable(kind: string, summary: Record<string, Record<string, unknown
       s.taskPerS ? `task/s ${cell(s, 'taskPerS')} rAF ${cell(s, 'appFrames')}` : '',
       s.idbOps ? `idb ${cell(s, 'idbOps')}` : '',
       s.rootChanges ? `root ${cell(s, 'rootChanges')}` : '',
+      s.cls ? `cls ${cell(s, 'cls')}` : '',
       s.capped ? `capped ${String(s.capped)}` : '',
     ]
       .filter(Boolean)
@@ -982,6 +1079,7 @@ async function run(page: Page, kind: 'desktop' | 'phone') {
       runs: RUNS,
       kind,
       commit,
+      arrival: process.env.FEEL_ARRIVAL ?? 'linear120,hold',
       quietMs: QUIET,
       capMs: CAP,
       at: new Date().toISOString(),

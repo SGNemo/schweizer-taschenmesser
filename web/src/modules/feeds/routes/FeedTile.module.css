@@ -1,0 +1,160 @@
+/*
+ * F1: a feed as a tile. The masthead carries the group's hue as the lead plate's 16 % tint on the paper (the mix
+ * tokens.test.ts checks for AA: the hue draws letters and kind icon on it), the letters in the module's serif
+ * (identity type `serif`, the newspaper head). One surface, no frame, no shadow.
+ */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11.5rem), 1fr));
+  gap: var(--grid-gap, var(--space-4));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (max-width: 599px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+/* The whole tile answers the link's keyboard focus, not only its text. */
+.tile:has(.link:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.tile:has(.link:focus-visible) .link:focus-visible {
+  outline: none;
+}
+
+.mast {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 5.5rem;
+  padding: var(--space-3);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: color-mix(in srgb, var(--module-color, var(--mod-slate)) 16%, var(--surface));
+  color: var(--module-color, var(--mod-slate));
+  overflow: hidden;
+}
+.letters {
+  font-family: var(--font-serif);
+  font-size: 2.5rem;
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+/* The feed's own picture from the last fetch (memory only), on a paper plate so a logo with a transparent ground
+   keeps its colours on the tint. */
+.picture {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  height: 3.5rem;
+  margin-inline-end: var(--space-3);
+  padding: var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.kindMark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  padding-bottom: var(--space-1);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  min-width: 0;
+}
+/* "Aufgeräumt": plate, name, and "⋯" at the top right of the tile, clear of the name. */
+.tile[data-tidy] .body {
+  padding-top: var(--space-3);
+  padding-inline-end: calc(var(--touch) + var(--space-2));
+  gap: var(--space-3);
+}
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.link {
+  display: block;
+  width: 100%;
+  min-height: var(--touch);
+  margin: 0;
+  padding: var(--space-1) 0 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.link:hover .name {
+  text-decoration: underline;
+}
+/* the whole tile is the hit area of the link */
+.link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  margin: 0;
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
+.kind {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.host {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+/* "⋯" in the masthead's top right corner, above the tile's hit area. */
+.menu {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  z-index: var(--z-raised);
+}

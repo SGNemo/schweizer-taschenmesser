@@ -18,7 +18,7 @@ async function pcOn(page: Page) {
   await enable(page, 'desktop');
   await page.goto('/exchange');
   await page.getByRole('button', { name: 'Austausch einschalten' }).click();
-  await expect(page.getByText(/Pixel 7 · erreichbar/)).toBeVisible();
+  await expect(page.getByTestId('exchange-device')).toContainText('erreichbar');
 }
 
 /** Drops files on the page as Explorer would (an HTML5 drop with `File` objects). */
@@ -45,7 +45,7 @@ test('PC: a dropped file shows its progress, arrives, and one being sent can be 
   // the name is cut in the middle: the end with its extension always shows
   await expect(sent).toContainText('wirklich.pdf');
   await expect(sent).toContainText(/Wird gesendet … \d+ %/);
-  await expect(sent.getByRole('progressbar')).toBeVisible();
+  await expect(sent.getByRole('img', { name: /^Fortschritt: .*wirklich\.pdf/ })).toBeVisible();
   await expect(sent).toContainText('Angekommen', { timeout: 10_000 });
   await audit(page, 'sent file');
 
