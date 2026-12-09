@@ -163,10 +163,10 @@
     },
     "d1920--downloads": {
       "height": 1080,
-      "buttons": 28,
+      "buttons": 33,
       "links": 12,
-      "icons": 35,
-      "firstScreenActions": 39,
+      "icons": 53,
+      "firstScreenActions": 45,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
@@ -187,14 +187,14 @@
     },
     "d1920--feeds": {
       "height": 1080,
-      "buttons": 29,
+      "buttons": 30,
       "links": 24,
-      "icons": 44,
-      "firstScreenActions": 52,
+      "icons": 58,
+      "firstScreenActions": 53,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 1,
+      "colouredAboveFold": 11,
       "signatureBlocks": 0
     },
     "d1920--finance": {
@@ -354,15 +354,15 @@
       "signatureBlocks": 14
     },
     "d1920--people": {
-      "height": 1080,
-      "buttons": 42,
+      "height": 3426,
+      "buttons": 87,
       "links": 19,
-      "icons": 48,
-      "firstScreenActions": 60,
+      "icons": 101,
+      "firstScreenActions": 73,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 4,
+      "colouredAboveFold": 13,
       "signatureBlocks": 0
     },
     "d1920--planner": {
@@ -546,15 +546,15 @@
       "signatureBlocks": 0
     },
     "d1920--settings-sync": {
-      "height": 2558,
-      "buttons": 18,
+      "height": 2059,
+      "buttons": 16,
       "links": 26,
-      "icons": 39,
-      "firstScreenActions": 38,
+      "icons": 41,
+      "firstScreenActions": 37,
       "borders": 1,
       "shadows": 0,
       "surfaceLanguages": 1,
-      "colouredAboveFold": 4,
+      "colouredAboveFold": 3,
       "signatureBlocks": 0
     },
     "d1920--settings-ueber": {
@@ -798,15 +798,15 @@
       "signatureBlocks": 0
     },
     "p412--feeds": {
-      "height": 915,
-      "buttons": 15,
+      "height": 1296,
+      "buttons": 16,
       "links": 11,
-      "icons": 20,
-      "firstScreenActions": 26,
+      "icons": 32,
+      "firstScreenActions": 23,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 0,
+      "colouredAboveFold": 10,
       "signatureBlocks": 0
     },
     "p412--finance": {
@@ -954,15 +954,15 @@
       "signatureBlocks": 14
     },
     "p412--people": {
-      "height": 915,
-      "buttons": 19,
+      "height": 4566,
+      "buttons": 64,
       "links": 5,
-      "icons": 17,
-      "firstScreenActions": 23,
+      "icons": 66,
+      "firstScreenActions": 32,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 1,
+      "colouredAboveFold": 9,
       "signatureBlocks": 0
     },
     "p412--planner": {
@@ -1134,11 +1134,11 @@
       "signatureBlocks": 0
     },
     "p412--settings-sync": {
-      "height": 3233,
-      "buttons": 12,
+      "height": 2456,
+      "buttons": 11,
       "links": 6,
-      "icons": 14,
-      "firstScreenActions": 11,
+      "icons": 17,
+      "firstScreenActions": 12,
       "borders": 1,
       "shadows": 0,
       "surfaceLanguages": 1,

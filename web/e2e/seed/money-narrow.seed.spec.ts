@@ -23,7 +23,8 @@ const TEXT_MIN = 144;
 const ROW_MAX = 120;
 /**
  * A habit tile (G1, #1410): ring and name, the rhythm chip, then the week's day dots with their names – a tile, not a
- * row, so it gets its own ceiling (the text floor stays the same).
+ * row, so it gets its own ceiling (the text floor stays the same). A person tile (P1) fits under it too: ring, name,
+ * when, two chips.
  */
 const TILE_MAX = 176;
 /** A folder of Unterlagen: title, three lines of small print, status and buttons below. */
@@ -157,8 +158,8 @@ test.describe('plan lists beside the detail panel', () => {
       for (const path of ['/people', '/habits', '/timetrack']) {
         await openPage(page, path);
         await settle(page);
-        // Personen and Zeiterfassung show their first row in the panel from the start; Gewohnheiten starts closed
-        // (QA 7 M3) and opens with a click on a row.
+        // Personen (P1) and Gewohnheiten are tiles (`TILE_MAX`). Personen and Zeiterfassung show their first row in
+        // the panel from the start; Gewohnheiten starts closed (QA 7 M3) and opens with a click on a row.
         if (path === '/habits') await page.locator('main [data-row]').first().click();
         await expect(page.locator('main aside')).toBeVisible();
         const r = await page.evaluate(read);
@@ -174,7 +175,7 @@ test.describe('plan lists beside the detail panel', () => {
             .toBeGreaterThanOrEqual(TEXT_MIN);
           expect
             .soft(row.height, `${path}: row "${row.title}" is ${row.height} px high`)
-            .toBeLessThanOrEqual(path === '/habits' ? TILE_MAX : ROW_MAX);
+            .toBeLessThanOrEqual(path === '/habits' || path === '/people' ? TILE_MAX : ROW_MAX);
         }
         expect.soft(r.current, `${path}: one row is the panel's entry`).toHaveLength(1);
       }

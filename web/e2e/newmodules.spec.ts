@@ -171,21 +171,22 @@ test('gift ideas: per person, status and what was spent', async ({ page }) => {
 
   const gifts = page.getByRole('list', { name: 'Geschenke' });
   await expect(gifts).toContainText('Kochbuch');
-  await expect(gifts).toContainText('Geburtstag · 19,90');
+  await expect(gifts).toContainText('Geburtstag');
+  await expect(gifts).toContainText('19,90 €');
   // A script link is dropped, not stored as a clickable link.
   await expect(gifts.getByRole('button', { name: /Link öffnen/ })).toHaveCount(0);
   await expect(page.getByTestId('gifts-total')).toHaveCount(0);
 
-  await gifts.getByRole('button', { name: /Kochbuch Geburtstag/ }).click();
-  await page
-    .getByRole('dialog', { name: 'Geschenkidee bearbeiten' })
-    .getByLabel('Stand')
-    .selectOption('bought');
-  await page
-    .getByRole('dialog', { name: 'Geschenkidee bearbeiten' })
-    .getByRole('button', { name: /^(Speichern|.+ eintragen)$/ })
-    .click();
+  // The card's name opens the editor; its step button moves the gift on.
+  await gifts.getByRole('button', { name: 'Kochbuch', exact: true }).click();
+  const editor = page.getByRole('dialog', { name: 'Geschenkidee bearbeiten' });
+  await expect(editor).toBeVisible();
+  await editor.getByRole('button', { name: 'Abbrechen' }).click();
+  await expect(editor).toBeHidden();
+  await gifts.getByRole('button', { name: '„Kochbuch“ als gekauft markieren' }).click();
+  await expect(page.getByText('Als gekauft markiert.')).toBeVisible();
+  await expect(gifts).toContainText('Gekauft');
   await expect(page.getByTestId('gifts-total')).toContainText(
-    '1 Geschenke gekauft oder verschenkt für 19,90',
+    '1 Geschenk gekauft oder verschenkt für 19,90',
   );
 });
