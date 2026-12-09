@@ -67,10 +67,10 @@ const reasonArg = valueOf('--reason');
 const enforce = has('--enforce');
 const accepted = process.env.BUNDLE_BUDGET_ACCEPTED === '1';
 const onActions = Boolean(process.env.GITHUB_ACTIONS);
-const raiseHint = `raise the budget on purpose with \`npm run check:bundle -- --baseline --reason "<why>"\`, commit scripts/bundle-budget.json and add the PR label \`${BUDGET_LABEL}\` (docs/HOW-TO.md).`;
+const raiseHint = `raise the budget on purpose with \`npm run check:bundle -- --baseline --reason "<why>"\`, commit and push scripts/bundle-budget.json and add the PR label \`${BUDGET_LABEL}\` (docs/HOW-TO.md).`;
 const overHint = `Fix: make the critical path smaller, or ${raiseHint} If this change did not grow the start path, the limit was reached by earlier merges: raise the budget the same way with a reason saying so, or leave it to the maintainer.`;
 const labelHint = `Fix: add the label \`${BUDGET_LABEL}\` to the pull request, then re-run the job "Web static" (labelling starts no new run; do not push to restart CI).`;
-const reasonHint = `Fix: run \`npm run check:bundle -- --baseline --reason "<why>"\` with a new one-line reason (at least ${MIN_REASON_LENGTH} characters) and commit scripts/bundle-budget.json.`;
+const reasonHint = `Fix: run \`npm run check:bundle -- --baseline --reason "<why>"\` with a new one-line reason (at least ${MIN_REASON_LENGTH} characters) and commit and push scripts/bundle-budget.json.`;
 const setupHint =
   'Fix: the measured build has to be made with VITE_BUNDLE_REPORT=1 (check-bundle.mjs does that unless --dir/--no-build) and the budget file has to exist.';
 const fileHint =
@@ -271,9 +271,14 @@ if (has('--baseline')) {
   const next = makeBudget(measured, old?.tolerancePercent);
   writeFileSync(budgetPath, `${JSON.stringify(reason ? { ...next, reason } : next, null, 2)}\n`);
   console.log(`\nBundle budget written → ${budgetPath}`);
+  const raised = old && BLOCKING_METRICS.some((m) => budgetLimit(next, m) > budgetLimit(old, m));
+  if (raised) {
+    console.log(
+      `Note: this raises the critical-path limit: the pull request needs the label \`${BUDGET_LABEL}\`.`,
+    );
+  }
   if (!reasonArg?.trim()) {
     if (old?.reason) console.log('Note: kept the old reason.');
-    const raised = old && BLOCKING_METRICS.some((m) => budgetLimit(next, m) > budgetLimit(old, m));
     if (raised) {
       console.warn(
         `WARNING: this raises the critical-path limit without \`--reason\`: CI rejects a raised budget without a new \`--reason\`. Run again with \`--reason "<why>"\` and add the PR label \`${BUDGET_LABEL}\`.`,
@@ -303,8 +308,8 @@ if (enforce) {
     const blockingOver = lines.some((l) => l.over && BLOCKING_METRICS.includes(l.metric));
     const hints = [
       blockingOver && overHint,
-      errors.some((e) => e.includes('no label')) && labelHint,
       errors.some((e) => e.includes('`reason`')) && reasonHint,
+      errors.some((e) => e.includes('no label')) && labelHint,
     ].filter(Boolean);
     if (errors.some((e) => e.startsWith('The base budget is invalid'))) hints.push(baseHint);
     if (errors.some((e) => e.startsWith('The bundle budget is invalid'))) hints.push(fileHint);
@@ -319,7 +324,7 @@ if (enforce) {
   annotate('warning', message);
 } else if (lines.some((l) => l.over) || leaked.length) {
   const message =
-    'precache over budget (warning only, CI stays green). Intended? Run `npm run check:bundle -- --baseline --reason "<why>"` and commit scripts/bundle-budget.json.';
+    'precache over budget (warning only, CI stays green). Intended? Run `npm run check:bundle -- --baseline --reason "<why>"` and commit and push scripts/bundle-budget.json (a raised critical path also needs the label).';
   console.warn(`\nWARNING: ${message}`);
   annotate('warning', message);
 }
