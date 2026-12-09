@@ -435,7 +435,7 @@ export function createFakeExchange(side: 'pc' | 'phone'): ExchangeService {
       if (f.risk !== 'plain') throw new Error('not-readable');
       if (f.size > 10 * 1024 * 1024) throw new Error('too-large');
       calls.read.push(token);
-      return new Blob([`fake bytes of ${f.name}`], { type: f.mime });
+      return new Blob([new Uint8Array(f.size)], { type: f.mime });
     },
     revealFile: async (token) => {
       if (side !== 'pc') throw new Error('unsupported');

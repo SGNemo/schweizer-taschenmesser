@@ -138,7 +138,8 @@ export function createFakeDownloads(): DownloadsService {
       if (!j || j.state !== 'done') throw new Error('gone');
       if (!isPlainName(j.fileName)) throw new Error('not-readable');
       if ((j.total ?? j.done) > DOCUMENT_MAX_BYTES) throw new Error('too-large');
-      return new Blob([`fake bytes of ${j.fileName}`]);
+      // as many (zero) bytes as the job says, so the documents show its real size
+      return new Blob([new Uint8Array(j.total ?? j.done)]);
     },
   };
 }
