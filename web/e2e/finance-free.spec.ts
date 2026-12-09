@@ -103,6 +103,23 @@ test('typing an amount and Enter books it, the figure falls, "Rückgängig" rest
   await expect(card.getByTestId('capture-field')).toHaveValue('12,90 Bäcker');
 });
 
+test('a double click on "Erfassen" books once (QA 8 F1 follow-up)', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-12T10:00:00'));
+  await ready(page, '/');
+  await putFinance(page, [GIRO], [salary('2026-11-01')]);
+  await ready(page, '/');
+  const card = page.getByTestId('widget-finance:free');
+  await card.getByTestId('capture-field').fill('12,90 Bäcker');
+  await card.getByTestId('capture-submit').dblclick();
+  await expect(card.getByTestId('capture-done')).toContainText(/12,90\s€ erfasst/);
+  // Give a second booking the time it would need to land.
+  await page.waitForTimeout(500);
+  const live = (
+    await rows<{ payee?: string; deletedAt: number | null }>(page, 'finance_transaction')
+  ).filter((x) => x.payee === 'Bäcker' && x.deletedAt === null);
+  expect(live).toHaveLength(1);
+});
+
 test('an unreadable entry keeps the text and says so', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-12T10:00:00'));
   await ready(page, '/');

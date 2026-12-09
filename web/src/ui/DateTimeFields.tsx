@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { humanDateHint, today } from '@/core/time/dates';
+import { t } from '@/strings';
 import { tFields } from '@/strings.fields';
 import { IconButton } from './Button';
 import { Icon } from './icons';
@@ -10,6 +11,7 @@ import {
   parseDateInput,
   parseTimeInput,
 } from './dateInput';
+import { focusIfFirstInvalid } from './Fields';
 import fieldStyles from './Fields.module.css';
 import styles from './DateTimeFields.module.css';
 
@@ -68,6 +70,14 @@ function ParsedField({
   // While someone types, the field shows their text; otherwise the stored value in the region's form.
   const [draft, setDraft] = useState<string | null>(null);
   const [unread, setError] = useState(false);
+  // An empty required field on submit (QA 8 F2): "Bitte ausfüllen" in the field's line, not the browser's bubble.
+  // A value set from outside (a chip, a slot) takes it away, as typing does.
+  const [missing, setMissing] = useState(false);
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    setSeen(value);
+    setMissing(false);
+  }
   const text = draft ?? format(value);
   // Text that is no date (or time) must never be saved as the last value that happened to parse on the way
   // ("3.9.202" after "3.9.20"): while it stands, the form cannot be submitted, by Enter or by "Speichern".
@@ -77,7 +87,7 @@ function ParsedField({
   const outside = check?.(draft !== null && draft.trim() !== '' ? (parsedDraft ?? '') : value);
   const problem = unreadable ? invalid : outside && (draft === null || parsedDraft) ? outside : '';
   // A stored value says so at once; typed text only once the field is left (no message mid-typing).
-  const error = unread || !!formError || (!!outside && draft === null);
+  const error = unread || missing || !!formError || (!!outside && draft === null);
   useEffect(() => {
     input.current?.setCustomValidity(problem);
   }, [problem]);
@@ -110,10 +120,20 @@ function ParsedField({
           required={required}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
+          onInvalid={(e) => {
+            // Our own line says it (the empty field, or the unreadable text), never the browser's bubble.
+            const el = e.currentTarget;
+            if (el.validity.valueMissing) setMissing(true);
+            else if (el.validity.customError) setError(true);
+            else return;
+            e.preventDefault();
+            focusIfFirstInvalid(el);
+          }}
           onChange={(e) => {
             const next = e.target.value;
             setDraft(next);
             setError(false);
+            setMissing(false);
             const parsed = parse(next);
             if (parsed && !check?.(parsed)) onChange(parsed);
             else if (next.trim() === '' && !required) onChange('');
@@ -139,7 +159,8 @@ function ParsedField({
       ) : null}
       {error ? (
         <span id={`${id}-err`} className={fieldStyles.error} role="alert">
-          {unread && unreadable ? invalid : problem || formError}
+          {(unread && unreadable ? invalid : problem || formError) ||
+            (missing ? t.form.required : '')}
         </span>
       ) : null}
     </div>

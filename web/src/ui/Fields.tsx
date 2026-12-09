@@ -53,6 +53,12 @@ function Field({
 
 type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
+/** Focuses a field whose own line replaced the browser's bubble, when it is the form's first invalid one (as the bubble would). */
+export function focusIfFirstInvalid(el: Control): void {
+  const first = el.form?.querySelector('input:invalid, textarea:invalid, select:invalid');
+  if (!el.form || first === el) el.focus();
+}
+
 /**
  * QA 8 F2: an empty required field says so in its own error line (`role="alert"`, "Bitte ausfüllen") when its form
  * is sent, instead of the browser's bubble, which is easy to miss and speaks the system's language. The first such
@@ -81,8 +87,7 @@ function useInvalid<E extends Control>(
       if (!el.validity.valueMissing) return;
       e.preventDefault();
       setOwn(t.form.required);
-      const first = el.form?.querySelector('input:invalid, textarea:invalid, select:invalid');
-      if (!el.form || first === el) el.focus();
+      focusIfFirstInvalid(el);
     },
     onChange: (e: ChangeEvent<E>) => {
       setOwn('');
