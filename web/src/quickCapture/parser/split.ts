@@ -14,6 +14,10 @@
  *
  * When unsure it does not split: a wrong split makes several entries out of one thought, a missed
  * split only leaves one entry with a longer title.
+ *
+ * Shopping items (`items`, the type „Einkauf“ picked by hand, QA round 8 N1): every comma and semicolon
+ * splits, plus an "und" after the last comma ("Milch, Brot und Eier" = three items); a number's comma
+ * ("1,5 kg") still does not. Parts of two characters ("Ei") count.
  */
 import { looksLikeWorkout } from './fitness';
 
@@ -147,6 +151,14 @@ function splitSentence(sentence: string): string[] {
   return allEntries(parts) ? parts : [sentence];
 }
 
+/** A shopping line: its items, cut at every comma (and an "und" after the last one), never inside a number. */
+function splitItems(line: string): string[] {
+  const parts = cutAt(line, commaCuts(line, protectedSpans(line)));
+  const last = parts.pop()!;
+  const tail = parts.length > 0 ? last.split(/\s+und\s+/i) : [last];
+  return [...parts, ...tail];
+}
+
 function splitLine(line: string): string[] {
   // „training Bankdrücken 3×8 60, Kniebeuge 3×5 80“: the commas separate exercises of one session.
   if (looksLikeWorkout(line)) return [line];
@@ -161,7 +173,7 @@ function splitLine(line: string): string[] {
  * The entries in `text`, in order. One plain line comes back as exactly that line (trimmed), so
  * a single entry is read the same as before; the caller treats fewer than two parts as one entry.
  */
-export function splitCapture(text: string): string[] {
+export function splitCapture(text: string, opts: { items?: boolean } = {}): string[] {
   const lines = text
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -169,9 +181,9 @@ export function splitCapture(text: string): string[] {
   const many = lines.length > 1;
   const parts = lines
     .map((l) => (many ? stripBullet(l) : l))
-    .flatMap(splitLine)
+    .flatMap(opts.items ? splitItems : splitLine)
     .map((p) => p.replace(/[,;]+$/, '').trim())
-    .filter((p) => p.length >= 3);
+    .filter((p) => p.length >= (opts.items ? 2 : 3));
   // "Milch kaufen. Oma anrufen." → no stray period on the last entry (but "bis 31.12." keeps it).
   return parts.length > 1 ? parts.map((p) => p.replace(/(\p{L}{4,})\.$/u, '$1')) : parts;
 }

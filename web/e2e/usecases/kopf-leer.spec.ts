@@ -388,17 +388,9 @@ test('A Kopf leeren: fünf Dinge auf einmal', async ({ page, isMobile }, info) =
     );
   const bookedBefore = await bookings();
   await m.tap(page.getByRole('button', { name: 'Alle speichern (5)' }).first());
-  // U04: the first „Alle speichern“ may save nothing – a booking line asks for a confirmation first
-  // (gone since package 1: a batch never books, the money line is a ToDo with a booking chip).
-  const draft = page.getByTestId('capture-draft');
+  // U04: one „Alle speichern“ saves all – a batch never books, so no confirmation box exists any more
+  // (package 1; the single sheet's box went in QA round 8 N2).
   const saved = page.getByText('5 Dinge gespeichert');
-  await expect(draft.or(saved).first()).toBeVisible();
-  if (await draft.count()) {
-    pile.booking = true; // the confirmation box only appears for a booking line
-    m.detour();
-    m.dialog();
-    await m.tap(draft.getByRole('button', { name: 'Alle speichern (5)' }));
-  }
   await expect(saved).toBeVisible();
   // U03: the reminder line must raise the open Stadtwerke invoice, never file a second one (package 2).
   const stadtwerke = await page.evaluate(

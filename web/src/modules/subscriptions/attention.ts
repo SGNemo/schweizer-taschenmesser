@@ -15,6 +15,45 @@ const FRESH_DAYS = 30;
 /** A noticed rise stays under "Jetzt wichtig" this many days, then never comes back. */
 const SHOW_DAYS = 3;
 
+/** The first-sight write still waiting to run (tests await it). */
+let pending: Promise<void> = Promise.resolve();
+
+/**
+ * Remembers the first sight of these rises on this device. Never call it inside a Dexie `liveQuery`:
+ * "Jetzt wichtig" runs the source in one, and a write there throws (the whole source fails).
+ */
+async function rememberPriceHints(keys: readonly string[], day: string): Promise<void> {
+  if (keys.length === 0) return;
+  const seen = (await getMeta<Record<string, string>>(PRICE_HINTS_KEY)) ?? {};
+  const fresh = keys.filter((key) => !seen[key]);
+  if (fresh.length === 0) return;
+  for (const key of fresh) seen[key] = day;
+  await setMeta(PRICE_HINTS_KEY, seen);
+}
+
+/**
+ * Runs the write on a later macrotask: Dexie tracks the liveQuery context across awaits and
+ * microtasks, but not across `setTimeout`, so the write runs outside the query (QA 8, R4).
+ */
+function rememberLater(keys: readonly string[], day: string): void {
+  if (keys.length === 0) return;
+  pending = pending.then(
+    () =>
+      new Promise<void>((resolve) => {
+        setTimeout(() => {
+          rememberPriceHints(keys, day)
+            .catch((e: unknown) => console.warn('[subscriptions] price hint not remembered', e))
+            .finally(resolve);
+        }, 0);
+      }),
+  );
+}
+
+/** Resolves once every first-sight write queued so far has run. */
+export function priceHintsSettled(): Promise<void> {
+  return pending;
+}
+
 /**
  * One calm notice per price rise ("Netflix kostet jetzt 14,99 € statt 12,99 €"): shown from the day
  * the app first sees it for a few days, never again afterwards, off with the subscriptions setting.
@@ -25,17 +64,16 @@ const source: AttentionSource = async ({ today }) => {
   if (prefs.priceHint === false) return [];
   const subs = (await subscriptionRepo.active().toArray()).filter((s) => s.active);
   const seen = (await getMeta<Record<string, string>>(PRICE_HINTS_KEY)) ?? {};
-  let changed = false;
+  const unseen: string[] = [];
   const items: Awaited<ReturnType<AttentionSource>> = [];
   for (const sub of subs) {
     const rise = recentIncrease(sub.priceHistory ?? [], today, FRESH_DAYS);
     if (!rise) continue;
     const key = `${sub.id}:${rise.date}`;
-    if (!seen[key]) {
-      seen[key] = today;
-      changed = true;
-    }
-    if (daysBetween(seen[key]!, today) >= SHOW_DAYS) continue;
+    // Read only: an unseen rise counts as first seen today; the write happens after the query.
+    const firstSeen = seen[key] ?? today;
+    if (!seen[key]) unseen.push(key);
+    if (daysBetween(firstSeen, today) >= SHOW_DAYS) continue;
     const currency = currencyOf(sub);
     items.push({
       id: `subscriptions:price:${key}`,
@@ -52,7 +90,7 @@ const source: AttentionSource = async ({ today }) => {
       rank: 2,
     });
   }
-  if (changed) await setMeta(PRICE_HINTS_KEY, seen);
+  rememberLater(unseen, today);
   return items;
 };
 

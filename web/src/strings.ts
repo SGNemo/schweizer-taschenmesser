@@ -975,7 +975,7 @@ export const de = {
         description: 'Sicherung deiner Daten und der Update-Kanal.',
         backupNow: 'Backup jetzt speichern',
         autoNote:
-          'Automatische Backups richtest du später unter Einstellungen → Backup ein (in der Windows- und Android-App). Vor jedem Update legt die App außerdem eine Sicherungskopie an.',
+          'Automatische Backups richtest du später unter Einstellungen → Sync & Backup ein (in der Windows- und Android-App). Vor jedem Update legt die App außerdem eine Sicherungskopie an.',
         channel: 'Update-Kanal',
         stable: 'Stabil',
         beta: 'Beta',
@@ -1068,6 +1068,8 @@ export const de = {
     title: 'Schnell erfassen',
     inputLabel: 'Was möchtest du festhalten?',
     placeholder: 'z. B. „Tanken 62,40, morgen 9 Uhr Kunde anrufen“',
+    /** The example without a booking, while the finance module is off (QA round 8 N4). */
+    placeholderNoMoney: 'z. B. „Brot kaufen, morgen 9 Uhr Kunde anrufen“',
     save: 'Speichern',
     book: 'Buchen',
     type: {
@@ -1145,7 +1147,6 @@ export const de = {
     fullFormHint: 'Strg+Enter öffnet das ganze Formular.',
     /** Unfolds the type chips past the first six (decision #856); n = how many are folded. */
     moreTypes: (n: number) => `Mehr (${n})`,
-    financeConfirm: 'Finanzeinträge werden nur nach Bestätigung gebucht.',
     saved: (name: string) => `Gespeichert in ${name}`,
     undo: 'Rückgängig',
     undone: 'Rückgängig gemacht.',
@@ -1197,6 +1198,8 @@ export const de = {
       lineHint: 'Eine Zeile = ein Eintrag',
       shiftEnter: 'Umschalt+Enter: neue Zeile. Eine Zeile = ein Eintrag.',
       listLabel: (n: number) => `Vorschau: ${n} Einträge`,
+      /** The type chips with several lines: a pick holds for every line (QA round 8 N1). */
+      allLabel: 'Typ für alle Zeilen',
       rowTarget: (text: string) => `Ziel für „${text}“`,
       choose: 'Bitte wählen',
       inbox: 'Eingang',
