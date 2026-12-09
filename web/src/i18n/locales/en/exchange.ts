@@ -34,10 +34,6 @@ export const exchange: Strings['exchange'] & ExchangeStrings = {
     fullPhone: 'There is not enough room on the phone right now.',
     rejected: 'Did not arrive.',
   },
-  reach: {
-    connected: 'reachable',
-    away: 'not connected right now',
-  },
   compose: {
     label: 'Message or link',
     placeholder: 'Message or link …',
@@ -65,16 +61,65 @@ export const exchange: Strings['exchange'] & ExchangeStrings = {
     copyFailed: 'Could not copy',
   },
   empty: 'Nothing here yet. Send yourself a note, a link or a file.',
+  firstRun: {
+    title: 'Set up Device drop',
+    stepOf: (n: number) => `Step ${n} of 3`,
+    state: { done: 'Done', now: 'Now', next: 'Next' },
+    pair: {
+      title: 'Pair your phone',
+      pc: 'In sync, scan the QR code with your phone.',
+      phone: 'In sync, scan the QR code on the PC.',
+      hubOff: 'First turn on home-network sync.',
+    },
+    allow: {
+      title: 'Allow at the PC',
+      pc: 'Choose which device may send you something. Windows asks once.',
+      phone: 'This only works at the PC.',
+    },
+    share: {
+      title: 'Share',
+      line: 'Notes, links, files and photos go both ways.',
+    },
+  },
+  kinds: {
+    title: 'What can come along',
+    text: { name: 'Note', line: 'A thought, an address, a code.' },
+    link: { name: 'Link', line: 'Opens with one click.' },
+    file: { name: 'File', line: 'Up to 4 GB. Over 100 MB, you accept it first.' },
+    photo: { name: 'Photo', line: 'Arrives with a preview.' },
+  },
+  stage: {
+    devices: 'Paired devices',
+    thisPc: 'This PC',
+    thisPhone: 'This phone',
+    word: {
+      connected: 'reachable',
+      away: 'not connected',
+      paused: 'paused',
+      off: 'off',
+    },
+    choose: (name: string) => `Conversation with ${name}`,
+    drop: {
+      title: 'Drag a file here',
+      line: 'or click to choose',
+      release: 'Release to send',
+    },
+  },
+  filter: {
+    label: 'Show',
+    all: 'All',
+    links: 'Links',
+    files: 'Files',
+    notes: 'Notes',
+    none: 'Nothing of that here right now.',
+  },
   footer: 'Cards stay for 30 days, the newest 1000 per device.',
   unsupported: 'Device drop works in the desktop app and on the phone.',
   pc: {
-    notPaired: 'No device paired yet. Pair your phone, then you can send it notes and links.',
     pair: 'Pair a device',
     hubOff: 'Home-network sync is off. Turn it on so your phone can reach this PC.',
     hubOn: 'Open sync',
     setupTitle: 'Turn on Device drop',
-    setupLead: 'Choose which devices may send you notes and links. Windows asks once.',
-    setupHint: 'What you send to your phone arrives as soon as Nemo is open there.',
     setupButton: 'Turn on Device drop',
     deviceOff: 'Device drop is still off for this device.',
     enable: 'Turn on',
@@ -82,13 +127,11 @@ export const exchange: Strings['exchange'] & ExchangeStrings = {
     resume: 'Resume',
     pause: 'Pause',
     lastSeen: (when: string) => `last seen: ${when}`,
-    device: 'Device',
     cancelled: 'Nothing changed.',
     busyControlled: 'A phone is controlling this PC right now. This works again afterwards.',
     failed: 'That did not work. Please try again.',
   },
   phone: {
-    notPaired: 'Not paired with your PC yet. Pair it, then you can send it notes and links.',
     pair: 'Pair with PC',
     exchangeOff:
       'Device drop is not turned on at the PC yet. At the PC: More → Module library → Device drop, then "Turn on Device drop".',
@@ -112,7 +155,6 @@ export const exchange: Strings['exchange'] & ExchangeStrings = {
         : `${n} files could not be read. Folders do not work – only single files.`,
     paused: 'Device drop is off for this device right now. Files go once it is on again.',
     busyControlled: 'A phone is controlling this PC right now. Choose files after that.',
-    dropHere: 'Drop to send',
     gone: 'The file is no longer there – choose it again.',
     pausedIn: (other: 'pc' | 'phone') =>
       other === 'pc'
@@ -244,6 +286,7 @@ export const exchange: Strings['exchange'] & ExchangeStrings = {
     done: 'Done',
     asTodo: 'As a to-do',
     asNote: 'As a note',
+    toBookmarks: 'To Saved',
     saveFailed: 'Could not be saved right now.',
   },
 };
