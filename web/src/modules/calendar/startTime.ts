@@ -2,8 +2,8 @@ import { addDaysStr } from '@/core/time/dates';
 import { now, pad2, today } from '@/core/time/now';
 
 /**
- * The start time a new appointment gets on `day` (QA 8 F4): today the next full hour (at 15:30 it is 16:00, never a
- * time already gone); another day, or today after 23:00 when no full hour is left, 09:00.
+ * The start time a new appointment gets on `day` (QA 8 F4): today the next full hour (at 15:30 it is 16:00, not a
+ * time already gone); another day 09:00. After 23:00 no full hour of today is left: 09:00 as on any other day.
  */
 export function newStartTime(day: string): string {
   if (day !== today()) return '09:00';

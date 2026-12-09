@@ -53,32 +53,34 @@ function Field({
 
 type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
-/** The message for a field the browser found invalid on submit: our own words, never the browser's language. */
-function invalidMessage(el: Control): string {
-  // A text the field set itself (`setCustomValidity`) is already ours; an empty required field asks to fill it in.
-  if (el.validity.customError) return el.validationMessage;
-  return el.validity.valueMissing ? t.form.required : t.form.invalid;
-}
-
 /**
- * QA 8 F2: a field the browser finds invalid when its form is sent says so in its own error line (`role="alert"`)
- * instead of the browser's bubble, which is easy to miss and speaks the system's language. The first such field
- * of the form gets the focus, as the bubble would; the line goes once the field is changed. An `error` the form
- * passes wins.
+ * QA 8 F2: an empty required field says so in its own error line (`role="alert"`, "Bitte ausfüllen") when its form
+ * is sent, instead of the browser's bubble, which is easy to miss and speaks the system's language. The first such
+ * field of the form gets the focus, as the bubble would. Other invalid states (a number below `min`, a malformed
+ * address) keep the browser's own, more precise message. The line goes once the value changes, typed or set by the
+ * form. An `error` the form passes wins.
  */
 function useInvalid<E extends Control>(
   error: string | undefined,
+  value: unknown,
   onInvalid: ((e: FormEvent<E>) => void) | undefined,
   onChange: ((e: ChangeEvent<E>) => void) | undefined,
 ) {
   const [own, setOwn] = useState('');
+  // A value set from code (a chip that fills the title) takes the line away too: reset while rendering.
+  const [seen, setSeen] = useState(value);
+  if (!Object.is(seen, value)) {
+    setSeen(value);
+    setOwn('');
+  }
   return {
     error: error || own || undefined,
     onInvalid: (e: FormEvent<E>) => {
       onInvalid?.(e);
       const el = e.currentTarget;
+      if (!el.validity.valueMissing) return;
       e.preventDefault();
-      setOwn(invalidMessage(el));
+      setOwn(t.form.required);
       const first = el.form?.querySelector('input:invalid, textarea:invalid, select:invalid');
       if (!el.form || first === el) el.focus();
     },
@@ -110,7 +112,7 @@ export function TextField({
     suffix?: string;
   }) {
   const id = useId();
-  const invalid = useInvalid(errorProp, onInvalid, onChange);
+  const invalid = useInvalid(errorProp, rest.value, onInvalid, onChange);
   const error = invalid.error;
   const input = (
     <input
@@ -174,7 +176,7 @@ export function TextArea({
   ...rest
 }: BaseProps & TextareaHTMLAttributes<HTMLTextAreaElement>) {
   const id = useId();
-  const invalid = useInvalid(errorProp, onInvalid, onChange);
+  const invalid = useInvalid(errorProp, rest.value, onInvalid, onChange);
   const error = invalid.error;
   return (
     <Field id={id} label={label} labelHidden={labelHidden} hint={hint} error={error}>
@@ -205,7 +207,7 @@ export function SelectField({
   ...rest
 }: BaseProps & SelectHTMLAttributes<HTMLSelectElement> & { children: ReactNode }) {
   const id = useId();
-  const invalid = useInvalid(errorProp, onInvalid, onChange);
+  const invalid = useInvalid(errorProp, rest.value, onInvalid, onChange);
   const error = invalid.error;
   return (
     <Field id={id} label={label} labelHidden={labelHidden} hint={hint} error={error}>

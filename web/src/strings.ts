@@ -1296,8 +1296,6 @@ export const de = {
     date: 'Datum',
     time: 'Uhrzeit',
     required: 'Bitte ausfüllen',
-    /** A field the browser finds invalid for another reason (format, range) on save. */
-    invalid: 'Diese Angabe passt so nicht',
     confirmDelete: 'Wirklich löschen?',
   },
   recurrence: {
