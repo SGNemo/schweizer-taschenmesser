@@ -1,0 +1,461 @@
+/* F2 (CONCEPT ui-ideas-2026-12 §2 "Fitness"): the stage of „Training“ and „Essen“, the „Als Nächstes“ card and the
+   session cards. Two surface levels: the page, then a raised (or hue-tinted) block; nothing framed or shadowed. */
+
+.wrap {
+  container-type: inline-size;
+}
+
+/* Stage (P1): the week and what is next. Under 46 rem one column (the strip above the card), wider side by side. */
+.stage {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+@container (min-width: 46rem) {
+  .stage[data-next] {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: stretch;
+  }
+  /* Beside the taller card: the strip on top, the week's chips at the foot. */
+  .stage[data-next] .week {
+    align-content: space-between;
+  }
+}
+.week {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--surface-raised);
+}
+/* Narrow phones: less inset, so each of the seven plates keeps its 44 px column from a 360 px phone on. */
+@container (max-width: 26rem) {
+  .week {
+    padding-inline: var(--space-2);
+  }
+}
+.stageHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+.weekChips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.stageSum {
+  font-size: var(--text-meta);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+  font-variant-numeric: var(--font-num);
+}
+
+/* „Als Nächstes“: the module's hue carries the surface (the music player's cover tone); text keeps its ink. */
+.next {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--module-color) 20%, var(--surface-raised));
+}
+.next[data-tidy] {
+  background: var(--surface-raised);
+}
+/* On a hue surface the quiet inks lose AA: there they are the first ink (the size keeps the order). */
+.next:not([data-tidy]) {
+  --text-muted: var(--text);
+  --text-3: var(--text);
+}
+.nextTop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.bigPlate {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.next[data-kind='live']:not([data-tidy]) .bigPlate {
+  background: var(--module-color);
+}
+.next[data-kind='live']:not([data-tidy]) .bigPlate svg {
+  color: var(--surface);
+}
+.nextText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.eyebrow {
+  margin: 0;
+  font-size: var(--text-meta);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+  font-variant-numeric: var(--font-num);
+}
+.nextTitle {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.nextFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+/* Three figures (P5): the value large, its word small under it. */
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+}
+.figure {
+  display: flex;
+  flex-direction: column-reverse;
+  min-width: 0;
+}
+.figure dt {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
+.figure dd {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: var(--font-num);
+}
+
+/* Exercises as pictogram chips (P4). */
+.chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+.next:not([data-tidy]) .chip {
+  background: var(--surface);
+}
+.chip > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chipMore {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  align-self: center;
+}
+
+/* Session cards (P3–P5): a grid of cards, one on the phone. */
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: var(--grid-gap);
+}
+.cell {
+  display: flex;
+  min-width: 0;
+}
+.card {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.cardPlate {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--module-color) 16%, var(--surface-raised));
+}
+.card[data-state='planned'] .cardPlate {
+  background: none;
+}
+/* The planned plate's dashed edge is drawn (SVG), not a frame. */
+.cardDash {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cardDash rect {
+  fill: none;
+  stroke: var(--module-color);
+  stroke-width: 2px;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+
+/* "Aufgeräumt": the pictogram stays as the card's icon, without a plate or hue. */
+.card[data-tidy] .cardPlate,
+.next[data-tidy] .bigPlate {
+  background: none;
+}
+.cardTitles {
+  display: grid;
+  min-width: 0;
+}
+.cardTitle {
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.cardTitle:hover {
+  text-decoration: underline;
+}
+/* The whole card is the hit area of its title (the form); the foot sits above it. */
+.cardTitle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.card:has(.cardTitle:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.cardTitle:focus-visible {
+  outline: none;
+}
+.cardWhen {
+  margin-top: calc(-1 * var(--space-2));
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+  font-variant-numeric: var(--font-num);
+}
+.cardFoot {
+  position: relative;
+  z-index: var(--z-raised);
+  margin-top: auto;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* The day a plate picked: its name and the way back to every day. */
+.dayBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.dayBar h2 {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+.hint {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* „Essen“: the day ring against the goal, its parts by time of day beside it. */
+.food {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4) var(--space-6);
+  margin-bottom: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--module-color) 14%, var(--surface-raised));
+}
+.food[data-tidy] {
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--surface-raised);
+}
+.food:not([data-tidy]) {
+  --text-muted: var(--text);
+  --text-3: var(--text);
+}
+@container (max-width: 26rem) {
+  .food {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  .food .legend {
+    justify-self: stretch;
+  }
+}
+.ring {
+  position: relative;
+  width: 10.5rem;
+  aspect-ratio: 1;
+}
+.ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ringTrack {
+  fill: none;
+  stroke: var(--surface);
+}
+.ringArc {
+  fill: none;
+  stroke-linecap: butt;
+}
+.ringArc[data-part='morning'] {
+  stroke: var(--module-color);
+}
+.ringArc[data-part='midday'] {
+  stroke: color-mix(in srgb, var(--module-color) 76%, var(--surface));
+}
+.ringArc[data-part='afternoon'] {
+  stroke: color-mix(in srgb, var(--module-color) 56%, var(--surface));
+}
+.ringArc[data-part='evening'] {
+  stroke: color-mix(in srgb, var(--module-color) 40%, var(--surface));
+}
+.ringArc[data-part='none'] {
+  stroke: color-mix(in srgb, var(--module-color) 28%, var(--surface));
+}
+.ringCentre {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+}
+.ringValue {
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: var(--font-num);
+  line-height: 1.1;
+}
+.ringUnit,
+.ringGoal {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+  font-variant-numeric: var(--font-num);
+}
+.foodText {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.foodTitle {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-2) var(--space-4);
+}
+.legendItem {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-2);
+}
+.legendItem svg {
+  grid-row: span 2;
+}
+.legendName {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
+.legendKcal {
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: var(--font-num);
+}
+/* The ring's colour of the part, beside its icon and word (never colour alone). */
+.swatch {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-right: var(--space-1);
+  border-radius: var(--radius-xs);
+  vertical-align: baseline;
+}
+.swatch[data-part='morning'] {
+  background: var(--module-color);
+}
+.swatch[data-part='midday'] {
+  background: color-mix(in srgb, var(--module-color) 76%, var(--surface));
+}
+.swatch[data-part='afternoon'] {
+  background: color-mix(in srgb, var(--module-color) 56%, var(--surface));
+}
+.swatch[data-part='evening'] {
+  background: color-mix(in srgb, var(--module-color) 40%, var(--surface));
+}
+.swatch[data-part='none'] {
+  background: color-mix(in srgb, var(--module-color) 28%, var(--surface));
+}
+.foodFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

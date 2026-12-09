@@ -22,7 +22,7 @@ async function pcOn(page: Page, also: string[]) {
   await enable(page, 'desktop', also);
   await page.goto('/exchange');
   await page.getByRole('button', { name: 'Austausch einschalten' }).click();
-  await expect(page.getByText(/Pixel 7 · erreichbar/)).toBeVisible();
+  await expect(page.getByTestId('exchange-device')).toContainText('erreichbar');
 }
 
 test('phone: three shared photos go to the PC in one tap from the share page', async ({ page }) => {
