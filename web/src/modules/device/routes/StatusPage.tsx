@@ -11,7 +11,7 @@ import PhoneFacts from '../components/PhoneFacts';
 import { SpecsBlock } from '../components/Specs';
 import { StateScene } from '../components/StateScene';
 import { StatusCardLine } from '../components/StatusCardLine';
-import { useDeviceStatus } from '../useDeviceStatus';
+import { lookCount, useDeviceStatus } from '../useDeviceStatus';
 import { useLiveSystem, usePaused } from '../useLive';
 import styles from './StatusPage.module.css';
 import { tBackup } from '@/strings.backup';
@@ -44,12 +44,13 @@ export default function StatusPage() {
       {/* Head and lines wait for the first reads and then come together (no line fills in, no "Kein Backup" first). */}
       {ready ? (
         <HeroSlot area="figure">
-          {/* QA 7 K3: the figure is always the count of lines that need a look; the context line says the rest – the
-              calm words while all is well (or while only the backup is missing: said, never red), else which lines. */}
+          {/* QA 7 K3: the figure is the count of lines that need a look, and a missing backup is one of them (QA 8 O12:
+              head and card count the same); the context line says the rest – the calm words while all is well (or
+              while only the backup is missing: said, never red), else which lines. */}
           <div data-testid="device-summary">
             <HeroFigure
-              value={String(look.length)}
-              unit={tDevice.page.figureUnit(look.length)}
+              value={String(lookCount(look, noBackup))}
+              unit={tDevice.page.figureUnit(lookCount(look, noBackup))}
               detail={
                 look.length > 0
                   ? look.map((l) => l.title).join(', ')

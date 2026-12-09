@@ -1,4 +1,5 @@
 import { localizeArea } from '@/core/i18n/area';
+import { plural } from '@/core/i18n/format';
 import type { Shape } from '@/core/i18n/shape';
 
 /**
@@ -131,7 +132,8 @@ export const deVault = {
     ]
       .filter(Boolean)
       .join(' · '),
-  figureUnit: 'Unterlagen',
+  /** The head figure's unit follows its number: „1 Unterlage“, „2 Unterlagen“ (QA 8 X2). */
+  figureUnit: (n: number) => plural(n, { one: 'Unterlage', other: 'Unterlagen' }, 'de'),
   figureDetail: (expired: number, due: number) =>
     [expired > 0 ? `${expired} abgelaufen` : '', due > 0 ? `${due} mit Frist in Sicht` : '']
       .filter(Boolean)

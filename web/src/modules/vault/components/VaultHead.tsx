@@ -17,7 +17,7 @@ export function VaultHead({ docs, day }: { docs: Stored<VaultDocument>[]; day: s
       <HeroFigure
         label={tVault.figureLabel}
         value={String(docs.length)}
-        unit={tVault.figureUnit}
+        unit={tVault.figureUnit(docs.length)}
         detail={tVault.figureDetail(count('expired'), count('due')) || tVault.widgetEmpty}
         testId="vault-total"
       />

@@ -186,7 +186,7 @@ describe('Habits page', () => {
     expect(next).toBeEnabled();
   });
 
-  it('creates the water goal from the template, with a reminder window', async () => {
+  it('creates the water goal from the template without a reminder; one switched on shows and is kept', async () => {
     draw('/habits?new=1');
     await userEvent.click(await screen.findByRole('button', { name: 'Wasser trinken' }));
     await userEvent.click(
@@ -201,8 +201,25 @@ describe('Habits page', () => {
         kind: 'count',
         target: 8,
         unit: 'Gläser',
-        reminder: { kind: 'window', from: '09:00', to: '19:00', everyMin: 120 },
       });
+      expect(goal?.reminder).toBeUndefined();
+    });
+  });
+
+  it('the water template leaves „Erinnerung“ off; switching it on shows the window and saves it', async () => {
+    draw('/habits?new=1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Wasser trinken' }));
+    const dialog = screen.getByRole('dialog');
+    const reminder = within(dialog).getByLabelText('Erinnerung');
+    expect(reminder).toHaveValue('off');
+    await userEvent.selectOptions(reminder, 'window');
+    expect(within(dialog).getByLabelText('Von')).toBeVisible();
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: /^(Speichern|.+ eintragen)$/ }),
+    );
+    await waitFor(async () => {
+      const [goal] = await goalRepo.active().toArray();
+      expect(goal?.reminder?.kind).toBe('window');
     });
   });
 

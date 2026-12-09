@@ -16,6 +16,13 @@ export interface StatusGroup {
   lines: DeviceLine[];
 }
 
+/**
+ * The head's figure: every line that needs a look, and "Noch kein Backup" counts as one (said calmly, never red), so
+ * the head and the card's "5 von 6 Zeilen in Ordnung" count the same lines (QA 8 O12).
+ */
+export const lookCount = (look: readonly StatusLine[], noBackup: boolean): number =>
+  look.length + (noBackup ? 1 : 0);
+
 const present = (lines: (DeviceLine | undefined)[]): DeviceLine[] =>
   lines.filter((l): l is DeviceLine => l !== undefined);
 

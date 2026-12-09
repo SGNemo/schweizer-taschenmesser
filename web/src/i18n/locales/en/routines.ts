@@ -12,7 +12,7 @@ export const routines: Strings['routines'] & RoutinesStrings = {
   add: 'Add routine',
   addFirst: 'Add your first routine',
   edit: 'Edit routine',
-  empty: 'No routines yet.',
+  empty: 'A routine is a sequence that repeats – add your first and choose when it is due.',
   nothingDue: 'Nothing is due today.',
   due: 'due',
   dueGroup: 'Due today',

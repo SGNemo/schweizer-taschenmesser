@@ -31,7 +31,7 @@ const arc = (from: number, to: number) =>
  * says the whole in one icon; the dial's label says it in words.
  */
 /** Lines that are fine – a check or a plain fact. */
-const okCount = (lines: readonly DeviceLine[]) =>
+export const okCount = (lines: readonly DeviceLine[]) =>
   lines.filter((l) => {
     const m = moodOf(l);
     return m === 'fine' || m === 'plain';

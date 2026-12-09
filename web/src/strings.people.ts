@@ -51,7 +51,8 @@ export const dePeople = {
     over ? `Budget ${budget}, ${amount} überschritten` : `Budget ${budget}, noch ${amount} übrig`,
   congratsVia: { whatsapp: 'WhatsApp', tel: 'Anrufen', mail: 'E-Mail' } as Record<string, string>,
   search: 'Personen durchsuchen',
-  empty: 'Noch keine Personen.',
+  empty:
+    'Hier sammelst du Geburtstage und Geschenkideen für Menschen, die dir wichtig sind – trag die erste Person ein.',
   emptyFiltered: 'Nichts gefunden.',
   back: 'Alle Personen',
   deleted: 'Person gelöscht.',

@@ -88,11 +88,13 @@
   padding: var(--space-2) var(--space-3) var(--space-3);
   min-width: 0;
 }
-/* "Aufgeräumt": plate, name, and "⋯" at the top right of the tile, clear of the name. */
+/* "Aufgeräumt": the plate stands in the top row beside the "⋯" in the tile's top right corner; the name takes the full
+   width below it, so it breaks at word boundaries (QA 8 O1) instead of in a column the "⋯" left over. */
 .tile[data-tidy] .body {
+  flex-direction: column;
+  align-items: stretch;
   padding-top: var(--space-3);
-  padding-inline-end: calc(var(--touch) + var(--space-2));
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 .text {
   display: flex;
@@ -131,7 +133,8 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  overflow-wrap: anywhere;
+  /* A long word breaks only when it alone is wider than the line (never `anywhere`, which breaks early). */
+  overflow-wrap: break-word;
 }
 .meta {
   display: flex;

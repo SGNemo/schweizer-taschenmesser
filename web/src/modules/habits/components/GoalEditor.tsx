@@ -34,11 +34,9 @@ type TemplateId = 'water' | 'walk' | 'stretch' | 'pill';
 const KEEP_FREE = [15, 30, 60] as const;
 /** Starting points; the name and unit come from the strings, the rest is fixed here. */
 const TEMPLATES: Record<TemplateId, Partial<Goal>> = {
-  water: {
-    kind: 'count',
-    target: 8,
-    reminder: { kind: 'window', from: '09:00', to: '19:00', everyMin: 120 },
-  },
+  // No reminder window: six nudges a day are not a starting point (QA 8 H12, FOCUS-GUIDELINES); whoever wants some
+  // switches them on at „Erinnerung“, where they show.
+  water: { kind: 'count', target: 8 },
   walk: { kind: 'yesno', target: 1, weekdays: [1, 2, 3, 4, 5] },
   stretch: { kind: 'yesno', target: 1, period: 'week', weeklyTimes: 3 },
   pill: { kind: 'yesno', target: 1, reminder: { kind: 'time', time: '08:00' } },

@@ -12,7 +12,10 @@ import { createWebPlatform } from '@/core/platform/web';
 import { useSyncStatus } from '@/core/sync/status';
 import { setNow } from '@/core/time/now';
 import { Progress } from '@/ui';
-import { driveTone } from '../lines';
+import type { StatusLine } from '@/core/status/lines';
+import { okCount } from '../components/StateScene';
+import { driveTone, type DeviceLine } from '../lines';
+import { lookCount } from '../useDeviceStatus';
 import StatusPage from '../routes/StatusPage';
 
 /**
@@ -332,5 +335,36 @@ describe('live pictures', () => {
     expect(screen.queryByTestId('device-battery-health')).toBeNull();
     expect(screen.queryByText(/Akku|Batterie/)).toBeNull();
     expect(document.body.innerHTML).not.toMatch(/Akku|Batterie/);
+  });
+});
+
+describe('head figure and card count the same (QA 8 O12)', () => {
+  const line = (id: string, over: Partial<StatusLine> = {}): DeviceLine =>
+    ({
+      context: '',
+      attention: false,
+      id,
+      to: '/x',
+      icon: 'cloud',
+      title: id,
+      status: 'ok',
+      ...over,
+    }) as DeviceLine;
+
+  it('a missing backup counts as one line that needs a look: 1 of 6 is not "0"', () => {
+    const lines = [
+      line('backup', { missing: true }),
+      ...['a', 'b', 'c', 'd', 'e'].map((id) => line(id)),
+    ];
+    expect(lines.length - okCount(lines)).toBe(1);
+    expect(lookCount([], true)).toBe(1);
+    expect(lookCount([], true)).toBe(lines.length - okCount(lines));
+  });
+
+  it('lines that need a look add up; nothing missing and nothing to see is 0', () => {
+    const a = line('a', { attention: true });
+    expect(lookCount([a], false)).toBe(1);
+    expect(lookCount([a, line('b', { attention: true })], false)).toBe(2);
+    expect(lookCount([], false)).toBe(0);
   });
 });
