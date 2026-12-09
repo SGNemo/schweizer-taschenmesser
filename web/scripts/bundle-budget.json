@@ -1,8 +1,9 @@
 {
   "version": 1,
   "tolerancePercent": 5,
-  "criticalGzip": 728318,
-  "criticalRequests": 104,
-  "precacheFiles": 766,
-  "precacheBytes": 7971257
+  "criticalGzip": 755349,
+  "criticalRequests": 107,
+  "precacheFiles": 784,
+  "precacheBytes": 8408892,
+  "reason": "Start of the blocking check: baseline reset to the production build at a5863e655 (107 files, 737.7 KB), 5 % tolerance; the old baseline had 2 files and 9 KB of room left"
 }
