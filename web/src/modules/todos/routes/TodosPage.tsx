@@ -14,7 +14,7 @@ import { planMarkPath, type PlanMarkState } from '@/core/entitylinks/planMarkRea
 import { planFacts, requestManyIntoPlan } from '@/core/entitylinks/planRow';
 import { useFocusSettings } from '@/core/settings/focus';
 import { useSettings } from '@/core/settings/settings';
-import { formatDay, relativeDayLabel, today } from '@/core/time/dates';
+import { relativeDayLabel, today } from '@/core/time/dates';
 import { now } from '@/core/time/now';
 import { usePageWidthAtLeastPx } from '@/ui/pageWidth';
 import { groupByTime } from '@/core/time/groups';
@@ -67,7 +67,7 @@ import {
 import { ListEditor } from '../components/ListEditor';
 import { TaskEditor } from '../components/TaskEditor';
 import { dueTone, groupTasks, isActionable } from '../logic';
-import { replan, type PickTask } from '../next';
+import { replan, waitingTasks, type PickTask } from '../next';
 import { beginFocus, focusPath } from '../focus';
 import { postponePatch } from '../postpone';
 import { seriesKey, streaksOf, type Streak } from '../progress';
@@ -76,9 +76,9 @@ import { personName, usePeople } from '@/core/people/people';
 import { readQuickAdd } from '../quickAdd';
 import { tagCounts } from '../tags';
 import {
+  dueMark,
   listDate,
   movePatch,
-  overdueTasks,
   TODO_VIEWS,
   userPlannedFor,
   viewOf,
@@ -173,7 +173,8 @@ function TaskRow({
   onEdit,
 }: RowProps) {
   const tone = dueTone(task.dueDate, task.done, day);
-  const waiting = calm && tone === 'overdue';
+  // calm: a passed deadline stands in „Heute“ and is said in words („seit 2 Tagen fällig“, QA 8 H1), never red
+  const since = calm && tone === 'overdue';
   const streak = !task.done && task.recurrence ? streaks?.get(seriesKey(task.id)) : undefined;
   const prioId = useId();
   const tidy = useUiStore((s) => s.pictures === 'tidy');
@@ -222,16 +223,17 @@ function TaskRow({
         void changeWithUndo(() => taskRepo.update(task.id, { priority: p }), tTodos.changed),
     }));
   // The due date is the row's one icon chip: „Überfällig: Mo“ in words, the tone itself is the row's `tone`.
+  const sinceMark = since ? dueMark(task, day) : undefined;
   const dueLabel = task.dueDate
-    ? ((waiting
-        ? formatDay(task.dueDate, 'EEE, d. MMM')
-        : relativeDayLabel(task.dueDate, day)) as string)
+    ? sinceMark?.kind === 'since'
+      ? t.time.dueSince(sinceMark.days)
+      : (relativeDayLabel(task.dueDate, day) as string)
     : '';
   const chips: MetaChip[] = task.dueDate
     ? [
         {
           icon: 'calendar',
-          label: `${tone === 'overdue' && !waiting ? `${tTodos.overdue}: ` : ''}${
+          label: `${tone === 'overdue' && !since ? `${tTodos.overdue}: ` : ''}${
             task.dueTime ? tTodos.dueAt(dueLabel, task.dueTime) : dueLabel
           }`,
         },
@@ -262,7 +264,7 @@ function TaskRow({
       selected={selected}
       onSelectChange={onSelectChange ? (_, extend) => onSelectChange(task, extend) : undefined}
 
-      tone={tone === 'overdue' && !waiting ? 'overdue' : tone === 'today' ? 'today' : undefined}
+      tone={tone === 'overdue' && !since ? 'overdue' : tone === 'today' ? 'today' : undefined}
       className={[styles.taskRow, sub ? styles.sub : '', fresh ? styles.fresh : '']
         .filter(Boolean)
         .join(' ')}
@@ -307,18 +309,7 @@ function TaskRow({
         },
       ]}
       end={
-        waiting ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            className={styles.rowQuick}
-            onClick={() => moveDue(task, presetDate('today', day))}
-            aria-label={tTodos.moveTodayNamed(task.title)}
-            data-testid="move-today"
-          >
-            {tTodos.moveToday}
-          </Button>
-        ) : quickTomorrow && !task.done ? (
+        quickTomorrow && !task.done ? (
           <Button
             variant="ghost"
             size="sm"
@@ -727,8 +718,9 @@ export default function TodosPage() {
         onEdit={split ? setEditing : undefined}
       />
     );
-    // Ü6/T3: „Heute“ is what the head counts (`isToday`); T2: it comes first, the waiting ones follow (folded while
-    // calm: „Wartet noch“ is there to look at, not to start the day with).
+    // Ü6/T3: „Heute“ is what the head counts (`isToday`) – since QA 8 H1 the passed deadlines too; T2: it comes first.
+    // A group of passed dates is left only for what is not on today's list (kept back as „Irgendwann“, not started
+    // yet): folded below a „Heute“ while calm.
     const byTime = groupByTime(open, (x) => listDate(x, day, plannerOn), day);
     const hasToday = byTime.some((g) => g.id === 'today');
     const timed = [
@@ -744,21 +736,6 @@ export default function TodosPage() {
       tone: g.id === 'overdue' && !focus.calmAttention ? ('overdue' as const) : undefined,
       // folded only below a „Heute“ that leads the page: alone it is the work at hand, never hidden
       defaultClosed: g.id === 'overdue' && focus.calmAttention && hasToday,
-      action:
-        g.id === 'overdue' && focus.calmAttention && !plannerOn ? (
-          <div className={styles.waiting} data-testid="todos-waiting">
-            <span className={styles.waitingText}>
-              <span>{tFocus.waiting.replanHint}</span>
-            </span>
-            <Button onClick={replanNow}>{tFocus.waiting.replan}</Button>
-          </div>
-        ) : g.id === 'overdue' && !plannerOn ? (
-          <div className={styles.waiting}>
-            <Button onClick={moveOverdueToday} data-testid="all-today">
-              {tTodos.allToday}
-            </Button>
-          </div>
-        ) : undefined,
       children: <ItemList>{g.items.map(row)}</ItemList>,
     }));
     const done = top.filter((x) => x.done);
@@ -821,17 +798,6 @@ export default function TodosPage() {
     [tasks],
   );
 
-  function moveOverdueToday() {
-    const list = overdueTasks((tasks ?? []) as StoredTask[], day);
-    void undoableWithToast(
-      tTodos.allTodayDone(list.length),
-      tTodos.allTodayDone(list.length),
-      async () => {
-        for (const x of list) await taskRepo.update(x.id, { dueDate: day });
-      },
-    );
-  }
-
   /** Board / menu move into a column; "Erledigt" ticks off (a repeat creates its next instance). */
   function moveTo(task: StoredTask, to: TodoView) {
     void undoableWithToast(tTodos.changed, tTodos.changed, async () => {
@@ -852,6 +818,10 @@ export default function TodosPage() {
     void navigate(focusPath(id));
   }
 
+  const hasWaiting = useMemo(
+    () => waitingTasks((tasks ?? []) as unknown as PickTask[], day).length > 0,
+    [tasks, day],
+  );
   function replanNow() {
     const moves = replan((tasks ?? []) as unknown as PickTask[], day, focus.planLimit);
     void undoableWithToast(tFocus.waiting.replanned, tFocus.waiting.replanned, async () => {
@@ -920,6 +890,18 @@ export default function TodosPage() {
             group: tTodos.moreOptions,
             label: tTodos.renameList,
             onSelect: () => setListTarget(currentList),
+          },
+        ]
+      : []),
+    // „Neu planen“ spreads the passed deadlines over the next days (planner off: with it the planner distributes). Since
+    // QA 8 H1 they stand in „Heute“, so the way to spread them is one menu entry, not a button on the list.
+    ...(!plannerOn && hasWaiting
+      ? [
+          {
+            id: 'replan',
+            group: tTodos.moreOptions,
+            label: tFocus.waiting.replan,
+            onSelect: replanNow,
           },
         ]
       : []),

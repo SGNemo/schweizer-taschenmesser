@@ -35,7 +35,7 @@ import { allDone, nextTier, type PickTask } from '../next';
 import { EVENING_HOUR, leftToday, weekReview, type ProgressTask } from '../progress';
 import { listRepo, setDone, taskRepo } from '../repo';
 import { postponePatch } from '../postpone';
-import { userPlannedFor } from '../views';
+import { dueMark, userPlannedFor, type DueMark } from '../views';
 import { buildToday } from '../today';
 import { CardPicture } from '@/ui/scene';
 import styles from './NextWidget.module.css';
@@ -44,6 +44,10 @@ import { tTodos } from '@/strings.todos';
 
 /** The round a plan step starts with (the room's „Anfangen · 5 Min“, planner day room 1b). */
 const PLAN_ROUND_MIN = 5;
+
+/** A deadline that is today's matter in words (QA 8 H1): „heute fällig“, „seit 2 Tagen fällig“ – never red. */
+const dueWords = (m: DueMark | undefined): string | undefined =>
+  !m ? undefined : m.kind === 'today' ? t.time.dueToday : t.time.dueSince(m.days);
 
 /** "in 20 Min", "in 1 Std 5 Min", "Jetzt" for the time to the next appointment. */
 const untilText = (minutes: number): string =>
@@ -152,6 +156,11 @@ export default function NextWidget() {
     // The planner's order counts only while the planner is on (CONCEPT §2: inactive = the mark is ignored).
     planMarks: plannerOn,
   });
+  // The plan's next step is a ToDo with a deadline of today or earlier: said in words below its name (QA 8 H1).
+  const planNextTask = fromPlan?.next
+    ? all.find((x) => fromPlan.next!.key === `todos:${x.id}`)
+    : undefined;
+  const planNextDue = planNextTask ? dueWords(dueMark(planNextTask, day)) : undefined;
   // The fold below the step: the planned ToDos – the plan's next one not a second time.
   const stepShown = settings.nextOne && planLeads && fromPlan?.next;
   const foldRows = stepShown
@@ -194,10 +203,12 @@ export default function NextWidget() {
     rows: bothOff || cardWide ? AFTER_ROWS.wide : AFTER_ROWS.base,
     doneToday: plan.doneToday,
   });
+  // calm: what is due today or earlier is „fällig“ (QA 8 H1), never „warten“
+  const dueCount = card.open.filter((x) => !!dueMark(x, day)).length;
   const summary =
     card.open.length > 0
       ? calm
-        ? t.widgets.todosSummaryCalm(card.open.length, card.overdue)
+        ? t.widgets.todosSummaryCalm(card.open.length, dueCount)
         : t.widgets.todosSummary(card.open.length, card.overdue)
       : undefined;
   const doneLong = card.countAt ? t.widgets.todosDoneToday(plan.doneToday) : undefined;
@@ -348,6 +359,11 @@ export default function NextWidget() {
                       <span id={planTitleId}>{mask(fromPlan.next.title)}</span>
                       <span className="sr-only">{`. ${tFocus.next.planOpens}`}</span>
                     </Link>
+                    {planNextDue ? (
+                      <span className={styles.meta} data-testid="next-due">
+                        {planNextDue}
+                      </span>
+                    ) : null}
                     <div className={styles.actions}>
                       <Button
                         variant={startVariant}
@@ -411,6 +427,8 @@ export default function NextWidget() {
                   <span className={styles.title}>{mask(next.title)}</span>
                   <span className={styles.meta}>
                     {[
+                      // the deadline first, in words: it is why this one is „dran“ (QA 8 H1)
+                      dueWords(dueMark(next, day)),
                       listName(next.listId),
                       next.estimateMin ? tFocus.next.about(next.estimateMin) : undefined,
                     ]
@@ -543,10 +561,10 @@ export default function NextWidget() {
                 <ul className={styles.rows}>
                   {after.rows.map((task) => {
                     const s = task.dueDate ? dueState(task.dueDate, day) : undefined;
-                    // calm: an old date is a plain date, not the overdue tone
-                    const waiting = calm && s?.tone === 'overdue' && task.dueDate;
-                    const tone = waiting ? ('later' as const) : s?.tone;
-                    const label = waiting ? formatDay(task.dueDate!, 'EEE, d. MMM') : s?.label;
+                    // calm: a passed deadline is said in words („seit 2 Tagen fällig“, QA 8 H1), not the overdue tone
+                    const since = calm && s?.tone === 'overdue';
+                    const tone = since ? ('later' as const) : s?.tone;
+                    const label = since ? dueWords(dueMark(task, day)) : s?.label;
                     return (
                       <li key={task.id} className={styles.row}>
                         <DoneTick

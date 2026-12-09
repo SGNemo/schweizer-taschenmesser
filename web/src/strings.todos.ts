@@ -100,9 +100,6 @@ export const deTodos = {
     text: 'Tipp: Nach rechts wischen hakt ab, nach links legt auf morgen.',
     ok: 'Verstanden',
   },
-  allToday: 'Alle auf heute',
-  allTodayDone: (n: number) =>
-    n === 1 ? '1 ToDo auf heute gelegt.' : `${n} ToDos auf heute gelegt.`,
   project: 'Projekt',
   projectHint: 'Zeigt den Fortschritt aus den erledigten Aufgaben.',
   projectProgress: (done: number, total: number) => `${done} von ${total} erledigt`,
@@ -133,8 +130,7 @@ export const deTodos = {
   added: 'ToDo hinzugefügt.',
   listGroup: 'Liste',
   moveToday: 'Auf heute',
-  /** T1: the row's „Auf heute“ / „Auf morgen“ names the task it acts on (the button shows on hover and selection only). */
-  moveTodayNamed: (title: string) => `Auf heute: ${title}`,
+  /** T1: the row's „Auf morgen“ names the task it acts on (the button shows on hover and selection only). */
   moveTomorrowNamed: (title: string) => `Auf morgen: ${title}`,
   /** T1: a list as a hue dot (rows of „Alle“, board cards); the name is its text for a screen reader and under „Aufgeräumt“. */
   listDot: (name: string) => `Liste: ${name}`,

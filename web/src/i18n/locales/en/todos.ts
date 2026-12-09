@@ -98,9 +98,6 @@ export const todos: Strings['todos'] & TodosStrings = {
     text: 'Tip: swipe right to tick off, left to move to tomorrow.',
     ok: 'Got it',
   },
-  allToday: 'All to today',
-  allTodayDone: (n: number) =>
-    n === 1 ? '1 to-do moved to today.' : `${n} to-dos moved to today.`,
   project: 'Project',
   projectHint: 'Shows progress from the finished tasks.',
   projectProgress: (done: number, total: number) => `${done} of ${total} done`,
@@ -126,7 +123,6 @@ export const todos: Strings['todos'] & TodosStrings = {
   added: 'To-do added.',
   listGroup: 'List',
   moveToday: 'To today',
-  moveTodayNamed: (title: string) => `To today: ${title}`,
   moveTomorrowNamed: (title: string) => `To tomorrow: ${title}`,
   listDot: (name: string) => `List: ${name}`,
   priorityMark: (word: string) => `Priority: ${word}`,

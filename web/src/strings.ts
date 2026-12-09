@@ -16,6 +16,9 @@ export const de = {
     weekdayAndDistance: (weekday: string, distance: string) => `${weekday}, ${distance}`,
     /** An overdue date by its day, never a growing count (N08): "war am Di. fällig", "war am 17. Sep. fällig". */
     overdueOn: (day: string) => `war am ${day} fällig`,
+    /** A ToDo's deadline that is today's matter, said beside its name (QA 8 H1, decision 2026-12-09; no red). */
+    dueToday: 'heute fällig',
+    dueSince: (days: number) => (days === 1 ? 'seit 1 Tag fällig' : `seit ${days} Tagen fällig`),
     /** A clock time inside a sentence; only German adds "Uhr". */
     atClock: (time: string) => `${time} Uhr`,
     /** "ab 29. Sep. 2026, 08:00 Uhr" */
@@ -2334,8 +2337,11 @@ export const de = {
     subscriptionPrice: (name: string, from: string, to: string) =>
       `${name} kostet jetzt ${to} statt ${from}`,
     subscriptionPriceSince: (date: string) => `Neuer Preis seit ${date}`,
-    todosOverdue: (n: number) => (n === 1 ? '1 ToDo überfällig' : `${n} ToDos überfällig`),
     todosToday: (n: number) => (n === 1 ? '1 ToDo für heute' : `${n} ToDos für heute`),
+    /** One name of today's ToDos in the context line, with its calm deadline mark: "Steuer (seit 2 Tagen fällig)". */
+    todoNamed: (name: string, mark?: string) => (mark ? `${name} (${mark})` : name),
+    /** The rest of today's ToDos after the named ones. */
+    todosMore: (n: number) => (n === 1 ? '1 weiteres' : `${n} weitere`),
     eventNext: (title: string) => title,
     eventAt: (time: string) => `heute um ${time}`,
     budgetOver: (name: string) => `Budget „${name}“ überschritten`,
@@ -2357,8 +2363,6 @@ export const de = {
     budgetsWarnFold: (n: number) =>
       n === 1 ? '1 Budget fast aufgebraucht' : `${n} Budgets fast aufgebraucht`,
     priceFold: (n: number) => (n === 1 ? '1 Abo mit neuem Preis' : `${n} Abos mit neuem Preis`),
-    todosWaiting: (n: number) => (n === 1 ? '1 ToDo wartet' : `${n} ToDos warten`),
-    todosWaitingDetail: 'Neu planen möglich',
   },
   widgets: {
     done: 'Erledigt',
@@ -2372,8 +2376,9 @@ export const de = {
       overdue > 0 ? `${sum} offen · ${overdue} überfällig` : `${sum} offen`,
     subsSummary: (monthly: string, next?: string) =>
       next ? `${monthly} pro Monat · nächste ${next}` : `${monthly} pro Monat`,
-    todosSummaryCalm: (open: number, waiting: number) =>
-      (open === 1 ? '1 offen' : `${open} offen`) + (waiting > 0 ? ` · ${waiting} warten` : ''),
+    /** Calm: what is due today or earlier is counted as „fällig“, never as „warten“ (QA 8 H1). */
+    todosSummaryCalm: (open: number, due: number) =>
+      (open === 1 ? '1 offen' : `${open} offen`) + (due > 0 ? ` · ${due} fällig` : ''),
     todosSummary: (open: number, overdue: number) =>
       (open === 1 ? '1 offen' : `${open} offen`) + (overdue > 0 ? ` · ${overdue} überfällig` : ''),
     /** The third part of the ToDos summary while its picture shows (living scenes, COPY §2); only for n ≥ 1. */
