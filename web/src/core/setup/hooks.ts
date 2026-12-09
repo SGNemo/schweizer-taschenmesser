@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useBackClose as useShellBackClose } from '@/core/shell/useBackClose';
 import { availableManifests } from '@/core/modules/available';
-import { appHasEntries } from './detect';
+import { appHasEntries, entriesByModule } from './detect';
 import { readSetupState, type SetupState } from './state';
 
 /** Live setup state: `undefined` while loading, `null` before the start migration ran. */
@@ -12,6 +12,11 @@ export function useSetupState(): SetupState | null | undefined {
 /** Live: does any module hold an entry yet (`appHasEntries`)? `undefined` while loading. */
 export function useAppHasEntries(): boolean | undefined {
   return useLiveQuery(() => appHasEntries(undefined, availableManifests()), []);
+}
+
+/** Live entries per module (`entriesByModule`); `undefined` while loading. */
+export function useEntriesByModule(): Record<string, number> | undefined {
+  return useLiveQuery(() => entriesByModule(undefined, availableManifests()), []);
 }
 
 /**

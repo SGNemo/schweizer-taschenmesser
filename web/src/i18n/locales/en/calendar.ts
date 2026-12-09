@@ -131,6 +131,7 @@ export const calendar: Strings['calendar'] & CalendarStrings = {
   saveAsPlace: 'Remember as place',
   nothing: 'Nothing planned yet.',
   endBeforeStart: 'The end can’t be before the start.',
+  endsNextDay: 'Ends the next day',
   more: (n: number) => `+${n} more`,
   agenda: 'Agenda',
   allDayRow: 'All day and without a time',

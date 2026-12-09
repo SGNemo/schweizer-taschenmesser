@@ -35,18 +35,20 @@ const isOpenTop = (t: PickTask): boolean => !t.done && !t.someday && !t.parentId
 export const allDone = (tasks: readonly PickTask[]): boolean => !tasks.some(isOpenTop);
 
 /**
- * 0 planned for today (or an earlier day) · 1 due today · 2 due soon · 3 overdue · 4 anything else.
- * Overdue comes after "soon": an old date must not drown what fits the day.
+ * 0 laid on today itself · 1 due today · 2 overdue · 3 a plan rest (laid on an earlier day) · 4 due soon · 5 anything
+ * else. A deadline of today or earlier is today's matter (QA 8 H1, decision 2026-12-09): it comes before a plan rest
+ * („war Mo“) and before what is only due soon.
  */
 export function nextTier(t: PickTask, today: string): number {
-  if (t.plannedFor && t.plannedFor <= today) return 0;
+  if (t.plannedFor === today) return 0;
+  if (t.dueDate === today) return 1;
+  if (t.dueDate && t.dueDate < today) return 2;
+  if (t.plannedFor && t.plannedFor < today) return 3;
   if (t.dueDate) {
     const d = daysBetween(today, t.dueDate);
-    if (d === 0) return 1;
-    if (d > 0 && d <= SOON_DAYS) return 2;
-    if (d < 0) return 3;
+    if (d > 0 && d <= SOON_DAYS) return 4;
   }
-  return 4;
+  return 5;
 }
 
 function compareNext(a: PickTask, b: PickTask, today: string): number {
@@ -62,7 +64,7 @@ function compareNext(a: PickTask, b: PickTask, today: string): number {
 
 /**
  * The one task to suggest: open, not "Irgendwann", not a subtask, not skipped today. `planner` (the module is on):
- * a thing the planner put on a later day waits for that day, even with an older due date.
+ * a thing the planner put on a later day waits for that day – unless it is due today or earlier (`isLaterInPlan`).
  */
 export function pickNext<T extends PickTask>(
   tasks: readonly T[],

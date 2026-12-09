@@ -50,6 +50,9 @@ export const timetrack: Strings['timetrack'] & TimetrackStrings = {
     endDate: 'End date (if it went past midnight)',
     breakMin: 'Break (minutes)',
     note: 'Note',
+    endBeforeStart:
+      'The end must be after the start. If it went past midnight, enter the end date below.',
+    endDayBeforeStart: 'The end date is before the start date.',
   },
   job: {
     add: 'Add project',

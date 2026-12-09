@@ -16,45 +16,50 @@ beforeEach(async () => {
   await taskRepo.create({ ...base, title: 'Irgendwann', dueDate: '2026-09-01', someday: true });
 });
 
-describe('todos attention', () => {
-  it('calm (default): old ToDos are "waiting" in the warning tone, no red, no day counter', async () => {
+describe('todos attention (QA 8 H1)', () => {
+  it('one entry „für heute“: due today and overdue together, the oldest deadline named, no red', async () => {
     const items = await attention({ today: TODAY });
-    expect(items.map((i) => [i.id, i.tone, i.title])).toEqual([
-      ['todos:waiting', 'warning', '2 ToDos warten'],
-      ['todos:today', 'accent', '1 ToDo für heute'],
+    expect(items.map((i) => [i.id, i.tone, i.title, i.detail])).toEqual([
+      ['todos:today', 'accent', '3 ToDos für heute', 'alt 1 (seit 31 Tagen fällig) · 2 weitere'],
     ]);
-    expect(JSON.stringify(items)).not.toMatch(/überfällig|seit \d+ Tagen/);
+    expect(JSON.stringify(items)).not.toMatch(/überfällig|warten/);
   });
 
-  it('classic when calm mode is off: overdue in the danger tone', async () => {
+  it('the same with calm mode off: still one accent entry, never the danger tone', async () => {
     await patchFocusSettings({ calmAttention: false });
     const items = await attention({ today: TODAY });
-    expect(items.map((i) => [i.id, i.tone, i.title])).toEqual([
-      ['todos:overdue', 'danger', '2 ToDos überfällig'],
-      ['todos:today', 'accent', '1 ToDo für heute'],
-    ]);
+    expect(items.map((i) => [i.id, i.tone])).toEqual([['todos:today', 'accent']]);
   });
 
-  it('only "due today" carries due: it never folds and no block covers it; the waiting ones fold', async () => {
+  it('carries due today: it never folds under „Kann warten“ and no block covers it', async () => {
     const items = await attention({ today: TODAY });
     expect(items.map((i) => [i.id, i.due, i.coveredBy])).toEqual([
-      ['todos:waiting', undefined, undefined],
       ['todos:today', 'today', undefined],
     ]);
   });
 
-  it('Ü6/T3: counts „heute“ as the page does – a ToDo planned for today too, even with an old due date', async () => {
+  it('Ü6/T3: counts „heute“ as the page does – planned for today too; a plan rest stands behind the deadlines', async () => {
+    await taskRepo.create({ ...base, title: 'Plan-Rest', plannedFor: '2026-09-28' });
     await taskRepo.create({ ...base, title: 'für heute geplant', plannedFor: TODAY });
-    await taskRepo.create({
-      ...base,
-      title: 'alt, heute geplant',
-      dueDate: '2026-09-02',
-      plannedFor: TODAY,
-    });
     const items = await attention({ today: TODAY });
-    expect(items.map((i) => [i.id, i.title])).toEqual([
-      ['todos:waiting', '2 ToDos warten'],
-      ['todos:today', '3 ToDos für heute'],
+    expect(items.map((i) => [i.title, i.detail])).toEqual([
+      ['5 ToDos für heute', 'alt 1 (seit 31 Tagen fällig) · 4 weitere'],
     ]);
+  });
+
+  it('names what is due today without a mark (the entry says „heute“), and only that when nothing is overdue', async () => {
+    await db.table('todos_task').clear();
+    await taskRepo.create({ ...base, title: 'Bewerbung', dueDate: TODAY });
+    await taskRepo.create({ ...base, title: 'Wohnung putzen', plannedFor: '2026-09-28' });
+    const items = await attention({ today: TODAY });
+    expect(items.map((i) => [i.title, i.detail])).toEqual([
+      ['2 ToDos für heute', 'Bewerbung · 1 weiteres'],
+    ]);
+  });
+
+  it('nothing for today: no entry', async () => {
+    await db.table('todos_task').clear();
+    await taskRepo.create({ ...base, title: 'später', dueDate: '2026-10-09' });
+    expect(await attention({ today: TODAY })).toEqual([]);
   });
 });

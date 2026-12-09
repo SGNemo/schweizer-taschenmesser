@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
@@ -102,5 +102,36 @@ describe('segmented, chips, tabs', () => {
     expect(screen.getByRole('link', { name: 'Finanzen' })).toHaveAttribute('aria-current', 'page');
     await user.click(screen.getByRole('button', { name: 'Extra' }));
     expect(onSelect).toHaveBeenCalledWith('x');
+  });
+});
+
+/** QA 8 F2: an empty required field speaks at the field; a value set from code takes the line away. */
+describe('required fields on submit', () => {
+  function Demo({ title }: { title: string }) {
+    return (
+      <form>
+        <TextField label="Titel" value={title} required onChange={() => undefined} />
+        <TextField label="Alle" type="number" min={15} defaultValue="5" />
+        <button type="submit">Speichern</button>
+      </form>
+    );
+  }
+
+  it('says "Bitte ausfüllen" at the empty field, focuses it, and leaves other states to the browser', () => {
+    const { rerender } = render(<Demo title="" />);
+    const title = screen.getByLabelText('Titel') as HTMLInputElement;
+    const other = screen.getByLabelText('Alle') as HTMLInputElement;
+    // `checkValidity` fires `invalid` on each invalid control, as a submit does.
+    act(() => {
+      expect(title.form?.checkValidity()).toBe(false);
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('Bitte ausfüllen');
+    expect(title).toHaveAttribute('aria-invalid', 'true');
+    expect(title).toHaveFocus();
+    // A number below `min` keeps the browser's own message: no line of ours.
+    expect(other).not.toHaveAttribute('aria-invalid');
+    rerender(<Demo title="Zahnarzt" />);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(title).not.toHaveAttribute('aria-invalid');
   });
 });

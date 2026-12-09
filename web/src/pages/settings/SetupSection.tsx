@@ -6,12 +6,13 @@ import { setChecklistHidden } from '@/core/setup/state';
 import { t } from '@/strings';
 import { tSettingsV31 } from '@/strings.settingsV31';
 import { Button, SettingRow, SettingsGroup, Skeleton, Switch } from '@/ui';
-import { Ring } from '@/ui/identity';
+import { openLine } from '@/layout/setup/openLine';
 import { StatusCard } from './components/StatusCard';
 import styles from './SetupSection.module.css';
 
 /**
- * Settings → "Einrichtung" (own tab since settings identity v3.1): the progress in the tab's status card with the one
+ * Settings → "Einrichtung" (own tab since settings identity v3.1): what is open, by name (no „x von 14“ and no ring
+ * of it: the questions' „Frage x von 5“ is the one measure, QA round 8, E2), in the tab's status card with the one
  * primary action (start, resume, view), the open steps with the next one on top, the checklist switch. Reads the
  * device-local progress only (`core/setup`); starts the assistant on a click – also months later, on an app full of
  * data – never by itself.
@@ -41,11 +42,7 @@ export function SetupSection() {
   const next = list?.open[0];
   const allDone = !!list && list.total > 0 && list.open.length === 0;
 
-  const title = allDone
-    ? o.allDone
-    : list && progress
-      ? t.setup.checklistProgress(list.done, list.total)
-      : o.notStarted;
+  const title = allDone ? o.allDone : list && progress ? openLine(list.open) : o.notStarted;
   const line = allDone ? o.allDoneLine : next && progress ? o.next(next.title) : o.notStartedLine;
   const action = allDone ? o.review : started ? t.setup.resume : t.setup.start;
 
@@ -55,19 +52,7 @@ export function SetupSection() {
         testId="setup-status"
         title={title}
         line={line}
-        figure={
-          list && list.total > 0 ? (
-            <Ring
-              size={3}
-              label={t.setup.checklistProgress(list.done, list.total)}
-              parts={[
-                { label: t.setup.checklistProgress(list.done, list.total), share: list.done },
-                { label: o.openTitle, share: list.total - list.done },
-              ]}
-            />
-          ) : undefined
-        }
-        icon={list && list.total > 0 ? undefined : 'checklist'}
+        icon="checklist"
         action={
           <Button variant="primary" onClick={() => open()}>
             {action}

@@ -19,9 +19,12 @@ export const setupStateSchema = z.strictObject({
   /** `SETUP_VERSION` the user last went through; newer steps are offered afterwards. */
   version: z.number().int().min(0),
   lastStep: z.string().optional(),
-  /** The step that was on screen at "Später fortsetzen"; "Fortsetzen" opens exactly there. */
+  /**
+   * Where "Fortsetzen" opens: the step on screen at "Später fortsetzen", or the next first-run question once one
+   * was answered (so a reload continues at the same question, QA round 8, E2).
+   */
   pausedAt: z.string().optional(),
-  /** The pause happened in the first-run questions, so they continue as questions. */
+  /** It is one of the first-run questions, so they continue as questions. */
   pausedQuick: z.boolean().optional(),
   checklistHidden: z.boolean(),
 });
@@ -76,10 +79,18 @@ const started = (s: SetupState): SetupStatus =>
 /** Answering a step (or finishing, ending) ends the remembered pause. */
 const unpaused = { pausedAt: undefined, pausedQuick: undefined };
 
+/** Where to continue after an answer: `at` (the next first-run question), else nowhere in particular. */
+export interface ContinueAt {
+  step: string;
+  quick: boolean;
+}
+const resumeAtNext = (at?: ContinueAt) =>
+  at ? { pausedAt: at.step, pausedQuick: at.quick } : unpaused;
+
 const without = (list: string[], id: string) => list.filter((x) => x !== id);
 const withId = (list: string[], id: string) => (list.includes(id) ? list : [...list, id]);
 
-export const markStepDone = (id: string, database?: TaschenmesserDB) =>
+export const markStepDone = (id: string, database?: TaschenmesserDB, next?: ContinueAt) =>
   updateSetupState(
     (s) => ({
       ...s,
@@ -87,12 +98,12 @@ export const markStepDone = (id: string, database?: TaschenmesserDB) =>
       doneSteps: withId(s.doneSteps, id),
       skippedSteps: without(s.skippedSteps, id),
       lastStep: id,
-      ...unpaused,
+      ...resumeAtNext(next),
     }),
     database,
   );
 
-export const markStepSkipped = (id: string, database?: TaschenmesserDB) =>
+export const markStepSkipped = (id: string, database?: TaschenmesserDB, next?: ContinueAt) =>
   updateSetupState(
     (s) => ({
       ...s,
@@ -100,7 +111,7 @@ export const markStepSkipped = (id: string, database?: TaschenmesserDB) =>
       skippedSteps: withId(s.skippedSteps, id),
       doneSteps: without(s.doneSteps, id),
       lastStep: id,
-      ...unpaused,
+      ...resumeAtNext(next),
     }),
     database,
   );

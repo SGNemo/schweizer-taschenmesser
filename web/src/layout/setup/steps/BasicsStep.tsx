@@ -9,15 +9,17 @@ import { setSettings, useSettings } from '@/core/settings/settings';
 import type { SetupStepProps } from '@/core/setup/types';
 import { t } from '@/strings';
 import { useUiStore, type TextSizeChoice, type ThemeChoice } from '@/stores/ui';
-import { SelectField, TextField } from '@/ui';
+import { SelectField } from '@/ui';
 import { LanguageSelect } from '@/pages/settings/LanguageSelect';
 
 const s = t.setup.steps.basics;
 const SIZE_ORDER: readonly TextSizeChoice[] = ['small', 'normal', 'large', 'xlarge'];
 
 /**
- * Language, name, theme and week start. The language switches at once (the rest of the assistant
- * then speaks it); the other drafts stay local until "Weiter"; the current values are shown.
+ * Language, theme and week start. The language switches at once (the rest of the assistant
+ * then speaks it); the other drafts stay local until "Weiter"; the current values are shown. No name field: the
+ * greeting is without a name (decisions/ui-shell-identity.md), so the setup does not ask (QA round 8, E4); the
+ * name stays in Settings → Allgemein.
  */
 export default function BasicsStep({ registerCommit, mode }: SetupStepProps) {
   const [saved] = useSettings(CORE_SCOPE, coreSettingsSchema, DEFAULT_CORE);
@@ -74,15 +76,6 @@ export default function BasicsStep({ registerCommit, mode }: SetupStepProps) {
   return (
     <>
       <LanguageSelect labelHidden={false} />
-      <TextField
-        label={s.name}
-        hint={s.nameHint}
-        value={values.displayName}
-        maxLength={60}
-        autoComplete="off"
-        data-autofocus
-        onChange={(e) => setDraft({ ...values, displayName: e.target.value })}
-      />
       {/* Applied at once: someone who needs larger text must see the effect of the choice. */}
       <SelectField
         label={s.textSize}

@@ -1,9 +1,27 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { liveQuery } from 'dexie';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
+import { getMeta } from '@/core/db/metaKv';
+import type * as MetaKv from '@/core/db/metaKv';
+import { collectAttention } from '@/core/modules/contributions';
+import type { AttentionItem } from '@/core/modules/types';
 import { setSettings } from '@/core/settings/settings';
-import attention, { PRICE_HINTS_KEY } from '../attention';
+import attention, { PRICE_HINTS_KEY, priceHintsSettled } from '../attention';
 import manifest from '../manifest';
 import { subscriptionRepo } from '../repo';
+
+/** Order of events: the query's result and the writes to `_meta` (a write inside the query breaks it). */
+const log: string[] = [];
+vi.mock('@/core/db/metaKv', async (importOriginal) => {
+  const real = await importOriginal<typeof MetaKv>();
+  return {
+    ...real,
+    setMeta: vi.fn(async (...args: Parameters<typeof real.setMeta>) => {
+      log.push('write');
+      await real.setMeta(...args);
+    }),
+  };
+});
 
 const rise = (date: string, fromMinor = 1299, toMinor = 1499) => ({ date, fromMinor, toMinor });
 
@@ -18,7 +36,29 @@ async function add(history = [rise('2026-10-01')]) {
   });
 }
 
+/** Like the overview: the source runs inside a Dexie liveQuery; resolves with the first result. */
+function firstLiveResult(day: string): Promise<AttentionItem[]> {
+  return new Promise((resolve, reject) => {
+    const sub = liveQuery(async () => {
+      const items = await collectAttention(day, [manifest]);
+      // The end of the query: a write before this line ran inside it.
+      log.push('result');
+      return items;
+    }).subscribe({
+      next: (items) => {
+        sub.unsubscribe();
+        resolve(items);
+      },
+      error: reject,
+    });
+  });
+}
+
+afterEach(() => vi.restoreAllMocks());
+
 beforeEach(async () => {
+  await priceHintsSettled();
+  log.length = 0;
   await db.table('subscriptions_subscription').clear();
   await db.table('_settings').clear();
   await db.table('_meta').delete(PRICE_HINTS_KEY);
@@ -45,7 +85,9 @@ describe('"Preis erhöht" under Jetzt wichtig', () => {
   it('shows it for a few days from the first sight and then never again', async () => {
     await add();
     expect(await attention({ today: '2026-10-02' })).toHaveLength(1);
+    await priceHintsSettled();
     expect(await attention({ today: '2026-10-03' })).toHaveLength(1);
+    await priceHintsSettled();
     expect(await attention({ today: '2026-10-05' })).toHaveLength(0);
     // Later days never bring it back: the first sight is remembered on this device.
     expect(await attention({ today: '2026-10-20' })).toHaveLength(0);
@@ -75,5 +117,21 @@ describe('"Preis erhöht" under Jetzt wichtig', () => {
     await add([rise('2026-09-20', 999, 1299), rise('2026-10-01')]);
     // Only the newest rise counts: one notice, not a flood.
     expect(await attention({ today: '2026-10-02' })).toHaveLength(1);
+  });
+
+  it('writes nothing inside the liveQuery of the overview: no console error, the first sight is remembered after', async () => {
+    const errors = vi.spyOn(console, 'error');
+    await add();
+    const items = await firstLiveResult('2026-10-02');
+    // QA 8 R4: a write inside the liveQuery threw ReadOnlyError and the whole source failed
+    // ("[attention] source "subscriptions" failed"): the price notice never reached "Jetzt wichtig".
+    expect(errors).not.toHaveBeenCalled();
+    expect(items.map((i) => i.id)).toEqual([expect.stringMatching(/^subscriptions:price:/)]);
+    await priceHintsSettled();
+    // The first write comes after the query's end (the write may make the query run once more).
+    expect(log.slice(0, 2)).toEqual(['result', 'write']);
+    expect(Object.values((await getMeta<Record<string, string>>(PRICE_HINTS_KEY)) ?? {})).toEqual([
+      '2026-10-02',
+    ]);
   });
 });

@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLang } from '@/core/i18n/lang';
 import { useNavigate, useSearchParams } from 'react-router';
 import { collator } from '@/core/i18n/format';
@@ -14,6 +14,7 @@ import {
   Button,
   Dialog,
   EmptyState,
+  Form,
   GroupedList,
   Icon,
   ItemList,
@@ -176,8 +177,7 @@ export default function MainPage() {
     }
   }
 
-  async function save(e: FormEvent) {
-    e.preventDefault();
+  async function save() {
     if (!draft) return;
     const url = normalizeFeedUrl(draft.url);
     if (!url) return setError(tFeeds.errors.url);
@@ -346,7 +346,8 @@ export default function MainPage() {
         }
       >
         {draft ? (
-          <form id="feed-form" onSubmit={(e) => void save(e)} className={styles.form}>
+          // QA 8 F1: `Form` takes no second submit while the first one saves (a double click made two feeds).
+          <Form id="feed-form" onSubmit={save}>
             <TextField
               label={tFeeds.fields.url}
               hint={tFeeds.fields.urlHint}
@@ -374,7 +375,7 @@ export default function MainPage() {
                 <option key={c} value={c} />
               ))}
             </datalist>
-          </form>
+          </Form>
         ) : null}
       </Dialog>
     </>

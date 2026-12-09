@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { movePatch, overdueTasks, viewOf } from '../views';
+import { movePatch, viewOf } from '../views';
 import { normalizeTag, parseTags, tagCounts } from '../tags';
 
 const DAY = '2026-11-03';
@@ -16,14 +16,20 @@ describe('viewOf', () => {
     expect(viewOf(t({ dueDate: '2026-11-10' }), DAY)).toBe('soon');
   });
 
-  it('with the planner on, a later day it gave wins over an older due date (N02); a user date does not', () => {
+  it('with the planner on, a later day it gave wins over a coming due date (N02), never over a passed one (QA 8 H1)', () => {
     const placed = t({
+      dueDate: '2026-11-20',
+      plannedFor: '2026-11-05',
+      planMark: { date: '2026-11-05', order: 0 },
+    });
+    expect(viewOf(placed, DAY)).toBe('soon');
+    expect(viewOf(placed, DAY, true)).toBe('soon');
+    const overdue = t({
       dueDate: '2026-10-01',
       plannedFor: '2026-11-05',
       planMark: { date: '2026-11-05', order: 0 },
     });
-    expect(viewOf(placed, DAY)).toBe('today');
-    expect(viewOf(placed, DAY, true)).toBe('soon');
+    expect(viewOf(overdue, DAY, true)).toBe('today');
     // The planner's day has come: today again.
     expect(viewOf(placed, '2026-11-05', true)).toBe('today');
     // A user's own later date, a stale mark and an unplaced overdue thing keep the plain rule.
@@ -61,19 +67,6 @@ describe('movePatch', () => {
       someday: true,
       plannedFor: undefined,
     });
-  });
-});
-
-describe('overdueTasks', () => {
-  it('only open, dated before today, top-level, not someday', () => {
-    const list = [
-      { id: 'a', done: false, dueDate: '2026-11-01' },
-      { id: 'b', done: true, dueDate: '2026-11-01' },
-      { id: 'c', done: false, dueDate: DAY },
-      { id: 'd', done: false, dueDate: '2026-10-01', parentId: 'a' },
-      { id: 'e', done: false, dueDate: '2026-10-01', someday: true },
-    ] as never[];
-    expect(overdueTasks(list, DAY).map((x: { id: string }) => x.id)).toEqual(['a']);
   });
 });
 

@@ -38,7 +38,7 @@ for (const vp of VIEWPORTS) {
     await expect(wizard(page)).toBeVisible();
     await shot('1b-question');
     await wizard(page).getByRole('button', { name: 'Alle Schritte ansehen' }).click();
-    await wizard(page).getByLabel('Dein Name (optional)').fill('Erika Erfunden');
+    await expect(wizard(page).getByRole('heading', { name: 'Grundlagen' })).toBeVisible();
     await shot('2-basics');
     await wizard(page).getByRole('button', { name: 'Weiter' }).click();
     await expect(wizard(page).getByRole('heading', { name: 'Aussehen' })).toBeVisible();
