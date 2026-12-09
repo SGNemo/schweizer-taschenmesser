@@ -99,8 +99,8 @@ Chromium remembers a failed dynamic import for the page. Proof: `web/e2e/offline
 
 ## Budget
 `web/scripts/bundle-budget.json` (+5 % tolerance): critical path 615 396 B gzip, 68 requests, 313 precache files,
-4 728 579 B precached. `npm run check` shows WARN when over (never fails); CI E2E shard 1 measures its own build
-(`continue-on-error`). Intended change: `npm run check:bundle -- --baseline`, commit the JSON, say why in the PR.
+4 728 579 B precached. `npm run check` shows WARN when over (never fails); CI (Web static) blocks on the critical path.
+Intended change: `npm run check:bundle -- --baseline --reason "<why>"`, commit the JSON, PR label `bundle-budget`.
 
 ## Decided without asking (calmer/safer option)
 - The tool library badge "Auch ohne Internet" stays: true after a tool's first open (no text change in T3's area).
