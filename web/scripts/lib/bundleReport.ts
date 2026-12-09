@@ -130,6 +130,8 @@ export interface Budget {
   precacheFiles: number;
   /** Raw bytes of all precached files. */
   precacheBytes: number;
+  /** Why the budget was last raised (one line). CI asks for a new one on every raise of a blocking metric. */
+  reason?: string;
 }
 
 export interface Measured {
@@ -154,10 +156,15 @@ export const BUDGET_METRICS: readonly (keyof Measured)[] = [
   'precacheBytes',
 ];
 
+/** Effective limit of one metric: budget + tolerance, rounded. */
+export function budgetLimit(budget: Budget, metric: keyof Measured): number {
+  return Math.round(budget[metric] * (1 + budget.tolerancePercent / 100));
+}
+
 /** Compares the measured numbers with the budget (limit = budget + tolerance). */
 export function compareBudget(budget: Budget, measured: Measured): BudgetLine[] {
   return BUDGET_METRICS.map((metric) => {
-    const limit = Math.round(budget[metric] * (1 + budget.tolerancePercent / 100));
+    const limit = budgetLimit(budget, metric);
     return {
       metric,
       budget: budget[metric],
@@ -171,6 +178,67 @@ export function compareBudget(budget: Budget, measured: Measured): BudgetLine[] 
 /** A new budget from today's numbers (keeps the tolerance of the old one). */
 export function makeBudget(measured: Measured, tolerancePercent = 5): Budget {
   return { version: 1, tolerancePercent, ...measured };
+}
+
+/** PR label that accepts a raise of the bundle budget (CI). Renaming it: here and in .github/workflows/ci.yml. */
+export const BUDGET_LABEL = 'bundle-budget';
+
+/** Metrics that fail CI (`--enforce`): the critical path only. Precache numbers stay warnings. */
+export const BLOCKING_METRICS: readonly (keyof Measured)[] = ['criticalGzip', 'criticalRequests'];
+
+/** Shortest accepted `reason` for a budget raise (trimmed). */
+export const MIN_REASON_LENGTH = 10;
+
+export interface GateInput {
+  /** Budget of this commit. */
+  budget: Budget;
+  measured: Measured;
+  /** Budget of the pull request's base commit; undefined outside a pull request or when the base has none. */
+  base?: Budget | undefined;
+  /** The pull request carries the label {@link BUDGET_LABEL}. */
+  accepted: boolean;
+}
+
+/**
+ * The blocking bundle gate (CI, `check-bundle.mjs --enforce`). Returns one message per error; empty = pass.
+ * - A blocking metric over its limit fails, label or not: the budget has to be raised so the build fits.
+ * - A raise of a blocking metric's limit over the base budget (a higher tolerance counts too) needs the label
+ *   {@link BUDGET_LABEL} and a new `reason` of at least {@link MIN_REASON_LENGTH} characters. Lowering needs neither.
+ */
+export function budgetGate({ budget, measured, base, accepted }: GateInput): string[] {
+  const errors: string[] = [];
+  for (const metric of BLOCKING_METRICS) {
+    const limit = budgetLimit(budget, metric);
+    const value = measured[metric];
+    if (value > limit) {
+      const excess = limit > 0 ? ((value - limit) / limit) * 100 : Infinity;
+      errors.push(
+        `${metric} ${formatMetric(metric, value)} is over the limit ${formatMetric(metric, limit)} (+${excess.toFixed(1)} %).`,
+      );
+    }
+  }
+  if (!base) return errors;
+  const raised = BLOCKING_METRICS.filter((m) => budgetLimit(budget, m) > budgetLimit(base, m));
+  if (!raised.length) return errors;
+  const what = raised
+    .map(
+      (m) =>
+        `${m} ${formatMetric(m, budgetLimit(base, m))} → ${formatMetric(m, budgetLimit(budget, m))}`,
+    )
+    .join(', ');
+  if (!accepted) {
+    errors.push(
+      `The bundle budget is raised (${what}) but the pull request has no label \`${BUDGET_LABEL}\`.`,
+    );
+  }
+  const reason = typeof budget.reason === 'string' ? budget.reason.trim() : '';
+  const baseReason = typeof base.reason === 'string' ? base.reason.trim() : '';
+  if (reason.length < MIN_REASON_LENGTH || reason === baseReason) {
+    errors.push(
+      `The bundle budget is raised (${what}) without a new \`reason\` (at least ${MIN_REASON_LENGTH} characters, different from the base budget's).`,
+    );
+  }
+  return errors;
 }
 
 /** Files of the precache list that must stay out of it (tools, chat, password dictionaries). */
@@ -195,9 +263,12 @@ export function formatTable(rows: readonly (readonly string[])[]): string {
     .join('\n');
 }
 
+/** One metric value for messages: bytes as KB, counts as plain numbers. */
+export const formatMetric = (m: keyof Measured, n: number): string =>
+  m === 'criticalGzip' || m === 'precacheBytes' ? kb(n) : String(n);
+
 export function formatBudget(lines: readonly BudgetLine[]): string {
-  const fmt = (m: keyof Measured, n: number) =>
-    m === 'criticalGzip' || m === 'precacheBytes' ? kb(n) : String(n);
+  const fmt = formatMetric;
   return formatTable([
     ['budget', 'measured', 'limit', ''],
     ...lines.map((l) => [
