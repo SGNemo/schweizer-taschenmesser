@@ -13,7 +13,7 @@ beforeEach(() => {
     theme: 'light',
     textSize: 'normal',
     motion: 'system',
-    pictures: 'pictures',
+    pictures: 'playful',
   });
 });
 
