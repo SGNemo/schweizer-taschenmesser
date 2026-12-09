@@ -1,37 +1,194 @@
-.mapTab {
+/*
+ * K1a (UI ideas 2026-12): one view. The map is the stage; the list stands beside it (desktop, `.split`) or lies over it
+ * as a sheet (phone and narrow windows, `.stage`). `--stage-h` is measured by the page: what the window has left
+ * below the head.
+ */
+.split {
+  display: grid;
+  grid-template-columns: minmax(18rem, 23rem) minmax(0, 1fr);
+  gap: var(--space-4);
+  height: var(--stage-h, 36rem);
+  margin-top: var(--space-3);
+}
+.panel {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  margin-top: var(--space-3);
+  min-height: 0;
+  overflow-y: auto;
+  /* Room for the focus ring of the rows at the panel's edge. */
+  padding: 2px;
+  overscroll-behavior: contain;
 }
-.search {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: var(--space-3);
+.stage {
+  position: relative;
+  height: var(--stage-h, 32rem);
+  margin-top: var(--space-2);
 }
-.searchField {
+.mapArea {
+  position: relative;
+  container: maparea / inline-size;
   min-width: 0;
+  height: 100%;
 }
-@media (max-width: 30rem) {
-  .search {
-    grid-template-columns: minmax(0, 1fr);
+
+/* Floating on the map, top left (the zoom buttons keep the right edge). */
+.overlayTop {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  right: calc(var(--space-3) * 2 + var(--touch) + var(--space-1) * 2);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+/* On a wide map the search keeps a reading width (a container query: the page width stays the layout's). */
+@container maparea (min-width: 40rem) {
+  .overlayTop {
+    right: auto;
+    width: 28rem;
   }
 }
+.overlayTop > * {
+  pointer-events: auto;
+}
+.search {
+  position: relative;
+  width: 100%;
+}
+.search > div {
+  flex: 1;
+}
+/* The field is the pill: its own control line keeps the 3:1 edge on any map (WCAG 1.4.11). */
+.search .searchInput {
+  min-height: calc(var(--touch) + var(--space-1));
+  padding-left: calc(var(--space-3) + 18px + var(--space-2));
+  padding-right: calc(var(--touch) * 2 + var(--space-1));
+  border-radius: var(--radius-full);
+  background: var(--surface);
+}
+.searchIcon {
+  position: absolute;
+  top: 50%;
+  left: var(--space-3);
+  display: inline-flex;
+  color: var(--text-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.searchButtons {
+  position: absolute;
+  top: 50%;
+  right: var(--space-1);
+  display: flex;
+  transform: translateY(-50%);
+}
+.floatNote {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+/* The phone's sheet over the map: the head (grip, cards, switch) always, the list while it is up. */
+.sheet {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  max-height: 55%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius-xl) var(--radius-xl) var(--radius-md) var(--radius-md);
+  background: var(--surface);
+}
+.sheet[data-up='true'] {
+  height: 58%;
+  max-height: none;
+}
+.sheetHead,
+.sheetBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0 var(--space-3) var(--space-3);
+}
+.sheetBody[hidden] {
+  display: none;
+}
+.grip {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: var(--surface);
+  cursor: grab;
+  touch-action: none;
+}
+.gripBar {
+  width: 2.5rem;
+  height: 4px;
+  border-radius: var(--radius-full);
+  /* Neutral ink, faded (the calm-colour rule reads --border-strong as tinted); about 3:1 on the surface. */
+  background: var(--text);
+  opacity: 0.45;
+}
+
+/* "Orte · Routen" inside the list, the sort in its "⋯". */
+.switchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.resultsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.resultsTitle {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+.groupLabel {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--text-meta);
+  font-weight: var(--weight-medium);
+}
+
 .hits {
   margin: 0;
-  padding: 0;
+  padding: var(--space-1) 0;
   list-style: none;
-  border: 1px solid var(--border);
   border-radius: var(--radius-md);
+  background: var(--surface-raised);
 }
 .hit {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   width: 100%;
   min-height: var(--touch);
-  padding: 0 var(--space-3);
+  padding: var(--space-1) var(--space-3);
   border: 0;
   background: none;
   color: var(--text);
@@ -41,6 +198,16 @@
 }
 .hit:hover {
   background: var(--surface-2);
+}
+.hitPlate {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-full);
+  background: var(--surface-sunken);
 }
 .hitText {
   display: flex;
@@ -62,9 +229,9 @@
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-4);
-  border: 1px solid var(--border);
+  /* A tone step, no frame (Identity 4.0 rule 1). */
   border-radius: var(--radius-md);
-  background: var(--surface);
+  background: var(--surface-raised);
 }
 .cardTitle {
   margin: 0;
@@ -104,17 +271,24 @@
   overflow-y: auto;
 }
 
-.placesBar {
-  display: grid;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
-}
+/* Categories: one row of icon chips that scrolls sideways; the icon carries the category's hue, the word its name. */
 .chipRow {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: var(--space-2);
+  margin: 0 calc(-1 * var(--space-1));
+  padding: 2px var(--space-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.chipRow::-webkit-scrollbar {
+  display: none;
 }
 .catChip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
   min-height: var(--touch);
   padding: 0 var(--space-3);
   border: 0;
@@ -122,7 +296,11 @@
   /* Identity 4.0: a filter chip is a tone step, the chosen one a step lower with the strong weight (no frame). */
   background: var(--surface-raised);
   color: var(--text);
+  white-space: nowrap;
   cursor: pointer;
+}
+.catChip svg {
+  color: var(--cat, var(--text-muted));
 }
 .catChip[aria-pressed='true'] {
   background: var(--surface-sunken);
@@ -131,14 +309,14 @@
   box-shadow: inset 0 0 0 1px var(--border-strong);
 }
 
-/* Place rows lead with a pin plate: a neutral tone step (the module colour stays with the head and the action). */
+/* Rows lead with a plate (P4): the category's icon in its hue on a quiet tint of it; routes the mode's icon. */
 .plate {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.5rem;
+  height: 2.5rem;
   border-radius: var(--radius-full);
-  background: var(--surface-sunken);
-  color: var(--text);
+  background: color-mix(in srgb, var(--cat, var(--text-3)) 14%, var(--surface-sunken));
+  color: var(--cat, var(--text));
 }
