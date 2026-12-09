@@ -17,6 +17,8 @@ mod device_wipe;
 mod disk;
 #[cfg(desktop)]
 mod downloads;
+#[cfg(desktop)]
+mod file_read;
 // Home-network sync, device side: the phone, and a second PC that pairs with the hub PC.
 mod lan_client;
 #[cfg(desktop)]
@@ -294,6 +296,7 @@ pub fn run() {
             downloads::downloads_global_limit,
             downloads::downloads_verify,
             downloads::downloads_reveal,
+            downloads::downloads_read,
             browser::browser_open,
             browser::browser_navigate,
             browser::browser_back,
@@ -346,6 +349,7 @@ pub fn run() {
             exchange::exchange_open_file,
             exchange::exchange_reveal,
             exchange::exchange_thumb,
+            exchange::exchange_read,
             exchange::exchange_folder,
             exchange::exchange_choose_folder,
             exchange::exchange_reset_folder,

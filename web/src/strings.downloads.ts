@@ -104,6 +104,23 @@ export const deDownloads = {
     failed: 'Das ging nicht. Im Austausch siehst du, ob die Datei noch da ist.',
     eyebrow: (kind: string) => `Austausch · ${kind}`,
   },
+  /** „Zu Unterlagen …“ (L1b): a copy of a file that arrived goes into the documents, after their own „Speichern“. */
+  toVault: {
+    action: 'Zu Unterlagen …',
+    needModule: 'Dafür braucht es das Modul „Unterlagen“.',
+    /** Why the detail offers no „Zu Unterlagen …“. */
+    why: 'Zu Unterlagen',
+    notPlain:
+      'Diese Dateiart kommt nicht in die Unterlagen. Bilder, PDFs, Texte, Office-Dateien, Audio und Video gehen.',
+    tooLarge: (max: string) => `Zu groß für die Unterlagen (höchstens ${max}).`,
+    failed: {
+      tooLarge: (max: string) => `Die Datei ist zu groß für die Unterlagen (höchstens ${max}).`,
+      gone: 'Die Datei ist nicht mehr im Ordner – verschoben oder gelöscht.',
+      notReadable: 'Diese Datei lässt sich nicht in die Unterlagen kopieren.',
+      busy: 'Gerade steuert ein Handy diesen PC. Danach geht das wieder.',
+      noAnswer: 'Die Unterlagen haben nicht geantwortet. Versuch es gleich noch einmal.',
+    },
+  },
   checksum: {
     label: 'SHA-256',
     verify: 'Prüfsumme vergleichen',

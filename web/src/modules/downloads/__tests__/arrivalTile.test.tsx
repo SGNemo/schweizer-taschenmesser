@@ -24,10 +24,11 @@ const item = (over: Partial<Arrival>): Arrival => ({
   state: 'run',
   asks: false,
   canOpen: false,
+  canFile: false,
   ...over,
 });
 
-const view = (arrival: Arrival) =>
+const view = (arrival: Arrival, src: ArrivalsSource = source) =>
   render(
     <MemoryRouter initialEntries={['/downloads']}>
       <Routes>
@@ -36,7 +37,7 @@ const view = (arrival: Arrival) =>
           element={
             <ul>
               <ArrivalTile
-                group={{ moduleId: 'exchange', items: [arrival], source }}
+                group={{ moduleId: 'exchange', items: [arrival], source: src }}
                 item={arrival}
                 current={false}
                 onOpen={() => undefined}
@@ -59,5 +60,28 @@ describe('ArrivalTile', () => {
   it('a running file has no such button on the tile', () => {
     view(item({ state: 'run' }));
     expect(screen.queryByRole('button', { name: 'Im Austausch ansehen: Urlaub.jpg' })).toBeNull();
+  });
+
+  describe('Zu Unterlagen …', () => {
+    const withRead: ArrivalsSource = { ...source, read: async () => new Blob(['x']) };
+    const openMenu = () => fireEvent.click(screen.getByRole('button', { name: /Mehr/ }));
+
+    it('is in the ⋯ menu when the file may go and the source can read it', () => {
+      view(item({ state: 'done', canFile: true }), withRead);
+      openMenu();
+      expect(screen.getByText('Zu Unterlagen …')).toBeTruthy();
+    });
+
+    it('is not offered when canFile is false', () => {
+      view(item({ state: 'done', canFile: false }), withRead);
+      openMenu();
+      expect(screen.queryByText('Zu Unterlagen …')).toBeNull();
+    });
+
+    it('is not offered when the source cannot read', () => {
+      view(item({ state: 'done', canFile: true }));
+      openMenu();
+      expect(screen.queryByText('Zu Unterlagen …')).toBeNull();
+    });
   });
 });

@@ -314,6 +314,26 @@ pub fn downloads_reveal(
     ::disk_scan::reveal_in_file_manager(&target).map_err(|_| "unsupported".to_string())
 }
 
+/// „Zu Unterlagen …“: the bytes of a finished download for a copy into the documents module –
+/// only a regular, harmless file of at most 10 MB (`crate::file_read`). Takes the job id, never a
+/// path, and gives only bytes. Codes: `gone` (no such finished job or file), `too-large`,
+/// `not-readable`.
+#[tauri::command(async)]
+pub fn downloads_read(
+    app: AppHandle,
+    state: State<'_, Downloads>,
+    id: u64,
+) -> Result<tauri::ipc::Response, String> {
+    let job = state
+        .with(&app, Manager::snapshot)?
+        .into_iter()
+        .find(|j| j.id == id)
+        .ok_or(crate::file_read::GONE)?;
+    let file = crate::file_read::finished(&job).ok_or(crate::file_read::GONE)?;
+    let bytes = crate::file_read::read_capped(&file)?;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
 #[cfg(test)]
 mod folder_tests {
     use super::*;
