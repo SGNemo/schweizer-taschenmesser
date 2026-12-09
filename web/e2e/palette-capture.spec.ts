@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test';
 
 // UI audit 2026-11, click path "Enter in the search field lands at the assistant": Enter on free text enters it
 // (quick capture, on the device), "?" asks.
-test('free text + Enter in the search bar is quick capture; a second Enter saves it', async ({
+// QA 8 N5: with nothing found, the first Enter only names what a second Enter enters.
+test('free text + Enter, Enter in the search bar is quick capture; Enter in the sheet saves it', async ({
   page,
 }) => {
   await page.goto('/');
@@ -11,6 +12,13 @@ test('free text + Enter in the search bar is quick capture; a second Enter saves
   await bar.fill('Irgendwas mit Opa klären');
   await expect(page.getByRole('option').first()).toContainText(
     'Neu eintragen: „Irgendwas mit Opa klären“',
+  );
+  await bar.press('Enter');
+  await expect(page.getByRole('status').filter({ hasText: 'Noch einmal Enter' })).toContainText(
+    '„Irgendwas mit Opa klären“',
+  );
+  await expect(page.getByRole('option').first()).toContainText(
+    'Ja, „Irgendwas mit Opa klären“ neu eintragen',
   );
   await bar.press('Enter');
   await expect(page.getByTestId('ai-answer')).toHaveCount(0);

@@ -31,12 +31,20 @@ export const tokenize = (s: string): string[] =>
     .split(/[^a-z0-9]+/)
     .filter(Boolean);
 
+/**
+ * Typos are forgiven only in longer words (QA 8 N6): one in six letters, so a word under six letters
+ * must match as typed or as a word start – „zahn“ finds „Zahnarzt“, never „Bahn“.
+ */
+export const FUZZY_MIN_LENGTH = 6;
+export const fuzzyFor = (term: string): number | false =>
+  term.length >= FUZZY_MIN_LENGTH ? 0.15 : false;
+
 export const newMiniSearch = () =>
   new MiniSearch<Doc>({
     idField: 'uid',
     fields: ['title', 'text'],
     tokenize,
-    searchOptions: { prefix: true, fuzzy: 0.15, boost: { title: 2 } },
+    searchOptions: { prefix: true, fuzzy: fuzzyFor, boost: { title: 2 } },
   });
 
 /** The index drops after this long without a search (it is rebuilt by the next one). */

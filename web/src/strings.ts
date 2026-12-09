@@ -1044,6 +1044,9 @@ export const de = {
     randomReminder: 'Eine Erinnerung zeigen',
     /** Free text that is no question: Enter hands it to quick capture. */
     capture: 'Neu eintragen',
+    /** Nothing found: the first Enter only asks, the row names what a second Enter creates. */
+    captureConfirm: (text: string) => `Ja, ${text} neu eintragen`,
+    captureArmed: (text: string) => `Nichts gefunden. Noch einmal Enter trägt ${text} neu ein.`,
     questionHint: 'Mit „?“ am Anfang oder Ende fragst du stattdessen.',
     /** The toggle between "Aufgeräumt" and the last other value; `next` = the value it switches to. */
     pictures: (next: string) => `Bilder: ${next}`,

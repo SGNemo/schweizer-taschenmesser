@@ -80,14 +80,24 @@ export { normalize };
 
 const HELP_URL = 'https://github.com/SGNemo/schweizer-taschenmesser/blob/main/docs/user';
 
+const WORDS = /[^\p{L}\p{N}]+/u;
+
+/**
+ * The typed text occurs in the label or the keywords, or every typed word starts a word there, in any
+ * order ("ausschalten modul" finds "Modul ausschalten"). Word starts only, so a sentence to capture
+ * does not find a command whose description merely contains its words somewhere.
+ */
 export function filterCommands(commands: Command[], query: string): Command[] {
   const q = normalize(query);
   if (!q) return commands;
-  return commands.filter(
-    (c) =>
-      (!c.onlyWhenQueryStartsWith || q.startsWith(c.onlyWhenQueryStartsWith)) &&
-      normalize([c.label, ...(c.keywords ?? [])].join(' ')).includes(q),
-  );
+  const typed = q.split(WORDS).filter(Boolean);
+  return commands.filter((c) => {
+    if (c.onlyWhenQueryStartsWith && !q.startsWith(c.onlyWhenQueryStartsWith)) return false;
+    const text = normalize([c.label, ...(c.keywords ?? [])].join(' '));
+    if (text.includes(q)) return true;
+    const words = text.split(WORDS);
+    return typed.length > 1 && typed.every((w) => words.some((x) => x.startsWith(w)));
+  });
 }
 
 /** Children as they are, or without the reading aid. */
@@ -191,6 +201,8 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
     };
   }, [query]);
   const [active, setActive] = useState(0);
+  // QA 8 N5: with nothing found, the first Enter on "Neu eintragen" only asks; the second, named one creates.
+  const [armed, setArmed] = useState(false);
   const listId = useId();
   const toast = useUiStore((s) => s.toast);
   const openSetup = useSetupHost((s) => s.openWizard);
@@ -267,8 +279,17 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
 
   const commands = useMemo<Command[]>(() => {
     const go = (to: string) => () => void navigate(to);
+    // QA 8 N6: everyday words find pages too ("Einkaufsliste" → Listen, "Modul ausschalten" → Bibliothek).
+    const pageWords = (id: string | undefined): string[] =>
+      (id && tComfort.get().pageWords[id]) || [];
     const list: Command[] = [
-      { id: 'dashboard', label: t.nav.home, icon: 'home', run: go('/') },
+      {
+        id: 'dashboard',
+        label: t.nav.home,
+        icon: 'home',
+        keywords: pageWords('dashboard'),
+        run: go('/'),
+      },
       ...tree.areas.map((a) => ({
         id: `area-${a.id}`,
         label: a.label,
@@ -281,7 +302,13 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
         icon: 'plus' as IconName,
         run: go(a.to),
       })),
-      ...moduleItems.map((i) => ({ id: i.to, label: i.label, icon: i.icon, run: go(i.to) })),
+      ...moduleItems.map((i) => ({
+        id: i.to,
+        label: i.label,
+        icon: i.icon,
+        keywords: pageWords(i.moduleId),
+        run: go(i.to),
+      })),
       {
         id: 'reminder-next',
         label: t.palette.nextReminder,
@@ -317,8 +344,20 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
         keywords: tComfort.get().synonyms['appearance--pictures'] ?? [],
         run: () => useUiStore.getState().setPictures(pictures === 'tidy' ? lastPictures : 'tidy'),
       },
-      { id: 'library', label: t.nav.library, icon: 'grid', run: go('/library') },
-      { id: 'settings', label: t.nav.settings, icon: 'settings', run: go('/settings') },
+      {
+        id: 'library',
+        label: t.nav.library,
+        icon: 'grid',
+        keywords: pageWords('library'),
+        run: go('/library'),
+      },
+      {
+        id: 'settings',
+        label: t.nav.settings,
+        icon: 'settings',
+        keywords: pageWords('settings'),
+        run: go('/settings'),
+      },
       {
         id: 'report-bug',
         label: tDiag.get().report.paletteCommand,
@@ -395,7 +434,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
           id: `library-${m.id}`,
           label: tComfort.get().library.enable(m.name),
           icon: m.icon,
-          keywords: [m.description],
+          keywords: [m.description, ...pageWords(m.id)],
           run: go(`/library#module-${m.id}`),
         })),
       ...(tools?.active ?? []).map((tool) => ({
@@ -574,8 +613,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
     // "Einstellung: …" says what is meant: then the settings come first.
     if (normalize(query).startsWith(t.palette.settingsPrefix)) list.unshift(...settingOptions);
     else list.push(...settingOptions);
-    // An entry whose title is exactly the typed text is what is meant: it comes before "Neu eintragen",
-    // so Enter opens it instead of creating a second one. "?" and write sentences keep their order.
+    // An entry whose title is exactly the typed text is what is meant: it comes before the other hits.
     // Inner spaces are collapsed too ("Zahnarzt  Termin" is the same title).
     const squash = (text: string) => normalize(text).replace(/\s+/g, ' ');
     const exact = capture && !writeIntent ? squash(read.text) : '';
@@ -592,17 +630,21 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
       if (exact && row.to && squash(row.title) === exact) exactHits.push(hit);
       else otherHits.push(hit);
     }
-    // Entries come before "Neu eintragen", the questions and the settings: what was searched for is shown first.
-    // A "?" question and a write sentence keep their order (their entry stays first), the hits then precede
-    // only the settings.
-    // A question (with or without "?") keeps its "Fragen" entry first, as does a write sentence.
-    const stays = writeIntent || read.explicit || read.asks;
-    const at = list.findIndex(
-      (o) => o.kind === 'setting' || (!stays && (o.kind === 'capture' || o.kind === 'ask')),
-    );
-    // An exact title comes first of all, so Enter opens it instead of creating a second one.
-    list.splice(at >= 0 ? at : list.length, 0, ...exactHits, ...otherHits);
-    return list;
+    const found = [...exactHits, ...otherHits];
+    // A question (with or without "?") keeps its "Fragen" entry first, as does a write sentence:
+    // the entries then precede only the settings.
+    if (writeIntent || read.explicit || read.asks) {
+      const at = list.findIndex((o) => o.kind === 'setting');
+      list.splice(at >= 0 ? at : list.length, 0, ...found);
+      return list;
+    }
+    // QA 8 N5: everything that was found – commands and modules, entries, settings – comes before
+    // "Neu eintragen" and the questions, so Enter opens what is shown first and never creates by accident.
+    const offers = list.filter((o) => o.kind === 'capture' || o.kind === 'ask');
+    const shown: Option[] = list.filter((o) => o.kind !== 'capture' && o.kind !== 'ask');
+    const at = shown.findIndex((o) => o.kind === 'setting');
+    shown.splice(at >= 0 ? at : shown.length, 0, ...found);
+    return [...shown, ...offers];
   }, [
     commands,
     hits,
@@ -631,6 +673,8 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
     !query.trim().startsWith('=') &&
     options.length > 0 &&
     !options.some((o) => o.kind !== 'capture' && o.kind !== 'ask');
+  // The first Enter on a preselected "Neu eintragen" was pressed: the row and the status name what Enter creates.
+  const confirming = armed && options[active]?.kind === 'capture';
 
   const remember = (entry: RecentEntry) => {
     if (focus.searchHistory) addRecent(entry);
@@ -725,17 +769,22 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
         onChange={(e) => {
           setQuery(e.target.value);
           setActive(0);
+          setArmed(false);
         }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') {
             e.preventDefault();
             setActive((a) => Math.min(a + 1, options.length - 1));
+            setArmed(false);
           } else if (e.key === 'ArrowUp') {
             e.preventDefault();
             setActive((a) => Math.max(a - 1, 0));
+            setArmed(false);
           } else if (e.key === 'Enter') {
             e.preventDefault();
-            run(options[active]);
+            // "Neu eintragen" preselected because nothing was found: Enter names what it would create first.
+            if (options[active]?.kind === 'capture' && active === 0 && !armed) setArmed(true);
+            else run(options[active]);
           }
         }}
       />
@@ -758,9 +807,11 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
               {/* A hit from the vault names a document: the reading aid stays off for the whole row, as on the vault page. */}
               <ReadAidGate off={o.kind === 'hit' && isCredentialPath(o.row.to)}>
                 <span className={styles.optionText}>
-                  {o.kind === 'ask' || o.kind === 'capture'
-                    ? `${o.label}: ${quoted(question)}`
-                    : o.label}
+                  {o.kind === 'capture' && confirming && i === active
+                    ? t.palette.captureConfirm(quoted(question))
+                    : o.kind === 'ask' || o.kind === 'capture'
+                      ? `${o.label}: ${quoted(question)}`
+                      : o.label}
                   {o.kind === 'setting' ? (
                     <span className={styles.optionMeta}>{o.hit.path}</span>
                   ) : null}
@@ -781,9 +832,9 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
           ))}
         </ul>
       )}
-      {nothingFound ? (
+      {nothingFound || confirming ? (
         <p className={styles.empty} role="status">
-          {t.palette.nothingFound}
+          {confirming ? t.palette.captureArmed(quoted(question)) : t.palette.nothingFound}
         </p>
       ) : null}
       {aiOn && options[0]?.kind === 'capture' ? (
