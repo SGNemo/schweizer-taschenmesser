@@ -125,7 +125,7 @@
    rounding, the Tauri window) keeps the row. Card widths: (2) 22.3333 · 26 · 29 · 31.75rem,
    (3) 22.1666 · 24 · 25.6666 · 27.3333rem, (4) 22.3333 · 23.5rem.
    Dense: w_d = (56rem − 2 × 0.5rem) / 3 = 18.3333rem, E = (98.5rem − 4 × 0.5rem) / 5 = 19.3rem.
-   Above the last row: the cockpit's frame (from 100 rem, wider than the overview page gets, `--page-wide`) and the
+   Above the last row: the cockpit's frame (from 100 rem, as wide as the overview page gets at most: the `wide` PageContainer reaches exactly 100 rem; the `.stepsCockpit` class and the test asserting no filling rule on `.steps` keep the rule off the overview) and the
    dense one (from 99 rem, so its (5, E) frame never leaves more than one gap on the right) are as wide as the page
    again, fluid as before the table, with the columns they had then (cockpit four; dense five, six from 120 rem; the
    column count never drops as the window widens) and probe steps of their own; such a screen re-packs per pixel, as
