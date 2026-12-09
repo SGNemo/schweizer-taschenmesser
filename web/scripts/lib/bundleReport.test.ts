@@ -259,7 +259,23 @@ describe('budgetGate', () => {
     expect(errors).toEqual([]);
   });
 
-  it('regression 2026-12: the settings leak (185 requests, 960.1 KB) fails both critical metrics', () => {
+  it('a budget with a non-finite blocking field is an error, not a pass', () => {
+    for (const bad of [Number.NaN, undefined as unknown as number]) {
+      const errors = gate({ budget: { ...base, criticalGzip: bad } });
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toContain('criticalGzip');
+    }
+    expect(gate({ budget: { ...base, tolerancePercent: Number.NaN } })).toHaveLength(1);
+  });
+
+  it('a base budget with a non-finite field is an error', () => {
+    const errors = gate({ base: { ...base, criticalRequests: Number.NaN } });
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('base budget');
+    expect(errors[0]).toContain('criticalRequests');
+  });
+
+  it('regression 2026-12: the settings leak (185 requests, 960.3 KB) fails both critical metrics', () => {
     const leakBudget: Budget = {
       version: 1,
       tolerancePercent: 5,
@@ -271,10 +287,10 @@ describe('budgetGate', () => {
     const errors = budgetGate({
       budget: leakBudget,
       measured: {
-        criticalGzip: 983142,
+        criticalGzip: 983388,
         criticalRequests: 185,
-        precacheFiles: 788,
-        precacheBytes: 8252518,
+        precacheFiles: 790,
+        precacheBytes: 8311055,
       },
       accepted: false,
     });
