@@ -75,6 +75,11 @@ export interface FreeGoing {
 
 export interface FreeResult {
   state: FreeState;
+  /**
+   * No balance entered yet (QA 8 G1): every counting account starts at 0,00 € and nothing has come in on one – the
+   * balance is only what went out. The surfaces ask for the balance instead of a figure that only says "fehlen".
+   */
+  noBalance: boolean;
   lastDay: boolean;
   noIncome: boolean;
   freeMinor: number;
@@ -231,6 +236,20 @@ export function isPlannedItem(
   );
 }
 
+/**
+ * QA 8 G1: no balance was ever entered – every counting account opens at 0,00 € and none has received money up to
+ * today (an income or a transfer in). Spending alone then drives the figure below 0, which only says "fehlen".
+ */
+export function noBalanceSet(
+  counting: readonly Pick<Acc, 'id' | 'openingBalanceMinor'>[],
+  txs: readonly Pick<Tx, 'accountId' | 'kind' | 'date'>[],
+  today: string,
+): boolean {
+  if (counting.length === 0 || counting.some((a) => a.openingBalanceMinor !== 0)) return false;
+  const ids = new Set(counting.map((a) => a.id));
+  return !txs.some((x) => x.kind === 'income' && x.date <= today && ids.has(x.accountId));
+}
+
 /** At most this many occurrences per series are expanded (a weekly series over two months is 9). */
 const MAX_PER_SERIES = 60;
 
@@ -246,6 +265,7 @@ export function computeFree(input: FreeInput): FreeResult {
 
   const empty: FreeResult = {
     state: 'noAccount',
+    noBalance: false,
     lastDay: false,
     noIncome: true,
     freeMinor: 0,
@@ -374,7 +394,7 @@ export function computeFree(input: FreeInput): FreeResult {
   const lastWeekDay = weekEnd < horizon ? weekEnd : horizon;
   const afterToday = daysBetween(today, lastWeekDay);
   const rawWeek = rawToday + dayRateMinor * afterToday;
-  // Clamped at 0 for the figure; what went past 0 is kept on its own ("12,90 € über"), never subtracted elsewhere.
+  // Clamped at 0 for the figure; what went past 0 is kept on its own ("12,90 € fehlen"), never subtracted elsewhere.
   const todayMinor = Math.max(0, rawToday);
   const weekMinor = Math.max(0, rawWeek);
 
@@ -387,6 +407,7 @@ export function computeFree(input: FreeInput): FreeResult {
       }
     : undefined;
   const base = {
+    noBalance: noBalanceSet(counting, txs, today),
     lastDay: !waiting && horizon === today,
     noIncome: !main,
     freeMinor,

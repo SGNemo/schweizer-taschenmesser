@@ -27,7 +27,7 @@ import { NetWorthTab } from '../components/NetWorthTab';
 import { netWorthSeries } from '../netWorth';
 import { AccountsTab, CategoriesTab, TransactionsTab } from '../components/Tabs';
 import { DEFAULT_CATEGORY_IDS, ensureDefaults, transactionRepo } from '../repo';
-import { headFigureHasNoBase } from '../emptyHead';
+import { asksForBalance, headFigureHasNoBase } from '../emptyHead';
 import { totalBalance, useFree, useFinanceData } from '../summary';
 import { formatMoney } from '@/core/money';
 import { TransactionDetail } from '../components/TransactionDetail';
@@ -292,6 +292,9 @@ export default function FinancePage() {
   // worth, so there the balance of every account decides (a savings account is money too).
   const nothingYet = headFigureHasNoBase(firstUse, free, balance);
   const noNetWorth = headFigureHasNoBase(firstUse, undefined, balance);
+  // QA 8 G1: bookings but no balance ever entered: no figure in the head ("67,20 € fehlen" only counts what went out);
+  // the block "Noch frei" asks for the balance, and its "Kontostand eintragen" is the one filled step.
+  const noBalance = asksForBalance(free);
   const figureLoading = data === undefined || (tab !== 'trend' && freeData === undefined);
   // "Verlauf" needs two month ends for a curve; until then its empty state holds the one filled step.
   const trendPoints = useMemo(
@@ -372,8 +375,9 @@ export default function FinancePage() {
           variant={
             (firstUse && (tab === 'overview' || tab === 'transactions')) ||
             trendEmpty ||
-            // No account: "Konto anlegen" in the block "Noch frei" is the one filled step.
-            (!canAdd && tab === 'overview')
+            // No account: "Konto anlegen" in the block "Noch frei" is the one filled step; no balance: its
+            // "Kontostand eintragen".
+            ((!canAdd || noBalance) && tab === 'overview')
               ? 'secondary'
               : 'primary'
           }
@@ -409,7 +413,10 @@ export default function FinancePage() {
             <HeroFigure value={' '} detail={' '} />
           </div>
         </HeroSlot>
-      ) : (tab === 'trend' ? noNetWorth : nothingYet) ? null : tab === 'trend' ? (
+      ) : (tab === 'trend' ? noNetWorth : nothingYet) ? null : tab !== 'trend' && noBalance ? (
+        // Claimed and left empty: the frame's default figure ("Kontostand −67,20 €") never stands in its place.
+        <HeroSlot area="figure">{null}</HeroSlot>
+      ) : tab === 'trend' ? (
         // "Verlauf" shows what the accounts hold (net worth): the head's one figure here, named in its context line.
         // No red below zero: a minus sign says it, and there is no notion of debt in the data.
         balance !== undefined && accountCount > 0 ? (
@@ -427,7 +434,7 @@ export default function FinancePage() {
           <HeroSlot area="figure">
             {/* QA 7 K3: no control in the figure – the switch Heute/Woche/bis … stands in the block "Noch frei" under
                 the head (desktop and phone); the context line names the view it shows. Never red: a minus is not a
-                judgement (CONCEPT §1.3); past 0 it says "… über" (QA 7 G2). */}
+                judgement (CONCEPT §1.3); past 0 it says "… fehlen" (QA 7 G2, QA 8 G1). */}
             <HeroFigure
               value={figureText(free, freeView, (m) => formatMoney(m, currency)).text}
               detail={

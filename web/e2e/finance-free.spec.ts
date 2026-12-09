@@ -120,6 +120,56 @@ test('a double click on "Erfassen" books once (QA 8 F1 follow-up)', async ({ pag
   expect(live).toHaveLength(1);
 });
 
+test('no balance yet (QA 8 G1): card and page ask for it, then the figure stands', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-11-12T10:00:00'));
+  await ready(page, '/');
+  // Never a balance: the account at 0,00 € and two expenses.
+  await putFinance(
+    page,
+    [{ ...GIRO, openingBalanceMinor: 0 }],
+    [
+      {
+        id: 'x1',
+        accountId: 'giro',
+        kind: 'expense',
+        amountMinor: 1250,
+        date: '2026-11-12',
+        payee: 'Bäcker',
+      },
+      {
+        id: 'x2',
+        accountId: 'giro',
+        kind: 'expense',
+        amountMinor: 5470,
+        date: '2026-11-11',
+        payee: 'Tanken',
+      },
+    ],
+  );
+  await ready(page, '/');
+  const card = page.getByTestId('widget-finance:free');
+  await expect(card.getByTestId('free-no-balance')).toBeVisible();
+  await expect(card.getByTestId('free-figure')).toHaveCount(0);
+  await expect(card).not.toContainText(/fehlen|über/);
+
+  await ready(page, '/finance');
+  await expect(page.getByTestId('free-block')).toHaveAttribute('data-state', 'noBalance');
+  await expect(page.getByTestId('hero')).toHaveCount(0);
+  await page.getByTestId('free-set-balance').click();
+  const dialog = page.getByRole('dialog');
+  const today = dialog.getByLabel(/Kontostand heute/);
+  await expect(today).toBeFocused();
+  await today.fill('500,00');
+  await dialog.getByRole('button', { name: 'Speichern' }).click();
+  // 500,00 € left on the account: the head shows "Noch frei" again.
+  await expect(page.getByTestId('free-block')).not.toHaveAttribute('data-state', 'noBalance');
+  // The button went with the question: the focus is on the block's title, not lost to <body>.
+  await expect(page.locator('#free-block-title')).toBeFocused();
+  await expect(page.getByTestId('hero')).toBeVisible();
+});
+
 test('an unreadable entry keeps the text and says so', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-12T10:00:00'));
   await ready(page, '/');

@@ -9,6 +9,7 @@ import { formatMoney } from '@/core/money';
 import { useSettings } from '@/core/settings/settings';
 import { t } from '@/strings';
 import { Button, Card } from '@/ui';
+import { asksForBalance, balanceAccountId } from '../emptyHead';
 import { CHECK_READY } from '../flags';
 import type { FreeInput, FreeResult } from '../free';
 import { useFreeView, type FreeView } from '../freeView';
@@ -67,6 +68,20 @@ export function FreeBlock({
     const pressed = document.querySelector<HTMLElement>('[data-free-switch] [aria-pressed="true"]');
     (pressed ?? title.current)?.focus();
   }, [settled, free.state]);
+  // Once a balance is saved the question goes, and its button with it: the focus moves to the block's title, never
+  // to <body> (A11Y §3).
+  const asking = asksForBalance(free);
+  const wasAsking = useRef(asking);
+  useEffect(() => {
+    // Only when the focus was lost with the button (a sync landing elsewhere never moves it).
+    if (
+      wasAsking.current &&
+      !asking &&
+      (!document.activeElement || document.activeElement === document.body)
+    )
+      title.current?.focus();
+    wasAsking.current = asking;
+  }, [asking]);
   const currency = input.currency;
   const money = (m: number) => formatMoney(m, currency);
 
@@ -83,6 +98,56 @@ export function FreeBlock({
         {account ? <AccountEditor target={account} onClose={() => setAccount(null)} /> : null}
       </Card>
     );
+
+  if (asking) {
+    // QA 8 G1: no balance entered yet – one sentence and "Kontostand eintragen" instead of a figure that only says
+    // "fehlen". Recording stays: what is booked now counts once the balance is in.
+    const id = balanceAccountId(free, data.txs);
+    const first = data.accounts.find((a) => a.id === id) ?? null;
+    return (
+      <Card data-testid="free-block" data-state="noBalance">
+        <div className={cardStyles.card}>
+          <h2 className={styles.blockH} id="free-block-title" ref={title} tabIndex={-1}>
+            {tFinance.page.freeBlock}
+          </h2>
+          <p className={cardStyles.meta} data-testid="free-no-balance">
+            {t.finance.card.noBalance}
+          </p>
+          <div>
+            <Button
+              variant="primary"
+              onClick={() => first && setAccount(first)}
+              data-testid="free-set-balance"
+            >
+              {t.finance.card.noBalanceAction}
+            </Button>
+          </div>
+          <hr className={cardStyles.hair} />
+          <CaptureRow
+            data={data}
+            currency={currency}
+            hide={hide}
+            announce={setMessage}
+            onEdit={setEditingId}
+            submitVariant="secondary"
+          />
+          <p className="sr-only" aria-live="polite" data-testid="free-region">
+            {message}
+          </p>
+        </div>
+        {account ? (
+          <AccountEditor target={account} onClose={() => setAccount(null)} focusBalance />
+        ) : null}
+        {editingId ? (
+          <TransactionEditor
+            target={data.txs.find((x) => x.id === editingId) ?? null}
+            data={data}
+            onClose={() => setEditingId(null)}
+          />
+        ) : null}
+      </Card>
+    );
+  }
 
   const income = incomeName(incomeCategoryName(free.mainIncome?.categoryId, data.categories), true);
   const waiting = free.state === 'waiting';

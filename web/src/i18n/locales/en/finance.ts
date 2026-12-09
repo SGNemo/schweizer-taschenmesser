@@ -395,7 +395,7 @@ export const finance: Strings['finance'] & FinanceStrings = {
       `${income} on ${date} · for ${n === 1 ? '1 day' : `${n} days`}`,
     lineUntilNoIncome: (n: number) =>
       `Counted to the end of the month · for ${n === 1 ? '1 day' : `${n} days`}`,
-    over: (amount: string) => `${amount} over`,
+    over: (amount: string) => `${amount} short`,
     lineZero: (date: string) => `Everything until ${date} is already planned.`,
     lineBelow: (date: string, amount: string) =>
       `Until ${date}, ${amount} more is planned than you have.`,
@@ -438,6 +438,8 @@ export const finance: Strings['finance'] & FinanceStrings = {
     srHiddenRow: (name: string) => `${name}: hidden`,
     empty: 'No account yet. One balance is enough for the first number.',
     emptyAction: 'Add account',
+    noBalance: 'No balance entered yet. With it, Nemo works out what you have left to spend.',
+    noBalanceAction: 'Enter balance',
   },
   sr: {
     hiddenAmount: 'amount hidden',
@@ -455,7 +457,8 @@ export const finance: Strings['finance'] & FinanceStrings = {
     setAside: 'Set aside',
     goalOn: (goal: string, account: string) => `${goal} (in ${account})`,
     total: (date: string) => `Left to spend until ${date}`,
-    perDay: (n: number) => `divided by ${n === 1 ? '1 day' : `${n} days`} → today`,
+    perDay: (amount: string, n: number, spent?: string) =>
+      `${amount} divided by ${n === 1 ? '1 day' : `${n} days`}${spent ? `, minus ${spent} already spent` : ''} → today`,
     perWeek: (weekEnd: string, n: number) =>
       `to ${weekEnd} (${n === 1 ? '1 day' : `${n} days`}) → this week`,
     waitingTotal: 'On hand',
@@ -479,16 +482,19 @@ export const finance: Strings['finance'] & FinanceStrings = {
     doneHidden: (category?: string) => (category ? `Added · ${category}` : 'Added'),
     chips: 'Choose a category',
     change: 'Change',
-    srDone: (amount: string, category: string, free: string) =>
-      `${amount} added as ${category}. Left to spend today: ${free}`,
-    srDoneBare: (amount: string, free: string) => `${amount} added. Left to spend today: ${free}`,
+    srDone: (amount: string, category: string, free?: string) =>
+      `${amount} added as ${category}.${free ? ` Left to spend today: ${free}` : ''}`,
+    srDoneBare: (amount: string, free?: string) =>
+      `${amount} added.${free ? ` Left to spend today: ${free}` : ''}`,
     srCategory: (category: string) => `Category ${category}`,
-    srUndone: (free: string) => `Undone. Left to spend today: ${free}`,
+    srUndone: (free?: string) => `Undone.${free ? ` Left to spend today: ${free}` : ''}`,
   },
   page: {
     counts: 'Counts as spending money',
     countsHint: 'This account\'s balance goes into "Left to spend". Savings accounts start off.',
     freeBlock: 'Left to spend',
+    monthSums: (month: string, spent: string, earned: string) =>
+      `Spent in ${month} ${spent} · Earned ${earned}`,
     howBlock: 'How this is worked out',
     comingEmpty: (date: string) => `Nothing planned until ${date}.`,
     comingSum: (amount: string) => `Total ${amount}`,

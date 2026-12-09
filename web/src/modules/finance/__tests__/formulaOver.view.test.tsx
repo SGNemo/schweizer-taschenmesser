@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * "So entsteht die Zahl" (QA 7 G2 rest): where Heute or Woche went past 0, the per-day and per-week rows say
- * "… über", the same words as the figure, never a clamped 0,00 €. Invented data.
+ * "… fehlen", the same words as the figure, never a clamped 0,00 €. Invented data.
  */
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
@@ -40,7 +40,7 @@ function sheet(extra: Parameters<typeof e1>[0]) {
 afterEach(cleanup);
 
 describe('FormulaSheet per-day / per-week rows', () => {
-  it('say "… über" where the view went past 0', () => {
+  it('say "… fehlen" where the view went past 0', () => {
     const free = sheet({
       extra: [{ id: 'big', accountId: 'giro', amountMinor: 30000, date: TODAY1, payee: 'Laden' }],
     });

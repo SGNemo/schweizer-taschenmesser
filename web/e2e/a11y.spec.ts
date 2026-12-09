@@ -389,6 +389,15 @@ for (const scheme of ['light', 'dark'] as const) {
       await card.getByTestId('capture-field').press('Enter');
       await expect(card.getByTestId('capture-done')).toBeVisible();
       await audit(page, `money card recorded (${scheme})`);
+      // QA 8 G1: no balance entered yet: the card asks for it instead of a figure; the balance makes the figure.
+      await expect(card.getByTestId('free-no-balance')).toBeVisible();
+      await card.getByTestId('free-set-balance').click();
+      const editor = page.getByRole('dialog');
+      await expect(editor.getByLabel(/Kontostand heute/)).toBeFocused();
+      await audit(page, `money balance editor (${scheme})`);
+      await editor.getByLabel(/Kontostand heute/).fill('500,00');
+      await editor.getByRole('button', { name: 'Speichern' }).click();
+      await expect(card.getByTestId('free-figure')).toBeVisible();
       await card.getByTestId('free-how').click();
       await expect(page.getByTestId('formula-sheet')).toBeVisible();
       await audit(page, `money sheet (${scheme})`);

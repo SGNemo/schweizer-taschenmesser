@@ -27,7 +27,7 @@ export function freeFigure(free: FreeResult, view: FreeView): number {
 }
 
 /**
- * What the view went past 0 (cents, ≥ 0): the figure says "12,90 € über" instead of a clamped 0,00 € (QA 7 G2). Only
+ * What the view went past 0 (cents, ≥ 0): the figure says "12,90 € fehlen" instead of a clamped 0,00 € (QA 7 G2). Only
  * `belowZero` is a real overdraft (more planned than there); the figure stays in normal ink either way.
  */
 export function freeOver(free: FreeResult, view: FreeView): number {

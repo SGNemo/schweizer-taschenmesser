@@ -69,7 +69,7 @@ export function freeLine(
 }
 
 /**
- * The figure as words: the amount, or "12,90 € über" where the view went past 0 (QA 7 G2) instead of a clamped
+ * The figure as words: the amount, or "12,90 € fehlen" where the view went past 0 (QA 7 G2) instead of a clamped
  * 0,00 €. Normal ink, card and page alike (CONCEPT §1.3: a minus is not a judgement); the word carries it.
  */
 export function figureText(
