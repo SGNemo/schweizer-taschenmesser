@@ -70,8 +70,10 @@ export interface Command {
    * (every setting) that would otherwise hijack Enter for natural-language questions.
    */
   onlyWhenQueryStartsWith?: string;
-  /** Extra words that find the command (everyday names, descriptions) besides its label. */
+  /** Extra words that find the command (everyday names) besides its label. */
   keywords?: readonly string[];
+  /** A longer text (a module's description) that finds the command only as typed, never word by word. */
+  phrase?: string;
   /** The keys that reach this command directly (`F8`, `T R`), shown behind its label. */
   shortcut?: string[];
 }
@@ -94,7 +96,7 @@ export function filterCommands(commands: Command[], query: string): Command[] {
   return commands.filter((c) => {
     if (c.onlyWhenQueryStartsWith && !q.startsWith(c.onlyWhenQueryStartsWith)) return false;
     const text = normalize([c.label, ...(c.keywords ?? [])].join(' '));
-    if (text.includes(q)) return true;
+    if (text.includes(q) || (c.phrase && normalize(c.phrase).includes(q))) return true;
     const words = text.split(WORDS);
     return typed.length > 1 && typed.every((w) => words.some((x) => x.startsWith(w)));
   });
@@ -202,7 +204,8 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
   }, [query]);
   const [active, setActive] = useState(0);
   // QA 8 N5: with nothing found, the first Enter on "Neu eintragen" only asks; the second, named one creates.
-  const [armed, setArmed] = useState(false);
+  // The query the first Enter was pressed for: any change of the text (typed or spoken) asks again.
+  const [armedFor, setArmedFor] = useState<string>();
   const listId = useId();
   const toast = useUiStore((s) => s.toast);
   const openSetup = useSetupHost((s) => s.openWizard);
@@ -434,7 +437,8 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
           id: `library-${m.id}`,
           label: tComfort.get().library.enable(m.name),
           icon: m.icon,
-          keywords: [m.description, ...pageWords(m.id)],
+          keywords: pageWords(m.id),
+          phrase: m.description,
           run: go(`/library#module-${m.id}`),
         })),
       ...(tools?.active ?? []).map((tool) => ({
@@ -525,8 +529,8 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
           answer,
         });
     }
-    // Settings are found without any prefix, listed after the assistant's entries so that Enter on
-    // a question still asks it ("offene Rechnungen" must not open a settings page).
+    // Settings are found without any prefix. For a question they stay after the assistant's entries, so
+    // Enter still asks it ("offene Rechnungen" must not open a settings page); plain text lists them first (N5).
     const settingOptions: Option[] = settingHits.map((hit) => ({
       kind: 'setting',
       key: `s-${hit.sectionId}-${hit.fieldKey ?? ''}`,
@@ -674,7 +678,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
     options.length > 0 &&
     !options.some((o) => o.kind !== 'capture' && o.kind !== 'ask');
   // The first Enter on a preselected "Neu eintragen" was pressed: the row and the status name what Enter creates.
-  const confirming = armed && options[active]?.kind === 'capture';
+  const confirming = armedFor === query && options[active]?.kind === 'capture';
 
   const remember = (entry: RecentEntry) => {
     if (focus.searchHistory) addRecent(entry);
@@ -769,22 +773,23 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
         onChange={(e) => {
           setQuery(e.target.value);
           setActive(0);
-          setArmed(false);
         }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') {
             e.preventDefault();
             setActive((a) => Math.min(a + 1, options.length - 1));
-            setArmed(false);
+            setArmedFor(undefined);
           } else if (e.key === 'ArrowUp') {
             e.preventDefault();
             setActive((a) => Math.max(a - 1, 0));
-            setArmed(false);
+            setArmedFor(undefined);
           } else if (e.key === 'Enter') {
             e.preventDefault();
             // "Neu eintragen" preselected because nothing was found: Enter names what it would create first.
-            if (options[active]?.kind === 'capture' && active === 0 && !armed) setArmed(true);
-            else run(options[active]);
+            // Until the search is through, an entry of that name may still turn up: Enter waits for it.
+            if (options[active]?.kind === 'capture' && active === 0 && armedFor !== query) {
+              if (hitsSettled) setArmedFor(query);
+            } else run(options[active]);
           }
         }}
       />

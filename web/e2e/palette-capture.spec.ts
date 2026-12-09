@@ -13,6 +13,8 @@ test('free text + Enter, Enter in the search bar is quick capture; Enter in the 
   await expect(page.getByRole('option').first()).toContainText(
     'Neu eintragen: „Irgendwas mit Opa klären“',
   );
+  // The first Enter waits for the search: only "Nichts gefunden" lets it ask.
+  await expect(page.getByRole('status').filter({ hasText: 'Nichts gefunden' })).toBeVisible();
   await bar.press('Enter');
   await expect(page.getByRole('status').filter({ hasText: 'Noch einmal Enter' })).toContainText(
     '„Irgendwas mit Opa klären“',

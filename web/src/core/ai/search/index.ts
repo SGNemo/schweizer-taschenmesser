@@ -35,7 +35,7 @@ export const tokenize = (s: string): string[] =>
  * Typos are forgiven only in longer words (QA 8 N6): one in six letters, so a word under six letters
  * must match as typed or as a word start – „zahn“ finds „Zahnarzt“, never „Bahn“.
  */
-export const FUZZY_MIN_LENGTH = 6;
+const FUZZY_MIN_LENGTH = 6;
 export const fuzzyFor = (term: string): number | false =>
   term.length >= FUZZY_MIN_LENGTH ? 0.15 : false;
 

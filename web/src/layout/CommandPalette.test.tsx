@@ -68,14 +68,17 @@ describe('command palette', () => {
         id: 'off',
         label: 'Vorräte in der Bibliothek einschalten',
         icon: 'grid' as const,
-        keywords: ['Was zu Hause ist und was man einkaufen muss'],
+        phrase: 'Was zu Hause ist und was man einkaufen muss',
         run: () => undefined,
       },
     ];
     expect(filterCommands(cmds, 'modul ausschalten').map((c) => c.id)).toEqual(['library']);
     expect(filterCommands(cmds, 'ausschalten modul').map((c) => c.id)).toEqual(['library']);
-    // A sentence to capture does not find a command whose description holds its words mid-word.
+    // A sentence to capture does not find a command by single words of its description …
+    expect(filterCommands(cmds, 'zu hause muss')).toEqual([]);
     expect(filterCommands(cmds, 'milch kaufen')).toEqual([]);
+    // … only by the description as typed.
+    expect(filterCommands(cmds, 'zu hause ist').map((c) => c.id)).toEqual(['off']);
   });
 
   it('finds modules and pages by everyday words (QA 8 N6)', async () => {
@@ -189,7 +192,8 @@ describe('command palette', () => {
     expect(options[0]).toHaveTextContent(`${t.palette.capture}: „zzzzz“`);
     expect(options[1]).toHaveTextContent(t.ai.palette.askLocal); // asking stays one step away
     expect(screen.getByText(t.palette.questionHint)).toBeInTheDocument();
-    // QA 8 N5: nothing found – the first Enter only names what a second one creates.
+    // QA 8 N5: nothing found – the first Enter only names what a second one creates. It waits for the search.
+    expect(await screen.findByText(t.palette.nothingFound)).toBeInTheDocument();
     await user.keyboard('{Enter}');
     expect(useUiStore.getState().paletteOpen).toBe(true);
     expect(useUiStore.getState().quickAddOpen).toBeFalsy();
