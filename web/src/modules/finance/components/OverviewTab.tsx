@@ -17,7 +17,7 @@ import {
   IncomeExpenseChart,
   MonthTable,
 } from './MoneyCharts';
-import { today } from '@/core/time/dates';
+import { formatDay, formatMonth, today } from '@/core/time/dates';
 import { useValuesMasked } from '@/core/focus/reveal';
 import type { MoneyNotice, MoneyRow } from '@/core/modules/types';
 import type { FreeInput, FreeResult } from '../free';
@@ -153,6 +153,7 @@ export function OverviewTab({
   monthNav?: ReactNode;
 }) {
   const currency = useCurrency();
+  const hide = useValuesMasked();
   const money = (minor: number) => formatMoney(minor, currency);
   // Every figure below walks all bookings: once per data read and month, not on every render.
   const day = today();
@@ -183,8 +184,19 @@ export function OverviewTab({
   // once, so the look back below never jumps down when they arrive (finance-cls.seed.spec.ts, CLS ≤ 0.05).
   if (!free || !rows) return null;
   if (data.accounts.length === 0) return ahead;
+  // QA 8 G2: the month's sums first – "Ausgegeben im Dezember … · Eingenommen …" – then "Noch frei". The month is named
+  // (the year only when it is not this one), so the line stays true when the month switch further down moves.
+  const monthName =
+    month.slice(0, 4) === day.slice(0, 4) ? formatDay(`${month}-01`, 'LLLL') : formatMonth(month);
   return (
     <>
+      <p className={blocks.monthSums} data-testid="month-sums">
+        {sentence(
+          tFinance.page.monthSums(monthName, slot(0), slot(1)),
+          [money(sum.expense), money(sum.income)],
+          hide,
+        )}
+      </p>
       {ahead}
       {monthNav}
       <div className={styles.kpis}>

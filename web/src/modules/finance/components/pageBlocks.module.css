@@ -141,3 +141,10 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
   column-gap: var(--space-5);
 }
+
+/* QA 8 G2: the month's sums, one line on top of "Monat" above "Noch frei". */
+.monthSums {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-md);
+  color: var(--text);
+}

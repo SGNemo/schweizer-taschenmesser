@@ -9,6 +9,7 @@ import { formatMoney } from '@/core/money';
 import { useSettings } from '@/core/settings/settings';
 import { t } from '@/strings';
 import { Button, Card } from '@/ui';
+import { asksForBalance } from '../emptyHead';
 import { CHECK_READY } from '../flags';
 import type { FreeInput, FreeResult } from '../free';
 import { useFreeView, type FreeView } from '../freeView';
@@ -83,6 +84,55 @@ export function FreeBlock({
         {account ? <AccountEditor target={account} onClose={() => setAccount(null)} /> : null}
       </Card>
     );
+
+  if (asksForBalance(free)) {
+    // QA 8 G1: no balance entered yet – one sentence and "Kontostand eintragen" instead of a figure that only says
+    // "fehlen". Recording stays: what is booked now counts once the balance is in.
+    const first = data.accounts.find((a) => a.id === free.parts.spendable[0]?.accountId) ?? null;
+    return (
+      <Card data-testid="free-block" data-state="noBalance">
+        <div className={cardStyles.card}>
+          <h2 className={styles.blockH} id="free-block-title" ref={title} tabIndex={-1}>
+            {tFinance.page.freeBlock}
+          </h2>
+          <p className={cardStyles.meta} data-testid="free-no-balance">
+            {t.finance.card.noBalance}
+          </p>
+          <div>
+            <Button
+              variant="primary"
+              onClick={() => first && setAccount(first)}
+              data-testid="free-set-balance"
+            >
+              {t.finance.card.noBalanceAction}
+            </Button>
+          </div>
+          <hr className={cardStyles.hair} />
+          <CaptureRow
+            data={data}
+            currency={currency}
+            hide={hide}
+            announce={setMessage}
+            onEdit={setEditingId}
+            submitVariant="secondary"
+          />
+          <p className="sr-only" aria-live="polite" data-testid="free-region">
+            {message}
+          </p>
+        </div>
+        {account ? (
+          <AccountEditor target={account} onClose={() => setAccount(null)} focusBalance />
+        ) : null}
+        {editingId ? (
+          <TransactionEditor
+            target={data.txs.find((x) => x.id === editingId) ?? null}
+            data={data}
+            onClose={() => setEditingId(null)}
+          />
+        ) : null}
+      </Card>
+    );
+  }
 
   const income = incomeName(incomeCategoryName(free.mainIncome?.categoryId, data.categories), true);
   const waiting = free.state === 'waiting';

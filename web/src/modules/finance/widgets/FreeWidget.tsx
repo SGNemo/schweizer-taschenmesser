@@ -16,7 +16,8 @@ import { t } from '@/strings';
 import { Button, Segmented, Skeleton, useWidgetSize, WidgetBody } from '@/ui';
 import { incomeCategoryName, incomeName } from '../incomeName';
 import { useFinanceData, useFree } from '../summary';
-import { TransactionEditor } from '../components/Editors';
+import { AccountEditor, TransactionEditor } from '../components/Editors';
+import { asksForBalance } from '../emptyHead';
 import { CaptureRow } from '../components/CaptureRow';
 import { CheckSheet } from '../components/CheckSheet';
 import { CHECK_READY } from '../flags';
@@ -110,6 +111,7 @@ export default function FreeWidget() {
   const [message, setMessage] = useState('');
   const switchBox = useRef<HTMLDivElement>(null);
   const [focusSwitch, setFocusSwitch] = useState(false);
+  const [balanceOpen, setBalanceOpen] = useState(false);
 
   useEffect(() => {
     if (!focusSwitch) return;
@@ -144,6 +146,50 @@ export default function FreeWidget() {
         {null}
       </WidgetBody>
     );
+
+  if (asksForBalance(free)) {
+    // QA 8 G1: no balance entered yet – one sentence and "Kontostand eintragen" instead of "67,20 € fehlen".
+    const first = data.accounts.find((a) => a.id === free.parts.spendable[0]?.accountId) ?? null;
+    return (
+      <div className={styles.card} data-testid="free-card" data-state="noBalance">
+        <div className={styles.freeHead}>
+          <span className={styles.kpiLabel}>{t.finance.free.label}</span>
+        </div>
+        <p className={styles.meta} data-testid="free-no-balance">
+          {t.finance.card.noBalance}
+        </p>
+        <div>
+          <Button
+            variant="primary"
+            onClick={() => setBalanceOpen(true)}
+            data-testid="free-set-balance"
+          >
+            {t.finance.card.noBalanceAction}
+          </Button>
+        </div>
+        <hr className={styles.hair} />
+        <CaptureRow
+          data={data}
+          currency={currency}
+          hide={hide}
+          announce={setMessage}
+          onEdit={setEditingId}
+          submitVariant="secondary"
+        />
+        {region}
+        <AccountEditor
+          target={balanceOpen ? first : null}
+          onClose={() => setBalanceOpen(false)}
+          focusBalance
+        />
+        <TransactionEditor
+          target={editingId ? (data.txs.find((x) => x.id === editingId) ?? null) : null}
+          data={data}
+          onClose={() => setEditingId(null)}
+        />
+      </div>
+    );
+  }
 
   const income = incomeName(incomeCategoryName(free.mainIncome?.categoryId, data.categories), true);
   const waiting = free.state === 'waiting';

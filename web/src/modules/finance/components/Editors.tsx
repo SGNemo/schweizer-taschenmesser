@@ -400,7 +400,16 @@ function TransactionForm({
 
 export type AccountTarget = Stored<Account> | { draft: true; order: number } | null;
 
-export function AccountEditor({ target, onClose }: { target: AccountTarget; onClose: () => void }) {
+export function AccountEditor({
+  target,
+  onClose,
+  focusBalance = false,
+}: {
+  target: AccountTarget;
+  onClose: () => void;
+  /** "Kontostand eintragen" (QA 8 G1): the focus starts in the balance field, not in the name. */
+  focusBalance?: boolean;
+}) {
   const existing = target && 'id' in target ? target : null;
   return (
     <Dialog
@@ -410,7 +419,12 @@ export function AccountEditor({ target, onClose }: { target: AccountTarget; onCl
       title={existing ? tFinance.editAccount : tFinance.addAccount}
     >
       {target ? (
-        <AccountForm key={existing?.id ?? 'new'} target={target} onClose={onClose} />
+        <AccountForm
+          key={existing?.id ?? 'new'}
+          target={target}
+          onClose={onClose}
+          focusBalance={focusBalance}
+        />
       ) : null}
     </Dialog>
   );
@@ -419,9 +433,11 @@ export function AccountEditor({ target, onClose }: { target: AccountTarget; onCl
 function AccountForm({
   target,
   onClose,
+  focusBalance,
 }: {
   target: NonNullable<AccountTarget>;
   onClose: () => void;
+  focusBalance: boolean;
 }) {
   const existing = 'id' in target ? target : null;
   // The record as the editor opened it: only fields that differ from it are saved (QA X01).
@@ -504,10 +520,11 @@ function AccountForm({
         value={name}
         onChange={(e) => setName(e.target.value)}
         required
-        data-autofocus
+        data-autofocus={focusBalance ? undefined : true}
       />
       <TextField
         label={tFinance.openingBalance}
+        data-autofocus={focusBalance && accountTxs.length === 0 ? true : undefined}
         inputMode="decimal"
         value={opening}
         onChange={(e) => {
@@ -523,6 +540,7 @@ function AccountForm({
         <TextField
           label={tFinance.balanceToday}
           hint={tFinance.balanceTodayHint}
+          data-autofocus={focusBalance ? true : undefined}
           inputMode="decimal"
           value={balanceToday}
           onChange={(e) => {

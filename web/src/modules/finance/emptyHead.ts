@@ -20,3 +20,12 @@ export function headFigureHasNoBase(
     free.reservedMinor === 0
   );
 }
+
+/**
+ * QA 8 G1: no balance entered yet (`free.noBalance`) – the head draws no figure ("67,20 € fehlen" would only count what
+ * went out); the block "Noch frei" and the card "Geld" say one sentence and offer "Kontostand eintragen". `free` is
+ * the main currency's result (none while another currency is shown).
+ */
+export function asksForBalance(free: FreeResult | undefined): boolean {
+  return !!free && free.noBalance && free.state !== 'noAccount' && free.state !== 'waiting';
+}
