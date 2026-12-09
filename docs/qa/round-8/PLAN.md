@@ -128,7 +128,7 @@ Pakete teilen keine Dateien; Ausnahme sind die Textdateien (`web/src/strings*.ts
 | 11 | `fix/qa8-touch-360` | M1 · M7 | `ui/Button.module.css`, `ui/Tabs.module.css`, `ui/HeadSurface.module.css`, `layout/AreaFrame*` | M | Opus (council: Tokens) | 2 · nach Handtest Q8-H5 |
 | 12 | `fix/qa8-library` | O10 | `ui/LibraryCard.tsx`, `ui/LibraryCard.module.css`, `pages/library/**` | S | Sonnet | 1 · sofort |
 | 13 | `fix/qa8-errors` | O2 | neue Fehlerkarte in `ui/`, `modules/weather/routes/WeatherPage.tsx`, `modules/music/components/NowPlayer.tsx`, `modules/music/components/SourceView.tsx` | M | Opus | 2 |
-| 14 | `fix/qa8-money-phone` | G5 · G4 | `modules/finance/routes/** (ohne den Kopf in `FinancePage.tsx`)`, `modules/finance/components/Tabs.tsx`, `modules/budgets/schema.ts`, `modules/budgets/components/Editors.tsx` | S | Sonnet | 2 · wenn 3 gemergt |
+| 14 | `fix/qa8-money-phone` | G5 · G4 | `modules/finance/routes/**` (ohne den Kopf in `FinancePage.tsx`), `modules/finance/components/Tabs.tsx`, `modules/budgets/schema.ts`, `modules/budgets/components/Editors.tsx` | S | Sonnet | 2 · wenn 3 gemergt |
 
 Reihenfolge Stufe 1: 6 und 2 zuerst (Vorführ-Stand, A-Fund), dann 3, 5, 7, 8, 12; 1 und 4 starten mit Svens Antwort. Höchstens vier Umsetzer gleichzeitig. Paket 14 fasst `FinancePage.tsx` erst an, wenn Paket 3 gemergt ist. Stufe 3 bekommt kein Paket: M3, M4 und M5 warten auf die Handtests, F6 auf Fitness „stable“.
 
