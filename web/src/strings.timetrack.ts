@@ -43,6 +43,11 @@ export const deTimetrack = {
     endDate: 'Enddatum (wenn es über Mitternacht ging)',
     breakMin: 'Pause (Minuten)',
     note: 'Notiz',
+    /** QA 8 F4: the end is not after the start on the same day. */
+    endBeforeStart:
+      'Das Ende muss nach dem Beginn liegen. Ging es über Mitternacht, trag unten das Enddatum ein.',
+    /** The end day lies before the start day. */
+    endDayBeforeStart: 'Das Enddatum liegt vor dem Datum des Beginns.',
   },
   job: {
     add: 'Projekt eintragen',

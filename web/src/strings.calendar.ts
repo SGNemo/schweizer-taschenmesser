@@ -99,6 +99,8 @@ export const deCalendar = {
   saveAsPlace: 'Als Ort merken',
   nothing: 'Noch nichts geplant.',
   endBeforeStart: 'Das Ende darf nicht vor dem Beginn liegen.',
+  /** Beside the end time of an appointment over midnight (QA 8 F4). */
+  endsNextDay: 'Endet am nächsten Tag',
   more: (n: number) => `+${n} weitere`,
   allDayRow: 'Ganztägig und ohne Uhrzeit',
   timeGrid: 'Zeitraster',

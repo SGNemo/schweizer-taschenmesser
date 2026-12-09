@@ -224,17 +224,25 @@ export function Split({ children }: { children: ReactNode }) {
   return <div className={styles.split}>{children}</div>;
 }
 
-/** An editor form. When `onSubmit` returns a promise, submits are ignored until it has settled (no double save). */
+/**
+ * An editor form. When `onSubmit` returns a promise, submits are ignored until it has settled (no double save):
+ * pass the save function itself (`onSubmit={save}`), never `() => void save()` (`modules/editorSubmit.test.ts`).
+ * An empty required field says so in its own error line (the fields of `./Fields`), not in the browser's bubble.
+ * `id` lets a button outside the form submit it (`<Button type="submit" form={id}>` in a dialog's footer).
+ */
 export function Form({
   children,
   onSubmit,
+  id,
 }: {
   children: ReactNode;
   onSubmit: () => void | Promise<unknown>;
+  id?: string;
 }) {
   const submit = useSubmitOnce(onSubmit);
   return (
     <form
+      id={id}
       className={styles.form}
       onSubmit={(e) => {
         e.preventDefault();
