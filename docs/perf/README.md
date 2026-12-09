@@ -131,7 +131,7 @@ Library, first click (first / done):
 The bundle budget blocks pull requests.
 
 - Blocks: on pull requests, CI job "Web static" runs `node scripts/check-bundle.mjs --enforce` on the production build; on push to develop/main, nightly and dispatch the same job only warns. Critical path (`criticalRequests`, `criticalGzip`) over `web/scripts/bundle-budget.json` (+5 %) fails. Precache numbers stay a warning; `npm run check` and `npm run check:bundle` still only warn.
-- Intended increase: `npm run check:bundle -- --baseline --reason "<why>"`, commit the JSON, PR label `bundle-budget`. Raising without the label or without a new `reason` fails; the label never passes an over-budget build; lowering needs neither. Labels are read live; after labelling, re-run the job (no push).
+- Intended increase: `npm run check:bundle -- --baseline --reason "<why>"`, commit and push the JSON, add PR label `bundle-budget`. Raising without the label or without a new `reason` fails; the label never passes an over-budget build; lowering needs neither. Labels are read live; labelling starts no run, so if the label came after the push, re-run the job "Web static" (no empty push).
 - Leak proof: the state before #1418, as measured at `4b9e04fcc`, fails with exit 1: critical gzip 960.3 KB over the limit 746.8 KB (+28.6 %), critical requests 185 over 109 (+69.7 %).
 - Spread: over the 19 ordinary merges #1408–#1430 (without #1418) the file count never changed; gzip moved by a median of 155 B, at most +2115 B (#1411), net +3.9 KB; three builds of one commit were byte-identical.
 - The E2E build (`--mode e2e`) is 18.6–19.6 KB gzip larger on the critical path than production, so CI no longer measures it.
