@@ -87,13 +87,14 @@ describe('ToDos row diet', () => {
     ).not.toHaveAccessibleDescription();
   });
 
-  it('a waiting row has „Auf heute“ with its task in the name; it is in the DOM for keyboard and screen reader', async () => {
+  it('QA 8 H1: an overdue row stands in „Heute“ with the quick „Auf morgen“, its deadline in words', async () => {
     await patchFocusSettings({ calmAttention: true });
-    await taskRepo.create({ ...base, title: 'Alte Sache', dueDate: '2026-09-01' });
-    draw('/todos');
-    const button = await screen.findByRole('button', { name: 'Auf heute: Alte Sache' });
-    expect(button).toHaveTextContent('Auf heute');
+    await taskRepo.create({ ...base, title: 'Alte Sache', dueDate: '2026-11-01' });
+    draw('/todos?view=today');
+    const button = await screen.findByRole('button', { name: 'Auf morgen: Alte Sache' });
     expect(button.className).toMatch(/rowQuick/);
+    expect(button.closest('[data-group]')).toHaveAttribute('data-group', 'today');
+    expect(button.closest('li')).toHaveTextContent('seit 2 Tagen fällig');
   });
 });
 

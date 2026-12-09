@@ -19,26 +19,34 @@ describe('pickNext (nächste eine Sache)', () => {
     expect(pickNext([a, b], TODAY)?.id).toBe('plan');
   });
 
-  it('with the planner on, skips an overdue thing it put on a later day (N02)', () => {
+  it('with the planner on, skips a thing it put on a later day (N02) – unless it is due today or earlier (QA 8 H1)', () => {
     const placed = task({
       id: 'placed',
-      dueDate: '2026-09-01',
+      dueDate: '2026-10-08',
       priority: 3,
       plannedFor: '2026-10-06',
       planMark: { date: '2026-10-06', order: 0 },
     });
+    const overdue = task({
+      id: 'overdue',
+      dueDate: '2026-09-01',
+      plannedFor: '2026-10-06',
+      planMark: { date: '2026-10-06', order: 0 },
+    });
     const other = task({ id: 'other' });
-    expect(pickNext([placed, other], TODAY)?.id).toBe('placed');
     expect(pickNext([placed, other], TODAY, [], true)?.id).toBe('other');
+    expect(pickNext([placed, overdue, other], TODAY, [], true)?.id).toBe('overdue');
   });
 
-  it('puts due today and soon before an old overdue date', () => {
-    const old = task({ id: 'old', dueDate: '2026-09-01', priority: 3 });
-    const soon = task({ id: 'soon', dueDate: '2026-10-04' });
+  it('QA 8 H1: due today, then overdue, then a plan rest, then due soon', () => {
+    const old = task({ id: 'old', dueDate: '2026-09-01' });
+    const soon = task({ id: 'soon', dueDate: '2026-10-04', priority: 3 });
     const today = task({ id: 'today', dueDate: TODAY });
-    expect(pickNext([old, soon, today], TODAY)?.id).toBe('today');
-    expect(pickNext([old, soon], TODAY)?.id).toBe('soon');
-    expect(pickNext([old], TODAY)?.id).toBe('old');
+    const rest = task({ id: 'rest', plannedFor: '2026-09-28', priority: 3 });
+    expect(pickNext([old, soon, today, rest], TODAY)?.id).toBe('today');
+    expect(pickNext([old, soon, rest], TODAY)?.id).toBe('old');
+    expect(pickNext([soon, rest], TODAY)?.id).toBe('rest');
+    expect(pickNext([soon], TODAY)?.id).toBe('soon');
   });
 
   it('inside a tier: higher priority, then the shorter estimate', () => {
@@ -60,13 +68,15 @@ describe('pickNext (nächste eine Sache)', () => {
     expect(pickNext([], TODAY)).toBeUndefined();
   });
 
-  it('tiers: planned 0, today 1, soon 2, overdue 3, rest 4', () => {
-    expect(nextTier(task({ plannedFor: '2026-10-01' }), TODAY)).toBe(0);
+  it('tiers: laid on today 0, due today 1, overdue 2, plan rest 3, soon 4, else 5', () => {
+    expect(nextTier(task({ plannedFor: TODAY, dueDate: '2026-09-30' }), TODAY)).toBe(0);
     expect(nextTier(task({ dueDate: TODAY }), TODAY)).toBe(1);
-    expect(nextTier(task({ dueDate: '2026-10-05' }), TODAY)).toBe(2);
-    expect(nextTier(task({ dueDate: '2026-10-06' }), TODAY)).toBe(4);
-    expect(nextTier(task({ dueDate: '2026-09-30' }), TODAY)).toBe(3);
-    expect(nextTier(task({}), TODAY)).toBe(4);
+    expect(nextTier(task({ dueDate: TODAY, plannedFor: '2026-10-01' }), TODAY)).toBe(1);
+    expect(nextTier(task({ dueDate: '2026-09-30' }), TODAY)).toBe(2);
+    expect(nextTier(task({ plannedFor: '2026-10-01' }), TODAY)).toBe(3);
+    expect(nextTier(task({ dueDate: '2026-10-05' }), TODAY)).toBe(4);
+    expect(nextTier(task({ dueDate: '2026-10-06' }), TODAY)).toBe(5);
+    expect(nextTier(task({}), TODAY)).toBe(5);
   });
 });
 

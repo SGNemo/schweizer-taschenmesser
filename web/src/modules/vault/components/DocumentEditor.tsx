@@ -158,7 +158,7 @@ function Fields({
         : `${existing.fileName}${existing.fileSize !== undefined ? ` (${formatSize(existing.fileSize)})` : ''}`;
 
   return (
-    <Form onSubmit={() => void save()}>
+    <Form onSubmit={save}>
       {draft.restored ? (
         <p role="status" data-testid="draft-restored">
           {dr.restored}{' '}

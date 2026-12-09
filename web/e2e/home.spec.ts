@@ -190,10 +190,11 @@ test.describe('Home screen', () => {
     const strip = page.getByRole('region', { name: 'Jetzt wichtig' });
     await expect(strip).toBeVisible();
     const items = strip.getByRole('link');
-    await expect(items.first()).toContainText('1 ToDo überfällig');
-    await expect(items.first()).toHaveAttribute('data-tone', 'danger');
-    await expect(items.nth(1)).toContainText('1 ToDo für heute');
-    await expect(items.nth(1)).toHaveAttribute('data-tone', 'accent');
+    // QA 8 H1: the overdue ToDo counts into today's: one entry, no separate „überfällig“ entry.
+    await expect(items.first()).toContainText('2 ToDos für heute');
+    await expect(items.first()).toContainText('Steuer abgeben');
+    await expect(items.first()).toHaveAttribute('data-tone', 'accent');
+    await expect(strip).not.toContainText('ToDo überfällig');
 
     // State is never colour only: the overdue row names the day it was due (N08).
     // the one ToDo card: „Jetzt dran“ takes the one due today, „Danach“ lists the rest with the open list's summary

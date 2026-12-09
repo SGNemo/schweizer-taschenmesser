@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
-import { patchFocusSettings } from '@/core/settings/focus';
 import { setNow } from '@/core/time/now';
 import { TodayCard, todayFigure } from '../components/TodayCard';
 import TodosPage from '../routes/TodosPage';
@@ -93,16 +92,25 @@ describe('ToDos views', () => {
     );
   });
 
-  it('moves every overdue task to today in one step', async () => {
-    // The calm default offers "Neu planen"; the plain wording has the one-step button.
-    await patchFocusSettings({ calmAttention: false });
-    await taskRepo.create({ ...base, title: 'Alt eins', dueDate: '2026-10-20' });
-    await taskRepo.create({ ...base, title: 'Alt zwei', dueDate: '2026-10-25' });
-    draw('/todos');
-    await userEvent.click(await screen.findByTestId('all-today'));
+  it('QA 8 H1: passed deadlines stand in „Heute“; „Neu planen“ in the page menu spreads them over the next days', async () => {
+    for (const [title, dueDate] of [
+      ['Alt eins', '2026-10-20'],
+      ['Alt zwei', '2026-10-25'],
+      ['Alt drei', '2026-10-26'],
+      ['Alt vier', '2026-10-27'],
+    ] as const)
+      await taskRepo.create({ ...base, title, dueDate });
+    const { container } = draw('/todos');
+    await screen.findAllByText('Alt eins');
+    expect(container.querySelector('[data-group="overdue"]')).toBeNull();
+    expect(container.querySelector('[data-group="today"]')).toHaveTextContent(
+      'seit 14 Tagen fällig',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Weitere Optionen' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Neu planen' }));
     await waitFor(async () => {
-      const due = (await taskRepo.active().toArray()).map((x) => x.dueDate);
-      expect(due).toEqual(['2026-11-03', '2026-11-03']);
+      const due = (await taskRepo.active().toArray()).map((x) => x.dueDate).sort();
+      expect(due).toEqual(['2026-11-03', '2026-11-03', '2026-11-03', '2026-11-04']);
     });
   });
 });
@@ -305,15 +313,27 @@ describe('Heute card', () => {
         planMark: { date: '2026-11-05', order: 0 },
       }),
     ];
-    // Ü6/T3: a passed due date waits under „Wartet noch“ – never part of today's number.
+    // QA 8 H1: a passed due date is today's matter – with or without the planner's later day.
     const { unmount } = render(<TodayCard day="2026-11-03" tasks={tasks} />);
-    expect(screen.getByTestId('today-card')).toHaveTextContent('1 Aufgabe');
-    expect(todayFigure(tasks, '2026-11-03').minutes).toBe(5);
+    expect(screen.getByTestId('today-card')).toHaveTextContent('2 Aufgaben');
+    expect(todayFigure(tasks, '2026-11-03').minutes).toBe(65);
     unmount();
     render(<TodayCard day="2026-11-03" tasks={tasks} planner />);
-    expect(screen.getByTestId('today-card')).toHaveTextContent('1 Aufgabe');
+    expect(screen.getByTestId('today-card')).toHaveTextContent('2 Aufgaben');
     const plan = todayFigure(tasks, '2026-11-03', true);
-    expect([plan.today.length, plan.minutes]).toEqual([1, 5]);
+    expect([plan.today.length, plan.minutes]).toEqual([2, 65]);
+    // a coming due date the planner put on a later day stays out (N02)
+    const coming = [
+      tasks[0]!,
+      task({
+        id: 'b',
+        title: 'Vom Planer verschoben',
+        dueDate: '2026-11-10',
+        plannedFor: '2026-11-05',
+        planMark: { date: '2026-11-05', order: 0 },
+      }),
+    ];
+    expect(todayFigure(coming, '2026-11-03', true).today.length).toBe(1);
   });
 
   it('says so calmly when nothing is left for today', () => {
@@ -356,38 +376,40 @@ describe('with the planner module on', () => {
   it('hides „Neu planen“ (the planner distributes the open things)', async () => {
     await taskRepo.create({ ...base, title: 'Alte Sache', dueDate: '2026-10-20' });
     const { unmount } = draw('/todos');
-    expect(await screen.findByTestId('todos-waiting')).toBeInTheDocument();
+    await screen.findAllByText('Alte Sache');
+    await userEvent.click(screen.getByRole('button', { name: 'Weitere Optionen' }));
+    expect(await screen.findByRole('menuitem', { name: 'Neu planen' })).toBeInTheDocument();
     unmount();
     await plannerOn();
     draw('/todos');
     await screen.findAllByText('Alte Sache');
-    await waitFor(() => expect(screen.queryByTestId('todos-waiting')).toBeNull());
-    expect(screen.queryByRole('button', { name: 'Neu planen' })).toBeNull();
+    await waitFor(async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Weitere Optionen' }));
+      expect(await screen.findByRole('menuitem', { name: 'Neue Liste' })).toBeInTheDocument();
+      expect(screen.queryByRole('menuitem', { name: 'Neu planen' })).toBeNull();
+    });
   });
 
-  it('hides „Alle auf heute“ and leaves a thing the planner put later out of Heute (N02)', async () => {
+  it('leaves a thing the planner put later out of Heute (N02) – unless its deadline has come (QA 8 H1)', async () => {
     await taskRepo.create({ ...base, title: 'Alte Sache', dueDate: '2026-10-20' });
     await taskRepo.create({
       ...base,
       title: 'Vom Planer später',
-      dueDate: '2026-10-21',
+      dueDate: '2026-11-10',
       plannedFor: '2026-11-05',
       planMark: { date: '2026-11-05', order: 0 },
     });
-    await patchFocusSettings({ calmAttention: false });
-    const first = draw('/todos');
-    await waitFor(() => expect(screen.getByTestId('all-today')).toBeInTheDocument());
-    first.unmount();
-    const before = draw('/todos?view=today');
-    await screen.findAllByText('Vom Planer später');
-    before.unmount();
+    await taskRepo.create({
+      ...base,
+      title: 'Frist heute, Plan später',
+      dueDate: '2026-11-03',
+      plannedFor: '2026-11-05',
+      planMark: { date: '2026-11-05', order: 0 },
+    });
     await plannerOn();
-    const all = draw('/todos');
-    await screen.findAllByText('Alte Sache');
-    await waitFor(() => expect(screen.queryByTestId('all-today')).toBeNull());
-    all.unmount();
     draw('/todos?view=today');
     await screen.findAllByText('Alte Sache');
+    await screen.findAllByText('Frist heute, Plan später');
     await waitFor(() => expect(screen.queryByText('Vom Planer später')).toBeNull());
   });
 

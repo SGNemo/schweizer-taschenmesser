@@ -66,7 +66,7 @@ export const settings: Strings['settings'] = {
   general: {
     title: 'Name and region',
     name: 'Your name',
-    nameHint: 'Shown in the greeting on the overview.',
+    nameHint: 'Stays in your data. The greeting on the overview uses no name.',
     namePlaceholder: 'First name',
     weekStart: 'Week starts on',
     weekStartHint: 'Applies to the calendar and week views.',

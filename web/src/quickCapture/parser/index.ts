@@ -127,6 +127,12 @@ function byDayDeadline(t: string): boolean {
 /** "bis 5.11.", "fällig am": a payment target when an amount is there. */
 const DUE_HINT = word(String.raw`bis|fällig|zahlbar`);
 const PRIORITY_RE = /(?<![\p{L}\d])!(hoch|wichtig|dringend|mittel|niedrig)(?![\p{L}\d])/iu;
+/**
+ * „Präsentation fertig bis Freitag wichtig“: a bare „wichtig“/„dringend“ as the last word is the priority too
+ * (QA round 8, N3), so it never stays in the title. Kept in the title when the line is no ToDo.
+ */
+const PRIORITY_TAIL_RE =
+  /(?<=[\p{L}\d.,;:!?)]\s+)(?<!(?:^|\s)(?:ist|sind|war|waren|wird|werden|nicht|sehr|so|auch)\s+)(wichtig|dringend)[\s!.]*$/iu;
 const PRIORITY: Record<string, 1 | 2 | 3> = {
   hoch: 3,
   wichtig: 3,
@@ -246,8 +252,10 @@ export function parseCapture(input: string, opts: ParseOptions): CaptureResult {
     dueHint: DUE_HINT.test(scan.t),
   };
 
-  const priorityMatch = take(scan, PRIORITY_RE);
+  const priorityMatch = take(scan, PRIORITY_RE) ?? take(scan, PRIORITY_TAIL_RE);
   if (priorityMatch) fields.priority = PRIORITY[priorityMatch[1]!.toLowerCase()];
+  // The bare word goes back into the title when the line turns out to be no ToDo (below).
+  const priorityTail = priorityMatch && !priorityMatch[0].startsWith('!') ? priorityMatch[1] : '';
 
   const recurrence = extractRecurrence(scan);
   if (recurrence) {
@@ -387,7 +395,10 @@ export function parseCapture(input: string, opts: ParseOptions): CaptureResult {
   if (date) fields.date = fmtDate(date);
   // „bis/spätestens <Tag> [<Uhrzeit>]“ on a ToDo: the day and its hour are a deadline (package 5b).
   if (primaryType === 'todo' && kw.byDay && date) fields.deadline = true;
-  if (primaryType !== 'todo' && primaryType !== 'plan') delete fields.priority;
+  if (primaryType !== 'todo' && primaryType !== 'plan') {
+    delete fields.priority;
+    if (priorityTail) scan.t = `${scan.t} ${priorityTail}`;
+  }
   if (dt.time !== undefined) fields.time = dt.time;
   if (primaryType === 'event' && date && !hasTime) fields.allDay = true;
 

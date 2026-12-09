@@ -8,7 +8,7 @@ import { HeroFigure, HeroSlot } from '@/ui/identity';
 import { usePageWidthAtLeast } from '@/ui/pageWidth';
 import { focusMinutesFor } from '../focus';
 import { pickNext, type PickTask } from '../next';
-import { isToday, viewOf } from '../views';
+import { isToday } from '../views';
 import { toDateString } from '@/core/time/now';
 import type { Task } from '../schema';
 import styles from '../routes/todos.module.css';
@@ -18,17 +18,16 @@ type CardTask = PickTask & Pick<Task, 'title' | 'startDate'> & { id: string };
 
 /**
  * What is on today (top-level tasks `isToday` counts – the same rule as the list's section „Heute“ and „Jetzt wichtig“,
- * QA 7 Ü6/T3) and their summed estimate: the head's figure and its line. `pool` is the whole Heute view (with the
- * waiting ones), where „Als Nächstes“ picks from.
+ * QA 7 Ü6/T3, since QA 8 H1 overdue ones included) and their summed estimate: the head's figure and its line. `pool`
+ * is the same list, where „Als Nächstes“ picks from.
  */
 export function todayFigure(
   tasks: readonly CardTask[],
   day: string,
   planner = false,
 ): { today: CardTask[]; minutes: number; pool: CardTask[] } {
-  const pool = tasks.filter((x) => !x.parentId && viewOf(x, day, planner) === 'today');
-  const today = pool.filter((x) => isToday(x, day, planner));
-  return { today, minutes: today.reduce((sum, x) => sum + (x.estimateMin ?? 0), 0), pool };
+  const today = tasks.filter((x) => !x.parentId && isToday(x, day, planner));
+  return { today, minutes: today.reduce((sum, x) => sum + (x.estimateMin ?? 0), 0), pool: today };
 }
 
 /**

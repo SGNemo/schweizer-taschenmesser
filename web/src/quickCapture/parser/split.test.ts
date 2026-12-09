@@ -95,3 +95,20 @@ describe('splitCapture', () => {
     for (const c of CORPUS) expect(splitCapture(c.text), c.text).toEqual([c.text.trim()]);
   });
 });
+
+describe('shopping items (type „Einkauf“ picked by hand, QA round 8 N1)', () => {
+  const items = (text: string) => splitCapture(text, { items: true });
+  it.each([
+    ['Milch, Brot, Eier', ['Milch', 'Brot', 'Eier']],
+    ['Milch, Brot und Eier', ['Milch', 'Brot', 'Eier']],
+    ['Milch\nBrot, Ei\n- Butter', ['Milch', 'Brot', 'Ei', 'Butter']],
+    ['1,5 kg Mehl, Salz', ['1,5 kg Mehl', 'Salz']],
+    ['Salz und Pfeffer', ['Salz und Pfeffer']],
+    ['Milch', ['Milch']],
+  ])('%s', (text, expected) => {
+    expect(items(text)).toEqual(expected);
+  });
+  it('without the option a comma list of single words stays one entry', () => {
+    expect(splitCapture('Milch, Brot, Eier')).toEqual(['Milch, Brot, Eier']);
+  });
+});

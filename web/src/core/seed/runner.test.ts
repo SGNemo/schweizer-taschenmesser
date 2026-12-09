@@ -4,7 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBackup } from '@/core/backup/backup';
 import { db } from '@/core/db/db';
 import { createCollectionRepo } from '@/core/db/repo';
+import { enableModule } from '@/core/modules/activation';
 import { allManifests } from '@/core/modules/registry';
+import { setSettings } from '@/core/settings/settings';
 import { DexieStorageAdapter } from '@/core/storage/dexie';
 import { setNow } from '@/core/time/now';
 import {
@@ -91,6 +93,45 @@ describe('auto fill', () => {
     await removeSeed();
     await notes().create({ title: 'Echt', body: '', pinned: false });
     expect(await autoFillIfEmpty(db, { asked: true })).toBe(false);
+  }, 60_000);
+
+  it('QA 8 (T5-F1): a tap fills an app that only holds settings and module switches', async () => {
+    // The welcome card is shown for an app without entries (`appHasEntries`); the tap must not refuse silently
+    // because of a changed setting or a switched module.
+    await setSettings('module.subscriptions', { priceHint: false });
+    await enableModule(manifest('notes'), db);
+    expect(await autoFillIfEmpty(db)).toBe(false);
+    expect(await autoFillIfEmpty(db, { asked: true })).toBe(true);
+    expect(await notes().active().count()).toBeGreaterThan(0);
+  }, 60_000);
+
+  it('QA 8 (R2): counts the rows and sets the banner with the filled modules, before the hooks', async () => {
+    const left: number[] = [];
+    let atRowsWritten: Promise<[unknown, number, number]> | undefined;
+    await autoFillIfEmpty(db, {
+      asked: true,
+      onProgress: (done, total) => left.push(total - done),
+      // Read at once: the reads are queued before anything the hooks write afterwards.
+      onRowsWritten: () => {
+        atRowsWritten = Promise.all([
+          db
+            .table('_meta')
+            .get('seed.banner')
+            .then((r) => r?.value),
+          notes().active().count(),
+          db.table('accounts_vault').count(),
+        ]);
+      },
+    });
+    // Rows left to write only ever shrink, down to none.
+    expect(left.at(-1)).toBe(0);
+    expect([...left].sort((a, b) => b - a)).toEqual(left);
+    const [banner, noteCount, vaults] = (await atRowsWritten)!;
+    expect(banner).toBe(true);
+    expect(noteCount).toBeGreaterThan(0);
+    // The vault demo of the `afterSeed` hooks comes later.
+    expect(vaults).toBe(0);
+    expect(await db.table('accounts_vault').count()).toBe(1);
   }, 60_000);
 
   it('never touches an app that already has data', async () => {

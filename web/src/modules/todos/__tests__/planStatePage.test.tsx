@@ -263,7 +263,7 @@ describe('the plan state in ToDos', () => {
     expect(within(row).getByRole('checkbox', { name: '„Lose zwei“ auswählen' })).toBeVisible();
   });
 
-  it('QA 7 T2/Ü6: „Heute“ leads, a waiting row is folded under „Wartet noch“ below it', async () => {
+  it('QA 8 H1: an overdue row stands in „Heute“, first, with „seit n Tagen fällig“ – no „Wartet noch“', async () => {
     await planner(false);
     await taskRepo.create({ ...base, title: 'Für heute', plannedFor: '2026-11-18' }, { id: 'x' });
     await taskRepo.create({ ...base, title: 'Alt', dueDate: '2026-11-01' }, { id: 'y' });
@@ -272,10 +272,14 @@ describe('the plan state in ToDos', () => {
     const groups = [...container.querySelectorAll('[data-group]')].map((g) =>
       g.getAttribute('data-group'),
     );
-    expect(groups.slice(0, 2)).toEqual(['today', 'overdue']);
-    expect(screen.getByRole('button', { name: 'Wartet noch ausklappen' })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    );
+    expect(groups).not.toContain('overdue');
+    const today = container.querySelector('[data-group="today"]') as HTMLElement;
+    expect(
+      within(today)
+        .getAllByRole('checkbox')
+        .map((c) => c.getAttribute('aria-label')),
+    ).toEqual(['Alt', 'Für heute']);
+    expect(today).toHaveTextContent('seit 17 Tagen fällig');
+    expect(screen.queryByText('Wartet noch')).toBeNull();
   });
 });
