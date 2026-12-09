@@ -77,15 +77,17 @@ describe('CaptureForm', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
   });
 
-  it('books finance only after an explicit confirmation', async () => {
+  it('books finance with one tap on the main button, which says „Buchen“ (QA round 8 N2)', async () => {
     const user = userEvent.setup();
     const onSaved = vi.fn();
     render(<CaptureForm onSaved={onSaved} />);
-    await user.type(await box(), '$ 12,50 Mittagessen{Enter}');
-    expect(await screen.findByTestId('capture-draft')).toBeInTheDocument();
+    await user.type(await box(), '$ 12,50 Mittagessen');
+    // Nothing is booked while typing; the main button names the booking, no second box follows.
+    const book = await screen.findByRole('button', { name: t.quickCapture.book });
+    expect(screen.queryByRole('button', { name: t.quickCapture.save })).toBeNull();
     expect(onSaved).not.toHaveBeenCalled();
     expect(await db.table('finance_transaction').count()).toBe(0);
-    await user.click(screen.getByRole('button', { name: t.quickCapture.book }));
+    await user.click(book);
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     const [tx] = await db.table('finance_transaction').toArray();
     expect(tx).toMatchObject({ amountMinor: 1250, kind: 'expense', payee: 'Mittagessen' });
@@ -97,7 +99,6 @@ describe('CaptureForm', () => {
     render(<CaptureForm onSaved={onSaved} />);
     await user.type(await box(), '$ {Enter}');
     expect(await screen.findByRole('alert')).toHaveTextContent(t.quickCapture.errors.invalid);
-    expect(screen.queryByTestId('capture-draft')).not.toBeInTheDocument();
     expect(onSaved).not.toHaveBeenCalled();
   });
 
@@ -111,7 +112,6 @@ describe('CaptureForm', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       t.quickCapture.errors.currency('USD'),
     );
-    expect(screen.queryByTestId('capture-draft')).not.toBeInTheDocument();
     expect(await db.table('finance_transaction').count()).toBe(0);
   });
 
@@ -211,8 +211,9 @@ describe('CaptureForm', () => {
     expect(rows[1]).toHaveTextContent(t.quickCapture.type.event);
     expect(rows[1]).toHaveTextContent('Morgen, 1. Okt');
     expect(rows[1]).toHaveTextContent('15:00 Uhr');
-    // No type radios in the list view: each row has its own menu.
-    expect(screen.queryByRole('radio')).toBeNull();
+    // The type chips stay, nothing picked: each line keeps what was read until a type is picked for all (N1).
+    expect(screen.getAllByRole('radio').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('radio', { checked: true })).toBeNull();
     await user.click(screen.getByRole('button', { name: t.quickCapture.multi.saveAll(2) }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
     const saved = onSaved.mock.calls[0]![0] as SavedCapture;
@@ -316,7 +317,6 @@ describe('CaptureForm', () => {
     await user.click(await box());
     await user.keyboard('{Enter}');
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    expect(screen.queryByTestId('capture-draft')).toBeNull();
     const tasks = await db.table('todos_task').toArray();
     const titles = tasks.map((x) => String(x.title).replace(/\s/g, ' ')).sort();
     expect(titles).toEqual(['Mittagessen · 12,50 €', 'Zahnarzt morgen 15 Uhr 80 €']);
@@ -337,8 +337,7 @@ describe('CaptureForm', () => {
       -1,
     )! as HTMLTextAreaElement;
     expect(inner.value).toBe('Mittagessen 12,50 € ausgegeben');
-    // The single sheet keeps the draft and „Buchen“.
-    await user.click(within(sheet).getByRole('button', { name: t.quickCapture.save }));
+    // The single sheet's main button says „Buchen“: one tap books (N2).
     await user.click(await within(sheet).findByRole('button', { name: t.quickCapture.book }));
     await waitFor(async () => expect(await db.table('finance_transaction').count()).toBe(1));
     const outer = (await screen.findAllByRole('textbox', { name: t.quickCapture.inputLabel }))[0]!;
@@ -453,6 +452,108 @@ describe('CaptureForm', () => {
     expect(rows[0]).toHaveTextContent('62,40');
     expect(rows[1]).toHaveTextContent('Kunde anrufen');
     expect(rows[1]).toHaveTextContent('09:00');
+  });
+});
+
+describe('QA round 8: a type for all lines, hints that fit (N1, N4)', () => {
+  const names = async () =>
+    (await db.table('lists_item').toArray()).map((x) => String(x.name)).sort();
+
+  it('„Einkauf“ picked by hand holds for three lines: three items, the chips stay', async () => {
+    await enableModule(getManifest('lists')!);
+    const user = userEvent.setup();
+    const onSaved = vi.fn();
+    render(<CaptureForm onSaved={onSaved} />);
+    await user.click(await screen.findByRole('radio', { name: t.quickCapture.type.list }));
+    await user.type(await box(), 'Milch{Shift>}{Enter}{/Shift}Brot{Shift>}{Enter}{/Shift}Eier');
+    await waitFor(() => expect(rowTypes()).toEqual(['list', 'list', 'list']));
+    expect(screen.getByRole('radio', { name: t.quickCapture.type.list })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await user.click(screen.getByRole('button', { name: t.quickCapture.multi.saveAll(3) }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(await names()).toEqual(['Brot', 'Eier', 'Milch']);
+    expect(await db.table('todos_task').count()).toBe(0);
+  });
+
+  it('with „Einkauf“ commas separate items: „Milch, Brot, Eier“ = three', async () => {
+    await enableModule(getManifest('lists')!);
+    const user = userEvent.setup();
+    const onSaved = vi.fn();
+    render(<CaptureForm onSaved={onSaved} />);
+    await user.type(await box(), 'Milch, Brot, Eier');
+    expect(screen.queryByTestId('capture-rows')).toBeNull();
+    await user.click(screen.getByRole('radio', { name: t.quickCapture.type.list }));
+    await waitFor(() => expect(rowTypes()).toEqual(['list', 'list', 'list']));
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(await names()).toEqual(['Brot', 'Eier', 'Milch']);
+  });
+
+  it('lines read by the parser keep their own target until a type is picked for all', async () => {
+    const user = userEvent.setup();
+    render(<CaptureForm onSaved={() => undefined} />);
+    await user.type(await box(), 'Milch kaufen{Shift>}{Enter}{/Shift}morgen 15 Uhr Zahnarzt');
+    await waitFor(() => expect(rowTypes()).toEqual(['todo', 'event']));
+    await user.click(screen.getByRole('radio', { name: t.quickCapture.type.todo }));
+    await waitFor(() => expect(rowTypes()).toEqual(['todo', 'todo']));
+    // A row's own pick still wins over the one for all.
+    await pickTarget(user, 1, 'event');
+    await waitFor(() => expect(rowTypes()).toEqual(['todo', 'event']));
+  });
+
+  it('„Ausgabe“ picked on one line does not carry into a batch: nothing there offers a booking', async () => {
+    const user = userEvent.setup();
+    render(<CaptureForm onSaved={() => undefined} />);
+    await user.type(await box(), 'Brot kaufen');
+    await user.click(await screen.findByRole('radio', { name: t.quickCapture.type.finance }));
+    await user.type(await box(), '{Shift>}{Enter}{/Shift}Oma anrufen');
+    await waitFor(() => expect(rowTypes()).toEqual(['todo', 'todo']));
+    expect(screen.queryByTestId('capture-row-book')).toBeNull();
+  });
+
+  it('the money example only while finance is on', async () => {
+    await disableModule(getManifest('finance')!, 'keep');
+    const user = userEvent.setup();
+    render(<CaptureForm onSaved={() => undefined} />);
+    const field = await box();
+    await waitFor(() =>
+      expect(field).toHaveAttribute('placeholder', t.quickCapture.placeholderNoMoney),
+    );
+    expect(field.getAttribute('placeholder')).not.toContain('62,40');
+    try {
+      const example = /„(.+)“/.exec(t.quickCapture.placeholderNoMoney)?.[1] ?? '';
+      await user.type(field, example);
+      expect(await screen.findAllByTestId('capture-row')).toHaveLength(2);
+    } finally {
+      await enableModule(getManifest('finance')!);
+    }
+  });
+
+  it('„Strg+Enter …“ only with a keyboard', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(
+      <CaptureForm onSaved={() => undefined} onOpenFull={() => undefined} />,
+    );
+    await user.type(await box(), 'Blumen gießen');
+    await waitFor(() => expect(chips()).toHaveTextContent('Ziel: ToDos'));
+    expect(screen.queryByText(t.quickCapture.fullFormHint)).toBeNull();
+    unmount();
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('pointer: fine'),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      render(<CaptureForm onSaved={() => undefined} onOpenFull={() => undefined} />);
+      await user.type(await box(), 'Blumen gießen');
+      expect(await screen.findByText(t.quickCapture.fullFormHint)).toBeInTheDocument();
+    } finally {
+      window.matchMedia = original;
+    }
   });
 });
 

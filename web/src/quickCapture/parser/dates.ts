@@ -14,6 +14,7 @@ import {
   take,
   toNumber,
   word,
+  wordAlone,
   type Scan,
   type Ymd,
 } from './util';
@@ -328,7 +329,7 @@ function extractDate(s: Scan, st: DateTimeState, today: Ymd): void {
     },
     {
       // "heute morgen" = this morning (must win over the plain word "morgen")
-      re: word(String.raw`heute\s+morgen`),
+      re: wordAlone(String.raw`heute\s+morgen`),
       run: () => {
         st.date = today;
         setTime(st, 8, 0, true);
@@ -337,7 +338,7 @@ function extractDate(s: Scan, st: DateTimeState, today: Ymd): void {
     },
     {
       // "morgen früh", "übermorgen abend", "heute Nachmittag"
-      re: word(String.raw`(heute|übermorgen|morgen)\s+(${PART_SRC})`),
+      re: wordAlone(String.raw`(heute|übermorgen|morgen)\s+(${PART_SRC})`),
       run: (m) => {
         const day = m[1]!.toLowerCase();
         st.date = addDays(today, day === 'heute' ? 0 : day === 'morgen' ? 1 : 2);
@@ -348,23 +349,23 @@ function extractDate(s: Scan, st: DateTimeState, today: Ymd): void {
       },
     },
     {
-      re: word('vorgestern'),
+      re: wordAlone('vorgestern'),
       run: () => ((st.date = addDays(today, -2)), true),
     },
     {
-      re: word('gestern'),
+      re: wordAlone('gestern'),
       run: () => ((st.date = addDays(today, -1)), true),
     },
     {
-      re: word('übermorgen'),
+      re: wordAlone('übermorgen'),
       run: () => ((st.date = addDays(today, 2)), true),
     },
     {
-      re: word('morgen'),
+      re: wordAlone('morgen'),
       run: () => ((st.date = addDays(today, 1)), true),
     },
     {
-      re: word('heute'),
+      re: wordAlone('heute'),
       run: () => ((st.date = today), true),
     },
     {
