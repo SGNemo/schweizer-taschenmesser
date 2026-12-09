@@ -29,6 +29,9 @@ import { tDownloads } from '@/strings.downloads';
 
 type Status = 'starting' | 'ready' | 'failed';
 
+/** The BitTorrent state tile's id: the empty Eingang's „Zum Schalter“ leads here. */
+export const TORRENT_TILE_ID = 'downloads-torrent';
+
 /** A magnet link or `.torrent` file path that arrived from outside (OS association, browser). */
 export interface TorrentIncoming {
   kind: 'magnet' | 'file';
@@ -211,7 +214,12 @@ export function TorrentSection({
   return (
     <section className={styles.torrent} aria-labelledby={`${hintId}-title`}>
       {/* The state tile: what BitTorrent is doing on this PC, its switch and its one action (P8). */}
-      <div className={styles.status} data-state={state} data-testid="torrent-status">
+      <div
+        id={TORRENT_TILE_ID}
+        className={styles.status}
+        data-state={state}
+        data-testid="torrent-status"
+      >
         <div className={styles.statusHead}>
           <LeadPlate icon="network" />
           <div className={styles.statusTitle}>

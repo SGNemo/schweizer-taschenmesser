@@ -200,6 +200,15 @@ export interface EventMap {
     peer?: string;
     reply: (outcome: 'queued' | 'too-long' | 'failed') => void;
   };
+  /**
+   * The built-in browser hands over a page's download after the user's click on „Herunterladen“ in its offer bar
+   * (L1, CONCEPT ui-ideas-2026-12 Q3). Only `downloads` listens: it loads the plain `http(s)` address into the default
+   * folder (the shell checks folder and scheme again). In-process only – no address or deep link can raise it.
+   */
+  'downloads.addRequested': {
+    url: string;
+    reply: (outcome: 'started' | 'failed') => void;
+  };
   'module.enabled': { moduleId: string };
   /**
    * A module is about to be switched off: emitted and awaited before the state is written and before

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { enable as enableExchange, fake, fakeCalls, fakeGet } from './exchangeHelpers';
 
 /**
  * Downloads module against the invented jobs of `core/platform/fakeDownloads.ts` (E2E builds only):
@@ -58,38 +59,41 @@ async function audit(page: Page, label: string) {
   ).toEqual([]);
 }
 
-const list = (page: Page) => page.getByRole('list', { name: 'Downloads' });
+/** All download tiles of the Eingang: the „Kommt an“ list first, then „Angekommen“. */
+const tiles = (page: Page) =>
+  page.locator(':is([data-testid="downloads-coming"], [data-testid="downloads-arrived"]) > li');
+const tile = (page: Page, name: string) => tiles(page).filter({ hasText: name });
+
+/** The head's ⋯ → „Adresse einfügen …“ (the add dialog). */
+async function openAddDialog(page: Page) {
+  await page.getByRole('button', { name: 'Weitere Aktionen' }).first().click();
+  await page.getByRole('menuitem', { name: 'Adresse einfügen …' }).click();
+}
 
 test.beforeEach(async ({ page }) => {
   await enable(page, ['downloads', 'browser']);
   await page.goto('/downloads');
-  await expect(list(page).getByRole('listitem')).toHaveCount(3);
+  await expect(tiles(page)).toHaveCount(3);
 });
 
 test('list shows progress and state in words; the page is accessible', async ({ page }) => {
-  const rows = list(page).getByRole('listitem');
-  await expect(rows.nth(0)).toContainText('beispiel-linux-12.iso');
-  await expect(rows.nth(0)).toContainText('Lädt');
-  await expect(rows.nth(1)).toContainText('Fertig');
-  await expect(rows.nth(2)).toContainText('Pausiert');
-  await expect(page.getByText('Nemo öffnet oder startet sie nie.')).toBeVisible();
+  await expect(tile(page, 'beispiel-linux-12.iso')).toContainText('Lädt');
+  await expect(tile(page, 'handbuch.pdf')).toContainText('Angekommen');
+  await expect(tile(page, 'daten.zip')).toContainText('Pausiert');
+  await expect(page.getByText('Nemo öffnet oder startet sie nie von selbst.')).toBeVisible();
   await audit(page, 'downloads page');
 });
 
-test('one filled action per page (U11)', async ({ page }) => {
+test('no filled action on the page; adding lives in the head ⋯ (U11)', async ({ page }) => {
   const primaries = await page
     .locator('main button')
     .evaluateAll((els) => els.filter((e) => /primary/.test(e.className)).map((e) => e.textContent));
-  // The page's one action: the head's filled button in a wide window, the plus of the bottom bar below 900 px.
-  const plus = page.getByTestId('bottom-plus');
-  if (await plus.isVisible()) {
-    expect(primaries).toEqual([]);
-    await expect(plus).toHaveAccessibleName('Neu: Download');
-  } else expect(primaries).toEqual(['Download eintragen']);
+  expect(primaries).toEqual([]);
+  await expect(page.locator('[data-page-action]:visible')).toHaveCount(0);
 });
 
 test('checksum and full path are in the detail, not on the tile (U29)', async ({ page }) => {
-  const done = list(page).getByRole('listitem').nth(1);
+  const done = tile(page, 'handbuch.pdf');
   await expect(done).toContainText('handbuch.pdf');
   await expect(done).not.toContainText('SHA-256');
   await expect(done).not.toContainText('C:\\Beispiel');
@@ -99,7 +103,7 @@ test('checksum and full path are in the detail, not on the tile (U29)', async ({
 test('the detail of a tile shows checksum and full path, is accessible and closes', async ({
   page,
 }) => {
-  const done = list(page).getByRole('listitem').nth(1);
+  const done = tile(page, 'handbuch.pdf');
   await done.getByRole('button', { name: 'handbuch.pdf', exact: true }).click();
   // A side panel on a wide window, a dialog on the phone: the content is the same.
   const detail = page.getByTestId('downloads-detail');
@@ -113,20 +117,22 @@ test('the detail of a tile shows checksum and full path, is accessible and close
   await expect(detail).toHaveCount(0);
 });
 
-test('the head counts what runs, the filter shows the history, the folder button reveals the last job', async ({
+test('the head counts what runs, tiles name their host and split into coming and arrived, the folder entry reveals the last job', async ({
   page,
 }) => {
   // What runs is the head's figure (Identity 4.0: no band under the head).
   await expect(page.getByTestId('downloads-running')).toHaveText(/1\s*läuft/);
-  const rows = list(page).getByRole('listitem');
-  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
-  await expect(rows).toHaveCount(1);
-  await expect(rows.first()).toContainText('handbuch.pdf');
-  await page.getByRole('button', { name: 'Probleme', exact: true }).click();
-  await expect(rows).toHaveCount(0);
-  await expect(page.getByText('Nichts in dieser Ansicht.')).toBeVisible();
-  await page.getByRole('button', { name: 'Alle', exact: true }).click();
-  await expect(rows).toHaveCount(3);
+  await expect(page.getByRole('heading', { name: 'Kommt an' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Angekommen' })).toBeVisible();
+  const coming = page.getByTestId('downloads-coming').getByRole('listitem');
+  const arrived = page.getByTestId('downloads-arrived').getByRole('listitem');
+  await expect(coming).toHaveCount(2);
+  await expect(arrived).toHaveCount(1);
+  await expect(arrived.first()).toContainText('handbuch.pdf');
+  await expect(arrived.first().getByTestId('tile-source')).toContainText(/\w+\.\w+/);
+  await expect(tile(page, 'beispiel-linux-12.iso').getByTestId('tile-source')).toBeVisible();
+  // Only one source here: no source filter.
+  await expect(page.getByRole('button', { name: 'Vom Handy', exact: true })).toHaveCount(0);
   // QA 7 (HD3): the target folder is an entry of the head's ⋯, no second text button.
   await page.getByRole('button', { name: 'Weitere Aktionen' }).first().click();
   await page.getByRole('menuitem', { name: 'Zielordner zeigen' }).click();
@@ -136,26 +142,22 @@ test('the head counts what runs, the filter shows the history, the folder button
 test('pause, resume and remove call the manager; deleting the file asks first', async ({
   page,
 }) => {
-  const rows = list(page).getByRole('listitem');
-  await rows.nth(0).getByRole('button', { name: 'Pausieren' }).click();
-  await rows.nth(2).getByRole('button', { name: 'Fortsetzen' }).click();
-  await rows.nth(1).getByRole('button', { name: 'Im Ordner zeigen' }).click();
+  await tile(page, 'beispiel-linux-12.iso').getByRole('button', { name: 'Pausieren' }).click();
+  await tile(page, 'daten.zip').getByRole('button', { name: 'Fortsetzen' }).click();
+  await tile(page, 'handbuch.pdf').getByRole('button', { name: 'Im Ordner zeigen' }).click();
   expect(await calls(page)).toEqual(['pause:1', 'resume:3', 'reveal:2']);
 
-  await rows.nth(1).getByRole('button', { name: 'Mehr: handbuch.pdf' }).click();
+  await tile(page, 'handbuch.pdf').getByRole('button', { name: 'Mehr: handbuch.pdf' }).click();
   await page.getByRole('menuitem', { name: /Mit Datei löschen/ }).click();
   await expect(page.getByRole('dialog', { name: 'Datei löschen?' })).toContainText('handbuch.pdf');
   expect(await calls(page)).not.toContain('remove:2:data');
   await page.getByRole('button', { name: 'Löschen', exact: true }).click();
-  await expect(list(page).getByRole('listitem')).toHaveCount(2);
+  await expect(tiles(page)).toHaveCount(2);
   expect(await calls(page)).toContain('remove:2:data');
 });
 
 test('adding needs a click, warns about HTTP and explains a wrong address', async ({ page }) => {
-  await page
-    .locator('[data-page-action]:visible, [data-testid="bottom-plus"]:visible')
-    .first()
-    .click();
+  await openAddDialog(page);
   const dialog = page.getByRole('dialog', { name: 'Download eintragen' });
   await dialog
     .getByLabel('Adresse (http:// oder https://)')
@@ -170,14 +172,14 @@ test('adding needs a click, warns about HTTP and explains a wrong address', asyn
     .fill('https://mirror.example.org/neu.iso');
   await dialog.getByLabel(/Prüfsumme \(optional/).fill('ab'.repeat(32));
   await dialog.getByRole('button', { name: 'Herunterladen' }).click();
-  await expect(list(page).getByRole('listitem')).toHaveCount(4);
+  await expect(tiles(page)).toHaveCount(4);
   expect(
     (await calls(page)).some((c) => c.startsWith(`add:https://mirror.example.org/neu.iso:`)),
   ).toBe(true);
 });
 
 test('checksum of a finished file can be compared later', async ({ page }) => {
-  const row = list(page).getByRole('listitem').nth(1);
+  const row = tile(page, 'handbuch.pdf');
   await row.getByRole('button', { name: 'Mehr: handbuch.pdf' }).click();
   await page.getByRole('menuitem', { name: 'Prüfsumme vergleichen' }).click();
   await page.getByLabel('Prüfsumme (SHA-256 oder SHA-512)').fill('ab'.repeat(32));
@@ -185,21 +187,131 @@ test('checksum of a finished file can be compared later', async ({ page }) => {
   await expect(row).toContainText(/Prüfsumme stimmt(?! nicht)/);
 });
 
-test('a download offered by a web page waits for a click in the manager', async ({ page }) => {
+async function offerFromBrowser(page: Page) {
   await page.goto('/browser');
   const address = page.getByLabel('Adresse oder Suchbegriff');
   await address.fill('https://example.org/download-test');
   await address.press('Enter');
   await expect(
-    page.getByText('Die Seite bietet „beispiel-datei.zip“ zum Download an.'),
+    page.getByText('example.org bietet „beispiel-datei.zip“ zum Download an.'),
   ).toBeVisible();
+  // The offer alone starts nothing.
   expect(await calls(page)).toEqual([]);
-  await page.getByRole('button', { name: 'Im Download-Manager öffnen' }).click();
+}
+
+test('a download offered by a web page: „Ordner wählen …“ only opens the prefilled dialog', async ({
+  page,
+}) => {
+  await offerFromBrowser(page);
+  await page.getByRole('button', { name: 'Ordner wählen …' }).click();
   const dialog = page.getByRole('dialog', { name: 'Download eintragen' });
   await expect(dialog.getByLabel('Adresse (http:// oder https://)')).toHaveValue(
     'https://example.org/files/beispiel-datei.zip',
   );
   expect((await calls(page)).some((c) => c.startsWith('add:'))).toBe(false);
+});
+
+test('a download offered by a web page: „Herunterladen“ starts it directly and says where it arrives', async ({
+  page,
+}) => {
+  await offerFromBrowser(page);
+  await page.getByRole('button', { name: 'Herunterladen', exact: true }).click();
+  await expect(page.getByText('„beispiel-datei.zip“ kommt in Downloads an.')).toBeVisible();
+  await expect
+    .poll(async () =>
+      (await calls(page)).some((c) =>
+        c.startsWith('add:https://example.org/files/beispiel-datei.zip:'),
+      ),
+    )
+    .toBe(true);
+  await page.getByRole('button', { name: 'Ansehen' }).click();
+  await expect(page).toHaveURL(/\/downloads$/);
+  await expect(tile(page, 'beispiel-datei.zip')).toBeVisible();
+});
+
+// ---- the Eingang: files received through the exchange, and the empty Eingang ----
+
+/** In-app navigation: a full `page.goto` reloads and the fake exchange forgets its files. */
+async function goInApp(page: Page, path: string) {
+  await page.evaluate((to) => {
+    history.pushState({}, '', to);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }, path);
+}
+
+test('a file received through the exchange shows in the Eingang with its device, open and folder', async ({
+  page,
+}) => {
+  await enableExchange(page, 'desktop', ['downloads', 'browser']);
+  await page.goto('/exchange');
+  await page.getByRole('button', { name: 'Austausch einschalten' }).click();
+  await expect(page.getByTestId('exchange-device')).toContainText('erreichbar');
+  await fake(page, 'fileArrives', 'Urlaub-am-See.jpg', 3_000_000);
+  await expect(page.getByTestId('exchange-file').filter({ hasText: 'See.jpg' })).toContainText(
+    'vom Handy',
+    { timeout: 10_000 },
+  );
+  await goInApp(page, '/downloads');
+  const photo = page.getByTestId('arrival-tile').filter({ hasText: 'Urlaub-am-See.jpg' });
+  await expect(photo).toBeVisible({ timeout: 10_000 });
+  await expect(photo.getByTestId('tile-source')).toContainText('Pixel 7');
+  await expect(photo).toContainText('Angekommen');
+  await expect(photo.getByRole('button', { name: 'Öffnen: Urlaub-am-See.jpg' })).toBeVisible();
+  // The address goes to the phone only from a web download's ⋯, never as an icon on its tile.
+  await expect(
+    page
+      .getByTestId('download-tile')
+      .first()
+      .getByRole('button', { name: /^Adresse an/ }),
+  ).toHaveCount(0);
+  // Two sources now: the source filter appears.
+  await expect(page.getByRole('button', { name: 'Vom Handy', exact: true })).toBeVisible();
+  await photo.getByRole('button', { name: 'Im Ordner zeigen: Urlaub-am-See.jpg' }).click();
+  const token = await fakeGet(page, 'last');
+  await expect.poll(async () => (await fakeCalls(page)).reveal).toEqual([token]);
+
+  // A program is only ever shown in its folder, never opened from here.
+  await fake(page, 'fileArrives', 'setup.exe', 40_000);
+  const exe = page.getByTestId('arrival-tile').filter({ hasText: 'setup.exe' });
+  await expect(exe).toBeVisible({ timeout: 10_000 });
+  await expect(exe.getByRole('button', { name: /^Öffnen/ })).toHaveCount(0);
+  await expect(exe.getByRole('button', { name: 'Im Ordner zeigen: setup.exe' })).toBeVisible();
+  // A large file asks first: it waits in „Kommt an“, accepting happens on the exchange page.
+  await fake(page, 'fileArrives', 'Film.mp4', 300 * 1024 * 1024);
+  const film = page.getByTestId('downloads-coming').getByTestId('arrival-tile');
+  await expect(film.filter({ hasText: 'Film.mp4' })).toContainText('Wartet aufs Annehmen', {
+    timeout: 10_000,
+  });
+  await audit(page, 'eingang with arrivals');
+  await film
+    .filter({ hasText: 'Film.mp4' })
+    .getByRole('button', { name: /^Annehmen/ })
+    .click();
+  await expect(page).toHaveURL(/\/exchange$/);
+});
+
+test('the empty Eingang shows the three ways and is accessible', async ({ page }) => {
+  for (let left = 3; left > 0; left--) {
+    await expect(tiles(page)).toHaveCount(left);
+    await tiles(page)
+      .first()
+      .getByRole('button', { name: /^Mehr: / })
+      .click();
+    await page.getByRole('menuitem', { name: 'Aus der Liste entfernen' }).click();
+  }
+  await expect(tiles(page)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Hier kommt an, was du lädst' })).toBeVisible();
+  for (const way of ['way-browser', 'way-phone', 'way-torrent']) {
+    const item = page.getByTestId(way);
+    await expect(item).toBeVisible();
+    // its help on demand (P8)
+    await expect(item.getByRole('button', { name: /^Hilfe: / })).toHaveCount(1);
+  }
+  await expect(page.getByRole('button', { name: 'Adresse einfügen …' })).toBeVisible();
+  await audit(page, 'empty Eingang');
+  // the BitTorrent way leads to the real switch below instead of repeating it
+  await page.getByRole('button', { name: 'Zum Schalter' }).click();
+  await expect(page.getByRole('switch', { name: 'BitTorrent auf diesem PC' })).toBeFocused();
 });
 
 // ---- BitTorrent part (fake engine: made-up torrents, no peers, no network) ----
