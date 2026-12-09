@@ -139,13 +139,17 @@ describe('layout steps of the overview', () => {
     }
   });
 
-  it('above its last row the cockpit fills the page again, with the columns of that row and a step of its own', () => {
-    // the cockpit's gaps; the fluid frame keeps the last row's columns (four, as before the table; dense six: the
-    // column count never drops as the window widens), `m` and `l` two columns each
-    const WIDE: Record<string, number> = { '.stepsCockpit': 0.75, '.stepsDense': 0.5 };
+  it('above its last row the cockpit fills the page again, with the columns it had before the table and steps of its own', () => {
+    // the cockpit's gaps and the columns it had before the stepped rows (fluid, read against the page): four; dense
+    // five, six from 120 rem; `m` and `l` two columns each. `tight`: the last row's frame leaves at most one gap.
+    const WIDE: Record<string, { gap: number; cols: (width: number) => number; tight?: boolean }> =
+      {
+        '.stepsCockpit': { gap: 0.75, cols: () => 4 },
+        '.stepsDense': { gap: 0.5, cols: (w) => (w < 120 ? 5 : 6), tight: true },
+      };
     // the page container of a 1920 and a 2560 px fullscreen cockpit
     const FULLSCREEN = [118.5, 158.5];
-    for (const [frame, gap] of Object.entries(WIDE)) {
+    for (const [frame, { gap, cols, tight }] of Object.entries(WIDE)) {
       const classes = CLASSES[frame] ?? [];
       const own = rows.filter((r) => classes.includes(r.selector));
       const fill = own.filter((r) => filling.includes(r));
@@ -169,22 +173,60 @@ describe('layout steps of the overview', () => {
           return at(classes, width).step;
         }),
       );
-      const last = ownStepped.reduce((a, b) => (b.x > a.x ? b : a));
-      const { n } = frameWidth(last.body, gap);
-      const fluidSteps = new Set<string | undefined>();
+      if (tight) {
+        const last = ownStepped.reduce((a, b) => (b.x > a.x ? b : a));
+        expect(from - frameWidth(last.body, gap).width, frame).toBeLessThanOrEqual(gap);
+      }
+      const fluidSteps = new Map<number, string | undefined>();
       for (const width of [from, from + 0.5, 119.9, 120, ...FULLSCREEN, 200]) {
         const s = at(classes, width);
+        const n = cols(width);
         const where = `${frame} ${width}rem`;
         expect(s.cols, where).toBe(`repeat(${n}, minmax(0, 1fr))`);
         expect(s.m, where).toBe('span 2');
         expect(s.l, where).toBe('span 2');
         expect(steppedSteps.has(s.step), where).toBe(false);
-        fluidSteps.add(s.step);
+        if (fluidSteps.has(n)) expect(s.step, where).toBe(fluidSteps.get(n));
+        fluidSteps.set(n, s.step);
       }
-      expect(fluidSteps.size, frame).toBe(1);
+      expect(new Set(fluidSteps.values()).size, frame).toBe(fluidSteps.size);
     }
     // the overview's own frame stays stepped
     expect(filling.map((r) => r.selector)).not.toContain('.steps');
+  });
+
+  it('the column count never drops as the window widens, for every frame at every gap', () => {
+    /** Columns at an outer width: the rows give the frame's width (and the fluid rows `--cols`), the columns rules
+     *  read against that width override `--cols`. */
+    const colsAt = (frame: string, gap: number, outer: number) => {
+      const classes = ['.frame', ...(CLASSES[frame] ?? [])];
+      let width = outer;
+      let custom = 1;
+      for (const r of rows.filter((r) => classes.includes(r.selector) && r.x <= outer)) {
+        if (stepped.includes(r)) width = frameWidth(r.body, gap).width;
+        else if (filling.includes(r)) width = outer;
+        const c = prop(r.body, '--cols');
+        if (c) custom = Number(c);
+      }
+      const grid = at(CLASSES[frame] ?? [], width).cols;
+      return grid ? Number(/repeat\((\d+)/.exec(grid)?.[1]) : custom;
+    };
+    const FRAMES: [string, number[]][] = [
+      ['.steps', GAPS['.steps'] ?? []],
+      ['.stepsCockpit', [0.75]],
+      ['.stepsDense', GAPS['.stepsDense'] ?? []],
+    ];
+    for (const [frame, gaps] of FRAMES)
+      for (const gap of gaps) {
+        let before = 1;
+        for (let outer = 20; outer <= 200; outer += 0.05) {
+          const n = colsAt(frame, gap, outer);
+          expect(n, `${frame} gap ${gap}rem at ${outer.toFixed(2)}rem`).toBeGreaterThanOrEqual(
+            before,
+          );
+          before = n;
+        }
+      }
   });
 
   it('probe steps are distinct (also from the base step and the fluid rows) and the probe reads the frame below', () => {
