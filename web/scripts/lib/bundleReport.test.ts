@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BUDGET_LABEL,
+  type Budget,
+  budgetGate,
+  budgetLimit,
   compareBudget,
   criticalPath,
   entries,
@@ -9,6 +13,7 @@ import {
   labelOf,
   lazyFiles,
   makeBudget,
+  MIN_REASON_LENGTH,
   precacheUrls,
   type ViteManifest,
 } from './bundleReport';
@@ -129,6 +134,153 @@ describe('budget', () => {
     expect(compareBudget(budget, { ...measured, criticalGzip: 10 }).some((l) => l.over)).toBe(
       false,
     );
+  });
+});
+
+describe('budgetGate', () => {
+  const measured = {
+    criticalGzip: 1000,
+    criticalRequests: 20,
+    precacheFiles: 100,
+    precacheBytes: 50_000,
+  };
+  const base: Budget = { ...makeBudget(measured, 5), reason: 'initial budget of the cold start' };
+  const raised: Budget = {
+    ...base,
+    criticalGzip: 1200,
+    reason: 'new chart library on the start page',
+  };
+  const gate = (over: Partial<Parameters<typeof budgetGate>[0]>) =>
+    budgetGate({ budget: base, measured, accepted: false, ...over });
+
+  it('inside the limit, no base: no errors', () => {
+    expect(gate({})).toEqual([]);
+  });
+
+  it.each(['criticalGzip', 'criticalRequests'] as const)(
+    '%s: exactly at the limit passes, one above fails and names the metric',
+    (metric) => {
+      const limit = budgetLimit(base, metric);
+      expect(gate({ measured: { ...measured, [metric]: limit } })).toEqual([]);
+      const errors = gate({ measured: { ...measured, [metric]: limit + 1 } });
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toContain(metric);
+    },
+  );
+
+  it('precache metrics over the limit are a warning only', () => {
+    const errors = gate({ measured: { ...measured, precacheFiles: 1000, precacheBytes: 999_999 } });
+    expect(errors).toEqual([]);
+  });
+
+  it('over the limit still fails with the label', () => {
+    const errors = gate({ measured: { ...measured, criticalGzip: 5000 }, accepted: true });
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('criticalGzip');
+  });
+
+  it('base given, budget unchanged: no errors with and without the label', () => {
+    expect(gate({ base })).toEqual([]);
+    expect(gate({ base, accepted: true })).toEqual([]);
+  });
+
+  describe('raising a blocking metric', () => {
+    it('without the label: error names the label', () => {
+      const errors = gate({ budget: raised, base });
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toContain(BUDGET_LABEL);
+    });
+    it('with the label but no reason: reason error', () => {
+      const { reason: _reason, ...noReason } = raised;
+      const errors = gate({ budget: noReason, base, accepted: true });
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toContain('reason');
+    });
+    it('with the label and a too short reason: reason error', () => {
+      const short = 'x'.repeat(MIN_REASON_LENGTH - 1);
+      const errors = gate({ budget: { ...raised, reason: short }, base, accepted: true });
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toContain('reason');
+      // whitespace does not count
+      const padded = gate({
+        budget: { ...raised, reason: `  ${short}  ` },
+        base,
+        accepted: true,
+      });
+      expect(padded).toHaveLength(1);
+    });
+    it('with the label and the reason of the base: reason error', () => {
+      const errors = gate({ budget: { ...raised, reason: base.reason }, base, accepted: true });
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toContain('reason');
+    });
+    it('with the label and a new reason: no errors', () => {
+      expect(gate({ budget: raised, base, accepted: true })).toEqual([]);
+    });
+    it('criticalRequests counts as well', () => {
+      const errors = gate({
+        budget: { ...raised, criticalGzip: base.criticalGzip, criticalRequests: 30 },
+        base,
+      });
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toContain(BUDGET_LABEL);
+    });
+  });
+
+  it('a higher tolerancePercent alone counts as a raise', () => {
+    const errors = gate({ budget: { ...base, tolerancePercent: 10 }, base });
+    expect(errors.some((e) => e.includes(BUDGET_LABEL))).toBe(true);
+    expect(
+      gate({
+        budget: { ...raised, criticalGzip: base.criticalGzip, tolerancePercent: 10 },
+        base,
+        accepted: true,
+      }),
+    ).toEqual([]);
+  });
+
+  it('lowering the budget needs neither label nor reason', () => {
+    const { reason: _reason, ...lowered } = { ...base, criticalGzip: 900, criticalRequests: 18 };
+    expect(
+      gate({
+        budget: lowered,
+        base,
+        measured: { ...measured, criticalGzip: 900, criticalRequests: 18 },
+      }),
+    ).toEqual([]);
+    expect(gate({ budget: { ...base, tolerancePercent: 2 }, base })).toEqual([]);
+  });
+
+  it('raising only a precache metric needs neither label nor reason', () => {
+    const errors = gate({
+      budget: { ...base, precacheFiles: 500, precacheBytes: 900_000 },
+      base,
+    });
+    expect(errors).toEqual([]);
+  });
+
+  it('regression 2026-12: the settings leak (185 requests, 960.1 KB) fails both critical metrics', () => {
+    const leakBudget: Budget = {
+      version: 1,
+      tolerancePercent: 5,
+      criticalGzip: 728318,
+      criticalRequests: 104,
+      precacheFiles: 766,
+      precacheBytes: 7971257,
+    };
+    const errors = budgetGate({
+      budget: leakBudget,
+      measured: {
+        criticalGzip: 983142,
+        criticalRequests: 185,
+        precacheFiles: 788,
+        precacheBytes: 8252518,
+      },
+      accepted: false,
+    });
+    expect(errors).toHaveLength(2);
+    expect(errors.some((e) => e.includes('criticalGzip'))).toBe(true);
+    expect(errors.some((e) => e.includes('criticalRequests'))).toBe(true);
   });
 });
 
