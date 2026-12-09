@@ -124,7 +124,8 @@ function ParsedField({
             // Our own line says it (the empty field, or the unreadable text), never the browser's bubble.
             const el = e.currentTarget;
             if (el.validity.valueMissing) setMissing(true);
-            else if (el.validity.customError) setError(true);
+            // Typed text that is no date (or out of range) shows its line now; a stored value shows it already.
+            else if (el.validity.customError) setError(draft !== null);
             else return;
             e.preventDefault();
             focusIfFirstInvalid(el);
@@ -147,6 +148,7 @@ function ParsedField({
             else if (empty) {
               // A required field never stays empty behind the user's back: the last value returns.
               setDraft(null);
+              setMissing(false);
             } else setError(true);
           }}
         />
@@ -218,6 +220,8 @@ export function DayField({ hint, min, ...props }: DayProps) {
               type="date"
               tabIndex={-1}
               aria-hidden="true"
+              // The text field's line says what is wrong; this hidden input never shows a bubble of its own.
+              onInvalid={(e) => e.preventDefault()}
               min={min}
               value={props.value}
               onChange={(e) => {

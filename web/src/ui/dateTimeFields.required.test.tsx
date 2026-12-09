@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { DayField, TimeField } from './DateTimeFields';
 
@@ -30,5 +31,25 @@ describe('DayField and TimeField: required and empty', () => {
     rerender(<Demo day="2026-12-09" />);
     expect(day).not.toHaveAttribute('aria-invalid');
     expect(screen.getAllByRole('alert')).toHaveLength(1);
+  });
+
+  it('an emptied field that gets its value back on leaving shows no line', async () => {
+    const user = userEvent.setup();
+    render(
+      <form>
+        <DayField label="Datum" value="2026-12-09" onChange={() => {}} required />
+        <button type="button">Weiter</button>
+      </form>,
+    );
+    const day = screen.getByLabelText('Datum') as HTMLInputElement;
+    await user.clear(day);
+    act(() => {
+      expect(day.form?.checkValidity()).toBe(false);
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('Bitte ausfüllen');
+    await user.click(screen.getByRole('button', { name: 'Weiter' }));
+    expect(day.value).not.toBe('');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(day).not.toHaveAttribute('aria-invalid');
   });
 });
