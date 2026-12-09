@@ -22,6 +22,7 @@ import { useValuesMasked } from '@/core/focus/reveal';
 import type { MoneyNotice, MoneyRow } from '@/core/modules/types';
 import type { FreeInput, FreeResult } from '../free';
 import { incomeCategoryName, incomeName } from '../incomeName';
+import { asksForBalance } from '../emptyHead';
 import { FreeBlock } from './FreeBlock';
 import { FormulaBlock } from './FormulaBlock';
 import { ComingList } from './ComingList';
@@ -110,16 +111,19 @@ export function LookAhead({
   return (
     <div className={blocks.ahead}>
       <FreeBlock res={res} data={data} viewSwitch={viewSwitch} />
-      <FormulaBlock
-        title={tFinance.page.howBlock}
-        free={free}
-        data={data}
-        currency={currency}
-        hide={hide}
-        income={income}
-        goals={(rows?.rows ?? []).filter((r) => r.currency === currency)}
-        today={res.input.today}
-      />
+      {/* No balance yet (QA 8 G1): nothing to work out, the block asks for the balance. */}
+      {asksForBalance(free) ? null : (
+        <FormulaBlock
+          title={tFinance.page.howBlock}
+          free={free}
+          data={data}
+          currency={currency}
+          hide={hide}
+          income={income}
+          goals={(rows?.rows ?? []).filter((r) => r.currency === currency)}
+          today={res.input.today}
+        />
+      )}
       <ComingList free={free} currency={currency} hide={hide} />
       {withForecast ? <ForecastCard data={data} /> : null}
       <MoneyRowsBlock rows={rows?.rows ?? []} currency={currency} hide={hide} />

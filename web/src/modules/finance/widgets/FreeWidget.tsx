@@ -17,7 +17,7 @@ import { Button, Segmented, Skeleton, useWidgetSize, WidgetBody } from '@/ui';
 import { incomeCategoryName, incomeName } from '../incomeName';
 import { useFinanceData, useFree } from '../summary';
 import { AccountEditor, TransactionEditor } from '../components/Editors';
-import { asksForBalance } from '../emptyHead';
+import { asksForBalance, balanceAccountId } from '../emptyHead';
 import { CaptureRow } from '../components/CaptureRow';
 import { CheckSheet } from '../components/CheckSheet';
 import { CHECK_READY } from '../flags';
@@ -112,6 +112,20 @@ export default function FreeWidget() {
   const switchBox = useRef<HTMLDivElement>(null);
   const [focusSwitch, setFocusSwitch] = useState(false);
   const [balanceOpen, setBalanceOpen] = useState(false);
+  // Once a balance is saved the question and its button go: the focus moves to the view switch, never to <body>.
+  const asking = !!res && asksForBalance(res.free);
+  const wasAsking = useRef(asking);
+  useEffect(() => {
+    // While loading nothing is known; only a focus lost with the button moves (a sync never does).
+    if (!res) return;
+    if (
+      wasAsking.current &&
+      !asking &&
+      (!document.activeElement || document.activeElement === document.body)
+    )
+      setFocusSwitch(true);
+    wasAsking.current = asking;
+  }, [asking, res]);
 
   useEffect(() => {
     if (!focusSwitch) return;
@@ -147,9 +161,10 @@ export default function FreeWidget() {
       </WidgetBody>
     );
 
-  if (asksForBalance(free)) {
+  if (asking) {
     // QA 8 G1: no balance entered yet – one sentence and "Kontostand eintragen" instead of "67,20 € fehlen".
-    const first = data.accounts.find((a) => a.id === free.parts.spendable[0]?.accountId) ?? null;
+    const id = balanceAccountId(free, data.txs);
+    const first = data.accounts.find((a) => a.id === id) ?? null;
     return (
       <div className={styles.card} data-testid="free-card" data-state="noBalance">
         <div className={styles.freeHead}>

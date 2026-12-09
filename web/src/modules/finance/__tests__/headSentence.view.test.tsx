@@ -19,7 +19,7 @@ import { FormulaSheet } from '../components/FormulaSheet';
 import { FreeBlock } from '../components/FreeBlock';
 import { freeLine } from '../components/FreeParts';
 import { OverviewTab } from '../components/OverviewTab';
-import { asksForBalance } from '../emptyHead';
+import { asksForBalance, balanceAccountId } from '../emptyHead';
 import { computeFree, noBalanceSet, type FreeInput } from '../free';
 import { accountRepo, transactionRepo } from '../repo';
 import type { FinanceData } from '../types';
@@ -97,6 +97,20 @@ describe('no balance entered (G1)', () => {
     expect(noBalanceSet(acc, [...spent, income], TODAY1)).toBe(false);
     // An income dated after today has not come in yet.
     expect(noBalanceSet(acc, [...spent, { ...income, date: '2026-11-30' }], TODAY1)).toBe(true);
+  });
+
+  it('"Kontostand eintragen" opens the counting account that has the bookings', () => {
+    const input = scenario({
+      today: TODAY1,
+      accounts: [
+        { id: 'cash', name: 'Bargeld', kind: 'cash', balance: 0 },
+        { id: 'giro', name: 'Girokonto', kind: 'checking', balance: 0 },
+      ],
+      extra: SPENT,
+    });
+    const free = computeFree(input);
+    expect(free.parts.spendable[0]!.accountId).toBe('cash');
+    expect(balanceAccountId(free, input.txs)).toBe('giro');
   });
 
   it('the block says one sentence and offers "Kontostand eintragen", no figure', () => {

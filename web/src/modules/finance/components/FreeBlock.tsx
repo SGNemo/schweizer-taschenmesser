@@ -9,7 +9,7 @@ import { formatMoney } from '@/core/money';
 import { useSettings } from '@/core/settings/settings';
 import { t } from '@/strings';
 import { Button, Card } from '@/ui';
-import { asksForBalance } from '../emptyHead';
+import { asksForBalance, balanceAccountId } from '../emptyHead';
 import { CHECK_READY } from '../flags';
 import type { FreeInput, FreeResult } from '../free';
 import { useFreeView, type FreeView } from '../freeView';
@@ -68,6 +68,20 @@ export function FreeBlock({
     const pressed = document.querySelector<HTMLElement>('[data-free-switch] [aria-pressed="true"]');
     (pressed ?? title.current)?.focus();
   }, [settled, free.state]);
+  // Once a balance is saved the question goes, and its button with it: the focus moves to the block's title, never
+  // to <body> (A11Y §3).
+  const asking = asksForBalance(free);
+  const wasAsking = useRef(asking);
+  useEffect(() => {
+    // Only when the focus was lost with the button (a sync landing elsewhere never moves it).
+    if (
+      wasAsking.current &&
+      !asking &&
+      (!document.activeElement || document.activeElement === document.body)
+    )
+      title.current?.focus();
+    wasAsking.current = asking;
+  }, [asking]);
   const currency = input.currency;
   const money = (m: number) => formatMoney(m, currency);
 
@@ -85,10 +99,11 @@ export function FreeBlock({
       </Card>
     );
 
-  if (asksForBalance(free)) {
+  if (asking) {
     // QA 8 G1: no balance entered yet – one sentence and "Kontostand eintragen" instead of a figure that only says
     // "fehlen". Recording stays: what is booked now counts once the balance is in.
-    const first = data.accounts.find((a) => a.id === free.parts.spendable[0]?.accountId) ?? null;
+    const id = balanceAccountId(free, data.txs);
+    const first = data.accounts.find((a) => a.id === id) ?? null;
     return (
       <Card data-testid="free-block" data-state="noBalance">
         <div className={cardStyles.card}>

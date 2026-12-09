@@ -148,6 +148,8 @@ test('no balance yet (QA 8 G1): card and page ask for it, then the figure stands
   await dialog.getByRole('button', { name: 'Speichern' }).click();
   // 500,00 € left on the account: the head shows "Noch frei" again.
   await expect(page.getByTestId('free-block')).not.toHaveAttribute('data-state', 'noBalance');
+  // The button went with the question: the focus is on the block's title, not lost to <body>.
+  await expect(page.locator('#free-block-title')).toBeFocused();
   await expect(page.getByTestId('hero')).toBeVisible();
 });
 

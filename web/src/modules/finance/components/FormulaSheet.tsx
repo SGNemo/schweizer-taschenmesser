@@ -283,7 +283,10 @@ export function FormulaBody({
                       free.days,
                       free.spentTodayMinor > 0 ? slot(1) : undefined,
                     ),
-                    [money(free.freeMinor + free.spentTodayMinor), money(free.spentTodayMinor)],
+                    [
+                      money(Math.max(0, free.freeMinor + free.spentTodayMinor)),
+                      money(free.spentTodayMinor),
+                    ],
                     hide,
                   )}
                 </span>
