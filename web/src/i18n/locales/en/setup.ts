@@ -328,7 +328,7 @@ export const setup: Strings['setup'] = {
       description: 'Backing up your data and the update channel.',
       backupNow: 'Save a backup now',
       autoNote:
-        'You can set up automatic backups later under Settings → Backup (in the Windows and Android app). The app also makes a backup copy before every update.',
+        'You can set up automatic backups later under Settings → Sync & backup (in the Windows and Android app). The app also makes a backup copy before every update.',
       channel: 'Update channel',
       stable: 'Stable',
       beta: 'Beta',

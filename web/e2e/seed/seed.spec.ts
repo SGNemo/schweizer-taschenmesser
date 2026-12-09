@@ -129,6 +129,9 @@ test.describe('Dev-Preview test data', () => {
   test('first start of an empty dev app asks first; "Mit Testdaten ansehen" fills it and shows the banner', async ({
     page,
   }) => {
+    const errors: string[] = [];
+    page.on('console', (m) => void (m.type() === 'error' && errors.push(m.text())));
+    page.on('pageerror', (e) => errors.push(e.message));
     await bootDev(page, { autofill: true });
     await page.goto('/');
     // A10 (round 5): nothing is filled by itself; the welcome card offers both ways.
@@ -136,8 +139,24 @@ test.describe('Dev-Preview test data', () => {
     await expect(welcome.getByRole('button', { name: 'Einrichtung starten' })).toBeVisible();
     await expect(page.getByTestId('seed-banner')).toHaveCount(0);
     await welcome.getByRole('button', { name: 'Mit Testdaten ansehen' }).click();
-    await expect(page.getByTestId('seed-banner')).toBeVisible({ timeout: 60_000 });
+    // QA 8 R2: the card stays and counts the rows like the loader in Settings → Entwickler …
+    await expect(welcome.getByTestId('welcome-testdata')).toHaveText(/Lade … \d+ von \d+/);
+    // … until every module is written: once it is gone, the modules are filled and the banner says so at once.
+    await expect(welcome).toHaveCount(0, { timeout: 60_000 });
+    const filled = await countRows(page);
+    const rowsOf = (prefix: string) =>
+      Object.entries(filled)
+        .filter(([table]) => table.startsWith(prefix))
+        .reduce((n, [, c]) => n + c, 0);
+    expect(rowsOf('finance_')).toBeGreaterThan(0);
+    expect(rowsOf('notes_')).toBeGreaterThan(0);
+    await expect(page.getByTestId('seed-banner')).toBeVisible({ timeout: 2_000 });
     await expect(page.getByTestId('seed-banner')).toContainText('Testdaten geladen');
+    // QA 8 R4: the overview runs every "Jetzt wichtig" source without an error (the subscriptions one wrote in a
+    // liveQuery and failed).
+    await expect(page.getByTestId('seed-banner')).toBeVisible();
+    await page.waitForTimeout(1_000);
+    expect(errors).toEqual([]);
     await page.getByRole('button', { name: 'Verstanden' }).click();
     await expect(page.getByTestId('seed-banner')).toHaveCount(0);
     expect(total(await countRows(page))).toBeGreaterThan(300);

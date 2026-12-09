@@ -975,7 +975,7 @@ export const de = {
         description: 'Sicherung deiner Daten und der Update-Kanal.',
         backupNow: 'Backup jetzt speichern',
         autoNote:
-          'Automatische Backups richtest du später unter Einstellungen → Backup ein (in der Windows- und Android-App). Vor jedem Update legt die App außerdem eine Sicherungskopie an.',
+          'Automatische Backups richtest du später unter Einstellungen → Sync & Backup ein (in der Windows- und Android-App). Vor jedem Update legt die App außerdem eine Sicherungskopie an.',
         channel: 'Update-Kanal',
         stable: 'Stabil',
         beta: 'Beta',

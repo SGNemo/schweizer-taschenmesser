@@ -13,7 +13,7 @@ import { availableManifests } from '@/core/modules/available';
 import type { ModuleManifest } from '@/core/modules/types';
 import type { ImportBatch } from '@/core/importer/types';
 import { newBatchId } from '@/core/importer/batches';
-import { appHasData } from '@/core/setup/detect';
+import { appHasData, appHasEntries } from '@/core/setup/detect';
 import { completeSetup, setChecklistHidden } from '@/core/setup/state';
 import { getLang, type Lang } from '@/core/i18n/lang';
 import { now, today as realToday } from '@/core/time/now';
@@ -156,6 +156,11 @@ export interface ApplyOptions {
   /** Run the modules' `afterSeed` hooks (vault demo). Default true; unit tests switch it off. */
   afterSeed?: boolean;
   onProgress?: (done: number, total: number) => void;
+  /**
+   * Every module's rows are written (the setup is finished too): the app looks filled now. The `afterSeed` hooks
+   * (vault demo, planner marks) still follow; awaited before them.
+   */
+  onRowsWritten?: () => void | Promise<void>;
 }
 
 export async function applySeed(opts: ApplyOptions): Promise<SeedState> {
@@ -215,6 +220,11 @@ export async function applySeed(opts: ApplyOptions): Promise<SeedState> {
       opts.onProgress?.((done += n), total),
     );
   }
+  if (opts.prepareApp !== false) {
+    await completeSetup(database);
+    await setChecklistHidden(true, database);
+  }
+  await opts.onRowsWritten?.();
   const records = [...recorded].map(([key, ids]) => ({
     collection: key.split('|')[0]!,
     ids: [...ids],
@@ -260,10 +270,6 @@ export async function applySeed(opts: ApplyOptions): Promise<SeedState> {
     status: 'committed',
   });
 
-  if (opts.prepareApp !== false) {
-    await completeSetup(database);
-    await setChecklistHidden(true, database);
-  }
   const previous = (await meta(database).get(SEED_STATE_KEY))?.value as SeedState | undefined;
   const state: SeedState = {
     scale: opts.scale,
@@ -373,26 +379,47 @@ function safeLocal(fn: () => void): void {
   }
 }
 
+export interface AutoFillOptions {
+  /** A tap on "Mit Testdaten ansehen" (not a start-up fill). */
+  asked?: boolean;
+  /** Rows written so far, like the loader in Settings → Entwickler. */
+  onProgress?: (done: number, total: number) => void;
+  /** Every module is filled and the banner is set: the welcome card may go (QA 8, R2). */
+  onRowsWritten?: () => void;
+}
+
 /**
  * "Mit Testdaten ansehen" on the welcome card of an empty dev app: fill it once (never over existing
- * data). Since round 5 nothing calls this at start-up any more; the tester chooses.
+ * data). Since round 5 nothing calls this at start-up any more; the tester chooses. A tap is guarded
+ * like the card is shown (`appHasEntries`): defaults the app made itself, a switched module or a
+ * changed setting are no reason to silently refuse (QA 8, T5-F1).
  */
 export async function autoFillIfEmpty(
   database: TaschenmesserDB = defaultDb,
-  opts: { asked?: boolean } = {},
+  opts: AutoFillOptions = {},
 ): Promise<boolean> {
   let marked = false;
   safeLocal(() => (marked = localStorage.getItem(AUTOFILL_MARK) === '1'));
   // A tap on "Mit Testdaten ansehen" is a fresh answer (also after "Alles zurücksetzen").
   if (marked && !opts.asked) return false;
   if (await readSeedState(database)) return false;
-  const hasData = await appHasData(database, availableManifests());
+  const hasData = opts.asked
+    ? await appHasEntries(database, availableManifests())
+    : await appHasData(database, availableManifests());
   if (hasData) {
     safeLocal(() => localStorage.setItem(AUTOFILL_MARK, '1'));
     return false;
   }
-  await applySeed({ scale: 'medium', database });
-  await meta(database).put({ key: SEED_BANNER_KEY, value: true });
+  await applySeed({
+    scale: 'medium',
+    database,
+    onProgress: opts.onProgress,
+    // The banner comes with the filled modules, not after the slow hooks (QA 8, R2).
+    onRowsWritten: async () => {
+      await meta(database).put({ key: SEED_BANNER_KEY, value: true });
+      opts.onRowsWritten?.();
+    },
+  });
   safeLocal(() => localStorage.setItem(AUTOFILL_MARK, '1'));
   return true;
 }
