@@ -339,6 +339,14 @@ describe('Karten & Orte page', () => {
     expect(screen.getByTestId('map-marker')).not.toHaveAttribute('aria-current');
   });
 
+  it('phone: tapping a pin with the sheet up lowers the sheet so the card shows (S3)', async () => {
+    await place('Wohnung', 49.5981, 11.0044);
+    open('/maps');
+    fireEvent.click(await screen.findByTestId('map-marker'));
+    expect(await screen.findByTestId('map-selection')).toHaveTextContent('Wohnung');
+    expect(screen.getByRole('button', { name: 'Liste aufklappen' })).toBeTruthy();
+  });
+
   it('says so when the network is blocked', async () => {
     blockTiles = true;
     open('/maps?view=map');
@@ -503,6 +511,29 @@ describe('Karten & Orte page', () => {
       fireEvent.click(within(card).getByRole('button', { name: 'Route ausblenden' }));
       expect(screen.queryByTestId('map-plan')).toBeNull();
       expect(screen.queryByTestId('map-line')).toBeNull();
+    });
+
+    it('a calculated route reads rough again once the route changes (S2)', async () => {
+      const r = await bike();
+      open('/maps?view=routes');
+      await calculate();
+      await screen.findByTestId('map-plan-summary');
+      raiseSheet();
+      fireEvent.click(await screen.findByRole('button', { name: 'Routen' }));
+      const figures = await screen.findByTestId('route-row-figures');
+      await waitFor(() =>
+        expect(screen.getByTestId('route-row-figures').getAttribute('aria-label')).not.toMatch(
+          /Luftlinie etwa|ca\./,
+        ),
+      );
+      await new Promise((res) => setTimeout(res, 5));
+      await routeRepo.update(r.id, { to: { label: 'Bahnhof', lat: 49.5958, lon: 11.002 } });
+      await waitFor(() =>
+        expect(screen.getByTestId('route-row-figures').getAttribute('aria-label')).toMatch(
+          /Luftlinie etwa.*ca\./,
+        ),
+      );
+      expect(figures).toBeTruthy();
     });
 
     it('stays calm when there is no way or the service is down', async () => {
