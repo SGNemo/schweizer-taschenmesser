@@ -24,3 +24,7 @@ OP-V2. _Android:_ Übersicht, Kalender, Einstellungen im Hoch- und Querformat; G
 ### Modul-Rahmen, Wetter und Musik (Branch `feat/module-shell-identity`) – nur auf Geräten prüfbar
 
 - **MR-M1 Handy-Kopf (Android):** ein Modul öffnen (z. B. Finanzen, Wetter), nach unten scrollen: der Kopf schrumpft auf eine Zeile (Name, Tabs), die Leiste oben blendet beim Scrollen nach unten aus und beim Hochscrollen wieder ein, ohne den Kopf zu verdecken. Zurück an den Anfang: der Kopf wächst wieder. ☐
+
+### QA-Runde 8 (docs/qa/round-8/PLAN.md)
+
+Q8-H6. _Android:_ Handy mitten in einem Formular drehen: Eingabe bleibt, „Speichern“ ist ohne Scrollen im Dialog erreichbar. System-Schriftgröße „groß“: Kopfzeilen und Umschalter bleiben lesbar; Gestenleiste verdeckt „Neu“ nicht. ☐

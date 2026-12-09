@@ -14,3 +14,7 @@ PZ2-S1. _Teilen in den Planer, echtes Handy:_ Planer an. (1) Aus dem Browser ein
 ### Mit Partner teilen: QR-Bilder (Kamera) – nur von Hand prüfbar
 
 QR-Q5. _Android-App:_ QR-Lesen braucht Kamera-Berechtigung und eine WebView mit QR-Erkennung; wenn das Lesen nicht startet, gilt der Dateiweg. ☐
+
+### QA-Runde 8 (docs/qa/round-8/PLAN.md)
+
+Q8-H8. _Android:_ Link aus dem Browser in die Merkliste teilen; in Unterlagen ein Foto mit der Kamera und eine Datei anhängen. ☐

@@ -8,6 +8,7 @@ UI-Audit 4.0 und Lebendige Bilder sind abgeschlossen. Als Nächstes die Dependab
 
 ## Laufende Runden
 
+- **QA-Runde 8** ([PLAN](qa/round-8/PLAN.md)): acht Berichte (T1–T7, T9) ausgewertet und nachgestellt; 8 Pakete „vor dem Zeigen“, 6 danach, 4 Fable-Design-Aufträge; wartet auf Svens vier Antworten. Tempo (T8) kommt als eigener Chat.
 - **QA-Runde 7** ([PLAN](qa/round-7/PLAN.md)): Paket 7 Übersicht zusammen mit H1 ([qa7-home](design/qa7-home/PLAN.md)) in `fix/qa7-home`; H2, H3 folgen. Paket 10 (kleine Modulfunde ohne M9, M11) in `fix/qa7-modules-small`; offen daraus: M3 rechtes Feld zeigt ohne Wahl die erste Gewohnheit, E4 Finanzen leer („0,00 € frei“).
 - **Mail „Tiefe & Politur“** ([decisions/features-mail.md](decisions/features-mail.md)): #926, #959, #965 und „Mail finden“ (#1082) auf `develop`. Offen: Modul-Kürzel in der `?`-Übersicht, PDF-Vorschau (CSP; heute wird ein PDF gespeichert, `ThreadView.tsx`).
 - **Fernsteuerung des PCs vom Handy** ([design/remote-control/PACKAGES.md](design/remote-control/PACKAGES.md), Regel [rules/remote-control.md](rules/remote-control.md), Nutzer-Doku [user/remote-control.de.md](user/remote-control.de.md)): Pakete 0–5 sind auf `develop`. Modul und Einstellungs-Abschnitt bleiben `preview`, bis die Handtests FB1–FB19 (ohne FB13: Latenz am 2026-11-11 bestanden, `design/remote-control/CONCEPT.md` §3; die übrigen sind noch nicht gelaufen) in [MANUAL-TESTS.md](MANUAL-TESTS.md) auf echtem Handy und Windows-PC bestanden sind.

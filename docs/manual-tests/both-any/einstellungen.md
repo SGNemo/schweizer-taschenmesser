@@ -26,3 +26,7 @@ EN-E6. _Entwickler:_ die Kategorie erscheint nur im Dev-Preview-Build. ☐
 ### Handtests aus gemergten PRs (aus CHATS.md gesammelt, 2026-11-10)
 
 - **GM20 Komfort Einstellungen:** eine Woche Nutzung: Reizlast von Zahnrad und Schnellleiste. (#132, #150, #151, #153; vgl. ST-M1–ST-M4) ☐
+
+### QA-Runde 8 (docs/qa/round-8/PLAN.md)
+
+Q8-H11. Backup-Datei aus dem Gerätestatus auf einem frischen Gerät wiederherstellen (verschlüsselt und lesbar): Vorschau stimmt, Daten sind da; angehängte Unterlagen-Dateien fehlen mit Hinweis (bewusst nicht im Backup). ☐
