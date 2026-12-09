@@ -1052,7 +1052,7 @@ export interface ArrivalsSource {
   reveal(key: string): Promise<void>;
   /**
    * „Zu Unterlagen …“ (L1b): the bytes of a done arrival, only when `canFile` allows it; checked again by the source.
-   * Rejects with a short code: `gone`, `too-large`, `not-readable`. A source without it offers no such entry.
+   * Rejects with a short code: `gone`, `too-large`, `not-readable`, `busy-controlled`. A source without it offers no such entry.
    */
   read?(key: string): Promise<Blob>;
   /** The module's own page, where whatever the Eingang does not do happens (accepting a large file). */

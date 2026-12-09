@@ -483,7 +483,7 @@ export interface ExchangeService {
   /**
    * PC: „Zu Unterlagen …“ (L1b) – the bytes of a received, finished file; only a harmless type (`plain`) of at most
    * 10 MB, checked by the shell (`exchange_read`), refused while a phone controls mouse and keyboard. Rejects with a
-   * short code: `gone`, `too-large`, `not-readable`.
+   * short code: `gone`, `too-large`, `not-readable`, `busy-controlled` (only while a phone controls this PC).
    */
   readFile(token: string): Promise<Blob>;
   /** Phone: the share sheet for a received file. */

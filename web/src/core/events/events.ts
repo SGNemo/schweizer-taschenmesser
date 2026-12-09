@@ -90,9 +90,10 @@ export interface EventMap {
   };
   /**
    * A file that arrived (Downloads' „Zu Unterlagen …“, L1b) should become a document. The documents module keeps it in
-   * memory only and opens its „Neuer Eintrag“ dialog prefilled at `/vault?incoming=1`; nothing is stored before
-   * „Speichern“, and the file is dropped on „Abbrechen“, on leaving the page and when the app locks. `reply`: `ok` (held,
-   * the asker navigates), `too-large` (over the documents' limit). No reply while the documents module is off.
+   * memory only and opens its „Unterlage eintragen“ dialog prefilled at `/vault?incoming=1`; nothing is stored before
+   * that dialog's button, and the file is dropped on „Abbrechen“, on leaving the page, when the app locks and after 30 s
+   * if the page never opens. `reply`: `ok` (held, the asker navigates), `too-large` (over the documents' limit). No
+   * reply while the documents module is off or the app is locked.
    */
   'document.requested': { title: string; file: File; reply: (outcome: 'ok' | 'too-large') => void };
   /** Something is running low (pantry). The shopping list adds the item unless it is already open there. */

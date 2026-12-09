@@ -1,8 +1,8 @@
 /**
  * „Zu Unterlagen …“ (L1b): a file that arrived goes into the documents module as a copy, in two clicks. The bytes are
  * read here only after the click (from Rust, by job id or token: never a path), handed over by `document.requested`
- * and held in memory by the documents module, which opens its prefilled „Neuer Eintrag“ dialog; nothing is stored
- * before „Speichern“. The file stays where it is (copy, not move). Documents off: offered to switch on first, as the
+ * and held in memory by the documents module, which opens its prefilled „Unterlage eintragen“ dialog; nothing is
+ * stored before its button. The file stays where it is (copy, not move). Documents off: offered to switch on first, as the
  * browser does for Downloads.
  */
 import { bus } from '@/core/events';
@@ -16,6 +16,7 @@ import {
 import type { DownloadJob } from '@/core/platform/downloads';
 import { loadModuleStates } from '@/core/modules/activation';
 import { offerEnableModule } from '@/core/modules/offerEnable';
+import { whenServicesSettled } from '@/core/modules/servicesReady';
 import { useUiStore } from '@/stores/ui';
 import { tDownloads } from '@/strings.downloads';
 import { formatBytes } from './format';
@@ -49,7 +50,7 @@ export function readFailure(e: unknown): string {
   return words.notReadable;
 }
 
-/** One hand-over at a time: a second click while a file is read does nothing. */
+/** One hand-over at a time: any other click while a file is read does nothing (a read of ≤ 10 MB is short). */
 let inFlight = false;
 
 /** Reads, hands over and – once the documents hold the file – goes to their dialog. */
@@ -71,6 +72,8 @@ export async function fileToVault(
         return;
       }
       const file = new File([blob], name, { type: mimeOfName(name) || blob.type });
+      // the documents' service may still be starting (right after the app opened)
+      await whenServicesSettled();
       let answer: 'ok' | 'too-large' | undefined;
       await bus.emit('document.requested', {
         title: documentTitle(name),
@@ -80,8 +83,8 @@ export async function fileToVault(
       if (answer === 'ok') navigate('/vault?incoming=1');
       else if (answer === 'too-large')
         toast(tDownloads.toVault.failed.tooLarge(formatBytes(DOCUMENT_MAX_BYTES)));
-      // no answer although the module is on (it went off in between, or its service has not started): said, not
-      // offered again, so the switch-on offer never loops
+      // no answer although the module is on (it went off in between, or the app locked): said, not offered again,
+      // so the switch-on offer never loops
       else toast(tDownloads.toVault.failed.noAnswer);
     } finally {
       inFlight = false;

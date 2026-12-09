@@ -1,3 +1,4 @@
+import { useAppLock } from '@/core/applock/state';
 import { bus } from '@/core/events';
 import { settingsRepo, setSettings } from '@/core/settings/settings';
 import { dropIncoming, holdIncoming } from './incoming';
@@ -15,13 +16,15 @@ export async function carryOverSettings(): Promise<void> {
 }
 
 /**
- * Downloads' „Zu Unterlagen …“ (L1b, `document.requested`): the file is held in memory for the prefilled „Neuer
- * Eintrag“ dialog; nothing is stored before „Speichern“. A lock of the app drops it, and so does the module's stop.
+ * Downloads' „Zu Unterlagen …“ (L1b, `document.requested`): the file is held in memory for the prefilled „Unterlage
+ * eintragen“ dialog; nothing is stored before its button. A lock of the app drops it, and so does the module's stop;
+ * a hand-over that arrives while the app is locked (a read that outlasted the lock) is not taken at all.
  */
 export function listenForDocuments(): () => void {
-  const offRequested = bus.on('document.requested', (req) =>
-    req.reply(holdIncoming(req.title, req.file)),
-  );
+  const offRequested = bus.on('document.requested', (req) => {
+    if (useAppLock.getState().locked) return;
+    req.reply(holdIncoming(req.title, req.file));
+  });
   const offLocked = bus.on('app.locked', () => dropIncoming());
   return () => {
     offRequested();

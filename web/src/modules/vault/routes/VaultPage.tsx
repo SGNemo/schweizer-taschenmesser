@@ -129,7 +129,7 @@ export default function VaultPage() {
       { replace: true },
     );
 
-  // L1b: a file from Downloads („Zu Unterlagen …“), held in memory only (`../incoming`), opens „Neuer Eintrag“
+  // L1b: a file from Downloads („Zu Unterlagen …“), held in memory only (`../incoming`), opens „Unterlage eintragen“
   // prefilled. Leaving the page drops it; so does every way the dialog closes without „Speichern“.
   const incoming = useIncoming();
   useEffect(() => viewIncoming(), []);

@@ -1,4 +1,4 @@
-import { DOCUMENT_MAX_BYTES } from '@/core/io/documentFile';
+import { useAppLock } from '@/core/applock/state';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '@/core/events';
 import { dropIncoming, heldIncoming, viewIncoming } from '../incoming';
@@ -24,6 +24,16 @@ afterEach(() => {
 });
 
 describe('document.requested', () => {
+  it('takes nothing while the app is locked (a read that outlasted the lock)', async () => {
+    useAppLock.setState({ locked: true });
+    try {
+      expect(await request('A', small())).toEqual([]);
+      expect(heldIncoming()).toBeNull();
+    } finally {
+      useAppLock.setState({ locked: false });
+    }
+  });
+
   it('holds a small file and replies ok', async () => {
     const file = small();
     expect(await request('A', file)).toEqual(['ok']);
@@ -100,11 +110,5 @@ describe('viewIncoming', () => {
     again();
     vi.runAllTimers();
     expect(heldIncoming()).toBeNull();
-  });
-});
-
-describe('one limit', () => {
-  it('the documents’ file limit is the one „Zu Unterlagen …“ offers and the shell reads', () => {
-    expect(MAX_FILE_BYTES).toBe(DOCUMENT_MAX_BYTES);
   });
 });

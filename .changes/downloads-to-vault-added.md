@@ -9,6 +9,6 @@ en: “To Documents …” copies a finished file or one from the phone (picture
 type: added
 area: vault
 breaking: false
-de: Eine Datei aus Downloads öffnet „Unterlage eintragen“ vorausgefüllt (Titel = Dateiname, „Ohne Kategorie“). Erst der Klick darauf legt sie an; die Datei bleibt nur auf diesem Gerät.
-en: A file from Downloads opens “Add document” prefilled (title = file name, “No category”). Only a click on it creates the entry; the file stays on this device only.
+de: Eine Datei aus Downloads öffnet „Unterlage eintragen“ vorausgefüllt (Titel aus dem Dateinamen, „Ohne Kategorie“). Erst der Knopf darin legt sie an; die Datei bleibt nur auf diesem Gerät.
+en: A file from Downloads opens “Add document” prefilled (title from the file name, “No category”). Only its button creates the entry; the file stays on this device only.
 ---

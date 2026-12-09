@@ -1,7 +1,8 @@
 /**
  * A file handed over by `document.requested` (Downloads' „Zu Unterlagen …“, L1b), held in memory only until the
- * „Neuer Eintrag“ dialog saves or drops it. Never written anywhere before „Speichern“; dropped on „Abbrechen“, when the
- * page is left, when the app locks and when the module stops. One at a time: a new hand-over replaces the old one.
+ * „Unterlage eintragen“ dialog stores or drops it. Never written anywhere before its button; dropped on „Abbrechen“,
+ * when the page is left, when the app locks, when the module stops and after 30 s if its page never opens. One at a
+ * time: a new hand-over replaces the old one.
  */
 import { useSyncExternalStore } from 'react';
 import { MAX_FILE_BYTES } from './logic';
