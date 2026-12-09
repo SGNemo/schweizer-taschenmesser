@@ -1117,6 +1117,8 @@ export default function MapsPage() {
                   <Icon name={CATEGORY_ICON[p.category]} size={20} />
                 </span>
               }
+              // The row of the place whose card is open on the map (P7: list and detail stay linked).
+              current={selected?.place?.id === p.id}
               onOpen={() => show({ lat: p.lat, lon: p.lon, label: p.name, place: p })}
               onSwipeRight={() => navigateTo(p)}
               swipeRightLabel={tMaps.placesBar.navigate}

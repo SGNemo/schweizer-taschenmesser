@@ -466,5 +466,6 @@
 }
 /* The figures stand at the row's end next to its "⋯": the name may wrap instead of pushing the menu down. */
 .routeRow [data-row] {
+  flex-basis: 6rem;
   min-width: 6rem;
 }
