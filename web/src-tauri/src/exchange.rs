@@ -957,6 +957,26 @@ pub fn exchange_reveal(
         .map_err(|_| "failed".to_owned())
 }
 
+/// „Zu Unterlagen …“: the bytes of a received, finished file for a copy into the documents module
+/// – only a regular, harmless file (the same check as _Öffnen_, `exchange_files::openable`) of at
+/// most 10 MB (`crate::file_read`). A token in, bytes out, never a path. Like _Öffnen_ refused
+/// while a phone controls mouse and keyboard (remote control never moves files). Codes: `gone`,
+/// `too-large`, `not-readable`.
+#[tauri::command(async)]
+pub fn exchange_read(
+    app: AppHandle,
+    state: State<'_, ExchangeHost>,
+    token: String,
+) -> Result<tauri::ipc::Response, String> {
+    let disk = disk_of(&app, &state)?;
+    still_uncontrolled_in(&state, uncontrolled(&state)?)?;
+    crate::exchange_files::received(&disk, &token).ok_or(crate::file_read::GONE)?;
+    let path =
+        crate::exchange_files::openable(&disk, &token).ok_or(crate::file_read::NOT_READABLE)?;
+    let bytes = crate::file_read::read_capped(&path)?;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
 /// The files either way (the list of `exchange_status` alone, for progress notes).
 #[tauri::command(async)]
 pub fn exchange_files(app: AppHandle, state: State<'_, ExchangeHost>) -> Vec<FileView> {
