@@ -24,11 +24,18 @@ import {
   subscribe as measureSubscribe,
 } from '@/core/measure/recorder';
 import { reloadAndMeasure, startMeasure } from '@/layout/measure/measureActions';
+import {
+  ARRIVAL_FADES,
+  getSnapshot as arrivalSnapshot,
+  setDevArrival,
+  subscribe as arrivalSubscribe,
+  type ArrivalFade,
+} from '@/layout/arrival/devArrival';
 import { SEED_SCALES, type SeedScale } from '@/core/seed/types';
 import { availableManifests } from '@/core/modules/available';
 import { tDev } from '@/strings.dev';
 import { useUiStore } from '@/stores/ui';
-import { Button, Card, DangerZone, SelectField, Switch, TextField } from '@/ui';
+import { Button, Card, DangerZone, Segmented, SelectField, Switch, TextField } from '@/ui';
 import { RemoteLatencyProbe } from './RemoteLatencyProbe';
 import styles from './settings.module.css';
 
@@ -48,6 +55,7 @@ export default function DeveloperSection() {
   const [confirm, setConfirm] = useState('');
   const total = Object.values(counts ?? {}).reduce((a, b) => a + b, 0);
   const measuring = useSyncExternalStore(measureSubscribe, measureSnapshot).recording;
+  const arrival = useSyncExternalStore(arrivalSubscribe, arrivalSnapshot);
 
   async function run(label: string, action: () => Promise<string>) {
     setBusy(label);
@@ -182,6 +190,21 @@ export default function DeveloperSection() {
           </Button>
         </div>
         <p className={styles.muted}>{tDev.measure.shortcut}</p>
+
+        <h3>{tDev.arrival.title}</h3>
+        <p className={styles.muted}>{tDev.arrival.intro}</p>
+        <Segmented<ArrivalFade>
+          label={tDev.arrival.fade}
+          value={arrival.fade}
+          options={ARRIVAL_FADES.map((v) => ({ value: v, label: tDev.arrival.fades[v] }))}
+          onChange={(fade) => setDevArrival({ fade })}
+        />
+        <Switch
+          label={tDev.arrival.hold}
+          hint={tDev.arrival.holdHint}
+          checked={arrival.hold}
+          onChange={(hold) => setDevArrival({ hold })}
+        />
 
         <RemoteLatencyProbe />
 

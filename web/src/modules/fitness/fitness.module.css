@@ -63,37 +63,134 @@
   stroke-linejoin: round;
   color: var(--module-color);
 }
+/* F2: the week as seven plates (WeekPlates). Seven equal columns without a gap (the hover and pressed surfaces part
+   them), so each column keeps its 44 px hit area from a 360 px phone on; the plate shrinks inside it. */
 .plates {
-  display: flex;
-  gap: var(--space-2);
-  align-items: flex-end;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 .plate {
   display: grid;
   justify-items: center;
+  align-content: start;
   gap: var(--space-1);
-  font-size: var(--text-xs);
+  min-width: 0;
+  min-height: var(--touch);
+  padding: var(--space-2) 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
   color: var(--text);
+  font: inherit;
 }
-.plate svg circle {
+.plateFace {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-1);
+  width: 100%;
+  min-width: 0;
+}
+button.plate {
+  cursor: pointer;
+}
+button.plate:hover {
+  background: color-mix(in srgb, var(--surface-sunken) 60%, transparent);
+}
+button.plate:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* A chosen day is a surface and a weight (B7), never a frame; `aria-pressed` says it to a screen reader. */
+.plate[aria-pressed='true'] {
+  background: var(--surface-sunken);
+}
+.plate[aria-pressed='true'][data-today] .plateDay {
+  background: var(--surface);
+}
+.plate[aria-pressed='true'] .plateDay {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.plateDay {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.plate[data-today] .plateDay {
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-weight: var(--weight-bold);
+}
+.plateDisc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(3.5rem, 86%);
+  aspect-ratio: 1;
+}
+.plateDisc > * {
+  position: relative;
+}
+.plateDisc > .plateRing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.plateRing circle {
   fill: none;
   stroke: var(--border-strong);
-  stroke-width: 2;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
 }
-.plate[data-state='done'] svg circle:first-child {
+.plateDisc[data-state='done'] .plateRing circle {
   fill: var(--module-color);
   stroke: var(--module-color);
 }
-.plate[data-state='planned'] svg circle:first-child {
+.plateDisc[data-state='done'] .picto {
+  color: var(--surface);
+}
+.plateDisc[data-state='planned'] .plateRing circle {
   stroke: var(--module-color);
-  stroke-dasharray: 4 3;
+  stroke-dasharray: 5 4;
 }
-.plate svg .plateHole {
-  fill: var(--surface);
+/* The rest dash: a pause, drawn like the rest state of the day dots. */
+.plateRing .plateDash {
+  fill: none;
   stroke: var(--border-strong);
+  stroke-width: 2px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
 }
-.plate[data-today] {
-  font-weight: var(--weight-semibold);
+/* On a wide page (the stage of „Training“) the plates grow with their columns. */
+@container (min-width: 46rem) {
+  .plateDisc {
+    width: min(4.5rem, 86%);
+  }
+}
+.plate[data-today] .plateDisc[data-state='rest'] .plateRing circle {
+  stroke: var(--text-muted);
+}
+.plateFigure {
+  min-height: 1lh;
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+  text-align: center;
+}
+.plate[data-state='done'] .plateFigure {
+  color: var(--text);
+  font-weight: var(--weight-medium);
+}
+.plates[data-tidy] .plate {
+  padding-block: var(--space-1);
 }
 .catalogGroup {
   margin-top: var(--space-4);
@@ -208,20 +305,6 @@
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
 }
-.liveBanner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
-}
-.liveBanner p {
-  margin: 0;
-}
 /* Deep package 3: training plan. */
 .planList {
   list-style: none;
@@ -260,9 +343,6 @@
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-.todayPlan {
-  margin-bottom: var(--space-4);
-}
 /* Deep package 4: the week's charts, each with room for its title. */
 .weekCharts {
   display: grid;
@@ -271,4 +351,8 @@
 }
 .weekCharts:empty {
   display: none;
+}
+.plates[data-tidy] .plateFigure {
+  white-space: normal;
+  text-align: center;
 }

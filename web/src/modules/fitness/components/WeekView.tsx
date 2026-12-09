@@ -4,13 +4,14 @@ import { Bars } from '@/ui/charts';
 import { addDaysStr, formatDay, relativeDayLabel } from '@/core/time/dates';
 import { t } from '@/strings';
 import { Button, Icon, IconButton, ItemList, ItemRow } from '@/ui';
-import { kcalText } from '../data';
+import { kcalText, sessionTitle } from '../data';
 import { GROUPS } from '../catalog';
 import { weekDays, weekOf } from '../logic';
+import { stripDays } from '../routes/stage';
 import { loadByGroup } from '../progress';
 import { planDays } from '../plan';
 import type { Meal, Session, Template } from '../schema';
-import { WeekPlates } from './WeekPlates';
+import { WeekPlates, weekSentence } from './WeekPlates';
 import styles from '../fitness.module.css';
 import { tFitness } from '@/strings.fitness';
 
@@ -44,6 +45,7 @@ export function WeekView({
   const plan = to >= day ? planDays(templates, sessions, from > day ? from : day, to) : [];
   const planned = (date: string) =>
     plan.filter((p) => p.date === date).map((p) => tFitness.plan.week(p.template.title));
+  const strip = stripDays(from, sessions, plan, day, sessionTitle);
   const canGoBack = addDaysStr(from, -7) >= weekOf(loadedFrom, weekStart).from;
   const w = tFitness.week;
   const load = loadByGroup(sessions, { from, to }, [...GROUPS, 'other']);
@@ -96,8 +98,16 @@ export function WeekView({
           </Button>
         ) : null}
       </div>
-      {/* The module's drawing of the running week (it lay in the head before Identity 4.0). */}
-      {offset === 0 ? <WeekPlates day={day} weekStart={weekStart} sessions={sessions} /> : null}
+      {/* The module's drawing of the shown week (F2: every week, with the plan's days from today on). */}
+      <WeekPlates
+        days={strip}
+        day={day}
+        label={
+          offset === 0
+            ? weekSentence(strip)
+            : weekSentence(strip, w.range(formatDay(from, 'd. MMM'), formatDay(to, 'd. MMM')))
+        }
+      />
       <p className={styles.hint} data-testid="fitness-week-total">
         {w.total}: {line(total)}
       </p>
