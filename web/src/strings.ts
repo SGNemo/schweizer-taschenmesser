@@ -430,9 +430,10 @@ export const de = {
       timeZoneHint: 'Folgt der Uhr dieses Geräts.',
       formats: 'Zahlen und Datum',
       formatsHint: 'Schreibweise von Datum, Uhrzeit und Zahlen, nur auf diesem Gerät.',
-      formatsAuto: (example: string) => `Wie die Sprache (${example})`,
-      formatsExample: (date: string, amount: string) => `${date}, ${amount}`,
-      formatsRegion: (region: string, example: string) => `${region}: ${example}`,
+      formatsAuto: (region: string) => `Wie die Sprache – ${region}`,
+      formatsSample: (date: string, time: string, amount: string) =>
+        `${date} · ${time} · ${amount}`,
+      formatsSampleLabel: 'Beispiel:',
       fixedHint: 'Fest eingestellt',
     },
     rows: {
@@ -593,6 +594,8 @@ export const de = {
     },
     textSize: 'Textgröße',
     textSizeOptions: { small: 'Klein', normal: 'Normal', large: 'Groß', xlarge: 'Sehr groß' },
+    /** The type specimen on the text size tiles (CONCEPT S2). */
+    textSizeSpecimen: 'Aa',
     leading: 'Zeilenabstand',
     leadingOptions: { compact: 'Kompakt', normal: 'Normal', airy: 'Luftig' },
     color: 'Farben',
