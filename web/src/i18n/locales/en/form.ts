@@ -6,5 +6,6 @@ export const form: Strings['form'] = {
   date: 'Date',
   time: 'Time',
   required: 'Please fill in',
+  invalid: 'This entry does not fit',
   confirmDelete: 'Really delete?',
 };

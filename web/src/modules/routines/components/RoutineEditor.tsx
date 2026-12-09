@@ -38,7 +38,7 @@ import {
   turnDayOf,
 } from '../logic';
 import { routineRepo } from '../repo';
-import { DAYPARTS, type Daypart } from '../schema';
+import { DAYPARTS, NAME_MAX, NOTE_MAX, ROOM_MAX, type Daypart } from '../schema';
 import { ROUTINE_START_IDS, ROUTINE_STARTS, type RoutineStartId } from '../starts';
 import styles from './RoutineEditor.module.css';
 import { tRoutines } from '@/strings.routines';
@@ -201,7 +201,7 @@ function Fields({
   // „Im Plan · Di“ from the routine's own rule while it is shown in the plan (planner day room 2a, L5).
   const turnOn = existing ? turnDayOf(existing, today()) : undefined;
   return (
-    <Form onSubmit={() => void save()}>
+    <Form onSubmit={save}>
       {/* „Im Plan · Mi“ (planner hub 2, 10b): its own line under the dialog's title; the dialog closes on the tap. */}
       {existing ? (
         <PlanMark
@@ -245,6 +245,7 @@ function Fields({
       <TextField
         label={tRoutines.fields.name}
         placeholder={tRoutines.fields.namePlaceholder}
+        maxLength={NAME_MAX}
         value={name}
         onChange={(e) => {
           setName(e.target.value);
@@ -367,6 +368,7 @@ function Fields({
         <TextField
           label={tRoutines.fields.room}
           value={room}
+          maxLength={ROOM_MAX}
           onChange={(e) => setRoom(e.target.value)}
           list="routines-rooms"
           autoComplete="off"
@@ -400,6 +402,7 @@ function Fields({
           label={t.form.note}
           rows={3}
           value={note}
+          maxLength={NOTE_MAX}
           onChange={(e) => setNote(e.target.value)}
         />
       </AdvancedFields>

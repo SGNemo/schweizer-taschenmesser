@@ -1,5 +1,8 @@
 import {
   useId,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
   type InputHTMLAttributes,
   type ReactNode,
   type Ref,
@@ -48,17 +51,57 @@ function Field({
   );
 }
 
+type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+
+/** The message for a field the browser found invalid on submit: our own words, never the browser's language. */
+function invalidMessage(el: Control): string {
+  // A text the field set itself (`setCustomValidity`) is already ours; an empty required field asks to fill it in.
+  if (el.validity.customError) return el.validationMessage;
+  return el.validity.valueMissing ? t.form.required : t.form.invalid;
+}
+
+/**
+ * QA 8 F2: a field the browser finds invalid when its form is sent says so in its own error line (`role="alert"`)
+ * instead of the browser's bubble, which is easy to miss and speaks the system's language. The first such field
+ * of the form gets the focus, as the bubble would; the line goes once the field is changed. An `error` the form
+ * passes wins.
+ */
+function useInvalid<E extends Control>(
+  error: string | undefined,
+  onInvalid: ((e: FormEvent<E>) => void) | undefined,
+  onChange: ((e: ChangeEvent<E>) => void) | undefined,
+) {
+  const [own, setOwn] = useState('');
+  return {
+    error: error || own || undefined,
+    onInvalid: (e: FormEvent<E>) => {
+      onInvalid?.(e);
+      const el = e.currentTarget;
+      e.preventDefault();
+      setOwn(invalidMessage(el));
+      const first = el.form?.querySelector('input:invalid, textarea:invalid, select:invalid');
+      if (!el.form || first === el) el.focus();
+    },
+    onChange: (e: ChangeEvent<E>) => {
+      setOwn('');
+      onChange?.(e);
+    },
+  };
+}
+
 const describedBy = (id: string, hint?: string, error?: string) =>
   [hint ? `${id}-hint` : '', error ? `${id}-err` : ''].filter(Boolean).join(' ') || undefined;
 
 export function TextField({
   label,
   hint,
-  error,
+  error: errorProp,
   labelHidden,
   className,
   ref,
   suffix,
+  onInvalid,
+  onChange,
   ...rest
 }: BaseProps &
   InputHTMLAttributes<HTMLInputElement> & {
@@ -67,6 +110,8 @@ export function TextField({
     suffix?: string;
   }) {
   const id = useId();
+  const invalid = useInvalid(errorProp, onInvalid, onChange);
+  const error = invalid.error;
   const input = (
     <input
       id={id}
@@ -77,6 +122,8 @@ export function TextField({
       aria-invalid={error ? true : undefined}
       aria-describedby={describedBy(id, hint, error)}
       {...rest}
+      onInvalid={invalid.onInvalid}
+      onChange={invalid.onChange}
       placeholder={
         rest.placeholder ?? (rest.type === 'search' ? t.ui.searchPlaceholder : undefined)
       }
@@ -119,12 +166,16 @@ export function DateField({
 export function TextArea({
   label,
   hint,
-  error,
+  error: errorProp,
   labelHidden,
   className,
+  onInvalid,
+  onChange,
   ...rest
 }: BaseProps & TextareaHTMLAttributes<HTMLTextAreaElement>) {
   const id = useId();
+  const invalid = useInvalid(errorProp, onInvalid, onChange);
+  const error = invalid.error;
   return (
     <Field id={id} label={label} labelHidden={labelHidden} hint={hint} error={error}>
       <textarea
@@ -134,6 +185,8 @@ export function TextArea({
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, hint, error)}
         {...rest}
+        onInvalid={invalid.onInvalid}
+        onChange={invalid.onChange}
       />
     </Field>
   );
@@ -143,13 +196,17 @@ export function TextArea({
 export function SelectField({
   label,
   hint,
-  error,
+  error: errorProp,
   labelHidden,
   children,
   className,
+  onInvalid,
+  onChange,
   ...rest
 }: BaseProps & SelectHTMLAttributes<HTMLSelectElement> & { children: ReactNode }) {
   const id = useId();
+  const invalid = useInvalid(errorProp, onInvalid, onChange);
+  const error = invalid.error;
   return (
     <Field id={id} label={label} labelHidden={labelHidden} hint={hint} error={error}>
       <span className={styles.selectWrap}>
@@ -159,6 +216,8 @@ export function SelectField({
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(id, hint, error)}
           {...rest}
+          onInvalid={invalid.onInvalid}
+          onChange={invalid.onChange}
         >
           {children}
         </select>

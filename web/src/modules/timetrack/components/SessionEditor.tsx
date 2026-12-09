@@ -86,9 +86,12 @@ function Fields({
       pausedAt: running ? existing?.pausedAt : undefined,
       pausedDate: running ? existing?.pausedDate : undefined,
     };
-    const sameDayBackwards = !running && (data.endDate ?? date) === date && end <= start;
-    if (!sessionSchema.safeParse(data).success || sameDayBackwards || (data.endDate ?? date) < date)
-      return setError(t.errors.generic);
+    // QA 8 F4: a clear sentence for an end before the start, not „Etwas ist schiefgelaufen.“
+    if (!running && (data.endDate ?? date) < date)
+      return setError(tTimetrack.form.endDayBeforeStart);
+    if (!running && (data.endDate ?? date) === date && end <= start)
+      return setError(tTimetrack.form.endBeforeStart);
+    if (!sessionSchema.safeParse(data).success) return setError(t.errors.generic);
     if (existing) await sessionRepo.update(existing.id, changedFields(opened ?? existing, data));
     else await sessionRepo.create(data);
     onClose();
