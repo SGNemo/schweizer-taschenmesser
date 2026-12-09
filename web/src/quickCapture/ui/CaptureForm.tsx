@@ -10,7 +10,7 @@ import {
 import { useFocusSettings } from '@/core/settings/focus';
 import { now, today } from '@/core/time/now';
 import { t } from '@/strings';
-import { Button, Dialog } from '@/ui';
+import { Button, Dialog, useMediaQuery } from '@/ui';
 import { parseCapture, type CaptureFields, type CaptureType } from '../parser';
 import { splitCapture } from '../parser/split';
 import { useCaptureSettings } from '../settings';
@@ -154,12 +154,14 @@ export function CaptureForm({
   // The person picked the target in this sheet (not a preset like the mail dialog's `initialType`).
   // A target picked in this sheet that is final (decided at the moment of the pick, see `finalPick`).
   const [picked, setPicked] = useState(false);
+  // A type picked by hand at the chips holds for every line of a batch (QA round 8 N1, decisions/focus-principles.md);
+  // lines the parser reads keep their own target until then. „Einkauf“ also splits at commas.
+  const [allType, setAllType] = useState<CaptureType | undefined>();
   // Hand-picked targets of single rows in a multi-line capture, keyed by the row's text and how often
   // that text came before (two identical lines keep their own choice; lines may move).
   const [rowOverride, setRowOverride] = useState<
     Record<string, { type: CaptureType; final: boolean }>
   >({});
-  const [confirming, setConfirming] = useState(false);
   // „Als Ausgabe buchen“ on a line of a batch: that line in the single sheet, on top of this one.
   const [booking, setBooking] = useState<{ part: string; label: string } | undefined>();
   // The row whose target choice is open (rows show their target as text; a tap opens the choice).
@@ -174,6 +176,8 @@ export function CaptureForm({
   // „Mehr (n)“ opened: every type chip in view until the sheet closes (decision #856).
   const [typesOpen, setTypesOpen] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // „Strg+Enter …“ only where there is a keyboard (N4).
+  const keyboard = useMediaQuery('(hover: hover) and (pointer: fine)');
   // The booking toast outlives the sheet: its undo must know whether the sheet is still there.
   const mounted = useRef(true);
   const textRef = useRef(text);
@@ -186,9 +190,12 @@ export function CaptureForm({
       mounted.current = false;
     };
   }, []);
-  const formRef = useRef<HTMLFormElement>(null);
 
-  const parts = useMemo(() => (oneEntry ? [text] : splitCapture(text)), [text, oneEntry]);
+  const items = allType === 'list';
+  const parts = useMemo(
+    () => (oneEntry ? [text] : splitCapture(text, { items })),
+    [text, oneEntry, items],
+  );
   const multi = parts.length > 1;
   // One entry: the text as typed (a single line is read exactly as before the split existed).
   const single = parts.length === 1 && text.includes('\n') && !oneEntry ? parts[0]! : text;
@@ -242,6 +249,8 @@ export function CaptureForm({
     (c) => !singlePlan.amend || c.id === 'amount',
   );
   const specs = panel && type ? targetFor(type).fields : [];
+  // The single entry books money (`requiresConfirm`): its main button says „Buchen“ and that tap is the confirmation.
+  const books = !multi && !!type && !!targetFor(type).requiresConfirm;
   // A reminder noted on its open invoice needs nothing more than the line.
   const missing = singlePlan.amend ? {} : missingFields(specs, fields);
 
@@ -258,7 +267,8 @@ export function CaptureForm({
               fitness,
               place,
               breaks,
-              override: chosen?.type,
+              // A row's own pick wins over the type picked for all lines.
+              override: chosen?.type ?? allType,
             });
             // A payment reminder: noted on its open invoice, a ToDo „… prüfen“, or a new invoice. A target
             // picked by hand is final when the pick said so (`finalPick`, decided at the moment of the pick).
@@ -292,6 +302,7 @@ export function CaptureForm({
       multi,
       parts,
       rowOverride,
+      allType,
       lookups,
       states,
       focus.captureNoQuestion,
@@ -346,19 +357,15 @@ export function CaptureForm({
   // Closing the sheet (or saving, below) ends the draft; a killed app never gets here.
   useEffect(() => (keepDraft ? clearCaptureDraft : undefined), [keepDraft]);
 
-  useEffect(() => {
-    if (confirming) formRef.current?.querySelector<HTMLElement>('[data-confirm]')?.focus();
-  }, [confirming]);
-
   const change = (value: string) => {
     setText(value);
     if (keepDraft) writeCaptureDraft(value);
-    setConfirming(false);
     setError('');
     // A new prefix or a cleared field starts over; otherwise the user's manual choice sticks.
     if (!value.trim()) {
       setOverride(undefined);
       setPicked(false);
+      setAllType(undefined);
       setRowOverride({});
     }
   };
@@ -371,16 +378,20 @@ export function CaptureForm({
     const row = rows.find((r) => r.key === key);
     const final = row ? finalPick(next, row.readType, row.type, row.pending) : true;
     setRowOverride((o) => ({ ...o, [key]: { type: next, final } }));
-    setConfirming(false);
     setError('');
   };
 
-  const shownTypes = visibleTypes(pickable, type, typesOpen);
+  // Several lines: the chips pick for all of them, never a booking (a batch never books).
+  const chipTypes = multi ? rowTypes : pickable;
+  const chipType = multi ? allType : type;
+  const shownTypes = visibleTypes(chipTypes, chipType, typesOpen);
 
   const pick = (next: CaptureType) => {
     setOverride(next);
     setPicked(finalPick(next, result.type, singlePlan.type, singlePending));
-    setConfirming(false);
+    // A pick by hand holds for every line; single rows picked before follow it (N1).
+    setAllType(next);
+    setRowOverride({});
     setError('');
     // Another target asks anew: its messages only after the next attempt.
     setTried(false);
@@ -478,7 +489,8 @@ export function CaptureForm({
     return item.id && saved.existed === 'tombstone' ? saveItem({ ...item, id: undefined }) : saved;
   };
 
-  // `confirmed` only for the single sheet, after „Buchen“; a batch never passes it (and never books).
+  // `confirmed` only for the single sheet, whose main button reads „Buchen“ for a booking; a batch never passes it
+  // (and never books).
   const save = async (confirmed: boolean) => {
     if (busy || (!multi && !type)) return;
     setBusy(true);
@@ -496,8 +508,8 @@ export function CaptureForm({
       if (keepDraft) clearCaptureDraft();
       setOverride(undefined);
       setPicked(false);
+      setAllType(undefined);
       setRowOverride({});
-      setConfirming(false);
       inputRef.current?.focus();
     } catch (e) {
       if (e instanceof ChooseTarget) {
@@ -508,7 +520,6 @@ export function CaptureForm({
         }));
         setError(t.quickCapture.multi.dunningChoose(e.payee));
       } else setError(errorText(e));
-      setConfirming(false);
     } finally {
       setBusy(false);
     }
@@ -537,9 +548,11 @@ export function CaptureForm({
       // The missing fields say so at the field (the panel), not in one sentence for all.
       if (Object.keys(missing).length > 0) return setError('');
     }
-    if (targetFor(type).requiresConfirm && !confirming) {
+    // A booking: the main button already says „Buchen“, so this one tap books (N2, decisions/features-kopf-leer.md);
+    // an entry that cannot be built says why before anything is written.
+    if (books) {
       const problem = buildProblem(type, fields);
-      return problem ? setError(problem) : setConfirming(true);
+      if (problem) return setError(problem);
     }
     void save(true);
   };
@@ -586,7 +599,6 @@ export function CaptureForm({
   return (
     <>
       <form
-        ref={formRef}
         className={styles.form}
         data-keep-visible
         onSubmit={(e) => {
@@ -602,7 +614,12 @@ export function CaptureForm({
           rows={Math.min(6, text.split('\n').length)}
           onChange={(e) => change(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder={t.quickCapture.placeholder}
+          // The money example only where the finance module is on (N4).
+          placeholder={
+            available.includes('finance')
+              ? t.quickCapture.placeholder
+              : t.quickCapture.placeholderNoMoney
+          }
           aria-label={t.quickCapture.inputLabel}
           autoComplete="off"
           spellCheck={false}
@@ -735,25 +752,36 @@ export function CaptureForm({
             {t.quickCapture.inboxHint(t.quickCapture.target[fallbackType])}
           </p>
         ) : null}
-        {!multi && onOpenFull && type && fullFormPath(type, fields, text) && text.trim() ? (
+        {!multi &&
+        keyboard &&
+        onOpenFull &&
+        type &&
+        fullFormPath(type, fields, text) &&
+        text.trim() ? (
           <p className={styles.hint}>{t.quickCapture.fullFormHint}</p>
         ) : null}
 
-        {multi ? null : (
+        {multi && chipTypes.length === 0 ? null : (
           <div className={styles.types}>
-            {/* Five fixed chips and one for the selected type; the rest behind „Mehr (n)“ (decision #856). */}
-            <div className={styles.typeGroup} role="radiogroup" aria-label={t.quickCapture.title}>
+            {/* Five fixed chips and one for the selected type; the rest behind „Mehr (n)“ (decision #856).
+                With several lines they stay and pick for all lines (N1). */}
+            <div
+              className={styles.typeGroup}
+              role="radiogroup"
+              aria-label={multi ? t.quickCapture.multi.allLabel : t.quickCapture.title}
+              data-testid="capture-types"
+            >
               {shownTypes.shown.map((a) => (
                 <button
                   key={a}
                   type="button"
                   role="radio"
-                  aria-checked={a === type}
+                  aria-checked={a === chipType}
                   tabIndex={tabSwitchesType ? -1 : 0}
                   className={styles.type}
                   onClick={() => pick(a)}
                 >
-                  {typeLabel(a, fields.kind)}
+                  {typeLabel(a, multi ? undefined : fields.kind)}
                 </button>
               ))}
             </div>
@@ -779,38 +807,28 @@ export function CaptureForm({
             errors={tried ? missing : {}}
             onEdit={(next) => {
               setEdits((cur) => ({ ...cur, ...next }));
-              setConfirming(false);
               setError('');
             }}
           />
         ) : null}
 
         {beforeActions}
-        {confirming && type && !multi ? (
-          <div className={styles.draft} data-testid="capture-draft">
-            <p className={styles.hint}>{t.quickCapture.financeConfirm}</p>
-            <strong>{chips.find((c) => c.id === 'amount')?.label}</strong>
-            <span>{fields.title}</span>
-            <div className={styles.actions}>
-              <Button onClick={() => setConfirming(false)}>{t.actions.cancel}</Button>
-              <Button variant="primary" onClick={() => void save(true)} data-confirm>
-                {t.quickCapture.book}
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <div className={multi ? `${styles.actions} ${styles.actionsSticky}` : styles.actions}>
-            {onCancel ? <Button onClick={onCancel}>{t.actions.cancel}</Button> : null}
-            {/* Disabled for the moment module states load: which modules are on is not known yet. */}
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={busy || !text.trim() || !states || pending.length > 0}
-            >
-              {multi ? t.quickCapture.multi.saveAll(rows.length) : t.quickCapture.save}
-            </Button>
-          </div>
-        )}
+        <div className={multi ? `${styles.actions} ${styles.actionsSticky}` : styles.actions}>
+          {onCancel ? <Button onClick={onCancel}>{t.actions.cancel}</Button> : null}
+          {/* Disabled for the moment module states load: which modules are on is not known yet. */}
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={busy || !text.trim() || !states || pending.length > 0}
+            data-testid="capture-submit"
+          >
+            {multi
+              ? t.quickCapture.multi.saveAll(rows.length)
+              : books
+                ? t.quickCapture.book
+                : t.quickCapture.save}
+          </Button>
+        </div>
         {error ? (
           <p className={styles.error} role="alert">
             {error}
@@ -818,7 +836,7 @@ export function CaptureForm({
         ) : null}
       </form>
       {booking !== undefined ? (
-        // The single sheet with the line: draft and „Buchen“ as always; booked, the line leaves the batch.
+        // The single sheet with the line: its main button „Buchen“ books; booked, the line leaves the batch.
         <Dialog open onClose={() => setBooking(undefined)} title={booking.label} size="roomy">
           <CaptureForm
             initialText={booking.part}

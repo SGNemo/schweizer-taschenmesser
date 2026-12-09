@@ -46,7 +46,8 @@ test('three lines become three entries in one click, and "Rückgängig" takes al
   await expect(list).toHaveCount(3);
   await expect(list.nth(2)).toContainText('9:00 Uhr');
   await expect(page.getByTestId('capture-row-target').nth(2)).toHaveAttribute('data-type', 'event');
-  await expect(page.getByRole('radio')).toHaveCount(0);
+  // The type chips stay with several lines (QA round 8 N1), nothing picked: each line keeps its own target.
+  await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
   const results = await new AxeBuilder({ page })
     .include('[data-testid="capture-rows"]')
     .withTags(['wcag2a', 'wcag2aa'])

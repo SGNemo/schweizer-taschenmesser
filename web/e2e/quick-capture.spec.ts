@@ -92,14 +92,17 @@ test('a doubtful input is not saved until the user chooses (question on)', async
   await expect(page.getByText('Gespeichert in Kalender')).toBeVisible();
 });
 
-test('finance stays a draft until it is confirmed', async ({ page }) => {
+test('an expense books with one tap on the main button „Buchen“ (QA round 8 N2)', async ({
+  page,
+}) => {
   await page.goto('/?capture=1');
   await input(page).fill('$ 12,50 Mittagessen');
   await expect(page.getByTestId('capture-chips')).toContainText('Ziel: Finanzen');
-  await input(page).press('Enter');
-  await expect(page.getByTestId('capture-draft')).toContainText('12,50');
+  // Nothing is booked while typing; no „Speichern“, no second box: the main button names the booking.
   expect(await rows(page, 'finance_transaction')).toHaveLength(0);
-  await page.getByRole('button', { name: 'Buchen' }).click();
+  await expect(page.getByRole('button', { name: 'Speichern', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Buchen', exact: true }).click();
+  await expect(page.getByTestId('capture-draft')).toHaveCount(0);
   await expect(page.getByText('Gespeichert in Finanzen')).toBeVisible();
   const [tx] = await rows(page, 'finance_transaction');
   expect(tx).toMatchObject({ amountMinor: 1250, kind: 'expense', payee: 'Mittagessen' });

@@ -4,6 +4,7 @@ export const quickCapture: Strings['quickCapture'] = {
   title: 'Quick capture',
   inputLabel: 'What would you like to note down?',
   placeholder: 'e.g. “Tanken 62,40, morgen 9 Uhr Kunde anrufen” (German for now)',
+  placeholderNoMoney: 'e.g. “Brot kaufen, morgen 9 Uhr Kunde anrufen” (German for now)',
   save: 'Save',
   book: 'Record',
   type: {
@@ -81,7 +82,6 @@ export const quickCapture: Strings['quickCapture'] = {
   inboxHint: (target: string) => `Goes to “${target}”. You can sort it later.`,
   fullFormHint: 'Ctrl+Enter opens the full form.',
   moreTypes: (n: number) => `More (${n})`,
-  financeConfirm: 'Finance entries are only recorded after you confirm.',
   saved: (name: string) => `Saved in ${name}`,
   undo: 'Undo',
   undone: 'Undone.',
@@ -131,6 +131,7 @@ export const quickCapture: Strings['quickCapture'] = {
     lineHint: 'One line = one entry',
     shiftEnter: 'Shift+Enter: new line. One line = one entry.',
     listLabel: (n: number) => `Preview: ${n} entries`,
+    allLabel: 'Type for all lines',
     rowTarget: (text: string) => `Target for “${text}”`,
     choose: 'Please choose',
     inbox: 'Inbox',

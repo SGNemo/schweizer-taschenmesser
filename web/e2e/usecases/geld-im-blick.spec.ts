@@ -47,7 +47,7 @@ const HIGHER = ['duplicates'];
 
 /**
  * The measured state, 2026-11-28 on `develop` (8d1eb56fb). A: the global „Neu“, one typed line „Bäckerei 12,90“ (the
- * field reads it as an expense by itself), „Speichern“, then „Buchen“ (finance entries only after a confirmation); a
+ * field reads it as an expense by itself), then the main button „Buchen“ (one tap, QA round 8 N2); a
  * bare „12,90“ is refused („Der Eintrag ist unvollständig“), and the booking gets no category; „Neu“ is the same from
  * both views. B and C: in „Ausführlich“ the month card shows „Frei bis Monatsende“ at once; in „Ruhig“ the money cards
  * wait behind „Mehr anzeigen“ (one tap more); the budget card shows percent only, the euros left are on the Budgets
@@ -608,9 +608,8 @@ async function expensePath(page: Page, isMobile: boolean, view: View) {
     await expect(dialog.getByText(/Ausgabe 12,90\s€/).first()).toBeVisible();
     const expense = dialog.getByRole('radio', { name: 'Ausgabe' });
     if (!(await expense.isChecked())) await hand.tap(expense, 'Ausgabe');
-    await hand.tap(dialog.getByRole('button', { name: 'Speichern', exact: true }), 'Speichern');
-    const confirm = dialog.getByRole('button', { name: 'Buchen', exact: true });
-    if (await appears(confirm)) await hand.tap(confirm, 'Buchen');
+    // An expense: the main button itself says „Buchen“ and books with this one tap (QA round 8 N2).
+    await hand.tap(dialog.getByRole('button', { name: 'Buchen', exact: true }), 'Buchen');
     await expect(dialog).toHaveCount(0);
   }
   type Booking = { id: string; amountMinor: number; kind: string; categoryId?: string };
@@ -640,11 +639,12 @@ test('A Ausgabe eintragen', async ({ page, isMobile }, info) => {
     const probe = page.getByRole('dialog', { name: 'Neu eintragen' });
     await probe.getByRole('radio', { name: 'Ausgabe' }).click();
     await probe.getByRole('textbox', { name: 'Was möchtest du festhalten?' }).fill('12,90');
-    await probe.getByRole('button', { name: 'Speichern', exact: true }).click();
+    // The main button books („Buchen“, one tap): a bare amount is taken when no message refuses it.
+    await probe.getByRole('button', { name: 'Buchen', exact: true }).click();
     const refused = await appears(probe.getByRole('alert'), 1500);
-    const takes = !refused && (await appears(probe.getByRole('button', { name: 'Buchen' }), 1500));
-    amountOnly = takes ? 'ja' : 'nein';
-    await probe.getByRole('button', { name: 'Abbrechen', exact: true }).click();
+    amountOnly = refused ? 'nein' : 'ja';
+    const cancel = probe.getByRole('button', { name: 'Abbrechen', exact: true });
+    if (await cancel.isVisible()) await cancel.click();
     await expect(probe).toHaveCount(0);
   }
   await backSettled(page);
