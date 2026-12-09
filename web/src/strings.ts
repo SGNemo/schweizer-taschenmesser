@@ -2855,8 +2855,8 @@ export const de = {
         `${income} kommt am ${date} · für ${n === 1 ? '1 Tag' : `${n} Tage`}`,
       lineUntilNoIncome: (n: number) =>
         `Gerechnet bis Monatsende · für ${n === 1 ? '1 Tag' : `${n} Tage`}`,
-      /** QA 7 G2: the figure past 0, instead of a clamped 0,00 €. */
-      over: (amount: string) => `${amount} über`,
+      /** QA 7 G2, QA 8 G1: the figure past 0, instead of a clamped 0,00 € („über“ read like „übrig“). */
+      over: (amount: string) => `${amount} fehlen`,
       lineZero: (date: string) => `Bis zum ${date} ist alles verplant.`,
       lineBelow: (date: string, amount: string) =>
         `Bis zum ${date} ist ${amount} mehr verplant, als da ist.`,
@@ -2900,6 +2900,9 @@ export const de = {
       srHiddenRow: (name: string) => `${name}: ausgeblendet`,
       empty: 'Noch kein Konto. Ein Kontostand reicht für die erste Zahl.',
       emptyAction: 'Konto anlegen',
+      /** QA 8 G1: bookings, but no balance ever entered: one sentence and one button instead of the figure. */
+      noBalance: 'Noch kein Kontostand eingetragen. Mit ihm rechnet Nemo aus, was dir frei bleibt.',
+      noBalanceAction: 'Kontostand eintragen',
     },
     settings: {
       check: '„Passt das?“ auf der Karte',

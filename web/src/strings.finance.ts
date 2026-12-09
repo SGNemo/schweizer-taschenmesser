@@ -295,7 +295,9 @@ export const deFinance = {
     setAside: 'Zurückgelegt',
     goalOn: (goal: string, account: string) => `${goal} (liegt auf: ${account})`,
     total: (date: string) => `Noch frei bis ${date}`,
-    perDay: (n: number) => `geteilt durch ${n === 1 ? '1 Tag' : `${n} Tage`} → heute`,
+    /** QA 8 G1: the sentence names what is divided and by how many days; today's spending comes off after. */
+    perDay: (amount: string, n: number, spent?: string) =>
+      `${amount} geteilt durch ${n === 1 ? '1 Tag' : `${n} Tage`}${spent ? `, minus ${spent} schon ausgegeben` : ''} → heute`,
     perWeek: (weekEnd: string, n: number) =>
       `bis ${weekEnd} (${n === 1 ? '1 Tag' : `${n} Tage`}) → diese Woche`,
     waitingTotal: 'Noch da',
@@ -321,17 +323,22 @@ export const deFinance = {
     doneHidden: (category?: string) => (category ? `Erfasst · ${category}` : 'Erfasst'),
     chips: 'Kategorie wählen',
     change: 'Ändern',
-    srDone: (amount: string, category: string, free: string) =>
-      `${amount} erfasst als ${category}. Noch frei heute: ${free}`,
-    srDoneBare: (amount: string, free: string) => `${amount} erfasst. Noch frei heute: ${free}`,
+    /** `free` is left out while no balance is entered (QA 8 G1): there is no figure to say. */
+    srDone: (amount: string, category: string, free?: string) =>
+      `${amount} erfasst als ${category}.${free ? ` Noch frei heute: ${free}` : ''}`,
+    srDoneBare: (amount: string, free?: string) =>
+      `${amount} erfasst.${free ? ` Noch frei heute: ${free}` : ''}`,
     srCategory: (category: string) => `Kategorie ${category}`,
-    srUndone: (free: string) => `Rückgängig gemacht. Noch frei heute: ${free}`,
+    srUndone: (free?: string) => `Rückgängig gemacht.${free ? ` Noch frei heute: ${free}` : ''}`,
   },
   page: {
     counts: 'Zählt zum Ausgeben',
     countsHint: 'Der Stand dieses Kontos fließt in „Noch frei“ ein. Sparkonten sind anfangs aus.',
     /* Package 6: the finance page (COPY §9). */
     freeBlock: 'Noch frei',
+    /** QA 8 G2: the month's sums on top of "Monat", above "Noch frei". */
+    monthSums: (month: string, spent: string, earned: string) =>
+      `Ausgegeben im ${month} ${spent} · Eingenommen ${earned}`,
     howBlock: 'So entsteht die Zahl',
     comingEmpty: (date: string) => `Bis zum ${date} ist nichts Geplantes eingetragen.`,
     comingSum: (amount: string) => `Zusammen ${amount}`,

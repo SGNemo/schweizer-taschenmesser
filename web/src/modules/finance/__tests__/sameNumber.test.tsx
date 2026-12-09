@@ -81,7 +81,7 @@ describe('card and page show one figure', () => {
         both();
         const card = within(screen.getByTestId('card-host'));
         const page = within(screen.getByTestId('page-host'));
-        // Past 0 the figure says "… über" (QA 7 G2), else the amount.
+        // Past 0 the figure says "… fehlen" (QA 7 G2), else the amount.
         const want = figureText(current!.free, view, (m) => formatMoney(m, 'EUR')).text;
         await waitFor(() => expect(card.getByTestId('free-figure').textContent).toContain(want));
         await waitFor(() =>
