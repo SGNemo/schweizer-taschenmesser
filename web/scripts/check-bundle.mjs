@@ -5,9 +5,10 @@
  * node:zlib) and the largest lazy chunks, the precache list of the service worker, and compares the numbers with
  * scripts/bundle-budget.json. Pure logic: scripts/lib/bundleReport.ts (gate: `budgetGate`).
  *
- * Locally a warning only (exit 0). CI runs it with `--enforce` and then it blocks: the critical path of the main
- * entry (`criticalGzip`, `criticalRequests`) over its limit fails, and so does a raise of those limits over the
- * base budget without the PR label `bundle-budget` and a new `reason`. Precache numbers stay warnings.
+ * Locally a warning only (exit 0). On pull requests CI runs it with `--enforce` and then it blocks: the critical
+ * path of the main entry (`criticalGzip`, `criticalRequests`) over its limit fails, and so does a raise of those
+ * limits over the base budget without the PR label `bundle-budget` and a new `reason`. Other CI events (push,
+ * nightly, dispatch) only warn. Precache numbers stay warnings.
  * How to fix or accept: docs/HOW-TO.md.
  *
  *   npm run check:bundle                     build + report + budget (exit 0 even when over budget)
@@ -33,6 +34,7 @@ import { gzipSync } from 'node:zlib';
 import {
   BLOCKING_METRICS,
   BUDGET_LABEL,
+  MIN_REASON_LENGTH,
   budgetGate,
   budgetLimit,
   compareBudget,
@@ -68,11 +70,13 @@ const onActions = Boolean(process.env.GITHUB_ACTIONS);
 const raiseHint = `raise the budget on purpose with \`npm run check:bundle -- --baseline --reason "<why>"\`, commit scripts/bundle-budget.json and add the PR label \`${BUDGET_LABEL}\` (docs/HOW-TO.md).`;
 const overHint = `Fix: make the critical path smaller, or ${raiseHint} If this change did not grow the start path, the limit was reached by earlier merges: raise the budget the same way with a reason saying so, or leave it to the maintainer.`;
 const labelHint = `Fix: add the label \`${BUDGET_LABEL}\` to the pull request, then re-run the job "Web static" (labelling starts no new run; do not push to restart CI).`;
-const reasonHint = `Fix: run \`npm run check:bundle -- --baseline --reason "<why>"\` with a new one-line reason (at least 10 characters) and commit scripts/bundle-budget.json.`;
+const reasonHint = `Fix: run \`npm run check:bundle -- --baseline --reason "<why>"\` with a new one-line reason (at least ${MIN_REASON_LENGTH} characters) and commit scripts/bundle-budget.json.`;
 const setupHint =
   'Fix: the measured build has to be made with VITE_BUNDLE_REPORT=1 (check-bundle.mjs does that unless --dir/--no-build) and the budget file has to exist.';
 const fileHint =
   'Fix: repair the budget file (valid JSON with a number in every field): resolve the merge conflict, or rewrite it with `npm run check:bundle -- --baseline --reason "<why>"`.';
+const baseHint =
+  'Fix: the budget file of the base branch is broken; it has to be fixed on develop, ask the maintainer.';
 const annotate = (level, message) => {
   if (onActions)
     console.log(
@@ -90,14 +94,21 @@ function fail(errors, hints) {
   process.exit(1);
 }
 
-/** Reads a JSON file; undefined when missing. Invalid JSON: exit 1 with `--enforce`, else exit 0. */
-function readJson(path) {
+/**
+ * Reads a JSON file; undefined when missing. Invalid JSON: undefined with a note when `tolerant` (--baseline
+ * overwrites it), else exit 1 with `--enforce` (closing `hint`) and exit 0 without.
+ */
+function readJson(path, { hint = fileHint, tolerant = false } = {}) {
   if (!existsSync(path)) return undefined;
   try {
     return JSON.parse(readFileSync(path, 'utf8'));
   } catch {
     const message = `${path} is not valid JSON (merge conflict?).`;
-    if (enforce) fail([message], [fileHint]);
+    if (tolerant) {
+      console.log(`Note: ${message} Treated as absent and overwritten.`);
+      return undefined;
+    }
+    if (enforce) fail([message], [hint]);
     console.error(message);
     process.exit(0);
   }
@@ -255,7 +266,7 @@ const measured = {
   precacheBytes,
 };
 if (has('--baseline')) {
-  const old = readJson(budgetPath);
+  const old = readJson(budgetPath, { tolerant: true });
   const reason = reasonArg?.trim() || old?.reason;
   const next = makeBudget(measured, old?.tolerancePercent);
   writeFileSync(budgetPath, `${JSON.stringify(reason ? { ...next, reason } : next, null, 2)}\n`);
@@ -265,7 +276,7 @@ if (has('--baseline')) {
     const raised = old && BLOCKING_METRICS.some((m) => budgetLimit(next, m) > budgetLimit(old, m));
     if (raised) {
       console.warn(
-        `WARNING: this raises the critical-path limit without \`--reason\`: CI will reject it. Run again with \`--reason "<why>"\` and add the PR label \`${BUDGET_LABEL}\`.`,
+        `WARNING: this raises the critical-path limit without \`--reason\`: CI rejects a raised budget without a new \`--reason\`. Run again with \`--reason "<why>"\` and add the PR label \`${BUDGET_LABEL}\`.`,
       );
     }
   }
@@ -279,7 +290,8 @@ const lines = compareBudget(budget, measured);
 console.log(`\n${formatBudget(lines)}`);
 
 if (enforce) {
-  const base = basePath === undefined ? undefined : readJson(resolve(web, basePath));
+  const base =
+    basePath === undefined ? undefined : readJson(resolve(web, basePath), { hint: baseHint });
   if (basePath !== undefined && !base) {
     console.log(`\nNote: no base budget at ${basePath}; raises of the budget are not checked.`);
   }
@@ -294,18 +306,20 @@ if (enforce) {
       errors.some((e) => e.includes('no label')) && labelHint,
       errors.some((e) => e.includes('`reason`')) && reasonHint,
     ].filter(Boolean);
-    fail(errors, hints.length ? hints : [fileHint]);
+    if (errors.some((e) => e.startsWith('The base budget is invalid'))) hints.push(baseHint);
+    if (errors.some((e) => e.startsWith('The bundle budget is invalid'))) hints.push(fileHint);
+    fail(errors, hints);
   }
   console.log(
     `\nBundle budget: critical path within the limit${accepted ? ` (label \`${BUDGET_LABEL}\` set)` : ''}.`,
   );
 } else if (lines.some((l) => l.over && BLOCKING_METRICS.includes(l.metric))) {
-  const message = `critical path over the limit: CI will fail on the pull request. Make it smaller, or ${raiseHint}`;
+  const message = `critical path over the limit: pull requests fail in CI. Make it smaller, or ${raiseHint}`;
   console.warn(`\nWARNING: ${message}`);
   annotate('warning', message);
 } else if (lines.some((l) => l.over) || leaked.length) {
   const message =
-    'precache over budget (warning only, CI stays green). Intended? Run `npm run check:bundle -- --baseline` and commit scripts/bundle-budget.json.';
+    'precache over budget (warning only, CI stays green). Intended? Run `npm run check:bundle -- --baseline --reason "<why>"` and commit scripts/bundle-budget.json.';
   console.warn(`\nWARNING: ${message}`);
   annotate('warning', message);
 }
