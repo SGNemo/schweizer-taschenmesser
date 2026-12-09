@@ -3,7 +3,8 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { CATALOG, GROUPS, PATTERNS, catalogName, catalogNames, patternOf } from '../catalog';
 import { ExercisePicto } from '../components/ExercisePicto';
-import { WeekPlates } from '../components/WeekPlates';
+import { WeekPlates, weekSentence } from '../components/WeekPlates';
+import { stripDays } from '../routes/stage';
 
 describe('fitness catalogue', () => {
   it('has about forty exercises in eight groups, every name unique', () => {
@@ -41,23 +42,22 @@ describe('fitness catalogue', () => {
 
 describe('plate week', () => {
   it('fills days with training, outlines plans ahead and says it in words', () => {
-    render(
-      <WeekPlates
-        day="2026-11-04"
-        weekStart={1}
-        sessions={[
-          { date: '2026-11-02' },
-          { date: '2026-11-03', planned: true },
-          { date: '2026-11-06', planned: true },
-        ]}
-      />,
+    const days = stripDays(
+      '2026-11-02',
+      [
+        { date: '2026-11-02', exercises: [] },
+        { date: '2026-11-03', planned: true, exercises: [] },
+        { date: '2026-11-06', planned: true, exercises: [] },
+      ],
+      [],
+      '2026-11-04',
+      () => '',
     );
+    render(<WeekPlates days={days} day="2026-11-04" label={weekSentence(days)} />);
     const plates = screen.getByTestId('fitness-plates');
-    const states = [...plates.querySelectorAll('[data-state]')].map((e) =>
-      e.getAttribute('data-state'),
-    );
+    const states = [...plates.children].map((e) => e.getAttribute('data-state'));
     // A plan whose day has passed is no outline (nothing reads as „missed“).
-    expect(states).toEqual(['done', 'none', 'none', 'none', 'planned', 'none', 'none']);
+    expect(states).toEqual(['done', 'rest', 'rest', 'rest', 'planned', 'rest', 'rest']);
     expect(plates.getAttribute('aria-label')).toBe(
       'Diese Woche trainiert: Montag; geplant: Freitag',
     );

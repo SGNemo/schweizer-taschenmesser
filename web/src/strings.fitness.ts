@@ -147,6 +147,13 @@ export const deFitness = {
       ]
         .filter(Boolean)
         .join('; '),
+    past: (range: string, trained: string, planned: string) =>
+      [
+        trained ? `${range} trainiert: ${trained}` : `${range}: kein Training eingetragen`,
+        planned ? `geplant: ${planned}` : '',
+      ]
+        .filter(Boolean)
+        .join('; '),
   },
   goal: {
     open: 'Tagesziel',
@@ -299,10 +306,59 @@ export const deFitness = {
     },
     applied: (n: number) =>
       n === 1 ? 'Plan angelegt: 1 Vorlage.' : `Plan angelegt: ${n} Vorlagen.`,
-    today: (title: string) => `Heute laut Plan: ${title}`,
-    start: 'Anfangen',
-    startFor: (title: string) => `${title} anfangen`,
+    start: 'Starten',
+    startFor: (title: string) => `${title} starten`,
     week: (title: string) => `laut Plan: ${title}`,
+  },
+  /** F2 (CONCEPT ui-ideas-2026-12): the week strip on „Training“, the „Als Nächstes“ card, session cards. */
+  stage: {
+    label: 'Diese Woche',
+    strip: 'Tage dieser Woche',
+    day: (day: string, state: string) => `${day}: ${state}`,
+    dayPlanned: (title: string, time: string) =>
+      time ? `geplant: ${title}, ${time}` : `geplant: ${title}`,
+    dayRest: 'nichts eingetragen',
+    planned: 'geplant',
+    rest: '–',
+    showAll: 'Alle Tage',
+    dayEmpty: 'An diesem Tag ist nichts eingetragen.',
+    dayList: (day: string) => `Einheiten am ${day}`,
+  },
+  next: {
+    label: 'Als Nächstes',
+    when: (day: string, time: string) =>
+      time ? `Als Nächstes · ${day} · ${time}` : `Als Nächstes · ${day}`,
+    plan: 'Heute laut Plan',
+    progress: 'Übungen dieser Einheit',
+  },
+  card: {
+    time: 'Zeit',
+    exercises: 'Übungen',
+    volume: 'Volumen',
+    when: (day: string, time: string) => (time ? `${day} · ${time}` : day),
+    planned: (when: string) => `geplant · ${when}`,
+    more: (n: number) => `+${n}`,
+    moreLabel: (n: number) => (n === 1 ? 'und 1 weitere Übung' : `und ${n} weitere Übungen`),
+    list: 'Einheiten',
+  },
+  weeks: {
+    this: 'Diese Woche',
+    last: 'Letzte Woche',
+  },
+  food: {
+    ring: 'Heute gegessen',
+    unit: 'kcal',
+    of: (goal: string) => `von ${goal}`,
+    pastGoal: (goal: string) => `Ziel ${goal}`,
+    setGoal: 'Tagesziel festlegen',
+    nothing: 'Heute noch nichts eingetragen.',
+    parts: {
+      morning: 'Morgens',
+      midday: 'Mittags',
+      afternoon: 'Nachmittags',
+      evening: 'Abends',
+      none: 'Ohne Uhrzeit',
+    },
   },
 } as const;
 
