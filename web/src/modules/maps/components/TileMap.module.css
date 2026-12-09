@@ -160,7 +160,7 @@
   left: var(--space-3);
   right: var(--space-3);
   /* Above the phone's sheet when one lies over the map (`--sheet-cover` from the page). */
-  bottom: calc(var(--space-6) + var(--sheet-cover, 0px));
+  bottom: calc(var(--space-6) + var(--sheet-cover, 0px) + var(--card-cover, 0px));
   margin: 0;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);

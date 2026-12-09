@@ -170,7 +170,13 @@ function PlanCard({ shown, onHide }: { shown: Shown; onHide: () => void }) {
       aria-label={route.name}
       aria-live="polite"
     >
-      <RouteHead route={route} distance={plan?.distance} seconds={plan?.duration} />
+      {/* Until the plan is there, the rough figures (straight line, average speed), marked "ca.". */}
+      <RouteHead
+        route={route}
+        distance={plan?.distance ?? distanceMeters(route.from, route.to)}
+        seconds={plan?.duration ?? roughSeconds(route.mode, distanceMeters(route.from, route.to))}
+        rough={!plan}
+      />
       {message ? <p className={styles.note}>{message}</p> : null}
       {plan ? (
         <>
@@ -416,6 +422,7 @@ export default function MapsPage() {
   const [shown, setShown] = useState<Shown>();
   const [trip, setTrip] = useState<Trip>();
   // What a calculation found per route (this visit only): its row shows those figures instead of the rough ones.
+  // Keyed by the route's id and `updatedAt`: an edited route shows its rough figures again (S2, K1b review).
   const [measured, setMeasured] = useState<Record<string, { distance?: number; seconds: number }>>(
     {},
   );
@@ -555,8 +562,14 @@ export default function MapsPage() {
 
   /** A pin tapped on the map: its card opens, the map moves only if the card would cover the pin (S13). */
   function pickPlace(p: Stored<Place>) {
-    setSelected({ lat: p.lat, lon: p.lon, label: p.name, place: p });
-    setFocus({ keep: { lat: p.lat, lon: p.lon }, base: camera });
+    pickPoint({ lat: p.lat, lon: p.lon, label: p.name, place: p });
+  }
+
+  /** A pin or a point tapped on the map: on the phone the sheet goes down, so the card can show. */
+  function pickPoint(s: Selection) {
+    setSelected(s);
+    setFocus({ keep: { lat: s.lat, lon: s.lon }, base: camera });
+    if (!split && sheetUp) setView('map');
   }
 
   /** A point on the map: the map moves there; the phone's sheet goes down so the map has the room. */
@@ -661,7 +674,10 @@ export default function MapsPage() {
       await requireNotice('maps-route');
       const plan = await fetchPlan(r.mode, [r.from, ...r.via, r.to], { template: routingUrl });
       setShown({ route: r, status: 'ok', plan });
-      setMeasured((m) => ({ ...m, [r.id]: { distance: plan.distance, seconds: plan.duration } }));
+      setMeasured((m) => ({
+        ...m,
+        [`${r.id}@${r.updatedAt}`]: { distance: plan.distance, seconds: plan.duration },
+      }));
       setFocus({ points: plan.line });
     } catch (e) {
       const why = e instanceof MapsError ? e.message : 'error';
@@ -684,7 +700,7 @@ export default function MapsPage() {
       setTrip({ route: r, name: r.name, status: 'ok', options, index: 0 });
       setMeasured((m) => ({
         ...m,
-        [r.id]: { seconds: Math.min(...options.map((o) => o.duration)) },
+        [`${r.id}@${r.updatedAt}`]: { seconds: Math.min(...options.map((o) => o.duration)) },
       }));
       setFocus({ points: connectionPath(options[0]!) });
     } catch (e) {
@@ -934,7 +950,14 @@ export default function MapsPage() {
                   <p className={styles.cardTitle}>{title}</p>
                   {fact && fact !== title ? <p className={styles.fact}>{fact}</p> : null}
                 </div>
-                <IconButton label={tMaps.map.clear} onClick={() => setSelected(undefined)}>
+                <IconButton
+                  label={tMaps.map.clear}
+                  onClick={() => {
+                    // The map stays where it is: without the card the focus would centre anew.
+                    moveMap(camera);
+                    setSelected(undefined);
+                  }}
+                >
                   <Icon name="close" size={18} />
                 </IconButton>
               </div>
@@ -1141,7 +1164,7 @@ export default function MapsPage() {
       <ItemList>
         {(routes ?? []).map((r) => {
           const straight = distanceMeters(r.from, r.to);
-          const found = measured[r.id];
+          const found = measured[`${r.id}@${r.updatedAt}`];
           const seconds = found ? found.seconds : roughSeconds(r.mode, straight);
           const d = distanceText(found?.distance ?? straight);
           const rough = !found?.distance;
@@ -1262,6 +1285,8 @@ export default function MapsPage() {
           {
             ...(stage.height ? { '--stage-h': `${stage.height}px` } : {}),
             ...(split ? {} : { '--sheet-cover': `${sheet.cover}px` }),
+            // The map's messages stand above the place card too (S7, K1b review).
+            '--card-cover': `${card.cover > 0 ? card.cover + CARD_AIR : 0}px`,
           } as CSSProperties
         }
         data-testid="maps-stage"
@@ -1302,11 +1327,9 @@ export default function MapsPage() {
                 shown?.plan?.line ??
                 (trip?.options ? connectionPath(trip.options[trip.index]!) : undefined)
               }
-              onPick={(lat, lon) => {
-                const at = { lat: roundCoord(lat), lon: roundCoord(lon) };
-                setSelected({ ...at, label: tMaps.map.picked });
-                setFocus({ keep: at, base: camera });
-              }}
+              onPick={(lat, lon) =>
+                pickPoint({ lat: roundCoord(lat), lon: roundCoord(lon), label: tMaps.map.picked })
+              }
               onMarker={(id) => {
                 const p = (places ?? []).find((x) => x.id === id);
                 if (p) pickPlace(p);
@@ -1333,7 +1356,8 @@ export default function MapsPage() {
                     },
                   });
               }}
-              inset={{ top: 0, bottom: inset.bottom }}
+              // Only the sheet spans the map's width; the card is one of the covers (S1, K1b review).
+              inset={{ top: 0, bottom: sheetCover }}
               covers={covers.boxes}
               onLocate={locate}
               labels={{
