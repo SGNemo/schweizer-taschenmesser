@@ -393,8 +393,9 @@
   outline-offset: 2px;
 }
 .cardAction span {
-  max-width: 100%;
+  width: 100%;
   overflow: hidden;
+  text-align: center;
   white-space: nowrap;
   text-overflow: ellipsis;
 }

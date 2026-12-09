@@ -62,8 +62,12 @@ const PIN = 44;
 const CONTROLS_W = 12 + 8 + PIN;
 const controlsHeight = (buttons: number) => 12 + 8 + buttons * PIN + (buttons - 1) * 4;
 
-/** About how wide a pin's name is drawn (px; the label is cut at 12 rem): enough to choose its side. */
-const tagWidth = (text: string) => Math.min(192, text.length * 8) + 16;
+/** A pin's name beside it is cut after this many characters (the full name is the pin's label and the card's title). */
+const TAG_CHARS = 24;
+const tagText = (text: string) =>
+  text.length > TAG_CHARS ? `${text.slice(0, TAG_CHARS - 1).trimEnd()}…` : text;
+/** About how wide a pin's name is drawn (px): enough to choose its side. */
+const tagWidth = (text: string) => tagText(text).length * 8 + 16;
 
 /** Pointer travel (px) below which a press counts as a click, not a drag. */
 const CLICK_PX = 5;
@@ -444,7 +448,7 @@ export function TileMap({
             aria-hidden="true"
             data-testid="map-pin-label"
           >
-            {tag.text}
+            {tagText(tag.text)}
           </span>
         ) : null}
         {spots.map((spot) => {
