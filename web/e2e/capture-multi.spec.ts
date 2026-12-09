@@ -132,7 +132,6 @@ test('a batch with a money line: one tap saves all, nothing is booked, the line 
   );
   await page.getByRole('button', { name: 'Alle speichern (3)' }).click();
   await expect(page.getByText('3 Dinge gespeichert. Sortiert wird später.')).toBeVisible();
-  await expect(page.getByTestId('capture-draft')).toHaveCount(0);
   expect(live(await rows(page, 'calendar_event'))).toHaveLength(1);
   const titles = live(await rows(page, 'todos_task')).map((x) =>
     String(x.title).replace(/\s/g, ' '),

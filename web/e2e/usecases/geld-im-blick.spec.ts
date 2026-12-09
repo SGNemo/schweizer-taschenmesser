@@ -639,10 +639,13 @@ test('A Ausgabe eintragen', async ({ page, isMobile }, info) => {
     const probe = page.getByRole('dialog', { name: 'Neu eintragen' });
     await probe.getByRole('radio', { name: 'Ausgabe' }).click();
     await probe.getByRole('textbox', { name: 'Was möchtest du festhalten?' }).fill('12,90');
-    // The main button books („Buchen“, one tap): a bare amount is taken when no message refuses it.
+    // The main button books („Buchen“, one tap, QA round 8 N2): the probe really books when the bare amount is
+    // taken; each path counts only bookings made after its own start (`known`), so this one does not disturb them.
+    const before = (await rows(page, 'finance_transaction')).length;
     await probe.getByRole('button', { name: 'Buchen', exact: true }).click();
     const refused = await appears(probe.getByRole('alert'), 1500);
-    amountOnly = refused ? 'nein' : 'ja';
+    const booked = async () => (await rows(page, 'finance_transaction')).length > before;
+    amountOnly = !refused && (await booked()) ? 'ja' : 'nein';
     const cancel = probe.getByRole('button', { name: 'Abbrechen', exact: true });
     if (await cancel.isVisible()) await cancel.click();
     await expect(probe).toHaveCount(0);

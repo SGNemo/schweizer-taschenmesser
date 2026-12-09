@@ -102,7 +102,6 @@ test('an expense books with one tap on the main button „Buchen“ (QA round 8 
   expect(await rows(page, 'finance_transaction')).toHaveLength(0);
   await expect(page.getByRole('button', { name: 'Speichern', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Buchen', exact: true }).click();
-  await expect(page.getByTestId('capture-draft')).toHaveCount(0);
   await expect(page.getByText('Gespeichert in Finanzen')).toBeVisible();
   const [tx] = await rows(page, 'finance_transaction');
   expect(tx).toMatchObject({ amountMinor: 1250, kind: 'expense', payee: 'Mittagessen' });

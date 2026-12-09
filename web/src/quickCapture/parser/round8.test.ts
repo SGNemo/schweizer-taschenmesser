@@ -29,6 +29,11 @@ describe('no rests in the title (N3)', () => {
     expect(r.fields.priority).toBeUndefined();
   });
 
+  it('keeps „wichtig“ in a sentence about it: „Das ist wichtig“', () => {
+    expect(parse('Das ist wichtig').fields).toEqual({ title: 'Das ist wichtig' });
+    expect(parse('Steuer ist dringend').fields.title).toBe('Steuer ist dringend');
+  });
+
   it('a lone „Wichtig“ is the title, a hyphenated name next to a real day keeps both', () => {
     expect(parse('Wichtig').fields).toEqual({ title: 'Wichtig' });
     const r = parse('Heute-Show schauen morgen');

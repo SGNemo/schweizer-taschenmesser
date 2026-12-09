@@ -131,7 +131,8 @@ const PRIORITY_RE = /(?<![\p{L}\d])!(hoch|wichtig|dringend|mittel|niedrig)(?![\p
  * „Präsentation fertig bis Freitag wichtig“: a bare „wichtig“/„dringend“ as the last word is the priority too
  * (QA round 8, N3), so it never stays in the title. Kept in the title when the line is no ToDo.
  */
-const PRIORITY_TAIL_RE = /(?<=[\p{L}\d.,;:!?)]\s+)(wichtig|dringend)[\s!.]*$/iu;
+const PRIORITY_TAIL_RE =
+  /(?<=[\p{L}\d.,;:!?)]\s+)(?<!(?:^|\s)(?:ist|sind|war|waren|wird|werden|nicht|sehr|so|auch)\s+)(wichtig|dringend)[\s!.]*$/iu;
 const PRIORITY: Record<string, 1 | 2 | 3> = {
   hoch: 3,
   wichtig: 3,

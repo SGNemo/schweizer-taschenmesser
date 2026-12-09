@@ -192,6 +192,8 @@ export function CaptureForm({
   }, []);
 
   const items = allType === 'list';
+  // A batch never books: a booking type picked on a single line does not carry into the lines.
+  const batchAll = allType && batchTypes([allType]).length > 0 ? allType : undefined;
   const parts = useMemo(
     () => (oneEntry ? [text] : splitCapture(text, { items })),
     [text, oneEntry, items],
@@ -268,7 +270,7 @@ export function CaptureForm({
               place,
               breaks,
               // A row's own pick wins over the type picked for all lines.
-              override: chosen?.type ?? allType,
+              override: chosen?.type ?? batchAll,
             });
             // A payment reminder: noted on its open invoice, a ToDo „… prüfen“, or a new invoice. A target
             // picked by hand is final when the pick said so (`finalPick`, decided at the moment of the pick).
@@ -302,7 +304,7 @@ export function CaptureForm({
       multi,
       parts,
       rowOverride,
-      allType,
+      batchAll,
       lookups,
       states,
       focus.captureNoQuestion,
@@ -383,7 +385,7 @@ export function CaptureForm({
 
   // Several lines: the chips pick for all of them, never a booking (a batch never books).
   const chipTypes = multi ? rowTypes : pickable;
-  const chipType = multi ? allType : type;
+  const chipType = multi ? batchAll : type;
   const shownTypes = visibleTypes(chipTypes, chipType, typesOpen);
 
   const pick = (next: CaptureType) => {
@@ -400,9 +402,9 @@ export function CaptureForm({
   };
 
   const cycle = (step: 1 | -1) => {
-    if (pickable.length === 0) return;
-    const i = type ? pickable.indexOf(type) : step === 1 ? -1 : 0;
-    pick(pickable[(i + step + pickable.length) % pickable.length]!);
+    if (chipTypes.length === 0) return;
+    const i = chipType ? chipTypes.indexOf(chipType) : step === 1 ? -1 : 0;
+    pick(chipTypes[(i + step + chipTypes.length) % chipTypes.length]!);
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -616,7 +618,7 @@ export function CaptureForm({
           onKeyDown={onKeyDown}
           // The money example only where the finance module is on (N4).
           placeholder={
-            available.includes('finance')
+            !states || available.includes('finance')
               ? t.quickCapture.placeholder
               : t.quickCapture.placeholderNoMoney
           }
@@ -769,7 +771,6 @@ export function CaptureForm({
               className={styles.typeGroup}
               role="radiogroup"
               aria-label={multi ? t.quickCapture.multi.allLabel : t.quickCapture.title}
-              data-testid="capture-types"
             >
               {shownTypes.shown.map((a) => (
                 <button
@@ -820,7 +821,6 @@ export function CaptureForm({
             type="submit"
             variant="primary"
             disabled={busy || !text.trim() || !states || pending.length > 0}
-            data-testid="capture-submit"
           >
             {multi
               ? t.quickCapture.multi.saveAll(rows.length)

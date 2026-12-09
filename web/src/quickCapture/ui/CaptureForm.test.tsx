@@ -503,6 +503,16 @@ describe('QA round 8: a type for all lines, hints that fit (N1, N4)', () => {
     await waitFor(() => expect(rowTypes()).toEqual(['todo', 'event']));
   });
 
+  it('„Ausgabe“ picked on one line does not carry into a batch: nothing there offers a booking', async () => {
+    const user = userEvent.setup();
+    render(<CaptureForm onSaved={() => undefined} />);
+    await user.type(await box(), 'Brot kaufen');
+    await user.click(await screen.findByRole('radio', { name: t.quickCapture.type.finance }));
+    await user.type(await box(), '{Shift>}{Enter}{/Shift}Oma anrufen');
+    await waitFor(() => expect(rowTypes()).toEqual(['todo', 'todo']));
+    expect(screen.queryByTestId('capture-row-book')).toBeNull();
+  });
+
   it('the money example only while finance is on', async () => {
     await disableModule(getManifest('finance')!, 'keep');
     const user = userEvent.setup();
