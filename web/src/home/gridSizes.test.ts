@@ -47,8 +47,8 @@ describe('home grid size classes', () => {
     expect(rule('.frame', css.indexOf('@container page (min-width: 44rem)'))).toContain(
       '--span-m: 2',
     );
-    // the stepped rows set them on the grid and the classes, read against the frame (68rem: three columns)
-    const three = css.indexOf('@container page (min-width: 68rem)');
+    // the stepped rows set them on the grid and the classes, read against the frame (67.5rem: three columns)
+    const three = css.indexOf('@container page (min-width: 67.5rem)');
     expect(rule('.steps .grid', three)).toContain(
       'grid-template-columns: repeat(3, minmax(0, 1fr))',
     );

@@ -39,8 +39,8 @@ function install() {
   const grid = document.querySelector<HTMLElement>('[data-testid="home-grid"]')!;
   const p: Probe = { changes: [], frames: 0, writes: 0, transitions: 0, last: '', cards: 0 };
   (window as unknown as { __lf: Probe }).__lf = p;
-  // Cards relative to the grid (the frame is centred in the page: a sub-pixel shift of the whole frame is not a
-  // card moving); the grid itself by its top and size.
+  // Cards relative to the grid (a sub-pixel shift of the whole frame is not a card moving); the grid itself by its
+  // top and size.
   const sig = () => {
     const g = grid.getBoundingClientRect();
     const cards = Array.from(grid.children) as HTMLElement[];

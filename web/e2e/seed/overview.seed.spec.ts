@@ -310,12 +310,13 @@ test.describe('overview – head and frame', () => {
       for (const key of ['title', 'strip', 'agenda', 'grid'] as const)
         expect(Math.abs(edges[key] - edges.search), `left edge: ${key}`).toBeLessThanOrEqual(1);
       // The frame takes the width of its layout step (`home/Home.module.css`), left aligned: head and grid end together,
-      // at most at the bar's end; the rows are tuned so that at these windows they end within 0.5 rem of it.
+      // at most at the bar's end; the rows are tuned so that at these windows they end within 1 rem of it (each lies
+      // at least 0.5 rem above its row's threshold, room for a scrollbar gutter or rounding).
       expect(Math.abs(edges.gridEnd - edges.headEnd), 'right edge: head').toBeLessThanOrEqual(1);
       expect(edges.gridEnd, 'content within the bar').toBeLessThanOrEqual(edges.barEnd + 1);
       expect(
         edges.barEnd - edges.gridEnd,
         'right edge: content near the bar end',
-      ).toBeLessThanOrEqual(0.5 * edges.rem + 1);
+      ).toBeLessThanOrEqual(edges.rem + 1);
     });
 });

@@ -34,10 +34,18 @@ const rules = [...css.matchAll(STEP)].map((m) => {
   const body = block(m.index + m[0].length);
   return { x: Number(m[1]), selector: /^\s*([.\w\s-]+?)\s*\{/.exec(body)?.[1] ?? '', body };
 });
-/** Rows: one frame class (`.frame`, `.steps`, `.stepsDense`); columns rules: `.<frame kind> .<consumer>`. */
+/** Rows: one frame class (`.frame`, `.steps`, `.stepsCockpit`, `.stepsDense`); columns rules: `.<frame kind> .<consumer>`. */
 const rows = rules.filter((r) => /^\.[\w-]+$/.test(r.selector));
 const columns = rules.filter((r) => /^\.[\w-]+ \.[\w-]+$/.test(r.selector));
-const stepped = rows.filter((r) => /(^|\s)width:/.test(r.body));
+const stepped = rows.filter((r) => /(^|\s)width: calc\(/.test(r.body));
+/** Above the last row: the frame as wide as the page again (fluid). */
+const filling = rows.filter((r) => /(^|\s)width: 100%;/.test(r.body));
+/** The classes of a frame (`.stepsCockpit` composes `.steps`). */
+const CLASSES: Record<string, string[]> = {
+  '.steps': ['.steps'],
+  '.stepsCockpit': ['.steps', '.stepsCockpit'],
+  '.stepsDense': ['.stepsDense'],
+};
 
 /** The frame's width of a stepped row at a gap, from `calc(n * w + k * var(--step-gap))` (rem). */
 function frameWidth(body: string, gap: number): { n: number; width: number } {
@@ -50,10 +58,12 @@ function frameWidth(body: string, gap: number): { n: number; width: number } {
   return { n, width: n * Number(m![2]) + gaps * gap };
 }
 
-/** What the columns rules of a frame kind give at a frame width: the last matching value of each wins. */
-function at(kind: string, width: number) {
+/** What the columns rules of a frame's classes give at a frame width: the last matching value of each wins. */
+function at(classes: string[], width: number) {
   const state: Record<string, string | undefined> = {};
-  for (const r of columns.filter((c) => c.selector.startsWith(`${kind} `) && c.x <= width)) {
+  for (const r of columns.filter((c) => c.x <= width)) {
+    const kind = r.selector.split(' ')[0] ?? '';
+    if (!classes.includes(kind)) continue;
     const grid = decls(r.body, `${kind} .grid`);
     const m = decls(r.body, `${kind} .m`);
     const l = decls(r.body, `${kind} .l`);
@@ -72,7 +82,7 @@ const GAPS: Record<string, number[]> = { '.steps': [1.5, 1, 0.75], '.stepsDense'
 describe('layout steps of the overview', () => {
   it('a stepped row sets the frame width and nothing inherited (no row crossing changes a custom property)', () => {
     expect(stepped.length).toBeGreaterThan(0);
-    for (const r of stepped) {
+    for (const r of [...stepped, ...filling]) {
       const custom = [...r.body.matchAll(/(--[\w-]+):/g)].map((m) => m[1]);
       expect(
         custom.filter((c) => c !== '--text-2xl' && c !== '--text-3xl'),
@@ -80,7 +90,7 @@ describe('layout steps of the overview', () => {
       ).toEqual([]);
     }
     // the fluid rows set their values for every wider window too: the same ones on every crossing above them
-    for (const r of rows.filter((r) => !stepped.includes(r)))
+    for (const r of rows.filter((r) => !stepped.includes(r) && !filling.includes(r)))
       if (/--cols|--span-m|--span-l/.test(r.body))
         expect(prop(r.body, '--probe-step')).toBeDefined();
   });
@@ -90,7 +100,9 @@ describe('layout steps of the overview', () => {
     for (const r of columns) {
       const selectors = [...r.body.matchAll(/([.\w\s-]+?)\s*\{/g)].map((m) => (m[1] ?? '').trim());
       for (const s of selectors)
-        expect(s, `${r.x}rem`).toMatch(/^\.(steps|stepsDense) \.(grid|m|l|widthProbe)$/);
+        expect(s, `${r.x}rem`).toMatch(
+          /^\.(steps|stepsCockpit|stepsDense) \.(grid|m|l|widthProbe)$/,
+        );
       expect(r.body, `${r.x}rem`).not.toMatch(/--[\w-]+:/);
       expect(decls(r.body, `${r.selector.split(' ')[0]} .widthProbe`), `${r.x}rem`).toBeDefined();
     }
@@ -103,8 +115,10 @@ describe('layout steps of the overview', () => {
       for (const gap of gaps) {
         const steps = kindRows.map((r) => {
           const { n, width } = frameWidth(r.body, gap);
-          const s = at(kind, width);
+          const s = at(CLASSES[kind] ?? [], width);
           const where = `${kind} ${r.x}rem gap ${gap}rem`;
+          // the frame fits the page container from the row's threshold on
+          expect(width, where).toBeLessThanOrEqual(r.x + 0.001);
           expect(s.cols, where).toBe(`repeat(${n}, minmax(0, 1fr))`);
           expect(s.m, where).toBe('span 2');
           expect(s.l, where).toBe(n < 3 ? '1 / -1' : 'span 2');
@@ -113,6 +127,67 @@ describe('layout steps of the overview', () => {
         expect(new Set(steps).size, `${kind} gap ${gap}rem`).toBe(steps.length);
       }
     }
+  });
+
+  it('the usual windows lie at least 0.5 rem above their row (room for a scrollbar gutter or rounding)', () => {
+    // the page container at a 1280 / 1366 / 1440 / 1536 / 1920 px window (head of the table in `Home.module.css`)
+    for (const outer of [60.4, 65.6, 70.1, 75.9, 99.1]) {
+      const row = Math.max(
+        ...stepped.filter((r) => r.selector === '.steps' && r.x <= outer).map((r) => r.x),
+      );
+      expect(outer - row, `${outer}rem`).toBeGreaterThanOrEqual(0.5);
+    }
+  });
+
+  it('above its last row the cockpit fills the page again, with the columns it had before the table and steps of its own', () => {
+    // the columns the cockpit had before the stepped rows (fluid, read against the page): four; dense five, six from
+    // 120 rem; `m` and `l` two columns each
+    const BEFORE: Record<string, { gap: number; cols: (width: number) => number }> = {
+      '.stepsCockpit': { gap: 0.75, cols: () => 4 },
+      '.stepsDense': { gap: 0.5, cols: (w) => (w < 120 ? 5 : 6) },
+    };
+    // the page container of a 1920 and a 2560 px fullscreen cockpit
+    const FULLSCREEN = [118.5, 158.5];
+    for (const [frame, { gap, cols }] of Object.entries(BEFORE)) {
+      const classes = CLASSES[frame] ?? [];
+      const own = rows.filter((r) => classes.includes(r.selector));
+      const fill = own.filter((r) => filling.includes(r));
+      expect(
+        fill.map((r) => r.selector),
+        frame,
+      ).toEqual([frame]);
+      const from = fill[0]!.x;
+      const ownStepped = own.filter((r) => stepped.includes(r));
+      // above the last stepped row, the last row of the frame, and a scrollbar below a fullscreen window
+      expect(from, frame).toBeGreaterThan(Math.max(...ownStepped.map((r) => r.x)));
+      expect(
+        own.filter((r) => r.x > from),
+        frame,
+      ).toEqual([]);
+      expect(from, frame).toBeLessThanOrEqual(Math.min(...FULLSCREEN) - 1.5);
+      const steppedSteps = new Set(
+        ownStepped.map((r) => {
+          const { width } = frameWidth(r.body, gap);
+          expect(width, `${frame} ${r.x}rem`).toBeLessThan(from);
+          return at(classes, width).step;
+        }),
+      );
+      const fluidSteps = new Map<number, string | undefined>();
+      for (const width of [from, from + 0.5, 119.9, 120, ...FULLSCREEN, 200]) {
+        const s = at(classes, width);
+        const n = cols(width);
+        const where = `${frame} ${width}rem`;
+        expect(s.cols, where).toBe(`repeat(${n}, minmax(0, 1fr))`);
+        expect(s.m, where).toBe('span 2');
+        expect(s.l, where).toBe('span 2');
+        expect(steppedSteps.has(s.step), where).toBe(false);
+        if (fluidSteps.has(n)) expect(s.step, where).toBe(fluidSteps.get(n));
+        fluidSteps.set(n, s.step);
+      }
+      expect(new Set(fluidSteps.values()).size, frame).toBe(fluidSteps.size);
+    }
+    // the overview's own frame stays stepped
+    expect(filling.map((r) => r.selector)).not.toContain('.steps');
   });
 
   it('probe steps are distinct (also from the base step and the fluid rows) and the probe reads the frame below', () => {
