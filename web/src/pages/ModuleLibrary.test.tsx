@@ -37,7 +37,7 @@ async function renderLibrary() {
 
 /** The switch is disabled until the module states have loaded; wait for that before clicking. */
 async function toggle(card: ReturnType<typeof within>) {
-  const sw = await card.findByRole('switch', { name: /einschalten| ist an$/ });
+  const sw = await card.findByRole('switch', { name: /einschalten|: an$/ });
   await waitFor(() => expect(sw).toBeEnabled());
   return sw;
 }
@@ -256,7 +256,7 @@ describe('LibraryDetail', () => {
       example.identity.hue,
     );
     expect(screen.getByTestId('widget-miniature')).toHaveAttribute('data-size', 'lg');
-    const sw = await screen.findByRole('switch', { name: /einschalten| ist an$/ });
+    const sw = await screen.findByRole('switch', { name: /einschalten|: an$/ });
     await waitFor(() => expect(sw).toBeEnabled());
     await user.click(sw);
     await waitFor(async () =>
@@ -279,7 +279,7 @@ describe('LibraryDetail', () => {
     await enableModule(example);
     await entries().create({ title: 'stay', done: false });
     renderDetail('example');
-    const sw = await screen.findByRole('switch', { name: /einschalten| ist an$/ });
+    const sw = await screen.findByRole('switch', { name: /einschalten|: an$/ });
     await waitFor(() => expect(sw).toBeEnabled());
     await user.click(sw);
     // the dialog comes first; nothing is deleted without the explicit choice
@@ -310,7 +310,7 @@ describe('LibraryDetail', () => {
     useUiStore.setState({ showPreview: false });
     await enableModule(maps);
     renderDetail('maps');
-    const sw = await screen.findByRole('switch', { name: /einschalten| ist an$/ });
+    const sw = await screen.findByRole('switch', { name: /einschalten|: an$/ });
     await waitFor(() => expect(sw).toBeEnabled());
     await user.click(sw);
     await waitFor(async () =>

@@ -20,7 +20,7 @@ for (const [name, viewport, phone] of [
     const sw = card.getByRole('switch');
     // The name follows the state (every module is on in the seed; the off name is covered by ModuleLibrary.test).
     await expect(sw).toHaveAttribute('aria-checked', 'true');
-    await expect(sw).toHaveAccessibleName(/ist an$/);
+    await expect(sw).toHaveAccessibleName(/: an$/);
     // A 44 px target in both directions.
     const box = await sw.boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);

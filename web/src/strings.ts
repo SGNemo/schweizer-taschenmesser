@@ -4373,7 +4373,7 @@ export const de = {
     meta: {
       name: 'E-Mail',
       description:
-        'Posteingang, Suche und Mails lesen – nur lesend, ohne Cloud-KI. Nutzt dein Google-Konto aus den Verbindungen.',
+        'Posteingang, Suche und Mails lesen – nur lesend, nichts geht an eine Online-KI. Nutzt dein Google-Konto aus den Verbindungen.',
       quickAdd: 'E-Mail: Posteingang öffnen',
       images: 'Bilder in Mails',
       imagesHelp:

@@ -51,7 +51,7 @@ test.describe('libraries in identity v3', () => {
     await expect(page).toHaveURL(/\/library\/todos$/);
     await expect(page.locator('main h1')).toHaveText('ToDos');
     await expect(page.getByTestId('library-detail-head')).toHaveAttribute('data-hue', 'moss');
-    await expect(page.getByRole('switch', { name: 'ToDos einschalten' })).toBeEnabled();
+    await expect(page.getByRole('switch', { name: /^ToDos(: an| einschalten)$/ })).toBeEnabled();
     await page.getByRole('link', { name: 'Alle Module' }).click();
     await expect(page).toHaveURL(/\/library$/);
   });
@@ -66,7 +66,7 @@ test.describe('libraries in identity v3', () => {
     page,
   }) => {
     await ready(page, '/library/habits');
-    const sw = page.getByRole('switch', { name: 'Gewohnheiten einschalten' });
+    const sw = page.getByRole('switch', { name: /^Gewohnheiten(: an| einschalten)$/ });
     await expect(sw).toBeEnabled();
     const was = await sw.isChecked();
     await sw.click();

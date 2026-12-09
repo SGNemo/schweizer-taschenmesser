@@ -6,7 +6,7 @@ export const mail: Strings['mail'] & MailStrings = {
   meta: {
     name: 'Mail',
     description:
-      'Inbox, search and reading mail – read-only, no cloud AI. Uses your Google account from Connections.',
+      'Inbox, search and reading mail – read-only, nothing is sent to an online AI. Uses your Google account from Connections.',
     quickAdd: 'Mail: open inbox',
     images: 'Images in mail',
     imagesHelp:
