@@ -9,7 +9,12 @@ import { AppearanceSection } from './AppearanceSection';
 const g = t.settings.appearanceGroups;
 
 beforeEach(() => {
-  useUiStore.setState({ theme: 'light', textSize: 'normal', motion: 'system' });
+  useUiStore.setState({
+    theme: 'light',
+    textSize: 'normal',
+    motion: 'system',
+    pictures: 'pictures',
+  });
 });
 
 describe('Appearance settings, grouped', () => {
@@ -48,5 +53,24 @@ describe('Appearance settings, grouped', () => {
       expect(row, id).not.toBeNull();
       expect(row!.closest('details'), id).not.toBeNull();
     }
+  });
+
+  it('puts a miniature in each theme tile, none under "Bilder: Aufgeräumt"', () => {
+    const { unmount } = render(<AppearanceSection />);
+    const row = document.getElementById('appearance--theme')!;
+    expect(row.querySelectorAll('svg[data-mini]').length).toBeGreaterThan(0);
+    unmount();
+    useUiStore.setState({ pictures: 'tidy' });
+    render(<AppearanceSection />);
+    expect(
+      document.getElementById('appearance--theme')!.querySelectorAll('svg[data-mini]'),
+    ).toHaveLength(0);
+  });
+
+  it('explains density behind the help button, not as visible text', () => {
+    render(<AppearanceSection />);
+    const row = document.getElementById('appearance--density')!;
+    expect(within(row).queryByText(t.settings.rows.densityHint)).toBeNull();
+    expect(within(row).getByRole('button', { name: t.help.label })).toBeInTheDocument();
   });
 });
