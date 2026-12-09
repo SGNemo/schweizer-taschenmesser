@@ -49,7 +49,8 @@ import {
  * (node_modules/.cache/layout-first), LF_LABEL (`baseline`), LF_BASE_URL (another preview or a served build folder, so
  * builds can be measured in turn; see the config). Modes instead of the measurement: LF_PROFILE=1 (one CDP CPU profile
  * per jump at the set rate; LF_MAPS = folder of a `--minify false --sourcemap` build: self time per source directory
- * and top functions), LF_FILM=<dir> (screencast of `jump-max`, one png per frame named by ms after the trigger),
+ * and top functions), LF_FILM=<dir> (screencast of the first jump of LF_ONLY, default `jump-max`, one png per frame
+ * named by ms after the trigger; light unless LF_SCHEME=dark, as LF_SHOTS),
  * LF_STALE=1 (pass A of the jumps under a trace, keeping the samples it would drop: what was painted between such a
  * read and the packer's placement), LF_SHOTS=<dir> (light scheme, six window sizes, each window as high as the
  * content: `<LF_LABEL>-<width>.png` and the grid's columns and card widths in `<LF_LABEL>-facts.json`),
@@ -1564,10 +1565,12 @@ function cardCost(reps: number) {
   })();
 }
 
-async function film(c: Ctx, dir: string) {
+async function film(c: Ctx, dir: string, list: Scenario[]) {
   const { page, cdp } = c;
-  const sc = SCENARIOS[0]!;
-  await startAt(page, sc.from);
+  // Round 7: the first scenario of LF_ONLY (default `jump-max`), on its page and with its motion preference.
+  const sc = list.find((s) => !s.steps) ?? SCENARIOS[0]!;
+  await ensure(c, sc);
+  await startAt(page, sc.from, sc.route ? 'h1' : 'grid');
   mkdirSync(dir, { recursive: true });
   const shots: { ts: number; data: string }[] = [];
   cdp.on(
@@ -1580,14 +1583,14 @@ async function film(c: Ctx, dir: string) {
   await cdp.send('Page.startScreencast', {
     format: 'png',
     everyNthFrame: 1,
-    maxWidth: sc.to.width,
-    maxHeight: sc.to.height,
+    maxWidth: Math.max(sc.from.width, sc.to.width),
+    maxHeight: Math.max(sc.from.height, sc.to.height),
   });
   await page.waitForTimeout(500);
   await page.evaluate(arm, { first: 'resize' } as Arm);
   const at = Date.now() / 1000;
   await page.setViewportSize(sc.to);
-  await page.evaluate(waitSettled, [QUIET, CAP, 'grid'] as const);
+  await page.evaluate(waitSettled, [QUIET, CAP, sc.route ? 'h1' : 'grid'] as const);
   await page.waitForTimeout(300);
   await cdp.send('Page.stopScreencast');
   // The last frame before the trigger, then every frame after it.
@@ -1661,15 +1664,21 @@ async function staleDiag(c: Ctx, sc: Scenario) {
   return { stale: r.stale, tFirstFrame: d.tFirstFrame, layoutSteps: d.layoutSteps, cases };
 }
 
-/** LF_SHOTS: light, every size of SHOT_SIZES, the window as high as `main`'s content; png + grid facts per size. */
-const SHOT_SIZES: Size[] = [
-  { width: 1280, height: 800 },
-  { width: 1366, height: 768 },
-  { width: 1440, height: 900 },
-  { width: 1536, height: 864 },
-  { width: 1920, height: 1080 },
-  { width: 2560, height: 1440 },
-];
+/** LF_SHOTS: light, every size of SHOT_SIZES, the window as high as `main`'s content; png + grid facts per size.
+ * LF_SHOT_SIZES=<w>x<h>[,…] replaces the list (round 7). */
+const SHOT_SIZES: Size[] = process.env.LF_SHOT_SIZES
+  ? process.env.LF_SHOT_SIZES.split(',').map((x) => {
+      const [width, height] = x.split('x').map(Number);
+      return { width: width!, height: height! };
+    })
+  : [
+      { width: 1280, height: 800 },
+      { width: 1366, height: 768 },
+      { width: 1440, height: 900 },
+      { width: 1536, height: 864 },
+      { width: 1920, height: 1080 },
+      { width: 2560, height: 1440 },
+    ];
 function gridFacts() {
   const grid = document.querySelector('[data-testid="home-grid"]')!;
   const frame = grid.closest('[data-view]')!;
@@ -2689,7 +2698,11 @@ async function run(page: Page) {
   await cdp.send('Performance.enable');
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE });
   const c: Ctx = { page, cdp, a: {}, b: {}, c: {}, profiles: {}, route: '/', reduced: false };
-  if (SHOTS) await page.emulateMedia({ colorScheme: 'light' });
+  // Pictures in the light scheme unless LF_SCHEME says otherwise (round 7: one dark shot for the PR).
+  if (SHOTS || FILM)
+    await page.emulateMedia({
+      colorScheme: process.env.LF_SCHEME === 'dark' ? 'dark' : 'light',
+    });
   await openOverview(page);
   // How many modules are on (the real-window recording: 30) and how many cards the overview shows.
   const active = await page.evaluate(
@@ -2715,7 +2728,7 @@ async function run(page: Page) {
   console.log(`modules on: ${active}, overview cards: ${cards}`);
   const list = SCENARIOS.filter((s) => wanted(s.name));
   mkdirSync(OUT, { recursive: true });
-  if (FILM) return film(c, FILM);
+  if (FILM) return film(c, FILM, list);
   if (SHOTS) return shots(page, SHOTS);
   if (KNOCK) return knockRun(c, list, active, cards);
   if (STEPDIAG) return stepDiag(c);
