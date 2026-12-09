@@ -773,6 +773,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
         onChange={(e) => {
           setQuery(e.target.value);
           setActive(0);
+          setArmedFor(undefined);
         }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') {
