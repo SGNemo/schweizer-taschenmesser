@@ -1118,6 +1118,8 @@ button.recentChip {
 }
 .title.phoneTitle {
   flex: 1;
+  display: flex;
+  justify-content: center;
   min-width: 0;
   margin: 0;
   text-align: center;
@@ -1275,7 +1277,7 @@ button.recentChip {
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  max-width: 100%;
+  min-width: 0;
   min-height: var(--touch);
   padding: 0 var(--space-2);
   border: 0;
