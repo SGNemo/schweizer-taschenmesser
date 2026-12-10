@@ -72,9 +72,8 @@
 }
 /* Build-up (`masonry.ts`): a card that mounts is laid out but not painted until every card of its step has its
    content, so they appear together at their own heights; nothing inside may set `visibility: visible`. The row
-   below the grid waits for the grid. No motion: they are simply there. */
+   of „Mehr anzeigen“ is a child of the grid and waits like the cards. No motion: they are simply there. */
 .grid > [data-wait],
-.grid[data-settling] ~ .moreRow,
 .grid[data-settling] ~ .after {
   visibility: hidden;
 }
@@ -87,7 +86,7 @@
   grid-column: var(--span-l, 1 / -1);
 }
 /* U49: the calm view with a single card ("Heute"): it takes the full width, flush with the agenda above. */
-.single > .widget {
+.single > .widget:first-child {
   grid-column: 1 / -1;
 }
 /* Cockpit: a little tighter; "dense" packs one column more at every step. */
@@ -600,10 +599,10 @@ span.areaToggle {
 
 /* "Mehr anzeigen" / "Anheften…" under the calm view. */
 .moreRow {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-top: var(--space-4);
 }
 .pinnedTag {
   font-size: var(--text-sm);

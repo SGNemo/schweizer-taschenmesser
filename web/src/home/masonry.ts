@@ -45,7 +45,7 @@ export function stillLoading(cards: readonly HTMLElement[], skeleton: string): b
  * `visibility: hidden` in `Home.module.css`) until every waiting card has its content, or `SETTLE_CAP_MS` after the
  * step could start; then they show together and `onShown` runs (the overview then mounts its next step). Grid
  * placement puts a card by the cards before it only, so cards that show later never move one already shown. Until
- * that, the grid is `data-settling` (the "Mehr anzeigen" row below it waits too) and, the first time, `aria-busy`.
+ * that, the grid is `data-settling` (its "Mehr anzeigen" row is a child and waits too) and, the first time, `aria-busy`.
  */
 export function useGridBuildUp<T extends HTMLElement>(
   keys: string,

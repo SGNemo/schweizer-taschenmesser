@@ -2,6 +2,7 @@ import type { Strings } from '@/strings';
 
 export const homeEdit: Strings['homeEdit'] = {
   showMore: (n: number) => (n === 1 ? 'Show more · 1 card' : `Show more · ${n} cards`),
+  showLess: 'Show less',
   pinStart: 'Add card…',
   pin: (title: string) => `Add ${title}`,
   unpin: (title: string) => `Remove ${title}`,
