@@ -1,5 +1,5 @@
 ---
-type: improved
+type: performance
 area: finance
 breaking: false
 de: Tippen in der Suche der Finanzen und in der Befehlspalette bleibt flüssig, auch mit sehr vielen Buchungen: das Feld reagiert sofort, die Trefferliste folgt einen Moment später.
