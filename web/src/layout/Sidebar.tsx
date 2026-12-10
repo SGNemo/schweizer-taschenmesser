@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { setFavourite, useStoredFavourites } from '@/core/settings/nav';
 import { areaOfPath, type NavArea, type NavItem, type NavTree } from '@/core/modules/areas';
@@ -10,6 +10,7 @@ import { useClockOn } from '@/core/settings/clock';
 import { LogoClock } from './LogoClock';
 import { NewDot } from './NewDot';
 import { SupporterBadge } from './SupporterBadge';
+import { navTarget, navTargets, preloadPath, preloadPathsWhenIdle } from './navPreload';
 import styles from './Sidebar.module.css';
 
 interface Props {
@@ -294,6 +295,21 @@ export function Sidebar({ tree, rail, canExpand }: Props) {
   const favouritesReady = useStoredFavourites().ready;
   useRailTipEscape(rail);
 
+  // Page code before the click (QA round 8, Z4): every module of the side bar while the app is idle, a few at a time,
+  // and the one under the pointer, the focus or the finger at once (a first visit then shows no loading card).
+  const targets = useMemo(() => navTargets(tree), [tree]);
+  const targetsKey = targets.join(' ');
+  useEffect(() => preloadPathsWhenIdle(targets), [targetsKey]); // eslint-disable-line react-hooks/exhaustive-deps -- the paths, not the tree's identity
+  const preloadFrom = (e: SyntheticEvent) => {
+    const href = (e.target as Element).closest?.('a[href]')?.getAttribute('href');
+    if (href) void preloadPath(navTarget(tree, href), true);
+  };
+  const preloadOn = {
+    onPointerOver: preloadFrom,
+    onFocus: preloadFrom,
+    onPointerDown: preloadFrom,
+  };
+
   // One tree for both forms: the brand, the footer and the toggle are the same elements in the rail and the wide
   // sidebar (class and name follow `rail`), the parts only one form shows are kept and hidden (`Part`). The toggle
   // keeps the focus across the switch.
@@ -330,7 +346,7 @@ export function Sidebar({ tree, rail, canExpand }: Props) {
       {brand}
       <Part shown={!rail}>
         <SupporterBadge placement="sidebar" />
-        <nav aria-label={t.nav.main} className={styles.nav}>
+        <nav aria-label={t.nav.main} className={styles.nav} {...preloadOn}>
           {tree.favourites.length > 0 ? (
             <FavouriteBar items={tree.favourites} />
           ) : favouritesReady ? null : (
@@ -352,7 +368,7 @@ export function Sidebar({ tree, rail, canExpand }: Props) {
         </nav>
       </Part>
       <Part shown={rail} eager>
-        <nav aria-label={t.nav.main} className={styles.nav}>
+        <nav aria-label={t.nav.main} className={styles.nav} {...preloadOn}>
           <ul className={styles.list}>
             <RailLink to="/" icon="home" label={t.nav.home} active={pathname === '/'} first />
             {tree.areas.map((a) => (

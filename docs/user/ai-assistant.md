@@ -38,7 +38,7 @@ Simply type into the bar what you want to add, for example "Rechnung Stadtwerke 
 ## Importing data with AI
 
 You do not have to type in existing data: an AI (Claude Code, ChatGPT …) delivers it in the app's format and you confirm a
-preview. In the Windows app this works through a local, secured interface (_Settings → AI access_, off by default),
+preview. In the Windows app this works through a local, secured interface (_Settings → Local interface_, off by default),
 everywhere else via "Paste JSON" in the import assistant. Guide, examples and a ready-made prompt:
 [`docs/AI-IMPORT.md`](../AI-IMPORT.md).
 
@@ -53,14 +53,14 @@ The built-in local model runs only on your device, offline and free. Whether you
 
 ### The Models page
 
-Under _Chat → Models_ (open it from the model choice in the chat head, "All models …"; also in _Settings → AI → Local model_ via "Models") you see which local models suit your device: memory, graphics card and free space are compared, and one model is marked "Recommended for this device". You can filter by size, purpose and German, download with a pause and resume button, and delete models again. Pick a model for a single chat with "Use in this chat"; your default model stays as it is. Models you installed in Ollama are listed there too.
+Under _AI chat → Models_ (open it from the model choice in the chat head, "All models …"; also in _Settings → AI → Local model_ via "Models") you see which local models suit your device: memory, graphics card and free space are compared, and one model is marked "Recommended for this device". You can filter by size, purpose and German, download with a pause and resume button, and delete models again. Pick a model for a single chat with "Use in this chat"; your default model stays as it is. Models you installed in Ollama are listed there too.
 
 **Your own GGUF file (Windows app only):** under "Installed" → "Add your own GGUF file …" you pick a model you already have on your computer. Nemo checks the file format, copies the file into the models folder and computes its checksum on the way; your original file stays where it is. Then choose the template (for example "Llama 3" or "ChatML"); the model won't answer before that. Own models are for the chat only, not for entries or the planner, and Nemo doesn't estimate their German.
 
-## Chat
+## AI chat
 
-The **Chat** module (enable it in the module library) is a simple chat with several conversations. Each chat answers either with the **built-in local model** (Windows only, offline, free) or with **your providers** from Settings → AI.
+The **AI chat** module (enable it in the module library) is a simple chat with several conversations. Each chat answers either with the **built-in local model** (Windows only, offline, free) or with **your providers** from Settings → AI.
 
-- By default the chat sees **no data from the app**. In the chat's gear menu you can pick modules it may answer questions from. When sending with "Attach data" you first see exactly the text that is sent along. The vault is never included.
+- By default the chat sees **no data from the app**. In the AI chat's gear menu you can pick modules it may answer questions from. When sending with "Attach data" you first see exactly the text that is sent along. The vault is never included.
 - You can copy answers and have them regenerated; your own questions can be edited. Chats can be renamed, pinned, archived, exported as Markdown and deleted for good.
-- Settings → Modules → Chat: default answer route and "Delete old chats after".
+- Settings → Modules → AI chat: default answer route and "Delete old chats after".
