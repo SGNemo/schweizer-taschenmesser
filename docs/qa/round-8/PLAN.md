@@ -1,6 +1,6 @@
 # QA-Runde 8 – Plan
 
-Quelle: acht Berichte T1–T7 und T9 im Notes-Repo `SGNemo/nemo-scribble` unter `qa-round-8/` (bleiben dort, nicht kopiert). T8 (Tempo) fehlt mit Absicht: [Tempo](#tempo-wartet-auf-t8). Getestet auf `develop` @ `4b9e04f` (T1–T3, T5, T7, T9) und `97bb23e` (T4, T6); nachgestellt am 2026-12-09 auf `97bb23e` (Produktions-Build und Seed-Vorschau). Alle Bündel der [Runde 7](../round-7/PLAN.md) waren beim Test schon auf `develop`. Kein Code geändert. Wartet auf Svens Antworten ([Fragen](#fragen-an-sven)).
+Quelle: neun Berichte T1–T9 im Notes-Repo `SGNemo/nemo-scribble` unter `qa-round-8/` (bleiben dort, nicht kopiert). T8 (Tempo, `develop` @ `9858aeb`) steht unter [Tempo](#tempo). Getestet auf `develop` @ `4b9e04f` (T1–T3, T5, T7, T9) und `97bb23e` (T4, T6); nachgestellt am 2026-12-09 auf `97bb23e` (Produktions-Build und Seed-Vorschau). Alle Bündel der [Runde 7](../round-7/PLAN.md) waren beim Test schon auf `develop`. Kein Code geändert. Wartet auf Svens Antworten ([Fragen](#fragen-an-sven)).
 
 **Lesehilfe:** Wert hoch = 3 (A, Kernaufgabe scheitert oder Einträge wirken verloren), mittel = 2 (B), niedrig = 1 (C). Rang = Wert × Zahl der Tester, +3, wenn ein Tester den Fund unter „Das würde ich Freunden so nicht zeigen“ nennt (wie [CONSOLIDATED](../CONSOLIDATED.md), dort „Grund zum Deinstallieren“). Stufe 1 = vor dem Zeigen an Freunde (A-Fund oder Rang ≥ 5 und in den ersten zehn Minuten einer Vorführung sichtbar; Kleines fährt im Paket mit), 2 = danach, 3 = später. Stand: ✔ nachgestellt · ◐ teils · C nur im Code geprüft · – nicht nachgestellt. Quelle `T5-F2` = Bericht T5, Fund F2.
 
@@ -141,21 +141,150 @@ Reihenfolge Stufe 1: 6 und 2 zuerst (Vorführ-Stand, A-Fund), dann 3, 5, 7, 8, 1
 | D3 | `design/qa8-weak-pages` | O4 · O13 · M10 · Budgets-Balken (T4 §4) | 3 | Die fünf schwächsten Seiten aus T4 (Budgets, Vorräte, Passwörter gesperrt, Chat, Merkliste) berühren entschiedene Identität |
 | D4 | `design/qa8-words` | W1 · „lokal“ (T5-F8) · Umbenennungen T5 §5 · Fachwörter T6 §2 | 2 | Ein Wörterbuch für die ganze App ([GLOSSARY](../../i18n/GLOSSARY.md)); jede Umbenennung trifft de und en und die Doku |
 
-## Tempo (wartet auf T8)
+## Tempo
 
-Keine Pakete, nichts nachgestellt; geht mit T8 in einen eigenen Chat.
+Quellen: Bericht T8 (Seed-Vorschau, Chromium, je 3 Läufe Median, CPU 1× und 4×; „Groß“ = 10 550 Einträge), die frühere Tabelle dieses Abschnitts (T1, T2, T3, T4, T9, Nachstellen) und die Rangliste in [perf/README](../../perf/README.md#open-points-ranked-2026-12-08) (dort „R3“ = Rang 3). Gegen `develop` @ `e9a23c6` geprüft (2026-12-10): seit T8 sind nur die Pakete 1–8 und 12 gemergt, keines berührt die Tempo-Stellen; Stand daher wie T8, „C“ = im Code bestätigt. Stufen wie oben, Maßstab ist das Gefühl: Stufe 1 = in den ersten zehn Minuten einer Vorführung bei CPU 1× oder am Handy sichtbar, oder ein T8-Punkt unter „so nicht zeigen“ mit kleinem Aufwand; 2 = spürbar, aber nur gedrosselt, mit vielen Daten oder erst nach Svens Messung zu entscheiden; 3 = klein oder nur Werkzeug.
 
-| Fund | Quelle | Stufe |
+### Funde (zusammengelegt)
+
+| Id | Fund | Quelle | Stufe | Paket |
+| --- | --- | --- | --- | --- |
+| Z1 | Start bis ruhig: Übersicht „Ausführlich“ fertig nach 2,4 s (1×); 4×: Raster 5,9 s, ruhig 10,8 s, Phone 6,5 s; etwa 300 Widget-Dateien vor dem Raster | T8-2, T8-3, R3 | 1 | 15 |
+| Z2 | Zurück zur Übersicht: Ladekarte 0,7 s (1×), 1,3 s (4×), fertig 1,9 s (4×) | T8-4 | 1 | 15 |
+| Z3 | Willkommenskarte erscheint erst nach etwa 1,5 s und springt nach (erster Inhalt nach 0,5 s) | T1 §1 | 1 | 15 |
+| Z4 | Zwölf Module beim ersten Öffnen (Budgets, Mail, Leute, Karten, Tresor, Platte, Geräte, Downloads, Musik, Konten, Chat, Austausch): ~330 ms leer, dann Ladekarte, 56–61 Skriptdateien nacheinander (1×); Kalender, Finanzen, Fitness, Budgets, Einstellungen 1,06–1,19 s (4×); `/accounts` direkt 1,6–1,7 s | T8-7, T8-6, T8-14 | 1 | 16 |
+| Z5 | Ein Start-Chunk statt 107 Dateien, Vites Preload-Helfer (71 / 504 ms), Precache 784 Dateien / 8,4 MB | R4, R7, T9 §1 | 2 (nach Q8-H16) | 16 |
+| Z6 | Layoutsprung am Phone beim Laden: Zeiterfassung 0,20 (~660 ms), ToDos 0,128 (~1 000 ms) | T8-11, T8-12 | 1 | 17 |
+| Z7 | ToDos am Phone scrollen (4×): 21 Bilder über 33 ms, Spitze 333 ms; 274–330 Zeilen im DOM | T8-10, R14 | 1 (fährt mit) | 17 |
+| Z8 | Testdaten „Mittel“ brauchen 13–25 s, bis alle Module gefüllt sind (seit Paket 6 mit Fortschritt) | T2-F9, Nachstellen B1 | 1 | 18 |
+| Z9 | Erster Aufruf von `/planner` oder `/device` auf frischem Profil landet in der Bibliothek, der zweite klappt | Nachstellen (Nebenfund) | 1 | 19 |
+| Z10 | Messung im echten Fenster (WebView2, Android) fehlt; sie entscheidet Z5, Z13, Z14 | R1 | 1 (nach Q8-H16) | 26 |
+| Z11 | Finanzen-Suche: „mi“ tippen bei 5 228 Buchungen friert 1,55 s (1×), 6,05 s (4×); „Mittel“: 135–166 ms je Zeichen (4×), 69 Komponenten je Zeichen | T8-1, R12 | 2 | 20 |
+| Z12 | Befehlspalette: Filter, Einstellungssuche und Absichtserkennung bei jedem Zeichen (74 ms p95 bei 4×) | R13 | 2 | 20 |
+| Z13 | Fenster ziehen, Übersicht: 1,1 s (1×), 4,5 s (4×) bis ruhig, 115 Layoutläufe; Kalender 2,7 s (4×) | T8-8 | 2 (nach Q8-H20) | 21 |
+| Z14 | Cockpit an: erstes Bild 925 ms, ruhig 1,76 s (4×; 1×: 141 ms) | T8-9 | 2 | 21 |
+| Z15 | Arbeit vor dem ersten Bild (`checkDb` liest etwa 80 Tabellen nacheinander, 128 / 229 ms) und das Fenster wird vor dem ersten Bild gezeigt | R5, R6 | 2 (nach Q8-H17) | 22 |
+| Z16 | Listen (220) und Leute (390) am Phone scrollen (4×): 12–21 Bilder über 33 ms, Spitze 267–333 ms | T8-10 | 2 | 23 |
+| Z17 | Kleine Layoutsprünge: Browser (Phone 0,097, Desktop 0,029), Platte (Desktop 0,078), Routinen und Mail (Phone ~0,05) | T8-13 | 3 | 24 |
+| Z18 | Große Daten: Merkliste mit 200 Einträgen lädt 2,4 s neu, große Seed-Profile etwa 3 s; Fühl- und Klickmessung nur mit „Mittel“ | T2 §4, T3 §1, R10 | 3 | 25 |
+| Z19 | Messwerkzeug: `measure:click` ohne Zahl für 13 „+“-Dialoge; `clickProbe.ts` zählt offene Anfragen unter null | T8-15, R20 | 3 | 25 |
+| Z20 | Planer, erstes Öffnen: 425 ms (1×), 2,0 s (4×), Ladekarte 1,5 s (Phone 1,1 s) | T8-5, R11 | 3 | – (Dateien gehören Paket 9; nach dessen Merge mit `measure:click` neu messen, über 1 s bei 4× wird es ein Paket) |
+| Z21 | Seitenwechsel absichtlich gebremst (120 ms Überblendung, Halten bis 600 ms) | R9 | 2 | – (Entscheidung Sven, Q8-H21; Umschalter seit #1430) |
+| Z22 | Gefühl bei 120 Hz, Drehen (4×: ruhig nach 1,6 s), 41 Tauri-Befehle auf dem Hauptthread | T4 §7, T8 §3, R16 | 2 | – (nur am Gerät: Q8-H22, Q8-H23; Windows-Punkte „Keine Rückmeldung“ stehen schon in den Listen) |
+
+### Aussortiert
+
+- Start-JS 2,6 MB / 915 KB gzip (T9 §1) und die Frage „T1 nennt 260 KB“: erledigt mit #1418 und #1431. `check:bundle` misst jetzt den kritischen Pfad (107 Dateien, 737,7 KB gzip) und blockiert PRs über dem Budget; T9 hatte alles JS gezählt, auch das später geladene. Der Rest (Precache) steht in Z5.
+- Bibliothek, erster Klick (R8), Budget nur Warnung (R15): erledigt (perf/README, „Done 2026-12-08“ und „2026-12-09“).
+- IndexedDB-Anfragen beim Start (R17), Leerlauf (R18), Einstellungen beim zweiten Besuch (R19): kein spürbarer Gewinn gemessen.
+- Zweites Öffnen von Merkliste+ (802 ms) und Rechnungen+ (618 ms) bei 4×: Einzelwerte, alle anderen Dialoge 100–250 ms; Paket 25 misst sie mit.
+- Kalender mit 545 Zeilen (T8-6): die Handy-Aufteilung entscheidet D2 neu; danach mit Paket 25 messen.
+
+### Pakete Tempo – ein Paket = ein Branch = ein Chat
+
+Nummern laufen hinter Paket 14 weiter. Keine Datei teilt sich ein Tempo-Paket mit einem anderen Paket dieses Plans (1–14) oder mit einem anderen Tempo-Paket; „nur lesen“ heißt: nicht ändern. Messergebnisse stehen im PR-Text, `docs/perf/README.md` ändert nur Paket 26. Vorher und Nachher auf demselben Rechner, Seed-Vorschau (`npm run build:e2e-seed`, `preview:e2e-seed`), 1× und 4×; `measure:feel:ab` mit 15 abwechselnden Läufen.
+
+| # | Branch | Funde | Dateien | Größe | Startmodell | Messung vorher → Ziel | Stufe · Start |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 15 | `perf/qa8-overview-start` | **Z1** · **Z2** · Z3 | `home/Home.tsx`, `home/AutoWidget.tsx`, `home/shown.ts`, `core/modules/registry.ts` (Widget-Laden), `layout/setup/WelcomeCard.tsx`; `home/masonry.ts` und `home/AttentionStrip.tsx` nur lesen | L | Opus | `FEEL_ONLY=start,module-switch npm run measure:feel:ab` (Desktop und Phone): Raster gebaut / ruhig, Zurück zur Übersicht bis fertig; Willkommenskarte auf frischem Profil: Zeit bis sichtbar, Layoutsprung → Raster ≥ 25 % früher bei 1× und 4×, Ladekarte beim Zurück < 300 ms (1×), Willkommenskarte im ersten Bild der Übersicht, Sprung < 0,02, `check:bundle` ok | 1 · sofort |
+| 16 | `perf/qa8-module-code` | **Z4** · Z5 | `web/vite.config.ts`, `web/scripts/lib/chunkGroups.ts` (+ Test), `web/scripts/bundle-budget.json`, `layout/Sidebar.tsx` (Vorladen bei Zeigen und Fokus); `router.tsx` nur lesen (Paket 10) | L | Opus | `npm run measure:click` (3 Läufe, Desktop und Phone, 1× und 4×) erstes Öffnen der zwölf Module aus Z4 und `/accounts`; `npm run check:bundle`; `FEEL_ONLY=start npm run measure:feel:ab`, auch mit `FEEL_LATENCY=5` → erster Inhalt der zwölf ≤ 100 ms bei 1× ohne Ladekarte; Start nicht langsamer; Budget hält oder sinkt. Z5 (ein Start-Chunk) nur, wenn Paket 26 es empfiehlt | 1 · sofort |
+| 17 | `perf/qa8-phone-todos` | **Z6** · Z7 | `modules/todos/routes/TodosPage.tsx`, `modules/todos/routes/todos.module.css`, `modules/timetrack/routes/TimetrackPage.tsx`, `modules/timetrack/timetrack.module.css`, `layout/PageLoadingCard.tsx` (+ CSS), neu `e2e/perf/shift.spec.ts` (Seitenliste per Umgebungsvariable); `layout/AreaFrame.tsx` nur lesen (Paket 11) | M | Opus | neue Sprung-Messung (PerformanceObserver `layout-shift`, 412×915 und 1440×900, 3 Läufe) auf `/timetrack` und `/todos`: 0,20 / 0,128; `FEEL_ONLY=scroll` Phone 4× ToDos: 21 Bilder > 33 ms, Spitze 333 ms → Sprung < 0,05; ToDos ≤ 5 Bilder > 33 ms, Spitze < 100 ms (4×); Wischen und „Rückgängig“ bleiben | 1 · sofort |
+| 18 | `perf/qa8-seed-speed` | **Z8** | `core/seed/dev.ts`, `core/seed/load.ts`, `core/seed/context.ts` | S | Opus | Zeit von „Mit Testdaten ansehen“ bis alle Module geschrieben, „Mittel“, 3 Läufe, 1× und 4× (Seed-Vorschau): 13–25 s → ≤ 5 s bei 1×; Fortschritt aus Paket 6 bleibt | 1 · sofort |
+| 19 | `fix/qa8-first-route` | **Z9** | `core/modules/activation.ts`, `core/modules/defaults.ts`; `router.tsx` nur lesen (Paket 10) | S | Opus | e2e auf frischem Profil: `/planner` und `/device` direkt laden → URL bleibt, Überschrift sichtbar (vorher: `/library`); zuerst als roter Test nachstellen | 1 · sofort |
+| 26 | `perf/real-window-readout` | **Z10** | nur `docs/perf/README.md` | S | Opus | Eingabe: Messmodus-Texte aus Q8-H16 (Windows) und Q8-H22 (Android); Vergleich mit dem Labor, neue Rangliste, Entscheidung zu Z5, Z13, Z15 | 1 · nach Q8-H16 |
+| 20 | `perf/qa8-typing` | Z11 · Z12 | `modules/finance/components/Tabs.tsx` (nur Suche und Trefferliste), `modules/finance/logic.ts`, `layout/CommandPalette.tsx` | S | Sonnet | `FEEL_ONLY=type npm run measure:feel:ab` (Finanzen, Palette); „Groß“ laden, in Finanzen „mi“ tippen: größte Bildlücke 1 550 / 6 050 ms → p95 < 50 ms je Zeichen bei 4× („Mittel“), mit „Groß“ keine Lücke über 200 ms bei 1× | 2 · nach Frage T1 |
+| 21 | `perf/qa8-resize-cockpit` | Z13 · Z14 | `home/masonry.ts`, `home/pack.ts`, `home/collision.ts`, `home/widePlace.ts`, `home/layout.ts`, `home/CockpitStats.tsx`, `layout/CockpitPanel.tsx`, `layout/CockpitBar.tsx`, `layout/useCockpit.ts`; `home/Home.tsx` nur lesen | M | Opus | `npm run measure:layout`; `FEEL_ONLY=resize,cockpit npm run measure:feel:ab`: ziehen 1,1 s (1×) / 4,5 s (4×) bis ruhig, Cockpit erstes Bild 925 ms (4×) → ziehen ≤ 0,5 s (1×) und ≤ 2 s (4×), Cockpit < 300 ms (4×) | 2 · wenn 15 gemergt und Q8-H20 da |
+| 22 | `perf/qa8-boot` | Z15 | `main.tsx`, `core/db/health.ts`, `web/src-tauri/src/lib.rs` | M | Opus | `FEEL_ONLY=start npm run measure:feel:ab` (erstes Bild), Messmodus „Neu laden und Start messen“ in der Exe: 128 / 229 ms zwischen Skripten und erstem Bild → 50 ms früher, kein leeres Fenster; Tests der Datenbank-Prüfung und des abgesicherten Modus bleiben grün | 2 · nach Q8-H17 |
+| 23 | `perf/qa8-long-lists` | Z16 | `modules/lists/routes/ListsPage.tsx`, `modules/lists/routes/lists.module.css`, `modules/people/routes/PeoplePage.tsx`, `modules/people/routes/people.module.css` | M | Opus | `FEEL_ONLY=scroll` Phone 4× Listen und Leute: 12–21 Bilder > 33 ms, Spitze 267–333 ms → ≤ 5 Bilder, Spitze < 100 ms | 2 · wenn 17 gemergt (gleiches Muster) |
+| 24 | `perf/qa8-small-shifts` | Z17 | `modules/browser/routes/BrowserPage.tsx` (+ CSS), `modules/disk/routes/DrivesPage.tsx` (+ CSS, nur Kopf und Platzhalter; [disk-pc-care](../../rules/disk-pc-care.md) lesen), `modules/routines/routes/RoutinesPage.tsx` (+ CSS), `modules/mail/routes/MailPage.tsx` | S | Sonnet | Sprung-Messung aus Paket 17 mit eigener Seitenliste: 0,029–0,097 → < 0,02 | 3 · wenn 17 gemergt |
+| 25 | `test/qa8-perf-tools` | Z18 · Z19 | `e2e/perf/click.spec.ts`, `e2e/perf/clickProbe.ts`, `e2e/perf/feel.spec.ts`, `e2e/perf/feelProbe.ts`, `e2e/perf/data.spec.ts` | M | Opus | Fühl- und Klickmessung mit „Groß“ (1×): jedes Szenario über 1,5 × „Mittel“ mit Ursache (CPU-Profil); 13 Dialoge mit Zahl; Merkliste 200 neu laden 2,4 s und großes Profil 3 s nachmessen | 3 |
+
+**Reihenfolge:** Stufe 1: 19 und 18 zuerst (klein, Vorführung), dann 15, 16, 17 parallel (höchstens vier Umsetzer gleichzeitig, wie oben); 26 sobald Sven Q8-H16 geliefert hat. Stufe 2 nach Svens Messung; 21 erst nach 15 (beide nah an der Übersicht, aber getrennte Dateien), 23 nach 17, 20 nach Antwort T1. Z20 und Z21 haben kein Paket (siehe Tabelle).
+
+### Frage an Sven (Tempo)
+
+T1. **Finanzen-Suche (Z11) braucht `modules/finance/components/Tabs.tsx`, das Paket 14 gehört** (beide Stufe 2, keines begonnen). (a) Paket 20 bekommt die Datei nur für Suche und Trefferliste, Paket 14 startet erst nach dessen Merge – **empfohlen** (kleiner Eingriff, messbar, 14 ist ohnehin nach Paket 3 dran); (b) Paket 14 nimmt Z11 mit, Paket 20 macht nur die Palette; (c) Z11 wartet bis nach Paket 14.
+
+### Für Sven von Hand (Tempo)
+
+Zehn Messungen im echten Fenster, einsortiert in die vorhandenen Listen [Windows · Leistung](../../manual-tests/windows/leistung.md) und [Android · Leistung](../../manual-tests/android/leistung.md) (Ids `Q8-H16` bis `Q8-H25`). Jede nennt das Paket, dem sie die Vorher-Zahl liefert.
+
+| Gerät | Ids | Liefert für |
 | --- | --- | --- |
-| Willkommenskarte erscheint erst nach etwa 1,5 s und springt nach (erster Inhalt nach 0,5 s) | T1 §1 | 1 |
-| Testdaten „Mittel“ brauchen 13–25 s, bis alle Module gefüllt sind | T2-F9, Nachstellen B1 | 1 |
-| Erster Aufruf von `/planner` oder `/device` auf frischem Profil landet in der Bibliothek, der zweite klappt | Nebenfund beim Nachstellen | 1 |
-| Start-JS 2,6 MB (915 KB gzip), Precache 790 Dateien / 8,1 MB, `dist` 17 MB (T1 nennt für den Einstieg 260 KB: Messung klären) | T9 §1, T1 §1 | 2 |
-| Merkliste mit 200 Einträgen: Neuladen 2,4 s | T2 §4 | 3 |
-| Große Seed-Profile laden etwa 3 s | T3 §1 | 3 |
-| Seitenwechsel und Scroll-Gefühl bei 120 Hz nur auf dem Gerät prüfbar | T4 §7 | 3 |
+| Windows | Q8-H16 – Q8-H21 | 26 (Messmodus-Text), 15, 16, 20, 21, 22; Entscheidung Z21 |
+| Android | Q8-H22 – Q8-H25 | 26, 15, 17, 23, 18 |
 
-Zu Resize und Ruckeln gibt es in T1–T7 und T9 keinen Fund. Gut: Layout-Shift überall unter 0,02 (T4).
+### Start-Prompts Tempo Stufe 1
+
+Wie die Prompts oben: Repro oder Vorher-Messung vor dem Fix, Zahlen vorher/nachher im PR-Text, `.changes/`-Notiz (de/en), Fund-Ids (Z…, T8-…) im PR-Text. Bericht T8 liegt im Notes-Repo unter `qa-round-8/T8.md`.
+
+#### 19 · Erster Aufruf · `fix/qa8-first-route`
+
+```
+Routing: Claude Code · QA 8 Tempo: erster Aufruf von /planner und /device · Opus
+Routing: #routing · Git: docs/PROMPT-TEMPLATES.md#git · Rules: #hard-rules · Docs: #knowledge · Questions: #questions · Closing: #closing · PR: #pr-text
+Branch fix/qa8-first-route von frischem develop. Unbeaufsichtigt. Lies docs/qa/round-8/PLAN.md (Tempo, Z9, Paket 19).
+Pflicht: Z9 auf frischem Profil landet der erste direkte Aufruf von /planner oder /device in der Bibliothek, der zweite klappt. Zuerst als roten e2e-Test nachstellen (frischer Kontext, URL direkt laden). Ursache in core/modules/activation.ts (loadModuleStates, useModuleStates) und core/modules/defaults.ts suchen: die Routen dürfen erst aus vollständigen Modulzuständen gebaut werden (Standard-Set inklusive). router.tsx nur lesen (gehört Paket 10). Die Regeln aus defaults.test.ts (Standard wird nie zur synchronisierten _modules-Zeile) bleiben grün.
+Abnahme: der neue e2e-Test ist vorher rot, nachher grün (URL bleibt, Überschrift sichtbar); check, test:changed, e2e grün.
+Skills: review loop, file-pr, babysit-pr. Full stop.
+```
+
+#### 18 · Testdaten schneller · `perf/qa8-seed-speed`
+
+```
+Routing: Claude Code · QA 8 Tempo: Testdaten in Sekunden · Opus
+Routing: #routing · Git: docs/PROMPT-TEMPLATES.md#git · Rules: #hard-rules · Docs: #knowledge · Questions: #questions · Closing: #closing · PR: #pr-text
+Branch perf/qa8-seed-speed von frischem develop. Unbeaufsichtigt. Lies docs/qa/round-8/PLAN.md (Tempo, Z8, Paket 18); Bericht T2 (F9) im Notes-Repo qa-round-8/.
+Pflicht: Z8 „Mit Testdaten ansehen“ braucht mit „Mittel“ 13–25 s, bis alle Module gefüllt sind. Vorher messen: Seed-Vorschau (build:e2e-seed, preview:e2e-seed), frisches Profil, Zeit vom Klick bis alle Module geschrieben, 3 Läufe bei 1× und 4×. Mit einem CPU-Profil die Ursache finden (Schreiben je Eintrag, Transaktionen je Modul, Warten zwischen Modulen) und in core/seed/dev.ts, load.ts, context.ts beheben: alles über createRepo, keine Nicht-Dexie-awaits in Transaktionen, gleiche Daten wie vorher (Zahl je Tabelle im Test). Der Fortschritt aus Paket 6 bleibt.
+Abnahme: ≤ 5 s bei 1× (Zahlen vorher/nachher im PR-Text); check, test:changed, e2e grün.
+Skills: review loop, file-pr, babysit-pr. Full stop.
+```
+
+#### 15 · Übersicht: Start und Rückkehr · `perf/qa8-overview-start`
+
+```
+Routing: Claude Code · QA 8 Tempo: Übersicht schneller fertig · Opus
+Routing: #routing · Git: docs/PROMPT-TEMPLATES.md#git · Rules: #hard-rules · Docs: #knowledge · Questions: #questions · Closing: #closing · PR: #pr-text
+Branch perf/qa8-overview-start von frischem develop. Unbeaufsichtigt. Lies docs/qa/round-8/PLAN.md (Tempo, Z1–Z3, Paket 15), docs/perf/README.md (Rang 3), docs/design/FOCUS-GUIDELINES.md; Berichte T8 und T1 (§1) im Notes-Repo qa-round-8/.
+Pflicht: Z1 etwa 300 Widget-Dateien werden geladen, bevor das Raster steht: den Code der Widgets, die die Standard-Übersicht zeigt, früh und gebündelt anstoßen (parallel zum Start, nicht nach dem ersten Bild); Karten unterhalb des sichtbaren Bereichs dürfen später kommen, aber mit reservierter Höhe. Z2 Zurück zur Übersicht ohne lange Ladekarte. Z3 die Willkommenskarte steht im ersten Bild der Übersicht und springt nicht. Dateien: home/Home.tsx, home/AutoWidget.tsx, home/shown.ts, core/modules/registry.ts, layout/setup/WelcomeCard.tsx; home/masonry.ts und home/AttentionStrip.tsx nur lesen. Vorher/Nachher: FEEL_ONLY=start,module-switch npm run measure:feel:ab (15 abwechselnde Läufe, Desktop und Phone, 1× und 4×), check:bundle.
+Abnahme: Raster ≥ 25 % früher bei 1× und 4×; Ladekarte beim Zurück < 300 ms (1×); Willkommenskarte ohne Sprung (< 0,02); Budget hält; check, test:changed, e2e grün.
+Skills: review loop, file-pr, babysit-pr. Full stop.
+```
+
+#### 16 · Modul-Code · `perf/qa8-module-code`
+
+```
+Routing: Claude Code · QA 8 Tempo: Module beim ersten Öffnen ohne Wartezeit · Opus
+Routing: #routing · Git: docs/PROMPT-TEMPLATES.md#git · Rules: #hard-rules · Docs: #knowledge · Questions: #questions · Closing: #closing · PR: #pr-text
+Branch perf/qa8-module-code von frischem develop. Unbeaufsichtigt. Lies docs/qa/round-8/PLAN.md (Tempo, Z4, Z5, Paket 16), docs/perf/README.md (Ränge 4 und 7, Budget); Bericht T8 (T8-6, T8-7, T8-14) im Notes-Repo qa-round-8/.
+Pflicht: Z4 zwölf Module (Budgets, Mail, Leute, Karten, Tresor, Platte, Geräte, Downloads, Musik, Konten, Chat, Austausch) sind beim ersten Öffnen ~330 ms leer, weil 56–61 Skriptdateien nacheinander laden. Den Code eines Moduls in wenige Chunks bündeln (web/scripts/lib/chunkGroups.ts mit Test, web/vite.config.ts) und beim Zeigen oder Fokus in der Seitenleiste vorladen (layout/Sidebar.tsx); router.tsx nur lesen (gehört Paket 10). Z5 (ein Start-Chunk, Preload-Helfer) nur, wenn Paket 26 es empfiehlt; sonst im PR-Text als offen nennen. Vorher/Nachher: npm run measure:click (3 Läufe, Desktop und Phone, 1× und 4×) für die zwölf Module und /accounts direkt; check:bundle; FEEL_ONLY=start npm run measure:feel:ab, auch mit FEEL_LATENCY=5.
+Abnahme: erster Inhalt der zwölf ≤ 100 ms bei 1× ohne Ladekarte; Start nicht langsamer; Budget hält oder sinkt (senken braucht kein Label); ganzes e2e-Set grün (Label full-ci); check, test:changed grün.
+Skills: review loop, file-pr, babysit-pr. Full stop.
+```
+
+#### 17 · ToDos und Zeiterfassung am Handy · `perf/qa8-phone-todos`
+
+```
+Routing: Claude Code · QA 8 Tempo: ToDos und Zeiterfassung am Handy ohne Springen · Opus
+Routing: #routing · Git: docs/PROMPT-TEMPLATES.md#git · Rules: #hard-rules · Docs: #knowledge · Questions: #questions · Closing: #closing · PR: #pr-text
+Branch perf/qa8-phone-todos von frischem develop. Unbeaufsichtigt. Lies docs/qa/round-8/PLAN.md (Tempo, Z6, Z7, Paket 17), docs/design/FOCUS-GUIDELINES.md; Bericht T8 (T8-10 bis T8-12) im Notes-Repo qa-round-8/.
+Pflicht: zuerst die Sprung-Messung als neue Datei e2e/perf/shift.spec.ts (PerformanceObserver layout-shift, 412×915 und 1440×900, 3 Läufe, Seitenliste per Umgebungsvariable, damit Paket 24 sie nutzen kann). Z6 /timetrack springt am Handy um 0,20 (~660 ms), /todos um 0,128 (~1 000 ms): Ladezustand mit der echten Höhe (layout/PageLoadingCard.tsx) oder ein Platzhalter in der Seite (modules/timetrack/routes/TimetrackPage.tsx, modules/todos/routes/TodosPage.tsx); layout/AreaFrame.tsx nur lesen (gehört Paket 11). Z7 ToDos am Handy (4×) ruckeln bei 274–330 Zeilen: Zeilen außerhalb des Bildschirms nicht rendern oder billiger machen; Wischen, „Rückgängig“, Tastatur und Fokus bleiben. Vorher/Nachher: shift.spec.ts; FEEL_ONLY=scroll npm run measure:feel:ab (Phone, 4×).
+Abnahme: Sprung < 0,05 auf beiden Seiten; ToDos ≤ 5 Bilder über 33 ms, Spitze < 100 ms (4×); check, test:changed, e2e grün.
+Skills: review loop, file-pr, babysit-pr. Full stop.
+```
+
+#### 26 · Echtes Fenster auswerten · `perf/real-window-readout` (nach Q8-H16)
+
+```
+Routing: Claude Code · QA 8 Tempo: Messung im echten Fenster auswerten · Opus
+Routing: #routing · Git: docs/PROMPT-TEMPLATES.md#git · Rules: #hard-rules · Docs: #knowledge · Questions: #questions · Closing: #closing · PR: #pr-text
+Branch perf/real-window-readout von frischem develop. Lies docs/qa/round-8/PLAN.md (Tempo, Z10, Paket 26) und docs/perf/README.md. Eingabe: die Messmodus-Texte aus Q8-H16 (Windows) und, falls da, Q8-H22 (Android), unten eingefügt.
+Pflicht: mit dem Laborstand vergleichen: welche Kategorie verliert Bilder, gibt es verlorene Bilder ohne lange Animation (Malen, GPU), wie viele Resize-Ereignisse je Maximieren, wie lange brauchen Module gegen das Labor, wie viele Dateien laden beim Start. Die Rangliste in docs/perf/README.md neu ordnen und zu Z5 (ein Start-Chunk), Z13 (Fenster ziehen) und Z15 (erstes Bild, Fenster) je eine Empfehlung mit Zahl geben. Nur docs/perf/README.md ändern, kein Code.
+Abnahme: Tabelle „echtes Fenster gegen Labor“ in docs/perf/README.md; check:docs grün; Label no-changelog.
+Skills: review loop, file-pr, babysit-pr. Full stop.
+
+<Messmodus-Texte hier einfügen>
+```
 
 ## Ideen
 
@@ -201,7 +330,7 @@ Schnelleingabe („Zahnarzt morgen 10 Uhr“, „schieb Präsentation auf Mo“)
 
 ## Für Sven von Hand
 
-Fünfzehn Punkte aus allen Berichten, einsortiert in [MANUAL-TESTS](../../MANUAL-TESTS.md) (Ids `Q8-H1` bis `Q8-H15`, finden mit `grep -rn "Q8-H" docs/manual-tests`). Was dort schon steht (Tresor-Sperre, TOTP, SmartScreen, Erinnerungen EG-E1–E6), ist nicht doppelt aufgenommen.
+Fünfundzwanzig Punkte aus allen Berichten, einsortiert in [MANUAL-TESTS](../../MANUAL-TESTS.md) (Ids `Q8-H1` bis `Q8-H25`, finden mit `grep -rn "Q8-H" docs/manual-tests`). Was dort schon steht (Tresor-Sperre, TOTP, SmartScreen, Erinnerungen EG-E1–E6), ist nicht doppelt aufgenommen.
 
 | Gerät | Ids | Worum es geht |
 | --- | --- | --- |
@@ -210,6 +339,7 @@ Fünfzehn Punkte aus allen Berichten, einsortiert in [MANUAL-TESTS](../../MANUAL
 | Beide zusammen | Q8-H10 | ToDo und Planer-Tag über Sync auf beiden Geräten |
 | Egal welches | Q8-H11 – Q8-H14 | Backup auf frischem Gerät, Wetter/Karten/Feeds mit Netz, Abo über Mitternacht, 5-Sekunden-Test mit einer fremden Person |
 | Konten | Q8-H15 | Chat mit KI-Anbieter, Musik mit Spotify, Mail mit Gmail |
+| Tempo | Q8-H16 – Q8-H25 | Messmodus im echten Fenster, Start, Wechsel, Suche, Fenster ziehen, Seitenwechsel, Scrollen und Springen am Handy ([Tempo](#tempo)) |
 
 ## Fragen an Sven
 
