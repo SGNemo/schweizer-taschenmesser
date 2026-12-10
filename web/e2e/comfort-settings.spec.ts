@@ -118,7 +118,7 @@ test('mute: reachable from the palette', async ({ page }, info) => {
   test.skip(isPhone(info), 'keyboard shortcut');
   await ready(page, '/');
   await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: /Suchen, springen/ }).fill('Erinnerungen pausieren: bis morgen');
+  await page.getByRole('combobox', { name: /Suchen, springen/ }).fill('pausieren: bis morgen');
   await page.keyboard.press('Enter');
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('tm-mute')))
@@ -130,7 +130,7 @@ test('appearance: a group shows the current choice, "Ändern" opens the picker, 
 }) => {
   await ready(page, '/settings/appearance');
   const group = page.getByTestId('appearance-group-theme');
-  await expect(group.locator('summary')).toContainText('Thema: System');
+  await expect(group.locator('summary')).toContainText('Farbschema: System');
   await expect(group.locator('summary')).toContainText('Ändern');
   await expect(group.locator('summary')).toHaveAttribute('aria-expanded', 'false');
   await expect(group.getByRole('group', { name: 'Farbschema' })).toBeHidden();
@@ -141,7 +141,7 @@ test('appearance: a group shows the current choice, "Ändern" opens the picker, 
     .getByRole('button', { name: 'Dunkel' })
     .click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(group.locator('summary')).toContainText('Thema: Dunkel');
+  await expect(group.locator('summary')).toContainText('Farbschema: Dunkel');
   await expect(group.locator('summary')).toContainText('Fertig');
 });
 
