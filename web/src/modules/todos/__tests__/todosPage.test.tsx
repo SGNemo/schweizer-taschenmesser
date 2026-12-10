@@ -136,8 +136,8 @@ describe('ToDos board', () => {
   it('ticks a card off when it goes to Erledigt', async () => {
     const task = await taskRepo.create({ ...base, title: 'Fertig machen', dueDate: '2026-11-03' });
     draw('/todos?view=board');
-    await screen.findAllByText('Fertig machen');
-    const today = screen.getByRole('region', { name: 'Heute' });
+    // the board comes once the rows are read in full (Z6); the day's card above it may show the task first
+    const today = await screen.findByRole('region', { name: 'Heute' });
     await userEvent.click(within(today).getByRole('button', { name: 'Weitere Optionen' }));
     await userEvent.click(
       await screen.findByRole('menuitem', { name: 'Verschieben nach Erledigt' }),
@@ -150,6 +150,7 @@ describe('ToDos board wording (U48)', () => {
   it('names a passed due date as passed and gives the card button a verb', async () => {
     await taskRepo.create({ ...base, title: 'Recherche', dueDate: '2026-11-01' });
     draw('/todos?view=board');
+    await screen.findByRole('region', { name: 'Heute' });
     const card = (await screen.findAllByText('Recherche'))
       .map((el) => el.closest('li'))
       .find((li) => li !== null)!;
