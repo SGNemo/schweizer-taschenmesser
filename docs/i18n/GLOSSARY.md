@@ -127,7 +127,7 @@ Examples of what a person types into **Schnell erfassen**, the **AI bar** ("Eint
 | Voreinstellung (Dieser PC, früher Profil) | Preset | – | – | – |
 | Kurz / Ausführlich (views of the overview; früher Ruhig) | Brief / Detailed | – | – | – |
 | Wenig Farbe (colour mode; früher Ruhig) | Less colour | – | – | – |
-| Mehr (bottom bar only) / Weitere … (every other fold) | More / Other …, More <noun> | – | – | – |
+| Mehr alone (bottom bar only); elsewhere Mehr/Weitere + noun; bare Weitere for overflow tabs and chips | More; More <noun>; Other | – | – | – |
 | Glocke (in sentences; panel title Erinnerungen) | the bell (Reminders) | – | – | – |
 | Erinnern / Vorab erinnern / Erneut erinnern | Remind me / Remind ahead / Remind again | – | – | – |
 | Ohne KI (answers from rules; never "nur lokal") | Without AI | – | – | – |
