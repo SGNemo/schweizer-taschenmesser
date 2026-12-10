@@ -80,6 +80,26 @@ describe('the plan stays put (`loose`)', () => {
     expect(place(again)).toEqual(place(first));
   });
 
+  // QA 8 H3: what was left open on Monday is still open on Thursday – today counts its time.
+  it("the plan rest counts on today: its minutes are today's load, the rules fill only what is left", () => {
+    const items = [item('rest', { durationMin: 180 }), item('new', { durationMin: 60 })];
+    const prev = [on('rest', addDays(MON, -3))];
+    const r = plan({ today: MON, days: days(), items, prev, loose: ['new'], settings });
+    // The rest keeps its day (nobody handed it over) …
+    expect(r.kept).toEqual(['rest#0']);
+    expect(where(r)).toEqual({ new: addDays(MON, 1) });
+    // … and still takes today's time: 3 h of 3 h 12 usable, so the new hour goes to Tuesday.
+    expect(r.load[MON]).toMatchObject({ planned: 180 });
+    expect(r.demandMin).toBe(240);
+  });
+
+  it('a rest that was done or is beyond the horizon asks for no time today', () => {
+    const items = [item('done', { done: true }), item('far')];
+    const prev = [on('done', addDays(MON, -1)), on('far', addDays(MON, 30))];
+    const r = plan({ today: MON, days: days(), items, prev, loose: [], settings });
+    expect(r.load[MON]).toMatchObject({ planned: 0 });
+  });
+
   it('leaves a passed day alone: not placed anew, not removed, not in the diff', () => {
     const items = [item('missed'), item('today')];
     const prev = [on('missed', addDays(MON, -2)), on('today', MON)];

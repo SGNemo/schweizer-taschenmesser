@@ -162,14 +162,19 @@ export function PlanPreview({
             countHidden: data.noCounts === true,
             children: (
               <ItemList>
-                {added.map((a) => (
-                  <ItemRow
-                    key={a.id}
-                    title={nameOf(a.id)}
-                    titleFull
-                    end={<span className={styles.chipMove}>{dayName(a.to)}</span>}
-                  />
-                ))}
+                {added.map((a) => {
+                  // QA 8 H2: a thing laid after its deadline says so – the one calm line, no colour.
+                  const due = data.dues?.[a.id.slice(0, a.id.lastIndexOf('#'))];
+                  return (
+                    <ItemRow
+                      key={a.id}
+                      title={nameOf(a.id)}
+                      titleFull
+                      meta={due && a.to > due ? p.pastDue(dayName(due)) : undefined}
+                      end={<span className={styles.chipMove}>{dayName(a.to)}</span>}
+                    />
+                  );
+                })}
               </ItemList>
             ),
           },

@@ -26,7 +26,7 @@ describe('C5: a move past the deadline', () => {
     expect(pastDue('todos:a#0', MON, '2026-11-17', dues)).toBeUndefined();
   });
 
-  it('takes only hard deadlines, by the board’s rule – a ToDo’s or routine’s soft date is none', () => {
+  it('takes every deadline the engine reads – a planner row’s hard due first, a ToDo’s soft date too (QA 8 H2)', () => {
     const waiting = [
       { itemKey: 'todos:w', entry: { due: { date: SUN, hard: true } } },
       { itemKey: 'todos:s', entry: { due: { date: SAT, hard: false } } },
@@ -41,7 +41,7 @@ describe('C5: a move past the deadline', () => {
         days: [{ rows: [{ itemKey: 'todos:a', hardDue: SUN }, { itemKey: 'routines:r' }] }],
         waiting,
       }),
-    ).toEqual({ 'todos:a': SUN, 'todos:w': SUN, 'todos:i': SUN });
+    ).toEqual({ 'todos:a': SUN, 'todos:w': SUN, 'todos:s': SAT, 'todos:i': SUN });
   });
 
   it('the preview row says „nach der Frist …“, other rows keep their cause', () => {

@@ -80,6 +80,19 @@ export function extractDuePhrase(text: string, today: string): DuePhrase {
 }
 
 /**
+ * A bare short weekday at the end of the line, or before the length or the hour that ends it („Wohnung putzen 1 Std Sa“,
+ * „Wohnung putzen Sa 1 Std“): the planner's field means that day (QA 8 N3, T9-02). The quick-capture parser reads „am Sa“
+ * but leaves a bare „Sa“ in the title, so the field hands it „am Sa“ – the parser is called, never copied or changed.
+ * Capitalised only and never at the line's start („So geht's“); a day word before it („bis Sa“, „ab Sa“) leaves it be.
+ */
+const BARE_DAY =
+  /(?<=\S\s+)(?<!(?:am|ab|bis|vor|nach|seit|von|zum|frist|spätestens|jeden|jeder)\s+)(Mo|Di|Mi|Do|Fr|Sa|So)\.?(?=\s*$|\s+\d)/u;
+
+export function withDayWord(text: string): string {
+  return text.replace(BARE_DAY, (_m, day: string) => `am ${day}`);
+}
+
+/**
  * What the planner field makes of a line: the ToDo's fields and the planner item's hard due. A due phrase
  * („bis So“) wins over any date the parser reads from the rest („… 18:00“ alone would read as today), so the
  * ToDo's date and the planner's deadline are always the same day. A clock time next to a deadline is its hour
@@ -99,7 +112,10 @@ export function readField(
     if (brk.type === 'break') return { fields: brk.fields, isBreak: true };
   }
   const phrase = de ? extractDuePhrase(text, today) : { text, hasDueWord: false };
-  const parsed = parseCapture(phrase.text, { now, defaultType: 'todo' });
+  const parsed = parseCapture(de ? withDayWord(phrase.text) : phrase.text, {
+    now,
+    defaultType: 'todo',
+  });
   const hardDue = phrase.date ?? (phrase.hasDueWord ? parsed.fields.date : undefined);
   const fields: CaptureFields = { ...parsed.fields };
   // The deadline is the ToDo's date too, so the ToDo page shows the same day as the planner.

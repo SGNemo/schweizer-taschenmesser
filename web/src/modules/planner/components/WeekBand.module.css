@@ -154,3 +154,11 @@
   color: var(--warning-ink);
   font-weight: var(--weight-semibold);
 }
+
+/* A phone's band (QA 8 H8, T7-11): seven tiles of ≈ 50 px broke „+ 43 Min mehr“ word by word and cut „3 Routinen“.
+   Below 26 rem the same seven tiles stand in two rows, four and three: each about 80 px, the fact on one or two lines. */
+@container band (max-width: 26rem) {
+  .band {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

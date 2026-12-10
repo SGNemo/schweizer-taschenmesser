@@ -362,13 +362,24 @@ export function ThingRow({
   if (stepsWord) facts.push(<span>{stepsWord}</span>);
   // The part as plain text, only when set (package 4b; no colour carries it).
   if (row.item?.part) facts.push(<span>{partWord(row.item.part)}</span>);
-  if (row.hardDue && !pile) {
-    const when = row.hardDueTime
-      ? `${dayName(row.hardDue)} ${row.hardDueTime}`
-      : dayName(row.hardDue);
-    // Late is said in words, in the tone of every other fact (never red, never a warning colour).
+  // The plan rest of a passed day on today (QA 8 H3): where it comes from, plain text.
+  if (row.restFrom) facts.push(<span>{t.planner.row.restFrom(dayName(row.restFrom))}</span>);
+  // A hard deadline always; a soft one (a ToDo's date) only when the row lies after it (QA 8 H2).
+  const shownDue = row.hardDue ?? row.lateDue;
+  if (shownDue && !pile) {
+    const time = row.hardDue ? row.hardDueTime : undefined;
+    const when = time ? `${dayName(shownDue)} ${time}` : dayName(shownDue);
+    // Late is said in words, in the tone of every other fact (never red, never a warning colour): a deadline that has
+    // passed „Frist war Mo“, one still ahead that the row lies after „Frist Mi · davor war kein Platz“.
+    const passed = dueWas({ hardDue: shownDue, ...(time ? { hardDueTime: time } : {}) }, dueClock);
     facts.push(
-      <span>{dueWas(row, dueClock) ? t.planner.row.dueWas(when) : t.planner.row.due(when)}</span>,
+      <span>
+        {passed
+          ? t.planner.row.dueWas(when)
+          : row.late
+            ? t.planner.row.dueAfter(when)
+            : t.planner.row.due(when)}
+      </span>,
     );
   }
 

@@ -91,11 +91,13 @@ describe('the day room', () => {
     expect(within(next).getByText('Heute A')).toBeInTheDocument();
     expect(within(later).getByText('Heute B')).toBeInTheDocument();
     expect(next.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // Nothing of another day in the whole page.
+    // Nothing of another day in the whole page – but the plan rest of a passed day is today's (QA 8 H3), said as such.
     const rowKeys = [...document.querySelectorAll('[data-row-key]')].map((r) =>
       r.getAttribute('data-row-key'),
     );
-    expect(rowKeys.sort()).toEqual([keys['Heute A'], keys['Heute B']].sort());
+    expect(rowKeys.sort()).toEqual([keys['Heute A'], keys['Heute B'], keys['Vorher E']].sort());
+    expect(within(later).getByText('Vorher E')).toBeInTheDocument();
+    expect(within(later).getByText('offen von Mi')).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Woche' })).toBeNull();
     expect(screen.queryByRole('navigation', { name: 'Ansicht' })).toBeNull();
     expect(screen.queryByText('Noch ohne Tag')).toBeNull();
@@ -138,10 +140,11 @@ describe('the day room', () => {
     const room = await screen.findByTestId(`day-${TODAY}`);
     await within(room).findByText('Mehr 4');
     expect(within(room).getAllByRole('checkbox')).toHaveLength(7);
-    const more = within(room).getByRole('button', { name: '2 weitere' });
+    // Nine of today and the plan rest „Vorher E“ (QA 8 H3).
+    const more = within(room).getByRole('button', { name: '3 weitere' });
     const w = await written(async () => {
       fireEvent.click(more);
-      await waitFor(() => expect(within(room).getAllByRole('checkbox')).toHaveLength(9));
+      await waitFor(() => expect(within(room).getAllByRole('checkbox')).toHaveLength(10));
     });
     expect(w.tables).toEqual([]);
     expect(w.meta).toEqual([ROOM_FOLD_KEY]);

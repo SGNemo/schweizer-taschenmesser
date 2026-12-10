@@ -61,21 +61,23 @@ export function eveningLine(
 }
 
 /**
- * Item key → the hard deadline a row shows as „Frist …“ (the board's rule: the planner row's hard due, else the
- * source's), for the preview (C5). A soft due (a ToDo's date, a routine's next day) is no deadline here.
+ * Item key → the deadline a preview row names when the proposal lays it after it (C5, QA 8 H2): the planner row's
+ * deadline, else the source's – hard or soft, as the engine reads it (a ToDo's date is a deadline too: nothing passes
+ * one silently).
  */
 export function duesOf(board: {
-  days: readonly { rows: readonly Pick<BoardRow, 'itemKey' | 'hardDue'>[] }[];
+  days: readonly { rows: readonly Pick<BoardRow, 'itemKey' | 'hardDue' | 'item' | 'entry'>[] }[];
   waiting: readonly Pick<WaitingRow, 'itemKey' | 'item' | 'entry'>[];
 }): Record<string, string> {
   const dues: Record<string, string> = {};
-  for (const r of board.days.flatMap((d) => d.rows)) if (r.hardDue) dues[r.itemKey] = r.hardDue;
+  const dueOf = (r: Pick<BoardRow, 'item' | 'entry'>): string | undefined =>
+    r.item?.due?.hard ? r.item.due.date : (r.entry?.due?.date ?? r.item?.due?.date);
+  for (const r of board.days.flatMap((d) => d.rows)) {
+    const due = r.hardDue ?? dueOf(r);
+    if (due) dues[r.itemKey] = due;
+  }
   for (const r of board.waiting) {
-    const due = r.item?.due?.hard
-      ? r.item.due.date
-      : r.entry?.due?.hard
-        ? r.entry.due.date
-        : undefined;
+    const due = dueOf(r);
     if (due) dues[r.itemKey] = due;
   }
   return dues;
