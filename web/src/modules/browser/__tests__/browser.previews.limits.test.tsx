@@ -111,7 +111,7 @@ describe('previews: never for private tabs', () => {
     await openTab('https://normal.example.org/');
     await openTab('https://secret.example.org/', true);
     fetchPublic.mockClear();
-    await user.click(screen.getByRole('button', { name: 'Mehr' }));
+    await user.click(screen.getByRole('button', { name: 'Weitere Aktionen' }));
     await user.click(screen.getByRole('button', { name: 'Alle Tabs anzeigen' }));
     await waitFor(() => expect(fetchPublic).toHaveBeenCalled());
     await wait(60);
