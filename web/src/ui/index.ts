@@ -66,7 +66,12 @@ export { RowMenu, type RowMenuItem } from './RowMenu';
 export { DateChips } from './DateChips';
 export { useMediaQuery } from './useMediaQuery';
 export { useOverflowMark } from './useOverflowMark';
-export { usePageSwipe, pageSwipeDirection, PAGE_SWIPE_PX, PAGE_SWIPE_EDGE_PX } from './usePageSwipe';
+export {
+  usePageSwipe,
+  pageSwipeDirection,
+  PAGE_SWIPE_PX,
+  PAGE_SWIPE_EDGE_PX,
+} from './usePageSwipe';
 export { useCardActionVariant } from './cardAction';
 export { useSelection } from './useSelection';
 export { useOpenParam } from './useOpenParam';

@@ -2,7 +2,7 @@ import { NowStrip } from '@/core/modules/NowStrip';
 import { useBackToPlan } from '@/core/entitylinks/returnTo';
 import { PersonFilter, usePersonFilter } from '@/core/people/PersonFilter';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useCalendarItems } from '@/core/modules/contributions';
 import { changeWithUndo } from '@/core/undo/withToast';
@@ -26,6 +26,7 @@ import {
   useAdvancedMenuItem,
   useOpenParam,
   useOverflowMark,
+  usePageSwipe,
   type RowMenuItem,
   useSplitView,
 } from '@/ui';
@@ -39,6 +40,7 @@ import {
 } from '../components/CalendarsBar';
 import { useCalendarPhone } from '../components/phone';
 import { YearView } from '../components/YearView';
+import { MonthPicker } from '../components/MonthPicker';
 import type { Slot } from '../dragMath';
 import { holidayMap, type HolidayRegion } from '../holidays';
 import { EventEditor, type EventTarget } from '../components/EventEditor';
@@ -86,7 +88,7 @@ const VIEW_LABEL: Record<CalendarView, string> = {
 /** The view switcher's „Plan“ entry: a link to the planner's board, never a sixth view (CONCEPT §5). */
 const PLAN_LINK = 'plan' as const;
 
-/** The phone's three views (QA 8 K1); the year is a page-menu entry until K2. */
+/** The phone's three views (QA 8 K1); the year is the month picker behind the title (K2). */
 const PHONE_VIEWS = ['month', 'week', 'agenda'] as const;
 
 export default function CalendarPage() {
@@ -114,6 +116,10 @@ export default function CalendarPage() {
   const phone = useCalendarPhone();
   const calendars = useCalendars();
   const [calendarsOpen, setCalendarsOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const pickerHint = useId();
+  // The period a swipe brought in slides in from its side; a change by ‹ ›, the picker or a link does not move.
+  const [slide, setSlide] = useState<{ dir: 1 | -1; date: string } | null>(null);
 
   const rawView = params.get('view');
   const view: CalendarView | null = isView(rawView)
@@ -137,6 +143,7 @@ export default function CalendarPage() {
     p.set('view', next.view ?? view ?? 'month');
     p.set('date', next.date ?? date);
     setParams(p, { replace: true });
+    setSlide(null);
   }
 
   // `?new=1` (Quick-Add) opens the create dialog; derived from the URL. Another module may fill it (`&time=HH:mm`,
@@ -187,6 +194,15 @@ export default function CalendarPage() {
       tCalendar.movedToast,
     );
   }
+
+  // QA 8 K2: a sideways swipe over the month grid or the week strip turns the period (left = next), like ‹ ›.
+  const swipe = usePageSwipe((dir) => {
+    if (!shown) return;
+    const next = shiftDate(shown, date, dir);
+    go({ date: next });
+    setSlide({ dir, date: next });
+  });
+  const slideDir = slide && slide.date === date ? slide.dir : undefined;
 
   // The phone's view row fades at its end only while it overflows (`.viewRow[data-overflow]`). The row exists only
   // on the calendar tab once the view is known, so both are part of the key.
@@ -249,10 +265,9 @@ export default function CalendarPage() {
     const monday = addDaysStr(date, 1 - isoWeekday(date));
     void navigate(`/planner?week=${monday}`);
   };
-  // Phone: what the toolbar no longer holds is in the page menu („Plan“, the year until K2, the calendars).
+  // Phone: what the toolbar no longer holds is in the page menu („Plan“, the calendars).
   const phoneItems: RowMenuItem[] = phone
     ? [
-        { id: 'year', label: tCalendar.yearMenu, onSelect: () => go({ view: 'year' }) },
         ...(plannerOn ? [{ id: 'planner', label: tCalendar.planMenu, onSelect: toPlanner }] : []),
         ...((calendars?.length ?? 0) > 0 || advanced
           ? [
@@ -268,11 +283,7 @@ export default function CalendarPage() {
   // „Heute“ on the phone only while the shown period does not hold today (FOCUS 9: nothing that says nothing).
   const now = today();
   const holdsToday =
-    shown === 'month'
-      ? date.slice(0, 7) === now.slice(0, 7)
-      : shown === 'year'
-        ? date.slice(0, 4) === now.slice(0, 4)
-        : range.from <= now && now <= range.to;
+    shown === 'month' ? date.slice(0, 7) === now.slice(0, 7) : range.from <= now && now <= range.to;
   const dayList = list.filter((i) => i.date === date);
 
   return (
@@ -300,9 +311,25 @@ export default function CalendarPage() {
             >
               <span aria-hidden="true">‹</span>
             </IconButton>
+            {/* K2: the title is the button to „Monat wählen“; it still announces each new period. */}
             <h2 className={`${styles.title} ${styles.phoneTitle}`} aria-live="polite">
-              {phoneTitle(shown as PhoneView, date, weekStart, tCalendar.weekNoShort)}
+              <button
+                type="button"
+                className={styles.titleBtn}
+                aria-haspopup="dialog"
+                aria-describedby={pickerHint}
+                onClick={() => setPickerOpen(true)}
+              >
+                <span className={styles.titleText}>
+                  {phoneTitle(shown as PhoneView, date, weekStart, tCalendar.weekNoShort)}
+                </span>
+                <Icon name="chevronDown" size={18} />
+              </button>
             </h2>
+            {/* Outside the live title, so a new period is announced without it. */}
+            <span id={pickerHint} hidden>
+              {tCalendar.monthPicker.open}
+            </span>
             <IconButton
               label={tCalendar.next}
               onClick={() => go({ date: shiftDate(shown, date, 1) })}
@@ -387,22 +414,48 @@ export default function CalendarPage() {
               onAdd={() => setTarget({ draft: { startDate: date } })}
             />
           ) : shown === 'month' ? (
-            <MonthView
-              date={date}
-              items={list}
-              holidays={holidays}
-              onPickDay={(d) => go({ view: 'day', date: d })}
-              onOpenItem={(i) => void openItem(i)}
-            />
-          ) : phone && shown === 'week' ? (
-            <>
-              <WeekStrip
-                days={eachDay(range.from, range.to)}
+            phone ? (
+              <div
+                key={date.slice(0, 7)}
+                className={styles.swipeArea}
+                data-slide={slideDir}
+                data-testid="swipe-month"
+                {...swipe}
+              >
+                <MonthView
+                  date={date}
+                  items={list}
+                  holidays={holidays}
+                  onPickDay={(d) => go({ view: 'day', date: d })}
+                  onOpenItem={(i) => void openItem(i)}
+                />
+              </div>
+            ) : (
+              <MonthView
                 date={date}
                 items={list}
                 holidays={holidays}
-                onPickDay={(d) => go({ date: d })}
+                onPickDay={(d) => go({ view: 'day', date: d })}
+                onOpenItem={(i) => void openItem(i)}
               />
+            )
+          ) : phone && shown === 'week' ? (
+            <>
+              <div
+                key={range.from}
+                className={styles.swipeArea}
+                data-slide={slideDir}
+                data-testid="swipe-week"
+                {...swipe}
+              >
+                <WeekStrip
+                  days={eachDay(range.from, range.to)}
+                  date={date}
+                  items={list}
+                  holidays={holidays}
+                  onPickDay={(d) => go({ date: d })}
+                />
+              </div>
               <h3 className={styles.stripHead}>
                 <span>{formatDay(date, 'EEEE, d. MMMM')}</span>
                 {/* An empty day says so once, in the list's empty state below. */}
@@ -445,7 +498,15 @@ export default function CalendarPage() {
         {phone ? <HiddenCalendarsLine /> : null}
       </div>
       {phone ? (
-        <CalendarsDialog open={calendarsOpen} onClose={() => setCalendarsOpen(false)} />
+        <>
+          <CalendarsDialog open={calendarsOpen} onClose={() => setCalendarsOpen(false)} />
+          <MonthPicker
+            open={pickerOpen}
+            date={date}
+            onClose={() => setPickerOpen(false)}
+            onPick={(d) => go({ date: d })}
+          />
+        </>
       ) : null}
 
       <EventEditor

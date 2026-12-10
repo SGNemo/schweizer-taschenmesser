@@ -24,15 +24,16 @@ const MASTER = 'nemo-demo-tresor'; // gitleaks:allow (invented demo value)
 /** Size of the shared test data (src/core/seed): `small` is what E2E uses, screenshots look better with `medium`. */
 const SCALE = (process.env.SCREENS_SCALE as 'small' | 'medium' | 'large' | undefined) ?? 'medium';
 
-const PAGES: { name: string; path: string }[] = [
+const PAGES: { name: string; path: string; pcOnly?: boolean }[] = [
   { name: 'dashboard', path: '/' },
   { name: 'cockpit', path: '/?cockpit=1' },
   { name: 'calendar-month', path: `/calendar?view=month&date=${SEED_TODAY}` },
   { name: 'calendar-week', path: `/calendar?view=week&date=${SEED_TODAY}` },
   { name: 'calendar-day', path: `/calendar?view=day&date=${SEED_TODAY}` },
   { name: 'calendar-agenda', path: `/calendar?view=agenda&date=${SEED_TODAY}` },
-  // Phone (QA 8 K1): `day` shows „Woche“ with that day; the year stays a view until K2 (page menu „Jahr“).
-  { name: 'calendar-year', path: `/calendar?view=year&date=${SEED_TODAY}` },
+  // Phone (QA 8 K1): `day` shows „Woche“ with that day. The year is a PC view; on the phone it is the month picker
+  // behind the title (K2), so `?view=year` would only repeat the month there.
+  { name: 'calendar-year', path: `/calendar?view=year&date=${SEED_TODAY}`, pcOnly: true },
   { name: 'todos', path: '/todos' },
   { name: 'todos-today', path: '/todos?view=today' },
   { name: 'todos-board', path: '/todos?view=board' },
@@ -133,6 +134,7 @@ test('capture layout screenshots', async ({ browser }) => {
     await seedApp(page, SCALE);
     if (process.env.SCREENS_DESKTOP) await enableDisk(page);
     for (const p of PAGES.filter((x) => !ONLY_PAGES || ONLY_PAGES.test(x.name))) {
+      if (p.pcOnly && vp.width < 640) continue;
       await page.goto(p.path);
       await expect(page.locator('main')).toBeVisible();
       // Design experiments: SCREENS_CSS=<file> injects a stylesheet (token overrides) before the shot.
