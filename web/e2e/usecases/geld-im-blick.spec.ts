@@ -51,7 +51,7 @@ const HIGHER = ['duplicates'];
  * bare „12,90“ is refused („Der Eintrag ist unvollständig“), and the booking gets no category; „Neu“ is the same from
  * both views. B and C: in „Ausführlich“ the month card shows „Frei bis Monatsende“ at once; in „Kurz“ the money cards
  * wait behind „Mehr anzeigen“ (one tap more); the budget card shows percent only, the euros left are on the Budgets
- * page (one tap, one module switch). „Mehr anzeigen“ stays open after a reload (`MORE_STAYS_OPEN`). D: Finanzen ·
+ * page (one tap, one module switch). „Mehr anzeigen“ closes again after a reload (`MORE_STAYS_OPEN`). D: Finanzen ·
  * „Weitere Aktionen“ · „Importieren“ · „Kontoauszug importieren“ · „Datei wählen …“ · the file · „6 Einträge
  * importieren“; the two bookings already stored are not recognised (the key holds the purpose, a booking typed by hand
  * has none), so they are stored twice. D since finance & saving package 4a (2026-11-29), counted from the Buchungen
@@ -63,8 +63,8 @@ const HIGHER = ['duplicates'];
 const IST: Record<string, Figures> = {
   'A Ausgabe eintragen · desktop-chrome': { taps: 2, tapsFromCalm: 3, amountOnly: 'ja', categorised: 'nein' },
   'A Ausgabe eintragen · pixel-7': { taps: 2, tapsFromCalm: 3, amountOnly: 'ja', categorised: 'nein' },
-  'B Heute frei · desktop-chrome': { freeToday: 'ja', taps: 0, tapsFromCalm: 1, moreStaysOpen: 'ja' },
-  'B Heute frei · pixel-7': { freeToday: 'ja', taps: 0, tapsFromCalm: 1, moreStaysOpen: 'ja' },
+  'B Heute frei · desktop-chrome': { freeToday: 'ja', taps: 0, tapsFromCalm: 1, moreStaysOpen: 'nein' },
+  'B Heute frei · pixel-7': { freeToday: 'ja', taps: 0, tapsFromCalm: 1, moreStaysOpen: 'nein' },
   'C 60 € leistbar · desktop-chrome': { canIAfford: 'ja', taps: 2, tapsFromCalm: 3, moduleSwitches: 0 },
   'C 60 € leistbar · pixel-7': { canIAfford: 'ja', taps: 2, tapsFromCalm: 3, moduleSwitches: 0 },
   'D Kontoauszug einlesen · desktop-chrome': { taps: 2, duplicates: 2, doubled: 0 },
@@ -112,10 +112,10 @@ const FREE_INCLUDES: Record<string, 'ja' | 'nein'> = {
 };
 
 /**
- * Whether „Mehr anzeigen“ stays open after a reload, measured 2026-11-28 (path B): it does – the button sets the view
- * to „Ausführlich“ and stores that (`tm-home-view`), so the calm view comes back only through the switch.
+ * Whether „Mehr anzeigen“ stays open after a reload. Measured 2026-11-28: it did (the button stored „Ausführlich“).
+ * Since QA 8 (D1, R1) it opens the other cards for this visit only – not stored – so a reload is „Kurz“ closed again.
  */
-const MORE_STAYS_OPEN: 'ja' | 'nein' = 'ja';
+const MORE_STAYS_OPEN: 'ja' | 'nein' = 'nein';
 
 /** The overview's two views: `all` = „Ausführlich“, `calm` = „Kurz“ (`stores/ui.ts`, localStorage `tm-home-view`). */
 type View = 'all' | 'calm';
