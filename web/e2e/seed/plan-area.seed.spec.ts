@@ -8,7 +8,7 @@ import { checkPlanPage, visibleFields, type PageRule } from './planArea';
  * page has to hold. The stimulus measurement reads only the entry route of a module, so the other tabs and views of
  * the two pages are listed here.
  *
- * Colour above the fold: ToDos holds the area's limit of ten (the list dots of T1 raise „Alle“ and the board). The calendar's month names every entry of a named
+ * Colour above the fold: ToDos holds the area's limit of ten (the list dots of T1 and the due rows of QA 8 H1 raise it). The calendar's month names every entry of a named
  * calendar by a mark in that calendar's colour (the colour is the calendar, always beside its title), so its limit is
  * its own and only says "not more than today"; every other mark, line and badge is neutral.
  */
@@ -22,10 +22,12 @@ const PAGES: PageRule[] = [
   // No figure on the seed's day: the seeded planner laid every thing of today on a later day, and what is left in the
   // Heute view waits with a passed date – never part of today's number (QA 7 Ü6/T3); an empty day shows no zero.
   // T1 (CONCEPT ui-ideas-2026-12): „Alle“ and the board's cards show their list as a hue dot (a name for a screen reader,
-  // a word under „Bilder: Aufgeräumt“); the adopted design goes before the limit (decision 2026-12-08): 13 and 17 as measured.
-  { path: '/todos', colouredMax: 13, tabsMin: 2, figure: false, action: true },
-  { path: '/todos?view=today', colouredMax: 10, tabsMin: 2, figure: false, action: true },
-  { path: '/todos?view=board', colouredMax: 17, tabsMin: 2, figure: false, action: true },
+  // a word under „Bilder: Aufgeräumt“); the adopted design goes before the limit (decision 2026-12-08). QA 8 H1 (#1441):
+  // what is due today or overdue stands in „Heute“, so the seed's rows (and their dots) fill the fold: 15, 15 and 22 as
+  // measured in CI (the board's phone width is the larger).
+  { path: '/todos', colouredMax: 15, tabsMin: 2, figure: false, action: true },
+  { path: '/todos?view=today', colouredMax: 15, tabsMin: 2, figure: false, action: true },
+  { path: '/todos?view=board', colouredMax: 22, tabsMin: 2, figure: false, action: true },
 ];
 
 for (const theme of process.env.PLAN_SHOTS ? (['light', 'dark'] as const) : (['light'] as const)) {
