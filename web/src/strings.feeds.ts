@@ -96,7 +96,7 @@ export const deFeeds = {
       science: 'Wissenschaft',
       sport: 'Sport',
       gaming: 'Gaming',
-      local: 'Lokal',
+      local: 'Regional',
     },
     add: 'Abonnieren',
     addNamed: (name: string) => `${name} abonnieren`,

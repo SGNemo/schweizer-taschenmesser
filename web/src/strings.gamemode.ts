@@ -6,7 +6,7 @@ import { defineBundle } from '@/core/i18n/bundle';
  */
 export const tGame = defineBundle(
   {
-    title: 'Ruhe',
+    title: 'Pause',
     description:
       'Wenn du spielst, kommt eine Erinnerung leise: ohne Windows-Ton, dafür mit einem kurzen, leichten Ton der App.',
     descriptionQuiet:
@@ -22,11 +22,11 @@ export const tGame = defineBundle(
     volume: 'Lautstärke',
     volumeValue: (percent: number) => `${percent} %`,
     test: 'Ton testen',
-    muteNote: 'Bei „Ruhe“ bleibt auch dieser Ton aus.',
+    muteNote: 'Bei „Pause“ bleibt auch dieser Ton aus.',
   },
   {
     en: {
-      title: 'Quiet',
+      title: 'Pause',
       description:
         'While you play, a reminder arrives quietly: without the Windows sound, with a short, light tone from the app instead.',
       descriptionQuiet:
@@ -42,7 +42,7 @@ export const tGame = defineBundle(
       volume: 'Volume',
       volumeValue: (percent: number) => `${percent}%`,
       test: 'Test tone',
-      muteNote: 'While “Quiet” is on, this tone stays off too.',
+      muteNote: 'While “Pause” is on, this tone stays off too.',
     },
     es: {
       title: 'Calma',

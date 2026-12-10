@@ -18,6 +18,7 @@ import { taskSchema } from '@/modules/todos/schema';
 import { availableManifests } from '@/core/modules/available';
 import { enableModule } from '@/core/modules/activation';
 import accountsManifest from '@/modules/accounts/manifest';
+import financeManifest from '@/modules/finance/manifest';
 import { createVault, lockVault, resetAttempts, saveEntry } from '@/modules/accounts/vault';
 import { t } from '@/strings';
 import { tAi } from '@/strings.ai';
@@ -167,6 +168,42 @@ describe('command palette', () => {
     await waitFor(() => expect(screen.getAllByRole('option')[0]).toHaveTextContent(/Termin/));
     await user.keyboard('{Enter}');
     expect(screen.getByTestId('where')).toHaveTextContent(/\/calendar/);
+  });
+
+  it('lists the finance check under its own name, without "Neu:" (QA 8 D4)', async () => {
+    await enableModule(financeManifest);
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <CommandPalette />
+      </MemoryRouter>,
+    );
+    await user.type(await screen.findByRole('combobox'), 'passt das');
+    const names = async () =>
+      (await screen.findAllByRole('option')).map((o) => o.textContent?.trim() ?? '');
+    await waitFor(async () => expect(await names()).toContain(t.finance.check.title));
+    expect(await names()).not.toContain(t.palette.newEntry(t.finance.check.title));
+    // Every other quick add keeps its prefix.
+    await user.clear(screen.getByRole('combobox'));
+    await user.type(screen.getByRole('combobox'), t.finance.meta.quickAdd);
+    await waitFor(async () =>
+      expect(await names()).toContain(t.palette.newEntry(t.finance.meta.quickAdd)),
+    );
+  });
+
+  it('names the pause commands by their long form and still finds them by the old name (QA 8 D4)', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <CommandPalette />
+      </MemoryRouter>,
+    );
+    const mute = tComfort.get().mute;
+    await user.type(await screen.findByRole('combobox'), 'ruhe');
+    expect(
+      await screen.findByRole('option', { name: new RegExp(`${mute.command}: ${mute.hour}`) }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: new RegExp(`^${mute.title}:`) })).toBeNull();
   });
 
   it('offers the assistant when nothing matches', async () => {
@@ -326,7 +363,7 @@ describe('assistant in the palette', () => {
     );
     await user.type(await screen.findByRole('combobox'), 'Was steht heute an?{Enter}');
     expect(await screen.findByText('Milch kaufen')).toBeInTheDocument();
-    expect(screen.getByTestId('ai-tier')).toHaveTextContent('Lokal · 0 Token');
+    expect(screen.getByTestId('ai-tier')).toHaveTextContent(tAi.tier.local);
 
     await user.click(screen.getByRole('button', { name: t.ai.palette.back }));
     expect(await screen.findByRole('combobox')).toBeInTheDocument();

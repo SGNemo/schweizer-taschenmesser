@@ -240,7 +240,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await audit(page, `ai presets (${scheme})`);
       await addAiPreset(section, 'Groq');
       await expect(section.getByTestId('provider-groq')).toBeVisible();
-      await addAiPreset(section, 'Ollama (lokal)');
+      await addAiPreset(section, 'Ollama (auf diesem Rechner)');
       await expect(section.getByTestId('provider-ollama')).toBeVisible();
       await audit(page, `ai providers (${scheme})`);
     });

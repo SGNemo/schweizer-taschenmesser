@@ -16,7 +16,7 @@ async function add(page: Page, title: string) {
 }
 
 /**
- * Opens a view of the page: on a narrow phone a view that does not fit the row is behind „Mehr ▾“ (QA 7 HD4). The
+ * Opens a view of the page: on a narrow phone a view that does not fit the row is behind „Weitere ▾“ (QA 7 HD4). The
  * row is measured and folded after it renders (and again when it resizes), so a tab seen now can be folded away
  * before the click: the choice and the click are retried together, never decided from one `isVisible()`.
  */

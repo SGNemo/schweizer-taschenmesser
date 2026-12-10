@@ -440,7 +440,7 @@ for (const raw of SCENARIOS.filter((x) => !ONLY || ONLY.test(x.id)))
         const { page, context } = await open(browser, s, w, h, scheme);
         if (PARTS.has('overview') || PARTS.has('widget')) {
           await ready(page, '/');
-          // "Ruhig" shows only the first cards; "Ausführlich" brings the weather widget onto a fresh overview.
+          // "Kurz" shows only the first cards; "Ausführlich" brings the weather widget onto a fresh overview.
           await page
             .getByRole('radio', { name: 'Ausführlich' })
             .or(page.getByRole('button', { name: 'Ausführlich' }))

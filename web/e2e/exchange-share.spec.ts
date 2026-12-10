@@ -97,7 +97,7 @@ test('PC: „An Pixel 7 senden“ from a note, a bookmark and the browser lays a
   const address = page.getByLabel('Adresse oder Suchbegriff');
   await address.fill('example.com');
   await address.press('Enter');
-  await page.locator('main').getByRole('button', { name: 'Mehr' }).click();
+  await page.locator('main').getByRole('button', { name: 'Weitere Aktionen' }).click();
   await page.getByRole('button', { name: 'An Pixel 7 senden' }).click();
 
   await inApp(page, '/exchange');

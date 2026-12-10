@@ -4,7 +4,7 @@ import { ready, showAllWidgets } from './helpers';
 /**
  * Living scenes, package 2 (docs/design/living-scenes/CONCEPT-HOME.md): in "Ausführlich" the overview's page takes the
  * day's tone behind plain cards and the head stands on the panorama "Mein Tag"; "Bilder: Aufgeräumt", "Dezent" and the
- * home view "Ruhig" keep today's overview. No weather place: the sky is the clock's.
+ * home view "Kurz" keep today's overview. No weather place: the sky is the clock's.
  */
 test.beforeEach(async ({ page }) => {
   // Tuesday 2026-09-29, 19:30 local time: the golden hour by the clock.
@@ -57,7 +57,7 @@ for (const [name, choice] of [
     else await expect(tone).toHaveAttribute('data-sky-tone', 'golden');
   });
 
-test('the home view "Ruhig": no tone, no panorama', async ({ page }) => {
+test('the home view "Kurz": no tone, no panorama', async ({ page }) => {
   await ready(page, '/');
   await expect(page.getByTestId('overview-head')).toBeVisible();
   await expect(page.getByTestId('panorama')).toHaveCount(0);

@@ -271,7 +271,7 @@ export const mail: Strings['mail'] & MailStrings = {
       `On: Nemo looks every ${minutes} minutes while the app is running.`,
     notifyLabels: 'These labels count',
     notifyHow:
-      'The notification is treated like other reminders: quiet hours, mute and the limit per hour apply here too.',
+      'The notification is treated like other reminders: quiet hours, pause and the limit per hour apply here too.',
     notifyQuiet: 'Set quiet hours and limit',
     close: 'Close',
   },

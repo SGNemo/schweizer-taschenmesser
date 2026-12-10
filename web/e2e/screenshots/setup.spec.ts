@@ -47,7 +47,7 @@ for (const vp of VIEWPORTS) {
       wizard(page).getByRole('heading', { name: 'Sync und Wiederherstellung' }),
     ).toBeVisible();
     await wizard(page).getByRole('button', { name: 'Später', exact: true }).click(); // sync
-    await expect(wizard(page).getByRole('heading', { name: 'Profil und Module' })).toBeVisible();
+    await expect(wizard(page).getByRole('heading', { name: 'Startpaket und Module' })).toBeVisible();
     await wizard(page).getByTestId('profile-minimal').click();
     await shot('3-profiles-diff');
     await wizard(page).getByRole('button', { name: 'Später', exact: true }).click();

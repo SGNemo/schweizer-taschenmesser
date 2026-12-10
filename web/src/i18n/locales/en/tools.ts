@@ -22,8 +22,8 @@ export const tools: Strings['tools'] = {
     detach: 'Open in its own window',
     detachBlocked: 'The browser blocked the window. Allow pop-ups for this site.',
     soloMissing: 'This tool is turned off or unknown.',
-    scratch: 'Scratch pad',
-    scratchHint: 'Sticky note in Notes',
+    scratch: 'Scratchpad',
+    scratchHint: 'Scratchpad in Notes',
     number: (n: number) => `Alt+${n}`,
   },
   pin: {

@@ -97,6 +97,8 @@ const manifest: ModuleManifest = {
                 return t.finance.check.title;
               },
               to: '/finance?check=',
+              // A check, not a new entry: Strg+K shows „Passt das?“ without „Neu:“.
+              notNewEntry: true,
             },
           ]
         : []),

@@ -256,7 +256,7 @@ test('a profile shows its diff and needs a confirmation before it switches modul
   await later(page).click(); // look
   await expect(dialog.getByRole('heading', { name: 'Sync und Wiederherstellung' })).toBeVisible();
   await later(page).click(); // sync
-  await expect(dialog.getByRole('heading', { name: 'Profil und Module' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Startpaket und Module' })).toBeVisible();
   await dialog.getByTestId('profile-minimal').click();
   await expect(dialog.getByTestId('profile-diff')).toContainText('Wird deaktiviert');
   await expect(dialog.getByRole('button', { name: 'Weiter' })).toBeDisabled();
@@ -376,7 +376,7 @@ test('"Weiter" without a change is not "erledigt"; the sync default is', async (
   await dialog.getByRole('button', { name: 'Weiter' }).click(); // look: the current value is the answer
   await expect(dialog.getByRole('heading', { name: 'Sync und Wiederherstellung' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Weiter' }).click(); // sync default is the answer
-  await expect(dialog.getByRole('heading', { name: 'Profil und Module' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Startpaket und Module' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Weiter' }).click(); // nothing chosen
   await expect(dialog.getByRole('heading', { name: 'Fokus-Hilfen' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Später', exact: true }).click(); // round 5 step, skipped

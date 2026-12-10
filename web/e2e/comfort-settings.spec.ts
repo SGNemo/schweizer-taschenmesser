@@ -62,7 +62,7 @@ test('reset a section: back to the default, undo brings the value back', async (
   await openAppearanceGroup(page, 'text');
   await page
     .locator('section[aria-labelledby="appearance"]')
-    .getByRole('group', { name: 'Dichte' })
+    .getByRole('group', { name: 'Abstände' })
     .getByRole('button', { name: 'Kompakt' })
     .click();
   await expect(page.locator('html')).toHaveAttribute('data-density', 'compact');
@@ -106,11 +106,11 @@ test('library card and deep link: /library#module-… marks the card', async ({ 
 test('mute: one tap starts a pause, it shows when it ends, one tap ends it', async ({ page }) => {
   await ready(page, '/settings');
   const bar = page.getByTestId('quick-bar');
-  await bar.getByRole('group', { name: 'Ruhe' }).getByRole('button', { name: '1 Stunde' }).click();
-  await expect(bar.getByText(/^Ruhe bis /)).toBeVisible();
+  await bar.getByRole('group', { name: 'Pause' }).getByRole('button', { name: '1 Stunde' }).click();
+  await expect(bar.getByText(/^Pause bis /)).toBeVisible();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('tm-mute'))).toContain('"1h"');
-  await bar.getByRole('group', { name: 'Ruhe' }).getByRole('button', { name: 'Aus' }).click();
-  await expect(bar.getByText(/^Ruhe bis /)).toHaveCount(0);
+  await bar.getByRole('group', { name: 'Pause' }).getByRole('button', { name: 'Aus' }).click();
+  await expect(bar.getByText(/^Pause bis /)).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('tm-mute'))).toBeNull();
 });
 
@@ -118,7 +118,7 @@ test('mute: reachable from the palette', async ({ page }, info) => {
   test.skip(isPhone(info), 'keyboard shortcut');
   await ready(page, '/');
   await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: /Suchen, springen/ }).fill('Ruhe: bis morgen');
+  await page.getByRole('combobox', { name: /Suchen, springen/ }).fill('Erinnerungen pausieren: bis morgen');
   await page.keyboard.press('Enter');
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('tm-mute')))

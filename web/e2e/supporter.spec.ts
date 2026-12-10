@@ -21,7 +21,7 @@ test('a code unlocks the goodies, removing it takes them away again', async ({ p
   await page.goto('/settings/appearance');
   await openAppearanceGroup(page, 'colors');
   const sand = page.getByTestId('palette-sand');
-  await expect(sand).toHaveAccessibleName('Farbthema Sand wählen');
+  await expect(sand).toHaveAccessibleName('Farbpalette Sand wählen');
   await sand.click();
   await expect(html(page)).toHaveAttribute('data-palette', 'sand');
   await expect(page.getByTestId('palette-preview')).toHaveCount(0);
@@ -29,7 +29,7 @@ test('a code unlocks the goodies, removing it takes them away again', async ({ p
   await expect(html(page)).toHaveAttribute('data-palette', 'sand');
   await openAppearanceGroup(page, 'colors');
 
-  const logo = page.getByRole('switch', { name: 'Logo in Themenfarbe' });
+  const logo = page.getByRole('switch', { name: 'Logo in Palettenfarbe' });
   await expect(logo).toBeEnabled();
   await logo.click();
   await expect(html(page)).toHaveAttribute('data-logo', 'themed');
@@ -44,9 +44,9 @@ test('a code unlocks the goodies, removing it takes them away again', async ({ p
   await page.goto('/settings/appearance');
   await openAppearanceGroup(page, 'colors');
   await expect(page.getByTestId('palette-sand')).toHaveAccessibleName(
-    'Farbthema Sand 30 Sekunden ansehen',
+    'Farbpalette Sand 30 Sekunden ansehen',
   );
-  await expect(page.getByRole('switch', { name: 'Logo in Themenfarbe' })).toBeDisabled();
+  await expect(page.getByRole('switch', { name: 'Logo in Palettenfarbe' })).toBeDisabled();
 });
 
 test('a wrong code is turned down kindly and changes nothing', async ({ page }) => {

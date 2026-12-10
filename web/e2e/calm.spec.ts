@@ -49,7 +49,7 @@ test.describe('Calm display, capture and finding things again', () => {
     expect(await html(page, 'data-text-size')).toBeNull();
   });
 
-  test('QA round 7 H3: "Ruhig" shows routines and habits inside the Heute card, not as cards beside it; a pinned one stays', async ({
+  test('QA round 7 H3: "Kurz" shows routines and habits inside the Heute card, not as cards beside it; a pinned one stays', async ({
     page,
   }) => {
     await enable(page, 'routines');
@@ -84,7 +84,7 @@ test.describe('Calm display, capture and finding things again', () => {
     await expect(page.getByTestId('home-calm-more')).toHaveCount(0);
     await page
       .getByRole('group', { name: 'Übersicht' })
-      .getByRole('button', { name: 'Ruhig' })
+      .getByRole('button', { name: 'Kurz' })
       .click();
     await expect(page.getByTestId('widget-finance:balance')).toHaveCount(0);
 
@@ -92,7 +92,7 @@ test.describe('Calm display, capture and finding things again', () => {
     await ready(page, '/settings/appearance');
     await openAppearanceGroup(page, 'other');
     const group = page.getByRole('group', { name: 'Übersicht' });
-    await group.getByRole('button', { name: 'Ruhig' }).click();
+    await group.getByRole('button', { name: 'Kurz' }).click();
     await ready(page, '/');
     await expect(page.getByTestId('widget-finance:balance')).toHaveCount(0);
   });

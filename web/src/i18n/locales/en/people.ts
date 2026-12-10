@@ -51,7 +51,7 @@ export const people: Strings['people'] & PeopleStrings = {
   remindOwnHint: 'Leave empty to use the module setting.',
   budget: 'Gift budget (optional)',
   inbox: {
-    title: 'Ideas from your bookmarks',
+    title: 'Ideas from Saved',
     hint: 'You marked these links as gift ideas. Choose who to take them for.',
     take: (name: string) => `Take for ${name}`,
     dismiss: 'Dismiss',

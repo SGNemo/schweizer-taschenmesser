@@ -6,7 +6,7 @@ import type { Shape } from '@/core/i18n/shape';
  * English stays in the catalog part `i18n/locales/en/localApi.ts`.
  */
 export const deLocalApi = {
-  title: 'KI-Zugriff',
+  title: 'Lokale Schnittstelle',
   intro:
     'Eine lokale Schnittstelle, über die eine KI auf diesem Computer (z. B. Claude Code, Claude Desktop) Daten in deine Module schreiben und – wenn du es erlaubst – lesen kann. Sie ist nur von diesem Computer aus erreichbar.',
   unsupported:

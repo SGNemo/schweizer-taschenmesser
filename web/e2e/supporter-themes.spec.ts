@@ -11,7 +11,7 @@ test('without a supporter code a theme is only a 30 second preview', async ({ pa
 
   // Locked tiles say so, and a click tries the theme out instead of choosing it.
   const tile = page.getByTestId('palette-tiefsee');
-  await expect(tile).toHaveAccessibleName('Farbthema Tiefsee 30 Sekunden ansehen');
+  await expect(tile).toHaveAccessibleName('Farbpalette Tiefsee 30 Sekunden ansehen');
   await tile.click();
   await expect(html(page)).toHaveAttribute('data-palette', 'tiefsee');
   await expect(page.getByTestId('palette-preview')).toContainText('Vorschau: Tiefsee');
@@ -44,7 +44,7 @@ test('the preview can be ended early and survives no reload', async ({ page }) =
 test('the logo switch is locked without a code and nothing is blocked', async ({ page }) => {
   await ready(page, '/settings/appearance');
   await openAppearanceGroup(page, 'colors');
-  await expect(page.getByRole('switch', { name: 'Logo in Themenfarbe' })).toBeDisabled();
+  await expect(page.getByRole('switch', { name: 'Logo in Palettenfarbe' })).toBeDisabled();
   // Everything else on the page keeps working.
   await expect(page.getByRole('combobox', { name: 'Akzentfarbe' })).toBeEnabled();
 });

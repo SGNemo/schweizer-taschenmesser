@@ -210,7 +210,7 @@ test.describe('Chat', () => {
     const sent = await mockClaude(page, ['Antwort von Claude']);
     await page.goto('/settings/ai');
     const section = page.locator('section[aria-labelledby="ai"]');
-    await addAiPreset(section, 'Ollama (lokal)');
+    await addAiPreset(section, 'Ollama (auf diesem Rechner)');
     await expect(section.getByTestId('provider-ollama')).toBeVisible();
     await setUp(page); // adds Claude with a key; Ollama stays first in the list
 
@@ -303,7 +303,7 @@ test.describe('Chat', () => {
     await setUp(page);
     await page.goto('/chat');
     // Ctrl+N starts a chat (Alt+N is the browser-safe twin).
-    await page.getByRole('heading', { name: 'Chat' }).first().click();
+    await page.getByRole('heading', { name: 'KI-Chat' }).first().click();
     await page.keyboard.press('Alt+N');
     const input = page.getByPlaceholder('Nachricht schreiben …');
     await expect(input).toBeVisible();

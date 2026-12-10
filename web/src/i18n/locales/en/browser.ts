@@ -64,7 +64,7 @@ export const browser: Strings['browser'] & BrowserStrings = {
     reload: 'Reload',
     address: 'Address or search term',
     go: 'Open',
-    menu: 'More',
+    menu: 'More actions',
     newTab: 'New tab',
     closeTab: 'Close tab',
     privateTab: 'Private',

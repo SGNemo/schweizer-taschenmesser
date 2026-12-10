@@ -190,7 +190,7 @@ test('Unterlagen: cancellation deadline is flagged and on the calendar', async (
   await expect(calendarEntry(page, /Kündigungsfrist: 1 Unterlage/)).toBeVisible();
 });
 
-test.describe('Budgets & Sparziele', () => {
+test.describe('Budgets', () => {
   test('needs the finance module', async ({ page }) => {
     await enable(page, 'budgets');
     // finance is enabled by default; disable it

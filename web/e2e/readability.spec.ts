@@ -80,7 +80,7 @@ test.describe('Reading aid, colour mode and grouping', () => {
     await openAppearanceGroup(page, 'colors');
     await page
       .getByRole('group', { name: 'Farben' })
-      .getByRole('button', { name: 'Ruhig' })
+      .getByRole('button', { name: 'Wenig Farbe' })
       .click();
     expect(await html(page, 'data-color')).toBe('calm');
     await page.reload();
@@ -233,7 +233,7 @@ test.describe('Reading aid keeps words whole and follows the state of controls',
     const link = page.getByRole('dialog').getByRole('link', { name: /Schmierzettel/ });
     await expect(link.locator('[data-rs]').first()).toBeVisible();
     // Before: the panel's `.scratch span` column rule reached the aid's spans ("Schmi / erzettel / Noti / …").
-    expect(await link.innerText()).toBe('Schmierzettel\nNotizzettel in Notizen');
+    expect(await link.innerText()).toBe('Schmierzettel\nSchmierzettel in Notizen');
   });
 
   test('a sidebar entry left while the pointer rests on it gets its resting look back', async ({

@@ -101,7 +101,7 @@ export const feeds: Strings['feeds'] & FeedsStrings = {
       science: 'Science',
       sport: 'Sport',
       gaming: 'Gaming',
-      local: 'Local',
+      local: 'Regional',
     },
     add: 'Subscribe',
     addNamed: (name: string) => `Subscribe to ${name}`,

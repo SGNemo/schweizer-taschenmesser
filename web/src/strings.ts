@@ -93,7 +93,9 @@ export const de = {
     areaTabs: (area: string) => `${area}: Module`,
     /** Phone (QA 7 HD4): the title is the module switch; its name says both what is open and what it does. */
     switchModule: (module: string) => `${module}, Modul wechseln`,
-    /** Phone: the views that did not fit the row of tabs, behind „Mehr ▾“. */
+    /** Phone: the overflow of a row of tabs, „Weitere ▾“; the bare „Mehr“ is the bottom bar only (QA 8 D4). */
+    overflow: 'Weitere',
+    /** Phone: the views that did not fit the row of tabs, behind „Weitere ▾“. */
     moreViews: 'Weitere Ansichten',
     addFavourite: (name: string) => `${name} zu den Favoriten hinzufügen`,
     removeFavourite: (name: string) => `${name} aus den Favoriten entfernen`,
@@ -380,7 +382,7 @@ export const de = {
         'Format',
         'Datum',
       ],
-      appearance: ['Theme', 'Dunkelmodus', 'Schrift', 'Animation'],
+      appearance: ['Theme', 'Thema', 'Dunkelmodus', 'Schrift', 'Animation', 'Dichte', 'Ruhig'],
       modules: ['Bibliothek', 'Modul aktivieren', 'Importieren'],
       tools: ['Werkzeugleiste', 'Reihenfolge'],
       persona: ['Persona', 'Wegwerf-Mail', 'Fake-Daten', 'Anmeldung', 'Testdaten'],
@@ -402,7 +404,7 @@ export const de = {
       'ai-stats': ['Statistik', 'Token', 'Kosten', 'Regeln', 'lokal', 'Cloud'],
       ai: ['Anbieter', 'Schlüssel', 'Limit', 'Cache', 'Zähler'],
       connectors: ['Google', 'Kalender', 'ICS', 'Gmail'],
-      localapi: ['API', 'MCP', 'Token', 'Schnittstelle', 'Port'],
+      localapi: ['API', 'MCP', 'Token', 'Schnittstelle', 'Port', 'KI-Zugriff', 'Lokale API'],
       quickcapture: ['Hotkey', 'Tastenkürzel', 'Tray', 'Autostart', 'Zwischenablage'],
       updates: ['Kanal', 'Beta', 'Stable', 'Prüfen'],
       developer: ['Testdaten', 'Seed', 'Zurücksetzen'],
@@ -473,7 +475,7 @@ export const de = {
       line: (name: string, value: string) => `${name}: ${value}`,
       /** One named value in a group line (U54): „Textgröße normal“, not a bare „Normal“. */
       named: (name: string, value: string) => `${name} ${value.toLocaleLowerCase()}`,
-      theme: 'Thema',
+      theme: 'Farbschema',
       colors: 'Farben',
       text: 'Schrift & Lesen',
       motion: 'Bewegung',
@@ -516,7 +518,7 @@ export const de = {
       },
       darstellung: {
         title: 'Darstellung',
-        description: 'Farbschema, Akzent, Textgröße, Dichte, Favoriten',
+        description: 'Farbschema, Akzent, Textgröße, Abstände, Favoriten',
         keywords: ['Theme', 'Dunkel', 'Hell', 'Schrift', 'Animation', 'Bewegung'],
       },
       module: {
@@ -602,9 +604,9 @@ export const de = {
     leading: 'Zeilenabstand',
     leadingOptions: { compact: 'Kompakt', normal: 'Normal', airy: 'Luftig' },
     color: 'Farben',
-    colorOptions: { full: 'Mit Bedeutung', calm: 'Ruhig' },
+    colorOptions: { full: 'Mit Bedeutung', calm: 'Wenig Farbe' },
     colorHint:
-      'Farbe zeigt nur Zustände und Kategorien. „Ruhig“ lässt nur Überfälliges und Heutiges farbig. Nur auf diesem Gerät.',
+      'Farbe zeigt nur Zustände und Kategorien. „Wenig Farbe“ lässt nur Überfälliges und Heutiges farbig. Nur auf diesem Gerät.',
     reading: {
       title: 'Lesen',
       description: 'Lesehilfe für längere Texte',
@@ -640,8 +642,8 @@ export const de = {
     motion: 'Bewegung',
     motionOptions: { system: 'Wie das System', reduce: 'Weniger' },
     homeView: 'Übersicht',
-    homeViewOptions: { all: 'Ausführlich', calm: 'Ruhig' },
-    density: 'Dichte',
+    homeViewOptions: { all: 'Ausführlich', calm: 'Kurz' },
+    density: 'Abstände',
     densityOptions: { normal: 'Normal', compact: 'Kompakt' },
     modules: 'Module',
   },
@@ -711,9 +713,9 @@ export const de = {
       profiles: {
         title: 'Was passt zu dir?',
         description:
-          'Das Profil schaltet passende Module ein; was schon Einträge hat, bleibt an. Passt keins genau, wähle das nächste: Einzelne Module schaltest du danach unter Seitenleiste → Modul-Bibliothek ein oder aus. „Weiter“ ohne Auswahl lässt die Module, wie sie sind.',
+          'Das Startpaket schaltet passende Module ein; was schon Einträge hat, bleibt an. Passt keins genau, wähle das nächste: Einzelne Module schaltest du danach unter Seitenleiste → Modul-Bibliothek ein oder aus. „Weiter“ ohne Auswahl lässt die Module, wie sie sind.',
         descriptionPhone:
-          'Das Profil schaltet passende Module ein; was schon Einträge hat, bleibt an. Passt keins genau, wähle das nächste: Einzelne Module schaltest du danach unter Mehr → Modul-Bibliothek ein oder aus. „Weiter“ ohne Auswahl lässt die Module, wie sie sind.',
+          'Das Startpaket schaltet passende Module ein; was schon Einträge hat, bleibt an. Passt keins genau, wähle das nächste: Einzelne Module schaltest du danach unter Mehr → Modul-Bibliothek ein oder aus. „Weiter“ ohne Auswahl lässt die Module, wie sie sind.',
       },
       focus: {
         title: 'Wie ruhig soll die App sein?',
@@ -752,14 +754,15 @@ export const de = {
         connect: 'Mit Sync-Server verbinden',
         connected: 'Dieses Gerät ist bereits mit einem Sync-Server verbunden.',
         afterConnect:
-          'Liefert der Server bereits Module und Daten, kannst du die Schritte Profil und Importieren überspringen.',
+          'Liefert der Server bereits Module und Daten, kannst du die Schritte Startpaket und Importieren überspringen.',
       },
       profiles: {
-        title: 'Profil und Module',
+        title: 'Startpaket und Module',
         description:
-          'Ein Profil schaltet passende Module und Werkzeuge vor. Danach kannst du alles einzeln anpassen.',
-        currentState: 'Aktueller Zustand bleibt, bis du ein Profil wählst oder etwas umschaltest.',
-        choose: 'Profil wählen',
+          'Ein Startpaket schaltet passende Module und Werkzeuge vor. Danach kannst du alles einzeln anpassen.',
+        currentState:
+          'Aktueller Zustand bleibt, bis du ein Startpaket wählst oder etwas umschaltest.',
+        choose: 'Startpaket wählen',
         modules: 'Module',
         requires: (names: string) => `Setzt voraus: ${names}`,
         viaDependency: (names: string) => `Automatisch dabei wegen: ${names}`,
@@ -843,7 +846,7 @@ export const de = {
         mayTrain: 'Dieser Anbieter kann Eingaben zum Verbessern seiner Modelle nutzen.',
         ollamaFound: 'Ollama läuft auf diesem Computer.',
         ollamaAdd: 'Ollama hinzufügen',
-        quickLocal: 'Nur lokal, ohne KI',
+        quickLocal: 'Ohne KI',
         quickLocalHint:
           'Suche und Schnellerfassung laufen auf diesem Gerät. KI-Knöpfe bleiben aus.',
         quickLater: 'KI später einrichten',
@@ -993,7 +996,7 @@ export const de = {
       support: {
         title: 'Nemo unterstützen (optional)',
         description: 'Ein kurzer Hinweis, ganz ohne Druck.',
-        text: 'Nemo ist kostenlos, alle Funktionen stehen dir offen. Wenn du magst, kannst du die Entwicklung freiwillig unterstützen und bekommst dafür kosmetische Extras (Danke-Abzeichen, Farbthemen). Du findest das jederzeit unter Einstellungen → Über Nemo → Supporter.',
+        text: 'Nemo ist kostenlos, alle Funktionen stehen dir offen. Wenn du magst, kannst du die Entwicklung freiwillig unterstützen und bekommst dafür kosmetische Extras (Danke-Abzeichen, Farbpaletten). Du findest das jederzeit unter Einstellungen → Über Nemo → Supporter.',
         open: 'Mehr erfahren',
         hide: 'Nicht mehr zeigen',
         hidden: 'Alles klar, dieser Hinweis erscheint nicht mehr.',
@@ -1157,7 +1160,7 @@ export const de = {
     inboxHint: (target: string) => `Landet in „${target}“. Sortieren geht später.`,
     fullFormHint: 'Strg+Enter öffnet das ganze Formular.',
     /** Unfolds the type chips past the first six (decision #856); n = how many are folded. */
-    moreTypes: (n: number) => `Mehr (${n})`,
+    moreTypes: (n: number) => `Weitere (${n})`,
     saved: (name: string) => `Gespeichert in ${name}`,
     undo: 'Rückgängig',
     undone: 'Rückgängig gemacht.',
@@ -1567,7 +1570,7 @@ export const de = {
       detachBlocked: 'Das Fenster wurde vom Browser blockiert. Erlaube Pop-ups für diese Seite.',
       soloMissing: 'Dieses Werkzeug ist ausgeschaltet oder unbekannt.',
       scratch: 'Schmierzettel',
-      scratchHint: 'Notizzettel in Notizen',
+      scratchHint: 'Schmierzettel in Notizen',
       number: (n: number) => `Alt+${n}`,
     },
     pin: {
@@ -2459,9 +2462,9 @@ export const de = {
     pin: (title: string) => `${title} hinzufügen`,
     unpin: (title: string) => `${title} entfernen`,
     pinned: 'Hinzugefügt',
-    pinNote: 'Hinzugefügte Karten bleiben auch in der ruhigen Ansicht sichtbar.',
-    agendaCalm: '„Heute · Morgen · diese Woche“ auch in „Ruhig“',
-    agendaCalmHint: 'Sonst zeigt in „Ruhig“ die Heute-Karte die Termine des Tages.',
+    pinNote: 'Hinzugefügte Karten bleiben auch in der kurzen Ansicht sichtbar.',
+    agendaCalm: '„Heute · Morgen · diese Woche“ auch in „Kurz“',
+    agendaCalmHint: 'Sonst zeigt in „Kurz“ die Heute-Karte die Termine des Tages.',
     customize: 'Anpassen',
     done: 'Fertig',
     hide: 'Ausblenden',
@@ -2766,7 +2769,7 @@ export const de = {
         allCategories: 'Alle Kategorien',
         minAmount: 'Betrag ab',
         maxAmount: 'Betrag bis',
-        more: 'Mehr',
+        more: 'Mehr Filter',
         reset: 'Filter zurücksetzen',
         withTransfers: 'Umbuchungen zeigen',
       },
@@ -2887,7 +2890,7 @@ export const de = {
       },
     },
     card: {
-      title: 'Geld',
+      title: 'Finanzen',
       titleLink: 'Zu den Finanzen',
       showValues: 'Werte einblenden',
       periodGroup: 'Noch frei',
@@ -2989,6 +2992,7 @@ export const de = {
     },
     /** Name of the "bring your own endpoint" provider choice (brand names stay as they are). */
     providerCustom: 'Eigener Anbieter (OpenAI-kompatibel)',
+    providerOllama: 'Ollama (auf diesem Rechner)',
     yes: 'Ja',
     no: 'Nein',
     fieldLabels: {
@@ -3079,10 +3083,13 @@ export const de = {
       privacy:
         'Datenschutz: An die Anbieter gehen nur deine Frage, das heutige Datum und die kurze Beschreibung der aktiven Module – niemals deine Daten (und nie der Passwort-Tresor). Die Antwort wird lokal berechnet.',
       providers: 'Anbieter (Reihenfolge = Priorität)',
-      noProviders: 'Noch kein Anbieter eingerichtet – die App beantwortet Fragen nur lokal.',
+      noProviders: 'Noch kein Anbieter eingerichtet – die App beantwortet Fragen ohne KI.',
       addProvider: 'Anbieter hinzufügen',
       addPlaceholder: 'Anbieter wählen …',
-      tiers: { local: 'Lokal', free: 'Kostenlos', paid: 'Bezahlt' } as Record<string, string>,
+      tiers: { local: 'Auf diesem Rechner', free: 'Kostenlos', paid: 'Bezahlt' } as Record<
+        string,
+        string
+      >,
       trainingNotice: 'Eingaben können vom Anbieter für Training genutzt werden',
       browserNote:
         'Im Browser hängt die Erreichbarkeit vom CORS-Verhalten des Anbieters ab (ungetestet). Die installierte App (Windows/Android) hat diese Einschränkung nicht.',
@@ -3221,7 +3228,7 @@ export const de = {
     meta: {
       name: 'Notizen',
       description:
-        'Ein Notizblock mit Formatierung, einem festen Zettel immer oben, Anheften und Suche.',
+        'Ein Notizblock mit Formatierung, dem Schmierzettel immer oben, Anheften und Suche.',
       route: 'Notizen',
       widget: 'Notizen',
       quickAdd: 'Notiz',
@@ -3451,11 +3458,11 @@ export const de = {
       },
     },
     meta: {
-      name: 'Budgets & Sparziele',
+      name: 'Budgets',
       description:
         'Ausgabenlimits je Kategorie (aus den Finanzen) und Sparziele mit Einzahlungen und Fortschritt.',
       route: 'Budgets',
-      widget: 'Budgets & Sparziele',
+      widget: 'Budgets',
       quickAdd: 'Sparziel',
     },
   },
@@ -4138,13 +4145,13 @@ export const de = {
   },
   chat: {
     meta: {
-      name: 'Chat',
+      name: 'KI-Chat',
       description:
         'Gespräche mit einer KI – eingebaut auf diesem Gerät oder bei deinem Anbieter. Auf Wunsch mit Daten aus Modulen, die du auswählst.',
-      route: 'Chat',
-      widget: 'Chat',
+      route: 'KI-Chat',
+      widget: 'KI-Chat',
       quickAdd: 'Neuer Chat',
-      profiles: 'Profile',
+      profiles: 'Rollen',
     },
     engineLocal: 'Lokales Modell',
     engineRouter: 'Meine Anbieter',
@@ -4174,7 +4181,7 @@ export const de = {
       tokens: (n: number) => `bis ${n} Token`,
     },
     keys: {
-      title: 'Chat',
+      title: 'KI-Chat',
       newChat: 'Neuer Chat',
       stop: 'Antwort stoppen',
       editLast: 'Letzte Frage bearbeiten (im leeren Eingabefeld)',
@@ -4209,7 +4216,7 @@ export const de = {
       title: 'Supporter',
       keywords: ['Spende', 'Unterstützen', 'Kaffee', 'Danke', 'Code', 'Ko-fi'],
       intro:
-        'Nemo ist kostenlos und bleibt es: Alle Funktionen stehen allen offen. Wenn dir die App gefällt, kannst du freiwillig etwas beitragen, jeder Betrag hilft. Als kleines Dankeschön gibt es rein kosmetische Extras: ein „Danke“-Abzeichen und zusätzliche Farbthemen.',
+        'Nemo ist kostenlos und bleibt es: Alle Funktionen stehen allen offen. Wenn dir die App gefällt, kannst du freiwillig etwas beitragen, jeder Betrag hilft. Als kleines Dankeschön gibt es rein kosmetische Extras: ein „Danke“-Abzeichen und zusätzliche Farbpaletten.',
       donate: 'Freiwillig unterstützen',
       donateHint:
         'Öffnet die Zahlungsseite im Browser. Bezahlt wird nur dort, Nemo verarbeitet keine Zahlungsdaten.',
@@ -4248,10 +4255,10 @@ export const de = {
       thanksName: (name: string) => `Danke, ${name}`,
     },
     palette: {
-      label: 'Farbthema',
+      label: 'Farbpalette',
       hintSupporter: 'Rein optisch, jederzeit zurück zum Standard.',
       hintLocked:
-        'Zusätzliche Farbthemen sind ein kleines Dankeschön für Unterstützer. Ausprobieren geht trotzdem: Ein Klick zeigt das Thema 30 Sekunden lang.',
+        'Zusätzliche Farbpaletten sind ein kleines Dankeschön für Unterstützer. Ausprobieren geht trotzdem: Ein Klick zeigt die Palette 30 Sekunden lang.',
       standard: 'Standard',
       names: {
         korallenriff: 'Korallenriff',
@@ -4260,15 +4267,15 @@ export const de = {
         nordlicht: 'Nordlicht',
         monochrom: 'Monochrom',
       },
-      choose: (name: string) => `Farbthema ${name} wählen`,
-      tryOut: (name: string) => `Farbthema ${name} 30 Sekunden ansehen`,
+      choose: (name: string) => `Farbpalette ${name} wählen`,
+      tryOut: (name: string) => `Farbpalette ${name} 30 Sekunden ansehen`,
       locked: 'Für Unterstützer',
       previewing: (name: string) => `Vorschau: ${name}`,
       previewEnd: 'Vorschau beenden',
-      accentFollows: 'Das Farbthema legt die Akzentfarbe fest.',
+      accentFollows: 'Die Farbpalette legt die Akzentfarbe fest.',
     },
     logo: {
-      label: 'Logo in Themenfarbe',
+      label: 'Logo in Palettenfarbe',
       hint: 'Der Fisch übernimmt die Akzentfarbe.',
       hintLocked: 'Für Unterstützer.',
     },
@@ -4518,7 +4525,7 @@ export const de = {
         `Aktiv: Nemo sieht alle ${minutes} Minuten nach, solange die App läuft.`,
       notifyLabels: 'Diese Labels zählen',
       notifyHow:
-        'Die Meldung wird wie andere Erinnerungen behandelt: Ruhezeiten, Stumm und das Limit pro Stunde gelten auch hier.',
+        'Die Meldung wird wie andere Erinnerungen behandelt: Ruhezeiten, Pause und das Limit pro Stunde gelten auch hier.',
       notifyQuiet: 'Ruhezeiten und Limit einstellen',
       close: 'Schließen',
     },
@@ -4870,7 +4877,7 @@ export const de = {
       doneName: (title: string) => `Erledigt: ${title}`,
       fixed: 'bleibt',
       lockName: (title: string) => `Bleibt an diesem Tag: ${title}`,
-      more: 'Mehr',
+      more: 'Weitere Aktionen',
       /** QA 7 P14: the row ⋯'s second level. */
       moreMenu: 'Mehr …',
       focus: 'Fokus starten',

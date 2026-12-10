@@ -161,7 +161,7 @@ test.describe('KI-Suche Stufe 1 (lokal, 0 Token)', () => {
 
     await ask(page, 'Was steht heute an?');
     await expect(page.getByTestId('ai-answer').getByText('Milch kaufen')).toBeVisible();
-    await expect(page.getByTestId('ai-tier')).toHaveText('Lokal · 0 Token');
+    await expect(page.getByTestId('ai-tier')).toHaveText('Auf diesem Gerät · 0 Token');
     await page.keyboard.press('Escape');
 
     await ask(page, 'offene Rechnungen');

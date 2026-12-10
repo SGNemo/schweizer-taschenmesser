@@ -4,10 +4,10 @@ import { ready } from './helpers';
 /** Erstkontakt-Runde, person C (C09): coarse touch needs a real 44 px hit area, not only a 44 px look. */
 test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
 
-test('C09: the overview switch „Ruhig / Ausführlich“ reacts on 44 px', async ({ page }) => {
+test('C09: the overview switch „Kurz / Ausführlich“ reacts on 44 px', async ({ page }) => {
   await ready(page, '/');
   const group = page.getByRole('group', { name: 'Übersicht' });
-  for (const name of ['Ruhig', 'Ausführlich']) {
+  for (const name of ['Kurz', 'Ausführlich']) {
     const button = group.getByRole('button', { name, exact: true });
     const height = await button.evaluate((el) => {
       const b = el.getBoundingClientRect();

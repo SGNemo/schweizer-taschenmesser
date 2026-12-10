@@ -98,7 +98,7 @@ test('B04: with ToDos off the calm overview shows the month card', async ({ page
   if (await toggle.isChecked()) await toggle.click();
   await expect(toggle).not.toBeChecked();
   await ready(page, '/');
-  // A fresh app starts in the calm view ("Ruhig").
+  // A fresh app starts in the calm view ("Kurz").
   await expect(page.getByTestId('widget-finance:free')).toBeVisible();
   await expect(page.getByTestId('widget-finance:balance')).toHaveCount(0);
 });

@@ -11,14 +11,14 @@ export const deAi = {
     title: 'KI abschalten',
     description: 'Entfernt jede KI-Anbindung aus der App, jederzeit umkehrbar',
     switchLabel: 'KI komplett abschalten',
-    hint: 'Löscht gespeicherte Schlüssel, Zwischenspeicher und Statistik, sperrt den KI-Zugriff (lokale Schnittstelle) und blendet alle KI-Funktionen aus. Die normale Suche und der Taschenrechner bleiben.',
+    hint: 'Löscht gespeicherte Schlüssel, Zwischenspeicher und Statistik, sperrt die Lokale Schnittstelle und blendet alle KI-Funktionen aus. Die normale Suche und der Taschenrechner bleiben.',
     scope: 'Gilt für',
     scopeOptions: { device: 'Nur dieses Gerät', all: 'Alle Geräte dieses Kontos' },
     scopeHint:
       'Bei „Alle Geräte“ schalten sich auch die anderen Geräte beim nächsten Abgleich ab und löschen ihre Schlüssel selbst.',
     confirmTitle: 'KI wirklich abschalten?',
     confirmText:
-      'Schlüssel, Zwischenspeicher und Statistik werden jetzt gelöscht, der KI-Zugriff wird gesperrt. Wenn du die KI später wieder einschaltest, richtest du sie neu ein.',
+      'Schlüssel, Zwischenspeicher und Statistik werden jetzt gelöscht, die Lokale Schnittstelle wird gesperrt. Wenn du die KI später wieder einschaltest, richtest du sie neu ein.',
     confirm: 'KI abschalten',
     isOff: 'KI ist abgeschaltet',
     isOffDevice:
@@ -48,7 +48,8 @@ export const deAi = {
   },
   tier: {
     rule: 'Regeln · 0 Token',
-    local: 'Lokal · 0 Token',
+    /** Parser, local search or the local model answered (`core/ai/assistant.ts` tier `local`): never „Lokal“ alone (QA 8 D4). */
+    local: 'Auf diesem Gerät · 0 Token',
     cache: 'Aus dem Cache · 0 Token',
     model: (input: number, output: number) => `KI · ${input} + ${output} Token`,
   },

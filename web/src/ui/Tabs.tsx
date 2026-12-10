@@ -42,7 +42,7 @@ interface TabsByValue<T extends string> {
 
 /**
  * Phone (QA 7 HD4): which tabs stand in the row. All of them when they fit (`null`); else the first ones that fit
- * beside „Mehr ▾“, and the open one always (it takes the place of the last that would fit). Widths in px, `gap` between
+ * beside „Weitere ▾“, and the open one always (it takes the place of the last that would fit). Widths in px, `gap` between
  * two entries, `room` the row's width. Returns the indexes shown, in their order.
  */
 export function foldTabs(
@@ -74,7 +74,7 @@ export function foldTabs(
  * `onChange`).
  *
  * Phone (QA 7 HD4): the row never scrolls sideways. Tabs that fit stand side by side; else the first ones that fit
- * and „Mehr ▾“, which opens a sheet with the rest; the open tab is always in the row.
+ * and „Weitere ▾“, which opens a sheet with the rest; the open tab is always in the row.
  */
 export function Tabs<T extends string = string>(props: TabsByItems | TabsByValue<T>) {
   const { label } = props;
@@ -179,12 +179,12 @@ export function Tabs<T extends string = string>(props: TabsByItems | TabsByValue
           data-testid="tabs-more"
           onClick={() => setSheet(true)}
         >
-          {t.nav.more}
+          {t.nav.overflow}
           <span className={styles.chevron} aria-hidden="true" />
         </button>
       ) : null}
       {phone ? (
-        // The hidden copy the row is measured by: every tab, then „Mehr ▾“ (never read, never reached).
+        // The hidden copy the row is measured by: every tab, then „Weitere ▾“ (never read, never reached).
         <span ref={measure} className={styles.measure} aria-hidden="true">
           {items.map((i) => (
             <span key={i.id} className={styles.tab}>
@@ -193,7 +193,7 @@ export function Tabs<T extends string = string>(props: TabsByItems | TabsByValue
             </span>
           ))}
           <span className={styles.tab}>
-            {t.nav.more}
+            {t.nav.overflow}
             <span className={styles.chevron} />
           </span>
         </span>

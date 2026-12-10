@@ -155,14 +155,14 @@ export const budgets: Strings['budgets'] & BudgetsStrings = {
     },
   },
   meta: {
-    name: 'Budgets & savings goals',
+    name: 'Budgets',
     description:
       'Spending limits per category (from Finances) and savings goals with deposits and progress.',
     route: 'Budgets',
-    widget: 'Budgets & savings goals',
+    widget: 'Budgets',
     quickAdd: 'Savings goal',
   },
-  title: 'Budgets & savings goals',
+  title: 'Budgets',
   tabs: 'Section',
   tabBudgets: 'Limits',
   listBudgets: 'Limits',
