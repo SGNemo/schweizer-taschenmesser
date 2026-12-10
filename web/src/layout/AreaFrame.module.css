@@ -246,14 +246,19 @@
    a little air above the edge; like the tabs, it is one row that scrolls sideways when the phone is too narrow. */
 .tabs > :not(nav) {
   align-self: flex-start;
-  /* One row even on the phone, where a `Segmented` elsewhere wraps (ui/Patterns, QA 8 M7): the row has a fixed height. */
-  flex-wrap: nowrap;
   overflow-x: auto;
   scrollbar-width: none;
 }
-.tabs > :not(nav) > button {
-  flex: none;
-  white-space: nowrap;
+/* One row on the phone, where a `Segmented` elsewhere wraps (ui/Patterns, QA 8 M7): the row has a fixed height. */
+@media (max-width: 899px) {
+  .tabs > :not(nav) {
+    flex-wrap: nowrap;
+  }
+  .tabs > :not(nav) > button {
+    flex: none;
+    max-width: none;
+    white-space: nowrap;
+  }
 }
 .tabs > :not(nav)::-webkit-scrollbar {
   display: none;

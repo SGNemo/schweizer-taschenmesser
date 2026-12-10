@@ -115,7 +115,7 @@
      window (QA 8 T9-17, 360 px). */
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
@@ -125,15 +125,11 @@
   animation: rise var(--dur-slow) var(--ease-out);
 }
 .toastText {
-  flex: 1 1 10rem;
+  flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
   /* A second line (the planner's overload figure) stays a line of its own. */
   white-space: pre-line;
-}
-/* On a line of their own the buttons stay at the right, as beside the text. */
-.toastText + .toastAction {
-  margin-left: auto;
 }
 .toastAction {
   background: none;

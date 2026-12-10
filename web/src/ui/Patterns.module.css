@@ -77,9 +77,6 @@
    KI cut „Alle Geräte dieses Kontos“ at 360 px). A strip that still has to scroll (one row in the head's tab row,
    layout/AreaFrame) fades out at the right edge while it overflows. */
 @media (max-width: 899px) {
-  .segment {
-    scrollbar-width: none;
-  }
   .segment[data-overflow='true'] {
     mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
   }
@@ -103,24 +100,28 @@
     padding-inline: var(--space-3);
   }
 }
+/* A wrapped strip on a touch phone: the rows lie as far apart as their strips reach, so each option keeps its 44 px. */
+@media (max-width: 899px) and (any-pointer: coarse) {
+  .segment {
+    row-gap: calc(2 * var(--space-1));
+  }
+}
 /* Any touch screen gets the full 44 px target (track 40 px for a mouse alone): the button looks 36 px and
    its hit strip reaches over the 4 px track padding (C09; the padding alone took no taps). `any-pointer`, like the
    sidebar's exception: a touch laptop's primary pointer is fine, but a finger reaches the options too (0b-8, F4). */
 @media (any-pointer: coarse) {
-  /* A wrapped strip: the rows lie as far apart as their strips reach, so each option keeps its 44 px (QA 8 M7). */
-  .segment {
-    row-gap: calc(2 * var(--space-1));
-  }
   .segment button {
     position: relative;
+    /* A short label still makes a 44 px wide option, so the strip never reaches over a neighbour. */
+    min-width: var(--touch);
     min-height: calc(var(--touch) - 2 * var(--space-1));
   }
   .segment button::after {
     content: '';
     position: absolute;
-    /* 44 px (--touch) centred on the option: over the track padding, the same strip as ui/Button's. */
+    /* 44 px (--touch) centred on the option, over the track padding: the strip of ui/Button.module.css. */
     inset-block: calc((100% - var(--touch)) / 2);
-    inset-inline: min(0px, calc((100% - var(--touch)) / 2));
+    inset-inline: 0;
   }
 }
 .segment.segmentTouch button {
@@ -471,7 +472,7 @@
 button.chip {
   cursor: pointer;
 }
-/* 32 px to look at, 44 px to hit (--touch; the strip of ui/Button). */
+/* 32 px to look at, 44 px to hit (--touch; the strip of ui/Button.module.css, the one source of the formula). */
 button.chip::after {
   content: '';
   position: absolute;

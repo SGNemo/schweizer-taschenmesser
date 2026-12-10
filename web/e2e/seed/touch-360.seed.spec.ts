@@ -16,10 +16,7 @@ import { openPage, PHONE_MODULE_IDS, startSeeded } from './guards';
  */
 const WIDTHS = [412, 360] as const;
 const SETTINGS = ['/settings/ai', '/settings/appearance', '/settings/accessibility'];
-const PAGES = process.env.TOUCH_PAGES?.split(',').map((p) => (p.startsWith('/') ? p : `/${p}`)) ?? [
-  ...PHONE_MODULE_IDS.map((id) => `/${id}`),
-  ...SETTINGS,
-];
+const PAGES = [...PHONE_MODULE_IDS.map((id) => `/${id}`), ...SETTINGS];
 
 /** Hit area (width × height) of every control in scope that is on the screen, between the shell's bars. */
 async function hitAreas(page: Page): Promise<string[]> {
@@ -40,7 +37,7 @@ async function hitAreas(page: Page): Promise<string[]> {
       .forEach((e) => els.add(e));
     document
       .querySelectorAll(
-        'main [class*="_segment_"] button, main button[class*="_icon_"], main button[class*="_sm_"]',
+        'main [class*="_segment_"] button, main button[class*="_icon_"], main button[class*="_sm_"], main button[class*="_chip_"]',
       )
       .forEach((e) => els.add(e));
     const small: string[] = [];
