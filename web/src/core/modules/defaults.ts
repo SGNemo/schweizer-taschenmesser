@@ -64,6 +64,26 @@ function switchedOff(): boolean {
   }
 }
 
+/**
+ * The app renders before the start has noted the default set (`core/startup.ts`). Module states read in that gap miss
+ * the set: the routes of planner or device would be built "off" and the first direct call would land in the library
+ * (QA 8, Z9). The start holds the gate until the set is noted; the live module states wait for it. Open when nobody
+ * holds it (tests, tool windows without a start).
+ */
+let defaultsGate: Promise<void> = Promise.resolve();
+
+/** Holds `defaultsNoted()` until the returned release is called (once per start, before its first `await`). */
+export function holdDefaults(): () => void {
+  let release: () => void = () => undefined;
+  defaultsGate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return release;
+}
+
+/** Resolves once the start has noted (or skipped) the default set of this device. */
+export const defaultsNoted = (): Promise<void> => defaultsGate;
+
 /** A fresh installation notes the default set it starts with; anything else is left alone. Running again changes nothing. */
 export async function markFreshDefaults(
   fresh: boolean,

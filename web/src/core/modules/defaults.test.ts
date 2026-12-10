@@ -26,6 +26,8 @@ import {
   CURRENT_DEFAULTS_VERSION,
   DEFAULTS_OFF_KEY,
   DEFAULTS_VERSION_KEY,
+  defaultsNoted,
+  holdDefaults,
   markFreshDefaults,
 } from './defaults';
 
@@ -375,5 +377,17 @@ describe('default set of a fresh installation', () => {
     vi.stubEnv('MODE', 'e2e-seed');
     await markFreshDefaults(true, db);
     expect(await meta(db, DEFAULTS_VERSION_KEY)).toBeUndefined();
+  });
+
+  it('Z9: the live states wait for the start to note the set; without a start the gate is open', async () => {
+    await expect(defaultsNoted()).resolves.toBeUndefined();
+    const release = holdDefaults();
+    let noted = false;
+    void defaultsNoted().then(() => (noted = true));
+    await Promise.resolve();
+    expect(noted).toBe(false);
+    release();
+    await defaultsNoted();
+    expect(noted).toBe(true);
   });
 });
