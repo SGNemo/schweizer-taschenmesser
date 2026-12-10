@@ -28,6 +28,7 @@ const layout = (order: string[], hidden: string[] = [], pinned: string[] = []) =
   hidden,
   sizes: {},
   pinned,
+  dayLines: true,
 });
 
 describe('home layout', () => {
@@ -104,6 +105,7 @@ describe('home layout: migration of the old dashboard settings', () => {
       hidden: ['a:y'],
       sizes: {},
       pinned: [],
+      dayLines: true,
     });
   });
 
@@ -114,6 +116,7 @@ describe('home layout: migration of the old dashboard settings', () => {
       hidden: ['k'],
       sizes: {},
       pinned: [],
+      dayLines: true,
     });
   });
 
@@ -127,6 +130,7 @@ describe('home layout: migration of the old dashboard settings', () => {
       hidden: ['q:r'],
       sizes: {},
       pinned: [],
+      dayLines: true,
     });
   });
 
@@ -145,6 +149,7 @@ describe('home layout: migration of the old dashboard settings', () => {
       hidden: ['disk:system'],
       sizes: { 'disk:system': 'm' },
       pinned: [],
+      dayLines: true,
     });
   });
 
@@ -282,6 +287,7 @@ describe('home layout: migration of the old dashboard settings', () => {
       hidden: ['finance:free'],
       sizes: { 'finance:free': 's' },
       pinned: ['finance:free'],
+      dayLines: true,
     });
   });
 
@@ -293,7 +299,7 @@ describe('home layout: migration of the old dashboard settings', () => {
 describe('home layout: pinned widgets (additive field)', () => {
   it('reads a record written before pinning without losing anything', () => {
     const stored = { order: ['a:x', 'b:y'], hidden: ['c:z'], sizes: { 'a:x': 'm' } };
-    expect(resolveLayout(stored, undefined)).toEqual({ ...stored, pinned: [] });
+    expect(resolveLayout(stored, undefined)).toEqual({ ...stored, pinned: [], dayLines: true });
   });
 
   it('keeps stored pins and maps legacy keys inside them', () => {

@@ -190,6 +190,18 @@ export function dateTimeFormat(options: Intl.DateTimeFormatOptions = {}): Intl.D
   return f;
 }
 
+/**
+ * A local clock time 'HH:mm' in the format region's way ("09:00", "9:00 AM"); a value that is no 'HH:mm' is returned
+ * as it is.
+ */
+export function formatClock(hhmm: string): string {
+  const m = /^(\d{2}):(\d{2})$/.exec(hhmm);
+  if (!m) return hhmm;
+  return dateTimeFormat({ hour: '2-digit', minute: '2-digit' }).format(
+    new Date(2000, 0, 1, Number(m[1]), Number(m[2])),
+  );
+}
+
 /** A list in the UI language with its "and": ["a", "b", "c"] → "a, b und c" / "a, b, and c". */
 export function formatList(items: readonly string[], lang: Lang = getLang()): string {
   try {

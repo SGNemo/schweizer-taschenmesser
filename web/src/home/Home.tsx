@@ -28,13 +28,14 @@ import {
 } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useModuleStates } from '@/core/modules/activation';
-import { useAttentionItems, useCalendarItems } from '@/core/modules/contributions';
+import { useAttentionItems, useCalendarItems, usePlanToday } from '@/core/modules/contributions';
 import { useHideValuesSetting } from '@/core/focus/hideValues';
 import { RevealScope } from '@/core/focus/reveal';
 import { useAppHasEntries, useSetupState } from '@/core/setup/hooks';
 import { showChecklistLine, useChecklist } from '@/core/setup/checklist';
 import { useFocusSettings } from '@/core/settings/focus';
 import { today } from '@/core/time/dates';
+import { now } from '@/core/time/now';
 import { lazyComponent } from '@/core/modules/lazy';
 import { OverviewBlocksContext } from '@/core/modules/overviewBlocks';
 import { isWidgetVisible, widgetMaturity } from './maturity';
@@ -98,6 +99,8 @@ import {
 } from './attentionFold';
 import { CockpitStats } from './CockpitStats';
 import { OverviewHead } from './OverviewHead';
+import { HeadLines } from './HeadLines';
+import { buildHeadLines, clockOf, nowTodoOf } from './dayLines';
 import { ResumeCard } from './ResumeCard';
 import { SetupProbe } from './setupProbe';
 import { SetupRow, type SetupRowItem } from './SetupRow';
@@ -180,6 +183,9 @@ const SIZE_CLASS: Record<WidgetSize, string> = { s: '', m: styles.m!, l: styles.
  */
 /** How long the overview waits for its blocks ("Jetzt wichtig", the agenda) before it paints without them. */
 export const BLOCKS_CAP_MS = 2 * SETTLE_CAP_MS;
+
+/** The routines' card: hidden, the „Heute“ card leaves out its routines group too (`todos/widgets/TodayGroups`). */
+const ROUTINES_CARD = 'routines:due';
 
 export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const scope = cockpit ? COCKPIT_SCOPE : HOME_SCOPE;
@@ -281,6 +287,11 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const day = today();
   const agendaItems = useCalendarItems(agendaRange(day));
   const stripOn = !editing && !layout.hidden.includes(ATTENTION_KEY);
+  // „Der Tag im Kopf“ (QA 8 T2): the morning lines under the date, only in „Kurz“ (never while editing, never the
+  // cockpit); they read the same shared queries as the strip and the agenda.
+  const linesOn = calm && layoutRead && layout.dayLines;
+  // the planner's step under „Jetzt dran“ (the card's own shared query): „Fällig“ does not name it again
+  const planDay = usePlanToday();
   // The welcome card of an empty app lies above them: its answer (shown or not) is waited for too.
   const setup = useSetupState();
   // the welcome card and the setup line hide once modules hold entries: their answer is waited for too (no shift)
@@ -312,7 +323,9 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
         hideValuesRead &&
         setupKnown &&
         (!stripOn || attention !== undefined) &&
-        (!agendaOn || agendaItems !== undefined)));
+        (!agendaOn || agendaItems !== undefined) &&
+        (!linesOn ||
+          (attention !== undefined && agendaItems !== undefined && planDay !== undefined))));
   // Once ready, the page does not wait again: switching the cockpit (one instance, other conditions) or a block
   // turned on later must never empty the grid, which would unmount every card.
   if (blocksReady && !waited) setWaited(true);
@@ -384,7 +397,31 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // One answer to "which block lists what", read by the strip and by the "Heute" card (never while editing:
   // the edit mode shows the cards only).
   const cardShown = cardLists && shown.some((e) => e.key === TODAY_KEY);
-  const covers = useMemo(() => activeCovers(layout, view, cardShown), [layout, view, cardShown]);
+  // The lines' input, and which of them stand now (the covers below): the lines keep their own clock for the rest.
+  const linesInput =
+    linesOn && blocksReady
+      ? {
+          items: agendaItems ?? [],
+          attention: attention ?? [],
+          day,
+          agenda: agendaOn,
+          timeToNext: focus.timeToNext,
+          nowTodo: nowTodoOf(
+            cardShown && focus.nextOne,
+            planDay,
+            // the card lists no routines: at size s, or with the routines' own card hidden (its off switch there)
+            layout.hidden.includes(ROUTINES_CARD) ||
+              shown.some((e) => e.key === TODAY_KEY && effectiveSize(e, e.key, layout) === 's'),
+          ),
+        }
+      : undefined;
+  const linesNow = linesInput ? buildHeadLines({ ...linesInput, nowHhmm: clockOf(now()) }) : {};
+  const linesToday = !!linesNow.today;
+  const linesDue = !!linesNow.due;
+  const covers = useMemo(
+    () => activeCovers(layout, view, cardShown, { today: linesToday, due: linesDue }),
+    [layout, view, cardShown, linesToday, linesDue],
+  );
   const blocks = editing ? undefined : covers;
   // No duplicate between head and widgets: the short weather line stands in the head only while no weather
   // card is on the page ("Ausführlich": the widget; "Ruhig": the head, unless the card is pinned).
@@ -626,6 +663,11 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
           weather={layoutRead && !!states?.weather && !weatherCard}
           panorama={!calmView && !editing && pictures === 'playful'}
           compactTools={!editing}
+          lines={
+            linesInput && (linesNow.today || linesNow.due || linesNow.tomorrow) ? (
+              <HeadLines input={linesInput} />
+            ) : null
+          }
           tools={
             entries.length > 0 ? (
               <>
@@ -808,6 +850,17 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
               }
             />
           </li>
+          {cockpit ? null : (
+            <li>
+              <Switch
+                tone="neutral"
+                label={t.homeEdit.dayLines}
+                hint={t.homeEdit.dayLinesHint}
+                checked={layout.dayLines}
+                onChange={(dayLines) => void updateLayout({ dayLines }, scope)}
+              />
+            </li>
+          )}
           {cockpit ? null : (
             <li>
               <Switch

@@ -33,6 +33,7 @@ export function OverviewHead({
   compactTools = false,
   panorama = false,
   cockpit = false,
+  lines,
 }: {
   /** The weather module is on: show the short weather line. */
   weather?: boolean;
@@ -47,6 +48,8 @@ export function OverviewHead({
    * none) and with the place in the weather line; without the picture it is the same plain line.
    */
   cockpit?: boolean;
+  /** The morning lines of „Kurz“ under the date and weather (QA 8 T2, `HeadLines.tsx`); the caller decides. */
+  lines?: ReactNode;
 }) {
   const to = tOverview.use();
   const phone = useMediaQuery(PHONE_QUERY);
@@ -71,6 +74,7 @@ export function OverviewHead({
           </Suspense>
         ) : null}
       </div>
+      {lines}
     </div>
   );
   const toolRow = tools ? (

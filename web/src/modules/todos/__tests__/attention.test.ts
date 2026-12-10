@@ -31,11 +31,41 @@ describe('todos attention (QA 8 H1)', () => {
     expect(items.map((i) => [i.id, i.tone])).toEqual([['todos:today', 'accent']]);
   });
 
-  it('carries due today: it never folds under „Kann warten“ and no block covers it', async () => {
+  it("carries due today: it never folds under „Kann warten“; only the head's line „Fällig“ covers it (QA 8 T2)", async () => {
     const items = await attention({ today: TODAY });
     expect(items.map((i) => [i.id, i.due, i.coveredBy])).toEqual([
-      ['todos:today', 'today', undefined],
+      ['todos:today', 'today', ['dueLine']],
     ]);
+  });
+
+  it('QA 8 T2: names the deadlines for the line „Fällig“, oldest first, the pick of „Jetzt dran“ marked', async () => {
+    // „Jetzt dran“ picks what is due today first (`nextTier`)
+    const items = await attention({ today: TODAY });
+    expect(
+      items[0]?.dueNames?.map(({ title, sinceDays, next }) => [title, sinceDays, next]),
+    ).toEqual([
+      ['alt 1', 31, undefined],
+      ['alt 2', 22, undefined],
+      ['heute', undefined, true],
+    ]);
+  });
+
+  it('QA 8 T2: with „Jetzt dran“ off nothing is marked; a skipped suggestion is not the pick', async () => {
+    await patchFocusSettings({ nextOne: false });
+    expect((await attention({ today: TODAY }))[0]?.dueNames?.some((n) => n.next)).toBe(false);
+    await patchFocusSettings({ nextOne: true });
+    const heute = (await taskRepo.active().toArray()).find((x) => x.title === 'heute')!;
+    const { skipSuggestion } = await import('@/core/focus/state');
+    await skipSuggestion(heute.id, TODAY);
+    const named = (await attention({ today: TODAY }))[0]?.dueNames ?? [];
+    expect(named.find((n) => n.next)?.title).toBe('alt 1');
+  });
+
+  it('QA 8 T2: a ToDo only planned for today has no deadline to name', async () => {
+    await db.table('todos_task').clear();
+    await taskRepo.create({ ...base, title: 'geplant', plannedFor: TODAY });
+    const items = await attention({ today: TODAY });
+    expect(items[0]?.dueNames).toEqual([]);
   });
 
   it('Ü6/T3: counts „heute“ as the page does – planned for today too; a plan rest stands behind the deadlines', async () => {

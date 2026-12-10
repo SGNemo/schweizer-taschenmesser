@@ -19,4 +19,13 @@ export const home: Strings['home'] = {
     emptyAction: 'Add event',
     all: 'All events',
   },
+  lines: {
+    label: 'The day',
+    today: 'Today',
+    due: 'Due',
+    tomorrow: 'Tomorrow',
+    inMinutes: (n: number) => `in ${n} min`,
+    since: (days: number) => (days === 1 ? '(1 day ago)' : `(${days} days ago)`),
+    more: (n: number) => `${n} more`,
+  },
 };

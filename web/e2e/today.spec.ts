@@ -37,6 +37,17 @@ test.describe('Heute card (focus audit 2, package 2)', () => {
     await ready(page, '/');
     const card = page.getByTestId('widget-todos:next');
     await expect(card.getByRole('heading', { name: 'Heute', level: 2 })).toBeVisible();
+    // QA 8 T2: in „Kurz“ the head's line „Heute“ names the appointment; the card leaves its clock line and list to it
+    await expect(page.getByTestId('head-line-today')).toContainText('11:30 Zahnarzt');
+    await expect(card.getByTestId('today-until')).toHaveCount(0);
+    await expect(card.getByTestId('today-appointments')).toHaveCount(0);
+    // „Der Tag im Kopf“ off: the page as before
+    await page.getByRole('button', { name: 'Anpassen' }).click();
+    await page.getByRole('button', { name: 'Karten', exact: true }).click();
+    await page.getByRole('switch', { name: /Der Tag im Kopf/ }).click();
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Fertig' }).click();
+    await expect(page.getByTestId('head-lines')).toHaveCount(0);
     await expect(card.getByTestId('today-until')).toContainText('in 1 Std 30 Min');
     await expect(card.getByTestId('today-until')).toContainText('11:30 Zahnarzt');
     await expect(card.getByTestId('next-card')).toContainText('Formular ausfüllen');
