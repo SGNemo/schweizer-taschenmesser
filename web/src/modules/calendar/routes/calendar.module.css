@@ -1118,6 +1118,8 @@ button.recentChip {
 }
 .title.phoneTitle {
   flex: 1;
+  display: flex;
+  justify-content: center;
   min-width: 0;
   margin: 0;
   text-align: center;
@@ -1267,4 +1269,116 @@ button.recentChip {
 .calName {
   flex: 1;
   min-width: 0;
+}
+
+/* QA 8 K2 – the phone's title is the button to „Monat wählen“ (44 px, the arrow says it opens something). */
+.titleBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: var(--touch);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.titleBtn:hover {
+  background: var(--surface-raised);
+}
+.titleBtn:focus-visible {
+  outline-offset: -2px;
+}
+.titleText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.titleBtn > svg {
+  flex: none;
+}
+
+/* Swipe over grid and strip: vertical drags stay scrolling; the new period slides in from its side (none with
+   reduced motion: the duration token is 0 then). */
+.swipeArea {
+  touch-action: pan-y;
+}
+.swipeArea[data-slide='1'] {
+  animation: slide-from-end var(--dur) var(--ease-out);
+}
+.swipeArea[data-slide='-1'] {
+  animation: slide-from-start var(--dur) var(--ease-out);
+}
+@keyframes slide-from-end {
+  from {
+    transform: translateX(var(--space-6));
+    opacity: 0;
+  }
+}
+@keyframes slide-from-start {
+  from {
+    transform: translateX(calc(-1 * var(--space-6)));
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .swipeArea[data-slide] {
+    animation: none;
+  }
+}
+
+/* „Monat wählen“: ‹ year ›, twelve months in three columns (48 px), „Heute“. The shown month is filled, the current
+   month underlined (a shape, not only a colour). */
+.pickerYear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.pickerYearNum {
+  min-width: 4ch;
+  text-align: center;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.pickerMonths {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.pickerMonth {
+  min-height: 3rem;
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.pickerMonth:hover {
+  background: var(--surface-raised);
+}
+.pickerMonth[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: var(--weight-semibold);
+}
+.pickerMonth[aria-current='date'] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.pickerFoot {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-3);
 }

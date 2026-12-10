@@ -412,12 +412,12 @@ describe('daily repeats in the month (S03, UI round 6)', () => {
 });
 
 describe('phone views (QA 8 K1)', () => {
-  it('maps every ?view= value onto the three phone views; the year stays until K2', () => {
+  it('maps every ?view= value onto the three phone views; the year shows the month (K2)', () => {
     expect(phoneView('month')).toBe('month');
     expect(phoneView('week')).toBe('week');
     expect(phoneView('day')).toBe('week');
     expect(phoneView('agenda')).toBe('agenda');
-    expect(phoneView('year')).toBe('year');
+    expect(phoneView('year')).toBe('month');
   });
 
   it('writes week and agenda titles in their short numeric form', () => {

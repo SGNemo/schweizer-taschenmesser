@@ -228,19 +228,20 @@ test.describe('Calendar polish (UI round 6)', () => {
     await expect(block.locator('[data-kind]')).toHaveCount(1);
   });
 
-  test('U58: the month names of the year view are touch targets on the phone', async ({ page }) => {
+  test('U58 / QA 8 K2: on the phone the year is the month picker, every month a 48 px target', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 412, height: 915 });
     await page.clock.install({ time: new Date('2026-11-03T10:00:00') });
-    // QA 8 K1: on the phone the year is no segment; until K2 it is the page menu's „Jahr“.
-    await ready(page, '/calendar?view=month&date=2026-11-03');
-    await page.getByRole('button', { name: 'Weitere Aktionen', exact: true }).first().click();
-    await page.getByRole('menuitem', { name: 'Jahr' }).click();
-    await expect(page).toHaveURL(/view=year/);
-    const buttons = page.locator('main section h3 button');
+    // QA 8 K2: `?view=year` shows the month on the phone; the title opens „Monat wählen“.
+    await ready(page, '/calendar?view=year&date=2026-11-03');
+    await expect(page.getByTestId('month-day').first()).toBeVisible();
+    await page.getByRole('button', { name: /November 2026/ }).click();
+    const buttons = page.getByRole('dialog', { name: 'Monat wählen' }).getByTestId('pick-month');
     await expect(buttons).toHaveCount(12);
     for (const b of await buttons.all()) {
       const box = (await b.boundingBox())!;
-      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(48);
       expect(box.width).toBeGreaterThanOrEqual(44);
     }
   });

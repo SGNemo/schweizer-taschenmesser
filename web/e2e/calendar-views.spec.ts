@@ -12,14 +12,10 @@ async function pageMenu(page: Page, entry: string) {
 
 test.describe('Calendar: year, agenda and week numbers (plan group)', () => {
   test('the year view lists twelve months and jumps to a day', async ({ page }) => {
+    // QA 8 K2: the phone has no year view; its month picker is tested in calendar-swipe.spec.ts.
+    test.skip(isPhone(page), 'the year view is a PC view');
     await page.clock.install({ time: new Date('2026-11-03T10:00:00') });
-    if (isPhone(page)) {
-      // QA 8 K1: the phone has no „Jahr“ segment; until K2 the year is an entry of the page menu.
-      await ready(page, '/calendar?view=month&date=2026-11-03');
-      await expect(page.getByRole('button', { name: 'Jahr', exact: true })).toHaveCount(0);
-      await pageMenu(page, 'Jahr');
-      await expect(page).toHaveURL(/view=year/);
-    } else await ready(page, '/calendar?view=year&date=2026-11-03');
+    await ready(page, '/calendar?view=year&date=2026-11-03');
     await expect(page.getByRole('region', { name: 'Dezember' })).toBeVisible();
     await page
       .getByRole('region', { name: 'Dezember' })
@@ -364,7 +360,11 @@ test.describe('Calendar: month lines, all-day pane, phone toolbar (UI round 6: S
       await page.clock.install({ time: new Date('2026-11-03T10:00:00') });
       await ready(page, '/calendar?view=month&date=2026-11-03');
       await page.getByRole('button', { name: 'Weitere Aktionen', exact: true }).first().click();
-      await expect(page.getByRole('menuitem', { name: 'Jahr' })).toBeVisible();
+      // K2: the year is the month picker behind the title, no menu entry.
+      await expect(
+        page.getByRole('menuitemcheckbox', { name: 'Mehr Felder anzeigen' }),
+      ).toBeVisible();
+      await expect(page.getByRole('menuitem', { name: 'Jahr' })).toHaveCount(0);
       // No calendar yet and „Mehr Felder“ off: no „Kalender …“.
       await expect(page.getByRole('menuitem', { name: 'Kalender …' })).toHaveCount(0);
       await page.getByRole('menuitemcheckbox', { name: 'Mehr Felder anzeigen' }).click();

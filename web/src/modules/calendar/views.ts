@@ -71,12 +71,15 @@ export function viewTitle(view: CalendarView, date: string, weekStart: 1 | 7 = 1
   return `${formatDay(kw, "'KW' II")} · ${formatDay(from, 'd. MMM')} – ${formatDay(to, 'd. MMM yyyy')}`;
 }
 
-/** The views the phone offers (QA 8 K1): a day is „Woche“ with that day chosen; the year stays until K2. */
-export type PhoneView = 'month' | 'week' | 'agenda' | 'year';
+/**
+ * The views the phone offers (QA 8 K1): a day is „Woche“ with that day chosen; the year is the month picker behind
+ * the title (K2), so `year` shows the month.
+ */
+export type PhoneView = 'month' | 'week' | 'agenda';
 
 /** Maps a `?view=` value (or the `defaultView` setting) onto the phone's views; the URL keeps its own value. */
 export function phoneView(view: CalendarView): PhoneView {
-  return view === 'day' ? 'week' : view;
+  return view === 'day' ? 'week' : view === 'year' ? 'month' : view;
 }
 
 /** The phone's week title, one line at 360 px: „KW 40 · 28.9.–4.10.“ (numeric day and month in the format region). */
