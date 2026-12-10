@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import type { PlannableEntry } from '@/core/modules/contributions';
 import { buildBoard, dueByToday, type BoardInput, type WaitingRow } from '../board';
 import { readFieldWithPart, withDayWord } from '../dueWords';
-import { duesOf } from '../rest';
+import { duesOf, previewDues } from '../rest';
 import { roomParts } from '../room';
 import type { AssignmentRow } from '../schema';
 import { DEFAULT_PLANNER_SETTINGS } from '../settings';
@@ -99,6 +99,8 @@ describe('H3: the plan rest stands on today', () => {
       }),
     );
     expect(duesOf(b)).toEqual({ 'todos:alt': TUE });
+    // A ToDo's own date: the preview says „nach dem Fälligkeitstag“, never „Frist“.
+    expect([...previewDues(b).soft]).toEqual(['todos:alt']);
   });
 
   it('only the rest: today is no empty day', () => {

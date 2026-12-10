@@ -771,6 +771,8 @@ export const dePlanner = {
     move: (from: string, to: string) => `${from} → ${to}`,
     from: (day: string) => `war ${day}`,
     pastDue: (day: string) => `nach der Frist ${day}`,
+    /** QA 8 H2: a ToDo's own date – the ToDos' word, never „Frist“. */
+    pastDueSoft: (day: string) => `nach dem Fälligkeitstag ${day}`,
     earlier: 'früher, weil Platz frei wurde',
     later: 'später, weil der Tag voll ist',
     nothing: 'Am Plan ändert sich nichts.',

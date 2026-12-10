@@ -887,6 +887,7 @@ export const planner: Strings['planner'] & PlannerStrings = {
     move: (from: string, to: string) => `${from} → ${to}`,
     from: (day: string) => `was ${day}`,
     pastDue: (day: string) => `after its deadline ${day}`,
+    pastDueSoft: (day: string) => `after its due day ${day}`,
     earlier: 'earlier, because room opened up',
     later: 'later, because the day is full',
     nothing: 'Nothing in the plan changes.',

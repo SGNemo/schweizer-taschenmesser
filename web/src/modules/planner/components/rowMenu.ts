@@ -265,7 +265,11 @@ export function useRowMenu(ctx: {
         : [
             // „fest“ is the lock on the row itself (one tap, `ThingRow`). Where the row shows no lock (the phone's stimulus
             // budget keeps it for rows that are „fest“), locking stays here.
-            ...(opts.lockInMenu && 'pinned' in row && !row.pinned
+            // Not on today's plan rest (QA 8 H3): „Bleibt am Mo“ would keep it on a day that has passed.
+            ...(opts.lockInMenu &&
+            'pinned' in row &&
+            !row.pinned &&
+            !('restFrom' in row && row.restFrom)
               ? [
                   {
                     id: 'pin',

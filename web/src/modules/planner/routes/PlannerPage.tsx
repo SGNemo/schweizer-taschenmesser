@@ -135,7 +135,7 @@ import { copyInput } from '../copyPlan';
 import { looksLikePlan, planAsText } from '../pastePlan';
 import { RowChoice, type RowChoiceState } from '../components/RowChoice';
 import { SETUP_DAYS } from '../daySetup';
-import { duesOf, eveningLine } from '../rest';
+import { previewDues, eveningLine } from '../rest';
 import { openLineText, openTabName } from '../openLine';
 import { dayEndLabel, dayEndOf } from '../settings';
 import { noDayOf, PlanPreview, type PreviewData } from '../components/PlanPreview';
@@ -687,7 +687,7 @@ function PlannerBoard() {
             ...(fixed > 0 ? [tPlanner.spread.fixed(fixed, open ? undefined : dayName(from))] : []),
           ],
           noCounts: true,
-          dues: board ? duesOf(board) : {},
+          ...(board ? previewDues(board) : { dues: {} }),
           diff: out.result.diff,
           ...(out.result.heldBack?.length
             ? { note: tPlanner.toast.heldBack(out.result.heldBack.length) }
@@ -763,7 +763,7 @@ function PlannerBoard() {
           lines,
           ...(local ? { note: tPlanner.say.localRead } : {}),
           ...(rest ? { noCounts: true } : {}),
-          dues: board ? duesOf(board) : {},
+          ...(board ? previewDues(board) : { dues: {} }),
           diff: out.result.diff,
           ...(noDay.length ? { noDay } : {}),
         },
