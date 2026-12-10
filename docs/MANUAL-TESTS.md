@@ -6,8 +6,8 @@ Nur auf echter Hardware prüfbar (das macht Sven am Ende). Alles andere ist per 
 
 | Gerät | Dateien | offen (☐) |
 |---|---|---|
-| [Windows](manual-tests/windows/README.md) | 28 | 237 |
-| [Android](manual-tests/android/README.md) | 31 | 112 |
+| [Windows](manual-tests/windows/README.md) | 28 | 243 |
+| [Android](manual-tests/android/README.md) | 31 | 116 |
 | [Beide Geräte: zusammen oder je einmal](manual-tests/both-together/README.md) | 29 | 107 |
 | [Beide Geräte: egal welches](manual-tests/both-any/README.md) | 40 | 115 |
 | [Website](manual-tests/website/README.md) | 2 | 4 |

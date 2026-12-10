@@ -35,5 +35,5 @@ _[Gesamt-Index](../../MANUAL-TESTS.md)_
 | [Browser](browser.md) | 2 | BR-B9–BR-B10 |
 | [Dieser PC](dieser-pc.md) | 1 | DT-D16 |
 | [Werkzeuge](werkzeuge.md) | 4 | RM-C1 |
-| [Leistung](leistung.md) | 4 |  |
+| [Leistung](leistung.md) | 8 | Q8-H22–Q8-H25 |
 | [Wetter](wetter.md) | 2 |  |
