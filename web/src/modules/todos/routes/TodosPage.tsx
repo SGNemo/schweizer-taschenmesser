@@ -101,8 +101,9 @@ type StoredTask = Stored<Task>;
 const FRESH_MS = 1600;
 /** T1: after this long a new row that is still not drawn is not in this view: then the toast says it was added. */
 const FRESH_CHECK_MS = 500;
-/** Z6: the longest the list waits for its rows' last pieces (plan marks, people) before it shows anyway. */
-const SETTLE_CAP_MS = 1500;
+/** Z6: the longest the list waits for its rows' last pieces (plan marks, people) before it shows anyway; on a slow
+ * phone (4×) they come after about 3.5 s. The same wait as a module page's loading card (PAGE_SLOW_MS). */
+const SETTLE_CAP_MS = 4_000;
 
 const ALL = 'all';
 const SOMEDAY = 'someday';

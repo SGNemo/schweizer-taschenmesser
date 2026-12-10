@@ -43,17 +43,6 @@
     display: none;
   }
 }
-/* Z7: a long list (300 rows) scrolls without the browser laying out and painting the rows off screen: they keep the
-   height they last had (`auto`; the estimate before the first draw is one row with its meta line). Not on the row
-   that holds the focus or an open "⋯" menu: containment would clip its focus ring and the menu reaching below it.
-   The size hint stays on every row: dropping it would also drop the remembered height, and the row would come back
-   from focus at the estimate for a frame (a jump under the pointer). */
-.taskRow {
-  contain-intrinsic-size: auto 4.75rem;
-}
-.taskRow:not(:focus-within, :has([aria-expanded='true'])) {
-  content-visibility: auto;
-}
 /* T1: the quick button ("Auf heute", "Auf morgen") is not on every row: it shows on the hovered, the focused and the
    selected (open) row – the keyboard reaches it (focus-within), a screen reader always has it, "⋯" and the swipe hold
    the same move. Opacity only; `pointer-events` keep a hidden one from catching a click. */
