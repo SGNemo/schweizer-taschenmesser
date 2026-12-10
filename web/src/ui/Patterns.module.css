@@ -83,7 +83,8 @@
 }
 .segment button {
   min-height: 2rem;
-  /* An option wider than the whole strip breaks its label into lines instead of running past the edge. */
+  /* An option wider than the whole strip breaks its label into lines instead of running past the edge (the head's tab
+     row overrides this: layout/AreaFrame.module.css). */
   max-width: 100%;
   padding: 0 var(--space-4);
   border: 0;
