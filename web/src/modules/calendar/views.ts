@@ -4,10 +4,12 @@ import {
   daysBetween,
   endOfMonthStr,
   formatDay,
+  parseDate,
   startOfMonthStr,
   startOfWeekStr,
 } from '@/core/time/dates';
 import type { CalendarItem, DateRange } from '@/core/modules/types';
+import { dateTimeFormat } from '@/core/i18n/format';
 import { datesInRange } from '@/core/recurrence/expand';
 import type { CalendarEvent } from './schema';
 
@@ -67,6 +69,39 @@ export function viewTitle(view: CalendarView, date: string, weekStart: 1 | 7 = 1
   // Sunday-first weeks take the ISO week number of their Monday, not of the Sunday before it.
   const kw = weekStart === 7 ? addDaysStr(from, 1) : from;
   return `${formatDay(kw, "'KW' II")} · ${formatDay(from, 'd. MMM')} – ${formatDay(to, 'd. MMM yyyy')}`;
+}
+
+/** The views the phone offers (QA 8 K1): a day is „Woche“ with that day chosen; the year stays until K2. */
+export type PhoneView = 'month' | 'week' | 'agenda' | 'year';
+
+/** Maps a `?view=` value (or the `defaultView` setting) onto the phone's views; the URL keeps its own value. */
+export function phoneView(view: CalendarView): PhoneView {
+  return view === 'day' ? 'week' : view;
+}
+
+/** The phone's week title, one line at 360 px: „KW 40 · 28.9.–4.10.“ (numeric day and month in the format region). */
+export function weekTitleShort(date: string, weekStart: 1 | 7 = 1, weekNo = 'KW'): string {
+  const { from, to } = rangeFor('week', date, weekStart);
+  const f = dateTimeFormat({ day: 'numeric', month: 'numeric' });
+  return `${weekNo} ${Number(weekNumberOf(from, weekStart))} · ${f.format(parseDate(from))}–${f.format(parseDate(to))}`;
+}
+
+/**
+ * The phone's title in one line at 360 px: the week and the agenda in their short numeric form („KW 40 · 28.9.–4.10.“,
+ * „29.9.–28.10.2026“), month and year as on the PC.
+ */
+export function phoneTitle(
+  view: PhoneView,
+  date: string,
+  weekStart: 1 | 7,
+  weekNo: string,
+): string {
+  if (view === 'week') return weekTitleShort(date, weekStart, weekNo);
+  if (view !== 'agenda') return viewTitle(view, date, weekStart);
+  const { from, to } = rangeFor('agenda', date, weekStart);
+  const short = dateTimeFormat({ day: 'numeric', month: 'numeric' });
+  const long = dateTimeFormat({ day: 'numeric', month: 'numeric', year: 'numeric' });
+  return `${short.format(parseDate(from))}–${long.format(parseDate(to))}`;
 }
 
 /** ISO week number of the week a row starts with; Sunday-first rows take the Monday after. */

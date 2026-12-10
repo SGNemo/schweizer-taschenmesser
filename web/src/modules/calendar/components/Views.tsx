@@ -1,5 +1,5 @@
 import type { CalendarItem } from '@/core/modules/types';
-import { formatDay, today } from '@/core/time/dates';
+import { formatDay, isoWeekday, today } from '@/core/time/dates';
 import { weekdayShort } from '@/core/recurrence/describe';
 import { useWeekStart } from '@/core/settings/core';
 import { t } from '@/strings';
@@ -15,6 +15,7 @@ import { KindMark } from './KindMark';
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { TimeGrid } from './TimeGrid';
 import { useCalendars } from './CalendarsBar';
+import { MONTH_CHIPS_REM, useCalendarPhone } from './phone';
 import { categoryColor } from '@/ui';
 import styles from '../routes/calendar.module.css';
 import { tCalendar } from '@/strings.calendar';
@@ -43,9 +44,9 @@ const TIME_GRID_QUERY = '(min-width: 1400px)';
  * marks and a count, and a title only where it fits in full (`@container page` in the CSS only sizes the cells).
  * Only on a mouse-only screen: a 24 px line is too small for a finger (44 px), so a tablet or a touch desktop (mouse
  * first, touch screen besides: `any-pointer: coarse`, as in design-rules) gets the phone's marks whatever its width
- * (decision of #746, docs/decisions/ui-shell-identity-40-plan.md).
+ * (decision of #746, docs/decisions/ui-shell-identity-40-plan.md). `MONTH_CHIPS_REM` (40) lives in `./phone`: below it
+ * the phone layout applies (QA 8 K1).
  */
-const MONTH_CHIPS_REM = 40;
 const MONTH_LINES_QUERY = '(min-width: 700px) and (pointer: fine) and (not (any-pointer: coarse))';
 
 function useTimeGrid(): boolean {
@@ -98,6 +99,7 @@ export function MonthView({ date, items, onPickDay, onOpenItem, holidays }: View
   const widePage = usePageWidthAtLeast(MONTH_CHIPS_REM);
   const wide = wideViewport && (widePage ?? true);
   const weekStart = useWeekStart();
+  const phone = useCalendarPhone();
   // The mark's colour is the entry's calendar: its name goes into the line in words (tooltip and accessible name),
   // so the calendar is never told by colour alone (WCAG 1.4.1). An entry carries only the colour, so the name is
   // looked up by it; two calendars of one colour are both named.
@@ -109,6 +111,16 @@ export function MonthView({ date, items, onPickDay, onOpenItem, holidays }: View
           .map((c) => c.name)
           .join(', ') || undefined
       : undefined;
+  if (phone)
+    return (
+      <PhoneMonth
+        date={date}
+        byDate={byDate}
+        holidays={holidays}
+        weekStart={weekStart}
+        onPickDay={onPickDay}
+      />
+    );
   return (
     <div className={styles.monthWrap}>
       <table className={styles.month}>
@@ -229,6 +241,151 @@ export function MonthView({ date, items, onPickDay, onOpenItem, holidays }: View
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+/** The marks of a day on the phone (QA 7 HD5): one to three, from four on the number alone; never words. */
+function DayMarks({ list, testId }: { list: CalendarItem[]; testId: string }) {
+  if (list.length === 0) return null;
+  return (
+    <span className={styles.dots} aria-hidden="true" data-testid={testId}>
+      {list.length > 3 ? (
+        <span className={styles.dotsMore}>{list.length}</span>
+      ) : (
+        list.map((i) => <KindMark key={`${i.source}:${i.id}`} item={i} />)
+      )}
+    </span>
+  );
+}
+
+/** A day's name for the screen reader: weekday, date, entries, „heute“, the holiday. */
+function dayCellLabel(d: string, n: number, now: string, holiday: HolidayId | undefined): string {
+  return [
+    tCalendar.dayLabel(formatDay(d, 'EEEE, d. MMMM'), n),
+    d === now ? tCalendar.todayMark : null,
+    holiday ? tCalendar.holidays[holiday] : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+
+/**
+ * The phone's month (QA 8 K1, T7-05): no week-number column, seven equal columns, and the whole cell is the day's
+ * button – the number on top, the marks below. No title text in a cell; a holiday is a mark on the number and its
+ * name is in the button's name.
+ */
+function PhoneMonth({
+  date,
+  byDate,
+  holidays,
+  weekStart,
+  onPickDay,
+}: {
+  date: string;
+  byDate: Map<string, CalendarItem[]>;
+  holidays?: Map<string, HolidayId>;
+  weekStart: 1 | 7;
+  onPickDay: (date: string) => void;
+}) {
+  const now = today();
+  return (
+    <div className={styles.monthWrap}>
+      <table className={`${styles.month} ${styles.phoneMonth}`}>
+        <thead>
+          <tr>
+            {(weekStart === 7 ? [7, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 7]).map((wd) => (
+              <th key={wd} scope="col">
+                {weekdayShort(wd)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {monthWeeks(date, weekStart).map((week) => (
+            <tr key={week[0]}>
+              {week.map((d) => {
+                const list = byDate.get(d) ?? [];
+                const holiday = holidays?.get(d);
+                const inMonth = d.slice(0, 7) === date.slice(0, 7);
+                return (
+                  <td
+                    key={d}
+                    className={`${styles.phoneCell} ${inMonth ? '' : styles.outside} ${d === now ? styles.todayCell : ''}`}
+                  >
+                    <button
+                      type="button"
+                      className={styles.dayCell}
+                      data-testid="month-day"
+                      aria-label={dayCellLabel(d, list.length, now, holiday)}
+                      onClick={() => onPickDay(d)}
+                    >
+                      <span
+                        className={`${styles.cellNum} ${holiday ? styles.cellNumHoliday : ''}`}
+                        aria-hidden="true"
+                      >
+                        {Number(d.slice(8, 10))}
+                      </span>
+                      <DayMarks list={list} testId="month-dots" />
+                    </button>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/**
+ * The phone's week (QA 8 K1): seven equal day buttons over the chosen day's list. The chosen day is `aria-pressed`;
+ * today is told by a frame and its name, not by colour alone.
+ */
+export function WeekStrip({
+  days,
+  date,
+  items,
+  holidays,
+  onPickDay,
+}: {
+  days: string[];
+  date: string;
+  items: CalendarItem[];
+  holidays?: Map<string, HolidayId>;
+  onPickDay: (date: string) => void;
+}) {
+  const byDate = groupByDate(items);
+  const now = today();
+  return (
+    <div className={styles.strip} role="group" aria-label={tCalendar.stripLabel}>
+      {days.map((d) => {
+        const list = byDate.get(d) ?? [];
+        const holiday = holidays?.get(d);
+        return (
+          <button
+            key={d}
+            type="button"
+            className={`${styles.stripDay} ${d === now ? styles.stripToday : ''}`}
+            aria-pressed={d === date}
+            aria-label={dayCellLabel(d, list.length, now, holiday)}
+            data-testid="strip-day"
+            onClick={() => onPickDay(d)}
+          >
+            <span className={styles.stripWd} aria-hidden="true">
+              {weekdayShort(isoWeekday(d))}
+            </span>
+            <span
+              className={`${styles.cellNum} ${holiday ? styles.cellNumHoliday : ''}`}
+              aria-hidden="true"
+            >
+              {Number(d.slice(8, 10))}
+            </span>
+            <DayMarks list={list} testId="strip-dots" />
+          </button>
+        );
+      })}
     </div>
   );
 }

@@ -230,7 +230,11 @@ test.describe('Calendar polish (UI round 6)', () => {
   test('U58: the month names of the year view are touch targets on the phone', async ({ page }) => {
     await page.setViewportSize({ width: 412, height: 915 });
     await page.clock.install({ time: new Date('2026-11-03T10:00:00') });
-    await ready(page, '/calendar?view=year&date=2026-11-03');
+    // QA 8 K1: on the phone the year is no segment; until K2 it is the page menu's „Jahr“.
+    await ready(page, '/calendar?view=month&date=2026-11-03');
+    await page.getByRole('button', { name: 'Weitere Aktionen', exact: true }).first().click();
+    await page.getByRole('menuitem', { name: 'Jahr' }).click();
+    await expect(page).toHaveURL(/view=year/);
     const buttons = page.locator('main section h3 button');
     await expect(buttons).toHaveCount(12);
     for (const b of await buttons.all()) {

@@ -41,7 +41,7 @@ test('targets under 44 px on the phone', async ({ page }) => {
             r.height > 0 &&
             (r.height < 44 || r.width < 44) &&
             !el.matches(
-              '[class*="_icon_"], [class*="_sm_"], [class*="_track_"], [class*="_chip_"], [class*="_dayNum_"], [class*="_segment_"] button',
+              '[class*="_icon_"], [class*="_sm_"], [class*="_track_"], [class*="_chip_"], [class*="_segment_"] button',
             ),
         )
         .map(
