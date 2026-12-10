@@ -436,25 +436,24 @@ test.describe('Planer: Ansichtsleiste und „Heute“', () => {
     expect(Math.abs(inRoom.x - inWeek.x)).toBeLessThanOrEqual(2);
   });
 
-  test("„Heute“ from a later week opens today's room, back returns to the week", async ({
-    page,
-  }) => {
+  // QA 8 H8: „Heute“ keeps the view – from a later week it goes to this week, still a week.
+  test('„Heute“ from a later week shows this week, still the week view', async ({ page }) => {
     await enablePlanner(page);
     await ready(page, '/planner?week=2026-12-14');
-    const weekUrl = page.url();
     await page.getByTestId('go-today').click();
-    await expect(page).toHaveURL(/[?&]day=2026-12-02/);
-    await expect(page.getByTestId('go-today')).toHaveAttribute('aria-current', 'date');
-    await page.goBack();
-    await expect(page).toHaveURL(weekUrl);
+    await expect(page).toHaveURL(/[?&]week=2026-11-30/);
+    await expect(page).toHaveURL(/[?&]at=2026-12-02/);
+    await expect(page).not.toHaveURL(/[?&]day=/);
+    await expect(page.getByTestId('band-row')).toBeVisible();
   });
 
-  test("H: overview to today's room; in another day's room to today", async ({ page }) => {
+  test("H: in the week to this week; in another day's room to today", async ({ page }) => {
     await enablePlanner(page);
     await ready(page, '/planner?week=2026-12-14');
     await page.locator('main h1').click();
     await page.keyboard.press('h');
-    await expect(page).toHaveURL(/[?&]day=2026-12-02/);
+    await expect(page).toHaveURL(/[?&]week=2026-11-30/);
+    await expect(page).not.toHaveURL(/[?&]day=/);
     await ready(page, '/planner?day=2026-12-05');
     await page.locator('main h1').click();
     await page.keyboard.press('h');
@@ -471,7 +470,7 @@ test.describe('Planer: Ansichtsleiste und „Heute“', () => {
     await page.locator('main h1').click();
     await page.keyboard.press('?');
     await expect(page.getByRole('dialog', { name: 'Tastenkürzel' })).toContainText(
-      'Heute: den heutigen Tag öffnen',
+      'Heute: in der Ansicht zu heute',
     );
   });
 });

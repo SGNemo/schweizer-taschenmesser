@@ -33,6 +33,16 @@ export interface BoardRow {
   hardDue?: string;
   /** The deadline's hour ('HH:mm', package 5b), only next to `hardDue`. */
   hardDueTime?: string;
+  /**
+   * A soft deadline (a ToDo's date) the row lies after (`late`, QA 8 H2): said calmly on the row like a hard one –
+   * the plan never passes a deadline without a word.
+   */
+  lateDue?: string;
+  /**
+   * The plan rest (QA 8 H3): a row of a passed day, still open, shown on today's day as „offen von Mo“. It keeps its
+   * day (`date` of its row) until somebody moves it; today counts its minutes.
+   */
+  restFrom?: string;
   /** The source's own date before the planner (for „Warum hier?“ of a carried thing). */
   entry?: PlannableEntry;
   item?: PlanItemRow;
@@ -109,6 +119,11 @@ export interface BoardDay {
   bar?: number;
   /** Muted rows „In ToDos: Do“ (never counted); empty when left out. */
   hints?: TodoHint[];
+  /**
+   * The plan rest (QA 8 H3, today only): rows of passed days still open, each with `restFrom`. Shown in today's room after
+   * the day's own rows and counted in `planned`; never in `rows`, so nothing that acts on a day's rows takes them.
+   */
+  rest?: BoardRow[];
 }
 
 export interface WaitingRow {
@@ -229,6 +244,22 @@ export function dueWas(
   return at >= end;
 }
 
+/**
+ * How many rows of „Noch ohne Tag“ are today's matter (QA 8 H2): a deadline today or earlier, hard or soft – the ToDos'
+ * rule (`todos/views.ts` `dueMark`: due on or before the day), read from the plan row's due, else the source's. While one
+ * is there the group never says „Nichts davon muss heute sein“.
+ */
+export function dueByToday(
+  rows: readonly Pick<WaitingRow, 'item' | 'entry' | 'reason'>[],
+  today: string,
+): number {
+  return rows.filter((r) => {
+    if (r.reason === 'excluded') return false;
+    const due = r.item?.due?.date ?? r.entry?.due?.date;
+    return !!due && due <= today && !r.entry?.done;
+  }).length;
+}
+
 /** `<module>:<id>:<YYYY-MM-DD>` – a source's turn on a day (routines, subscriptions, Unterlagen). */
 const OCCURRENCE = /:\d{4}-\d{2}-\d{2}$/;
 const moduleOfKey = (key: string): string => key.slice(0, key.indexOf(':'));
@@ -320,6 +351,13 @@ export function buildBoard(input: BoardInput): Board {
       pinned: a.locked === true,
       // A deadline marked in the plan, or one the source holds as hard (an invoice, a cancellation).
       ...(item?.due?.hard ? dueOf(item.due, entry?.due) : entry?.due?.hard ? dueOf(entry.due) : {}),
+      ...(a.late &&
+      !entry?.recurring &&
+      !item?.due?.hard &&
+      !entry?.due?.hard &&
+      (item?.due ?? entry?.due)
+        ? { lateDue: (item?.due ?? entry?.due)!.date }
+        : {}),
       ...(entry ? { entry } : {}),
       ...(item ? { item } : {}),
       ...(fixed ? { fixed: { from: a.from!, to: a.to! } } : {}),
@@ -514,6 +552,27 @@ export function buildBoard(input: BoardInput): Board {
         a.date.localeCompare(b.date) ||
         a.unitId.localeCompare(b.unitId),
     );
+  // The plan rest on today (QA 8 H3): what a passed day left open is shown on today's day as „offen von Mo“ and counts
+  // in today's load – ToDos say „Heute · war Mo“, the overview's week load counts it, the day never says „Noch nichts
+  // geplant“ while it is open. The row keeps its day (nothing moved it); „Noch offen“ still lists it to hand it over.
+  const todayAt = days.findIndex((d) => d.isToday);
+  if (todayAt >= 0 && open.length > 0) {
+    const day = days[todayAt]!;
+    const here = new Set([...day.rows, ...day.routines].map((r) => r.itemKey));
+    const rest: BoardRow[] = open
+      .filter((r) => !here.has(r.itemKey))
+      .map(({ date, ...r }) => ({ ...r, restFrom: date }));
+    const planned = day.planned + rest.reduce((n, r) => n + r.minutes, 0);
+    days[todayAt] = {
+      ...day,
+      // Its own list, not `rows`: sentences, „Tag abschließen“, the chat's plan and the week's day rows keep reading the
+      // rows that lie on the day; only the room shows the rest (`roomParts`) and the load counts it.
+      ...(rest.length ? { rest } : {}),
+      planned,
+      free: Math.max(0, day.usable - planned),
+      over: Math.max(0, planned - day.usable),
+    };
+  }
   // A thing laid on a day the board does not show yet (beyond its last day) must not vanish: it is listed with the
   // things outside the days, saying where it lies.
   const lastShown = days.at(-1)?.date;

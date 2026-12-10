@@ -1012,6 +1012,9 @@ section.sheet .headEnd button[aria-expanded='true'],
 }
 /* The week's title (two levels): where you are, in the type of the room's date. */
 .bandLabel {
+  /* QA 8 H8: the title takes what ‹ and › leave and breaks inside itself – the arrows stay beside it on a phone. */
+  flex: 1 1 0;
+  min-width: 0;
   margin-inline-start: var(--space-1);
   color: var(--text);
   font-size: var(--text-xl);

@@ -14,6 +14,8 @@ export interface PreviewData {
   noCounts?: boolean;
   /** Item key → its deadline ('YYYY-MM-DD'): a move past it says so (C5, CHECK-1-3). */
   dues?: Readonly<Record<string, string>>;
+  /** Keys of `dues` that are a ToDo's own date (QA 8 H2): said „nach dem Fälligkeitstag“, never „Frist“. */
+  soft?: ReadonlySet<string>;
   diff: PlanDiff;
   /**
    * „Woche vorschlagen“ (package 6): the handed-over things the proposal finds no day for – `tooLong` when no day
@@ -108,6 +110,10 @@ export function PlanPreview({
   onLater?: () => void;
 }) {
   const p = tPlanner.preview;
+  const pastDueText = (unitId: string, due: string) =>
+    data.soft?.has(unitId.slice(0, unitId.lastIndexOf('#')))
+      ? p.pastDueSoft(dayName(due))
+      : p.pastDue(dayName(due));
   const moved = data.diff.moved;
   const added = data.diff.added;
   const waits = data.diff.removed.filter((r) => r.reason !== 'done');
@@ -138,7 +144,7 @@ export function PlanPreview({
                       key={m.id}
                       title={nameOf(m.id)}
                       titleFull
-                      meta={(due ? p.pastDue(dayName(due)) : cause(m, nameOf)) || undefined}
+                      meta={(due ? pastDueText(m.id, due) : cause(m, nameOf)) || undefined}
                       // Direction A: the move as a chip at the row's end („Mo → Fr“).
                       end={
                         <span className={styles.chipMove}>
@@ -162,14 +168,19 @@ export function PlanPreview({
             countHidden: data.noCounts === true,
             children: (
               <ItemList>
-                {added.map((a) => (
-                  <ItemRow
-                    key={a.id}
-                    title={nameOf(a.id)}
-                    titleFull
-                    end={<span className={styles.chipMove}>{dayName(a.to)}</span>}
-                  />
-                ))}
+                {added.map((a) => {
+                  // QA 8 H2: a thing laid after its deadline says so – the one calm line, no colour.
+                  const due = data.dues?.[a.id.slice(0, a.id.lastIndexOf('#'))];
+                  return (
+                    <ItemRow
+                      key={a.id}
+                      title={nameOf(a.id)}
+                      titleFull
+                      meta={due && a.to > due ? pastDueText(a.id, due) : undefined}
+                      end={<span className={styles.chipMove}>{dayName(a.to)}</span>}
+                    />
+                  );
+                })}
               </ItemList>
             ),
           },

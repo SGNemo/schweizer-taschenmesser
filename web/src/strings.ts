@@ -4858,6 +4858,12 @@ export const de = {
       menu: (title: string) => `Aktionen für ${title}`,
       due: (day: string) => `Frist ${day}`,
       dueWas: (day: string) => `Frist war ${day}`,
+      /** QA 8 H2: laid after a deadline still ahead – one calm sentence, no colour, no blame. */
+      dueAfter: (day: string) => `Frist ${day} · davor war kein Platz`,
+      /** The same for a ToDo's own date, in the ToDos' word („fällig“, never „Frist“). */
+      dueAfterSoft: (day: string) => `fällig ${day} · davor war kein Platz`,
+      /** QA 8 H3: the plan rest of a passed day, on today. */
+      restFrom: (day: string) => `offen von ${day}`,
       openNote: 'Zur Notiz',
       openMail: 'Zur Mail',
       blocker: 'Blocker',
@@ -4917,13 +4923,15 @@ export const de = {
       prev: 'Voriger Tag; in der Übersicht: vorige Woche (4 Wochen: die vorigen vier)',
       back: 'Vom Tag zurück zur Woche; in der Woche: zurück zum Tag, von dem sie kam',
       week: 'Zwischen Tag und Woche wechseln',
-      today: 'Heute: den heutigen Tag öffnen',
+      today: 'Heute: in der Ansicht zu heute',
     },
     wait: {
       suggestName: 'Vorschlag ansehen für alles noch ohne Tag',
       selectName: 'Dinge noch ohne Tag auswählen',
       title: 'Noch ohne Tag',
       calm: 'Nichts davon muss heute sein.',
+      /** QA 8 H2: instead of „calm“ while something in it is due today or earlier (the ToDos' rule, `dueMark`). */
+      due: (n: number) => (n === 1 ? '1 davon ist fällig.' : `${n} davon sind fällig.`),
       over: (min: string) => `${min} mehr zu tun, als Zeit frei ist`,
       horizon: 'keine freie Zeit im Planungszeitraum',
       'no-day': 'noch ohne Tag',

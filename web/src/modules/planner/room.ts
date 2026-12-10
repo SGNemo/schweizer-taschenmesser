@@ -231,8 +231,11 @@ export interface RoomParts {
 }
 
 /** Splits a day into the room's regions; `unfolded` = „n weitere“ was opened for this date. */
-export function roomParts(day: Pick<BoardDay, 'rows' | 'blockers' | 'isToday'>): RoomParts {
-  const things = day.rows.filter((r) => !r.fixed);
+export function roomParts(
+  day: Pick<BoardDay, 'rows' | 'blockers' | 'isToday' | 'rest'>,
+): RoomParts {
+  // Today's plan rest (QA 8 H3) stands after the day's own rows: today is never „Noch nichts geplant“ while it is open.
+  const things = [...day.rows.filter((r) => !r.fixed), ...(day.rest ?? [])];
   const fixed = day.rows
     .filter((r) => r.fixed)
     .sort((a, b) => (a.fixed!.from < b.fixed!.from ? -1 : a.fixed!.from > b.fixed!.from ? 1 : 0));

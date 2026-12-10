@@ -6,7 +6,8 @@ import type { PileArea } from '@/core/modules/types';
 import { PlanPanelHost } from '@/core/modules/PlanPanelHost';
 import { getManifest } from '@/core/modules/registry';
 import { dayName, partWord } from '@/core/plan/explain';
-import { now } from '@/core/time/now';
+import { daysBetween } from '@/core/time/dates';
+import { now, toDateString } from '@/core/time/now';
 import { t } from '@/strings';
 import { DoneTick, Icon, type IconName, ItemRow, type RowMenuItem, SensitiveValue } from '@/ui';
 import { dueWas, type BoardRow, type WaitingRow } from '../board';
@@ -362,14 +363,29 @@ export function ThingRow({
   if (stepsWord) facts.push(<span>{stepsWord}</span>);
   // The part as plain text, only when set (package 4b; no colour carries it).
   if (row.item?.part) facts.push(<span>{partWord(row.item.part)}</span>);
-  if (row.hardDue && !pile) {
-    const when = row.hardDueTime
-      ? `${dayName(row.hardDue)} ${row.hardDueTime}`
-      : dayName(row.hardDue);
-    // Late is said in words, in the tone of every other fact (never red, never a warning colour).
-    facts.push(
-      <span>{dueWas(row, dueClock) ? t.planner.row.dueWas(when) : t.planner.row.due(when)}</span>,
-    );
+  // A hard deadline always; a soft one (a ToDo's date) only when the row lies after it (QA 8 H2). One fact per row: the
+  // deadline beats „offen von Mo“ (as in „Jetzt dran“), so the plan rest's origin shows only when no deadline speaks.
+  const shownDue = pile ? undefined : (row.hardDue ?? row.lateDue);
+  if (shownDue) {
+    const time = row.hardDue ? row.hardDueTime : undefined;
+    const when = time ? `${dayName(shownDue)} ${time}` : dayName(shownDue);
+    const passed = dueWas({ hardDue: shownDue, ...(time ? { hardDueTime: time } : {}) }, dueClock);
+    // Late is said in words, in the tone of every other fact (never red, never a warning colour): a hard deadline that
+    // has passed „Frist war Mo“; a ToDo's passed date in the ToDos' own words („seit 2 Tagen fällig“, decision
+    // 2026-12-09); a deadline still ahead that the row lies after „Frist Mi · davor war kein Platz“.
+    const text = passed
+      ? row.hardDue
+        ? t.planner.row.dueWas(when)
+        : t.time.dueSince(Math.max(1, daysBetween(shownDue, toDateString(new Date(dueClock)))))
+      : row.late
+        ? row.hardDue
+          ? t.planner.row.dueAfter(when)
+          : t.planner.row.dueAfterSoft(when)
+        : t.planner.row.due(when);
+    facts.push(<span>{text}</span>);
+  } else if (row.restFrom) {
+    // The plan rest of a passed day on today (QA 8 H3): where it comes from, plain text.
+    facts.push(<span>{t.planner.row.restFrom(dayName(row.restFrom))}</span>);
   }
 
   return (

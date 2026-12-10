@@ -61,22 +61,39 @@ export function eveningLine(
 }
 
 /**
- * Item key → the hard deadline a row shows as „Frist …“ (the board's rule: the planner row's hard due, else the
- * source's), for the preview (C5). A soft due (a ToDo's date, a routine's next day) is no deadline here.
+ * Item key → the deadline a preview row names when the proposal lays it after it (C5, QA 8 H2): the planner row's
+ * deadline, else the source's – hard or soft, as the engine reads it (a ToDo's date is a deadline too: nothing passes
+ * one silently).
  */
-export function duesOf(board: {
-  days: readonly { rows: readonly Pick<BoardRow, 'itemKey' | 'hardDue'>[] }[];
-  waiting: readonly Pick<WaitingRow, 'itemKey' | 'item' | 'entry'>[];
-}): Record<string, string> {
+export function duesOf(
+  board: {
+    days: readonly { rows: readonly Pick<BoardRow, 'itemKey' | 'hardDue' | 'item' | 'entry'>[] }[];
+    waiting: readonly Pick<WaitingRow, 'itemKey' | 'item' | 'entry'>[];
+    /** „Noch offen“: a spread of passed rows names a deadline it crosses too. */
+    open?: readonly Pick<BoardRow, 'itemKey' | 'hardDue' | 'item' | 'entry'>[];
+  },
+  /** Filled with the keys whose deadline is soft (a ToDo's own date): the preview says „fällig“, not „Frist“. */
+  soft?: Set<string>,
+): Record<string, string> {
   const dues: Record<string, string> = {};
-  for (const r of board.days.flatMap((d) => d.rows)) if (r.hardDue) dues[r.itemKey] = r.hardDue;
-  for (const r of board.waiting) {
-    const due = r.item?.due?.hard
-      ? r.item.due.date
-      : r.entry?.due?.hard
-        ? r.entry.due.date
-        : undefined;
-    if (due) dues[r.itemKey] = due;
-  }
+  const add = (r: Pick<BoardRow, 'itemKey' | 'hardDue' | 'item' | 'entry'>) => {
+    const due = r.hardDue ?? r.item?.due?.date ?? r.entry?.due?.date;
+    if (!due) return;
+    dues[r.itemKey] = due;
+    const hard = !!r.hardDue || (r.item?.due ? r.item.due.hard : !!r.entry?.due?.hard);
+    if (hard) soft?.delete(r.itemKey);
+    else soft?.add(r.itemKey);
+  };
+  for (const r of [...board.days.flatMap((d) => d.rows), ...(board.open ?? [])]) add(r);
+  for (const r of board.waiting) add(r);
   return dues;
+}
+
+/** The preview's deadlines (`duesOf`) and which of them are soft. */
+export function previewDues(board: Parameters<typeof duesOf>[0]): {
+  dues: Record<string, string>;
+  soft: ReadonlySet<string>;
+} {
+  const soft = new Set<string>();
+  return { dues: duesOf(board, soft), soft };
 }

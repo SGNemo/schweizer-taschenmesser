@@ -8,9 +8,12 @@ import { capacityLabel, capacityShort, capacityState, compact } from './capacity
 import styles from './WeekBand.module.css';
 import { tPlanner } from '@/strings.planner';
 
-/** Things of a day as the tile counts them (blockers are no things; a thing cut into parts counts once). */
-export const thingCount = (day: Pick<BoardDay, 'rows'>): number =>
-  new Set(day.rows.map((r) => r.itemKey)).size;
+/**
+ * Things of a day as the tile counts them (blockers are no things; a thing cut into parts counts once); today's plan
+ * rest counts too (QA 8 H3), as its minutes do in the load.
+ */
+export const thingCount = (day: Pick<BoardDay, 'rows' | 'rest'>): number =>
+  new Set([...day.rows, ...(day.rest ?? [])].map((r) => r.itemKey)).size;
 
 /** „Morgen, Montag, 16. November“ – the day as a tile and the status line name it. */
 export function dayWords(day: Pick<BoardDay, 'date' | 'isToday'>, tomorrow: boolean): string {

@@ -94,7 +94,13 @@ import { StepStage } from '../components/StepStage';
 import { useLater } from '../useLater';
 import { readKeepSentence } from '../keepSentence';
 import type { PlannableEntry } from '@/core/modules/contributions';
-import { type BoardBlocker, type BoardDay, type BoardRow, type OpenRow } from '../board';
+import {
+  dueByToday,
+  type BoardBlocker,
+  type BoardDay,
+  type BoardRow,
+  type OpenRow,
+} from '../board';
 import { Capture } from '../components/Capture';
 import { CaptureDialog, type SheetEntry } from '../components/CaptureDialog';
 import { useAbilities, useRowMenu } from '../components/rowMenu';
@@ -129,7 +135,7 @@ import { copyInput } from '../copyPlan';
 import { looksLikePlan, planAsText } from '../pastePlan';
 import { RowChoice, type RowChoiceState } from '../components/RowChoice';
 import { SETUP_DAYS } from '../daySetup';
-import { duesOf, eveningLine } from '../rest';
+import { previewDues, eveningLine } from '../rest';
 import { openLineText, openTabName } from '../openLine';
 import { dayEndLabel, dayEndOf } from '../settings';
 import { noDayOf, PlanPreview, type PreviewData } from '../components/PlanPreview';
@@ -681,7 +687,7 @@ function PlannerBoard() {
             ...(fixed > 0 ? [tPlanner.spread.fixed(fixed, open ? undefined : dayName(from))] : []),
           ],
           noCounts: true,
-          dues: board ? duesOf(board) : {},
+          ...(board ? previewDues(board) : { dues: {} }),
           diff: out.result.diff,
           ...(out.result.heldBack?.length
             ? { note: tPlanner.toast.heldBack(out.result.heldBack.length) }
@@ -757,7 +763,7 @@ function PlannerBoard() {
           lines,
           ...(local ? { note: tPlanner.say.localRead } : {}),
           ...(rest ? { noCounts: true } : {}),
-          dues: board ? duesOf(board) : {},
+          ...(board ? previewDues(board) : { dues: {} }),
           diff: out.result.diff,
           ...(noDay.length ? { noDay } : {}),
         },
@@ -1300,7 +1306,7 @@ function PlannerBoard() {
   /** All minutes of a thing on the board's days (a thing in parts moves whole). */
   const wholeMinutes = (itemKey: string) =>
     (board?.days ?? [])
-      .flatMap((d) => d.rows)
+      .flatMap((d) => [...d.rows, ...(d.rest ?? [])])
       .filter((r) => r.itemKey === itemKey)
       .reduce((n, r) => n + r.minutes, 0);
   /** A row the page marks as movable (its `data-drag-unit`): one that offers „Verschieben …“ (or a move button). */
@@ -1343,6 +1349,9 @@ function PlannerBoard() {
       const r = d.rows.find((x) => x.unitId === unitId);
       // The room has no band to drop on: `M` and „Verschieben …“ move its rows.
       if (r) return as(r, d.date, !room);
+      // Today's plan rest (QA 8 H3) lies on its passed day: moved from there.
+      const rest = d.rest?.find((x) => x.unitId === unitId);
+      if (rest) return as(rest, rest.restFrom!, !room);
     }
     const other = [...(board?.late ?? []), ...(board?.waiting ?? [])].find(
       (x) => x.unitId === unitId,
@@ -1460,7 +1469,8 @@ function PlannerBoard() {
     // The overview's form (package 1a): a row on today or a later day is a link into its day's room – no tick, no
     // start; its ⋯ keeps moving, the lock, „Vom Tag nehmen“, „Nicht planen“ and the topic. A passed day keeps its tick.
     const inOverview = !room && day.date >= now;
-    const full = rowMenu(row, day.date, reason, {
+    // A plan rest row (QA 8 H3) lies on its passed day: its menu speaks of that day, as the write does.
+    const full = rowMenu(row, row.restFrom ?? day.date, reason, {
       // In the overview „Erledigt“ is no entry of ⋯ either: the tick belongs to the room.
       tick: tick || inOverview,
       // The same rule as the toggle: no one-day lock on a part of a thing.
@@ -1510,7 +1520,7 @@ function PlannerBoard() {
         draggable={!row.fixed && mover(row, menu)}
         expand={expandOf(row.unitId, row.entry)}
         select={
-          dayPicking === day.date && canMove(row) && !bound
+          dayPicking === day.date && canMove(row) && !bound && !row.restFrom
             ? {
                 selected: dayChosen.has(row.unitId),
                 onChange: (on) =>
@@ -2189,11 +2199,12 @@ function PlannerBoard() {
     });
   };
   /**
-   * „Heute“ (always shown, key H): in the overview today's room (two levels: back returns to the week); in another
-   * day's room today in place, like ‹ ›; in today's room the focus goes to its date (nothing moves).
+   * „Heute“ (always shown, key H) keeps the view (QA 8 H8): in the week or the four weeks the band goes to this week and
+   * picks today – the week stays a week; in another day's room today in place, like ‹ ›; in today's room the focus goes
+   * to its date (nothing moves).
    */
   const goToday = () => {
-    if (!room) return openDay(now);
+    if (!room) return setView({ week: thisWeek, at: now });
     if (room !== now) return goDay(now);
     titleRef.current?.focus({ preventScroll: true });
   };
@@ -2274,37 +2285,34 @@ function PlannerBoard() {
         new Date(`${bandDays.at(-1)!.date}T00:00:00Z`),
       )}`
     : tPlanner.board.weekNo(isoWeekOf(addDaysStr(start, SPAN - 1)));
-  // The phone in this week's week view shows the title alone (no paging – the sheet's swipe pages); paged away or in
-  // the grid the whole row is there.
-  const bandRow =
-    phone && !grid && !canPrev ? (
-      <div className={styles.bandRow} data-testid="band-row">
-        <span className={styles.bandLabel}>{weekTitle}</span>
-      </div>
-    ) : (
-      <div className={styles.bandRow} data-testid="band-row">
-        {/* The grid, and the phone's week (its tiles need the band's whole width): ‹ › beside the label. */}
-        {(grid || phone) && canPrev ? (
-          <IconButton
-            className={styles.bandControl}
-            label={grid ? tPlanner.board.gridPrev : tPlanner.board.prev}
-            onClick={() => page(-1)}
-          >
-            <Icon name="chevronLeft" size={16} />
-          </IconButton>
-        ) : null}
-        <span className={styles.bandLabel}>{grid ? bandRange : weekTitle}</span>
-        {grid || phone ? (
-          <IconButton
-            className={styles.bandControl}
-            label={grid ? tPlanner.board.gridNext : tPlanner.board.next}
-            onClick={() => page(1)}
-          >
-            <Icon name="chevronRight" size={16} />
-          </IconButton>
-        ) : null}
-      </div>
-    );
+  // The grid, and the phone's week (its tiles need the band's whole width): ‹ › beside the label, 44 px each. On the
+  // phone › stands in this week too (QA 8 H8); ‹ only where an earlier week can be shown (never before today's week).
+  const bandRow = (
+    <div className={styles.bandRow} data-testid="band-row">
+      {(grid || phone) && canPrev ? (
+        <IconButton
+          className={styles.bandControl}
+          label={grid ? tPlanner.board.gridPrev : tPlanner.board.prev}
+          onClick={() => page(-1)}
+        >
+          <Icon name="chevronLeft" size={16} />
+        </IconButton>
+      ) : phone && !grid ? (
+        // This week: no earlier week to show – an empty spot of the same size, so › and the title stay put.
+        <span className={styles.bandControl} aria-hidden="true" />
+      ) : null}
+      <span className={styles.bandLabel}>{grid ? bandRange : weekTitle}</span>
+      {grid || phone ? (
+        <IconButton
+          className={styles.bandControl}
+          label={grid ? tPlanner.board.gridNext : tPlanner.board.next}
+          onClick={() => page(1)}
+        >
+          <Icon name="chevronRight" size={16} />
+        </IconButton>
+      ) : null}
+    </div>
+  );
 
   // The view switch (two levels, one place): „Tag | Woche | 4 Wochen“ and „Heute“ head the column in the room and in
   // the overview alike – the same row, the same spot, on the phone too. ‹ › of the room and the band stay where they are.
@@ -2576,6 +2584,7 @@ function PlannerBoard() {
     </button>
   );
   const laterRows = laterList ?? [];
+  const dueToday = data ? dueByToday(noDay, data.today) : 0;
   // The room shows „Noch ohne Tag“ only (QA 7 P15); the groups of later things stay the overview's.
   const waitingBlock = (room ? noDay.length > 0 : waiting.length > 0 || laterRows.length > 0) ? (
     <div className={styles.waiting}>
@@ -2596,7 +2605,8 @@ function PlannerBoard() {
                   defaultClosed: true,
                   label: t.planner.wait.title,
                   count: noDay.length,
-                  detail: t.planner.wait.calm,
+                  // „Nichts davon muss heute sein“ only while nothing in it is due today or earlier (QA 8 H2).
+                  detail: dueToday > 0 ? t.planner.wait.due(dueToday) : t.planner.wait.calm,
                   // The overload figure once the group is open: neutral text, no tone (CONCEPT §7); on the phone
                   // „Woche vorschlagen“ beside it (the phone's page keeps its height).
                   ...(overflow > 0 || (phone && noDay.some(proposable)) || waitSelect
@@ -2968,7 +2978,8 @@ function PlannerBoard() {
   });
 
   // The round in the room (package 1b; hand-off 01b): at its row of the shown day, in place of the row's actions.
-  const dayRows = room && shownDay ? shownDay.rows : [];
+  // Today's plan rest (QA 8 H3) stands in the room too: its next step may be one of them.
+  const dayRows = room && shownDay ? [...shownDay.rows, ...(shownDay.rest ?? [])] : [];
   const rowOf = (unitId: string | undefined) =>
     unitId ? dayRows.find((r) => r.unitId === unitId) : undefined;
   const roomOpenRows = room && shownDay ? roomParts(shownDay) : undefined;

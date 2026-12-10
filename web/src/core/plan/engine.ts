@@ -26,22 +26,30 @@ import { placeInWindow, validWindow } from './windows';
 
 /**
  * The last day a unit may start so that it and the remaining sessions of its item (one per day)
- * still meet a hard due. Counts only days that have room (a free Thursday does not count), on the raw
- * free time: a deadline may eat the buffer. `undefined` = no pressure: no hard due, or a due beyond
+ * still meet its due. Counts only days that have room (a free Thursday does not count), on the raw
+ * free time for a hard due (it may eat the buffer), on the usable time for a soft one. `undefined` = no pressure: no due, or a due beyond
  * the horizon (far invoices must not be forced onto the last day and move on every run).
+ *
+ * Every due presses, hard or soft (QA 8 H2): a ToDo's date is soft and was only a tie-break, so a
+ * thing due Wednesday could be laid on next Tuesday without a word. `hard` stays the source's word for
+ * money and for the „Frist“ chip; to the engine a deadline is a deadline.
  */
 export function latestStart(
   u: PlanUnit,
   horizon: readonly PlanDay[],
   settings: PlanSettings,
 ): string | undefined {
-  if (!u.item.due?.hard) return undefined;
+  if (!u.item.due) return undefined;
   const last = horizon.at(-1);
   if (!last || u.item.due.date > last.date) return undefined;
   const first = horizon[0]!.date;
+  // A hard due may eat the buffer; a soft one (a ToDo's date) presses only into the usable time.
+  const hard = u.item.due.hard;
   const room = (date: string): boolean => {
     const d = horizon.find((x) => x.date === date);
-    return d ? capacity(d, settings).raw >= u.minutes : false;
+    if (!d) return false;
+    const c = capacity(d, settings);
+    return (hard ? c.raw : c.usable) >= u.minutes;
   };
   let cursor = u.item.due.date;
   for (let j = u.of - 1; j >= u.k; j--) {
@@ -143,13 +151,33 @@ function planOnce(input: PlanInput): PlanResult {
     return !p || p.date > date ? 0 : p.date === date ? 2 : 1;
   };
 
+  // The plan rest (QA 8 H3): a unit left alone on a day that has passed is still open today. Today counts its time
+  // (not a new row: it keeps its day until somebody hands it over), so the rules fill only what is really left and the
+  // load says what the board says – never „nothing planned“ while a rest is open.
+  const restMin = staying
+    ? prev
+        .filter(
+          (a) =>
+            keptIds.has(a.id) &&
+            firstDay !== undefined &&
+            a.date < firstDay &&
+            // A fixed block of a passed day is over, never a rest (the board shows none either) …
+            !unitById.get(a.id)?.item.fixed &&
+            // … and an item that also lies on today is seen there, not twice (the board's rule).
+            !prev.some((b) => b.date === firstDay && keyOfUnit(b.id) === keyOfUnit(a.id)),
+        )
+        .reduce((n, a) => n + (unitById.get(a.id)?.minutes ?? 0), 0)
+    : 0;
+
   for (const day of horizon) {
     const cap = capacity(day, s);
-    let left = cap.usable;
-    let rawLeft = cap.raw;
+    /** The plan rest of passed days sits on today (the first planned day) only. */
+    const restToday = day.date === firstDay ? restMin : 0;
+    let left = cap.usable - restToday;
+    let rawLeft = cap.raw - restToday;
     let mains = 0;
     /** Minutes the day's rows take; a fixed block counts only what no timed blocker covers already. */
-    let planned = 0;
+    let planned = restToday;
     const todayList: Assignment[] = [];
     const put = (
       u: PlanUnit,
@@ -221,7 +249,7 @@ function planOnce(input: PlanInput): PlanResult {
     // Rule 3: pinned – the user nailed the item to this day; capacity is not asked (overload is counted).
     for (const u of units) if (u.item.pinned === day.date && eligible(u)) put(u, 'pinned');
 
-    // Rule 4: must start today to meet a hard due (deadline before priority); may eat the buffer and may
+    // Rule 4: must start today to meet its due (deadline before priority); a hard due may eat the buffer; may
     // place a second session of the same item on this day (one pass per session).
     const must: PlanUnit[] = [];
     for (let pass = 0; pass < 8; pass++) {
@@ -243,7 +271,7 @@ function planOnce(input: PlanInput): PlanResult {
         if (u.minutes <= left) {
           put(u, 'deadline');
           any = true;
-        } else if (u.minutes <= rawLeft) {
+        } else if (u.item.due!.hard && u.minutes <= rawLeft) {
           put(u, 'deadline-buffer');
           any = true;
         }
@@ -394,7 +422,8 @@ function planOnce(input: PlanInput): PlanResult {
       unplaced.push({ ...base, reason: 'no-day' });
       continue;
     }
-    if (a && u.item.due?.hard && a.date > u.item.due.date) {
+    // Never silently past its deadline (QA 8 H2): a unit laid after its due – hard or soft – is marked and listed.
+    if (a && u.item.due && a.date > u.item.due.date) {
       a.late = true;
       unplaced.push({ ...base, reason: 'after-hard-due', date: a.date, due: u.item.due.date });
     } else if (!a) {
@@ -424,7 +453,7 @@ function planOnce(input: PlanInput): PlanResult {
   // A fixed block outside the horizon asks for no time here; one inside asks for what it takes of its day.
   const demandMin = (
     staying ? nonFixed.filter((u) => placed.has(u.id) || isLoose(u.id)) : units
-  ).reduce((n, u) => n + u.minutes, fixedDemand);
+  ).reduce((n, u) => n + u.minutes, fixedDemand + restMin);
   const usableMin = Object.values(load).reduce((n, l) => n + l.usable, 0);
   return {
     assignments,

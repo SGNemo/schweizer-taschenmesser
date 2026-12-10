@@ -245,14 +245,85 @@ describe('deadline (rule 4)', () => {
     expect(r.assignments.find((a) => a.itemKey === 'todos:big')?.date).toBe('2026-11-10');
   });
 
-  it('a soft due is only a tie-break, never pressure', () => {
+  // QA 8 H2: a ToDo's date is soft – it used to be a tie-break only, so a thing due Monday could slip to Tuesday.
+  it('a soft due presses like a hard one: the thing lands on or before its date', () => {
     const days = week([60, 60, 60, 60, 60, 0, 0]);
     const items = [
       item('big', { durationMin: 45, priority: 3, createdAt: 1 }),
       item('soft', { durationMin: 45, priority: 0, due: { date: MON, hard: false }, createdAt: 2 }),
     ];
     const r = plan({ today: MON, days, items, settings: H });
-    expect(r.assignments.find((a) => a.itemKey === 'todos:soft')?.date).toBe('2026-11-10');
+    expect(r.assignments.find((a) => a.itemKey === 'todos:soft')).toMatchObject({
+      date: MON,
+      reason: 'deadline',
+    });
+    expect(r.assignments.find((a) => a.itemKey === 'todos:big')?.date).toBe('2026-11-10');
+  });
+
+  it('a deadline is never passed silently: every unit after its due is late and listed', () => {
+    // Many things with deadlines this week and little time: whatever lands, nothing lands after its due unmarked.
+    const days = week([60, 30, 0, 90, 60, 120, 0]);
+    const items = Array.from({ length: 9 }, (_, i) =>
+      item(`t${i}`, {
+        durationMin: 20 + 10 * (i % 4),
+        priority: (i % 4) as 0 | 1 | 2 | 3,
+        due: { date: `2026-11-${String(9 + (i % 6)).padStart(2, '0')}`, hard: i % 2 === 0 },
+        createdAt: i,
+      }),
+    );
+    const r = plan({ today: MON, days, items, settings: H });
+    const dueOf = new Map(items.map((i) => [i.key, i.due!.date]));
+    for (const a of r.assignments) {
+      const due = dueOf.get(a.itemKey)!;
+      if (a.date <= due) continue;
+      expect(a.late).toBe(true);
+      expect(r.unplaced).toContainEqual(
+        expect.objectContaining({ id: a.id, reason: 'after-hard-due', date: a.date, due }),
+      );
+    }
+    // And one that fits before its due is never laid after it.
+    const roomy = plan({
+      today: MON,
+      days: week([240, 240, 240, 240, 240, 0, 0]),
+      items: [
+        ...Array.from({ length: 6 }, (_, i) =>
+          item(`p${i}`, { durationMin: 60, priority: 3, createdAt: i }),
+        ),
+        item('soft', {
+          durationMin: 30,
+          priority: 0,
+          due: { date: '2026-11-10', hard: false },
+          createdAt: 9,
+        }),
+      ],
+      settings: H,
+    });
+    expect(roomy.assignments.find((a) => a.itemKey === 'todos:soft')!.date <= '2026-11-10').toBe(
+      true,
+    );
+  });
+
+  it('only a hard due may eat the buffer: a soft one that fits only there lands after, marked', () => {
+    const days = week([60, 240, 240, 240, 240, 0, 0]);
+    const of = (hard: boolean) =>
+      plan({
+        today: MON,
+        days,
+        items: [item('x', { durationMin: 58, due: { date: MON, hard } })],
+        settings: H,
+      });
+    expect(of(true).assignments[0]).toMatchObject({ date: MON, reason: 'deadline-buffer' });
+    expect(of(false).assignments[0]).toMatchObject({ date: '2026-11-10', late: true });
+  });
+
+  it("a soft due that has passed is today's matter: laid on today, marked late", () => {
+    const days = week();
+    const items = [item('over', { durationMin: 30, due: { date: '2026-11-06', hard: false } })];
+    const r = plan({ today: MON, days, items, settings: H });
+    expect(r.assignments[0]).toMatchObject({ date: MON, reason: 'deadline', late: true });
+    expect(r.unplaced).toEqual([
+      expect.objectContaining({ id: 'todos:over#0', reason: 'after-hard-due', due: '2026-11-06' }),
+    ]);
   });
 
   it('a due that cannot be met is placed anyway and flagged late', () => {

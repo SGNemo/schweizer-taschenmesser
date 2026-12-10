@@ -91,11 +91,13 @@ describe('the day room', () => {
     expect(within(next).getByText('Heute A')).toBeInTheDocument();
     expect(within(later).getByText('Heute B')).toBeInTheDocument();
     expect(next.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // Nothing of another day in the whole page.
+    // Nothing of another day in the whole page – but the plan rest of a passed day is today's (QA 8 H3), said as such.
     const rowKeys = [...document.querySelectorAll('[data-row-key]')].map((r) =>
       r.getAttribute('data-row-key'),
     );
-    expect(rowKeys.sort()).toEqual([keys['Heute A'], keys['Heute B']].sort());
+    expect(rowKeys.sort()).toEqual([keys['Heute A'], keys['Heute B'], keys['Vorher E']].sort());
+    expect(within(later).getByText('Vorher E')).toBeInTheDocument();
+    expect(within(later).getByText('offen von Mi')).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Woche' })).toBeNull();
     expect(screen.queryByRole('navigation', { name: 'Ansicht' })).toBeNull();
     expect(screen.queryByText('Noch ohne Tag')).toBeNull();
@@ -138,10 +140,11 @@ describe('the day room', () => {
     const room = await screen.findByTestId(`day-${TODAY}`);
     await within(room).findByText('Mehr 4');
     expect(within(room).getAllByRole('checkbox')).toHaveLength(7);
-    const more = within(room).getByRole('button', { name: '2 weitere' });
+    // Nine of today and the plan rest „Vorher E“ (QA 8 H3).
+    const more = within(room).getByRole('button', { name: '3 weitere' });
     const w = await written(async () => {
       fireEvent.click(more);
-      await waitFor(() => expect(within(room).getAllByRole('checkbox')).toHaveLength(9));
+      await waitFor(() => expect(within(room).getAllByRole('checkbox')).toHaveLength(10));
     });
     expect(w.tables).toEqual([]);
     expect(w.meta).toEqual([ROOM_FOLD_KEY]);
@@ -262,10 +265,14 @@ describe('QA 7 P10: the next deadline in the day room', () => {
       expect(within(bar2).getByTestId('go-today')).toBeInTheDocument();
     });
 
-    it("„Heute“ in the overview opens today's room; in another day's room it goes to today", async () => {
+    it("„Heute“ keeps the view (QA 8 H8): the week goes to this week; in another day's room it goes to today", async () => {
       draw(`/planner?week=2026-11-16`);
       await screen.findByTestId('level-bar');
       fireEvent.click(screen.getByTestId('go-today'));
+      // Still the week – this week, today picked.
+      await waitFor(() => expect(at()).toBe(`/planner?week=${TODAY}&at=${TODAY}`));
+      expect(await screen.findByRole('group', { name: 'Woche' })).toBeInTheDocument();
+      fireEvent.click(screen.getByTestId('to-day'));
       await waitFor(() => expect(at()).toBe(`/planner?day=${TODAY}`));
       fireEvent.click(await screen.findByRole('button', { name: 'Nächster Tag' }));
       await screen.findByTestId(`day-${lastDay}`);
