@@ -208,6 +208,8 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
   // QA 8 N5: with nothing found, the first Enter on "Neu eintragen" only asks; the second, named one creates.
   // The query the first Enter was pressed for: any change of the text (typed or spoken) asks again.
   const [armedFor, setArmedFor] = useState<string>();
+  // The text an Enter was pressed for while the list had not caught up with it yet.
+  const [enterFor, setEnterFor] = useState<string>();
   const listId = useId();
   const toast = useUiStore((s) => s.toast);
   const openSetup = useSetupHost((s) => s.openWizard);
@@ -743,6 +745,23 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
     }
   };
 
+  // Enter on what the list shows for the text as typed.
+  const enter = () => {
+    // "Neu eintragen" preselected because nothing was found: Enter names what it would create first.
+    // Until the search is through, an entry of that name may still turn up: Enter waits for it.
+    if (options[active]?.kind === 'capture' && active === 0 && armedFor !== listQuery) {
+      if (hitsSettled) setArmedFor(listQuery);
+    } else run(options[active]);
+  };
+  // An Enter pressed while the list still showed the text before the last keystroke runs once it has caught up
+  // (it was dropped: typed and confirmed at once, nothing happened).
+  useEffect(() => {
+    if (enterFor === undefined || enterFor !== listQuery) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the held Enter runs once, after the list's commit
+    setEnterFor(undefined);
+    enter();
+  });
+
   if (state.phase !== 'idle') {
     return (
       <div className={answerStyles.answer} aria-live="polite" data-testid="ai-answer">
@@ -778,6 +797,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
           setQuery(e.target.value);
           setActive(0);
           setArmedFor(undefined);
+          setEnterFor(undefined);
         }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') {
@@ -790,13 +810,9 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
             setArmedFor(undefined);
           } else if (e.key === 'Enter') {
             e.preventDefault();
-            // The list still shows the text before the last keystroke: Enter waits for it.
-            if (listQuery !== query) return;
-            // "Neu eintragen" preselected because nothing was found: Enter names what it would create first.
-            // Until the search is through, an entry of that name may still turn up: Enter waits for it.
-            if (options[active]?.kind === 'capture' && active === 0 && armedFor !== listQuery) {
-              if (hitsSettled) setArmedFor(listQuery);
-            } else run(options[active]);
+            // The list still shows the text before the last keystroke: Enter waits for it (the effect above).
+            if (listQuery !== query) setEnterFor(query);
+            else enter();
           }
         }}
       />
