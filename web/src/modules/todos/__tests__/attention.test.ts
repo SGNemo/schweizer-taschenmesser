@@ -38,19 +38,27 @@ describe('todos attention (QA 8 H1)', () => {
     ]);
   });
 
-  it('QA 8 T2: names the deadlines for the line „Fällig“, oldest first, without the one „Jetzt dran“ names', async () => {
-    // „Jetzt dran“ picks what is due today first (`nextTier`): it is not named a second time
+  it('QA 8 T2: names the deadlines for the line „Fällig“, oldest first, the pick of „Jetzt dran“ marked', async () => {
+    // „Jetzt dran“ picks what is due today first (`nextTier`)
     const items = await attention({ today: TODAY });
-    expect(items[0]?.dueNames).toEqual([
-      { title: 'alt 1', sinceDays: 31 },
-      { title: 'alt 2', sinceDays: 22 },
+    expect(
+      items[0]?.dueNames?.map(({ title, sinceDays, next }) => [title, sinceDays, next]),
+    ).toEqual([
+      ['alt 1', 31, undefined],
+      ['alt 2', 22, undefined],
+      ['heute', undefined, true],
     ]);
   });
 
-  it('QA 8 T2: with „Jetzt dran“ off every deadline is named; a skipped suggestion is named too', async () => {
+  it('QA 8 T2: with „Jetzt dran“ off nothing is marked; a skipped suggestion is not the pick', async () => {
     await patchFocusSettings({ nextOne: false });
-    const items = await attention({ today: TODAY });
-    expect(items[0]?.dueNames?.map((n) => n.title)).toEqual(['alt 1', 'alt 2', 'heute']);
+    expect((await attention({ today: TODAY }))[0]?.dueNames?.some((n) => n.next)).toBe(false);
+    await patchFocusSettings({ nextOne: true });
+    const heute = (await taskRepo.active().toArray()).find((x) => x.title === 'heute')!;
+    const { skipSuggestion } = await import('@/core/focus/state');
+    await skipSuggestion(heute.id, TODAY);
+    const named = (await attention({ today: TODAY }))[0]?.dueNames ?? [];
+    expect(named.find((n) => n.next)?.title).toBe('alt 1');
   });
 
   it('QA 8 T2: a ToDo only planned for today has no deadline to name', async () => {

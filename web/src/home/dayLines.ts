@@ -1,4 +1,4 @@
-import type { AttentionItem, CalendarItem, DueName } from '@/core/modules/types';
+import type { AttentionItem, CalendarItem, DueName, PlanToday } from '@/core/modules/types';
 import { addDaysStr } from '@/core/time/dates';
 import { pad2 } from '@/core/time/now';
 import { minutesUntil } from '@/core/time/until';
@@ -38,6 +38,31 @@ export interface HeadLines {
   tomorrow?: { item: CalendarItem; more: number };
 }
 
+/**
+ * The ToDo under „Jetzt dran“, as far as the overview can tell (the card's rule, `todos/widgets/NextWidget`): the
+ * ToDos' marked pick (`DueName.next`), the planner's step when it is a ToDo, or none – the card is not on the page, or
+ * the planner's step is another thing (an invoice). A routine's step (or a plan of routines only) leaves „Jetzt dran“
+ * to the pick only where the card lists the routines itself: not at size `s`, not with the routines' card hidden
+ * (`noRoutines`). Not known here: a routine's step while the group is empty for another reason (the routines are
+ * all done – then the plan leads with no routine; the pick is left out all the same).
+ */
+export type NowTodo = { pick: true } | { id: string } | null;
+
+export function nowTodoOf(
+  cardShown: boolean,
+  plan: PlanToday | null | undefined,
+  noRoutines = false,
+): NowTodo {
+  if (!cardShown) return null;
+  const leads = !!plan && plan.rows + plan.routinesOpen > 0;
+  const key = leads ? plan.next?.key : undefined;
+  if (key?.startsWith('todos:')) return { id: key.slice('todos:'.length) };
+  if (key && !key.startsWith('routines:')) return null;
+  // the plan leads with a routine (or holds routines only) and the card has no routines group: no ToDo there
+  if (leads && noRoutines) return null;
+  return { pick: true };
+}
+
 export interface HeadLinesInput {
   /** Calendar items of all active modules for a span that holds today and tomorrow. */
   items: readonly CalendarItem[];
@@ -49,6 +74,8 @@ export interface HeadLinesInput {
   agenda: boolean;
   /** „Zeit bis zum nächsten Termin“ is on (Fokus settings, as in the card). */
   timeToNext: boolean;
+  /** What „Jetzt dran“ names (`nowTodoOf`): not named a second time in „Fällig“. */
+  nowTodo: NowTodo;
 }
 
 const isAppointment = (i: CalendarItem): boolean =>
@@ -105,7 +132,11 @@ export function buildHeadLines(input: HeadLinesInput): HeadLines {
   // Only the ToDos' entry carries names; a secret collection never does (the vault has no part in the head).
   const names = input.attention
     .filter((i) => !i.id.startsWith('accounts:'))
-    .flatMap((i) => i.dueNames ?? []);
+    .flatMap((i) => i.dueNames ?? [])
+    .filter((n) => {
+      const now = input.nowTodo;
+      return !now || ('id' in now ? n.id !== now.id : !n.next);
+    });
   if (names.length > 0)
     out.due = { names: names.slice(0, DUE_NAMED), more: Math.max(0, names.length - DUE_NAMED) };
   if (!input.agenda) {

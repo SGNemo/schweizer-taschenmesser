@@ -108,7 +108,9 @@ for (const c of cases)
         await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
         await openBrief(page, c.phone);
         await expect(page.getByTestId('head-lines')).toBeVisible();
+        // the head with its lines (the cards below are the seed a11y spec's)
         const results = await new AxeBuilder({ page })
+          .include('[data-testid="overview-head"]')
           .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
           .analyze();
         expect(

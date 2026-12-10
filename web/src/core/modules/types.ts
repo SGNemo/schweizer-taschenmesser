@@ -727,9 +727,13 @@ export type AttentionCover = 'agenda' | 'today' | 'dayLines' | 'dueLine';
 
 /** One ToDo deadline of today or earlier, for the head's line „Fällig“ (QA 8 T2). */
 export interface DueName {
+  /** The thing's id in its module (a ToDo's id). */
+  id: string;
   title: string;
   /** Days since the deadline passed; absent = due today. */
   sinceDays?: number;
+  /** The source's own pick for „Jetzt dran“ (`todos/next.ts` `pickNext`). */
+  next?: true;
 }
 
 /**
@@ -763,8 +767,8 @@ export interface AttentionItem {
    */
   foldSummary?: (n: number) => string;
   /**
-   * The deadlines of this entry by name, oldest first, without the thing „Jetzt dran“ names (the head's line „Fällig“
-   * of „Kurz“, QA 8 T2). Only the ToDos set it (`todos:today`); never a secret collection.
+   * The deadlines of this entry by name, oldest first, the pick of „Jetzt dran“ marked (the head's line „Fällig“ of
+   * „Kurz“, QA 8 T2). Only the ToDos set it (`todos:today`); never a secret collection.
    */
   dueNames?: readonly DueName[];
 }

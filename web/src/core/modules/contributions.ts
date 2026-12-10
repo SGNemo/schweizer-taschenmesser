@@ -323,7 +323,8 @@ export async function collectPlanToday(
 
 /**
  * The „Heute“ card's read of today's plan (L7), live. `undefined` while loading, `null` without a provider (the planner
- * off) or when it has nothing to say. Only the „Heute“ card calls this.
+ * off) or when it has nothing to say. The „Heute“ card calls this; the overview reads the same query for the step's
+ * key only (QA 8 T2, `home/dayLines.ts` `nowTodoOf`), never its title.
  */
 export function usePlanToday(): PlanToday | null | undefined {
   const states = useModuleStates();

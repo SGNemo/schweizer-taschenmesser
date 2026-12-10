@@ -28,7 +28,7 @@ import {
 } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useModuleStates } from '@/core/modules/activation';
-import { useAttentionItems, useCalendarItems } from '@/core/modules/contributions';
+import { useAttentionItems, useCalendarItems, usePlanToday } from '@/core/modules/contributions';
 import { useHideValuesSetting } from '@/core/focus/hideValues';
 import { RevealScope } from '@/core/focus/reveal';
 import { useAppHasEntries, useSetupState } from '@/core/setup/hooks';
@@ -100,7 +100,7 @@ import {
 import { CockpitStats } from './CockpitStats';
 import { OverviewHead } from './OverviewHead';
 import { HeadLines } from './HeadLines';
-import { buildHeadLines, clockOf } from './dayLines';
+import { buildHeadLines, clockOf, nowTodoOf } from './dayLines';
 import { ResumeCard } from './ResumeCard';
 import { SetupProbe } from './setupProbe';
 import { SetupRow, type SetupRowItem } from './SetupRow';
@@ -183,6 +183,9 @@ const SIZE_CLASS: Record<WidgetSize, string> = { s: '', m: styles.m!, l: styles.
  */
 /** How long the overview waits for its blocks ("Jetzt wichtig", the agenda) before it paints without them. */
 export const BLOCKS_CAP_MS = 2 * SETTLE_CAP_MS;
+
+/** The routines' card: hidden, the „Heute“ card leaves out its routines group too (`todos/widgets/TodayGroups`). */
+const ROUTINES_CARD = 'routines:due';
 
 export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const scope = cockpit ? COCKPIT_SCOPE : HOME_SCOPE;
@@ -287,6 +290,8 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // „Der Tag im Kopf“ (QA 8 T2): the morning lines under the date, only in „Kurz“ (never while editing, never the
   // cockpit); they read the same shared queries as the strip and the agenda.
   const linesOn = calm && layoutRead && layout.dayLines;
+  // the planner's step under „Jetzt dran“ (the card's own shared query): „Fällig“ does not name it again
+  const planDay = usePlanToday();
   // The welcome card of an empty app lies above them: its answer (shown or not) is waited for too.
   const setup = useSetupState();
   // the welcome card and the setup line hide once modules hold entries: their answer is waited for too (no shift)
@@ -319,7 +324,8 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
         setupKnown &&
         (!stripOn || attention !== undefined) &&
         (!agendaOn || agendaItems !== undefined) &&
-        (!linesOn || (attention !== undefined && agendaItems !== undefined))));
+        (!linesOn ||
+          (attention !== undefined && agendaItems !== undefined && planDay !== undefined))));
   // Once ready, the page does not wait again: switching the cockpit (one instance, other conditions) or a block
   // turned on later must never empty the grid, which would unmount every card.
   if (blocksReady && !waited) setWaited(true);
@@ -400,6 +406,13 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
           day,
           agenda: agendaOn,
           timeToNext: focus.timeToNext,
+          nowTodo: nowTodoOf(
+            cardShown && focus.nextOne,
+            planDay,
+            // the card lists no routines: at size s, or with the routines' own card hidden (its off switch there)
+            layout.hidden.includes(ROUTINES_CARD) ||
+              shown.some((e) => e.key === TODAY_KEY && effectiveSize(e, e.key, layout) === 's'),
+          ),
         }
       : undefined;
   const linesNow = linesInput ? buildHeadLines({ ...linesInput, nowHhmm: clockOf(now()) }) : {};

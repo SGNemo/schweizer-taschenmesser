@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AttentionItem, CalendarItem, DueName } from '@/core/modules/types';
-import { buildHeadLines, NEAR_MIN, type HeadLinesInput } from './dayLines';
+import { buildHeadLines, NEAR_MIN, nowTodoOf, type HeadLinesInput } from './dayLines';
 
 const DAY = '2026-12-08';
 const TOMORROW = '2026-12-09';
@@ -36,6 +36,7 @@ const lines = (over: Partial<HeadLinesInput> = {}) =>
     nowHhmm: '07:30',
     agenda: false,
     timeToNext: true,
+    nowTodo: { pick: true },
     ...over,
   });
 
@@ -102,16 +103,16 @@ describe("the head's line „Heute“ (QA 8 T2)", () => {
 
   it('with the agenda on the page the agenda lists the day: no line „Heute“ and no line „Morgen“', () => {
     const items = [ev('Zahnarzt', DAY, '10:00'), ev('Physio', TOMORROW, '09:00')];
-    const out = lines({ items, agenda: true, attention: [todos([{ title: 'Steuer' }])] });
+    const out = lines({ items, agenda: true, attention: [todos([{ id: 's', title: 'Steuer' }])] });
     expect(out.today).toBeUndefined();
     expect(out.tomorrow).toBeUndefined();
-    expect(out.due?.names).toEqual([{ title: 'Steuer' }]);
+    expect(out.due?.names).toEqual([{ id: 's', title: 'Steuer' }]);
   });
 });
 
 describe("the head's line „Fällig“ (QA 8 T2)", () => {
   const names = (n: number): DueName[] =>
-    Array.from({ length: n }, (_, i) => ({ title: `f${i}`, sinceDays: n - i }));
+    Array.from({ length: n }, (_, i) => ({ id: `f${i}`, title: `f${i}`, sinceDays: n - i }));
 
   it('0 deadlines: no line (also when the ToDos have an entry without names)', () => {
     expect(lines().due).toBeUndefined();
@@ -120,7 +121,7 @@ describe("the head's line „Fällig“ (QA 8 T2)", () => {
 
   it('1 deadline: named', () => {
     expect(lines({ attention: [todos(names(1))] }).due).toEqual({
-      names: [{ title: 'f0', sinceDays: 1 }],
+      names: [{ id: 'f0', title: 'f0', sinceDays: 1 }],
       more: 0,
     });
   });
@@ -138,8 +139,28 @@ describe("the head's line „Fällig“ (QA 8 T2)", () => {
     expect(due?.more).toBe(3);
   });
 
+  it('the task under „Jetzt dran“ is not named again: the marked pick, or the planner’s ToDo step', () => {
+    const attention = [
+      todos([
+        { id: 'a', title: 'a' },
+        { id: 'b', title: 'b', next: true },
+      ]),
+    ];
+    const names = (nowTodo: HeadLinesInput['nowTodo']) =>
+      lines({ attention, nowTodo }).due?.names.map((n) => n.title);
+    expect(names({ pick: true })).toEqual(['a']);
+    expect(names({ id: 'a' })).toEqual(['b']);
+    // no ToDo under „Jetzt dran“ (the card is not on the page): every deadline is named
+    expect(names(null)).toEqual(['a', 'b']);
+  });
+
+  it('only the pick is due: no line', () => {
+    const attention = [todos([{ id: 'b', title: 'b', next: true }])];
+    expect(lines({ attention }).due).toBeUndefined();
+  });
+
   it('never names what the vault would say', () => {
-    const vault = { ...todos([{ title: 'secret' }]), id: 'accounts:due' };
+    const vault = { ...todos([{ id: 'x', title: 'secret' }]), id: 'accounts:due' };
     expect(lines({ attention: [vault] }).due).toBeUndefined();
   });
 });
@@ -182,5 +203,30 @@ describe("the head's line „Morgen“ (QA 8 T2)", () => {
       item: expect.objectContaining({ id: 'Messe' }),
       more: 0,
     });
+  });
+});
+
+describe('nowTodoOf: what „Jetzt dran“ names, read as the card does', () => {
+  const plan = (key?: string, rows = 2) => ({
+    rows,
+    routinesOpen: 0,
+    ...(key ? { next: { key, title: key } } : {}),
+  });
+  it('without the card nothing is under „Jetzt dran“', () => {
+    expect(nowTodoOf(false, null)).toBeNull();
+  });
+  it("without a planner (or an empty plan) the ToDos' pick", () => {
+    expect(nowTodoOf(true, null)).toEqual({ pick: true });
+    expect(nowTodoOf(true, plan('todos:x', 0))).toEqual({ pick: true });
+  });
+  it('the planner’s step: a ToDo by its id, another thing none, a routine leaves it to the pick', () => {
+    expect(nowTodoOf(true, plan('todos:x'))).toEqual({ id: 'x' });
+    expect(nowTodoOf(true, plan('invoices:r1'))).toBeNull();
+    expect(nowTodoOf(true, plan('routines:m:2026-12-08'))).toEqual({ pick: true });
+  });
+  it('the small card lists no routines: or without its routines group: with a routine’s step it names no ToDo', () => {
+    expect(nowTodoOf(true, plan('routines:m:2026-12-08'), true)).toBeNull();
+    expect(nowTodoOf(true, null, true)).toEqual({ pick: true });
+    expect(nowTodoOf(true, plan('todos:x'), true)).toEqual({ id: 'x' });
   });
 });
