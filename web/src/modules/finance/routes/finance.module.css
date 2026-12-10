@@ -112,17 +112,16 @@
 /* Phone (QA 8 T7-07): four columns in a card on 360 px ran 15 px over the page and cut "Ergebnis". Tighter cells; a
    head word may wrap; the table never grows past its card. */
 @media (max-width: 40rem) {
-  .table {
-    table-layout: auto;
-    max-width: 100%;
-  }
   .table th,
   .table td {
     padding-inline: var(--space-1);
-    overflow-wrap: anywhere;
   }
   .table th {
+    overflow-wrap: anywhere;
     vertical-align: bottom;
+  }
+  .table td.num {
+    white-space: nowrap;
   }
 }
 
@@ -550,7 +549,7 @@
   display: contents;
 }
 .monthSplit[data-tab='overview'] {
-  --split-detail: clamp(28rem, 41%, 36rem);
+  --split-detail: clamp(22rem, 41%, 36rem);
 }
 
 /* The named way to Abos under "Monat" (QA 8 G5): a row of its own, 44 px at least, name and one line of what it holds. */

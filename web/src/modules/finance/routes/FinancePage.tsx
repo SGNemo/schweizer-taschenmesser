@@ -566,6 +566,23 @@ export default function FinancePage() {
                   />
                 )
               ) : null}
+              {tab === 'overview' &&
+              period === 'month' &&
+              !firstUse &&
+              moduleStates?.subscriptions ? (
+                <Link
+                  to="/subscriptions"
+                  className={styles.moduleLink}
+                  data-testid="finance-to-subscriptions"
+                >
+                  <Icon name="repeat" size={18} />
+                  <span>
+                    <strong>{tFinance.toSubscriptions}</strong>
+                    <small>{tFinance.toSubscriptionsHint}</small>
+                  </span>
+                  <Icon name="chevronRight" size={16} />
+                </Link>
+              ) : null}
               {/* The year view keeps "Noch frei" on top: it is about now, not about the year. */}
               {tab === 'overview' && period === 'year' && freeData && free ? (
                 <div className={blocks.ahead}>
@@ -607,20 +624,7 @@ export default function FinancePage() {
               {tab === 'categories' ? <CategoriesTab data={data} /> : null}
             </SplitView>
           </div>
-          {tab === 'overview' && period === 'month' && !firstUse && moduleStates?.subscriptions ? (
-            <Link
-              to="/subscriptions"
-              className={styles.moduleLink}
-              data-testid="finance-to-subscriptions"
-            >
-              <Icon name="repeat" size={18} />
-              <span>
-                <strong>{tFinance.toSubscriptions}</strong>
-                <small>{tFinance.toSubscriptionsHint}</small>
-              </span>
-              <Icon name="chevronRight" size={16} />
-            </Link>
-          ) : null}
+
           <TransactionEditor
             target={openTarget}
             data={data}
