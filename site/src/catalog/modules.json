@@ -60,12 +60,12 @@
         "en": "Calendar"
       },
       "short": {
-        "de": "Termine in Monats-, Wochen- und Tagesansicht",
-        "en": "Events in month, week and day view"
+        "de": "Termine im Monat, in der Woche und am Tag",
+        "en": "Events by month, week and day"
       },
       "description": {
-        "de": "Termine in Monats-, Wochen- und Tagesansicht – zeigt auch Fälligkeiten und Fristen anderer Module (ToDos, Erinnerungen, Rechnungen, Abos, Verträge, Geburtstage, Vorräte).",
-        "en": "Events in month, week and day view – also shows due dates and deadlines from other modules (to-dos, reminders, invoices, subscriptions, contracts, birthdays, pantry)."
+        "de": "Termine im Monat, in der Woche und am Tag – dazu Fristen aus ToDos, Rechnungen, Abos und Geburtstagen.",
+        "en": "Events by month, week and day – plus deadlines from your to-dos, invoices, subscriptions and birthdays."
       }
     },
     {
@@ -84,12 +84,12 @@
         "en": "Planner"
       },
       "short": {
-        "de": "Verteilt deine offenen ToDos auf die nächsten Tage",
-        "en": "Spreads your open to-dos over the coming days"
+        "de": "Verteilt deine offenen ToDos auf die nächsten Tage, passend zur Zeit, die du hast",
+        "en": "Spreads your open to-dos over the coming days, fitted to the time you have and to your deadlines"
       },
       "description": {
-        "de": "Verteilt deine offenen ToDos auf die nächsten Tage – nach der Zeit, die du je Tag hast, nach Fristen und Wichtigkeit. Termine aus dem Kalender blocken Zeit, nichts rückt von selbst nach vorn, jede Verschiebung hat einen Grund.",
-        "en": "Spreads your open to-dos over the coming days: by the time you have each day, by deadlines and by importance. Appointments from the calendar block time, nothing moves forward by itself, and every move has a reason."
+        "de": "Verteilt deine offenen ToDos auf die nächsten Tage, passend zur Zeit, die du hast, und zu den Fristen. Nichts rückt von selbst nach vorn; jede Verschiebung hat einen Grund.",
+        "en": "Spreads your open to-dos over the coming days, fitted to the time you have and to your deadlines. Nothing moves forward by itself, and every move has a reason."
       }
     },
     {
@@ -132,12 +132,12 @@
         "en": "Habits"
       },
       "short": {
-        "de": "Tägliche und wöchentliche Ziele mit Ringen",
-        "en": "Daily and weekly goals with rings"
+        "de": "Ziele zum Zählen, täglich oder wöchentlich",
+        "en": "Goals to count, daily or weekly"
       },
       "description": {
-        "de": "Tägliche und wöchentliche Ziele mit Ringen – ein Haken oder eine Zahl wie „8 Gläser“, mit Pausentagen, Verlauf und Erinnerungen, die aufhören, sobald das Tagesziel erreicht ist.",
-        "en": "Daily and weekly goals with rings – a tick or a number like \"8 glasses\", with rest days, history and reminders that stop once the day's goal is met."
+        "de": "Ziele zum Zählen, täglich oder wöchentlich – ein Haken oder eine Zahl wie „8 Gläser“, mit Ringen, Pausentagen und Verlauf. Abläufe mit Schritten sind Routinen.",
+        "en": "Goals to count, daily or weekly – a tick or a number like \"8 glasses\", with rings, rest days and history. Recurring steps to tick off are Routines."
       }
     },
     {
@@ -180,12 +180,12 @@
         "en": "Time tracking"
       },
       "short": {
-        "de": "Start und Stopp mit einem Klick, Projekte und Kunden mit Farbe und Stundensatz",
-        "en": "Start and stop with one click, projects and clients with colour and hourly rate"
+        "de": "Zeit mit einem Klick starten und stoppen, je Projekt und Kunde",
+        "en": "Start and stop the clock with one click, per project and client"
       },
       "description": {
-        "de": "Start und Stopp mit einem Klick, Projekte und Kunden mit Farbe und Stundensatz, manuelle Einträge, Pausen, Wochen- und Monatsauswertung, CSV-Export und eine Nachfrage bei Leerlauf.",
-        "en": "Start and stop with one click, projects and clients with colour and hourly rate, manual entries, breaks, weekly and monthly reports, CSV export and a question when you were away."
+        "de": "Zeit mit einem Klick starten und stoppen, je Projekt und Kunde. Dazu Stundensatz, Pausen, Auswertung pro Woche und Monat und Export als Tabelle.",
+        "en": "Start and stop the clock with one click, per project and client. Plus hourly rate, breaks, weekly and monthly totals and export as a spreadsheet."
       }
     },
     {
@@ -304,8 +304,8 @@
         "en": "What you still want to look at, read, buy, try out or visit"
       },
       "description": {
-        "de": "Was du dir noch anschauen, lesen, kaufen, ausprobieren oder besuchen willst – mit Tags und Status. Jeder Merkzettel hat ein Ende: erledigt oder weg. Die paar Links, die du täglich brauchst, liegen im Tab „Lesezeichen“. Auf dem Handy auch über „Teilen“ aus anderen Apps.",
-        "en": "What you still want to look at, read, buy, try out or visit – with tags and a status. Every saved item has an end: done or gone. The few links you need every day live in the “Bookmarks” tab. On your phone also via “Share” from other apps."
+        "de": "Was du dir noch anschauen, lesen, kaufen, ausprobieren oder besuchen willst – mit Tags und Status. Jeder Merkzettel hat ein Ende: erledigt oder weg.",
+        "en": "What you still want to look at, read, buy, try out or visit – with tags and a status. Every saved item has an end: done or gone."
       }
     },
     {
@@ -324,12 +324,12 @@
         "en": "Notes"
       },
       "short": {
-        "de": "Notizblock mit formatiertem Text (Markdown), einem festen Zettel immer oben, Anheften und Suche",
-        "en": "Notebook with formatted text (Markdown), a fixed scratchpad always at the top, pinning and search"
+        "de": "Ein Notizblock mit Formatierung, einem festen Zettel immer oben, Anheften und Suche",
+        "en": "A notebook with formatting, a fixed scratchpad always at the top, pinning and search"
       },
       "description": {
-        "de": "Notizblock mit formatiertem Text (Markdown), einem festen Zettel immer oben, Anheften und Suche.",
-        "en": "Notebook with formatted text (Markdown), a fixed scratchpad always at the top, pinning and search."
+        "de": "Ein Notizblock mit Formatierung, einem festen Zettel immer oben, Anheften und Suche.",
+        "en": "A notebook with formatting, a fixed scratchpad always at the top, pinning and search."
       }
     },
     {
@@ -348,12 +348,12 @@
         "en": "Chat"
       },
       "short": {
-        "de": "Gespräche mit dem eingebauten lokalen Modell oder deinen Anbietern",
-        "en": "Conversations with the built-in local model or your providers"
+        "de": "Gespräche mit einer KI",
+        "en": "Conversations with an AI"
       },
       "description": {
-        "de": "Gespräche mit dem eingebauten lokalen Modell oder deinen Anbietern; auf Wunsch mit Daten aus ausgewählten Modulen.",
-        "en": "Conversations with the built-in local model or your providers; optionally with data from selected modules."
+        "de": "Gespräche mit einer KI – eingebaut auf diesem Gerät oder bei deinem Anbieter. Auf Wunsch mit Daten aus Modulen, die du auswählst.",
+        "en": "Conversations with an AI – built in on this device or with your provider. Optionally with data from modules you choose."
       }
     },
     {
@@ -396,12 +396,12 @@
         "en": "Routines"
       },
       "short": {
-        "de": "Routinen für den Tag und den Haushalt",
-        "en": "Routines for the day and the household"
+        "de": "Wiederkehrende Abläufe zum Abhaken, für den Tag und den Haushalt, auch reihum",
+        "en": "Recurring routines to tick off, for the day and the household, also taking turns"
       },
       "description": {
-        "de": "Routinen für den Tag und den Haushalt: Schritte zum Abhaken, wann sie dran sind und wer an der Reihe ist. Ohne Rückstand.",
-        "en": "Routines for the day and the household: steps to tick off, when they are due and whose turn it is. No backlog."
+        "de": "Wiederkehrende Abläufe zum Abhaken, für den Tag und den Haushalt, auch reihum – ohne Rückstand. Ziele zum Zählen sind Gewohnheiten.",
+        "en": "Recurring routines to tick off, for the day and the household, also taking turns – no backlog. Goals to count are Habits."
       }
     },
     {
@@ -492,12 +492,12 @@
         "en": "Feeds"
       },
       "short": {
-        "de": "Deine abonnierten Feeds (Nachrichten, Blogs, Podcasts) an einem Ort",
-        "en": "Your subscribed feeds (news, blogs, podcasts) in one place, sorted by group"
+        "de": "Nachrichten, Blogs und Podcasts, die du verfolgst, an einem Ort",
+        "en": "The news, blogs and podcasts you follow in one place"
       },
       "description": {
-        "de": "Deine abonnierten Feeds (Nachrichten, Blogs, Podcasts) an einem Ort, nach Gruppen sortiert, mit einem Startkatalog zum Aussuchen. Nemo ruft Feeds nur auf deinen Klick ab, für die Vorschau; ein Tipp öffnet die Seite.",
-        "en": "Your subscribed feeds (news, blogs, podcasts) in one place, sorted by group, with a starter catalogue to pick from. Nemo fetches a feed only when you click, for the preview; a tap opens the site."
+        "de": "Nachrichten, Blogs und Podcasts, die du verfolgst, an einem Ort – mit Vorschlägen zum Aussuchen. Nemo lädt sie nur, wenn du es willst.",
+        "en": "The news, blogs and podcasts you follow in one place – with suggestions to pick from. Nemo only loads them when you ask."
       }
     },
     {
@@ -520,8 +520,8 @@
         "en": "Inbox, search and reading mail"
       },
       "description": {
-        "de": "Posteingang, Suche und Mails lesen – nur lesend, ohne Cloud-KI. Nutzt dein Google-Konto aus den Verbindungen.",
-        "en": "Inbox, search and reading mail – read-only, no cloud AI. Uses your Google account from Connections."
+        "de": "Posteingang, Suche und Mails lesen – nur lesend, nichts geht an eine Online-KI. Nutzt dein Google-Konto aus den Verbindungen.",
+        "en": "Inbox, search and reading mail – read-only, nothing is sent to an online AI. Uses your Google account from Connections."
       }
     },
     {
@@ -640,8 +640,8 @@
         "en": "Password vault"
       },
       "description": {
-        "de": "Passwort-Tresor: Zugangsdaten mit Master-Passwort verschlüsselt (Argon2id, AES-256), Generator, Einmalcodes (TOTP), Import/Export. Komplett von der KI ausgeschlossen.",
-        "en": "Password vault: logins encrypted with a master password (Argon2id, AES-256), generator, one-time codes (TOTP), import/export. Completely excluded from AI."
+        "de": "Passwort-Tresor: Zugangsdaten mit einem Master-Passwort gesichert, dazu Passwort-Generator und Einmalcodes. Die KI sieht hier nie etwas.",
+        "en": "Password vault: logins locked with a master password, plus a password generator and one-time codes. The AI never sees anything here."
       }
     },
     {
@@ -664,8 +664,8 @@
         "en": "Spotify on one page"
       },
       "description": {
-        "de": "Spotify auf einer Seite: was läuft, Steuern, Zuletzt gespielt, deine Playlists mit Cover, Suche und Warteschlange. Nemo spielt selbst nichts ab und speichert keine Titel.",
-        "en": "Spotify on one page: what plays, controls, recently played, your playlists with covers, search and the queue. Nemo plays nothing itself and stores no tracks."
+        "de": "Spotify auf einer Seite: was gerade läuft, Steuerung, Playlists, Suche und Warteschlange. Nemo spielt selbst nichts ab und speichert keine Titel.",
+        "en": "Spotify on one page: what’s playing, controls, playlists, search and the queue. Nemo plays nothing itself and stores no tracks."
       }
     },
     {

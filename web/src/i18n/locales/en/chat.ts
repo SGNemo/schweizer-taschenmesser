@@ -5,7 +5,7 @@ export const chat: Strings['chat'] & ChatStrings = {
   meta: {
     name: 'Chat',
     description:
-      'Conversations with the built-in local model or your providers; optionally with data from selected modules.',
+      'Conversations with an AI – built in on this device or with your provider. Optionally with data from modules you choose.',
     route: 'Chat',
     widget: 'Chat',
     quickAdd: 'New chat',

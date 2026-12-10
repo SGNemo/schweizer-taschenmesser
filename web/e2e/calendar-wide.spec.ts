@@ -10,9 +10,7 @@ const CARD = '[data-testid="widget-calendar:today"]';
 
 async function todosOff(page: Page) {
   await page.goto('/library');
-  const toggle = page
-    .getByTestId('module-todos')
-    .getByRole('switch', { name: /einschalten|ausschalten/ });
+  const toggle = page.getByTestId('module-todos').getByRole('switch');
   await expect(toggle).toBeEnabled();
   if (await toggle.isChecked()) await toggle.click();
   await expect(toggle).not.toBeChecked();

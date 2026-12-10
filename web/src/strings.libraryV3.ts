@@ -11,8 +11,8 @@ export const tLibraryV3 = defineBundle(
     toolsEyebrow: 'Bibliothek · Werkzeuge',
     figures: {
       label: 'Zahlen der Bibliothek',
-      active: 'aktiv',
-      available: 'verfügbar',
+      // "3 von 25 an": the count in front is the number switched on (QA 8 O10).
+      ofTotal: (total: number) => `von ${total} an`,
       news: 'neu',
     },
     filter: {
@@ -55,8 +55,7 @@ export const tLibraryV3 = defineBundle(
       toolsEyebrow: 'Library · Tools',
       figures: {
         label: 'Library figures',
-        active: 'active',
-        available: 'available',
+        ofTotal: (total: number) => `of ${total} on`,
         news: 'new',
       },
       filter: {
@@ -95,8 +94,7 @@ export const tLibraryV3 = defineBundle(
       toolsEyebrow: 'Biblioteca · Herramientas',
       figures: {
         label: 'Cifras de la biblioteca',
-        active: 'activos',
-        available: 'disponibles',
+        ofTotal: (total: number) => `de ${total} activos`,
         news: 'nuevos',
       },
       filter: {
@@ -135,8 +133,7 @@ export const tLibraryV3 = defineBundle(
       toolsEyebrow: 'Bibliothèque · Outils',
       figures: {
         label: 'Chiffres de la bibliothèque',
-        active: 'actifs',
-        available: 'disponibles',
+        ofTotal: (total: number) => `sur ${total} actifs`,
         news: 'nouveaux',
       },
       filter: {
@@ -175,8 +172,7 @@ export const tLibraryV3 = defineBundle(
       toolsEyebrow: 'Biblioteca · Ferramentas',
       figures: {
         label: 'Números da biblioteca',
-        active: 'ativos',
-        available: 'disponíveis',
+        ofTotal: (total: number) => `de ${total} ativos`,
         news: 'novos',
       },
       filter: {

@@ -99,7 +99,7 @@ export function LibraryDetail() {
           </dl>
           <div className={styles.actions}>
             <Switch
-              label={tComfort.get().library.toggle(m.name)}
+              label={tComfort.get().library.toggle(m.name, enabled)}
               checked={enabled}
               onChange={(on) => {
                 setSwitchedId(m.id);
