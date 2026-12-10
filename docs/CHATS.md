@@ -42,6 +42,7 @@ Not stored in this file: `npm run chats:sync` prints the list from GitHub (`chat
 - `qa/round-5/<x>/MESSAGE.md` an A–D mit Dev-Preview-Link schicken.
 - Chats starten: QA 7 nach [qa/round-7/PLAN.md](qa/round-7/PLAN.md) „Startplan“ (Stufe 1 sofort nach Merge von #1249); Planer-Wege W1–W6 nach [qa7-planner-ways/PLAN.md](design/qa7-planner-ways/PLAN.md) (W1, sobald 3 und 9 gemergt sind).
 - Chats starten: `fix/ui6-head-heights` (U41); nach 0b-8 Bildschirmfotos neu.
+- Chats starten: D4 W1–W3 ([Plan](design/qa8-words/PLAN.md)).
 - Website – Bilder, sobald die App steht: Chat nach [design/site/SLOTS.md](design/site/SLOTS.md) starten (sechs Slots).
 - HN-L9 b: Zeit bis zum Einfrieren in `design/sync-lan/CONCEPT.md` §9 nachtragen.
 
