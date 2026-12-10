@@ -15,7 +15,7 @@ import {
   TextArea,
   TextField,
 } from '@/ui';
-import { iconOf, LIST_ICONS, nextOrder, type ListIcon } from '../logic';
+import { iconOf, LIST_ICONS, LIST_NAME_MAX, nextOrder, type ListIcon } from '../logic';
 import { deleteList, listRepo, setArchived } from '../repo';
 import { KINDS, type List, type ListKind } from '../schema';
 import { fillFromStarter, STARTERS, starterKind, starterName, type StarterId } from '../templates';
@@ -154,6 +154,7 @@ function Fields({
       ) : null}
       <TextField
         label={tLists.listName}
+        maxLength={LIST_NAME_MAX}
         value={name}
         onChange={(e) => {
           setName(e.target.value);

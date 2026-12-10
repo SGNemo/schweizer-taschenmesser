@@ -70,6 +70,11 @@ const BODIES: ByLang<string[]> = {
     'Strandkorb reservieren, Regenjacke nicht vergessen, Fischbrötchen in Warnemünde.',
     'Drei Bücher aus der Stadtbibliothek vormerken, eins davon als Hörbuch.',
     'Fliesenformat klären, Preis für die Dusche, Dauer der Arbeiten, Terminvorschlag.',
+    'Für Mama ein Buch, für Papa Wandersocken, für die Kinder ein Spiel. Bis Ende November bestellen.',
+    '250 g Linsen, Karotten, Sellerie, Lorbeer. Eine Stunde köcheln, am Ende Essig dazu.',
+    'Kette ölen, Reifendruck prüfen, Bremsbeläge ansehen. Vor der ersten Tour im Frühling.',
+    'Klassenfahrt im Juni, neue Klassenelternsprecherin gesucht, Kuchen für das Fest mitbringen.',
+    'Dreimal pro Woche 20 Minuten Vokabeln, samstags eine Folge ohne Untertitel.',
   ],
   en: [
     'Herbs in window boxes, tomatoes on the south side. Get potting soil and a trellis.',
@@ -77,6 +82,11 @@ const BODIES: ByLang<string[]> = {
     'Reserve a beach chair, don’t forget the rain jacket, fish sandwiches by the harbour.',
     'Reserve three books at the city library, one of them as an audiobook.',
     'Clarify tile size, price for the shower, how long the work takes, suggest a date.',
+    'A book for Mum, hiking socks for Dad, a game for the kids. Order by the end of November.',
+    '250 g lentils, carrots, celery, bay leaf. Simmer for an hour, add vinegar at the end.',
+    'Oil the chain, check tyre pressure, look at the brake pads. Before the first ride in spring.',
+    'Class trip in June, a new parent representative wanted, bring a cake for the fair.',
+    'Vocabulary for 20 minutes three times a week, one episode without subtitles on Saturdays.',
   ],
   es: [
     'Hierbas en jardineras, tomates en el lado sur. Comprar tierra y una guía para trepadoras.',
@@ -178,6 +188,15 @@ function seed(ctx: SeedContext): SeedRows {
   const books = BOOKS[ctx.lang];
   const bookId = (i: number) => ctx.id('notes', 'notebook', i);
   const formatted = FORMATTED[ctx.lang];
+  const pageOf = (i: number): { title: string; body: string } => {
+    const k = i < titles.length ? i : ctx.rng.int(0, titles.length - 1);
+    const title = titles[k]!;
+    // The frozen languages keep fewer texts; they wrap around (never shown).
+    return {
+      title: i < titles.length ? title : `${title} (${i})`,
+      body: bodies[k % bodies.length]!,
+    };
+  };
   const link = titles[6]!; // the recipe page: the example links to it
   const showcase = [formatted.plan, formatted.guide].map(([title, body], k) => ({
     id: ctx.id('notes', 'note', n + k),
@@ -209,8 +228,8 @@ function seed(ctx: SeedContext): SeedRows {
       ...Array.from({ length: n }, (_, i) => ({
         id: ctx.id('notes', 'note', i),
         data: {
-          title: i < titles.length ? titles[i]! : `${ctx.rng.pick(titles)} (${i})`,
-          body: ctx.rng.pick(bodies),
+          // A page's text belongs to its title (QA 8 X1): both come from the same index.
+          ...pageOf(i),
           pinned: i < 2,
           // Every fourth page stays in "Allgemein"; the rest spread over the three notebooks.
           notebookId: i % 4 === 3 ? null : bookId(i % 3),

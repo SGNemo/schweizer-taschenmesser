@@ -61,7 +61,8 @@ export const people: Strings['people'] & PeopleStrings = {
     over ? `Budget ${budget}, ${amount} over` : `Budget ${budget}, ${amount} left`,
   congratsVia: { whatsapp: 'WhatsApp', tel: 'Call', mail: 'Email' } as Record<string, string>,
   search: 'Search people',
-  empty: 'No people yet.',
+  empty:
+    'Birthdays and gift ideas for the people who matter to you live here – add the first person.',
   emptyFiltered: 'Nothing found.',
   back: 'All people',
   deleted: 'Person deleted.',

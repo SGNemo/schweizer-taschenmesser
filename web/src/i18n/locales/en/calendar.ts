@@ -59,7 +59,7 @@ export const calendar: Strings['calendar'] & CalendarStrings = {
     hidden: 'hidden',
   },
   weekNoShort: 'Wk',
-  agendaEmpty: 'Nothing planned in this period.',
+  agendaEmpty: 'Nothing planned in this period – use “Add an event” to create one.',
   inCalendar: (name) => `calendar ${name}`,
   emptyAction: 'Add an event',
   holidayLabel: 'Public holiday',

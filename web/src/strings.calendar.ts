@@ -46,7 +46,7 @@ export const deCalendar = {
     hidden: 'ausgeblendet',
   },
   weekNoShort: 'KW',
-  agendaEmpty: 'In diesem Zeitraum ist nichts geplant.',
+  agendaEmpty: 'In diesem Zeitraum ist nichts geplant – mit „Termin eintragen“ legst du einen an.',
   /** A month line names its calendar in words (tooltip, screen reader). */
   inCalendar: (name: string) => `Kalender ${name}`,
   /** The one verb of an empty day or an empty agenda. */

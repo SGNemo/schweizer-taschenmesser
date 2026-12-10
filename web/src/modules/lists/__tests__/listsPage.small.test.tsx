@@ -1,0 +1,102 @@
+// @vitest-environment jsdom
+/**
+ * QA 8 F3 and X5 on the lists page: a long list name is cut in its tab with „…“ while the page title keeps it whole
+ * and the name field has a `maxLength`; after ticking, „In Vorräte übernehmen“ stands beside „Gekauftes entfernen“.
+ */
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { db } from '@/core/db/db';
+import { LIST_NAME_MAX, TAB_NAME_MAX, tabLabel } from '../logic';
+import { itemRepo, listRepo } from '../repo';
+import ListsPage from '../routes/ListsPage';
+
+const LONG =
+  'Alles was ich vor dem langen Sommerurlaub mit der ganzen Familie noch besorgen muss'.repeat(2);
+
+const moduleRow = (id: string) => ({
+  id,
+  enabled: true,
+  dataPolicy: null,
+  createdAt: 1,
+  updatedAt: 1,
+  deviceId: 't',
+  deletedAt: null,
+  _f: {},
+});
+
+beforeEach(async () => {
+  for (const t of ['lists_list', 'lists_item', '_modules']) await db.table(t).clear();
+});
+afterEach(cleanup);
+
+const draw = (url = '/lists') =>
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <ListsPage />
+    </MemoryRouter>,
+  );
+
+describe('tabLabel', () => {
+  it('keeps a short name and cuts a long one with „…“ at the limit', () => {
+    expect(tabLabel('Einkauf')).toBe('Einkauf');
+    const cut = tabLabel(LONG);
+    expect([...cut]).toHaveLength(TAB_NAME_MAX);
+    expect(cut.endsWith('…')).toBe(true);
+    expect(tabLabel('x'.repeat(TAB_NAME_MAX))).toBe('x'.repeat(TAB_NAME_MAX));
+  });
+});
+
+describe('long list name (F3)', () => {
+  it('cuts the tab, names it whole for assistive tech and keeps the page title free', async () => {
+    await listRepo.create({ name: LONG, kind: 'shopping', order: 0 }, { id: 'long' });
+    await itemRepo.create({ listId: 'long', name: 'Milch', done: false, order: 0 });
+    draw('/lists?list=long');
+    const tab = await screen.findByRole('button', { name: LONG });
+    expect(tab).toHaveTextContent(tabLabel(LONG));
+    expect(tab.textContent).not.toBe(LONG);
+    // The list itself is still labelled with the whole name (the head's figure shows it too, in the frame).
+    expect(await screen.findByRole('list', { name: LONG })).toBeInTheDocument();
+  });
+
+  it('the new-list field stops at the limit', async () => {
+    await listRepo.create({ name: 'Einkauf', kind: 'shopping', order: 0 }, { id: 'a' });
+    draw('/lists');
+    await userEvent.click(await screen.findByRole('button', { name: /^(Neue Liste|Neu: Liste)$/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByLabelText('Name der Liste')).toHaveAttribute(
+      'maxLength',
+      String(LIST_NAME_MAX),
+    );
+  });
+});
+
+describe('after shopping (X5)', () => {
+  const shop = async (pantry: boolean) => {
+    if (pantry) await db.table('_modules').put(moduleRow('pantry'));
+    await db.table('_modules').put(moduleRow('lists'));
+    await listRepo.create({ name: 'Einkauf', kind: 'shopping', order: 0 }, { id: 's' });
+    await itemRepo.create({ listId: 's', name: 'Milch', done: true, order: 0 }, { id: 'm' });
+  };
+
+  it('with the pantry on, „In Vorräte übernehmen“ stands beside „Gekauftes entfernen“', async () => {
+    await shop(true);
+    draw('/lists?list=s');
+    const take = await screen.findByTestId('lists-to-pantry');
+    expect(take).toHaveTextContent('In Vorräte übernehmen (1)');
+    expect(screen.getByRole('button', { name: 'Gekauftes entfernen (1)' })).toBeVisible();
+    expect(take.parentElement).toBe(
+      screen.getByRole('button', { name: 'Gekauftes entfernen (1)' }).parentElement,
+    );
+    await userEvent.click(take);
+    await waitFor(async () => expect(await itemRepo.active().count()).toBe(0));
+  });
+
+  it('without the pantry only the removing button shows', async () => {
+    await shop(false);
+    draw('/lists?list=s');
+    await screen.findByRole('button', { name: 'Gekauftes entfernen (1)' });
+    expect(screen.queryByTestId('lists-to-pantry')).toBeNull();
+  });
+});

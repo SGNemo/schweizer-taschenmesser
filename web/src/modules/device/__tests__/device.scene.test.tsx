@@ -12,7 +12,10 @@ import { createWebPlatform } from '@/core/platform/web';
 import { useSyncStatus } from '@/core/sync/status';
 import { setNow } from '@/core/time/now';
 import { Progress } from '@/ui';
-import { driveTone } from '../lines';
+import type { StatusLine } from '@/core/status/lines';
+import { okCount } from '../components/StateScene';
+import { driveTone, type DeviceLine } from '../lines';
+import { countedLines } from '../useDeviceStatus';
 import StatusPage from '../routes/StatusPage';
 
 /**
@@ -332,5 +335,36 @@ describe('live pictures', () => {
     expect(screen.queryByTestId('device-battery-health')).toBeNull();
     expect(screen.queryByText(/Akku|Batterie/)).toBeNull();
     expect(document.body.innerHTML).not.toMatch(/Akku|Batterie/);
+  });
+});
+
+describe('head figure and card count the same (QA 8 O12)', () => {
+  const line = (id: string, over: Partial<StatusLine> = {}): DeviceLine =>
+    ({
+      context: '',
+      attention: false,
+      id,
+      to: '/x',
+      icon: 'cloud',
+      title: id,
+      status: 'ok',
+      ...over,
+    }) as DeviceLine;
+  const fine = ['a', 'b', 'c', 'd', 'e'].map((id) => line(id));
+
+  it('a missing backup counts as one line: 1 of 6, not "0"', () => {
+    const lines = [line('backup', { missing: true }), ...fine];
+    expect(countedLines(lines)).toHaveLength(1);
+    expect(countedLines(lines)).toHaveLength(lines.length - okCount(lines));
+  });
+
+  it('a missing backup and a line that needs a look are two, as on the card', () => {
+    const lines = [line('backup', { missing: true }), line('update', { attention: true }), ...fine];
+    expect(countedLines(lines).map((l) => l.id)).toEqual(['backup', 'update']);
+    expect(countedLines(lines)).toHaveLength(lines.length - okCount(lines));
+  });
+
+  it('nothing missing and nothing to see is 0', () => {
+    expect(countedLines(fine)).toHaveLength(0);
   });
 });

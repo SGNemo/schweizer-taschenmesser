@@ -146,7 +146,7 @@ test('pantry: without the lists module the hand-over says so and offers to switc
 test('gift ideas: per person, status and what was spent', async ({ page }) => {
   await enable(page, ['people']);
   await page.goto('/people');
-  await expect(page.getByText('Noch keine Personen')).toBeVisible();
+  await expect(page.getByTestId('people-empty')).toBeVisible();
   await page
     .getByRole('button', { name: /Person (hinzufügen|eintragen)/ })
     .first()
