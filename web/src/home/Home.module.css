@@ -72,8 +72,11 @@
 }
 /* Build-up (`masonry.ts`): a card that mounts is laid out but not painted until every card of its step has its
    content, so they appear together at their own heights; nothing inside may set `visibility: visible`. The row
-   of „Mehr anzeigen“ is a child of the grid and waits like the cards. No motion: they are simply there. */
+   of „Mehr anzeigen“ is a child of the grid and waits like the cards. Cards that mount before the blocks above stand
+   hold the whole grid (`data-hold`): its own box would count as shifted when the blocks push it. No motion: they are
+   simply there. */
 .grid > [data-wait],
+.grid[data-hold],
 .grid[data-settling] ~ .after {
   visibility: hidden;
 }

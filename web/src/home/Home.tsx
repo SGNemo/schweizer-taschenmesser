@@ -782,6 +782,8 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
                   ref={gridRef}
                   className={gridClass}
                   data-testid={cockpit ? 'cockpit-grid' : 'home-grid'}
+                  // cards mounted before the blocks above stand: the grid's own box would count as shifted when they push it
+                  data-hold={blocksReady ? undefined : ''}
                 >
                   {/* One flat list of keyed children in both shapes (headings are siblings of the cards, no wrapper per
                       section): a card keeps its instance when the sections come or go (cockpit, "Ruhig"). */}
