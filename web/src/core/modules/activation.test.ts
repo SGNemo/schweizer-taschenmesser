@@ -9,6 +9,7 @@ import {
   disableModule,
   enableModule,
   enableModuleIfUnset,
+  enableModules,
   loadModuleStates,
   resolveStates,
   wipeModuleData,
@@ -47,6 +48,18 @@ describe('module activation', () => {
     await enableModule(example, db);
     expect((await loadModuleStates([example], db)).example).toBe(true);
     expect(seen).toHaveBeenCalledWith({ moduleId: 'example' });
+  });
+
+  it('enableModules switches several on like enableModule each, new rows in one write (QA 8, Z8)', async () => {
+    const a = { ...example, id: 'a', defaultEnabled: false };
+    const b = { ...example, id: 'b', defaultEnabled: false };
+    await disableModule(b, 'keep', db); // b has a row of its own: it is switched on through upsert
+    const seen = vi.fn();
+    bus.on('module.enabled', seen);
+    await enableModules([a, b], db);
+    expect(await loadModuleStates([a, b], db)).toEqual({ a: true, b: true });
+    expect(seen.mock.calls).toEqual([[{ moduleId: 'a' }], [{ moduleId: 'b' }]]);
+    expect(await db.table('_meta').get('moduleVersion.a')).toBeDefined();
   });
 
   it('disable with "keep" hides the module but retains its data', async () => {
