@@ -337,7 +337,9 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // that wait too).
   const cardsReady =
     blocksReady ||
-    (layoutRead &&
+    // the edit mode holds no card back: it waits for the blocks, as before (amounts stay dots until that is read)
+    (!editing &&
+      layoutRead &&
       states !== undefined &&
       (cockpit || (setup !== undefined && hasEntries !== undefined)));
   const shownAll = !cardsReady

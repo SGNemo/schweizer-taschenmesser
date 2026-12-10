@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AreaId } from '@/core/modules/types';
 import { DEFAULT_LAYOUT, type HomeLayout } from './layout';
 
-const preloadComponent = vi.fn(() => Promise.resolve({ default: () => null }));
+const preloadComponent = vi.fn((_loader: unknown) => Promise.resolve({ default: () => null }));
 vi.mock('@/core/modules/lazy', () => ({
   preloadComponent: (loader: unknown) => preloadComponent(loader),
 }));
@@ -78,7 +78,7 @@ describe('firstPageCards', () => {
   it('drops the cards folded into "Heute" while that card is there', () => {
     const cards = [card('todos:next', 'plan'), card('calendar:next', 'plan')];
     expect(keys(firstPageCards(cards, layout(), all))).toEqual(['todos:next']);
-    expect(keys(firstPageCards([cards[1]], layout(), all))).toEqual(['calendar:next']);
+    expect(keys(firstPageCards([cards[1]!], layout(), all))).toEqual(['calendar:next']);
   });
 
   it('opens only the first two sections on the phone, unless the folds open another', () => {
