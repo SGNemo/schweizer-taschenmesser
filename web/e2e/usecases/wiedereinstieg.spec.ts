@@ -446,7 +446,10 @@ async function planner(page: Page) {
   // The board is read in steps: the room is complete once the routines group (package 2a: one folded line naming
   // today's routines) and the appointments are drawn.
   await expect(page.getByTestId('routines-toggle')).toContainText(`${ROUTINES.length} offen`);
-  await expect(page.getByTestId(`day-${TODAY}`).locator('[data-row]:visible')).toHaveCount(2);
+  // (the plan rest – overdue ToDos – stands in today's list too, so wait for the two appointments, not a total)
+  await expect(
+    page.getByTestId(`day-${TODAY}`).locator('[data-row]:visible').filter({ hasText: 'Termin' }),
+  ).toHaveCount(2);
   // „Noch ohne Tag“ (folded) is drawn last: wait for its head, so the figures read the whole room and not one of its
   // steps (before, the count could run before the folded rows arrived and passed only then).
   await expect(

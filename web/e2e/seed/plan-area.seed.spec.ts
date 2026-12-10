@@ -14,8 +14,8 @@ import { checkPlanPage, visibleFields, type PageRule } from './planArea';
  */
 const PAGES: PageRule[] = [
   // 27 (maintainer, 2026-12-02, #1268): QA round 7 Ü14 – a ToDo the plan put off past its deadline stands on its plan
-  // day, so the month shows a few more marks
-  { path: '/calendar', colouredMax: 27, tabsMin: 2, figure: false, action: true },
+  // day, so the month shows a few more marks. 28 (2026-12-10): one more since QA 8 H1 (#1441, due ToDos on their day).
+  { path: '/calendar', colouredMax: 28, tabsMin: 2, figure: false, action: true },
   { path: '/calendar?view=week', colouredMax: 24, tabsMin: 2, figure: false, action: true },
   { path: '/calendar?view=agenda', colouredMax: 24, tabsMin: 2, figure: false, action: true },
   { path: '/calendar?tab=reminders', colouredMax: 10, tabsMin: 2, figure: false, action: true },
@@ -24,10 +24,11 @@ const PAGES: PageRule[] = [
   // T1 (CONCEPT ui-ideas-2026-12): „Alle“ and the board's cards show their list as a hue dot (a name for a screen reader,
   // a word under „Bilder: Aufgeräumt“); the adopted design goes before the limit (decision 2026-12-08). QA 8 H1 (#1441):
   // what is due today or overdue stands in „Heute“, so the seed's rows (and their dots) fill the fold: 15, 15 and 22 as
-  // measured in CI (the board's phone width is the larger).
+  // measured in CI (the board's phone width is the larger). The board is 23 since 2026-12-10: one more mark above the fold
+  // on the desktop width, measured on `develop` after #1441.
   { path: '/todos', colouredMax: 15, tabsMin: 2, figure: false, action: true },
   { path: '/todos?view=today', colouredMax: 15, tabsMin: 2, figure: false, action: true },
-  { path: '/todos?view=board', colouredMax: 22, tabsMin: 2, figure: false, action: true },
+  { path: '/todos?view=board', colouredMax: 23, tabsMin: 2, figure: false, action: true },
 ];
 
 for (const theme of process.env.PLAN_SHOTS ? (['light', 'dark'] as const) : (['light'] as const)) {

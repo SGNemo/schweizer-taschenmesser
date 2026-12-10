@@ -98,7 +98,16 @@ export function DayRoom({
   const id = useId();
   const laterRef = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; y: number } | undefined>(undefined);
-  const whole = roomParts(day);
+  // A day with nothing of its own and only the plan rest (QA 8 H3) shows the rest as one line, not as a next-step card:
+  // the appointments and routines stay on the first screen. „n offen von früher“ opens it (the same fold as „n weitere“).
+  const restOnly =
+    !closed &&
+    !unfolded &&
+    !selection &&
+    !stage &&
+    (day.rest?.length ?? 0) > 0 &&
+    day.rows.every((r) => r.fixed);
+  const whole = roomParts(restOnly ? { ...day, rest: undefined } : day);
   // A closed day has no next step: every open row stands under „Heute noch“ (view only, nothing is reordered).
   const base = closed
     ? { ...whole, next: undefined, later: [...(whole.next ? [whole.next] : []), ...whole.later] }
@@ -131,8 +140,15 @@ export function DayRoom({
   const later = parts.later.filter((r) => !beside.has(r.unitId));
   // The cap counts the next step: seven things in sight, the eighth folds (on every width).
   const room = Math.max(0, ROOM_ROWS - (parts.next ? 1 : 0));
-  const folded = !unfolded && !selection && later.length > room;
-  const shownLater = folded ? later.slice(0, room) : later;
+  // The plan rest (QA 8 H3) stands behind „n weitere“ until it is opened: a long rest never pushes the day's own
+  // things, the routines and the fixed times out of sight (the next step may still be a rest row on an empty day).
+  const restKeys = new Set((day.rest ?? []).map((r) => r.unitId));
+  const closedUp = !unfolded && !selection;
+  const inSight = closedUp ? later.filter((r) => !restKeys.has(r.unitId)) : later;
+  const capped = closedUp && inSight.length > room;
+  const shownLater = capped ? inSight.slice(0, room) : inSight;
+  const hiddenCount = later.length - shownLater.length;
+  const folded = closedUp && hiddenCount > 0;
   const blocks = [
     ...parts.later
       .filter((r) => beside.has(r.unitId))
@@ -262,10 +278,24 @@ export function DayRoom({
                 {closed}
               </div>
             ) : (
-              <div className={styles.roomEmpty}>{empty}</div>
+              <div className={styles.roomEmpty}>
+                {restOnly ? (
+                  <button
+                    type="button"
+                    className={`${styles.fold} ${styles.more}`}
+                    data-testid="room-rest-fold"
+                    onClick={onUnfold}
+                  >
+                    <Icon name="chevronDown" size={16} />
+                    {tPlanner.room.restFold(day.rest!.length)}
+                  </button>
+                ) : (
+                  empty
+                )}
+              </div>
             )}
           </section>
-          {shownLater.length > 0 ? (
+          {shownLater.length > 0 || folded ? (
             <section aria-labelledby={laterLabel} data-testid="room-later">
               <h3 id={laterLabel} className={styles.caps}>
                 {laterWord}
@@ -287,12 +317,12 @@ export function DayRoom({
                       // The button goes: the focus moves on to the first row it brought.
                       requestAnimationFrame(() => {
                         const rows = laterRef.current?.querySelectorAll<HTMLElement>('[data-row]');
-                        rows?.item(room)?.focus();
+                        rows?.item(shownLater.length)?.focus();
                       });
                     }}
                   >
                     <Icon name="chevronDown" size={16} />
-                    {tPlanner.sheet.more(later.length - room)}
+                    {tPlanner.sheet.more(hiddenCount)}
                   </button>
                 ) : null}
               </Card>

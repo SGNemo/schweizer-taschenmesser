@@ -333,6 +333,7 @@ export const planner: Strings['planner'] & PlannerStrings = {
     nextDay: 'Next day',
     next: 'Next',
     laterToday: 'Later today',
+    restFold: (n: number) => `${n} open from before`,
     empty: 'Nothing planned yet. One thing is enough.',
     today: 'Today',
     fixedTimes: 'Fixed times',
