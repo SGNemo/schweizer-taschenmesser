@@ -13,7 +13,7 @@ _[Gesamt-Index](../../MANUAL-TESTS.md)_
 | [Cockpit](cockpit.md) | 3 | CP-C1–CP-C4 |
 | [Einstellungen](einstellungen.md) | 8 | EN-E2 |
 | [Modul-Bibliothek](modul-bibliothek.md) | 1 |  |
-| [Bedienung](bedienung.md) | 5 | KO-K1–Q8-H5 |
+| [Bedienung](bedienung.md) | 6 | KO-K1–Q8-H26 |
 | [Schnellerfassung und Befehlspalette](schnellerfassung-und-befehlspalette.md) | 4 | SF-Q1–SF-Q3 |
 | [Spracheingabe](spracheingabe.md) | 1 | SE-V3 |
 | [Tastenkürzel](tastenkuerzel.md) | 1 | TK-K3 |

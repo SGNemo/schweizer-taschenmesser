@@ -24,8 +24,8 @@ const source: AttentionSource = async ({ today }) => {
       to: `/fitness?open=${encodeURIComponent(s.id)}`,
       rank: 8,
       due: 'today' as const,
-      // The session is a calendar entry of today: the agenda and the "Heute" card list it.
-      coveredBy: ['agenda', 'today'] as const,
+      // The session is a calendar entry of today: the agenda, the "Heute" card and the head's line „Heute“ list it.
+      coveredBy: ['agenda', 'today', 'dayLines'] as const,
     }));
 };
 

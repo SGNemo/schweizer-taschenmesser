@@ -166,6 +166,42 @@ describe('activeCovers + coveredIds: the strip leaves out what a block on the pa
   });
 });
 
+describe('activeCovers with the head lines of „Kurz“ (QA 8 T2): one rule, nothing twice', () => {
+  const next = item('calendar:next', 'accent', {
+    ...today,
+    coveredBy: ['agenda', 'today', 'dayLines'],
+  });
+  const todos = item('todos:today', 'accent', { ...today, coveredBy: ['dueLine'] });
+  const invoice = item('invoices:today', 'accent', today);
+  const items = [next, todos, invoice];
+  const left = (covers: ReturnType<typeof activeCovers>) => [...coveredIds(covers, items)];
+
+  it('both lines stand: the line „Heute“ lists the day instead of the card, „Fällig“ covers the ToDo entry', () => {
+    const covers = activeCovers(layout(), 'calm', true, { today: true, due: true });
+    expect(covers).toEqual(['dayLines', 'dueLine']);
+    expect(left(covers)).toEqual(['calendar:next', 'todos:today']);
+  });
+  it('only „Fällig“ stands (no appointment today): the card keeps its part', () => {
+    expect(activeCovers(layout(), 'calm', true, { today: false, due: true })).toEqual([
+      'today',
+      'dueLine',
+    ]);
+  });
+  it('no line stands: as before (the ToDo entry stays in the strip)', () => {
+    const covers = activeCovers(layout(), 'calm', true, { today: false, due: false });
+    expect(covers).toEqual(['today']);
+    expect(left(covers)).toEqual(['calendar:next']);
+  });
+  it('the agenda added to „Kurz“: it lists the appointments, only „Fällig“ stays a line', () => {
+    expect(
+      activeCovers(layout({ pinned: [AGENDA_KEY] }), 'calm', true, { today: false, due: true }),
+    ).toEqual(['agenda', 'dueLine']);
+  });
+  it('invoices due today are never covered by a line', () => {
+    expect(coveredIds(['dayLines', 'dueLine'], items).has('invoices:today')).toBe(false);
+  });
+});
+
 describe('isAgendaVisible: "Ruhig" hides the agenda unless it is pinned', () => {
   it('detailed: on unless hidden', () => {
     expect(isAgendaVisible(layout(), 'all')).toBe(true);

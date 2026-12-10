@@ -44,21 +44,23 @@ test.describe('Home: Heute · Morgen · diese Woche (QA V03/B18)', () => {
     await expect(page.getByRole('region', { name: 'Jetzt wichtig' })).toHaveCount(0);
   });
 
-  test('"Kurz" is the default and shows no agenda: the "Heute" card names the day\'s appointments', async ({
+  test("\"Kurz\" is the default and shows no agenda: the head's lines name today's and tomorrow's appointments (QA 8 T2)", async ({
     page,
   }) => {
     await addEvent(page, 'Zahnarzt', '2026-09-29', '14:00');
     await addEvent(page, 'Abendessen', '2026-09-29', '19:00');
     await addEvent(page, 'Elternabend', '2026-09-30', '19:00');
     await ready(page, '/');
-    const today = page.getByTestId('widget-todos:next');
-    await expect(today).toContainText('14:00 Zahnarzt');
-    await expect(today.getByTestId('today-appointments')).toContainText('Abendessen');
+    await expect(page.getByTestId('head-line-today')).toContainText(
+      '14:00 Zahnarzt · 19:00 Abendessen',
+    );
+    await expect(page.getByTestId('head-line-tomorrow')).toContainText('19:00 Elternabend');
     await expect(page.getByTestId('agenda')).toHaveCount(0);
-    // Only the "Heute" card; and nothing of today stands on the page twice.
+    // The "Heute" card leaves the appointments to the head; nothing of today stands on the page twice.
+    await expect(page.getByTestId('today-appointments')).toHaveCount(0);
     await expect(page.getByTestId('widget-finance:balance')).toHaveCount(0);
     await expect(page.getByRole('main').getByText('Zahnarzt')).toHaveCount(1);
-    await expect(page.getByRole('main')).not.toContainText('Elternabend');
+    await expect(page.getByRole('main').getByText('Elternabend')).toHaveCount(1);
   });
 
   test('"Kurz" and "Ausführlich" switch on the page itself; the block belongs to the detailed view', async ({
@@ -82,7 +84,7 @@ test.describe('Home: Heute · Morgen · diese Woche (QA V03/B18)', () => {
       .click();
     await expect(page.getByTestId('widget-finance:balance')).toHaveCount(0);
     await expect(page.getByTestId('agenda')).toHaveCount(0);
-    await expect(page.getByTestId('widget-todos:next')).toContainText('Zahnarzt');
+    await expect(page.getByTestId('head-line-today')).toContainText('Zahnarzt');
   });
 
   test('the block has a switch in the card sheet, and one that brings it into "Kurz"', async ({

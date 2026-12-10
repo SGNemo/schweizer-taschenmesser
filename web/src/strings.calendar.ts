@@ -218,9 +218,16 @@ export const deCalendar = {
     expiry: 'Abgelaufen',
   } as Record<string, string>,
   planLink: 'Plan',
-  /** QA 8 K1, phone: „Plan“ and „Jahr“ are entries of the page menu, not views. */
+  /** QA 8 K1, phone: „Plan“ is an entry of the page menu, not a view. */
   planMenu: 'Im Planer ansehen',
-  yearMenu: 'Jahr',
+  /** QA 8 K2, phone: the title opens this sheet; it replaces the year view there. */
+  monthPicker: {
+    open: 'Monat wählen',
+    title: 'Monat wählen',
+    months: 'Monate',
+    prevYear: 'Voriges Jahr',
+    nextYear: 'Nächstes Jahr',
+  },
   /** A day's name ends with „heute“ when it is today. */
   todayMark: 'heute',
   stripLabel: 'Tage der Woche',

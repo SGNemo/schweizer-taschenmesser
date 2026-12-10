@@ -1,7 +1,10 @@
+import { readSkipped } from '@/core/focus/state';
 import { loadModuleStates } from '@/core/modules/activation';
-import type { AttentionSource } from '@/core/modules/types';
+import type { AttentionSource, DueName } from '@/core/modules/types';
+import { getFocusSettings } from '@/core/settings/focus';
 import { t } from '@/strings';
 import { compareTasks } from './logic';
+import { pickNext } from './next';
 import { taskRepo } from './repo';
 import { dueMark, isToday } from './views';
 
@@ -28,6 +31,25 @@ const source: AttentionSource = async ({ today }) => {
   // the same „heute“ as the page's head and its section (`isToday`)
   const due = open.filter((x) => isToday(x, today, plannerOn)).sort(compareTasks);
   if (due.length === 0) return [];
+  // The deadlines by name for the head's line „Fällig“ (QA 8 T2), oldest first. The ToDo pick of „Jetzt dran“
+  // (`pickNext`, the skipped ones left out) is marked: the overview leaves it out while the card names it – and knows
+  // whether the planner's step stands there instead (it reads the plan, this source does not).
+  const nextId = (await getFocusSettings()).nextOne
+    ? pickNext(open, today, await readSkipped(today), plannerOn)?.id
+    : undefined;
+  const dueNames: DueName[] = due.flatMap((x) => {
+    const m = dueMark(x, today);
+    return m
+      ? [
+          {
+            id: x.id,
+            title: x.title,
+            ...(m.kind === 'since' ? { sinceDays: m.days } : {}),
+            ...(x.id === nextId ? { next: true as const } : {}),
+          },
+        ]
+      : [];
+  });
   const named = due
     .slice(0, NAMED_TODOS)
     .map((x) => t.attention.todoNamed(x.title, sinceText(x, today)));
@@ -41,8 +63,11 @@ const source: AttentionSource = async ({ today }) => {
       detail: [...named, ...(rest > 0 ? [t.attention.todosMore(rest)] : [])].join(' · '),
       to: '/todos',
       rank: 2,
-      // No `coveredBy`: the "Heute" card names one ToDo („Jetzt dran“) and the plan, not every ToDo of today.
+      // The "Heute" card names one ToDo („Jetzt dran“) and the plan, not every ToDo of today: only the head's line
+      // „Fällig“ covers the entry (QA 8 T2) – the deadlines by name, the plan in the card.
+      coveredBy: ['dueLine'] as const,
       due: 'today' as const,
+      dueNames,
     },
   ];
 };

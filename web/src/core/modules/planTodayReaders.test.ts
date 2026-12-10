@@ -1,6 +1,7 @@
 /**
- * Planner day room 4 (CONCEPT-LINKS L7): `planToday` carries the next step's title, so it has exactly one reader – the
- * overview's „Heute“ card – and one provider – the planner. The agenda, the tray and the assistant read `calendarItems`
+ * Planner day room 4 (CONCEPT-LINKS L7): `planToday` carries the next step's title, so it has one reader of the title –
+ * the overview's „Heute“ card – and one provider – the planner. The overview reads the same query for the step's key
+ * only (QA 8 T2: the head's line „Fällig“ does not name the ToDo under „Jetzt dran“ again; `home/dayLines.ts`). The agenda, the tray and the assistant read `calendarItems`
  * and never this kind. A source scan pins it; `collectPlanToday` takes the first provider and survives a failing one.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -23,7 +24,7 @@ function files(dir: string): string[] {
 }
 
 describe('who touches `planToday`', () => {
-  it('the planner provides it, the „Heute“ card reads it – nothing else names it', () => {
+  it('the planner provides it, the „Heute“ card reads it, the overview its key – nothing else names it', () => {
     const users = files(SRC)
       .filter((f) => NAMES.test(readFileSync(f, 'utf8')))
       .map((f) => relative(SRC, f).replaceAll('\\', '/'))
@@ -31,6 +32,8 @@ describe('who touches `planToday`', () => {
     expect(users).toEqual([
       'core/modules/contributions.ts',
       'core/modules/types.ts',
+      'home/Home.tsx',
+      'home/dayLines.ts',
       'modules/planner/manifest.ts',
       'modules/planner/today.ts',
       'modules/todos/widgets/NextWidget.tsx',

@@ -371,6 +371,17 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.keyboard.press('Escape');
     });
 
+    test('calendar on the phone: „Monat wählen“ (QA 8 K2)', async ({ page }) => {
+      await page.setViewportSize({ width: 412, height: 915 });
+      await page.clock.install({ time: new Date('2026-09-29T10:00:00') });
+      await page.goto('/calendar?view=month&date=2026-09-29');
+      await page.getByRole('button', { name: /September 2026/ }).click();
+      const sheet = page.getByRole('dialog', { name: 'Monat wählen' });
+      await expect(sheet.getByTestId('pick-month')).toHaveCount(12);
+      await audit(page, `calendar month picker (${scheme})`);
+      await page.keyboard.press('Escape');
+    });
+
     test('card „Geld“: figure, after recording, the sheet, values hidden', async ({ page }) => {
       await page.addInitScript(() => localStorage.setItem('tm-home-view', 'all'));
       // Finanzen creates its first account when it opens; with nothing booked the empty state carries the page (QA 7 E4:

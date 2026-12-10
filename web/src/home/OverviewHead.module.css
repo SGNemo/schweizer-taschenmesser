@@ -167,3 +167,40 @@
     margin-inline-start: auto;
   }
 }
+/* The morning lines of „Kurz“ (QA 8 T2): under the date and weather, one link per line – a small label and plain text,
+   no icon, no colour of its own; each line at least the touch size, at most two rows (the rest is cut with "…"). */
+.lines {
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-height: var(--touch);
+  padding-block: var(--space-2);
+  box-sizing: border-box;
+  color: var(--text);
+  text-decoration: none;
+  font-variant-numeric: var(--font-num);
+}
+.line:hover .lineText {
+  text-decoration: underline;
+}
+.lineLabel {
+  flex: 0 0 4.5rem;
+  font-size: var(--text-caps);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--page-ink-caps, var(--text-muted));
+}
+.lineText {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}

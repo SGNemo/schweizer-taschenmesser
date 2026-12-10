@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
 import { getManifest } from '@/core/modules/registry';
 import type { ModuleManifest } from '@/core/modules/types';
@@ -26,6 +26,7 @@ describe('home layout storage', () => {
       hidden: ['finance:balance'],
       sizes: {},
       pinned: [],
+      dayLines: true,
       dense: true,
       stats: true,
     });
@@ -35,6 +36,7 @@ describe('home layout storage', () => {
       hidden: [],
       sizes: {},
       pinned: [],
+      dayLines: true,
     });
     expect(await settingsRepo.get(HOME_SCOPE)).toMatchObject({ sizes: { 'todos:next': 'l' } });
   });
@@ -46,6 +48,7 @@ describe('home layout storage', () => {
       hidden: ['finance:balance'],
       sizes: {},
       pinned: [],
+      dayLines: true,
     });
     expect(await settingsRepo.get(HOME_SCOPE)).toBeUndefined();
 
@@ -55,6 +58,7 @@ describe('home layout storage', () => {
       hidden: ['finance:balance'],
       sizes: { 'todos:next': 'l' },
       pinned: [],
+      dayLines: true,
     });
     expect(await settingsRepo.get('dashboard')).toMatchObject({ hidden: ['finance:balance'] });
   });
@@ -62,10 +66,16 @@ describe('home layout storage', () => {
   it('resets to the defaults without touching other records', async () => {
     await updateLayout({ order: ['a:b'], hidden: ['c:d'], sizes: { 'a:b': 'm' } });
     await resetLayout();
-    expect(await loadLayout()).toEqual({ order: [], hidden: [], sizes: {}, pinned: [] });
+    expect(await loadLayout()).toEqual({
+      order: [],
+      hidden: [],
+      sizes: {},
+      pinned: [],
+      dayLines: true,
+    });
   });
 
-  it('adds pinning to a record from an older build without losing any field (migration)', async () => {
+  it('adds pinning and the head lines (default on) to a record from an older build without losing any field (migration)', async () => {
     // As written before `pinned` existed: three fields only.
     await settingsRepo.upsert(HOME_SCOPE, {
       order: ['todos:next', 'finance:balance'],
@@ -77,6 +87,7 @@ describe('home layout storage', () => {
       hidden: ['notes:recent'],
       sizes: { 'todos:next': 'm' },
       pinned: [],
+      dayLines: true,
     });
 
     await updateLayout({ pinned: ['finance:balance'] });
@@ -85,6 +96,7 @@ describe('home layout storage', () => {
       hidden: ['notes:recent'],
       sizes: { 'todos:next': 'm' },
       pinned: ['finance:balance'],
+      dayLines: true,
     });
   });
 
@@ -234,5 +246,154 @@ describe('„Mehr anzeigen“ in „Ruhig“ (QA 8 T1)', () => {
       'aria-expanded',
       'false',
     );
+  });
+});
+
+describe('„Der Tag im Kopf“: the morning lines of „Kurz“ (QA 8 T2)', () => {
+  const mod = (id: string, enabled = true) => ({
+    id,
+    enabled,
+    dataPolicy: null,
+    createdAt: 1,
+    updatedAt: 1,
+    deviceId: 't',
+    deletedAt: null,
+    _f: {},
+  });
+  const task = { listId: 'inbox', done: false, priority: 0, order: 0 };
+
+  beforeEach(async () => {
+    const { setNow } = await import('@/core/time/now');
+    const { eventRepo } = await import('@/modules/calendar/repo');
+    const { taskRepo } = await import('@/modules/todos/repo');
+    for (const t of ['calendar_event', '_modules']) await db.table(t).clear();
+    setNow(() => new Date(2026, 11, 8, 7, 30).getTime());
+    await db.table('_modules').bulkPut([mod('calendar'), mod('todos')]);
+    await eventRepo.create({
+      title: 'Zahnarzt',
+      allDay: false,
+      startDate: '2026-12-08',
+      startTime: '08:00',
+      endTime: '09:00',
+    } as never);
+    await eventRepo.create({
+      title: 'Medikament nehmen',
+      kind: 'reminder',
+      allDay: false,
+      startDate: '2026-12-09',
+      startTime: '08:00',
+    } as never);
+    await eventRepo.create({
+      title: 'Physio',
+      allDay: false,
+      startDate: '2026-12-09',
+      startTime: '09:00',
+      endTime: '10:00',
+    } as never);
+    await taskRepo.create({ ...task, title: 'Recherche', dueDate: '2026-12-06' });
+    await taskRepo.create({ ...task, title: 'Lesen', dueDate: '2026-12-07' });
+    // due today: „Jetzt dran“ picks it first, so „Fällig“ does not name it
+    await taskRepo.create({ ...task, title: 'Steuer', dueDate: '2026-12-08' });
+  });
+
+  afterEach(async () => {
+    const { setNow } = await import('@/core/time/now');
+    setNow();
+  });
+
+  async function drawHome() {
+    const { Home } = await import('./Home');
+    const { useUiStore } = await import('@/stores/ui');
+    useUiStore.setState({ homeView: 'calm', homeEditing: false });
+    return render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>,
+    );
+  }
+  const head = () => screen.findByTestId('head-lines', {}, { timeout: 8000 });
+
+  it('three lines under the date, each one link; the card and the strip say nothing twice', async () => {
+    await drawHome();
+    const lines = await head();
+    const links = lines.querySelectorAll('a');
+    expect([...links].map((a) => a.getAttribute('href'))).toEqual([
+      '/calendar?view=day&date=2026-12-08',
+      '/todos',
+      '/calendar?view=day&date=2026-12-09',
+    ]);
+    expect(screen.getByTestId('head-line-today')).toHaveTextContent(
+      /^Heutein 30 Min · 08:00 Zahnarzt$/,
+    );
+    expect(screen.getByTestId('head-line-due')).toHaveTextContent(
+      /^FälligRecherche \(seit 2 Tagen\) · Lesen \(seit 1 Tag\)$/,
+    );
+    // the appointment before the medication reminder
+    expect(screen.getByTestId('head-line-tomorrow')).toHaveTextContent(
+      /^Morgen09:00 Physio · 1 weitere$/,
+    );
+    expect(lines.querySelector('svg, img')).toBeNull();
+    // „Jetzt dran“ names „Steuer“; the card leaves out its appointments and „in n Min“
+    expect(await screen.findByTestId('next-card', {}, { timeout: 8000 })).toHaveTextContent(
+      'Steuer',
+    );
+    expect(screen.queryByTestId('today-appointments')).toBeNull();
+    expect(screen.queryByTestId('today-until')).toBeNull();
+    // the strip leaves out the ToDo entry and the next appointment
+    expect(screen.queryByText(/ToDos für heute/)).toBeNull();
+    expect(screen.queryByText(/Zahnarzt/, { selector: '[data-testid="attention"] *' })).toBeNull();
+  });
+
+  it('the switch off: the page as before – no lines, the card names the appointment, the strip the ToDos', async () => {
+    await updateLayout({ dayLines: false });
+    await drawHome();
+    expect(await screen.findByTestId('next-card', {}, { timeout: 8000 })).toBeInTheDocument();
+    expect(await screen.findByTestId('today-until', {}, { timeout: 8000 })).toHaveTextContent(
+      'Zahnarzt',
+    );
+    expect(await screen.findByTestId('attention', {}, { timeout: 8000 })).toHaveTextContent(
+      '3 ToDos für heute',
+    );
+    expect(screen.queryByTestId('head-lines')).toBeNull();
+  });
+
+  it('with the agenda added to „Kurz“ only „Fällig“ stays a line', async () => {
+    const { AGENDA_KEY } = await import('./attentionFold');
+    await updateLayout({ pinned: [AGENDA_KEY] });
+    await drawHome();
+    await head();
+    expect(screen.getByTestId('head-line-due')).toBeInTheDocument();
+    expect(screen.queryByTestId('head-line-today')).toBeNull();
+    expect(screen.queryByTestId('head-line-tomorrow')).toBeNull();
+  });
+
+  it('the ToDos off: no line „Fällig“; the calendar off: no line „Heute“ or „Morgen“', async () => {
+    await db.table('_modules').put(mod('todos', false));
+    const first = await drawHome();
+    await head();
+    expect(screen.getByTestId('head-line-today')).toBeInTheDocument();
+    expect(screen.queryByTestId('head-line-due')).toBeNull();
+    first.unmount();
+
+    await db.table('_modules').bulkPut([mod('todos'), mod('calendar', false)]);
+    await drawHome();
+    // the module states arrive live
+    expect(await screen.findByTestId('head-line-due', {}, { timeout: 8000 })).toBeInTheDocument();
+    await vi.waitFor(() => expect(screen.queryByTestId('head-line-today')).toBeNull());
+    expect(screen.queryByTestId('head-line-tomorrow')).toBeNull();
+  });
+
+  it('the switch sits under „Anpassen“ → „Karten“, on by default, and writes the synced layout', async () => {
+    const user = (await import('@testing-library/user-event')).default.setup();
+    const { useUiStore } = await import('@/stores/ui');
+    await drawHome();
+    await head();
+    useUiStore.setState({ homeEditing: true });
+    await user.click(await screen.findByRole('button', { name: 'Karten' }));
+    const toggle = await screen.findByRole('switch', { name: /Der Tag im Kopf/ });
+    expect(toggle).toBeChecked();
+    await user.click(toggle);
+    await vi.waitFor(async () => expect((await loadLayout()).dayLines).toBe(false));
+    expect(await settingsRepo.get(HOME_SCOPE)).toMatchObject({ dayLines: false });
   });
 });
