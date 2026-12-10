@@ -99,7 +99,11 @@ test('dragging the window redraws the scene pictures without rebuilding them, in
   await page.goto('/');
   await expect(page.locator('main h1')).toBeVisible();
   await expect(page.getByTestId(/^widget-/).first()).toBeVisible();
-  await page.getByRole('button', { name: /^Mehr anzeigen · \d+ Karten$/ }).click();
+  // the panorama belongs to „Ausführlich“; „Mehr anzeigen“ no longer switches the view (QA 8 T1)
+  await page
+    .getByRole('group', { name: 'Übersicht' })
+    .getByRole('button', { name: 'Ausführlich' })
+    .click();
   await expect(page.getByTestId('widget-finance:balance')).toBeVisible();
   await expect(page.locator('[data-settling]')).toHaveCount(0);
   // the pictures follow once the page stands (`hold.ts`)

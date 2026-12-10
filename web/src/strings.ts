@@ -2455,6 +2455,7 @@ export const de = {
   },
   homeEdit: {
     showMore: (n: number) => (n === 1 ? 'Mehr anzeigen · 1 Karte' : `Mehr anzeigen · ${n} Karten`),
+    showLess: 'Weniger anzeigen',
     pinStart: 'Karte hinzufügen…',
     pin: (title: string) => `${title} hinzufügen`,
     unpin: (title: string) => `${title} entfernen`,

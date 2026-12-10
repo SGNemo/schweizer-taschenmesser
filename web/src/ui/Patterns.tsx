@@ -180,19 +180,27 @@ export function Segmented<T extends string>({
   value,
   options,
   onChange,
+  touch = false,
 }: {
   label: string;
   value: T;
   /** `testId`: a hook for the end-to-end tests on that option's button. */
   options: readonly { value: T; label: string; testId?: string }[];
   onChange: (value: T) => void;
+  /** A switch that is the page's own control (the overview's view): every option is a full 44 px target. */
+  touch?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const labels = options.map((o) => o.label).join('|');
   // The edge fade of the phone's row is drawn only while the row overflows (`.segment[data-overflow]`).
   useOverflowMark(box, labels);
   return (
-    <div ref={box} className={styles.segment} role="group" aria-label={label}>
+    <div
+      ref={box}
+      className={touch ? `${styles.segment} ${styles.segmentTouch}` : styles.segment}
+      role="group"
+      aria-label={label}
+    >
       {options.map((o) => (
         <button
           key={o.value}

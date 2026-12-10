@@ -227,6 +227,10 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const homeView = useUiStore((s) => s.homeView);
   const setHomeView = useUiStore((s) => s.setHomeView);
   const calm = homeView === 'calm' && !editing && !cockpit;
+  // „Mehr anzeigen“ in „Ruhig“ (QA 8 D1, R1): the other cards open below the button for this visit – not stored, not
+  // synced, and it never writes the view (only the switch on the page does). A reload is „Ruhig“ closed again.
+  const [more, setMore] = useState(false);
+  const expanded = calm && more;
   // „Noch einzurichten“ (QA round 7 H1): widgets that say they are not set up yet (`WidgetDef.setup`) stand in one row
   // under the cards instead of as an empty card – on the overview outside the edit mode; the cockpit keeps its cards.
   const probed = cockpit ? [] : ordered.filter((e) => e.setup && !layout.hidden.includes(e.key));
@@ -250,11 +254,14 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     setSetupStates(setupAnswers.current);
   }, []);
   const setupKnown = probed.every((e) => setupStates[e.key] !== undefined);
-  // only „Ausführlich“ has the row; „Ruhig“ keeps a card the person pinned there as a card
-  const notSetUp = (key: string) => !editing && !calm && !!setupStates[key];
   const hiddenByUser = ordered.filter((e) => layout.hidden.includes(e.key));
   // Keys the calm view may show; a Heute card the user hid lets the month card stand in.
   const available = ordered.filter((e) => !layout.hidden.includes(e.key)).map((e) => e.key);
+  // „Ausführlich“ and the opened „Ruhig“ have the row; closed „Ruhig“ (and a card the person pinned there) keeps a card
+  const notSetUp = (key: string) =>
+    !editing &&
+    (!calm || (expanded && !isCalmVisible(key, layout, available))) &&
+    !!setupStates[key];
   // What is on the page beside the widgets (never while editing: the edit mode shows the cards only).
   const view: HomeView = calm ? 'calm' : 'all';
   const agendaOn = !editing && isAgendaVisible(layout, view);
@@ -312,15 +319,24 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
           (e) =>
             !layout.hidden.includes(e.key) &&
             !notSetUp(e.key) &&
-            (!calm || isCalmVisible(e.key, layout, available)),
+            (!calm || expanded || isCalmVisible(e.key, layout, available)),
         );
   const manifestOf = new Map(availableManifests().map((m) => [m.id, m]));
   // "Ausführlich" in sections (QA round 7 H2): row 1 ("Heute", "Noch frei"), then one section per area; the saved order
   // is only shown grouped (the order inside an area stays). The fold state is this device's (areaSections.ts).
-  const sectioned = !calm && !cockpit;
+  // Opened „Ruhig“: the calm cards stay in front, in place; the rest follows below the button in its areas.
+  const sectioned = (!calm && !cockpit) || expanded;
   const [foldStored, setFoldStored] = useState(readSectionState);
+  const calmLead = expanded ? shownAll.filter((e) => isCalmVisible(e.key, layout, available)) : [];
+  const calmLeadKeys = new Set(calmLead.map((e) => e.key));
   const grouped = sectioned
-    ? groupByArea(shownAll, (e) => manifestOf.get(e.moduleId)?.area)
+    ? (() => {
+        const g = groupByArea(
+          expanded ? shownAll.filter((e) => !calmLeadKeys.has(e.key)) : shownAll,
+          (e) => manifestOf.get(e.moduleId)?.area,
+        );
+        return { front: [...calmLead, ...g.front], sections: g.sections };
+      })()
     : undefined;
   const sectionOpen = grouped
     ? openSections(
@@ -345,7 +361,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
       ? 'front'
       : (manifestOf.get(ordered.find((e) => e.key === key)?.moduleId ?? '')?.area ?? 'other');
   const setupItems: SetupRowItem[] =
-    blocksReady && !calm && !editing && !cockpit
+    blocksReady && (!calm || expanded) && !editing && !cockpit
       ? ordered.flatMap((e) => {
           const step = layout.hidden.includes(e.key) ? null : setupStates[e.key];
           const m = manifestOf.get(e.moduleId);
@@ -354,11 +370,11 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
             : [];
         })
       : [];
-  const unsetCount = ordered.filter(
-    (e) => !layout.hidden.includes(e.key) && notSetUp(e.key),
+  // the cards „Mehr anzeigen“ holds back (closed „Ruhig“ shows no row, so every one of them counts)
+  const calmCardCount = ordered.filter(
+    (e) => !layout.hidden.includes(e.key) && isCalmVisible(e.key, layout, available),
   ).length;
-  const folded =
-    calm && blocksReady ? ordered.length - hiddenByUser.length - unsetCount - shown.length : 0;
+  const folded = calm && blocksReady ? ordered.length - hiddenByUser.length - calmCardCount : 0;
   // One answer to "which block lists what", read by the strip and by the "Heute" card (never while editing:
   // the edit mode shows the cards only).
   const cardShown = cardLists && shown.some((e) => e.key === TODAY_KEY);
@@ -371,7 +387,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     (e) =>
       e.moduleId === 'weather' &&
       !layout.hidden.includes(e.key) &&
-      (!calmView || isCalmVisible(e.key, layout, available)),
+      (!calmView || more || isCalmVisible(e.key, layout, available)),
   );
   // Build-up in grid order (decision "Overview builds up in grid order"): first as many cards as the grid has
   // columns, once "Jetzt wichtig" and the agenda stand; when those show, all others mount and show together once
@@ -438,7 +454,8 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     cockpit ? styles.cockpit : '',
     grouped ? styles.sectioned : '',
     cockpit && layout.dense ? styles.dense : '',
-    calm && shown.length === 1 ? styles.single : '',
+    calm && (expanded ? calmLead.length : shown.length) === 1 ? styles.single : '',
+    expanded ? styles.opened : '',
   ].join(' ');
   // The frame's rows of layout steps (`Home.module.css`): the calm view's reading column, the dense cockpit's or the
   // standard ones.
@@ -462,6 +479,14 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
+
+  // A change of view starts at the top of the page (QA 8 D1): the other view is another page.
+  function changeView(view: (typeof HOME_VIEWS)[number]) {
+    setHomeView(view);
+    setMore(false);
+    document.getElementById('main')?.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0 });
+  }
 
   function onDragEnd({ active, over }: DragEndEvent) {
     if (!over || active.id === over.id) return;
@@ -525,6 +550,32 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
       }
     />
   );
+
+  // The setup line stands under the card „Heute“ (row 1), not above the day; the row of „Mehr anzeigen“ stays
+  // right under the calm cards. Both are full-width rows of the grid, so they keep their place when the rest opens.
+  const frontKeys = grouped ? grouped.front.filter((e) => mountedKeys.has(e.key)) : [];
+  const leadCards = expanded ? frontKeys.filter((e) => calmLeadKeys.has(e.key)) : frontKeys;
+  const restFront = expanded ? frontKeys.filter((e) => !calmLeadKeys.has(e.key)) : [];
+  const setupLine = !cockpit && blocksReady && !staged ? <ChecklistCard key="setup-line" /> : null;
+  // Not between the two steps: the second would push it down.
+  const moreRow =
+    calm && folded > 0 && !staged ? (
+      <div key="more-row" className={styles.moreRow} data-testid="home-calm-more">
+        <Button
+          variant="secondary"
+          aria-expanded={more}
+          onClick={() => setMore((m) => !m)}
+          data-testid="home-calm-toggle"
+        >
+          {more ? t.homeEdit.showLess : t.homeEdit.showMore(folded)}
+        </Button>
+        {/* Ü13 (QA round 7): a button, not a bare line of text */}
+        <Button variant="secondary" onClick={() => setEditing(true)} data-testid="home-calm-add">
+          <Icon name="plus" size={18} />
+          {t.homeEdit.pinStart}
+        </Button>
+      </div>
+    ) : null;
 
   const editTools =
     entries.length > 0 && editing ? (
@@ -597,7 +648,8 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
                       value: v,
                       label: t.settings.homeViewOptions[v],
                     }))}
-                    onChange={setHomeView}
+                    onChange={changeView}
+                    touch
                   />
                 )}
                 {editing ? (
@@ -625,7 +677,6 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
       {cockpit ? null : (
         <>
           <WelcomeCard />
-          <ChecklistCard />
           {!editing ? <ResumeCard /> : null}
         </>
       )}
@@ -671,7 +722,10 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
                       section): a card keeps its instance when the sections come or go (cockpit, "Ruhig"). */}
                   {grouped
                     ? [
-                        ...grouped.front.filter((e) => mountedKeys.has(e.key)).map(renderCard),
+                        ...leadCards.map(renderCard),
+                        setupLine,
+                        moreRow,
+                        ...restFront.map(renderCard),
                         ...grouped.sections.flatMap((x) => {
                           const cards = x.entries.filter((e) => mountedKeys.has(e.key));
                           // a heading shows with its cards, or once the page is complete (no late shift)
@@ -691,27 +745,13 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
                           ];
                         }),
                       ]
-                    : mounted.map(renderCard)}
+                    : [...mounted.map(renderCard), setupLine, moreRow]}
                 </div>
               </SortableContext>
             </HiddenWidgetsContext.Provider>
           </OverviewBlocksContext.Provider>
         </DndContext>
       )}
-
-      {/* Not between the two steps: the second would push it down. */}
-      {calm && folded > 0 && !staged ? (
-        <div className={styles.moreRow} data-testid="home-calm-more">
-          <Button variant="secondary" onClick={() => setHomeView('all')}>
-            {t.homeEdit.showMore(folded)}
-          </Button>
-          {/* Ü13 (QA round 7): a button, not a bare line of text */}
-          <Button variant="secondary" onClick={() => setEditing(true)} data-testid="home-calm-add">
-            <Icon name="plus" size={18} />
-            {t.homeEdit.pinStart}
-          </Button>
-        </div>
-      ) : null}
 
       {setupItems.length > 0 && !staged ? (
         <div className={styles.after}>
