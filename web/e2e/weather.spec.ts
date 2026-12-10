@@ -348,6 +348,46 @@ test.describe('Weather module', () => {
     await expect(page.getByText('nicht erreichbar')).toHaveCount(0);
   });
 
+  test('the service out of reach: the error card instead of an empty head, "Erneut versuchen" loads again (QA round 8, O2)', async ({
+    page,
+  }) => {
+    await mockWeather(page);
+    // Routes registered later win: the forecast cannot be reached, nothing is stored.
+    await page.route('**://api.open-meteo.com/**', (route) => route.abort());
+    await choosePlace(page);
+    await ready(page, '/weather');
+    const card = page.getByTestId('weather-error');
+    await expect(card).toContainText('Der Wetterdienst antwortet gerade nicht.');
+    await expect(card).toContainText('Versuch es in ein paar Minuten erneut.');
+    await expect(page.getByTestId('weather-now-pending')).toHaveCount(0);
+    // The rating hint explains a forecast: without one it is not there.
+    await expect(page.getByText('Gut, wenn nichts dagegen spricht.', { exact: false })).toHaveCount(0);
+    // The service is back: one click asks at once (no waiting for the next try).
+    await page.unroute('**://api.open-meteo.com/**');
+    await mockWeather(page);
+    await card.getByRole('button', { name: 'Erneut versuchen' }).click();
+    await expect(page.getByTestId('weather-hours')).toBeVisible();
+    await expect(page.getByTestId('weather-error')).toHaveCount(0);
+  });
+
+  test('offline with an old forecast: the card names its time, the forecast stays below (QA round 8, O2)', async ({
+    page,
+  }) => {
+    await mockWeather(page);
+    await choosePlace(page);
+    await ready(page, '/weather');
+    await expect(page.getByTestId('weather-hours')).toBeVisible();
+    await page.clock.setFixedTime(new Date('2026-09-29T12:00:00'));
+    await page.context().setOffline(true);
+    // The weather clock's beat (as on every tick): the page looks again and finds the device offline.
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    const card = page.getByTestId('weather-error');
+    await expect(card).toContainText('Ohne Internet bleibt es beim Stand von 10:00.');
+    await expect(card).toContainText('Prüf die Verbindung und versuch es dann erneut.');
+    await expect(page.getByTestId('weather-hours')).toBeVisible();
+    await page.context().setOffline(false);
+  });
+
   test('the settings credit Open-Meteo (CC BY 4.0)', async ({ page }) => {
     await ready(page, '/settings/connections');
     const credit = page.getByTestId('weather-attribution');

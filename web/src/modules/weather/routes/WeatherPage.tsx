@@ -4,7 +4,7 @@ import { now } from '@/core/time/now';
 import { settingsPath } from '@/core/settings/registry/paths';
 import { useHeadReady } from '@/core/shell/heroContext';
 import { dayRows, hourRows, hoursOf, placeNowIso } from '@/core/weather/logic';
-import { dateTimeFormat } from '@/core/i18n/format';
+import { dateTimeFormat, formatTimestamp } from '@/core/i18n/format';
 import { moonNow } from '@/core/sky/moonDay';
 import { conditionId } from '@/core/weather/scene';
 import type { DayRow, Forecast, HourRow } from '@/core/weather/api';
@@ -19,7 +19,7 @@ import { PlaceSearch } from '@/core/weather/PlaceSearch';
 import { withoutReplaced } from '@/core/weather/warningsOfficial';
 import { tWeather } from '@/strings.weather';
 import { tWeatherPage } from '@/strings.weatherPage';
-import { Button, Card, EmptyState, PageTitle, PHONE_QUERY, useMediaQuery } from '@/ui';
+import { Button, Card, EmptyState, ErrorState, PageTitle, PHONE_QUERY, useMediaQuery } from '@/ui';
 import { DaySpans } from '../components/DaySpans';
 import { DayStepper } from '../components/DayStepper';
 import { localDate } from '../components/parts';
@@ -74,7 +74,7 @@ export default function WeatherPage() {
   const [params] = useSearchParams();
   const requested = Number(params.get('place') ?? 0) || 0;
   const [settings] = useWeatherSettings();
-  const { index, places, weather, loading } = useViewedForecast(requested);
+  const { index, places, weather, loading, failed, retry } = useViewedForecast(requested);
   // The hint above the head comes with the forecast: the frame paints head and page once the first read is back
   // (`identity.firstRead`, at most 0.6 s), so the hint never pushes them down (0b-8). Nothing to wait for when
   // `loading` is false (no place, switched off, offline, or the request answered or failed): no forecast will come.
@@ -184,6 +184,19 @@ export default function WeatherPage() {
     );
   }
 
+  // QA round 8 (O2): no new forecast can come (offline or the service failed) and none or only an old one is there:
+  // the shared error card says so, with the time of the last forecast when one is kept below it, and asks again.
+  const broken = isWeatherActive(settings) && failed && !loading && (!weather || weather.stale);
+  const errorCard = broken ? (
+    <div className={styles.errorCard}>
+      <ErrorState
+        testId="weather-error"
+        title={errorTitle(tp, offline, weather?.at)}
+        hint={offline ? tp.errorOfflineHint : tp.errorFailedHint}
+        onRetry={retry}
+      />
+    </div>
+  ) : null;
   const hours = weather ? hourRows(weather.forecast, nowIso) : [];
   const ready = !!weather?.forecast.hours && !!weather.forecast.days;
   const soon = weather && !weather.stale && isNow ? rainSoon(weather.forecast, nowIso) : null;
@@ -250,7 +263,16 @@ export default function WeatherPage() {
         />
       ) : loading ? (
         <WeatherHeroPending />
-      ) : null}
+      ) : (
+        // Nothing to show in the head (switched off, offline, failed): the clock's calm sky in the low stage of the
+        // empty page, never an empty block of colour (QA round 8, O2).
+        <>
+          <WeatherSceneDefault />
+          <HeroSlot area="extra">
+            <span hidden data-low-stage="" />
+          </HeroSlot>
+        </>
+      )}
       <div className={styles.placeRow}>
         <PlaceChips index={index} places={places} />
         {weather && offered.length > 0 ? (
@@ -275,18 +297,15 @@ export default function WeatherPage() {
         ) : null}
         {belowWarnings.length > 0 ? <WarningNotice warnings={belowWarnings} today={today} /> : null}
       </div>
+      {errorCard}
       {!weather ? (
-        <p className={styles.loading} role="status">
-          {/* Nothing is coming: switched off or offline says so (the settings link is in the foot); otherwise
-              the request failed (it is asked again later). */}
-          {loading
-            ? tx.previewLoading
-            : !isWeatherActive(settings)
-              ? tp.switchedOff
-              : offline
-                ? tp.offline
-                : tx.unavailable}
-        </p>
+        // Nothing is coming: switched off says so (the settings link is in the foot); offline or a failed request is
+        // the error card above.
+        loading || !isWeatherActive(settings) ? (
+          <p className={styles.loading} role="status">
+            {loading ? tx.previewLoading : tp.switchedOff}
+          </p>
+        ) : null
       ) : (
         <div className={styles.layout} data-testid="weather-preview">
           <div className={styles.main}>
@@ -385,7 +404,8 @@ export default function WeatherPage() {
       {/* The foot comes with the forecast: under a loading line it would be pushed down when the forecast arrives. */}
       {weather || !loading ? (
         <>
-          <p className={styles.foot}>{tx.ratingHint}</p>
+          {/* The rating explains the forecast's day marks: without a forecast it would explain nothing (T4-O2). */}
+          {weather ? <p className={styles.foot}>{tx.ratingHint}</p> : null}
           <p className={styles.foot}>
             <Link to={SETTINGS}>{tx.settings}</Link>
           </p>
@@ -399,6 +419,22 @@ export default function WeatherPage() {
       ) : null}
     </>
   );
+}
+
+/** The error card's first sentence: what did not work, with the time of the forecast still shown below it. */
+function errorTitle(
+  tp: ReturnType<typeof tWeatherPage.get>,
+  offline: boolean,
+  at: number | undefined,
+): string {
+  if (at === undefined) return offline ? tp.errorOfflineTitle : tp.errorFailedTitle;
+  // Today the time is enough; an older forecast names its day too.
+  const sameDay = new Date(at).toDateString() === new Date(now()).toDateString();
+  const time = formatTimestamp(
+    at,
+    sameDay ? { timeStyle: 'short' } : { dateStyle: 'medium', timeStyle: 'short' },
+  );
+  return offline ? tp.errorStaleOffline(time) : tp.errorStaleFailed(time);
 }
 
 /** The live region's sentence for a moment (COPY §4). */

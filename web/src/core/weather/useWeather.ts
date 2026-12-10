@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { now } from '@/core/time/now';
 import { fetchForecast, type Forecast } from './api';
 import {
   cacheKey,
   CACHE_VERSION,
+  clearTried,
   isFresh,
   isStale,
   noteTried,
@@ -71,6 +72,13 @@ export function useWeather(needsPreview = false): WeatherView | undefined {
 export function useWeatherRequest(needsPreview = false): {
   view: WeatherView | undefined;
   coming: boolean;
+  /**
+   * No new forecast can come now: the device is offline or the last request of this place failed (QA round 8, O2).
+   * The weather page shows its error card then, over the last stored value if there is one. False while `retry` runs.
+   */
+  failed: boolean;
+  /** "Erneut versuchen": asks at once, also when the browser thinks it is offline and a failure was just noted. */
+  retry: () => void;
 } {
   const [settings] = useWeatherSettings();
   const [fetched, setFetched] = useState<{
@@ -106,8 +114,22 @@ export function useWeatherRequest(needsPreview = false): {
     };
   }, []);
   const asked = useRef<string | undefined>(undefined);
+  // "Erneut versuchen": the next run of the effect asks once whatever the browser says about the network.
+  const force = useRef(false);
+  const [round, setRound] = useState(0);
+  const [retrying, setRetrying] = useState(false);
+  const retry = useCallback(() => {
+    clearTried();
+    asked.current = undefined;
+    force.current = true;
+    setFailedKey(undefined);
+    setRetrying(true);
+    setRound((r) => r + 1);
+  }, []);
   useEffect(() => {
-    const online = typeof navigator === 'undefined' || navigator.onLine !== false;
+    const forced = force.current;
+    force.current = false;
+    const online = forced || typeof navigator === 'undefined' || navigator.onLine !== false;
     // a hidden page asks nothing; the clock's beat on its return looks again at once
     if (!active || !pageVisible()) return;
     if (!shouldFetch(hit, key, now(), online, readTried(), needsPreview)) return;
@@ -124,8 +146,11 @@ export function useWeatherRequest(needsPreview = false): {
         asked.current = undefined;
         noteTried({ key, at: now() });
         if (mounted.current) setFailedKey(key);
+      })
+      .finally(() => {
+        if (mounted.current) setRetrying(false);
       });
-  }, [active, key, lat, lon, hit, fetched, needsPreview, beat]);
+  }, [active, key, lat, lon, hit, fetched, needsPreview, beat, round]);
 
   // Official warnings of the main place (package 3b): asked with the forecast, on their own key and schedule; nothing
   // leaves the device outside Germany, with the switch off or offline (`refreshOfficial` checks all of it).
@@ -135,18 +160,25 @@ export function useWeatherRequest(needsPreview = false): {
   }, [official, place, lat, lon, fetched]);
 
   const online = typeof navigator === 'undefined' || navigator.onLine !== false;
+  const failed = active && !!place && !retrying && (failedKey === key || !online);
   if (!active || !hit)
     return {
       view: undefined,
+      failed,
+      retry,
       coming:
-        active &&
-        !!place &&
-        pageVisible() &&
-        failedKey !== key &&
-        (inflight?.key === key || shouldFetch(hit, key, now(), online, readTried(), needsPreview)),
+        retrying ||
+        (active &&
+          !!place &&
+          pageVisible() &&
+          failedKey !== key &&
+          (inflight?.key === key ||
+            shouldFetch(hit, key, now(), online, readTried(), needsPreview))),
     };
   return {
     view: { place, forecast: hit.forecast, at: hit.at, stale: isStale(hit.at, now()) },
     coming: false,
+    failed,
+    retry,
   };
 }

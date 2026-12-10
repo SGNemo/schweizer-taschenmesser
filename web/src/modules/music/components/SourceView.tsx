@@ -16,7 +16,7 @@ import { tMusicPage } from '@/strings.musicPage';
 import { tSpotify } from '@/strings.spotify';
 import type { CoverImage } from '@/core/connectors/coverUrl';
 import type { ConnectorContext } from '@/core/connectors/types';
-import { Button, Icon, TextField } from '@/ui';
+import { Button, ErrorState, Icon, TextField } from '@/ui';
 import {
   canEdit,
   canRename,
@@ -42,24 +42,51 @@ import grid from '../routes/music.module.css';
 
 const CONNECTIONS = settingsPath('verbindungen');
 
-type Load<T> = { state: 'loading' } | { state: 'error' } | { state: 'ready'; value: T };
+type Load<T> =
+  { state: 'loading' } | { state: 'error'; retry?: () => void } | { state: 'ready'; value: T };
 
-/** Reads once per `key` while mounted; the value is kept only as long as the view is shown. */
+/**
+ * Reads once per `key` while mounted; the value is kept only as long as the view is shown. A failed read offers
+ * `retry` (the error card's "Erneut versuchen", QA round 8 O2), which reads the same key again.
+ */
 function useLoad<T>(read: (() => Promise<T>) | undefined, key: string): Load<T> {
   const [load, setLoad] = useState<{ key: string; result: Load<T> }>();
+  const [round, setRound] = useState(0);
+  const roundKey = `${key}#${round}`;
   useEffect(() => {
     if (!read) return;
     let alive = true;
     read()
-      .then((value) => alive && setLoad({ key, result: { state: 'ready', value } }))
-      .catch(() => alive && setLoad({ key, result: { state: 'error' } }));
+      .then((value) => alive && setLoad({ key: roundKey, result: { state: 'ready', value } }))
+      .catch(
+        () =>
+          alive &&
+          setLoad({
+            key: roundKey,
+            result: { state: 'error', retry: () => setRound((r) => r + 1) },
+          }),
+      );
     return () => {
       alive = false;
     };
-    // `read` is rebuilt every render; the key says when to read again.
+    // `read` is rebuilt every render; the key (and a retry's round) says when to read again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-  return load && load.key === key ? load.result : { state: 'loading' };
+  }, [roundKey]);
+  return load && load.key === roundKey ? load.result : { state: 'loading' };
+}
+
+/** A list or search that could not be read: the shared error card with what is missing and "Erneut versuchen". */
+function LoadFailed({ title, onRetry }: { title: string; onRetry?: () => void }) {
+  const tm = tMusicPage.use();
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  return (
+    <ErrorState
+      testId="music-list-error"
+      title={title}
+      hint={offline ? tm.errorOfflineHint : tm.errorHint}
+      onRetry={onRetry}
+    />
+  );
 }
 
 function Reconnect({ text }: { text: string }) {
@@ -306,7 +333,7 @@ function ContentView({
     return (
       <>
         {back}
-        <p className={styles.note}>{tx.listFailed}</p>
+        <LoadFailed title={tx.listFailed} onRetry={list.retry} />
       </>
     );
   const { value } = list;
@@ -520,7 +547,7 @@ function ArtistView({ api, view }: { api: PlayerApi; view: Extract<View, { type:
     return (
       <>
         {back}
-        <p className={styles.note}>{tx.listFailed}</p>
+        <LoadFailed title={tx.listFailed} onRetry={page.retry} />
       </>
     );
   const { value } = page;
@@ -590,7 +617,7 @@ function QueueView({ api }: { api: PlayerApi }) {
     `queue:${api.version}`,
   );
   if (q.state === 'loading') return <p className={styles.note}>{tx.loading}</p>;
-  if (q.state === 'error') return <p className={styles.note}>{tx.listFailed}</p>;
+  if (q.state === 'error') return <LoadFailed title={tx.listFailed} onRetry={q.retry} />;
   return (
     <>
       <h3 className={styles.sub}>{tx.queueNow}</h3>
@@ -622,8 +649,8 @@ function SearchView({ api }: { api: PlayerApi }) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Load<SearchResult> | undefined>();
 
-  async function run(e: React.FormEvent) {
-    e.preventDefault();
+  async function run(e?: React.FormEvent) {
+    e?.preventDefault();
     if (!source.search || query.trim().length < 2) return;
     setResults({ state: 'loading' });
     try {
@@ -652,7 +679,9 @@ function SearchView({ api }: { api: PlayerApi }) {
       </form>
       <p className={styles.note}>{tx.searchPrivacy}</p>
       {results?.state === 'loading' ? <p className={styles.note}>{tx.searching}</p> : null}
-      {results?.state === 'error' ? <p className={styles.note}>{tx.searchFailed}</p> : null}
+      {results?.state === 'error' ? (
+        <LoadFailed title={tx.searchFailed} onRetry={() => void run()} />
+      ) : null}
       {found ? (
         found.tracks.length +
           found.playlists.length +
@@ -744,7 +773,7 @@ export function SourceView({ api, view }: { api: PlayerApi; view: View }) {
         {liked.state === 'loading' ? (
           <p className={styles.note}>{tx.loading}</p>
         ) : liked.state === 'error' ? (
-          <p className={styles.note}>{tx.listFailed}</p>
+          <LoadFailed title={tx.listFailed} onRetry={liked.retry} />
         ) : (
           <SongList api={api} items={liked.value} empty={tx.likedNone} />
         )}
@@ -759,7 +788,7 @@ export function SourceView({ api, view }: { api: PlayerApi; view: View }) {
       {recent.state === 'loading' ? (
         <p className={styles.note}>{tx.loading}</p>
       ) : recent.state === 'error' ? (
-        <p className={styles.note}>{tx.listFailed}</p>
+        <LoadFailed title={tx.listFailed} onRetry={recent.retry} />
       ) : (
         <SongList api={api} items={recent.value} empty={tx.recentNone} />
       )}
