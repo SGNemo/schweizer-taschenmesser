@@ -718,8 +718,19 @@ export type NotificationSource = (range: {
   to: number;
 }) => Promise<DueNotification[]>;
 
-/** A block of the overview that lists single things itself: the agenda ("Heute · Morgen · diese Woche") or the "Heute" card. */
-export type AttentionCover = 'agenda' | 'today';
+/**
+ * A block of the overview that lists single things itself: the agenda ("Heute · Morgen · diese Woche"), the "Heute"
+ * card, or the head's morning lines of „Kurz“ (QA 8 T2): `dayLines` = the line „Heute“ names today's appointments,
+ * `dueLine` = the line „Fällig“ names today's ToDo deadlines (`AttentionItem.dueNames`).
+ */
+export type AttentionCover = 'agenda' | 'today' | 'dayLines' | 'dueLine';
+
+/** One ToDo deadline of today or earlier, for the head's line „Fällig“ (QA 8 T2). */
+export interface DueName {
+  title: string;
+  /** Days since the deadline passed; absent = due today. */
+  sinceDays?: number;
+}
 
 /**
  * One entry of the home screen's "Jetzt wichtig" strip. `danger` is only for overdue / exceeded /
@@ -751,6 +762,11 @@ export interface AttentionItem {
    * wait: "2 Budgets fast aufgebraucht". Without it the line shows the title.
    */
   foldSummary?: (n: number) => string;
+  /**
+   * The deadlines of this entry by name, oldest first, without the thing „Jetzt dran“ names (the head's line „Fällig“
+   * of „Kurz“, QA 8 T2). Only the ToDos set it (`todos:today`); never a secret collection.
+   */
+  dueNames?: readonly DueName[];
 }
 
 /** Collects what needs attention now; modules may only read their own data. */
