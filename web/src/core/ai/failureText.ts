@@ -15,7 +15,7 @@ export interface FailureContext {
   model?: string;
   /** `Retry-After` of a rate limit, in ms. */
   retryAfterMs?: number;
-  /** The provider's name, for a next step that names it ("ein Modell von Ollama (lokal)"). */
+  /** The provider's name, for a next step that names it ("ein Modell von Ollama (auf diesem Rechner)"). */
   provider?: string;
   /** The provider is Ollama at this address (`localhost:11434`): "not reachable" says where. */
   ollamaHost?: string;
