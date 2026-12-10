@@ -31,6 +31,67 @@ beforeEach(async () => {
 const opts = { scale: 'small', today: TODAY, afterSeed: false } as const;
 
 describe('seed runner', () => {
+  it('"Mittel" writes the same rows per table as one write per plan did (QA 8, Z8)', async () => {
+    await applySeed({ ...opts, scale: 'medium' });
+    const counts: Record<string, number> = {};
+    for (const t of db.tables) {
+      const n = await t.count();
+      if (n > 0 && !['_meta', '_imports', '_settings'].includes(t.name)) counts[t.name] = n;
+    }
+    // Generated from the runner before Z8 (one transaction set per plan and chunk); the bulk writes keep them.
+    expect(counts).toMatchInlineSnapshot(`
+      {
+        "_modules": 20,
+        "_seeds": 1083,
+        "bookmarks_item": 38,
+        "budgets_budget": 6,
+        "budgets_deposit": 22,
+        "budgets_goal": 4,
+        "calendar_calendar": 2,
+        "calendar_event": 69,
+        "chat_message": 2,
+        "chat_thread": 1,
+        "clock_place": 6,
+        "example_entry": 6,
+        "feeds_feed": 6,
+        "finance_account": 3,
+        "finance_category": 14,
+        "finance_transaction": 78,
+        "fitness_meal": 80,
+        "fitness_session": 29,
+        "fitness_template": 3,
+        "habits_entry": 364,
+        "habits_goal": 4,
+        "invoices_invoice": 24,
+        "lists_item": 30,
+        "lists_list": 4,
+        "maps_place": 8,
+        "maps_route": 4,
+        "notes_note": 13,
+        "notes_notebook": 3,
+        "pantry_item": 14,
+        "people_gift": 12,
+        "people_person": 28,
+        "planner_assignment": 1,
+        "planner_day": 5,
+        "planner_item": 4,
+        "routines_routine": 12,
+        "subscriptions_subscription": 9,
+        "timetrack_client": 2,
+        "timetrack_job": 3,
+        "timetrack_session": 55,
+        "todos_list": 4,
+        "todos_task": 55,
+        "vault_category": 1,
+        "vault_document": 34,
+      }
+    `);
+    const batch = (await db.table('_imports').toArray())[0];
+    expect(batch.records.reduce((n: number, r: { ids: string[] }) => n + r.ids.length, 0)).toBe(
+      (await db.table('_seeds').count()) - (counts._modules ?? 0) - 1,
+    );
+  });
+
   it('removes only seed rows – real data stays', async () => {
     const real = await notes().create({ title: 'Meine echte Notiz', body: '', pinned: false });
     await applySeed(opts);

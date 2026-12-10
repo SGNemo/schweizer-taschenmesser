@@ -127,6 +127,32 @@ export async function enableModule(
 }
 
 /**
+ * `enableModule` for several modules with as few writes as possible: the state rows of modules that never had one go
+ * in ONE transaction. Every write makes the live queries of the open page run again; the test data loader switched
+ * about 40 modules on one by one and the overview re-ran its sources after each (QA 8, Z8). Same steps and order per
+ * module as `enableModule`: back into the default set, state row, migrations, event.
+ */
+export async function enableModules(
+  manifests: readonly ModuleManifest[],
+  database: TaschenmesserDB = defaultDb,
+): Promise<void> {
+  if (manifests.length === 0) return;
+  for (const m of manifests) await putBackIntoDefaults(m.id, database);
+  const repo = stateRepo(database);
+  // A row that exists (also as a tombstone) goes through `upsert`, exactly as `enableModule` does.
+  const existing = await repo.table.bulkGet(manifests.map((m) => m.id));
+  await repo.createMany(
+    manifests
+      .filter((_, i) => existing[i] === undefined)
+      .map((m) => ({ id: m.id, data: { enabled: true, dataPolicy: null } })),
+  );
+  for (const [i, m] of manifests.entries())
+    if (existing[i] !== undefined) await repo.upsert(m.id, { enabled: true, dataPolicy: null });
+  for (const m of manifests) await runMigrations(m, database);
+  for (const m of manifests) await bus.emit('module.enabled', { moduleId: m.id });
+}
+
+/**
  * Switches a module on once, only if the user never chose: a connector that brings a module of its own
  * (Spotify → music) activates it when it is connected. Returns true when it did switch it on.
  *

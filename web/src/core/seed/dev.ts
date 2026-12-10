@@ -8,7 +8,7 @@ import { AUTOMATION_DEFAULTS } from '@/core/automation/settings';
 import { db as defaultDb, type TaschenmesserDB } from '@/core/db/db';
 import { tableName } from '@/core/db/schema';
 import { createCollectionRepo, createRepo } from '@/core/db/repo';
-import { enableModule, loadModuleStates } from '@/core/modules/activation';
+import { enableModules, loadModuleStates } from '@/core/modules/activation';
 import { availableManifests } from '@/core/modules/available';
 import type { ModuleManifest } from '@/core/modules/types';
 import type { ImportBatch } from '@/core/importer/types';
@@ -109,38 +109,77 @@ export function planRows(
   return plan;
 }
 
-async function writePlan(
+/**
+ * Writes every planned row with as few transactions as possible (QA 8, Z8): every commit makes the live queries of the
+ * open page run again, and a write waits for those reads. Reads find the rows that exist already, one write
+ * registers all new rows, one `createMany` per table (and per CHUNK rows) writes them, one write clears their outbox
+ * entries. Same rows as one write per plan and chunk: the first plan that names an id wins.
+ */
+async function writePlans(
   database: TaschenmesserDB,
   batchId: string,
-  write: PlannedWrite,
+  plans: readonly PlannedWrite[],
   recorded: Map<string, Set<string>>,
   onProgress?: (n: number) => void,
 ): Promise<void> {
-  const table = tableName(write.manifest.id, write.collection);
-  const repo = createCollectionRepo(write.manifest, write.collection, database);
-  for (let i = 0; i < write.items.length; i += CHUNK) {
-    // A row that exists already (a person's own day row under a natural id such as the date) is theirs:
-    // neither registered nor overwritten.
-    const slice = write.items.slice(i, i + CHUNK);
-    const present = await database.table(table).bulkGet(slice.map((it) => it.id));
-    const chunk = slice.filter((_, k) => present[k] === undefined);
-    onProgress?.(slice.length - chunk.length);
-    if (chunk.length === 0) {
-      await yieldToUi();
-      continue;
+  const byTable = new Map<string, PlannedWrite>();
+  let repeated = 0;
+  for (const write of plans) {
+    const table = tableName(write.manifest.id, write.collection);
+    const merged = byTable.get(table) ?? { ...write, items: [] };
+    const seen = new Set(merged.items.map((it) => it.id));
+    for (const it of write.items) {
+      if (seen.has(it.id)) {
+        repeated++;
+        continue;
+      }
+      seen.add(it.id);
+      merged.items.push(it);
     }
-    // Registry first: a crash in between leaves registered rows, never un-registered ones that sync.
-    await registry(database).bulkPut(
-      chunk.map((it) => ({ id: seedKey(table, it.id), table, rowId: it.id, batchId })),
-    );
-    await repo.createMany(chunk.map((it) => ({ data: it.data, id: it.id })));
-    await outbox(database).bulkDelete(chunk.map((it) => [table, it.id]));
-    const ids = recorded.get(write.collection + '|' + table) ?? new Set<string>();
-    for (const it of chunk) ids.add(it.id);
-    recorded.set(write.collection + '|' + table, ids);
-    onProgress?.(chunk.length);
-    await yieldToUi();
+    byTable.set(table, merged);
   }
+  // A row that exists already (a person's own day row under a natural id such as the date) is theirs:
+  // neither registered nor overwritten. Reads, all at once: they make no live query run again.
+  const fresh = new Map(
+    await Promise.all(
+      [...byTable].map(async ([table, write]) => {
+        const present = await database.table(table).bulkGet(write.items.map((it) => it.id));
+        return [table, write.items.filter((_, k) => present[k] === undefined)] as const;
+      }),
+    ),
+  );
+  const writing = [...fresh.values()].reduce((n, items) => n + items.length, 0);
+  const total = [...byTable.values()].reduce((n, w) => n + w.items.length, 0);
+  onProgress?.(repeated + total - writing);
+  if (writing === 0) return;
+
+  // Registry first: a crash in between leaves registered rows, never un-registered ones that sync.
+  await registry(database).bulkPut(
+    [...fresh].flatMap(([table, items]) =>
+      items.map((it) => ({ id: seedKey(table, it.id), table, rowId: it.id, batchId })),
+    ),
+  );
+  let sinceYield = 0;
+  for (const [table, items] of fresh) {
+    const write = byTable.get(table)!;
+    const repo = createCollectionRepo(write.manifest, write.collection, database);
+    const ids = recorded.get(write.collection + '|' + table) ?? new Set<string>();
+    for (let i = 0; i < items.length; i += CHUNK) {
+      const chunk = items.slice(i, i + CHUNK);
+      await repo.createMany(chunk.map((it) => ({ data: it.data, id: it.id })));
+      for (const it of chunk) ids.add(it.id);
+      onProgress?.(chunk.length);
+      // Let the page paint the progress (and stay responsive on the large set) every CHUNK rows.
+      if ((sinceYield += chunk.length) >= CHUNK) {
+        sinceYield = 0;
+        await yieldToUi();
+      }
+    }
+    if (ids.size > 0) recorded.set(write.collection + '|' + table, ids);
+  }
+  await outbox(database).bulkDelete(
+    [...fresh].flatMap(([table, items]) => items.map((it) => [table, it.id])),
+  );
 }
 
 export interface ApplyOptions {
@@ -173,14 +212,13 @@ export async function applySeed(opts: ApplyOptions): Promise<SeedState> {
 
   if (opts.prepareApp !== false) {
     const states = await loadModuleStates(manifests, database);
-    for (const m of ordered) {
-      if (states[m.id]) continue;
-      const hadRow = (await database.table('_modules').get(m.id)) !== undefined;
-      await enableModule(m, database);
-      // Switching a module on for the test data is part of the test data: register the new state
-      // row (never one the user had) so it neither syncs nor survives "remove".
-      if (!hadRow) enabledRows.push(m.id);
-    }
+    const off = ordered.filter((m) => !states[m.id]);
+    const had = await database.table('_modules').bulkGet(off.map((m) => m.id));
+    // All at once: switched on one by one, the open page re-ran its live queries after each (QA 8, Z8).
+    await enableModules(off, database);
+    // Switching a module on for the test data is part of the test data: register the new state
+    // row (never one the user had) so it neither syncs nor survives "remove".
+    off.forEach((m, i) => had[i] === undefined && enabledRows.push(m.id));
   }
 
   const batchId = `seed-${newBatchId()}`;
@@ -198,9 +236,13 @@ export async function applySeed(opts: ApplyOptions): Promise<SeedState> {
   if (opts.prepareApp !== false) await seedAutomation(database, batchId);
   const modules = new Map<string, SeedModule>();
   const plans: PlannedWrite[] = [];
-  for (const m of ordered) {
+  // The seed files are separate chunks: fetch them together, not one after the other.
+  const loaded = await Promise.all(
+    ordered.map((m) => (m.seed.none ? undefined : loadSeedModule(m.id))),
+  );
+  for (const [i, m] of ordered.entries()) {
     if (m.seed.none) continue;
-    const mod = await loadSeedModule(m.id);
+    const mod = loaded[i];
     if (!mod) throw new Error(`${m.id}: seed.ts is missing`);
     modules.set(m.id, mod);
     plans.push(
@@ -215,11 +257,9 @@ export async function applySeed(opts: ApplyOptions): Promise<SeedState> {
   const total = plans.reduce((n, p) => n + p.items.length, 0);
   let done = 0;
   const recorded = new Map<string, Set<string>>();
-  for (const write of plans) {
-    await writePlan(database, batchId, write, recorded, (n) =>
-      opts.onProgress?.((done += n), total),
-    );
-  }
+  await writePlans(database, batchId, plans, recorded, (n) =>
+    opts.onProgress?.((done += n), total),
+  );
   if (opts.prepareApp !== false) {
     await completeSetup(database);
     await setChecklistHidden(true, database);
