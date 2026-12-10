@@ -54,8 +54,11 @@ interface Preloadable {
 export function preloadPath(path: string, inner = false): Promise<unknown> {
   const loader = noPreload() ? undefined : loaderFor(path);
   if (!loader) return Promise.resolve();
+  // Never offline: Chromium remembers a failed `import()` for the life of the page, so a hover would break the later
+  // click once back online (`core/net/OnlineChunk.tsx`).
+  const withInner = inner && navigator.onLine;
   return preloadComponent(loader).then((m) =>
-    inner ? (m as { default?: Preloadable } | undefined)?.default?.preload?.() : undefined,
+    withInner ? (m as { default?: Preloadable } | undefined)?.default?.preload?.() : undefined,
   );
 }
 

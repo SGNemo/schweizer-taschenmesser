@@ -44,6 +44,7 @@ describe('side-bar preload', () => {
   });
   afterEach(() => {
     delete (window as unknown as Hooked).__tmNoPreload;
+    vi.restoreAllMocks();
     vi.useRealTimers();
   });
 
@@ -73,6 +74,12 @@ describe('side-bar preload', () => {
     expect(chatView).not.toHaveBeenCalled();
     await preloadPath('/chat', true);
     expect(chatView).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the inner part alone offline (a failed import would stick until a reload)', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    await preloadPath('/chat', true);
+    expect(chatView).not.toHaveBeenCalled();
   });
 
   it('loads the side-bar paths in idle time, three at a time, the next wave once the last one arrived', async () => {
