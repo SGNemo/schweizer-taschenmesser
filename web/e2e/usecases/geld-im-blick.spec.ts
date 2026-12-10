@@ -8,22 +8,22 @@ import { backSettled, dismissNotices } from '../helpers';
  * bookings on a giro and a cash account, a weekly vegetable box as the one repeating booking still due this month.
  * Thursday 2026-11-12 is „today“; every row goes straight into IndexedDB. Measured on the phone (pixel-7, 412 px) and
  * the desktop (desktop-chrome at 1920 × 1080), each from the overview (home). The overview has two views (the switch
- * in its head; `tm-home-view` in localStorage, `'all'` = „Ausführlich“, absent = „Ruhig“, the view of a fresh install).
- * The design counts its paths from „Ausführlich“ and keeps „Ruhig“ at one card, the money card one tap away behind
+ * in its head; `tm-home-view` in localStorage, `'all'` = „Ausführlich“, absent = „Kurz“, the view of a fresh install).
+ * The design counts its paths from „Ausführlich“ and keeps „Kurz“ at one card, the money card one tap away behind
  * „Mehr anzeigen“. So A, B and C are measured twice: `taps` from „Ausführlich“ (seeded in localStorage, nothing
- * tapped to get there) and `tapsFromCalm`, the same path from „Ruhig“ with the tap on „Mehr anzeigen“ counted where the
+ * tapped to get there) and `tapsFromCalm`, the same path from „Kurz“ with the tap on „Mehr anzeigen“ counted where the
  * path needs it (A today goes through „Neu“, which needs no fold opened). „Mehr anzeigen“ switches the view to
  * „Ausführlich“ and stores it; whether it stays open after a reload is measured in B (`moreStaysOpen`,
- * `MORE_STAYS_OPEN`). D and E start from „Ruhig“:
+ * `MORE_STAYS_OPEN`). D and E start from „Kurz“:
  *  - A „Ausgabe 12,90 € eintragen“: the shortest way that stores the expense – the amount field of the overview's card
  *    „Geld“ plus Enter once that card exists (the design), else today's global „Neu“,
- *  - B „Was ist heute frei?“: the designed card „Geld“ (label „Noch frei“, switch on „Heute“) counts as „ja“; without it
+ *  - B „Was ist heute frei?“: the designed card „Finanzen“ (label „Noch frei“, switch on „Heute“) counts as „ja“; without it
  *    the word „nicht möglich“, and measured is the nearest figure, „Frei bis Monatsende“ (the month card),
- *  - C „Kann ich mir 60 € leisten?“: the entry „Passt das?“ on the card „Geld“ (package 2) counts as „ja“; measured is
+ *  - C „Kann ich mir 60 € leisten?“: the entry „Passt das?“ on the card „Finanzen“ (package 2) counts as „ja“; measured is
  *    opening it and typing 60 up to the answer; „Wofür?“ then brings the Freizeit budget row (checked, not counted),
  *  - D „Kontoauszug einlesen“: a CSV of six rows (two of them bookings already stored) through today's import up to
  *    the bookings being saved; `duplicates` = rows the preview names as already there,
- *  - E „Was zählt Noch frei?“: the figure the card „Geld“ shows, held against candidate formulas built from the
+ *  - E „Was zählt Noch frei?“: the figure the card „Finanzen“ shows, held against candidate formulas built from the
  *    seed; `FREE_INCLUDES` names what it contains, asserted (a package that changes the formula updates it).
  * Per path the script counts `taps` (and for A–C `tapsFromCalm`): handles (a tap, a typed line, a chosen file each
  * count one; a scroll is not counted), and `moduleSwitches` (module routes passed after the overview, from
@@ -49,7 +49,7 @@ const HIGHER = ['duplicates'];
  * The measured state, 2026-11-28 on `develop` (8d1eb56fb). A: the global „Neu“, one typed line „Bäckerei 12,90“ (the
  * field reads it as an expense by itself), then the main button „Buchen“ (one tap, QA round 8 N2); a
  * bare „12,90“ is refused („Der Eintrag ist unvollständig“), and the booking gets no category; „Neu“ is the same from
- * both views. B and C: in „Ausführlich“ the month card shows „Frei bis Monatsende“ at once; in „Ruhig“ the money cards
+ * both views. B and C: in „Ausführlich“ the month card shows „Frei bis Monatsende“ at once; in „Kurz“ the money cards
  * wait behind „Mehr anzeigen“ (one tap more); the budget card shows percent only, the euros left are on the Budgets
  * page (one tap, one module switch). „Mehr anzeigen“ stays open after a reload (`MORE_STAYS_OPEN`). D: Finanzen ·
  * „Weitere Aktionen“ · „Importieren“ · „Kontoauszug importieren“ · „Datei wählen …“ · the file · „6 Einträge
@@ -72,9 +72,9 @@ const IST: Record<string, Figures> = {
 };
 
 /**
- * The designed path, counted from „Ausführlich“ (`taps`); from „Ruhig“ (`tapsFromCalm`) the tap on „Mehr anzeigen“
- * comes first, since the calm view keeps one card: A type the amount into the field of the overview's card „Geld“,
- * press Enter (two handles, no dialog, no module); B the card „Geld“ shows „Noch frei“ with „Heute“ chosen, no handle;
+ * The designed path, counted from „Ausführlich“ (`taps`); from „Kurz“ (`tapsFromCalm`) the tap on „Mehr anzeigen“
+ * comes first, since the calm view keeps one card: A type the amount into the field of the overview's card „Finanzen“,
+ * press Enter (two handles, no dialog, no module); B the card „Finanzen“ shows „Noch frei“ with „Heute“ chosen, no handle;
  * C open „Passt das?“, type the amount; D both stored bookings recognised, counted per project: the desktop drops the
  * file on the finance page and confirms „Übernehmen“ (two handles), the phone taps „Datei einlesen“, picks the file and
  * confirms „Übernehmen“ (three handles; sharing from the banking app would be two, but the measured path is the picker).
@@ -92,7 +92,7 @@ const TARGET: Record<string, Figures> = {
 };
 
 /**
- * What „Noch frei“ (the overview's card „Geld“, finance & saving package 1) contains, read against the seed (path E),
+ * What „Noch frei“ (the overview's card „Finanzen“, finance & saving package 1) contains, read against the seed (path E),
  * measured 2026-11-28: today's balance of every account that counts, minus the subscription charges, the open invoices
  * (overdue ones too) and the repeating expenses due up to the horizon (the day before the next salary; the month's end
  * with a salary on the 1st). An expected salary never counts: the late variant (due 15 November) counts up to the 14th
@@ -117,7 +117,7 @@ const FREE_INCLUDES: Record<string, 'ja' | 'nein'> = {
  */
 const MORE_STAYS_OPEN: 'ja' | 'nein' = 'ja';
 
-/** The overview's two views: `all` = „Ausführlich“, `calm` = „Ruhig“ (`stores/ui.ts`, localStorage `tm-home-view`). */
+/** The overview's two views: `all` = „Ausführlich“, `calm` = „Kurz“ (`stores/ui.ts`, localStorage `tm-home-view`). */
 type View = 'all' | 'calm';
 const HOME_VIEW_KEY = 'tm-home-view';
 
@@ -296,7 +296,7 @@ async function rows<T>(page: Page, store: string): Promise<T[]> {
 
 /**
  * An install in use for a while (the setup card put away) with the money modules on and the month seeded; the desktop
- * at 1920 × 1080. `view` sets the overview's view before the reload (default „Ruhig“, the view a fresh install gets;
+ * at 1920 × 1080. `view` sets the overview's view before the reload (default „Kurz“, the view a fresh install gets;
  * `all` = „Ausführlich“, stored as the switch stores it). `lateSalary` moves the salary series to the 15th: its last
  * booked occurrence is 2026-10-15, so the next one (2026-11-15) is after today, not yet due and not booked – nothing
  * of the salary is booked in November.
@@ -453,7 +453,7 @@ const moneyCard = (page: Page) =>
   page
     .locator('main')
     .locator('section, article, [role="region"]')
-    .filter({ has: page.getByRole('heading', { name: 'Geld', exact: true }) })
+    .filter({ has: page.getByRole('heading', { name: 'Finanzen', exact: true }) })
     .last();
 
 /** Whether the designed card is there: „Geld“ with the label „Noch frei“ and the switch on „Heute“. */
@@ -484,7 +484,7 @@ async function unfoldHome(hand: Hand, page: Page) {
 const cents = (text: string) =>
   Math.round(Number(text.replace(/\./g, '').replace(',', '.').replace('−', '-')) * 100);
 
-/** „Noch frei“ to the horizon as the card „Geld“ shows it (before package 1: „Frei bis Monatsende“ on the month card), in cents. */
+/** „Noch frei“ to the horizon as the card „Finanzen“ shows it (before package 1: „Frei bis Monatsende“ on the month card), in cents. */
 async function freeShown(page: Page): Promise<number> {
   let value = NaN;
   await expect
@@ -581,7 +581,7 @@ async function expensePath(page: Page, isMobile: boolean, view: View) {
   const known = new Set((await rows<{ id: string }>(page, 'finance_transaction')).map((x) => x.id));
   const hand = new Hand(page, isMobile);
   hand.start();
-  // The designed way: the amount field of the overview's card „Geld“, then Enter. From „Ruhig“ the card waits behind
+  // The designed way: the amount field of the overview's card „Finanzen“, then Enter. From „Kurz“ the card waits behind
   // „Mehr anzeigen“: opened uncounted to look, counted only when the card is behind it (the global „Neu“ needs no fold).
   const cardField = moneyCard(page).getByRole('textbox', { name: 'Betrag' });
   let fromCard = await appears(cardField, 1500);
@@ -678,7 +678,7 @@ async function freeTodayPath(page: Page, isMobile: boolean) {
   const hand = new Hand(page, isMobile);
   hand.start();
   // The designed card: „Geld“ on the overview, „Noch frei“ with „Heute“ chosen – the figure without a handle (from
-  // „Ruhig“ behind „Mehr anzeigen“).
+  // „Kurz“ behind „Mehr anzeigen“).
   let designed = await designedFreeToday(page);
   if (!designed) {
     await unfoldHome(hand, page);

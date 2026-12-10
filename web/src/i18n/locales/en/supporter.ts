@@ -6,7 +6,7 @@ export const supporter: Strings['supporter'] = {
     title: 'Supporter',
     keywords: ['donate', 'support', 'coffee', 'thanks', 'code', 'Ko-fi', 'Spende'],
     intro:
-      'Nemo is free and stays free: every feature is open to everyone. If you like the app, you can chip in voluntarily – any amount helps. As a small thank-you, there are purely cosmetic extras: a “Thanks” badge and extra colour themes.',
+      'Nemo is free and stays free: every feature is open to everyone. If you like the app, you can chip in voluntarily – any amount helps. As a small thank-you, there are purely cosmetic extras: a “Thanks” badge and extra colour palettes.',
     donate: 'Support voluntarily',
     donateHint:
       'Opens the payment page in the browser. Payment happens only there; Nemo doesn’t process any payment data.',
@@ -45,10 +45,10 @@ export const supporter: Strings['supporter'] = {
     thanksName: (name: string) => `Thanks, ${name}`,
   },
   palette: {
-    label: 'Colour theme',
+    label: 'Colour palette',
     hintSupporter: 'Purely visual; switch back to the default any time.',
     hintLocked:
-      'Extra colour themes are a small thank-you for supporters. You can still try them: one click shows the theme for 30 seconds.',
+      'Extra colour palettes are a small thank-you for supporters. You can still try them: one click shows the palette for 30 seconds.',
     standard: 'Default',
     names: {
       korallenriff: 'Coral reef',
@@ -57,15 +57,15 @@ export const supporter: Strings['supporter'] = {
       nordlicht: 'Northern lights',
       monochrom: 'Monochrome',
     },
-    choose: (name: string) => `Choose colour theme ${name}`,
-    tryOut: (name: string) => `Preview colour theme ${name} for 30 seconds`,
+    choose: (name: string) => `Choose colour palette ${name}`,
+    tryOut: (name: string) => `Preview colour palette ${name} for 30 seconds`,
     locked: 'For supporters',
     previewing: (name: string) => `Preview: ${name}`,
     previewEnd: 'End preview',
-    accentFollows: 'The colour theme sets the accent colour.',
+    accentFollows: 'The colour palette sets the accent colour.',
   },
   logo: {
-    label: 'Logo in theme colour',
+    label: 'Logo in palette colour',
     hint: 'The fish takes on the accent colour.',
     hintLocked: 'For supporters.',
   },

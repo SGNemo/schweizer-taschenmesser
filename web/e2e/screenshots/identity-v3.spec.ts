@@ -351,7 +351,7 @@ test('identity v3: capture and measure', async ({ browser }) => {
           await shot(p.name, p.path, p);
         }
         if (!ONLY_PAGES || ONLY_PAGES.test('extras')) {
-          // Sidebar alone, overview "Ausführlich" (all widgets), icon rail, "Ruhig" colour mode.
+          // Sidebar alone, overview "Ausführlich" (all widgets), icon rail, "Wenig Farbe" colour mode.
           await page.goto('/');
           await settle(page);
           const sidebar = page.getByTestId('sidebar');

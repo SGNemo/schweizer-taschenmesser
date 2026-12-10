@@ -96,7 +96,7 @@ test.describe('Overview head', () => {
     ).toHaveCount(0);
   });
 
-  test('keeps Cockpit, Ruhig/Ausführlich and Anpassen together in the head, inside the window', async ({
+  test('keeps Cockpit, Kurz/Ausführlich and Anpassen together in the head, inside the window', async ({
     page,
   }) => {
     await ready(page, '/');
@@ -114,7 +114,7 @@ test.describe('Overview head', () => {
     page,
   }) => {
     await addTodo(page, 'Müll rausbringen', '2026-09-29');
-    // The detailed view: in "Ruhig" the "Heute" card lists the day's ToDos and the strip leaves the count out.
+    // The detailed view: in "Kurz" the "Heute" card lists the day's ToDos and the strip leaves the count out.
     await showAllWidgets(page);
     await ready(page, '/');
     const card = page
@@ -144,7 +144,7 @@ test.describe('Overview head', () => {
     await addEvent(page, 'Zahnarzt', '2026-09-29', '14:00');
     await addEvent(page, 'Elternabend', '2026-09-30', '19:00');
     await addEvent(page, 'Chor', '2026-10-02', '18:30');
-    // The block belongs to the detailed view ("Ruhig" shows it only when pinned).
+    // The block belongs to the detailed view ("Kurz" shows it only when pinned).
     await showAllWidgets(page);
     await ready(page, '/');
     const [today, tomorrow, week] = await Promise.all(

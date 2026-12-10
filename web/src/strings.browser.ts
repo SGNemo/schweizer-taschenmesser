@@ -46,7 +46,7 @@ export const deBrowser = {
     reload: 'Neu laden',
     address: 'Adresse oder Suchbegriff',
     go: 'Öffnen',
-    menu: 'Mehr',
+    menu: 'Weitere Aktionen',
     newTab: 'Neuer Tab',
     closeTab: 'Tab schließen',
     privateTab: 'Privat',

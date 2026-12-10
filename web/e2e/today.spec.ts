@@ -40,7 +40,7 @@ test.describe('Heute card (focus audit 2, package 2)', () => {
     await expect(card.getByTestId('today-until')).toContainText('in 1 Std 30 Min');
     await expect(card.getByTestId('today-until')).toContainText('11:30 Zahnarzt');
     await expect(card.getByTestId('next-card')).toContainText('Formular ausfüllen');
-    // "Ruhig" has no agenda: the card's first line names the appointment, and the card does not list it again.
+    // "Kurz" has no agenda: the card's first line names the appointment, and the card does not list it again.
     await expect(page.getByTestId('agenda')).toHaveCount(0);
     await expect(card.getByTestId('today-appointments')).toHaveCount(0);
     // The three former blocks are not repeated beside it.

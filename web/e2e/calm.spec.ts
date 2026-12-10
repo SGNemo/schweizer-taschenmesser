@@ -49,7 +49,7 @@ test.describe('Calm display, capture and finding things again', () => {
     expect(await html(page, 'data-text-size')).toBeNull();
   });
 
-  test('QA round 7 H3: "Ruhig" shows routines and habits inside the Heute card, not as cards beside it; a pinned one stays', async ({
+  test('QA round 7 H3: "Kurz" shows routines and habits inside the Heute card, not as cards beside it; a pinned one stays', async ({
     page,
   }) => {
     await enable(page, 'routines');
@@ -88,7 +88,7 @@ test.describe('Calm display, capture and finding things again', () => {
     await expect(page.getByTestId('home-calm-more')).toHaveCount(0);
     await page
       .getByRole('group', { name: 'Übersicht' })
-      .getByRole('button', { name: 'Ruhig' })
+      .getByRole('button', { name: 'Kurz' })
       .click();
     await expect(page.getByTestId('widget-finance:balance')).toHaveCount(0);
 
@@ -96,7 +96,7 @@ test.describe('Calm display, capture and finding things again', () => {
     await ready(page, '/settings/appearance');
     await openAppearanceGroup(page, 'other');
     const group = page.getByRole('group', { name: 'Übersicht' });
-    await group.getByRole('button', { name: 'Ruhig' }).click();
+    await group.getByRole('button', { name: 'Kurz' }).click();
     await ready(page, '/');
     await expect(page.getByTestId('widget-finance:balance')).toHaveCount(0);
   });
@@ -115,12 +115,12 @@ test.describe('Calm display, capture and finding things again', () => {
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(toggle).toBeFocused();
     await expect(page.getByTestId('widget-finance:balance')).toBeVisible();
-    // the button did not move, the cards opened below it, and the view is still „Ruhig“ (nothing was stored)
+    // the button did not move, the cards opened below it, and the view is still „Kurz“ (nothing was stored)
     const after = await toggle.boundingBox();
     expect(Math.round(after!.y)).toBe(Math.round(before!.y));
     expect(await page.evaluate(() => localStorage.getItem('tm-home-view'))).toBeNull();
     await expect(
-      page.getByRole('group', { name: 'Übersicht' }).getByRole('button', { name: 'Ruhig' }),
+      page.getByRole('group', { name: 'Übersicht' }).getByRole('button', { name: 'Kurz' }),
     ).toHaveAttribute('aria-pressed', 'true');
     await toggle.click();
     await expect(toggle).toHaveText(/^Mehr anzeigen · \d+ Karten$/);
@@ -144,7 +144,7 @@ test.describe('Calm display, capture and finding things again', () => {
       await page.setViewportSize(size);
       await ready(page, '/');
       const group = page.getByRole('group', { name: 'Übersicht' });
-      for (const label of ['Ruhig', 'Ausführlich']) {
+      for (const label of ['Kurz', 'Ausführlich']) {
         const box = await group.getByRole('button', { name: label }).boundingBox();
         expect(box!.height, label).toBeGreaterThanOrEqual(43.5);
       }
@@ -155,8 +155,8 @@ test.describe('Calm display, capture and finding things again', () => {
         window.scrollTo({ top: 600 });
       });
       await page.evaluate(() => window.scrollBy(0, 0));
-      await group.getByRole('button', { name: 'Ruhig' }).scrollIntoViewIfNeeded();
-      await group.getByRole('button', { name: 'Ruhig' }).click();
+      await group.getByRole('button', { name: 'Kurz' }).scrollIntoViewIfNeeded();
+      await group.getByRole('button', { name: 'Kurz' }).click();
       await expect
         .poll(() =>
           page.evaluate(() =>

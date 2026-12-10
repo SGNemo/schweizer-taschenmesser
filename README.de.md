@@ -53,14 +53,14 @@ Nemo ist eine Sammlung kleiner Module für den Alltag. Was du brauchst, schaltes
 | **Geld** | Finanzen | Konten, Einnahmen und Ausgaben mit Kategorien | standardmäßig an |
 |  | Rechnungen | Offene Rechnungen mit Betrag, Empfänger und Fälligkeit | standardmäßig an |
 |  | Abos | Abos und wiederkehrende Zahlungen | standardmäßig an |
-|  | Budgets & Sparziele | Ausgabenlimits je Kategorie (aus den Finanzen) und Sparziele mit Einzahlungen und Fortschritt | bei Neuinstallationen an |
+|  | Budgets | Ausgabenlimits je Kategorie (aus den Finanzen) und Sparziele mit Einzahlungen und Fortschritt | bei Neuinstallationen an |
 | **Haushalt** | Listen | Einkauf, Packlisten und Checklisten | bei Neuinstallationen an |
 |  | Routinen | Wiederkehrende Abläufe zum Abhaken, für den Tag und den Haushalt, auch reihum | bei Neuinstallationen an |
 |  | Vorräte | Was ist im Kühlschrank, im Vorratsschrank und im Tiefkühler? | optional |
 |  | Fitness | Training und Essen grob festhalten | Vorschau |
 | **Wissen** | Merkliste | Was du dir noch anschauen, lesen, kaufen, ausprobieren oder besuchen willst | optional |
-|  | Notizen | Ein Notizblock mit Formatierung, einem festen Zettel immer oben, Anheften und Suche | optional |
-|  | Chat | Gespräche mit einer KI | Vorschau |
+|  | Notizen | Ein Notizblock mit Formatierung, dem Schmierzettel immer oben, Anheften und Suche | optional |
+|  | KI-Chat | Gespräche mit einer KI | Vorschau |
 |  | Browser | Einfacher Browser mit Tabs, Lesezeichen und privatem Modus | Vorschau, nur Windows- und Android-App |
 |  | Feeds | Nachrichten, Blogs und Podcasts, die du verfolgst, an einem Ort | optional |
 |  | E-Mail | Posteingang, Suche und Mails lesen | Vorschau, nur Windows-App |

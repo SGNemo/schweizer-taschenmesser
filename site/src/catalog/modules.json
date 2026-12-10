@@ -137,7 +137,7 @@
       },
       "description": {
         "de": "Ziele zum Zählen, täglich oder wöchentlich – ein Haken oder eine Zahl wie „8 Gläser“, mit Ringen, Pausentagen und Verlauf. Abläufe mit Schritten sind Routinen.",
-        "en": "Goals to count, daily or weekly – a tick or a number like \"8 glasses\", with rings, rest days and history. Recurring steps to tick off are Routines."
+        "en": "Goals to count, daily or weekly – a tick or a number like \"8 glasses\", with rings, rest days and history. Sequences of steps are Routines."
       }
     },
     {
@@ -324,12 +324,12 @@
         "en": "Notes"
       },
       "short": {
-        "de": "Ein Notizblock mit Formatierung, einem festen Zettel immer oben, Anheften und Suche",
-        "en": "A notebook with formatting, a fixed scratchpad always at the top, pinning and search"
+        "de": "Ein Notizblock mit Formatierung, dem Schmierzettel immer oben, Anheften und Suche",
+        "en": "A notebook with formatting, the scratchpad always at the top, pinning and search"
       },
       "description": {
-        "de": "Ein Notizblock mit Formatierung, einem festen Zettel immer oben, Anheften und Suche.",
-        "en": "A notebook with formatting, a fixed scratchpad always at the top, pinning and search."
+        "de": "Ein Notizblock mit Formatierung, dem Schmierzettel immer oben, Anheften und Suche.",
+        "en": "A notebook with formatting, the scratchpad always at the top, pinning and search."
       }
     },
     {
@@ -344,8 +344,8 @@
       "head": "standard",
       "widget": "notiz",
       "name": {
-        "de": "Chat",
-        "en": "Chat"
+        "de": "KI-Chat",
+        "en": "AI chat"
       },
       "short": {
         "de": "Gespräche mit einer KI",
@@ -397,11 +397,11 @@
       },
       "short": {
         "de": "Wiederkehrende Abläufe zum Abhaken, für den Tag und den Haushalt, auch reihum",
-        "en": "Recurring routines to tick off, for the day and the household, also taking turns"
+        "en": "Recurring sequences of steps to tick off, for the day and the household, also taking turns"
       },
       "description": {
         "de": "Wiederkehrende Abläufe zum Abhaken, für den Tag und den Haushalt, auch reihum – ohne Rückstand. Ziele zum Zählen sind Gewohnheiten.",
-        "en": "Recurring routines to tick off, for the day and the household, also taking turns – no backlog. Goals to count are Habits."
+        "en": "Recurring sequences of steps to tick off, for the day and the household, also taking turns – no backlog. Goals to count are Habits."
       }
     },
     {
@@ -584,8 +584,8 @@
       "head": "standard",
       "widget": "fortschritt",
       "name": {
-        "de": "Budgets & Sparziele",
-        "en": "Budgets & savings goals"
+        "de": "Budgets",
+        "en": "Budgets"
       },
       "short": {
         "de": "Ausgabenlimits je Kategorie (aus den Finanzen) und Sparziele mit Einzahlungen und Fortschritt",

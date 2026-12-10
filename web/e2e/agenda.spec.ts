@@ -44,7 +44,7 @@ test.describe('Home: Heute · Morgen · diese Woche (QA V03/B18)', () => {
     await expect(page.getByRole('region', { name: 'Jetzt wichtig' })).toHaveCount(0);
   });
 
-  test('"Ruhig" is the default and shows no agenda: the "Heute" card names the day\'s appointments', async ({
+  test('"Kurz" is the default and shows no agenda: the "Heute" card names the day\'s appointments', async ({
     page,
   }) => {
     await addEvent(page, 'Zahnarzt', '2026-09-29', '14:00');
@@ -61,13 +61,13 @@ test.describe('Home: Heute · Morgen · diese Woche (QA V03/B18)', () => {
     await expect(page.getByRole('main')).not.toContainText('Elternabend');
   });
 
-  test('"Ruhig" and "Ausführlich" switch on the page itself; the block belongs to the detailed view', async ({
+  test('"Kurz" and "Ausführlich" switch on the page itself; the block belongs to the detailed view', async ({
     page,
   }) => {
     await addEvent(page, 'Zahnarzt', '2026-09-29', '14:00');
     await ready(page, '/');
     const density = page.getByRole('group', { name: 'Übersicht' });
-    await expect(density.getByRole('button', { name: 'Ruhig' })).toHaveAttribute(
+    await expect(density.getByRole('button', { name: 'Kurz' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -78,14 +78,14 @@ test.describe('Home: Heute · Morgen · diese Woche (QA V03/B18)', () => {
     await expect(page.getByTestId('widget-finance:balance')).toBeVisible();
     await page
       .getByRole('group', { name: 'Übersicht' })
-      .getByRole('button', { name: 'Ruhig' })
+      .getByRole('button', { name: 'Kurz' })
       .click();
     await expect(page.getByTestId('widget-finance:balance')).toHaveCount(0);
     await expect(page.getByTestId('agenda')).toHaveCount(0);
     await expect(page.getByTestId('widget-todos:next')).toContainText('Zahnarzt');
   });
 
-  test('the block has a switch in the card sheet, and one that brings it into "Ruhig"', async ({
+  test('the block has a switch in the card sheet, and one that brings it into "Kurz"', async ({
     page,
   }) => {
     await addEvent(page, 'Zahnarzt', '2026-09-29', '14:00');
@@ -94,7 +94,7 @@ test.describe('Home: Heute · Morgen · diese Woche (QA V03/B18)', () => {
     await page.getByRole('button', { name: 'Anpassen' }).click();
     await page.getByRole('button', { name: 'Karten', exact: false }).first().click();
     await page
-      .getByRole('switch', { name: '„Heute · Morgen · diese Woche“ auch in „Ruhig“' })
+      .getByRole('switch', { name: '„Heute · Morgen · diese Woche“ auch in „Kurz“' })
       .click();
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Fertig' }).click();

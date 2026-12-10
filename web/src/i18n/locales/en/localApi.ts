@@ -2,7 +2,7 @@ import type { Strings } from '@/strings';
 import type { LocalApiStrings } from '@/strings.localApi';
 
 export const localApi: Strings['localApi'] & LocalApiStrings = {
-  title: 'AI access',
+  title: 'Local interface',
   intro:
     'A local interface that lets an AI on this computer (e.g. Claude Code, Claude Desktop) write data into your modules and – if you allow it – read it. It can only be reached from this computer.',
   unsupported:

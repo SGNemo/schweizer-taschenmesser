@@ -34,19 +34,21 @@ describe('side panel', () => {
     desktopPlatform();
     const user = userEvent.setup();
     await renderPage();
-    const more = screen.getByRole('button', { name: 'Mehr' });
+    const more = screen.getByRole('button', { name: 'Weitere Aktionen' });
     expect(more).toHaveAttribute('aria-expanded', 'false');
     expect(more).not.toHaveAttribute('aria-controls');
     await user.click(more);
     expect(more).toHaveAttribute('aria-expanded', 'true');
-    const panel = screen.getByRole('region', { name: 'Mehr' });
+    const panel = screen.getByRole('region', { name: 'Weitere Aktionen' });
     expect(more).toHaveAttribute('aria-controls', panel.id);
     expect(panel.contains(document.activeElement)).toBe(true);
-    expect(document.activeElement).toBe(within(panel).getByRole('heading', { name: 'Mehr' }));
+    expect(document.activeElement).toBe(
+      within(panel).getByRole('heading', { name: 'Weitere Aktionen' }),
+    );
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('region', { name: 'Mehr' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Weitere Aktionen' })).toBeNull();
     expect(more).toHaveAttribute('aria-expanded', 'false');
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Mehr' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Weitere Aktionen' }));
   });
 
   it('a sub view moves the focus to its title; Back returns to the menu', async () => {
@@ -54,11 +56,11 @@ describe('side panel', () => {
     desktopPlatform();
     const user = userEvent.setup();
     await renderPage();
-    await user.click(screen.getByRole('button', { name: 'Mehr' }));
+    await user.click(screen.getByRole('button', { name: 'Weitere Aktionen' }));
     await user.click(screen.getByRole('button', { name: /^Verlauf/ }));
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Verlauf' }));
     await user.click(screen.getByRole('button', { name: 'Zurück zum Menü' }));
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Mehr' }));
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Weitere Aktionen' }));
   });
 
   it('wide window: the page stays shown while the panel is open', async () => {
@@ -68,7 +70,7 @@ describe('side panel', () => {
     await renderPage();
     await openTab('https://page.example.org/');
     const before = native.calls.length;
-    await user.click(screen.getByRole('button', { name: 'Mehr' }));
+    await user.click(screen.getByRole('button', { name: 'Weitere Aktionen' }));
     await settle();
     expect(native.calls.slice(before)).not.toContain('show:null');
   });
@@ -81,7 +83,7 @@ describe('side panel', () => {
     const id = await openTab('https://page.example.org/');
     expect(native.calls).toContain(`show:${id}`);
     const before = native.calls.length;
-    await user.click(screen.getByRole('button', { name: 'Mehr' }));
+    await user.click(screen.getByRole('button', { name: 'Weitere Aktionen' }));
     await settle();
     expect(native.calls.slice(before)).toContain('show:null');
     // Closed again: the page is placed again.
@@ -110,7 +112,7 @@ describe('start view', () => {
     await act(async () => void useBrowserTabs.getState().newTab());
     await settle();
     one(); // an empty tab: the hero field again
-    await user.click(screen.getByRole('button', { name: 'Mehr' }));
+    await user.click(screen.getByRole('button', { name: 'Weitere Aktionen' }));
     one(); // panel open
     await user.click(screen.getByRole('button', { name: 'Alle Tabs anzeigen' }));
     await settle();
@@ -193,9 +195,9 @@ describe('tab strip', () => {
     await openTab('https://b.example.org/');
     const strip = screen.getByTestId('tab-strip');
     expect(within(strip).queryByRole('button', { name: 'Neuer Tab' })).toBeNull();
-    expect(within(strip).queryByRole('button', { name: 'Mehr' })).toBeNull();
+    expect(within(strip).queryByRole('button', { name: 'Weitere Aktionen' })).toBeNull();
     const plus = screen.getByRole('button', { name: 'Neuer Tab' });
-    const more = screen.getByRole('button', { name: 'Mehr' });
+    const more = screen.getByRole('button', { name: 'Weitere Aktionen' });
     // Same row as the list (the list's sibling), not inside it.
     expect(plus.parentElement).toBe(strip.parentElement);
     expect(more.closest('nav')).toBeNull();

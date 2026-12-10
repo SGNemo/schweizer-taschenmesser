@@ -34,7 +34,7 @@ const openSheet = async (page: Page) => {
   return { sheet, box: sheet.getByRole('textbox', { name: 'Was möchtest du festhalten?' }) };
 };
 
-/** A type chip, unfolded behind „Mehr (n)“ when it is not among the first ones. */
+/** A type chip, unfolded behind „Weitere (n)“ when it is not among the first ones. */
 async function chip(page: Page, scope: ReturnType<Page['getByRole']>, name: string) {
   const radio = scope.getByRole('radio', { name, exact: true });
   if (!(await radio.isVisible())) await scope.getByTestId('capture-more-types').tap();

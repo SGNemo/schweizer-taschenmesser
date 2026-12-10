@@ -10,7 +10,7 @@ import { DESKTOP, MODULE_IDS, moduleRoutes, openPage, PHONE, startSeeded } from 
  * lower edge. On every module page of the seeded app the head is at most 120 px high on the desktop (title row +
  * tabs) and at most 97 px on the phone (4 + 44 title row + 48 tabs + 1, QA 7 HD4: no module row); a stage head (the modules whose
  * manifest says `head: 'stage'`: weather, music) may be up to 320 px and stays above the fold. Nothing in the head
- * runs past its edge, nothing in it scrolls sideways (the tabs fold into „Mehr ▾“), and on the phone the title row holds
+ * runs past its edge, nothing in it scrolls sideways (the tabs fold into „Weitere ▾“), and on the phone the title row holds
  * no control of its own but the title as the module switch (QA 7 HD4; the placeholder of „Werte ausblenden“ shows a
  * value, it adds nothing): the plus in the bottom bar is the entry.
  *

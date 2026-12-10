@@ -5,7 +5,7 @@ export const habits: Strings['habits'] & HabitsStrings = {
   meta: {
     name: 'Habits',
     description:
-      'Goals to count, daily or weekly – a tick or a number like "8 glasses", with rings, rest days and history. Recurring steps to tick off are Routines.',
+      'Goals to count, daily or weekly – a tick or a number like "8 glasses", with rings, rest days and history. Sequences of steps are Routines.',
     quickAdd: 'Habit',
     widget: 'Done today',
     settings: {

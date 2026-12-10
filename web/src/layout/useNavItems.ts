@@ -40,6 +40,8 @@ export interface QuickAddAction {
   label: string;
   to: string;
   icon: NavItem['icon'];
+  /** A check, not a new entry: Strg+K drops „Neu:“ (manifest `quickAdd`, QA 8 D4). */
+  notNewEntry?: boolean;
 }
 
 /** The "new …" entries of all enabled modules (quick-add sheet and command palette). */

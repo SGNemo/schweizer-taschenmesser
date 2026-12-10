@@ -34,7 +34,7 @@ test('"Aufgeräumt" in the setup: the weather card is plain, and a reload keeps 
 
   expect(await pickWeatherPlace(page)).toBe(true);
   await page.goto('/');
-  // "Ruhig" shows only the first cards; "Ausführlich" brings the weather card onto a fresh overview.
+  // "Kurz" shows only the first cards; "Ausführlich" brings the weather card onto a fresh overview.
   await page.getByRole('button', { name: 'Ausführlich' }).click();
   const card = page.getByTestId('widget-weather:today').getByTestId('weather-widget');
   await expect(card).toHaveAttribute('data-variant', 'porthole');

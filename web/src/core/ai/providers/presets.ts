@@ -44,7 +44,9 @@ export interface Preset {
 export const PRESETS: readonly Preset[] = [
   {
     id: 'ollama',
-    label: 'Ollama (lokal)',
+    get label() {
+      return t.ai.providerOllama;
+    },
     kind: 'ollama',
     baseUrl: 'http://localhost:11434',
     model: 'qwen2.5:7b',

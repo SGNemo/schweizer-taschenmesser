@@ -133,7 +133,7 @@ for (const [device, viewport] of [
           read.headWeather + Math.min(read.weatherCards, 1),
           'weather in head and as a card',
         ).toBeLessThanOrEqual(1);
-        // "Ruhig" = strip + "Heute" card: no agenda unless pinned; the detailed view shows it.
+        // "Kurz" = strip + "Heute" card: no agenda unless pinned; the detailed view shows it.
         expect(read.agenda).toBe(view === 'all');
         // Red is for overdue and exceeded only, and says so in words.
         for (const entry of read.strip.filter((e) => e.tone === 'danger'))
@@ -198,7 +198,7 @@ for (const [device, viewport] of [
       expect(await shownIn(), 'detailed, "Kann warten" opened').toEqual([]);
       await page
         .getByRole('group', { name: 'Übersicht' })
-        .getByRole('button', { name: 'Ruhig' })
+        .getByRole('button', { name: 'Kurz' })
         .click();
       await expect(page.getByTestId('agenda')).toHaveCount(0);
       expect(await shownIn(), 'calm').toEqual([]);
@@ -233,7 +233,7 @@ for (const [device, viewport] of [
         await expect(page.getByTestId(block)).not.toContainText(amount);
       await page
         .getByRole('group', { name: 'Übersicht' })
-        .getByRole('button', { name: 'Ruhig' })
+        .getByRole('button', { name: 'Kurz' })
         .click();
       await expect(page.getByTestId('widget-todos:next')).toBeVisible();
       await expect(page.getByTestId('widget-todos:next')).not.toContainText(amount);

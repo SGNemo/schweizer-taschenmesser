@@ -301,7 +301,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
       })),
       ...quickActions.map((a) => ({
         id: `new-${a.icon}-${a.id}`,
-        label: t.palette.newEntry(a.label),
+        label: a.notNewEntry ? a.label : t.palette.newEntry(a.label),
         icon: 'plus' as IconName,
         run: go(a.to),
       })),
@@ -409,10 +409,12 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
           run: () => applyQuick(q, o.value),
         })),
       ),
-      // "Ruhe: 1 Stunde", "Ruhe: bis morgen", "Ruhe: aus" (core/notifications/mute.ts).
+      // "Erinnerungen pausieren: 1 Stunde", "…: Bis morgen", "…: Aus" (core/notifications/mute.ts);
+      // the long form names what is paused, the former name "Ruhe" stays a keyword (QA 8 D4).
       ...(['off', ...MUTE_PRESETS] as const).map((v) => ({
         id: `mute-${v}`,
-        label: `${tComfort.get().mute.title}: ${
+        keywords: tComfort.get().mute.keywords,
+        label: `${tComfort.get().mute.command}: ${
           v === 'off'
             ? tComfort.get().mute.off
             : v === '1h'

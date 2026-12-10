@@ -64,7 +64,7 @@ test.describe('Module identity', () => {
     await expect(page.locator('html')).not.toHaveAttribute('data-module-colors', 'off');
     await page
       .getByRole('group', { name: 'Farben' })
-      .getByRole('button', { name: 'Ruhig' })
+      .getByRole('button', { name: 'Wenig Farbe' })
       .click();
     await ready(page, '/');
     const calm = await chip.evaluate((el) => getComputedStyle(el).color);

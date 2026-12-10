@@ -36,7 +36,7 @@ export const settings: Strings['settings'] = {
       'Format',
       'Date',
     ],
-    appearance: ['Theme', 'Dark mode', 'Font', 'Animation'],
+    appearance: ['Theme', 'Dark mode', 'Font', 'Animation', 'Density', 'Calm'],
     modules: ['Library', 'Enable module', 'Import'],
     tools: ['Toolbar', 'Order'],
     persona: ['Persona', 'Disposable mail', 'Fake data', 'Sign-up', 'Test data'],
@@ -50,7 +50,7 @@ export const settings: Strings['settings'] = {
     'ai-stats': ['Statistics', 'Token', 'Cost', 'Rules', 'local', 'Cloud'],
     ai: ['Provider', 'Key', 'Limit', 'Cache', 'Counter'],
     connectors: ['Google', 'Calendar', 'ICS', 'Gmail'],
-    localapi: ['API', 'MCP', 'Token', 'Interface', 'Port'],
+    localapi: ['API', 'MCP', 'Token', 'Interface', 'Port', 'AI access', 'Local API'],
     quickcapture: ['Hotkey', 'Keyboard shortcut', 'Tray', 'Autostart', 'Clipboard'],
     updates: ['Channel', 'Beta', 'Stable', 'Check'],
     developer: ['Test data', 'Seed', 'Reset'],
@@ -117,7 +117,7 @@ export const settings: Strings['settings'] = {
     done: 'Done',
     line: (name: string, value: string) => `${name}: ${value}`,
     named: (name: string, value: string) => `${name} ${value.toLocaleLowerCase()}`,
-    theme: 'Theme',
+    theme: 'Colour scheme',
     colors: 'Colours',
     text: 'Text & reading',
     motion: 'Motion',
@@ -160,7 +160,7 @@ export const settings: Strings['settings'] = {
     },
     darstellung: {
       title: 'Appearance',
-      description: 'Colour scheme, accent, text size, density, favourites',
+      description: 'Colour scheme, accent, text size, spacing, favourites',
       keywords: ['Theme', 'Dark', 'Light', 'Font', 'Animation', 'Motion'],
     },
     module: {
@@ -245,9 +245,9 @@ export const settings: Strings['settings'] = {
   leading: 'Line spacing',
   leadingOptions: { compact: 'Compact', normal: 'Normal', airy: 'Airy' },
   color: 'Colours',
-  colorOptions: { full: 'With meaning', calm: 'Calm' },
+  colorOptions: { full: 'With meaning', calm: 'Less colour' },
   colorHint:
-    'Colour only shows states and categories. “Calm” keeps colour only for overdue and today. On this device only.',
+    'Colour only shows states and categories. “Less colour” keeps colour only for overdue and today. On this device only.',
   reading: {
     title: 'Reading',
     description: 'Reading aid for longer texts',
@@ -284,8 +284,8 @@ export const settings: Strings['settings'] = {
   motion: 'Motion',
   motionOptions: { system: 'Same as system', reduce: 'Less' },
   homeView: 'Overview',
-  homeViewOptions: { all: 'Detailed', calm: 'Calm' },
-  density: 'Density',
+  homeViewOptions: { all: 'Detailed', calm: 'Brief' },
+  density: 'Spacing',
   densityOptions: { normal: 'Normal', compact: 'Compact' },
   modules: 'Modules',
 };

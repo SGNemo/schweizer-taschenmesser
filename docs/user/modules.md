@@ -22,14 +22,14 @@ In the **module library** you turn modules on and off (when turning one off: kee
 | **Money** | Finances | Accounts, income and expenses with categories | on by default |
 |  | Invoices | Open invoices with amount, payee and due date | on by default |
 |  | Subscriptions | Subscriptions and recurring payments | on by default |
-|  | Budgets & savings goals | Spending limits per category (from Finances) and savings goals with deposits and progress | on for new installations |
+|  | Budgets | Spending limits per category (from Finances) and savings goals with deposits and progress | on for new installations |
 | **Household** | Lists | Shopping, packing lists and checklists | on for new installations |
-|  | Routines | Recurring routines to tick off, for the day and the household, also taking turns | on for new installations |
+|  | Routines | Recurring sequences of steps to tick off, for the day and the household, also taking turns | on for new installations |
 |  | Pantry | What’s in the fridge, the cupboard and the freezer? | optional |
 |  | Fitness | Keep a rough log of training and food | preview |
 | **Knowledge** | Saved | What you still want to look at, read, buy, try out or visit | optional |
-|  | Notes | A notebook with formatting, a fixed scratchpad always at the top, pinning and search | optional |
-|  | Chat | Conversations with an AI | preview |
+|  | Notes | A notebook with formatting, the scratchpad always at the top, pinning and search | optional |
+|  | AI chat | Conversations with an AI | preview |
 |  | Browser | Simple browser with tabs, bookmarks and a private mode | preview, Windows and Android apps only |
 |  | Feeds | The news, blogs and podcasts you follow in one place | optional |
 |  | Mail | Inbox, search and reading mail | preview, Windows app only |

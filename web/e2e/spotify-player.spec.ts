@@ -226,7 +226,7 @@ test.describe('Music page', () => {
     await expect(page.getByTestId('music-playlists').getByRole('button')).toHaveCount(2);
     await expect(page.getByTestId('music-queue')).toContainText('Als Nächstes');
     // The lists exist once, as chips; no second "Bibliothek" card repeats them (U51).
-    // A phone folds the chips that do not fit into „Mehr ▾“ (QA 7 HD4): the row and the sheet together hold it once.
+    // A phone folds the chips that do not fit into „Weitere ▾“ (QA 7 HD4): the row and the sheet together hold it once.
     const more = page.getByRole('navigation', { name: 'Ansichten' }).getByTestId('tabs-more');
     const inRow = page
       .getByRole('main')

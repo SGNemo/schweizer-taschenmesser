@@ -29,7 +29,7 @@ async function editTodo(
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
-/** Opens a view of the page: on a narrow phone a view that does not fit the row is behind „Mehr ▾“ (QA 7 HD4). */
+/** Opens a view of the page: on a narrow phone a view that does not fit the row is behind „Weitere ▾“ (QA 7 HD4). */
 async function openView(page: Page, name: string) {
   const tab = page.getByRole('button', { name, exact: true });
   if (!(await tab.isVisible())) {

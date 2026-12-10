@@ -3,7 +3,7 @@ import { openTodosMenu, ready } from './helpers';
 import { openPageMenu } from './money-helpers';
 
 /**
- * How many views of the open page carry this name: in the tab row, or (phone, QA 7 HD4) behind „Mehr ▾“ when
+ * How many views of the open page carry this name: in the tab row, or (phone, QA 7 HD4) behind „Weitere ▾“ when
  * the row folds them. The sheet is opened and closed again, so a folded view is not mistaken for a missing one.
  */
 async function viewCount(page: Page, name: string): Promise<number> {

@@ -605,6 +605,11 @@ export interface QuickAddAction {
   label: string;
   /** Route to open; the page reads `?new=1` to open its create form. */
   to: string;
+  /**
+   * Not a new entry but a check or tool (finance "Passt das?"): Strg+K lists it under its own
+   * name, without the "Neu: …" prefix (QA 8 D4).
+   */
+  notNewEntry?: boolean;
 }
 
 /** Inclusive date range, 'YYYY-MM-DD'. */

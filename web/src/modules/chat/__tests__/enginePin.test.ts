@@ -193,7 +193,7 @@ describe('chat engine: provider and model belong together', () => {
     const thread = await threadRepo.create({
       ...base,
       providerId: 'ollama',
-      providerLabel: 'Ollama (lokal)',
+      providerLabel: 'Ollama (auf diesem Rechner)',
     });
     await addQuestion(thread.id, 'Frage');
     const p = provider();

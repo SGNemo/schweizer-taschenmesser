@@ -56,7 +56,7 @@ describe('failureText: provider and local host', () => {
 
   it('names the provider that does not know the model', () => {
     expect(
-      failureText('model-not-found', { model: 'x', provider: 'Ollama (lokal)' }).body,
-    ).toContain('Ollama (lokal)');
+      failureText('model-not-found', { model: 'x', provider: 'Ollama (auf diesem Rechner)' }).body,
+    ).toContain('Ollama (auf diesem Rechner)');
   });
 });

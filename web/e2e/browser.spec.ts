@@ -46,7 +46,7 @@ const calls = (page: Page) =>
     () => (window as unknown as { __tmBrowserCalls?: string[] }).__tmBrowserCalls ?? [],
   );
 
-const menu = (page: Page) => page.locator('main').getByRole('button', { name: 'Mehr' });
+const menu = (page: Page) => page.locator('main').getByRole('button', { name: 'Weitere Aktionen' });
 
 async function go(page: Page, text: string) {
   const address = page.getByLabel('Adresse oder Suchbegriff');

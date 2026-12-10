@@ -14,13 +14,17 @@ export const tComfort = defineBundle(
       readAid: 'Lesehilfe',
     },
     mute: {
-      title: 'Ruhe',
+      title: 'Pause',
+      /** Long form for the commands in Strg+K: „Erinnerungen pausieren: 1 Stunde“ (QA 8 D4). */
+      command: 'Erinnerungen pausieren',
+      /** Former names, so Strg+K still finds the commands. */
+      keywords: ['Ruhe', 'stumm', 'leise', 'nicht stören'],
       off: 'Aus',
       hour: '1 Stunde',
       tomorrow: 'Bis morgen',
-      until: (time: string) => `Ruhe bis ${time}`,
+      until: (time: string) => `Pause bis ${time}`,
       hint: 'Ausdrückliche Erinnerungen kommen weiter, aber ohne Ton. Automatische Extras warten bis zum Ende.',
-      channel: 'Ruhe',
+      channel: 'Pause',
     },
     frequent: {
       title: 'Häufig genutzt',
@@ -136,6 +140,8 @@ export const tComfort = defineBundle(
       lists: ['Einkaufsliste', 'Einkaufszettel', 'Einkaufen', 'Checkliste', 'Packliste'],
       finance: ['Ausgaben', 'Einnahmen', 'Buchungen', 'Umsätze', 'Kontoauszug', 'Haushaltsbuch'],
       budgets: ['Sparziel', 'Sparen', 'Monatsbudget'],
+      // Former names of the module and its chat roles (QA 8 D4).
+      chat: ['Chat', 'Profil'],
       subscriptions: ['Abo', 'Verträge', 'Kündigen'],
       invoices: ['Rechnung', 'Zahlungen', 'Fällig'],
       todos: ['Aufgaben', 'Erledigen', 'Tasks'],
@@ -162,13 +168,15 @@ export const tComfort = defineBundle(
         readAid: 'Reading aid',
       },
       mute: {
-        title: 'Quiet',
+        title: 'Pause',
+        command: 'Pause reminders',
+        keywords: ['quiet', 'mute', 'silent', 'do not disturb'],
         off: 'Off',
         hour: '1 hour',
         tomorrow: 'Until tomorrow',
-        until: (time: string) => `Quiet until ${time}`,
+        until: (time: string) => `Paused until ${time}`,
         hint: 'Reminders you set yourself still arrive, just without sound. Automatic extras wait until it ends.',
-        channel: 'Quiet',
+        channel: 'Pause',
       },
       frequent: {
         title: 'Frequently used',
@@ -256,6 +264,7 @@ export const tComfort = defineBundle(
         lists: ['shopping list', 'groceries', 'shopping', 'checklist', 'packing list'],
         finance: ['expenses', 'spending', 'income', 'transactions', 'bank statement', 'money'],
         budgets: ['savings goal', 'saving', 'monthly budget'],
+        chat: ['chat', 'profile'],
         subscriptions: ['subscription', 'contracts', 'cancel'],
         invoices: ['invoice', 'bills', 'payments', 'due'],
         todos: ['tasks', 'to do', 'chores'],

@@ -58,14 +58,14 @@ describe('AI settings', () => {
   it('points a missing Ollama to the built-in model only when this build has one', async () => {
     nativeWithoutOllama(true);
     const first = render(<AiSection />);
-    await addProvider('Ollama (lokal)');
+    await addProvider(t.ai.providerOllama);
     expect(await screen.findByText(s.ollamaHelpNative)).toBeInTheDocument();
     first.unmount();
     await db.table('_secrets').clear();
 
     nativeWithoutOllama(false);
     render(<AiSection />);
-    await addProvider('Ollama (lokal)');
+    await addProvider(t.ai.providerOllama);
     expect(await screen.findByText(s.ollamaHelpNoLocal)).toBeInTheDocument();
     expect(screen.queryByText(s.ollamaHelpNative)).toBeNull();
   });
@@ -85,7 +85,7 @@ describe('AI settings', () => {
   it('shows each provider as a tile with its priority, a state word and one button', async () => {
     render(<AiSection />);
     const user = await addProvider('Groq');
-    await addProvider('Ollama (lokal)');
+    await addProvider(t.ai.providerOllama);
     const groq = await screen.findByTestId('provider-groq');
     // Ollama is put first (local before free); Groq has no key yet.
     expect(await within(groq).findByRole('img', { name: c.rank(2) })).toBeInTheDocument();
@@ -132,7 +132,7 @@ describe('AI settings', () => {
     render(<AiSection />);
     await addProvider('Claude (Anthropic)');
     await addProvider('Groq');
-    await addProvider('Ollama (lokal)');
+    await addProvider(t.ai.providerOllama);
     await waitFor(async () =>
       expect((await loadAiConfig()).providers.map((p) => p.id)).toEqual([
         'ollama',
@@ -164,7 +164,7 @@ describe('AI settings', () => {
 
   it('switches a provider off without deleting it', async () => {
     render(<AiSection />);
-    const user = await addProvider('Ollama (lokal)');
+    const user = await addProvider(t.ai.providerOllama);
     const card = await cardOf('ollama');
     await user.click(within(card).getByRole('switch', { name: s.enabled }));
     await waitFor(async () => expect((await loadAiConfig()).providers[0]!.enabled).toBe(false));
@@ -172,7 +172,7 @@ describe('AI settings', () => {
 
   it('saving the form does not undo the on/off switch', async () => {
     render(<AiSection />);
-    const user = await addProvider('Ollama (lokal)');
+    const user = await addProvider(t.ai.providerOllama);
     const card = await cardOf('ollama');
     await user.click(within(card).getByRole('switch', { name: s.enabled }));
     await waitFor(async () => expect((await loadAiConfig()).providers[0]!.enabled).toBe(false));

@@ -8,7 +8,7 @@ import type { Shape } from '@/core/i18n/shape';
 export const deBudgets = {
   /** A budget row near its limit (the card "Geld"); never shown while values are hidden. */
   almostUsed: 'fast aufgebraucht',
-  title: 'Budgets & Sparziele',
+  title: 'Budgets',
   tabs: 'Bereich',
   tabBudgets: 'Limits',
   listBudgets: 'Limits',

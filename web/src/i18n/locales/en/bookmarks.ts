@@ -54,7 +54,7 @@ export const bookmarks: Strings['bookmarks'] & BookmarksStrings = {
   view: 'Status',
   views: { open: 'Open', done: 'Done', all: 'All' },
   tabsLabel: 'View',
-  tabList: 'Items',
+  tabList: 'Saved items',
   tabLinks: 'Bookmarks',
   addLink: 'Add bookmark',
   linksWidgetEmpty: 'No bookmarks yet.',

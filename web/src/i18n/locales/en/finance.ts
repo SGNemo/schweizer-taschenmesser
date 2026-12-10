@@ -64,7 +64,7 @@ export const finance: Strings['finance'] & FinanceStrings = {
       allCategories: 'All categories',
       minAmount: 'Amount from',
       maxAmount: 'Amount to',
-      more: 'More',
+      more: 'More filters',
       reset: 'Reset filters',
       withTransfers: 'Show transfers',
     },
@@ -423,7 +423,7 @@ export const finance: Strings['finance'] & FinanceStrings = {
     },
   },
   card: {
-    title: 'Money',
+    title: 'Finances',
     titleLink: 'Open Finances',
     showValues: 'Show amounts',
     periodGroup: 'Left to spend',

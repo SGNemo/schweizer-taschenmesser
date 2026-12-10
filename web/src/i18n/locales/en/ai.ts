@@ -3,7 +3,7 @@ import type { AiStrings } from '@/strings.ai';
 
 export const ai: Strings['ai'] & AiStrings = {
   collectionLabels: {
-    'bookmarks.item': 'Bookmark',
+    'bookmarks.item': 'Saved item',
     'budgets.goal': 'Savings goal',
     'calendar.event': 'Event',
     'calendar.external': 'External event',
@@ -31,19 +31,20 @@ export const ai: Strings['ai'] & AiStrings = {
     'vault.document': 'Document',
   },
   providerCustom: 'Your own provider (OpenAI-compatible)',
+  providerOllama: 'Ollama (on this computer)',
   title: 'AI assistant',
   off: {
     title: 'Turn off AI',
     description: 'Removes every AI connection from the app; you can undo this any time',
     switchLabel: 'Turn off AI completely',
-    hint: 'Deletes stored keys, cache and statistics, blocks AI access (local interface) and hides all AI features. Normal search and the calculator stay.',
+    hint: 'Deletes stored keys, cache and statistics, blocks the local interface and hides all AI features. Normal search and the calculator stay.',
     scope: 'Applies to',
     scopeOptions: { device: 'This device only', all: 'All devices on this account' },
     scopeHint:
       'With “All devices”, the other devices also turn off AI at their next sync and delete their own keys.',
     confirmTitle: 'Turn off AI?',
     confirmText:
-      'Keys, cache and statistics will be deleted now and AI access will be blocked. If you turn AI back on later, you set it up again.',
+      'Keys, cache and statistics will be deleted now and the local interface will be blocked. If you turn AI back on later, you set it up again.',
     confirm: 'Turn off AI',
     isOff: 'AI is turned off',
     isOffDevice: 'No AI is active on this device: no assistant, no “Add with AI”, no providers.',
@@ -154,7 +155,7 @@ export const ai: Strings['ai'] & AiStrings = {
   },
   tier: {
     rule: 'Rules · 0 tokens',
-    local: 'Local · 0 tokens',
+    local: 'On this device · 0 tokens',
     cache: 'From cache · 0 tokens',
     model: (input: number, output: number) => `AI · ${input} + ${output} tokens`,
   },
@@ -665,10 +666,10 @@ export const ai: Strings['ai'] & AiStrings = {
     privacy:
       'Privacy: providers only get your question, today’s date and the short description of active modules – never your data (and never the password vault). The answer is worked out locally.',
     providers: 'Providers (order = priority)',
-    noProviders: 'No provider set up yet – the app answers questions only locally.',
+    noProviders: 'No provider set up yet – the app answers questions without AI.',
     addProvider: 'Add provider',
     addPlaceholder: 'Choose provider …',
-    tiers: { local: 'Local', free: 'Free', paid: 'Paid' } as Record<string, string>,
+    tiers: { local: 'On this computer', free: 'Free', paid: 'Paid' } as Record<string, string>,
     trainingNotice: 'The provider may use your input for training',
     browserNote:
       'In the browser, whether a provider can be reached depends on its CORS behaviour (untested). The installed app (Windows/Android) doesn’t have this limit.',

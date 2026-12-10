@@ -65,9 +65,9 @@ export const setup: Strings['setup'] = {
     profiles: {
       title: 'What fits you?',
       description:
-        'The profile switches on matching modules; whatever already has entries stays on. If none fits exactly, pick the closest: you can switch single modules on or off afterwards under Sidebar → Module library. “Next” without a choice leaves the modules as they are.',
+        'The starter set switches on matching modules; whatever already has entries stays on. If none fits exactly, pick the closest: you can switch single modules on or off afterwards under Sidebar → Module library. “Next” without a choice leaves the modules as they are.',
       descriptionPhone:
-        'The profile switches on matching modules; whatever already has entries stays on. If none fits exactly, pick the closest: you can switch single modules on or off afterwards under More → Module library. “Next” without a choice leaves the modules as they are.',
+        'The starter set switches on matching modules; whatever already has entries stays on. If none fits exactly, pick the closest: you can switch single modules on or off afterwards under More → Module library. “Next” without a choice leaves the modules as they are.',
     },
     focus: {
       title: 'How calm should the app be?',
@@ -105,14 +105,14 @@ export const setup: Strings['setup'] = {
       connect: 'Connect to a sync server',
       connected: 'This device is already connected to a sync server.',
       afterConnect:
-        'If the server already provides modules and data, you can skip the profile and import steps.',
+        'If the server already provides modules and data, you can skip the starter set and import steps.',
     },
     profiles: {
-      title: 'Profile and modules',
+      title: 'Starter set and modules',
       description:
-        'A profile preselects suitable modules and tools. Afterwards you can adjust everything one by one.',
-      currentState: 'The current state stays until you choose a profile or switch something.',
-      choose: 'Choose a profile',
+        'A starter set preselects suitable modules and tools. Afterwards you can adjust everything one by one.',
+      currentState: 'The current state stays until you choose a starter set or switch something.',
+      choose: 'Choose a starter set',
       modules: 'Modules',
       requires: (names: string) => `Builds on: ${names}`,
       viaDependency: (names: string) => `Included automatically because of: ${names}`,
@@ -195,7 +195,7 @@ export const setup: Strings['setup'] = {
       mayTrain: 'This provider may use inputs to improve its models.',
       ollamaFound: 'Ollama is running on this computer.',
       ollamaAdd: 'Add Ollama',
-      quickLocal: 'Local only, no AI',
+      quickLocal: 'Without AI',
       quickLocalHint: 'Search and quick capture run on this device. AI buttons stay off.',
       quickLater: 'Set up AI later',
       quickLaterHint: 'The “AI provider” step stays in the checklist.',
@@ -342,7 +342,7 @@ export const setup: Strings['setup'] = {
     support: {
       title: 'Support Nemo (optional)',
       description: 'A short note, no pressure at all.',
-      text: 'Nemo is free, and every feature is open to you. If you like, you can support development voluntarily and get cosmetic extras in return (thank-you badge, colour themes). You’ll find this any time under Settings → About Nemo → Supporter.',
+      text: 'Nemo is free, and every feature is open to you. If you like, you can support development voluntarily and get cosmetic extras in return (thank-you badge, colour palettes). You’ll find this any time under Settings → About Nemo → Supporter.',
       open: 'Learn more',
       hide: 'Don’t show again',
       hidden: 'All right, this note won’t appear again.',
