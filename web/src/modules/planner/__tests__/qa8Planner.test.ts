@@ -8,6 +8,7 @@ import type { PlannableEntry } from '@/core/modules/contributions';
 import { buildBoard, dueByToday, type BoardInput, type WaitingRow } from '../board';
 import { readFieldWithPart, withDayWord } from '../dueWords';
 import { duesOf } from '../rest';
+import { roomParts } from '../room';
 import type { AssignmentRow } from '../schema';
 import { DEFAULT_PLANNER_SETTINGS } from '../settings';
 import { weekLoads } from '../weekLoad';
@@ -65,14 +66,16 @@ describe('H3: the plan rest stands on today', () => {
     }),
   );
 
-  it('today holds its own rows, then the rest of Monday and Tuesday, each said where it comes from', () => {
+  it('today holds its own rows and, apart, the rest of Monday and Tuesday, each said where it comes from', () => {
     const today = board.days[0]!;
     expect(today.isToday).toBe(true);
-    expect(today.rows.map((r) => [r.title, r.restFrom])).toEqual([
-      ['heute', undefined],
+    // `rows` stay the day's own (sentences, „Tag abschließen“, the chat read them); the room shows both.
+    expect(today.rows.map((r) => r.title)).toEqual(['heute']);
+    expect(today.rest!.map((r) => [r.title, r.restFrom])).toEqual([
       ['putzen', MON],
       ['steuer', TUE],
     ]);
+    expect(roomParts(today).later.map((r) => r.title)).toEqual(['putzen', 'steuer']);
     // „Noch offen“ still lists them to hand them over.
     expect(board.open.map((r) => r.title)).toEqual(['putzen', 'steuer']);
   });
@@ -89,8 +92,11 @@ describe('H3: the plan rest stands on today', () => {
     const only = buildBoard(
       input({ entries: [entry('putzen')], assignments: [row('putzen', MON)] }),
     );
-    expect(only.days[0]!.rows.map((r) => r.restFrom)).toEqual([MON]);
+    expect(only.days[0]!.rest!.map((r) => r.restFrom)).toEqual([MON]);
     expect(only.days[0]!.planned).toBe(60);
+    // Never „Noch nichts geplant“: the room's next step is the rest.
+    expect(roomParts(only.days[0]!)).toMatchObject({ next: { title: 'putzen' } });
+    expect(roomParts(only.days[0]!).empty).toBeUndefined();
   });
 });
 
@@ -142,6 +148,10 @@ describe('N3: the planner field reads a bare short weekday', () => {
     expect(withDayWord('To Do Liste schreiben')).toBe('To Do Liste schreiben');
     expect(withDayWord('Steuer bis Sa')).toBe('Steuer bis Sa');
     expect(withDayWord('Training am Sa')).toBe('Training am Sa');
+    // A name before a length, a number that is no length or hour: no day.
+    expect(withDayWord('Treffen mit Mo 1 Std')).toBe('Treffen mit Mo 1 Std');
+    expect(withDayWord('Termin Do 3 Kopien')).toBe('Termin Do 3 Kopien');
+    expect(withDayWord('Lauf Sa 18:00')).toBe('Lauf am Sa 18:00');
     // English (`de` false): nothing is read.
     expect(readFieldWithPart('Clean flat Sa', now, MON, false).fields.title).toBe('Clean flat Sa');
   });

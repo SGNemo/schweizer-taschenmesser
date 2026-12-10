@@ -559,7 +559,7 @@ export const planner: Strings['planner'] & PlannerStrings = {
     selectName: 'Select things without a day',
     title: 'No day yet',
     calm: 'None of it has to be today.',
-    due: (n: number) => (n === 1 ? '1 of them is due today.' : `${n} of them are due today.`),
+    due: (n: number) => (n === 1 ? '1 of them is due.' : `${n} of them are due.`),
     over: (min: string) => `${min} more to do than there is free time`,
     horizon: 'no free time in the planning horizon',
     'no-day': 'no day yet',

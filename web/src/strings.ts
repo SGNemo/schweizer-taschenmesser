@@ -4929,7 +4929,7 @@ export const de = {
       title: 'Noch ohne Tag',
       calm: 'Nichts davon muss heute sein.',
       /** QA 8 H2: instead of „calm“ while something in it is due today or earlier (the ToDos' rule, `dueMark`). */
-      due: (n: number) => (n === 1 ? '1 davon ist heute dran.' : `${n} davon sind heute dran.`),
+      due: (n: number) => (n === 1 ? '1 davon ist fällig.' : `${n} davon sind fällig.`),
       over: (min: string) => `${min} mehr zu tun, als Zeit frei ist`,
       horizon: 'keine freie Zeit im Planungszeitraum',
       'no-day': 'noch ohne Tag',

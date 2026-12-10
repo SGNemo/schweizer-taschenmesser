@@ -43,7 +43,7 @@ export function latestStart(
   const last = horizon.at(-1);
   if (!last || u.item.due.date > last.date) return undefined;
   const first = horizon[0]!.date;
-  // A hard due may eat the buffer; a soft one (a ToDo's date, a routine's turn) presses only into the usable time.
+  // A hard due may eat the buffer; a soft one (a ToDo's date) presses only into the usable time.
   const hard = u.item.due.hard;
   const room = (date: string): boolean => {
     const d = horizon.find((x) => x.date === date);
@@ -156,7 +156,16 @@ function planOnce(input: PlanInput): PlanResult {
   // load says what the board says – never „nothing planned“ while a rest is open.
   const restMin = staying
     ? prev
-        .filter((a) => keptIds.has(a.id) && firstDay !== undefined && a.date < firstDay)
+        .filter(
+          (a) =>
+            keptIds.has(a.id) &&
+            firstDay !== undefined &&
+            a.date < firstDay &&
+            // A fixed block of a passed day is over, never a rest (the board shows none either) …
+            !unitById.get(a.id)?.item.fixed &&
+            // … and an item that also lies on today is seen there, not twice (the board's rule).
+            !prev.some((b) => b.date === firstDay && keyOfUnit(b.id) === keyOfUnit(a.id)),
+        )
         .reduce((n, a) => n + (unitById.get(a.id)?.minutes ?? 0), 0)
     : 0;
 

@@ -1466,7 +1466,8 @@ function PlannerBoard() {
     // The overview's form (package 1a): a row on today or a later day is a link into its day's room – no tick, no
     // start; its ⋯ keeps moving, the lock, „Vom Tag nehmen“, „Nicht planen“ and the topic. A passed day keeps its tick.
     const inOverview = !room && day.date >= now;
-    const full = rowMenu(row, day.date, reason, {
+    // A plan rest row (QA 8 H3) lies on its passed day: its menu speaks of that day, as the write does.
+    const full = rowMenu(row, row.restFrom ?? day.date, reason, {
       // In the overview „Erledigt“ is no entry of ⋯ either: the tick belongs to the room.
       tick: tick || inOverview,
       // The same rule as the toggle: no one-day lock on a part of a thing.
@@ -2282,28 +2283,20 @@ function PlannerBoard() {
       )}`
     : tPlanner.board.weekNo(isoWeekOf(addDaysStr(start, SPAN - 1)));
   // The grid, and the phone's week (its tiles need the band's whole width): ‹ › beside the label, 44 px each. On the
-  // phone both stand in this week too (QA 8 H8) – ‹ is then off (never before today's week), so the row does not jump.
+  // phone › stands in this week too (QA 8 H8); ‹ only where an earlier week can be shown (never before today's week).
   const bandRow = (
     <div className={styles.bandRow} data-testid="band-row">
-      {grid ? (
-        canPrev ? (
-          <IconButton
-            className={styles.bandControl}
-            label={tPlanner.board.gridPrev}
-            onClick={() => page(-1)}
-          >
-            <Icon name="chevronLeft" size={16} />
-          </IconButton>
-        ) : null
-      ) : phone ? (
+      {(grid || phone) && canPrev ? (
         <IconButton
           className={styles.bandControl}
-          label={tPlanner.board.prev}
+          label={grid ? tPlanner.board.gridPrev : tPlanner.board.prev}
           onClick={() => page(-1)}
-          disabled={!canPrev}
         >
           <Icon name="chevronLeft" size={16} />
         </IconButton>
+      ) : phone && !grid ? (
+        // This week: no earlier week to show – an empty spot of the same size, so › and the title stay put.
+        <span className={styles.bandControl} aria-hidden="true" />
       ) : null}
       <span className={styles.bandLabel}>{grid ? bandRange : weekTitle}</span>
       {grid || phone ? (

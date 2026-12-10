@@ -80,13 +80,13 @@ export function extractDuePhrase(text: string, today: string): DuePhrase {
 }
 
 /**
- * A bare short weekday at the end of the line, or before the length or the hour that ends it („Wohnung putzen 1 Std Sa“,
+ * A bare short weekday at the end of the line, or right before the length or the hour that ends it („Wohnung putzen 1 Std Sa“,
  * „Wohnung putzen Sa 1 Std“): the planner's field means that day (QA 8 N3, T9-02). The quick-capture parser reads „am Sa“
  * but leaves a bare „Sa“ in the title, so the field hands it „am Sa“ – the parser is called, never copied or changed.
  * Capitalised only and never at the line's start („So geht's“); a day word before it („bis Sa“, „ab Sa“) leaves it be.
  */
 const BARE_DAY =
-  /(?<=\S\s+)(?<!(?:am|ab|bis|vor|nach|seit|von|zum|frist|spätestens|jeden|jeder)\s+)(Mo|Di|Mi|Do|Fr|Sa|So)\.?(?=\s*$|\s+\d)/u;
+  /(?<=\S\s+)(?<!(?:[Aa]m|[Aa]b|[Bb]is|[Vv]or|[Nn]ach|[Ss]eit|[Vv]on|[Zz]um|[Mm]it|[Bb]ei|[Ff]ür|[Uu]m|[Gg]egen|[Ff]rist|[Ss]pätestens|[Jj]eden|[Jj]eder)\s+)(Mo|Di|Mi|Do|Fr|Sa|So)\.?(?=\s*$|\s+\d+(?:[.,]\d+)?\s*(?:[Ss]td|[Ss]tunden?|h|[Mm]in|[Mm]inuten)\.?\s*$|\s+\d{1,2}[:.]\d{2}(?:\s*[Uu]hr)?\s*$)/u;
 
 export function withDayWord(text: string): string {
   return text.replace(BARE_DAY, (_m, day: string) => `am ${day}`);

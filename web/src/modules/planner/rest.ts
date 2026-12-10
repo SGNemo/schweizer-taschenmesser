@@ -71,7 +71,7 @@ export function duesOf(board: {
 }): Record<string, string> {
   const dues: Record<string, string> = {};
   const dueOf = (r: Pick<BoardRow, 'item' | 'entry'>): string | undefined =>
-    r.item?.due?.hard ? r.item.due.date : (r.entry?.due?.date ?? r.item?.due?.date);
+    r.item?.due?.date ?? r.entry?.due?.date;
   for (const r of board.days.flatMap((d) => d.rows)) {
     const due = r.hardDue ?? dueOf(r);
     if (due) dues[r.itemKey] = due;

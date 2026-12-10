@@ -119,6 +119,11 @@ export interface BoardDay {
   bar?: number;
   /** Muted rows „In ToDos: Do“ (never counted); empty when left out. */
   hints?: TodoHint[];
+  /**
+   * The plan rest (QA 8 H3, today only): rows of passed days still open, each with `restFrom`. Shown in today's room after
+   * the day's own rows and counted in `planned`; never in `rows`, so nothing that acts on a day's rows takes them.
+   */
+  rest?: BoardRow[];
 }
 
 export interface WaitingRow {
@@ -346,7 +351,11 @@ export function buildBoard(input: BoardInput): Board {
       pinned: a.locked === true,
       // A deadline marked in the plan, or one the source holds as hard (an invoice, a cancellation).
       ...(item?.due?.hard ? dueOf(item.due, entry?.due) : entry?.due?.hard ? dueOf(entry.due) : {}),
-      ...(a.late && !item?.due?.hard && !entry?.due?.hard && (item?.due ?? entry?.due)
+      ...(a.late &&
+      !entry?.recurring &&
+      !item?.due?.hard &&
+      !entry?.due?.hard &&
+      (item?.due ?? entry?.due)
         ? { lateDue: (item?.due ?? entry?.due)!.date }
         : {}),
       ...(entry ? { entry } : {}),
@@ -543,7 +552,7 @@ export function buildBoard(input: BoardInput): Board {
         a.date.localeCompare(b.date) ||
         a.unitId.localeCompare(b.unitId),
     );
-  // The plan rest on today (QA 8 H3): what a passed day left open stands on today's day as „offen von Mo“ and counts
+  // The plan rest on today (QA 8 H3): what a passed day left open is shown on today's day as „offen von Mo“ and counts
   // in today's load – ToDos say „Heute · war Mo“, the overview's week load counts it, the day never says „Noch nichts
   // geplant“ while it is open. The row keeps its day (nothing moved it); „Noch offen“ still lists it to hand it over.
   const todayAt = days.findIndex((d) => d.isToday);
@@ -556,7 +565,9 @@ export function buildBoard(input: BoardInput): Board {
     const planned = day.planned + rest.reduce((n, r) => n + r.minutes, 0);
     days[todayAt] = {
       ...day,
-      rows: [...day.rows, ...rest],
+      // Its own list, not `rows`: sentences, „Tag abschließen“, the chat's plan and the week's day rows keep reading the
+      // rows that lie on the day; only the room shows the rest (`roomParts`) and the load counts it.
+      ...(rest.length ? { rest } : {}),
       planned,
       free: Math.max(0, day.usable - planned),
       over: Math.max(0, planned - day.usable),

@@ -265,10 +265,14 @@ describe('QA 7 P10: the next deadline in the day room', () => {
       expect(within(bar2).getByTestId('go-today')).toBeInTheDocument();
     });
 
-    it("„Heute“ in the overview opens today's room; in another day's room it goes to today", async () => {
+    it("„Heute“ keeps the view (QA 8 H8): the week goes to this week; in another day's room it goes to today", async () => {
       draw(`/planner?week=2026-11-16`);
       await screen.findByTestId('level-bar');
       fireEvent.click(screen.getByTestId('go-today'));
+      // Still the week – this week, today picked.
+      await waitFor(() => expect(at()).toBe(`/planner?week=${TODAY}&at=${TODAY}`));
+      expect(await screen.findByRole('group', { name: 'Woche' })).toBeInTheDocument();
+      fireEvent.click(screen.getByTestId('to-day'));
       await waitFor(() => expect(at()).toBe(`/planner?day=${TODAY}`));
       fireEvent.click(await screen.findByRole('button', { name: 'Nächster Tag' }));
       await screen.findByTestId(`day-${lastDay}`);

@@ -663,14 +663,12 @@ describe('(b) a week laid by hand', () => {
         .map((r) => r.title)
         .sort(),
     ).toEqual(['Woche 2', 'Woche 7']);
-    expect(board.days[0]!.rows.filter((r) => r.restFrom).map((r) => [r.restFrom, r.title])).toEqual(
-      [
-        [MON, 'Woche 0'],
-        [MON, 'Woche 5'],
-        [TUE, 'Woche 1'],
-        [TUE, 'Woche 6'],
-      ],
-    );
+    expect(board.days[0]!.rest!.map((r) => [r.restFrom, r.title])).toEqual([
+      [MON, 'Woche 0'],
+      [MON, 'Woche 5'],
+      [TUE, 'Woche 1'],
+      [TUE, 'Woche 6'],
+    ]);
     expect(board.days[1]!.rows.map((r) => r.title).sort()).toEqual(['Woche 3', 'Woche 8']);
     expect(board.days[2]!.rows.map((r) => r.title).sort()).toEqual(['Woche 4', 'Woche 9']);
     expect(board.waiting).toEqual([]);
