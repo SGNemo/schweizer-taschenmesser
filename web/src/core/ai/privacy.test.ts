@@ -893,7 +893,7 @@ it('palette wiring: the search field feeds only the local full-text search, and 
   // No way to the assistant or a provider except the hook's `submit`.
   expect(palette).not.toMatch(/core\/ai\/assistant'|createRouterProvider|createProviderFor/);
   expect(palette.match(/\bsubmit\(/g)).toHaveLength(1);
-  expect(palette).toMatch(/if \(o\.kind === 'ask'\) \{[^}]*\bsubmit\(query\.trim\(\)/);
+  expect(palette).toMatch(/if \(o\.kind === 'ask'\) \{[^}]*\bsubmit\(listQuery\.trim\(\)/);
 });
 
 it('quick capture: reading and saving a typed line makes no provider request and does not open the write palette', async () => {

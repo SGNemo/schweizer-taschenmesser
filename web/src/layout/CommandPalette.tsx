@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import { useDeferredValue, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { isAiConfigured, useAiConfig } from '@/core/ai/config';
 import { useAiOn } from '@/core/ai/switch';
@@ -184,6 +184,8 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
   const pictures = useUiStore((s) => s.pictures);
   const lastPictures = useUiStore((s) => s.lastPictures);
   const [query, setQuery] = useState('');
+  // The field answers at once; the filter, the settings search and the intent reading follow one beat later (QA 8, Z12).
+  const listQuery = useDeferredValue(query);
   // "=…" is evaluated by the calculator engine, which loads on first use; the answer belongs to one query.
   const [exprAnswer, setExprAnswer] = useState<{
     query: string;
@@ -471,19 +473,19 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
     lastPictures,
   ]);
 
-  const { rows: hits, settled: hitsSettled } = useSearchState(query);
+  const { rows: hits, settled: hitsSettled } = useSearchState(listQuery);
   const settingHits = useMemo(() => {
     const prefix = t.palette.settingsPrefix;
-    const q = normalize(query);
+    const q = normalize(listQuery);
     const rest = q.startsWith(prefix) ? q.replace(/^\S+\s*/, '') : q;
     return rest.length >= 2
       ? searchSettings(settingsSections, SETTINGS_CATEGORIES, rest).slice(0, 5)
       : [];
-  }, [query, settingsSections]);
+  }, [listQuery, settingsSections]);
   const hasModel = aiOn && config ? isAiConfigured(config) : false;
 
   const options = useMemo<Option[]>(() => {
-    const list: Option[] = filterCommands(commands, query).map((c) => ({
+    const list: Option[] = filterCommands(commands, listQuery).map((c) => ({
       kind: 'command',
       key: `c-${c.id}`,
       label: c.label,
@@ -491,7 +493,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
       command: c,
     }));
     // Nothing typed yet: what was used before comes first ("Zuletzt benutzt").
-    if (!query.trim() && focus.searchHistory) {
+    if (!listQuery.trim() && focus.searchHistory) {
       const recents: Option[] = [];
       for (const r of recent) {
         if (r.kind === 'command') {
@@ -521,7 +523,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
     }
     // A line a tool understands ("timer 10m", "umrechnen 5 km") is answered on the spot, first.
     for (const tool of tools?.active ?? []) {
-      const answer = tool.expression?.(query);
+      const answer = tool.expression?.(listQuery);
       if (answer)
         list.unshift({
           kind: 'tool',
@@ -541,10 +543,10 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
       hit,
     }));
     // Arithmetic is answered on the spot (0 tokens, nothing leaves the device); Enter copies it.
-    const sum = calculate(query);
+    const sum = calculate(listQuery);
     if (sum) {
       list.push({ kind: 'calc', key: 'calc', label: sum.text, icon: 'calculator', copy: sum.copy });
-    } else if (exprAnswer?.query === query) {
+    } else if (exprAnswer?.query === listQuery) {
       // "=sqrt(2)*3": answered by the calculator engine (loads on first use).
       const a = exprAnswer.answer;
       list.push({
@@ -555,7 +557,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
         copy: a.copy,
       });
     }
-    const read = readQuery(query, states ? activeManifests(states) : []);
+    const read = readQuery(listQuery, states ? activeManifests(states) : []);
     const writeIntent =
       aiOn &&
       read.text !== '' &&
@@ -617,7 +619,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
         list.splice(0, list.length, ...asks, ...list.filter((o) => o.kind !== 'ask'));
     }
     // "Einstellung: …" says what is meant: then the settings come first.
-    if (normalize(query).startsWith(t.palette.settingsPrefix)) list.unshift(...settingOptions);
+    if (normalize(listQuery).startsWith(t.palette.settingsPrefix)) list.unshift(...settingOptions);
     else list.push(...settingOptions);
     // An entry whose title is exactly the typed text is what is meant: it comes before the other hits.
     // Inner spaces are collapsed too ("Zahnarzt  Termin" is the same title).
@@ -656,7 +658,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
     hits,
     settingHits,
     tools,
-    query,
+    listQuery,
     hasModel,
     aiOn,
     focus.searchHistory,
@@ -671,16 +673,16 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
     write.ai,
   ]);
 
-  const question = questionText(query);
+  const question = questionText(listQuery);
   // Typed something, the search is through, and only "Neu"/questions are left: say so.
   const nothingFound =
     hitsSettled &&
-    query.trim().length >= 2 &&
-    !query.trim().startsWith('=') &&
+    listQuery.trim().length >= 2 &&
+    !listQuery.trim().startsWith('=') &&
     options.length > 0 &&
     !options.some((o) => o.kind !== 'capture' && o.kind !== 'ask');
   // The first Enter on a preselected "Neu eintragen" was pressed: the row and the status name what Enter creates.
-  const confirming = armedFor === query && options[active]?.kind === 'capture';
+  const confirming = armedFor === listQuery && options[active]?.kind === 'capture';
 
   const remember = (entry: RecentEntry) => {
     if (focus.searchHistory) addRecent(entry);
@@ -690,7 +692,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
     if (!o) return;
     if (o.kind === 'ask') {
       // Questions are never remembered: people type secrets into search fields.
-      return void submit(query.trim().replace(ASK_MARK, ''), o.forceModel, preferModule);
+      return void submit(listQuery.trim().replace(ASK_MARK, ''), o.forceModel, preferModule);
     }
     if (o.kind === 'capture') {
       // Handed over as the capture draft: the sheet shows what it read, and Enter there saves. Never remembered.
@@ -788,10 +790,12 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
             setArmedFor(undefined);
           } else if (e.key === 'Enter') {
             e.preventDefault();
+            // The list still shows the text before the last keystroke: Enter waits for it.
+            if (listQuery !== query) return;
             // "Neu eintragen" preselected because nothing was found: Enter names what it would create first.
             // Until the search is through, an entry of that name may still turn up: Enter waits for it.
-            if (options[active]?.kind === 'capture' && active === 0 && armedFor !== query) {
-              if (hitsSettled) setArmedFor(query);
+            if (options[active]?.kind === 'capture' && active === 0 && armedFor !== listQuery) {
+              if (hitsSettled) setArmedFor(listQuery);
             } else run(options[active]);
           }
         }}
