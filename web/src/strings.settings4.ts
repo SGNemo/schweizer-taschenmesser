@@ -7,7 +7,7 @@ import { defineBundle } from '@/core/i18n/bundle';
 export const tSettings4 = defineBundle(
   {
     notifySources: {
-      title: 'Meldungen pro Modul',
+      title: 'Erinnerungen pro Modul',
       description:
         'Lege fest, wo sich ein Modul melden darf: in der Glocke der App und als Hinweis zur Zeit (System oder Karte). Standard: überall.',
       colModule: 'Modul',
@@ -17,7 +17,15 @@ export const tSettings4 = defineBundle(
       bothOff: 'Meldet sich nirgends mehr. Die Einträge bleiben im Modul sichtbar.',
       note: 'Erinnerungen, die du selbst setzt, bleiben im Modul sichtbar. Hier schaltest du nur ab, wo sie dich erreichen.',
       empty: 'Kein eingeschaltetes Modul hat Meldungen.',
-      keywords: ['Glocke', 'Benachrichtigung pro Modul', 'stumm schalten', 'Kanal', 'Hinweis'],
+      keywords: [
+        'Glocke',
+        'Meldungen pro Modul',
+        'Benachrichtigung pro Modul',
+        'stumm schalten',
+        'Stumm',
+        'Kanal',
+        'Hinweis',
+      ],
     },
     storage: {
       title: 'Speicher',
@@ -65,8 +73,8 @@ export const tSettings4 = defineBundle(
       more: 'Weitere Einstellungen',
       change: 'Ändern',
       colors: 'Farben und Kontrast',
-      colorsHint: 'Farbschema und Farbmodus: „Ruhig“ nimmt alle Farbbedeutung heraus.',
-      spacing: 'Zeilenabstand und Dichte',
+      colorsHint: 'Farbschema und Farbmodus: „Wenig Farbe“ nimmt alle Farbbedeutung heraus.',
+      spacing: 'Zeilenabstand und Abstände',
       spacingHint: 'Mehr Luft zwischen Zeilen und Elementen.',
       keywords: [
         'Zugänglichkeit',
@@ -102,7 +110,7 @@ export const tSettings4 = defineBundle(
   {
     en: {
       notifySources: {
-        title: 'Alerts per module',
+        title: 'Reminders per module',
         description:
           'Decide where a module may alert you: in the bell of the app and as a notice at the due time (system or card). Default: everywhere.',
         colModule: 'Module',
@@ -112,7 +120,14 @@ export const tSettings4 = defineBundle(
         bothOff: 'Does not alert anywhere any more. The entries stay visible in the module.',
         note: 'Reminders you set yourself stay visible in the module. Here you only switch off where they reach you.',
         empty: 'No module that is on has alerts.',
-        keywords: ['bell', 'notification per module', 'mute', 'channel', 'notice'],
+        keywords: [
+          'bell',
+          'alerts per module',
+          'notification per module',
+          'mute',
+          'channel',
+          'notice',
+        ],
       },
       storage: {
         title: 'Storage',
@@ -160,8 +175,8 @@ export const tSettings4 = defineBundle(
         more: 'More settings',
         change: 'Change',
         colors: 'Colours and contrast',
-        colorsHint: 'Colour scheme and colour mode: "Calm" removes all colour meaning.',
-        spacing: 'Line spacing and density',
+        colorsHint: 'Colour scheme and colour mode: “Less colour” removes all colour meaning.',
+        spacing: 'Line and element spacing',
         spacingHint: 'More air between lines and elements.',
         keywords: [
           'accessibility',

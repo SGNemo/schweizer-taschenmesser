@@ -34,7 +34,7 @@ test('links to Lesehilfe and Fokus from before the move still arrive', async ({ 
   await expect(page).toHaveURL(/\/settings\/accessibility#focus$/);
 });
 
-test('Meldungen pro Modul: a module is switched off for one channel, kept after a reload', async ({
+test('Erinnerungen pro Modul: a module is switched off for one channel, kept after a reload', async ({
   page,
 }) => {
   await ready(page, '/settings/notifications#notification-sources');

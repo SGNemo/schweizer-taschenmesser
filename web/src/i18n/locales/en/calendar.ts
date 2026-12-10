@@ -153,7 +153,7 @@ export const calendar: Strings['calendar'] & CalendarStrings = {
         ? `In ${Math.round(minutes / 60)} h`
         : `In ${minutes} min`) + ` · ${time}`,
   followUpTitle: (title: string) => `Still open: ${title}`,
-  followUpLast: 'That was the last reminder. It stays in the notification centre.',
+  followUpLast: 'That was the last reminder. It stays in the bell.',
   untilNext: {
     empty: 'Nothing else is planned for today.',
     off: 'Time until the next event is turned off.',
@@ -191,7 +191,7 @@ export const calendar: Strings['calendar'] & CalendarStrings = {
     clearedToast: (n: number) => (n === 1 ? '1 reminder removed.' : `${n} reminders removed.`),
   },
   notify: {
-    label: 'Notify',
+    label: 'Remind me',
     rowLabel: 'Remind me',
     extra: 'Also remind',
     noneShort: 'None',
@@ -204,7 +204,7 @@ export const calendar: Strings['calendar'] & CalendarStrings = {
       'Notifications are blocked. Allow them in the system or browser settings, otherwise this reminder won’t show.',
     allow: 'Allow',
     hintOff: 'Don’t show again',
-    none: 'Don’t notify',
+    none: 'Don’t remind me',
     atStart: 'At start',
     minutes: (n: number) => (n === 1 ? '1 minute before' : `${n} minutes before`),
     hour: '1 hour before',

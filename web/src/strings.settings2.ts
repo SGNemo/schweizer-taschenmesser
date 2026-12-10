@@ -12,7 +12,7 @@ export const tSettings2 = defineBundle(
       look: {
         theme: { system: 'Wie das Gerät', light: 'Hell', dark: 'Dunkel' },
         density: { normal: 'Normal', compact: 'Kompakt' },
-        context: 'Farbschema und Dichte, nur auf diesem Gerät',
+        context: 'Farbschema und Abstände, nur auf diesem Gerät',
       },
       security: {
         locked: 'Tresor gesperrt',
@@ -44,7 +44,7 @@ export const tSettings2 = defineBundle(
         allowed: 'Erlaubt',
         quiet: (from: string, to: string) => `Ruhezeit ${from}–${to}`,
         quietOff: 'Keine Ruhezeit',
-        muted: (until: string) => `Stumm bis ${until}`,
+        muted: (until: string) => `Pause bis ${until}`,
       },
       updates: {
         version: (v: string) => `Version ${v}`,
@@ -150,7 +150,7 @@ export const tSettings2 = defineBundle(
         look: {
           theme: { system: 'Like the device', light: 'Light', dark: 'Dark' },
           density: { normal: 'Normal', compact: 'Compact' },
-          context: 'Colour scheme and density, on this device only',
+          context: 'Colour scheme and spacing, on this device only',
         },
         security: {
           locked: 'Vault locked',
@@ -182,7 +182,7 @@ export const tSettings2 = defineBundle(
           allowed: 'Allowed',
           quiet: (from: string, to: string) => `Quiet hours ${from}–${to}`,
           quietOff: 'No quiet hours',
-          muted: (until: string) => `Muted until ${until}`,
+          muted: (until: string) => `Paused until ${until}`,
         },
         updates: {
           version: (v: string) => `Version ${v}`,

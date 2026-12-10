@@ -50,7 +50,7 @@ describe('withGameDelivery', () => {
     expect(tone).not.toHaveBeenCalled();
   });
 
-  it('keeps a muted ("Stumm") reminder silent: no tone', async () => {
+  it('keeps a muted ("Pause") reminder silent: no tone', async () => {
     const { service, show, tone } = setup();
     await service.show({ ...n, quiet: true });
     expect(show).toHaveBeenCalledWith({ ...n, quiet: true });

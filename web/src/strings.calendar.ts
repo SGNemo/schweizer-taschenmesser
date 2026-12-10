@@ -124,7 +124,7 @@ export const deCalendar = {
         ? `In ${Math.round(minutes / 60)} Std`
         : `In ${minutes} Min`) + ` · ${time}`,
   followUpTitle: (title: string) => `Noch offen: ${title}`,
-  followUpLast: 'Das war die letzte Erinnerung. Es bleibt in der Benachrichtigungs-Zentrale.',
+  followUpLast: 'Das war die letzte Erinnerung. Sie bleibt in der Glocke.',
   untilNext: {
     empty: 'Heute ist nichts mehr geplant.',
     off: 'Die Zeit bis zum nächsten Termin ist ausgeschaltet.',
@@ -166,7 +166,7 @@ export const deCalendar = {
       n === 1 ? '1 Erinnerung entfernt.' : `${n} Erinnerungen entfernt.`,
   },
   notify: {
-    label: 'Benachrichtigen',
+    label: 'Erinnern',
     rowLabel: 'Erinnern',
     extra: 'Zusätzlich erinnern',
     noneShort: 'Keine',
@@ -180,7 +180,7 @@ export const deCalendar = {
       'Benachrichtigungen sind blockiert. Erlaube sie in den System- oder Browser-Einstellungen, sonst bleibt die Erinnerung aus.',
     allow: 'Erlauben',
     hintOff: 'Nicht mehr zeigen',
-    none: 'Nicht benachrichtigen',
+    none: 'Nicht erinnern',
     atStart: 'Zum Beginn',
     minutes: (n: number) => `${n} Minuten vorher`,
     hour: '1 Stunde vorher',
