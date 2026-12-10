@@ -7,7 +7,7 @@ import { taskSchema } from '@/modules/todos/schema';
 import { aiModules } from '../scope';
 import { clearAll, ctxFor, seed, useFixedClock } from '../testing';
 import { searchEntries } from './fulltext';
-import { docOf, newMiniSearch, resetSearchIndexes } from './index';
+import { docOf, fuzzyFor, newMiniSearch, resetSearchIndexes } from './index';
 
 beforeEach(async () => {
   useFixedClock();
@@ -102,5 +102,23 @@ describe('search index: stays current without being rebuilt per query', () => {
       expect(new Set(mine)).toEqual(new Set(expected.slice(0, mine.length)));
       expect(mine.slice(0, 3)).toEqual(expected.slice(0, 3));
     }
+  });
+});
+
+describe('search index: typos only in longer words (QA 8 N6)', () => {
+  it('„zahn“ finds „Zahnarzt“ but never „Bahn“; a long word still forgives one typo', async () => {
+    await event('Bahn nach Basel');
+    await event('Zahnarzt Kontrolle');
+    const short = await titles('zahn');
+    expect(short).toContain('Zahnarzt Kontrolle');
+    expect(short).not.toContain('Bahn nach Basel');
+    expect(await titles('bahn')).not.toContain('Zahnarzt Kontrolle');
+    expect(await titles('zahnarst')).toContain('Zahnarzt Kontrolle');
+  });
+
+  it('forgives no typo below six letters', () => {
+    expect(fuzzyFor('zahn')).toBe(false);
+    expect(fuzzyFor('kino')).toBe(false);
+    expect(fuzzyFor('zahnarst')).toBeGreaterThan(0);
   });
 });
