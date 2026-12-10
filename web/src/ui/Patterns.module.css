@@ -111,6 +111,9 @@
     inset: calc(-1 * var(--space-1)) 0;
   }
 }
+.segment.segmentTouch button {
+  min-height: var(--touch);
+}
 .segment button:hover:not([aria-pressed='true']) {
   color: var(--text);
 }
