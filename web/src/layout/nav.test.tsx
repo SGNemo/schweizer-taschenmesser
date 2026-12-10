@@ -2,7 +2,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
 import type { NavTree } from '@/core/modules/areas';
 import { t } from '@/strings';
@@ -12,6 +12,21 @@ import { usePageActionStore } from '@/core/shell/pageAction';
 import { BottomNav, BOTTOM_AREA_SLOTS, moreHolds } from './BottomNav';
 import { MoreSheet } from './MoreSheet';
 import { Sidebar } from './Sidebar';
+import type * as NavPreload from './navPreload';
+
+// The side bar's preload (QA round 8, Z4) is watched, not run: jsdom would import the real pages.
+const preload = vi.hoisted(() => ({ paths: [] as string[], idle: [] as string[][] }));
+vi.mock('./navPreload', async (importOriginal) => ({
+  ...(await importOriginal<typeof NavPreload>()),
+  preloadPath: (p: string) => {
+    preload.paths.push(p);
+    return Promise.resolve();
+  },
+  preloadPathsWhenIdle: (paths: readonly string[]) => {
+    preload.idle.push([...paths]);
+    return () => undefined;
+  },
+}));
 
 const tree: NavTree = {
   favourites: [{ to: '/todos', label: 'ToDos', icon: 'checklist', moduleId: 'todos' }],
@@ -37,6 +52,8 @@ const tree: NavTree = {
 };
 
 beforeEach(async () => {
+  preload.paths = [];
+  preload.idle = [];
   await db.table('_settings').clear();
   useUiStore.setState({ closedAreas: [], openAreas: [], sidebar: 'wide' });
 });
@@ -182,6 +199,30 @@ describe('sidebar', () => {
     expect(geld).toHaveFocus();
     await user.tab();
     expect(geld).not.toHaveAttribute('data-tip-off');
+  });
+
+  it('loads the page code of every module in idle time, and the one under the pointer, the focus or the finger at once', () => {
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/calendar']}>
+        <Sidebar tree={tree} rail={false} canExpand />
+      </MemoryRouter>,
+    );
+    expect(preload.idle).toEqual([['/todos', '/calendar', '/finance']]);
+    const nav = screen.getByRole('navigation', { name: t.nav.main });
+    fireEvent.pointerOver(within(nav).getByRole('link', { name: 'Kalender' }));
+    fireEvent.focus(within(nav).getAllByRole('link', { name: 'ToDos' })[0]!);
+    fireEvent.pointerDown(within(nav).getByRole('link', { name: 'Kalender' }));
+    expect(preload.paths).toEqual(['/calendar', '/todos', '/calendar']);
+    unmount();
+    // The rail's area icon: the module the area opens.
+    preload.paths = [];
+    render(
+      <MemoryRouter initialEntries={['/calendar']}>
+        <Sidebar tree={tree} rail canExpand />
+      </MemoryRouter>,
+    );
+    fireEvent.pointerOver(screen.getByRole('link', { name: 'Geld' }));
+    expect(preload.paths).toEqual(['/finance']);
   });
 
   it('a rail forced by the viewport offers no expand button', () => {
