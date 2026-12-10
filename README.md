@@ -204,7 +204,7 @@ A small Node server (Fastify + SQLite) with token login. Build the Docker image 
 <details>
 <summary><strong>Local AI model (Windows app)</strong></summary>
 
-Settings → AI → “Local model” downloads a model once (from Hugging Face) and then answers offline. It is the first step for “Add with AI” and powers the Chat module (preview) without any provider. It needs a processor with AVX2; a graphics card is used if one is found. Guide: [Search and AI](docs/user/ai-assistant.md).
+Settings → AI → “Local model” downloads a model once (from Hugging Face) and then answers offline. It is the first step for “Add with AI” and powers the AI chat module (preview) without any provider. It needs a processor with AVX2; a graphics card is used if one is found. Guide: [Search and AI](docs/user/ai-assistant.md).
 </details>
 
 <details>

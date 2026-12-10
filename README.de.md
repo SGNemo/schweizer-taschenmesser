@@ -204,7 +204,7 @@ Ein kleiner Node-Server (Fastify + SQLite) mit Token-Login. Das Docker-Image bau
 <details>
 <summary><strong>Lokales KI-Modell (Windows-App)</strong></summary>
 
-Einstellungen → KI → „Lokales Modell“ lädt einmal ein Modell herunter (von Hugging Face) und antwortet danach offline. Es ist der erste Schritt bei „Mit KI eintragen“ und treibt das Chat-Modul (Vorschau) ganz ohne Anbieter an. Es braucht einen Prozessor mit AVX2; eine Grafikkarte wird genutzt, wenn eine gefunden wird. Anleitung: [Suche und KI](docs/user/ai-assistant.de.md).
+Einstellungen → KI → „Lokales Modell“ lädt einmal ein Modell herunter (von Hugging Face) und antwortet danach offline. Es ist der erste Schritt bei „Mit KI eintragen“ und treibt das Modul KI-Chat (Vorschau) ganz ohne Anbieter an. Es braucht einen Prozessor mit AVX2; eine Grafikkarte wird genutzt, wenn eine gefunden wird. Anleitung: [Suche und KI](docs/user/ai-assistant.de.md).
 </details>
 
 <details>

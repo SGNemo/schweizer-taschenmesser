@@ -38,7 +38,7 @@ Schreibe einfach in die Leiste, was du eintragen willst – zum Beispiel „Rech
 ## Daten per KI importieren
 
 Vorhandene Daten muss man nicht abtippen: Eine KI (Claude Code, ChatGPT …) liefert sie im Format der App, du bestätigst eine
-Vorschau. In der Windows-App über eine lokale, abgesicherte Schnittstelle (_Einstellungen → KI-Zugriff_, standardmäßig aus),
+Vorschau. In der Windows-App über eine lokale, abgesicherte Schnittstelle (_Einstellungen → Lokale Schnittstelle_, standardmäßig aus),
 überall sonst per „JSON einfügen“ im Import-Assistenten. Anleitung, Beispiele und fertiger Prompt:
 [`docs/AI-IMPORT.de.md`](../AI-IMPORT.de.md).
 
@@ -53,14 +53,14 @@ Das eingebaute lokale Modell läuft nur auf deinem Gerät, offline und kostenlos
 
 ### Die Seite „Modelle“
 
-Unter _Chat → Modelle_ (und in _Einstellungen → KI → Lokales Modell_ über „Modelle“) siehst du, welche lokalen Modelle zu deinem Gerät passen: Arbeitsspeicher, Grafikkarte und freier Platz werden verglichen, ein Modell trägt die Marke „Empfohlen für dieses Gerät“. Du kannst nach Größe, Zweck und Deutsch filtern, mit Pause und Fortsetzen herunterladen und Modelle wieder löschen. Für einen einzelnen Chat wählst du ein Modell mit „In diesem Chat nutzen“; dein Standardmodell bleibt unverändert. Modelle, die du in Ollama installiert hast, stehen am selben Ort.
+Unter _KI-Chat → Modelle_ (und in _Einstellungen → KI → Lokales Modell_ über „Modelle“) siehst du, welche lokalen Modelle zu deinem Gerät passen: Arbeitsspeicher, Grafikkarte und freier Platz werden verglichen, ein Modell trägt die Marke „Empfohlen für dieses Gerät“. Du kannst nach Größe, Zweck und Deutsch filtern, mit Pause und Fortsetzen herunterladen und Modelle wieder löschen. Für einen einzelnen Chat wählst du ein Modell mit „In diesem Chat nutzen“; dein Standardmodell bleibt unverändert. Modelle, die du in Ollama installiert hast, stehen am selben Ort.
 
 **Eigene GGUF-Datei (nur Windows-App):** Unter „Installiert“ → „Eigene GGUF-Datei hinzufügen …“ wählst du ein Modell, das du schon auf dem Rechner hast. Nemo prüft das Dateiformat, kopiert die Datei in den Modellordner und berechnet dabei die Prüfsumme; deine Originaldatei bleibt, wo sie ist. Danach wählst du die Vorlage (zum Beispiel „Llama 3“ oder „ChatML“), sonst antwortet das Modell nicht. Eigene Modelle gibt es nur für den Chat, nicht für das Eintragen oder den Planer, und Nemo schätzt ihr Deutsch nicht.
 
-## Chat
+## KI-Chat
 
-Das Modul **Chat** (in der Modulbibliothek aktivieren) ist ein einfacher Chat mit mehreren Gesprächen. Jeder Chat antwortet entweder mit dem **eingebauten lokalen Modell** (nur Windows, offline, kostenlos) oder mit **deinen Anbietern** aus Einstellungen → KI.
+Das Modul **KI-Chat** (in der Modulbibliothek aktivieren) ist ein einfacher Chat mit mehreren Gesprächen. Jeder Chat antwortet entweder mit dem **eingebauten lokalen Modell** (nur Windows, offline, kostenlos) oder mit **deinen Anbietern** aus Einstellungen → KI.
 
-- Standardmäßig sieht der Chat **keine Daten aus der App**. Im Chat-Zahnrad kannst du Module auswählen, aus denen er Fragen beantworten darf. Beim Senden mit „Daten anhängen“ siehst du vorher genau den Text, der mitgeschickt wird. Der Tresor ist nie dabei.
+- Standardmäßig sieht der Chat **keine Daten aus der App**. Im Zahnrad des KI-Chats kannst du Module auswählen, aus denen er Fragen beantworten darf. Beim Senden mit „Daten anhängen“ siehst du vorher genau den Text, der mitgeschickt wird. Der Tresor ist nie dabei.
 - Antworten kannst du kopieren, neu erzeugen lassen; eigene Fragen lassen sich ändern. Chats lassen sich umbenennen, anheften, archivieren, als Markdown exportieren und endgültig löschen.
-- Einstellungen → Module → Chat: Standard-Antwortweg und „Alte Chats löschen nach“.
+- Einstellungen → Module → KI-Chat: Standard-Antwortweg und „Alte Chats löschen nach“.
