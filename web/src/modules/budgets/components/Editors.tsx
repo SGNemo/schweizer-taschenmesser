@@ -41,6 +41,7 @@ import { budgetRepo, deleteGoal, goalRepo } from '../repo';
 import {
   BUDGET_PERIODS,
   ELSEWHERE,
+  MAX_LIMIT_MINOR,
   type Budget,
   type BudgetPeriod,
   type Deposit,
@@ -128,6 +129,8 @@ function BudgetFields({
     if (!monthlyLimitMinor || monthlyLimitMinor < 1)
       return setError(t.money.invalidAmount(formatMoneyInput(1250)));
     if (!isCurrencyCode(currency)) return setError(t.money.currencyInvalid);
+    if (monthlyLimitMinor > MAX_LIMIT_MINOR)
+      return setError(tBudgets.limitTooHigh(formatMoney(MAX_LIMIT_MINOR, currency)));
     if (!categoryId) return;
     const warn = Number(warnAt);
     const data = {

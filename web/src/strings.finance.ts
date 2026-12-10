@@ -29,6 +29,9 @@ export const deFinance = {
     categories: 'Kategorien',
   },
   tabsLabel: 'Bereich',
+  /** A named way from the money page to the subscriptions (QA 8 G5): the area menu's small chevron was the only one. */
+  toSubscriptions: 'Abos ansehen',
+  toSubscriptionsHint: 'Wiederkehrende Zahlungen im Überblick',
   month: 'Monat',
   currentMonth: 'Aktueller Monat',
   prevMonth: 'Vorheriger Monat',
