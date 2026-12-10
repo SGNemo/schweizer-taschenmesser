@@ -1,7 +1,19 @@
 ---
 type: fixed
-area: ui
+area: weather
 breaking: false
-de: Fehler im Wetter und in Musik zeigen jetzt eine gemeinsame ruhige Karte; sie sagt, was nicht ging und was du tun kannst, mit „Erneut versuchen“. Das Wetter zeigt ohne Netz diese Karte statt eines leeren Farbblocks und nennt die Uhrzeit des letzten Stands; Musik sagt, wenn Spotify nicht erreichbar ist, statt „Gerade läuft nichts.“; „Zu den Verbindungen“ erscheint nur noch, wenn Spotify dort auch zu finden ist.
-en: Errors in Weather and Music now show one shared calm card; it says what did not work and what you can do, with "Try again". Weather without a network shows this card instead of an empty block of colour and names the time of the last forecast; Music says when Spotify cannot be reached instead of "Nothing is playing right now."; "Go to Connections" only appears when Spotify can be found there.
+de: Ohne Netz zeigt das Wetter eine ruhige Fehlerkarte mit „Erneut versuchen“ und der Uhrzeit des letzten Stands statt eines leeren Farbblocks.
+en: Without a network, Weather shows a calm error card with "Try again" and the time of the last forecast instead of an empty block of colour.
+---
+type: fixed
+area: music
+breaking: false
+de: Ist Spotify nicht erreichbar, sagt Musik das mit „Erneut versuchen“, statt „Gerade läuft nichts.“ zu zeigen.
+en: When Spotify cannot be reached, Music says so with "Try again" instead of showing "Nothing is playing right now."
+---
+type: fixed
+area: music
+breaking: false
+de: „Zu den Verbindungen“ erscheint nur noch, wenn Spotify dort auch zu finden ist.
+en: "Go to Connections" only appears when Spotify can be found there.
 ---
