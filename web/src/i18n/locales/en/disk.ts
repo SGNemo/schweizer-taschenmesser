@@ -149,7 +149,7 @@ export const disk: Strings['disk'] & DiskStrings = {
     missing: 'It’s no longer there or no longer readable.',
     'drive-root': 'Drive roots are never deleted.',
     'system-folder': 'It belongs to Windows or to installed programs.',
-    'user-profile': 'It’s a user folder (profile). Open it and choose individual folders inside.',
+    'user-profile': 'It’s a user folder. Open it and choose individual folders inside.',
     'app-data': 'The “AppData” folder and its main folders belong to programs.',
     'system-file': 'It’s a system file (page file, hibernation).',
     'own-app': 'It belongs to this app (program or data) or contains it.',
@@ -923,9 +923,9 @@ export const disk: Strings['disk'] & DiskStrings = {
     },
     viewInWindows: 'View in Windows',
     profile: {
-      eyebrow: 'Profiles',
+      eyebrow: 'Presets',
       title: 'Get ready for gaming',
-      note: 'A profile shows what it changes first. You can take back what Nemo switches in one click. Nothing switches on its own.',
+      note: 'A preset shows what it changes first. You can take back what Nemo switches in one click. Nothing switches on its own.',
       play: {
         name: 'Gaming',
         desc: (steps: string) =>
@@ -961,20 +961,20 @@ export const disk: Strings['disk'] & DiskStrings = {
       allSet: 'All set already.',
       preview: 'Preview',
       lastApplied: (time: string) => `Last applied: ${time}`,
-      undo: 'Take back profile',
-      undoLabel: (entry: string) => `Take back profile: ${entry}`,
+      undo: 'Take back preset',
+      undoLabel: (entry: string) => `Take back preset: ${entry}`,
       applied: (name: string, n: number) =>
         n === 1
-          ? `Profile “${name}” applied: 1 change.`
-          : `Profile “${name}” applied: ${formatNumber(n)} changes.`,
-      undone: 'Profile taken back.',
+          ? `Preset “${name}” applied: 1 change.`
+          : `Preset “${name}” applied: ${formatNumber(n)} changes.`,
+      undone: 'Preset taken back.',
       undoneWindows: 'What you changed in Windows stays as it is.',
       undoStale: 'The power plan was changed in Windows since. Nemo leaves it as it is.',
       undoNewer:
         'You changed the power plan again afterwards. Take back that change in the history first.',
     },
     preview: {
-      title: (name: string) => `Profile “${name}” – preview`,
+      title: (name: string) => `Preset “${name}” – preview`,
       lead: 'This is what changes. You can deselect single items.',
       nemo: 'Nemo changes',
       windows: 'You do in Windows',
@@ -1052,7 +1052,7 @@ export const disk: Strings['disk'] & DiskStrings = {
       },
     },
     journal: {
-      profile: (name: string) => `Profile “${name}” applied`,
+      profile: (name: string) => `Preset “${name}” applied`,
       pointer: (on: boolean) => `Pointer acceleration: ${on ? 'Off → On' : 'On → Off'}`,
     },
   },

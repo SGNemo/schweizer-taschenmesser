@@ -183,7 +183,9 @@ describe('profile "Spielen" (package 2, A11Y "Preview")', () => {
     expect(preview).toHaveAttribute('aria-haspopup', 'dialog');
     expect(preview).toHaveAttribute('data-variant', 'secondary');
     fireEvent.click(preview);
-    const dialog = await screen.findByRole('dialog', { name: 'Profil „Spielen“ – Vorschau' });
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Voreinstellung „Spielen“ – Vorschau',
+    });
     expect(dialog).toHaveAccessibleDescription(
       'Das ändert sich. Du kannst einzelne Punkte abwählen.',
     );
@@ -228,12 +230,14 @@ describe('profile "Spielen" (package 2, A11Y "Preview")', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'Vorschau' }));
     fireEvent.click(await screen.findByRole('button', { name: '1 Änderung übernehmen' }));
     await waitFor(() => expect(setTweak).toHaveBeenCalledWith('powerPlan', HIGH, 'play'));
-    const back = await within(card).findByRole('button', { name: 'Profil zurücknehmen' });
+    const back = await within(card).findByRole('button', { name: 'Voreinstellung zurücknehmen' });
     expect(card).toHaveTextContent(/Zuletzt übernommen: /);
     fireEvent.click(back);
     await waitFor(() => expect(undo).toHaveBeenCalledOnce());
     await waitFor(() =>
-      expect(within(card).queryByRole('button', { name: 'Profil zurücknehmen' })).toBeNull(),
+      expect(
+        within(card).queryByRole('button', { name: 'Voreinstellung zurücknehmen' }),
+      ).toBeNull(),
     );
   });
 
