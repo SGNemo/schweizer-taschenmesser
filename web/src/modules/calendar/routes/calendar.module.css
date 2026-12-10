@@ -1095,3 +1095,176 @@ button.recentChip {
 .nextLine strong {
   font-variant-numeric: tabular-nums;
 }
+
+/* QA 8 K1 – the phone calendar (page container below 40 rem, `useCalendarPhone`). Two rows of 44 px: ‹ title › with
+   room for the page menu "⋯" that floats at the right edge, then the three views over the whole row, „Heute“ at
+   their end only while the shown period does not hold today. No sideways scrolling, no fading edge. */
+.phoneBar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.phoneNav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch);
+}
+@media (max-width: 899px) {
+  .phoneNav {
+    padding-inline-end: calc(var(--touch) + var(--space-1));
+  }
+}
+.title.phoneTitle {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.phoneViews {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+}
+/* The shared switch, stretched: three equal segments, each a full 44 px target as an element. */
+.phoneViews > [role='group'] {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  padding: 0;
+  overflow: visible;
+  mask-image: none;
+}
+.phoneViews > [role='group'] > button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--touch);
+  padding: 0 var(--space-2);
+}
+.phoneViews > [role='group'] > button::after {
+  content: none;
+}
+.phoneViews > button {
+  flex: none;
+  padding: 0 var(--space-3);
+}
+
+/* Month: seven equal columns, the whole cell is the day's button (48 px high, 52 px from a 23 rem page). */
+.phoneMonth {
+  --cell-h: 3rem;
+}
+@container page (min-width: 23rem) {
+  .phoneMonth {
+    --cell-h: 3.25rem;
+  }
+}
+.month.phoneMonth {
+  position: static;
+  height: auto;
+}
+.phoneMonth th {
+  padding: var(--space-1) 0;
+}
+.phoneCell {
+  height: var(--cell-h);
+  padding: 0;
+  border-top: 1px solid var(--border);
+  border-inline-start: 1px solid var(--border);
+  vertical-align: top;
+}
+.phoneCell:first-child {
+  border-inline-start: 0;
+}
+.dayCell,
+.stripDay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.dayCell {
+  height: var(--cell-h);
+  padding: var(--space-1) 0 0;
+}
+.dayCell .dots,
+.stripDay .dots {
+  justify-content: center;
+  padding: 0;
+}
+.cellNum {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-full);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+.outside .cellNum {
+  color: var(--text-muted);
+}
+/* Today: a filled disc – a shape, not only a colour. */
+.todayCell .cellNum,
+.stripToday .cellNum {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+.cellNumHoliday {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+}
+
+/* Week: seven equal day buttons (56 px), the chosen day raised, its list below. */
+.strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-bottom: var(--space-3);
+}
+.stripDay {
+  min-height: 3.5rem;
+  padding: var(--space-1) 0;
+  border-radius: var(--radius-md);
+}
+.stripDay[aria-pressed='true'] {
+  background: var(--surface-raised);
+  font-weight: var(--weight-semibold);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+.stripWd {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.stripHead {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+}
+.stripHead .muted {
+  font-weight: var(--weight-medium);
+}
+
+/* A hidden calendar is named under the content, so the filter never looks gone. */
+.hiddenLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.calName {
+  flex: 1;
+  min-width: 0;
+}

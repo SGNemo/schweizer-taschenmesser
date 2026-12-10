@@ -4,9 +4,10 @@ import { ready } from './helpers';
 /**
  * One-hand use on the phone (focus audit 2, package 3): on the main pages every button and link is
  * at least 44 px high and wide, except the controls that look smaller and carry a 44 px hit area on
- * purpose (icon and small buttons, switch tracks, chips, the segment strip, calendar day numbers, and the
- * module switch of the phone head: QA 7 made the title the switch, its drawn chevron is 10 px and its hit area
- * covers the whole title block, checked below).
+ * purpose (icon and small buttons, switch tracks, chips, the segment strip, and the module switch of the
+ * phone head: QA 7 made the title the switch, its drawn chevron is 10 px and its hit area covers the whole title
+ * block, checked below). A calendar day is a whole cell on the phone (QA 8 K1): the PC's 32 px day number with its
+ * 44 px strip is no exception here any more.
  */
 const PAGES = ['/', '/todos', '/finance', '/notes', '/pantry', '/bookmarks', '/calendar'];
 
@@ -25,7 +26,7 @@ test.describe('Touch targets on the phone', () => {
               r.height > 0 &&
               (r.height < 44 || r.width < 44) &&
               !el.matches(
-                '[class*="_icon_"], [class*="_sm_"], [class*="_track_"], [class*="_chip_"], [class*="_dayNum_"], [class*="_segment_"] button, [data-row], [data-testid="module-switch"]',
+                '[class*="_icon_"], [class*="_sm_"], [class*="_track_"], [class*="_chip_"], [class*="_segment_"] button, [data-row], [data-testid="module-switch"]',
               ),
           )
           .map(

@@ -1,5 +1,6 @@
 import { localizeArea } from '@/core/i18n/area';
 import type { Shape } from '@/core/i18n/shape';
+import { plural } from '@/core/i18n/format';
 
 /**
  * German source of the `calendar` texts that only pages loaded on demand read, so they stay off the start path. The parts the start needs (`meta`, `year`, `holidayRegions`, `allDay`, `agenda`) stay in `t.calendar` (`strings.ts`).
@@ -44,6 +45,14 @@ export const deCalendar = {
     deleteHint: 'Beim Löschen bleiben die Termine erhalten; sie gehören dann zu keinem Kalender.',
     shown: 'sichtbar',
     hidden: 'ausgeblendet',
+    /** The dialog's switch per calendar (its name is beside it). */
+    show: (name: string) => `${name} zeigen`,
+    /** QA 8 K1: the quiet line under grid or list while calendars are hidden. */
+    hiddenCount: (n: number) =>
+      plural(n, { one: '# Kalender ausgeblendet', other: '# Kalender ausgeblendet' }),
+    showAll: 'Zeigen',
+    /** The page menu's entry on the phone; opens the calendars' dialog. */
+    menu: 'Kalender …',
   },
   weekNoShort: 'KW',
   agendaEmpty: 'In diesem Zeitraum ist nichts geplant – mit „Termin eintragen“ legst du einen an.',
@@ -209,6 +218,14 @@ export const deCalendar = {
     expiry: 'Abgelaufen',
   } as Record<string, string>,
   planLink: 'Plan',
+  /** QA 8 K1, phone: „Plan“ and „Jahr“ are entries of the page menu, not views. */
+  planMenu: 'Im Planer ansehen',
+  yearMenu: 'Jahr',
+  /** A day's name ends with „heute“ when it is today. */
+  todayMark: 'heute',
+  stripLabel: 'Tage der Woche',
+  /** The chosen day's heading under the week strip. */
+  dayCount: (n: number) => plural(n, { one: '# Eintrag', other: '# Einträge' }),
   external: {
     title: 'Externer Termin',
     readOnly:
