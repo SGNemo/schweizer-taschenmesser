@@ -7,6 +7,7 @@ import { isSafeMode } from '@/core/safemode/safeMode';
 import { runMigrations } from './migrate';
 import { availableManifests } from '@/core/modules/available';
 import {
+  defaultsHeld,
   loadDefaultsOverlay,
   NO_OVERLAY,
   putBackIntoDefaults,
@@ -110,10 +111,14 @@ export async function loadStoredModuleState(
   return row ? { enabled: row.enabled, dataPolicy: row.dataPolicy } : undefined;
 }
 
-/** Live module states; `undefined` until the first read has completed. */
-/** Live module states; every component shares one query (it is read in many places on every page). */
+/**
+ * Live module states; every component shares one query (it is read in many places on every page). `undefined` until
+ * the first read has completed, and that read only starts once the start has noted this device's default set: the
+ * routes are built from these states, and states without the set would send a first `/planner` to the library.
+ */
 export function useModuleStates(): ModuleStates | undefined {
-  return useSharedLiveQuery('moduleStates', () => loadModuleStates());
+  const held = defaultsHeld();
+  return useSharedLiveQuery('moduleStates', () => loadModuleStates(), held && (() => held));
 }
 
 export async function enableModule(

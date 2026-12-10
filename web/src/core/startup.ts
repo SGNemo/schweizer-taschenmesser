@@ -4,7 +4,7 @@ import { loadModuleStates } from '@/core/modules/activation';
 import { runMigrations } from '@/core/modules/migrate';
 import { availableManifests } from '@/core/modules/available';
 import { applyDefaultsEra } from '@/core/focus/defaults';
-import { markFreshDefaults } from '@/core/modules/defaults';
+import { holdDefaults, markFreshDefaults } from '@/core/modules/defaults';
 import { markChangelogReadOnFreshInstall } from '@/core/changelog/freshInstall';
 import { decideFreshStart, ensureSetupState } from '@/core/setup/detect';
 import { startAutomation } from '@/core/automation/start';
@@ -36,10 +36,18 @@ export async function initCore(
   if (!stopScreenGuard && typeof localStorage !== 'undefined') stopScreenGuard = startScreenGuard();
   // A really empty app (no setup state, no data) is a fresh installation: it gets the calm defaults. The answer is
   // noted in `_meta` when it is decided, so a first start closed or reloaded before the steps below keeps it.
-  const fresh = await start;
-  await applyDefaultsEra(fresh, (view) => useUiStore.getState().setHomeView(view));
-  // The same fresh installation notes its default set of modules (device-local, never a synced row).
-  await markFreshDefaults(fresh);
+  // The live module states (and with them the routes) wait until the default set is noted (QA 8, Z9); released
+  // whatever happens, so a failing start still shows its error instead of an empty page.
+  const releaseDefaults = holdDefaults();
+  let fresh: boolean;
+  try {
+    fresh = await start;
+    await applyDefaultsEra(fresh, (view) => useUiStore.getState().setHomeView(view));
+    // The same fresh installation notes its default set of modules (device-local, never a synced row).
+    await markFreshDefaults(fresh);
+  } finally {
+    releaseDefaults();
+  }
   // ...and has read the changes of the build it starts with: "Neu" only after an update (QA 8, R3). Not awaited
   // (the changelog is its own chunk); a failure only leaves the quiet mark on.
   void markChangelogReadOnFreshInstall(fresh).catch(() => undefined);
