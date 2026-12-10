@@ -1613,8 +1613,9 @@ test('M Designmaße: die Woche des Sonntags, wie sie öffnet, und heute', async 
     else expect(m.field?.cut, 'field cut on arrival').toBe(false);
     if (isMobile) {
       expect(m.targets.small, 'targets under 44 px on the phone').toHaveLength(TARGET.smallTargets);
-      // Seven tiles fit the phone and the sheet's first things are on the first screen.
-      expect(m.rows.onScreen).toBeGreaterThanOrEqual(3);
+      // The seven tiles stand in two rows on the phone (QA 8 H8: four and three, the fact whole instead of broken word
+      // by word); the sheet's first two things are on the first screen, the third begins under the tab bar.
+      expect(m.rows.onScreen).toBeGreaterThanOrEqual(2);
     } else {
       // With a context column the target holds for the whole content area again (R2); without one, for the main
       // column alone (R1 interim). Both figures are recorded.
