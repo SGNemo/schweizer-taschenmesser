@@ -2,6 +2,6 @@
 type: fixed
 area: ui
 breaking: false
-de: Am Handy lassen sich kleine Knöpfe (⋯, ‹ ›, ±, „Auswählen“, „Erledigt“) und Auswahlleisten jetzt leichter antippen. Auswahlleisten brechen bei schmalem Bildschirm in eine zweite Zeile um, statt Optionen am Rand abzuschneiden, und „Schließen“ in Hinweisen bleibt sichtbar.
-en: On the phone, small buttons (⋯, ‹ ›, ±, "Select", "Done") and option bars are now easier to tap. On a narrow screen option bars wrap to a second line instead of cutting options off at the edge, and "Close" in notices stays visible.
+de: Am Handy lassen sich kleine Knöpfe wie ⋯ oder ‹ › leichter antippen, und Auswahlleisten brechen um, statt Optionen am Rand abzuschneiden.
+en: On the phone, small buttons such as ⋯ or ‹ › are easier to tap, and option bars wrap instead of cutting options off at the edge.
 ---
