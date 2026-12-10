@@ -12,7 +12,7 @@ import { useHeroControls } from '@/core/shell/heroContext';
 import { t } from '@/strings';
 import { useUiStore } from '@/stores/ui';
 import { Button } from './Button';
-import { Icon } from './icons';
+import { Icon, type IconName } from './icons';
 import { Logo } from './Logo';
 import { useMediaQuery } from './useMediaQuery';
 import styles from './Misc.module.css';
@@ -123,13 +123,39 @@ export function EmptyState({
 }
 
 /** Inline error: icon, one sentence, optional retry. Sync errors belong in the shell banner. */
-export function ErrorState({ title, onRetry }: { title: string; onRetry?: () => void }) {
+/**
+ * The shared error card (QA round 8, O2): one sentence on what did not work (`title`), one on what the person can do
+ * (`hint`) and, with `onRetry`, the button "Erneut versuchen". Calm: a raised card in tokens, an icon and words – no red,
+ * so colour is never the only sign. Polite (`role="status"`): it says what is missing, it does not interrupt. `children`
+ * may add one quiet line (a link elsewhere); a module never builds its own error box.
+ */
+export function ErrorState({
+  title,
+  hint,
+  onRetry,
+  icon = 'cloudOff',
+  testId,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  onRetry?: () => void;
+  icon?: IconName;
+  testId?: string;
+  children?: ReactNode;
+}) {
   return (
-    <div className={styles.error} role="alert">
-      <Icon name="cloudOff" size={20} />
-      <p className={styles.errorText}>{title}</p>
+    <div className={styles.error} role="status" data-testid={testId}>
+      <span className={styles.errorIcon} aria-hidden="true">
+        <Icon name={icon} size={20} />
+      </span>
+      <div className={styles.errorBody}>
+        <p className={styles.errorText}>{title}</p>
+        {hint ? <p className={styles.errorHint}>{hint}</p> : null}
+        {children}
+      </div>
       {onRetry ? (
-        <Button size="sm" onClick={onRetry}>
+        <Button className={styles.errorRetry} onClick={onRetry}>
           {t.ui.retry}
         </Button>
       ) : null}

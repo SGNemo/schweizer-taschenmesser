@@ -977,3 +977,8 @@
   margin-inline-start: auto;
   color: var(--text-muted);
 }
+
+/* The shared error card (QA round 8, O2) under the places, above the last forecast if one is kept. */
+.errorCard {
+  margin-block: var(--space-3);
+}

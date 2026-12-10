@@ -53,6 +53,8 @@ export interface NowPlayingHandle {
   readAt: number;
   /** The first reading since the page opened is back (or failed): what plays is no longer the remembered value. */
   firstRead: boolean;
+  /** The last reading failed (Spotify not reachable, offline): the page says what is missing (QA round 8, O2). */
+  failed: boolean;
   canControl: boolean;
   /** Runs a player action; handles "needs Premium" and "sign-in expired" like the line always did. */
   run(action: () => Promise<void>): Promise<boolean>;
@@ -88,6 +90,7 @@ export function useNowPlayingStatus(): { np: NowPlayingHandle | undefined; known
     return since !== undefined && now() - since < NO_PREMIUM_MS;
   });
   const [firstRead, setFirstRead] = useState(false);
+  const [failed, setFailed] = useState(false);
   const poller = useRef<Poller | undefined>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -114,7 +117,11 @@ export function useNowPlayingStatus(): { np: NowPlayingHandle | undefined; known
         const value = await source.read(ctx);
         writeStoredNow(value, now());
         setReading({ value, at: now() });
+        setFailed(false);
       } catch (e) {
+        // The page says the reading failed; the last reading stays (it may be outdated). A rate limit is no failure:
+        // the poller waits as asked, and "Erneut versuchen" would only ask again too early.
+        if (!(e instanceof ConnectorError && e.code === 'rate-limited')) setFailed(true);
         if (e instanceof ConnectorError && e.code === 'expired')
           void saveStatus(def.id, { state: 'expired', message: describeError(e) });
         // Rate limit: wait as long as the service asks. Anything else: keep the last reading, no message.
@@ -128,6 +135,7 @@ export function useNowPlayingStatus(): { np: NowPlayingHandle | undefined; known
     return () => {
       p.stop();
       poller.current = undefined;
+      setFailed(false);
       clearTimeout(timer.current);
     };
   }, [active, ctx]);
@@ -180,6 +188,7 @@ export function useNowPlayingStatus(): { np: NowPlayingHandle | undefined; known
       current: reading.value,
       readAt: reading.at,
       firstRead,
+      failed,
       canControl,
       run,
       control,

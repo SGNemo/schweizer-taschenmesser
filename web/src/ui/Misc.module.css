@@ -181,17 +181,47 @@
   flex-direction: column;
   gap: var(--space-2);
 }
+/* The shared error card (`ErrorState`): a raised group like `Card`, icon and words; no red (O2, QA round 8). */
 .error {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--danger-soft);
-  color: var(--danger);
+  padding: var(--card-pad);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--text);
+}
+.errorIcon {
+  display: inline-flex;
+  flex: none;
+  padding-top: 2px;
+  color: var(--text-muted);
+}
+.errorBody {
+  flex: 1;
+  min-width: 0;
 }
 .errorText {
-  flex: 1;
   margin: 0;
   color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+.errorHint {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+}
+.errorRetry {
+  flex: none;
+}
+/* Narrow: the button moves under the text, aligned with it. */
+@media (max-width: 599px) {
+  .error {
+    flex-wrap: wrap;
+  }
+  .errorBody {
+    flex-basis: calc(100% - 20px - var(--space-3));
+  }
+  .errorRetry {
+    margin-inline-start: calc(20px + var(--space-3));
+  }
 }
