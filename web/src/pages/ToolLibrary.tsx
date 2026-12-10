@@ -8,6 +8,7 @@ import { tLibraryV3 } from '@/strings.libraryV3';
 import { Button, ListSurface, Segmented, TextField, Toolbar, useHashTarget } from '@/ui';
 import { SettingsTitle } from './settings/components/SettingsTitle';
 import { ToolRow } from './tools/ToolRow';
+import { TOOL_SYNONYMS } from './tools/toolSynonyms';
 import library from './library/Library.module.css';
 import own from './tools/ToolLibrary.module.css';
 import styles from './Page.module.css';
@@ -33,7 +34,7 @@ export function ToolLibrary() {
   const v3 = tLibraryV3.use();
   const tokens = normalize(query).split(/\s+/).filter(Boolean);
   const matches = (x: { id: string; name: string; description: string }) => {
-    const hay = normalize(`${x.name} ${x.description}`);
+    const hay = normalize(`${x.name} ${x.description} ${TOOL_SYNONYMS[x.id] ?? ''}`);
     if (!tokens.every((tok) => hay.includes(tok))) return false;
     if (held.has(x.id)) return true;
     if (filter === 'active') return activeIds.includes(x.id);

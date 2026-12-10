@@ -81,3 +81,19 @@
   cursor: pointer;
   color: var(--text-muted);
 }
+
+.hint {
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.settingsLink {
+  margin: var(--space-4) 0 0;
+}
+
+.settingsLink a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

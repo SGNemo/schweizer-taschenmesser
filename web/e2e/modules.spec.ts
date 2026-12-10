@@ -96,7 +96,7 @@ test.describe('module library', () => {
     await page.goto('/example');
     await expect(page).toHaveURL(/\/library$/);
     await expect(page.getByText('Dieses Modul ist nicht aktiv.')).toHaveCount(1);
-    await page.getByRole('button', { name: 'Aktivieren' }).click();
+    await page.getByRole('button', { name: 'Einschalten' }).click();
     await expect(page).toHaveURL(/\/example$/);
     await expect(page.getByRole('textbox', { name: 'Hinzufügen' })).toBeVisible();
   });

@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  Link,
   Navigate,
   useLocation,
   useNavigate,
@@ -18,7 +19,7 @@ import {
 import { lazyComponent, preloadComponent } from '@/core/modules/lazy';
 import { loadModuleStates, useModuleStates, type ModuleStates } from '@/core/modules/activation';
 import { offerEnableModule } from '@/core/modules/offerEnable';
-import { availableManifests, pcOnlyManifests } from '@/core/modules/available';
+import { appOnlyManifests, availableManifests } from '@/core/modules/available';
 import { areaTarget, buildNavTree, type NavArea } from '@/core/modules/areas';
 import { t } from '@/strings';
 import { useUiStore } from '@/stores/ui';
@@ -27,7 +28,7 @@ import { ComponentSheet } from '@/layout/devTools';
 import { frameVariant } from '@/core/modules/frame';
 import { AreaFrame, ModulePageFallback } from '@/layout/AreaFrame';
 import { LoadedModuleStates } from '@/layout/useNavItems';
-import { NoReadAid } from '@/ui';
+import { EmptyState, NoReadAid } from '@/ui';
 import { PageContainer, PageFallback } from '@/layout/PageContainer';
 import { NotFound } from '@/pages/NotFound';
 import { lazyOnline } from '@/core/net/OnlineChunk';
@@ -107,15 +108,17 @@ function ModuleDisabled({ moduleId }: { moduleId: string }) {
   return <Navigate to="/library" replace />;
 }
 
-/** The address of a module only the desktop app has (on the web, Android): to the library, with a toast saying so (M13). */
-function PcOnly({ name }: { name: string }) {
-  const shown = useRef(false);
-  useEffect(() => {
-    if (shown.current) return;
-    shown.current = true;
-    useUiStore.getState().toast(t.library.pcOnlyAddress(name));
-  }, [name]);
-  return <Navigate to="/library" replace />;
+/**
+ * The address of a module only the apps have (on the web): a page that says so, in one sentence, instead of "Seite
+ * nicht gefunden" (QA round 8, W6).
+ */
+function AppOnly({ name, android }: { name: string; android: boolean }) {
+  return (
+    <EmptyState title={android ? t.library.appOnlyTitleBoth : t.library.appOnlyTitle}>
+      <p>{t.library.appOnlyAddress(name)}</p>
+      <Link to="/library">{t.library.appOnlyBack}</Link>
+    </EmptyState>
+  );
 }
 
 /** `/tools/:id` opens the tools sheet on that tool, then leaves the URL behind on the home screen. */
@@ -273,8 +276,14 @@ export function buildRoutes(states: ModuleStates): RouteObject[] {
           : []),
         ...areaRoutes,
         ...moduleRoutes,
-        ...pcOnlyManifests({ showPreview: true }).map(
-          (m) => ({ path: `${m.id}/*`, element: <PcOnly name={m.name} /> }) satisfies RouteObject,
+        ...appOnlyManifests().map(
+          (m) =>
+            ({
+              path: `${m.id}/*`,
+              element: (
+                <AppOnly name={m.name} android={m.platforms?.includes('android') === true} />
+              ),
+            }) satisfies RouteObject,
         ),
         ...Object.entries(LEGACY_REDIRECTS).flatMap(([from, to]) => [
           { path: from, element: <Navigate to={to} replace /> },

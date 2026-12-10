@@ -22,6 +22,12 @@ export interface PlusTarget {
 }
 
 /**
+ * Modules whose page action adds something without a noun of its own (the planner takes a sentence: "Steuer 2 Std
+ * bis Do"): the plus is named after the module, "Neu: Planer", not "Neu: Ding" (QA round 8, N4).
+ */
+const PLUS_NAMED_AFTER_MODULE: ReadonlySet<string> = new Set(['planner']);
+
+/**
  * What the plus in the middle of the bottom bar does here (Identity 4.0, rule 4: one entry point per screen). On a
  * module page it is the module's action: the one the page declared (`PageAction`), else the module's first
  * `quickAdd` entry (named after the module: "Neu: ToDos"); everywhere else, also on a module page that adds nothing
@@ -42,7 +48,7 @@ export function usePlusTarget(): PlusTarget {
       // The name starts with the visible "Neu:" (WCAG 2.5.3, axe label-content-name-mismatch) and says what is added.
       name: action.name?.startsWith(`${t.nav.create}:`)
         ? action.name
-        : t.nav.plusModule(action.short),
+        : t.nav.plusModule(PLUS_NAMED_AFTER_MODULE.has(manifest.id) ? manifest.name : action.short),
       kind: 'page',
       disabled: action.disabled,
       run: action.run,

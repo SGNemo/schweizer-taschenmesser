@@ -6,6 +6,8 @@ export const reminder: Strings['reminder'] = {
     bell: (n: number) => (n === 0 ? 'Reminders' : `Reminders, ${n} open`),
     next: 'Show next reminder',
     random: 'Show a reminder',
+    modesHint: 'Shows the oldest open reminder or any one of them, to finish or put off.',
+    settings: 'Set up notifications',
     another: 'Another one',
     allRead: 'All read',
     list: 'Open',

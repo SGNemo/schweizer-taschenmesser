@@ -664,7 +664,7 @@ test.describe('Planer (week board, package 1)', () => {
     // The first screen is band and sheet; the plus of the bottom bar („Ding“) opens the field as a sheet that
     // takes the focus and stays open for the next entry.
     const plus = page.getByTestId('bottom-plus');
-    await expect(plus).toHaveAccessibleName('Neu: Ding');
+    await expect(plus).toHaveAccessibleName('Neu: Planer');
     await plus.click();
     const sheet = page.getByRole('dialog', { name: 'Was steht an?' });
     const field = sheet.getByRole('textbox', { name: 'Was steht an?' });
