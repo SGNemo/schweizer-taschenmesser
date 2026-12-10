@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * The notification limits TOGETHER (docs/design/FOCUS-GUIDELINES.md "Notification limits"): hourly
- * cap, quiet hours, "Stumm", "Zock-Modus" and repeats, driven through the real calendar source,
+ * cap, quiet hours, "Pause", "Zock-Modus" and repeats, driven through the real calendar source,
  * `collectDue` and `checkDue` with a fixed clock. Every test names the rule it protects.
  * Single rules are covered in policy.test.ts, mute.test.ts, gameDelivery.test.ts, ack.test.ts.
  */
@@ -163,7 +163,7 @@ describe('notification limits together', () => {
     expect(d.shown).toHaveLength(4);
   });
 
-  it('"Stumm" mid-series drops the repeats inside the pause and the series goes on after it', async () => {
+  it('"Pause" mid-series drops the repeats inside the pause and the series goes on after it', async () => {
     // Rules: a repeat inside a pause is dropped (not moved); explicit reminders still arrive, quiet.
     await reminder('Paket', '10:00');
     await reminder('Termin', '11:15');
@@ -189,7 +189,7 @@ describe('notification limits together', () => {
 
   it('"Zock-Modus" on and off mid-series: only what arrives in between is quiet, tone only when not muted', async () => {
     // Rules: game mode = quiet (+ the app's tone on desktop) for what arrives while it is on; a
-    // reminder already quiet by "Stumm" never gets the tone.
+    // reminder already quiet by "Pause" never gets the tone.
     platform.kind = 'desktop'; // the tone exists on the desktop only
     await reminder('Paket', '10:00');
     const d = device('09:55');
@@ -206,7 +206,7 @@ describe('notification limits together', () => {
     await d.until('13:10'); // r5 12:30 and r6 13:00 are inside the pause: dropped
     expect(d.shown.map((s) => s.title).slice(5)).toEqual(['Termin']);
     expect(d.shown[5]).toMatchObject({ quiet: true });
-    expect(d.tones).toHaveLength(2); // already quiet by "Stumm": no tone, ever
+    expect(d.tones).toHaveLength(2); // already quiet by "Pause": no tone, ever
   });
 
   it('two devices: an answer that reaches the second device late ends its series from then on', async () => {

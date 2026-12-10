@@ -226,7 +226,7 @@ describe('repeats until answered ("Ruhige Erinnerungen")', () => {
     expect(applyQuiet([n('a:s60', at(23), true)], quiet)[0]!.at).toBe(at(7, 0, 3));
   });
 
-  it('"Stumm": repeats inside the pause are dropped, the reminder itself arrives quietly', () => {
+  it('"Pause": repeats inside the pause are dropped, the reminder itself arrives quietly', () => {
     const mute = { from: at(10), until: at(12) };
     const out = applyPolicy(
       [n('a', at(10, 5)), n('a:r1', at(10, 35), true), n('a:r2', at(12, 5), true)],

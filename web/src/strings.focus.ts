@@ -54,7 +54,7 @@ export const deFocus = {
     aidsOn: (n: number, total: number) => `${n} von ${total} an`,
     colors: 'Modulfarben',
     colorsHint:
-      'Modulfarben und Muster stellst du unter „Darstellung“ ein – dort auch „Ruhig“ für weniger Reize.',
+      'Modulfarben und Muster stellst du unter „Darstellung“ ein – dort auch „Wenig Farbe“ für weniger Reize.',
     colorsLink: 'Zu den Modulfarben',
     planShort: (n: number) => `Tagesplan ${n}`,
     timerShort: (n: number) => `Timer ${n} Min`,
@@ -83,24 +83,34 @@ export const deFocus = {
     title: 'Ruhige Erinnerungen',
     description:
       'Weniger Lärm, mehr Wirkung. Ausdrücklich gesetzte Erinnerungen bleiben immer so, wie du sie gesetzt hast.',
-    keywords: ['Ruhezeit', 'Limit', 'Staffel', 'Später', 'Nachfrage', 'Morgens', 'Übersicht'],
+    keywords: [
+      'Ruhezeit',
+      'Limit',
+      'Staffel',
+      'Gestaffelte Erinnerung',
+      'Ruhig wiederholen',
+      'Später',
+      'Nachfrage',
+      'Morgens',
+      'Übersicht',
+    ],
     inAppPrompt: 'Erinnerungen in der App automatisch einblenden',
     inAppPromptHint:
-      'Aus: Erinnerungen warten im Benachrichtigungs-Zentrum (Glocke oben) und du holst sie dir selbst. Ein: Ist die App offen, erscheint die Erinnerung zusätzlich als Karte mit „Erledigt“ und „Später“.',
+      'Aus: Erinnerungen warten in der Glocke oben und du holst sie dir selbst. Ein: Ist die App offen, erscheint die Erinnerung zusätzlich als Karte mit „Erledigt“ und „Später“.',
     inAppPosition: 'Position der Karte',
     inAppPositions: { top: 'Oben rechts', bottom: 'Unten rechts' },
     inAppSeconds: 'Anzeigedauer der Karte',
     inAppSecondsOptions: { '0': 'Bis ich antworte', '10': '10 Sek.', '30': '30 Sek.' },
     quietHours: 'Ruhezeit',
     quietHoursHint:
-      'In dieser Zeit kommen keine automatischen Zusätze (gestaffelte Hinweise, Nachfrage, Morgen-Übersicht). Sie warten bis zum Ende der Ruhezeit.',
+      'In dieser Zeit kommen keine automatischen Zusätze (Vorab-Hinweise, Nachfrage, Morgen-Übersicht). Sie warten bis zum Ende der Ruhezeit.',
     quietTimes: 'Ruhezeit von … bis …',
     from: 'Von',
     to: 'Bis',
     maxPerHour: 'Höchstens pro Stunde',
     maxPerHourHint: 'Alles darüber wird zu einem einzigen Hinweis zusammengefasst.',
     noLimit: 'Aus',
-    staggered: 'Gestaffelte Erinnerung',
+    staggered: 'Vorab erinnern',
     staggeredHint:
       'Zusätzliche Hinweise vor einem Termin, zum Beispiel einen Tag und eine Stunde vorher.',
     stages: 'Zusätzlich vorher',
@@ -113,13 +123,13 @@ export const deFocus = {
     leadHintTitle: 'Hinweis, wenn Benachrichtigungen aus sind',
     leadHintHint:
       'Zeigt ruhig einen Satz im Terminformular und nach dem Speichern einer Erinnerung, wenn Benachrichtigungen nicht erlaubt sind.',
-    followUp: 'Ruhig wiederholen',
+    followUp: 'Erneut erinnern',
     followUpHint:
       'Eine Erinnerung, die du selbst gesetzt hast, kommt in Abständen wieder, bis du „Erledigt“ oder „Später“ wählst. Nachts bleibt es still. Erinnerungen aus der Schnellerfassung („einmal“) kommen nur einmal.',
     repeatEvery: 'Abstand',
     repeatEveryOption: (m: number) => `${m} min`,
     repeatMax: 'Höchstens',
-    repeatMaxHint: 'Danach hört es auf; die Erinnerung bleibt in der Benachrichtigungs-Zentrale.',
+    repeatMaxHint: 'Danach hört es auf; die Erinnerung bleibt in der Glocke.',
     repeatMaxOption: (n: number) => `${n}×`,
     todoDigest: 'ToDos am Morgen',
     todoDigestHint:

@@ -178,7 +178,7 @@ test.describe('Calm reminders', () => {
     await enableCard(page);
     const section = page.locator('section[aria-labelledby="calm-reminders"]');
     await openFoldedGroup(page, 'calm-reminders', 'followUp');
-    const repeat = section.getByRole('switch', { name: 'Ruhig wiederholen' });
+    const repeat = section.getByRole('switch', { name: 'Erneut erinnern' });
     await expect(repeat).toHaveAttribute('aria-checked', 'true');
     await repeat.click();
     await expect(repeat).toHaveAttribute('aria-checked', 'false');
@@ -205,10 +205,10 @@ test.describe('Calm reminders', () => {
 
     await section.getByLabel('Von').fill('21:30');
     await section.getByRole('button', { name: '5', exact: true }).click();
-    const staggered = section.getByRole('switch', { name: 'Gestaffelte Erinnerung' });
+    const staggered = section.getByRole('switch', { name: 'Vorab erinnern' });
     await staggered.click();
     await section.getByRole('button', { name: '1 Tag' }).click();
-    await section.getByRole('switch', { name: 'Ruhig wiederholen' }).click();
+    await section.getByRole('switch', { name: 'Erneut erinnern' }).click();
     await section.getByRole('switch', { name: 'ToDos am Morgen' }).click();
     await expect(section.getByLabel('Uhrzeit der Übersicht')).toHaveCount(0);
 
@@ -227,7 +227,7 @@ test.describe('Calm reminders', () => {
       'aria-pressed',
       'true',
     );
-    await expect(again.getByRole('switch', { name: 'Ruhig wiederholen' })).toHaveAttribute(
+    await expect(again.getByRole('switch', { name: 'Erneut erinnern' })).toHaveAttribute(
       'aria-checked',
       'false', // on by default, switched off above
     );

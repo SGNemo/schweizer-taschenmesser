@@ -70,7 +70,9 @@ test('a calendar event can notify before it starts', async ({ page }) => {
   await dialog.getByLabel('Beginn').fill('14:30');
   await dialog.getByRole('button', { name: 'Mehr Felder anzeigen' }).click();
   await dialog.getByRole('button', { name: 'Andere Zeit' }).click();
-  await dialog.getByLabel('Benachrichtigen').selectOption({ label: '15 Minuten vorher' });
+  await dialog
+    .getByRole('combobox', { name: 'Erinnern', exact: true })
+    .selectOption({ label: '15 Minuten vorher' });
   await dialog.getByRole('button', { name: 'Termin eintragen' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
@@ -80,6 +82,8 @@ test('a calendar event can notify before it starts', async ({ page }) => {
     .first()
     .click();
   await expect(
-    page.getByRole('dialog', { name: 'Termin bearbeiten' }).getByLabel('Benachrichtigen'),
+    page
+      .getByRole('dialog', { name: 'Termin bearbeiten' })
+      .getByRole('combobox', { name: 'Erinnern', exact: true }),
   ).toHaveValue('15');
 });
