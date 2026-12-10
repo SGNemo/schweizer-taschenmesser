@@ -125,7 +125,7 @@
   animation: rise var(--dur-slow) var(--ease-out);
 }
 .toastText {
-  flex: 1 1 auto;
+  flex: 1 1 10rem;
   min-width: 0;
   overflow-wrap: anywhere;
   /* A second line (the planner's overload figure) stays a line of its own. */
