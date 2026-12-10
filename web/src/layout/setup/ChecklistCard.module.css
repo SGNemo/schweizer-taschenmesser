@@ -1,6 +1,7 @@
 /* The setup as one slim line (QA round 7, Ü3): title, progress and the actions in one row, the steps folded below. */
 .host {
-  margin-bottom: var(--space-4);
+  /* a full-width row of the overview's grid, under the card „Heute“ */
+  grid-column: 1 / -1;
 }
 .line {
   display: flex;

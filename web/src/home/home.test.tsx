@@ -182,3 +182,57 @@ describe('„Noch einzurichten“ (QA round 7 H1)', () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe('„Mehr anzeigen“ in „Ruhig“ (QA 8 T1)', () => {
+  async function drawHome() {
+    const { Home } = await import('./Home');
+    const { useUiStore } = await import('@/stores/ui');
+    localStorage.removeItem('tm-home-view');
+    useUiStore.setState({ homeView: 'calm' });
+    return render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>,
+    );
+  }
+  const more = /^Mehr anzeigen · \d+ Karten?$/;
+
+  it('opens the other cards in place, closes them again and never writes the view', async () => {
+    const user = (await import('@testing-library/user-event')).default.setup();
+    await drawHome();
+    const button = await screen.findByRole('button', { name: more }, { timeout: 8000 });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('home-area-money')).toBeNull();
+
+    await user.click(button);
+    const open = await screen.findByRole('button', { name: 'Weniger anzeigen' });
+    // the same button, focus stays on it, the view is still the calm one (nothing stored)
+    expect(open).toBe(button);
+    expect(open).toHaveAttribute('aria-expanded', 'true');
+    expect(open).toHaveFocus();
+    expect(screen.getAllByTestId(/^home-area-/).length).toBeGreaterThan(0);
+    const { useUiStore } = await import('@/stores/ui');
+    expect(useUiStore.getState().homeView).toBe('calm');
+    expect(localStorage.getItem('tm-home-view')).toBeNull();
+
+    await user.click(open);
+    expect(await screen.findByRole('button', { name: more })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    expect(screen.queryAllByTestId(/^home-area-/)).toHaveLength(0);
+  });
+
+  it('is closed again after a reload (the state is the visit’s, not stored)', async () => {
+    const user = (await import('@testing-library/user-event')).default.setup();
+    const first = await drawHome();
+    await user.click(await screen.findByRole('button', { name: more }, { timeout: 8000 }));
+    expect(await screen.findByRole('button', { name: 'Weniger anzeigen' })).toBeInTheDocument();
+    first.unmount();
+    await drawHome();
+    expect(await screen.findByRole('button', { name: more }, { timeout: 8000 })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+  });
+});

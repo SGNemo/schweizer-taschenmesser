@@ -40,10 +40,14 @@ for (const width of WIDTHS) {
       await noSideScroll(page);
     });
 
-    test('calendar: the Kalender | Erinnerungen switch is complete', async ({ page }) => {
+    test('calendar: the Kalender | Erinnerungen switch and the three views are complete', async ({
+      page,
+    }) => {
       await ready(page, '/calendar');
       await inViewport(page, 'Erinnerungen');
-      const group = page.getByRole('group', { name: /Kalender|Ansicht/ }).first();
+      // QA 8 K1: three equal views over the whole row, no sideways scrolling.
+      const group = page.getByRole('group', { name: 'Ansicht' });
+      await expect(group.getByRole('button')).toHaveText(['Monat', 'Woche', 'Agenda']);
       const metrics = await group.evaluate((el) => ({
         scroll: el.scrollWidth,
         client: el.clientWidth,

@@ -31,6 +31,7 @@ const PAGES: { name: string; path: string }[] = [
   { name: 'calendar-week', path: `/calendar?view=week&date=${SEED_TODAY}` },
   { name: 'calendar-day', path: `/calendar?view=day&date=${SEED_TODAY}` },
   { name: 'calendar-agenda', path: `/calendar?view=agenda&date=${SEED_TODAY}` },
+  // Phone (QA 8 K1): `day` shows „Woche“ with that day; the year stays a view until K2 (page menu „Jahr“).
   { name: 'calendar-year', path: `/calendar?view=year&date=${SEED_TODAY}` },
   { name: 'todos', path: '/todos' },
   { name: 'todos-today', path: '/todos?view=today' },

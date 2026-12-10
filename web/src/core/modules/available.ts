@@ -64,3 +64,14 @@ export function pcOnlyManifests(ctx: MaturityContext): readonly ModuleManifest[]
       isVisible(m, ctx),
   );
 }
+
+/**
+ * Modules that exist, but not on this platform (`manifest.platforms`): their address shows a page that says so
+ * instead of "Seite nicht gefunden" (QA round 8, W6). Unlike `pcOnlyManifests` this is for routes: it ignores the
+ * maturity filter (the address is the same whether or not "In Arbeit anzeigen" is on) and also covers modules the
+ * Android app has too. Never part of states or counts.
+ */
+export function appOnlyManifests(): readonly ModuleManifest[] {
+  const kind = getPlatform().kind;
+  return visibleManifests.filter((m) => m.platforms && !isAvailableOn(m, kind));
+}

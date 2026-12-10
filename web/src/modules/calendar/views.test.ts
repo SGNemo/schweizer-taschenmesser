@@ -16,6 +16,9 @@ import {
   scrollAnchor,
   repeatKey,
   weekNumberOf,
+  phoneTitle,
+  phoneView,
+  weekTitleShort,
 } from './views';
 import type { CalendarItem } from '@/core/modules/types';
 import { eventSchema } from './schema';
@@ -405,5 +408,23 @@ describe('daily repeats in the month (S03, UI round 6)', () => {
   it('leaves a weekly entry alone', () => {
     const days = ['2026-09-01', '2026-09-08', '2026-09-15', '2026-09-22', '2026-09-29'];
     expect(dailyRepeats(days.map((d) => item(d, 'Training'))).size).toBe(0);
+  });
+});
+
+describe('phone views (QA 8 K1)', () => {
+  it('maps every ?view= value onto the three phone views; the year stays until K2', () => {
+    expect(phoneView('month')).toBe('month');
+    expect(phoneView('week')).toBe('week');
+    expect(phoneView('day')).toBe('week');
+    expect(phoneView('agenda')).toBe('agenda');
+    expect(phoneView('year')).toBe('year');
+  });
+
+  it('writes week and agenda titles in their short numeric form', () => {
+    expect(weekTitleShort('2026-09-29')).toBe('KW 40 · 28.9.–4.10.');
+    expect(weekTitleShort('2026-09-29', 7)).toBe('KW 40 · 27.9.–3.10.');
+    expect(phoneTitle('week', '2026-10-04', 1, 'KW')).toBe('KW 40 · 28.9.–4.10.');
+    expect(phoneTitle('agenda', '2026-09-29', 1, 'KW')).toBe('29.9.–28.10.2026');
+    expect(phoneTitle('month', '2026-09-29', 1, 'KW')).toBe('September 2026');
   });
 });

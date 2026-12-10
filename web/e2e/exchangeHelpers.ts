@@ -53,6 +53,10 @@ export const fake = (page: Page, call: string, ...args: unknown[]) =>
   );
 
 export async function audit(page: Page, label: string) {
+  // The phone top bar fades out while reading (useTopbarCollapse); half-faded text is no real contrast state.
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== 'running'),
+  );
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();

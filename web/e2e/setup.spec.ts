@@ -244,6 +244,31 @@ test('starts from the command palette; ending leaves a checklist on the dashboar
   await expect(page.getByTestId('setup-checklist')).toBeVisible();
 });
 
+test('QA 8 T1: the setup line stands under the card „Heute“, not above the day', async ({
+  page,
+}) => {
+  await ready(page);
+  await page.getByTestId('setup-welcome').getByRole('button', { name: 'Später' }).click();
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox').fill('Einrichtung');
+  await page.keyboard.press('Enter');
+  await wizard(page).getByRole('button', { name: 'Weiter' }).click();
+  await wizard(page).getByRole('button', { name: 'Schließen' }).first().click();
+  await wizard(page).getByRole('button', { name: 'Einrichtung beenden' }).click();
+  await expect(page.getByTestId('setup-checklist')).toBeVisible();
+  const card = await page.getByTestId('widget-todos:next').boundingBox();
+  const line = await page.getByTestId('setup-checklist').boundingBox();
+  expect(line!.y).toBeGreaterThanOrEqual(card!.y + card!.height - 1);
+  // „Ausführlich“: under row 1, before the first area
+  await page
+    .getByRole('group', { name: 'Übersicht' })
+    .getByRole('button', { name: 'Ausführlich' })
+    .click();
+  const front = await page.getByTestId('widget-todos:next').boundingBox();
+  const row = await page.getByTestId('setup-checklist').boundingBox();
+  expect(row!.y).toBeGreaterThanOrEqual(front!.y + front!.height - 1);
+});
+
 test('a profile shows its diff and needs a confirmation before it switches modules off', async ({
   page,
 }) => {
