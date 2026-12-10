@@ -4,7 +4,13 @@ import type { NavTree } from '@/core/modules/areas';
 
 const budgetsPage = vi.fn(() => Promise.resolve({ default: () => null }));
 const chatPage = vi.fn(() => Promise.resolve({ default: () => null }));
-const preloadComponent = vi.fn((_loader: unknown) => Promise.resolve());
+const chatView = vi.fn(() => Promise.resolve());
+const preloadComponent = vi.fn((loader: unknown) =>
+  // The chat's route entry is thin: its default export loads the chat view itself (`lazyOnline`).
+  Promise.resolve(
+    loader === chatPage ? { default: { preload: chatView } } : { default: () => null },
+  ),
+);
 
 vi.mock('@/core/modules/available', () => ({
   availableManifests: () => [
@@ -33,6 +39,7 @@ type Hooked = { __tmNoPreload?: boolean };
 describe('side-bar preload', () => {
   beforeEach(() => {
     preloadComponent.mockClear();
+    chatView.mockClear();
     localStorage.clear();
   });
   afterEach(() => {
@@ -56,24 +63,32 @@ describe('side-bar preload', () => {
   });
 
   it('starts loading the page code of a path, and nothing for a path without a module', () => {
-    preloadPath('/budgets');
-    preloadPath('/library');
+    void preloadPath('/budgets');
+    void preloadPath('/library');
     expect(preloadComponent.mock.calls).toEqual([[budgetsPage]]);
   });
 
-  it('loads the side-bar paths in idle time, several per slot', () => {
+  it('loads the inner part of a thin route entry only when asked (a link about to be opened)', async () => {
+    await preloadPath('/chat');
+    expect(chatView).not.toHaveBeenCalled();
+    await preloadPath('/chat', true);
+    expect(chatView).toHaveBeenCalledOnce();
+  });
+
+  it('loads the side-bar paths in idle time, three at a time, the next wave once the last one arrived', async () => {
     vi.useFakeTimers();
     const idle = vi.fn((cb: IdleRequestCallback) => setTimeout(cb, 10) as unknown as number);
     vi.stubGlobal('requestIdleCallback', idle);
     vi.stubGlobal('cancelIdleCallback', (id: number) => clearTimeout(id));
-    const paths = Array.from({ length: 8 }, () => '/budgets');
-    preloadPathsWhenIdle(paths);
+    preloadPathsWhenIdle(['/budgets', '/chat', '/budgets', '/chat', '/budgets']);
     expect(preloadComponent).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(10);
-    expect(preloadComponent).toHaveBeenCalledTimes(6);
-    vi.advanceTimersByTime(10);
-    expect(preloadComponent).toHaveBeenCalledTimes(8);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(preloadComponent).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(preloadComponent).toHaveBeenCalledTimes(5);
     expect(idle).toHaveBeenCalledTimes(2);
+    // Never the chat view in the batch: it stays out of the precache until someone opens the chat.
+    expect(chatView).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
 
@@ -89,7 +104,7 @@ describe('side-bar preload', () => {
 
   it('loads nothing under the e2e hook that keeps page code away', () => {
     (window as unknown as Hooked).__tmNoPreload = true;
-    preloadPath('/budgets');
+    void preloadPath('/budgets');
     vi.useFakeTimers();
     preloadPathsWhenIdle(['/budgets']);
     vi.advanceTimersByTime(5000);

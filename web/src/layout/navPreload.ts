@@ -10,8 +10,12 @@ import type { ModuleRoute } from '@/core/modules/types';
  * one per idle slot (≈ 50 ms each), so the last modules of the list were still missing seconds after the start.
  */
 
-/** How many side-bar targets start loading per idle slot (each is one wave of a few parallel files). */
-const PER_SLOT = 6;
+/**
+ * How many side-bar targets load together (each is one wave of a few parallel files). The next wave waits until this
+ * one has arrived and the next idle slot comes: on a slow device the waves slow down by themselves and leave room for
+ * the start's own loads (the settings code, the overview's widgets).
+ */
+const PER_WAVE = 3;
 
 /** The route component behind an app path (`/budgets`), if an available module owns exactly that route. */
 export function loaderFor(path: string): ModuleRoute['component'] | undefined {
@@ -30,11 +34,21 @@ const noPreload = (): boolean =>
   // e2e hook: tests of the loading card need page code that is not there yet (as in router.tsx).
   Boolean((window as unknown as { __tmNoPreload?: boolean }).__tmNoPreload);
 
-/** Starts loading the page code behind `path` (pointer over a link, keyboard focus, press); a no-op once loaded. */
-export function preloadPath(path: string): void {
-  if (noPreload()) return;
-  const loader = loaderFor(path);
-  if (loader) void preloadComponent(loader);
+interface Preloadable {
+  preload?: () => Promise<unknown>;
+}
+
+/**
+ * Loads the page code behind `path`; a no-op once loaded. With `inner`, also the part a thin route entry loads on its
+ * own (`lazyOnline`'s `preload`: the chat view, which stays out of the precache, so only for a link the user is about
+ * to open – pointer, focus, finger – never in the idle batch).
+ */
+export function preloadPath(path: string, inner = false): Promise<unknown> {
+  const loader = noPreload() ? undefined : loaderFor(path);
+  if (!loader) return Promise.resolve();
+  return preloadComponent(loader).then((m) =>
+    inner ? (m as { default?: Preloadable } | undefined)?.default?.preload?.() : undefined,
+  );
 }
 
 /** Every module path the side bar offers: favourites first, then the areas in their order (each path once). */
@@ -43,17 +57,21 @@ export function navTargets(tree: NavTree): string[] {
 }
 
 /**
- * Loads the code of `paths` in idle time, `PER_SLOT` per slot (a 2 s timeout each, so a busy page still gets them),
- * from the first idle slot on, so the start's own work goes first. Returns a cancel function.
+ * Loads the code of `paths` in idle time, `PER_WAVE` at a time (an idle slot with a 2 s timeout before each wave, so a
+ * busy page still gets them). Returns a cancel function.
  */
 export function preloadPathsWhenIdle(paths: readonly string[]): () => void {
   if (noPreload() || paths.length === 0) return () => undefined;
   let next = 0;
+  let stopped = false;
   let cancel: (() => void) | undefined;
   const step = () => {
-    for (const p of paths.slice(next, next + PER_SLOT)) preloadPath(p);
-    next += PER_SLOT;
-    if (next < paths.length) schedule();
+    const wave = paths.slice(next, next + PER_WAVE).map((p) => preloadPath(p));
+    next += PER_WAVE;
+    if (next < paths.length)
+      void Promise.all(wave).then(() => {
+        if (!stopped) schedule();
+      });
   };
   const schedule = () => {
     const idle = window.requestIdleCallback?.bind(window);
@@ -66,5 +84,8 @@ export function preloadPathsWhenIdle(paths: readonly string[]): () => void {
     }
   };
   schedule();
-  return () => cancel?.();
+  return () => {
+    stopped = true;
+    cancel?.();
+  };
 }

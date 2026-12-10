@@ -295,14 +295,14 @@ export function Sidebar({ tree, rail, canExpand }: Props) {
   const favouritesReady = useStoredFavourites().ready;
   useRailTipEscape(rail);
 
-  // Page code before the click (QA round 8, Z4): every module of the side bar while the app is idle, a few per slot,
+  // Page code before the click (QA round 8, Z4): every module of the side bar while the app is idle, a few at a time,
   // and the one under the pointer, the focus or the finger at once (a first visit then shows no loading card).
   const targets = useMemo(() => navTargets(tree), [tree]);
   const targetsKey = targets.join(' ');
   useEffect(() => preloadPathsWhenIdle(targets), [targetsKey]); // eslint-disable-line react-hooks/exhaustive-deps -- the paths, not the tree's identity
   const preloadFrom = (e: SyntheticEvent) => {
     const href = (e.target as Element).closest?.('a[href]')?.getAttribute('href');
-    if (href) preloadPath(navTarget(tree, href));
+    if (href) void preloadPath(navTarget(tree, href), true);
   };
   const preloadOn = {
     onPointerOver: preloadFrom,

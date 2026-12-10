@@ -18,7 +18,10 @@ import type * as NavPreload from './navPreload';
 const preload = vi.hoisted(() => ({ paths: [] as string[], idle: [] as string[][] }));
 vi.mock('./navPreload', async (importOriginal) => ({
   ...(await importOriginal<typeof NavPreload>()),
-  preloadPath: (p: string) => void preload.paths.push(p),
+  preloadPath: (p: string) => {
+    preload.paths.push(p);
+    return Promise.resolve();
+  },
   preloadPathsWhenIdle: (paths: readonly string[]) => {
     preload.idle.push([...paths]);
     return () => undefined;
