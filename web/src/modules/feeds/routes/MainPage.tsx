@@ -1,9 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLang } from '@/core/i18n/lang';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { collator } from '@/core/i18n/format';
-import { safeHttpUrl } from '@/core/io/feed';
 import { getPlatform } from '@/core/platform';
 import { today } from '@/core/time/now';
 import { buildOpml } from '@/importers/opml/parse';
@@ -15,10 +14,10 @@ import {
   Button,
   Dialog,
   EmptyState,
+  Form,
   GroupedList,
   Icon,
   ItemList,
-  ItemRow,
   PageAction,
   PageHeader,
   TextField,
@@ -28,12 +27,18 @@ import { formatNumber } from '@/core/i18n/format';
 import { HeroFigure, HeroSlot, SignatureMark } from '@/ui/identity';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { catalogLang, suggestions, type CatalogEntry } from '../catalog';
+import type { Stored } from '@/core/db/types';
 import type { FeedPreview } from '../discover';
+import { fetchHeadlines, forgetHeadlines } from '../headlines';
 import { feedKey, groupFeeds, hostOf, normalizeFeedUrl } from '../logic';
 import { feedRepo } from '../repo';
+import type { Feed } from '../schema';
 import { settings, type FeedsSettings } from '../settings';
 import { AddDialog } from './AddDialog';
 import { CatalogRow } from './CatalogRow';
+import { FeedTile, groupHue } from './FeedTile';
+import { FeedView } from './FeedView';
+import tileStyles from './FeedTile.module.css';
 import styles from './feeds.module.css';
 import { tFeeds } from '@/strings.feeds';
 
@@ -56,6 +61,8 @@ export default function MainPage() {
   const toast = useUiStore((st) => st.toast);
   const [prefs] = useSettings('module.feeds', settings.schema, settings.defaults);
   const lang = catalogLang(useLang());
+  const navigate = useNavigate();
+  const tidy = useUiStore((st) => st.pictures === 'tidy');
 
   // `?new=1` (quick add, widget) and `?add=<address>` (share sheet) open the add dialog.
   const shared = params.get('add') ?? '';
@@ -73,8 +80,55 @@ export default function MainPage() {
     collator(),
   );
   const categories = [...new Set((feeds ?? []).map((f) => f.category).filter(Boolean))];
+  // The tiles get the stored feed, not the ungrouped copy: its group names its kind and goes into the edit form.
+  const byId = new Map((feeds ?? []).map((f) => [f.id, f]));
+  const groupLabel = (category: string) =>
+    category || (grouped ? tFeeds.ungrouped : tFeeds.allFeeds);
   const isEmpty = !!feeds && feeds.length === 0;
   const subscribed = new Set((feeds ?? []).map((f) => feedKey(f.url)));
+
+  // The open feed lives in the address (`?feed=<id>`), so the phone's back gesture closes it. Only a click fetches:
+  // a reload or a link with `?feed=` shows the feed with its last fetch (none after a reload) and „Aktualisieren“.
+  const openId = params.get('feed');
+  const open = openId ? byId.get(openId) : undefined;
+  const pushedOpen = useRef(false);
+  const returnTo = useRef<string | null>(null);
+  const refresh = (feed: Stored<Feed>) =>
+    void fetchHeadlines(feed.id, feed.url, { pictures: !tidy });
+  function openFeed(feed: Stored<Feed>) {
+    refresh(feed);
+    returnTo.current = feed.id;
+    pushedOpen.current = true;
+    setParams((p) => {
+      const next = new URLSearchParams(p);
+      next.set('feed', feed.id);
+      return next;
+    });
+  }
+  function closeFeed() {
+    if (pushedOpen.current) {
+      pushedOpen.current = false;
+      void navigate(-1);
+      return;
+    }
+    setParams(
+      (p) => {
+        const next = new URLSearchParams(p);
+        next.delete('feed');
+        return next;
+      },
+      { replace: true },
+    );
+  }
+  // Back on the tiles, the focus returns to the tile that opened the feed.
+  useEffect(() => {
+    if (openId || !returnTo.current) return;
+    const id = returnTo.current;
+    returnTo.current = null;
+    document
+      .querySelector<HTMLElement>(`[data-feed-id="${CSS.escape(id)}"] [data-feed-open]`)
+      ?.focus();
+  }, [openId]);
 
   /** One tap in the catalogue: subscribed under the group's name, nothing else to fill in. */
   const adding = useRef(new Set<string>());
@@ -123,8 +177,7 @@ export default function MainPage() {
     }
   }
 
-  async function save(e: FormEvent) {
-    e.preventDefault();
+  async function save() {
     if (!draft) return;
     const url = normalizeFeedUrl(draft.url);
     if (!url) return setError(tFeeds.errors.url);
@@ -184,7 +237,7 @@ export default function MainPage() {
           }
         />
       </PageHeader>
-      {feeds && feeds.length > 0 ? (
+      {feeds && feeds.length > 0 && !open ? (
         <HeroSlot area="figure">
           <HeroFigure
             label={tFeeds.title}
@@ -224,45 +277,45 @@ export default function MainPage() {
           </ItemList>
         </section>
       ) : null}
-      {groups.length > 0 ? (
+      {open ? (
+        <FeedView
+          key={open.id}
+          feed={open}
+          hue={grouped ? groupHue(open.category) : undefined}
+          onBack={closeFeed}
+          onRefresh={() => refresh(open)}
+          onEdit={() =>
+            setDraft({ id: open.id, title: open.title, url: open.url, category: open.category })
+          }
+        />
+      ) : groups.length > 0 ? (
         <GroupedList
           listId="feeds"
           label={tFeeds.listLabel}
           groups={groups.map((g) => ({
             id: g.category || '_none',
-            label: g.category || (grouped ? tFeeds.ungrouped : tFeeds.allFeeds),
+            label: groupLabel(g.category),
             count: g.feeds.length,
             children: (
-              <ItemList>
+              <ul className={tileStyles.grid} aria-label={groupLabel(g.category)}>
                 {g.feeds.map((feed) => (
-                  <ItemRow
+                  <FeedTile
                     key={feed.id}
-                    title={feed.title}
-                    meta={hostOf(feed.url)}
-                    href={safeHttpUrl(feed.siteUrl, feed.url) ?? feed.url}
-                    menuLabel={tFeeds.rowMenu(feed.title)}
-                    menu={[
-                      {
-                        id: 'edit',
-                        label: tFeeds.edit,
-                        onSelect: () =>
-                          setDraft({
-                            id: feed.id,
-                            title: feed.title,
-                            url: feed.url,
-                            category: feed.category,
-                          }),
-                      },
-                      {
-                        id: 'delete',
-                        label: tFeeds.remove,
-                        danger: true,
-                        onSelect: () => void deleteWithUndo(() => feedRepo.remove(feed.id)),
-                      },
-                    ]}
+                    feed={byId.get(feed.id) ?? feed}
+                    // F1: the hue of the group named in the heading above; not grouped = the module's hue.
+                    hue={grouped ? groupHue(g.category) : undefined}
+                    onOpen={openFeed}
+                    onEdit={(f) =>
+                      setDraft({ id: f.id, title: f.title, url: f.url, category: f.category })
+                    }
+                    onRemove={(f) =>
+                      void deleteWithUndo(() => feedRepo.remove(f.id)).then(() =>
+                        forgetHeadlines(f.id),
+                      )
+                    }
                   />
                 ))}
-              </ItemList>
+              </ul>
             ),
           }))}
         />
@@ -293,7 +346,8 @@ export default function MainPage() {
         }
       >
         {draft ? (
-          <form id="feed-form" onSubmit={(e) => void save(e)} className={styles.form}>
+          // QA 8 F1: `Form` takes no second submit while the first one saves (a double click made two feeds).
+          <Form id="feed-form" onSubmit={save}>
             <TextField
               label={tFeeds.fields.url}
               hint={tFeeds.fields.urlHint}
@@ -321,7 +375,7 @@ export default function MainPage() {
                 <option key={c} value={c} />
               ))}
             </datalist>
-          </form>
+          </Form>
         ) : null}
       </Dialog>
     </>

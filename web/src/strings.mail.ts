@@ -279,6 +279,8 @@ export const deMail = {
     },
   },
   find: {
+    /** The magnifier beside the field (its own name, so „Suchen“ stays the field's alone). */
+    go: 'Suche starten',
     filters: 'Filter für die Suche',
     filter: {
       'is:unread': 'Ungelesen',
@@ -401,6 +403,14 @@ export const deMail = {
     discard: 'Verwerfen',
     privacy:
       'Der Mailtext geht nur an das lokale Modell auf diesem Rechner, nie an ein Cloud-Modell.',
+  },
+  /** What a row shows besides its text (E1): finds as cards, the unread dot, the reading pane at rest. */
+  finds: {
+    event: 'Termin in dieser Mail',
+    at: (time: string) => `um ${time}`,
+    attachment: 'Anhang',
+    unread: 'Ungelesen',
+    pickKeys: 'J und K wählen eine Zeile, O öffnet sie.',
   },
   head: {
     inbox: 'Posteingang',

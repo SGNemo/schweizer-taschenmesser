@@ -41,11 +41,17 @@ describe('home grid size classes', () => {
   });
 
   it('size classes are widths: m spans two columns, l the row (two columns from three on)', () => {
-    const from = css.indexOf('@container page (min-width: 44rem)');
-    expect(rule('.m', from)).toContain('grid-column: span 2');
-    expect(rule('.l')).toContain('grid-column: 1 / -1');
-    expect(rule('.l', css.indexOf('@container page (min-width: 70rem)'))).toContain(
-      'grid-column: span 2',
+    // the spans come from the frame's layout steps (`probeSteps.test.ts` pins the rows)
+    expect(rule('.m')).toContain('grid-column: span var(--span-m, 1)');
+    expect(rule('.l')).toContain('grid-column: var(--span-l, 1 / -1)');
+    expect(rule('.frame', css.indexOf('@container page (min-width: 44rem)'))).toContain(
+      '--span-m: 2',
     );
+    // the stepped rows set them on the grid and the classes, read against the frame (67.5rem: three columns)
+    const three = css.indexOf('@container page (min-width: 67.5rem)');
+    expect(rule('.steps .grid', three)).toContain(
+      'grid-template-columns: repeat(3, minmax(0, 1fr))',
+    );
+    expect(rule('.steps .l', three)).toContain('grid-column: span 2');
   });
 });

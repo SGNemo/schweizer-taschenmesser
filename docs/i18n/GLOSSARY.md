@@ -4,6 +4,8 @@ Active: Deutsch, English. Español, Français, Português columns: frozen ([FROZ
 
 German is the source (`web/src/strings.ts`). Use these terms everywhere in the catalogs (`web/src/i18n/locales/<lang>/`) so the same thing always has the same name. Missing a term? Add it here in the same PR as the text.
 
+One word names one thing ([design/qa8-words](../design/qa8-words/README.md), 2026-12-10): a row "old → new" is a rename that is decided; the UI follows with the packages there.
+
 ## Tone
 | Language | Address | Style |
 |---|---|---|
@@ -25,12 +27,12 @@ Examples of what a person types into **Schnell erfassen**, the **AI bar** ("Eint
 | Cockpit (Übersicht allein, Vollbild) | Cockpit | Cabina | Cockpit | Cockpit |
 | Modulfarben (Einstellung) | Module colours | Colores de módulo | Couleurs des modules | Cores dos módulos |
 | Planen | Plan | Planificar | Planifier | Planejar |
-| Ruhe (Pause für Erinnerungen, früher Stumm/Zock-Modus) | Quiet | Calma | Calme | Calma |
+| Ruhe → Pause (Erinnerungen pausieren; früher Stumm/Zock-Modus) | Pause | Calma | Calme | Calma |
 | Genommen (Antwort bei Einnahme) | Taken | Tomado | Pris | Tomado |
 | Geld | Money | Dinero | Argent | Dinheiro |
 | Haushalt | Household | Hogar | Maison | Casa |
 | Wissen | Knowledge | Conocimiento | Savoir | Conhecimento |
-| Tresor | Vault | Bóveda | Coffre-fort | Cofre |
+| Tresor (area; the password store is Passwort-Tresor) | Vault (Password vault) | Bóveda | Coffre-fort | Cofre |
 | System | System | Sistema | Système | Sistema |
 | Kalender | Calendar | Calendario | Calendrier | Calendário |
 | ToDos | To-dos | Tareas | Tâches | Tarefas |
@@ -43,9 +45,9 @@ Examples of what a person types into **Schnell erfassen**, the **AI bar** ("Eint
 | Finanzen | Finances | Finanzas | Finances | Finanças |
 | Rechnungen | Invoices | Facturas | Factures | Faturas |
 | Abos | Subscriptions | Suscripciones | Abonnements | Assinaturas |
-| Budgets & Sparziele | Budgets & savings goals | Presupuestos y metas de ahorro | Budgets et objectifs d'épargne | Orçamentos e metas de economia |
+| Budgets & Sparziele → Budgets (module) | Budgets | – | – | – |
 | Notizen | Notes | Notas | Notes | Notas |
-| Zettel (pinned note) | Scratchpad | Bloc rápido | Bloc-notes | Rascunho |
+| Zettel → Schmierzettel (pinned note; never Notizzettel) | Scratchpad | Bloc rápido | Bloc-notes | Rascunho |
 | Merkliste | Saved | Guardados | Enregistrés | Salvos |
 | Merkzettel (one saved item) | Saved item | Elemento guardado | Élément enregistré | Item salvo |
 | Lesezeichen | Bookmarks | Marcadores | Signets | Marcadores |
@@ -57,7 +59,7 @@ Examples of what a person types into **Schnell erfassen**, the **AI bar** ("Eint
 | Unterlagen | Documents | Documentos | Documents | Documentos |
 | Accounts → Passwörter (password vault; module id stays `accounts`) | Passwords | Contraseñas | Mots de passe | Senhas |
 | Dieser PC | This PC | Este PC | Ce PC | Este PC |
-| Chat | Chat | Chat | Chat | Chat |
+| Chat → KI-Chat | AI chat | Chat | Chat | Chat |
 | Werkzeuge | Tools | Herramientas | Outils | Ferramentas |
 
 ## App terms
@@ -80,9 +82,9 @@ Examples of what a person types into **Schnell erfassen**, the **AI bar** ("Eint
 | Fokusmodus | Focus mode | Modo concentración | Mode concentration | Modo foco |
 | Eingang (to-do inbox) | Inbox | Bandeja de entrada | Boîte de réception | Caixa de entrada |
 | Irgendwann | Someday | Algún día | Un jour | Algum dia |
-| Erinnerung | Reminder | Recordatorio | Rappel | Lembrete |
+| Erinnerung (what Nemo tells you; entry and bell item) | Reminder | Recordatorio | Rappel | Lembrete |
 | Termin | Event | Evento | Événement | Evento |
-| Benachrichtigung | Notification | Notificación | Notification | Notificação |
+| Benachrichtigung (how the device shows it; settings page, push) | Notification | Notificación | Notification | Notificação |
 | Ruhezeit | Quiet hours | Horas de silencio | Heures calmes | Horário de silêncio |
 | Sync / Synchronisation | Sync | Sincronización | Synchronisation | Sincronização |
 | Sync-Server | Sync server | Servidor de sincronización | Serveur de synchronisation | Servidor de sincronização |
@@ -94,7 +96,7 @@ Examples of what a person types into **Schnell erfassen**, the **AI bar** ("Eint
 | Anbieter (AI) | Provider | Proveedor | Fournisseur | Provedor |
 | Eintragen per KI | Add with AI | Añadir con IA | Ajouter avec l'IA | Adicionar com IA |
 | Lokales Modell | Local model | Modelo local | Modèle local | Modelo local |
-| Lokale Schnittstelle | Local interface | Interfaz local | Interface locale | Interface local |
+| Lokale Schnittstelle (never KI-Zugriff, Lokale API) | Local interface | Interfaz local | Interface locale | Interface local |
 | Zugang (API access) | Access | Acceso | Accès | Acesso |
 | Verbindungen / Connector | Connections | Conexiones | Connexions | Conexões |
 | Supporter / Unterstützer | Supporter | Colaborador | Soutien | Apoiador |
@@ -102,7 +104,7 @@ Examples of what a person types into **Schnell erfassen**, the **AI bar** ("Eint
 | Dev-Preview | Dev preview | Dev preview | Dev preview | Dev preview |
 | Lesehilfe | Reading aid | Ayuda de lectura | Aide à la lecture | Ajuda de leitura |
 | Darstellung | Appearance | Apariencia | Apparence | Aparência |
-| Farbschema / Akzent | Colour scheme / accent | Esquema de color / acento | Thème de couleurs / accent | Esquema de cores / destaque |
+| Farbschema (hell/dunkel; never Thema) / Akzent | Colour scheme / accent | Esquema de color / acento | Thème de couleurs / accent | Esquema de cores / destaque |
 | Rückgängig | Undo | Deshacer | Annuler | Desfazer |
 | <Ding> eintragen (a page's main action: head, plus, dialog, empty state, save) | Add <thing> | – | – | – |
 | Hinzufügen (joins something existing: part, attachment, calendar, zone) | Add | Añadir | Ajouter | Adicionar |
@@ -118,3 +120,19 @@ Examples of what a person types into **Schnell erfassen**, the **AI bar** ("Eint
 | Geschenkidee | Gift idea | Idea de regalo | Idée cadeau | Ideia de presente |
 | Laufwerk | Drive | Unidad | Lecteur | Unidade |
 | Papierkorb | Recycle bin | Papelera | Corbeille | Lixeira |
+| Ruhig (the settings profile; nothing else) | Calm | – | – | – |
+| Profil (settings profile only) | Profile | – | – | – |
+| Startpaket (module choice in the setup, früher Profil) | Starter set | – | – | – |
+| Rolle (chat: name, model, instructions; früher Profil) | Role | – | – | – |
+| Voreinstellung (Dieser PC, früher Profil) | Preset | – | – | – |
+| Kurz / Ausführlich (views of the overview; früher Ruhig) | Brief / Detailed | – | – | – |
+| Wenig Farbe (colour mode; früher Ruhig) | Less colour | – | – | – |
+| Mehr alone (bottom bar only); elsewhere Mehr/Weitere + noun; bare Weitere for overflow tabs and chips | More; More <noun>; Other | – | – | – |
+| Glocke (in sentences; panel title Erinnerungen) | the bell (Reminders) | – | – | – |
+| Erinnern / Vorab erinnern / Erneut erinnern | Remind me / Remind ahead / Remind again | – | – | – |
+| Ohne KI (answers from rules; never "nur lokal") | Without AI | – | – | – |
+| Auf diesem Rechner (Ollama; never "lokal") | On this computer | – | – | – |
+| Abstände (früher Dichte) | Spacing | – | – | – |
+| Farbpalette (Supporter; früher Farbthema) | Colour palette | – | – | – |
+| Master-Passwort (Passwort-Tresor) | Master password | – | – | – |
+| Limit (one monthly cap in Budgets) | Limit | – | – | – |

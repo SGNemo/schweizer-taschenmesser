@@ -55,6 +55,79 @@ describe('command palette', () => {
     expect(filterCommands(cmds, '')).toHaveLength(2);
   });
 
+  it('finds commands by every typed word in any order, at word starts only', () => {
+    const cmds = [
+      {
+        id: 'library',
+        label: 'Bibliothek',
+        icon: 'grid' as const,
+        keywords: ['Modul ausschalten'],
+        run: () => undefined,
+      },
+      {
+        id: 'off',
+        label: 'Vorräte in der Bibliothek einschalten',
+        icon: 'grid' as const,
+        phrase: 'Was zu Hause ist und was man einkaufen muss',
+        run: () => undefined,
+      },
+    ];
+    expect(filterCommands(cmds, 'modul ausschalten').map((c) => c.id)).toEqual(['library']);
+    expect(filterCommands(cmds, 'ausschalten modul').map((c) => c.id)).toEqual(['library']);
+    // A sentence to capture does not find a command by single words of its description …
+    expect(filterCommands(cmds, 'zu hause muss')).toEqual([]);
+    expect(filterCommands(cmds, 'milch kaufen')).toEqual([]);
+    // … only by the description as typed.
+    expect(filterCommands(cmds, 'zu hause ist').map((c) => c.id)).toEqual(['off']);
+  });
+
+  it('finds modules and pages by everyday words (QA 8 N6)', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <Where />
+        <CommandPalette />
+      </MemoryRouter>,
+    );
+    const box = await screen.findByRole('combobox');
+    for (const [typed, label] of [
+      ['Einkaufsliste', t.lists.meta.route],
+      ['Modul ausschalten', t.nav.library],
+      ['Ausgaben', t.finance.meta.route],
+    ] as const) {
+      await user.clear(box);
+      await user.type(box, typed);
+      await waitFor(() => expect(screen.getAllByRole('option')[0]).toHaveTextContent(label));
+    }
+    await user.keyboard('{Enter}');
+    expect(screen.getByTestId('where')).toHaveTextContent('/finance');
+    expect(useUiStore.getState().quickAddOpen).toBeFalsy();
+  });
+
+  it('puts settings hits before "Neu eintragen" and preselects them (QA 8 N5)', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <Where />
+        <CommandPalette />
+      </MemoryRouter>,
+    );
+    await user.type(await screen.findByRole('combobox'), 'Tastenk');
+    await waitFor(() =>
+      expect(screen.getAllByRole('option').map((o) => o.textContent)).toContainEqual(
+        expect.stringContaining(t.palette.capture),
+      ),
+    );
+    const options = screen.getAllByRole('option');
+    const capture = options.findIndex((o) => o.textContent?.startsWith(t.palette.capture));
+    expect(capture).toBeGreaterThan(0);
+    expect(options[0]).toHaveAttribute('aria-selected', 'true');
+    expect(options[0]?.textContent).not.toContain(t.palette.capture);
+    await user.keyboard('{Enter}');
+    expect(screen.getByTestId('where')).toHaveTextContent('/settings');
+    expect(useUiStore.getState().quickAddOpen).toBeFalsy();
+  });
+
   it('navigates with the keyboard and closes', async () => {
     const user = userEvent.setup();
     render(
@@ -119,6 +192,13 @@ describe('command palette', () => {
     expect(options[0]).toHaveTextContent(`${t.palette.capture}: „zzzzz“`);
     expect(options[1]).toHaveTextContent(t.ai.palette.askLocal); // asking stays one step away
     expect(screen.getByText(t.palette.questionHint)).toBeInTheDocument();
+    // QA 8 N5: nothing found – the first Enter only names what a second one creates. It waits for the search.
+    expect(await screen.findByText(t.palette.nothingFound)).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(useUiStore.getState().paletteOpen).toBe(true);
+    expect(useUiStore.getState().quickAddOpen).toBeFalsy();
+    expect(screen.getAllByRole('option')[0]).toHaveTextContent(t.palette.captureConfirm('„zzzzz“'));
+    expect(screen.getByRole('status')).toHaveTextContent(t.palette.captureArmed('„zzzzz“'));
     await user.keyboard('{Enter}');
     expect(screen.queryByTestId('ai-answer')).toBeNull();
     expect(useUiStore.getState().paletteOpen).toBe(false);

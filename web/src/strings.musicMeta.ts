@@ -8,14 +8,14 @@ export const tMusicMeta = defineBundle(
   {
     name: 'Musik',
     description:
-      'Spotify auf einer Seite: was läuft, Steuern, Zuletzt gespielt, deine Playlists mit Cover, Suche und Warteschlange. Nemo spielt selbst nichts ab und speichert keine Titel.',
+      'Spotify auf einer Seite: was gerade läuft, Steuerung, Playlists, Suche und Warteschlange. Nemo spielt selbst nichts ab und speichert keine Titel.',
     widget: 'Musik',
   },
   {
     en: {
       name: 'Music',
       description:
-        'Spotify on one page: what plays, controls, recently played, your playlists with covers, search and the queue. Nemo plays nothing itself and stores no tracks.',
+        'Spotify on one page: what’s playing, controls, playlists, search and the queue. Nemo plays nothing itself and stores no tracks.',
       widget: 'Music',
     },
     es: {

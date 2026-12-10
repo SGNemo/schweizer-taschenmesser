@@ -54,14 +54,6 @@ export function etaSeconds(job: {
   return Math.max(0, (job.total - job.done) / job.speedBps);
 }
 
-export type JobFilter = 'all' | 'active' | 'done' | 'problems';
-
-export const matchesFilter = (state: string, filter: JobFilter): boolean =>
-  filter === 'all' ||
-  (filter === 'active' && isActive(state)) ||
-  (filter === 'done' && state === 'done') ||
-  (filter === 'problems' && state === 'failed');
-
 /** Summary of what is running: how many, the share done of all jobs with a known size, the total speed. */
 export function bandSummary(
   jobs: readonly { state: string; done: number; total: number | null; speedBps: number }[],

@@ -93,7 +93,7 @@ test('B06: after importing older bookings the balance can be set to what the ban
 test('B04: with ToDos off the calm overview shows the month card', async ({ page }) => {
   await page.goto('/library');
   const card = page.getByTestId('module-todos');
-  const toggle = card.getByRole('switch', { name: /einschalten|ausschalten/ });
+  const toggle = card.getByRole('switch');
   await expect(toggle).toBeEnabled();
   if (await toggle.isChecked()) await toggle.click();
   await expect(toggle).not.toBeChecked();

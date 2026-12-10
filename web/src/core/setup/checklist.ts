@@ -59,6 +59,17 @@ export function buildChecklist(
   };
 }
 
+/**
+ * What is still open, by name (QA round 8, E2: one measure – the questions count „Frage x von 5“, the steps after
+ * them are named, never „x von 14“): the first `max` titles and how many more.
+ */
+export function openNames(
+  open: readonly Pick<ChecklistItem, 'title'>[],
+  max = 3,
+): { names: string[]; more: number } {
+  return { names: open.slice(0, max).map((i) => i.title), more: Math.max(0, open.length - max) };
+}
+
 /** Whether the dashboard card is shown at all. */
 export function showChecklist(state: SetupState, list: Checklist): boolean {
   if (state.checklistHidden || state.status === 'notStarted') return false;

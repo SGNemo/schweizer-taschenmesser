@@ -263,4 +263,38 @@ export const tDev = {
     copied: 'Ergebnis kopiert.',
     copyFailed: 'Kopieren ging nicht. Die Werte stehen oben.',
   },
+  /** Measuring mode of the real window (`core/measure`, `layout/measure`). */
+  measure: {
+    title: 'Messung',
+    intro:
+      'Zeichnet auf, wie flüssig dieses Fenster läuft: Bildzeiten, lange Aufgaben, Größenänderungen und wie schnell Module erscheinen. Nur Zeiten und Modulnamen, keine Inhalte; nichts verlässt das Gerät, das Ergebnis landet als Text in der Zwischenablage.',
+    shortcut: 'Strg+Umschalt+F8 startet und stoppt die Messung.',
+    keys: ['Strg', 'Umschalt', 'F8'],
+    start: 'Messung starten',
+    reload: 'Neu laden und Start messen',
+    running: 'Messung läuft',
+    stop: 'Stoppen und kopieren',
+    copied: 'Messung kopiert',
+    copyFailed: 'Kopieren ging nicht. Der Text steht im Fenster.',
+    view: 'Ansehen',
+    copy: 'Kopieren',
+    dialogTitle: 'Ergebnis der Messung',
+    textLabel: 'Messergebnis als Text',
+    paletteStart: 'Messung starten',
+    paletteStop: 'Messung stoppen und kopieren',
+    notRunning: 'Es läuft keine Messung.',
+  },
+  /** How a page arrives, to compare by hand (`layout/arrival/devArrival.ts`). */
+  arrival: {
+    title: 'Seitenwechsel',
+    intro: 'Nur zum Vergleichen in der Dev-Preview; Freigabe-Builds nutzen immer den Standard.',
+    fade: 'Überblendung',
+    fades: {
+      linear120: '120 ms (Standard)',
+      out60: '60 ms, weich',
+      none: 'Ohne',
+    },
+    hold: 'Wetter und Musik erst zeigen, wenn die Werte da sind',
+    holdHint: 'Wirkt beim ersten Öffnen nach dem Neuladen.',
+  },
 } as const;

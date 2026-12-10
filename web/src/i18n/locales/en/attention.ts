@@ -8,8 +8,9 @@ export const attention: Strings['attention'] = {
   subscriptionPrice: (name: string, from: string, to: string) =>
     `${name} now costs ${to} instead of ${from}`,
   subscriptionPriceSince: (date: string) => `New price since ${date}`,
-  todosOverdue: (n: number) => (n === 1 ? '1 to-do overdue' : `${n} to-dos overdue`),
   todosToday: (n: number) => (n === 1 ? '1 to-do for today' : `${n} to-dos for today`),
+  todoNamed: (name: string, mark?: string) => (mark ? `${name} (${mark})` : name),
+  todosMore: (n: number) => (n === 1 ? '1 more' : `${n} more`),
   eventNext: (title: string) => title,
   eventAt: (time: string) => `today at ${time}`,
   budgetOver: (name: string) => `Budget “${name}” exceeded`,
@@ -31,6 +32,4 @@ export const attention: Strings['attention'] = {
     n === 1 ? '1 budget almost used up' : `${n} budgets almost used up`,
   priceFold: (n: number) =>
     n === 1 ? '1 subscription with a new price' : `${n} subscriptions with a new price`,
-  todosWaiting: (n: number) => (n === 1 ? '1 to-do waiting' : `${n} to-dos waiting`),
-  todosWaitingDetail: 'You can plan it again',
 };

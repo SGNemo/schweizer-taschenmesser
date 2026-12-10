@@ -64,7 +64,7 @@ const manifest: ModuleManifest = {
   settings,
   defaultEnabled: false,
   maturity: 'stable',
-  seed: { version: 4, dependsOn: [] },
+  seed: { version: 5, dependsOn: [] },
   layout: 'split',
   order: 80,
   area: 'knowledge',

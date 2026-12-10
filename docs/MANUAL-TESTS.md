@@ -6,11 +6,11 @@ Nur auf echter Hardware prüfbar (das macht Sven am Ende). Alles andere ist per 
 
 | Gerät | Dateien | offen (☐) |
 |---|---|---|
-| [Windows](manual-tests/windows/README.md) | 28 | 235 |
-| [Android](manual-tests/android/README.md) | 31 | 105 |
-| [Beide Geräte: zusammen oder je einmal](manual-tests/both-together/README.md) | 29 | 106 |
-| [Beide Geräte: egal welches](manual-tests/both-any/README.md) | 40 | 111 |
+| [Windows](manual-tests/windows/README.md) | 28 | 243 |
+| [Android](manual-tests/android/README.md) | 31 | 116 |
+| [Beide Geräte: zusammen oder je einmal](manual-tests/both-together/README.md) | 29 | 107 |
+| [Beide Geräte: egal welches](manual-tests/both-any/README.md) | 40 | 115 |
 | [Website](manual-tests/website/README.md) | 2 | 4 |
-| [Konten nötig (Google, Spotify, Ko-fi)](manual-tests/accounts/README.md) | 3 | 48 |
+| [Konten nötig (Google, Spotify, Ko-fi)](manual-tests/accounts/README.md) | 3 | 49 |
 
 Weiter: [Anleitungen für Sven](manual-tests/guides.md) (Installation und Update Schritt für Schritt, Google-Verbindung) · [Umbenannte Ids](manual-tests/renamed-ids.md).

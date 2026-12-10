@@ -109,19 +109,6 @@
   border-top: 1px solid var(--border);
   background: var(--surface);
 }
-/* The booking to confirm and each line of a batch: a sunken tone step, no frame (follow-up 14 of 0b-8). */
-.draft {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
-}
-.draft strong {
-  font-size: var(--text-lg, 1.125rem);
-}
 textarea.input {
   padding: var(--space-2) var(--space-3);
   line-height: 1.5;

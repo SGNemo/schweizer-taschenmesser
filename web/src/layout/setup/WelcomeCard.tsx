@@ -9,6 +9,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Button, Card } from '@/ui';
 import { TestDataOffer } from '../devTools';
+import { useTestDataLoading } from './testDataLoading';
 import styles from './WelcomeCard.module.css';
 
 /**
@@ -53,10 +54,13 @@ export function WelcomeCard() {
   }, [opening, plannerOn, navigate]);
   // with entries (test data, a first ToDo) the offer has done its job (QA round 7, Ü3)
   const hasEntries = useAppHasEntries();
+  // "Mit Testdaten ansehen" is writing: the card stays with its progress until every module is filled (QA 8, R2).
+  const loadingTestData = useTestDataLoading();
   // `opening`: the offer has ended (`dismissSetup` is written), gone in this commit, before the planner opens. The
   // live setup state would follow only after the navigation, and by then the overview is hidden behind the planner
   // (`layout/KeptOverview.tsx`: its live queries stop), so the way back showed the ended offer again.
-  if (opening || state?.status !== 'notStarted' || hasEntries !== false) return null;
+  if (!loadingTestData && (opening || state?.status !== 'notStarted' || hasEntries !== false))
+    return null;
   return (
     <div data-testid="setup-welcome" className={styles.card}>
       <Card>

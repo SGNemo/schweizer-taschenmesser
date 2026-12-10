@@ -71,6 +71,8 @@ const manifest: ModuleManifest = {
     servicesOff: () => import('./servicesOff'),
     // package 4: one calm notification per burst at the PC, off until switched on (module settings, „Ruhige Erinnerungen“)
     notifications: () => import('./notifications'),
+    // L1: received files also show in Downloads' „Eingang“ (names and states only, actions by token)
+    arrivals: () => import('./arrivals'),
   },
 };
 

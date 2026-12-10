@@ -27,6 +27,7 @@ export const noExchange: ExchangeService = {
   resendFile: unsupported,
   openFile: unsupported,
   revealFile: unsupported,
+  readFile: unsupported,
   shareFile: unsupported,
   saveFileAs: unsupported,
   thumbnail: async () => null,

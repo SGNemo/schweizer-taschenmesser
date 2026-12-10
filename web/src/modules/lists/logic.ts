@@ -55,6 +55,22 @@ export function packingUnderWay<L extends Pick<List, 'kind' | 'tripDate'> & { id
     .filter((x) => x.p.total > 0 && (!x.p.complete || (x.l.tripDate ?? '') >= day));
 }
 
+/** A list's name has this many characters at most (the field's `maxLength`, QA 8 F3). */
+export const LIST_NAME_MAX = 80;
+/** The tab shows this many characters of a list name, then „…“; the page title keeps the whole name. */
+export const TAB_NAME_MAX = 24;
+
+/** The name as a tab label: cut after `max` characters with „…“ (a name that fits stays as it is). */
+export function tabLabel(name: string, max: number = TAB_NAME_MAX): string {
+  const chars = [...name.trim()];
+  return chars.length <= max
+    ? chars.join('')
+    : `${chars
+        .slice(0, max - 1)
+        .join('')
+        .trimEnd()}…`;
+}
+
 /** Next `order` value so new entries go to the end. */
 export const nextOrder = (items: readonly Pick<Item, 'order'>[]): number =>
   items.reduce((max, i) => Math.max(max, i.order), -1) + 1;

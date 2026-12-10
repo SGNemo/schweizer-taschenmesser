@@ -427,10 +427,9 @@ test.describe('Planer (week board, package 1)', () => {
       .getByRole('button', { name: 'Aufgabe eintragen', exact: true })
       .click();
     await expect(page.getByRole('button', { name: /Alte Sache/ }).first()).toBeVisible();
-    // Without the plan the overdue thing waits under „Wartet noch“: one „heute“ for head, section and card (QA 7 Ü6/T3)
-    // keeps a passed due date out of today's figure.
-    await expect(page.locator('[data-group="overdue"]')).toHaveCount(1);
-    await expect(page.getByTestId('today-count')).toHaveCount(0);
+    // QA 8 H1: without the plan the overdue thing is today's matter and stands in „Heute“ (no „Wartet noch“ group).
+    await expect(page.locator('[data-group="overdue"]')).toHaveCount(0);
+    await expect(page.getByTestId('today-count')).toHaveCount(1);
     // The planner places nothing by itself (planner rethink, package 1): the thing dated in ToDos sits under
     // „Noch ohne Tag“, on no day. The person lays it on Tuesday: ⋯ → „Verschieben …“ → „Di 10.“.
     await page.goto(OVERVIEW);
@@ -447,18 +446,15 @@ test.describe('Planer (week board, package 1)', () => {
     await expect(toast(page)).toContainText('Liegt auf Di');
     await expect(headContext(page)).toContainText('morgen, Di. 10.');
     await expect(await day(page, '2026-11-10')).toContainText('Alte Sache');
-    // The ToDo page follows: not in Heute, the head counts nothing for today, no „Alle auf heute“.
+    // The ToDo page follows (QA 8 H1): the due date is yesterday, so the thing stays in „Heute“ although the plan
+    // lays it on Tuesday (only a future due date keeps a planned ToDo out); there is no „Alle auf heute“.
     await page.goto('/todos?view=today');
-    // Nothing on today: the first row is there, the head shows no figure (no zero), the empty view says it once.
     await expect(page.getByTestId('today-card')).toBeAttached();
-    await expect(page.getByTestId('today-count')).toHaveCount(0);
-    await expect(page.getByTestId('todos-empty')).toContainText('Nichts zu tun');
-    await expect(page.getByRole('button', { name: /Alte Sache/ })).toHaveCount(0);
+    await expect(page.getByTestId('today-count')).toHaveCount(1);
+    await expect(page.getByRole('button', { name: /Alte Sache/ }).first()).toBeVisible();
     await page.goto('/todos');
     await expect(page.getByRole('button', { name: /Alte Sache/ }).first()).toBeVisible();
-    // The list shows the task again, and the head still counts nothing for today (it lies on Tuesday in the plan).
-    await expect(page.getByTestId('today-card')).toBeVisible();
-    await expect(page.getByTestId('today-count')).toHaveCount(0);
+    await expect(page.locator('[data-group="overdue"]')).toHaveCount(0);
     await expect(page.getByTestId('all-today')).toHaveCount(0);
   });
 

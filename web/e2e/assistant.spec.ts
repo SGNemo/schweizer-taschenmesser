@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { dismissNotices } from './helpers';
+import { addAiPreset, dismissNotices } from './helpers';
 
 test.beforeEach(({ page }) => dismissNotices(page));
 
@@ -276,7 +276,7 @@ const toolUse = (
 async function addProvider(page: Page, presetLabel: string, id: string, key: string) {
   await page.goto('/settings/ai');
   const section = page.locator('section[aria-labelledby="ai"]');
-  await section.getByLabel('Anbieter hinzufügen').selectOption({ label: presetLabel });
+  await addAiPreset(section, presetLabel);
   const card = section.getByTestId(`provider-${id}`);
   await card.getByLabel('API-Schlüssel').fill(key);
   await card.getByRole('button', { name: /^(Speichern|.+ eintragen)$/ }).click();

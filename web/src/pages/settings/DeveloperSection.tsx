@@ -1,7 +1,7 @@
 import { dryRunAll } from '@/core/automation';
 import { tAuto } from '@/strings.automation';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import {
   applySeed,
   DEMO_PASSPHRASE,
@@ -19,11 +19,23 @@ import {
   type Simulation,
 } from '@/core/supporter/devSupporter';
 import { db } from '@/core/db/db';
+import {
+  getSnapshot as measureSnapshot,
+  subscribe as measureSubscribe,
+} from '@/core/measure/recorder';
+import { reloadAndMeasure, startMeasure } from '@/layout/measure/measureActions';
+import {
+  ARRIVAL_FADES,
+  getSnapshot as arrivalSnapshot,
+  setDevArrival,
+  subscribe as arrivalSubscribe,
+  type ArrivalFade,
+} from '@/layout/arrival/devArrival';
 import { SEED_SCALES, type SeedScale } from '@/core/seed/types';
 import { availableManifests } from '@/core/modules/available';
 import { tDev } from '@/strings.dev';
 import { useUiStore } from '@/stores/ui';
-import { Button, Card, DangerZone, SelectField, Switch, TextField } from '@/ui';
+import { Button, Card, DangerZone, Segmented, SelectField, Switch, TextField } from '@/ui';
 import { RemoteLatencyProbe } from './RemoteLatencyProbe';
 import styles from './settings.module.css';
 
@@ -42,6 +54,8 @@ export default function DeveloperSection() {
   const [progress, setProgress] = useState('');
   const [confirm, setConfirm] = useState('');
   const total = Object.values(counts ?? {}).reduce((a, b) => a + b, 0);
+  const measuring = useSyncExternalStore(measureSubscribe, measureSnapshot).recording;
+  const arrival = useSyncExternalStore(arrivalSubscribe, arrivalSnapshot);
 
   async function run(label: string, action: () => Promise<string>) {
     setBusy(label);
@@ -164,6 +178,33 @@ export default function DeveloperSection() {
           <p className={styles.muted}>{tDev.status.none}</p>
         )}
         <p className={styles.muted}>{tDev.status.demoVault(DEMO_PASSPHRASE)}</p>
+
+        <h3>{tDev.measure.title}</h3>
+        <p className={styles.muted}>{tDev.measure.intro}</p>
+        <div className={styles.row}>
+          <Button disabled={measuring} data-testid="measure-start" onClick={startMeasure}>
+            {tDev.measure.start}
+          </Button>
+          <Button disabled={measuring} data-testid="measure-reload" onClick={reloadAndMeasure}>
+            {tDev.measure.reload}
+          </Button>
+        </div>
+        <p className={styles.muted}>{tDev.measure.shortcut}</p>
+
+        <h3>{tDev.arrival.title}</h3>
+        <p className={styles.muted}>{tDev.arrival.intro}</p>
+        <Segmented<ArrivalFade>
+          label={tDev.arrival.fade}
+          value={arrival.fade}
+          options={ARRIVAL_FADES.map((v) => ({ value: v, label: tDev.arrival.fades[v] }))}
+          onChange={(fade) => setDevArrival({ fade })}
+        />
+        <Switch
+          label={tDev.arrival.hold}
+          hint={tDev.arrival.holdHint}
+          checked={arrival.hold}
+          onChange={(hold) => setDevArrival({ hold })}
+        />
 
         <RemoteLatencyProbe />
 

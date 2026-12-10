@@ -119,7 +119,7 @@ export function AddTorrentDialog({
   return (
     <Dialog open={open} onClose={onClose} title={t.downloads.torrent.add.title}>
       {step === 'input' ? (
-        <Form onSubmit={() => void look()}>
+        <Form onSubmit={look}>
           <TextField
             label={t.downloads.torrent.add.magnet}
             placeholder={t.downloads.torrent.add.magnetPlaceholder}
@@ -172,7 +172,7 @@ export function AddTorrentDialog({
           </FormActions>
         </div>
       ) : (
-        <Form onSubmit={() => void submit()}>
+        <Form onSubmit={submit}>
           <h3>{preview?.name}</h3>
           <div className={styles.bar}>
             <Button onClick={() => setChosen(new Set(preview?.files.map((f) => f.index)))}>

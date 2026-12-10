@@ -10,11 +10,11 @@ In der **Modul-Bibliothek** schaltest du Module ein und aus (beim Ausschalten: D
 
 | Bereich | Modul | Was es tut | Status |
 |---|---|---|---|
-| **Planen** | Kalender | Termine in Monats-, Wochen- und Tagesansicht | standardmäßig an |
-|  | Planer | Verteilt deine offenen ToDos auf die nächsten Tage | bei Neuinstallationen an |
+| **Planen** | Kalender | Termine im Monat, in der Woche und am Tag | standardmäßig an |
+|  | Planer | Verteilt deine offenen ToDos auf die nächsten Tage, passend zur Zeit, die du hast | bei Neuinstallationen an |
 |  | ToDos | Aufgaben in Listen mit Prioritäten, Fälligkeitsdatum und Unteraufgaben | standardmäßig an |
-|  | Gewohnheiten | Tägliche und wöchentliche Ziele mit Ringen | optional |
-|  | Zeiterfassung | Start und Stopp mit einem Klick, Projekte und Kunden mit Farbe und Stundensatz | optional |
+|  | Gewohnheiten | Ziele zum Zählen, täglich oder wöchentlich | optional |
+|  | Zeiterfassung | Zeit mit einem Klick starten und stoppen, je Projekt und Kunde | optional |
 |  | Wetter | Eine eigene Seite für das Wetter deines Ortes | standardmäßig an |
 |  | Uhr | Orte eintragen und ihre Uhrzeit immer sehen | Vorschau |
 |  | Karten & Orte | Orte und Wege, die du oft brauchst | Vorschau |
@@ -24,14 +24,14 @@ In der **Modul-Bibliothek** schaltest du Module ein und aus (beim Ausschalten: D
 |  | Abos | Abos und wiederkehrende Zahlungen | standardmäßig an |
 |  | Budgets & Sparziele | Ausgabenlimits je Kategorie (aus den Finanzen) und Sparziele mit Einzahlungen und Fortschritt | bei Neuinstallationen an |
 | **Haushalt** | Listen | Einkauf, Packlisten und Checklisten | bei Neuinstallationen an |
-|  | Routinen | Routinen für den Tag und den Haushalt | bei Neuinstallationen an |
+|  | Routinen | Wiederkehrende Abläufe zum Abhaken, für den Tag und den Haushalt, auch reihum | bei Neuinstallationen an |
 |  | Vorräte | Was ist im Kühlschrank, im Vorratsschrank und im Tiefkühler? | optional |
 |  | Fitness | Training und Essen grob festhalten | Vorschau |
 | **Wissen** | Merkliste | Was du dir noch anschauen, lesen, kaufen, ausprobieren oder besuchen willst | optional |
-|  | Notizen | Notizblock mit formatiertem Text (Markdown), einem festen Zettel immer oben, Anheften und Suche | optional |
-|  | Chat | Gespräche mit dem eingebauten lokalen Modell oder deinen Anbietern | Vorschau |
+|  | Notizen | Ein Notizblock mit Formatierung, einem festen Zettel immer oben, Anheften und Suche | optional |
+|  | Chat | Gespräche mit einer KI | Vorschau |
 |  | Browser | Einfacher Browser mit Tabs, Lesezeichen und privatem Modus | Vorschau, nur Windows- und Android-App |
-|  | Feeds | Deine abonnierten Feeds (Nachrichten, Blogs, Podcasts) an einem Ort | optional |
+|  | Feeds | Nachrichten, Blogs und Podcasts, die du verfolgst, an einem Ort | optional |
 |  | E-Mail | Posteingang, Suche und Mails lesen | Vorschau, nur Windows-App |
 |  | Musik | Spotify auf einer Seite | Vorschau |
 |  | Austausch | Notizen, Links, Bilder und Dateien zwischen Handy und PC hin- und herschicken | Vorschau, nur Windows- und Android-App |

@@ -16,6 +16,9 @@ export const de = {
     weekdayAndDistance: (weekday: string, distance: string) => `${weekday}, ${distance}`,
     /** An overdue date by its day, never a growing count (N08): "war am Di. fällig", "war am 17. Sep. fällig". */
     overdueOn: (day: string) => `war am ${day} fällig`,
+    /** A ToDo's deadline that is today's matter, said beside its name (QA 8 H1, decision 2026-12-09; no red). */
+    dueToday: 'heute fällig',
+    dueSince: (days: number) => (days === 1 ? 'seit 1 Tag fällig' : `seit ${days} Tagen fällig`),
     /** A clock time inside a sentence; only German adds "Uhr". */
     atClock: (time: string) => `${time} Uhr`,
     /** "ab 29. Sep. 2026, 08:00 Uhr" */
@@ -418,7 +421,7 @@ export const de = {
     general: {
       title: 'Name und Region',
       name: 'Dein Name',
-      nameHint: 'Wird in der Begrüßung auf der Übersicht gezeigt.',
+      nameHint: 'Bleibt in deinen Daten. Die Begrüßung auf der Übersicht kommt ohne Namen aus.',
       namePlaceholder: 'Vorname',
       weekStart: 'Woche beginnt am',
       weekStartHint: 'Gilt für Kalender und Wochenansichten.',
@@ -433,9 +436,10 @@ export const de = {
       timeZoneHint: 'Folgt der Uhr dieses Geräts.',
       formats: 'Zahlen und Datum',
       formatsHint: 'Schreibweise von Datum, Uhrzeit und Zahlen, nur auf diesem Gerät.',
-      formatsAuto: (example: string) => `Wie die Sprache (${example})`,
-      formatsExample: (date: string, amount: string) => `${date}, ${amount}`,
-      formatsRegion: (region: string, example: string) => `${region}: ${example}`,
+      formatsAuto: (region: string) => `Wie die Sprache – ${region}`,
+      formatsSample: (date: string, time: string, amount: string) =>
+        `${date} · ${time} · ${amount}`,
+      formatsSampleLabel: 'Beispiel:',
       fixedHint: 'Fest eingestellt',
     },
     rows: {
@@ -596,6 +600,8 @@ export const de = {
     },
     textSize: 'Textgröße',
     textSizeOptions: { small: 'Klein', normal: 'Normal', large: 'Groß', xlarge: 'Sehr groß' },
+    /** The type specimen on the text size tiles (CONCEPT S2). */
+    textSizeSpecimen: 'Aa',
     leading: 'Zeilenabstand',
     leadingOptions: { compact: 'Kompakt', normal: 'Normal', airy: 'Luftig' },
     color: 'Farben',
@@ -653,11 +659,11 @@ export const de = {
     paletteCommand: 'Einrichtung',
     welcomeTitle: 'Willkommen bei Nemo',
     welcomeText:
-      'Möchtest du die App Schritt für Schritt einrichten? Du kannst das auch später in den Einstellungen tun.',
+      'Ein paar kurze Fragen richten die App für dich ein. Alles lässt sich später in den Einstellungen ändern.',
     welcomeLater: 'Später',
     welcomePlanDays: 'Tage einteilen',
     dialogTitle: 'Einrichtung',
-    stepOf: (n: number, total: number) => `Schritt ${n} von ${total}`,
+    stepsLabel: 'Alle Schritte sind freiwillig',
     progressLabel: 'Fortschritt der Einrichtung',
     back: 'Zurück',
     next: 'Weiter',
@@ -684,7 +690,8 @@ export const de = {
     statusOpen: 'Offen',
     isNew: 'Neu',
     showChecklist: 'Checkliste auf der Übersicht anzeigen',
-    checklistProgress: (done: number, total: number) => `${done} von ${total} Schritten erledigt`,
+    openNow: (names: string) => `Noch offen: ${names}`,
+    openNowMore: (names: string, n: number) => `Noch offen: ${names} und ${n} weitere`,
     moreOpen: (n: number) => `… und ${n} weitere`,
     hideChecklist: 'Ausblenden',
     showSteps: 'Offene Schritte zeigen',
@@ -695,24 +702,25 @@ export const de = {
     finishQuestions: 'Fragen abschließen',
     overviewNow: 'Jetzt',
     overviewQuestions: (n: number) => `Alle ${n} Fragen und was danach kommt`,
-    overviewSteps: (n: number) => `Alle ${n} Schritte im Überblick`,
+    overviewSteps: 'Alle Schritte im Überblick',
     overviewAfter:
       'Nach der letzten Frage schließt sich die Einrichtung. Die übrigen Schritte sind freiwillig und stehen danach als Checkliste auf der Übersicht.',
     quick: {
       basics: {
-        title: 'Sprache, Name und Textgröße',
+        title: 'Sprache und Textgröße',
         description:
-          'Hier stellst du die Sprache, deinen Namen und die Textgröße ein. Unter „Weitere Einstellungen“ folgen Farbschema und Wochenstart. Alles lässt sich später in den Einstellungen ändern.',
+          'Unter „Weitere Einstellungen“ folgen Farbschema und Wochenstart. Alles lässt sich später in den Einstellungen ändern.',
       },
       profiles: {
         title: 'Was passt zu dir?',
         description:
-          'Das Profil schaltet passende Module ein. Jedes Profil sagt, was es abschaltet. Passt keins genau, wähle das nächste: Einzelne Module schaltest du danach unter Mehr → Modul-Bibliothek ein oder aus. „Weiter“ ohne Auswahl lässt die Module, wie sie sind.',
+          'Das Profil schaltet passende Module ein; was schon Einträge hat, bleibt an. Passt keins genau, wähle das nächste: Einzelne Module schaltest du danach unter Seitenleiste → Modul-Bibliothek ein oder aus. „Weiter“ ohne Auswahl lässt die Module, wie sie sind.',
+        descriptionPhone:
+          'Das Profil schaltet passende Module ein; was schon Einträge hat, bleibt an. Passt keins genau, wähle das nächste: Einzelne Module schaltest du danach unter Mehr → Modul-Bibliothek ein oder aus. „Weiter“ ohne Auswahl lässt die Module, wie sie sind.',
       },
       focus: {
         title: 'Wie ruhig soll die App sein?',
-        description:
-          'Vier Schalter: Bewegung, Erinnerungen, Serien und Rückblicke, Hinweise; dazu die Lesehilfe.',
+        description: 'Fünf Hilfen machen die App ruhiger. Alles lässt sich später ändern.',
       },
       ai: {
         title: 'Soll eine KI helfen?',
@@ -728,9 +736,7 @@ export const de = {
       },
       basics: {
         title: 'Grundlagen',
-        description: 'Sprache, Name, Farbschema und Wochenstart. Alles lässt sich später ändern.',
-        name: 'Dein Name (optional)',
-        nameHint: 'Nur für Begrüßungen, bleibt in deinen Daten.',
+        description: 'Sprache, Farbschema und Wochenstart. Alles lässt sich später ändern.',
         weekStart: 'Woche beginnt am',
         monday: 'Montag',
         sunday: 'Sonntag',
@@ -771,36 +777,41 @@ export const de = {
         needConfirm: 'Hake bei „Das ändert sich“ an, dass du die Änderungen geprüft hast.',
         switchesOff: (names: string) => `Schaltet ab: ${names}.`,
         switchesNothingOff: 'Schaltet nichts ab.',
+        keeps: (name: string) => `${name} bleibt an.`,
+        keepsCount: (name: string, n: number) =>
+          `${name} bleibt an: ${n === 1 ? '1 Eintrag' : `${n} Einträge`}.`,
+        keepsWithEntries: (name: string) => `${name} bleibt an: hat Einträge.`,
+        keepsMore: (n: number) =>
+          n === 1 ? '1 weiteres Modul bleibt an.' : `${n} weitere Module bleiben an.`,
         dataKept: 'Daten bleiben erhalten, alles lässt sich wieder einschalten.',
         pick: 'Wählen',
         picked: 'Gewählt',
       },
       focus: {
         title: 'Fokus-Hilfen',
-        description: 'Fünf Schalter bestimmen, wie ruhig sich die App verhält.',
-        preselect:
-          'Empfohlen und vorausgewählt: Die ersten vier Schalter sind an, die Lesehilfe bleibt, wie sie gerade ist. Gespeichert wird erst, wenn du mit dem hervorgehobenen Knopf weitergehst, genau so, wie die Schalter hier stehen.',
-        preselectDone:
-          'Die Schalter zeigen, wie sie gerade eingestellt sind. Gespeichert wird erst, wenn du mit dem hervorgehobenen Knopf weitergehst, genau so, wie die Schalter hier stehen.',
+        description: 'Fünf Hilfen machen die App ruhiger.',
+        ways: 'Wie möchtest du die Hilfen einstellen?',
+        recommended: 'Empfohlen übernehmen',
+        recommendedHint:
+          'Weniger Bewegung, nur deine eigenen Erinnerungen, keine Serien, Hinweise bleiben stehen; die Lesehilfe bleibt, wie sie ist.',
+        custom: 'Einzeln einstellen',
+        customHint: 'Fünf Schalter, an heißt: Die Hilfe ist an.',
+        saveNote: 'Gespeichert wird erst beim Weitergehen.',
         laterFull: '„Später“ ändert nichts.',
         laterQuick: '„Rest später“ ändert nichts.',
         motion: 'Bewegung reduzieren',
-        motionHint:
-          'An: Übergänge und Animationen der App sind aus, Inhalte erscheinen sofort an ihrer Stelle.',
-        ownReminders: 'Keine Morgen-Übersicht und keine Vorab-Erinnerungen',
+        motionHint: 'Übergänge und Animationen sind aus, Inhalte erscheinen sofort.',
+        ownReminders: 'Nur eigene Erinnerungen',
         ownRemindersHint:
-          'An: Die App schickt keine Morgen-Übersicht der heutigen ToDos und keine zusätzlichen Vorab-Erinnerungen vor Terminen. Erinnerungen, die du an einem Eintrag selbst einstellst, kommen weiterhin.',
-        noCounts: 'Keine Serien und Rückblicke',
-        noCountsHint:
-          'An: Wiederkehrende ToDos zeigen kein „n in Folge“, Gewohnheiten keine längste Serie, und „Jetzt dran“ zeigt keinen „Rückblick auf die Woche“.',
+          'Ohne Morgen-Übersicht und Vorab-Erinnerungen; was du an einem Eintrag einstellst, kommt weiterhin.',
+        noCounts: 'Serien und Rückblicke ausblenden',
+        noCountsHint: 'Kein „n in Folge“, keine längste Serie und kein Wochenrückblick.',
         toastStay: 'Hinweise bleiben stehen',
-        toastStayHint:
-          'An: Kurze Hinweise am unteren Rand (zum Beispiel „ToDo geändert.“ mit „Rückgängig“) bleiben stehen, bis du „Schließen“ oder die Aktion tippst oder ein neuer Hinweis sie ersetzt. Aus: Sie verschwinden nach 6 Sekunden; solange du sie berührst, mit der Maus darauf zeigst oder mit der Tastatur darin bist, warten sie.',
+        toastStayHint: 'Kurze Hinweise am unteren Rand bleiben, bis du sie schließt.',
         readAid: 'Lesehilfe',
-        readAidHint:
-          'An: Die Anfänge der Wörter in längeren Texten werden fett, das führt den Blick. Zahlen und Eingabefelder bleiben ohne. Nicht vorausgewählt, probiere sie aus, wenn du magst.',
+        readAidHint: 'Wortanfänge in längeren Texten werden fett und führen den Blick.',
         where:
-          'Jeder Schalter lässt sich später in den Einstellungen ändern: Bewegung, Hinweise und Lesehilfe unter „Barrierefreiheit“ (nur dieses Gerät), die Erinnerungen unter „Ruhige Erinnerungen“, Serien und Rückblick unter „Fokus & Aufmerksamkeit“. Erinnerungen, Serien und Rückblick gelten mit Sync auf allen deinen Geräten.',
+          'Später in den Einstellungen unter „Barrierefreiheit“, „Ruhige Erinnerungen“ und „Fokus & Aufmerksamkeit“.',
       },
       tools: {
         title: 'Werkzeugkasten',
@@ -975,7 +986,7 @@ export const de = {
         description: 'Sicherung deiner Daten und der Update-Kanal.',
         backupNow: 'Backup jetzt speichern',
         autoNote:
-          'Automatische Backups richtest du später unter Einstellungen → Backup ein (in der Windows- und Android-App). Vor jedem Update legt die App außerdem eine Sicherungskopie an.',
+          'Automatische Backups richtest du später unter Einstellungen → Sync & Backup ein (in der Windows- und Android-App). Vor jedem Update legt die App außerdem eine Sicherungskopie an.',
         channel: 'Update-Kanal',
         stable: 'Stabil',
         beta: 'Beta',
@@ -1044,6 +1055,9 @@ export const de = {
     randomReminder: 'Eine Erinnerung zeigen',
     /** Free text that is no question: Enter hands it to quick capture. */
     capture: 'Neu eintragen',
+    /** Nothing found: the first Enter only asks, the row names what a second Enter creates. */
+    captureConfirm: (text: string) => `Ja, ${text} neu eintragen`,
+    captureArmed: (text: string) => `Nichts gefunden. Noch einmal Enter trägt ${text} neu ein.`,
     questionHint: 'Mit „?“ am Anfang oder Ende fragst du stattdessen.',
     /** The toggle between "Aufgeräumt" and the last other value; `next` = the value it switches to. */
     pictures: (next: string) => `Bilder: ${next}`,
@@ -1068,6 +1082,8 @@ export const de = {
     title: 'Schnell erfassen',
     inputLabel: 'Was möchtest du festhalten?',
     placeholder: 'z. B. „Tanken 62,40, morgen 9 Uhr Kunde anrufen“',
+    /** The example without a booking, while the finance module is off (QA round 8 N4). */
+    placeholderNoMoney: 'z. B. „Brot kaufen, morgen 9 Uhr Kunde anrufen“',
     save: 'Speichern',
     book: 'Buchen',
     type: {
@@ -1145,7 +1161,6 @@ export const de = {
     fullFormHint: 'Strg+Enter öffnet das ganze Formular.',
     /** Unfolds the type chips past the first six (decision #856); n = how many are folded. */
     moreTypes: (n: number) => `Mehr (${n})`,
-    financeConfirm: 'Finanzeinträge werden nur nach Bestätigung gebucht.',
     saved: (name: string) => `Gespeichert in ${name}`,
     undo: 'Rückgängig',
     undone: 'Rückgängig gemacht.',
@@ -1197,6 +1212,8 @@ export const de = {
       lineHint: 'Eine Zeile = ein Eintrag',
       shiftEnter: 'Umschalt+Enter: neue Zeile. Eine Zeile = ein Eintrag.',
       listLabel: (n: number) => `Vorschau: ${n} Einträge`,
+      /** The type chips with several lines: a pick holds for every line (QA round 8 N1). */
+      allLabel: 'Typ für alle Zeilen',
       rowTarget: (text: string) => `Ziel für „${text}“`,
       choose: 'Bitte wählen',
       inbox: 'Eingang',
@@ -1487,7 +1504,7 @@ export const de = {
     meta: {
       name: 'Kalender',
       description:
-        'Termine in Monats-, Wochen- und Tagesansicht – zeigt auch Fälligkeiten und Fristen anderer Module (ToDos, Erinnerungen, Rechnungen, Abos, Verträge, Geburtstage, Vorräte).',
+        'Termine im Monat, in der Woche und am Tag – dazu Fristen aus ToDos, Rechnungen, Abos und Geburtstagen.',
       route: 'Kalender',
       widget: 'Heute & Morgen',
       quickAdd: 'Termin',
@@ -2339,8 +2356,11 @@ export const de = {
     subscriptionPrice: (name: string, from: string, to: string) =>
       `${name} kostet jetzt ${to} statt ${from}`,
     subscriptionPriceSince: (date: string) => `Neuer Preis seit ${date}`,
-    todosOverdue: (n: number) => (n === 1 ? '1 ToDo überfällig' : `${n} ToDos überfällig`),
     todosToday: (n: number) => (n === 1 ? '1 ToDo für heute' : `${n} ToDos für heute`),
+    /** One name of today's ToDos in the context line, with its calm deadline mark: "Steuer (seit 2 Tagen fällig)". */
+    todoNamed: (name: string, mark?: string) => (mark ? `${name} (${mark})` : name),
+    /** The rest of today's ToDos after the named ones. */
+    todosMore: (n: number) => (n === 1 ? '1 weiteres' : `${n} weitere`),
     eventNext: (title: string) => title,
     eventAt: (time: string) => `heute um ${time}`,
     budgetOver: (name: string) => `Budget „${name}“ überschritten`,
@@ -2362,8 +2382,6 @@ export const de = {
     budgetsWarnFold: (n: number) =>
       n === 1 ? '1 Budget fast aufgebraucht' : `${n} Budgets fast aufgebraucht`,
     priceFold: (n: number) => (n === 1 ? '1 Abo mit neuem Preis' : `${n} Abos mit neuem Preis`),
-    todosWaiting: (n: number) => (n === 1 ? '1 ToDo wartet' : `${n} ToDos warten`),
-    todosWaitingDetail: 'Neu planen möglich',
   },
   widgets: {
     done: 'Erledigt',
@@ -2377,8 +2395,9 @@ export const de = {
       overdue > 0 ? `${sum} offen · ${overdue} überfällig` : `${sum} offen`,
     subsSummary: (monthly: string, next?: string) =>
       next ? `${monthly} pro Monat · nächste ${next}` : `${monthly} pro Monat`,
-    todosSummaryCalm: (open: number, waiting: number) =>
-      (open === 1 ? '1 offen' : `${open} offen`) + (waiting > 0 ? ` · ${waiting} warten` : ''),
+    /** Calm: what is due today or earlier is counted as „fällig“, never as „warten“ (QA 8 H1). */
+    todosSummaryCalm: (open: number, due: number) =>
+      (open === 1 ? '1 offen' : `${open} offen`) + (due > 0 ? ` · ${due} fällig` : ''),
     todosSummary: (open: number, overdue: number) =>
       (open === 1 ? '1 offen' : `${open} offen`) + (overdue > 0 ? ` · ${overdue} überfällig` : ''),
     /** The third part of the ToDos summary while its picture shows (living scenes, COPY §2); only for n ≥ 1. */
@@ -2847,8 +2866,8 @@ export const de = {
         `${income} kommt am ${date} · für ${n === 1 ? '1 Tag' : `${n} Tage`}`,
       lineUntilNoIncome: (n: number) =>
         `Gerechnet bis Monatsende · für ${n === 1 ? '1 Tag' : `${n} Tage`}`,
-      /** QA 7 G2: the figure past 0, instead of a clamped 0,00 €. */
-      over: (amount: string) => `${amount} über`,
+      /** QA 7 G2, QA 8 G1: the figure past 0, instead of a clamped 0,00 € („über“ read like „übrig“). */
+      over: (amount: string) => `${amount} fehlen`,
       lineZero: (date: string) => `Bis zum ${date} ist alles verplant.`,
       lineBelow: (date: string, amount: string) =>
         `Bis zum ${date} ist ${amount} mehr verplant, als da ist.`,
@@ -2892,6 +2911,9 @@ export const de = {
       srHiddenRow: (name: string) => `${name}: ausgeblendet`,
       empty: 'Noch kein Konto. Ein Kontostand reicht für die erste Zahl.',
       emptyAction: 'Konto anlegen',
+      /** QA 8 G1: bookings, but no balance ever entered: one sentence and one button instead of the figure. */
+      noBalance: 'Noch kein Kontostand eingetragen. Mit ihm rechnet Nemo aus, was dir frei bleibt.',
+      noBalanceAction: 'Kontostand eintragen',
     },
     settings: {
       check: '„Passt das?“ auf der Karte',
@@ -3163,7 +3185,7 @@ export const de = {
     meta: {
       name: 'Merkliste',
       description:
-        'Was du dir noch anschauen, lesen, kaufen, ausprobieren oder besuchen willst – mit Tags und Status. Jeder Merkzettel hat ein Ende: erledigt oder weg. Die paar Links, die du täglich brauchst, liegen im Tab „Lesezeichen“. Auf dem Handy auch über „Teilen“ aus anderen Apps.',
+        'Was du dir noch anschauen, lesen, kaufen, ausprobieren oder besuchen willst – mit Tags und Status. Jeder Merkzettel hat ein Ende: erledigt oder weg.',
       route: 'Merkliste',
       widget: 'Merkliste',
       widgetLinks: 'Lesezeichen',
@@ -3207,7 +3229,7 @@ export const de = {
     meta: {
       name: 'Notizen',
       description:
-        'Notizblock mit formatiertem Text (Markdown), einem festen Zettel immer oben, Anheften und Suche.',
+        'Ein Notizblock mit Formatierung, einem festen Zettel immer oben, Anheften und Suche.',
       route: 'Notizen',
       widget: 'Notizen',
       quickAdd: 'Notiz',
@@ -3487,7 +3509,7 @@ export const de = {
     meta: {
       name: 'Passwörter',
       description:
-        'Passwort-Tresor: Zugangsdaten mit Master-Passwort verschlüsselt (Argon2id, AES-256), Generator, Einmalcodes (TOTP), Import/Export. Komplett von der KI ausgeschlossen.',
+        'Passwort-Tresor: Zugangsdaten mit einem Master-Passwort gesichert, dazu Passwort-Generator und Einmalcodes. Die KI sieht hier nie etwas.',
       route: 'Passwörter',
       widget: 'Passwort-Tresor',
       settings: {
@@ -4126,7 +4148,7 @@ export const de = {
     meta: {
       name: 'Chat',
       description:
-        'Gespräche mit dem eingebauten lokalen Modell oder deinen Anbietern; auf Wunsch mit Daten aus ausgewählten Modulen.',
+        'Gespräche mit einer KI – eingebaut auf diesem Gerät oder bei deinem Anbieter. Auf Wunsch mit Daten aus Modulen, die du auswählst.',
       route: 'Chat',
       widget: 'Chat',
       quickAdd: 'Neuer Chat',
@@ -4365,7 +4387,7 @@ export const de = {
     meta: {
       name: 'E-Mail',
       description:
-        'Posteingang, Suche und Mails lesen – nur lesend, ohne Cloud-KI. Nutzt dein Google-Konto aus den Verbindungen.',
+        'Posteingang, Suche und Mails lesen – nur lesend, nichts geht an eine Online-KI. Nutzt dein Google-Konto aus den Verbindungen.',
       quickAdd: 'E-Mail: Posteingang öffnen',
       images: 'Bilder in Mails',
       imagesHelp:
@@ -4403,9 +4425,9 @@ export const de = {
       offerPlanAll: '„Alle in den Plan…“ anbieten',
       offerPlanAllHelp:
         'Ein Knopf über der Liste legt die angehakten Mails mit Vorschau als ToDos in den Plan.',
-      offerInvoices: 'Rechnungen in der Liste erkennen',
+      offerInvoices: 'Rechnungen und Termine in der Liste erkennen',
       offerInvoicesHelp:
-        'Unter einer Rechnungsmail stehen Empfänger, Betrag und Fälligkeit mit „Anlegen“; bei einer Mahnung zur offenen Rechnung „Mahnung vermerken“. Gelesen wird nur auf diesem Gerät.',
+        'Unter einer Rechnungsmail stehen Empfänger, Betrag und Fälligkeit mit „Anlegen“; bei einer Mahnung zur offenen Rechnung „Mahnung vermerken“; unter einer Mail mit Termin dessen Tag, Uhrzeit und Ort. Gelesen wird nur auf diesem Gerät.',
       showAnswered: '„Beantwortet?“ anzeigen',
       showAnsweredHelp:
         'Unter einer Mail im Plan, deren letzte Nachricht von dir ist, steht „Beantwortet? · Erledigt“. Nichts wird von selbst erledigt; geprüft wird nur auf diesem Gerät.',
@@ -4427,7 +4449,7 @@ export const de = {
       loading: 'Mails werden geladen …',
       more: 'Mehr laden',
       searchLabel: 'Suchen',
-      searchPlaceholder: 'Absender, Betreff, Text oder Anhang',
+      searchPlaceholder: 'Hier und im Postfach suchen …',
       searchHint: 'Sucht zuerst auf diesem Gerät, dann im Postfach.',
       searchEnd: 'Suche beenden',
       account: 'Konto',
@@ -4574,11 +4596,8 @@ export const de = {
         'Magnet-Links und .torrent-Dateien, die du selbst einfügst oder öffnest. Nemo sucht nichts und empfiehlt keine Seiten.',
       hint: 'Nur für legale Inhalte. Beim Herunterladen lädst du zugleich hoch.',
       off: {
-        title: 'BitTorrent ist aus',
         body: 'Der Torrent-Teil ist ausgeschaltet. Der Schalter gilt nur auf diesem PC; deine Torrents bleiben gespeichert. Beim Einschalten kommt vorher ein kurzer Hinweis.',
-        turnOn: 'Torrent-Teil einschalten',
       },
-      turnOff: 'Torrent-Teil ausschalten',
       deviceOnly:
         'Torrent-Schalter und Ordner gelten nur auf diesem PC. Ein Schalter-Wechsel startet BitTorrent kurz neu.',
       stopped:
@@ -4672,7 +4691,7 @@ export const de = {
     meta: {
       name: 'Zeiterfassung',
       description:
-        'Start und Stopp mit einem Klick, Projekte und Kunden mit Farbe und Stundensatz, manuelle Einträge, Pausen, Wochen- und Monatsauswertung, CSV-Export und eine Nachfrage bei Leerlauf.',
+        'Zeit mit einem Klick starten und stoppen, je Projekt und Kunde. Dazu Stundensatz, Pausen, Auswertung pro Woche und Monat und Export als Tabelle.',
       quickAdd: 'Zeit starten',
       widget: 'Zeiterfassung',
       settings: {
@@ -4699,7 +4718,7 @@ export const de = {
     meta: {
       name: 'Feeds',
       description:
-        'Deine abonnierten Feeds (Nachrichten, Blogs, Podcasts) an einem Ort, nach Gruppen sortiert, mit einem Startkatalog zum Aussuchen. Nemo ruft Feeds nur auf deinen Klick ab, für die Vorschau; ein Tipp öffnet die Seite.',
+        'Nachrichten, Blogs und Podcasts, die du verfolgst, an einem Ort – mit Vorschlägen zum Aussuchen. Nemo lädt sie nur, wenn du es willst.',
       quickAdd: 'Feed eintragen',
       settings: {
         grouped: 'Nach Gruppen ordnen',
@@ -4711,7 +4730,7 @@ export const de = {
     meta: {
       name: 'Planer',
       description:
-        'Verteilt deine offenen ToDos auf die nächsten Tage – nach der Zeit, die du je Tag hast, nach Fristen und Wichtigkeit. Termine aus dem Kalender blocken Zeit, nichts rückt von selbst nach vorn, jede Verschiebung hat einen Grund.',
+        'Verteilt deine offenen ToDos auf die nächsten Tage, passend zur Zeit, die du hast, und zu den Fristen. Nichts rückt von selbst nach vorn; jede Verschiebung hat einen Grund.',
       quickAdd: 'Eintragen',
       widget: 'Wochenlast',
       settings: {
@@ -5123,7 +5142,7 @@ export const de = {
     meta: {
       name: 'Routinen',
       description:
-        'Abläufe mit Schritten zum Abhaken, die wiederkehren – für den Tag und den Haushalt, auch reihum. Ohne Rückstand. Ziele zum Zählen sind Gewohnheiten.',
+        'Wiederkehrende Abläufe zum Abhaken, für den Tag und den Haushalt, auch reihum – ohne Rückstand. Ziele zum Zählen sind Gewohnheiten.',
       quickAdd: 'Routine',
       widget: 'Heute dran',
     },

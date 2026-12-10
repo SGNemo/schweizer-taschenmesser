@@ -37,7 +37,7 @@ async function renderLibrary() {
 
 /** The switch is disabled until the module states have loaded; wait for that before clicking. */
 async function toggle(card: ReturnType<typeof within>) {
-  const sw = await card.findByRole('switch', { name: /einschalten/ });
+  const sw = await card.findByRole('switch', { name: /einschalten|: an$/ });
   await waitFor(() => expect(sw).toBeEnabled());
   return sw;
 }
@@ -143,24 +143,21 @@ describe('ModuleLibrary in identity v3', () => {
     await enableModule(example);
     const card = await renderLibrary();
     const figures = within(screen.getByTestId('library-figures'));
-    await waitFor(() => expect(figures.getByText(tLibraryV3.get().figures.active)).toBeVisible());
+    await waitFor(() => expect(figures.getByText(/von \d+ an/)).toBeVisible());
     const read = () => {
       const list = screen.getByTestId('library-figures').textContent ?? '';
       return {
-        active: Number(/(\d+)\s*aktiv/.exec(list)?.[1]),
-        available: Number(/(\d+)\s*verfügbar/.exec(list)?.[1]),
+        active: Number(/(\d+)\s*von/.exec(list)?.[1]),
+        available: Number(/von\s*(\d+)\s*an/.exec(list)?.[1]),
       };
     };
     // the module states load after the first render; example is on, so at least one is active
     await waitFor(() => expect(read().active).toBeGreaterThanOrEqual(1));
     expect(read().available).toBeGreaterThanOrEqual(read().active);
-    // the card carries the module's hue and a drawn widget sketch, no live widget
+    // the card carries the module's hue; no grey sketch bars that look like a loading state (QA 8 O10)
     const el = screen.getByTestId('module-example');
     expect(el).toHaveAttribute('data-hue', example.identity.hue);
-    expect(card.getByTestId('widget-miniature')).toHaveAttribute(
-      'data-variant',
-      example.identity.widget,
-    );
+    expect(card.queryByTestId('widget-miniature')).toBeNull();
     expect(
       card.getByRole('link', { name: tLibraryV3.get().detailsOf(example.name) }),
     ).toHaveAttribute('href', '/library/example');
@@ -259,7 +256,7 @@ describe('LibraryDetail', () => {
       example.identity.hue,
     );
     expect(screen.getByTestId('widget-miniature')).toHaveAttribute('data-size', 'lg');
-    const sw = await screen.findByRole('switch', { name: /einschalten/ });
+    const sw = await screen.findByRole('switch', { name: /einschalten|: an$/ });
     await waitFor(() => expect(sw).toBeEnabled());
     await user.click(sw);
     await waitFor(async () =>
@@ -282,7 +279,7 @@ describe('LibraryDetail', () => {
     await enableModule(example);
     await entries().create({ title: 'stay', done: false });
     renderDetail('example');
-    const sw = await screen.findByRole('switch', { name: /einschalten/ });
+    const sw = await screen.findByRole('switch', { name: /einschalten|: an$/ });
     await waitFor(() => expect(sw).toBeEnabled());
     await user.click(sw);
     // the dialog comes first; nothing is deleted without the explicit choice
@@ -313,7 +310,7 @@ describe('LibraryDetail', () => {
     useUiStore.setState({ showPreview: false });
     await enableModule(maps);
     renderDetail('maps');
-    const sw = await screen.findByRole('switch', { name: /einschalten/ });
+    const sw = await screen.findByRole('switch', { name: /einschalten|: an$/ });
     await waitFor(() => expect(sw).toBeEnabled());
     await user.click(sw);
     await waitFor(async () =>

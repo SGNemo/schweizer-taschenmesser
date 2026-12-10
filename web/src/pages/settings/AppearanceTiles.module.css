@@ -1,0 +1,46 @@
+/* Fixed light and dark pages for the theme tiles: the two theme-independent inks, never the current theme's surfaces. */
+.light {
+  --mini-page: color-mix(in srgb, var(--ink-light) 88%, var(--ink-dark));
+  --mini-card: var(--ink-light);
+  --mini-ink: color-mix(in srgb, var(--ink-dark) 70%, var(--ink-light));
+  --mini-soft: color-mix(in srgb, var(--ink-dark) 30%, var(--ink-light));
+}
+.dark {
+  --mini-page: var(--ink-dark);
+  --mini-card: color-mix(in srgb, var(--ink-dark) 86%, var(--ink-light));
+  --mini-ink: color-mix(in srgb, var(--ink-light) 80%, var(--ink-dark));
+  --mini-soft: color-mix(in srgb, var(--ink-light) 40%, var(--ink-dark));
+}
+.page {
+  fill: var(--mini-page);
+}
+.card {
+  fill: var(--mini-card);
+}
+.ink {
+  fill: var(--mini-ink);
+}
+.inkSoft {
+  fill: var(--mini-soft);
+}
+.button {
+  fill: var(--accent);
+}
+/* The other miniatures draw in the current theme: one step down from the tile, ink lines on it. */
+.surface {
+  fill: var(--surface-sunken);
+}
+.line {
+  fill: var(--border-strong);
+}
+.dot {
+  fill: var(--text-3);
+}
+.block {
+  fill: var(--surface-raised);
+}
+.letter {
+  fill: var(--text);
+  font-family: inherit;
+  font-weight: var(--weight-semibold);
+}

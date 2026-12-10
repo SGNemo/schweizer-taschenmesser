@@ -7,7 +7,7 @@ export const calendar: Strings['calendar'] & CalendarStrings = {
   meta: {
     name: 'Calendar',
     description:
-      'Events in month, week and day view – also shows due dates and deadlines from other modules (to-dos, reminders, invoices, subscriptions, contracts, birthdays, pantry).',
+      'Events by month, week and day – plus deadlines from your to-dos, invoices, subscriptions and birthdays.',
     route: 'Calendar',
     widget: 'Today & tomorrow',
     quickAdd: 'Event',
@@ -59,7 +59,7 @@ export const calendar: Strings['calendar'] & CalendarStrings = {
     hidden: 'hidden',
   },
   weekNoShort: 'Wk',
-  agendaEmpty: 'Nothing planned in this period.',
+  agendaEmpty: 'Nothing planned in this period – use “Add an event” to create one.',
   inCalendar: (name) => `calendar ${name}`,
   emptyAction: 'Add an event',
   holidayLabel: 'Public holiday',
@@ -131,6 +131,7 @@ export const calendar: Strings['calendar'] & CalendarStrings = {
   saveAsPlace: 'Remember as place',
   nothing: 'Nothing planned yet.',
   endBeforeStart: 'The end can’t be before the start.',
+  endsNextDay: 'Ends the next day',
   more: (n: number) => `+${n} more`,
   agenda: 'Agenda',
   allDayRow: 'All day and without a time',

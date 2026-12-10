@@ -122,7 +122,7 @@ function Fields({
   }
 
   return (
-    <Form onSubmit={() => void save()}>
+    <Form onSubmit={save}>
       <TextField
         label={tAccounts.fields.title}
         value={title}

@@ -31,3 +31,7 @@ S7. _Spotify-Player (echtes Konto, Premium, Spotify offen):_ beim Verbinden „P
 ### Identität v3: Medien und Dienste (Paket 3) – nur von Hand prüfbar
 
 - **MD3 Musik:** Warteschlange neben der Liste, sobald die Seite breit genug ist; Cover-Kopf unverändert.
+
+### QA-Runde 8 (docs/qa/round-8/PLAN.md)
+
+Q8-H15. _Konten:_ Chat mit echtem KI-Anbieter (eine Frage zu den eigenen Terminen), Musik mit Spotify (Wiedergabe, dann Netz aus: klare Fehlermeldung statt „Gerade läuft nichts.“), Mail mit echtem Gmail. ☐

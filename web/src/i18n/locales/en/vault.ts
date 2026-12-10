@@ -1,3 +1,4 @@
+import { plural } from '@/core/i18n/format';
 import type { Strings } from '@/strings';
 import type { VaultStrings } from '@/strings.vault';
 
@@ -143,7 +144,7 @@ export const vault: Strings['vault'] & VaultStrings = {
     ]
       .filter(Boolean)
       .join(' · '),
-  figureUnit: 'documents',
+  figureUnit: (n: number) => plural(n, { one: 'document', other: 'documents' }, 'en'),
   figureDetail: (expired: number, due: number) =>
     [expired > 0 ? `${expired} expired` : '', due > 0 ? `${due} with a deadline ahead` : '']
       .filter(Boolean)

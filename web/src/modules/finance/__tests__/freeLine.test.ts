@@ -1,5 +1,5 @@
 /**
- * QA 7 G1/G2: the line under "Noch frei" speaks of the view the switch shows, and a view past 0 says "… über" instead
+ * QA 7 G1/G2: the line under "Noch frei" speaks of the view the switch shows, and a view past 0 says "… fehlen" instead
  * of a clamped 0,00 €. Every sentence per view, on 01's E1 (Thu 12 Nov: Heute 36,42 · Woche 145,68 · bis 30. Nov.
  * 692,02 for 19 days) and its variants. All data invented, amounts in cents.
  */
@@ -109,7 +109,7 @@ describe('the figure past 0 (G2)', () => {
     expect([fine.todayOverMinor, fine.weekOverMinor]).toEqual([0, 0]);
   });
 
-  it('0,00 € before, "12,90 € über" after an expense (T2#2)', () => {
+  it('0,00 € before, "12,90 € fehlen" after an expense (T2#2)', () => {
     const at = (extra: TxSpec[]) =>
       computeFree(
         scenario({ today: TODAY1, accounts: [{ id: 'giro', name: 'Giro', balance: 0 }], extra }),
@@ -122,15 +122,15 @@ describe('the figure past 0 (G2)', () => {
     ]);
     const after = at([spend(12.9)]);
     for (const v of VIEWS) {
-      expect(nbsp(figureText(after, v, money).text)).toBe('12,90 € über');
+      expect(nbsp(figureText(after, v, money).text)).toBe('12,90 € fehlen');
       expect(figureText(after, v, money).over).toBe(true);
     }
   });
 
-  it('today used up: "… über" under Heute only', () => {
+  it('today used up: "… fehlen" under Heute only', () => {
     const r = computeFree(e1({ extra: [spend(50)] }));
     expect(figureText(r, 'today', money).over).toBe(true);
-    expect(nbsp(figureText(r, 'today', money).text)).toBe('13,58 € über');
+    expect(nbsp(figureText(r, 'today', money).text)).toBe('13,58 € fehlen');
     expect(figureText(r, 'week', money).over).toBe(false);
     expect(figureText(r, 'until', money).over).toBe(false);
   });

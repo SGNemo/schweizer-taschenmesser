@@ -45,4 +45,9 @@ export interface DownloadsService {
   verify(id: number, expected: string): Promise<void>;
   /** Shows the file (or its folder) in the file manager. */
   reveal(id: number): Promise<void>;
+  /**
+   * „Zu Unterlagen …“ (L1b): the bytes of a finished download, only a harmless type of at most 10 MB (checked by the
+   * shell, `src-tauri/src/file_read.rs`). Rejects with a short code: `gone`, `too-large`, `not-readable`.
+   */
+  read(id: number): Promise<Blob>;
 }

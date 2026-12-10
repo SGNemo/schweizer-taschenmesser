@@ -12,6 +12,15 @@ export const tMusicPage = defineBundle(
     notConnectedText:
       'Hier erscheint, was läuft, mit Cover, Steuerung und deinen Playlists. Verbinden geht unter Verbindungen; Titel und Interpret bleiben auf diesem Gerät.',
     connect: 'Zu den Verbindungen',
+    /** Spotify is a preview connector: without "In Arbeit anzeigen" it is not listed, so no button leads there (O2). */
+    previewText:
+      'Spotify ist noch in Arbeit. Es erscheint unter Verbindungen, sobald „In Arbeit anzeigen“ an ist.',
+    previewLink: 'Zu „In Arbeit anzeigen“',
+    /** The error card (QA round 8, O2): what is missing, then what to do. */
+    errorOfflineTitle: 'Ohne Internet ist Spotify nicht erreichbar.',
+    errorOfflineHint: 'Prüf die Verbindung und versuch es dann erneut.',
+    errorTitle: 'Spotify ist gerade nicht erreichbar.',
+    errorHint: 'Versuch es in ein paar Minuten erneut.',
     nothingTitle: 'Gerade läuft nichts',
     noDeviceText: 'Kein aktives Gerät. Wähle eins, oder öffne Spotify einmal auf einem Gerät.',
     devicesTitle: 'Geräte',
@@ -153,6 +162,13 @@ export const tMusicPage = defineBundle(
       notConnectedText:
         'This shows what plays, with cover, controls and your playlists. Connecting is under Connections; titles and artists stay on this device.',
       connect: 'Go to Connections',
+      previewText:
+        'Spotify is still in progress. It shows under Connections once “Show work in progress” is on.',
+      previewLink: 'Go to “Show work in progress”',
+      errorOfflineTitle: 'Spotify cannot be reached without the internet.',
+      errorOfflineHint: 'Check your connection, then try again.',
+      errorTitle: 'Spotify is not reachable right now.',
+      errorHint: 'Try again in a few minutes.',
       nothingTitle: 'Nothing is playing',
       noDeviceText: 'No active device. Pick one, or open Spotify once on a device.',
       devicesTitle: 'Devices',

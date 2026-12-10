@@ -27,9 +27,10 @@ import { tConnectors } from '@/strings.connectors';
 import { tLegal } from '@/strings.legal';
 import { tSettingsConnect } from '@/strings.settingsConnect';
 import { useUiStore } from '@/stores/ui';
-import { Badge, Button, Card, Checkbox, Dialog, TextField } from '@/ui';
+import { Badge, Button, Card, Checkbox, Dialog, LeadPlate, TextField } from '@/ui';
 import { ChoiceList, Facts, StateBanner, Step } from './ConnectParts';
 import { disconnectChoices, disconnectText } from './disconnectText';
+import { ServiceTile, ServiceTiles, type TileTone } from './ServiceTiles';
 import styles from './settings.module.css';
 
 const s = t.connectors;
@@ -111,7 +112,11 @@ function ExtraSettings({
   return def.settings ? createElement(def.settings, { ctx, onChanged }) : null;
 }
 
-export function ConnectorCard({ def }: { def: ConnectorDef }) {
+/**
+ * A connector's state and form. `embedded`: inside its tile on Settings → Verbindungen, which already shows the name
+ * and the state word (no card, no banner); without it a card of its own (setup assistant).
+ */
+export function ConnectorCard({ def, embedded }: { def: ConnectorDef; embedded?: boolean }) {
   const legal = tLegal.use();
   const cc = tSettingsConnect.use().connectors;
   const platform = getPlatform();
@@ -210,19 +215,21 @@ export function ConnectorCard({ def }: { def: ConnectorDef }) {
   }
 
   if (!listed) return null;
-  return (
-    <Card title={def.name} data-testid={`connector-${def.id}`}>
+  const body = (
+    <>
       <div className={styles.form}>
-        <StateBanner
-          // One card per connector: none of them takes the tab's single tint (settings identity v3.1).
-          tinted={false}
-          icon={def.icon}
-          tone={state === 'connected' ? 'ok' : state === 'error' ? 'attention' : 'neutral'}
-          title={tConnectors.status[state] ?? state}
-          line={def.description}
-        >
-          {def.maturity === 'preview' ? <Badge>{t.settings.maturity.badge}</Badge> : null}
-        </StateBanner>
+        {embedded ? null : (
+          <StateBanner
+            // One card per connector: none of them takes the tab's single tint (settings identity v3.1).
+            tinted={false}
+            icon={def.icon}
+            tone={state === 'connected' ? 'ok' : state === 'error' ? 'attention' : 'neutral'}
+            title={tConnectors.status[state] ?? state}
+            line={def.description}
+          >
+            {def.maturity === 'preview' ? <Badge>{t.settings.maturity.badge}</Badge> : null}
+          </StateBanner>
+        )}
         {status?.lastSyncAt ? (
           <Facts
             label={tConnectors.statusLabel}
@@ -401,18 +408,76 @@ export function ConnectorCard({ def }: { def: ConnectorDef }) {
           </Button>
         </div>
       </Dialog>
+    </>
+  );
+  return embedded ? (
+    body
+  ) : (
+    <Card title={def.name} data-testid={`connector-${def.id}`}>
+      {body}
     </Card>
   );
 }
 
-/** Settings → Verbindungen: one card per connector (`src/connectors/*`). */
-export function ConnectorsSection() {
+const TONE: Record<string, TileTone> = {
+  connected: 'ok',
+  error: 'attention',
+  expired: 'attention',
+};
+
+/** A connector as a tile: icon, name, state word and one button that opens its form across the row. */
+function ConnectorTile({
+  def,
+  open,
+  onToggle,
+}: {
+  def: ConnectorDef;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const cc = tSettingsConnect.use().connectors;
+  const status = useConnectorStatus(def.id);
+  const showPreview = useUiStore((st) => st.showPreview);
+  const state = status?.state ?? 'disconnected';
+  // Same rule as the card: preview connectors only with "In Arbeit anzeigen" or while connected.
+  if (!isVisible(def, { showPreview, connected: state === 'connected' })) return null;
+  const connected = state === 'connected' || state === 'rate-limited' || state === 'error';
   return (
-    <div className={styles.form}>
-      <p className={styles.muted}>{tConnectors.intro}</p>
+    <ServiceTile
+      testId={`connector-${def.id}`}
+      lead={<LeadPlate icon={def.icon} />}
+      title={def.name}
+      badge={def.maturity === 'preview' ? <Badge>{t.settings.maturity.badge}</Badge> : undefined}
+      state={tConnectors.status[state] ?? state}
+      tone={TONE[state] ?? 'neutral'}
+      stateIcon={state === 'rate-limited' ? 'pause' : undefined}
+      line={def.description}
+      open={open}
+      onToggle={onToggle}
+      buttonLabel={open ? cc.collapse : connected ? cc.manage : cc.setUp}
+    >
+      <ConnectorCard def={def} embedded />
+    </ServiceTile>
+  );
+}
+
+/**
+ * Settings → Verbindungen: one tile per connector (`src/connectors/*`, CONCEPT ui-ideas-2026-12 §2); one form open at
+ * a time. What connections may do is behind the heading's "?" (P8).
+ */
+export function ConnectorsSection() {
+  const cc = tSettingsConnect.use().connectors;
+  const [openId, setOpenId] = useState<string | undefined>();
+  return (
+    <ServiceTiles label={cc.services} on="page">
       {connectors.map((def) => (
-        <ConnectorCard key={def.id} def={def} />
+        <ConnectorTile
+          key={def.id}
+          def={def}
+          open={openId === def.id}
+          onToggle={() => setOpenId(openId === def.id ? undefined : def.id)}
+        />
       ))}
-    </div>
+    </ServiceTiles>
   );
 }

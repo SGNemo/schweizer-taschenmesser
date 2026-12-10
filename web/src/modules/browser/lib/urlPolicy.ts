@@ -33,13 +33,19 @@ export function isWebUrl(url: string): boolean {
   return urlKind(url) !== 'other';
 }
 
-/** File name shown in the download offer: last path segment of the address, or the host. */
+/** Control and format characters (bidi marks, zero widths): never shown in a file name the user decides on. */
+const UNSEEN = /[\p{Cc}\p{Cf}]/gu;
+
+/**
+ * File name shown in the download offer: last path segment of the address, or the host. `UNSEEN` goes: a
+ * right-to-left mark would show „rechnung\u202Efdp.exe“ as „rechnungexe.pdf“ on the one click that decides (L1).
+ */
 export function offerName(url: string): string {
   try {
     const u = new URL(url);
     const last = decodeURIComponent(u.pathname.split('/').filter(Boolean).pop() ?? '');
-    return last || u.hostname;
+    return last.replace(UNSEEN, '') || u.hostname;
   } catch {
-    return url;
+    return url.replace(UNSEEN, '');
   }
 }

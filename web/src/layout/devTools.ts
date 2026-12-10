@@ -1,4 +1,5 @@
 import { lazy } from 'react';
+import { applyStoredArrival } from './arrival/devArrival';
 
 /**
  * Dev-Preview-only UI. The literal comparisons are replaced at build time, so stable builds get
@@ -28,3 +29,35 @@ export const TestDataOffer =
 
 export const loadDevCommands =
   import.meta.env.VITE_RELEASE_CHANNEL === 'dev' ? () => import('./devCommands') : undefined;
+
+/** Measuring mode of the real window: route tracker, "Messung läuft" pill, result dialog. */
+export const MeasureHost =
+  import.meta.env.VITE_RELEASE_CHANNEL === 'dev'
+    ? lazy(() => import('./measure/MeasureHost'))
+    : undefined;
+
+/** Its actions (start, stop and copy, reload and measure), for the shortcut and the palette. */
+export const loadMeasure =
+  import.meta.env.VITE_RELEASE_CHANNEL === 'dev'
+    ? () => import('./measure/measureActions')
+    : undefined;
+
+/** Session flag of "Neu laden und Start messen": the next boot starts a recording. */
+export const MEASURE_RELOAD_KEY = 'nemo-measure-reload';
+
+// "Neu laden und Start messen": start as early as this gate is evaluated at boot (when the shell's code loads),
+// stop after 2 s of quiet (at most 20 s). The host offers the result once it is mounted.
+if (import.meta.env.VITE_RELEASE_CHANNEL === 'dev') {
+  // "Seitenwechsel" (Entwicklerbereich): the stored crossfade variant before the first page arrives.
+  applyStoredArrival();
+  try {
+    if (sessionStorage.getItem(MEASURE_RELOAD_KEY)) {
+      sessionStorage.removeItem(MEASURE_RELOAD_KEY);
+      void import('@/core/measure/recorder').then((m) =>
+        m.startRecording({ mode: 'reload', quietStopMs: 2_000, capMs: 20_000 }),
+      );
+    }
+  } catch {
+    // no session storage: nothing to start
+  }
+}

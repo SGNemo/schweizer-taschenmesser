@@ -132,8 +132,7 @@ test.describe('mail: create from a mail, with fields', () => {
     await dialog.getByRole('radio', { name: 'Ausgabe' }).click();
     await expect(fieldOf(dialog, 'reference')).toHaveCount(0);
     await expect(fieldOf(dialog, 'amountMinor').getByRole('textbox')).toHaveValue('186,40');
-    await saveButton(dialog).click();
-    // Money only after „Buchen“, as everywhere.
+    // Money only after „Buchen“, as everywhere: for an expense the main button says it, one tap books.
     await dialog.getByRole('button', { name: 'Buchen' }).click();
     await expect(dialog).toHaveCount(0);
     // Finance keeps no mail link (its entries have no link field): the booking itself is the proof.

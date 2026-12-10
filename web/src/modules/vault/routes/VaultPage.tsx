@@ -46,6 +46,7 @@ import {
   statusOf,
 } from '../logic';
 import { documentRepo, keepBlobIds } from '../repo';
+import { dropIncoming, useIncoming, viewIncoming } from '../incoming';
 import styles from './VaultPage.module.css';
 import type { DocCategory, VaultDocument } from '../schema';
 import { categoryLabel, categoryOfDoc, countByResolved } from '../categories';
@@ -128,17 +129,38 @@ export default function VaultPage() {
       { replace: true },
     );
 
-  const openTarget = target ?? (params.get('new') ? { draft: true as const } : null);
+  // L1b: a file from Downloads („Zu Unterlagen …“), held in memory only (`../incoming`), opens „Unterlage eintragen“
+  // prefilled. Leaving the page drops it; so does every way the dialog closes without „Speichern“.
+  const incoming = useIncoming();
+  useEffect(() => viewIncoming(), []);
+  // Nothing held (a reload, an old link): the address forgets the hand-over.
+  const staleIncoming = params.get('incoming') !== null && incoming === null;
+  useEffect(() => {
+    if (!staleIncoming) return;
+    setParams(
+      (p) => {
+        const q = new URLSearchParams(p);
+        q.delete('incoming');
+        return q;
+      },
+      { replace: true },
+    );
+  }, [staleIncoming, setParams]);
+  const fromDownloads = params.get('incoming') ? incoming : null;
+  const openTarget =
+    target ?? (params.get('new') || fromDownloads ? { draft: true as const } : null);
   // L6: opened from the plan's „Ganz öffnen“, the first close returns to that day's room.
   const { back: backToPlan } = useBackToPlan();
   const closeEditor = () => {
     setTarget(null);
+    dropIncoming();
     // Only "new" ends with the editor: the view stays.
-    if (params.get('new'))
+    if (params.get('new') || params.get('incoming'))
       setParams(
         (p) => {
           const q = new URLSearchParams(p);
           q.delete('new');
+          q.delete('incoming');
           return q;
         },
         { replace: true },
@@ -452,6 +474,7 @@ export default function VaultPage() {
         onClose={closeEditor}
         cats={cats}
         defaultCategory={category === 'all' ? undefined : category}
+        incoming={target ? undefined : (fromDownloads ?? undefined)}
       />
       <CategoryDialog
         open={managing !== false}

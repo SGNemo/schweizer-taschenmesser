@@ -16,6 +16,13 @@ export interface StatusGroup {
   lines: DeviceLine[];
 }
 
+/**
+ * The lines the head's figure counts: those that need a look and those not made yet ("Noch kein Backup": said
+ * calmly, never red), exactly the lines the card's "5 von 6 Zeilen in Ordnung" leaves out (QA 8 O12).
+ */
+export const countedLines = <T extends StatusLine>(lines: readonly T[]): T[] =>
+  lines.filter((l) => l.attention || l.missing);
+
 const present = (lines: (DeviceLine | undefined)[]): DeviceLine[] =>
   lines.filter((l): l is DeviceLine => l !== undefined);
 
@@ -29,6 +36,8 @@ export function useDeviceStatus(): {
   groups: StatusGroup[];
   /** The lines of the page that need a look. */
   look: StatusLine[];
+  /** What the head's figure counts: `look` plus what is not made yet (the missing backup), same as the card. */
+  counted: StatusLine[];
   /** `true` = nothing needs a look, but there is no backup yet: the head says so calmly. */
   noBackup: boolean;
   ready: boolean;
@@ -54,5 +63,11 @@ export function useDeviceStatus(): {
   const shown = groups
     .map((g) => ({ ...g, lines: g.lines.filter((l) => !(l.loading && !l.status)) }))
     .filter((g) => g.lines.length > 0);
-  return { groups: shown, look: needingLook(all), noBackup: calmPoint(all) !== undefined, ready };
+  return {
+    groups: shown,
+    look: needingLook(all),
+    counted: countedLines(shown.flatMap((g) => g.lines)),
+    noBackup: calmPoint(all) !== undefined,
+    ready,
+  };
 }

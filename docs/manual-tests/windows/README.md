@@ -8,7 +8,7 @@ _[Gesamt-Index](../../MANUAL-TESTS.md)_
 |---|---|---|
 | [App: Installation und Update](app-installation-und-update.md) | 9 | RL-R1–DT-D14 |
 | [Logo und Icons](logo-und-icons.md) | 13 | CF-N11–DO3-8 |
-| [Darstellung](darstellung.md) | 1 | OP-V1 |
+| [Darstellung](darstellung.md) | 2 | OP-V1–Q8-H1 |
 | [Übersicht](uebersicht.md) | 1 | HS-H4 |
 | [Cockpit](cockpit.md) | 1 | CP-C3 |
 | [Einstellungen](einstellungen.md) | 5 | EN-E1 |
@@ -32,5 +32,5 @@ _[Gesamt-Index](../../MANUAL-TESTS.md)_
 | [Browser](browser.md) | 51 | BR-B1–BR-B8, BR-R1–BR-R7 |
 | [Downloads und Torrent](downloads-und-torrent.md) | 17 | ZO-D13–TO-D12 |
 | [Dieser PC](dieser-pc.md) | 50 | PC-A1–DV-V6 |
-| [Werkzeuge](werkzeuge.md) | 6 |  |
-| [Leistung](leistung.md) | 5 |  |
+| [Werkzeuge](werkzeuge.md) | 7 | Q8-H2 |
+| [Leistung](leistung.md) | 11 | Q8-H16–Q8-H21 |

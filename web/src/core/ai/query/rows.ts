@@ -6,6 +6,34 @@ import type { ResultRow } from './types';
 /** Fields shown per result row besides the title. */
 const ROW_FIELDS = 4;
 
+/** Longest title taken from a text field (a note's first line, a booking text). */
+const FALLBACK_TITLE = 80;
+
+/**
+ * A row without a title is named by its first line of text (QA 8 N6): a note by its body, an imported
+ * booking by its booking text; only when there is no text at all does it stay „(ohne Titel)“.
+ */
+function fallbackTitle(
+  schema: NonNullable<ModuleManifest['aiSchema']>['collections'][string],
+  row: Record<string, unknown>,
+): string | undefined {
+  // Only the fields the search reads: what was found is what names the row.
+  for (const name of schema.searchable ?? []) {
+    if (name === schema.titleField) continue;
+    const value = row[name];
+    if (typeof value !== 'string') continue;
+    const line = value
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .find(Boolean);
+    if (line)
+      return line.length > FALLBACK_TITLE
+        ? `${line.slice(0, FALLBACK_TITLE - 1).trimEnd()}…`
+        : line;
+  }
+  return undefined;
+}
+
 export function toResultRow(
   manifest: ModuleManifest,
   collection: string,
@@ -29,7 +57,8 @@ export function toResultRow(
     .join(' · ');
   return {
     id: row.id,
-    title: String(row[schema.titleField] ?? '') || tAi.untitled,
+    title:
+      String(row[schema.titleField] ?? '').trim() || fallbackTitle(schema, row) || tAi.untitled,
     subtitle: opts.withSubtitle
       ? `${manifest.name} · ${collectionLabel(manifest.id, collection, schema.label)}`
       : undefined,

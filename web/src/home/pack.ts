@@ -1,6 +1,6 @@
 /**
  * Skyline packing of the overview grid (fix "home tiles"): the cards stay in their DOM order and as high as their
- * content or taller, and no hole is left anywhere. Pure: the hook in `masonry.ts` measures and writes.
+ * content or taller, and no hole is left between cards (a band's end may be ragged). Pure: the hook in `masonry.ts` measures and writes.
  *
  * The grid works in px rows (`grid-auto-rows: 1px`, no row gap): an item takes `ceil(height + gap)` rows, the gap
  * being its bottom margin. A `full` item (an area heading, anything spanning `1 / -1`) starts a new band below
@@ -92,7 +92,7 @@ export interface PackOptions {
   search?: boolean;
   /** Dead-space widening: a card takes the empty columns to its right (see `packGrid`). Default true. */
   deadSpace?: boolean;
-  /** Stretch: a card grows down to the next item under it or the band's end (see `packGrid`). Default true. */
+  /** Stretch: a card grows down to the next card under it, never to the band's end (see `packGrid`). Default true. */
   stretch?: boolean;
 }
 
@@ -105,9 +105,10 @@ export interface PackOptions {
  * 2. Dead-space widening: then, in DOM order, a card takes each column directly to its right that no card of the band
  *    touches over the card's whole height. This depends on heights: the caller measures the card again at its new
  *    span (see `usePackedGrid`).
- * 3. Stretch: every card grows down to the next item under it (the lowest of its columns' next tops) or to the band's
- *    end, so no hole and no ragged band end is left; `rows` then is more than `packedRows(height)` and the caller
- *    gives the card that height (its own height is still measured without it).
+ * 3. Stretch: a card with a card of its band under it grows down to it (the highest of its columns' next tops), so no
+ *    hole is left between cards; `rows` then is more than `packedRows(height)` and the caller gives the card that
+ *    height (its own height is still measured without it). A card with nothing under it keeps its height: the band's
+ *    end stays ragged, never pulled to its row's tallest card (QA round 7 Ü2, maintainer 2026-12-09).
  */
 export function packGrid(
   items: readonly PackItem[],
@@ -173,13 +174,14 @@ function packFresh(
     const end = Math.max(...heights);
     for (const i of band) {
       const p = places[i]!;
-      let target = end;
+      // only down to the next card under it: with none (the band's end) it keeps its own height
+      let target = Infinity;
       for (const j of band) {
         const q = places[j]!;
         if (j !== i && q.row >= p.row + p.rows && q.col < p.col + p.span && p.col < q.col + q.span)
           target = Math.min(target, q.row);
       }
-      if (target > p.row + p.rows) p.rows = target - p.row;
+      if (target !== Infinity && target > p.row + p.rows) p.rows = target - p.row;
     }
     for (let c = 0; c < n; c++) heights[c] = end;
   };
@@ -226,10 +228,11 @@ function skyline(heights: readonly number[], span: number): { col: number; row: 
 /**
  * The band's order with the least cost, DOM order first and kept on a tie. A sliding window: of the next
  * `SEARCH_WINDOW` cards left (in DOM order) every order is tried (branch-and-bound, at most `SEARCH_NODES`), the first
- * card of the best one is placed, and the window moves on. Cost: every hole over a card and at the band's end (px over
- * columns; the stretch closes it), a hole the stretch cannot close `RESIDUAL_COST` times more (under a wide card that
- * something stops earlier in another of its columns, or right under the band's start), plus `MOVE_COST` per place a
- * card moves away from its DOM position.
+ * card of the best one is placed, and the window moves on. Cost: every hole over a card (px over columns; the stretch
+ * closes it) and the ragged band end (left open since 2026-12-09, counted as before), a hole `RESIDUAL_COST` times
+ * more where it stands under a card that something stops earlier in another of its columns (a wide card's L-shaped
+ * gap, also at the band's end) or right under the band's start, plus `MOVE_COST` per place a card moves away from its
+ * DOM position.
  */
 function bestOrder(
   band: readonly number[],

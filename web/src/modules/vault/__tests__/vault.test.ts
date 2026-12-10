@@ -287,3 +287,12 @@ describe('stateGroup (head tabs, widget)', () => {
     expect(stateGroup('expired')).toBe('expired');
   });
 });
+
+describe('head unit follows its number (QA 8 X2)', () => {
+  it('says „1 Unterlage“, never „1 Unterlagen“', async () => {
+    const { tVault } = await import('@/strings.vault');
+    expect(tVault.figureUnit(1)).toBe('Unterlage');
+    expect(tVault.figureUnit(0)).toBe('Unterlagen');
+    expect(tVault.figureUnit(2)).toBe('Unterlagen');
+  });
+});

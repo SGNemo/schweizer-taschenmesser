@@ -15,15 +15,6 @@ test.use({
   seeded: { scale: 'small', preview: true },
 });
 
-test('library: the drawn sketch of a card is hidden on the phone', async ({ page }) => {
-  await startSeeded(page, { phone: true });
-  await openPage(page, '/library');
-  const card = page.getByTestId('module-todos');
-  await expect(card).toHaveAttribute('data-hue', /.+/);
-  await expect(card.getByTestId('widget-miniature')).toBeAttached();
-  await expect(card.getByTestId('widget-miniature')).toBeHidden();
-});
-
 test('library: the first card shows its switch above the bottom navigation', async ({ page }) => {
   await startSeeded(page, { phone: true });
   await openPage(page, '/library');

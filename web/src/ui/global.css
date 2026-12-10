@@ -147,13 +147,16 @@ textarea {
   border: 0;
 }
 
+/* Reduced motion: transitions are switched off (`none`), not shortened. A 0.01 ms duration turned the default
+   `transition: all 0s` into a real transition of every changed property, thousands on each size or font change;
+   no code listens to transition events, so nothing waits for them. Animations keep the short duration. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }
@@ -162,7 +165,7 @@ textarea {
 :root[data-motion='reduce'] *::after {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
+  transition: none !important;
   scroll-behavior: auto !important;
 }
 

@@ -3,6 +3,7 @@
  * no network, no files. Progress advances on a timer while a job is `running`; calls are recorded on
  * `window.__tmDownloadCalls` for the specs. Addresses use reserved test domains.
  */
+import { DOCUMENT_MAX_BYTES, isPlainName } from '@/core/io/documentFile';
 import type { DownloadJob, DownloadsService } from './downloads';
 
 type Win = { __tmDownloadCalls?: string[] };
@@ -85,9 +86,13 @@ export function createFakeDownloads(): DownloadsService {
     async add(url, dir, expectedHash) {
       log(`add:${url}:${dir}:${expectedHash ?? ''}`);
       if (!/^https?:\/\//.test(url)) throw new Error('scheme');
-      const name = decodeURIComponent(url.split('/').pop() || 'download');
+      const address = new URL(url);
+      const name = decodeURIComponent(address.pathname.split('/').pop() || 'download');
+      // `https://fertig.example.org/<name>?mb=<n>`: a job that is done at once (L1b's specs: a file of a given size)
+      const instant = address.hostname === 'fertig.example.org';
+      const size = instant ? Number(address.searchParams.get('mb') ?? 1) * MB : 8 * MB;
       const j = {
-        ...job(next++, url, name, 'queued', 0, 8 * MB, 0),
+        ...job(next++, url, name, instant ? 'done' : 'queued', instant ? size : 0, size, 0),
         dir,
         expectedHash: expectedHash ?? null,
       };
@@ -125,6 +130,16 @@ export function createFakeDownloads(): DownloadsService {
     },
     async reveal(id) {
       log(`reveal:${id}`);
+    },
+    async read(id) {
+      log(`read:${id}`);
+      const j = jobs.find((x) => x.id === id);
+      // as the shell (`src-tauri/src/file_read.rs`): a finished, harmless file of at most 10 MB
+      if (!j || j.state !== 'done') throw new Error('gone');
+      if (!isPlainName(j.fileName)) throw new Error('not-readable');
+      if ((j.total ?? j.done) > DOCUMENT_MAX_BYTES) throw new Error('too-large');
+      // as many (zero) bytes as the job says, so the documents show its real size
+      return new Blob([new Uint8Array(j.total ?? j.done)]);
     },
   };
 }

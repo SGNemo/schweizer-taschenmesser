@@ -2,6 +2,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FIRST_READ_HOLD_MS } from '@/core/status/settled';
+import { setDevArrival } from './arrival/devArrival';
 import { useFirstReadHold } from './firstReadHold';
 
 describe('first-read hold (0b-8, identity.firstRead)', () => {
@@ -55,5 +56,48 @@ describe('first-read hold (0b-8, identity.firstRead)', () => {
     rerender({ key: '/weather' });
     expect(result.current[0]).toBe(true);
     expect(result.current[2]).toBe(false);
+  });
+
+  describe('Dev-Preview "Seitenwechsel" hold switch', () => {
+    afterEach(() => {
+      setDevArrival({ hold: true });
+      vi.unstubAllEnvs();
+      localStorage.clear();
+    });
+
+    it('does not hold and is late from the first render with the hold switched off', () => {
+      vi.stubEnv('VITE_RELEASE_CHANNEL', 'dev');
+      setDevArrival({ hold: false });
+      const { result } = renderHook(() => useFirstReadHold('/weather'));
+      expect(result.current[0]).toBe(false);
+      expect(result.current[2]).toBe(true);
+    });
+
+    it('holds the next key again once switched back on', () => {
+      vi.stubEnv('VITE_RELEASE_CHANNEL', 'dev');
+      setDevArrival({ hold: false });
+      const { result, rerender } = renderHook(({ key }) => useFirstReadHold(key), {
+        initialProps: { key: '/weather' as string | undefined },
+      });
+      expect(result.current[0]).toBe(false);
+      setDevArrival({ hold: true });
+      rerender({ key: '/music' });
+      expect(result.current[0]).toBe(true);
+      expect(result.current[2]).toBe(false);
+    });
+
+    it("keeps today's hold with the switch on (dev channel)", () => {
+      vi.stubEnv('VITE_RELEASE_CHANNEL', 'dev');
+      const { result } = renderHook(() => useFirstReadHold('/weather'));
+      expect(result.current[0]).toBe(true);
+      expect(result.current[2]).toBe(false);
+    });
+
+    it('ignores the switch outside the dev channel', () => {
+      vi.stubEnv('VITE_RELEASE_CHANNEL', '');
+      setDevArrival({ hold: false });
+      const { result } = renderHook(() => useFirstReadHold('/weather'));
+      expect(result.current[0]).toBe(true);
+    });
   });
 });

@@ -21,6 +21,7 @@ import {
 import { endOf, formatSize, MAX_FILE_BYTES } from '../logic';
 import { deleteDocument, saveDocument } from '../repo';
 import { canPreview, FilePreview } from './FilePreview';
+import type { Incoming } from '../incoming';
 import { categoryLabel, categoryOfDoc, type ResolvedCategory } from '../categories';
 import { documentSchema, NO_CATEGORY, type DocCategory, type VaultDocument } from '../schema';
 import { tVault } from '@/strings.vault';
@@ -32,6 +33,7 @@ export function DocumentEditor({
   onClose,
   cats,
   defaultCategory,
+  incoming,
 }: {
   target: DocumentTarget;
   onClose: () => void;
@@ -39,17 +41,26 @@ export function DocumentEditor({
   cats: readonly ResolvedCategory[];
   /** A new document starts in this folder (the one the page is filtered to). */
   defaultCategory?: DocCategory;
+  /** A new document from Downloads (L1b): its title and file prefilled, „Ohne Kategorie“. */
+  incoming?: Incoming;
 }) {
   const existing = target && 'id' in target ? target : null;
   return (
-    <Dialog open={target !== null} onClose={onClose} title={existing ? tVault.edit : tVault.add}>
+    <Dialog
+      open={target !== null}
+      onClose={onClose}
+      title={existing ? tVault.edit : tVault.add}
+      // a file from Downloads is gone with the dialog: Esc or a tap beside it asks first („Abbrechen“ does not)
+      dirty={Boolean(incoming) && !existing}
+    >
       {target ? (
         <Fields
-          key={existing?.id ?? 'new'}
+          key={existing?.id ?? (incoming ? `incoming-${incoming.id}` : 'new')}
           existing={existing}
           onClose={onClose}
           cats={cats}
           defaultCategory={defaultCategory}
+          incoming={existing ? undefined : incoming}
         />
       ) : null}
     </Dialog>
@@ -61,31 +72,36 @@ function Fields({
   onClose,
   cats,
   defaultCategory,
+  incoming,
 }: {
   existing: Stored<VaultDocument> | null;
   onClose: () => void;
   cats: readonly ResolvedCategory[];
   defaultCategory?: DocCategory;
+  incoming?: Incoming;
 }) {
   const live = new Set(cats.map((c) => c.id));
   // Typed text survives Esc or a tap beside the dialog (in memory, 30 minutes); "Abbrechen" and
-  // saving drop it.
+  // saving drop it. A file from Downloads has a draft of its own hand-over: an older title never covers it.
   const dr = tDraft.use();
-  const draft = useFormDraft(`vault:document:${existing?.id ?? 'new'}`, {
-    title: existing?.title ?? '',
-    // A document whose folder is gone opens under "Ohne Kategorie", as the list shows it.
-    category: existing
-      ? categoryOfDoc(existing, live)
-      : defaultCategory && live.has(defaultCategory)
-        ? defaultCategory
-        : NO_CATEGORY,
-    provider: existing?.provider ?? '',
-    startDate: existing?.startDate ?? '',
-    endDate: (existing && endOf(existing)) ?? '',
-    notice: existing?.noticeDays as number | undefined,
-    noticeMonths: existing?.noticeMonths as number | undefined,
-    note: existing?.note ?? '',
-  });
+  const draft = useFormDraft(
+    `vault:document:${existing?.id ?? (incoming ? `incoming-${incoming.id}` : 'new')}`,
+    {
+      title: existing?.title ?? incoming?.title ?? '',
+      // A document whose folder is gone opens under "Ohne Kategorie", as the list shows it.
+      category: existing
+        ? categoryOfDoc(existing, live)
+        : !incoming && defaultCategory && live.has(defaultCategory)
+          ? defaultCategory
+          : NO_CATEGORY,
+      provider: existing?.provider ?? '',
+      startDate: existing?.startDate ?? '',
+      endDate: (existing && endOf(existing)) ?? '',
+      notice: existing?.noticeDays as number | undefined,
+      noticeMonths: existing?.noticeMonths as number | undefined,
+      note: existing?.note ?? '',
+    },
+  );
   const { title, category, provider, startDate, endDate, notice, noticeMonths, note } =
     draft.values;
   const setTitle = (v: string) => draft.set('title', v);
@@ -99,7 +115,7 @@ function Fields({
   };
   const setNote = (v: string) => draft.set('note', v);
   const [dateError, setDateError] = useState('');
-  const [file, setFile] = useState<File | 'remove' | undefined>();
+  const [file, setFile] = useState<File | 'remove' | undefined>(incoming?.file);
   const [error, setError] = useState('');
 
   async function save() {
@@ -142,7 +158,7 @@ function Fields({
         : `${existing.fileName}${existing.fileSize !== undefined ? ` (${formatSize(existing.fileSize)})` : ''}`;
 
   return (
-    <Form onSubmit={() => void save()}>
+    <Form onSubmit={save}>
       {draft.restored ? (
         <p role="status" data-testid="draft-restored">
           {dr.restored}{' '}

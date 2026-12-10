@@ -17,11 +17,12 @@ import {
   IncomeExpenseChart,
   MonthTable,
 } from './MoneyCharts';
-import { today } from '@/core/time/dates';
+import { formatDay, formatMonth, today } from '@/core/time/dates';
 import { useValuesMasked } from '@/core/focus/reveal';
 import type { MoneyNotice, MoneyRow } from '@/core/modules/types';
 import type { FreeInput, FreeResult } from '../free';
 import { incomeCategoryName, incomeName } from '../incomeName';
+import { asksForBalance } from '../emptyHead';
 import { FreeBlock } from './FreeBlock';
 import { FormulaBlock } from './FormulaBlock';
 import { ComingList } from './ComingList';
@@ -110,16 +111,19 @@ export function LookAhead({
   return (
     <div className={blocks.ahead}>
       <FreeBlock res={res} data={data} viewSwitch={viewSwitch} />
-      <FormulaBlock
-        title={tFinance.page.howBlock}
-        free={free}
-        data={data}
-        currency={currency}
-        hide={hide}
-        income={income}
-        goals={(rows?.rows ?? []).filter((r) => r.currency === currency)}
-        today={res.input.today}
-      />
+      {/* No balance yet (QA 8 G1): nothing to work out, the block asks for the balance. */}
+      {asksForBalance(free) ? null : (
+        <FormulaBlock
+          title={tFinance.page.howBlock}
+          free={free}
+          data={data}
+          currency={currency}
+          hide={hide}
+          income={income}
+          goals={(rows?.rows ?? []).filter((r) => r.currency === currency)}
+          today={res.input.today}
+        />
+      )}
       <ComingList free={free} currency={currency} hide={hide} />
       {withForecast ? <ForecastCard data={data} /> : null}
       <MoneyRowsBlock rows={rows?.rows ?? []} currency={currency} hide={hide} />
@@ -153,6 +157,7 @@ export function OverviewTab({
   monthNav?: ReactNode;
 }) {
   const currency = useCurrency();
+  const hide = useValuesMasked();
   const money = (minor: number) => formatMoney(minor, currency);
   // Every figure below walks all bookings: once per data read and month, not on every render.
   const day = today();
@@ -183,8 +188,19 @@ export function OverviewTab({
   // once, so the look back below never jumps down when they arrive (finance-cls.seed.spec.ts, CLS ≤ 0.05).
   if (!free || !rows) return null;
   if (data.accounts.length === 0) return ahead;
+  // QA 8 G2: the month's sums first – "Ausgegeben im Dezember … · Eingenommen …" – then "Noch frei". The month is named
+  // (the year only when it is not this one), so the line stays true when the month switch further down moves.
+  const monthName =
+    month.slice(0, 4) === day.slice(0, 4) ? formatDay(`${month}-01`, 'LLLL') : formatMonth(month);
   return (
     <>
+      <p className={blocks.monthSums} data-testid="month-sums">
+        {sentence(
+          tFinance.page.monthSums(monthName, slot(0), slot(1)),
+          [money(sum.expense), money(sum.income)],
+          hide,
+        )}
+      </p>
       {ahead}
       {monthNav}
       <div className={styles.kpis}>

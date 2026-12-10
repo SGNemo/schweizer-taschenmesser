@@ -5,14 +5,15 @@ export const routines: Strings['routines'] & RoutinesStrings = {
   meta: {
     name: 'Routines',
     description:
-      'Recurring routines with steps to tick off – for the day and the household, also taking turns. No backlog. Goals to count are Habits.',
+      'Recurring routines to tick off, for the day and the household, also taking turns – no backlog. Goals to count are Habits.',
     quickAdd: 'Routine',
     widget: 'Due today',
   },
   add: 'Add routine',
   addFirst: 'Add your first routine',
   edit: 'Edit routine',
-  empty: 'No routines yet.',
+  widgetEmpty: 'No routines yet.',
+  empty: 'A routine is a sequence that repeats – add your first and choose when it is due.',
   nothingDue: 'Nothing is due today.',
   due: 'due',
   dueGroup: 'Due today',

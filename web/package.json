@@ -60,6 +60,8 @@
     "measure:click": "playwright test -c playwright.click.config.ts",
     "measure:feel": "playwright test -c playwright.feel.config.ts",
     "measure:feel:ab": "node scripts/perf/feel-ab.mjs",
+    "measure:arrival": "playwright test -c playwright.arrival.config.ts",
+    "measure:layout": "playwright test -c playwright.layout.config.ts",
     "measure:micro": "vitest run -c vitest.perf.config.ts",
     "measure:browser": "node scripts/perf/measure-browser.mjs",
     "stimulus:baseline": "node scripts/check-stimulus.mjs --baseline",

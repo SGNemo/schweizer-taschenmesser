@@ -440,6 +440,18 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     cockpit && layout.dense ? styles.dense : '',
     calm && shown.length === 1 ? styles.single : '',
   ].join(' ');
+  // The frame's rows of layout steps (`Home.module.css`): the calm view's reading column, the dense cockpit's or the
+  // standard ones.
+  const frameClass = [
+    styles.frame,
+    calm
+      ? styles.calm
+      : cockpit && layout.dense
+        ? styles.stepsDense
+        : cockpit
+          ? styles.stepsCockpit
+          : styles.steps,
+  ].join(' ');
   // the class is the grid's shape (the cockpit's columns, sections): a change re-packs before the paint
   usePackedGrid(gridEl, !editing, mounted.length === shown.length, probeEl, gridClass);
   const wideOf = (e: Entry) => isWidePlace(effectiveSize(e, e.key, layout), pageWide, desktop);
@@ -528,7 +540,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     ) : null;
 
   return (
-    <Frame className={[styles.frame, calm ? styles.calm : ''].join(' ')} view={view} tone={skyTone}>
+    <Frame className={frameClass} view={view} tone={skyTone}>
       {cockpit ? (
         editing ? (
           <div className={styles.cockpitTools} data-testid="cockpit-edit-tools">

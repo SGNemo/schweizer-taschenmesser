@@ -6,19 +6,17 @@ const isPhone = (info: { project: { name: string } }) => info.project.name === '
 test.describe('libraries in identity v3', () => {
   test('the module library has a head with figures, a toolbar and cards in the modules colours', async ({
     page,
-  }, info) => {
+  }) => {
     await ready(page, '/library');
     await expect(page.locator('main h1')).toHaveCount(1);
     await expect(page.locator('main h1')).toHaveText('Modul-Bibliothek');
     // Library bands are neutral (identity v3.1, C28).
     await expect(page.getByTestId('library-head')).toHaveAttribute('data-hue', 'slate');
-    await expect(page.getByTestId('library-figures')).toContainText('verfügbar');
+    await expect(page.getByTestId('library-figures')).toContainText(/\d+ von \d+ an/);
     const card = page.getByTestId('module-todos');
     await expect(card).toHaveAttribute('data-hue', /.+/);
-    // the drawn sketch sits on every card; on the phone it is hidden (the detail page keeps it large)
-    await expect(card.getByTestId('widget-miniature')).toBeAttached();
-    if (!isPhone(info)) await expect(card.getByTestId('widget-miniature')).toBeVisible();
-    else await expect(card.getByTestId('widget-miniature')).toBeHidden();
+    // no grey sketch bars on the cards (they read as a loading state, QA 8 O10); the detail page keeps its sketch
+    await expect(card.getByTestId('widget-miniature')).toHaveCount(0);
     // section count: "n von m aktiv" under the area name
     await expect(page.getByRole('heading', { name: /^Planen/ })).toContainText('aktiv');
   });
@@ -53,7 +51,7 @@ test.describe('libraries in identity v3', () => {
     await expect(page).toHaveURL(/\/library\/todos$/);
     await expect(page.locator('main h1')).toHaveText('ToDos');
     await expect(page.getByTestId('library-detail-head')).toHaveAttribute('data-hue', 'moss');
-    await expect(page.getByRole('switch', { name: 'ToDos einschalten' })).toBeEnabled();
+    await expect(page.getByRole('switch', { name: /^ToDos(: an| einschalten)$/ })).toBeEnabled();
     await page.getByRole('link', { name: 'Alle Module' }).click();
     await expect(page).toHaveURL(/\/library$/);
   });
@@ -68,7 +66,7 @@ test.describe('libraries in identity v3', () => {
     page,
   }) => {
     await ready(page, '/library/habits');
-    const sw = page.getByRole('switch', { name: 'Gewohnheiten einschalten' });
+    const sw = page.getByRole('switch', { name: /^Gewohnheiten(: an| einschalten)$/ });
     await expect(sw).toBeEnabled();
     const was = await sw.isChecked();
     await sw.click();
@@ -82,7 +80,7 @@ test.describe('libraries in identity v3', () => {
     await ready(page, '/tools');
     await expect(page.locator('main h1')).toHaveCount(1);
     await expect(page.getByTestId('tools-head')).toHaveAttribute('data-hue', 'slate');
-    await expect(page.getByTestId('tools-figures')).toContainText('verfügbar');
+    await expect(page.getByTestId('tools-figures')).toContainText(/\d+ von \d+ an/);
     await expect(page.getByTestId('tool-calc')).toHaveAttribute('data-hue', /.+/);
   });
 

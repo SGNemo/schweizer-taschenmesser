@@ -35,6 +35,7 @@ import {
   useFormDraft,
 } from '@/ui';
 import { recentSlots } from '../recentSlots';
+import { endsNextDay, newStartTime } from '../startTime';
 import { eventRepo } from '../repo';
 import { useCalendars } from './CalendarsBar';
 import { EventTodos } from './EventTodos';
@@ -138,7 +139,7 @@ function Form({
           ? target.draft.startTime
           : existing
             ? ''
-            : '09:00'),
+            : newStartTime(startDay)),
       endDate: existing?.endDate ?? '',
       endTime: existing?.endTime ?? ('draft' in target ? (target.draft.endTime ?? '') : ''),
       location: existing?.location ?? '',
@@ -198,12 +199,13 @@ function Form({
     [existing, reminder],
   );
 
+  // "21:30 to 06:30" ends on the next day; the schema wants that said explicitly, the form says it beside the end.
+  const nextDay = !allDay && !reminder && endsNextDay({ startDate, startTime, endDate, endTime });
+  const overnight = nextDay && !endDate;
+
   async function save(e: FormEvent) {
     e.preventDefault();
     const lead = notifyChoice === 'none' ? undefined : Number(notifyChoice);
-    // "21:30 to 06:30" ends on the next day; the schema wants that said explicitly.
-    const overnight =
-      !allDay && !reminder && !endDate && !!startTime && !!endTime && endTime < startTime;
     const data = {
       title: title.trim(),
       kind,
@@ -303,7 +305,12 @@ function Form({
           <TimeField label={tCalendar.start} value={startTime} onChange={setStartTime} />
         )}
         {allDay || reminder ? null : (
-          <TimeField label={tCalendar.end} value={endTime} onChange={setEndTime} />
+          <TimeField
+            label={tCalendar.end}
+            value={endTime}
+            onChange={setEndTime}
+            hint={nextDay ? tCalendar.endsNextDay : undefined}
+          />
         )}
       </div>
       <DateChips

@@ -10,29 +10,27 @@ export const deDownloads = {
     title: 'Den Download-Manager gibt es nur in der Desktop-App',
     body: 'Auf diesem Gerät lädt der Browser deines Geräts Dateien herunter.',
   },
-  hint: 'Dateien landen nur im gewählten Ordner. Nemo öffnet oder startet sie nie.',
-  filter: {
-    label: 'Anzeige',
+  hint: 'Dateien landen nur im gewählten Ordner. Nemo öffnet oder startet sie nie von selbst.',
+  /** L1 „Eingang“: where a file came from, as the tile's top line and the filter. */
+  source: {
+    label: 'Quelle',
     all: 'Alle',
-    active: 'Läuft',
-    done: 'Fertig',
-    problems: 'Probleme',
-    none: 'Nichts in dieser Ansicht.',
+    web: 'Aus dem Netz',
+    exchange: 'Vom Handy',
+  },
+  sections: {
+    coming: 'Kommt an',
+    missed: 'Nicht angekommen',
+    arrived: 'Angekommen',
   },
   band: {
-    idle: 'Nichts läuft',
-    one: '1 läuft',
-    many: (n: number) => `${n} laufen`,
     unit: (n: number) => (n === 1 ? 'läuft' : 'laufen'),
-    short: 'Download',
     context: (speed: string) => `mit ${speed}/s`,
-    contextIdle: 'Neue Downloads erscheinen hier.',
   },
   folder: {
     show: 'Zielordner zeigen',
   },
   add: {
-    button: 'Download eintragen',
     title: 'Download eintragen',
     url: 'Adresse (http:// oder https://)',
     folder: 'Ordner',
@@ -56,7 +54,7 @@ export const deDownloads = {
     queued: 'Wartet',
     running: 'Lädt',
     paused: 'Pausiert',
-    done: 'Fertig',
+    done: 'Angekommen',
     failed: 'Fehlgeschlagen',
   },
   failed: {
@@ -76,7 +74,6 @@ export const deDownloads = {
     progress: (done: string, total: string) => `${done} von ${total}`,
     unknownTotal: (done: string) => `${done} geladen`,
     speed: (perSecond: string) => `${perSecond}/s`,
-    limited: (perSecond: string) => `Limit ${perSecond}/s`,
   },
   actions: {
     pause: 'Pausieren',
@@ -86,6 +83,43 @@ export const deDownloads = {
     remove: 'Aus der Liste entfernen',
     removeData: 'Mit Datei löschen',
     more: 'Mehr',
+    paste: 'Adresse einfügen …',
+    open: 'Öffnen',
+    linkToPhone: (device: string) => `Adresse an ${device} senden`,
+  },
+  /** A file received through the exchange (L1): its words here; accepting stays on the exchange page. */
+  arrival: {
+    state: {
+      run: 'Kommt an',
+      wait: 'Wartet',
+      asks: 'Wartet aufs Annehmen',
+      done: 'Angekommen',
+      problem: 'Nicht angekommen',
+    },
+    someDevice: 'Anderes Gerät',
+    from: 'Von',
+    at: 'Empfangen',
+    inExchange: 'Im Austausch ansehen',
+    accept: 'Annehmen …',
+    failed: 'Das ging nicht. Im Austausch siehst du, ob die Datei noch da ist.',
+    eyebrow: (kind: string) => `Austausch · ${kind}`,
+  },
+  /** „Zu Unterlagen …“ (L1b): a copy of a file that arrived goes into the documents, after their own „Speichern“. */
+  toVault: {
+    action: 'Zu Unterlagen …',
+    needModule: 'Dafür braucht es das Modul „Unterlagen“.',
+    /** Why the detail offers no „Zu Unterlagen …“. */
+    why: 'Zu Unterlagen',
+    notPlain:
+      'Diese Dateiart kommt nicht in die Unterlagen. Bilder, PDFs, Texte, Office-Dateien, Audio und Video gehen.',
+    tooLarge: (max: string) => `Zu groß für die Unterlagen (höchstens ${max}).`,
+    failed: {
+      tooLarge: (max: string) => `Die Datei ist zu groß für die Unterlagen (höchstens ${max}).`,
+      gone: 'Die Datei ist nicht mehr im Ordner – verschoben oder gelöscht.',
+      notReadable: 'Diese Datei lässt sich nicht in die Unterlagen kopieren.',
+      busy: 'Gerade steuert ein Handy diesen PC. Danach geht das wieder.',
+      noAnswer: 'Die Unterlagen haben nicht geantwortet. Versuch es gleich noch einmal.',
+    },
   },
   checksum: {
     label: 'SHA-256',
@@ -101,9 +135,73 @@ export const deDownloads = {
     body: (name: string) => `„${name}“ wird vom Datenträger gelöscht, auch eine unfertige Datei.`,
     confirm: 'Löschen',
   },
+  /** What a file is, by its extension (the tile's plate draws it; the detail names it). */
+  kinds: {
+    disc: 'Abbild',
+    archive: 'Archiv',
+    document: 'Dokument',
+    sheet: 'Tabelle',
+    image: 'Bild',
+    audio: 'Audio',
+    video: 'Video',
+    app: 'Programm',
+    folder: 'Ordner',
+    file: 'Datei',
+  },
+  tile: {
+    share: (state: string, pct: string) => `${state} · ${pct}`,
+    hashMatch: 'Prüfsumme stimmt',
+    hashMismatch: 'Prüfsumme stimmt nicht',
+  },
+  detail: {
+    label: 'Details',
+    eyebrow: (kind: string, ext: string) => `${kind} · ${ext.toUpperCase()}`,
+    state: 'Zustand',
+    size: 'Größe',
+    speed: 'Tempo',
+    path: 'Speicherort',
+    address: 'Adresse',
+    check: 'Prüfung',
+    error: 'Fehler',
+  },
+  /** The BitTorrent part as one state tile with its switch (P8). */
+  torrentTile: {
+    switch: 'BitTorrent auf diesem PC',
+    off: 'Aus',
+    starting: 'Startet …',
+    ready: 'Bereit',
+    stopped: 'Angehalten',
+    failed: 'Startet nicht',
+    offLine: 'Für Magnet-Links und .torrent-Dateien, die du selbst hast.',
+    down: 'Laden',
+    up: 'Teilen',
+    count: (n: number) => (n === 1 ? 'Torrent' : 'Torrents'),
+    peers: 'Verbindungen',
+    ratio: 'Verhältnis',
+    infoHash: 'Info-Hash',
+    more: 'Netz und Windows',
+    help: (topic: string) => `Hilfe: ${topic}`,
+    eyebrow: (kind: string) => `BitTorrent · ${kind}`,
+  },
+  /** The empty Eingang: the three ways a file arrives, each with its help on demand (P8). */
   empty: {
-    title: 'Noch keine Downloads',
-    body: 'Füge eine Adresse ein oder lade im Browser etwas herunter. Nichts wird automatisch geöffnet.',
+    title: 'Hier kommt an, was du lädst',
+    browser: {
+      title: 'Aus dem Browser',
+      help: 'Bietet eine Seite in Nemos Browser eine Datei an, lädt „Herunterladen“ sie hierher.',
+      action: 'Browser öffnen',
+    },
+    phone: {
+      title: 'Vom Handy',
+      help: 'Was du mit „Austausch“ vom Handy schickst, liegt im Empfangsordner und erscheint hier.',
+      action: 'Austausch öffnen',
+    },
+    torrent: {
+      title: 'BitTorrent',
+      help: 'Magnet-Links und .torrent-Dateien, die du selbst hast. Eingeschaltet wird unten in der BitTorrent-Kachel.',
+      action: 'Zum Schalter',
+    },
+    help: (topic: string) => `Hilfe: ${topic}`,
   },
 } as const;
 

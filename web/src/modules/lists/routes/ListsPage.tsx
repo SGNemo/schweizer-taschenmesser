@@ -56,6 +56,7 @@ import {
   sortItems,
   splitArchived,
   suggestNames,
+  tabLabel,
   totals,
 } from '../logic';
 import { TripWeather } from '../components/TripWeather';
@@ -497,11 +498,17 @@ export default function ListsPage() {
           lists && current ? (
             <Tabs
               label={tLists.tabsLabel}
-              items={sorted.map((l) => ({
-                id: l.id,
-                label: l.archived ? tLists.archivedTab(l.name) : l.name,
-                active: l.id === current.id,
-              }))}
+              items={sorted.map((l) => {
+                const full = l.archived ? tLists.archivedTab(l.name) : l.name;
+                const label = l.archived ? tLists.archivedTab(tabLabel(l.name)) : tabLabel(l.name);
+                // A cut tab keeps the whole name for assistive tech; the page title below is never cut.
+                return {
+                  id: l.id,
+                  label,
+                  active: l.id === current.id,
+                  ...(label !== full ? { name: full } : {}),
+                };
+              })}
               onSelect={(id) => {
                 setParams({ list: id }, { replace: true });
               }}
@@ -699,6 +706,16 @@ export default function ListsPage() {
           {/* After shopping: one tap clears what is in the basket (shown only then; also in the "⋯" menu). */}
           {isShopping && doneCount > 0 ? (
             <div className={styles.suggest}>
+              {/* QA 8 X5: after ticking, "In Vorräte übernehmen" stands beside the one that only removes. */}
+              {moduleStates?.pantry === true ? (
+                <Button
+                  variant="secondary"
+                  onClick={() => void toPantry()}
+                  data-testid="lists-to-pantry"
+                >
+                  {tLists.toPantry(doneCount)}
+                </Button>
+              ) : null}
               <Button variant="ghost" onClick={clearBought}>
                 {tLists.clearBought(doneCount)}
               </Button>

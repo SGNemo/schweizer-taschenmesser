@@ -257,6 +257,18 @@ describe('the panorama (CONCEPT-HOME §3)', () => {
     expect(v[0] + v[2]).toBe(LAND.W);
     expect(v[2]).toBe(Math.round(412 / 0.52));
   });
+  it('keeps a scaled desktop crop in its box ratio, in whole units (panorama-resize spec: 0.2 %)', () => {
+    // the overview's head at 1440 px with the sidebar open: 1112 px – before, 1240 × 178 units (0.24 % off)
+    expect(panoramaView([1112, 160], false)).toEqual([356, 111, 1244, 179]);
+    for (let w = 900; w <= 2400; w += 7)
+      for (const h of [120, 152, 160, 240]) {
+        const v = panoramaView([w, h], false);
+        if (v[3] >= LAND.H + 200) continue;
+        expect(Math.abs(v[2] / v[3] / (w / h) - 1), `${w}×${h}`).toBeLessThan(0.001);
+        expect(v[0] + v[2], `${w}×${h}`).toBe(LAND.W);
+        expect(v[2], `${w}×${h}`).toBeGreaterThanOrEqual(1240);
+      }
+  });
 });
 
 describe('a sky tile (mockup `tile`, A11Y §2 and §4)', () => {

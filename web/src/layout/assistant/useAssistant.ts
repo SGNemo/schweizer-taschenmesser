@@ -94,7 +94,11 @@ export function useSearchState(query: string, limit = 5): { rows: ResultRow[]; s
         { manifests: activeManifests(states), database: db },
         limit,
         false,
-      ).then((rows) => !cancelled && setHits({ query: q, rows }));
+      ).then(
+        (rows) => !cancelled && setHits({ query: q, rows }),
+        // A failed search counts as through without hits, so "Neu eintragen" can still be confirmed.
+        () => !cancelled && setHits({ query: q, rows: [] }),
+      );
     }, DEBOUNCE_MS);
     return () => {
       cancelled = true;

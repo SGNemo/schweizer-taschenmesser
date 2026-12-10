@@ -10,3 +10,7 @@ _Android · [index](../../MANUAL-TESTS.md)_
 ### Handtests aus gemergten PRs (aus CHATS.md gesammelt, 2026-11-10)
 
 - **GM11 KI-Erinnerung per Satz:** Satz per Sprache („Erinner mich um 15 Uhr an die Wäsche“): die Benachrichtigung kommt zur Zeit. (`feat/ai-reminder-voice`) ☐
+
+### QA-Runde 8 (docs/qa/round-8/PLAN.md)
+
+Q8-H9. _Android:_ Einstellungen → KI: stimmt der Satz „Im Browser gibt es kein lokales Modell. In der Windows-App schon.“ auf dem Handy nach dem Android-Modell (#1417)? ☐

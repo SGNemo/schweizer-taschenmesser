@@ -16,7 +16,7 @@ const PAGES: PageRule[] = [
   { path: '/browser', colouredMax: 10, tabsMin: 0, figure: false, action: false },
   { path: '/disk', colouredMax: 10, tabsMin: 2, figure: true, action: false },
   { path: '/disk/scan', colouredMax: 10, tabsMin: 0, figure: false, action: false },
-  { path: '/downloads', colouredMax: 10, tabsMin: 0, figure: true, action: true },
+  { path: '/downloads', colouredMax: 10, tabsMin: 0, figure: true, action: false },
 ];
 
 for (const theme of process.env.PLAN_SHOTS ? (['light', 'dark'] as const) : (['light'] as const)) {

@@ -25,7 +25,6 @@ import {
 import { useUiStore } from '@/stores/ui';
 import { SettingsTitle } from './settings/components/SettingsTitle';
 import { useModuleSwitch } from './library/useModuleSwitch';
-import { WidgetMiniature } from './library/WidgetMiniature';
 import library from './library/Library.module.css';
 import styles from './Page.module.css';
 
@@ -128,10 +127,7 @@ export function ModuleLibrary() {
       <div className={library.contextRow}>
         <ul className={library.figures} aria-label={v3.figures.label} data-testid="library-figures">
           <li>
-            <strong>{activeCount}</strong> {v3.figures.active}
-          </li>
-          <li>
-            <strong>{catalog.length}</strong> {v3.figures.available}
+            <strong>{activeCount}</strong> {v3.figures.ofTotal(catalog.length)}
           </li>
           {newsCount > 0 ? (
             <li>
@@ -239,12 +235,6 @@ export function ModuleLibrary() {
                       description={m.description}
                       hue={m.identity.hue}
                       plainHead
-                      preview={
-                        <WidgetMiniature
-                          variant={m.identity.widget}
-                          signature={m.identity.signature}
-                        />
-                      }
                       badges={<Badge>{t.library.pcOnly}</Badge>}
                     >
                       <span className={library.pcOnly}>{t.library.pcOnlyHint}</span>
@@ -262,12 +252,6 @@ export function ModuleLibrary() {
                     description={m.description}
                     hue={m.identity.hue}
                     plainHead
-                    preview={
-                      <WidgetMiniature
-                        variant={m.identity.widget}
-                        signature={m.identity.signature}
-                      />
-                    }
                     badges={
                       <>
                         {enabled ? <Badge>{t.library.active}</Badge> : null}
@@ -300,7 +284,7 @@ export function ModuleLibrary() {
                     <span className={library.switchRow}>
                       <Switch
                         tone="neutral"
-                        label={text.toggle(m.name)}
+                        label={text.toggle(m.name, enabled)}
                         checked={enabled}
                         disabled={!states}
                         onChange={(on) => {

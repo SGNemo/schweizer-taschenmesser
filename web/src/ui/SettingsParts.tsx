@@ -60,6 +60,79 @@ export function SettingRow({
   );
 }
 
+export interface PickTile<V extends string> {
+  value: V;
+  /** The option's name; it is the button's accessible name (the picture is hidden from assistive tech). */
+  label: string;
+  /** A miniature of what the choice looks like (CONCEPT P2/P9); the caller leaves it out under "Bilder: Aufgeräumt". */
+  picture?: ReactNode;
+  testId?: string;
+}
+
+/**
+ * A setting's choices as preview tiles (CONCEPT P9 "choose, do not type"), the "Bilder" picker's shape for the other
+ * pickers of the look. Same semantics as `Segmented` (a named group of buttons with `aria-pressed`, the choice applies
+ * at once), so a test or a screen reader finds the same names. Without pictures the tiles are plain words. The chosen
+ * tile carries a tick beside its name and an accent ring, never colour alone. Put it in a `stacked` row.
+ */
+export function PickTiles<V extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: V;
+  options: readonly PickTile<V>[];
+  onChange: (value: V) => void;
+}) {
+  return (
+    <div
+      className={styles.pick}
+      role="group"
+      aria-label={label}
+      data-count={options.length}
+      data-pictures={options.some((o) => o.picture) ? '' : undefined}
+    >
+      {options.map((o) => {
+        const on = value === o.value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            className={styles.pickTile}
+            aria-pressed={on}
+            data-testid={o.testId}
+            onClick={() => onChange(o.value)}
+          >
+            {o.picture ? (
+              <span className={styles.pickArt} aria-hidden="true">
+                {o.picture}
+              </span>
+            ) : null}
+            <span className={styles.pickLabel}>
+              {on ? <Icon name="check" size={16} /> : null}
+              {o.label}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * The live result of a choice under its control ("Beispiel: 31.12.2026 · 14:30 · 1.234,56 €"): one line instead of a
+ * long option text per choice. Read out when it changes.
+ */
+export function SettingSample({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <output className={styles.sample} aria-live="polite">
+      <span className={styles.sampleLabel}>{label}</span> <span>{children}</span>
+    </output>
+  );
+}
+
 /**
  * A titled block of a settings category. `bare` skips the card for content that brings its own cards
  * (the older sync / backup / AI sections). `plain` (settings identity v3.1) sets the rows on the page with a hairline

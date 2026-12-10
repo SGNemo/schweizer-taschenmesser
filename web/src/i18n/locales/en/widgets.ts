@@ -12,8 +12,8 @@ export const widgets: Strings['widgets'] = {
     overdue > 0 ? `${sum} open · ${overdue} overdue` : `${sum} open`,
   subsSummary: (monthly: string, next?: string) =>
     next ? `${monthly} per month · next ${next}` : `${monthly} per month`,
-  todosSummaryCalm: (open: number, waiting: number) =>
-    (open === 1 ? '1 open' : `${open} open`) + (waiting > 0 ? ` · ${waiting} waiting` : ''),
+  todosSummaryCalm: (open: number, due: number) =>
+    (open === 1 ? '1 open' : `${open} open`) + (due > 0 ? ` · ${due} due` : ''),
   todosSummary: (open: number, overdue: number) =>
     (open === 1 ? '1 open' : `${open} open`) + (overdue > 0 ? ` · ${overdue} overdue` : ''),
   todosDoneToday: (n: number) => `${n} done today`,

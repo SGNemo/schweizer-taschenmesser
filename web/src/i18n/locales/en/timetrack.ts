@@ -5,7 +5,7 @@ export const timetrack: Strings['timetrack'] & TimetrackStrings = {
   meta: {
     name: 'Time tracking',
     description:
-      'Start and stop with one click, projects and clients with colour and hourly rate, manual entries, breaks, weekly and monthly reports, CSV export and a question when you were away.',
+      'Start and stop the clock with one click, per project and client. Plus hourly rate, breaks, weekly and monthly totals and export as a spreadsheet.',
     quickAdd: 'Start timer',
     widget: 'Time tracking',
     settings: {
@@ -50,6 +50,9 @@ export const timetrack: Strings['timetrack'] & TimetrackStrings = {
     endDate: 'End date (if it went past midnight)',
     breakMin: 'Break (minutes)',
     note: 'Note',
+    endBeforeStart:
+      'The end must be after the start. If it went past midnight, enter the end date below.',
+    endDayBeforeStart: 'The end date is before the start date.',
   },
   job: {
     add: 'Add project',

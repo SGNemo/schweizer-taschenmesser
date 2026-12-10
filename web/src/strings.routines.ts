@@ -9,7 +9,9 @@ export const deRoutines = {
   add: 'Routine eintragen',
   addFirst: 'Erste Routine eintragen',
   edit: 'Routine bearbeiten',
-  empty: 'Noch keine Routinen.',
+  empty:
+    'Eine Routine ist ein Ablauf, der sich wiederholt – leg die erste an und wähle, wann sie dran ist.',
+  widgetEmpty: 'Noch keine Routinen.',
   nothingDue: 'Heute ist nichts dran.',
   due: 'dran',
   dueGroup: 'Heute dran',

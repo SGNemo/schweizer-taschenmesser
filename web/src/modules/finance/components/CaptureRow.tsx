@@ -4,6 +4,7 @@
  * region (passed in as `announce`), which exists before the message. Reused by the finance page in package 6.
  */
 import { useHideValues } from '@/core/focus/hideValues';
+import { useSubmitOnce } from '@/core/forms/submitOnce';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { deleteMeta, getMeta, setMeta } from '@/core/db/metaKv';
 import { formatMoney } from '@/core/money';
@@ -20,6 +21,7 @@ import { transactionRepo } from '../repo';
 import { loadRules } from '../rulesStore';
 import type { FinanceData } from '../types';
 import { sentence, slot } from './Amounts';
+import { asksForBalance } from '../emptyHead';
 import { figureText } from './FreeParts';
 import styles from '../widgets/FreeWidget.module.css';
 import { tFinance } from '@/strings.finance';
@@ -108,10 +110,12 @@ export function CaptureRow({
     if (inside) setTimeout(() => field.current?.focus(), 0);
   }
 
-  async function freeTodayText(): Promise<string> {
-    if (hide) return tFinance.sr.hiddenAmount;
+  /** Undefined while no balance is entered (QA 8 G1): the sentence then says no figure. */
+  async function freeTodayText(): Promise<string | undefined> {
     const { free } = await loadFree(today());
-    // Past 0 it says "… über" like the figure (QA 7 G2); waiting: what is still there.
+    if (asksForBalance(free)) return undefined;
+    if (hide) return tFinance.sr.hiddenAmount;
+    // Past 0 it says "… fehlen" like the figure (QA 7 G2); waiting: what is still there.
     return free.state === 'waiting'
       ? money(free.stillThereMinor ?? 0)
       : figureText(free, 'today', money).text;
@@ -148,6 +152,9 @@ export function CaptureRow({
     setError('');
     await confirmed(created);
   }
+
+  // One booking per submit: a double click on "Erfassen" or Enter + click never books twice (QA 8 F1).
+  const submitOnce = useSubmitOnce(submit);
 
   /** Says the booking in the live region and moves focus into the confirmation row that replaced the field. */
   async function confirmed(created: { amountMinor: number; categoryId?: string }) {
@@ -276,7 +283,7 @@ export function CaptureRow({
         // Enter sends even while "Erfassen" is disabled, so an unreadable entry gets its sentence (A11Y §3).
         if (e.key === 'Enter' && !parsed.ok && text.trim()) {
           e.preventDefault();
-          void submit();
+          void submitOnce();
         }
       }}
       error={error}
@@ -284,7 +291,7 @@ export function CaptureRow({
     />
   );
   return (
-    <form className={styles.capture} onSubmit={(e) => void submit(e)} noValidate>
+    <form className={styles.capture} onSubmit={(e) => void submitOnce(e)} noValidate>
       <div className={styles.captureField}>
         {/* A kept draft stays covered while values are hidden, until the field is focused (A11Y §3). The wrapper follows
             the setting and stays while the view is revealed: the reveal's owner keeps "Wieder ausblenden", and focusing the

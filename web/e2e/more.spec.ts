@@ -38,7 +38,7 @@ test('bookings can be searched across all months and filtered by kind', async ({
   await expect(page.getByText('Keine passenden Buchungen.')).toBeVisible();
 });
 
-test('open gifts of all people in one list; "Verschenkt" is one click and undoable', async ({
+test('open gifts of all people in one list; a gift moves in two steps on the card, each undoable', async ({
   page,
 }) => {
   await enable(page, 'people');
@@ -69,13 +69,18 @@ test('open gifts of all people in one list; "Verschenkt" is one click and undoab
 
   await ready(page, '/people');
   await page.getByRole('button', { name: 'Offene Geschenke' }).click();
-  const kochbuch = page.getByRole('listitem').filter({ hasText: 'Kochbuch' });
-  await expect(kochbuch).toContainText('Anna');
-  await expect(page.getByRole('listitem').filter({ hasText: 'Schal' })).toContainText('Ben');
+  const card = (list: string, title: string) =>
+    page.getByRole('list', { name: list }).getByRole('listitem').filter({ hasText: title });
+  const kochbuch = card('Geschenke für Anna', 'Kochbuch');
+  await expect(kochbuch).toBeVisible();
+  await expect(card('Geschenke für Ben', 'Schal')).toBeVisible();
 
-  await kochbuch.getByRole('button', { name: /als verschenkt markieren/ }).click(); // 1 click
+  await kochbuch.getByRole('button', { name: /als gekauft markieren/ }).click(); // step 1
+  await expect(page.getByText('Als gekauft markiert.')).toBeVisible();
+  await kochbuch.getByRole('button', { name: /als verschenkt markieren/ }).click(); // step 2
   await expect(page.getByText('Als verschenkt markiert.')).toBeVisible();
-  await expect(page.getByRole('listitem').filter({ hasText: 'Kochbuch' })).toHaveCount(0);
+  await expect(kochbuch).toHaveCount(0);
   await page.getByRole('button', { name: 'Rückgängig', exact: true }).click();
-  await expect(page.getByRole('listitem').filter({ hasText: 'Kochbuch' })).toBeVisible();
+  await expect(kochbuch).toBeVisible();
+  await expect(kochbuch.getByRole('button', { name: /als verschenkt markieren/ })).toBeVisible(); // back as bought
 });

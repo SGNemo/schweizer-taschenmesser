@@ -27,7 +27,7 @@ import { tDevice } from '@/strings.device';
  * hardware passport on the PC (`DesktopFacts`), battery and a short passport on the phone (`PhoneFacts`).
  */
 export default function StatusPage() {
-  const { groups, look, noBackup, ready } = useDeviceStatus();
+  const { groups, look, counted, noBackup, ready } = useDeviceStatus();
   // This page shows and explains (live load, drives, passport); acting – cleaning up, finding big folders – is
   // "Dieser PC"'s job, so the desktop page points there.
   const kind = getPlatform().kind;
@@ -44,15 +44,16 @@ export default function StatusPage() {
       {/* Head and lines wait for the first reads and then come together (no line fills in, no "Kein Backup" first). */}
       {ready ? (
         <HeroSlot area="figure">
-          {/* QA 7 K3: the figure is always the count of lines that need a look; the context line says the rest – the
-              calm words while all is well (or while only the backup is missing: said, never red), else which lines. */}
+          {/* QA 7 K3: the figure is the count of lines that need a look, and a missing backup is one of them (QA 8 O12:
+              head and card count the same); the context line says the rest – the calm words while all is well (or
+              while only the backup is missing: said, never red), else which lines. */}
           <div data-testid="device-summary">
             <HeroFigure
-              value={String(look.length)}
-              unit={tDevice.page.figureUnit(look.length)}
+              value={String(counted.length)}
+              unit={tDevice.page.figureUnit(counted.length)}
               detail={
                 look.length > 0
-                  ? look.map((l) => l.title).join(', ')
+                  ? counted.map((l) => l.title).join(', ')
                   : noBackup
                     ? tDevice.summary.noBackup
                     : tDevice.summary.ok

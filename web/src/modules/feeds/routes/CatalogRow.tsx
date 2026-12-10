@@ -1,9 +1,9 @@
-import { Button, Icon, ItemRow } from '@/ui';
+import { Button, Icon, ItemRow, LeadPlate } from '@/ui';
 import type { CatalogEntry } from '../catalog';
 import { feedKey, hostOf } from '../logic';
 import { tFeeds } from '@/strings.feeds';
 
-/** One source of the starter catalogue: name, site (and region), and "Hinzufügen" – or "Abonniert" once it is in the list. */
+/** One source of the starter catalogue: letter plate, name, site (and region), and "Hinzufügen" – or "Abonniert" once it is in the list. */
 export function CatalogRow({
   entry,
   subscribed,
@@ -21,6 +21,8 @@ export function CatalogRow({
   return (
     <ItemRow
       title={entry.title}
+      // The letter plate the feed's tile will carry once it is subscribed (F1).
+      lead={<LeadPlate name={entry.title} />}
       onOpen={onPreview ? () => onPreview(entry) : undefined}
       // The site only when the name does not already say it ("tagesschau.de").
       meta={[hostOf(entry.site) === entry.title ? '' : hostOf(entry.site), entry.region]

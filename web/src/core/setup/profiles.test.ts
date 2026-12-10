@@ -4,6 +4,7 @@ import { allTools } from '@/core/tools/registry';
 import {
   diffSelection,
   modulesSwitchedOff,
+  NEVER_SWITCHED_OFF,
   PROFILES,
   resolveProfile,
   toggleModule,
@@ -55,6 +56,78 @@ describe('profiles', () => {
       'subscriptions',
     ]);
     expect(modulesSwitchedOff(new Set(['calendar']), result)).toEqual([]);
+  });
+
+  describe('QA round 8, E1 (Sven, answer 3 a): a profile never switches off what has entries, nor the planner', () => {
+    const all = allManifests.map((m) => ({ id: m.id, requires: m.requires }));
+    const current = new Set([
+      'calendar',
+      'todos',
+      'planner',
+      'finance',
+      'subscriptions',
+      'budgets',
+      'notes',
+    ]);
+
+    it('keeps a module with entries on, and names it', () => {
+      for (const p of PROFILES) {
+        const r = resolveProfile(p, all, allTools, {
+          current,
+          entries: { finance: 2, subscriptions: 1 },
+        });
+        expect(r.modules.has('finance'), p.id).toBe(true);
+        expect(r.modules.has('subscriptions'), p.id).toBe(true);
+        expect(modulesSwitchedOff(current, r), p.id).not.toContain('finance');
+      }
+      const study = PROFILES.find((p) => p.id === 'study')!;
+      const r = resolveProfile(study, all, allTools, {
+        current,
+        entries: { finance: 2, subscriptions: 1 },
+      });
+      expect(r.kept).toEqual(['planner', 'finance', 'subscriptions']);
+      // Without entries a module is still switched off as before (budgets, notes is part of the profile).
+      expect(modulesSwitchedOff(current, r)).toEqual(['budgets']);
+    });
+
+    it('keeps the planner on in every profile, with what it builds on, but never switches it on', () => {
+      expect(NEVER_SWITCHED_OFF).toContain('planner');
+      for (const p of PROFILES) {
+        expect(p.modules, p.id).not.toContain('planner');
+        const on = resolveProfile(p, all, allTools, {
+          current: new Set(['planner', 'todos']),
+          entries: {},
+        });
+        expect(on.modules.has('planner'), p.id).toBe(true);
+        expect(on.modules.has('todos'), p.id).toBe(true);
+        const off = resolveProfile(p, all, allTools, {
+          current: new Set(['calendar']),
+          entries: {},
+        });
+        expect(off.modules.has('planner'), p.id).toBe(false);
+        expect(off.kept, p.id).toEqual([]);
+      }
+    });
+
+    it('keeps what a kept module builds on (budgets with entries keeps finance)', () => {
+      const minimal = PROFILES.find((p) => p.id === 'minimal')!;
+      const r = resolveProfile(minimal, all, allTools, {
+        current: new Set(['finance', 'budgets']),
+        entries: { budgets: 1 },
+      });
+      expect(r.kept).toEqual(['budgets']);
+      expect(r.modules.has('finance')).toBe(true);
+      expect(r.viaDependency.finance).toEqual(['budgets']);
+    });
+
+    it('does not keep a module that is off, even with entries', () => {
+      const minimal = PROFILES.find((p) => p.id === 'minimal')!;
+      const r = resolveProfile(minimal, all, allTools, {
+        current: new Set(['calendar']),
+        entries: { finance: 5 },
+      });
+      expect(r.modules.has('finance')).toBe(false);
+    });
   });
 
   it('declares only existing requirements without cycles', () => {

@@ -12,6 +12,12 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-09-29T10:00:00'));
 });
 
+/** On a phone the list is a bottom sheet; raise it when it is down (no-op on wide pages). */
+async function raiseSheet(page: Page): Promise<void> {
+  const grip = page.getByRole('button', { name: 'Liste aufklappen' });
+  if (await grip.count()) await grip.click();
+}
+
 const hostOf = (url: string): string => new URL(url).host;
 
 // A 1x1 transparent PNG: the tiles of the mocked map server.
@@ -213,6 +219,8 @@ test.describe('Karten & Orte', () => {
     await ready(page, '/maps?view=map');
     // The first look at the map brings the one-time notice (clicked away by the helper); tiles follow.
     await expect(page.getByTestId('tile-map')).toBeVisible();
+    // An auto-waiting assertion runs the helper's notice handler (a bare poll would not); then the veil goes.
+    await expect(page.getByTestId('map-show')).toHaveCount(0);
     await expect.poll(() => seen.some((u) => hostOf(u) === 'tile.openstreetmap.org')).toBe(true);
 
     await page.getByLabel('Ort oder Adresse suchen').fill('Schlossplatz Erlangen');
@@ -225,11 +233,20 @@ test.describe('Karten & Orte', () => {
       .getByText(/Schlossplatz, Erlangen/)
       .click();
     const card = page.getByTestId('map-selection');
-    await expect(card).toContainText('49.5981, 11.0044');
-    await expect(card.getByRole('link', { name: 'Google Maps' })).toHaveAttribute(
-      'href',
+    await expect(card).toContainText('Schlossplatz');
+    // The map apps live in the card's "⋯" and open through the platform (no links): window.open on the web.
+    await page.evaluate(() => {
+      (window as unknown as { opened: string[] }).opened = [];
+      window.open = (u) => {
+        (window as unknown as { opened: string[] }).opened.push(String(u));
+        return null;
+      };
+    });
+    await card.getByRole('button', { name: 'Mehr zu diesem Ort' }).click();
+    await page.getByRole('menuitem', { name: 'Google Maps' }).click();
+    expect(await page.evaluate(() => (window as unknown as { opened: string[] }).opened)).toEqual([
       'https://www.google.com/maps/search/?api=1&query=49.5981,11.0044',
-    );
+    ]);
     await card.getByRole('button', { name: 'Als Ort speichern' }).click();
     await page.getByLabel('Name').fill('Schloss');
     await page.getByRole('switch', { name: 'Auf der Übersicht zeigen' }).click();
@@ -245,7 +262,8 @@ test.describe('Karten & Orte', () => {
     if (isMobile) expect(map!.width).toBeGreaterThan(250);
 
     await page.getByRole('button', { name: 'Orte', exact: true }).click();
-    await expect(page.getByText('Schloss', { exact: true })).toBeVisible();
+    // The saved point is that place now: its row stands in the list (the selection card names it too).
+    await expect(page.getByRole('listitem').filter({ hasText: 'Schloss' })).toBeVisible();
     // One primary per tab, and it follows the tab; "Navigieren" sits in the row menu (round 6, U14).
     if ((page.viewportSize()?.width ?? 1280) < 900) {
       // Identity 4.0: the phone's one action is the plus of the bottom bar.
@@ -263,7 +281,7 @@ test.describe('Karten & Orte', () => {
       await expect(page.getByTestId('bottom-plus')).toHaveAccessibleName('Neu: Route');
       await expect.poll(() => primaryActions(page)).toEqual([]);
     } else await expect.poll(() => primaryActions(page)).toEqual(['Route eintragen']);
-    await page.getByRole('button', { name: 'Karte', exact: true }).click();
+    // One view: the map stays visible while the routes list is shown.
     await expect(page.getByTestId('tile-map')).toBeVisible();
     expect((await primaryActions(page)).length).toBeLessThanOrEqual(1);
     expect(await primaryActions(page)).not.toContain('Suchen');
@@ -280,6 +298,114 @@ test.describe('Karten & Orte', () => {
     await page.getByRole('button', { name: 'Schloss' }).click();
     await expect(page).toHaveURL(/\/maps\?(.*)view=map/);
     await expect(page.getByTestId('map-selection')).toContainText('Schloss');
+  });
+
+  test('phone: a place clicked in the list is centred above the lowered sheet', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, 'the bottom sheet exists on the phone only');
+    const seen = await mockOsm(page);
+    await enable(page, 'maps');
+    await ready(page, '/maps?view=map');
+    // An auto-waiting assertion runs the helper's notice handler (a bare poll would not); then the veil goes.
+    await expect(page.getByTestId('map-show')).toHaveCount(0);
+    await expect.poll(() => seen.some((u) => hostOf(u) === 'tile.openstreetmap.org')).toBe(true);
+    await page.getByLabel('Ort oder Adresse suchen').fill('Schlossplatz Erlangen');
+    await page.locator('main form').getByRole('button', { name: 'Suchen' }).click();
+    await page
+      .getByTestId('map-hits')
+      .getByText(/Schlossplatz, Erlangen/)
+      .click();
+    await page
+      .getByTestId('map-selection')
+      .getByRole('button', { name: 'Als Ort speichern' })
+      .click();
+    await page.getByLabel('Name').fill('Schloss');
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^(Speichern|.+ eintragen)$/ })
+      .click();
+    await expect(page.getByTestId('map-marker')).toHaveAttribute('aria-label', 'Schloss');
+
+    // Fresh page (notice already read): the list is the only way to send the map to the place.
+    await ready(page, '/maps?view=places');
+    const sheet = page.getByRole('region', { name: 'Orte und Routen' });
+    await page.getByRole('button', { name: 'Liste einklappen' }).click();
+    await expect(page.getByRole('button', { name: 'Liste aufklappen' })).toBeVisible();
+    await page.getByRole('button', { name: 'Liste aufklappen' }).click();
+    const row = sheet.getByRole('listitem').filter({ hasText: 'Schloss' });
+    await row
+      .getByRole('button', { name: /Schloss/ })
+      .first()
+      .click();
+
+    const pin = page.locator('[data-testid="map-marker"][aria-label="Schloss"]');
+    await expect(pin).toBeVisible();
+    await expect
+      .poll(async () => {
+        const m = await pin.boundingBox();
+        const sh = await sheet.boundingBox();
+        const map = await page.getByTestId('tile-map').boundingBox();
+        if (!m || !sh || !map) return 'missing box';
+        const ok = m.y + m.height <= sh.y && m.y >= map.y;
+        return ok
+          ? 'above sheet'
+          : `pin bottom ${m.y + m.height}, sheet top ${sh.y}, map top ${map.y}`;
+      })
+      .toBe('above sheet');
+  });
+
+  test('K1a one view: list and map together, the map stays mounted', async ({ page, isMobile }) => {
+    await mockOsm(page);
+    await enable(page, 'maps');
+    await ready(page, '/maps?view=places');
+    const map = page.getByTestId('tile-map');
+    await expect(map).toBeVisible();
+    await expect(page.getByText(/Name, Adresse oder Koordinaten/)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Karte', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'Karte', exact: true })).toHaveCount(0);
+    const list = isMobile
+      ? page.getByRole('region', { name: 'Orte und Routen' })
+      : page.getByRole('complementary', { name: 'Orte und Routen' });
+    await expect(list).toBeVisible();
+    if (!isMobile) {
+      // Wide: the places list and the map stand side by side.
+      const lb = await list.boundingBox();
+      const mb = await map.boundingBox();
+      expect(lb!.width).toBeGreaterThan(0);
+      expect(mb!.width).toBeGreaterThan(0);
+      expect(lb!.x + lb!.width <= mb!.x + 1 || mb!.x + mb!.width <= lb!.x + 1).toBe(true);
+    } else {
+      // Phone: the grip lowers and raises the list part of the sheet.
+      const lower = page.getByRole('button', { name: 'Liste einklappen' });
+      await expect(lower).toHaveAttribute('aria-expanded', 'true');
+      await lower.click();
+      const raise = page.getByRole('button', { name: 'Liste aufklappen' });
+      await expect(raise).toHaveAttribute('aria-expanded', 'false');
+      await expect(map).toBeVisible();
+      await raise.click();
+      await expect(page.getByRole('button', { name: 'Liste einklappen' })).toBeVisible();
+    }
+
+    // The map element survives the switch Orte -> Routen -> Orte and ?view=routes.
+    await map.evaluate((el) => el.setAttribute('data-k1a-mark', '1'));
+    await page.getByRole('button', { name: 'Routen', exact: true }).click();
+    await expect(map).toBeVisible();
+    await expect(page.locator('[data-testid="tile-map"][data-k1a-mark="1"]')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Orte', exact: true }).click();
+    await expect(page.locator('[data-testid="tile-map"][data-k1a-mark="1"]')).toHaveCount(1);
+
+    await ready(page, '/maps?view=routes');
+    await expect(map).toBeVisible();
+
+    // The search answers land in the list block "Treffer".
+    await page.getByLabel('Ort oder Adresse suchen').fill('Schlossplatz Erlangen');
+    await page.getByRole('search').getByRole('button', { name: 'Suchen' }).click();
+    const results = page.getByTestId('map-results');
+    await expect(results).toBeVisible();
+    await expect(results.getByTestId('map-hits')).toBeVisible();
+    await expect(results.getByRole('button', { name: 'Treffer schließen' })).toBeVisible();
   });
 
   test('a route is saved from the list of places and opens in other apps from its menu', async ({
@@ -306,9 +432,14 @@ test.describe('Karten & Orte', () => {
       .getByRole('dialog')
       .getByRole('button', { name: /^(Speichern|.+ eintragen)$/ })
       .click();
-    const row = page.getByText(/Fahrrad · 49\.5981, 11\.0044 → 49\.5712, 11\.0257/);
+    // K1b: the row says "from → to"; mode, distance and time are its figures.
+    const row = page.getByText(/^49\.5981, 11\.0044 → 49\.5712, 11\.0257$/);
     await expect(row).toBeVisible();
     await expect(page.getByText('Zum Markt')).toBeVisible();
+    await expect(page.getByTestId('route-row-figures').first()).toHaveAttribute(
+      'aria-label',
+      /^Fahrrad · Luftlinie etwa 3,\d km · ca\. \d+ Min\.$/,
+    );
   });
 
   test('a saved route is calculated on the map only on click: line, distance, time and steps', async ({
@@ -436,6 +567,7 @@ test.describe('Karten & Orte', () => {
 
   test('the own map is built from the map data service only on click, cell by cell, and can be deleted', async ({
     page,
+    isMobile,
   }) => {
     const seen = await mockOsm(page);
     await enable(page, 'maps');
@@ -449,7 +581,8 @@ test.describe('Karten & Orte', () => {
     const card = page.getByTestId('map-selection');
     expect(seen.filter((u) => hostOf(u) === 'overpass-api.de')).toEqual([]);
     // The first build brings its own one-time notice (clicked away by the helper), then the requests.
-    await card.getByRole('button', { name: 'Eigene Karte erzeugen' }).click();
+    await card.getByRole('button', { name: 'Mehr zu diesem Ort' }).click();
+    await page.getByRole('menuitem', { name: 'Eigene Karte erzeugen' }).click();
     const row = page.getByTestId('map-region');
     await expect(row).toContainText('Schlossplatz');
     await expect(row).toHaveAttribute('data-status', 'done', { timeout: 20_000 });
@@ -466,6 +599,7 @@ test.describe('Karten & Orte', () => {
       .attach('own-map-built', { body: await map.screenshot(), contentType: 'image/png' });
 
     // "Genauer machen": the same area again at the full level (buildings, paths, names).
+    await raiseSheet(page);
     const before = seen.filter((u) => hostOf(u) === 'overpass-api.de').length;
     await row.getByRole('button', { name: 'Genauer machen' }).click();
     await expect(row).toHaveAttribute('data-status', 'done', { timeout: 20_000 });
@@ -474,8 +608,10 @@ test.describe('Karten & Orte', () => {
     await expect(row.getByRole('button', { name: 'Genauer machen' })).toHaveCount(0);
 
     // Zoomed out, the shown area has cells no own map holds: "Hier erweitern" builds just those
-    // (two steps: a wide desktop window at z12 would mean dozens of cells, a second each).
-    for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Verkleinern' }).click();
+    // (two steps: a wide desktop window at z12 would mean dozens of cells, a second each; the narrow
+    // phone stage at z14 still lies inside the built area, so it takes a third).
+    for (let i = 0; i < (isMobile ? 3 : 2); i++)
+      await page.getByRole('button', { name: 'Verkleinern' }).click();
     await page.getByTestId('map-extend').click();
     await expect(page.getByTestId('map-region')).toHaveCount(2);
     // The e2e clock is frozen, so both regions share a creation time: find the new one by name.
@@ -483,6 +619,7 @@ test.describe('Karten & Orte', () => {
     await expect(section).toHaveCount(1);
     await expect(section).toHaveAttribute('data-status', 'done', { timeout: 45_000 });
 
+    await raiseSheet(page);
     await page.getByRole('button', { name: 'Alle Karten löschen' }).click();
     await expect(page.getByText('Alle eigenen Karten löschen?')).toBeVisible();
     await page.getByRole('button', { name: 'Alle Karten löschen' }).click();
@@ -535,8 +672,9 @@ test.describe('Karten & Orte', () => {
       .click();
     await page
       .getByTestId('map-selection')
-      .getByRole('button', { name: 'Eigene Karte erzeugen' })
+      .getByRole('button', { name: 'Mehr zu diesem Ort' })
       .click();
+    await page.getByRole('menuitem', { name: 'Eigene Karte erzeugen' }).click();
     const row = page.getByTestId('map-region');
     await expect(row).toHaveAttribute('data-status', 'done', { timeout: 30_000 });
     await expect(row).toContainText(/aus Kartendatei · genau · Fertig/);

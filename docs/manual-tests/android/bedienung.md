@@ -7,3 +7,9 @@ _Android · [index](../../MANUAL-TESTS.md)_
 
 KO-K1. _Eine Woche echte Nutzung:_ ToDos, Termine und Geld nur über Zeilenaktionen (Wischen, ⋯-Menü) bedienen. Fehlt eine Aktion, die du ständig suchst? Löst ein Wisch versehentlich etwas aus? ☐
 KO-K2. _Wischen am Handy:_ ToDo erledigen, Rechnung bezahlen, Buchung umkategorisieren, Termin „+1 Tag / +1 Woche“. Fühlt sich die Trefferfläche (≥ 44 px) und der Rückgängig-Hinweis gut an, auch einhändig? ☐
+
+### QA-Runde 8 (docs/qa/round-8/PLAN.md)
+
+Q8-H3. _Android, echte Tastatur:_ Termin, Buchung, Routine und Liste über „Neu“ anlegen: bleibt das getippte Feld sichtbar und „Speichern“ erreichbar (kleines Gerät, 360 px breit, wenn vorhanden)? Notiz schreiben: verschwindet die untere Leiste beim Tippen? Enter im Neu-Feld: neue Zeile oder Speichern? ☐
+Q8-H4. _Android, Gesten:_ Zurück-Geste schließt zuerst das offene Blatt, Menü oder „Mehr“-Blatt und verlässt nicht die Seite; Wischen in ToDos vom linken Rand kollidiert nicht mit der System-Geste; im Planer zwischen Wochen wechseln. ☐
+Q8-H5. _Android, Daumen:_ ⋯ im Modulkopf, ‹ › im Kalender, Kalendertage, Umschalter „Ruhig/Ausführlich“, „Erledigt“ und ± in Vorräten mit dem Daumen treffen: welche verfehlst du? (Grundlage für Paket 11.) ☐

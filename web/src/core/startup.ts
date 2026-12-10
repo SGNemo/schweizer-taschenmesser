@@ -5,6 +5,7 @@ import { runMigrations } from '@/core/modules/migrate';
 import { availableManifests } from '@/core/modules/available';
 import { applyDefaultsEra } from '@/core/focus/defaults';
 import { markFreshDefaults } from '@/core/modules/defaults';
+import { markChangelogReadOnFreshInstall } from '@/core/changelog/freshInstall';
 import { decideFreshStart, ensureSetupState } from '@/core/setup/detect';
 import { startAutomation } from '@/core/automation/start';
 import { startHistory } from '@/core/settings/history';
@@ -39,6 +40,9 @@ export async function initCore(
   await applyDefaultsEra(fresh, (view) => useUiStore.getState().setHomeView(view));
   // The same fresh installation notes its default set of modules (device-local, never a synced row).
   await markFreshDefaults(fresh);
+  // ...and has read the changes of the build it starts with: "Neu" only after an update (QA 8, R3). Not awaited
+  // (the changelog is its own chunk); a failure only leaves the quiet mark on.
+  void markChangelogReadOnFreshInstall(fresh).catch(() => undefined);
   // Decides `dismissed` (installation with data) vs `notStarted` before any module work writes; it takes
   // the answer decided above, as the page may have written entries (a first to-do) since.
   await ensureSetupState(undefined, undefined, !fresh);

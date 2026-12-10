@@ -96,6 +96,8 @@ export function createExchange(side: 'pc' | 'phone' | null): ExchangeService {
       resendFile: (token) => call<string>('exchange_resend', { token }),
       openFile: (token) => call<void>('exchange_open_file', { token }),
       revealFile: (token) => call<void>('exchange_reveal', { token }),
+      readFile: (token) =>
+        call<ArrayBuffer>('exchange_read', { token }).then((bytes) => new Blob([bytes])),
       thumbnail: (token) => thumb('exchange_thumb', token),
       folder: () => call<ExchangeFolder>('exchange_folder'),
       chooseFolder: () => call<'set' | 'refused' | 'cancelled'>('exchange_choose_folder'),

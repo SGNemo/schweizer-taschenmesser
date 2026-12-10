@@ -8,8 +8,9 @@
   flex-direction: column;
   min-width: 0;
   /* The one navigation motion (DESIGN-SPEC § 9): a 120 ms crossfade when the page (router key = module) changes;
-     nothing slides, and lists and cards appear without an entrance of their own (0b-8). */
-  animation: pageCrossfade var(--dur-fast) linear;
+     nothing slides, and lists and cards appear without an entrance of their own (0b-8). The two custom properties
+     are unset except in the Dev-Preview's "Seitenwechsel" comparison (`layout/arrival/devArrival.ts`). */
+  animation: pageCrossfade var(--page-arrive-dur, var(--dur-fast)) var(--page-arrive-ease, linear);
 }
 /* While the frame waits for the page's first read (`layout/firstReadHold`): laid out, not painted. */
 .page[data-held] {

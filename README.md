@@ -41,11 +41,11 @@ Nemo is a set of small modules for everyday life. You turn on what you need in t
 
 | Area | Module | What it does | Status |
 |---|---|---|---|
-| **Plan** | Calendar | Events in month, week and day view | on by default |
-|  | Planner | Spreads your open to-dos over the coming days | on for new installations |
+| **Plan** | Calendar | Events by month, week and day | on by default |
+|  | Planner | Spreads your open to-dos over the coming days, fitted to the time you have and to your deadlines | on for new installations |
 |  | To-dos | Tasks in lists with priorities, due date and subtasks | on by default |
-|  | Habits | Daily and weekly goals with rings | optional |
-|  | Time tracking | Start and stop with one click, projects and clients with colour and hourly rate | optional |
+|  | Habits | Goals to count, daily or weekly | optional |
+|  | Time tracking | Start and stop the clock with one click, per project and client | optional |
 |  | Weather | A page of its own for the weather at your place | on by default |
 |  | Clock | Add places and always see their time | preview |
 |  | Maps & places | Places and routes you need often | preview |
@@ -55,14 +55,14 @@ Nemo is a set of small modules for everyday life. You turn on what you need in t
 |  | Subscriptions | Subscriptions and recurring payments | on by default |
 |  | Budgets & savings goals | Spending limits per category (from Finances) and savings goals with deposits and progress | on for new installations |
 | **Household** | Lists | Shopping, packing lists and checklists | on for new installations |
-|  | Routines | Routines for the day and the household | on for new installations |
+|  | Routines | Recurring routines to tick off, for the day and the household, also taking turns | on for new installations |
 |  | Pantry | What’s in the fridge, the cupboard and the freezer? | optional |
 |  | Fitness | Keep a rough log of training and food | preview |
 | **Knowledge** | Saved | What you still want to look at, read, buy, try out or visit | optional |
-|  | Notes | Notebook with formatted text (Markdown), a fixed scratchpad always at the top, pinning and search | optional |
-|  | Chat | Conversations with the built-in local model or your providers | preview |
+|  | Notes | A notebook with formatting, a fixed scratchpad always at the top, pinning and search | optional |
+|  | Chat | Conversations with an AI | preview |
 |  | Browser | Simple browser with tabs, bookmarks and a private mode | preview, Windows and Android apps only |
-|  | Feeds | Your subscribed feeds (news, blogs, podcasts) in one place, sorted by group | optional |
+|  | Feeds | The news, blogs and podcasts you follow in one place | optional |
 |  | Mail | Inbox, search and reading mail | preview, Windows app only |
 |  | Music | Spotify on one page | preview |
 |  | Device drop | Send notes, links, images and files between phone and PC | preview, Windows and Android apps only |

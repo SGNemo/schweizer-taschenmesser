@@ -26,7 +26,7 @@ export default function ExpiringWidget() {
         }
       : due > 0
         ? { value: due, label: tVault.stateGroups.due, context: tVault.widgetRest(0, total) }
-        : { value: total, label: tVault.figureUnit, context: tVault.widgetEmpty };
+        : { value: total, label: tVault.figureUnit(total), context: tVault.widgetEmpty };
   return (
     <WidgetBody
       loading={!docs}

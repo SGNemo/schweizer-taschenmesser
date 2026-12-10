@@ -12,8 +12,8 @@ import { startSeeded } from './guards';
  * - neighbours side by side are exactly one gap apart;
  * - no hole: in every column two vertically consecutive items are exactly one gap apart (1 px tolerance), also a
  *   card above a heading or a multi-column card;
- * - band ends are flush: the last item of every column ends at the bottom of the grid's last item, and every column
- *   holds an item;
+ * - band ends may stay open (a card is stretched only down to the card below it, never to the band's end): the next
+ *   band's heading sits below the deepest band end (no overlap), and every column holds an item;
  * - no dead space: no card has an empty column directly to its right over its whole height;
  * - the layout survives a resize (1280 → 1920 → 1280), hiding / showing a card, a size change and a height change of
  *   a card (the grid re-packs on ResizeObserver).
@@ -107,9 +107,8 @@ function measure({ unpacked, testId }: { unpacked: boolean; testId: string }): R
     );
     if (!taken) problems.push(`${a.id}: an empty column beside it`);
   }
-  // Per column (sampled at its centre): no hole between consecutive items, flush band end, never empty.
+  // Per column (sampled at its centre): no hole between a card and the card below it, open band ends allowed, never empty.
   let maxEmpty = 0;
-  const lastBottom = Math.max(0, ...items.map((i) => i.bottom));
   const seen = new Set<string>();
   for (let c = 0; c < cols; c++) {
     const x = g.left + c * (colWidth + gap) + colWidth / 2;
@@ -117,6 +116,11 @@ function measure({ unpacked, testId }: { unpacked: boolean; testId: string }): R
     if (stack.length === 0) problems.push(`col ${c}: no item`);
     for (let i = 1; i < stack.length; i++) {
       const hole = stack[i]!.top - stack[i - 1]!.bottom - gap;
+      if (stack[i]!.head) {
+        // a band end: it may stay open, but the heading must not overlap it
+        if (hole < -1) problems.push(`col ${c}: ${stack[i]!.id} overlaps ${stack[i - 1]!.id}`);
+        continue;
+      }
       maxEmpty = Math.max(maxEmpty, hole);
       const key = `${stack[i - 1]!.id}|${stack[i]!.id}`;
       if (Math.abs(hole) > 1 && !seen.has(key)) {
@@ -126,9 +130,6 @@ function measure({ unpacked, testId }: { unpacked: boolean; testId: string }): R
         );
       }
     }
-    const last = stack[stack.length - 1];
-    if (last && Math.abs(last.bottom - lastBottom) > 1)
-      problems.push(`col ${c}: ends ${Math.round(lastBottom - last.bottom)} px short (${last.id})`);
   }
   return { cols, gap, problems, maxHole: Math.round(maxEmpty), maxEmpty: Math.round(maxEmpty) };
 }
@@ -200,7 +201,7 @@ for (const vp of desktops)
       viewport: { width: vp.width, height: vp.height },
       seeded: { scale: 'medium', desktop: true, preview: true },
     });
-    test('no holes, flush band ends, no overlaps, one gap everywhere, no ruled lines', async ({
+    test('no holes, open band ends only, no overlaps, one gap everywhere, no ruled lines', async ({
       page,
     }) => {
       await openView(page, false);
@@ -216,7 +217,7 @@ for (const view of ['calm', 'cockpit'] as const)
   ])
     test.describe(`overview packing – ${view} view ${vp.width}`, () => {
       test.use({ viewport: vp, seeded: { scale: 'medium', desktop: true, preview: true } });
-      test('no holes, flush band ends, no overlaps', async ({ page }) => {
+      test('no holes, open band ends only, no overlaps', async ({ page }) => {
         await openView(page, false, view);
         await check(page, 2, true, view);
       });

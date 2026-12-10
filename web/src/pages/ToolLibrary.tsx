@@ -83,10 +83,7 @@ export function ToolLibrary() {
           stays within its height on the phone with the whole intro. */}
       <ul className={own.figures} aria-label={v3.figures.label} data-testid="tools-figures">
         <li>
-          <strong>{activeIds.length}</strong> {v3.figures.active}
-        </li>
-        <li>
-          <strong>{tools?.all.length ?? 0}</strong> {v3.figures.available}
+          <strong>{activeIds.length}</strong> {v3.figures.ofTotal(tools?.all.length ?? 0)}
         </li>
       </ul>
       <Toolbar>
