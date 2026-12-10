@@ -33,4 +33,4 @@ _[Gesamt-Index](../../MANUAL-TESTS.md)_
 | [Downloads und Torrent](downloads-und-torrent.md) | 17 | ZO-D13–TO-D12 |
 | [Dieser PC](dieser-pc.md) | 50 | PC-A1–DV-V6 |
 | [Werkzeuge](werkzeuge.md) | 7 | Q8-H2 |
-| [Leistung](leistung.md) | 5 |  |
+| [Leistung](leistung.md) | 11 | Q8-H16–Q8-H21 |
