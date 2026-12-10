@@ -661,7 +661,8 @@ export default function TodosPage() {
     clearTimeout(addedCheckTimer.current);
     const seen = latestToastId();
     addedCheckTimer.current = setTimeout(() => {
-      if (latestToastId() !== seen) return;
+      // before the list is shown (Z6) no row can say it yet: no notice then
+      if (latestToastId() !== seen || !settled) return;
       if (!document.querySelector(`[data-row-key="todos:${CSS.escape(created.id)}"]`))
         toast(tTodos.added);
     }, FRESH_CHECK_MS);
@@ -824,7 +825,7 @@ export default function TodosPage() {
     scrolled.current = fresh;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     row.scrollIntoView?.({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
-  }, [fresh, groups]);
+  }, [fresh, groups, settled]);
   useEffect(
     () => () => {
       clearTimeout(freshTimer.current);
