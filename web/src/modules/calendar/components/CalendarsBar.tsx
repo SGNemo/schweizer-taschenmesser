@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { t } from '@/strings';
 import { changeWithUndo, deleteWithUndo } from '@/core/undo/withToast';
 import type { Stored } from '@/core/db/types';
-import { Button, categoryColor, Dialog, Form, FormActions, TextField } from '@/ui';
+import { Button, categoryColor, Dialog, Form, FormActions, Switch, TextField } from '@/ui';
 import { calendarRepo } from '../repo';
 import type { CalendarList } from '../schema';
 import styles from '../routes/calendar.module.css';
@@ -17,14 +17,17 @@ export function useCalendars(): Stored<CalendarList>[] | undefined {
   );
 }
 
+const toggle = (c: Stored<CalendarList>) =>
+  void changeWithUndo(() => calendarRepo.update(c.id, { visible: !c.visible }));
+
 /**
  * Chips to show or hide each named calendar (name + dot, never colour alone) and the dialog that
  * manages them. Nothing is drawn until the first calendar exists; "Kalender verwalten" is in the
- * advanced toolbar.
+ * advanced toolbar. PC only: the phone reaches the dialog from the page menu (QA 8 K1).
  */
 export function CalendarsBar({ advanced }: { advanced: boolean }) {
   const calendars = useCalendars();
-  const [dialog, setDialog] = useState<'list' | { edit: Stored<CalendarList> | null } | null>(null);
+  const [open, setOpen] = useState(false);
   if (!calendars) return null;
   return (
     <>
@@ -36,9 +39,7 @@ export function CalendarsBar({ advanced }: { advanced: boolean }) {
               type="button"
               className={styles.calChip}
               aria-pressed={c.visible}
-              onClick={() =>
-                void changeWithUndo(() => calendarRepo.update(c.id, { visible: !c.visible }))
-              }
+              onClick={() => toggle(c)}
             >
               <span
                 className={styles.calDot}
@@ -51,55 +52,103 @@ export function CalendarsBar({ advanced }: { advanced: boolean }) {
         </div>
       ) : null}
       {advanced ? (
-        <Button variant="ghost" onClick={() => setDialog('list')}>
+        <Button variant="ghost" onClick={() => setOpen(true)}>
           {tCalendar.calendars.manage}
         </Button>
       ) : null}
-      <Dialog
-        open={dialog !== null}
-        onClose={() => setDialog(null)}
-        title={
-          dialog && dialog !== 'list'
-            ? dialog.edit
-              ? tCalendar.calendars.edit
-              : tCalendar.calendars.add
-            : tCalendar.calendars.manage
+      <CalendarsDialog open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+/**
+ * The calendars' dialog: each calendar with its dot and name (the legend of the marks in the grid), a switch to show
+ * it, and its edit form; „Kalender hinzufügen“ below.
+ */
+export function CalendarsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const calendars = useCalendars();
+  const [edit, setEdit] = useState<{ edit: Stored<CalendarList> | null } | null>(null);
+  const close = () => {
+    setEdit(null);
+    onClose();
+  };
+  if (!calendars) return null;
+  return (
+    <Dialog
+      open={open}
+      onClose={close}
+      title={
+        edit
+          ? edit.edit
+            ? tCalendar.calendars.edit
+            : tCalendar.calendars.add
+          : tCalendar.calendars.manage
+      }
+    >
+      {!edit ? (
+        <div className={styles.calManage}>
+          {calendars.length === 0 ? <p>{tCalendar.calendars.empty}</p> : null}
+          <ul className={styles.calList}>
+            {calendars.map((c) => (
+              <li key={c.id}>
+                <span
+                  className={styles.calDot}
+                  style={{ background: categoryColor(c.tone) }}
+                  aria-hidden="true"
+                />
+                <span className={styles.calName}>{c.name}</span>
+                <Switch
+                  label={tCalendar.calendars.show(c.name)}
+                  labelHidden
+                  tone="neutral"
+                  checked={c.visible}
+                  onChange={() => toggle(c)}
+                />
+                <Button variant="ghost" onClick={() => setEdit({ edit: c })}>
+                  {t.actions.edit}
+                </Button>
+              </li>
+            ))}
+          </ul>
+          <Button variant="primary" onClick={() => setEdit({ edit: null })}>
+            {tCalendar.calendars.add}
+          </Button>
+        </div>
+      ) : (
+        <CalendarForm
+          key={edit.edit?.id ?? 'new'}
+          calendar={edit.edit}
+          count={calendars.length}
+          onDone={() => setEdit(null)}
+        />
+      )}
+    </Dialog>
+  );
+}
+
+/**
+ * The quiet line under grid or list while a calendar is hidden (QA 8 K1): the filter never looks as if it were gone.
+ * „Zeigen“ shows every hidden calendar again (undo in the toast).
+ */
+export function HiddenCalendarsLine() {
+  const calendars = useCalendars();
+  const hidden = calendars?.filter((c) => !c.visible) ?? [];
+  if (hidden.length === 0) return null;
+  return (
+    <p className={styles.hiddenLine} data-testid="hidden-calendars">
+      <span>{tCalendar.calendars.hiddenCount(hidden.length)}</span>
+      <span aria-hidden="true">·</span>
+      <Button
+        variant="ghost"
+        onClick={() =>
+          void changeWithUndo(async () => {
+            for (const c of hidden) await calendarRepo.update(c.id, { visible: true });
+          })
         }
       >
-        {dialog === 'list' ? (
-          <div className={styles.calManage}>
-            {calendars.length === 0 ? <p>{tCalendar.calendars.empty}</p> : null}
-            <ul className={styles.calList}>
-              {calendars.map((c) => (
-                <li key={c.id}>
-                  <span
-                    className={styles.calDot}
-                    style={{ background: categoryColor(c.tone) }}
-                    aria-hidden="true"
-                  />
-                  <span>
-                    {c.name} · {c.visible ? tCalendar.calendars.shown : tCalendar.calendars.hidden}
-                  </span>
-                  <Button variant="ghost" onClick={() => setDialog({ edit: c })}>
-                    {t.actions.edit}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-            <Button variant="primary" onClick={() => setDialog({ edit: null })}>
-              {tCalendar.calendars.add}
-            </Button>
-          </div>
-        ) : dialog ? (
-          <CalendarForm
-            key={dialog.edit?.id ?? 'new'}
-            calendar={dialog.edit}
-            count={calendars.length}
-            onDone={() => setDialog('list')}
-          />
-        ) : null}
-      </Dialog>
-    </>
+        {tCalendar.calendars.showAll}
+      </Button>
+    </p>
   );
 }
 

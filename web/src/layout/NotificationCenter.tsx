@@ -137,6 +137,7 @@ export function NotificationCenter() {
           {t.reminder.center.random}
         </Button>
       </div>
+      <p className={styles.hint}>{t.reminder.center.modesHint}</p>
 
       {focused ? (
         <section className={styles.card} aria-label={t.reminder.label} data-testid="center-card">
@@ -227,6 +228,11 @@ export function NotificationCenter() {
           ) : null}
         </>
       )}
+      <p className={styles.settingsLink}>
+        <Link to="/settings/notifications" onClick={close}>
+          {t.reminder.center.settings}
+        </Link>
+      </p>
     </Dialog>
   );
 }

@@ -81,6 +81,10 @@ test.describe('Calm display, capture and finding things again', () => {
 
     await page.getByRole('button', { name: /^Mehr anzeigen · \d+ Karten$/ }).click();
     await expect(page.getByTestId('widget-finance:balance')).toBeVisible();
+    await page
+      .getByRole('group', { name: 'Übersicht' })
+      .getByRole('button', { name: 'Ausführlich' })
+      .click();
     await expect(page.getByTestId('home-calm-more')).toHaveCount(0);
     await page
       .getByRole('group', { name: 'Übersicht' })
@@ -96,6 +100,72 @@ test.describe('Calm display, capture and finding things again', () => {
     await ready(page, '/');
     await expect(page.getByTestId('widget-finance:balance')).toHaveCount(0);
   });
+
+  test('QA 8 T1: „Mehr anzeigen“ opens the other cards in place, closes again, and never sets the view', async ({
+    page,
+  }) => {
+    await ready(page, '/');
+    const more = page.getByTestId('home-calm-more');
+    const toggle = more.getByTestId('home-calm-toggle');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await page.waitForTimeout(1000); // the page has built up
+    const before = await toggle.boundingBox();
+    await toggle.click();
+    await expect(toggle).toHaveText('Weniger anzeigen');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(toggle).toBeFocused();
+    await expect(page.getByTestId('widget-finance:balance')).toBeVisible();
+    // the button did not move, the cards opened below it, and the view is still „Ruhig“ (nothing was stored)
+    const after = await toggle.boundingBox();
+    expect(Math.round(after!.y)).toBe(Math.round(before!.y));
+    expect(await page.evaluate(() => localStorage.getItem('tm-home-view'))).toBeNull();
+    await expect(
+      page.getByRole('group', { name: 'Übersicht' }).getByRole('button', { name: 'Ruhig' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await toggle.click();
+    await expect(toggle).toHaveText(/^Mehr anzeigen · \d+ Karten$/);
+    await expect(page.getByTestId('widget-finance:balance')).toHaveCount(0);
+    // open for the visit only: a reload is closed again
+    await toggle.click();
+    await expect(page.getByTestId('widget-finance:balance')).toBeVisible();
+    await page.reload();
+    await expect(page.getByTestId('widget-todos:next')).toBeVisible();
+    await expect(page.getByTestId('widget-finance:balance')).toHaveCount(0);
+    await expect(page.getByTestId('home-calm-toggle')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  for (const [name, size] of [
+    ['desktop', { width: 1440, height: 900 }],
+    ['phone', { width: 412, height: 915 }],
+  ] as const) {
+    test(`QA 8 T1: the view switch is a 44 px target and a change of view starts at the top (${name})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await ready(page, '/');
+      const group = page.getByRole('group', { name: 'Übersicht' });
+      for (const label of ['Ruhig', 'Ausführlich']) {
+        const box = await group.getByRole('button', { name: label }).boundingBox();
+        expect(box!.height, label).toBeGreaterThanOrEqual(43.5);
+      }
+      await group.getByRole('button', { name: 'Ausführlich' }).click();
+      await expect(page.getByTestId('widget-finance:balance')).toBeVisible();
+      await page.evaluate(() => {
+        document.getElementById('main')?.scrollTo({ top: 600 });
+        window.scrollTo({ top: 600 });
+      });
+      await page.evaluate(() => window.scrollBy(0, 0));
+      await group.getByRole('button', { name: 'Ruhig' }).scrollIntoViewIfNeeded();
+      await group.getByRole('button', { name: 'Ruhig' }).click();
+      await expect
+        .poll(() =>
+          page.evaluate(() =>
+            Math.max(window.scrollY, document.getElementById('main')?.scrollTop ?? 0),
+          ),
+        )
+        .toBe(0);
+    });
+  }
 
   test('inbox: a vague capture lands in the inbox and is sorted one thing at a time', async ({
     page,

@@ -64,6 +64,16 @@ describe('notification centre', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('says what the two buttons do and links to the notification settings (QA 8, W4)', async () => {
+    draw();
+    fireEvent.click(await screen.findByTestId('notification-bell'));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/älteste offene Erinnerung/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('link', { name: 'Benachrichtigungen einstellen' }),
+    ).toHaveAttribute('href', '/settings/notifications');
+  });
+
   it('"Nächste Erinnerung" shows the earliest open one, "Erledigt" answers it', async () => {
     draw();
     fireEvent.click(await screen.findByTestId('notification-bell'));

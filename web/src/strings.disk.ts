@@ -150,8 +150,7 @@ export const deDisk = {
     missing: 'Er ist nicht mehr da oder nicht mehr lesbar.',
     'drive-root': 'Laufwerkswurzeln werden nie gelöscht.',
     'system-folder': 'Er gehört zu Windows oder zu installierten Programmen.',
-    'user-profile':
-      'Es ist ein Benutzerordner (Profil). Öffne ihn und wähle darin einzelne Ordner.',
+    'user-profile': 'Es ist ein Benutzerordner. Öffne ihn und wähle darin einzelne Ordner.',
     'app-data': 'Der Ordner „AppData“ und seine Hauptordner gehören den Programmen.',
     'system-file': 'Es ist eine Systemdatei (Auslagerung, Ruhezustand).',
     'own-app': 'Er gehört zu dieser App (Programm oder Daten) oder enthält sie.',
@@ -940,9 +939,9 @@ export const deDisk = {
     },
     viewInWindows: 'In Windows ansehen',
     profile: {
-      eyebrow: 'Profile',
+      eyebrow: 'Voreinstellungen',
       title: 'Zum Spielen vorbereiten',
-      note: 'Ein Profil zeigt vorher, was es ändert. Was Nemo dabei umstellt, nimmst du mit einem Klick zurück. Nichts wechselt von selbst.',
+      note: 'Eine Voreinstellung zeigt vorher, was sie ändert. Was Nemo dabei umstellt, nimmst du mit einem Klick zurück. Nichts wechselt von selbst.',
       play: {
         name: 'Spielen',
         /** `steps`: the short names of the Windows steps this build has, in this order. */
@@ -981,20 +980,20 @@ export const deDisk = {
       allSet: 'Alles schon so.',
       preview: 'Vorschau',
       lastApplied: (time: string) => `Zuletzt übernommen: ${time}`,
-      undo: 'Profil zurücknehmen',
-      undoLabel: (entry: string) => `Profil zurücknehmen: ${entry}`,
+      undo: 'Voreinstellung zurücknehmen',
+      undoLabel: (entry: string) => `Voreinstellung zurücknehmen: ${entry}`,
       applied: (name: string, n: number) =>
         n === 1
-          ? `Profil „${name}“ übernommen: 1 Änderung.`
-          : `Profil „${name}“ übernommen: ${formatNumber(n)} Änderungen.`,
-      undone: 'Profil zurückgenommen.',
+          ? `Voreinstellung „${name}“ übernommen: 1 Änderung.`
+          : `Voreinstellung „${name}“ übernommen: ${formatNumber(n)} Änderungen.`,
+      undone: 'Voreinstellung zurückgenommen.',
       undoneWindows: 'Was du in Windows umgestellt hast, bleibt so.',
       undoStale: 'Der Energiesparplan wurde inzwischen in Windows geändert. Nemo lässt ihn so.',
       undoNewer:
         'Du hast den Energiesparplan danach noch einmal umgestellt. Nimm zuerst diese Änderung im Verlauf zurück.',
     },
     preview: {
-      title: (name: string) => `Profil „${name}“ – Vorschau`,
+      title: (name: string) => `Voreinstellung „${name}“ – Vorschau`,
       lead: 'Das ändert sich. Du kannst einzelne Punkte abwählen.',
       nemo: 'Nemo stellt um',
       windows: 'Machst du in Windows',
@@ -1074,7 +1073,7 @@ export const deDisk = {
       },
     },
     journal: {
-      profile: (name: string) => `Profil „${name}“ übernommen`,
+      profile: (name: string) => `Voreinstellung „${name}“ übernommen`,
       pointer: (on: boolean) => `Mausbeschleunigung: ${on ? 'Aus → Ein' : 'Ein → Aus'}`,
     },
   },

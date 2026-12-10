@@ -1,5 +1,6 @@
 import type { Strings } from '@/strings';
 import type { CalendarStrings } from '@/strings.calendar';
+import { plural } from '@/core/i18n/format';
 
 export const calendar: Strings['calendar'] & CalendarStrings = {
   dayLabel: (day: string, n: number) =>
@@ -57,6 +58,11 @@ export const calendar: Strings['calendar'] & CalendarStrings = {
     deleteHint: 'Deleting keeps the events; they then belong to no calendar.',
     shown: 'shown',
     hidden: 'hidden',
+    show: (name: string) => `Show ${name}`,
+    hiddenCount: (n: number) =>
+      plural(n, { one: '# calendar hidden', other: '# calendars hidden' }),
+    showAll: 'Show',
+    menu: 'Calendars …',
   },
   weekNoShort: 'Wk',
   agendaEmpty: 'Nothing planned in this period – use “Add an event” to create one.',
@@ -233,6 +239,11 @@ export const calendar: Strings['calendar'] & CalendarStrings = {
     expiry: 'Expired',
   } as Record<string, string>,
   planLink: 'Plan',
+  planMenu: 'View in the planner',
+  yearMenu: 'Year',
+  todayMark: 'today',
+  stripLabel: 'Days of the week',
+  dayCount: (n: number) => plural(n, { one: '# entry', other: '# entries' }),
   external: {
     title: 'External event',
     readOnly: 'This event comes from an external calendar. Change it there; here it is read-only.',

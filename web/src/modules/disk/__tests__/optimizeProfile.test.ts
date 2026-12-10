@@ -178,7 +178,7 @@ const entry = (over: Partial<CareEntry>): CareEntry => ({
 describe('journal lines of package 2', () => {
   it('a profile entry names the profile and the plans; G7 says off/on', () => {
     const e = entry({ profile: 'play', from: BALANCED_PLAN, to: HIGH_PLAN });
-    expect(entryText(e)).toBe('Profil „Spielen“ übernommen');
+    expect(entryText(e)).toBe('Voreinstellung „Spielen“ übernommen');
     expect(profileLine(e, plan(BALANCED_PLAN).options)).toBe(
       'Energiesparplan: Ausbalanciert → Höchstleistung',
     );
@@ -286,7 +286,7 @@ describe('council round 1', () => {
   it('one undo message for rows, card, notice and history', () => {
     expect(undoMessage(null)).toBe(tDisk.history.undoDone);
     expect(undoMessage(null, 'play')).toBe(
-      'Profil zurückgenommen. Was du in Windows umgestellt hast, bleibt so.',
+      'Voreinstellung zurückgenommen. Was du in Windows umgestellt hast, bleibt so.',
     );
     expect(undoMessage('changed-elsewhere', 'play')).toBe(tDisk.opt.profile.undoStale);
     expect(undoMessage('newer-change', 'battery')).toBe(tDisk.opt.profile.undoNewer);

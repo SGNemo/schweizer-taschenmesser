@@ -294,7 +294,7 @@ export const de = {
     close: 'Schließen',
     // Planner day room 4 (L6): a back control while it leads to the plan's day.
     backToPlan: 'Zurück zum Plan',
-    enable: 'Aktivieren',
+    enable: 'Einschalten',
     disable: 'Deaktivieren',
     reload: 'Neu laden',
     update: 'Aktualisieren',
@@ -344,7 +344,10 @@ export const de = {
     devOnly: 'Entwickler',
     pcOnly: 'Nur am PC',
     pcOnlyHint: 'Gibt es in der App für Windows.',
-    pcOnlyAddress: (name: string) => `„${name}“ gibt es nur in der App für Windows.`,
+    appOnlyTitle: 'Nur in der App für Windows',
+    appOnlyTitleBoth: 'Nur in der App für Windows und Android',
+    appOnlyAddress: (name: string) => `„${name}“ gibt es nur in der App, nicht im Browser.`,
+    appOnlyBack: 'Zur Bibliothek',
   },
   settings: {
     title: 'Einstellungen',
@@ -2299,6 +2302,11 @@ export const de = {
       bell: (n: number) => (n === 0 ? 'Erinnerungen' : `Erinnerungen, ${n} offen`),
       next: 'Nächste Erinnerung zeigen',
       random: 'Eine Erinnerung zeigen',
+      /** Under the two buttons: what they do (QA round 8, W4). */
+      modesHint:
+        'Zeigt die älteste offene Erinnerung oder eine beliebige, zum Erledigen oder Verschieben.',
+      /** Link to the settings; the settings page is called „Benachrichtigungen“ (dictionary D4), the panel „Erinnerungen“. */
+      settings: 'Benachrichtigungen einstellen',
       another: 'Noch eine',
       allRead: 'Alle gelesen',
       list: 'Offen',
@@ -2458,6 +2466,7 @@ export const de = {
   },
   homeEdit: {
     showMore: (n: number) => (n === 1 ? 'Mehr anzeigen · 1 Karte' : `Mehr anzeigen · ${n} Karten`),
+    showLess: 'Weniger anzeigen',
     pinStart: 'Karte hinzufügen…',
     pin: (title: string) => `${title} hinzufügen`,
     unpin: (title: string) => `${title} entfernen`,

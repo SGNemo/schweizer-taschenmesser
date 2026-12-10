@@ -365,8 +365,11 @@ test('every money page and the calendar show no amount while "Werte ausblenden" 
     await page.goto(url);
     await expect(page.locator('main h1')).toBeVisible();
     // Wait for the page's data: the head's mask or a row's dots stand once it is read.
-    // The calendar: the invoice's name is there once read (the phone's month grid shows dots, not titles).
-    if (url.startsWith('/calendar')) await expect(main).toContainText('Stadtwerke');
+    // The calendar: the invoice's name is there once read; the phone's month cell holds marks only, no title (QA 8 K1).
+    if (url.startsWith('/calendar'))
+      await expect(
+        main.getByText('Stadtwerke').or(main.getByTestId('month-dots')).first(),
+      ).toBeAttached();
     else await expect(main.getByTestId(/^(sensitive-value|amount-hidden)$/).first()).toBeAttached();
     await expect(main, url).not.toContainText(AMOUNT);
     expect(await main.ariaSnapshot(), url).not.toMatch(AMOUNT);

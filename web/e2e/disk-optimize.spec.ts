@@ -679,7 +679,7 @@ test('settings: a stored value Nemo cannot place is never called the default', a
 
 const HIGH = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c';
 
-test('profile: preview → apply → Verlauf shows the profile line → "Profil zurücknehmen"', async ({
+test('profile: preview → apply → Verlauf shows the profile line → "Voreinstellung zurücknehmen"', async ({
   page,
 }) => {
   await openOptimize(page);
@@ -689,7 +689,7 @@ test('profile: preview → apply → Verlauf shows the profile line → "Profil 
   // Keyboard path: open, Esc, focus back on "Vorschau".
   await preview.focus();
   await page.keyboard.press('Enter');
-  const dialog = page.getByRole('dialog', { name: 'Profil „Spielen“ – Vorschau' });
+  const dialog = page.getByRole('dialog', { name: 'Voreinstellung „Spielen“ – Vorschau' });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('heading', { name: /Vorschau/ })).toBeFocused();
   await page.keyboard.press('Escape');
@@ -704,44 +704,44 @@ test('profile: preview → apply → Verlauf shows the profile line → "Profil 
     await page.evaluate(() => (globalThis as { __tmCareTools?: string[] }).__tmCareTools),
   ).toEqual(['gamingCaptures']);
   await dialog.getByRole('button', { name: '1 Änderung übernehmen' }).click();
-  await expect(page.getByText('Profil „Spielen“ übernommen: 1 Änderung.')).toBeVisible();
+  await expect(page.getByText('Voreinstellung „Spielen“ übernommen: 1 Änderung.')).toBeVisible();
   await expect(preview).toBeFocused();
   await expect(page.getByTestId('tweak-powerPlan').getByRole('combobox')).toHaveValue(HIGH);
   await expect(card.getByText(/^Zuletzt übernommen: /)).toBeVisible();
 
   await openTab(page, 'Verlauf', 'Bereich');
   const history = page.getByRole('list', { name: 'Verlauf' });
-  await expect(history).toContainText('Profil „Spielen“ übernommen');
+  await expect(history).toContainText('Voreinstellung „Spielen“ übernommen');
   await expect(history).toContainText('Energiesparplan: Ausbalanciert → Höchstleistung');
   await openTab(page, 'Optimieren', 'Bereich');
   await page
     .getByRole('article', { name: 'Spielen' })
-    .getByRole('button', { name: 'Profil zurücknehmen' })
+    .getByRole('button', { name: 'Voreinstellung zurücknehmen' })
     .click();
   await expect(
-    page.getByText('Profil zurückgenommen. Was du in Windows umgestellt hast, bleibt so.'),
+    page.getByText('Voreinstellung zurückgenommen. Was du in Windows umgestellt hast, bleibt so.'),
   ).toBeVisible();
   await expect(page.getByTestId('tweak-powerPlan').getByRole('combobox')).toHaveValue(BALANCED);
   await expect(
     page
       .getByRole('article', { name: 'Spielen' })
-      .getByRole('button', { name: 'Profil zurücknehmen' }),
+      .getByRole('button', { name: 'Voreinstellung zurücknehmen' }),
   ).toHaveCount(0);
 });
 
-test('profile: a newer plan change refuses "Profil zurücknehmen" with its own words', async ({
+test('profile: a newer plan change refuses "Voreinstellung zurücknehmen" with its own words', async ({
   page,
 }) => {
   await openOptimize(page);
   const card = page.getByRole('article', { name: 'Spielen' });
   await card.getByRole('button', { name: 'Vorschau' }).click();
   await page.getByRole('button', { name: '1 Änderung übernehmen' }).click();
-  await expect(card.getByRole('button', { name: 'Profil zurücknehmen' })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Voreinstellung zurücknehmen' })).toBeVisible();
   const plan = page.getByTestId('tweak-powerPlan');
   await plan.getByRole('combobox').selectOption(SAVER);
   await plan.getByRole('button', { name: 'Übernehmen: Energiesparplan' }).click();
   await expect(page.getByText('Energiesparplan: Energiesparmodus.', { exact: true })).toBeVisible();
-  await card.getByRole('button', { name: 'Profil zurücknehmen' }).click();
+  await card.getByRole('button', { name: 'Voreinstellung zurücknehmen' }).click();
   await expect(
     page.getByText('Du hast den Energiesparplan danach noch einmal umgestellt.', { exact: false }),
   ).toBeVisible();
@@ -758,7 +758,7 @@ test('profile: without "Höchstleistung" the preview shows the fallback and "Fer
   const card = page.getByRole('article', { name: 'Spielen' });
   await expect(card).toContainText('4 Hinweise');
   await card.getByRole('button', { name: 'Vorschau' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Profil „Spielen“ – Vorschau' });
+  const dialog = page.getByRole('dialog', { name: 'Voreinstellung „Spielen“ – Vorschau' });
   await expect(dialog).toContainText('Dieser PC hat keinen Plan „Höchstleistung“.');
   await expect(dialog.getByRole('checkbox')).toHaveCount(0);
   await dialog.getByRole('button', { name: /^Öffnen: Dieser PC hat keinen Plan/ }).click();

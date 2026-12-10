@@ -11,7 +11,7 @@ import type { CalendarItem } from '@/core/modules/types';
 import { useWeekStart } from '@/core/settings/core';
 import { useSettings } from '@/core/settings/settings';
 import { newDraftParams } from '../newParams';
-import { addDaysStr, DATE_RE, eachDay, isoWeekday, today } from '@/core/time/dates';
+import { addDaysStr, DATE_RE, eachDay, formatDay, isoWeekday, today } from '@/core/time/dates';
 import { useModuleStates } from '@/core/modules/activation';
 import { t } from '@/strings';
 import {
@@ -26,11 +26,18 @@ import {
   useAdvancedMenuItem,
   useOpenParam,
   useOverflowMark,
+  type RowMenuItem,
   useSplitView,
 } from '@/ui';
 import { Agenda } from '../components/Agenda';
 import { AgendaView } from '../components/AgendaView';
-import { CalendarsBar } from '../components/CalendarsBar';
+import {
+  CalendarsBar,
+  CalendarsDialog,
+  HiddenCalendarsLine,
+  useCalendars,
+} from '../components/CalendarsBar';
+import { useCalendarPhone } from '../components/phone';
 import { YearView } from '../components/YearView';
 import type { Slot } from '../dragMath';
 import { holidayMap, type HolidayRegion } from '../holidays';
@@ -38,18 +45,21 @@ import { EventEditor, type EventTarget } from '../components/EventEditor';
 import { ExternalDetail } from '../components/ExternalDetail';
 import { NextEventLine } from '../components/NextEventLine';
 import { RemindersTab } from '../components/RemindersTab';
-import { DayView, MonthView, WeekView } from '../components/Views';
+import { DayView, MonthView, WeekStrip, WeekView } from '../components/Views';
 import { isReminder } from '../reminders';
 import { eventRepo } from '../repo';
 import { settings } from '../settings';
 import {
   eventIdOf,
   isView,
+  phoneView,
   rangeFor,
   shiftDate,
   viewTitle,
   VIEWS,
+  phoneTitle,
   type CalendarView,
+  type PhoneView,
 } from '../views';
 import styles from './calendar.module.css';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
@@ -76,6 +86,9 @@ const VIEW_LABEL: Record<CalendarView, string> = {
 /** The view switcher's „Plan“ entry: a link to the planner's board, never a sixth view (CONCEPT §5). */
 const PLAN_LINK = 'plan' as const;
 
+/** The phone's three views (QA 8 K1); the year is a page-menu entry until K2. */
+const PHONE_VIEWS = ['month', 'week', 'agenda'] as const;
+
 export default function CalendarPage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -97,6 +110,10 @@ export default function CalendarPage() {
     [onReminders],
   );
   const plannerOn = useModuleStates()?.planner === true;
+  // QA 8 K1: below 40 rem of page the phone layout applies (three views, whole cells, the week strip).
+  const phone = useCalendarPhone();
+  const calendars = useCalendars();
+  const [calendarsOpen, setCalendarsOpen] = useState(false);
 
   const rawView = params.get('view');
   const view: CalendarView | null = isView(rawView)
@@ -104,9 +121,11 @@ export default function CalendarPage() {
     : prefs
       ? ((prefs as { defaultView?: string }).defaultView as CalendarView)
       : null;
+  // What is shown: on the phone `day` is „Woche“ with that day chosen; the URL keeps its own value.
+  const shown: CalendarView | null = view && phone ? phoneView(view) : view;
   const rawDate = params.get('date');
   const date = rawDate && DATE_RE.test(rawDate) ? rawDate : today();
-  const range = rangeFor(view ?? 'month', date, weekStart);
+  const range = rangeFor(shown ?? 'month', date, weekStart);
   const items = useCalendarItems(range);
   const region = ((prefs as { holidayRegion?: HolidayRegion } | null)?.holidayRegion ??
     'off') as HolidayRegion;
@@ -177,7 +196,7 @@ export default function CalendarPage() {
     `${view}|${params.get('tab')}|${plannerOn}|${advanced}|${VIEWS.map((v) => VIEW_LABEL[v]).join('|')}`,
   );
 
-  if (!view) return null;
+  if (!view || !shown) return null;
   const list = (items ?? []).filter((i) => !forPerson || i.personId === forPerson);
   const tab = params.get('tab') === 'reminders' ? 'reminders' : 'calendar';
   const pickTab = (next: string) => {
@@ -226,6 +245,36 @@ export default function CalendarPage() {
     );
   }
 
+  const toPlanner = () => {
+    const monday = addDaysStr(date, 1 - isoWeekday(date));
+    void navigate(`/planner?week=${monday}`);
+  };
+  // Phone: what the toolbar no longer holds is in the page menu („Plan“, the year until K2, the calendars).
+  const phoneItems: RowMenuItem[] = phone
+    ? [
+        { id: 'year', label: tCalendar.yearMenu, onSelect: () => go({ view: 'year' }) },
+        ...(plannerOn ? [{ id: 'planner', label: tCalendar.planMenu, onSelect: toPlanner }] : []),
+        ...((calendars?.length ?? 0) > 0 || advanced
+          ? [
+              {
+                id: 'calendars',
+                label: tCalendar.calendars.menu,
+                onSelect: () => setCalendarsOpen(true),
+              },
+            ]
+          : []),
+      ]
+    : [];
+  // „Heute“ on the phone only while the shown period does not hold today (FOCUS 9: nothing that says nothing).
+  const now = today();
+  const holdsToday =
+    shown === 'month'
+      ? date.slice(0, 7) === now.slice(0, 7)
+      : shown === 'year'
+        ? date.slice(0, 4) === now.slice(0, 4)
+        : range.from <= now && now <= range.to;
+  const dayList = list.filter((i) => i.date === date);
+
   return (
     <>
       <PageHeader title={tCalendar.title} views={tabs} besideContent>
@@ -236,70 +285,108 @@ export default function CalendarPage() {
           <Icon name="plus" size={18} />
           {tCalendar.newEvent}
         </PageAction>
-        <StartDataMenu moduleId="calendar" items={[advancedItem]} />
+        <StartDataMenu moduleId="calendar" items={[...phoneItems, advancedItem]} />
       </PageHeader>
       <NextEventLine />
       <NowStrip modules={['calendar']} />
 
       <PersonFilter usedIds={(items ?? []).flatMap((i) => (i.personId ? [i.personId] : []))} />
-      <div className={styles.toolbar}>
-        <div className={styles.navBtns}>
-          <IconButton
-            label={tCalendar.prev}
-            onClick={() => go({ date: shiftDate(view, date, -1) })}
-          >
-            <span aria-hidden="true">‹</span>
-          </IconButton>
-          <Button variant="ghost" onClick={() => go({ date: today() })}>
-            {tCalendar.today}
-          </Button>
-          <IconButton label={tCalendar.next} onClick={() => go({ date: shiftDate(view, date, 1) })}>
-            <span aria-hidden="true">›</span>
-          </IconButton>
+      {phone ? (
+        <div className={styles.phoneBar}>
+          <div className={styles.phoneNav}>
+            <IconButton
+              label={tCalendar.prev}
+              onClick={() => go({ date: shiftDate(shown, date, -1) })}
+            >
+              <span aria-hidden="true">‹</span>
+            </IconButton>
+            <h2 className={`${styles.title} ${styles.phoneTitle}`} aria-live="polite">
+              {phoneTitle(shown as PhoneView, date, weekStart, tCalendar.weekNoShort)}
+            </h2>
+            <IconButton
+              label={tCalendar.next}
+              onClick={() => go({ date: shiftDate(shown, date, 1) })}
+            >
+              <span aria-hidden="true">›</span>
+            </IconButton>
+          </div>
+          <div className={styles.phoneViews}>
+            <Segmented<PhoneView>
+              label={tCalendar.view}
+              value={shown as PhoneView}
+              options={PHONE_VIEWS.map((v) => ({ value: v, label: VIEW_LABEL[v] }))}
+              onChange={(v) => go({ view: v })}
+            />
+            {holdsToday ? null : (
+              <Button variant="ghost" onClick={() => go({ date: today() })}>
+                {tCalendar.today}
+              </Button>
+            )}
+          </div>
         </div>
-        <h2 className={styles.title} aria-live="polite">
-          {viewTitle(view, date, weekStart)}
-        </h2>
-        {/* U25: views and calendar chips share one row; on the phone it scrolls sideways as a whole. */}
-        <div ref={viewRow} className={styles.viewRow}>
-          <Segmented<CalendarView | typeof PLAN_LINK>
-            label={tCalendar.view}
-            value={view}
-            options={[
-              ...VIEWS.map((v) => ({ value: v, label: VIEW_LABEL[v] })),
-              ...(plannerOn ? [{ value: PLAN_LINK, label: tCalendar.planLink }] : []),
-            ]}
-            onChange={(v) => {
-              if (v !== PLAN_LINK) return go({ view: v });
-              const monday = addDaysStr(date, 1 - isoWeekday(date));
-              void navigate(`/planner?week=${monday}`);
-            }}
-          />
-          <CalendarsBar advanced={advanced} />
+      ) : (
+        <div className={styles.toolbar}>
+          <div className={styles.navBtns}>
+            <IconButton
+              label={tCalendar.prev}
+              onClick={() => go({ date: shiftDate(view, date, -1) })}
+            >
+              <span aria-hidden="true">‹</span>
+            </IconButton>
+            <Button variant="ghost" onClick={() => go({ date: today() })}>
+              {tCalendar.today}
+            </Button>
+            <IconButton
+              label={tCalendar.next}
+              onClick={() => go({ date: shiftDate(view, date, 1) })}
+            >
+              <span aria-hidden="true">›</span>
+            </IconButton>
+          </div>
+          <h2 className={styles.title} aria-live="polite">
+            {viewTitle(view, date, weekStart)}
+          </h2>
+          {/* U25: views and calendar chips share one row; on the phone it scrolls sideways as a whole. */}
+          <div ref={viewRow} className={styles.viewRow}>
+            <Segmented<CalendarView | typeof PLAN_LINK>
+              label={tCalendar.view}
+              value={view}
+              options={[
+                ...VIEWS.map((v) => ({ value: v, label: VIEW_LABEL[v] })),
+                ...(plannerOn ? [{ value: PLAN_LINK, label: tCalendar.planLink }] : []),
+              ]}
+              onChange={(v) => {
+                if (v !== PLAN_LINK) return go({ view: v });
+                const monday = addDaysStr(date, 1 - isoWeekday(date));
+                void navigate(`/planner?week=${monday}`);
+              }}
+            />
+            <CalendarsBar advanced={advanced} />
+          </div>
         </div>
-      </div>
+      )}
 
       <div className={styles.body}>
         <SplitView
-          enabled={split && view !== 'agenda'}
+          enabled={split && shown !== 'agenda'}
           asideLabel={t.calendar.agenda}
           aside={<Agenda date={date} onOpenItem={(i) => void openItem(i)} />}
         >
-          {view === 'year' ? (
+          {shown === 'year' ? (
             <YearView
               date={date}
               items={list}
               holidays={holidays}
               onPickDay={(d) => go({ view: 'day', date: d })}
             />
-          ) : view === 'agenda' ? (
+          ) : shown === 'agenda' ? (
             <AgendaView
               items={list}
               holidays={holidays}
               onOpenItem={(i) => void openItem(i)}
               onAdd={() => setTarget({ draft: { startDate: date } })}
             />
-          ) : view === 'month' ? (
+          ) : shown === 'month' ? (
             <MonthView
               date={date}
               items={list}
@@ -307,6 +394,29 @@ export default function CalendarPage() {
               onPickDay={(d) => go({ view: 'day', date: d })}
               onOpenItem={(i) => void openItem(i)}
             />
+          ) : phone && shown === 'week' ? (
+            <>
+              <WeekStrip
+                days={eachDay(range.from, range.to)}
+                date={date}
+                items={list}
+                holidays={holidays}
+                onPickDay={(d) => go({ date: d })}
+              />
+              <h3 className={styles.stripHead}>
+                <span>{formatDay(date, 'EEEE, d. MMMM')}</span>
+                {/* An empty day says so once, in the list's empty state below. */}
+                {dayList.length > 0 ? (
+                  <span className={styles.muted}> · {tCalendar.dayCount(dayList.length)}</span>
+                ) : null}
+              </h3>
+              <DayView
+                date={date}
+                items={dayList}
+                onOpenItem={(i) => void openItem(i)}
+                onAdd={(d) => setTarget({ draft: { startDate: d } })}
+              />
+            </>
           ) : view === 'week' ? (
             <WeekView
               days={eachDay(range.from, range.to)}
@@ -332,7 +442,11 @@ export default function CalendarPage() {
             />
           )}
         </SplitView>
+        {phone ? <HiddenCalendarsLine /> : null}
       </div>
+      {phone ? (
+        <CalendarsDialog open={calendarsOpen} onClose={() => setCalendarsOpen(false)} />
+      ) : null}
 
       <EventEditor
         target={openTarget}
