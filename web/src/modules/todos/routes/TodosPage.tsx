@@ -568,6 +568,11 @@ export default function TodosPage() {
   const [shown, setShown] = useState(false);
   const settled = shown || settledNow || waitedOut;
   if (settled && !shown) setShown(true);
+  // read when the "added" check fires, not when the task was added (the list may come in between)
+  const settledRef = useRef(settled);
+  useEffect(() => {
+    settledRef.current = settled;
+  });
   const planOf = useMemo(
     () =>
       (x: StoredTask): PlanState =>
@@ -663,7 +668,7 @@ export default function TodosPage() {
     const seen = latestToastId();
     addedCheckTimer.current = setTimeout(() => {
       // before the list is shown (Z6) no row can say it yet: no notice then
-      if (latestToastId() !== seen || !settled) return;
+      if (latestToastId() !== seen || !settledRef.current) return;
       if (!document.querySelector(`[data-row-key="todos:${CSS.escape(created.id)}"]`))
         toast(tTodos.added);
     }, FRESH_CHECK_MS);
