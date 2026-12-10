@@ -91,7 +91,8 @@ test.describe('Calendar polish (UI round 6)', () => {
   }) => {
     await page.setViewportSize({ width: 412, height: 915 });
     await fill(page);
-    await page.goto('/calendar?view=week&date=2026-11-03');
+    // QA 8 K1: the phone's week lists the chosen day under the strip – the long entry's day.
+    await page.goto('/calendar?view=week&date=2026-11-04');
     const row = page.locator('main li').filter({ hasText: LONG }).first();
     const title = row.getByText(LONG);
     const time = row.getByText('Ganztägig');
