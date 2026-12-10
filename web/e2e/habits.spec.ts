@@ -6,14 +6,15 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('Habits (plan group, new module)', () => {
-  test('the water habit from the template: +1 counts a glass, the reminder window is set', async ({
+  test('the water habit from the template: +1 counts a glass, no reminder by default', async ({
     page,
   }) => {
     await enable(page, 'habits');
     await page.goto('/habits?new=1');
     const dialog = page.getByRole('dialog', { name: 'Gewohnheit eintragen' });
     await dialog.getByRole('button', { name: 'Wasser trinken' }).click();
-    await expect(dialog.getByLabel('Erinnerung')).toHaveValue('window');
+    // QA 8 H12: the template sets no reminder window; it is switched on at „Erinnerung“.
+    await expect(dialog.getByLabel('Erinnerung')).toHaveValue('off');
     await dialog.getByRole('button', { name: /^(Speichern|.+ eintragen)$/ }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
