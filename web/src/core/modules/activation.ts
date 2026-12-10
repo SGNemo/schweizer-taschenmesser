@@ -7,7 +7,7 @@ import { isSafeMode } from '@/core/safemode/safeMode';
 import { runMigrations } from './migrate';
 import { availableManifests } from '@/core/modules/available';
 import {
-  defaultsNoted,
+  defaultsHeld,
   loadDefaultsOverlay,
   NO_OVERLAY,
   putBackIntoDefaults,
@@ -117,7 +117,8 @@ export async function loadStoredModuleState(
  * routes are built from these states, and states without the set would send a first `/planner` to the library.
  */
 export function useModuleStates(): ModuleStates | undefined {
-  return useSharedLiveQuery('moduleStates', () => loadModuleStates(), defaultsNoted);
+  const held = defaultsHeld();
+  return useSharedLiveQuery('moduleStates', () => loadModuleStates(), held && (() => held));
 }
 
 export async function enableModule(

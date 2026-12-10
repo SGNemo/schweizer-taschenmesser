@@ -26,7 +26,7 @@ import {
   CURRENT_DEFAULTS_VERSION,
   DEFAULTS_OFF_KEY,
   DEFAULTS_VERSION_KEY,
-  defaultsNoted,
+  defaultsHeld,
   holdDefaults,
   markFreshDefaults,
 } from './defaults';
@@ -379,15 +379,17 @@ describe('default set of a fresh installation', () => {
     expect(await meta(db, DEFAULTS_VERSION_KEY)).toBeUndefined();
   });
 
-  it('Z9: the live states wait for the start to note the set; without a start the gate is open', async () => {
-    await expect(defaultsNoted()).resolves.toBeUndefined();
+  it('Z9: the live states wait while the start holds the gate; nobody holding it, nothing waits', async () => {
+    expect(defaultsHeld()).toBeUndefined();
     const release = holdDefaults();
+    const gate = defaultsHeld();
     let noted = false;
-    void defaultsNoted().then(() => (noted = true));
+    void gate?.then(() => (noted = true));
     await Promise.resolve();
     expect(noted).toBe(false);
     release();
-    await defaultsNoted();
+    await gate;
     expect(noted).toBe(true);
+    expect(defaultsHeld()).toBeUndefined();
   });
 });
