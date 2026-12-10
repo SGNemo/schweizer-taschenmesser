@@ -12,11 +12,12 @@ import { usePageActionStore } from '@/core/shell/pageAction';
 import { BottomNav, BOTTOM_AREA_SLOTS, moreHolds } from './BottomNav';
 import { MoreSheet } from './MoreSheet';
 import { Sidebar } from './Sidebar';
+import type * as NavPreload from './navPreload';
 
 // The side bar's preload (QA round 8, Z4) is watched, not run: jsdom would import the real pages.
 const preload = vi.hoisted(() => ({ paths: [] as string[], idle: [] as string[][] }));
 vi.mock('./navPreload', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./navPreload')>()),
+  ...(await importOriginal<typeof NavPreload>()),
   preloadPath: (p: string) => void preload.paths.push(p),
   preloadPathsWhenIdle: (paths: readonly string[]) => {
     preload.idle.push([...paths]);
