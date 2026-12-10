@@ -230,6 +230,12 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // „Mehr anzeigen“ in „Ruhig“ (QA 8 D1, R1): the other cards open below the button for this visit – not stored, not
   // synced, and it never writes the view (only the switch on the page does). A reload is „Ruhig“ closed again.
   const [more, setMore] = useState(false);
+  // whatever changes the view (the switch, the settings, a reset) closes it again
+  const [moreFor, setMoreFor] = useState(homeView);
+  if (moreFor !== homeView) {
+    setMoreFor(homeView);
+    setMore(false);
+  }
   const expanded = calm && more;
   // „Noch einzurichten“ (QA round 7 H1): widgets that say they are not set up yet (`WidgetDef.setup`) stand in one row
   // under the cards instead of as an empty card – on the overview outside the edit mode; the cockpit keeps its cards.
@@ -387,7 +393,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     (e) =>
       e.moduleId === 'weather' &&
       !layout.hidden.includes(e.key) &&
-      (!calmView || more || isCalmVisible(e.key, layout, available)),
+      (!calmView || expanded || isCalmVisible(e.key, layout, available)),
   );
   // Build-up in grid order (decision "Overview builds up in grid order"): first as many cards as the grid has
   // columns, once "Jetzt wichtig" and the agenda stand; when those show, all others mount and show together once
@@ -455,7 +461,6 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     grouped ? styles.sectioned : '',
     cockpit && layout.dense ? styles.dense : '',
     calm && (expanded ? calmLead.length : shown.length) === 1 ? styles.single : '',
-    expanded ? styles.opened : '',
   ].join(' ');
   // The frame's rows of layout steps (`Home.module.css`): the calm view's reading column, the dense cockpit's or the
   // standard ones.
@@ -483,7 +488,6 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // A change of view starts at the top of the page (QA 8 D1): the other view is another page.
   function changeView(view: (typeof HOME_VIEWS)[number]) {
     setHomeView(view);
-    setMore(false);
     document.getElementById('main')?.scrollTo({ top: 0 });
     window.scrollTo({ top: 0 });
   }
@@ -686,18 +690,24 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
 
       {states && availableManifests().every((m) => !states[m.id]) ? (
         // Empty states of the overview: the motif, one sentence and one verb (the next step).
-        <EmptyState title={t.home.emptyTitle} testId="home-empty">
-          <p>{t.home.emptyText}</p>
-          <Button variant="primary" onClick={() => void navigate('/library')}>
-            {t.home.toLibrary}
-          </Button>
-        </EmptyState>
+        <>
+          {cockpit ? null : <ChecklistCard />}
+          <EmptyState title={t.home.emptyTitle} testId="home-empty">
+            <p>{t.home.emptyText}</p>
+            <Button variant="primary" onClick={() => void navigate('/library')}>
+              {t.home.toLibrary}
+            </Button>
+          </EmptyState>
+        </>
       ) : states && entries.length === 0 ? (
-        <EmptyState title={t.home.noWidgets} testId="home-no-cards">
-          <Button variant="primary" onClick={() => void navigate('/library')}>
-            {t.home.toLibrary}
-          </Button>
-        </EmptyState>
+        <>
+          {cockpit ? null : <ChecklistCard />}
+          <EmptyState title={t.home.noWidgets} testId="home-no-cards">
+            <Button variant="primary" onClick={() => void navigate('/library')}>
+              {t.home.toLibrary}
+            </Button>
+          </EmptyState>
+        </>
       ) : (
         <DndContext
           sensors={sensors}
