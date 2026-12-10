@@ -111,6 +111,9 @@
 }
 .toast {
   display: flex;
+  /* A long message or a long word moves the buttons to a line of their own instead of pushing „Schließen“ out of the
+     window (QA 8 T9-17, 360 px). */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -122,9 +125,15 @@
   animation: rise var(--dur-slow) var(--ease-out);
 }
 .toastText {
-  flex: 1;
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
   /* A second line (the planner's overload figure) stays a line of its own. */
   white-space: pre-line;
+}
+/* On a line of their own the buttons stay at the right, as beside the text. */
+.toastText + .toastAction {
+  margin-left: auto;
 }
 .toastAction {
   background: none;
