@@ -87,42 +87,35 @@ const noPreload = (): boolean =>
   typeof window !== 'undefined' &&
   Boolean((window as unknown as { __tmNoPreload?: boolean }).__tmNoPreload);
 
-let firstPage: Promise<OverviewCard[]> | undefined;
+let started: Promise<unknown> | undefined;
 
-/** The overview's first-page cards, read once per page load (module states, saved layout, view, folds). */
-const firstPageOnce = (): Promise<OverviewCard[]> =>
-  (firstPage ??= Promise.all([loadModuleStates(), loadLayout(HOME_SCOPE)])
+/**
+ * Starts loading the code of the overview's first page, once per page load; later calls get the same promise. Never
+ * fails: a file that cannot load is asked for again by the card itself.
+ */
+export function preloadOverview(): Promise<unknown> {
+  if (noPreload()) return Promise.resolve();
+  started ??= Promise.all([loadModuleStates(), loadLayout(HOME_SCOPE)])
     .then(([states, layout]) => {
       const ui = useUiStore.getState();
-      return firstPageCards(cardsOf(states), layout, {
+      const cards = firstPageCards(cardsOf(states), layout, {
         view: ui.homeView,
         showPreview: ui.showPreview,
         phone: !window.matchMedia(WIDE_QUERY).matches,
         folds: readSectionState(),
       });
-    })
-    .catch(() => []));
-
-/**
- * Starts loading the code of the overview's first page (with `first`, of its first cards only); a card whose code is
- * already loading is not asked again (`core/modules/lazy.ts`). Never fails: a file that cannot load is asked for again
- * by the card itself.
- */
-export function preloadOverview(first?: number): Promise<unknown> {
-  if (noPreload()) return Promise.resolve();
-  return firstPageOnce().then((cards) =>
-    Promise.all(
-      cards
-        .slice(0, first)
-        .flatMap((c) => [
+      return Promise.all(
+        cards.flatMap((c) => [
           preloadComponent(c.widget.component),
           ...(c.widget.headAction ? [preloadComponent(c.widget.headAction)] : []),
         ]),
-    ),
-  );
+      );
+    })
+    .catch(() => undefined);
+  return started;
 }
 
 /** Tests: forget the started preload. */
 export function resetOverviewPreload(): void {
-  firstPage = undefined;
+  started = undefined;
 }
