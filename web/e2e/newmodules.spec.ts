@@ -137,7 +137,7 @@ test('pantry: without the lists module the hand-over says so and offers to switc
   await expect(page.getByText('an die Einkaufsliste gesendet')).toHaveCount(0);
 
   // One tap switches the module on and sends the entry that had nowhere to go.
-  await page.getByRole('button', { name: 'Aktivieren' }).click();
+  await page.getByRole('button', { name: 'Einschalten' }).click();
   await expect(page.getByText('an die Einkaufsliste gesendet')).toBeVisible();
   await page.goto('/lists');
   await expect(page.getByRole('checkbox', { name: 'Butter' })).toBeVisible();

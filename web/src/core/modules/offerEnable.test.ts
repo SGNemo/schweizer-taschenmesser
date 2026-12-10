@@ -19,7 +19,7 @@ describe('offerEnableModule', () => {
     offerEnableModule('lists', 'Dafür braucht es „Listen“.', then);
     const [toast] = useUiStore.getState().toasts;
     expect(toast).toMatchObject({ message: 'Dafür braucht es „Listen“.' });
-    expect(toast!.action?.label).toBe('Aktivieren');
+    expect(toast!.action?.label).toBe('Einschalten');
     expect((await loadModuleStates()).lists).not.toBe(true);
 
     toast!.action!.run();

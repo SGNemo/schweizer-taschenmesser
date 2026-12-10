@@ -373,6 +373,12 @@ describe('bottom navigation', () => {
       kind: 'module',
     });
     todos.view.unmount();
+    // The planner's action takes a sentence, no noun: "Neu: Planer", never "Neu: Ding" (QA round 8, N4).
+    usePageActionStore.getState().set({ short: 'Ding', disabled: false, run: () => ran++ });
+    const planner = plusOn('/planner');
+    expect(planner).toMatchObject({ name: t.nav.plusModule(t.planner.meta.name), kind: 'page' });
+    planner.view.unmount();
+    usePageActionStore.getState().set(undefined);
     // The vault's password page offers no quick-add entry: there the plus is the plain quick capture.
     expect(plusOn('/accounts')).toMatchObject({ name: t.nav.plusCapture, kind: 'capture' });
   });
