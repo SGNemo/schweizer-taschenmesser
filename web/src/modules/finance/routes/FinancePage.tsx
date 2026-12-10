@@ -1,7 +1,8 @@
 import { NowStrip } from '@/core/modules/NowStrip';
 import { useMoneyRows } from '@/core/modules/contributions';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
+import { useModuleStates } from '@/core/modules/activation';
 import { useAdvanced } from '@/core/settings/comfort';
 import { DEFAULT_CURRENCY } from '@/core/money';
 import { formatMonth, addMonthsToMonth, monthOf, today } from '@/core/time/dates';
@@ -141,6 +142,7 @@ export default function FinancePage() {
   // Accounts and categories are set up once: they live in the Erweitert view, unless the user
   // already has more than the defaults (or is on that tab, e.g. from a link).
   const [advanced] = useAdvanced('finance');
+  const moduleStates = useModuleStates();
   const hasMoreAccounts = (data?.accounts.length ?? 0) > 1;
   const hasOwnCategories = (data?.categories ?? []).some((c) => !DEFAULT_CATEGORY_IDS.has(c.id));
   const tabs = TABS.filter((k) =>
@@ -513,96 +515,112 @@ export default function FinancePage() {
         <CurrencyContext.Provider value={currency}>
           {/* Wide pages. Overview: the month's bookings sit next to it instead of a tab away. Buchungen: the list at
               the page width, the picked booking in the panel (master–detail). */}
-          <SplitView
-            enabled={
-              wideScreen &&
-              ((tab === 'overview' && period === 'month' && !firstUse) ||
-                (tab === 'transactions' && detail !== undefined))
-            }
-            asideLabel={
-              tab === 'transactions' ? t.finance.ext.detail.label : tFinance.tabs.transactions
-            }
-            // Beside "Monat" the month's bookings scroll with the page; the last one is never cut (ANALYSIS §3).
-            flow={tab === 'overview'}
-            aside={
-              tab === 'transactions' && detail ? (
-                <TransactionDetail
-                  tx={detail}
-                  data={view}
-                  onEdit={() => setTarget(detail)}
-                  onClose={() => setPicked(null)}
-                />
-              ) : (
-                <section aria-label={tFinance.tabs.transactions}>
-                  <h2 className={styles.asideTitle}>{tFinance.tabs.transactions}</h2>
-                  <TransactionsTab data={view} month={month} onOpen={setTarget} />
-                </section>
-              )
-            }
-          >
-            {tab === 'overview' && period === 'month' ? (
-              firstUse ? (
-                // B6: nothing booked yet: no row of zeros and no flat curve, one sentence and one verb.
+          <div className={styles.monthSplit} data-tab={tab}>
+            <SplitView
+              enabled={
+                wideScreen &&
+                ((tab === 'overview' && period === 'month' && !firstUse) ||
+                  (tab === 'transactions' && detail !== undefined))
+              }
+              asideLabel={
+                tab === 'transactions' ? t.finance.ext.detail.label : tFinance.tabs.transactions
+              }
+              // Beside "Monat" the month's bookings scroll with the page; the last one is never cut (ANALYSIS §3).
+              flow={tab === 'overview'}
+              aside={
+                tab === 'transactions' && detail ? (
+                  <TransactionDetail
+                    tx={detail}
+                    data={view}
+                    onEdit={() => setTarget(detail)}
+                    onClose={() => setPicked(null)}
+                  />
+                ) : (
+                  <section aria-label={tFinance.tabs.transactions}>
+                    <h2 className={styles.asideTitle}>{tFinance.tabs.transactions}</h2>
+                    <TransactionsTab data={view} month={month} onOpen={setTarget} />
+                  </section>
+                )
+              }
+            >
+              {tab === 'overview' && period === 'month' ? (
+                firstUse ? (
+                  // B6: nothing booked yet: no row of zeros and no flat curve, one sentence and one verb.
+                  <TransactionsTab
+                    data={view}
+                    month={month}
+                    onOpen={setTarget}
+                    onAdd={addBooking}
+                    firstSentence={nothingYet}
+                  />
+                ) : (
+                  <OverviewTab
+                    data={view}
+                    month={month}
+                    narrow={wideScreen}
+                    free={freeData}
+                    rows={moneyRows}
+                    // Phone: the switch stands in the block, so the page starts right under the head (y ≤ 220).
+                    viewSwitch={switchBox}
+                    monthNav={phone ? undefined : monthNav}
+                  />
+                )
+              ) : null}
+              {/* The year view keeps "Noch frei" on top: it is about now, not about the year. */}
+              {tab === 'overview' && period === 'year' && freeData && free ? (
+                <div className={blocks.ahead}>
+                  <FreeBlock res={freeData} data={view} viewSwitch={switchBox} />
+                </div>
+              ) : null}
+              {tab === 'overview' && period === 'year' && freeData ? (
+                // After the free figure is read: the block on top never pushes the year down.
+                <YearView data={view} year={year} />
+              ) : null}
+              {/* Mounted once above the list: the list's empty and full states never remount the lines. */}
+              {/* Package 5: payment suggestions on top, above the import lines (Android APK only fills it). */}
+              {tab === 'transactions' ? <SuggestionGroup data={view} /> : null}
+              {tab === 'transactions' ? <ImportLines /> : null}
+              {tab === 'transactions' ? (
                 <TransactionsTab
                   data={view}
                   month={month}
-                  onOpen={setTarget}
-                  onAdd={addBooking}
+                  onOpen={openBooking}
+                  onEdit={wideScreen ? setTarget : undefined}
+                  onAdd={canAdd ? addBooking : undefined}
                   firstSentence={nothingYet}
+                  selectedId={wideScreen ? detail?.id : undefined}
+                  onExport={takeExport}
+                  intake
                 />
-              ) : (
-                <OverviewTab
-                  data={view}
-                  month={month}
-                  narrow={wideScreen}
-                  free={freeData}
-                  rows={moneyRows}
-                  // Phone: the switch stands in the block, so the page starts right under the head (y ≤ 220).
-                  viewSwitch={switchBox}
-                  monthNav={phone ? undefined : monthNav}
-                />
-              )
-            ) : null}
-            {/* The year view keeps "Noch frei" on top: it is about now, not about the year. */}
-            {tab === 'overview' && period === 'year' && freeData && free ? (
-              <div className={blocks.ahead}>
-                <FreeBlock res={freeData} data={view} viewSwitch={switchBox} />
-              </div>
-            ) : null}
-            {tab === 'overview' && period === 'year' && freeData ? (
-              // After the free figure is read: the block on top never pushes the year down.
-              <YearView data={view} year={year} />
-            ) : null}
-            {/* Mounted once above the list: the list's empty and full states never remount the lines. */}
-            {/* Package 5: payment suggestions on top, above the import lines (Android APK only fills it). */}
-            {tab === 'transactions' ? <SuggestionGroup data={view} /> : null}
-            {tab === 'transactions' ? <ImportLines /> : null}
-            {tab === 'transactions' ? (
-              <TransactionsTab
-                data={view}
-                month={month}
-                onOpen={openBooking}
-                onEdit={wideScreen ? setTarget : undefined}
-                onAdd={canAdd ? addBooking : undefined}
-                firstSentence={nothingYet}
-                selectedId={wideScreen ? detail?.id : undefined}
-                onExport={takeExport}
-                intake
-              />
-            ) : null}
-            {/* Tabs with an amount column keep a reading measure: the amount stays near its name (G-b). */}
-            {tab === 'trend' ? (
-              <div className={styles.measure}>
-                <NetWorthTab data={view} all={data} points={trendPoints} />
-              </div>
-            ) : null}
-            {tab === 'accounts' ? (
-              <div className={styles.measure}>
-                <AccountsTab data={data} />
-              </div>
-            ) : null}
-            {tab === 'categories' ? <CategoriesTab data={data} /> : null}
-          </SplitView>
+              ) : null}
+              {/* Tabs with an amount column keep a reading measure: the amount stays near its name (G-b). */}
+              {tab === 'trend' ? (
+                <div className={styles.measure}>
+                  <NetWorthTab data={view} all={data} points={trendPoints} />
+                </div>
+              ) : null}
+              {tab === 'accounts' ? (
+                <div className={styles.measure}>
+                  <AccountsTab data={data} />
+                </div>
+              ) : null}
+              {tab === 'categories' ? <CategoriesTab data={data} /> : null}
+            </SplitView>
+          </div>
+          {tab === 'overview' && period === 'month' && !firstUse && moduleStates?.subscriptions ? (
+            <Link
+              to="/subscriptions"
+              className={styles.moduleLink}
+              data-testid="finance-to-subscriptions"
+            >
+              <Icon name="repeat" size={18} />
+              <span>
+                <strong>{tFinance.toSubscriptions}</strong>
+                <small>{tFinance.toSubscriptionsHint}</small>
+              </span>
+              <Icon name="chevronRight" size={16} />
+            </Link>
+          ) : null}
           <TransactionEditor
             target={openTarget}
             data={data}

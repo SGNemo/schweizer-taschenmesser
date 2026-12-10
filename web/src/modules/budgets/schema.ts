@@ -5,13 +5,16 @@ import { DATE_RE } from '@/core/time/dates';
 export const BUDGET_PERIODS = ['month', 'quarter', 'year'] as const;
 export type BudgetPeriod = (typeof BUDGET_PERIODS)[number];
 
+/** Highest limit a new or edited budget takes: 10,000,000.00 in its currency (minor units). Stored higher values stay readable. */
+export const MAX_LIMIT_MINOR = 1_000_000_000;
+
 /**
  * Spending limit for one finance category (the category lives in the finance module). The limit
  * applies to one `period` (a month unless set): the field keeps its name from when it was monthly only.
  */
 export const budgetSchema = z.object({
   categoryId: z.string().min(1),
-  monthlyLimitMinor: z.number().int().min(1),
+  monthlyLimitMinor: z.number().int().min(1).max(MAX_LIMIT_MINOR),
   period: z.enum(BUDGET_PERIODS).optional(),
   /** What was left (or overspent) of the previous period moves into this one. */
   carryOver: z.boolean().optional(),

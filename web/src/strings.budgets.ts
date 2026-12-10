@@ -21,6 +21,8 @@ export const deBudgets = {
   unknownCategory: 'Gelöschte Kategorie',
   /** The amount field names the period picked below it. */
   limit: { month: 'Limit pro Monat', quarter: 'Limit pro Quartal', year: 'Limit pro Jahr' },
+  /** Shown at the limit field when the amount is above the cap (`MAX_LIMIT_MINOR`). */
+  limitTooHigh: (max: string) => `Das Limit darf höchstens ${max} betragen.`,
   needFinance: 'Budgets brauchen das Modul „Finanzen“.',
   needFinanceHint:
     'Aktiviere es in der Modul-Bibliothek – die Ausgaben je Kategorie kommen von dort.',

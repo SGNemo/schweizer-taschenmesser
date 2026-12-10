@@ -148,6 +148,8 @@ export const finance: Strings['finance'] & FinanceStrings = {
     categories: 'Categories',
   },
   tabsLabel: 'Section',
+  toSubscriptions: 'View subscriptions',
+  toSubscriptionsHint: 'Recurring payments at a glance',
   month: 'Month',
   currentMonth: 'Current month',
   prevMonth: 'Previous month',

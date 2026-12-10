@@ -303,6 +303,7 @@ export function TransactionsTab({
                 return (
                   <ItemRow
                     key={x.id}
+                    className={styles.bookingRow}
                     current={x.id === selectedId}
                     lead={
                       <span className={styles.catIcon} aria-hidden="true">

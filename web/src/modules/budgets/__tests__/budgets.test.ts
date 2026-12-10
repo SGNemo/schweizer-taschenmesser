@@ -5,7 +5,7 @@ import { spentOf, type SpentByCurrency } from '../data';
 import { budgetStatus, goalProgress } from '../logic';
 import manifest from '../manifest';
 import { budgetRepo, deleteGoal, depositRepo, goalRepo } from '../repo';
-import { budgetSchema, depositSchema, goalSchema } from '../schema';
+import { budgetSchema, depositSchema, goalSchema, MAX_LIMIT_MINOR } from '../schema';
 
 beforeEach(async () => {
   for (const t of ['budget', 'goal', 'deposit']) await db.table(`budgets_${t}`).clear();
@@ -118,5 +118,34 @@ describe('budgets and goals in another currency', () => {
     expect(goalSchema.safeParse({ name: 'Trip', targetMinor: 100, currency: 'peso' }).success).toBe(
       false,
     );
+  });
+});
+
+describe('limit cap (QA 8 G4)', () => {
+  const base = { categoryId: 'c1' };
+  it('takes the cap and refuses one cent more', () => {
+    expect(budgetSchema.safeParse({ ...base, monthlyLimitMinor: MAX_LIMIT_MINOR }).success).toBe(
+      true,
+    );
+    expect(
+      budgetSchema.safeParse({ ...base, monthlyLimitMinor: MAX_LIMIT_MINOR + 1 }).success,
+    ).toBe(false);
+    expect(budgetSchema.safeParse({ ...base, monthlyLimitMinor: 9_999_999_999_900 }).success).toBe(
+      false,
+    );
+  });
+  it('keeps an already stored higher value readable', async () => {
+    await db.table('budgets_budget').add({
+      id: 'old',
+      categoryId: 'c1',
+      monthlyLimitMinor: 9_999_999_999_900,
+      createdAt: 1,
+      updatedAt: 1,
+      deviceId: 'd',
+      deletedAt: null,
+      _f: {},
+    });
+    const rows = await budgetRepo.active().toArray();
+    expect(rows.find((r) => r.id === 'old')?.monthlyLimitMinor).toBe(9_999_999_999_900);
   });
 });

@@ -109,6 +109,22 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+/* Phone (QA 8 T7-07): four columns in a card on 360 px ran 15 px over the page and cut "Ergebnis". Tighter cells; a
+   head word may wrap; the table never grows past its card. */
+@media (max-width: 40rem) {
+  .table {
+    table-layout: auto;
+    max-width: 100%;
+  }
+  .table th,
+  .table td {
+    padding-inline: var(--space-1);
+    overflow-wrap: anywhere;
+  }
+  .table th {
+    vertical-align: bottom;
+  }
+}
 
 /* Lists */
 .list {
@@ -503,4 +519,63 @@
 /* The head figure's place while the page's own figure is read (FinancePage): same shape, not drawn. */
 .figurePending {
   visibility: hidden;
+}
+
+/* A booking row on the phone (QA 8 T7-10): icon, text, amount and "⋯" stay in ONE line (the shared row wraps "⋯" under
+   the amount below 40 rem, which made every booking 52 px taller); "⋯" is 44 px; the text takes what is left and may
+   wrap in itself. */
+@media (max-width: 40rem) {
+  li.bookingRow > div:not([aria-hidden]) {
+    flex-wrap: nowrap;
+  }
+  li.bookingRow [data-row] {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  li.bookingRow [data-row-actions] button {
+    min-width: var(--touch);
+    min-height: var(--touch);
+  }
+}
+/* 360 px: the category icon is decoration (the category stands in the meta line); without it a name keeps ~11 rem. */
+@media (max-width: 24rem) {
+  li.bookingRow .catIcon {
+    display: none;
+  }
+}
+
+/* "Monat" on a wide page: the month's bookings column keeps room for a name in one line (QA 8 O16); the panel's
+   width is the shared token, widened here for this page only. */
+.monthSplit {
+  display: contents;
+}
+.monthSplit[data-tab='overview'] {
+  --split-detail: clamp(28rem, 41%, 36rem);
+}
+
+/* The named way to Abos under "Monat" (QA 8 G5): a row of its own, 44 px at least, name and one line of what it holds. */
+.moduleLink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch);
+  margin-top: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+}
+.moduleLink > span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.moduleLink small {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.moduleLink:hover {
+  background: var(--surface-2);
 }

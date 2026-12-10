@@ -166,6 +166,7 @@ export const budgets: Strings['budgets'] & BudgetsStrings = {
   tabs: 'Section',
   tabBudgets: 'Limits',
   listBudgets: 'Limits',
+  limitTooHigh: (max: string) => `The limit can be ${max} at most.`,
   tabGoals: 'Savings goals',
   addBudget: 'Add limit',
   editBudget: 'Edit limit',
