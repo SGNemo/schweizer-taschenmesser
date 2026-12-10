@@ -17,6 +17,14 @@ import type { ModuleRoute } from '@/core/modules/types';
  */
 const PER_WAVE = 3;
 
+/**
+ * While a region of the page says it is still loading (`aria-busy`, e.g. the overview building its grid), the waves
+ * wait, so they do not compete with what the user is looking at: measured, starting at once made the start's grid
+ * 6 % later (13 % with 5 ms per request). After this long they go anyway (a region that stays busy).
+ */
+const BUSY_WAIT_MS = 5000;
+const pageBusy = (): boolean => document.querySelector('[aria-busy="true"]') !== null;
+
 /** The route component behind an app path (`/budgets`), if an available module owns exactly that route. */
 export function loaderFor(path: string): ModuleRoute['component'] | undefined {
   for (const m of availableManifests())
@@ -58,14 +66,19 @@ export function navTargets(tree: NavTree): string[] {
 
 /**
  * Loads the code of `paths` in idle time, `PER_WAVE` at a time (an idle slot with a 2 s timeout before each wave, so a
- * busy page still gets them). Returns a cancel function.
+ * busy page still gets them), once no region of the page is busy loading. Returns a cancel function.
  */
 export function preloadPathsWhenIdle(paths: readonly string[]): () => void {
   if (noPreload() || paths.length === 0) return () => undefined;
   let next = 0;
   let stopped = false;
   let cancel: (() => void) | undefined;
+  const began = performance.now();
   const step = () => {
+    if (pageBusy() && performance.now() - began < BUSY_WAIT_MS) {
+      schedule();
+      return;
+    }
     const wave = paths.slice(next, next + PER_WAVE).map((p) => preloadPath(p));
     next += PER_WAVE;
     if (next < paths.length)

@@ -92,6 +92,30 @@ describe('side-bar preload', () => {
     vi.unstubAllGlobals();
   });
 
+  it('waits while a region of the page is busy loading, and goes anyway after 5 s', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('requestIdleCallback', undefined);
+    const busy = document.createElement('div');
+    busy.setAttribute('aria-busy', 'true');
+    document.body.append(busy);
+    preloadPathsWhenIdle(['/budgets']);
+    await vi.advanceTimersByTimeAsync(1200);
+    expect(preloadComponent).not.toHaveBeenCalled();
+    busy.setAttribute('aria-busy', 'false');
+    await vi.advanceTimersByTimeAsync(300);
+    expect(preloadComponent).toHaveBeenCalledOnce();
+
+    preloadComponent.mockClear();
+    busy.setAttribute('aria-busy', 'true');
+    preloadPathsWhenIdle(['/budgets']);
+    await vi.advanceTimersByTimeAsync(4800);
+    expect(preloadComponent).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(600);
+    expect(preloadComponent).toHaveBeenCalledOnce();
+    busy.remove();
+    vi.unstubAllGlobals();
+  });
+
   it('stops when cancelled', () => {
     vi.useFakeTimers();
     vi.stubGlobal('requestIdleCallback', undefined);
