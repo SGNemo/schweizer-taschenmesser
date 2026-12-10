@@ -228,6 +228,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
     setHandledVoice(pending.id);
     setQuery((q) => (q.trim() ? `${q.trimEnd()} ${pending.text}` : pending.text));
     setActive(0);
+    setEnterFor(undefined);
   }
   useEffect(() => {
     if (pending) useVoice.getState().takePending();
