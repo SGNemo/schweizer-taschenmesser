@@ -296,6 +296,8 @@ export const dePlanner = {
     nextDay: 'Nächster Tag',
     next: 'Als Nächstes',
     laterToday: 'Heute noch',
+    /** Today's plan rest behind one line while the day holds nothing of its own (QA 8 H3). */
+    restFold: (n: number) => `${n} offen von früher`,
     // planner-day-look COPY: R10 final, L1, L6 and the room's own words.
     empty: 'Noch nichts geplant. Eine Sache reicht.',
     today: 'Heute',

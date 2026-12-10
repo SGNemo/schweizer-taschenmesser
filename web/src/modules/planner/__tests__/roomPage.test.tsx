@@ -95,8 +95,11 @@ describe('the day room', () => {
     const rowKeys = [...document.querySelectorAll('[data-row-key]')].map((r) =>
       r.getAttribute('data-row-key'),
     );
-    expect(rowKeys.sort()).toEqual([keys['Heute A'], keys['Heute B'], keys['Vorher E']].sort());
-    expect(within(later).getByText('Vorher E')).toBeInTheDocument();
+    expect(rowKeys.sort()).toEqual([keys['Heute A'], keys['Heute B']].sort());
+    // The rest stands behind „n weitere“ until it is opened.
+    expect(within(later).queryByText('Vorher E')).toBeNull();
+    fireEvent.click(within(later).getByTestId('room-more'));
+    expect(await within(later).findByText('Vorher E')).toBeInTheDocument();
     expect(within(later).getByText('offen von Mi')).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Woche' })).toBeNull();
     expect(screen.queryByRole('navigation', { name: 'Ansicht' })).toBeNull();
@@ -109,6 +112,18 @@ describe('the day room', () => {
     expect(screen.getByRole('button', { name: 'Nächster Tag' })).toBeInTheDocument();
     // At most one hint.
     expect(screen.queryAllByTestId('room-hint').length).toBeLessThanOrEqual(1);
+  });
+
+  it('a day with only the plan rest shows one line, not a next-step card', async () => {
+    for (const title of ['Heute A', 'Heute B'])
+      await db.table('planner_assignment').delete(`${keys[title]}#0`);
+    draw(`/planner?day=${TODAY}`);
+    const room = await screen.findByTestId(`day-${TODAY}`);
+    const fold = await within(room).findByTestId('room-rest-fold');
+    expect(fold).toHaveTextContent('offen von früher');
+    expect(document.querySelectorAll('[data-row-key]').length).toBe(0);
+    fireEvent.click(fold);
+    expect(await within(room).findByText('Vorher E')).toBeInTheDocument();
   });
 
   it('bare /planner opens today’s room; later the same day it returns to the room shown last', async () => {
