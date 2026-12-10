@@ -171,7 +171,9 @@ export default function NextWidget() {
   const blocks = useOverviewBlocks();
   const mask = useAmountMask();
   const listAppointments = blocks?.includes('today') === true;
-  const untilShown = settings.timeToNext ? until?.item : undefined;
+  // the head's line „Heute“ of „Kurz“ names the time to the next appointment (QA 8 T2): not a second time here
+  const untilOn = settings.timeToNext && blocks?.includes('dayLines') !== true;
+  const untilShown = untilOn ? until?.item : undefined;
   const dayRowsAll = listAppointments ? appointments.shown.filter((a) => a !== untilShown) : [];
   // „Termine“ holds at most three rows like every group of the card (QA round 7 H3); „Alle Termine“ leads to the rest
   const dayRows = dayRowsAll.slice(0, TODAY_GROUP_ROWS);
@@ -303,7 +305,7 @@ export default function NextWidget() {
       >
         <div className={showGroups && !narrow ? styles.split : undefined}>
           <div className={styles.main}>
-            {settings.timeToNext && until ? (
+            {untilOn && until ? (
               <p className={styles.until} data-testid="today-until">
                 <strong>{untilText(until.minutes)}</strong>
                 {` · ${until.item.time} `}

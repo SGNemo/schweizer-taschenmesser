@@ -60,19 +60,32 @@ export function foldPhrases(
   return { phrases: all.slice(0, limit), more: all.length > limit };
 }
 
+/** Which of the head's morning lines of „Kurz“ stand (QA 8 T2, `dayLines.ts`): „Heute“ and „Fällig“ list things. */
+export interface HeadLinesShown {
+  today: boolean;
+  due: boolean;
+}
+
+const NO_LINES: HeadLinesShown = { today: false, due: false };
+
 /**
- * The blocks on the page that list single things themselves: the agenda when it is shown, else the "Heute" card when
- * it is on the page and lists something (it then names the day's appointments, `todos/widgets/NextWidget`). One rule
- * for the strip (`coveredIds`) and the card (`OverviewBlocksContext`), so they never disagree.
- * `cardShown` = the "Heute" card is among the cards drawn and not switched to its "off" hint.
+ * The blocks on the page that list single things themselves: the agenda when it is shown, else the head's line „Heute“
+ * when it stands, else the "Heute" card when it is on the page and lists something (it then names the day's
+ * appointments, `todos/widgets/NextWidget`); the head's line „Fällig“ beside any of them. One rule for the strip
+ * (`coveredIds`) and the card (`OverviewBlocksContext`), so they never disagree.
+ * `cardShown` = the "Heute" card is among the cards drawn and not switched to its "off" hint; `lines` = the head's
+ * lines that stand (the line „Heute“ only without the agenda: with it only „Fällig“ stays a line).
  */
 export function activeCovers(
   layout: HomeLayout,
   view: HomeView,
   cardShown: boolean,
+  lines: HeadLinesShown = NO_LINES,
 ): AttentionCover[] {
-  if (isAgendaVisible(layout, view)) return ['agenda'];
-  return cardShown ? ['today'] : [];
+  const due: AttentionCover[] = lines.due ? ['dueLine'] : [];
+  if (isAgendaVisible(layout, view)) return ['agenda', ...due];
+  if (lines.today) return ['dayLines', ...due];
+  return cardShown ? ['today', ...due] : due;
 }
 
 /**

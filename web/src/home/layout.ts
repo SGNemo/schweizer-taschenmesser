@@ -20,6 +20,11 @@ export const homeLayoutSchema = z.object({
   dense: z.boolean().optional(),
   /** Cockpit only: large figures (time, next appointment, "Jetzt wichtig") above the widgets. Absent = off. */
   stats: z.boolean().optional(),
+  /**
+   * Overview only: the head's morning lines „Heute · Fällig · Morgen“ in „Kurz“ (QA 8 T2, „Der Tag im Kopf“). Absent in
+   * older records = on (the default), no migration write.
+   */
+  dayLines: z.boolean().default(true),
 });
 
 export type HomeLayout = z.output<typeof homeLayoutSchema>;
@@ -30,7 +35,13 @@ export const COCKPIT_SCOPE = 'cockpit';
 export type LayoutScope = typeof HOME_SCOPE | typeof COCKPIT_SCOPE;
 /** The scope used before the home screen existed ("Übersicht" customisation); migrated, not deleted. */
 export const LEGACY_DASHBOARD_SCOPE = 'dashboard';
-export const DEFAULT_LAYOUT: HomeLayout = { order: [], hidden: [], sizes: {}, pinned: [] };
+export const DEFAULT_LAYOUT: HomeLayout = {
+  order: [],
+  hidden: [],
+  sizes: {},
+  pinned: [],
+  dayLines: true,
+};
 
 export const widgetKey = (moduleId: string, widgetId: string): string => `${moduleId}:${widgetId}`;
 
@@ -42,7 +53,9 @@ const legacySchema = z.object({
 /** Turns the stored legacy dashboard values (order, hidden) into the home layout. */
 export function migrateLegacyLayout(legacy: Record<string, unknown> | undefined): HomeLayout {
   const parsed = legacySchema.safeParse(legacy ?? {});
-  return parsed.success ? { ...parsed.data, sizes: {}, pinned: [] } : DEFAULT_LAYOUT;
+  return parsed.success
+    ? { ...parsed.data, sizes: {}, pinned: [], dayLines: true }
+    : DEFAULT_LAYOUT;
 }
 
 /** Widget keys of modules that were merged into another one (Systeminfo → "Dieser PC"). */

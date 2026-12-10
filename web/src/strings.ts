@@ -327,6 +327,17 @@ export const de = {
       emptyAction: 'Termin eintragen',
       all: 'Alle Termine',
     },
+    /** QA 8 T2: the head's morning lines of „Kurz“ (small label + plain text, one link each). */
+    lines: {
+      label: 'Der Tag',
+      today: 'Heute',
+      due: 'Fällig',
+      tomorrow: 'Morgen',
+      inMinutes: (n: number) => `in ${n} Min`,
+      /** A passed deadline, after the name: „Recherche (seit 2 Tagen)“ – the line's label says „fällig“. */
+      since: (days: number) => (days === 1 ? '(seit 1 Tag)' : `(seit ${days} Tagen)`),
+      more: (n: number) => `${n} weitere`,
+    },
   },
   library: {
     title: 'Modul-Bibliothek',
@@ -2473,7 +2484,10 @@ export const de = {
     pinned: 'Hinzugefügt',
     pinNote: 'Hinzugefügte Karten bleiben auch in der kurzen Ansicht sichtbar.',
     agendaCalm: '„Heute · Morgen · diese Woche“ auch in „Kurz“',
-    agendaCalmHint: 'Sonst zeigt in „Kurz“ die Heute-Karte die Termine des Tages.',
+    agendaCalmHint: 'Sonst stehen in „Kurz“ die Termine im Kopf oder in der Heute-Karte.',
+    dayLines: 'Der Tag im Kopf',
+    dayLinesHint:
+      'In „Kurz“ stehen unter dem Datum die Termine von heute, was fällig ist, und der erste Termin von morgen.',
     customize: 'Anpassen',
     done: 'Fertig',
     hide: 'Ausblenden',

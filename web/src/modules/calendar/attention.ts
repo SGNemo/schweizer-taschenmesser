@@ -22,8 +22,8 @@ const source: AttentionSource = async ({ today }) => {
           to: '/calendar',
           rank: 3,
           due: 'today' as const,
-          // Both blocks list today's appointments: the agenda and the "Heute" card.
-          coveredBy: ['agenda', 'today'] as const,
+          // Each block lists today's appointments: the agenda, the "Heute" card, the head's line „Heute“.
+          coveredBy: ['agenda', 'today', 'dayLines'] as const,
         },
       ]
     : [];
