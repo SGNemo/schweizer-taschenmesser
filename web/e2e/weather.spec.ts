@@ -361,7 +361,9 @@ test.describe('Weather module', () => {
     await expect(card).toContainText('Versuch es in ein paar Minuten erneut.');
     await expect(page.getByTestId('weather-now-pending')).toHaveCount(0);
     // The rating hint explains a forecast: without one it is not there.
-    await expect(page.getByText('Gut, wenn nichts dagegen spricht.', { exact: false })).toHaveCount(0);
+    await expect(page.getByText('Gut, wenn nichts dagegen spricht.', { exact: false })).toHaveCount(
+      0,
+    );
     // The service is back: one click asks at once (no waiting for the next try).
     await page.unroute('**://api.open-meteo.com/**');
     await mockWeather(page);

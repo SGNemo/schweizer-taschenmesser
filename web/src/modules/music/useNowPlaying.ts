@@ -119,8 +119,9 @@ export function useNowPlayingStatus(): { np: NowPlayingHandle | undefined; known
         setReading({ value, at: now() });
         setFailed(false);
       } catch (e) {
-        // The page says the reading failed; the last reading stays (it may be outdated).
-        setFailed(true);
+        // The page says the reading failed; the last reading stays (it may be outdated). A rate limit is no failure:
+        // the poller waits as asked, and "Erneut versuchen" would only ask again too early.
+        if (!(e instanceof ConnectorError && e.code === 'rate-limited')) setFailed(true);
         if (e instanceof ConnectorError && e.code === 'expired')
           void saveStatus(def.id, { state: 'expired', message: describeError(e) });
         // Rate limit: wait as long as the service asks. Anything else: keep the last reading, no message.
@@ -134,6 +135,7 @@ export function useNowPlayingStatus(): { np: NowPlayingHandle | undefined; known
     return () => {
       p.stop();
       poller.current = undefined;
+      setFailed(false);
       clearTimeout(timer.current);
     };
   }, [active, ctx]);

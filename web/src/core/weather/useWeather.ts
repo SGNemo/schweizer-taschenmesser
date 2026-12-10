@@ -140,7 +140,10 @@ export function useWeatherRequest(needsPreview = false): {
     asked.current = token;
     request(key, lat, lon)
       .then(({ forecast: f, at }) => {
-        if (mounted.current) setFetched({ key, forecast: f, at, v: CACHE_VERSION });
+        if (mounted.current) {
+          setFetched({ key, forecast: f, at, v: CACHE_VERSION });
+          setFailedKey(undefined);
+        }
       })
       .catch(() => {
         asked.current = undefined;

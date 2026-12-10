@@ -218,6 +218,9 @@
   .error {
     flex-wrap: wrap;
   }
+  .errorBody {
+    flex-basis: calc(100% - 20px - var(--space-3));
+  }
   .errorRetry {
     margin-inline-start: calc(20px + var(--space-3));
   }
