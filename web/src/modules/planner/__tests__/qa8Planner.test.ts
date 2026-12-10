@@ -11,6 +11,7 @@ import { duesOf } from '../rest';
 import { roomParts } from '../room';
 import type { AssignmentRow } from '../schema';
 import { DEFAULT_PLANNER_SETTINGS } from '../settings';
+import { thingCount } from '../components/WeekBand';
 import { weekLoads } from '../weekLoad';
 import { weekEntries } from '../widgets/WeekWidget';
 
@@ -86,6 +87,18 @@ describe('H3: the plan rest stands on today', () => {
     const loads = weekLoads(board.days);
     expect(loads![0]).toBeGreaterThan(0);
     expect(weekEntries(board.days)[0]!.value).toBe(180);
+    // The tile counts the things its load counts.
+    expect(thingCount(board.days[0]!)).toBe(3);
+  });
+
+  it('a spread of „Noch offen“ names the deadline it crosses (the preview reads open rows too)', () => {
+    const b = buildBoard(
+      input({
+        entries: [entry('alt', { due: { date: TUE, hard: false } })],
+        assignments: [row('alt', MON)],
+      }),
+    );
+    expect(duesOf(b)).toEqual({ 'todos:alt': TUE });
   });
 
   it('only the rest: today is no empty day', () => {

@@ -378,7 +378,9 @@ export function ThingRow({
         ? t.planner.row.dueWas(when)
         : t.time.dueSince(Math.max(1, daysBetween(shownDue, toDateString(new Date(dueClock)))))
       : row.late
-        ? t.planner.row.dueAfter(when)
+        ? row.hardDue
+          ? t.planner.row.dueAfter(when)
+          : t.planner.row.dueAfterSoft(when)
         : t.planner.row.due(when);
     facts.push(<span>{text}</span>);
   } else if (row.restFrom) {

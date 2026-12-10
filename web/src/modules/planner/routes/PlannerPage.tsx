@@ -1306,7 +1306,7 @@ function PlannerBoard() {
   /** All minutes of a thing on the board's days (a thing in parts moves whole). */
   const wholeMinutes = (itemKey: string) =>
     (board?.days ?? [])
-      .flatMap((d) => d.rows)
+      .flatMap((d) => [...d.rows, ...(d.rest ?? [])])
       .filter((r) => r.itemKey === itemKey)
       .reduce((n, r) => n + r.minutes, 0);
   /** A row the page marks as movable (its `data-drag-unit`): one that offers „Verschieben …“ (or a move button). */
@@ -1349,6 +1349,9 @@ function PlannerBoard() {
       const r = d.rows.find((x) => x.unitId === unitId);
       // The room has no band to drop on: `M` and „Verschieben …“ move its rows.
       if (r) return as(r, d.date, !room);
+      // Today's plan rest (QA 8 H3) lies on its passed day: moved from there.
+      const rest = d.rest?.find((x) => x.unitId === unitId);
+      if (rest) return as(rest, rest.restFrom!, !room);
     }
     const other = [...(board?.late ?? []), ...(board?.waiting ?? [])].find(
       (x) => x.unitId === unitId,
@@ -1517,7 +1520,7 @@ function PlannerBoard() {
         draggable={!row.fixed && mover(row, menu)}
         expand={expandOf(row.unitId, row.entry)}
         select={
-          dayPicking === day.date && canMove(row) && !bound
+          dayPicking === day.date && canMove(row) && !bound && !row.restFrom
             ? {
                 selected: dayChosen.has(row.unitId),
                 onChange: (on) =>
@@ -2975,7 +2978,8 @@ function PlannerBoard() {
   });
 
   // The round in the room (package 1b; hand-off 01b): at its row of the shown day, in place of the row's actions.
-  const dayRows = room && shownDay ? shownDay.rows : [];
+  // Today's plan rest (QA 8 H3) stands in the room too: its next step may be one of them.
+  const dayRows = room && shownDay ? [...shownDay.rows, ...(shownDay.rest ?? [])] : [];
   const rowOf = (unitId: string | undefined) =>
     unitId ? dayRows.find((r) => r.unitId === unitId) : undefined;
   const roomOpenRows = room && shownDay ? roomParts(shownDay) : undefined;

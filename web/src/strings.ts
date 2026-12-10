@@ -4860,6 +4860,8 @@ export const de = {
       dueWas: (day: string) => `Frist war ${day}`,
       /** QA 8 H2: laid after a deadline still ahead – one calm sentence, no colour, no blame. */
       dueAfter: (day: string) => `Frist ${day} · davor war kein Platz`,
+      /** The same for a ToDo's own date, in the ToDos' word („fällig“, never „Frist“). */
+      dueAfterSoft: (day: string) => `fällig ${day} · davor war kein Platz`,
       /** QA 8 H3: the plan rest of a passed day, on today. */
       restFrom: (day: string) => `offen von ${day}`,
       openNote: 'Zur Notiz',

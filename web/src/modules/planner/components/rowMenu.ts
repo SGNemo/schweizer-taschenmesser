@@ -166,6 +166,8 @@ export function useRowMenu(ctx: {
         { id: 'open', label: t.planner.row.open, onSelect: () => void navigate(e.to) },
       ];
     const day = date ?? ctx.today;
+    // A deadline or a break is set for today or later: a row of a passed day (today's plan rest, QA 8 H3) proposes today.
+    const ahead = day < ctx.today ? ctx.today : day;
     const hard = row.item?.due?.hard === true;
     // A deadline the source holds (invoice, cancellation) is not the planner's to lift or set.
     const sourceHard = e.due?.hard === true;
@@ -295,8 +297,8 @@ export function useRowMenu(ctx: {
                 }
               : {
                   id: 'markDue',
-                  label: t.planner.row.markDueOn(dayName(e.due?.date ?? day)),
-                  onSelect: () => void markDue(e, e.due?.date ?? day, titles),
+                  label: t.planner.row.markDueOn(dayName(e.due?.date ?? ahead)),
+                  onSelect: () => void markDue(e, e.due?.date ?? ahead, titles),
                 },
           ]),
       ...(abilities.canRemove(e.moduleId)
@@ -304,7 +306,7 @@ export function useRowMenu(ctx: {
             {
               id: 'asBreak',
               label: t.planner.row.asBreak,
-              onSelect: () => setChoice({ kind: 'break', entry: e, date: day }),
+              onSelect: () => setChoice({ kind: 'break', entry: e, date: ahead }),
             },
           ]
         : []),

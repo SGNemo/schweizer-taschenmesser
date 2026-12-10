@@ -493,6 +493,7 @@ export const planner: Strings['planner'] & PlannerStrings = {
     due: (day: string) => `Deadline ${day}`,
     dueWas: (day: string) => `Deadline was ${day}`,
     dueAfter: (day: string) => `Deadline ${day} · no room before it`,
+    dueAfterSoft: (day: string) => `due ${day} · no room before it`,
     restFrom: (day: string) => `open from ${day}`,
     openNote: 'Go to note',
     openMail: 'Go to mail',
