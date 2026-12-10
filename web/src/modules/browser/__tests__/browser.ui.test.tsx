@@ -42,7 +42,9 @@ describe('side panel', () => {
     const panel = screen.getByRole('region', { name: 'Weitere Aktionen' });
     expect(more).toHaveAttribute('aria-controls', panel.id);
     expect(panel.contains(document.activeElement)).toBe(true);
-    expect(document.activeElement).toBe(within(panel).getByRole('heading', { name: 'Weitere Aktionen' }));
+    expect(document.activeElement).toBe(
+      within(panel).getByRole('heading', { name: 'Weitere Aktionen' }),
+    );
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('region', { name: 'Weitere Aktionen' })).toBeNull();
     expect(more).toHaveAttribute('aria-expanded', 'false');

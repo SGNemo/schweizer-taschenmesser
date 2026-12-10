@@ -89,7 +89,7 @@ test('the tab row has Optimieren instead of Autostart and Windows-Einstellungen'
   await expect(tabs(page)).toBeVisible();
   if (isMobile) {
     // Phone (QA 7 HD4): the views that do not fit the row are behind „Mehr ▾“, in the same order.
-    await expect(tabs(page).getByRole('button')).toHaveText([...all.slice(0, 3), 'Mehr']);
+    await expect(tabs(page).getByRole('button')).toHaveText([...all.slice(0, 3), 'Weitere']);
     await more.click();
     for (const name of all.slice(3))
       await expect(
