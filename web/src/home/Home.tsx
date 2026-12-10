@@ -21,6 +21,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -64,6 +65,7 @@ import { useSceneEnv } from '@/ui/scene/useSceneEnv';
 import { headMark } from './headMark';
 import { pictureKinds } from './pictureKinds';
 import { isWidePlace, usePageWide, WIDE_QUERY } from './widePlace';
+import { preloadOverview } from './preload';
 import './Pictures.css';
 import { SignatureMark } from '@/ui/identity';
 import { ChecklistCard } from '@/layout/setup/ChecklistCard';
@@ -184,11 +186,19 @@ const SIZE_CLASS: Record<WidgetSize, string> = { s: '', m: styles.m!, l: styles.
 /** How long the overview waits for its blocks ("Jetzt wichtig", the agenda) before it paints without them. */
 export const BLOCKS_CAP_MS = 2 * SETTLE_CAP_MS;
 
+/** Cards whose code the overview fetches at its first commit: the widest first step (four columns). */
+const FIRST_CARDS = 4;
+
 /** The routines' card: hidden, the „Heute“ card leaves out its routines group too (`todos/widgets/TodayGroups`). */
 const ROUTINES_CARD = 'routines:due';
 
 export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const scope = cockpit ? COCKPIT_SCOPE : HOME_SCOPE;
+  // The code of the first cards from the first commit on, while the page still reads what it waits for (`./preload.ts`;
+  // all cards' code there made the grid later at 4×: its parsing competed with the first cards).
+  useLayoutEffect(() => {
+    if (!cockpit) void preloadOverview(FIRST_CARDS);
+  }, [cockpit]);
   const states = useModuleStates();
   const tx = tCockpit.use();
   const navigate = useNavigate();
