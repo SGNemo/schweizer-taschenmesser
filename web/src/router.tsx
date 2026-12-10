@@ -28,6 +28,7 @@ import { ComponentSheet } from '@/layout/devTools';
 import { frameVariant } from '@/core/modules/frame';
 import { AreaFrame, ModulePageFallback } from '@/layout/AreaFrame';
 import { LoadedModuleStates } from '@/layout/useNavItems';
+import { BUSY_WAIT_MS, pageBusy } from '@/layout/navPreload';
 import { EmptyState, NoReadAid } from '@/ui';
 import { PageContainer, PageFallback } from '@/layout/PageContainer';
 import { NotFound } from '@/pages/NotFound';
@@ -308,7 +309,14 @@ function preloadWhenIdle(loaders: readonly (() => void)[]): () => void {
   if ((window as unknown as { __tmNoPreload?: boolean }).__tmNoPreload) return () => undefined;
   let next = 0;
   let cancel: (() => void) | undefined;
+  const began = performance.now();
   const step = () => {
+    // Not while a region still builds up (the overview's grid at the start, `layout/navPreload.ts`): measured at 4×, the
+    // page code parsed in the start's idle gaps held the overview's grid back by about a second (QA 8, Z1).
+    if (pageBusy() && performance.now() - began < BUSY_WAIT_MS) {
+      schedule();
+      return;
+    }
     const load = loaders[next++];
     if (!load) return;
     load();

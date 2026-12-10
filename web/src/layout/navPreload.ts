@@ -1,4 +1,5 @@
 import { preloadComponent } from '@/core/modules/lazy';
+import { preloadOverview } from '@/home/preload';
 import { availableManifests } from '@/core/modules/available';
 import { areaTarget, type NavTree } from '@/core/modules/areas';
 import type { ModuleRoute } from '@/core/modules/types';
@@ -22,8 +23,8 @@ const PER_WAVE = 3;
  * wait, so they do not compete with what the user is looking at: measured, starting at once made the start's grid
  * 6 % later (13 % with 5 ms per request). After this long they go anyway (a region that stays busy).
  */
-const BUSY_WAIT_MS = 5000;
-const pageBusy = (): boolean => document.querySelector('[aria-busy="true"]') !== null;
+export const BUSY_WAIT_MS = 5000;
+export const pageBusy = (): boolean => document.querySelector('[aria-busy="true"]') !== null;
 
 /** The route component behind an app path (`/budgets`), if an available module owns exactly that route. */
 export function loaderFor(path: string): ModuleRoute['component'] | undefined {
@@ -37,6 +38,9 @@ export function navTarget(tree: NavTree, href: string): string {
   const area = tree.areas.find((a) => a.to === href);
   return area ? areaTarget(area) : href;
 }
+
+/** The overview's path: its link preloads the cards' code (QA 8, Z2: the first way there from a module). */
+export const OVERVIEW = '/';
 
 const noPreload = (): boolean =>
   // e2e hook: tests of the loading card need page code that is not there yet (as in router.tsx).
@@ -52,6 +56,8 @@ interface Preloadable {
  * to open – pointer, focus, finger – never in the idle batch).
  */
 export function preloadPath(path: string, inner = false): Promise<unknown> {
+  // the overview: the code of its first page's cards (`home/preload.ts`)
+  if (path === OVERVIEW) return noPreload() ? Promise.resolve() : preloadOverview();
   const loader = noPreload() ? undefined : loaderFor(path);
   if (!loader) return Promise.resolve();
   // Never offline: Chromium remembers a failed `import()` for the life of the page, so a hover would break the later

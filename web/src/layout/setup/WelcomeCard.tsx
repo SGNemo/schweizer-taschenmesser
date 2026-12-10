@@ -1,6 +1,6 @@
 import { useSetupHost } from '@/core/setup/host';
 import { useAppHasEntries, useSetupState } from '@/core/setup/hooks';
-import { dismissSetup } from '@/core/setup/state';
+import { dismissSetup, type SetupState } from '@/core/setup/state';
 import { enableModule, loadModuleStates, useModuleStates } from '@/core/modules/activation';
 import { getManifest } from '@/core/modules/registry';
 import { useUiStore } from '@/stores/ui';
@@ -8,7 +8,7 @@ import { t } from '@/strings';
 import { Suspense, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Button, Card } from '@/ui';
-import { TestDataOffer } from '../devTools';
+import { preloadTestDataOffer, TestDataOffer } from '../devTools';
 import { useTestDataLoading } from './testDataLoading';
 import styles from './WelcomeCard.module.css';
 
@@ -40,7 +40,21 @@ async function planDays(): Promise<void> {
  * „Einrichtung starten“ stays the one primary button; „Tage einteilen“ beside it is secondary.
  */
 export function WelcomeCard() {
-  const state = useSetupState();
+  return <WelcomeOffer state={useSetupState()} hasEntries={useAppHasEntries()} />;
+}
+
+/**
+ * The card with the setup state and „holds the app entries?“ given: the overview passes the answers it waits for
+ * itself (`home/Home.tsx`), so the card stands in the same frame as the blocks and cards below it, never a moment
+ * after them (it pushed the overview down, QA 8 Z3). `undefined` = not read yet: no card.
+ */
+export function WelcomeOffer({
+  state,
+  hasEntries,
+}: {
+  state: SetupState | null | undefined;
+  hasEntries: boolean | undefined;
+}) {
   const open = useSetupHost((s) => s.openWizard);
   const navigate = useNavigate();
   // „Tage einteilen“ was tapped: the planner opens once the app knows it is on. The routes are built from the
@@ -53,9 +67,13 @@ export function WelcomeCard() {
     if (opening && plannerOn) void navigate(PLAN_DAYS_PATH);
   }, [opening, plannerOn, navigate]);
   // with entries (test data, a first ToDo) the offer has done its job (QA round 7, Ü3)
-  const hasEntries = useAppHasEntries();
   // "Mit Testdaten ansehen" is writing: the card stays with its progress until every module is filled (QA 8, R2).
   const loadingTestData = useTestDataLoading();
+  // The Dev-Preview's „Mit Testdaten ansehen“ is part of the card: its code loads from the overview's first commit on,
+  // while the answers above are still read, so the card never grows by it after its first frame.
+  useEffect(() => {
+    void preloadTestDataOffer?.();
+  }, []);
   // `opening`: the offer has ended (`dismissSetup` is written), gone in this commit, before the planner opens. The
   // live setup state would follow only after the navigation, and by then the overview is hidden behind the planner
   // (`layout/KeptOverview.tsx`: its live queries stop), so the way back showed the ended offer again.
