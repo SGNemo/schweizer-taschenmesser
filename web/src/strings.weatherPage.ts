@@ -10,7 +10,14 @@ export const tWeatherPage = defineBundle(
     emptyTitle: 'Wähle deinen Ort',
     emptyText:
       'Das Wetter braucht einen Ort. Nur der Ortsname (beim Suchen) und die ungefähre Position gehen an open-meteo.com, nie deine Einträge.',
-    offline: 'Gerade keine Wetterdaten. Sie erscheinen, sobald du wieder online bist.',
+    /** The error card (QA round 8, O2): what did not work, then what to do; `…Stale` keeps the last forecast below it. */
+    errorOfflineTitle: 'Ohne Internet kommt keine Vorhersage.',
+    errorOfflineHint: 'Prüf die Verbindung und versuch es dann erneut.',
+    errorFailedTitle: 'Der Wetterdienst antwortet gerade nicht.',
+    errorFailedHint: 'Versuch es in ein paar Minuten erneut.',
+    errorStaleOffline: (time: string) => `Ohne Internet bleibt es beim Stand von ${time}.`,
+    errorStaleFailed: (time: string) =>
+      `Der Wetterdienst antwortet nicht, zu sehen ist der Stand von ${time}.`,
     switchedOff:
       'Das Wetter ist ausgeschaltet. Du kannst es in den Einstellungen wieder einschalten.',
     feelsLike: (n: number) => `fühlt sich an wie ${n}°`,
@@ -315,7 +322,14 @@ export const tWeatherPage = defineBundle(
       emptyTitle: 'Choose your place',
       emptyText:
         'The weather needs a place. Only the place name (when searching) and the approximate position go to open-meteo.com, never your entries.',
-      offline: 'No weather data right now. It appears as soon as you are online again.',
+      errorOfflineTitle: 'No forecast without the internet.',
+      errorOfflineHint: 'Check your connection, then try again.',
+      errorFailedTitle: 'The weather service is not answering right now.',
+      errorFailedHint: 'Try again in a few minutes.',
+      errorStaleOffline: (time: string) =>
+        `Without the internet, the forecast stays as of ${time}.`,
+      errorStaleFailed: (time: string) =>
+        `The weather service is not answering; this is the forecast as of ${time}.`,
       switchedOff: 'Weather is switched off. You can switch it back on in the settings.',
       feelsLike: (n: number) => `feels like ${n}°`,
       keyRain: (hour: string) => `Rain from ${hour}`,
@@ -625,7 +639,6 @@ export const tWeatherPage = defineBundle(
       emptyText:
         'El tiempo necesita un lugar. Solo el nombre del lugar (al buscar) y la posición aproximada van a open-meteo.com, nunca tus datos.',
       emptyAction: 'Elegir lugar',
-      offline: 'Ahora no hay datos del tiempo. Aparecerán en cuanto vuelvas a tener conexión.',
       feelsLike: (n: number) => `sensación de ${n}°`,
       keyRain: (hour: string) => `Lluvia desde las ${hour}`,
       keyDry: 'Sin lluvia a la vista',
@@ -671,8 +684,6 @@ export const tWeatherPage = defineBundle(
       emptyText:
         'La météo a besoin d’un lieu. Seuls le nom du lieu (à la recherche) et la position approximative vont vers open-meteo.com, jamais tes données.',
       emptyAction: 'Choisir un lieu',
-      offline:
-        'Pas de données météo pour l’instant. Elles apparaîtront dès que tu seras de nouveau en ligne.',
       feelsLike: (n: number) => `ressenti ${n}°`,
       keyRain: (hour: string) => `Pluie dès ${hour}`,
       keyDry: 'Pas de pluie en vue',
@@ -718,7 +729,6 @@ export const tWeatherPage = defineBundle(
       emptyText:
         'O tempo precisa de um lugar. Só o nome do lugar (ao buscar) e a posição aproximada vão para open-meteo.com, nunca seus dados.',
       emptyAction: 'Escolher lugar',
-      offline: 'Sem dados do tempo agora. Eles aparecem assim que você voltar a ficar online.',
       feelsLike: (n: number) => `sensação de ${n}°`,
       keyRain: (hour: string) => `Chuva a partir das ${hour}`,
       keyDry: 'Sem chuva à vista',

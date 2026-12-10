@@ -139,7 +139,7 @@ Reihenfolge Stufe 1: 6 und 2 zuerst (Vorführ-Stand, A-Fund), dann 3, 5, 7, 8, 1
 | D1 | `design/qa8-today` | H4 · T9-13 · Ideen 6 | 2 · nach Paket 1 | Was „Ruhig“ morgens zeigt (Termine, Fristen mit Namen, ein Vorschlag) und wie man von „Ausführlich“ zurückkommt; zwei Entscheidungen widersprechen sich |
 | D2 | `design/qa8-calendar-phone` | M2 | 2 | Sechs Ansichten auf 412 px, Wischen, Tageszelle als Ziel: neue Aufteilung, kein Einzelfix · Entwurf: [design/qa8-calendar-phone](../../design/qa8-calendar-phone/README.md) |
 | D3 | `design/qa8-weak-pages` | O4 · O13 · M10 · Budgets-Balken (T4 §4) | 3 | Die fünf schwächsten Seiten aus T4 (Budgets, Vorräte, Passwörter gesperrt, Chat, Merkliste) berühren entschiedene Identität |
-| D4 | `design/qa8-words` | W1 · „lokal“ (T5-F8) · Umbenennungen T5 §5 · Fachwörter T6 §2 | 2 | Ein Wörterbuch für die ganze App ([GLOSSARY](../../i18n/GLOSSARY.md)); jede Umbenennung trifft de und en und die Doku |
+| D4 | `design/qa8-words` | W1 · „lokal“ (T5-F8) · Umbenennungen T5 §5 · Fachwörter T6 §2 | 2 | Ein Wörterbuch für die ganze App ([GLOSSARY](../../i18n/GLOSSARY.md)); jede Umbenennung trifft de und en und die Doku → [Wörterbuch und Pakete W1–W4](../../design/qa8-words/README.md) |
 
 ## Tempo
 

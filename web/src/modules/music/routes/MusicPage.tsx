@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { isVisible } from '@/core/connectors/registry';
+import { useConnectorStatus } from '@/core/connectors/state';
 import { settingsPath } from '@/core/settings/registry/paths';
 import { useSettings } from '@/core/settings/settings';
 import { useHeadReady, useKeepHeadRoom } from '@/core/shell/heroContext';
@@ -17,10 +19,13 @@ import { forgetLibrary } from '../library';
 import { useShortcuts } from '../useShortcuts';
 import { useSleepWatcher } from '../sleepTimer';
 import { settings as moduleSettings, settingsSchema, type MusicPrefs } from '../settings';
-import { useNowPlayingStatus } from '../useNowPlaying';
+import { useUiStore } from '@/stores/ui';
+import { def as source, useNowPlayingStatus } from '../useNowPlaying';
 import styles from './music.module.css';
 
 const CONNECTIONS = settingsPath('verbindungen');
+/** The switch "In Arbeit anzeigen": a preview connector is listed under Verbindungen only while it is on. */
+const SHOW_PREVIEW = settingsPath('darstellung', 'advanced', 'showPreview');
 
 /**
  * The music module's page, a full page in the module frame (not a dialog): the head shows what plays (cover large, its colour
@@ -33,6 +38,12 @@ export default function MusicPage() {
   const tm = tMusicPage.use();
   const mm = tMusicMeta.use();
   const { np, known } = useNowPlayingStatus();
+  // "Zu den Verbindungen" only where it reaches Spotify: a preview connector is listed there only while
+  // "In Arbeit anzeigen" is on or it is connected (`isVisible`, QA round 8 O2); otherwise the way to the switch.
+  const showPreview = useUiStore((st) => st.showPreview);
+  const status = useConnectorStatus(source?.id ?? '');
+  const listed =
+    !!source && isVisible(source, { showPreview, connected: status?.state === 'connected' });
   const [view, setView] = useState<View>();
   // 0b-8: the stage (cover, player) and the start view below it are built from the connection's first reads; the frame
   // paints head and page once they are back (`identity.firstRead`, at most 0.6 s; after that the player keeps its rows
@@ -79,10 +90,21 @@ export default function MusicPage() {
             title={tm.notConnectedTitle}
             motif={<SignatureMark id="coverTone" size={64} />}
           >
-            <p>{tm.notConnectedText}</p>
-            <Link to={CONNECTIONS}>
-              <Button variant="primary">{tm.connect}</Button>
-            </Link>
+            {listed ? (
+              <>
+                <p>{tm.notConnectedText}</p>
+                <Link to={CONNECTIONS}>
+                  <Button variant="primary">{tm.connect}</Button>
+                </Link>
+              </>
+            ) : (
+              <>
+                <p>{tm.previewText}</p>
+                <Link to={SHOW_PREVIEW} data-testid="music-preview-link">
+                  {tm.previewLink}
+                </Link>
+              </>
+            )}
           </EmptyState>
         </div>
       </>

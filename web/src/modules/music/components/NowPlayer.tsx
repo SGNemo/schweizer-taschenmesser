@@ -3,7 +3,7 @@ import type { PlayerDevice, PlayerState } from '@/core/connectors/types';
 import { getPlatform } from '@/core/platform';
 import { tMusicPage } from '@/strings.musicPage';
 import { tSpotify } from '@/strings.spotify';
-import { Button, Icon, RowMenu } from '@/ui';
+import { Button, ErrorState, Icon, RowMenu } from '@/ui';
 import { formatTimestamp } from '@/core/i18n/format';
 import { clock, useProgress } from '../nowPlayingTime';
 import { SLEEP_MINUTES, setSleep, sleepEnd, useSleep } from '../sleepTimer';
@@ -97,6 +97,24 @@ export function NowPlayer({
     onSelect: () => void act(() => source.transfer!(ctx, d.id)),
   }));
 
+  // The reading failed and nothing is remembered: say what is missing, never "nothing plays" (QA round 8, O2).
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  const errorCard = np.failed ? (
+    <ErrorState
+      testId="music-error"
+      title={offline ? tm.errorOfflineTitle : tm.errorTitle}
+      hint={offline ? tm.errorOfflineHint : tm.errorHint}
+      onRetry={() => np.refresh(0)}
+    />
+  ) : null;
+  if (!current && np.failed) {
+    return (
+      <div className={styles.now} data-testid="music-now">
+        {errorCard}
+      </div>
+    );
+  }
+
   // No active device and nothing playing: the way out.
   if (!current && player === 'none') {
     return (
@@ -152,6 +170,8 @@ export function NowPlayer({
 
   return (
     <div className={styles.now} data-testid="music-now">
+      {/* A remembered track stays under the card: it may be outdated, the card says why. */}
+      {errorCard}
       {current ? (
         <>
           {/* The heart sits beside the title it belongs to, so the controls below stay one row (U51). */}

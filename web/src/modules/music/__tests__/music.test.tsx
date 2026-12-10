@@ -401,11 +401,28 @@ describe('music widget (overview)', () => {
 
 describe('music page', () => {
   it('not connected: one calm next step to the connections', async () => {
+    useUiStore.setState({ showPreview: true });
+    try {
+      await renderPage();
+      const empty = await screen.findByTestId('music-empty');
+      expect(empty).toHaveTextContent('Verbinde Spotify');
+      expect(within(empty).getByRole('link')).toHaveAttribute('href', '/settings/connections');
+      expect(requested()).toEqual([]);
+    } finally {
+      useUiStore.setState({ showPreview: false });
+    }
+  });
+
+  it('not connected, "In Arbeit anzeigen" off: no dead end to the connections (QA round 8, O2)', async () => {
+    useUiStore.setState({ showPreview: false });
     await renderPage();
     const empty = await screen.findByTestId('music-empty');
-    expect(empty).toHaveTextContent('Verbinde Spotify');
-    expect(within(empty).getByRole('link')).toHaveAttribute('href', '/settings/connections');
-    expect(requested()).toEqual([]);
+    expect(empty).toHaveTextContent('Spotify ist noch in Arbeit.');
+    expect(within(empty).queryByRole('link', { name: 'Zu den Verbindungen' })).toBeNull();
+    expect(within(empty).getByRole('link', { name: 'Zu „In Arbeit anzeigen“' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('advanced--showPreview'),
+    );
   });
 
   it('the title (h1) is "Musik", in the module head; the player and the cover sit in the head too', async () => {
@@ -779,6 +796,20 @@ describe('music page', () => {
     const now = await screen.findByTestId('music-now');
     expect(now).toHaveTextContent('„Steuern“ ankreuzen');
     expect(screen.queryByTestId('player-toggle')).toBeNull();
+  });
+
+  it('Spotify not reachable: the page says what is missing, not "nothing plays", and asks again (QA round 8, O2)', async () => {
+    await connect();
+    player = () => json({}, 503);
+    await renderPage();
+    const card = await screen.findByTestId('music-error');
+    expect(card).toHaveTextContent('Spotify ist gerade nicht erreichbar.');
+    expect(card).toHaveTextContent('Versuch es in ein paar Minuten erneut.');
+    expect(screen.getByTestId('music-now')).not.toHaveTextContent('Gerade läuft nichts');
+    // Spotify answers again: "Erneut versuchen" reads at once and the card goes.
+    player = () => json(PLAYING);
+    fireEvent.click(within(card).getByRole('button', { name: 'Erneut versuchen' }));
+    await waitFor(() => expect(screen.queryByTestId('music-error')).toBeNull());
   });
 
   describe('no active device', () => {

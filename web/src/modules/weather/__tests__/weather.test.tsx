@@ -406,8 +406,11 @@ describe('weather page', () => {
     await screen.findByRole('link', { name: /Einstellungen/ });
     await waitFor(() => expect(screen.queryByTestId('weather-now-pending')).toBeNull());
     expect(screen.getByTestId('weather-preview-credit')).toBeTruthy();
-    // Online: not "sobald du wieder online bist", but that the service did not answer.
-    expect(screen.getByRole('status')).toHaveTextContent('Gerade nicht erreichbar');
+    // Online: not "ohne Internet", but that the service did not answer: the shared error card (QA round 8, O2).
+    const card = await screen.findByTestId('weather-error');
+    expect(card).toHaveTextContent('Der Wetterdienst antwortet gerade nicht.');
+    expect(card).toHaveTextContent('Versuch es in ein paar Minuten erneut.');
+    expect(within(card).getByRole('button', { name: 'Erneut versuchen' })).toBeTruthy();
   });
 
   it('switched off with a place: says so and asks nothing, also for an extra place (0b-8)', async () => {
@@ -441,7 +444,7 @@ describe('weather page', () => {
     await chooseWeatherPlace('Bern, Schweiz', 46.9481, 7.4474);
     await addExtraPlace('Zürich, Schweiz', 47.37, 8.54);
     renderPage('/weather?place=1');
-    const down = 'Gerade nicht erreichbar. Probier es später noch einmal.';
+    const down = 'Der Wetterdienst antwortet gerade nicht.';
     expect(await screen.findByText(down)).toBeTruthy();
     const places = () =>
       within(screen.getByRole('navigation', { name: 'Orte' })).getAllByRole('link');
@@ -451,9 +454,33 @@ describe('weather page', () => {
     await waitFor(() => expect(extraCalls).toBe(2));
     // While the new try runs, the page waits for it: not the failure of the first visit.
     expect(screen.queryByText(down)).toBeNull();
+    expect(screen.queryByTestId('weather-error')).toBeNull();
     expect(screen.getByRole('status')).toHaveTextContent('Wird geladen');
     answerSecond();
     expect(await screen.findByTestId('weather-hours')).toBeTruthy();
+  });
+
+  it('"Erneut versuchen" on the error card asks the extra place again at once (QA round 8, O2)', async () => {
+    at1205();
+    let extraCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const extra =
+          String(url).includes('/v1/forecast') && String(url).includes('latitude=47.05');
+        if (extra && ++extraCalls === 1) return new Response('down', { status: 503 });
+        return new Response(JSON.stringify(previewBody), { status: 200 });
+      }),
+    );
+    await chooseWeatherPlace('Bern, Schweiz', 46.9481, 7.4474);
+    await addExtraPlace('Luzern, Schweiz', 47.05, 8.31);
+    // Its own place: the forecasts of extra places are kept for the session (an earlier test fetched Zürich).
+    renderPage('/weather?place=1');
+    const card = await screen.findByTestId('weather-error');
+    fireEvent.click(within(card).getByRole('button', { name: 'Erneut versuchen' }));
+    expect(await screen.findByTestId('weather-hours')).toBeTruthy();
+    expect(extraCalls).toBe(2);
+    expect(screen.queryByTestId('weather-error')).toBeNull();
   });
 
   it('no hint for an ordinary week', async () => {

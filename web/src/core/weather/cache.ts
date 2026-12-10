@@ -195,6 +195,15 @@ export function noteTried(value: Tried): void {
   }
 }
 
+/** Forgets a failed request: "Erneut versuchen" asks at once instead of waiting `WEATHER_RETRY_MS`. */
+export function clearTried(): void {
+  try {
+    localStorage.removeItem(TRIED_KEY);
+  } catch {
+    // Nothing to clear.
+  }
+}
+
 /** True while the cached value of this place is younger than an hour. */
 export const isFresh = (cached: Cached | undefined, key: string, at: number): boolean =>
   !!cached && cached.key === key && at - cached.at < WEATHER_TTL_MS;
