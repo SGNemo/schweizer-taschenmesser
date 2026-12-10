@@ -569,6 +569,11 @@ export default function FinancePage() {
               {tab === 'overview' &&
               period === 'month' &&
               !firstUse &&
+              // Only once the overview above has its reads (it paints nothing before): alone on top, the link
+              // was pushed below the fold when they came (layout shift on a fresh load, e2e finance-cls).
+              view &&
+              freeData &&
+              moneyRows &&
               moduleStates?.subscriptions ? (
                 <Link
                   to="/subscriptions"
