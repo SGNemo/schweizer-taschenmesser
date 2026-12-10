@@ -2,7 +2,7 @@
 
 Design round D4 of [QA round 8](../../qa/round-8/PLAN.md) (round-plan row W1; reports T5 F7–F10, F16, §5, T1 F15, T6 §2 in the notes repo, `qa-round-8/`): several words name more than one thing, and some things have more than one name. This is the dictionary: per word what it names today, the one name in German and English, which user docs it hits, and which fix package renames it. The short form lives in [GLOSSARY.md](../../i18n/GLOSSARY.md); the packages are in [PLAN.md](PLAN.md).
 
-State: **decided 2026-12-10** (answers at the end). Next: package W1 in [PLAN.md](PLAN.md). The UI still shows the old names until the packages are merged.
+State: **built** (W1–W4 merged; answers at the end).
 
 Paths are below `web/src/`; `en/` is `web/src/i18n/locales/en/`. Line numbers: `develop` at be58f2b.
 

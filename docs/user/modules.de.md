@@ -52,12 +52,12 @@ Vorschau-Module und -Werkzeuge bleiben versteckt, bis du „In Arbeit anzeigen�
 
 Besonderheiten der Module, die oben nur eine kurze Zeile haben:
 
-- **Kalender** (standardmäßig an): Erinnerungen und Benachrichtigung vor Terminen. **ToDos:** auch wiederkehrend, mit „Irgendwann“.
+- **Kalender** (standardmäßig an): Erinnerungen vor Terminen (in der Glocke und als Benachrichtigung). **ToDos:** auch wiederkehrend, mit „Irgendwann“.
 - **Merkliste:** was du dir noch anschauen, lesen, kaufen, ausprobieren oder besuchen willst, mit Tags und Status; jeder Merkzettel hat ein Ende (erledigt oder weg). Auf dem Handy per „Teilen“. Der Tab „Lesezeichen“ zeigt die paar Links, die du täglich brauchst, als Kacheln nach erstem Tag gruppiert (Paketverfolgung, Bahn, Karten …); die Lesezeichen deines Browsers ersetzt er nicht.
-- **Notizen:** mit festem **Zettel** oben für Zwischendurch.
+- **Notizen:** mit festem **Schmierzettel** oben für Zwischendurch.
 - **Listen:** Einkauf mit „2 Milch“, Packlisten mit Fortschritt und Vorlagen, Checklisten.
 - **Personen:** Geburtstage jährlich im Kalender, mit Alter, Erinnerung und WhatsApp-Gruß; Geschenkideen je Person mit Preis, Link und Stand.
-- **Budgets & Sparziele:** Ausgabenlimits je Finanz-Kategorie (pro Monat, Quartal oder Jahr), Sparziele mit Einzahlungen.
+- **Budgets:** Ausgabenlimits je Finanz-Kategorie (pro Monat, Quartal oder Jahr), Sparziele mit Einzahlungen.
 - **Planer** (Vorschau): Planänderungen wie „Donnerstag frei“ sagst du im Feld auf der Planer-Seite; eine Vorschau zeigt erst, was sich verschiebt. „Tage einteilen“ (Willkommenskarte, leerer Planer oder ⋯) nimmt in drei Schritten auf, was ansteht und wie viel Zeit du heute und an den zwei nächsten Tagen hast; nach der Vorschau trägt „Übernehmen“ alles mit einem Rückgängig ein. In Schritt 2 legt „Tagesende festlegen“ ein Tagesende für jeden Tag fest (auch in den Planer-Einstellungen); eine halbe Stunde vorher steht im Planer „Bald ist Tagesende.“, mit „Rest verteilen“, solange heute noch etwas offen ist – nur in der App, ohne Benachrichtigung, abschaltbar mit „Tag abschließen am Abend“. Wie viel auf einen Tag kommt, bestimmt weiter die Zeit des Tages; Uhrzeiten nach dem Ende eines Zeitfensters vergibt der Planer nie. Wer eine feste Schlafenszeit üben möchte, kann dazu die Gewohnheit „Ins Bett bis …“ anlegen.
 - **Karten & Orte** (Vorschau): gespeicherte Orte und Routen, Karte mit Ortssuche, Öffnen in deiner Karten-App; die Karte lädt nur, wenn du sie öffnest.
 - **Unterlagen:** Titel, Kategorie, Anbieter, Beginn, Ende, Kündigungsfrist und Notiz werden wie alles andere synchronisiert; die **Dateien bleiben nur auf dem
@@ -68,7 +68,7 @@ Besonderheiten der Module, die oben nur eine kurze Zeile haben:
 - **Werkzeuge:** Der Knopf „Werkzeuge“ oben (oder **Strg+.**) öffnet Rechner (mit den Modi Prozent/MwSt und Teilen), Währung, Timer und QR-Code;
   weitere (Einheiten, Datumsrechner, Zeitzonen, Würfel, Anonyme Persona, Text, Bilder, PDF und **Entwickler** mit Base64/URL, JSON, UUID, Hash) schaltest du
   unter „Werkzeuge verwalten“ ein. In der Suche (Strg+K) wird eine Rechnung wie „240 + 19 %“ sofort gerechnet, „Werkzeug: …“ öffnet ein
-  Werkzeug. Den früheren Notizzettel findest du jetzt als **Zettel** oben in den Notizen (dein alter Text wird einmal übernommen).
+  Werkzeug. Den früheren Notizzettel findest du jetzt als **Schmierzettel** oben in den Notizen (dein alter Text wird einmal übernommen).
 - **Import in Notizen:** „Importieren“ auf der Karte der Notizen (Modul-Bibliothek) liest Markdown-Dateien (z. B. aus einem Obsidian-Ordner, auch mehrere auf einmal, oder eingefügten Text) und Google-Keep-Exporte (die `.json`-Dateien aus dem Google-Takeout). Du siehst zuerst eine Vorschau und nimmst Häkchen weg, was du nicht willst; schon vorhandene Notizen sind markiert. Titel kommen aus dem Kopfbereich, der ersten Überschrift oder dem Dateinamen; Tags bleiben als `#Tags` im Text, Keep-Checklisten werden zu Aufgabenlisten, Keep-Notizen im Papierkorb oder Archiv bleiben draußen. Auch eine ZIP-Datei mit einem Notizordner geht. Markdown-Notizen behalten ihr Datum (`created:`/`date:` und `modified:` im Kopfbereich, sonst das Dateidatum), Notizen aus Keep oder einem Evernote-Export (`.enex`) ihres aus dem Export; auf anderen synchronisierten Geräten zeigen sie das Importdatum.
 - **Dieser PC** (nur Windows-App): Laufwerke analysieren und aufräumen, im Tab „System“ Prozessor, Speicher, Akku, Grafik und Netzwerk.
 - **Gewohnheiten** (Planen, standardmäßig aus): Ziele mit Ringen – ein Haken oder eine Zahl wie „8 Gläser“ –, Pausentage, die nie gegen dich zählen, ein Jahresraster und Erinnerungen im Zeitfenster, die aufhören, sobald das Tagesziel erreicht ist (Vorlage „Wasser trinken“). Das ist ein neues Modul; der alte Habit-Tracker von 0.3.x bleibt stillgelegt; seine alten Daten werden nicht ins neue Modul übernommen, bleiben aber in der Datenbank und in jedem Backup.

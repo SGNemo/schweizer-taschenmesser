@@ -52,12 +52,12 @@ Preview modules and tools stay hidden until you turn on “Show work in progress
 
 Highlights of the modules that start with a short line above:
 
-- **Calendar** (on by default): reminders and a notification before events. **To-dos**: also recurring, with “Someday”.
+- **Calendar** (on by default): reminders before events (in the bell and as a notification). **To-dos**: also recurring, with “Someday”.
 - **Saved:** what you still want to look at, read, buy, try out or visit, with tags and a status; every saved item has an end (done or gone). On the phone via “Share”. The “Bookmarks” tab shows the few links you need every day as tiles grouped by first tag (parcel tracking, trains, maps …); it does not replace your browser’s bookmarks.
 - **Notes:** with a pinned **scratchpad** at the top for quick jots.
 - **Lists:** shopping with “2 milk”, packing lists with progress and templates, checklists.
 - **People:** birthdays yearly in the calendar, with age, reminder and WhatsApp greeting; gift ideas per person with price, link and status.
-- **Budgets & savings goals:** spending limits per finance category (per month, quarter or year), savings goals with deposits.
+- **Budgets:** spending limits per finance category (per month, quarter or year), savings goals with deposits.
 - **Planner** (preview): plan changes like “Donnerstag frei” are said in the field on the planner page (German sentences; a preview shows what moves before anything changes). “Plan my days” (welcome card, empty planner or ⋯) takes in three steps what is coming up and how much time you have today and on the next two days; after the preview, “Apply” enters it all with one undo. In step 2, “Set an end of day” sets one end of day for every day (also in the planner settings); half an hour before, the planner says “The day is ending soon.”, with “Spread the rest” while something is still open today – in the app only, no notification, switched off with “Wrap up the day in the evening”. How much goes on a day is still set by the day's time; the planner never gives times after a time window ends. To practise a fixed bedtime, you can add a habit “In bed by …”.
 - **Maps & places** (preview): saved places and routes, a map with place search, open in your map app; the map only loads when you open it.
 - **Documents:** title, category, provider, start, end, notice period and note are synced like everything else; the **files stay only on the
