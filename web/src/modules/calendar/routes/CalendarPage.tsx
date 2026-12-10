@@ -285,6 +285,15 @@ export default function CalendarPage() {
   const holdsToday =
     shown === 'month' ? date.slice(0, 7) === now.slice(0, 7) : range.from <= now && now <= range.to;
   const dayList = list.filter((i) => i.date === date);
+  const monthView = (
+    <MonthView
+      date={date}
+      items={list}
+      holidays={holidays}
+      onPickDay={(d) => go({ view: 'day', date: d })}
+      onOpenItem={(i) => void openItem(i)}
+    />
+  );
 
   return (
     <>
@@ -422,22 +431,10 @@ export default function CalendarPage() {
                 data-testid="swipe-month"
                 {...swipe}
               >
-                <MonthView
-                  date={date}
-                  items={list}
-                  holidays={holidays}
-                  onPickDay={(d) => go({ view: 'day', date: d })}
-                  onOpenItem={(i) => void openItem(i)}
-                />
+                {monthView}
               </div>
             ) : (
-              <MonthView
-                date={date}
-                items={list}
-                holidays={holidays}
-                onPickDay={(d) => go({ view: 'day', date: d })}
-                onOpenItem={(i) => void openItem(i)}
-              />
+              monthView
             )
           ) : phone && shown === 'week' ? (
             <>

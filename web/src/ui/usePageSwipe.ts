@@ -34,6 +34,8 @@ export function usePageSwipe(onSwipe: (dir: 1 | -1) => void) {
   const swallowUntil = useRef(-1);
   return {
     onPointerDown(e: PointerEvent) {
+      // A new touch: the swipe's own click (if the browser sends one) came before it, so the next tap is the user's.
+      swallowUntil.current = -1;
       start.current =
         e.pointerType === 'touch' && e.isPrimary && !inEdgeBand(e.clientX, window.innerWidth)
           ? { x: e.clientX, y: e.clientY, id: e.pointerId }

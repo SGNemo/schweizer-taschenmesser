@@ -117,6 +117,18 @@ describe('usePageSwipe', () => {
     expect(click(130)).toBe(false);
   });
 
+  it('a tap right after a swipe keeps its click (the browser sent no click for the swipe)', () => {
+    const result = swipe(
+      vi.fn(),
+      { clientX: 300, clientY: 200 },
+      { clientX: 200, clientY: 200, timeStamp: 100 },
+    );
+    act(() => result.current.onPointerDown(ptr({ clientX: 150, clientY: 200, timeStamp: 200 })));
+    const e = { timeStamp: 250, preventDefault: vi.fn(), stopPropagation: vi.fn() };
+    result.current.onClickCapture(e as unknown as MouseEvent);
+    expect(e.stopPropagation).not.toHaveBeenCalled();
+  });
+
   it('a plain tap keeps its click', () => {
     const result = swipe(
       vi.fn(),
