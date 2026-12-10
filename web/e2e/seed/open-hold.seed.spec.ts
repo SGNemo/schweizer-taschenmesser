@@ -134,15 +134,22 @@ const ALL_PAGES = {
     async prepare(page: Page) {
       const { mockWeather, pickWeatherPlace } = await import('../weather-mock');
       await mockWeather(page);
+      // `fresh` cleans up in the next document, before the app runs (see there).
+      await page.addInitScript(() => {
+        if (!sessionStorage.getItem('e2e-weather-fresh')) return;
+        sessionStorage.removeItem('e2e-weather-fresh');
+        ['tm-weather', 'tm-weather-tried'].forEach((k) => localStorage.removeItem(k));
+      });
       return async () => expect(await pickWeatherPlace(page), 'a place was picked').toBe(true);
     },
     ready: '[data-testid="weather-temp"]',
     hosts: ['**://api.open-meteo.com/**', '**://air-quality-api.open-meteo.com/**'],
-    // The forecast is cached on the device for 30 minutes: without it the page waits for the network.
-    fresh: (page: Page) =>
-      page.evaluate(() =>
-        ['tm-weather', 'tm-weather-tried'].forEach((k) => localStorage.removeItem(k)),
-      ),
+    // The forecast is cached on the device for 30 minutes: without it the page waits for the network. Cleaned up by
+    // the init script in the next document, not here: the overview stays mounted behind every page
+    // (`layout/KeptOverview.tsx`) and asks for the forecast once a place is picked; a request the `goto` aborts notes
+    // `tm-weather-tried` in the old document after a cleanup here, and the weather page then asked nothing for 4
+    // minutes (its temperature never came: flaky in CI, under load).
+    fresh: (page: Page) => page.evaluate(() => sessionStorage.setItem('e2e-weather-fresh', '1')),
   },
   lists: {
     path: '/lists',

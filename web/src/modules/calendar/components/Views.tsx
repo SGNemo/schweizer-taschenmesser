@@ -251,7 +251,9 @@ function DayMarks({ list, testId }: { list: CalendarItem[]; testId: string }) {
   return (
     <span className={styles.dots} aria-hidden="true" data-testid={testId}>
       {list.length > 3 ? (
-        <span className={styles.dotsMore}>{list.length}</span>
+        // The number is drawn by CSS (`data-count`), not DOM text: the cell is a button named by `aria-label`, and
+        // text inside it would make the visible label „297“ (day + count) that the name never contains (WCAG 2.5.3).
+        <span className={`${styles.dotsMore} ${styles.dotsCount}`} data-count={list.length} />
       ) : (
         list.map((i) => <KindMark key={`${i.source}:${i.id}`} item={i} />)
       )}
