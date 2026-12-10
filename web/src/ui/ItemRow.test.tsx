@@ -101,7 +101,7 @@ describe('states and badges', () => {
     const user = userEvent.setup();
     const onRetry = vi.fn();
     render(<ErrorState title="Das hat nicht geklappt." onRetry={onRetry} />);
-    expect(screen.getByRole('alert')).toHaveTextContent('Das hat nicht geklappt.');
+    expect(screen.getByRole('status')).toHaveTextContent('Das hat nicht geklappt.');
     await user.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
     expect(onRetry).toHaveBeenCalledOnce();
   });
