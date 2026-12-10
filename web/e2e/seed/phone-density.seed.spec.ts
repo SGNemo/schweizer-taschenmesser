@@ -95,11 +95,15 @@ test.describe('phone density (QA 7 HD5)', () => {
     await startSeeded(page, { phone: true });
     await openPage(page, '/calendar?view=month');
     await page.waitForTimeout(400);
-    const cells = await page
-      .getByTestId('month-dots')
-      .evaluateAll((els) =>
-        els.map((el) => ({ text: (el.textContent ?? '').trim(), marks: el.children.length })),
-      );
+    const cells = await page.getByTestId('month-dots').evaluateAll((els) =>
+      els.map((el) => ({
+        // the number is CSS content of `data-count` (no text inside the day's button)
+        text:
+          el.querySelector('[data-count]')?.getAttribute('data-count') ??
+          (el.textContent ?? '').trim(),
+        marks: el.children.length,
+      })),
+    );
     for (const c of cells) {
       expect(c.text, 'no „+n“').not.toMatch(/\+/);
       if (c.text) expect(c.marks, 'the number stands alone').toBe(1);

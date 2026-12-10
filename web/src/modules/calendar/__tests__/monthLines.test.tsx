@@ -124,6 +124,24 @@ describe('calendar month on the phone (QA 8 K1)', () => {
     expect(onPickDay).toHaveBeenCalledWith('2026-11-16');
   });
 
+  it('from four entries the count is CSS content, never text inside the day button (axe label-content-name-mismatch)', () => {
+    windowWith('coarse', true);
+    const five = Array.from({ length: 5 }, (_, i) => ({
+      ...items[0]!,
+      id: `five-${i}`,
+      date: '2026-11-12',
+    }));
+    render(
+      <MonthView date="2026-11-16" items={five} onPickDay={() => {}} onOpenItem={() => {}} />,
+      { wrapper: page(380) },
+    );
+    const cell = screen
+      .getAllByTestId('month-day')
+      .find((c) => /12\. November, 5 Einträge/.test(c.getAttribute('aria-label')!))!;
+    expect(cell.textContent).toBe('12');
+    expect(cell.querySelector('[data-count]')?.getAttribute('data-count')).toBe('5');
+  });
+
   it('the week strip: seven days, the chosen one pressed', () => {
     const onPickDay = vi.fn();
     const days = Array.from({ length: 7 }, (_, i) => `2026-11-${String(16 + i)}`);

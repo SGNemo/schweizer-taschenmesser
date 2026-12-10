@@ -295,7 +295,10 @@ test.describe('Calendar: month lines, all-day pane, phone toolbar (UI round 6: S
       );
       expect(cut).toEqual([]);
       // Thursday (six entries) shows the number alone, no marks and no „+n“ (QA 7 HD5).
-      await expect(thursdayCell(page).getByTestId('month-dots')).toHaveText('6');
+      // The number is CSS content of `data-count`, not text in the day's button (WCAG 2.5.3 label in name).
+      await expect(
+        thursdayCell(page).getByTestId('month-dots').locator('[data-count]'),
+      ).toHaveAttribute('data-count', '6');
       await expect(thursdayCell(page)).not.toContainText('+');
     });
 
