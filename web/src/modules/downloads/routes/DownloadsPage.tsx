@@ -699,7 +699,7 @@ function AddDialog({
 
   return (
     <Dialog open={open} onClose={onClose} title={tDownloads.add.title}>
-      <Form onSubmit={() => void submit()}>
+      <Form onSubmit={submit}>
         <TextField
           label={tDownloads.add.url}
           value={url}
@@ -774,7 +774,7 @@ function VerifyDialog({ job, onClose }: { job: DownloadJob | null; onClose: () =
   }
   return (
     <Dialog open={job !== null} onClose={onClose} title={tDownloads.checksum.verifyTitle}>
-      <Form onSubmit={() => void submit()}>
+      <Form onSubmit={submit}>
         <TextField
           label={tDownloads.checksum.field}
           value={value}

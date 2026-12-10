@@ -96,7 +96,7 @@ function PlaylistPicker({
           ))}
         </ul>
       ) : null}
-      <Form onSubmit={() => void add(undefined)}>
+      <Form onSubmit={() => add(undefined)}>
         <TextField
           label={tx.playlistName}
           placeholder={tx.newPlaylist}

@@ -24,6 +24,9 @@ const MODULES = [
   'routines',
   'vault',
   'feeds',
+  // QA 8 follow-up: adding a download, a torrent and a track to a playlist.
+  'downloads',
+  'music',
 ];
 
 /** Not editors of entries: the vault's own screens (unlock, set up) stay out of this package (QA 8: nothing at the vault). */
