@@ -162,6 +162,22 @@ const fold = (s: string): string =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 
+/** The folded search text per booking, kept while the booking and its category name stay the same (one fold per booking, not one per keystroke). */
+const searchTexts = new WeakMap<object, { category: string | undefined; text: string }>();
+
+function searchText(
+  x: { payee?: string; note?: string; amountMinor: number },
+  category: string | undefined,
+): string {
+  const hit = searchTexts.get(x);
+  if (hit && hit.category === category) return hit.text;
+  const text = fold(
+    [x.payee, x.note, category, formatMoneyInput(x.amountMinor)].filter(Boolean).join(' '),
+  );
+  searchTexts.set(x, { category, text });
+  return text;
+}
+
 /** Bookings that match the text (all words must appear) and the kind. Pure; the caller decides which months to pass in. */
 export function filterTransactions<T extends Tx & { payee?: string; note?: string }>(
   txs: readonly T[],
@@ -172,11 +188,7 @@ export function filterTransactions<T extends Tx & { payee?: string; note?: strin
   return txs.filter((x) => {
     if (filter.kind !== 'all' && x.kind !== filter.kind) return false;
     if (words.length === 0) return true;
-    const hay = fold(
-      [x.payee, x.note, categoryName(x.categoryId), formatMoneyInput(x.amountMinor)]
-        .filter(Boolean)
-        .join(' '),
-    );
+    const hay = searchText(x, categoryName(x.categoryId));
     return words.every((w) => hay.includes(w));
   });
 }

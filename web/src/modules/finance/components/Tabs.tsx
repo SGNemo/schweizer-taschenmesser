@@ -2,7 +2,7 @@ import { PickBankFile } from '../intake/ImportLine';
 import { accountCounts } from '../free';
 import blocks from './pageBlocks.module.css';
 import { compareText } from '@/core/i18n/format';
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { currencyOf, formatMoney, parseMoney } from '@/core/money';
 import { getPlatform } from '@/core/platform';
@@ -73,7 +73,6 @@ export function TransactionsTab({
   /** The Buchungen tab itself: the import lines on top and "Datei einlesen" beside the search (package 4a). */
   intake?: boolean;
 }) {
-  const currency = useCurrency();
   const [params] = useSearchParams();
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<TxFilter['kind']>('all');
@@ -91,32 +90,52 @@ export function TransactionsTab({
     withTransfers: boolean;
   }>({ accountId: '', categoryId: fromUrl, min: '', max: '', withTransfers: true });
   const [transfer, setTransfer] = useState<TransferTarget>(null);
-  const category = new Map(data.categories.map((c) => [c.id, c.name]));
-  const account = new Map(data.accounts.map((a) => [a.id, a.name]));
+  const category = useMemo(
+    () => new Map(data.categories.map((c) => [c.id, c.name])),
+    [data.categories],
+  );
+  const account = useMemo(() => new Map(data.accounts.map((a) => [a.id, a.name])), [data.accounts]);
+  // The field answers at once; the list (filter and rows) follows one beat later (QA 8, Z11).
+  const deferredQuery = useDeferredValue(query);
   // A text search looks through all months ("where was that booking"); the kind chips stay in the month.
-  const searching = query.trim() !== '';
-  const advancedFilter: BookingFilter = {
-    accountId: extra.accountId || undefined,
-    categoryId: extra.categoryId || undefined,
-    minMinor: parseMoney(extra.min) ?? undefined,
-    maxMinor: parseMoney(extra.max) ?? undefined,
-    withTransfers: extra.withTransfers,
-  };
+  const searching = deferredQuery.trim() !== '';
+  const extraAccount = extra.accountId;
+  const extraCategory = extra.categoryId;
   const narrowed =
     extra.accountId !== '' ||
     extra.categoryId !== '' ||
     extra.min !== '' ||
     extra.max !== '' ||
     !extra.withTransfers;
-  const inMonth = filterTransactions(
-    applyBookingFilter(
-      searching ? data.txs : data.txs.filter((x) => x.date.slice(0, 7) === month),
-      advancedFilter,
-      data.categories,
-    ),
-    { query, kind },
-    (id) => (id ? category.get(id) : undefined),
-  ).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+  const inMonth = useMemo(() => {
+    const advancedFilter: BookingFilter = {
+      accountId: extraAccount || undefined,
+      categoryId: extraCategory || undefined,
+      minMinor: parseMoney(extra.min) ?? undefined,
+      maxMinor: parseMoney(extra.max) ?? undefined,
+      withTransfers: extra.withTransfers,
+    };
+    return filterTransactions(
+      applyBookingFilter(
+        searching ? data.txs : data.txs.filter((x) => x.date.slice(0, 7) === month),
+        advancedFilter,
+        data.categories,
+      ),
+      { query: deferredQuery, kind },
+      (id) => (id ? category.get(id) : undefined),
+    ).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+  }, [
+    data.txs,
+    data.categories,
+    month,
+    searching,
+    deferredQuery,
+    kind,
+    extra,
+    extraAccount,
+    extraCategory,
+    category,
+  ]);
   const filtering = searching || kind !== 'all' || narrowed;
   const exportCsv = async () => {
     const e = t.finance.ext.export;
@@ -272,6 +291,52 @@ export function TransactionsTab({
         <p className={styles.muted}>{tFinance.searchAllMonths(inMonth.length)}</p>
       ) : null}
       {filtering && inMonth.length === 0 ? <p>{tFinance.noMatches}</p> : null}
+      <BookingDays
+        rows={inMonth}
+        days={days}
+        dayFormat={dayFormat}
+        data={data}
+        category={category}
+        account={account}
+        selectedId={selectedId}
+        onOpen={onOpen}
+        onEdit={onEdit}
+        onTransfer={setTransfer}
+      />
+    </div>
+  );
+}
+
+/**
+ * The day groups of the Buchungen list. Memoised: while the search box is typed into, the rows only
+ * follow the deferred query, so a keystroke re-renders the field and not every row (QA 8, Z11).
+ */
+const BookingDays = memo(function BookingDays({
+  rows: inMonth,
+  days,
+  dayFormat,
+  data,
+  category,
+  account,
+  selectedId,
+  onOpen,
+  onEdit,
+  onTransfer: setTransfer,
+}: {
+  rows: Stored<Transaction>[];
+  days: string[];
+  dayFormat: string;
+  data: FinanceData;
+  category: Map<string, string>;
+  account: Map<string, string>;
+  selectedId?: string;
+  onOpen: (tx: Stored<Transaction>) => void;
+  onEdit?: (tx: Stored<Transaction>) => void;
+  onTransfer: (target: TransferTarget) => void;
+}) {
+  const currency = useCurrency();
+  return (
+    <>
       {days.map((d) => (
         <section key={d} aria-label={formatDay(d, dayFormat)}>
           <h3 className={styles.dayHead}>{formatDay(d, dayFormat)}</h3>
@@ -361,9 +426,9 @@ export function TransactionsTab({
           </ItemList>
         </section>
       ))}
-    </div>
+    </>
   );
-}
+});
 
 /** The kind as the row's meta, left out when the name already starts with it ("Girokonto / Girokonto", "Savings account / Savings"). */
 export function kindMeta(a: Pick<Account, 'name' | 'kind'>): string | undefined {
