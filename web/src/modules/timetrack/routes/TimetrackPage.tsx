@@ -66,6 +66,9 @@ export default function TimetrackPage() {
     (s) => setSession(s),
   );
 
+  // Z6: the day's blocks wait until projects and entries are read, so they arrive in one piece (the stage, the
+  // tiles and the list do not first stand on an empty page and then push each other down).
+  const loaded = jobs !== undefined && archived !== undefined && sessions !== undefined;
   const running = runningSession(sessions ?? []);
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
   // A running entry ticks every second (every 30 s with reduced motion); otherwise the day bar's "now" line moves
@@ -242,7 +245,7 @@ export default function TimetrackPage() {
         />
       )}
 
-      {view === 'today' ? (
+      {view === 'today' && loaded ? (
         <>
           {/* A timer can run without an active project (started from the calendar, project archived): it keeps its
               stage and its Stopp, also above the empty state. */}

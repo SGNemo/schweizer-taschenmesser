@@ -101,6 +101,8 @@ type StoredTask = Stored<Task>;
 const FRESH_MS = 1600;
 /** T1: after this long a new row that is still not drawn is not in this view: then the toast says it was added. */
 const FRESH_CHECK_MS = 500;
+/** Z6: the longest the list waits for its rows' last pieces (plan marks, people) before it shows anyway. */
+const SETTLE_CAP_MS = 1500;
 
 const ALL = 'all';
 const SOMEDAY = 'someday';
@@ -430,7 +432,8 @@ export default function TodosPage() {
   // While the planner module is on, it distributes the open things: the ToDo page's „Neu planen“ and „Alle auf heute“
   // (which rewrite dates) step back, a planner-set later day wins over an older due date (Heute counts what the plan
   // counts, N02) and shows „im Plan“ in Bald.
-  const plannerOn = useModuleStates()?.planner === true;
+  const moduleStates = useModuleStates();
+  const plannerOn = moduleStates?.planner === true;
   // „Alle · Noch nicht im Plan · Im Plan“ (todos-plan-state): remembered per device; without the planner there is none.
   const [planFilterPick, setPlanFilterPick] = useState<PlanFilter>(readPlanFilter);
   const planFilter: PlanFilter = plannerOn ? planFilterPick : 'all';
@@ -524,6 +527,26 @@ export default function TodosPage() {
     [openIds],
   );
   const marks = usePlanMarks('todos', markThings);
+  // Z6: everything below the day's card waits until what a row says is read (lists, people, the plan's marks,
+  // the page's settings), so the rows arrive once at their final height instead of growing under the reader. A
+  // query that never answers holds nothing back for long (SETTLE_CAP_MS).
+  const settledNow =
+    tasks !== undefined &&
+    lists !== undefined &&
+    prefs !== undefined &&
+    moduleStates !== undefined &&
+    people !== undefined &&
+    (!plannerOn || (facts !== undefined && marks !== undefined));
+  const [waitedOut, setWaitedOut] = useState(false);
+  useEffect(() => {
+    if (settledNow) return;
+    const id = setTimeout(() => setWaitedOut(true), SETTLE_CAP_MS);
+    return () => clearTimeout(id);
+  }, [settledNow]);
+  // Once shown, the list stays (a later re-read, e.g. a new task id for the marks, never hides it again).
+  const shownOnce = useRef(false);
+  if (settledNow || waitedOut) shownOnce.current = true;
+  const settled = shownOnce.current;
   const planOf = useMemo(
     () =>
       (x: StoredTask): PlanState =>
@@ -979,211 +1002,219 @@ export default function TodosPage() {
           if (full) toggle(full, true);
         }}
       />
-      {lakePlace === 'strip' ? <div className={styles.lakeStrip}>{lake('strip')}</div> : null}
+      {settled ? (
+        <>
+          {lakePlace === 'strip' ? <div className={styles.lakeStrip}>{lake('strip')}</div> : null}
 
-      {selected !== ALL ? (
-        <p className={styles.filterNote} data-testid="todos-filter">
-          {tTodos.showingList(
-            selected === SOMEDAY ? tTodos.someday : (currentList?.name ?? tTodos.allOpen),
-          )}{' '}
-          <button type="button" className={styles.filterReset} onClick={() => select(ALL)}>
-            {tTodos.allOpen}
-          </button>
-        </p>
-      ) : null}
-
-      <PersonFilter usedIds={(tasks ?? []).flatMap((x) => (x.personId ? [x.personId] : []))} />
-      <div className={styles.layout}>
-        <div className={styles.main}>
-          {plannerOn && !isEmpty ? (
-            <div className={styles.planBar}>
-              {/* One select (T1): „Alle · Noch nicht im Plan · Im Plan“, remembered per device as before. */}
-              <SelectField
-                label={tTodos.plan.filter}
-                labelHidden
-                className={styles.planSelect}
-                value={planFilter}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  if ((PLAN_FILTERS as readonly string[]).includes(v))
-                    pickPlanFilter(v as PlanFilter);
-                }}
-                data-testid="plan-filter"
-              >
-                {PLAN_FILTERS.map((f) => (
-                  <option key={f} value={f}>
-                    {f === 'unplanned'
-                      ? `${tTodos.plan.filters[f]} · ${unplannedCount}`
-                      : tTodos.plan.filters[f]}
-                  </option>
-                ))}
-              </SelectField>
-              {pageView !== 'board' && pickable.length > 0 ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-pressed={selecting}
-                  onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
-                  data-testid="todos-select"
-                >
-                  {tTodos.plan.select}
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
-          {selecting ? (
-            <SelectionBar count={chosen.length} onCancel={stopSelecting}>
-              <Button
-                variant="primary"
-                onClick={() =>
-                  setPlanFor({ ids: chosen, title: tTodos.plan.titleMany(chosen.length) })
-                }
-                data-testid="todos-to-plan"
-              >
-                {tTodos.plan.action}
-              </Button>
-              {chosen.length < pickable.length ? (
-                <Button variant="ghost" onClick={selection.selectAll}>
-                  {tTodos.plan.selectAll}
-                </Button>
-              ) : null}
-            </SelectionBar>
-          ) : null}
-          {/* Tags are an advanced feature: the chips show in "Mehr Felder" mode or while a tag filters. */}
-          {tagList.length > 0 && (advanced || tag) ? (
-            <div className={styles.tagBar} role="group" aria-label={tTodos.tags.filter}>
-              <button
-                type="button"
-                className={styles.tagChip}
-                aria-pressed={tag === ''}
-                onClick={() => setParam('tag', null)}
-              >
-                {tTodos.tags.all}
+          {selected !== ALL ? (
+            <p className={styles.filterNote} data-testid="todos-filter">
+              {tTodos.showingList(
+                selected === SOMEDAY ? tTodos.someday : (currentList?.name ?? tTodos.allOpen),
+              )}{' '}
+              <button type="button" className={styles.filterReset} onClick={() => select(ALL)}>
+                {tTodos.allOpen}
               </button>
-              {tagList.map(([name, n]) => (
-                <button
-                  key={name}
-                  type="button"
-                  className={styles.tagChip}
-                  aria-pressed={tag === name}
-                  onClick={() => setParam('tag', tag === name ? null : name)}
-                >
-                  {`#${name} · ${n}`}
-                </button>
-              ))}
-            </div>
-          ) : null}
-          {project ? (
-            <div className={styles.projectBar} data-testid="project-bar">
-              <div
-                className={styles.projectTrack}
-                role="progressbar"
-                aria-label={currentList?.name}
-                aria-valuemin={0}
-                aria-valuemax={project.total}
-                aria-valuenow={project.done}
-              >
-                <div
-                  className={styles.projectFill}
-                  style={{ width: `${project.total ? (project.done / project.total) * 100 : 0}%` }}
-                />
-              </div>
-              <span>{tTodos.projectProgress(project.done, project.total)}</span>
-            </div>
+            </p>
           ) : null}
 
-          {inboxOpen.length > 0 && (selected === ALL || selected === INBOX_ID) ? (
-            <div className={styles.waiting} data-testid="todos-inbox">
-              <span className={styles.waitingText}>
-                <strong>{tTodos.sort.hint(inboxOpen.length)}</strong>
-              </span>
-              <Button onClick={() => setSorting(true)}>{tTodos.sort.title}</Button>
-            </div>
-          ) : null}
-
-          <SplitView
-            enabled={split && detail !== undefined}
-            asideLabel={tTodos.detail.label}
-            aside={
-              detail ? (
-                // the lake stays in view while a ToDo is open: above its detail, in the same column
-                <div className={styles.asideStack}>
-                  {lakePlace === 'aside' ? lake('aside') : null}
-                  <TaskDetail
-                    task={detail}
-                    listName={listName(detail.listId)}
-                    person={personName(people, detail.personId)}
-                    subtasks={(tasks ?? []).filter((x) => x.parentId === detail.id)}
-                    day={day}
-                    onEdit={() => setEditing(detail)}
-                    onFocus={
-                      detail.done || detail.parentId ? undefined : () => void startFocus(detail.id)
-                    }
-                    streak={
-                      !detail.done && detail.recurrence
-                        ? streaks?.get(seriesKey(detail.id))
-                        : undefined
-                    }
-                    onClose={() => setPicked('closed')}
-                  />
-                </div>
-              ) : null
-            }
-          >
-            {pageView === 'board' ? (
-              <BoardView
-                tasks={top}
-                day={day}
-                onOpen={setEditing}
-                onMove={moveTo}
-                onTomorrow={(x) => postpone(x, day)}
-                planner={plannerOn}
-                listName={listName}
-                all={tasks ?? []}
-              />
-            ) : null}
-            {pageView !== 'board' ? (
-              // the habits page's `.today`: the list (or the view's empty state) and, beside it (detail closed,
-              // ≥ 1100 px), the lake as a 340 × 250 panel; the wrapper stays in every place so the list is never
-              // remounted when the lake moves
-              <div className={styles.withLake}>
-                <div className={styles.lakeMain}>
-                  {isEmpty ? (
-                    <EmptyState
-                      title={tTodos.empty}
-                      testId="todos-empty"
-                      motif={<SignatureMark id="todayCard" size={64} />}
+          <PersonFilter usedIds={(tasks ?? []).flatMap((x) => (x.personId ? [x.personId] : []))} />
+          <div className={styles.layout}>
+            <div className={styles.main}>
+              {plannerOn && !isEmpty ? (
+                <div className={styles.planBar}>
+                  {/* One select (T1): „Alle · Noch nicht im Plan · Im Plan“, remembered per device as before. */}
+                  <SelectField
+                    label={tTodos.plan.filter}
+                    labelHidden
+                    className={styles.planSelect}
+                    value={planFilter}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      if ((PLAN_FILTERS as readonly string[]).includes(v))
+                        pickPlanFilter(v as PlanFilter);
+                    }}
+                    data-testid="plan-filter"
+                  >
+                    {PLAN_FILTERS.map((f) => (
+                      <option key={f} value={f}>
+                        {f === 'unplanned'
+                          ? `${tTodos.plan.filters[f]} · ${unplannedCount}`
+                          : tTodos.plan.filters[f]}
+                      </option>
+                    ))}
+                  </SelectField>
+                  {pageView !== 'board' && pickable.length > 0 ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-pressed={selecting}
+                      onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
+                      data-testid="todos-select"
                     >
-                      {/* B6: the motif, one sentence, one verb. */}
-                      <Button
-                        variant="primary"
-                        onClick={() => setAdding({ title: '' })}
-                        data-testid="todos-empty-add"
-                      >
-                        {tTodos.emptyAction}
-                      </Button>
-                    </EmptyState>
-                  ) : null}
-                  {filteredOut ? (
-                    <p className={styles.planHint} data-testid="plan-filter-empty">
-                      {tTodos.plan.filterEmpty}
-                    </p>
-                  ) : null}
-                  {top.length > 0 ? <SwipeHint /> : null}
-                  {top.length > 0 ? (
-                    <GroupedList
-                      listId={`todos-${selected}`}
-                      groups={groups}
-                      label={tTodos.title}
-                    />
+                      {tTodos.plan.select}
+                    </Button>
                   ) : null}
                 </div>
-                {lakePlace === 'beside' ? lake('beside') : null}
-              </div>
-            ) : null}
-          </SplitView>
-        </div>
-      </div>
+              ) : null}
+              {selecting ? (
+                <SelectionBar count={chosen.length} onCancel={stopSelecting}>
+                  <Button
+                    variant="primary"
+                    onClick={() =>
+                      setPlanFor({ ids: chosen, title: tTodos.plan.titleMany(chosen.length) })
+                    }
+                    data-testid="todos-to-plan"
+                  >
+                    {tTodos.plan.action}
+                  </Button>
+                  {chosen.length < pickable.length ? (
+                    <Button variant="ghost" onClick={selection.selectAll}>
+                      {tTodos.plan.selectAll}
+                    </Button>
+                  ) : null}
+                </SelectionBar>
+              ) : null}
+              {/* Tags are an advanced feature: the chips show in "Mehr Felder" mode or while a tag filters. */}
+              {tagList.length > 0 && (advanced || tag) ? (
+                <div className={styles.tagBar} role="group" aria-label={tTodos.tags.filter}>
+                  <button
+                    type="button"
+                    className={styles.tagChip}
+                    aria-pressed={tag === ''}
+                    onClick={() => setParam('tag', null)}
+                  >
+                    {tTodos.tags.all}
+                  </button>
+                  {tagList.map(([name, n]) => (
+                    <button
+                      key={name}
+                      type="button"
+                      className={styles.tagChip}
+                      aria-pressed={tag === name}
+                      onClick={() => setParam('tag', tag === name ? null : name)}
+                    >
+                      {`#${name} · ${n}`}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              {project ? (
+                <div className={styles.projectBar} data-testid="project-bar">
+                  <div
+                    className={styles.projectTrack}
+                    role="progressbar"
+                    aria-label={currentList?.name}
+                    aria-valuemin={0}
+                    aria-valuemax={project.total}
+                    aria-valuenow={project.done}
+                  >
+                    <div
+                      className={styles.projectFill}
+                      style={{
+                        width: `${project.total ? (project.done / project.total) * 100 : 0}%`,
+                      }}
+                    />
+                  </div>
+                  <span>{tTodos.projectProgress(project.done, project.total)}</span>
+                </div>
+              ) : null}
+
+              {inboxOpen.length > 0 && (selected === ALL || selected === INBOX_ID) ? (
+                <div className={styles.waiting} data-testid="todos-inbox">
+                  <span className={styles.waitingText}>
+                    <strong>{tTodos.sort.hint(inboxOpen.length)}</strong>
+                  </span>
+                  <Button onClick={() => setSorting(true)}>{tTodos.sort.title}</Button>
+                </div>
+              ) : null}
+
+              <SplitView
+                enabled={split && detail !== undefined}
+                asideLabel={tTodos.detail.label}
+                aside={
+                  detail ? (
+                    // the lake stays in view while a ToDo is open: above its detail, in the same column
+                    <div className={styles.asideStack}>
+                      {lakePlace === 'aside' ? lake('aside') : null}
+                      <TaskDetail
+                        task={detail}
+                        listName={listName(detail.listId)}
+                        person={personName(people, detail.personId)}
+                        subtasks={(tasks ?? []).filter((x) => x.parentId === detail.id)}
+                        day={day}
+                        onEdit={() => setEditing(detail)}
+                        onFocus={
+                          detail.done || detail.parentId
+                            ? undefined
+                            : () => void startFocus(detail.id)
+                        }
+                        streak={
+                          !detail.done && detail.recurrence
+                            ? streaks?.get(seriesKey(detail.id))
+                            : undefined
+                        }
+                        onClose={() => setPicked('closed')}
+                      />
+                    </div>
+                  ) : null
+                }
+              >
+                {pageView === 'board' ? (
+                  <BoardView
+                    tasks={top}
+                    day={day}
+                    onOpen={setEditing}
+                    onMove={moveTo}
+                    onTomorrow={(x) => postpone(x, day)}
+                    planner={plannerOn}
+                    listName={listName}
+                    all={tasks ?? []}
+                  />
+                ) : null}
+                {pageView !== 'board' ? (
+                  // the habits page's `.today`: the list (or the view's empty state) and, beside it (detail closed,
+                  // ≥ 1100 px), the lake as a 340 × 250 panel; the wrapper stays in every place so the list is never
+                  // remounted when the lake moves
+                  <div className={styles.withLake}>
+                    <div className={styles.lakeMain}>
+                      {isEmpty ? (
+                        <EmptyState
+                          title={tTodos.empty}
+                          testId="todos-empty"
+                          motif={<SignatureMark id="todayCard" size={64} />}
+                        >
+                          {/* B6: the motif, one sentence, one verb. */}
+                          <Button
+                            variant="primary"
+                            onClick={() => setAdding({ title: '' })}
+                            data-testid="todos-empty-add"
+                          >
+                            {tTodos.emptyAction}
+                          </Button>
+                        </EmptyState>
+                      ) : null}
+                      {filteredOut ? (
+                        <p className={styles.planHint} data-testid="plan-filter-empty">
+                          {tTodos.plan.filterEmpty}
+                        </p>
+                      ) : null}
+                      {top.length > 0 ? <SwipeHint /> : null}
+                      {top.length > 0 ? (
+                        <GroupedList
+                          listId={`todos-${selected}`}
+                          groups={groups}
+                          label={tTodos.title}
+                        />
+                      ) : null}
+                    </div>
+                    {lakePlace === 'beside' ? lake('beside') : null}
+                  </div>
+                ) : null}
+              </SplitView>
+            </div>
+          </div>
+        </>
+      ) : null}
 
       {planFor ? (
         <PlanDayDialog
