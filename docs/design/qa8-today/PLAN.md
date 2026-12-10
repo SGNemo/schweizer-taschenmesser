@@ -1,6 +1,6 @@
 # Overview „Ruhig“ in the morning after QA round 8 (D1) – directions and fix packages
 
-Design round, no product code. Findings: [round-8 plan](../../qa/round-8/PLAN.md) (H4, T9-13, idea 6; H1 is built, `fix/qa8-due-today`); reports T1 (F5) and T9 (T9-13) in the notes repo `qa-round-8/`. Before it: [QA 7 D2](../qa7-home/PLAN.md) (one card „Heute“, built). Mockups and screenshots: PR text of `design/qa8-today` only. Rules it stays inside: [FOCUS-GUIDELINES](../FOCUS-GUIDELINES.md). **State: waits for Sven's answers (see „Questions“); recommended is direction C with way back R1.**
+Design round, no product code. Findings: [round-8 plan](../../qa/round-8/PLAN.md) (H4, T9-13, idea 6; H1 is built, `fix/qa8-due-today`); reports T1 (F5) and T9 (T9-13) in the notes repo `qa-round-8/`. Before it: [QA 7 D2](../qa7-home/PLAN.md) (one card „Heute“, built). Mockups and screenshots: PR text of `design/qa8-today` only. Rules it stays inside: [FOCUS-GUIDELINES](../FOCUS-GUIDELINES.md). **State: Sven chose direction C with way back R1 on 2026-12-10 (all three answers as recommended, see „Chosen“); packages T1 and T2 are ready to start in their order.**
 
 ## Ist (seeded Dev-Preview, medium, Tue 07:30, 1440 × 900 and 412 × 915, 2026-12-10)
 
@@ -40,7 +40,7 @@ Measured on mockups made from the real page (same data, counting code of the sti
 | Said twice                                  | the ToDo tile and the card's count | nothing (the tile goes)                                                                     | nothing                                                                                                          | nothing (the tile and the card's Termine group go)                                                                              |
 | Cost                                        | –                                  | the card grows again (QA 7 H3 capped it); deadlines sit under the suggestion on the phone   | longest page, most colour; the suggestion leaves the first screen on the PC too                                  | a new head element (text only); the head grows by about 150 px on the phone, so the view switch moves down                      |
 
-**Recommendation: C.** It is the only direction that answers the three morning questions – what is fixed, what is due, where to start – in the first phone screen, and the only one that makes the page shorter (412: −220 px) with no added icon or colour. It continues what the head already does with the weather line: the head says the day, the card is where one acts. A keeps everything in one card but pushes the deadlines to the second screen; B is the old `agendaCalm` switch made the default and costs the most.
+**Recommendation, and chosen: C.** It is the only direction that answers the three morning questions – what is fixed, what is due, where to start – in the first phone screen, and the only one that makes the page shorter (412: −220 px) with no added icon or colour. It continues what the head already does with the weather line: the head says the day, the card is where one acts. A keeps everything in one card but pushes the deadlines to the second screen; B is the old `agendaCalm` switch made the default and costs the most.
 
 **The lines (C), rules.** Only in „Ruhig“, only what exists (a day without appointments has no line „Heute“). Each line is one link (≥ 44 px on the phone) with a small label and plain text, no icon, no colour, at most two rows on the phone:
 
@@ -52,7 +52,7 @@ Measured on mockups made from the real page (same data, counting code of the sti
 
 ## Way back from „Ausführlich“ (independent of the direction)
 
-|                                  | R1 – „Mehr anzeigen“ opens in place (**recommended**)                                                                              | R2 – stays a switch, gets a return                                                                       | R3 – no button                                    |
+|                                  | R1 – „Mehr anzeigen“ opens in place (**recommended, chosen**)                                                                      | R2 – stays a switch, gets a return                                                                       | R3 – no button                                    |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | What the tap does                | the other cards open under the card, in their areas; the view stays „Ruhig“; the button at the same place reads „Weniger anzeigen“ | switches to „Ausführlich“ as today, scrolls to the top; „Ausführlich“ ends with a row „Weniger anzeigen“ | – ; only the segment in the head changes the view |
 | Next morning                     | „Ruhig“ again (the open state lasts for the visit)                                                                                 | „Ausführlich“ until switched back                                                                        | as chosen                                         |
@@ -61,15 +61,15 @@ Measured on mockups made from the real page (same data, counting code of the sti
 
 In every case: the segment Ruhig/Ausführlich gets the 44 px touch size (measured 32 and 36 px), a change of view scrolls to the top, and the setup line moves under the card „Heute“ (T9-13: the day comes first) – decided here, no question.
 
-## Questions (to Sven, recommendation first)
+## Chosen (2026-12-10)
 
-1. Direction: **C** · A · B.
-2. „Mehr anzeigen“: **R1 opens in place, for this visit** · R2 · R3.
-3. Line „Morgen“: **all day, the first appointment** · only from 17:00 · up to three appointments.
+Direction C · „Mehr anzeigen“ opens in place for the visit (R1) · the line „Morgen“ stands all day and names the first appointment. Decided without a question: 44 px for the view segment, a change of view scrolls to the top, the setup line under the card „Heute“.
+
+**Names:** the prompts say „Ruhig“. If the word round ([qa8-words](../qa8-words/README.md), W1: „Kurz / Ausführlich“ for the overview) is chosen and built first, the packages use its names; nothing else changes.
 
 ## Fix packages (one PR each, stop between them; T2 after T1: both edit `Home.tsx`)
 
-Written for C + R1. Another answer changes T2 (A: the same content inside `NextWidget.tsx`; B: `agendaCalm` on by default) or T1 item 1.
+Written for the chosen C + R1. Another answer changes T2 (A: the same content inside `NextWidget.tsx`; B: `agendaCalm` on by default) or T1 item 1.
 
 ### T1 · Rückweg und Reihenfolge · `fix/qa8-today-back`
 
@@ -92,3 +92,7 @@ Pflicht: In „Ruhig“ stehen im Kopf unter der Wetterzeile bis zu drei Textzei
 Abnahme: check, test:changed, betroffene e2e grün; check:modules; bei 412 mit Seed medium stehen „Heute“, „Fällig“, „Morgen“ und der Titel von „Jetzt dran“ im ersten Bildschirm (y < 851), Seite kürzer als vorher; Stimulus „Ruhig“: Icons und Farbiges über dem Falz nicht höher als vorher, Baseline im selben PR nur für die Schlüssel, die ihr Band verlassen (docs/howto/ci-stimulus-budget.md); axe hell/dunkel; FOCUS-Checkliste im PR (was entfällt: ToDo-Kachel, Termine in der Karte); Bullet in docs/decisions/focus-todos-home.md (ersetzt „Tomorrow's appointments left the home“); Change-Note.
 Skills: review loop, file-pr, babysit-pr. Full stop.
 ```
+
+## Not chosen
+
+A (one card with „Morgen“ and „Fällig“), B (agenda on by default), R2 and R3 are not built; their mockups stay in the PR text of `design/qa8-today`.
