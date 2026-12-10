@@ -249,6 +249,18 @@
   overflow-x: auto;
   scrollbar-width: none;
 }
+/* The row has a fixed height: its options never break their labels, and on the phone, where a `Segmented` elsewhere
+   wraps (ui/Patterns, QA 8 M7), it stays one row. */
+.tabs > :not(nav) > button {
+  flex: none;
+  max-width: none;
+  white-space: nowrap;
+}
+@media (max-width: 899px) {
+  .tabs > :not(nav) {
+    flex-wrap: nowrap;
+  }
+}
 .tabs > :not(nav)::-webkit-scrollbar {
   display: none;
 }

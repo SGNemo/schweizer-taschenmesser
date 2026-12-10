@@ -73,42 +73,55 @@
   /* A recess with the chosen option raised out of it: tone steps, no shadow (Identity 4.0). */
   background: var(--surface-sunken);
 }
-/* Phone: one row that scrolls sideways; the right edge fades out. */
+/* Phone (QA 8 M7): wraps like the desktop instead of scrolling sideways, so no option hides behind the edge (settings ›
+   KI cut „Alle Geräte dieses Kontos“ at 360 px). A strip that still has to scroll (one row in the head's tab row,
+   layout/AreaFrame) fades out at the right edge while it overflows. */
 @media (max-width: 899px) {
-  .segment {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    border-radius: var(--radius-full);
-  }
-  /* The fade says "more to the right": only while the row really overflows. */
   .segment[data-overflow='true'] {
     mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
   }
 }
 .segment button {
   min-height: 2rem;
+  /* An option wider than the whole strip breaks its label into lines instead of running past the edge (the head's tab
+     row overrides this: layout/AreaFrame.module.css). */
+  max-width: 100%;
   padding: 0 var(--space-4);
   border: 0;
   border-radius: var(--radius-full);
   background: none;
   color: var(--text-muted);
   font-weight: var(--weight-medium);
-  white-space: nowrap;
   cursor: pointer;
+}
+/* Phone: 12 px beside the label instead of 16, so three short options („Heute · Woche · bis 30. Sept.“) stay one row at
+   360 px; a short label still gets its 44 px from the strip below. */
+@media (max-width: 899px) {
+  .segment button {
+    padding-inline: var(--space-3);
+  }
 }
 /* Any touch screen gets the full 44 px target (track 40 px for a mouse alone): the button looks 36 px and
    its hit strip reaches over the 4 px track padding (C09; the padding alone took no taps). `any-pointer`, like the
    sidebar's exception: a touch laptop's primary pointer is fine, but a finger reaches the options too (0b-8, F4). */
 @media (any-pointer: coarse) {
+  /* A wrapped strip: the rows lie as far apart as their strips reach, so each option keeps its 44 px (a mouse alone
+     keeps the desktop's density). */
+  .segment {
+    row-gap: calc(2 * var(--space-1));
+  }
   .segment button {
     position: relative;
+    /* A short label still makes a 44 px wide option, so the strip never reaches over a neighbour. */
+    min-width: var(--touch);
     min-height: calc(var(--touch) - 2 * var(--space-1));
   }
   .segment button::after {
     content: '';
     position: absolute;
-    inset: calc(-1 * var(--space-1)) 0;
+    /* 44 px (--touch) centred on the option, over the track padding: the strip of ui/Button.module.css. */
+    inset-block: calc((100% - var(--touch)) / 2);
+    inset-inline: 0;
   }
 }
 .segment.segmentTouch button {
@@ -459,11 +472,12 @@
 button.chip {
   cursor: pointer;
 }
-/* 32 px to look at, 44 px to hit. */
+/* 32 px to look at, 44 px to hit (--touch; the strip of ui/Button.module.css, the one source of the formula). */
 button.chip::after {
   content: '';
   position: absolute;
-  inset: -6px 0;
+  inset-block: calc((100% - var(--touch)) / 2);
+  inset-inline: min(0px, calc((100% - var(--touch)) / 2));
 }
 button.chip:hover:not([aria-pressed='true']) {
   color: var(--text);
