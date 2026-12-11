@@ -1,6 +1,6 @@
 # QA 8 · D3 – the five weakest pages (design round, no product code)
 
-Brief: [qa/round-8/PLAN.md](../../qa/round-8/PLAN.md) D3, findings O4, O13, M10 and the budget bars (reports T4 §3, §4 and T7-13, T7-15 in the notes repo, `qa-round-8/`). T4 ranked Budgets, Passwörter (locked), Vorräte, Chat and Merkliste last and proposed a rebuild for each; all five touch decided identity, so this is a draft with questions, not a fix. Fix packages as prompts: [PLAN.md](PLAN.md). Pictures (current state and mockups, 1440 × 900 and 412 × 915, light, seed data, Tuesday 2026-09-29) are in the PR text only (picture branch `shots/qa8-weak-pages`); the mockups are the rendered page with injected CSS and DOM patches, not builds. **State: draft, waits for the maintainer's four answers.**
+Brief: [qa/round-8/PLAN.md](../../qa/round-8/PLAN.md) D3, findings O4, O13, M10 and the budget bars (reports T4 §3, §4 and T7-13, T7-15 in the notes repo, `qa-round-8/`). T4 ranked Budgets, Passwörter (locked), Vorräte, Chat and Merkliste last and proposed a rebuild for each; all five touch decided identity, so this is a draft with questions, not a fix. Fix packages as prompts: [PLAN.md](PLAN.md). Pictures (current state and mockups, 1440 × 900 and 412 × 915, light, seed data, Tuesday 2026-09-29) are in the PR text only (picture branch `shots/qa8-weak-pages`); the mockups are the rendered page with injected CSS and DOM patches, not builds. **State: answered 2026-12-11 (all four as recommended); packages S1–S5 can start.**
 
 ## Today, measured (seeded build `develop` @ `269da78`, small seed, all modules on)
 
@@ -102,11 +102,11 @@ Why A: the cut card is the right signal for „more to the side“, it only look
 - Removed instead (9): Budgets chart card and seven lines; Chat set-up card, search field while there is nothing to search, the disabled „Neuer Chat“; Merkliste the kind chip per card.
 - Readability (7): the vault pages stay without the reading aid; colour on the budget bar is paired with the words „… drüber“.
 
-## Questions for the maintainer (recommendation first)
+## Answers (2026-12-11, maintainer)
 
-1. **Budgets:** the bar in every card as a share of its own limit and the chart card above goes (A, recommended; reverses „head charts above the cards“ in `modules-money.md`) – or only the scale of the chart changes (B)?
-2. **Vorräte and Unterlagen:** keep label and folder with a real hairline (A, recommended) – or frameless cards like every other page (B; the two signature blocks go)?
-3. **Passwörter locked:** one centred column with the door plate above the form (B, recommended) – or the form at the left under the unchanged head (A)?
-4. **Chat without AI on the phone:** the plus becomes the normal quick capture and „Neuer Chat“ is not shown (A, recommended; changes the means in `ui-shell-identity-40-knowledge.md`) – or the plus stays „Neu: Chat“, enabled, and opens the set-up (B)?
+1. **Budgets:** A – the bar in every card as a share of its own limit; the chart card above goes.
+2. **Vorräte and Unterlagen:** A – label and folder stay, with a real hairline (`--border`).
+3. **Passwörter locked:** B – one centred column with the door plate above the form.
+4. **Chat without AI:** A – empty state like every module; „Neuer Chat“ is not shown and the phone plus is the quick capture.
 
-Merkliste A needs no answer and can start now.
+Merkliste: A (needed no answer). Each package writes its bullet into its decisions file (named in [PLAN.md](PLAN.md)).
