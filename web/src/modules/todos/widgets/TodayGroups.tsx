@@ -98,9 +98,10 @@ export function TodayGroupsPart({
                   <button
                     type="button"
                     className={styles.chip}
+                    // the name in the order the chip shows it ("Wasser trinken +1"): axe, WCAG 2.5.3
                     aria-label={
                       r.tap === 'plus'
-                        ? t.focus.todayCard.plusFor(r.title)
+                        ? `${r.title} ${t.focus.todayCard.plus}`
                         : t.focus.todayCard.markFor(r.title)
                     }
                     onClick={() => tap(r)}
