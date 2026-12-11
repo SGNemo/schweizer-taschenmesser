@@ -874,7 +874,8 @@ describe('own map search (names index)', () => {
     fireEvent.change(input, { target: { value: text } });
     fireEvent.submit(input.closest('form')!);
   }
-  const slow = { timeout: 5000 };
+  // Two searches with a names index under a loaded CI shard took over 5 s (develop red).
+  const slow = { timeout: 10_000 };
 
   it('answers from the own map first and requests nothing; the hit opens the place', async () => {
     await storeSample();
@@ -925,7 +926,7 @@ describe('own map search (names index)', () => {
     await screen.findByText('Deine Karte kennt dazu nichts.', undefined, slow);
     expect(nominatimRequests()).toEqual([]);
     expect(screen.getByTestId('map-search-online')).toBeTruthy();
-  });
+  }, 30_000);
 });
 
 describe('places tab (plan group)', () => {
