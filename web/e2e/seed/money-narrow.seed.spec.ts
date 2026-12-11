@@ -41,8 +41,11 @@ interface Read {
 /** Runs in the page. */
 function read(): Read {
   const main = document.querySelector('main')!;
+  // A month of Personen off the screen is skipped (`content-visibility: auto`, QA 8 Z16): its tiles have no text and a
+  // guessed height until shown, so only rows that are rendered are measured.
   const rows = [...main.querySelectorAll<HTMLElement>('li [data-row]')].filter(
-    (el) => el.getBoundingClientRect().height > 0,
+    (el) =>
+      el.getBoundingClientRect().height > 0 && el.checkVisibility({ contentVisibilityAuto: true }),
   );
   const title = (el: HTMLElement) => (el.innerText.split('\n')[0] ?? '').trim();
   return {
