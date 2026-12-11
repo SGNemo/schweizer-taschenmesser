@@ -1,13 +1,16 @@
-import { useState, type ReactNode } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useBackToPlan } from '@/core/entitylinks/returnTo';
 import { useSearchParams } from 'react-router';
 import { formatMinutes } from '@/core/i18n/format';
 import { useWeekStart } from '@/core/settings/core';
 import { addDaysStr, formatDay, nowTime, relativeDayLabel, today } from '@/core/time/dates';
 import { now } from '@/core/time/now';
+import { notDeleted } from '@/core/db/repo';
 import type { Stored } from '@/core/db/types';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { undoableWithToast } from '@/core/undo/withToast';
+import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import {
   Button,
@@ -66,8 +69,40 @@ import type { Meal, Session } from '../schema';
 import { tFitness } from '@/strings.fitness';
 
 type View = 'training' | 'food' | 'week' | 'exercises';
-/** How far back the lists and the week view go; older entries stay stored. */
+/** How far back the lists and the week view go; older sessions come with „Ältere anzeigen“, 90 days a tap. */
 const WINDOW_DAYS = 90;
+
+/**
+ * The logged sessions from before the window (their dates, newest first), each marked `fresh` when it was not there
+ * when the page opened: one saved or moved back into the past while the page is open. A batch of more than three at
+ * once (an import, a sync) is no „just saved“ and stays unmarked, so the list never jumps through someone's history.
+ */
+function useOlderSessions(from: string) {
+  const known = useRef<{ from: string; ids: Set<string>; fresh: Set<string> } | undefined>(
+    undefined,
+  );
+  return useLiveQuery(async () => {
+    const rows = (await sessionRepo.table.where('date').below(from).toArray())
+      .filter(notDeleted)
+      .filter(isLogged);
+    // A new day moves the window: what slid out of it is not new.
+    if (known.current?.from !== from) {
+      known.current = { from, ids: new Set(rows.map((r) => r.id)), fresh: new Set() };
+    }
+    const { ids, fresh } = known.current;
+    const added = rows.filter((r) => !ids.has(r.id) && !fresh.has(r.id));
+    for (const r of added) (added.length > 3 ? ids : fresh).add(r.id);
+    return rows
+      .map((r) => ({ date: r.date, fresh: fresh.has(r.id) }))
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }, [from]);
+}
+
+/** How many 90-day windows (counted from today) reach back to `date`. */
+function windowsFor(day: string, date: string): number {
+  const days = (Date.parse(day) - Date.parse(date)) / 86_400_000;
+  return Math.max(1, Math.ceil(days / WINDOW_DAYS));
+}
 
 export default function FitnessPage() {
   const [params, setParams] = useSearchParams();
@@ -86,10 +121,33 @@ export default function FitnessPage() {
           : undefined;
   const day = today();
   const from = addDaysStr(day, -WINDOW_DAYS);
-  const sessions = useSessions(from);
+  // F6: „Ältere anzeigen“ loads 90 more days of the list; a session saved further back pulls the list to it.
+  const older = useOlderSessions(from);
+  const [more, setMore] = useState(1);
+  const fresh = older?.filter((o) => o.fresh) ?? [];
+  const reach = windowsFor(day, fresh.at(-1)?.date ?? day);
+  const windows = Math.max(more, reach);
+  const listFrom = addDaysStr(day, -WINDOW_DAYS * windows);
+  const listed = useSessions(listFrom);
+  // The week, the figures and „Wie letztes Mal“ stay on the window of today.
+  const sessions = listed?.filter((s) => s.date >= from);
+  const hasOlder = !!older?.some((o) => o.date < listFrom);
   const templates = useTemplates();
   const meals = useMeals(from);
   const weekStart = useWeekStart();
+  // A week holding a session that was just saved opens, so the new entry is in sight.
+  const freshWeeks = [...new Set(fresh.map((o) => weekOf(o.date, weekStart).from))].join();
+  const opened = useRef(new Set<string>());
+  useEffect(() => {
+    // Once per week: a stored key unfolds a default-closed group, and the reader's fold works as usual afterwards.
+    for (const from of freshWeeks ? freshWeeks.split(',') : []) {
+      if (opened.current.has(from)) continue;
+      opened.current.add(from);
+      const key = `fitness-sessions:week-${from}`;
+      if (!useUiStore.getState().closedGroups.includes(key))
+        useUiStore.getState().toggleGroupOpen(key);
+    }
+  }, [freshWeeks]);
   const [session, setSession] = useState<SessionTarget>(null);
   const [meal, setMeal] = useState<MealTarget>(null);
   const [goalOpen, setGoalOpen] = useState(false);
@@ -160,7 +218,7 @@ export default function FitnessPage() {
   const planned = plans.filter((s) => isAhead(s, day));
   // Plans whose day has passed: folded away under „Wartet noch“, never a list of misses.
   const waiting = plans.filter((s) => !isAhead(s, day));
-  const logged = (sessions ?? []).filter(isLogged);
+  const logged = (listed ?? []).filter(isLogged);
   const todayPlan = sessions && templates ? planDays(templates, sessions, day, day) : [];
 
   /** A planned session is done: it counts from now on, on today when it was planned for later. */
@@ -320,7 +378,7 @@ export default function FitnessPage() {
     await undoableWithToast(done, done, () => sessionRepo.create(repeatSession(last, day)));
   }
 
-  const noSessions = !!sessions && sessions.length === 0;
+  const noSessions = !!listed && !!older && listed.length === 0 && !hasOlder;
   const noMeals = !!meals && meals.length === 0;
   const views: readonly View[] = prefs?.nutrition
     ? ['training', 'exercises', 'food', 'week']
@@ -507,54 +565,63 @@ export default function FitnessPage() {
                 </p>
               )}
             </section>
-          ) : sessions && sessions.length > 0 ? (
-            <GroupedList
-              listId="fitness-sessions"
-              label={tFitness.list.training}
-              groups={[
-                ...(plannedRest.length
-                  ? [
-                      {
-                        id: 'planned',
-                        label: tFitness.planned.group,
-                        count: plannedRest.length,
-                        children: cards(plannedRest),
-                      },
-                    ]
-                  : []),
-                ...(waiting.length
-                  ? [
-                      {
-                        id: 'waiting',
-                        label: tFitness.planned.waiting,
-                        count: waiting.length,
-                        defaultClosed: true,
-                        children: cards(waiting, doneButton),
-                      },
-                    ]
-                  : []),
-                ...byWeek(logged, day, weekStart).map((w) => {
-                  const minutes = w.items.reduce((m, s) => m + sessionMinutes(s), 0);
-                  return {
-                    id: `week-${w.from}`,
-                    label:
-                      w.which === 'this'
-                        ? tFitness.weeks.this
-                        : w.which === 'last'
-                          ? tFitness.weeks.last
-                          : tFitness.week.range(
-                              formatDay(w.from, 'd. MMM'),
-                              formatDay(w.to, 'd. MMM'),
-                            ),
-                    count: w.items.length,
-                    // Older weeks wait folded: the page opens with this week and the last.
-                    ...(w.which === 'older' ? { defaultClosed: true } : {}),
-                    ...(minutes ? { detail: formatMinutes(minutes, { compact: true }) } : {}),
-                    children: cards(w.items),
-                  };
-                }),
-              ]}
-            />
+          ) : listed && (listed.length > 0 || hasOlder) ? (
+            <>
+              <GroupedList
+                listId="fitness-sessions"
+                label={tFitness.list.training}
+                groups={[
+                  ...(plannedRest.length
+                    ? [
+                        {
+                          id: 'planned',
+                          label: tFitness.planned.group,
+                          count: plannedRest.length,
+                          children: cards(plannedRest),
+                        },
+                      ]
+                    : []),
+                  ...(waiting.length
+                    ? [
+                        {
+                          id: 'waiting',
+                          label: tFitness.planned.waiting,
+                          count: waiting.length,
+                          defaultClosed: true,
+                          children: cards(waiting, doneButton),
+                        },
+                      ]
+                    : []),
+                  ...byWeek(logged, day, weekStart).map((w) => {
+                    const minutes = w.items.reduce((m, s) => m + sessionMinutes(s), 0);
+                    return {
+                      id: `week-${w.from}`,
+                      label:
+                        w.which === 'this'
+                          ? tFitness.weeks.this
+                          : w.which === 'last'
+                            ? tFitness.weeks.last
+                            : tFitness.week.range(
+                                formatDay(w.from, 'd. MMM'),
+                                formatDay(w.to, 'd. MMM'),
+                              ),
+                      count: w.items.length,
+                      // Older weeks wait folded: the page opens with this week and the last.
+                      ...(w.which === 'older' ? { defaultClosed: true } : {}),
+                      ...(minutes ? { detail: formatMinutes(minutes, { compact: true }) } : {}),
+                      children: cards(w.items),
+                    };
+                  }),
+                ]}
+              />
+              {hasOlder ? (
+                <div className={stage.older}>
+                  <Button variant="secondary" onClick={() => setMore(windows + 1)}>
+                    {tFitness.list.older}
+                  </Button>
+                </div>
+              ) : null}
+            </>
           ) : null}
         </div>
       ) : (
