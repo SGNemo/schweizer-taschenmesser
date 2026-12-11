@@ -1,7 +1,8 @@
 {
-  "version": 43,
+  "version": 44,
   "stores": {
     "_aiCache": "key, createdAt",
+    "_aiTraining": "id, updatedAt",
     "_aiUsage": "++id, at",
     "_automationLog": "++id, at, ruleId, groupId",
     "_blobs": "key",

@@ -323,6 +323,14 @@ export function ModelsHub({ back, activeChoice, useLabel, onUse, ownUse }: Model
 
       <DeviceStrip facts={facts} status={status} />
 
+      <Card className={styles.notice} data-testid="models-training">
+        <p className={styles.notice}>{tAi.training.openHint}</p>
+        <Link to="/models/training" className={styles.trainingLink}>
+          <Icon name="edit" size={18} />
+          {tAi.training.open}
+        </Link>
+      </Card>
+
       {gap ? (
         <Card className={styles.notice} data-testid="models-unavailable">
           <p className={styles.notice}>{tAi.local.unavailable[gap]}</p>

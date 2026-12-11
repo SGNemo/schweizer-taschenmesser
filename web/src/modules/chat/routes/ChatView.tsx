@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { useAiOn } from '@/core/ai/switch';
 import { useModuleStates } from '@/core/modules/activation';
 import { activeManifests } from '@/core/modules/contributions';
@@ -26,11 +26,12 @@ import { ThreadView } from '../components/ThreadView';
 import { chatKeyAction } from '../keys';
 import { contextModules } from '../context';
 import { agentDefaults, threadUsage, expiredThreads, searchThreads, sortThreads } from '../logic';
-import { engineOf } from '../profile';
+import { engineOf, hasLocalRuntime } from '../profile';
 import { messageRepo, threadRepo } from '../repo';
 import { settings } from '../settings';
 import styles from '../chat.module.css';
 import { tChat } from '@/strings.chat';
+import { tAi } from '@/strings.ai';
 
 export default function ChatPage() {
   const [params, setParams] = useSearchParams();
@@ -54,6 +55,9 @@ export default function ChatPage() {
     };
   }, []);
   const states = useModuleStates();
+  const navigate = useNavigate();
+  /** The playground (roles) needs the built-in engine: PC app only. */
+  const localRuntime = useLiveQuery(() => hasLocalRuntime(), []);
   /** The chat a module just opened with its data attached: its composer starts prefilled, „Daten anhängen“ on. */
   const [attached, setAttached] = useState<string>();
   const selected = params.get('t');
@@ -282,6 +286,20 @@ export default function ChatPage() {
               label: tChat.showArchived,
               checked: archived,
               onSelect: () => setArchived(!archived),
+            },
+            ...(localRuntime
+              ? [
+                  {
+                    id: 'playground',
+                    label: t.chat.meta.profiles,
+                    onSelect: () => void navigate('/chat/playground'),
+                  },
+                ]
+              : []),
+            {
+              id: 'training',
+              label: tAi.training.open,
+              onSelect: () => void navigate('/models/training'),
             },
           ]}
         />

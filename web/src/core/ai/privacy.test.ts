@@ -33,6 +33,8 @@ import { ask } from './assistant';
 import type { AiProvider, CompletionRequest } from './providers/types';
 import { createProviderFor, entryFromPreset, type ProviderEntry } from './config';
 import { findModel } from './local/catalogue';
+import { createLocalStage } from './local/stage';
+import { trainingRepo } from './training/store';
 import { writeLocalPrefs } from './local/prefs';
 import { useLocalModel } from './local/state';
 import { getPreset, PRESETS, type PresetId } from './providers/presets';
@@ -274,6 +276,37 @@ describe.each(CASES)('$name', ({ preset, patch, answer, keyHeader }) => {
       for (const secret of [...DATA, ...PLANNER_DATA]) expect(body, secret).not.toContain(secret);
     },
   );
+
+  it('training examples (training ground) never reach a provider, also when the sentence was taught', async () => {
+    const canary = 'Kanarienvogel Ottokar';
+    await trainingRepo().create({
+      input: `${QUESTION} ${canary}`,
+      today: TODAY,
+      ops: [{ module: 'finance', action: 'create', data: { title: `${canary} Futter` } }],
+      active: true,
+      source: 'manual',
+    });
+    const { sent, fetchFn } = recording(answer);
+    const e = entry();
+    const provider = createRouter({
+      members: [{ entry: e, provider: createProviderFor(e, KEY, fetchFn) }],
+    });
+    const { manifests, known } = ctxFor();
+    await ask(QUESTION, {
+      manifests,
+      known,
+      today: TODAY,
+      provider,
+      database: db,
+      // Local stage present but without a model: the cloud is asked for the write.
+      write: { enabled: true, modulesOff: [], cloud: true, local: createLocalStage() },
+    });
+    expect(sent.length).toBeGreaterThan(0);
+    for (const { body } of sent) {
+      expect(body).not.toContain('Kanarienvogel');
+      expect(body).not.toContain('Ottokar');
+    }
+  });
 
   it('the connection test carries nothing but "ping"', async () => {
     const { sent, fetchFn } = recording(() => ({
