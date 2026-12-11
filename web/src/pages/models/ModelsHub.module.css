@@ -307,5 +307,5 @@
   gap: var(--space-1);
   min-height: var(--touch);
   color: var(--link);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
