@@ -9,6 +9,7 @@ import {
   type BiometricUnlockResult,
 } from '../biometric';
 import { unlockVault, VaultError } from '../vault';
+import { LockedDoor } from './AccountsHead';
 import { ResetVaultDialog } from './ResetVaultDialog';
 import styles from '../accounts.module.css';
 import { tAccounts } from '@/strings.accounts';
@@ -78,7 +79,9 @@ export function LockScreen() {
   }
 
   return (
-    <div className={styles.center} ref={root}>
+    <div className={`${styles.center} ${styles.lock}`} ref={root} data-testid="lock-column">
+      {/* The door and the state first, on the form's axis: one column like every lock screen (QA 8 T4-O17). */}
+      <LockedDoor />
       <p className={styles.intro}>
         <Icon name="lock" size={18} /> {tAccounts.lock.intro}
       </p>

@@ -8,6 +8,14 @@
   color: var(--text-muted);
   margin: 0;
 }
+/* The lock screen is one centred column: door, state, sentence, field and buttons on one axis (QA 8 T4-O17). The
+   door is the first thing under the title, so the column starts closer to it. */
+.lock {
+  margin-top: var(--space-4);
+}
+.lock > .intro {
+  text-align: center;
+}
 .warning {
   margin: 0;
   padding: var(--space-3);

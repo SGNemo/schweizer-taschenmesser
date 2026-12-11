@@ -10,6 +10,13 @@
   font-size: var(--text-lg);
   font-weight: var(--weight-bold);
 }
+/* Locked: plate above the state, both centred in the lock screen's column (one axis with the form). */
+.locked {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
 .sub {
   margin: 0;
   color: var(--text-on-tint);
