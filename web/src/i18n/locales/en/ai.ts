@@ -290,6 +290,7 @@ export const ai: Strings['ai'] & AiStrings = {
       title: 'This device',
       ram: (gb: string) => `${gb} GB memory`,
       gpu: (name: string, gb: string) => `Graphics card ${name} (${gb} GB)`,
+      gpuNoMemory: (name: string) => `Graphics card ${name}`,
       gpuNone: 'no dedicated graphics card',
       free: (gb: string) => `${gb} GB free`,
       unknown: 'The device details can’t be read here, so there is no recommendation.',

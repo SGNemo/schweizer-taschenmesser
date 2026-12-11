@@ -1,3 +1,4 @@
+import { deviceMemoryBytes } from '@/core/ai/local/device';
 import type { DeviceFacts } from '@/core/ai/local/fit';
 import type { LocalModelStatus } from '@/core/platform/localModel';
 import { tAi } from '@/strings.ai';
@@ -15,6 +16,7 @@ export function DeviceStrip({
 }) {
   const d = tAi.models.device;
   const gpu = status?.devices.find((x) => x.gpu);
+  const gpuBytes = gpu ? deviceMemoryBytes(gpu) : undefined;
   const gpuKnown = (status?.devices.length ?? 0) > 0;
   const free = status?.freeBytes;
   const ram = facts?.ramBytes;
@@ -33,7 +35,11 @@ export function DeviceStrip({
         {gpuKnown ? (
           <li>
             <Icon name="monitor" size={16} />
-            {gpu ? d.gpu(gpu.description || gpu.name, gib(gpu.memoryTotal, 0)) : d.gpuNone}
+            {gpu
+              ? gpuBytes !== undefined
+                ? d.gpu(gpu.description || gpu.name, gib(gpuBytes, 0))
+                : d.gpuNoMemory(gpu.description || gpu.name)
+              : d.gpuNone}
           </li>
         ) : null}
         {free !== undefined ? (
