@@ -1,6 +1,6 @@
 import { markAct } from '@/ui/scene/act';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { PlanMarkLink } from '@/core/entitylinks/PlanMark';
 import { planMarkOf } from '@/core/entitylinks/planMarkRead';
@@ -79,6 +79,12 @@ import { tLists } from '@/strings.lists';
 
 /** A ticked entry keeps its place this long (with "Rückgängig" in the notice) before it moves down. */
 const HOLD_MS = 4000;
+/**
+ * Rows of a block of a long list (Z16): about half a phone screen, so a block that comes into view costs little (20
+ * rows measured worse at 4×). From `BLOCK_FROM` rows on a list lies in blocks; shorter ones stay one list.
+ */
+const BLOCK = 10;
+const BLOCK_FROM = 40;
 
 function toggle(item: Stored<Item>, done: boolean) {
   // the user's own act: a tick that crosses a step of the camp may celebrate (living scenes)
@@ -324,6 +330,44 @@ export default function ListsPage() {
         }
       />
     );
+  };
+
+  /**
+   * Z16 (QA 8): a long list lies in blocks of rows, each its own list on one surface (lists.module.css `.block`), so
+   * the blocks off the screen are skipped while the page scrolls. Every row stays in the page: search, focus, the
+   * keys and the gestures reach each one. A short list stays one list. A block starts at a remembered row (`seams`),
+   * not at a place: when a row moves or goes, the other rows keep their block and are not built anew (their focus, a
+   * rename or a swipe in progress stay). The seams mend where the list changed: a gone seam joins its rows to the block
+   * before, a seam closer than half a block to the last one is passed over, a block of twice the size splits.
+   * The first block carries the list's name; the others name the rows they hold.
+   */
+  const [seams] = useState(() => new Map<string, ReadonlySet<string>>());
+  const rows = (key: string, label: string, list: readonly Stored<Item>[]) => {
+    if (list.length < BLOCK_FROM) return <ItemList label={label}>{list.map(renderRow)}</ItemList>;
+    const kept = seams.get(key);
+    const most = kept ? 2 * BLOCK : BLOCK;
+    const blocks: Stored<Item>[][] = [];
+    for (const item of list) {
+      const last = blocks.at(-1);
+      if (!last || (kept?.has(item.id) && last.length >= BLOCK / 2) || last.length >= most)
+        blocks.push([item]);
+      else last.push(item);
+    }
+    seams.set(key, new Set(blocks.map((b) => b[0]!.id)));
+    let from = 1;
+    return blocks.map((part, n) => {
+      const name = n === 0 ? label : `${label} ${from}–${from + part.length - 1}`;
+      from += part.length;
+      return (
+        <div
+          key={part[0]!.id}
+          className={styles.block}
+          style={{ '--block-rows': part.length } as CSSProperties}
+        >
+          <ItemList label={name}>{part.map(renderRow)}</ItemList>
+        </div>
+      );
+    });
   };
 
   const openCount = shown.filter((i) => !i.done).length;
@@ -638,7 +682,7 @@ export default function ListsPage() {
             data-testid={isShopping && shown.length > 0 ? 'receipt-paper' : undefined}
           >
             {shown.length === 0 ? null : groups.length === 1 && groups[0]!.id === '' ? (
-              <ItemList label={current.name}>{shown.map(renderRow)}</ItemList>
+              rows(current.id, current.name, shown)
             ) : (
               <GroupedList
                 listId={current.id}
@@ -647,7 +691,7 @@ export default function ListsPage() {
                   id: g.id || 'none',
                   label: groupLabel(g.id),
                   count: g.items.length,
-                  children: <ItemList label={groupLabel(g.id)}>{g.items.map(renderRow)}</ItemList>,
+                  children: rows(`${current.id}:${g.id}`, groupLabel(g.id), g.items),
                 }))}
               />
             )}

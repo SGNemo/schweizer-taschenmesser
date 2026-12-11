@@ -29,6 +29,15 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
   gap: var(--grid-gap);
+  /* Z16 (QA 8): a month's tiles off the screen are not styled, laid out or painted, so a long list scrolls smoothly
+     on a phone. Per month, not per tile: one tile each measured worse. Until a month was shown its height is a guess
+     from its tile rows (`--tile-rows`, two side by side); `auto` then keeps the real one. The tiles stay in the page,
+     so search, focus, the keys and the jump to a month reach every one. Paint containment clips at the padding box:
+     the padding (taken back by the margin) leaves room for a tile's focus ring. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto calc(var(--tile-rows, 1) * 11rem);
+  margin: calc(-1 * var(--space-1));
+  padding: var(--space-1);
 }
 @media (min-width: 900px) {
   .tiles {
