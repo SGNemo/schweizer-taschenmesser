@@ -10,7 +10,7 @@ import { useClockOn } from '@/core/settings/clock';
 import { LogoClock } from './LogoClock';
 import { NewDot } from './NewDot';
 import { SupporterBadge } from './SupporterBadge';
-import { navTarget, navTargets, preloadPath, preloadPathsWhenIdle } from './navPreload';
+import { navTarget, navTargets, OVERVIEW, preloadPath, preloadPathsWhenIdle } from './navPreload';
 import styles from './Sidebar.module.css';
 
 interface Props {
@@ -299,7 +299,8 @@ export function Sidebar({ tree, rail, canExpand }: Props) {
   // and the one under the pointer, the focus or the finger at once (a first visit then shows no loading card).
   const targets = useMemo(() => navTargets(tree), [tree]);
   const targetsKey = targets.join(' ');
-  useEffect(() => preloadPathsWhenIdle(targets), [targetsKey]); // eslint-disable-line react-hooks/exhaustive-deps -- the paths, not the tree's identity
+  // The overview first: a start in a module then finds its cards' code on the way there (QA 8, Z2).
+  useEffect(() => preloadPathsWhenIdle([OVERVIEW, ...targets]), [targetsKey]); // eslint-disable-line react-hooks/exhaustive-deps -- the paths, not the tree's identity
   const preloadFrom = (e: SyntheticEvent) => {
     const href = (e.target as Element).closest?.('a[href]')?.getAttribute('href');
     if (href) void preloadPath(navTarget(tree, href), true);

@@ -524,9 +524,17 @@ export function usePackedGrid(
         for (const n of Array.from(r.addedNodes)) if (n instanceof Element) resizes.observe(n);
         for (const n of Array.from(r.removedNodes)) if (n instanceof Element) resizes.unobserve(n);
       }
-      pack();
+      // A step that shows (`useGridBuildUp` ends `data-settling`) packs before its paint: a card whose body swapped
+      // while it waited (skeleton for content, a new element no observer has) still had the skeleton's stretch, and
+      // the next pack shrank it a frame after it showed (QA 8: „Mehr anzeigen“ moved up 37 px under load).
+      if (records.some((r) => r.type === 'childList') || !grid.hasAttribute('data-settling'))
+        pack();
     });
-    mutations.observe(grid, { childList: true });
+    mutations.observe(grid, {
+      childList: true,
+      attributes: true,
+      attributeFilter: ['data-settling'],
+    });
     return () => {
       resizes.disconnect();
       widths?.disconnect();

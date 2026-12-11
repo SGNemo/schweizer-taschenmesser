@@ -67,7 +67,7 @@ import { isWidePlace, usePageWide, WIDE_QUERY } from './widePlace';
 import './Pictures.css';
 import { SignatureMark } from '@/ui/identity';
 import { ChecklistCard } from '@/layout/setup/ChecklistCard';
-import { WelcomeCard } from '@/layout/setup/WelcomeCard';
+import { WelcomeOffer } from '@/layout/setup/WelcomeCard';
 import {
   Button,
   Card,
@@ -330,7 +330,19 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // turned on later must never empty the grid, which would unmount every card.
   if (blocksReady && !waited) setWaited(true);
   const desktop = useMediaQuery(WIDE_QUERY);
-  const shownAll = !blocksReady
+  // The cards mount once the module states and the saved layout are read, while the blocks above still read their
+  // data: they wait hidden (`data-wait`, `useGridBuildUp` releases nothing before `blocksReady`), and their own data
+  // loads beside the blocks' instead of after them (QA 8, Z1: at 4× the first cards' data came 1.5 s after the blocks).
+  // Not before the welcome card's answer: the card above would push the grid holding them down (the blocks' cap ends
+  // that wait too).
+  const cardsReady =
+    blocksReady ||
+    // the edit mode holds no card back: it waits for the blocks, as before (amounts stay dots until that is read)
+    (!editing &&
+      layoutRead &&
+      states !== undefined &&
+      (cockpit || (setup !== undefined && hasEntries !== undefined)));
+  const shownAll = !cardsReady
     ? []
     : editing
       ? ordered
@@ -722,7 +734,8 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
       {cockpit || editing ? null : <PinnedTools />}
       {cockpit ? null : (
         <>
-          <WelcomeCard />
+          {/* the answers the blocks wait for too: the card stands in the frame the blocks and cards come in, or before */}
+          <WelcomeOffer state={setup} hasEntries={hasEntries} />
           {!editing ? <ResumeCard /> : null}
         </>
       )}
@@ -769,6 +782,8 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
                   ref={gridRef}
                   className={gridClass}
                   data-testid={cockpit ? 'cockpit-grid' : 'home-grid'}
+                  // cards mounted before the blocks above stand: the grid's own box would count as shifted when they push it
+                  data-hold={blocksReady ? undefined : ''}
                 >
                   {/* One flat list of keyed children in both shapes (headings are siblings of the cards, no wrapper per
                       section): a card keeps its instance when the sections come or go (cockpit, "Ruhig"). */}

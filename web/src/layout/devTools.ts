@@ -1,4 +1,5 @@
 import { lazy } from 'react';
+import { lazyComponent, preloadComponent } from '@/core/modules/lazy';
 import { applyStoredArrival } from './arrival/devArrival';
 
 /**
@@ -21,11 +22,20 @@ export const ComponentSheet =
 export const SeedBanner =
   import.meta.env.VITE_RELEASE_CHANNEL === 'dev' ? lazy(() => import('./SeedBanner')) : undefined;
 
-/** "Mit Testdaten ansehen" on the welcome card of an empty Dev-Preview app. */
-export const TestDataOffer =
+const loadTestDataOffer =
   import.meta.env.VITE_RELEASE_CHANNEL === 'dev'
-    ? lazy(() => import('./setup/TestDataOffer'))
+    ? () => import('./setup/TestDataOffer')
     : undefined;
+
+/**
+ * "Mit Testdaten ansehen" on the welcome card of an empty Dev-Preview app. Renders at once once its code is loaded
+ * (`preloadTestDataOffer`, `core/modules/lazy.ts`): the card then stands complete in its first frame instead of
+ * growing by the offer a moment later and pushing the overview down (QA 8, Z3).
+ */
+export const TestDataOffer = loadTestDataOffer ? lazyComponent(loadTestDataOffer) : undefined;
+export const preloadTestDataOffer = loadTestDataOffer
+  ? () => preloadComponent(loadTestDataOffer)
+  : undefined;
 
 export const loadDevCommands =
   import.meta.env.VITE_RELEASE_CHANNEL === 'dev' ? () => import('./devCommands') : undefined;

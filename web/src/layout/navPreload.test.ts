@@ -5,6 +5,7 @@ import type { NavTree } from '@/core/modules/areas';
 const budgetsPage = vi.fn(() => Promise.resolve({ default: () => null }));
 const chatPage = vi.fn(() => Promise.resolve({ default: () => null }));
 const chatView = vi.fn(() => Promise.resolve());
+const preloadOverview = vi.fn(() => Promise.resolve());
 const preloadComponent = vi.fn((loader: unknown) =>
   // The chat's route entry is thin: its default export loads the chat view itself (`lazyOnline`).
   Promise.resolve(
@@ -22,7 +23,9 @@ vi.mock('@/core/modules/lazy', () => ({
   preloadComponent: (loader: unknown) => preloadComponent(loader),
 }));
 
-const { loaderFor, navTarget, navTargets, preloadPath, preloadPathsWhenIdle } =
+vi.mock('@/home/preload', () => ({ preloadOverview: () => preloadOverview() }));
+
+const { OVERVIEW, loaderFor, navTarget, navTargets, preloadPath, preloadPathsWhenIdle } =
   await import('./navPreload');
 
 const item = (to: string) => ({ to, label: to, icon: 'grid' as const });
@@ -39,6 +42,7 @@ type Hooked = { __tmNoPreload?: boolean };
 describe('side-bar preload', () => {
   beforeEach(() => {
     preloadComponent.mockClear();
+    preloadOverview.mockClear();
     chatView.mockClear();
     localStorage.clear();
   });
@@ -131,6 +135,16 @@ describe('side-bar preload', () => {
     vi.advanceTimersByTime(1000);
     expect(preloadComponent).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+
+  it('loads the overview through its own preload, not through a route loader', async () => {
+    await preloadPath(OVERVIEW);
+    expect(preloadOverview).toHaveBeenCalledOnce();
+    expect(preloadComponent).not.toHaveBeenCalled();
+    preloadOverview.mockClear();
+    (window as unknown as Hooked).__tmNoPreload = true;
+    await preloadPath(OVERVIEW);
+    expect(preloadOverview).not.toHaveBeenCalled();
   });
 
   it('loads nothing under the e2e hook that keeps page code away', () => {

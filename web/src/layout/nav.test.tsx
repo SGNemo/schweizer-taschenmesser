@@ -201,13 +201,13 @@ describe('sidebar', () => {
     expect(geld).not.toHaveAttribute('data-tip-off');
   });
 
-  it('loads the page code of every module in idle time, and the one under the pointer, the focus or the finger at once', () => {
+  it('loads the overview cards and the page code of every module in idle time, and the one under the pointer, the focus or the finger at once', () => {
     const { unmount } = render(
       <MemoryRouter initialEntries={['/calendar']}>
         <Sidebar tree={tree} rail={false} canExpand />
       </MemoryRouter>,
     );
-    expect(preload.idle).toEqual([['/todos', '/calendar', '/finance']]);
+    expect(preload.idle).toEqual([['/', '/todos', '/calendar', '/finance']]);
     const nav = screen.getByRole('navigation', { name: t.nav.main });
     fireEvent.pointerOver(within(nav).getByRole('link', { name: 'Kalender' }));
     fireEvent.focus(within(nav).getAllByRole('link', { name: 'ToDos' })[0]!);
