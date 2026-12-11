@@ -84,7 +84,7 @@ test('Feeds: Vorschläge und Startkatalog mit einem Tipp', async ({ page }) => {
   await finder.getByRole('button', { name: 'ORF.at abonnieren' }).click();
   await expect(finder.getByTestId('feeds-catalog-added-orf')).toBeVisible();
   await finder.getByRole('button', { name: 'Fertig' }).click();
-  await expect(page.getByRole('heading', { name: /Lokal/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Regional/ })).toBeVisible();
 });
 
 const OPML = `<?xml version="1.0"?>
