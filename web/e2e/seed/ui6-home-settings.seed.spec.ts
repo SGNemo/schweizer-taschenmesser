@@ -100,12 +100,27 @@ test.describe('UI round 6 – desktop 1920', () => {
     await expect(grid).not.toHaveAttribute('data-settling');
     const order = () =>
       grid.evaluate((g) => Array.from(g.children).map((c) => c.getAttribute('data-testid')));
+    // The grid builds up in two steps (the rest of the cards in a transition, QA 8 Z1): between them it is not
+    // settling either, so read the order once it holds still over two reads.
+    let last: (string | null)[] = [];
+    await expect
+      .poll(
+        async () => {
+          const now = await order();
+          const still = now.length > 0 && JSON.stringify(now) === JSON.stringify(last);
+          last = now;
+          return still;
+        },
+        { timeout: 15_000, intervals: [500] },
+      )
+      .toBe(true);
+    await expect(grid).not.toHaveAttribute('data-settling');
     const before = await order();
     await page.getByRole('button', { name: 'Anpassen' }).click();
     // Editing reorders by position: the cards keep the saved order (hidden ones join in between), nothing repacks them.
     expect((await order()).filter((id) => before.includes(id))).toEqual(before);
     await page.getByRole('button', { name: 'Fertig' }).click();
-    expect(await order()).toEqual(before);
+    await expect.poll(order).toEqual(before);
   });
 
   test('U49: the calm overview ends flush with the "Heute" card', async ({ page }) => {
