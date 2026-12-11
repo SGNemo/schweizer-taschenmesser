@@ -463,10 +463,15 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // they have their content (`masonry.ts`). A card is placed by the cards before it only, so nothing shown moves.
   // Mounting only the first ones first gives them the main thread (mounted beside the rest they came a second later).
   const [firstStep, setFirstStep] = useState(0);
+  // both steps have shown: a card that mounts later (another view, a new card) shows at once
+  const [stepsDone, setStepsDone] = useState(false);
   // pictures wait until the page stands (A11Y §4): the strip, the agenda and the cards get the main thread first
   useHoldPictures(!built);
   // The edit mode shows every card at once; afterwards the page does not build up again.
-  if (editing && !built) setBuilt(true);
+  if (editing && !stepsDone) {
+    setBuilt(true);
+    setStepsDone(true);
+  }
   // A second step only pays when it holds more than one more row: with few cards ("Ruhig", one column) waiting for
   // the first ones before mounting the rest only adds a round trip.
   const staged = !built && shown.length > 2 * firstStep;
@@ -479,8 +484,16 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     blocksReady && (!staged || firstStep > 0),
     // The rest of the cards mount in a transition (QA 8, Z1): in one go it was a long task (0.5 s at 4× CPU) right
     // after the first cards showed, the page frozen meanwhile; in slices the shown cards stay live and paint at once.
-    () => startTransition(() => setBuilt(true)),
-    !built,
+    // Those cards wait hidden until they have their content and show together (the second step), so the first step's
+    // paint before them moves nothing.
+    () => {
+      if (!built && staged) startTransition(() => setBuilt(true));
+      else {
+        setBuilt(true);
+        setStepsDone(true);
+      }
+    },
+    !stepsDone,
   );
   // The column count is read once the saved layout is applied (the cockpit's dense grid has one column more); the
   // grid stands, empty, before the first card.
