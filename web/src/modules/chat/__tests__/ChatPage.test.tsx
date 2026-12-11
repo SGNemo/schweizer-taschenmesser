@@ -148,7 +148,7 @@ describe('ChatPage', () => {
     expect(setupButtons).toHaveLength(1);
     expect(hint).toContainElement(setupButtons[0]!);
     expect(screen.getAllByRole('button').filter((b) => b.hasAttribute('disabled'))).toEqual([]);
-    expect(screen.getByRole('heading', { name: tChat.chats })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: tChat.chats })).toBeInTheDocument();
     await userEvent.click(await screen.findByText(tChat.seed.title));
     // The chat opens: its own set-up line stands above it.
     await waitFor(() => expect(screen.queryByRole('heading', { name: tChat.chats })).toBeNull());

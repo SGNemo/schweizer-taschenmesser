@@ -54,7 +54,7 @@ test('B01/B03: a Sparkasse file on a fresh app is booked and fills a grocery bud
   await expect(page.getByRole('dialog')).toHaveCount(0);
   // Rewe 54,37 + Bäckerei 6,80 in November.
   await expect(
-    page.getByRole('button', { name: /Lebensmittel 61,17 € von 400,00 €/ }),
+    page.getByRole('figure', { name: /Lebensmittel: 61,17 € von 400,00 €/ }),
   ).toBeVisible();
 });
 

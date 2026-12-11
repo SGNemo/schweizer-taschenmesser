@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
@@ -158,7 +158,8 @@ describe('sky events on the weather page (package 3)', () => {
     await setWeatherSky(false);
     renderPage();
     await screen.findByTestId('weather-keys', undefined, SLOW);
-    expect(screen.queryByTestId('weather-dust')).toBeNull();
+    // the stored switch is read after the first paint: wait for it instead of reading the first frame
+    await waitFor(() => expect(screen.queryByTestId('weather-dust')).toBeNull(), SLOW);
     expect(screen.queryByTestId('weather-safety')).toBeNull();
     expect(screen.queryByTestId('weather-sky-next')).toBeNull();
     expect(screen.getByTestId('weather-keys')).not.toHaveTextContent('Sonnenfinsternis');

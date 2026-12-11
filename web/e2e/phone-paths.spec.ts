@@ -143,8 +143,8 @@ test.describe('ten paths', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await ready(page, '/');
     const s = new Steps(page);
-    // The home screen already shows it (the "Heute" card names the day's appointments): nothing to tap.
-    await expect(page.getByTestId('widget-todos:next')).toContainText('Zahnarzt');
+    // The home screen already shows it (the head's line „Heute“ names the day's appointments): nothing to tap.
+    await expect(page.getByTestId('head-lines')).toContainText('Zahnarzt');
     await record(info, '3 Termin heute ansehen', s.n);
   });
 
@@ -275,7 +275,7 @@ test.describe('ten paths', () => {
     const group = page.getByTestId('appearance-group-theme');
     await s.tap(group.locator('summary'));
     await s.tap(page.locator('#appearance--theme').getByRole('button', { name: 'Dunkel' }));
-    await expect(group.locator('summary')).toContainText('Thema: Dunkel');
+    await expect(group.locator('summary')).toContainText('Farbschema: Dunkel');
     await record(info, '9 Einstellung ändern', s.n);
   });
 

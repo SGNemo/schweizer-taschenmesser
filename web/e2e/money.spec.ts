@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { calendarEntry, moreFields, ready, showAllWidgets } from './helpers';
 import { openEditor, togglePageMoreFields } from './money-helpers';
+import { openTab } from './phoneTabs';
 
 /** Deterministic "today": Tuesday 2026-09-29, 10:00 local time. */
 test.beforeEach(async ({ page }) => {
@@ -123,7 +124,7 @@ test.describe('Invoices', () => {
     const row = page.getByRole('listitem').filter({ hasText: /^Stadtwerke/ });
     await expect(row).toContainText('Rechnungen');
     await expect(row).toContainText(/−89,90\s€/);
-    await page.getByRole('button', { name: 'Konten', exact: true }).click();
+    await openTab(page, 'Konten', 'Bereich');
     await expect(page.getByTestId('balance-Girokonto')).toHaveText(/\u221289,90\s€/);
 
     // Reopen → expense disappears
@@ -146,7 +147,7 @@ test.describe('Invoices', () => {
     await expect(
       page.getByText('Mit der ersten Buchung siehst du, wie viel dir noch frei bleibt.'),
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Konten', exact: true }).click();
+    await openTab(page, 'Konten', 'Bereich');
     await expect(page.getByTestId('balance-Girokonto')).toHaveText(/0,00\s€/);
   });
 
