@@ -301,10 +301,12 @@ for (const width of WIDTHS) {
     }) => {
       await startSeeded(page, { phone: true });
       await openPage(page, '/maps');
-      const small = [
-        ...(await reach(page, 'a[href*="openstreetmap.org/copyright"]')),
-        ...(await reach(page, 'main button[aria-label="Karten & Orte"]')),
-      ];
+      const link = 'a[href*="openstreetmap.org/copyright"]';
+      const rowMenu = 'main button[aria-label="Karten & Orte"]';
+      // A selector that matches nothing would pass without measuring: both must be on the page.
+      for (const sel of [link, rowMenu])
+        expect(await page.locator(sel).count(), sel).toBeGreaterThan(0);
+      const small = [...(await reach(page, link)), ...(await reach(page, rowMenu))];
       expect(small).toEqual([]);
     });
   });

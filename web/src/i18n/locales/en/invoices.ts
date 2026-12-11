@@ -64,7 +64,7 @@ export const invoices: Strings['invoices'] & InvoicesStrings = {
       },
       contextShort: (n: number, overdue: number) => {
         if (overdue === 0) return n === 1 ? '1 invoice' : `${n} invoices`;
-        return overdue === n ? `${overdue} overdue` : `${overdue} overdue of ${n}`;
+        return overdue === n ? `Past due: ${overdue}` : `Past due: ${overdue} of ${n}`;
       },
     },
     batch: {

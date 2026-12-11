@@ -70,7 +70,7 @@ export const deInvoices = {
       /** The phone's head line has about 130 px: the same facts in under 20 characters. */
       contextShort: (n: number, overdue: number) => {
         if (overdue === 0) return n === 1 ? '1 Rechnung' : `${n} Rechnungen`;
-        return overdue === n ? `${overdue} überfällig` : `${overdue} überfällig von ${n}`;
+        return overdue === n ? `Frist vorbei: ${overdue}` : `Frist vorbei: ${overdue} von ${n}`;
       },
     },
     batch: {

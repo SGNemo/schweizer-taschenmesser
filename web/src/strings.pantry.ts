@@ -84,15 +84,6 @@ export const dePantry = {
       ]
         .filter(Boolean)
         .join(' · '),
-    /** The phone's head line has about 185 px: the same three counts in one word each. */
-    summaryShort: (expired: number, soon: number, low: number) =>
-      [
-        expired > 0 ? `${expired} abgelaufen` : '',
-        soon > 0 ? `${soon} bald` : '',
-        low > 0 ? `${low} knapp` : '',
-      ]
-        .filter(Boolean)
-        .join(' · '),
   },
 } as const;
 
