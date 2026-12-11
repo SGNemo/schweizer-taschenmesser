@@ -2,6 +2,8 @@ import type { Stored } from '@/core/db/types';
 import { today } from '@/core/time/dates';
 import { dueState } from '@/core/time/due';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
+import { PHONE_QUERY } from '@/ui/Patterns';
+import { useMediaQuery } from '@/ui/useMediaQuery';
 import { openTotalText } from '../logic';
 import type { Invoice } from '../schema';
 import { tInvoices } from '@/strings.invoices';
@@ -15,6 +17,7 @@ import { tInvoices } from '@/strings.invoices';
  */
 export function InvoicesHead({ invoices }: { invoices: Stored<Invoice>[] }) {
   const e = tInvoices.ext.head;
+  const phone = useMediaQuery(PHONE_QUERY);
   const day = today();
   const open = invoices.filter((i) => i.status === 'open');
   const overdue = open.filter((i) => dueState(i.dueDate, day).tone === 'overdue').length;
@@ -27,7 +30,7 @@ export function InvoicesHead({ invoices }: { invoices: Stored<Invoice>[] }) {
           <HeroFigure
             value={openTotalText(open)}
             unit={e.open}
-            detail={e.context(open.length, overdue)}
+            detail={(phone ? e.contextShort : e.context)(open.length, overdue)}
             sensitive
           />
         ) : (

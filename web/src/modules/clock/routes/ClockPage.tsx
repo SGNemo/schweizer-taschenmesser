@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useFormatLocale } from '@/core/i18n/format';
 import { useSettings } from '@/core/settings/settings';
@@ -36,6 +36,19 @@ import styles from '../clock.module.css';
  * The places with their time, big; the local time above as the reference. Sorting by drag (handle) or the ⋯ menu,
  * renaming and removing (with undo). The time changes once a minute, nothing moves in between.
  */
+/**
+ * A zone id ("America/New_York") with a soft break after each "/" and "_": a narrow place card wraps between the words
+ * and not in the middle of one (QA 8 O20; the browser has no break opportunity inside the id by itself).
+ */
+function zoneWords(zone: string) {
+  return (zone.match(/[^/_]*[/_]?/g) ?? [zone]).filter(Boolean).map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 ? <wbr /> : null}
+      {part}
+    </Fragment>
+  ));
+}
+
 export default function ClockPage() {
   useFormatLocale();
   const at = useMinuteNow();
@@ -192,7 +205,7 @@ export default function ClockPage() {
                       role="group"
                     >
                       <span className={styles.name}>{p.label}</span>
-                      {showZone ? <span className={styles.zone}>{p.zone}</span> : null}
+                      {showZone ? <span className={styles.zone}>{zoneWords(p.zone)}</span> : null}
                       <span className={styles.context}>
                         <Icon name={line.night ? 'moon' : 'sun'} size={16} />
                         {line.dayPart} · {line.context}

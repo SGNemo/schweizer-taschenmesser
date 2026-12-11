@@ -62,6 +62,10 @@ export const invoices: Strings['invoices'] & InvoicesStrings = {
         const count = n === 1 ? '1 invoice' : `${n} invoices`;
         return overdue > 0 ? `Past due: ${overdue} · ${count}` : count;
       },
+      contextShort: (n: number, overdue: number) => {
+        if (overdue === 0) return n === 1 ? '1 invoice' : `${n} invoices`;
+        return overdue === n ? `${overdue} overdue` : `${overdue} overdue of ${n}`;
+      },
     },
     batch: {
       select: 'Select',
@@ -72,6 +76,7 @@ export const invoices: Strings['invoices'] & InvoicesStrings = {
     search: {
       label: 'Search invoices',
       placeholder: 'Search invoices',
+      placeholderShort: 'Search',
       none: (q: string) => `No invoice matches “${q}”.`,
       clear: 'Clear search',
     },

@@ -42,6 +42,8 @@ import { InvoicesHead } from '../components/InvoicesHead';
 import { InvoicesOverview } from '../components/InvoicesOverview';
 import { SignatureMark } from '@/ui/identity';
 import { usePageWidthAtLeast } from '@/ui/pageWidth';
+import { PHONE_QUERY } from '@/ui/Patterns';
+import { useMediaQuery } from '@/ui/useMediaQuery';
 import { invoiceRepo } from '../repo';
 import { usePlanReturn } from '@/core/entitylinks/returnTo';
 import { usePlanMarks } from '@/core/entitylinks/PlanMark';
@@ -107,6 +109,8 @@ export default function InvoicesPage() {
   const day = today();
   // F15: the row's pay button follows the page, not the window (icon below 48 rem of page).
   const narrow = usePageWidthAtLeast(48) === false;
+  // The search field is about 110 px wide on a phone: a one-word placeholder there.
+  const phone = useMediaQuery(PHONE_QUERY);
   const navigate = useNavigate();
   const advancedItem = useAdvancedMenuItem('invoices');
   // Master–detail (layout `split`): on a wide page an invoice opens in the panel beside the list, below that width
@@ -438,7 +442,9 @@ export default function InvoicesPage() {
                 label={tInvoices.ext.search.label}
                 labelHidden
                 type="search"
-                placeholder={tInvoices.ext.search.placeholder}
+                placeholder={
+                  phone ? tInvoices.ext.search.placeholderShort : tInvoices.ext.search.placeholder
+                }
                 data-list-search
                 value={query}
                 onChange={(e) => {

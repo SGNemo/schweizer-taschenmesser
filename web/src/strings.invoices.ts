@@ -67,6 +67,11 @@ export const deInvoices = {
         const count = n === 1 ? '1 Rechnung' : `${n} Rechnungen`;
         return overdue > 0 ? `Frist vorbei: ${overdue} · ${count}` : count;
       },
+      /** The phone's head line has about 130 px: the same facts in under 20 characters. */
+      contextShort: (n: number, overdue: number) => {
+        if (overdue === 0) return n === 1 ? '1 Rechnung' : `${n} Rechnungen`;
+        return overdue === n ? `${overdue} überfällig` : `${overdue} überfällig von ${n}`;
+      },
     },
     batch: {
       select: 'Auswählen',
@@ -77,6 +82,8 @@ export const deInvoices = {
     search: {
       label: 'Rechnungen durchsuchen',
       placeholder: 'Rechnungen suchen',
+      /** On the phone the field is about 110 px wide; the hidden label still says what is searched. */
+      placeholderShort: 'Suchen',
       none: (q: string) => `Keine Rechnung passt zu „${q}“.`,
       clear: 'Suche leeren',
     },

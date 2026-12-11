@@ -94,5 +94,13 @@ export const pantry: Strings['pantry'] & PantryStrings = {
       ]
         .filter(Boolean)
         .join(' · '),
+    summaryShort: (expired: number, soon: number, low: number) =>
+      [
+        expired > 0 ? `${expired} expired` : '',
+        soon > 0 ? `${soon} soon` : '',
+        low > 0 ? `${low} low` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
   },
 };
