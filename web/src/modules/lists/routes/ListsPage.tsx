@@ -336,34 +336,24 @@ export default function ListsPage() {
    * Z16 (QA 8): a long list lies in blocks of rows, each its own list on one surface (lists.module.css `.block`), so
    * the blocks off the screen are skipped while the page scrolls. Every row stays in the page: search, focus, the
    * keys and the gestures reach each one. A short list stays one list. A block starts at a remembered row (`seams`),
-   * not at a place: when a row moves or goes, the others keep their block, so a row is not built anew (its focus,
-   * a rename or a swipe in progress stay). The seams are set again once one is gone or a block grew or shrank a lot.
+   * not at a place: when a row moves or goes, the other rows keep their block and are not built anew (their focus, a
+   * rename or a swipe in progress stay). The seams mend where the list changed: a gone seam joins its rows to the block
+   * before, a seam closer than half a block to the last one is passed over, a block of twice the size splits.
    * The first block carries the list's name; the others name the rows they hold.
    */
   const [seams] = useState(() => new Map<string, ReadonlySet<string>>());
-  const rows = (label: string, list: readonly Stored<Item>[]) => {
+  const rows = (key: string, label: string, list: readonly Stored<Item>[]) => {
     if (list.length < BLOCK_FROM) return <ItemList label={label}>{list.map(renderRow)}</ItemList>;
-    const split = (at: ReadonlySet<string>) => {
-      const out: Stored<Item>[][] = [];
-      for (const item of list) {
-        if (out.length === 0 || at.has(item.id)) out.push([]);
-        out.at(-1)!.push(item);
-      }
-      return out;
-    };
-    const kept = seams.get(label);
-    let blocks = kept ? split(kept) : [];
-    // Every seam still there and the first row one of them (else a block would start without one).
-    const fits =
-      !!kept &&
-      kept.has(list[0]!.id) &&
-      blocks.length === kept.size &&
-      blocks.every((b) => b.length >= BLOCK / 2 && b.length <= 2 * BLOCK);
-    if (!fits) {
-      const next = new Set(list.filter((_, n) => n % BLOCK === 0).map((i) => i.id));
-      seams.set(label, next);
-      blocks = split(next);
+    const kept = seams.get(key);
+    const most = kept ? 2 * BLOCK : BLOCK;
+    const blocks: Stored<Item>[][] = [];
+    for (const item of list) {
+      const last = blocks.at(-1);
+      if (!last || (kept?.has(item.id) && last.length >= BLOCK / 2) || last.length >= most)
+        blocks.push([item]);
+      else last.push(item);
     }
+    seams.set(key, new Set(blocks.map((b) => b[0]!.id)));
     let from = 1;
     return blocks.map((part, n) => {
       const name = n === 0 ? label : `${label} ${from}–${from + part.length - 1}`;
@@ -692,7 +682,7 @@ export default function ListsPage() {
             data-testid={isShopping && shown.length > 0 ? 'receipt-paper' : undefined}
           >
             {shown.length === 0 ? null : groups.length === 1 && groups[0]!.id === '' ? (
-              rows(current.name, shown)
+              rows(current.id, current.name, shown)
             ) : (
               <GroupedList
                 listId={current.id}
@@ -701,7 +691,7 @@ export default function ListsPage() {
                   id: g.id || 'none',
                   label: groupLabel(g.id),
                   count: g.items.length,
-                  children: rows(groupLabel(g.id), g.items),
+                  children: rows(`${current.id}:${g.id}`, groupLabel(g.id), g.items),
                 }))}
               />
             )}

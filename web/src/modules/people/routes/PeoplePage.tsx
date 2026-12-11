@@ -266,8 +266,10 @@ function PeopleList({
       if (!tile) return;
       const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       // The months passed on the way take their real height only then (people.module.css, Z16): once the smooth
-      // scroll ends, the tile is brought into view again if it slid out. Only that scroll: a later one is the reader's.
-      if (!calm) {
+      // scroll ends, the tile is brought into view again if it slid out. Only that scroll (a later one is the reader's),
+      // and only when there is one: a tile already in view does not move.
+      const box = tile.getBoundingClientRect();
+      if (!calm && (box.top < 0 || box.bottom > window.innerHeight)) {
         const done = new AbortController();
         document.addEventListener('scrollend', () => tile.scrollIntoView({ block: 'nearest' }), {
           capture: true,
