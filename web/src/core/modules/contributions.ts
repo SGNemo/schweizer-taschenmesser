@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { compareText } from '@/core/i18n/format';
 import type { PileEntry } from './pile';
 import type { PileArea } from './types';
@@ -5,7 +6,7 @@ import { STEPS_MAX } from './types';
 import { NEVER_LINKED, refKey, type EntityRef } from '@/core/entitylinks/types';
 import { loadModuleStates, useModuleStates } from './activation';
 import { availableManifests } from '@/core/modules/available';
-import { useSharedLiveQuery } from './sharedQuery';
+import { useSharedLiveQueries, useSharedLiveQuery } from './sharedQuery';
 import { noteSource } from '@/core/notifications/source';
 import { today } from '@/core/time/now';
 import type {
@@ -638,39 +639,52 @@ export function rankAttention(items: readonly AttentionItem[], limit = Number.PO
     .slice(0, limit);
 }
 
+/** One module's "Jetzt wichtig" items; a failing source gives none. */
+async function attentionOf(m: ModuleManifest, day: string): Promise<AttentionItem[]> {
+  const load = m.contributions?.attention;
+  if (!load) return [];
+  try {
+    return await (await load()).default({ today: day });
+  } catch (e) {
+    console.error(`[attention] source "${m.id}" failed`, e);
+    return [];
+  }
+}
+
 /** "Jetzt wichtig" items of all given (active) modules. A failing module never breaks the others. */
 export async function collectAttention(
   day: string,
   manifests: readonly ModuleManifest[],
 ): Promise<AttentionItem[]> {
-  const lists = await Promise.all(
-    manifests.map(async (m) => {
-      const load = m.contributions?.attention;
-      if (!load) return [];
-      try {
-        return await (await load()).default({ today: day });
-      } catch (e) {
-        console.error(`[attention] source "${m.id}" failed`, e);
-        return [];
-      }
-    }),
-  );
+  const lists = await Promise.all(manifests.map((m) => attentionOf(m, day)));
   return rankAttention(lists.flat());
 }
 
 /**
  * Live attention items; `undefined` while loading. `only` limits the sources to these modules (a module page's
- * "Jetzt" row needs its own, not the code and queries of every module).
+ * "Jetzt" row needs its own, not the code and queries of every module). Every source is its own shared query (QA 8,
+ * Z1): a write re-runs only the sources that read it (one source noting something in `_meta` re-ran all ten, the
+ * slowest ones included), and a module page's row shares its source's query with the overview.
  */
-export function useAttentionItems(only?: readonly string[]): AttentionItem[] | undefined {
+export function useAttentionItems(
+  only?: readonly string[],
+  /** false: nothing runs yet and the items stay `undefined` (the overview starts them once its first cards stand). */
+  run = true,
+): AttentionItem[] | undefined {
   const states = useModuleStates();
-  const sources = activeManifests(states).filter((m) => !only || only.includes(m.id));
-  const ids = sources.map((m) => m.id).join(',');
-  return useSharedLiveQuery(
-    `attention|${ids}|${states === undefined}`,
-    async () => (states ? collectAttention(today(), sources) : undefined),
-    preload('attention', sources),
+  const sources = activeManifests(states).filter(
+    (m) => m.contributions?.attention && (!only || only.includes(m.id)),
   );
+  const lists = useSharedLiveQueries(
+    states === undefined || !run
+      ? undefined
+      : sources.map((m) => ({
+          key: `attention|${m.id}`,
+          querier: () => attentionOf(m, today()),
+          prepare: m.contributions!.attention,
+        })),
+  );
+  return useMemo(() => (lists ? rankAttention(lists.flat()) : undefined), [lists]);
 }
 
 /** Large figures of all given (active) modules for the cockpit, in manifest order; a failing module is skipped. */

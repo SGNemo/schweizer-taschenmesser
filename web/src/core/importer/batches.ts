@@ -2,6 +2,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db as defaultDb, type TaschenmesserDB } from '@/core/db/db';
 import { createCollectionRepo, type ImportDates, untouchedSinceCreated } from '@/core/db/repo';
+import { bulkWrite } from '@/core/modules/sharedQuery';
 import type { AiActionHandler, ModuleManifest } from '@/core/modules/types';
 import { now } from '@/core/time/now';
 import { ImportError } from './plan';
@@ -22,7 +23,7 @@ export function newBatchId(): string {
  * deleted record back; a `deferred` row is left to the importer's `afterCommit`. `written` counts what
  * really happened – never a skipped row.
  */
-export async function commitImport(
+export function commitImport(
   manifest: ModuleManifest,
   args: {
     batchId: string;
@@ -35,6 +36,15 @@ export async function commitImport(
     handlers?: Record<string, AiActionHandler>;
   },
   database: TaschenmesserDB = defaultDb,
+): Promise<ImportBatch> {
+  // many rows in several writes: the open page's shared queries run once at the end
+  return bulkWrite(() => writeImport(manifest, args, database));
+}
+
+async function writeImport(
+  manifest: ModuleManifest,
+  args: Parameters<typeof commitImport>[1],
+  database: TaschenmesserDB,
 ): Promise<ImportBatch> {
   // A row whose `dependsOn` partner is not written would point at nothing (a task of a skipped new
   // list); along the whole chain (a subtask whose parent is left out because of its list).

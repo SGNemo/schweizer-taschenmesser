@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { AUTOMATION_DEFAULTS } from '@/core/automation/settings';
 import { db as defaultDb, type TaschenmesserDB } from '@/core/db/db';
 import { tableName } from '@/core/db/schema';
+import { bulkWrite } from '@/core/modules/sharedQuery';
 import { createCollectionRepo, createRepo } from '@/core/db/repo';
 import { enableModules, loadModuleStates } from '@/core/modules/activation';
 import { availableManifests } from '@/core/modules/available';
@@ -202,7 +203,15 @@ export interface ApplyOptions {
   onRowsWritten?: () => void | Promise<void>;
 }
 
-export async function applySeed(opts: ApplyOptions): Promise<SeedState> {
+/**
+ * Writes the test data. The open page's shared queries do not re-run per written table meanwhile; they run once at
+ * the end (`bulkWrite`; QA 8, Z8: with the overview open that doubled the load at 4×).
+ */
+export function applySeed(opts: ApplyOptions): Promise<SeedState> {
+  return bulkWrite(() => writeSeed(opts));
+}
+
+async function writeSeed(opts: ApplyOptions): Promise<SeedState> {
   const database = opts.database ?? defaultDb;
   const manifests = opts.manifests ?? availableManifests();
   const today = opts.today ?? realToday();
@@ -330,11 +339,18 @@ export async function readSeedState(
 
 /**
  * Removes exactly the registered seed rows; real data stays. Rows that were once allowed to sync are
- * tombstoned (so the removal reaches the server), all others are deleted outright.
+ * tombstoned (so the removal reaches the server), all others are deleted outright. A bulk write (`bulkWrite`).
  */
-export async function removeSeed(
+export function removeSeed(
   database: TaschenmesserDB = defaultDb,
   manifests: readonly ModuleManifest[] = availableManifests(),
+): Promise<{ removed: number }> {
+  return bulkWrite(() => deleteSeed(database, manifests));
+}
+
+async function deleteSeed(
+  database: TaschenmesserDB,
+  manifests: readonly ModuleManifest[],
 ): Promise<{ removed: number }> {
   let removed = 0;
   try {

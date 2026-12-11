@@ -154,3 +154,7 @@
 .waitingList[hidden] {
   display: none;
 }
+/* The space the strip stood in at the last start, held until its entries are read (`attentionReserve.ts`). */
+.reserve {
+  height: var(--attention-reserve);
+}
