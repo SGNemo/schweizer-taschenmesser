@@ -93,13 +93,6 @@
   margin-inline-start: auto;
   min-width: 0;
 }
-/* The status filter is short enough to show whole: no sideways fade on its last option (the base segment fades it below 900 px). */
-.filterSeg [role='group'] {
-  -webkit-mask-image: none;
-  mask-image: none;
-  flex-wrap: wrap;
-  overflow: visible;
-}
 /* Start-data button: after the switch row on the phone, inline on larger screens. */
 .startData {
   display: inline-flex;

@@ -189,7 +189,17 @@
   font-size: var(--text-meta);
 }
 .attribution a {
+  position: relative;
   color: inherit;
+}
+/* 44 px to hit (--touch) whatever the drawn size: the credit is one small line, and its link stays that (QA 8 M7). The
+   strip is centred on the link's box, as the Button's (`ui/Button`), and a link that wraps keeps one strip over both
+   lines. */
+.attribution a::after {
+  content: '';
+  position: absolute;
+  inset-block: calc((100% - var(--touch)) / 2);
+  inset-inline: min(0px, calc((100% - var(--touch)) / 2));
 }
 .line {
   position: absolute;

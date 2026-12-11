@@ -3,6 +3,13 @@
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   gap: var(--space-3);
 }
+/* On a phone the two selects stand one above the other: side by side each is about 170 px and „Einmal pro Woche“ is cut
+   at 412 px (QA 8 A7). The wide dialog keeps its two columns. */
+@media (max-width: 899px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .fieldset {
   border: 0;
   margin: 0;
