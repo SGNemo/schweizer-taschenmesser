@@ -57,7 +57,8 @@ export function ChartFrame({
   kind: 'donut' | 'bars' | 'trend';
   base: ChartBaseProps;
   empty: boolean;
-  summary: string;
+  /** `null`: no summary and no table (the title alone names what the marks show). */
+  summary: string | null;
   table: ReactNode;
   children: ReactNode;
 }) {
@@ -66,7 +67,7 @@ export function ChartFrame({
     <figure
       className={`${styles.frame} ${base.className ?? ''}`}
       aria-labelledby={`${id}-t`}
-      aria-describedby={empty ? undefined : `${id}-s`}
+      aria-describedby={empty || summary === null ? undefined : `${id}-s`}
       data-chart={kind}
       data-testid={base['data-testid']}
     >
@@ -77,17 +78,21 @@ export function ChartFrame({
         <p className={styles.empty}>{base.emptyText ?? t.charts.empty}</p>
       ) : (
         <>
-          <p id={`${id}-s`} className="sr-only">
-            {summary}
-          </p>
+          {summary === null ? null : (
+            <p id={`${id}-s`} className="sr-only">
+              {summary}
+            </p>
+          )}
           <div aria-hidden="true">{children}</div>
           {/* A table ignores a 1 px width; the wrapper keeps it out of the layout. */}
-          <div className="sr-only">
-            <table className={styles.srTable}>
-              <caption>{base.title}</caption>
-              {table}
-            </table>
-          </div>
+          {table === null ? null : (
+            <div className="sr-only">
+              <table className={styles.srTable}>
+                <caption>{base.title}</caption>
+                {table}
+              </table>
+            </div>
+          )}
         </>
       )}
     </figure>

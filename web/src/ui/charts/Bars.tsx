@@ -16,6 +16,12 @@ export interface BarsProps extends ChartBaseProps {
   orientation?: 'horizontal' | 'vertical';
   /** Name of the target in the key and the table (e.g. "Budget"); default "Geplant". */
   targetLabel?: string;
+  /**
+   * `false`: the bars alone, horizontal only – no name, value, "… drüber" or key, and the track shows its length.
+   * For one bar inside a card whose own lines say name, amounts and overrun; `title` is then the figure's whole
+   * accessible name (put the value in it), and the summary and table are left out.
+   */
+  labels?: boolean;
 }
 
 /** Labels under columns: at most this many in a narrow chart, more from 36 rem. */
@@ -30,7 +36,13 @@ const usable = (v: number | undefined): v is number => v != null && Number.isFin
  * beyond its target turns red, always with an icon (and "… drüber" in rows, in the key under columns). Negative
  * values are drawn as zero (the table still says the value); a chart of gains and losses is a `Trend`.
  */
-export function Bars({ data, orientation = 'horizontal', targetLabel, ...base }: BarsProps) {
+export function Bars({
+  data,
+  orientation = 'horizontal',
+  targetLabel,
+  labels = true,
+  ...base
+}: BarsProps) {
   const { show, read, hidden } = useValueText(
     base.format ?? defaultFormat,
     base.sensitive ?? false,
@@ -83,10 +95,26 @@ export function Bars({ data, orientation = 'horizontal', targetLabel, ...base }:
       kind="bars"
       base={base}
       empty={rows.length === 0}
-      summary={t.charts.barsSummary(rows.length, overCount)}
-      table={table}
+      summary={labels ? t.charts.barsSummary(rows.length, overCount) : null}
+      table={labels ? table : null}
     >
-      {orientation === 'horizontal' ? (
+      {!labels ? (
+        <ul className={styles.bars} data-bare="">
+          {rows.map((d, i) => (
+            <li
+              key={d.id ?? i}
+              className={styles.barRow}
+              style={vars(d, i)}
+              data-over={isOver(d) || undefined}
+            >
+              <span className={styles.track}>
+                <Bar d={d} isOver={isOver} className={styles.bar} />
+                {usable(d.target) ? <span className={styles.mark} /> : null}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : orientation === 'horizontal' ? (
         <ul className={styles.bars}>
           {rows.map((d, i) => (
             <li
@@ -118,7 +146,7 @@ export function Bars({ data, orientation = 'horizontal', targetLabel, ...base }:
       ) : (
         <Columns rows={rows} vars={vars} show={show} isOver={isOver} />
       )}
-      {hasTarget ? (
+      {hasTarget && labels ? (
         <p className={styles.key} data-orientation={orientation}>
           <span className={styles.targetKey}>{targetLabel ?? t.charts.target}</span>
           {overCount > 0 && orientation === 'vertical' ? (

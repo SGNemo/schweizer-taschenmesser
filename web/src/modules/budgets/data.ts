@@ -207,7 +207,7 @@ export interface BudgetInsights {
 }
 
 /**
- * What the charts above the budget cards draw: the trend of the last `count` months (spending in the
+ * What the charts below the budget cards draw: the trend of the last `count` months (spending in the
  * budgeted categories against the limits per month) and where all of the viewed month's money went.
  * Only budgets and accounts in `currency` count (nothing is converted).
  */

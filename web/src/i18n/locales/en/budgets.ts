@@ -59,16 +59,14 @@ export const budgets: Strings['budgets'] & BudgetsStrings = {
         'One line per limit: where the spending ends up at the pace so far, including planned repeating bookings. From the 10th day on; before that the pace says nothing yet.',
     },
     charts: {
-      section: 'Overview',
       more: 'Trend and breakdown',
-      bars: 'Spent and limit per category',
-      barsContext: 'Each limit in its own period; the line is the limit.',
       target: 'Limit',
+      cardBar: (spent: string, limit: string, pct: number) => `${spent} of ${limit}, ${pct}%`,
       forecast: {
-        label: 'Forecast for month end',
-        context: (limit: string) => `of ${limit} monthly limit, at the pace so far`,
-        under: (amount: string) => `About ${amount} left over.`,
-        over: (amount: string) => `About ${amount} over the limit.`,
+        line: (projected: string, limit: string) =>
+          `Forecast for month end: ${projected} of ${limit}`,
+        under: (amount: string) => `about ${amount} left over.`,
+        over: (amount: string) => `about ${amount} over the monthly limit.`,
       },
       trend: 'The last 6 months',
       trendContext:
@@ -81,7 +79,6 @@ export const budgets: Strings['budgets'] & BudgetsStrings = {
         `All spending this month: ${total} · ${budgeted} of it in categories with a limit`,
       donutEmpty: 'No spending this month yet.',
       uncategorised: 'No category',
-      cardPerDay: (amount: string, end: string) => `${amount} a day left until ${end}`,
       example: {
         title: 'Example: a month with three limits',
         caption:
@@ -92,9 +89,9 @@ export const budgets: Strings['budgets'] & BudgetsStrings = {
       },
       widgetTrend: 'Spending with a limit, last 6 months',
       settings: {
-        showCharts: 'Show charts above the limits',
+        showCharts: 'Show charts below the limits',
         showChartsHelp:
-          'Spent and limit, daily rate, forecast, trend and breakdown. Off: the cards only.',
+          'The last 6 months and where the money went. Off: the cards with their bars only.',
       },
     },
   },
