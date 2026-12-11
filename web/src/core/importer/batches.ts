@@ -23,6 +23,9 @@ export function newBatchId(): string {
  * deleted record back; a `deferred` row is left to the importer's `afterCommit`. `written` counts what
  * really happened – never a skipped row.
  */
+/** From this many rows on, a commit is a bulk write (`bulkWrite`). */
+const BULK_ROWS = 50;
+
 export function commitImport(
   manifest: ModuleManifest,
   args: {
@@ -37,8 +40,11 @@ export function commitImport(
   },
   database: TaschenmesserDB = defaultDb,
 ): Promise<ImportBatch> {
-  // many rows in several writes: the open page's shared queries run once at the end
-  return bulkWrite(() => writeImport(manifest, args, database));
+  // A big import writes many rows in several writes: the open page's shared queries run once at the end. A small one
+  // (the assistant, one bank line) re-runs only the queries of the tables it writes, as before.
+  return args.rows.length > BULK_ROWS
+    ? bulkWrite(() => writeImport(manifest, args, database))
+    : writeImport(manifest, args, database);
 }
 
 async function writeImport(

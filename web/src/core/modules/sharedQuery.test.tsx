@@ -235,6 +235,25 @@ describe('bulkWrite', () => {
     expect(querier).toHaveBeenCalledTimes(2);
   });
 
+  it('lets the run at the end of a bulk write deliver when the next one starts at once', async () => {
+    await entry().put({ id: 'next', value: 0 });
+    const querier = vi.fn(async () => (await entry().get('next'))?.value ?? 0);
+    const view = renderHook(() => useSharedLiveQuery('next', querier));
+    await waitFor(() => expect(view.result.current).toBe(0));
+
+    await bulkWrite(async () => {
+      await entry().put({ id: 'next', value: 1 });
+    });
+    // the seed's second part (`afterSeed` hooks) starts right after the rows' part ended
+    await bulkWrite(async () => {
+      await waitFor(() => expect(view.result.current).toBe(1));
+      await entry().put({ id: 'next', value: 2 });
+      await sleep(50);
+      expect(view.result.current).toBe(1); // held again once it delivered
+    });
+    await waitFor(() => expect(view.result.current).toBe(2));
+  });
+
   it('drops a lingering query held by a bulk write instead of running it again', async () => {
     await entry().put({ id: 'ling', value: 0 });
     const querier = vi.fn(async () => (await entry().get('ling'))?.value ?? 0);

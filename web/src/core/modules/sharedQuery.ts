@@ -59,7 +59,8 @@ export async function bulkWrite<T>(write: () => Promise<T>): Promise<T> {
   try {
     return await write();
   } finally {
-    if (--bulk === 0) {
+    bulk = Math.max(0, bulk - 1);
+    if (bulk === 0) {
       const resume = [...held.values()];
       held.clear();
       for (const run of resume) run();
@@ -116,6 +117,8 @@ function acquire<T>(
     // the query itself reports what is missing.
     let real: { unsubscribe(): void } | undefined;
     let stopped = false;
+    // the running query has given a result since it started (a fresh start still owes its first one)
+    let delivered = false;
     // During a bulk write (`bulkWrite`) a query with a result does not run again on every write: it waits and runs once
     // at the end. One that has none yet still gives its first result, then waits too.
     const hold = () => {
@@ -123,7 +126,8 @@ function acquire<T>(
       real = undefined;
       held.set(created as Entry<unknown>, () => {
         if (stopped || registry.get(key) !== created) return;
-        // nobody listens: its kept result is old now (as `dropStale` does on a write)
+        // nobody listens: its kept result is old now (as `dropStale` does on a write); a pinned one too, so the way back
+        // to the kept overview reads it again after a bulk write
         if (created.refs === 0) dropStale(key, created);
         else start();
       });
@@ -131,10 +135,12 @@ function acquire<T>(
     const start = () => {
       if (stopped || real) return;
       if (bulk > 0 && created.snapshot.has) return hold();
+      delivered = false;
       real = Dexie.liveQuery(querier).subscribe(
         (value) => {
           if (dropStale(key, created)) return;
           created.snapshot = { has: true, value };
+          delivered = true;
           notify();
           if (bulk > 0) hold();
         },
@@ -155,7 +161,8 @@ function acquire<T>(
       },
     };
     created.hold = () => {
-      if (real && created.snapshot.has) hold();
+      // one still owing its result (restarted by a bulk write that just ended) gives it first, then holds itself
+      if (real && delivered) hold();
     };
   }
   if (entry.timer !== undefined) {

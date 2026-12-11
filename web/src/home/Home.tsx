@@ -297,7 +297,11 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const reserve = cockpit || linesOn ? undefined : reserveRead;
   // Build-up state (see below at `useGridBuildUp`): true once the first cards stand.
   const [built, setBuilt] = useState(false);
-  const attention = useAttentionItems(undefined, reserve === undefined || built);
+  // without cards (an empty state) nothing builds up: the sources run at once
+  const attention = useAttentionItems(
+    undefined,
+    reserve === undefined || built || (states !== undefined && entries.length === 0),
+  );
   const day = today();
   const agendaItems = useCalendarItems(agendaRange(day));
   // the planner's step under „Jetzt dran“ (the card's own shared query): „Fällig“ does not name it again
