@@ -50,10 +50,12 @@ test.describe('Calm Merkliste page (focus audit 2)', () => {
     const row = rowOf(page, 'Pasta Rezept');
     await expect(row.getByRole('link')).toHaveCount(1);
     await expect(row.getByRole('link')).toHaveAttribute('rel', 'noreferrer noopener');
-    // M1: two fact chips (kind, domain); the tags are counted ("+2") and stand in the editor.
+    // M1: two fact chips; the kind stands in the shelf's heading (QA 8 M10), so domain and first tag, the rest is
+    // counted ("+1") and stands in the editor.
     await expect(row).toContainText('koch.de');
-    await expect(row).not.toContainText('#Kochen');
-    await expect(row).toContainText('+2');
+    await expect(row).toContainText('#Kochen');
+    await expect(row).not.toContainText('#Rezept');
+    await expect(row).toContainText('+1');
     await expect(row.getByRole('button', { name: MENU })).toBeVisible();
     // No row anywhere carries more than one link (no separate "Link öffnen" icon any more).
     for (const item of await page
@@ -217,7 +219,13 @@ test.describe('Role of the Merkliste (round 2026-11)', () => {
     // A thing to buy gets the default Bedenkzeit and stands in its own group (finance & saving package 2).
     await expect(page.getByTestId('bookmarks-think')).toContainText('Kopfhörer');
     await expect(rowOf(page, 'Kopfhörer')).toContainText('Bedenkzeit bis');
-    await expect(rowOf(page, 'Sauerteig ansetzen')).toContainText('Ausprobieren');
+    // The shelf's heading says the kind; the card's name keeps it (QA 8 M10).
+    await expect(
+      page.getByRole('group', { name: 'Merkliste' }).getByRole('heading', { name: /Ausprobieren/ }),
+    ).toBeVisible();
+    await expect(
+      page.getByTestId('bookmark-card').filter({ hasText: 'Sauerteig' }),
+    ).toHaveAccessibleName('Sauerteig ansetzen, Ausprobieren');
   });
 });
 
@@ -333,7 +341,11 @@ test.describe('Pinboard (M1: default view, cards by kind, done as a verb)', () =
     // Identity 4.0: no signature block under the head (the pinboard is the empty state's motif).
     await expect(page.getByTestId('pinboard')).toHaveCount(0);
     const card = page.getByTestId('bookmark-card').filter({ hasText: 'Pasta Rezept' });
-    await expect(card).toContainText('Buch');
+    // QA 8 M10: the shelf's heading says the kind; the card's name keeps it, no chip repeats it.
+    await expect(
+      page.getByRole('group', { name: 'Merkliste' }).getByRole('heading', { name: /Buch/ }),
+    ).toBeVisible();
+    await expect(card).toHaveAccessibleName('Pasta Rezept, Buch');
     await expect(card.getByRole('checkbox')).toHaveCount(0);
     // The head counts what to pick next, not what waits.
     await expect(page.getByTestId('bookmarks-open')).toContainText('als Nächstes');
@@ -351,4 +363,111 @@ test.describe('Pinboard (M1: default view, cards by kind, done as a verb)', () =
     await expect(page.getByTestId('bookmark-card')).toHaveCount(0);
     await expect(rowOf(page, 'Pasta Rezept')).toBeVisible();
   });
+});
+
+test.describe('Shelves show their edge (QA 8 M10)', () => {
+  // The viewports and the pointer are this block's own: the desktop project alone runs it.
+  test.beforeEach(({}, info) => test.skip(info.project.name !== 'desktop-chrome'));
+
+  /** The seed's four links plus three more (so „Link“ runs on), one thing to read (a shelf that fits). */
+  async function fill(page: Page) {
+    await enable(page, 'bookmarks');
+    for (const [title, url] of [
+      ['DHL Sendungsverfolgung', 'dhl.example/track'],
+      ['Hermes Paketstatus', 'hermes.example/status'],
+      ['Wochenmarkt-Karte der Region', 'markt.example'],
+      ['Rezept: Ofengemüse mit Feta', 'koch.example/ofen'],
+      ['Sendungsverfolgung', 'post.example/track'],
+      ['Fahrplan', 'bahn.example/plan'],
+      ['Wetter', 'wetter.example'],
+    ])
+      await add(page, title!, url!);
+    await add(page, 'Artikel über Schlafhygiene', '', '', 'Lesen');
+    await ready(page, '/bookmarks');
+    await expect(page.getByTestId('bookmark-card')).toHaveCount(8);
+  }
+  const shelf = (page: Page, name: string) =>
+    page.getByRole('group', { name: 'Merkliste' }).getByRole('list', { name, exact: true });
+  const fade = (page: Page, name: string) =>
+    shelf(page, name).evaluate((el) => getComputedStyle(el).maskImage);
+
+  async function edgeAndWords(page: Page) {
+    const link = shelf(page, 'Link');
+    // The shelf that runs on is marked and fades at its right edge …
+    await expect(link).toHaveAttribute('data-overflow', 'true');
+    await expect.poll(() => fade(page, 'Link')).toContain('linear-gradient');
+    // … the one that fits has neither.
+    await expect(shelf(page, 'Lesen')).toHaveAttribute('data-overflow', 'false');
+    await expect.poll(() => fade(page, 'Lesen')).toBe('none');
+    // „Link“ stands once, in the heading: no card repeats the kind as a chip.
+    const group = page.locator('section[data-group="link"]');
+    await expect(group.getByText('Link', { exact: true }).filter({ visible: true })).toHaveCount(1);
+    await expect(group.getByRole('heading', { name: /Link/ })).toBeVisible();
+    // No title runs out of its card sideways („Sendungsverfolgung“ breaks inside it).
+    const titles = await page
+      .locator('[data-testid="bookmark-card"] [data-card-title] > span')
+      .evaluateAll((els) => els.map((e) => [e.textContent, e.scrollWidth, e.clientWidth]));
+    expect(titles).toHaveLength(8);
+    for (const [title, scroll, client] of titles)
+      expect(Number(scroll), String(title)).toBeLessThanOrEqual(Number(client));
+    // At the shelf's end the last card is clear: no fade.
+    await link.evaluate((el) => el.scrollTo({ left: el.scrollWidth, behavior: 'instant' }));
+    await expect(link).toHaveAttribute('data-end', 'true');
+    await expect.poll(() => fade(page, 'Link')).toBe('none');
+  }
+
+  test.describe('desktop with a mouse (1440)', () => {
+    test.use({ viewport: { width: 1440, height: 900 } });
+    test('‹ › page the shelf that runs on, and only that one', async ({ page }) => {
+      test.setTimeout(90_000);
+      await fill(page);
+      await expect(page.getByTestId('shelf-nav')).toHaveCount(1);
+      const link = shelf(page, 'Link');
+      const back = page.getByRole('button', { name: 'Zurück in Link' });
+      const next = page.getByRole('button', { name: 'Weiter in Link' });
+      // At the start „Zurück“ is sunken (disabled), „Weiter“ is there.
+      await expect(back).toBeDisabled();
+      await expect(next).toBeEnabled();
+      // The first card the edge cuts comes whole with one click on ›.
+      const cut = await link.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return [...el.children].findIndex((c) => c.getBoundingClientRect().right > box.right + 1);
+      });
+      expect(cut).toBeGreaterThan(0);
+      await next.focus();
+      await page.keyboard.press('Enter');
+      await expect
+        .poll(() =>
+          link.evaluate((el, i) => {
+            const box = el.getBoundingClientRect();
+            const r = el.children[i]!.getBoundingClientRect();
+            return r.left >= box.left - 1 && r.right <= box.right + 1;
+          }, cut),
+        )
+        .toBe(true);
+      await expect(back).toBeEnabled();
+      // Paged to its end by keyboard, › turns sunken and focus moves to ‹ instead of falling off the page.
+      for (let i = 0; i < 5 && (await next.isEnabled()); i++) {
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(400);
+      }
+      await expect(next).toBeDisabled();
+      await expect(back).toBeFocused();
+      await link.evaluate((el) => el.scrollTo({ left: 0, behavior: 'instant' }));
+      await edgeAndWords(page);
+      await expect(next).toBeDisabled();
+    });
+  });
+
+  for (const width of [412, 360]) {
+    test.describe(`phone (${width})`, () => {
+      test.use({ viewport: { width, height: 860 }, hasTouch: true, isMobile: true });
+      test('the cut card and the fade show the way; no buttons', async ({ page }) => {
+        test.setTimeout(90_000);
+        await fill(page);
+        await expect(page.getByTestId('shelf-nav')).toHaveCount(0);
+        await edgeAndWords(page);
+      });
+    });
+  }
 });

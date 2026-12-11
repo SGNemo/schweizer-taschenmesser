@@ -43,13 +43,21 @@ export const KIND_ICONS: Record<Kind, IconName> = {
 /** Done as the verb of the kind: „Gesehen“, „Gelesen“, „Gekauft“ (package M1). */
 export const doneVerbOf = (kind: Kind): string => tBookmarks.doneVerbs[kind] ?? tBookmarks.done;
 
+/** The kind's word: „Link“, „Lesen“, „Film/Serie“ … */
+export const kindWord = (kind: Kind): string => tBookmarks.kinds[kind] ?? kind;
+
 /**
  * The facts of an item as icon chips (P5): its kind, its site, then its tags; past the second they are counted as
- * "+n" and stand in the editor.
+ * "+n" and stand in the editor. `kind: false` leaves the kind out where a heading above already says it (a shelf of
+ * the pinboard grouped by kind, QA 8 M10).
  */
-export function bookmarkChips(item: BookmarkItem, site = hostOf(item.url)): MetaChip[] {
+export function bookmarkChips(
+  item: BookmarkItem,
+  site = hostOf(item.url),
+  { kind = true }: { kind?: boolean } = {},
+): MetaChip[] {
   return [
-    { icon: KIND_ICONS[item.kind], label: tBookmarks.kinds[item.kind] ?? item.kind },
+    ...(kind ? [{ icon: KIND_ICONS[item.kind], label: kindWord(item.kind) }] : []),
     ...(site ? [{ icon: 'globe' as const, label: site }] : []),
     ...item.tags.map((tag) => ({ icon: 'hash' as const, label: `#${tag}` })),
   ];

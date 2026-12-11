@@ -32,6 +32,29 @@
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
 }
+/* QA 8 M10: a shelf that runs on shows it – the cards fade into the page (--bg shows through) at the right edge, only
+   while more comes to the right (`useOverflowMark` + `data-end`, Shelf.tsx); at the shelf's end the last card is clear. */
+.shelf[data-overflow='true']:not([data-end='true']) {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 3rem), transparent);
+}
+/* ‹ › move the row by the style sheet only, and not at all with reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .shelf {
+    scroll-behavior: smooth;
+  }
+}
 .shelfItem {
   scroll-snap-align: start;
+}
+/* The shelf's ‹ › (mouse only) stand in the group's heading row, at its right end: the box is the group body's first
+   child, right under the heading, so they are lifted by their own height into the heading's 44 px band. */
+.shelfBox {
+  position: relative;
+}
+.shelfNav {
+  position: absolute;
+  bottom: calc(100% + (var(--touch) - 2.5rem) / 2);
+  inset-inline-end: 0;
+  display: flex;
+  gap: var(--space-1);
 }

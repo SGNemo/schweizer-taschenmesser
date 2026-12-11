@@ -73,11 +73,15 @@
   position: absolute;
   inset: 0;
 }
+/* QA 8 M10: up to three lines; a long word („Sendungsverfolgung“) breaks inside the card – hyphenated by the app's
+   `lang` where the browser knows the language, else anywhere – instead of running out of it. */
 .name {
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .meta,
 .description {
