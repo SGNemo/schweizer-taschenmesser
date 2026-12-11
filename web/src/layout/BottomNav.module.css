@@ -92,3 +92,47 @@
 .link[data-area]:not([aria-current]) > svg {
   color: var(--area-color);
 }
+
+/* „Nach oben“ (QA 8 M9): quiet, at the right above the bar, clear of the plus that rises in the middle. Below the
+   toasts (it gives way to them) and under every sticky page foot (`--z-raised`), lifted with the toasts above a
+   foot that asks for it (`--toast-lift`). It slides in a little on arriving; with less motion the durations are 0. */
+.toTop {
+  position: fixed;
+  right: var(--page-gutter);
+  bottom: calc(
+    var(--bottom-nav-h) + var(--space-3) + env(safe-area-inset-bottom) + var(--toast-lift, 0px)
+  );
+  z-index: var(--z-raised);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--text);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-1);
+  cursor: pointer;
+  animation: toTopIn var(--dur) var(--ease-out);
+}
+/* 44 px to hit whatever the drawn height (the --touch formula of ui/Button.module.css). */
+.toTop::after {
+  content: '';
+  position: absolute;
+  inset-block: calc((100% - var(--touch)) / 2);
+  inset-inline: min(0px, calc((100% - var(--touch)) / 2));
+}
+@keyframes toTopIn {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-2));
+  }
+}
+@media (min-width: 900px) {
+  .toTop {
+    display: none;
+  }
+}
