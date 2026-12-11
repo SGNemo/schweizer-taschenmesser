@@ -20,7 +20,7 @@ import {
   TextField,
 } from '@/ui';
 import { SignatureMark } from '@/ui/identity';
-import { SetupHint, useChatSetup } from '../components/SetupHint';
+import { SetupEmpty, SetupHint, useChatSetup } from '../components/SetupHint';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { ThreadView } from '../components/ThreadView';
 import { chatKeyAction } from '../keys';
@@ -37,7 +37,7 @@ export default function ChatPage() {
   const [prefs] = useSettings('module.chat', settings.schema, settings.defaults);
   const aiOn = useAiOn();
   const setup = useChatSetup();
-  // 0b-8: the set-up hint lies above the chat and needs two reads (AI config, local model); the chat is painted once
+  // 0b-8: the set-up state replaces or heads the chat and needs two reads (AI config, local model); the chat is painted once
   // they are back (at most 1.5 s), so the hint never pushes the search and the list down.
   const setupRead = useSettled(setup !== undefined);
   const threads = useLiveQuery(() => threadRepo.active().toArray(), []);
@@ -226,22 +226,53 @@ export default function ChatPage() {
     );
   }
 
+  // No AI yet (QA 8 D3 §4, T4-O21): the page is the set-up empty state and "Neuer Chat" is not shown (a chat could not
+  // answer); the page then declares no action, so the phone's plus is never a greyed-out button.
+  const needsSetup = setup?.needed === true;
+  const list = (
+    <ItemList label={tChat.title}>
+      {shown.map((x) => (
+        <ItemRow
+          key={x.id}
+          title={x.title}
+          meta={threadUsage(x)}
+          lead={x.pinned ? <Icon name="pin" size={16} /> : undefined}
+          end={
+            <Badge tone="neutral">
+              {engineOf(x) === 'local' ? t.chat.engineLocal : t.chat.engineRouter}
+            </Badge>
+          }
+          onOpen={() => setParams({ t: x.id })}
+        />
+      ))}
+    </ItemList>
+  );
+  const search = (
+    <TextField
+      label={tChat.search}
+      labelHidden
+      placeholder={tChat.search}
+      type="search"
+      value={query}
+      onChange={(e) => setQuery(e.target.value)}
+    />
+  );
+
   return (
     <>
       <PageHeader title={tChat.title}>
-        {/* One filled action per page (C23): while the setup hint shows, it is that one and this steps back. */}
-        <PageAction
-          short={t.nav.plusThings.chat}
-          plusName={tChat.newChat}
-          variant={setup?.needed || isEmpty ? 'secondary' : 'primary'}
-          // No AI yet: a new chat could not answer, so the set-up hint is the one step (on the phone the plus is the
-          // page's action and would be a second filled button beside the hint).
-          disabled={setup?.needed === true}
-          onClick={() => void create()}
-        >
-          <Icon name="plus" size={18} />
-          {tChat.newChat}
-        </PageAction>
+        {setupRead && !needsSetup ? (
+          // One filled action per page (C23): while the empty state offers "Neuer Chat", this steps back.
+          <PageAction
+            short={t.nav.plusThings.chat}
+            plusName={tChat.newChat}
+            variant={isEmpty ? 'secondary' : 'primary'}
+            onClick={() => void create()}
+          >
+            <Icon name="plus" size={18} />
+            {tChat.newChat}
+          </PageAction>
+        ) : null}
         {/* QA 7 (HD3): the rare view in the head's ⋯ beside the gear, not as a control above the list. */}
         <StartDataMenu
           moduleId="chat"
@@ -255,47 +286,36 @@ export default function ChatPage() {
           ]}
         />
       </PageHeader>
-      <SetupHint setup={setup} />
-      {setupRead ? (
-        <div className={styles.layout} data-after-hint={setup?.needed ? '' : undefined}>
-          <TextField
-            label={tChat.search}
-            labelHidden
-            placeholder={tChat.search}
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+      {setupRead && needsSetup ? (
+        <>
+          <SetupEmpty setup={setup} />
+          {threads && threads.some((x) => x.archived === archived) ? (
+            <div className={styles.layout} data-after-hint="">
+              <h2 className={styles.groupLabel}>{tChat.chats}</h2>
+              {/* Search only once there is something to tell apart. */}
+              {threads.filter((x) => x.archived === archived).length >= 2 ? search : null}
+              {list}
+            </div>
+          ) : null}
+        </>
+      ) : setupRead ? (
+        <div className={styles.layout}>
+          {search}
           {threads && shown.length === 0 ? (
-            // No chat yet: one verb. While the set-up hint shows, that one is the next step and this stays a title.
+            // No chat yet: one verb.
             <EmptyState
               title={tChat.empty}
               testId="chat-empty"
               motif={<SignatureMark id="bubble" size={64} />}
             >
-              {isEmpty && !setup?.needed ? (
+              {isEmpty ? (
                 <Button variant="primary" onClick={() => void create()}>
                   {tChat.newChat}
                 </Button>
               ) : null}
             </EmptyState>
           ) : (
-            <ItemList label={tChat.title}>
-              {shown.map((x) => (
-                <ItemRow
-                  key={x.id}
-                  title={x.title}
-                  meta={threadUsage(x)}
-                  lead={x.pinned ? <Icon name="pin" size={16} /> : undefined}
-                  end={
-                    <Badge tone="neutral">
-                      {engineOf(x) === 'local' ? t.chat.engineLocal : t.chat.engineRouter}
-                    </Badge>
-                  }
-                  onOpen={() => setParams({ t: x.id })}
-                />
-              ))}
-            </ItemList>
+            list
           )}
         </div>
       ) : (

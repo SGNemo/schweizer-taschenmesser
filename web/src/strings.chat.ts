@@ -262,12 +262,9 @@ export const deChat = {
     attachPrefill: 'Hilf mir, meine nächsten Tage einzuteilen.',
   },
   setup: {
-    title: 'Noch keine KI eingerichtet',
-    bodyLocal:
-      'Das lokale Modell läuft nur auf diesem Gerät, offline und kostenlos; du lädst es einmal herunter.',
-    bodyProviders: 'Richte einen KI-Anbieter unter Einstellungen → KI-Assistent ein.',
-    openLocal: 'Lokales Modell herunterladen',
-    openProviders: 'KI-Anbieter einrichten',
+    /** The page without an AI (QA 8 D3 §4): the empty state's one sentence and its one button. */
+    sentence: 'Der Chat braucht eine KI. Du richtest sie einmal ein.',
+    action: 'KI einrichten',
     /** Setup badges in the chat's head: model (cost tier) and effort. */
     tier: {
       low: 'günstig',
