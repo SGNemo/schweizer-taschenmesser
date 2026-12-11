@@ -58,6 +58,7 @@ import { KINDS } from '../schema';
 import { HeroFigure, HeroSlot, SignatureMark } from '@/ui/identity';
 import { useStartDataItems } from '@/core/importer/StartDataMenu';
 import styles from './bookmarks.module.css';
+import { Shelf } from './Shelf';
 import { tBookmarks } from '@/strings.bookmarks';
 
 /** The Web Share Target sends `title`, `text` and `url`; some apps put the link into `text`. */
@@ -225,20 +226,21 @@ export default function BookmarksPage() {
           label,
           count: g.items.length,
           children: pinboard ? (
-            // A shelf: one row of cards to scroll sideways, like "Zuletzt gespielt" (M1).
-            <ul className={styles.shelf} aria-label={label}>
+            // A shelf: one row of cards to scroll sideways, like "Zuletzt gespielt" (M1), with a visible edge (QA 8 M10).
+            <Shelf label={label}>
               {g.items.map((i) => (
                 <li key={i.id} className={styles.shelfItem}>
                   <BookmarkCard
                     item={i}
                     mark={marks?.get(i.id)}
+                    kindInHeading={grouping === 'kind'}
                     onEdit={setTarget}
                     onFilterTag={filterTag}
                     onRead={read}
                   />
                 </li>
               ))}
-            </ul>
+            </Shelf>
           ) : (
             <ItemList>
               {g.items.map((i) => (

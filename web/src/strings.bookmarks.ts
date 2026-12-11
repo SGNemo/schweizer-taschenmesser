@@ -66,6 +66,11 @@ export const deBookmarks = {
     other: 'Erledigt',
   } as Record<string, string>,
   doneVerbNamed: (verb: string, title: string) => `${verb}: ${title}`,
+  /** A card's name: its title, then its kind (the shelf's heading says the kind, the card's name keeps it, QA 8 M10). */
+  cardName: (title: string, kind: string) => `${title}, ${kind}`,
+  /** The shelf's ‹ › with a mouse (QA 8 M10). */
+  shelfNext: (shelf: string) => `Weiter in ${shelf}`,
+  shelfBack: (shelf: string) => `Zurück in ${shelf}`,
   widgetEmpty: 'Nichts gemerkt.',
   moreOptions: 'Weitere Optionen',
   groupBy: 'Gruppieren nach',

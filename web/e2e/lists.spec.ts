@@ -181,8 +181,8 @@ test('Lesezeichen: links as tiles, grouped by the first tag', async ({ page }) =
   // M1: a small icon tile – plate and name, no address line.
   await expect(page.getByRole('button', { name: 'Bahn', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Merkzettel', exact: true }).click();
-  // The pinboard (default since M1): the link's card in the "Link" shelf.
-  const card = page.getByTestId('bookmark-card').filter({ hasText: 'Link' });
+  // The pinboard (default since M1): the link's card in the "Link" shelf (the kind is the shelf's, QA 8 M10).
+  const card = page.getByRole('list', { name: 'Link', exact: true }).getByTestId('bookmark-card');
   await expect(card.getByRole('link', { name: 'Bahn', exact: true })).toBeVisible();
 });
 
