@@ -36,6 +36,7 @@ export const deFitness = {
   list: {
     training: 'Einheiten nach Tag',
     food: 'Mahlzeiten nach Tag',
+    older: 'Ältere anzeigen',
     dayKcal: (kcal: string) => `${kcal} kcal`,
     exercises: (n: number) => (n === 1 ? '1 Übung' : `${n} Übungen`),
   },
