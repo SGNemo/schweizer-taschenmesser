@@ -335,21 +335,49 @@ export default function ListsPage() {
   /**
    * Z16 (QA 8): a long list lies in blocks of rows, each its own list on one surface (lists.module.css `.block`), so
    * the blocks off the screen are skipped while the page scrolls. Every row stays in the page: search, focus, the
-   * keys and the gestures reach each one. A short list stays one list.
+   * keys and the gestures reach each one. A short list stays one list. A block starts at a remembered row (`seams`),
+   * not at a place: when a row moves or goes, the others keep their block, so a row is not built anew (its focus,
+   * a rename or a swipe in progress stay). The seams are set again once one is gone or a block grew or shrank a lot.
+   * The first block carries the list's name; the others name the rows they hold.
    */
+  const [seams] = useState(() => new Map<string, ReadonlySet<string>>());
   const rows = (label: string, list: readonly Stored<Item>[]) => {
     if (list.length < BLOCK_FROM) return <ItemList label={label}>{list.map(renderRow)}</ItemList>;
-    const blocks: Stored<Item>[][] = [];
-    for (let n = 0; n < list.length; n += BLOCK) blocks.push(list.slice(n, n + BLOCK));
-    return blocks.map((part, n) => (
-      <div
-        key={n}
-        className={styles.block}
-        style={{ '--block-rows': part.length } as CSSProperties}
-      >
-        <ItemList label={label}>{part.map(renderRow)}</ItemList>
-      </div>
-    ));
+    const split = (at: ReadonlySet<string>) => {
+      const out: Stored<Item>[][] = [];
+      for (const item of list) {
+        if (out.length === 0 || at.has(item.id)) out.push([]);
+        out.at(-1)!.push(item);
+      }
+      return out;
+    };
+    const kept = seams.get(label);
+    let blocks = kept ? split(kept) : [];
+    // Every seam still there and the first row one of them (else a block would start without one).
+    const fits =
+      !!kept &&
+      kept.has(list[0]!.id) &&
+      blocks.length === kept.size &&
+      blocks.every((b) => b.length >= BLOCK / 2 && b.length <= 2 * BLOCK);
+    if (!fits) {
+      const next = new Set(list.filter((_, n) => n % BLOCK === 0).map((i) => i.id));
+      seams.set(label, next);
+      blocks = split(next);
+    }
+    let from = 1;
+    return blocks.map((part, n) => {
+      const name = n === 0 ? label : `${label} ${from}–${from + part.length - 1}`;
+      from += part.length;
+      return (
+        <div
+          key={part[0]!.id}
+          className={styles.block}
+          style={{ '--block-rows': part.length } as CSSProperties}
+        >
+          <ItemList label={name}>{part.map(renderRow)}</ItemList>
+        </div>
+      );
+    });
   };
 
   const openCount = shown.filter((i) => !i.done).length;
