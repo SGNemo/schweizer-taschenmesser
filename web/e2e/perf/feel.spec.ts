@@ -560,6 +560,8 @@ const SCROLL_PAGES: Record<string, string> = {
   todos: '/todos',
   mail: '/mail',
   settings: '/settings',
+  lists: '/lists',
+  people: '/people',
 };
 async function moduleScroll(c: Ctx, prefix: string) {
   for (const [id, path] of Object.entries(SCROLL_PAGES)) {
