@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { AUTOMATION_DEFAULTS } from '@/core/automation/settings';
 import { db as defaultDb, type TaschenmesserDB } from '@/core/db/db';
 import { tableName } from '@/core/db/schema';
+import { bulkWrite } from '@/core/modules/sharedQuery';
 import { createCollectionRepo, createRepo } from '@/core/db/repo';
 import { enableModules, loadModuleStates } from '@/core/modules/activation';
 import { availableManifests } from '@/core/modules/available';
@@ -202,7 +203,19 @@ export interface ApplyOptions {
   onRowsWritten?: () => void | Promise<void>;
 }
 
+/**
+ * Writes the test data. The open page's shared queries do not re-run per written table meanwhile (`bulkWrite`; QA 8,
+ * Z8: with the overview open that doubled the load at 4×): they run once when the rows are written, before
+ * `onRowsWritten` (the page shows the data then), and once more after the `afterSeed` hooks.
+ */
 export async function applySeed(opts: ApplyOptions): Promise<SeedState> {
+  const finish = await bulkWrite(() => writeSeedRows(opts));
+  await opts.onRowsWritten?.();
+  return bulkWrite(finish);
+}
+
+/** The rows; returns the rest (the `afterSeed` hooks and the batch record). */
+async function writeSeedRows(opts: ApplyOptions): Promise<() => Promise<SeedState>> {
   const database = opts.database ?? defaultDb;
   const manifests = opts.manifests ?? availableManifests();
   const today = opts.today ?? realToday();
@@ -264,62 +277,63 @@ export async function applySeed(opts: ApplyOptions): Promise<SeedState> {
     await completeSetup(database);
     await setChecklistHidden(true, database);
   }
-  await opts.onRowsWritten?.();
-  const records = [...recorded].map(([key, ids]) => ({
-    collection: key.split('|')[0]!,
-    ids: [...ids],
-    table: key.split('|')[1]!,
-  }));
+  return async () => {
+    const records = [...recorded].map(([key, ids]) => ({
+      collection: key.split('|')[0]!,
+      ids: [...ids],
+      table: key.split('|')[1]!,
+    }));
 
-  for (const m of ordered) {
-    const mod = modules.get(m.id);
-    if (!mod?.afterSeed || opts.afterSeed === false) continue;
-    const ctx = {
-      ...createSeedContext({ moduleId: m.id, today, scale: opts.scale, lang }),
-      seeded: async (moduleId: string, collection: string) => [
-        ...(await seededIdsOfTable(database, tableName(moduleId, collection))),
-      ],
-    };
-    const created = (await mod.afterSeed(ctx)) ?? [];
-    for (const c of created) {
-      const table = tableName(m.id, c.collection);
-      await registry(database).bulkPut(
-        c.ids.map((id) => ({ id: seedKey(table, id), table, rowId: id, batchId })),
-      );
-      // The batch record lists every id once (a hook may name rows the seed wrote already).
-      const known = new Set(records.filter((r) => r.table === table).flatMap((r) => r.ids));
-      const fresh = c.ids.filter((id) => !known.has(id));
-      if (fresh.length > 0) records.push({ collection: c.collection, ids: fresh, table });
+    for (const m of ordered) {
+      const mod = modules.get(m.id);
+      if (!mod?.afterSeed || opts.afterSeed === false) continue;
+      const ctx = {
+        ...createSeedContext({ moduleId: m.id, today, scale: opts.scale, lang }),
+        seeded: async (moduleId: string, collection: string) => [
+          ...(await seededIdsOfTable(database, tableName(moduleId, collection))),
+        ],
+      };
+      const created = (await mod.afterSeed(ctx)) ?? [];
+      for (const c of created) {
+        const table = tableName(m.id, c.collection);
+        await registry(database).bulkPut(
+          c.ids.map((id) => ({ id: seedKey(table, id), table, rowId: id, batchId })),
+        );
+        // The batch record lists every id once (a hook may name rows the seed wrote already).
+        const known = new Set(records.filter((r) => r.table === table).flatMap((r) => r.ids));
+        const fresh = c.ids.filter((id) => !known.has(id));
+        if (fresh.length > 0) records.push({ collection: c.collection, ids: fresh, table });
+      }
     }
-  }
-  // Whatever the hooks wrote onto registered rows (the planner's marks on seed tasks) is test data too.
-  if (opts.afterSeed !== false && !(await seedSyncAllowed(database))) {
-    const all = await registry(database).toArray();
-    await outbox(database).bulkDelete(all.map((r) => [r.table, r.rowId]));
-  }
+    // Whatever the hooks wrote onto registered rows (the planner's marks on seed tasks) is test data too.
+    if (opts.afterSeed !== false && !(await seedSyncAllowed(database))) {
+      const all = await registry(database).toArray();
+      await outbox(database).bulkDelete(all.map((r) => [r.table, r.rowId]));
+    }
 
-  const at = now();
-  await imports(database).put({
-    id: batchId,
-    moduleId: 'seed',
-    importerId: 'seed',
-    source: `seed:${opts.scale}:${today}`,
-    createdAt: at,
-    committedAt: at,
-    records: records.map(({ collection, ids }) => ({ collection, ids })),
-    status: 'committed',
-  });
+    const at = now();
+    await imports(database).put({
+      id: batchId,
+      moduleId: 'seed',
+      importerId: 'seed',
+      source: `seed:${opts.scale}:${today}`,
+      createdAt: at,
+      committedAt: at,
+      records: records.map(({ collection, ids }) => ({ collection, ids })),
+      status: 'committed',
+    });
 
-  const previous = (await meta(database).get(SEED_STATE_KEY))?.value as SeedState | undefined;
-  const state: SeedState = {
-    scale: opts.scale,
-    today,
-    appliedAt: at,
-    batchIds: [...(previous?.batchIds ?? []), batchId],
-    version: seedVersion(manifests),
+    const previous = (await meta(database).get(SEED_STATE_KEY))?.value as SeedState | undefined;
+    const state: SeedState = {
+      scale: opts.scale,
+      today,
+      appliedAt: at,
+      batchIds: [...(previous?.batchIds ?? []), batchId],
+      version: seedVersion(manifests),
+    };
+    await meta(database).put({ key: SEED_STATE_KEY, value: state });
+    return state;
   };
-  await meta(database).put({ key: SEED_STATE_KEY, value: state });
-  return state;
 }
 
 export async function readSeedState(
@@ -330,11 +344,18 @@ export async function readSeedState(
 
 /**
  * Removes exactly the registered seed rows; real data stays. Rows that were once allowed to sync are
- * tombstoned (so the removal reaches the server), all others are deleted outright.
+ * tombstoned (so the removal reaches the server), all others are deleted outright. A bulk write (`bulkWrite`).
  */
-export async function removeSeed(
+export function removeSeed(
   database: TaschenmesserDB = defaultDb,
   manifests: readonly ModuleManifest[] = availableManifests(),
+): Promise<{ removed: number }> {
+  return bulkWrite(() => deleteSeed(database, manifests));
+}
+
+async function deleteSeed(
+  database: TaschenmesserDB,
+  manifests: readonly ModuleManifest[],
 ): Promise<{ removed: number }> {
   let removed = 0;
   try {

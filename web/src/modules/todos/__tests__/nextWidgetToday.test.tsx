@@ -70,7 +70,7 @@ describe('the card „Heute“ with the modules’ groups', () => {
     expect(due).toHaveTextContent('Heute dran');
     expect(habits).toHaveTextContent('Gewohnheiten');
     expect(within(due).getAllByRole('checkbox')).toHaveLength(Math.min(n, 3));
-    expect(within(habits).getAllByRole('button', { name: /^\+1 / })).toHaveLength(Math.min(n, 3));
+    expect(within(habits).getAllByRole('button', { name: / \+1$/ })).toHaveLength(Math.min(n, 3));
     if (n > 3) {
       expect(within(due).getByRole('link', { name: '2 weitere' })).toHaveAttribute(
         'href',
@@ -112,7 +112,7 @@ describe('the card „Heute“ with the modules’ groups', () => {
     };
     draw();
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Routine 1' }));
-    fireEvent.click(screen.getByRole('button', { name: '+1 Gewohnheit 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Gewohnheit 1 +1' }));
     await vi.waitFor(() => expect(tap).toHaveBeenCalledTimes(2));
     expect(tap.mock.calls.map((c) => (c as unknown as [TodayEntry])[0].id)).toEqual([
       'due0',

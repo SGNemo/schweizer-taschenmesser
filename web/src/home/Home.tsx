@@ -17,6 +17,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
+  startTransition,
   Suspense,
   useCallback,
   useContext,
@@ -89,7 +90,8 @@ import { widgetsOf } from './AutoWidget';
 import { AgendaBlock } from './AgendaBlock';
 import { overviewCollision } from './collision';
 import { agendaRange } from './agenda';
-import { AttentionStrip } from './AttentionStrip';
+import { AttentionReserve, AttentionStrip } from './AttentionStrip';
+import { readAttentionReserve } from './attentionReserve';
 import {
   activeCovers,
   AGENDA_KEY,
@@ -283,13 +285,25 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // The blocks under the head load on their own (layout, "Jetzt wichtig", the agenda's days). Drawn one by one each
   // would push the others down; they appear together once all that will show have their data (same shared queries
   // as the blocks use, nothing is read twice).
-  const attention = useAttentionItems();
-  const day = today();
-  const agendaItems = useCalendarItems(agendaRange(day));
   const stripOn = !editing && !layout.hidden.includes(ATTENTION_KEY);
   // „Der Tag im Kopf“ (QA 8 T2): the morning lines under the date, only in „Kurz“ (never while editing, never the
   // cockpit); they read the same shared queries as the strip and the agenda.
   const linesOn = calm && layoutRead && layout.dayLines;
+  // The strip's height at the last start on this device and width (QA 8, Z1): known, the cards neither wait for the
+  // strip's sources (the slowest data of the start) nor share the main thread with them; the sources start once the
+  // first cards stand, and the strip fills the held space. Read once per visit; not in the cockpit (other widths), not
+  // for the morning lines (they need the items to draw).
+  const [reserveRead] = useState(readAttentionReserve);
+  const reserve = cockpit || linesOn ? undefined : reserveRead;
+  // Build-up state (see below at `useGridBuildUp`): true once the first cards stand.
+  const [built, setBuilt] = useState(false);
+  // without cards (an empty state) nothing builds up: the sources run at once
+  const attention = useAttentionItems(
+    undefined,
+    reserve === undefined || built || (states !== undefined && entries.length === 0),
+  );
+  const day = today();
+  const agendaItems = useCalendarItems(agendaRange(day));
   // the planner's step under „Jetzt dran“ (the card's own shared query): „Fällig“ does not name it again
   const planDay = usePlanToday();
   // The welcome card of an empty app lies above them: its answer (shown or not) is waited for too.
@@ -322,7 +336,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
       ((cockpit || (setup !== undefined && hasEntries !== undefined)) &&
         hideValuesRead &&
         setupKnown &&
-        (!stripOn || attention !== undefined) &&
+        (!stripOn || attention !== undefined || reserve !== undefined) &&
         (!agendaOn || agendaItems !== undefined) &&
         (!linesOn ||
           (attention !== undefined && agendaItems !== undefined && planDay !== undefined))));
@@ -449,11 +463,15 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // they have their content (`masonry.ts`). A card is placed by the cards before it only, so nothing shown moves.
   // Mounting only the first ones first gives them the main thread (mounted beside the rest they came a second later).
   const [firstStep, setFirstStep] = useState(0);
-  const [built, setBuilt] = useState(false);
+  // both steps have shown: a card that mounts later (another view, a new card) shows at once
+  const [stepsDone, setStepsDone] = useState(false);
   // pictures wait until the page stands (A11Y §4): the strip, the agenda and the cards get the main thread first
   useHoldPictures(!built);
   // The edit mode shows every card at once; afterwards the page does not build up again.
-  if (editing && !built) setBuilt(true);
+  if (editing && !stepsDone) {
+    setBuilt(true);
+    setStepsDone(true);
+  }
   // A second step only pays when it holds more than one more row: with few cards ("Ruhig", one column) waiting for
   // the first ones before mounting the rest only adds a round trip.
   const staged = !built && shown.length > 2 * firstStep;
@@ -464,8 +482,18 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     mounted.map((e) => e.key).join('|'),
     !editing,
     blocksReady && (!staged || firstStep > 0),
-    () => setBuilt(true),
-    !built,
+    // The rest of the cards mount in a transition (QA 8, Z1): in one go it was a long task (0.5 s at 4× CPU) right
+    // after the first cards showed, the page frozen meanwhile; in slices the shown cards stay live and paint at once.
+    // Those cards wait hidden until they have their content and show together (the second step), so the first step's
+    // paint before them moves nothing.
+    () => {
+      if (!built && staged) startTransition(() => setBuilt(true));
+      else {
+        setBuilt(true);
+        setStepsDone(true);
+      }
+    },
+    !stepsDone,
   );
   // The column count is read once the saved layout is applied (the cockpit's dense grid has one column more); the
   // grid stands, empty, before the first card.
@@ -740,7 +768,13 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
         </>
       )}
       {cockpit && !editing && layout.stats ? <CockpitStats /> : null}
-      {blocksReady && stripOn ? <AttentionStrip covers={covers} items={attention} /> : null}
+      {blocksReady && stripOn ? (
+        attention === undefined && reserve !== undefined ? (
+          <AttentionReserve height={reserve} />
+        ) : (
+          <AttentionStrip covers={covers} items={attention} remember={!cockpit} />
+        )
+      ) : null}
       {blocksReady && agendaOn ? <AgendaBlock items={agendaItems} /> : null}
 
       {states && availableManifests().every((m) => !states[m.id]) ? (

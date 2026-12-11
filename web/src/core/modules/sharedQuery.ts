@@ -27,6 +27,8 @@ interface Entry<T> {
   stop?: { unsubscribe(): void };
   /** Pending teardown after the last subscriber left (cancelled when someone subscribes again). */
   timer?: ReturnType<typeof setTimeout>;
+  /** Stops the running query until the bulk write ends (`bulkWrite`); nothing while it has no result yet. */
+  hold?: () => void;
 }
 
 const EMPTY: Snapshot<never> = { has: false };
@@ -40,6 +42,31 @@ const registry = new Map<string, Entry<unknown>>();
  * every write for two minutes (loading the test data or an import write thousands of times: 13 s → 45 s).
  */
 const LINGER_MS = 120_000;
+
+/** Bulk writes running now (`bulkWrite`). */
+let bulk = 0;
+/** Queries stopped by a bulk write → how each runs again (or ends) once the last one is done. */
+const held = new Map<Entry<unknown>, () => void>();
+
+/**
+ * Runs `write` (loading the test data, an import: thousands of rows in many transactions) without re-running the shared
+ * queries after each of its writes: a query with a result stops at the start and runs once at the end (QA 8, Z8: the
+ * overview's queries ran again per table write, which doubled the test-data load at 4×). Its last result stays in view
+ * meanwhile. Nested calls end with the outermost one.
+ */
+export async function bulkWrite<T>(write: () => Promise<T>): Promise<T> {
+  if (bulk++ === 0) for (const entry of registry.values()) entry.hold?.();
+  try {
+    return await write();
+  } finally {
+    bulk = Math.max(0, bulk - 1);
+    if (bulk === 0) {
+      const resume = [...held.values()];
+      held.clear();
+      for (const run of resume) run();
+    }
+  }
+}
 
 /** Keys held by `pinSharedQueries` (key → number of holds): they do not stop while held, however long. */
 const pinned = new Map<string, number>();
@@ -90,13 +117,32 @@ function acquire<T>(
     // the query itself reports what is missing.
     let real: { unsubscribe(): void } | undefined;
     let stopped = false;
+    // the running query has given a result since it started (a fresh start still owes its first one)
+    let delivered = false;
+    // During a bulk write (`bulkWrite`) a query with a result does not run again on every write: it waits and runs once
+    // at the end. One that has none yet still gives its first result, then waits too.
+    const hold = () => {
+      real?.unsubscribe();
+      real = undefined;
+      held.set(created as Entry<unknown>, () => {
+        if (stopped || registry.get(key) !== created) return;
+        // nobody listens: its kept result is old now (as `dropStale` does on a write); a pinned one too, so the way back
+        // to the kept overview reads it again after a bulk write
+        if (created.refs === 0) dropStale(key, created);
+        else start();
+      });
+    };
     const start = () => {
-      if (stopped) return;
+      if (stopped || real) return;
+      if (bulk > 0 && created.snapshot.has) return hold();
+      delivered = false;
       real = Dexie.liveQuery(querier).subscribe(
         (value) => {
           if (dropStale(key, created)) return;
           created.snapshot = { has: true, value };
+          delivered = true;
           notify();
+          if (bulk > 0) hold();
         },
         (error) => {
           if (dropStale(key, created)) return;
@@ -110,8 +156,13 @@ function acquire<T>(
     created.stop = {
       unsubscribe: () => {
         stopped = true;
+        held.delete(created as Entry<unknown>);
         real?.unsubscribe();
       },
+    };
+    created.hold = () => {
+      // one still owing its result (restarted by a bulk write that just ended) gives it first, then holds itself
+      if (real && delivered) hold();
     };
   }
   if (entry.timer !== undefined) {
@@ -164,6 +215,8 @@ export function resetSharedQueries(): void {
   }
   registry.clear();
   pinned.clear();
+  held.clear();
+  bulk = 0;
 }
 
 /**
@@ -212,6 +265,87 @@ export function useSharedLiveQuery<T>(
     () => (registry.get(key)?.snapshot ?? EMPTY) as Snapshot<T>,
     [key],
   );
+
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  if (snapshot.error !== undefined) throw snapshot.error;
+  if (snapshot.has && (!kept.has || kept.value !== snapshot.value))
+    setKept({ has: true, value: snapshot.value });
+  if (snapshot.has) return snapshot.value;
+  return kept.has ? kept.value : undefined;
+}
+
+/** One part of `useSharedLiveQueries`: its own shared query (same rules as `useSharedLiveQuery`). */
+export interface SharedPart<T> {
+  key: string;
+  querier: () => Promise<T> | T;
+  prepare?: () => Promise<unknown>;
+}
+
+const SEP = '\u0000';
+
+/**
+ * Several shared queries as one value: the parts' results in order, `undefined` until every part has one (the last
+ * complete value is kept meanwhile, like `useSharedLiveQuery`). Each part runs and re-runs on its own: a write re-runs
+ * only the parts that read what changed, not all of them ("Jetzt wichtig": a source that notes something in `_meta`
+ * used to re-run every module's source, QA 8 Z1). A part shared with another hook (same key) runs once for both.
+ */
+export function useSharedLiveQueries<T>(
+  /** `undefined`: nothing runs and the value is `undefined` (its inputs are not known yet). */
+  parts: readonly SharedPart<T>[] | undefined,
+): T[] | undefined {
+  // `null`: no parts at all (not the same as none: that is an empty result at once)
+  const keys = parts ? parts.map((p) => p.key).join(SEP) : null;
+  // The latest parts by key: a query started by this hook runs its key's latest querier. Set before the subscription
+  // below runs (effects run in order).
+  const latest = useRef(new Map<string, SharedPart<T>>());
+  useEffect(() => {
+    latest.current = new Map((parts ?? []).map((p) => [p.key, p]));
+  });
+  const [kept, setKept] = useState<{ has: boolean; value?: T[] }>({ has: false });
+
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      if (keys === null) return () => {};
+      const list = keys ? keys.split(SEP) : [];
+      const entries = list.map((key) => {
+        const part = latest.current.get(key)!;
+        const current = () => latest.current.get(key) ?? part;
+        const entry = acquire<T>(
+          key,
+          async () => current().querier(),
+          part.prepare ? () => current().prepare!() : undefined,
+        );
+        entry.listeners.add(onChange);
+        return entry;
+      });
+      if (entries.some((e) => e.snapshot !== EMPTY)) onChange();
+      return () => {
+        entries.forEach((entry, i) => {
+          entry.listeners.delete(onChange);
+          release(list[i]!);
+        });
+      };
+    },
+    [keys],
+  );
+  // The combined snapshot changes only when a part's does (`useSyncExternalStore` needs a stable value).
+  const memo = useRef<{ keys: string; parts: Snapshot<T>[]; out: Snapshot<T[]> }>(undefined);
+  const getSnapshot = useCallback((): Snapshot<T[]> => {
+    if (keys === null) return EMPTY;
+    const snaps = (keys ? keys.split(SEP) : []).map(
+      (key) => (registry.get(key)?.snapshot ?? EMPTY) as Snapshot<T>,
+    );
+    const m = memo.current;
+    if (m && m.keys === keys && m.parts.every((s, i) => s === snaps[i])) return m.out;
+    const failed = snaps.find((s) => s.error !== undefined);
+    const out: Snapshot<T[]> = failed
+      ? { has: false, error: failed.error }
+      : snaps.every((s) => s.has)
+        ? { has: true, value: snaps.map((s) => s.value as T) }
+        : EMPTY;
+    memo.current = { keys, parts: snaps, out };
+    return out;
+  }, [keys]);
 
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   if (snapshot.error !== undefined) throw snapshot.error;

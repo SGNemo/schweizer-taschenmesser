@@ -4,9 +4,11 @@ import { Component, type ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
 import {
+  bulkWrite,
   pinSharedQueries,
   resetSharedQueries,
   sharedQueryCount,
+  useSharedLiveQueries,
   useSharedLiveQuery,
 } from './sharedQuery';
 
@@ -190,6 +192,165 @@ describe('useSharedLiveQuery', () => {
     );
     await waitFor(() => expect(view.getByText('caught: boom')).toBeTruthy());
     spy.mockRestore();
+  });
+});
+
+describe('bulkWrite', () => {
+  const entry = () => db.table('example_entry');
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  it('runs a mounted query once after the writes, not once per write, and keeps the old value meanwhile', async () => {
+    await entry().put({ id: 'bw', value: 0 });
+    const querier = vi.fn(async () => (await entry().get('bw'))?.value ?? 0);
+    const view = renderHook(() => useSharedLiveQuery('bw', querier));
+    await waitFor(() => expect(view.result.current).toBe(0));
+    expect(querier).toHaveBeenCalledTimes(1);
+
+    await bulkWrite(async () => {
+      for (let i = 1; i <= 5; i++) await entry().put({ id: 'bw', value: i });
+      await sleep(50);
+      expect(querier).toHaveBeenCalledTimes(1); // no re-run per write
+      expect(view.result.current).toBe(0); // the old value stays in view
+    });
+    await waitFor(() => expect(view.result.current).toBe(5));
+    expect(querier).toHaveBeenCalledTimes(2); // one run at the end
+  });
+
+  it('resumes nested calls only after the outermost one ends', async () => {
+    await entry().put({ id: 'nest', value: 0 });
+    const querier = vi.fn(async () => (await entry().get('nest'))?.value ?? 0);
+    const view = renderHook(() => useSharedLiveQuery('nest', querier));
+    await waitFor(() => expect(view.result.current).toBe(0));
+
+    await bulkWrite(async () => {
+      await bulkWrite(async () => {
+        await entry().put({ id: 'nest', value: 1 });
+      });
+      await entry().put({ id: 'nest', value: 2 });
+      await sleep(50);
+      expect(querier).toHaveBeenCalledTimes(1); // the inner end did not resume it
+      expect(view.result.current).toBe(0);
+    });
+    await waitFor(() => expect(view.result.current).toBe(2));
+    expect(querier).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets the run at the end of a bulk write deliver when the next one starts at once', async () => {
+    await entry().put({ id: 'next', value: 0 });
+    const querier = vi.fn(async () => (await entry().get('next'))?.value ?? 0);
+    const view = renderHook(() => useSharedLiveQuery('next', querier));
+    await waitFor(() => expect(view.result.current).toBe(0));
+
+    await bulkWrite(async () => {
+      await entry().put({ id: 'next', value: 1 });
+    });
+    // the seed's second part (`afterSeed` hooks) starts right after the rows' part ended
+    await bulkWrite(async () => {
+      await waitFor(() => expect(view.result.current).toBe(1));
+      await entry().put({ id: 'next', value: 2 });
+      await sleep(50);
+      expect(view.result.current).toBe(1); // held again once it delivered
+    });
+    await waitFor(() => expect(view.result.current).toBe(2));
+  });
+
+  it('drops a lingering query held by a bulk write instead of running it again', async () => {
+    await entry().put({ id: 'ling', value: 0 });
+    const querier = vi.fn(async () => (await entry().get('ling'))?.value ?? 0);
+    const view = renderHook(() => useSharedLiveQuery('ling', querier));
+    await waitFor(() => expect(view.result.current).toBe(0));
+    expect(sharedQueryCount()).toBe(1);
+
+    await bulkWrite(async () => {
+      view.unmount(); // lingers without a subscriber
+      await entry().put({ id: 'ling', value: 1 });
+      await sleep(50);
+      expect(sharedQueryCount()).toBe(1);
+    });
+    expect(sharedQueryCount()).toBe(0);
+    expect(querier).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns what the write returns and ends the bulk when it throws', async () => {
+    await expect(bulkWrite(async () => 42)).resolves.toBe(42);
+    await expect(
+      bulkWrite(async () => {
+        throw new Error('fail');
+      }),
+    ).rejects.toThrow('fail');
+    // the bulk is over: a query re-runs per write again
+    await entry().put({ id: 'after', value: 0 });
+    const querier = vi.fn(async () => (await entry().get('after'))?.value ?? 0);
+    const view = renderHook(() => useSharedLiveQuery('after', querier));
+    await waitFor(() => expect(view.result.current).toBe(0));
+    await act(async () => {
+      await entry().put({ id: 'after', value: 1 });
+    });
+    await waitFor(() => expect(view.result.current).toBe(1));
+  });
+});
+
+describe('useSharedLiveQueries', () => {
+  const tableA = () => db.table('example_entry');
+  const tableB = () => db.table('_meta');
+
+  afterEach(async () => {
+    await tableB().clear();
+  });
+
+  it('is undefined until every part has a result, then gives the values in order', async () => {
+    await tableA().put({ id: 'a', value: 1 });
+    await tableB().put({ key: 'b', value: 2 });
+    const { result } = renderHook(() =>
+      useSharedLiveQueries([
+        { key: 'qa', querier: async () => (await tableA().get('a'))?.value as number },
+        {
+          key: 'qb',
+          querier: async () => {
+            await new Promise((resolve) => setTimeout(resolve, 30));
+            return (await tableB().get('b'))?.value as number;
+          },
+        },
+      ]),
+    );
+    expect(result.current).toBeUndefined();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(result.current).toBeUndefined(); // part A is done, part B is not
+    await waitFor(() => expect(result.current).toEqual([1, 2]));
+  });
+
+  it('re-runs only the part whose table was written', async () => {
+    const a = vi.fn(async () => (await tableA().get('a'))?.value ?? 0);
+    const b = vi.fn(async () => (await tableB().get('b'))?.value ?? 0);
+    const { result } = renderHook(() =>
+      useSharedLiveQueries([
+        { key: 'ra', querier: a },
+        { key: 'rb', querier: b },
+      ]),
+    );
+    await waitFor(() => expect(result.current).toEqual([0, 0]));
+    expect(a).toHaveBeenCalledTimes(1);
+    expect(b).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await tableA().put({ id: 'a', value: 3 });
+    });
+    await waitFor(() => expect(result.current).toEqual([3, 0]));
+    expect(a).toHaveBeenCalledTimes(2);
+    expect(b).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives undefined and starts nothing for undefined parts', async () => {
+    const { result } = renderHook(() => useSharedLiveQueries(undefined));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(result.current).toBeUndefined();
+    expect(sharedQueryCount()).toBe(0);
+  });
+
+  it('gives an empty array for no parts', async () => {
+    const { result } = renderHook(() => useSharedLiveQueries([]));
+    await waitFor(() => expect(result.current).toEqual([]));
+    expect(sharedQueryCount()).toBe(0);
   });
 });
 
