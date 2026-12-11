@@ -30,4 +30,11 @@ describe('detectOllama', () => {
       )) as unknown as typeof fetch;
     expect(await detectOllama(hang, 20)).toEqual({ found: false });
   });
+
+  it('reports a 403 as blocked: Ollama runs but refuses this origin', async () => {
+    expect(await detectOllama((() => json({}, 403)) as unknown as typeof fetch)).toEqual({
+      found: false,
+      blocked: true,
+    });
+  });
 });

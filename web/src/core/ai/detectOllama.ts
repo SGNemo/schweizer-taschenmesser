@@ -2,7 +2,8 @@
 import { getPlatform } from '@/core/platform';
 import { DEFAULT_OLLAMA_URL } from './providers/ollama';
 
-export type OllamaDetection = { found: true; models: string[] } | { found: false };
+/** `blocked`: a server answered 403, the sign of an Ollama that refuses this app's origin (`OLLAMA_ORIGINS`). */
+export type OllamaDetection = { found: true; models: string[] } | { found: false; blocked?: true };
 
 export async function detectOllama(
   fetchFn: typeof fetch = getPlatform().fetch,
@@ -15,6 +16,7 @@ export async function detectOllama(
     const res = await fetchFn(`${baseUrl.replace(/\/+$/, '')}/api/tags`, {
       signal: controller.signal,
     });
+    if (res.status === 403) return { found: false, blocked: true };
     if (!res.ok) return { found: false };
     const body = (await res.json()) as { models?: { name?: unknown }[] };
     const models = (body.models ?? [])

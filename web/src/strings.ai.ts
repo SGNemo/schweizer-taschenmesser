@@ -298,9 +298,16 @@ export const deAi = {
       down: {
         title: 'Ollama ist nicht erreichbar',
         step1: 'Ollama installieren, falls es noch fehlt.',
-        step2: 'Ollama starten. Das Symbol erscheint dann neben der Uhr.',
-        step3: 'Hier erneut prüfen.',
+        step2:
+          'Ollama starten, zum Beispiel über das Startmenü. Das Symbol erscheint dann neben der Uhr.',
+        step3:
+          'Fertig: Nemo prüft alle paar Sekunden von selbst und zeigt die Modelle, sobald Ollama antwortet.',
         get: 'Ollama herunterladen',
+      },
+      blocked: {
+        title: 'Ollama läuft, lässt Nemo aber nicht zu',
+        body: (origin: string) =>
+          `Ollama hat die Anfrage abgelehnt. Setze die Umgebungsvariable OLLAMA_ORIGINS auf ${origin}, beende Ollama (Symbol neben der Uhr → Quit) und starte es neu.`,
       },
       empty: {
         title: 'Ollama läuft, hat aber noch kein Modell',

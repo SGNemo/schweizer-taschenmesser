@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ProviderEntry } from '@/core/ai/config';
-import { detectOllama } from '@/core/ai/detectOllama';
+import { detectOllama, type OllamaDetection } from '@/core/ai/detectOllama';
 import { OLLAMA_DOWNLOAD_URL, addOllamaEntry, ollamaHelp } from '@/core/ai/ollamaSetup';
 import { DEFAULT_OLLAMA_URL } from '@/core/ai/providers/ollama';
 import { getPlatform } from '@/core/platform';
@@ -12,7 +12,14 @@ export type OllamaState =
   | { phase: 'idle' }
   | { phase: 'searching' }
   | { phase: 'found'; models: string[] }
-  | { phase: 'down' };
+  /** `blocked`: Ollama answered but refused this app's origin. */
+  | { phase: 'down'; blocked?: boolean };
+
+/** How often an unreachable Ollama is asked again while the page is visible. */
+export const OLLAMA_RECHECK_MS = 4000;
+
+const toState = (r: OllamaDetection): OllamaState =>
+  r.found ? { phase: 'found', models: r.models } : { phase: 'down', blocked: r.blocked === true };
 
 /**
  * The reach of a local Ollama: with an enabled provider entry its address is probed at once; without
@@ -31,12 +38,7 @@ export function useOllama(entry: ProviderEntry | undefined) {
     if (!hasEntry) return;
     let live = true;
     void detectOllama(undefined, 1500, baseUrl || undefined).then(
-      (r) =>
-        live &&
-        setProbed({
-          key: `entry|${baseUrl ?? ''}`,
-          state: r.found ? { phase: 'found', models: r.models } : { phase: 'down' },
-        }),
+      (r) => live && setProbed({ key: `entry|${baseUrl ?? ''}`, state: toState(r) }),
     );
     return () => {
       live = false;
@@ -53,12 +55,45 @@ export function useOllama(entry: ProviderEntry | undefined) {
     try {
       setProbed({ key, state: { phase: 'searching' } });
       const r = await detectOllama(undefined, 1500, baseUrl || undefined);
-      setProbed({ key, state: r.found ? { phase: 'found', models: r.models } : { phase: 'down' } });
+      setProbed({ key, state: toState(r) });
       if (r.found && !hasEntry) await addOllamaEntry(r.models[0]);
     } finally {
       probing.current = false;
     }
   }, [key, baseUrl, hasEntry, searching]);
+
+  // Unreachable: ask again quietly, so a just-started Ollama shows up without a click. Only the
+  // address that was already probed is asked, and only while the page is in view.
+  const down = state.phase === 'down';
+  useEffect(() => {
+    if (!down) return;
+    let live = true;
+    const timer = setInterval(() => {
+      if (probing.current || document.visibilityState !== 'visible') return;
+      probing.current = true;
+      void detectOllama(undefined, 1500, baseUrl || undefined)
+        .then(async (r) => {
+          if (!live) return;
+          const next = toState(r);
+          setProbed((p) =>
+            p?.key === key &&
+            p.state.phase === 'down' &&
+            next.phase === 'down' &&
+            p.state.blocked === next.blocked
+              ? p
+              : { key, state: next },
+          );
+          if (r.found && !hasEntry) await addOllamaEntry(r.models[0]);
+        })
+        .finally(() => {
+          probing.current = false;
+        });
+    }, OLLAMA_RECHECK_MS);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [down, key, baseUrl, hasEntry]);
 
   return { state, search, count: state.phase === 'found' ? state.models.length : 0 };
 }
@@ -142,19 +177,30 @@ export function OllamaPanel({
   } else if (state.phase === 'down') {
     body = (
       <div className={styles.notice} data-testid="models-ollama-down">
-        <strong>{o.down.title}</strong>
-        <ol className={styles.steps}>
-          <li>{o.down.step1}</li>
-          <li>{o.down.step2}</li>
-          <li>{o.down.step3}</li>
-        </ol>
-        {web ? (
+        {state.blocked ? (
+          <>
+            <strong>{o.blocked.title}</strong>
+            <p className={styles.muted}>{o.blocked.body(window.location.origin)}</p>
+          </>
+        ) : (
+          <>
+            <strong>{o.down.title}</strong>
+            <ol className={styles.steps}>
+              <li>{o.down.step1}</li>
+              <li>{o.down.step2}</li>
+              <li>{o.down.step3}</li>
+            </ol>
+          </>
+        )}
+        {web && !state.blocked ? (
           <p className={styles.muted}>{ollamaHelp({ kind: 'ollama' }, 'unavailable', false)}</p>
         ) : null}
         <div className={styles.actions}>
-          <Button onClick={() => void getPlatform().app.openUrl(OLLAMA_DOWNLOAD_URL)}>
-            {o.down.get}
-          </Button>
+          {state.blocked ? null : (
+            <Button onClick={() => void getPlatform().app.openUrl(OLLAMA_DOWNLOAD_URL)}>
+              {o.down.get}
+            </Button>
+          )}
           <Button onClick={onSearch}>{m.actions.retry}</Button>
         </div>
       </div>
