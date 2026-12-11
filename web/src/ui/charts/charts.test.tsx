@@ -241,6 +241,40 @@ describe('Bars', () => {
     expect(rows(tableOf(fig))[1]).toEqual(['Freizeit', 'Ausgeblendet', 'Ausgeblendet']);
   });
 
+  it('labels off: the bar alone on its own scale – no name, value, "drüber", key, summary or table', () => {
+    const { container } = render(
+      <Bars
+        title="Essen: 320,00 € von 300,00 €"
+        labels={false}
+        data={[{ label: 'Essen', value: 32000, target: 30000 }]}
+        format={euro}
+      />,
+    );
+    const fig = screen.getByRole('figure', { name: 'Essen: 320,00 € von 300,00 €' });
+    expect(fig.hasAttribute('aria-describedby')).toBe(false);
+    expect(fig.querySelector('table')).toBeNull();
+    // Only the title (screen readers) is text: the card around the bar says the rest.
+    expect(fig.textContent).toBe('Essen: 320,00 € von 300,00 €');
+    expect(container.querySelector('[data-bare]')).not.toBeNull();
+    // Over the target the bar fills its track (the larger of value and target is the scale), the mark at the target,
+    // and only the part beyond it is red.
+    const row = container.querySelector('li') as HTMLElement;
+    expect(Number(row.style.getPropertyValue('--v'))).toBe(1);
+    expect(Number(row.style.getPropertyValue('--t'))).toBeCloseTo(30000 / 32000);
+    expect(container.querySelectorAll('[class*="overPart"]')).toHaveLength(1);
+    expect(container.querySelectorAll('[class*="mark"]')).toHaveLength(1);
+  });
+
+  it('labels off, under the target: the target is the whole track', () => {
+    const { container } = render(
+      <Bars title="T" labels={false} data={[{ label: 'a', value: 2398, target: 2500 }]} />,
+    );
+    const row = container.querySelector('li') as HTMLElement;
+    expect(Number(row.style.getPropertyValue('--v'))).toBeCloseTo(0.9592);
+    expect(Number(row.style.getPropertyValue('--t'))).toBe(1);
+    expect(container.querySelectorAll('[class*="overPart"]')).toHaveLength(0);
+  });
+
   it('empty', () => {
     render(<Bars title="T" data={[]} emptyText="Noch keine Budgets." />);
     expect(screen.getByText('Noch keine Budgets.')).toBeInTheDocument();

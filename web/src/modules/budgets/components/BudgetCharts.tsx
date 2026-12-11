@@ -1,62 +1,87 @@
 import { currencyOf, formatMoney, formatMoneyAxis } from '@/core/money';
 import { formatDay, monthOf, today } from '@/core/time/dates';
 import { t } from '@/strings';
-import { Card, SensitiveValue } from '@/ui';
+import { useAmountLabel, useAmountMask } from '@/core/focus/maskAmounts';
+import { Card, Icon, SensitiveValue } from '@/ui';
 import { Bars, Donut, Trend } from '@/ui/charts';
 import { mainCurrencyOf, type BudgetData, type BudgetInsights, type BudgetRow } from '../data';
 import { headTotals, trendValues } from '../insights';
 import styles from '../routes/budgets.module.css';
 
-/** A figure of the overview: label, amount, and the line that says what the amount means. */
-function Figure({
-  label,
-  value,
-  context,
-  note,
-  testId,
-}: {
-  label: string;
-  value: string;
-  context: string;
-  /** A second line (calm, never red: a forecast is not an overrun yet). */
-  note?: string;
-  testId: string;
-}) {
-  return (
-    <div className={styles.figure} data-testid={testId}>
-      <span className={styles.figureLabel}>{label}</span>
-      <SensitiveValue>
-        <span className={styles.figureValue}>{value}</span>
-        <span className={styles.note}>{context}</span>
-        {note ? <span className={styles.figureNote}>{note}</span> : null}
-      </SensitiveValue>
-    </div>
-  );
-}
-
-/** "Lebensmittel" or "Urlaub (Q4 2026)": a bar of a quarter or year budget names its period. */
-function barLabel(r: BudgetRow, name: string): string {
-  if (r.period === 'quarter')
-    return `${name} (${t.budgets.ext.period.quarterLabel(r.info.index, r.info.year)})`;
-  if (r.period === 'year') return `${name} (${r.info.year})`;
-  return name;
+/**
+ * What a card's bar draws, as `Bars` reads it: one row whose scale is the larger of spent and limit, so a limit not
+ * reached is the whole track and the bar fills `spent / limit` of it; over the limit the bar is full and the part
+ * beyond the mark (`1 - limit / spent`) is red. `fill` and `overShare` are the same numbers, for tests and readers.
+ */
+export function cardBar(spent: number, limit: number) {
+  const value = Math.max(0, spent);
+  const target = Math.max(0, limit);
+  const top = Math.max(value, target);
+  const fill = top > 0 ? value / top : 0;
+  const over = value > target;
+  return { value, target, fill, over, overShare: over ? 1 - target / value : 0 };
 }
 
 /**
- * The budget charts, drawn only with `@/ui/charts`, in two parts so the cards stay near the top on the phone.
- * `head` (above the cards): what is left per day and where the month ends (running month only), spent against
- * limit per budget. `more` (below the cards): the last six months and where all of the month's money went.
- * Speaks in the main currency; budgets in other currencies keep their cards.
+ * One budget's bar inside its card: `Bars` from `@/ui/charts` with its labels off (the card's lines say name, amounts
+ * and the overrun), the track its own limit (0–100 %), the limit as the mark, red only for the part over it.
+ */
+export function CardBar({ row, name, testId }: { row: BudgetRow; name: string; testId?: string }) {
+  const s = row.status;
+  const label = useAmountLabel();
+  const { value, target } = cardBar(s.spent, s.limit);
+  const cur = currencyOf(row.budget);
+  const words = `${name}: ${t.budgets.ext.charts.cardBar(
+    formatMoney(s.spent, cur),
+    formatMoney(s.limit, cur),
+    s.pct,
+  )}`;
+  return (
+    <Bars
+      className={styles.calmBars}
+      labels={false}
+      title={label(words)}
+      data={[{ id: row.budget.id, label: name, value, target }]}
+      data-testid={testId}
+    />
+  );
+}
+
+/**
+ * The month-end forecast as one calm line above the cards (running month, monthly limits in the main currency):
+ * "Prognose Monatsende: … von … · etwa … bleiben übrig." Above the month's limits it says so in words with a sign;
+ * never red (a forecast is not an overrun yet).
+ */
+export function ForecastLine({ rows, currency }: { rows: readonly BudgetRow[]; currency: string }) {
+  const f = t.budgets.ext.charts.forecast;
+  const mask = useAmountMask();
+  const head = headTotals(rows.filter((r) => currencyOf(r.budget) === currency));
+  if (head.projected === undefined) return null;
+  const money = (cents: number) => formatMoney(cents, currency);
+  const over = head.projected > head.limit;
+  const text = `${f.line(money(head.projected), money(head.limit))} · ${
+    over ? f.over(money(head.projected - head.limit)) : f.under(money(head.limit - head.projected))
+  }`;
+  return (
+    <p className={over ? styles.forecastOver : styles.forecast} data-testid="budget-forecast">
+      {over ? <Icon name="alert" size={16} /> : null}
+      <span>{mask(text)}</span>
+    </p>
+  );
+}
+
+/**
+ * The budget charts below the cards, drawn only with `@/ui/charts`: the last six months and where all of the month's
+ * money went. Speaks in the main currency; budgets in other currencies keep their cards. Each card carries its own
+ * bar (`CardBar`), so there is no chart of the limits above the cards (QA 8 T4-O11).
  */
 export function BudgetCharts({
-  part,
   month,
   data,
   rows,
   insights,
   categoryName,
 }: {
-  part: 'head' | 'more';
   month: string;
   data: BudgetData;
   /** The rows in the page's order (by name). */
@@ -70,113 +95,62 @@ export function BudgetCharts({
   const own = rows.filter((r) => currencyOf(r.budget) === currency);
   if (own.length === 0) return null;
   const money = (cents: number) => formatMoney(cents, currency);
-  const day = today();
-  const head = headTotals(own);
-  const thisMonth = monthOf(day);
-
-  if (part === 'more') {
-    if (!insights || insights.currency !== currency || insights.month !== month) return null;
-    const spent = trendValues(
-      insights.months,
-      insights.spentPerMonth,
-      insights.hasSpending,
-      thisMonth,
-    );
-    return (
-      <section
-        className={`${styles.charts} ${styles.chartsMore}`}
-        aria-label={c.more}
-        data-testid="budget-charts-more"
-      >
-        <Card title={c.trend}>
-          <Trend
-            title={c.trend}
-            labels={insights.months.map((m) => formatDay(`${m}-01`, 'LLL'))}
-            series={[{ id: 'spent', label: c.spent, values: spent }]}
-            // The limit is the yardstick, not a second measurement: the grey comparison line.
-            compare={{
-              id: 'planned',
-              label: c.planned,
-              values: insights.months.map(() => insights.plannedPerMonth),
-            }}
-            format={money}
-            formatAxis={formatMoneyAxis}
-            sensitive
-            data-testid="budget-trend"
-          />
-          <p className={styles.note}>{c.trendContext}</p>
-        </Card>
-        <Card title={c.donut}>
-          <Donut
-            title={c.donut}
-            data={insights.shares.map((s) => ({
-              id: s.id || '__none',
-              label: s.id ? categoryName(s.id) : c.uncategorised,
-              value: s.value,
-            }))}
-            centreLabel={c.donutCentre}
-            format={money}
-            sensitive
-            emptyText={c.donutEmpty}
-            data-testid="budget-donut"
-          />
-          {insights.monthTotal > 0 ? (
-            <SensitiveValue>
-              <p className={styles.note}>
-                {c.donutContext(
-                  money(insights.monthTotal),
-                  money(insights.spentPerMonth[insights.spentPerMonth.length - 1] ?? 0),
-                )}
-              </p>
-            </SensitiveValue>
-          ) : null}
-        </Card>
-      </section>
-    );
-  }
-
-  // "Noch je Tag" went to the card "Geld" (finance's "Noch frei", one formula): the head keeps the forecast only.
-  const figures = head.projected !== undefined;
+  const thisMonth = monthOf(today());
+  if (!insights || insights.currency !== currency || insights.month !== month) return null;
+  const spent = trendValues(
+    insights.months,
+    insights.spentPerMonth,
+    insights.hasSpending,
+    thisMonth,
+  );
   return (
     <section
-      // Two columns (figures beside the bars) only when the figures are there: a past month has the bars alone.
-      className={`${styles.charts} ${figures ? styles.chartsHead : ''}`}
-      aria-label={c.section}
-      data-testid="budget-charts"
+      className={`${styles.charts} ${styles.chartsMore}`}
+      aria-label={c.more}
+      data-testid="budget-charts-more"
     >
-      {figures ? (
-        <Card className={styles.figures}>
-          {head.projected !== undefined ? (
-            <Figure
-              label={c.forecast.label}
-              value={money(head.projected)}
-              context={c.forecast.context(money(head.limit))}
-              note={
-                head.projected > head.limit
-                  ? c.forecast.over(money(head.projected - head.limit))
-                  : c.forecast.under(money(head.limit - head.projected))
-              }
-              testId="budget-forecast"
-            />
-          ) : null}
-        </Card>
-      ) : null}
-      <Card title={c.bars}>
-        <Bars
-          className={styles.calmBars}
-          title={c.bars}
-          data={own.map((r) => ({
-            id: r.budget.id,
-            label: barLabel(r, categoryName(r.budget.categoryId)),
-            value: r.spent,
-            target: r.limit,
+      <Card title={c.trend}>
+        <Trend
+          title={c.trend}
+          labels={insights.months.map((m) => formatDay(`${m}-01`, 'LLL'))}
+          series={[{ id: 'spent', label: c.spent, values: spent }]}
+          // The limit is the yardstick, not a second measurement: the grey comparison line.
+          compare={{
+            id: 'planned',
+            label: c.planned,
+            values: insights.months.map(() => insights.plannedPerMonth),
+          }}
+          format={money}
+          formatAxis={formatMoneyAxis}
+          sensitive
+          data-testid="budget-trend"
+        />
+        <p className={styles.note}>{c.trendContext}</p>
+      </Card>
+      <Card title={c.donut}>
+        <Donut
+          title={c.donut}
+          data={insights.shares.map((s) => ({
+            id: s.id || '__none',
+            label: s.id ? categoryName(s.id) : c.uncategorised,
+            value: s.value,
           }))}
-          targetLabel={c.target}
+          centreLabel={c.donutCentre}
           format={money}
           sensitive
-          data-testid="budget-bars"
+          emptyText={c.donutEmpty}
+          data-testid="budget-donut"
         />
-        <p className={styles.note}>{c.barsContext}</p>
+        {insights.monthTotal > 0 ? (
+          <SensitiveValue>
+            <p className={styles.note}>
+              {c.donutContext(
+                money(insights.monthTotal),
+                money(insights.spentPerMonth[insights.spentPerMonth.length - 1] ?? 0),
+              )}
+            </p>
+          </SensitiveValue>
+        ) : null}
       </Card>
     </section>
   );

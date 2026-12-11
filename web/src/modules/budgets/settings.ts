@@ -7,7 +7,7 @@ export const settingsSchema = z.object({
   warnAtPercent: z.number().int().min(10).max(99),
   /** One line per budget: where the period ends at the pace so far. */
   showForecast: z.boolean(),
-  /** The charts above the cards (spent and limit, daily rate, forecast, trend, breakdown). */
+  /** The charts below the cards (trend, breakdown); the cards keep their bars and the forecast line stays. */
   showCharts: z.boolean(),
   /** Finance & saving (CONCEPT §6, §8): a proposal when the main income is in (on). */
   proposeOnIncome: z.boolean(),
