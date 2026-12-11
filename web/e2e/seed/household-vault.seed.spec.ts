@@ -240,6 +240,72 @@ for (const theme of SHOTS ? (['light', 'dark'] as const) : (['light'] as const))
   });
 }
 
+/**
+ * QA 8 T4-O17: the locked passwords page is one centred column – the door plate and the mono state stand above the
+ * sentence, the field and „Entsperren“ on one axis; nothing stays left under the title, and nothing of the content is
+ * in the DOM. Unlocked, the door returns to the head beside „Sperren“.
+ */
+for (const [name, viewport, phone] of [
+  ['1440', { width: 1440, height: 900 }, false],
+  ['412', PHONE, true],
+] as const) {
+  test.describe(`passwords locked: one column (QA 8 T4-O17), ${name}`, () => {
+    test.use({
+      viewport,
+      ...(phone ? { isMobile: true, hasTouch: true } : {}),
+      seeded: { scale: 'small', desktop: !phone, preview: true },
+    });
+    test('door, state, field and button on one axis; nothing of the content', async ({ page }) => {
+      await startSeeded(page, { phone });
+      await openPage(page, '/accounts');
+      await closeNotice(page);
+      const field = page.getByLabel('Master-Passwort', { exact: true });
+      await expect(field).toBeFocused();
+      const door = page.getByTestId('vault-door');
+      await expect(door).toHaveAttribute('data-state', 'shut');
+      const centre = async (l: ReturnType<Page['locator']>) => {
+        const b = (await l.boundingBox())!;
+        return { x: b.x + b.width / 2, y: b.y };
+      };
+      const column = page.getByTestId('lock-column');
+      const plate = column.locator('span[data-signature="vaultDoor"]');
+      const state = column.getByText('Gesperrt', { exact: true });
+      const button = column.getByRole('button', { name: 'Entsperren', exact: true });
+      expect(Math.round((await plate.boundingBox())!.width), 'the plate is 64 px').toBe(64);
+      const xs = await Promise.all([plate, state, field, button].map(centre));
+      const spread = Math.max(...xs.map((c) => c.x)) - Math.min(...xs.map((c) => c.x));
+      expect(
+        spread,
+        `centres ${JSON.stringify(xs.map((c) => Math.round(c.x)))}`,
+      ).toBeLessThanOrEqual(2);
+      // The state comes before the field (reading and tab order follow the DOM).
+      expect(xs[1]!.y).toBeLessThan(xs[2]!.y);
+      // The lock form (door, state, sentence, field, buttons) starts high on the first screen.
+      const top = (await column.boundingBox())!.y;
+      expect(top, 'the lock form starts at y ≤ 260').toBeLessThanOrEqual(260);
+      if (phone) expect(Math.abs(xs[0]!.x - viewport.width / 2)).toBeLessThanOrEqual(2);
+      // The grey, sunken „Entsperren“ while the field is empty.
+      await expect(button).toBeDisabled();
+      // Nothing under the title on the left: the head's signature row stays empty while locked.
+      await expect(page.getByTestId('module-below')).toBeHidden();
+      // Nothing of the content: no seed entry name anywhere in the locked DOM.
+      const html = await page.content();
+      for (const seedName of ['Demo-Shop', 'Demo-Forum', 'Demo-Bank'])
+        expect(html, `locked DOM holds "${seedName}"`).not.toContain(seedName);
+      await expect(page.getByTestId('bridge-state')).toHaveCount(0);
+
+      await unlock(page);
+      // Open: the door is back in the head beside the lock button, the column is gone.
+      await expect(page.getByTestId('lock-column')).toHaveCount(0);
+      await expect(page.getByTestId('module-below').getByTestId('vault-door')).toBeVisible();
+      await expect(
+        page.locator('main').getByRole('button', { name: 'Sperren' }),
+        'lock button in sight',
+      ).toBeInViewport();
+    });
+  });
+}
+
 test.describe('documents: master–detail', () => {
   test.describe('wide window', () => {
     test.use({ viewport: DESKTOP, seeded: { scale: 'medium', desktop: true, preview: true } });
