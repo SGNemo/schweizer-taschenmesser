@@ -292,11 +292,8 @@ export const chat: Strings['chat'] & ChatStrings = {
     attachPrefill: 'Help me lay out my next days.',
   },
   setup: {
-    title: 'No AI set up yet',
-    bodyLocal: 'The local model runs only on this device, offline and free; you download it once.',
-    bodyProviders: 'Set up an AI provider under Settings → AI assistant.',
-    openLocal: 'Download local model',
-    openProviders: 'Set up AI provider',
+    sentence: 'The chat needs an AI. You set it up once.',
+    action: 'Set up AI',
     tier: {
       low: 'low cost',
       medium: 'medium cost',

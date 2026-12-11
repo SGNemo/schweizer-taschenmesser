@@ -2,9 +2,27 @@
   display: grid;
   gap: var(--space-4);
 }
-/* Under the setup hint card the search keeps the page's 16 px step instead of touching the card. */
+/* Under the set-up empty state: the chats that exist, under a small group heading. */
 .layout[data-after-hint] {
   margin-top: var(--space-4);
+}
+.groupLabel {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+  font-weight: var(--weight-semibold);
+}
+/* An open chat without an AI: one line and its button above the chat. */
+.setupNote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.setupNote > p {
+  margin: 0;
+  color: var(--text-muted);
 }
 /* The chat's head (Gesprächsfaden): a band in the module hue (`HeadSurface`, `--head-gradient`; "Ruhig" and
    "Modulfarben: Aus" flatten it). Row 1: back, title, settings, ⋯; row 2: what the next answer runs with. */
@@ -361,11 +379,6 @@ button.setupBadge:focus-visible,
 .usage {
   color: var(--text-muted);
   font-size: var(--text-meta);
-}
-.hintTitle {
-  margin: 0;
-  color: var(--text);
-  font-weight: var(--weight-semibold);
 }
 .thinking {
   margin-block-end: var(--space-2);
