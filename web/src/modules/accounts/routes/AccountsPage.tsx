@@ -86,7 +86,8 @@ export default function AccountsPage() {
   if (!header) return <PageHeader title={tAccounts.title} />;
   return (
     <>
-      {header.state === 'ready' ? <AccountsHead unlocked={session.status === 'unlocked'} /> : null}
+      {/* Locked, the door stands in the lock screen's column, so the head holds only the title. */}
+      {header.state === 'ready' && session.status === 'unlocked' ? <AccountsHead /> : null}
       {/* The open vault brings its own head: the one action and the "⋯" menu. */}
       {header.state === 'ready' && session.status === 'unlocked' ? null : (
         <PageHeader title={tAccounts.title} />
