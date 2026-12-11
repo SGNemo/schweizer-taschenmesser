@@ -25,6 +25,30 @@
   background: transparent;
   box-shadow: none;
 }
+/* Z16 (QA 8): a long list lies in blocks of rows (ListsPage `rows`). A block off the screen is not styled, laid out
+   or painted while the page scrolls; per block, not per row: one row each measured worse. Until a block was shown its
+   height is a guess from its rows (a phone row is about 3.5rem); `auto` then keeps the real one. The blocks read as
+   one list: no padding at the seams, the hairline between two rows instead. Paint containment clips at the padding
+   box: the padding (taken back by the margin) leaves room for a row's focus ring; `div.` lifts it over the gap of a
+   group's body. Two blocks' margins collapse into one, so a later block takes back both paddings at the seam. */
+div.block {
+  content-visibility: auto;
+  contain-intrinsic-size: auto calc(var(--block-rows, 1) * 3.5rem);
+  margin: calc(-1 * var(--space-1));
+  padding: var(--space-1);
+}
+div.block + div.block {
+  margin-top: calc(-2 * var(--space-1));
+}
+.block:not(:first-child) > ul {
+  padding-top: 0;
+}
+.block:not(:last-child) > ul {
+  padding-bottom: 0;
+}
+.block + .block > ul > li:first-child {
+  border-top: 1px solid var(--border);
+}
 /* An empty list: the empty state keeps its own height (it takes the free height of a flex column otherwise), so the
    add field follows right below it. */
 .emptyHold {

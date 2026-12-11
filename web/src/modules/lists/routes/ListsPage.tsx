@@ -1,6 +1,6 @@
 import { markAct } from '@/ui/scene/act';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { PlanMarkLink } from '@/core/entitylinks/PlanMark';
 import { planMarkOf } from '@/core/entitylinks/planMarkRead';
@@ -79,6 +79,12 @@ import { tLists } from '@/strings.lists';
 
 /** A ticked entry keeps its place this long (with "Rückgängig" in the notice) before it moves down. */
 const HOLD_MS = 4000;
+/**
+ * Rows of a block of a long list (Z16): about half a phone screen, so a block that comes into view costs little (20
+ * rows measured worse at 4×). From `BLOCK_FROM` rows on a list lies in blocks; shorter ones stay one list.
+ */
+const BLOCK = 10;
+const BLOCK_FROM = 40;
 
 function toggle(item: Stored<Item>, done: boolean) {
   // the user's own act: a tick that crosses a step of the camp may celebrate (living scenes)
@@ -324,6 +330,26 @@ export default function ListsPage() {
         }
       />
     );
+  };
+
+  /**
+   * Z16 (QA 8): a long list lies in blocks of rows, each its own list on one surface (lists.module.css `.block`), so
+   * the blocks off the screen are skipped while the page scrolls. Every row stays in the page: search, focus, the
+   * keys and the gestures reach each one. A short list stays one list.
+   */
+  const rows = (label: string, list: readonly Stored<Item>[]) => {
+    if (list.length < BLOCK_FROM) return <ItemList label={label}>{list.map(renderRow)}</ItemList>;
+    const blocks: Stored<Item>[][] = [];
+    for (let n = 0; n < list.length; n += BLOCK) blocks.push(list.slice(n, n + BLOCK));
+    return blocks.map((part, n) => (
+      <div
+        key={n}
+        className={styles.block}
+        style={{ '--block-rows': part.length } as CSSProperties}
+      >
+        <ItemList label={label}>{part.map(renderRow)}</ItemList>
+      </div>
+    ));
   };
 
   const openCount = shown.filter((i) => !i.done).length;
@@ -638,7 +664,7 @@ export default function ListsPage() {
             data-testid={isShopping && shown.length > 0 ? 'receipt-paper' : undefined}
           >
             {shown.length === 0 ? null : groups.length === 1 && groups[0]!.id === '' ? (
-              <ItemList label={current.name}>{shown.map(renderRow)}</ItemList>
+              rows(current.name, shown)
             ) : (
               <GroupedList
                 listId={current.id}
@@ -647,7 +673,7 @@ export default function ListsPage() {
                   id: g.id || 'none',
                   label: groupLabel(g.id),
                   count: g.items.length,
-                  children: <ItemList label={groupLabel(g.id)}>{g.items.map(renderRow)}</ItemList>,
+                  children: rows(groupLabel(g.id), g.items),
                 }))}
               />
             )}

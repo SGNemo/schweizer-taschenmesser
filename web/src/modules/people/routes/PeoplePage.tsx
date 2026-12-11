@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useBackToPlan } from '@/core/entitylinks/returnTo';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { useSearchParams } from 'react-router';
 import type { Stored } from '@/core/db/types';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
@@ -271,7 +271,12 @@ function PeopleList({
   };
 
   const tiles = (list: readonly Stored<Person>[], label: string = tPeople.title) => (
-    <ul className={styles.tiles} aria-label={label}>
+    <ul
+      className={styles.tiles}
+      aria-label={label}
+      // The height a month has before it was shown (people.module.css, Z16).
+      style={{ '--tile-rows': Math.ceil(list.length / 2) } as CSSProperties}
+    >
       {list.map((p) => (
         <PersonTile
           key={p.id}
