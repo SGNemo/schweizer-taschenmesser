@@ -185,6 +185,7 @@ export const deAi = {
       title: 'Dieses Gerät',
       ram: (gb: string) => `${gb} GB Arbeitsspeicher`,
       gpu: (name: string, gb: string) => `Grafikkarte ${name} (${gb} GB)`,
+      gpuNoMemory: (name: string) => `Grafikkarte ${name}`,
       gpuNone: 'keine eigene Grafikkarte',
       free: (gb: string) => `${gb} GB frei`,
       unknown: 'Die Gerätedaten sind hier nicht lesbar. Die Empfehlung fehlt deshalb.',

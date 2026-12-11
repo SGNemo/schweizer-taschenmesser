@@ -74,7 +74,9 @@ impl Default for LoadParams {
     }
 }
 
+/// Sent to the webview as is: camelCase like `LocalModelInfo` in `core/platform/localModel.ts`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ModelInfo {
     pub parameters: u64,
     pub file_bytes: u64,
@@ -87,7 +89,10 @@ pub struct ModelInfo {
     pub load_ms: u64,
 }
 
+/// Sent to the webview as is: camelCase like `LocalModelDevice` in `core/platform/localModel.ts`
+/// (snake_case left `memoryTotal` undefined there, shown as "NaN GB").
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct BackendDevice {
     pub name: String,
     pub description: String,
@@ -691,5 +696,33 @@ mod tests {
             r#"{"prompt":"p","grammar":null,"max_tokens":8,"sampling":{"top_p":0.9}}"#,
         );
         assert!(wrong.is_err());
+    }
+
+    #[test]
+    fn webview_types_serialize_as_camel_case() {
+        let device = BackendDevice {
+            name: "Vulkan0".into(),
+            description: "GPU".into(),
+            backend: "Vulkan".into(),
+            memory_total: 16,
+            memory_free: 8,
+            gpu: true,
+        };
+        let json = serde_json::to_value(&device).unwrap();
+        assert_eq!(json["memoryTotal"], 16);
+        assert_eq!(json["memoryFree"], 8);
+        let info = ModelInfo {
+            parameters: 1,
+            file_bytes: 2,
+            train_context: 3,
+            layers: 4,
+            recurrent: false,
+            backend: Backend::Gpu,
+            load_ms: 5,
+        };
+        let json = serde_json::to_value(&info).unwrap();
+        assert_eq!(json["fileBytes"], 2);
+        assert_eq!(json["trainContext"], 3);
+        assert_eq!(json["loadMs"], 5);
     }
 }
