@@ -22,7 +22,7 @@
    circle on the card looked like a selection that does nothing (QA 8 O4). */
 .label.label {
   position: relative;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface);
   box-shadow: none;
