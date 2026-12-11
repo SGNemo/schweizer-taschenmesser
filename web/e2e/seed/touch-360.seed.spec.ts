@@ -13,6 +13,10 @@ import { openPage, PHONE_MODULE_IDS, startSeeded } from './guards';
  * M7: nothing in the head, its tabs or a segment strip is cut off: text that does not fit ends in an ellipsis or wraps,
  * and no option lies past the window or behind the edge of a strip that scrolls (settings › KI, T7-14). The toast keeps
  * its buttons in the window (T9-17).
+ *
+ * Rest of package 11 in the module files (QA 8 M7): the search placeholder of Rechnungen and the head lines of Vorräte and
+ * Rechnungen are whole (no „…“), the zone word of a Uhr place does not break in the middle, the rhythm select of
+ * Routinen shows its whole choice, and the OpenStreetMap credit and the place rows' ⋯ of Karten answer a tap over 44 px.
  */
 const WIDTHS = [412, 360] as const;
 const SETTINGS = ['/settings/ai', '/settings/appearance', '/settings/accessibility'];
@@ -114,6 +118,69 @@ async function cutOff(page: Page): Promise<string[]> {
   });
 }
 
+/** Width and height of the area that answers a tap at the centre of `el` (quarter-pixel hit-tests, see `hitAreas`). */
+async function reach(page: Page, selector: string): Promise<string[]> {
+  const loc = page.locator(selector);
+  const out: string[] = [];
+  for (let i = 0; i < (await loc.count()); i++) {
+    // Centred, so neither the sheet's lower edge nor a bar of the shell cuts the strip.
+    await loc.nth(i).evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    out.push(
+      await loc.nth(i).evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        // A link that wraps has several boxes: its first line is the one a thumb meets.
+        const box = el.getClientRects()[0] ?? r;
+        const cx = box.left + box.width / 2;
+        const cy = box.top + box.height / 2;
+        const hits = (x: number, y: number) => {
+          const at = document.elementFromPoint(x, y);
+          return !!at && (at === el || el.contains(at));
+        };
+        if (!hits(cx, cy)) return 'covered';
+        const run = (dx: number, dy: number) => {
+          let n = 0;
+          while (n < 160 && hits(cx + dx * (n + 1) * 0.25, cy + dy * (n + 1) * 0.25)) n++;
+          return n * 0.25;
+        };
+        const w = run(-1, 0) + run(1, 0);
+        const h = run(0, -1) + run(0, 1);
+        const label = (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 30);
+        return w < 43.5 || h < 43.5 ? `"${label}" ${w.toFixed(1)}×${h.toFixed(1)}` : '';
+      }),
+    );
+  }
+  return out.filter(Boolean);
+}
+
+/** Visible text fields whose placeholder does not fit the room the input leaves it. */
+async function placeholderCut(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const ctx = document.createElement('canvas').getContext('2d')!;
+    const out: string[] = [];
+    for (const el of document.querySelectorAll<HTMLInputElement>('main input[placeholder]')) {
+      if (!el.checkVisibility() || el.getBoundingClientRect().width === 0) continue;
+      const cs = getComputedStyle(el);
+      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const need = ctx.measureText(el.placeholder).width;
+      if (need > room + 0.5)
+        out.push(
+          `placeholder "${el.placeholder}" needs ${need.toFixed(0)} of ${room.toFixed(0)} px`,
+        );
+    }
+    return out;
+  });
+}
+
+/** Text of the head figure's context line that ends in „…“ (the line is one row of the head and never wraps). */
+async function headLineCut(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('[data-testid="module-frame"] [class*="_detail_"]')]
+      .filter((e) => e.checkVisibility() && e.scrollWidth > e.clientWidth + 1)
+      .map((e) => `head line cut: "${e.textContent!.trim()}" ${e.scrollWidth}/${e.clientWidth}`),
+  );
+}
+
 for (const width of WIDTHS) {
   test.describe(`phone ${width} px`, () => {
     test.use({
@@ -157,8 +224,90 @@ for (const width of WIDTHS) {
       for (const b of boxes) {
         expect(b.left).toBeGreaterThanOrEqual(0);
         expect(b.right).toBeLessThanOrEqual(width);
-        expect(b.height).toBeGreaterThanOrEqual(44);
+        expect(b.height).toBeGreaterThanOrEqual(43.5); // a fractional position costs a hair
       }
+    });
+
+    test('Rechnungen and Vorräte: search placeholder and head line are whole', async ({ page }) => {
+      await startSeeded(page, { phone: true });
+      const cut: string[] = [];
+      for (const path of ['/invoices', '/pantry']) {
+        await openPage(page, path);
+        for (const c of [...(await placeholderCut(page)), ...(await headLineCut(page))])
+          cut.push(`${path} ${c}`);
+      }
+      expect(cut).toEqual([]);
+    });
+
+    test('Uhr: a zone word breaks at its "/" or "_", never inside a word', async ({ page }) => {
+      await startSeeded(page, { phone: true });
+      await openPage(page, '/clock');
+      const zone = page.locator('[class*="_zone_"]').filter({ hasText: 'America/New_York' });
+      await expect(zone).toBeVisible();
+      const broken = await page.locator('[class*="_zone_"]').evaluateAll((els) => {
+        const out: string[] = [];
+        for (const el of els) {
+          // The id is one text node or several (soft breaks between them): every character is looked at in turn.
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          const range = document.createRange();
+          let prevTop: number | undefined;
+          let prevChar = '';
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const text = node.textContent ?? '';
+            for (let i = 0; i < text.length; i++) {
+              range.setStart(node, i);
+              range.setEnd(node, i + 1);
+              const top = Math.round(range.getBoundingClientRect().top);
+              if (prevTop !== undefined && top > prevTop + 2 && !'/_ '.includes(prevChar))
+                out.push(`"${el.textContent}" breaks inside a word before "${text.slice(i)}"`);
+              prevTop = top;
+              prevChar = text[i]!;
+            }
+          }
+        }
+        return out;
+      });
+      expect(broken).toEqual([]);
+    });
+
+    test('Routinen: the rhythm select shows its whole choice', async ({ page }) => {
+      await startSeeded(page, { phone: true });
+      // The Quick-Add address opens the editor (the phone's "Neu" button does the same).
+      await openPage(page, '/routines?new=1');
+      const select = page.getByLabel('Wie oft');
+      await expect(select).toBeVisible();
+      const cut: string[] = [];
+      for (const value of ['weekly', 'weekdays', 'biweekly', 'monthly']) {
+        await select.selectOption(value);
+        cut.push(
+          ...(await select.evaluate((el: HTMLSelectElement) => {
+            const cs = getComputedStyle(el);
+            const ctx = document.createElement('canvas').getContext('2d')!;
+            ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+            const room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+            const text = el.selectedOptions[0]!.text;
+            const need = ctx.measureText(text).width;
+            return need > room + 0.5
+              ? [`"${text}" needs ${need.toFixed(0)} of ${room.toFixed(0)} px`]
+              : [];
+          })),
+        );
+      }
+      expect(cut).toEqual([]);
+    });
+
+    test("Karten: the credit link and the place rows' ⋯ answer a tap over 44 px", async ({
+      page,
+    }) => {
+      await startSeeded(page, { phone: true });
+      await openPage(page, '/maps');
+      const link = 'a[href*="openstreetmap.org/copyright"]';
+      const rowMenu = 'main button[aria-label="Karten & Orte"]';
+      // A selector that matches nothing would pass without measuring: both must be on the page.
+      for (const sel of [link, rowMenu])
+        expect(await page.locator(sel).count(), sel).toBeGreaterThan(0);
+      const small = [...(await reach(page, link)), ...(await reach(page, rowMenu))];
+      expect(small).toEqual([]);
     });
   });
 }

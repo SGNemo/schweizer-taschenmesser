@@ -58,11 +58,6 @@
   .viewRow > * {
     flex: none;
   }
-  .viewRow > [role='group']:first-child {
-    overflow: visible;
-    max-width: none;
-    mask-image: none;
-  }
   .viewRow .calBar {
     flex-wrap: nowrap;
   }

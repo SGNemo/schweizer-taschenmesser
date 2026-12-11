@@ -45,6 +45,7 @@ export const fitness: Strings['fitness'] & FitnessStrings = {
   list: {
     training: 'Sessions by day',
     food: 'Meals by day',
+    older: 'Show older',
     dayKcal: (kcal) => `${kcal} kcal`,
     exercises: (n) => (n === 1 ? '1 exercise' : `${n} exercises`),
   },

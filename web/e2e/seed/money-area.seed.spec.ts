@@ -115,6 +115,25 @@ function read(): Read {
   };
 }
 
+/** Runs in the page: every budget card's bar (layout widths) and the "… von …" line under it. */
+function readCardBars() {
+  const cents = (s: string) => Number(s.replace(/[^\d,]/g, '').replace(',', '.'));
+  return Array.from(document.querySelectorAll<HTMLElement>('[data-testid="budget-card-bar"]')).map(
+    (fig) => {
+      const track = fig.querySelector<HTMLElement>('li > span')!;
+      const fill = track.firstElementChild as HTMLElement;
+      const [spent = '', limit = ''] = (fig.nextElementSibling?.textContent ?? '').split(' von ');
+      return {
+        name: fig.parentElement?.textContent?.split(/\s/)[0] ?? '',
+        share: fill.offsetWidth / track.offsetWidth,
+        track: track.offsetWidth,
+        spent: cents(spent),
+        limit: cents(limit.replace(/\d+ %$/, '')) || 1,
+      };
+    },
+  );
+}
+
 async function check(page: Page, phone: boolean, theme: string) {
   await startSeeded(page, { phone });
   const seen: Record<string, unknown> = {};
@@ -188,6 +207,16 @@ async function check(page: Page, phone: boolean, theme: string) {
     // Rule 5: 48 px rows on the phone, 44 px on the desktop (a row may be taller, never lower).
     for (const h of r.rowHeights)
       expect.soft(h, `${path}: row height`).toBeGreaterThanOrEqual(phone ? 48 : 44);
+    // QA 8 T4-O11: no chart of all limits; each budget card fills its bar as far as its own limit is used.
+    if (path === '/budgets') {
+      await expect.soft(page.getByTestId('budget-bars'), 'no head chart').toHaveCount(0);
+      const bars = await page.evaluate(readCardBars);
+      expect.soft(bars.length, 'every budget card has its bar').toBeGreaterThan(0);
+      for (const b of bars)
+        expect
+          .soft(Math.abs(b.share - Math.min(b.spent / b.limit, 1)) * b.track, `${b.name}: fill`)
+          .toBeLessThanOrEqual(1);
+    }
   }
   console.log(`money area ${phone ? 'phone' : 'desktop'} ${theme}: ${JSON.stringify(seen)}`);
 }

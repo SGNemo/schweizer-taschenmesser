@@ -134,7 +134,7 @@
       },
       "showCharts": {
         "type": "boolean",
-        "label": "Diagramme über den Limits zeigen",
+        "label": "Diagramme unter den Limits zeigen",
         "default": true
       },
       "proposeOnIncome": {

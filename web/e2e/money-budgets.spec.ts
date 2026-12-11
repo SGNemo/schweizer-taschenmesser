@@ -197,17 +197,34 @@ test.describe('Budgets: periods, carry-over, forecast, history, goal plan', () =
   });
 });
 
-// Round "Tiefe": the charts above and below the cards (only `@/ui/charts`), the daily rate, the month's forecast,
-// the example in the empty view, and the switch that turns the charts off.
+/** A card's bar: the fill's width as a share of its track's, and whether a red part is drawn (QA 8 T4-O11). */
+const barOf = (page: Page, name: string) =>
+  page
+    .getByRole('listitem')
+    .filter({ hasText: name })
+    .getByTestId('budget-card-bar')
+    .evaluate((fig) => {
+      // Layout widths (`offsetWidth`): the bar grows in with a transform, which the drawn box would include.
+      const track = fig.querySelector<HTMLElement>('li > span')!;
+      const fill = track.firstElementChild as HTMLElement;
+      return {
+        share: fill.offsetWidth / track.offsetWidth,
+        track: track.offsetWidth,
+        red: fill.firstElementChild !== null,
+      };
+    });
+
+// Round "Tiefe" and QA 8 T4-O11: each card carries its bar as a share of its own limit, the month-end forecast is one
+// line above the cards, trend and donut stay below them; the example in the empty view; the switch for the charts.
 test.describe('Budgets: charts', () => {
-  test('the empty view shows an example; with a budget the charts, daily rate and forecast appear', async ({
+  test('the empty view shows an example; with a budget the card bar, forecast line and charts appear', async ({
     page,
   }) => {
     await enable(page, 'budgets');
     await spend(page, '100,00', 'Lebensmittel');
     await open(page, '/budgets');
     await expect(page.getByTestId('budgets-example')).toContainText('Beispiel');
-    await expect(page.getByTestId('budget-charts')).toHaveCount(0);
+    await expect(page.getByTestId('budget-charts-more')).toHaveCount(0);
     await page
       .getByRole('button', { name: /Limit (hinzufügen|eintragen)/ })
       .first()
@@ -219,24 +236,58 @@ test.describe('Budgets: charts', () => {
     await expect(page.getByTestId('budgets-example')).toHaveCount(0);
     // "Noch je Tag" left the head: free money per day is the card "Geld" (one formula).
     await expect(page.getByTestId('budget-per-day')).toHaveCount(0);
-    // Run rate 100 € / 29 days × 30 days.
+    // Run rate 100 € / 29 days × 30 days: one calm line above the cards.
     const forecast = page.getByTestId('budget-forecast');
-    await expect(forecast).toContainText(/103,45\s€/);
-    await expect(forecast).toContainText(/von 400,00\s€ Monatslimit/);
-    await expect(forecast).toContainText('bleiben übrig');
-    await expect(page.getByTestId('budget-bars')).toContainText('Lebensmittel');
+    await expect(forecast).toContainText(/Prognose Monatsende: 103,45\s€ von 400,00\s€/);
+    await expect(forecast).toContainText(/etwa 296,55\s€ bleiben übrig/);
+    // No head chart of all limits: the card carries its bar, filled as far as its own limit is used (100 of 400).
+    await expect(page.getByTestId('budget-bars')).toHaveCount(0);
+    const card = page.getByRole('listitem').filter({ hasText: 'Lebensmittel' });
+    await expect(card).toContainText(/noch 300,00\s€/);
+    await expect(card).toContainText(/100,00\s€ von 400,00\s€/);
+    await expect(card).toContainText('25 %');
+    await expect(
+      page.getByRole('figure', { name: /Lebensmittel: 100,00\s€ von 400,00\s€, 25 %/ }),
+    ).toBeVisible();
+    const bar = await barOf(page, 'Lebensmittel');
+    expect(Math.abs(bar.share - 0.25) * bar.track).toBeLessThanOrEqual(1);
+    expect(bar.red).toBe(false);
     await expect(page.getByTestId('budget-trend')).toBeVisible();
     await expect(page.getByTestId('budget-donut')).toContainText('Lebensmittel');
-    await expect(page.getByTestId('budget-card-note')).toContainText(
-      /noch 150,00\s€ je Tag bis 30\. Sep/,
-    );
-    // A past month has no daily rate and no forecast; the bars stay.
+    // The pace per day left the card (the period and a carry-over still say theirs there).
+    await expect(card).not.toContainText('je Tag');
+    // A past month has no forecast; the card keeps its bar.
     await page.getByRole('button', { name: 'Vorheriger Monat' }).click();
-    await expect(page.getByTestId('budget-bars')).toBeVisible();
     await expect(page.getByTestId('budget-forecast')).toHaveCount(0);
+    await expect(card.getByTestId('budget-card-bar')).toBeVisible();
   });
 
-  test('the charts can be switched off; the cards stay', async ({ page }) => {
+  test('over its limit a card says how much, with a sign, and only that part of its bar is red', async ({
+    page,
+  }) => {
+    await enable(page, 'budgets');
+    await spend(page, '67,00', 'Lebensmittel');
+    await open(page, '/budgets');
+    await page
+      .getByRole('button', { name: /Limit (hinzufügen|eintragen)/ })
+      .first()
+      .click();
+    const editor = page.getByRole('dialog');
+    await editor.getByLabel('Kategorie').selectOption({ label: 'Lebensmittel' });
+    await editor.getByLabel('Limit pro Monat').fill('50');
+    await save(page);
+    const over = page.getByTestId('budget-card-over');
+    await expect(over).toHaveText(/17,00\s€ drüber/);
+    await expect(over.locator('svg')).toHaveCount(1);
+    await expect(page.getByRole('listitem').filter({ hasText: 'Lebensmittel' })).toContainText(
+      '134 %',
+    );
+    const bar = await barOf(page, 'Lebensmittel');
+    expect(Math.abs(bar.share - 1) * bar.track).toBeLessThanOrEqual(1);
+    expect(bar.red).toBe(true);
+  });
+
+  test('the charts can be switched off; the cards keep their bars', async ({ page }) => {
     await enable(page, 'budgets');
     await spend(page, '10,00', 'Lebensmittel');
     await open(page, '/budgets');
@@ -248,14 +299,17 @@ test.describe('Budgets: charts', () => {
     await editor.getByLabel('Kategorie').selectOption({ label: 'Lebensmittel' });
     await editor.getByLabel('Limit pro Monat').fill('50');
     await save(page);
-    await expect(page.getByTestId('budget-charts')).toBeVisible();
+    await expect(page.getByTestId('budget-charts-more')).toBeVisible();
     await open(page, '/settings/modules/budgets');
-    const toggle = page.getByRole('switch', { name: 'Diagramme über den Limits zeigen' });
+    const toggle = page.getByRole('switch', { name: 'Diagramme unter den Limits zeigen' });
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
     await open(page, '/budgets');
     await expect(page.getByRole('listitem').filter({ hasText: 'Lebensmittel' })).toBeVisible();
-    await expect(page.getByTestId('budget-charts')).toHaveCount(0);
     await expect(page.getByTestId('budget-charts-more')).toHaveCount(0);
+    // The forecast line is no chart: it stays.
+    await expect(page.getByTestId('budget-forecast')).toBeVisible();
+    const bar = await barOf(page, 'Lebensmittel');
+    expect(Math.abs(bar.share - 0.2) * bar.track).toBeLessThanOrEqual(1);
   });
 });

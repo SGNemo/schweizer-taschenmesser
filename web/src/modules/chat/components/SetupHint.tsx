@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router';
 import { isAiConfigured, useAiConfig } from '@/core/ai/config';
 import { useLocalModel } from '@/core/ai/local/state';
 import { settingsPath } from '@/core/settings/registry/paths';
-import { Button, Card } from '@/ui';
+import { Button, EmptyState } from '@/ui';
+import { SignatureMark } from '@/ui/identity';
 import styles from '../chat.module.css';
 import { tChat } from '@/strings.chat';
 
@@ -24,7 +25,40 @@ export function useChatSetup(): { needed: boolean; canDownload: boolean } | unde
   };
 }
 
-/** Shown in the chat until a local model is downloaded or a provider is usable; then it is the page's one action. */
+/** Where „KI einrichten“ leads: the chat's models page while a model can be downloaded here, else the AI settings. */
+function useSetupTarget(setup: ReturnType<typeof useChatSetup>, threadId?: string) {
+  const navigate = useNavigate();
+  return () =>
+    void navigate(
+      setup?.canDownload
+        ? threadId
+          ? `/chat/models?thread=${encodeURIComponent(threadId)}`
+          : '/chat/models'
+        : settingsPath('ki', 'ai'),
+    );
+}
+
+/**
+ * The chat list without an AI (QA 8 D3 §4, direction A): the page's empty state like every module's – the module's
+ * motif, one sentence, one button in the normal size. It stands at the top of the content; chats that exist follow it.
+ */
+export function SetupEmpty({ setup }: { setup: ReturnType<typeof useChatSetup> }) {
+  const open = useSetupTarget(setup);
+  if (!setup?.needed) return null;
+  return (
+    <EmptyState
+      title={tChat.setup.sentence}
+      testId="chat-setup-hint"
+      motif={<SignatureMark id="bubble" size={64} />}
+    >
+      <Button variant="primary" onClick={open}>
+        {tChat.setup.action}
+      </Button>
+    </EmptyState>
+  );
+}
+
+/** An open chat without an AI: the same sentence and button as one quiet line above it (no card). */
 export function SetupHint({
   setup,
   threadId,
@@ -33,33 +67,14 @@ export function SetupHint({
   /** The open chat: the models page then sets the model for this chat. */
   threadId?: string;
 }) {
-  const navigate = useNavigate();
+  const open = useSetupTarget(setup, threadId);
   if (!setup?.needed) return null;
-  const { canDownload } = setup;
-  const c = tChat.setup;
   return (
-    <Card>
-      <div className={styles.usage} data-testid="chat-setup-hint">
-        {/* QA 7 M12: a hint, not a page of its own: one line of title, one of text, a small button. */}
-        <p className={styles.hintTitle}>{c.title}</p>
-        <p>{canDownload ? c.bodyLocal : c.bodyProviders}</p>
-        <Button
-          variant="primary"
-          size="sm"
-          // A model can be downloaded here: the chat's models page; else the providers in the settings.
-          onClick={() =>
-            void navigate(
-              canDownload
-                ? threadId
-                  ? `/chat/models?thread=${encodeURIComponent(threadId)}`
-                  : '/chat/models'
-                : settingsPath('ki', 'ai'),
-            )
-          }
-        >
-          {canDownload ? c.openLocal : c.openProviders}
-        </Button>
-      </div>
-    </Card>
+    <div className={styles.setupNote} data-testid="chat-setup-hint">
+      <p>{tChat.setup.sentence}</p>
+      <Button variant="primary" onClick={open}>
+        {tChat.setup.action}
+      </Button>
+    </div>
   );
 }

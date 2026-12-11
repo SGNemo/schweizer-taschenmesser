@@ -69,42 +69,65 @@
   font-variant-numeric: var(--font-num);
 }
 
-/* The overview above the cards: figures, then the charts, as many columns as fit (one on the phone). */
+/* The charts below the cards (trend and breakdown), as many columns as fit (one on the phone). */
 .charts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
   gap: var(--space-4);
   margin-bottom: var(--space-4);
 }
-.figures {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: var(--space-4);
-  align-content: start;
-}
-.figure {
+/* The month-end forecast: one calm line above the cards. Above the limits it says so with a sign and weight, never
+   red (a forecast is not an overrun yet). */
+.forecast,
+.forecastOver {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-.figure > * {
-  display: block;
-}
-.figureLabel {
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
   color: var(--text-muted);
   font-size: var(--text-sm);
-}
-.figureValue {
-  display: block;
-  font-size: var(--text-xl);
-  font-weight: var(--weight-semibold);
   font-variant-numeric: var(--font-num);
 }
-.figureNote {
-  display: block;
-  margin-top: var(--space-1);
-  font-size: var(--text-sm);
+.forecastOver {
+  color: var(--text);
   font-weight: var(--weight-semibold);
+}
+.forecastOver > svg {
+  flex: none;
+}
+
+/* A budget card, three lines: name · what is left (or over) / the bar / spent of limit · percent. */
+.cardHead,
+.cardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.cardHead .cardName {
+  min-width: 0;
+}
+.cardLeft,
+.cardOver,
+.cardFoot {
+  font-size: var(--text-sm);
+  font-variant-numeric: var(--font-num);
+}
+.cardLeft {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+/* The words for the part over the limit, with the sign: red is never the only cue. */
+.cardOver {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--danger);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+.cardFoot {
+  color: var(--text-muted);
 }
 /* The empty view's example sits under its words, as wide as a card. */
 .example {
@@ -117,15 +140,8 @@
 .chartsMore {
   margin-top: var(--space-4);
 }
-/* Head row on wide screens: the two figures beside the wider bars (one column each is too empty). */
-@media (min-width: 900px) {
-  .chartsHead {
-    grid-template-columns: minmax(18rem, 1fr) 2fr;
-  }
-}
-
-/* Spent against limit in the calm grey of the chart blocks' own calm mode: red stays for the part over a limit
-   only (Sven: "rot nur bei überschritten, sonst ruhige Töne"). The block reads its series colour from `--viz-1`. */
+/* Spent against limit (each card's bar, the empty view's example) in the calm grey of the chart blocks' own calm
+   mode: red stays for the part over a limit only (Sven: "rot nur bei überschritten, sonst ruhige Töne"). The block reads its series colour from `--viz-1`. */
 .calmBars {
   --viz-1: var(--calm-ink);
 }

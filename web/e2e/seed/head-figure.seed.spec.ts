@@ -101,7 +101,8 @@ const HEAD_ACTIONS: Record<string, { action?: string | null; more?: boolean }> =
   planner: { action: 'Einplanen', more: true },
   // The seeded vault is locked: no ⋯ then (nothing to lock); the open vault's ⋯ is checked in `e2e/accounts.spec.ts`.
   accounts: { action: null },
-  chat: { action: 'Neuer Chat', more: true },
+  // The seed has no AI: „Neuer Chat“ is not shown until one is set up (QA 8 T4-O21); the page's empty state leads there.
+  chat: { action: null, more: true },
   maps: { more: true },
   downloads: { more: true },
   mail: { more: true },

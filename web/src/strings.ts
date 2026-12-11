@@ -80,6 +80,8 @@ export const de = {
     more: 'Mehr',
     main: 'Hauptnavigation',
     skipToContent: 'Zum Inhalt springen',
+    /** QA 8 M9: the quiet button above the phone's bottom bar on a long page. */
+    toTop: 'Nach oben',
     areas: {
       plan: 'Planen',
       money: 'Geld',
@@ -3381,16 +3383,15 @@ export const de = {
           'Eine Zeile je Limit: wo die Ausgaben im bisherigen Tempo landen, inklusive geplanter wiederkehrender Buchungen. Erst ab dem 10. Tag, vorher sagt das Tempo noch nichts.',
       },
       charts: {
-        section: 'Überblick',
         more: 'Verlauf und Verteilung',
-        bars: 'Ausgegeben und Limit je Kategorie',
-        barsContext: 'Je Limit sein eigener Zeitraum; der Strich ist das Limit.',
         target: 'Limit',
+        /** The accessible name of a card's bar (after the budget's name). */
+        cardBar: (spent: string, limit: string, pct: number) => `${spent} von ${limit}, ${pct} %`,
         forecast: {
-          label: 'Prognose Monatsende',
-          context: (limit: string) => `von ${limit} Monatslimit, im bisherigen Tempo`,
-          under: (amount: string) => `Etwa ${amount} bleiben übrig.`,
-          over: (amount: string) => `Etwa ${amount} über dem Limit.`,
+          line: (projected: string, limit: string) =>
+            `Prognose Monatsende: ${projected} von ${limit}`,
+          under: (amount: string) => `etwa ${amount} bleiben übrig.`,
+          over: (amount: string) => `etwa ${amount} über dem Monatslimit.`,
         },
         trend: 'Verlauf der letzten 6 Monate',
         trendContext:
@@ -3403,7 +3404,6 @@ export const de = {
           `Alle Ausgaben im Monat: ${total} · davon ${budgeted} in Kategorien mit Limit`,
         donutEmpty: 'In diesem Monat noch keine Ausgaben.',
         uncategorised: 'Ohne Kategorie',
-        cardPerDay: (amount: string, end: string) => `noch ${amount} je Tag bis ${end}`,
         example: {
           title: 'Beispiel: ein Monat mit drei Limits',
           caption: 'So sieht es aus, sobald Limits da sind: je Kategorie ausgegeben und geplant.',
@@ -3413,9 +3413,9 @@ export const de = {
         },
         widgetTrend: 'Ausgaben mit Limit, letzte 6 Monate',
         settings: {
-          showCharts: 'Diagramme über den Limits zeigen',
+          showCharts: 'Diagramme unter den Limits zeigen',
           showChartsHelp:
-            'Ausgegeben und Limit, Tagesrate, Prognose, Verlauf und Verteilung. Aus: nur die Karten.',
+            'Verlauf der letzten 6 Monate und wohin das Geld ging. Aus: nur die Karten mit ihren Balken.',
         },
       },
     },

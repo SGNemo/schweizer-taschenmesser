@@ -61,7 +61,8 @@ for (const c of cases)
     test('sections fold, with a 44 px button and a device-local choice', async ({ page }) => {
       const grid = await openAll(page, c.phone);
       const heads = grid.locator('[data-testid^="home-area-"]');
-      expect(await heads.count()).toBeGreaterThan(1);
+      // The cards build up in steps, and an area's heading comes with its first card: wait for the second.
+      await expect.poll(() => heads.count(), { timeout: 15_000 }).toBeGreaterThan(1);
       const first = heads.first();
       const button = first.getByRole('button');
       expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);

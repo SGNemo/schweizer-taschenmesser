@@ -21,7 +21,7 @@ const PAGES: PageRule[] = [
   { path: '/bookmarks', colouredMax: 10, tabsMin: 2, figure: true, action: true },
   { path: '/bookmarks?view=links', colouredMax: 10, tabsMin: 2, figure: true, action: true },
   { path: '/notes', colouredMax: 10, tabsMin: 0, figure: false, action: true },
-  // The seed has no AI provider: the set-up hint owns the filled button and "Neuer Chat" steps back (C23).
+  // The seed has no AI provider: the set-up empty state owns the one button, "Neuer Chat" is not shown (QA 8 T4-O21).
   { path: '/chat', colouredMax: 10, tabsMin: 0, figure: false, action: false },
   // F1 (feed tiles): every tile's masthead is a surface in its group's hue with the letters and kind icon in it;
   // the adopted design goes before the budget (CONCEPT ui-ideas-2026-12 §1), 11 measured at 1920 × 1080 light.
@@ -68,6 +68,47 @@ for (const theme of process.env.PLAN_SHOTS ? (['light', 'dark'] as const) : (['l
     });
   });
 }
+
+test.describe('Chat without an AI: the set-up empty state, nothing disabled (QA 8 D3 §4)', () => {
+  for (const phone of [false, true]) {
+    test.describe(phone ? 'phone' : 'desktop', () => {
+      test.use(
+        phone
+          ? {
+              viewport: PHONE,
+              isMobile: true,
+              hasTouch: true,
+              seeded: { scale: 'medium', preview: true },
+            }
+          : {
+              viewport: { width: 1440, height: 900 },
+              seeded: { scale: 'medium', desktop: true, preview: true },
+            },
+      );
+      test('one „KI einrichten“ of 44 px, the example chat below, no disabled control', async ({
+        page,
+      }) => {
+        test.setTimeout(120_000);
+        await startSeeded(page, { phone });
+        await openPage(page, '/chat');
+        const hint = page.getByTestId('chat-setup-hint');
+        await expect(hint).toBeVisible();
+        const button = hint.getByRole('button', { name: 'KI einrichten' });
+        const box = await button.boundingBox();
+        expect.soft(box?.height ?? 0, 'height of „KI einrichten“').toBeGreaterThanOrEqual(44);
+        await expect.soft(page.getByRole('button', { name: /Neuer Chat/ })).toHaveCount(0);
+        await expect.soft(page.getByText('Beispiel: Tipps für den Wochenplan')).toBeVisible();
+        await expect
+          .soft(page.locator('main :disabled, nav :disabled, [data-testid="bottom-plus"]:disabled'))
+          .toHaveCount(0);
+        if (process.env.PLAN_SHOTS)
+          await page.screenshot({
+            path: `${process.env.PLAN_SHOTS}/${phone ? 'phone' : 'desktop'}-light-chat-no-ai.png`,
+          });
+      });
+    });
+  }
+});
 
 test.describe('Musik with an account: tabs under the stage, covers and queue on tone steps', () => {
   for (const phone of [false, true]) {

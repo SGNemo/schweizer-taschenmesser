@@ -9,7 +9,7 @@ import { useSearchParams } from 'react-router';
 import type { Stored } from '@/core/db/types';
 import { useAmountMask } from '@/core/focus/maskAmounts';
 import { currencyOf, formatMoney } from '@/core/money';
-import { addMonthsToMonth, formatDay, formatMonth, monthOf, today } from '@/core/time/dates';
+import { addMonthsToMonth, formatMonth, monthOf, today } from '@/core/time/dates';
 import { useSettings } from '@/core/settings/settings';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { t } from '@/strings';
@@ -24,7 +24,6 @@ import {
   PageAction,
   PageHeader,
   patternStyles,
-  Progress,
   Tabs,
   useAdvancedMenuItem,
   useOpenParam,
@@ -32,8 +31,7 @@ import {
 } from '@/ui';
 import { openGoalsByNearest } from '../compute';
 import { mainCurrencyOf, useBudgetData, useBudgetInsights } from '../data';
-import { BudgetCharts, ExampleBars } from '../components/BudgetCharts';
-import { dailyRate } from '../insights';
+import { BudgetCharts, CardBar, ExampleBars, ForecastLine } from '../components/BudgetCharts';
 import { DEFAULTS, settingsSchema } from '../settings';
 import { HeroFigure, HeroSlot, SignatureMark } from '@/ui/identity';
 import styles from './budgets.module.css';
@@ -277,16 +275,8 @@ export default function BudgetsPage() {
                   <span aria-hidden="true">›</span>
                 </IconButton>
               </div>
-              {data && budgets.length > 0 && prefs?.showCharts ? (
-                <BudgetCharts
-                  part="head"
-                  month={month}
-                  data={data}
-                  rows={rows}
-                  insights={insights}
-                  categoryName={categoryName}
-                />
-              ) : null}
+              {/* The month-end forecast: one calm line above the cards (each card carries its own bar). */}
+              {data && mainCurrency ? <ForecastLine rows={rows} currency={mainCurrency} /> : null}
               {data && budgets.length === 0 ? (
                 <EmptyState
                   title={tBudgets.emptyBudgets}
@@ -323,57 +313,39 @@ export default function BudgetsPage() {
                     r.projected !== undefined && s.tone !== 'over' && r.projected > r.limit
                       ? t.budgets.ext.forecast.over(formatMoney(r.projected - r.limit, cur))
                       : undefined;
-                  // What is left per day to the period's end (running and not used up): the card's own pace.
-                  const rate =
-                    r.running && s.remaining > 0
-                      ? dailyRate(s.remaining, r.info.from, r.info.to, day)
-                      : undefined;
-                  const rateText = rate
-                    ? t.budgets.ext.charts.cardPerDay(
-                        formatMoney(rate.perDay, cur),
-                        formatDay(r.info.to, 'd. MMM'),
-                      )
-                    : '';
                   return (
                     <Card as="li" key={b.id}>
-                      <div className={patternStyles.row}>
+                      <div className={styles.cardHead}>
                         <button
                           type="button"
-                          className={patternStyles.main}
+                          className={`${patternStyles.main} ${styles.cardName}`}
                           onClick={() => setBudgetTarget(b)}
                         >
                           <span className={patternStyles.title}>{categoryName(b.categoryId)}</span>
-                          <span
-                            className={
-                              s.tone === 'over' ? patternStyles.overdue : patternStyles.muted
-                            }
-                          >
-                            {mask(
-                              `${tBudgets.spentOf(
-                                formatMoney(s.spent, cur),
-                                formatMoney(s.limit, cur),
-                              )} · ${
-                                s.remaining >= 0
-                                  ? tBudgets.left(formatMoney(s.remaining, cur))
-                                  : tBudgets.over(formatMoney(-s.remaining, cur))
-                              }`,
-                            )}
-                          </span>
                         </button>
+                        {s.remaining >= 0 ? (
+                          <span className={styles.cardLeft}>
+                            {mask(tBudgets.left(formatMoney(s.remaining, cur)))}
+                          </span>
+                        ) : (
+                          <span className={styles.cardOver} data-testid="budget-card-over">
+                            <Icon name="alert" size={16} />
+                            {mask(tBudgets.over(formatMoney(-s.remaining, cur)))}
+                          </span>
+                        )}
+                      </div>
+                      <CardBar row={r} name={categoryName(b.categoryId)} testId="budget-card-bar" />
+                      <div className={styles.cardFoot}>
+                        <span>
+                          {mask(
+                            tBudgets.spentOf(formatMoney(s.spent, cur), formatMoney(s.limit, cur)),
+                          )}
+                        </span>
                         <span>{s.pct} %</span>
                       </div>
-                      {/* With the charts on, the bars above show this limit's fill: no second bar on the card. */}
-                      {prefs?.showCharts && cur === mainCurrency ? null : (
-                        <Progress
-                          value={s.spent}
-                          max={s.limit}
-                          label={categoryName(b.categoryId)}
-                          over={s.tone === 'over'}
-                        />
-                      )}
-                      {periodText || carryText || rateText ? (
+                      {periodText || carryText ? (
                         <p className={styles.note} data-testid="budget-card-note">
-                          {mask([periodText, carryText, rateText].filter(Boolean).join(' · '))}
+                          {mask([periodText, carryText].filter(Boolean).join(' · '))}
                         </p>
                       ) : null}
                       {forecast ? (
@@ -385,9 +357,9 @@ export default function BudgetsPage() {
                   );
                 })}
               </ItemList>
+              {/* "Diagramme" switches these two only (trend and breakdown); the cards keep their bars. */}
               {data && budgets.length > 0 && prefs?.showCharts ? (
                 <BudgetCharts
-                  part="more"
                   month={month}
                   data={data}
                   rows={rows}

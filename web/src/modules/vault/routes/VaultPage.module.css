@@ -2,7 +2,7 @@
 .doc.doc {
   position: relative;
   margin-top: var(--space-2);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border);
   border-radius: 0 var(--radius-md) var(--radius-md) var(--radius-md);
   box-shadow: none;
 }
@@ -13,7 +13,7 @@
   left: -1px;
   width: 3.5rem;
   height: 0.6rem;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border);
   border-bottom: 0;
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   background: color-mix(in srgb, var(--module-color) 12%, var(--surface));

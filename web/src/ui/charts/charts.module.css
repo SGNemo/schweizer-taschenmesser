@@ -228,6 +228,18 @@
       'over over';
   }
 }
+/* `labels={false}`: the track alone, its length drawn (the card's lines carry name, amounts and overrun). Higher
+   specificity than the narrow layout above, so no empty label row is left. */
+.bars[data-bare] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.bars[data-bare] .barRow {
+  grid-template-areas: 'track';
+}
+.bars[data-bare] .track {
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+}
 .barLabel {
   grid-area: label;
   max-width: 12rem;

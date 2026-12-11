@@ -4,7 +4,7 @@
     "pantry-label": {
       "page": "pantry",
       "source": "src/modules/pantry/routes/PantryPage.tsx",
-      "what": "a pantry item as a label: hairline all around, punched hole"
+      "what": "a pantry item as a label: hairline all around, amount in mono"
     },
     "vault-doc": {
       "page": "vault",
