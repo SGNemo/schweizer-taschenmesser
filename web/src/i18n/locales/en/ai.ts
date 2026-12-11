@@ -405,9 +405,16 @@ export const ai: Strings['ai'] & AiStrings = {
       down: {
         title: 'Ollama can’t be reached',
         step1: 'Install Ollama if it is missing.',
-        step2: 'Start Ollama. Its icon then appears next to the clock.',
-        step3: 'Check again here.',
+        step2:
+          'Start Ollama, for example from the Start menu. Its icon then appears next to the clock.',
+        step3:
+          'That’s it: Nemo checks every few seconds by itself and shows the models as soon as Ollama answers.',
         get: 'Download Ollama',
+      },
+      blocked: {
+        title: 'Ollama is running but doesn’t let Nemo in',
+        body: (origin: string) =>
+          `Ollama refused the request. Set the environment variable OLLAMA_ORIGINS to ${origin}, quit Ollama (icon next to the clock → Quit) and start it again.`,
       },
       empty: {
         title: 'Ollama is running but has no model yet',

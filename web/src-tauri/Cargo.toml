@@ -29,7 +29,9 @@ tauri-build = { version = "2.7", features = [] }
 # browser (src/browser.rs, `Window::add_child`); revisit when Tauri stabilises multiwebview.
 tauri = { version = "2.12", features = ["tray-icon", "unstable"] }
 tauri-plugin-notification = "2.8"
-tauri-plugin-http = "~2.9"
+# `unsafe-headers`: a loopback request goes without Origin (Ollama refuses `http://tauri.localhost`);
+# the other forbidden headers are still dropped in `core/platform/tauri/nativeHeaders.ts`.
+tauri-plugin-http = { version = "~2.9", features = ["unsafe-headers"] }
 tauri-plugin-dialog = "2.8"
 tauri-plugin-fs = "2.7"
 tauri-plugin-clipboard-manager = "2.5"

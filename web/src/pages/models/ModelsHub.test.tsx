@@ -12,7 +12,7 @@ import { createFakeLocalModel } from '@/core/platform/fakeLocalModel';
 import { createWebPlatform } from '@/core/platform/web';
 import { tAi } from '@/strings.ai';
 import { ModelsHub, type ModelsHubProps } from './ModelsHub';
-import { OllamaPanel } from './OllamaPanel';
+import { OLLAMA_RECHECK_MS, OllamaPanel } from './OllamaPanel';
 
 const render = (ui: ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
 
@@ -172,6 +172,22 @@ describe('Ollama on the models page', () => {
     expect(onSearch).toHaveBeenCalledTimes(1);
   });
 
+  it('blocked: says Ollama refused this app and offers no download', () => {
+    render(
+      <OllamaPanel
+        entry={undefined}
+        state={{ phase: 'down', blocked: true }}
+        onSearch={noop}
+        useLabel={m.actions.use}
+        onUse={noop}
+      />,
+    );
+    const down = screen.getByTestId('models-ollama-down');
+    expect(down.textContent).toContain(m.ollama.blocked.title);
+    expect(down.textContent).toContain('OLLAMA_ORIGINS');
+    expect(within(down).queryByRole('button', { name: m.ollama.down.get })).toBeNull();
+  });
+
   it('found with models: one row per model, "Nutzen" passes entry and model', async () => {
     const user = userEvent.setup();
     const onUse = vi.fn();
@@ -220,6 +236,30 @@ describe('Ollama on the models page', () => {
     await user.click(search);
     expect(await screen.findByTestId('models-ollama-down')).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('unreachable: asks again by itself and shows the models once Ollama answers', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      let running = false;
+      const fetchMock = vi.fn(async () => {
+        if (!running) throw new Error('refused');
+        return new Response(JSON.stringify({ models: [{ name: 'qwen3:4b' }] }));
+      });
+      install(
+        { models: [{ file: QWEN.file, bytes: QWEN.bytes }] },
+        { fetch: fetchMock as unknown as typeof fetch },
+      );
+      renderHub();
+      await user.click(await screen.findByTestId('models-ollama-search'));
+      expect(await screen.findByTestId('models-ollama-down')).toBeTruthy();
+      running = true;
+      await vi.advanceTimersByTimeAsync(OLLAMA_RECHECK_MS);
+      expect(await screen.findByTestId('models-ollama-list')).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

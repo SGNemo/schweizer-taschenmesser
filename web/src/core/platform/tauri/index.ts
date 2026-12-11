@@ -6,6 +6,7 @@ import { lockScreenVisibility } from '@/core/notifications/lockScreen';
 import { loggedFetch } from '@/core/net/netlog';
 import { now } from '@/core/time/now';
 import { checkRedirect, nativeInit } from './redirect';
+import { nativeHeaders } from './nativeHeaders';
 import { getVersion } from '@tauri-apps/api/app';
 import { invoke } from '@tauri-apps/api/core';
 import { clear, readText, writeSecret, writeText } from '@tauri-apps/plugin-clipboard-manager';
@@ -249,9 +250,10 @@ export async function createTauriPlatform(): Promise<PlatformService> {
   // „Zwischenablage senden“ (device exchange, package 4): only the phone reads its clipboard on a tap
   const phoneReadsClip = kind === 'android';
   const fetchFn: typeof fetch = loggedFetch((input, init) =>
-    nativeFetch(input as string | URL | Request, nativeInit(init)).then((res) =>
-      checkRedirect(res, init),
-    ),
+    nativeFetch(
+      input as string | URL | Request,
+      nativeHeaders(input as string | URL | Request, nativeInit(init)),
+    ).then((res) => checkRedirect(res, init)),
   );
   return {
     kind,
