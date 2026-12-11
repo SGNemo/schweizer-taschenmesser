@@ -10,6 +10,7 @@ export const nav: Strings['nav'] = {
   more: 'More',
   main: 'Main navigation',
   skipToContent: 'Skip to content',
+  toTop: 'Back to top',
   areas: {
     plan: 'Plan',
     money: 'Money',

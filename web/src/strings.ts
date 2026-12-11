@@ -80,6 +80,8 @@ export const de = {
     more: 'Mehr',
     main: 'Hauptnavigation',
     skipToContent: 'Zum Inhalt springen',
+    /** QA 8 M9: the quiet button above the phone's bottom bar on a long page. */
+    toTop: 'Nach oben',
     areas: {
       plan: 'Planen',
       money: 'Geld',
