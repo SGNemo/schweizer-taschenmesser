@@ -379,6 +379,7 @@ describe('tauri platform', () => {
   });
 
   it('opens app schemes on the desktop only and never javascript: or file:', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const desktop = await createTauriPlatform();
     mocks.openUrl.mockClear();
     await desktop.app.openUrl('spotify:');

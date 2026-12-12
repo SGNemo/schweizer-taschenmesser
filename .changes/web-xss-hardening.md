@@ -2,16 +2,16 @@
 type: security
 area: mail
 breaking: false
-de: Mails mit Bild-Verweisen (Image-Maps) oder verschleiertem CSS können keine fremde Seite mehr in die Mail-Ansicht laden.
-en: Mails with image maps or disguised CSS can no longer load a foreign page into the mail view.
+de: Klickbare Bereiche in Mail-Bildern (Image-Maps) sind nicht mehr anklickbar, und manipulierte Mail-Formatierung wird entfernt: So kann keine Mail eine fremde Seite in die Mail-Ansicht laden.
+en: Clickable areas in mail images (image maps) no longer react, and tampered mail formatting is removed, so no mail can load a foreign page into the mail view.
 ---
 
 ---
 type: security
 area: app
 breaking: false
-de: Gespeicherte Links öffnen nur noch Webseiten, Mail-Adressen und Telefonnummern; Spotify und die Windows-Netzwerkeinstellungen öffnen sich nur in der Desktop-App.
-en: Stored links only open web pages, mail addresses and phone numbers; Spotify and the Windows network settings open in the desktop app only.
+de: Gespeicherte Links öffnen nur noch Webseiten, Mail-Adressen und Telefonnummern. Am Handy öffnet „Spotify-App öffnen“ jetzt die Spotify-Webseite (oder die App, falls installiert).
+en: Stored links only open web pages, mail addresses and phone numbers. On the phone, "Open Spotify app" now opens the Spotify website (or the app, if installed).
 ---
 
 ---

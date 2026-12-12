@@ -332,6 +332,27 @@ test.describe('notebook (links, search, export, import, to-do)', () => {
     await enable(page, 'notes');
     await ready(page, '/notes');
     await addPage(page, 'Druckseite', 'Inhalt zum Drucken');
+    // count the frame's print() calls from the app side; the real print() still runs (and the browser
+    // would say so if the sandbox swallowed it)
+    await page.evaluate(() => {
+      const own = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow')!;
+      Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', {
+        configurable: true,
+        get(this: HTMLIFrameElement) {
+          const win = own.get!.call(this) as (Window & { counted?: true }) | null;
+          if (win && !win.counted) {
+            const print = win.print.bind(win);
+            win.counted = true;
+            win.print = () => {
+              (window as Window & { printed?: number }).printed =
+                ((window as Window & { printed?: number }).printed ?? 0) + 1;
+              print();
+            };
+          }
+          return win;
+        },
+      });
+    });
     await page.getByTestId('notes-export').click();
     await page
       .getByRole('dialog', { name: 'Exportieren' })
@@ -343,8 +364,9 @@ test.describe('notebook (links, search, export, import, to-do)', () => {
     await expect(
       page.frameLocator('iframe[sandbox]').getByText('Inhalt zum Drucken'),
     ).toBeAttached();
-    // the browser says so when a sandbox swallows print(): it must not have
-    await page.waitForTimeout(500);
+    await expect
+      .poll(() => page.evaluate(() => (window as Window & { printed?: number }).printed))
+      .toBe(1);
     expect(logs.join('\n')).not.toMatch(/Ignored call to 'print\(\)'/);
   });
 

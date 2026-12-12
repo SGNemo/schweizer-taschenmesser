@@ -149,9 +149,11 @@ export function NowPlayer({
             data-testid="music-open-app"
             onClick={(e) => {
               // The desktop app's window does not follow custom schemes by itself: the platform opens it (scoped grant in the opener capability).
-              if (getPlatform().isNative) {
+              // The Android app opens no app scheme (`isOpenableUrl`): there the web address goes out, which the Spotify app claims.
+              const platform = getPlatform();
+              if (platform.isNative) {
                 e.preventDefault();
-                void getPlatform().app.openUrl(OPEN_APP);
+                void platform.app.openUrl(platform.kind === 'desktop' ? OPEN_APP : OPEN_WEB);
               }
             }}
           >

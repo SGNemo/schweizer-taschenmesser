@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { isOpenableUrl } from './openUrl';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { isOpenableUrl, warnRefused } from './openUrl';
 
 describe('isOpenableUrl', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('lets web pages, mail and phone numbers through on every platform', () => {
     for (const kind of ['web', 'android', 'desktop'] as const) {
       expect(isOpenableUrl('https://example.org/a', kind)).toBe(true);
@@ -29,13 +31,19 @@ describe('isOpenableUrl', () => {
 
   it('opens Spotify and the Windows network settings in the desktop app only', () => {
     expect(isOpenableUrl('spotify:', 'desktop')).toBe(true);
-    expect(isOpenableUrl('spotify:track:4uLU6hMCjMI75M1A2tKUQC', 'desktop')).toBe(true);
     expect(isOpenableUrl('ms-settings:network-status', 'desktop')).toBe(true);
     expect(isOpenableUrl('spotify:', 'web')).toBe(false);
     expect(isOpenableUrl('spotify:', 'android')).toBe(false);
     expect(isOpenableUrl('ms-settings:network-status', 'android')).toBe(false);
-    // only the one settings page and well-formed Spotify addresses
+    // only these two exact addresses
     expect(isOpenableUrl('ms-settings:windowsupdate', 'desktop')).toBe(false);
     expect(isOpenableUrl('spotify:track:x/../../evil', 'desktop')).toBe(false);
+  });
+
+  it('a refused address leaves only its scheme in the console, never the rest of the link', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    warnRefused('FTP://user:secret@example.org/geheim');
+    expect(warn).toHaveBeenCalledWith('openUrl: refused an address with the scheme "ftp"');
+    expect(JSON.stringify(warn.mock.calls)).not.toMatch(/secret|example|geheim/);
   });
 });

@@ -83,8 +83,8 @@ const BAD_DECLARATION =
 
 /**
  * Removes every CSS declaration that could load something or run code. A declaration with a backslash is
- * dropped whole: a CSS escape (`u\72l(`) would spell a forbidden word the pattern cannot see, and real mail
- * styles do not need one.
+ * dropped whole: a CSS escape (`u\72l(`) would spell a forbidden word the pattern cannot see. The price is
+ * small: an escaped font name (CJK mailers write `"\5FAE\8F6F…"`) falls back to the default font.
  */
 export function cleanStyle(style: string): string {
   return style

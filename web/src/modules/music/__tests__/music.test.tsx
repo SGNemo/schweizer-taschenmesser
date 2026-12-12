@@ -75,6 +75,7 @@ let player: () => Response;
 let playerState: () => Response;
 let savedAnswer: boolean[] = [true, false, false];
 const opened: string[] = [];
+let nativeKind: 'desktop' | 'android' = 'desktop';
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const empty204 = () => new Response(null, { status: 204 });
 
@@ -82,7 +83,7 @@ function install() {
   const web = createWebPlatform();
   const platform: PlatformService = {
     ...web,
-    kind: 'desktop',
+    kind: nativeKind,
     isNative: true,
     app: { ...web.app, openUrl: async (url: string) => void opened.push(url) },
     fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -160,6 +161,7 @@ const chip = (name: RegExp | string) =>
 beforeEach(async () => {
   calls.length = 0;
   opened.length = 0;
+  nativeKind = 'desktop';
   router = () => undefined;
   player = () => json(PLAYING);
   playerState = () =>
@@ -842,6 +844,15 @@ describe('music page', () => {
       expect(opened).toEqual(['spotify:']);
       fireEvent.click(screen.getByRole('button', { name: 'Im Browser öffnen' }));
       expect(opened).toEqual(['spotify:', 'https://open.spotify.com/']);
+    });
+
+    it('the Android app opens the Spotify web address instead (it opens no app scheme)', async () => {
+      nativeKind = 'android';
+      install();
+      await connect();
+      await renderPage();
+      fireEvent.click(await screen.findByTestId('music-open-app'));
+      expect(opened).toEqual(['https://open.spotify.com/']);
     });
 
     it('"Hier abspielen" moves the playback to that device', async () => {

@@ -91,10 +91,9 @@ export async function printPages(
   frame.setAttribute('sandbox', 'allow-same-origin allow-modals');
   frame.tabIndex = -1;
   frame.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
-  const loaded = new Promise<void>((resolve) => {
-    frame.addEventListener('load', () => resolve(), { once: true });
-    setTimeout(resolve, 3000); // a webview that never reports the load still gets its dialog
-  });
+  const loaded = new Promise<void>((resolve) =>
+    frame.addEventListener('load', () => resolve(), { once: true }),
+  );
   frame.srcdoc = printDocument(parts.join(''), title);
   document.body.append(frame);
   await loaded;

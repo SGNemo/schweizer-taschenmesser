@@ -42,29 +42,25 @@ export function AttachmentSection({
     [choice.kind, meta, invoiceId],
   );
   const blob = choice.kind === 'new' ? choice.file : choice.kind === 'keep' ? stored : undefined;
-  // An object URL lives as long as its file is shown.
-  const url = useMemo(() => (blob ? URL.createObjectURL(blob) : undefined), [blob]);
-  useEffect(
-    () => () => {
-      if (url) URL.revokeObjectURL(url);
-    },
-    [url],
-  );
-
   const shown =
     choice.kind === 'new'
       ? { name: choice.file.name, mime: choice.file.type }
       : choice.kind === 'keep' && meta
         ? meta
         : undefined;
-
-  /** „Öffnen“: the bytes as a PDF in a new tab, whatever type the blob carries (`asPdf`). */
-  function openPdf() {
-    if (!blob) return;
-    const pdfUrl = URL.createObjectURL(asPdf(blob));
-    window.open(pdfUrl, '_blank', 'noopener');
-    setTimeout(() => URL.revokeObjectURL(pdfUrl), 60_000);
-  }
+  const isImage = shown?.mime.startsWith('image/') ?? false;
+  // An object URL lives as long as its file is shown. A photo goes only into an <img>; everything else
+  // only to „Öffnen“, and there always as a PDF (`asPdf`), whatever the stored bytes really are.
+  const url = useMemo(
+    () => (blob ? URL.createObjectURL(isImage ? blob : asPdf(blob)) : undefined),
+    [blob, isImage],
+  );
+  useEffect(
+    () => () => {
+      if (url) URL.revokeObjectURL(url);
+    },
+    [url],
+  );
 
   function pick(files: FileList) {
     const file = files[0];
@@ -82,13 +78,13 @@ export function AttachmentSection({
       {shown ? (
         <>
           <p>{e.previewOf(shown.name)}</p>
-          {url && shown.mime.startsWith('image/') ? (
+          {url && isImage ? (
             <img className={styles.attachImage} src={url} alt={e.previewOf(shown.name)} />
           ) : null}
           {url ? (
             <div className={styles.attachActions}>
               {shown.mime === 'application/pdf' ? (
-                <Button variant="ghost" onClick={openPdf}>
+                <Button variant="ghost" onClick={() => window.open(url, '_blank', 'noopener')}>
                   {e.open}
                 </Button>
               ) : null}
