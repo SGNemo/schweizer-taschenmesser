@@ -64,7 +64,7 @@ export const deChat = {
   },
   playground: {
     title: 'Playground',
-    /** The two visible buttons in the head of the chat page (no longer hidden in „⋯“). */
+    /** The two visible buttons above the chat list (no longer hidden in „⋯“). */
     headerModels: 'Modelle',
     headerPlayground: 'Playground',
     newTitle: 'Neue Rolle',

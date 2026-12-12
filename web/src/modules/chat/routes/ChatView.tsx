@@ -263,18 +263,6 @@ export default function ChatPage() {
   return (
     <>
       <PageHeader title={tChat.title}>
-        {/* Models and playground in plain sight (not in „⋯“): the playground page explains itself where it cannot run. */}
-        <Button onClick={() => void navigate('/chat/models')} data-testid="chat-open-models">
-          <Icon name="cpu" size={18} />
-          {tChat.playground.headerModels}
-        </Button>
-        <Button
-          onClick={() => void navigate('/chat/playground')}
-          data-testid="chat-open-playground"
-        >
-          <Icon name="play" size={18} />
-          {tChat.playground.headerPlayground}
-        </Button>
         {setupRead && !needsSetup ? (
           // One filled action per page (C23): while the empty state offers "Neuer Chat", this steps back.
           <PageAction
@@ -305,6 +293,23 @@ export default function ChatPage() {
           ]}
         />
       </PageHeader>
+      {/* Models and playground in plain sight (not in „⋯“), under the head: the head holds only the action and „⋯“
+          (Identity 4.0). The playground page explains itself where it cannot run. */}
+      {setupRead ? (
+        <div className={styles.tools} data-testid="chat-tools">
+          <Button onClick={() => void navigate('/chat/models')} data-testid="chat-open-models">
+            <Icon name="cpu" size={18} />
+            {tChat.playground.headerModels}
+          </Button>
+          <Button
+            onClick={() => void navigate('/chat/playground')}
+            data-testid="chat-open-playground"
+          >
+            <Icon name="play" size={18} />
+            {tChat.playground.headerPlayground}
+          </Button>
+        </div>
+      ) : null}
       {setupRead && needsSetup ? (
         <>
           <SetupEmpty setup={setup} />
