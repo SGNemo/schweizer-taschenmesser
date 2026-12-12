@@ -75,6 +75,6 @@ export const t = {
     pageChanged: 'Die Seite hat sich geändert. Schließe dieses Fenster und öffne es neu.',
     notReady: 'Die Erweiterung ist auf dieser Seite noch nicht bereit. Lade die Seite neu.',
     noForm: 'Kein Anmeldeformular gefunden. Klicke ins Feld und nutze dort den Schlüssel-Knopf.',
-    entryGone: 'Dieser Eintrag ist nicht mehr verfügbar.',
+    entryGone: 'Dieser Eintrag ist nicht mehr verfügbar. Öffne die Liste neu.',
   },
 } as const;

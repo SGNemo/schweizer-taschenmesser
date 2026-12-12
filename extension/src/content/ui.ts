@@ -50,12 +50,16 @@ function ensureRoot(raiseNow: boolean): HTMLDivElement {
   if (typeof el.showPopover === 'function') el.popover = 'manual';
   // The page hiding and re-showing the host, or changing and restoring its style, starts the
   // click delay again; a changed style is put back.
-  // Fires synchronously inside show/hidePopover; our own raise is not a page toggle.
+  // Fires synchronously inside show/hidePopover; our own raise is not a page toggle. A page toggle
+  // nested in our raise ends either hidden (the guard refuses) or freshly shown (delay restarted).
   el.addEventListener('beforetoggle', () => {
     if (!raising) rearm();
   });
   new MutationObserver(() => {
     if (el.getAttribute('style') !== hostStyle) el.setAttribute('style', hostStyle);
+    if (typeof el.showPopover === 'function' && el.getAttribute('popover') !== 'manual') {
+      el.setAttribute('popover', 'manual');
+    }
     rearm();
   }).observe(el, { attributes: true });
   shadow = el.attachShadow({ mode: __NEMO_E2E__ ? 'open' : 'closed' });

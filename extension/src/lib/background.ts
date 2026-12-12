@@ -267,7 +267,9 @@ export function createBackground(deps: Deps) {
           // The page navigated while it worked (channel closed), or no content script runs there
           // (a tab opened before the extension).
           const now = await popupTarget();
-          const moved = now?.tab.id !== target.tab.id || now?.origin !== target.origin;
+          const page = (url?: string) => url?.split('#')[0];
+          const moved =
+            now?.tab.id !== target.tab.id || page(now?.tab.url) !== page(target.tab.url);
           return failure(moved ? 'page-changed' : 'not-ready');
         }
         return fillResult(answer);
