@@ -62,10 +62,13 @@ export function startAutoLock(deps: AutoLockDeps = defaultDeps()): () => void {
     let grace: ReturnType<typeof setTimeout> | undefined;
     let graceDeadline: number | undefined;
     let stopBackground = (): void => undefined;
-    const restart = () => {
+    const idleOver = () => idleDeadline !== undefined && now() >= idleDeadline;
+    const restart = (e?: Event) => {
       // The first key or click after a sleep in which the window stayed visible and focused: the
-      // deadline already passed, so this activity must not extend it.
-      if (idleDeadline !== undefined && now() >= idleDeadline) {
+      // deadline already passed, so this activity must not extend it – nor reach the stale UI
+      // (listening in the capture phase, before e.g. the copy shortcuts of an open entry).
+      if (idleOver()) {
+        e?.stopImmediatePropagation();
         deps.lock();
         return;
       }
@@ -77,17 +80,16 @@ export function startAutoLock(deps: AutoLockDeps = defaultDeps()): () => void {
     // the grace period cancels the pending background lock.
     const onReturn = () => {
       if (document.visibilityState !== 'visible') return;
-      const t = now();
-      const graceOver = graceDeadline !== undefined && t >= graceDeadline;
+      const graceOver = graceDeadline !== undefined && now() >= graceDeadline;
       clearTimeout(grace);
       graceDeadline = undefined;
-      if (graceOver || (idleDeadline !== undefined && t >= idleDeadline)) deps.lock();
+      if (graceOver || idleOver()) deps.lock();
     };
     // Set before anything is registered, so a failure halfway can still remove what is there.
     disarm = () => {
       clearTimeout(idle);
       clearTimeout(grace);
-      for (const type of ACTIVITY_EVENTS) window.removeEventListener(type, restart);
+      for (const type of ACTIVITY_EVENTS) window.removeEventListener(type, restart, true);
       document.removeEventListener('visibilitychange', onReturn);
       window.removeEventListener('focus', onReturn);
       stopBackground();
@@ -95,7 +97,9 @@ export function startAutoLock(deps: AutoLockDeps = defaultDeps()): () => void {
       disarm = undefined;
     };
     restart();
-    for (const type of ACTIVITY_EVENTS) window.addEventListener(type, restart, { passive: true });
+    for (const type of ACTIVITY_EVENTS) {
+      window.addEventListener(type, restart, { capture: true, passive: true });
+    }
     document.addEventListener('visibilitychange', onReturn);
     window.addEventListener('focus', onReturn);
     stopBackground = deps.onBackground(() => {

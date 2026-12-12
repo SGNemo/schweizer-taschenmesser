@@ -240,4 +240,24 @@ describe('sensitive clipboard', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(state.cleared).toBe(1);
   });
+
+  it("a retry after the secret's own time never wipes blind: what the user copied meanwhile stays", async () => {
+    vi.useFakeTimers();
+    const { state, io } = fakeClipboard();
+    let refuse = true;
+    const clip = sensitiveClipboard({
+      ...io,
+      read: async () => Promise.reject(new Error('needs a gesture')),
+      clear: async () => (refuse ? Promise.reject(new Error('not focused')) : io.clear()),
+    });
+    await clip.writeSensitive('secret', 30_000);
+    await clip.clearSensitive(); // refused in the background
+    state.text = 'the user copied this elsewhere';
+    refuse = false;
+    vi.setSystemTime(Date.now() + 60_000); // back after the 30 s
+    window.dispatchEvent(new Event('focus'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(state.text).toBe('the user copied this elsewhere');
+    expect(state.cleared).toBe(0);
+  });
 });

@@ -2,6 +2,7 @@ import { getPlatform } from '@/core/platform';
 import { getSettings } from '@/core/settings/settings';
 import { useUiStore } from '@/stores/ui';
 import { tSecurity } from '@/strings.security';
+import { isUnlocked } from './session';
 import { defaultSettings, settingsSchema } from './settings';
 
 /** The default; the user picks 10 s to 2 min in Einstellungen → Sicherheit. */
@@ -30,12 +31,19 @@ export async function primeClipboardTime(): Promise<number> {
  * (page not focused, permission denied) becomes a toast instead of an unhandled rejection.
  */
 export async function copySecret(what: string, value: string): Promise<void> {
+  if (!isUnlocked()) return; // a click that lands right after a lock never copies
   const ms = clearMs;
   const texts = tSecurity.get().clipboard;
+  const { clipboard } = getPlatform();
   try {
-    await getPlatform().clipboard.writeSensitive(value, ms);
+    await clipboard.writeSensitive(value, ms);
   } catch {
     useUiStore.getState().toast(texts.failed(what));
+    return;
+  }
+  // locked while the copy was on its way: the lock's wipe ran before it landed, so wipe now
+  if (!isUnlocked()) {
+    await clipboard.clearSensitive().catch(() => undefined);
     return;
   }
   useUiStore.getState().toast(texts.copied(what, ms / 1000));
