@@ -34,6 +34,27 @@ function fakePort(answer: (m: Message) => unknown | undefined) {
 }
 
 const ok = (m: Message, data: unknown) => ({ v: 1, id: m.id, ok: true, data });
+const GEN = {
+  length: 20,
+  lower: true,
+  upper: true,
+  digits: true,
+  symbols: true,
+  avoidAmbiguous: false,
+};
+/** A valid answer per operation, as the app sends it. */
+const VALID: Record<string, unknown> = {
+  genParams: GEN,
+  match: {
+    entries: [
+      { id: 'e1', title: 'Shop', username: 'a', url: 'https://example.com', hasTotp: false },
+    ],
+  },
+  secret: { value: 'v' },
+  create: { id: 'n1' },
+  compare: { same: false },
+  update: { ok: true },
+};
 const err = (m: Message, error: string) => ({ v: 1, id: m.id, ok: false, error });
 
 let locked: boolean;
@@ -49,7 +70,7 @@ beforeEach(() => {
     }
     if (m.op === 'status') return ok(m, { state: locked ? 'locked' : 'unlocked' });
     if (locked) return err(m, 'locked');
-    return ok(m, { echoed: m.op });
+    return ok(m, VALID[m.op]);
   };
 });
 afterEach(() => vi.useRealTimers());
@@ -126,7 +147,7 @@ describe('calls', () => {
     const { client } = make();
     expect(await client.call('match', { pageOrigin: 'https://example.com' })).toEqual({
       ok: true,
-      data: { echoed: 'match' },
+      data: VALID.match,
     });
   });
   it('does not call without a session while locked, and sends no request body', async () => {
@@ -160,7 +181,7 @@ describe('calls', () => {
       }
       return app(m);
     });
-    expect(await client.call('genParams', {})).toEqual({ ok: true, data: { echoed: 'genParams' } });
+    expect(await client.call('genParams', {})).toEqual({ ok: true, data: GEN });
     expect(port.sent.filter((m) => m.op === 'hello')).toHaveLength(2);
   });
   it('passes error codes through', async () => {
@@ -197,6 +218,40 @@ describe('untrusted answers', () => {
     port.push(null);
     await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS + 1);
     expect(await promise).toEqual({ state: 'rejected' }); // timed out: no state was granted
+  });
+  it.each([
+    ['match', { entries: [{ id: 'e1', title: 'x' }] }],
+    ['match', { entries: [], extra: 1 }],
+    ['secret', { value: 42 }],
+    ['secret', { value: 'v', username: 'leak' }],
+    ['compare', { same: 'yes' }],
+    ['create', {}],
+    ['update', { ok: false }],
+    ['genParams', { ...GEN, length: 4 }],
+    ['genParams', null],
+  ] as const)(
+    'a %s answer that is not of its reply schema is bad-reply, never data',
+    async (op, data) => {
+      const { client } = make((m) => (m.op === op ? ok(m, data) : app(m)));
+      expect(await client.call(op, {})).toEqual({ ok: false, error: 'bad-reply' });
+    },
+  );
+  it('checks the data against the operation that was sent, not one the reply names', async () => {
+    // A `secret` answer to a `match` request does not pass as entries.
+    const { client } = make((m) => (m.op === 'match' ? ok(m, VALID.secret) : app(m)));
+    expect(await client.call('match', { pageOrigin: 'https://example.com' })).toEqual({
+      ok: false,
+      error: 'bad-reply',
+    });
+  });
+  it('a malformed hello is no session', async () => {
+    const { client } = make((m) => ok(m, { state: 'unlocked', session: 7 }));
+    expect(await client.connectState()).toEqual({ state: 'rejected' });
+    expect(client.hasSession()).toBe(false);
+  });
+  it('a pairing code that is not six digits is not shown', async () => {
+    const { client } = make((m) => ok(m, { state: 'pairing', pairCode: '<b>1</b>' }));
+    expect(await client.connectState()).toEqual({ state: 'rejected' });
   });
   it('times out instead of waiting forever', async () => {
     vi.useFakeTimers();
