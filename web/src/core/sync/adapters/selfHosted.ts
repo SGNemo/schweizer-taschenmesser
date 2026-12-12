@@ -151,8 +151,12 @@ export class SelfHostedAdapter implements SyncAdapter {
       // The server has a vault and refused plain values: this device has no key for it.
       if (body?.error === 'missing-enc') throw new SyncError('no-key');
       // An op outside the schema, a value over the limit (`value-too-large`), a body over the
-      // server's or a proxy's size limit: the same request fails again unchanged.
-      if (refusable) throw new SyncError('refused', body?.error ?? `HTTP ${res.status}`);
+      // server's or a proxy's size limit: the same request fails again unchanged. A 413 is about
+      // size whoever sends it (a proxy answers without our JSON), so it names the value.
+      if (refusable) {
+        const reason = res.status === 413 ? 'value-too-large' : (body?.error ?? 'HTTP 400');
+        throw new SyncError('refused', reason);
+      }
     }
     if (!res.ok && !okStatuses.includes(res.status))
       throw new SyncError('server', `HTTP ${res.status}`);

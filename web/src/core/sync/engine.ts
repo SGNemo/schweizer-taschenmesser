@@ -24,7 +24,10 @@ export interface SyncResult {
   pushed: number;
   /** Ops dropped because they were not valid ciphertext or stamped too far in the future. */
   rejected: number;
-  /** Records set aside because the store refuses them for good (see `StorageAdapter.quarantine`). */
+  /**
+   * Records set aside (again) in this run because the store refuses them (see
+   * `StorageAdapter.quarantine`); a released record that is refused again counts too.
+   */
   quarantined: number;
   /** The remote was new, reset or replaced: everything local was queued for upload. */
   fullUpload: boolean;
@@ -208,7 +211,12 @@ const recordKey = (r: { collection: string; id: string }) => `${r.collection}\u0
  *    push fails as `refused` and nothing is set aside. A hub that took some slices of a request and
  *    refused a later one counts as having taken nothing: the conservative side.
  *  - Set-aside records get one more try at every app start (`releaseQuarantine`, entries marked
- *    `retry`), so a limit raised meanwhile lets them through; refused again, they go back aside.
+ *    `retry`), so a limit raised meanwhile lets them through; refused again, they go back aside
+ *    without an error, even from a store that now refuses everything (the next fresh write shows it).
+ *  - Known gaps, kept on purpose: a record too large for one request alone is split (`chunkOps`); if
+ *    an early part goes through and a later one is refused, the store keeps the fields it got. A
+ *    deleted record whose own tombstone breaks the limits (an id over 128, which neither `createRepo`
+ *    nor a backup writes) keeps its outbox row, so trash and tombstone compaction wait for it.
  */
 async function pushAll(deps: EngineDeps, result: SyncResult): Promise<void> {
   const { storage, adapter, key } = deps;
