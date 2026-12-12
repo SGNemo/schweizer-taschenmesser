@@ -400,6 +400,7 @@ export function syncNow(deps: SyncServiceDeps = defaultDeps()): Promise<void> {
         encrypted: false,
         error: undefined,
         pending: 0,
+        quarantined: 0,
         failures: 0,
         retryAt: undefined,
         errorAt: undefined,
@@ -434,6 +435,7 @@ export function syncNow(deps: SyncServiceDeps = defaultDeps()): Promise<void> {
           rejected: result.rejected,
         },
         pending: await deps.storage.pendingCount(),
+        quarantined: await deps.storage.quarantinedCount(),
       });
     } catch (e) {
       const code = e instanceof SyncError ? e.code : 'unknown';
@@ -442,13 +444,19 @@ export function syncNow(deps: SyncServiceDeps = defaultDeps()): Promise<void> {
       const failures = useSyncStatus.getState().failures + 1;
       // A missing token heals only where the OS keystore answers; on a start without it, it cannot.
       const retry = RETRYABLE.has(code) && (code !== 'token-missing' || tokenInKeystore());
+      // The counts are a nicety: a failing read (database closed meanwhile) must not leave the
+      // status at "syncing" with the error unreported.
+      const counts = await Promise.all([
+        deps.storage.pendingCount(),
+        deps.storage.quarantinedCount(),
+      ]).catch(() => undefined);
       status.set({
         phase: 'error',
         error: code,
         errorAt: at,
         failures,
         retryAt: retry ? at + backoffMs(failures) : undefined,
-        pending: await deps.storage.pendingCount(),
+        ...(counts ? { pending: counts[0], quarantined: counts[1] } : {}),
       });
     }
   });
@@ -468,6 +476,7 @@ export async function restoreSyncStatus(deps: SyncServiceDeps = defaultDeps()): 
           ...statusLabel(config),
           lastSyncAt: last,
           pending: await deps.storage.pendingCount(),
+          quarantined: await deps.storage.quarantinedCount(),
         }
       : {
           phase: 'off',
@@ -524,7 +533,12 @@ export function startSync(deps: SyncServiceDeps = defaultDeps()): () => void {
     if (document.visibilityState === 'visible') tick(true);
   };
 
-  void restoreSyncStatus(deps)
+  // Records set aside last time get one more try per start: the store's limit may have been raised.
+  void deps.storage
+    .releaseQuarantine()
+    // a failed release only costs the retry, never the start round
+    .catch(() => undefined)
+    .then(() => restoreSyncStatus(deps))
     .then(() => tick(true))
     .catch(ignoreClosedDatabase);
   const interval = setInterval(() => tick(), INTERVAL_MS);
@@ -749,6 +763,7 @@ export async function disconnect(deps: SyncServiceDeps = defaultDeps()): Promise
     encrypted: false,
     error: undefined,
     pending: 0,
+    quarantined: 0,
     failures: 0,
     retryAt: undefined,
     errorAt: undefined,

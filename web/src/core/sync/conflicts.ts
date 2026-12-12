@@ -67,7 +67,7 @@ export async function restoreConflict(
   const stamp = record._f[row.field];
   if (stamp) clock.receive(stamp);
   const storage = new DexieStorageAdapter(database, tableNames);
-  await storage.applyRemote(
+  const { applied } = await storage.applyRemote(
     [
       {
         collection: row.collection,
@@ -79,6 +79,9 @@ export async function restoreConflict(
     ],
     { markDirty: true },
   );
+  // `mergeOps` ignores what it may not write (a reserved field, a `deletedAt` that is no number): then
+  // nothing was restored and the entry stays open.
+  if (applied === 0) return 'not-restorable';
   await table(database).update(id, { status: 'restored' });
   return 'restored';
 }

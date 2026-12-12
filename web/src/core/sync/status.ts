@@ -15,6 +15,8 @@ export interface SyncStatusState {
   error?: SyncErrorCode | 'unknown';
   /** Local records waiting to be pushed. */
   pending: number;
+  /** Local records the store refuses for good (too large): set aside until they are edited again. */
+  quarantined: number;
   /** What the last successful cycle did. */
   lastResult?: { pulled: number; applied: number; pushed: number; rejected: number };
   /** Received changes that could not be decrypted and were dropped (summed since start). */
@@ -40,6 +42,7 @@ export const useSyncStatus = create<SyncStatusState>((set) => ({
   phase: 'off',
   encrypted: false,
   pending: 0,
+  quarantined: 0,
   rejected: 0,
   failures: 0,
   set: (patch) => set(patch),

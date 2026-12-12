@@ -501,14 +501,17 @@ describe('parseBackup: size cap and damaged rows', () => {
         good,
         { ...good, id: 'b', updatedAt: 'yesterday' },
         { ...good, id: 'c', deviceId: 5 },
-        { ...good, id: 'x'.repeat(201) },
+        // beyond the sync store's id bound (128): could never be uploaded
+        { ...good, id: 'x'.repeat(129) },
         { ...good, id: 'd', createdAt: Number.NaN },
+        // exactly at the bound: kept
+        { ...good, id: 'y'.repeat(128) },
       ]),
     );
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.skippedRows).toBe(4);
-    expect(result.backup.tables.example_entry!.map((r) => r.id)).toEqual(['a']);
+    expect(result.backup.tables.example_entry!.map((r) => r.id)).toEqual(['a', 'y'.repeat(128)]);
   });
 
   it('still refuses the whole file when a row has no usable id, tombstone or stamps', () => {

@@ -5,6 +5,8 @@ export interface OutboxEntry {
   id: string;
   /** Write counter of the record when the ops were read. */
   rev: number;
+  /** Set aside before and released for one more try (`releaseQuarantine`); refused again, it goes back. */
+  retry?: true;
 }
 
 export interface OutboxBatch {
@@ -32,6 +34,20 @@ export interface StorageAdapter {
   readOutbox(maxRecords: number): Promise<OutboxBatch>;
   /** Clears entries that did not change again since they were read. */
   acknowledge(entries: OutboxEntry[]): Promise<void>;
+  /**
+   * Sets entries aside that the store refuses for good (too large, outside its limits): `readOutbox`
+   * and `pendingCount` skip them, so they no longer hold back the rest. Like `acknowledge`, only
+   * entries that did not change again since they were read; the next local write of the record
+   * queues it anew (and it is tried again).
+   */
+  quarantine(entries: OutboxEntry[]): Promise<void>;
+  /** Records set aside by `quarantine` and not written since (released ones included until sent). */
+  quarantinedCount(): Promise<number>;
+  /**
+   * Gives every set-aside record one more try (once per app start: a store's limit may have been
+   * raised): `readOutbox` returns them again, marked `retry`; `pendingCount` still leaves them out.
+   */
+  releaseQuarantine(): Promise<void>;
   /** Merges remote ops (greatest HLC per field wins). `markDirty` queues touched records for pushing. */
   applyRemote(
     ops: FieldOp[],
@@ -43,6 +59,7 @@ export interface StorageAdapter {
   ): Promise<ApplyResult>;
   /** Queues every synced record, e.g. for the first upload to a new server. */
   markAllDirty(): Promise<void>;
+  /** Records waiting to be pushed (not those set aside by `quarantine`). */
   pendingCount(): Promise<number>;
   getCursor(): Promise<number>;
   setCursor(cursor: number): Promise<void>;

@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import { HLC_RE } from '@/core/db/hlc';
 import { getPlatform } from '@/core/platform';
+import { COLLECTION_RE, MAX_FIELD_LENGTH, MAX_ID_LENGTH } from '../limits';
 import {
   SyncError,
   type DeviceInfo,
@@ -29,13 +31,10 @@ const REQUEST_TIMEOUT_MS = 30_000;
 const epochSchema = z.string().min(1).max(64);
 
 const fieldOpSchema = z.object({
-  collection: z
-    .string()
-    .max(128)
-    .regex(/^[A-Za-z_][A-Za-z0-9_]{0,63}$/),
-  id: z.string().min(1).max(128),
-  field: z.string().min(1).max(64),
-  hlc: z.string().regex(/^\d{13}-\d{4}-[a-z0-9]{1,32}$/),
+  collection: z.string().regex(COLLECTION_RE),
+  id: z.string().min(1).max(MAX_ID_LENGTH),
+  field: z.string().min(1).max(MAX_FIELD_LENGTH),
+  hlc: z.string().regex(HLC_RE),
   value: z.unknown(),
 });
 
@@ -124,6 +123,8 @@ export class SelfHostedAdapter implements SyncAdapter {
     path: string,
     init: RequestInit = {},
     okStatuses: number[] = [],
+    /** Push only: a 400/413 for the request's content is `refused` (sending it again cannot help). */
+    refusable = false,
   ): Promise<Response> {
     let res: Response;
     try {
@@ -144,11 +145,23 @@ export class SelfHostedAdapter implements SyncAdapter {
       throw new SyncError(body?.error === 'revoked' ? 'revoked' : 'unauthorized');
     }
     if (res.status === 429) throw new SyncError('rate-limited');
-    if (res.status === 400) {
+    if (res.status === 400 || res.status === 413) {
       const body = (await res.json().catch(() => undefined)) as { error?: string } | undefined;
       if (body?.error === 'hlc-drift') throw new SyncError('clock');
       // The server has a vault and refused plain values: this device has no key for it.
       if (body?.error === 'missing-enc') throw new SyncError('no-key');
+      // An op outside the schema, a value over the limit (`value-too-large`), a body over the
+      // server's or a proxy's size limit: the same request fails again unchanged. A 413 other than
+      // the server's `value-too-large` (a proxy answers without our JSON) is `body-too-large`.
+      if (refusable) {
+        const reason =
+          res.status === 413
+            ? body?.error === 'value-too-large'
+              ? 'value-too-large'
+              : 'body-too-large'
+            : (body?.error ?? 'HTTP 400');
+        throw new SyncError('refused', reason);
+      }
     }
     if (!res.ok && !okStatuses.includes(res.status))
       throw new SyncError('server', `HTTP ${res.status}`);
@@ -168,7 +181,12 @@ export class SelfHostedAdapter implements SyncAdapter {
   }
 
   async push(ops: FieldOp[]): Promise<{ epoch: string }> {
-    const res = await this.request('/v1/push', { method: 'POST', body: JSON.stringify({ ops }) });
+    const res = await this.request(
+      '/v1/push',
+      { method: 'POST', body: JSON.stringify({ ops }) },
+      [],
+      true,
+    );
     return { epoch: (await parseBody(res, epochOnlySchema)).epoch };
   }
 
