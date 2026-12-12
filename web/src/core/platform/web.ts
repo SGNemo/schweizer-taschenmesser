@@ -116,8 +116,13 @@ export function sensitiveClipboard(
   let pending: string | undefined;
   const hasWindow = typeof window !== 'undefined';
   // A reload or closing the page kills the timer: wipe on the way out instead (best effort, the page may be gone
-  // before the clipboard answers). Not on a mere switch to another app – that is where the secret gets pasted.
-  const onPageHide = () => void clearIfUnchanged();
+  // before the clipboard answers). A switch to another app does not wipe here (a background lock of the vault does).
+  const wipeNow = () => void clearIfUnchanged();
+  const watch = (events: readonly ('pagehide' | 'focus')[]) => {
+    if (!hasWindow) return;
+    for (const type of ['pagehide', 'focus'] as const) window.removeEventListener(type, wipeNow);
+    for (const type of events) window.addEventListener(type, wipeNow);
+  };
 
   /** Wipes only our own value: never something the user copied in the meantime; if we cannot tell, wipe. */
   async function clearIfUnchanged(): Promise<void> {
@@ -125,7 +130,7 @@ export function sensitiveClipboard(
     clearTimeout(timer);
     timer = undefined;
     pending = undefined;
-    if (hasWindow) window.removeEventListener('pagehide', onPageHide);
+    watch([]);
     if (text === undefined) return;
     try {
       const current = await io.read().catch(() => text);
@@ -133,18 +138,23 @@ export function sensitiveClipboard(
       // cleared, or replaced by the user: Nemo's secret is no longer on the clipboard
       if (opts.mark) writeSecretMark(null);
     } catch {
-      // Clipboard access can be denied (page not focused); nothing more we can do.
+      // Clipboard access denied (a hidden or unfocused page, e.g. a lock in the background): keep it as ours and try
+      // again when the page has the focus back – unless a newer copy took over meanwhile.
+      if (pending === undefined) {
+        pending = text;
+        watch(['pagehide', 'focus']);
+      }
     }
   }
 
   return {
     async writeSensitive(text, clearAfterMs) {
+      await io.write(text); // a refused write keeps the previous secret's timer
       clearTimeout(timer);
-      await io.write(text);
       pending = text;
       if (opts.mark) writeSecretMark(now());
       timer = setTimeout(() => void clearIfUnchanged(), clearAfterMs);
-      if (hasWindow) window.addEventListener('pagehide', onPageHide);
+      watch(['pagehide']);
     },
     clearSensitive: clearIfUnchanged,
     isOwnSensitive(text, marked) {

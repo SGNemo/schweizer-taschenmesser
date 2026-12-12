@@ -82,8 +82,7 @@ export const tSecurity = defineBundle(
         seconds < 60
           ? `${what} kopiert – wird nach ${seconds} s aus der Zwischenablage gelöscht.`
           : `${what} kopiert – wird nach ${seconds / 60} min aus der Zwischenablage gelöscht.`,
-      failed: (what: string) =>
-        `${what} konnte nicht kopiert werden – die Zwischenablage ist gerade nicht erreichbar.`,
+      failed: (what: string) => `${what} ließ sich nicht kopieren – bitte noch einmal versuchen.`,
     },
   },
   {
@@ -161,8 +160,7 @@ export const tSecurity = defineBundle(
           seconds < 60
             ? `${what} copied – cleared from the clipboard after ${seconds} s.`
             : `${what} copied – cleared from the clipboard after ${seconds / 60} min.`,
-        failed: (what: string) =>
-          `${what} could not be copied – the clipboard is not available right now.`,
+        failed: (what: string) => `${what} couldn’t be copied – please try again.`,
       },
     },
   },

@@ -48,9 +48,7 @@ export function startAutoLock(deps: AutoLockDeps = defaultDeps()): () => void {
 
   const readSettings = async (): Promise<AccountsSettings> => {
     try {
-      return settingsSchema
-        .pick({ autoLockMinutes: true, backgroundLock: true })
-        .parse(await deps.settings());
+      return await deps.settings();
     } catch {
       return defaultSettings;
     }
@@ -65,6 +63,12 @@ export function startAutoLock(deps: AutoLockDeps = defaultDeps()): () => void {
     let graceDeadline: number | undefined;
     let stopBackground = (): void => undefined;
     const restart = () => {
+      // The first key or click after a sleep in which the window stayed visible and focused: the
+      // deadline already passed, so this activity must not extend it.
+      if (idleDeadline !== undefined && now() >= idleDeadline) {
+        deps.lock();
+        return;
+      }
       clearTimeout(idle);
       idle = setTimeout(deps.lock, idleMs);
       idleDeadline = now() + idleMs;

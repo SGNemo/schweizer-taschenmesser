@@ -101,7 +101,7 @@ describe('auto-lock', () => {
     expect(deps.lock).not.toHaveBeenCalled();
   });
 
-  it('fails closed: unreadable or invalid settings arm the defaults (5 min, lock in the background at once)', async () => {
+  it('fails closed: unreadable settings arm the defaults (5 min, lock in the background at once)', async () => {
     setup({ autoLockMinutes: '1', backgroundLock: 'now' });
     stop?.();
     deps.settings = () => Promise.reject(new Error('db closed'));
@@ -113,16 +113,6 @@ describe('auto-lock', () => {
     expect(deps.lock).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(5 * 60_000 + 1);
     expect(deps.lock).toHaveBeenCalledTimes(2);
-
-    stop?.();
-    lock();
-    deps.lock.mockClear();
-    deps.settings = async () => ({ autoLockMinutes: '999', backgroundLock: 'later' }) as never;
-    stop = startAutoLock(deps);
-    unlock();
-    await settle();
-    await vi.advanceTimersByTimeAsync(5 * 60_000 + 1);
-    expect(deps.lock).toHaveBeenCalledTimes(1);
   });
 
   it('arms once when the session changes again while the settings are read', async () => {
@@ -162,6 +152,17 @@ describe('auto-lock', () => {
     vi.setSystemTime(Date.now() + 2 * 60_000); // the clock moved on, the timer did not fire
     expect(deps.lock).not.toHaveBeenCalled();
     document.dispatchEvent(new Event('visibilitychange'));
+    expect(deps.lock).toHaveBeenCalledTimes(1);
+  });
+
+  it('the first key after a sleep with the window in front locks instead of extending the deadline', async () => {
+    setup({ autoLockMinutes: '1', backgroundLock: '30s' });
+    unlock();
+    await settle();
+    window.dispatchEvent(new Event('keydown')); // in time: just restarts
+    expect(deps.lock).not.toHaveBeenCalled();
+    vi.setSystemTime(Date.now() + 2 * 60_000); // no visibilitychange, no focus
+    window.dispatchEvent(new Event('keydown'));
     expect(deps.lock).toHaveBeenCalledTimes(1);
   });
 

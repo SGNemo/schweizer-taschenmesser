@@ -203,4 +203,41 @@ describe('sensitive clipboard', () => {
     await vi.advanceTimersByTimeAsync(31_000);
     expect(state.cleared).toBe(1);
   });
+
+  it('a refused write keeps the timer of the secret already on the clipboard', async () => {
+    vi.useFakeTimers();
+    const { state, io } = fakeClipboard();
+    let refuse = false;
+    const clip = sensitiveClipboard({
+      ...io,
+      write: async (t) => (refuse ? Promise.reject(new Error('not focused')) : io.write(t)),
+    });
+    await clip.writeSensitive('first', 30_000);
+    refuse = true;
+    await expect(clip.writeSensitive('second', 30_000)).rejects.toThrow();
+    await vi.advanceTimersByTimeAsync(31_000);
+    expect(state.text).toBe('');
+    expect(state.cleared).toBe(1);
+  });
+
+  it('a wipe refused in the background is tried again when the page gets the focus back', async () => {
+    vi.useFakeTimers();
+    const { state, io } = fakeClipboard();
+    let refuse = true;
+    const clip = sensitiveClipboard({
+      ...io,
+      clear: async () => (refuse ? Promise.reject(new Error('not focused')) : io.clear()),
+    });
+    await clip.writeSensitive('secret', 30_000);
+    await clip.clearSensitive(); // e.g. the vault locked while the page was hidden
+    expect(state.text).toBe('secret');
+    expect(clip.isOwnSensitive('secret', false)).toBe(true);
+    refuse = false;
+    window.dispatchEvent(new Event('focus'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(state.text).toBe('');
+    window.dispatchEvent(new Event('focus')); // done: no further wipes
+    await vi.advanceTimersByTimeAsync(0);
+    expect(state.cleared).toBe(1);
+  });
 });

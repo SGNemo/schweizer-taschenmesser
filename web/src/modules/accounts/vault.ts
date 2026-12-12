@@ -144,13 +144,9 @@ export function unlockWithDek(header: KeychainHeader, dek: CryptoKey): void {
  */
 export function lockVault(): void {
   setSession({ status: 'locked' });
-  try {
-    void getPlatform()
-      .clipboard.clearSensitive()
-      .catch(() => undefined);
-  } catch {
-    // no clipboard on this platform: nothing to wipe
-  }
+  void getPlatform()
+    .clipboard.clearSensitive()
+    .catch(() => undefined);
 }
 
 function requireSession(): UnlockedSession {

@@ -2,6 +2,6 @@
 type: fixed
 area: accounts
 breaking: false
-de: Der Tresor sperrt zuverlässiger – auch nach Ruhezustand und beim Passwortwechsel; Sperren und Neuladen leeren die Zwischenablage, gescheitertes Kopieren wird gemeldet.
-en: The vault locks more reliably – also after sleep and during a password change; locking and reloading clear the clipboard, and a failed copy is reported.
+de: Der Tresor sperrt zuverlässiger, auch nach dem Ruhezustand und beim Passwortwechsel; Neuladen löscht ein kopiertes Passwort, und klappt Kopieren nicht, erscheint ein Hinweis.
+en: The vault locks more reliably, also after sleep and during a password change; reloading clears a copied password, and a failed copy shows a notice.
 ---
