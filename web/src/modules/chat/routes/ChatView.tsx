@@ -26,7 +26,7 @@ import { ThreadView } from '../components/ThreadView';
 import { chatKeyAction } from '../keys';
 import { contextModules } from '../context';
 import { agentDefaults, threadUsage, expiredThreads, searchThreads, sortThreads } from '../logic';
-import { engineOf, hasLocalRuntime } from '../profile';
+import { engineOf } from '../profile';
 import { messageRepo, threadRepo } from '../repo';
 import { settings } from '../settings';
 import styles from '../chat.module.css';
@@ -56,8 +56,6 @@ export default function ChatPage() {
   }, []);
   const states = useModuleStates();
   const navigate = useNavigate();
-  /** The playground (roles) needs the built-in engine: PC app only. */
-  const localRuntime = useLiveQuery(() => hasLocalRuntime(), []);
   /** The chat a module just opened with its data attached: its composer starts prefilled, „Daten anhängen“ on. */
   const [attached, setAttached] = useState<string>();
   const selected = params.get('t');
@@ -287,15 +285,6 @@ export default function ChatPage() {
               checked: archived,
               onSelect: () => setArchived(!archived),
             },
-            ...(localRuntime
-              ? [
-                  {
-                    id: 'playground',
-                    label: t.chat.meta.profiles,
-                    onSelect: () => void navigate('/chat/playground'),
-                  },
-                ]
-              : []),
             {
               id: 'training',
               label: tAi.training.open,
@@ -304,6 +293,23 @@ export default function ChatPage() {
           ]}
         />
       </PageHeader>
+      {/* Models and playground in plain sight (not in „⋯“), under the head: the head holds only the action and „⋯“
+          (Identity 4.0). The playground page explains itself where it cannot run. */}
+      {setupRead ? (
+        <div className={styles.tools} data-testid="chat-tools">
+          <Button onClick={() => void navigate('/chat/models')} data-testid="chat-open-models">
+            <Icon name="cpu" size={18} />
+            {tChat.playground.headerModels}
+          </Button>
+          <Button
+            onClick={() => void navigate('/chat/playground')}
+            data-testid="chat-open-playground"
+          >
+            <Icon name="play" size={18} />
+            {tChat.playground.headerPlayground}
+          </Button>
+        </div>
+      ) : null}
       {setupRead && needsSetup ? (
         <>
           <SetupEmpty setup={setup} />

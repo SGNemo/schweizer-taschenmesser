@@ -3,6 +3,12 @@
   gap: var(--space-4);
 }
 /* Under the set-up empty state: the chats that exist, under a small group heading. */
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
 .layout[data-after-hint] {
   margin-top: var(--space-4);
 }

@@ -4174,7 +4174,7 @@ export const de = {
       route: 'KI-Chat',
       widget: 'KI-Chat',
       quickAdd: 'Neuer Chat',
-      profiles: 'Rollen',
+      profiles: 'Playground',
     },
     engineLocal: 'Lokales Modell',
     engineRouter: 'Meine Anbieter',

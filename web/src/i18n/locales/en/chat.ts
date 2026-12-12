@@ -9,7 +9,7 @@ export const chat: Strings['chat'] & ChatStrings = {
     route: 'AI chat',
     widget: 'AI chat',
     quickAdd: 'New chat',
-    profiles: 'Roles',
+    profiles: 'Playground',
   },
   title: 'AI chat',
   newChat: 'New chat',
@@ -68,9 +68,11 @@ export const chat: Strings['chat'] & ChatStrings = {
     modelsLocked: 'This chat uses a role. For another model, start a new chat.',
   },
   playground: {
-    title: 'Roles',
+    title: 'Playground',
+    headerModels: 'Models',
+    headerPlayground: 'Playground',
     newTitle: 'New role',
-    lead: 'A role changes the tone and form of the answers, not what the model knows.',
+    lead: 'Create roles for the built-in model here and try them out. A role changes the tone and form of the answers, not what the model knows.',
     back: 'To the chat',
     backToList: 'All roles',
     newProfile: 'New role',
@@ -78,7 +80,8 @@ export const chat: Strings['chat'] & ChatStrings = {
     empty: 'No role yet. With a role, the built-in model answers in your tone.',
     rowMeta: (model: string, examples: number, preset: string) =>
       `${model} · ${examples === 1 ? '1 example' : `${examples} examples`} · ${preset}`,
-    noRuntime: 'Roles run in the PC app. That’s where you create and try them.',
+    noRuntime:
+      'The playground runs with the built-in model of the PC app. That’s where you create roles and try them out.',
     notFound: 'This role isn’t on this PC.',
     tabs: 'View',
     tabSetup: 'Set up',

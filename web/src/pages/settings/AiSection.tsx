@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router';
 import { clearAiCache } from '@/core/ai/cache';
 import {
   addProvider,
@@ -490,6 +491,7 @@ export function AiSection() {
   const [pick, setPick] = useState<PresetId | undefined>();
   const s = t.ai.settings;
   const c = tSettingsConnect.use().ai;
+  const navigate = useNavigate();
 
   // The tab waits for the stored config and counts (`TabBody`): read after it was shown, the usage block pushed the
   // sections below down (layout shift up to 0.05 on Einstellungen → KI).
@@ -578,6 +580,22 @@ export function AiSection() {
           <p className={styles.muted}>
             <Icon name="lock" size={16} /> {s.privacy}
           </p>
+        </Step>
+        {/* Models and playground one click away from the providers, not only via „Lokales Modell“ or the chat's head. */}
+        <Step title={c.stepTry} hint={c.stepTryHint}>
+          <Actions>
+            <Button onClick={() => void navigate('/models')} data-testid="ai-open-models">
+              <Icon name="cpu" size={18} />
+              {c.openModels}
+            </Button>
+            <Button
+              onClick={() => void navigate('/chat/playground')}
+              data-testid="ai-open-playground"
+            >
+              <Icon name="play" size={18} />
+              {c.openPlayground}
+            </Button>
+          </Actions>
         </Step>
         <UsageBlock rows={rows} />
       </div>
