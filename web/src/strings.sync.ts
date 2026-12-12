@@ -73,6 +73,17 @@ export const deSync = {
     'Das Gerät kann danach nicht mehr synchronisieren. Bereits gesendete Daten bleiben auf dem Server. Zum erneuten Verbinden braucht das Gerät das Server-Token.',
   deviceLocked: 'Gerät gesperrt.',
   deviceLockFailed: 'Das Gerät konnte nicht gesperrt werden.',
+  deviceRestore: 'Wieder zulassen',
+  deviceRestoreTitle: (name: string) => `„${name}“ wieder zulassen?`,
+  deviceRestoreText:
+    'Das Gerät kann danach wieder synchronisieren, mit seinem bisherigen Zugang. Lass es nur wieder zu, wenn du es selbst in der Hand hast. Dafür brauchst du das Server-Token; es wird nicht gespeichert.',
+  deviceRestoreToken: 'Server-Token',
+  deviceRestored: 'Gerät wieder zugelassen.',
+  deviceRestoreWrongToken:
+    'Das ist nicht das Server-Token. Nur das Server-Token kann ein Gerät wieder zulassen.',
+  deviceRestoreUnsupported:
+    'Dieser Server kann gesperrte Geräte nicht wieder zulassen. Aktualisiere den Server.',
+  deviceRestoreFailed: 'Das Gerät konnte nicht wieder zugelassen werden.',
   deviceId: (id: string) => `Geräte-ID: ${id}`,
   rotateToken: 'Token dieses Geräts erneuern',
   rotated: 'Token erneuert.',

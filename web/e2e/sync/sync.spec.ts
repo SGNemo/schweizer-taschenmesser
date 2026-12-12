@@ -525,6 +525,19 @@ test.describe('devices and conflicts', () => {
     await expect(b.page.getByTestId('sync-status')).toContainText('Fehler');
     await expect(b.page.getByRole('alert')).toContainText('gesperrt');
 
+    // The lock can be undone with the server token; the phone then syncs again as before.
+    await phone.getByRole('button', { name: 'Wieder zulassen' }).click();
+    const restore = a.page.getByRole('dialog', { name: /„Handy“ wieder zulassen\?/ });
+    await restore.getByLabel('Server-Token').fill('not-the-server-token');
+    await restore.getByRole('button', { name: 'Wieder zulassen' }).click();
+    await expect(restore.getByRole('alert')).toContainText('nicht das Server-Token');
+    await restore.getByLabel('Server-Token').fill(TOKEN);
+    await restore.getByRole('button', { name: 'Wieder zulassen' }).click();
+    await expect(restore).toBeHidden();
+    await expect(phone).not.toContainText('Gesperrt am');
+    await b.page.getByRole('button', { name: 'Jetzt synchronisieren' }).click();
+    await expect(b.page.getByTestId('sync-status')).not.toContainText('Fehler');
+
     await a.context.close();
     await b.context.close();
   });

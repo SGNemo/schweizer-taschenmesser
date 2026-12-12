@@ -1,6 +1,12 @@
 import { formatTimestamp } from '@/core/i18n/format';
 import { useEffect, useState } from 'react';
-import { fetchDevices, lockDevice, rotateThisDeviceToken } from '@/core/sync/service';
+import {
+  fetchDevices,
+  lockDevice,
+  restoreDevice,
+  rotateThisDeviceToken,
+  type RestoreDeviceResult,
+} from '@/core/sync/service';
 import { useSyncStatus } from '@/core/sync/status';
 import { TOMBSTONE_RETENTION_MS } from '@/core/sync/tombstones';
 import type { DeviceInfo } from '@/core/sync/types';
@@ -8,10 +14,17 @@ import { now } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { tSync } from '@/strings.sync';
-import { Badge, Button, Dialog } from '@/ui';
+import { Badge, Button, Dialog, NoReadAid, TextField } from '@/ui';
 import styles from './settings.module.css';
 
 const formatWhen = (at: number) => formatTimestamp(new Date(at).getTime());
+
+const restoreError = (r: Exclude<RestoreDeviceResult, 'ok'>) =>
+  ({
+    'wrong-token': tSync.deviceRestoreWrongToken,
+    unsupported: tSync.deviceRestoreUnsupported,
+    failed: tSync.deviceRestoreFailed,
+  })[r];
 
 /** Devices registered on the sync server, with lock-out. Only shown while connected. */
 export function SyncDevices() {
@@ -20,6 +33,10 @@ export function SyncDevices() {
   const [devices, setDevices] = useState<DeviceInfo[] | null | undefined>();
   const [lock, setLock] = useState<DeviceInfo | undefined>();
   const [error, setError] = useState<string | undefined>();
+  const [restore, setRestore] = useState<DeviceInfo | undefined>();
+  const [sharedToken, setSharedToken] = useState('');
+  const [restoreFailure, setRestoreFailure] = useState<string | undefined>();
+  const [restoring, setRestoring] = useState(false);
   // The list is read again after every sync, so devices that joined or were locked elsewhere show up.
   const lastSyncAt = useSyncStatus((s) => s.lastSyncAt);
   const revoked = useSyncStatus((s) => s.error) === 'revoked';
@@ -47,6 +64,31 @@ export function SyncDevices() {
     const ok = await lockDevice(target.id).catch(() => false);
     if (ok) toast(tSync.deviceLocked);
     else setError(tSync.deviceLockFailed);
+    await reload();
+  }
+
+  function openRestore(d: DeviceInfo) {
+    setSharedToken('');
+    setRestoreFailure(undefined);
+    setRestore(d);
+  }
+
+  function closeRestore() {
+    setRestore(undefined);
+    setSharedToken('');
+  }
+
+  async function confirmRestore() {
+    if (!restore || !sharedToken.trim()) return;
+    setRestoring(true);
+    const result = await restoreDevice(restore.id, sharedToken).catch(() => 'failed' as const);
+    setRestoring(false);
+    if (result !== 'ok') {
+      setRestoreFailure(restoreError(result));
+      return;
+    }
+    closeRestore();
+    toast(tSync.deviceRestored);
     await reload();
   }
 
@@ -103,7 +145,11 @@ export function SyncDevices() {
                       <Button onClick={() => void rotate()}>{tSync.rotateToken}</Button>
                     ) : null}
                   </div>
-                ) : null}
+                ) : (
+                  <div className={styles.row}>
+                    <Button onClick={() => openRestore(d)}>{tSync.deviceRestore}</Button>
+                  </div>
+                )}
               </div>
             );
           })}
@@ -128,6 +174,39 @@ export function SyncDevices() {
         }
       >
         <p>{tSync.deviceLockText}</p>
+      </Dialog>
+      <Dialog
+        open={restore !== undefined}
+        onClose={closeRestore}
+        title={tSync.deviceRestoreTitle(restore?.name ?? '')}
+        footer={
+          <>
+            <Button onClick={closeRestore}>{t.actions.cancel}</Button>
+            <Button
+              variant="primary"
+              disabled={!sharedToken.trim() || restoring}
+              onClick={() => void confirmRestore()}
+            >
+              {tSync.deviceRestore}
+            </Button>
+          </>
+        }
+      >
+        <p>{tSync.deviceRestoreText}</p>
+        <NoReadAid>
+          <TextField
+            label={tSync.deviceRestoreToken}
+            type="password"
+            autoComplete="off"
+            value={sharedToken}
+            onChange={(e) => setSharedToken(e.target.value)}
+          />
+        </NoReadAid>
+        {restoreFailure ? (
+          <p role="alert" className={styles.error}>
+            {restoreFailure}
+          </p>
+        ) : null}
       </Dialog>
     </div>
   );

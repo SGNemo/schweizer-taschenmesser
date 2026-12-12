@@ -94,6 +94,8 @@ export interface RemoteServer extends SyncAdapter {
   rotateDevice?(id: string): Promise<{ token: string } | undefined>;
   listDevices?(): Promise<DeviceInfo[]>;
   revokeDevice?(id: string): Promise<boolean>;
+  /** Needs the shared token: `'forbidden'` for a device token, `false` for an unknown device. */
+  restoreDevice?(id: string): Promise<boolean | 'forbidden'>;
   status?(): Promise<ServerStatus>;
 }
 
@@ -707,9 +709,15 @@ export async function connect(
       const id = (await getDeviceContext(deps.database)).deviceId;
       const name = (params.deviceName ?? '').trim().slice(0, 64) || t.sync.defaultDeviceName;
       let issued = await remote.registerDevice({ id, name });
-      // Same device connecting again (e.g. after disconnecting): rotate instead of failing.
-      if (issued === 'exists' && remote.rotateDevice)
-        issued = (await remote.rotateDevice(id)) ?? issued;
+      // Same device connecting again (e.g. after disconnecting): rotate instead of failing. A locked
+      // device that connects with the shared token is allowed again first (that token may do it).
+      if (issued === 'exists' && remote.rotateDevice) {
+        let rotated = await remote.rotateDevice(id);
+        if (!rotated && server.features.includes('device-restore') && remote.restoreDevice) {
+          if ((await remote.restoreDevice(id)) === true) rotated = await remote.rotateDevice(id);
+        }
+        issued = rotated ?? issued;
+      }
       if (typeof issued === 'object') {
         token = issued.token;
         deviceId = id;
@@ -954,6 +962,32 @@ export async function lockDevice(
 ): Promise<boolean> {
   const c = await connectedRemote(deps);
   return c?.remote.revokeDevice ? c.remote.revokeDevice(id) : false;
+}
+
+export type RestoreDeviceResult = 'ok' | 'wrong-token' | 'unsupported' | 'failed';
+
+/**
+ * Undoes a lock-out: the device's own token works again. Only the shared server token may do it
+ * (devices keep only their own token, so the user types it here); it is used once and not stored.
+ */
+export async function restoreDevice(
+  id: string,
+  sharedToken: string,
+  deps: SyncServiceDeps = defaultDeps(),
+): Promise<RestoreDeviceResult> {
+  const config = await loadServerConfig(deps.database);
+  if (!config) return 'failed';
+  const remote = deps.remote(config.url, sharedToken.trim());
+  try {
+    const server = await remote.info?.();
+    if (!server?.features.includes('device-restore') || !remote.restoreDevice) return 'unsupported';
+    if (server.role !== 'admin') return 'wrong-token';
+    const done = await remote.restoreDevice(id);
+    return done === true ? 'ok' : done === 'forbidden' ? 'wrong-token' : 'failed';
+  } catch (e) {
+    const code = e instanceof SyncError ? e.code : undefined;
+    return code === 'unauthorized' || code === 'revoked' ? 'wrong-token' : 'failed';
+  }
 }
 
 /**

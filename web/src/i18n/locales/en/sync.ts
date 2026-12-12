@@ -76,6 +76,16 @@ export const sync: Strings['sync'] & SyncStrings = {
     'The device can no longer sync afterwards. Data it already sent stays on the server. To reconnect, the device needs the server token.',
   deviceLocked: 'Device blocked.',
   deviceLockFailed: 'The device couldn’t be blocked.',
+  deviceRestore: 'Allow again',
+  deviceRestoreTitle: (name: string) => `Allow “${name}” again?`,
+  deviceRestoreText:
+    'The device can sync again afterwards, with its previous access. Only allow it again if you have it in your hands. This needs the server token; it is not stored.',
+  deviceRestoreToken: 'Server token',
+  deviceRestored: 'Device allowed again.',
+  deviceRestoreWrongToken:
+    'That isn’t the server token. Only the server token can allow a device again.',
+  deviceRestoreUnsupported: 'This server can’t allow blocked devices again. Update the server.',
+  deviceRestoreFailed: 'The device couldn’t be allowed again.',
   deviceId: (id: string) => `Device ID: ${id}`,
   rotateToken: 'Renew this device’s token',
   rotated: 'Token renewed.',

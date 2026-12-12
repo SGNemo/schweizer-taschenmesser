@@ -238,6 +238,17 @@ export class SelfHostedAdapter implements SyncAdapter {
     return res.status !== 404;
   }
 
+  /** Lifts a lock-out (shared token only). `false`: unknown device; `'forbidden'`: a device token. */
+  async restoreDevice(id: string): Promise<boolean | 'forbidden'> {
+    const res = await this.request(
+      `/v1/devices/${encodeURIComponent(id)}/restore`,
+      { method: 'POST' },
+      [403, 404],
+    );
+    if (res.status === 403) return 'forbidden';
+    return res.status !== 404;
+  }
+
   async status(): Promise<ServerStatus> {
     return parseBody(await this.request('/v1/status'), serverStatusSchema);
   }
