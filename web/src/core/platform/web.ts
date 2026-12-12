@@ -116,9 +116,10 @@ export function sensitiveClipboard(
 ): SensitiveClipboard {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pending: string | undefined;
-  /** When the timer of the pending secret was due; a retry after it never wipes blind. */
+  /** Until when a wipe may go ahead without seeing the clipboard: always for a fresh copy, only until its own due time
+   *  for a retry (by then the user may well have copied something of their own). */
+  let blindUntil = Infinity;
   let dueAt = 0;
-  let retrying = false;
   const hasWindow = typeof window !== 'undefined';
   // A reload or closing the page kills the timer: wipe on the way out instead (best effort, the page may be gone
   // before the clipboard answers). A switch to another app does not wipe here (a background lock of the vault does).
@@ -135,17 +136,18 @@ export function sensitiveClipboard(
    */
   async function clearIfUnchanged(): Promise<void> {
     const text = pending;
-    const blind = !retrying || now() < dueAt;
+    const blind = now() < blindUntil;
     clearTimeout(timer);
     timer = undefined;
     pending = undefined;
-    retrying = false;
+    blindUntil = Infinity;
     watch([]);
     if (text === undefined) return;
     try {
-      const current = await io.read().catch(() => (blind ? text : UNKNOWN));
-      if (current === UNKNOWN) return; // cannot tell any more: leave the clipboard alone
-      if (current === undefined || current === text) await io.clear();
+      const current = await io.read().catch(() => UNKNOWN);
+      // cannot tell (a refused read, or a shell that reports it as empty) and past the due time: leave it alone
+      if (!blind && current !== text) return;
+      if (current === UNKNOWN || current === undefined || current === text) await io.clear();
       // cleared, or replaced by the user: Nemo's secret is no longer on the clipboard
       if (opts.mark) writeSecretMark(null);
     } catch {
@@ -153,7 +155,7 @@ export function sensitiveClipboard(
       // again when the page has the focus back – unless a newer copy took over meanwhile.
       if (pending === undefined) {
         pending = text;
-        retrying = true;
+        blindUntil = dueAt;
         watch(['pagehide', 'focus']);
       }
     }
@@ -164,7 +166,7 @@ export function sensitiveClipboard(
       await io.write(text); // a refused write keeps the previous secret's timer
       clearTimeout(timer);
       pending = text;
-      retrying = false;
+      blindUntil = Infinity;
       dueAt = now() + clearAfterMs;
       if (opts.mark) writeSecretMark(now());
       timer = setTimeout(() => void clearIfUnchanged(), clearAfterMs);

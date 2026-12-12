@@ -260,4 +260,23 @@ describe('sensitive clipboard', () => {
     expect(state.text).toBe('the user copied this elsewhere');
     expect(state.cleared).toBe(0);
   });
+
+  it('the same in the shell, whose read reports a refusal as an empty clipboard', async () => {
+    vi.useFakeTimers();
+    const { state, io } = fakeClipboard();
+    let refuse = true;
+    const clip = sensitiveClipboard({
+      ...io,
+      read: async () => undefined,
+      clear: async () => (refuse ? Promise.reject(new Error('refused')) : io.clear()),
+    });
+    await clip.writeSensitive('secret', 30_000);
+    await clip.clearSensitive();
+    state.text = 'an image the user copied';
+    refuse = false;
+    vi.setSystemTime(Date.now() + 60_000);
+    window.dispatchEvent(new Event('focus'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(state.cleared).toBe(0);
+  });
 });

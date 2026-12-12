@@ -162,12 +162,14 @@ describe('auto-lock', () => {
     window.dispatchEvent(new Event('keydown')); // in time: just restarts
     expect(deps.lock).not.toHaveBeenCalled();
     vi.setSystemTime(Date.now() + 2 * 60_000); // no visibilitychange, no focus
-    const stale = vi.fn(); // e.g. the copy shortcuts of the entry that is still on screen
-    document.addEventListener('keydown', stale);
+    // e.g. the copy shortcuts of the entry still on screen: they run after the lock (and are refused)
+    let locksSeenByUi = -1;
+    const ui = () => (locksSeenByUi = deps.lock.mock.calls.length);
+    document.addEventListener('keydown', ui);
     document.body.dispatchEvent(new Event('keydown', { bubbles: true }));
-    document.removeEventListener('keydown', stale);
+    document.removeEventListener('keydown', ui);
     expect(deps.lock).toHaveBeenCalledTimes(1);
-    expect(stale).not.toHaveBeenCalled();
+    expect(locksSeenByUi).toBe(1);
   });
 
   it('checks the deadlines on focus too, and keeps the vault open while they are ahead', async () => {

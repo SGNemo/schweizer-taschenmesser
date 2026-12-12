@@ -63,12 +63,11 @@ export function startAutoLock(deps: AutoLockDeps = defaultDeps()): () => void {
     let graceDeadline: number | undefined;
     let stopBackground = (): void => undefined;
     const idleOver = () => idleDeadline !== undefined && now() >= idleDeadline;
-    const restart = (e?: Event) => {
+    const restart = () => {
       // The first key or click after a sleep in which the window stayed visible and focused: the
-      // deadline already passed, so this activity must not extend it – nor reach the stale UI
-      // (listening in the capture phase, before e.g. the copy shortcuts of an open entry).
+      // deadline already passed, so this activity must not extend it. Listening in the capture
+      // phase locks before the stale UI sees the event (copySecret then refuses).
       if (idleOver()) {
-        e?.stopImmediatePropagation();
         deps.lock();
         return;
       }
