@@ -24,9 +24,19 @@ export async function primeClipboardTime(): Promise<number> {
   return clearMs;
 }
 
-/** Copies a secret and clears the clipboard after the set time (unless the user copied something else). */
+/**
+ * Copies a secret and clears the clipboard after the set time (unless the user copied something else).
+ * Never rejects: callers fire it from a click or a key (`void copySecret(…)`); a refused clipboard
+ * (page not focused, permission denied) becomes a toast instead of an unhandled rejection.
+ */
 export async function copySecret(what: string, value: string): Promise<void> {
   const ms = clearMs;
-  await getPlatform().clipboard.writeSensitive(value, ms);
-  useUiStore.getState().toast(tSecurity.get().clipboard.copied(what, ms / 1000));
+  const texts = tSecurity.get().clipboard;
+  try {
+    await getPlatform().clipboard.writeSensitive(value, ms);
+  } catch {
+    useUiStore.getState().toast(texts.failed(what));
+    return;
+  }
+  useUiStore.getState().toast(texts.copied(what, ms / 1000));
 }

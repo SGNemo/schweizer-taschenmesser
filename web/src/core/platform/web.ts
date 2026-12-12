@@ -114,6 +114,10 @@ export function sensitiveClipboard(
 ): SensitiveClipboard {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pending: string | undefined;
+  const hasWindow = typeof window !== 'undefined';
+  // A reload or closing the page kills the timer: wipe on the way out instead (best effort, the page may be gone
+  // before the clipboard answers). Not on a mere switch to another app – that is where the secret gets pasted.
+  const onPageHide = () => void clearIfUnchanged();
 
   /** Wipes only our own value: never something the user copied in the meantime; if we cannot tell, wipe. */
   async function clearIfUnchanged(): Promise<void> {
@@ -121,6 +125,7 @@ export function sensitiveClipboard(
     clearTimeout(timer);
     timer = undefined;
     pending = undefined;
+    if (hasWindow) window.removeEventListener('pagehide', onPageHide);
     if (text === undefined) return;
     try {
       const current = await io.read().catch(() => text);
@@ -139,6 +144,7 @@ export function sensitiveClipboard(
       pending = text;
       if (opts.mark) writeSecretMark(now());
       timer = setTimeout(() => void clearIfUnchanged(), clearAfterMs);
+      if (hasWindow) window.addEventListener('pagehide', onPageHide);
     },
     clearSensitive: clearIfUnchanged,
     isOwnSensitive(text, marked) {

@@ -185,4 +185,22 @@ describe('sensitive clipboard', () => {
     expect(state.text).toBe('user copied this');
     expect(state.cleared).toBe(1);
   });
+
+  it('wipes on pagehide (reload, closing the page) – the timer would never run', async () => {
+    vi.useFakeTimers();
+    const { state, io } = fakeClipboard();
+    const clip = sensitiveClipboard(io);
+    window.dispatchEvent(new Event('pagehide')); // nothing copied: nothing happens
+    expect(state.cleared).toBe(0);
+
+    await clip.writeSensitive('secret', 30_000);
+    window.dispatchEvent(new Event('pagehide'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(state.text).toBe('');
+    expect(state.cleared).toBe(1);
+
+    window.dispatchEvent(new Event('pagehide')); // listener gone with the secret
+    await vi.advanceTimersByTimeAsync(31_000);
+    expect(state.cleared).toBe(1);
+  });
 });

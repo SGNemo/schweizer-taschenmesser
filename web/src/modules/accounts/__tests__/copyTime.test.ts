@@ -35,4 +35,16 @@ describe('clipboard time of copied secrets', () => {
     await copySecret('Code', '123456');
     expect(writeSensitive).toHaveBeenLastCalledWith('123456', 120_000);
   });
+
+  it('a refused clipboard becomes a toast, never an unhandled rejection', async () => {
+    const toast = vi.spyOn(useUiStore.getState(), 'toast');
+    writeSensitive.mockRejectedValueOnce(
+      new DOMException('Document is not focused.', 'NotAllowedError'),
+    );
+    await expect(copySecret('Passwort', 'geheim')).resolves.toBeUndefined();
+    const last = String(toast.mock.calls.at(-1)?.[0]);
+    expect(last).toContain('Passwort');
+    expect(last).not.toContain('kopiert –');
+    expect(last).not.toContain('geheim');
+  });
 });

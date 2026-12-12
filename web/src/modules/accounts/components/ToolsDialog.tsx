@@ -267,6 +267,8 @@ function Body({ entries, onClose }: { entries: readonly DecryptedEntry[]; onClos
                 setError(tAccounts.setup.tooShort(MIN_MASTER_LENGTH));
               else if (e instanceof VaultError && e.code === 'wrong-password')
                 setError(tAccounts.lock.wrong);
+              // locked during the change: nothing was saved, the lock screen takes over
+              else if (e instanceof VaultError && e.code === 'locked') onClose();
               else throw e;
             }
           })
