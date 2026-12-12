@@ -60,7 +60,7 @@ describe('cover loader', () => {
       typed.push(blob as Blob);
       return 'blob:test/desktop';
     };
-    // Like `@tauri-apps/plugin-http`: a Response built without headers, `headers` defined on it afterwards.
+    // Like the native fetch (`netFetch.ts`): a Response built without headers, `headers` defined on it afterwards.
     const shell = (type: string) => {
       const res = new Response(new Uint8Array(10), { status: 200 });
       Object.defineProperty(res, 'headers', { value: new Headers({ 'content-type': type }) });

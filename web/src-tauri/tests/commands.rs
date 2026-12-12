@@ -244,6 +244,9 @@ fn blocking_commands_never_run_on_the_main_thread() {
         ],
     );
     assert_async(&source("system.rs"), &["system_open_task_manager"]);
+    // native dialogs: the network allowance question and the .torrent file picker
+    assert_async(&source("net.rs"), &["net_allow"]);
+    assert_async(&source("torrent.rs"), &["torrent_pick_file"]);
     // Every command that reaches the download manager (file access, one at a time under the gate).
     let downloads = source("downloads.rs");
     assert_eq!(

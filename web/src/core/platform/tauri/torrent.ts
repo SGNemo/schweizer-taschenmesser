@@ -48,13 +48,7 @@ export function createTorrent(supported: boolean): TorrentService {
       events.onmessage = onList;
       return invoke<void>('torrent_watch', { events });
     },
-    async pickFile() {
-      const { open } = await import('@tauri-apps/plugin-dialog');
-      const picked = await open({
-        multiple: false,
-        filters: [{ name: 'Torrent', extensions: ['torrent'] }],
-      });
-      return typeof picked === 'string' ? picked : null;
-    },
+    // Rust opens the dialog and keeps the path: preview/add read only files it handed out
+    pickFile: () => invoke<string | null>('torrent_pick_file'),
   };
 }

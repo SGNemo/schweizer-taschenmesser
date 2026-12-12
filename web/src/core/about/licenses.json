@@ -68,72 +68,6 @@
       "url": "https://www.npmjs.com/package/@napi-rs/canvas/v/1.2.1"
     },
     {
-      "name": "@napi-rs/canvas-android-arm64",
-      "version": "1.2.1",
-      "license": "MIT",
-      "url": "https://www.npmjs.com/package/@napi-rs/canvas-android-arm64/v/1.2.1"
-    },
-    {
-      "name": "@napi-rs/canvas-darwin-arm64",
-      "version": "1.2.1",
-      "license": "MIT",
-      "url": "https://www.npmjs.com/package/@napi-rs/canvas-darwin-arm64/v/1.2.1"
-    },
-    {
-      "name": "@napi-rs/canvas-darwin-x64",
-      "version": "1.2.1",
-      "license": "MIT",
-      "url": "https://www.npmjs.com/package/@napi-rs/canvas-darwin-x64/v/1.2.1"
-    },
-    {
-      "name": "@napi-rs/canvas-linux-arm-gnueabihf",
-      "version": "1.2.1",
-      "license": "MIT",
-      "url": "https://www.npmjs.com/package/@napi-rs/canvas-linux-arm-gnueabihf/v/1.2.1"
-    },
-    {
-      "name": "@napi-rs/canvas-linux-arm64-gnu",
-      "version": "1.2.1",
-      "license": "MIT",
-      "url": "https://www.npmjs.com/package/@napi-rs/canvas-linux-arm64-gnu/v/1.2.1"
-    },
-    {
-      "name": "@napi-rs/canvas-linux-arm64-musl",
-      "version": "1.2.1",
-      "license": "MIT",
-      "url": "https://www.npmjs.com/package/@napi-rs/canvas-linux-arm64-musl/v/1.2.1"
-    },
-    {
-      "name": "@napi-rs/canvas-linux-riscv64-gnu",
-      "version": "1.2.1",
-      "license": "MIT",
-      "url": "https://www.npmjs.com/package/@napi-rs/canvas-linux-riscv64-gnu/v/1.2.1"
-    },
-    {
-      "name": "@napi-rs/canvas-linux-x64-gnu",
-      "version": "1.2.1",
-      "license": "MIT",
-      "url": "https://www.npmjs.com/package/@napi-rs/canvas-linux-x64-gnu/v/1.2.1"
-    },
-    {
-      "name": "@napi-rs/canvas-linux-x64-musl",
-      "version": "1.2.1",
-      "license": "MIT",
-      "url": "https://www.npmjs.com/package/@napi-rs/canvas-linux-x64-musl/v/1.2.1"
-    },
-    {
-      "name": "@napi-rs/canvas-win32-arm64-msvc",
-      "version": "1.2.1",
-      "license": "MIT",
-      "url": "https://www.npmjs.com/package/@napi-rs/canvas-win32-arm64-msvc/v/1.2.1"
-    },
-    {
-      "name": "@napi-rs/canvas-win32-x64-msvc",
-      "version": "1.2.1",
-      "license": "MIT",
-      "url": "https://www.npmjs.com/package/@napi-rs/canvas-win32-x64-msvc/v/1.2.1"
-    },
-    {
       "name": "@noble/curves",
       "version": "2.4.0",
       "license": "MIT",
@@ -198,12 +132,6 @@
       "version": "2.7.1",
       "license": "MIT OR Apache-2.0",
       "url": "https://www.npmjs.com/package/@tauri-apps/plugin-fs/v/2.7.1"
-    },
-    {
-      "name": "@tauri-apps/plugin-http",
-      "version": "2.9.0",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://www.npmjs.com/package/@tauri-apps/plugin-http/v/2.9.0"
     },
     {
       "name": "@tauri-apps/plugin-notification",
@@ -1426,12 +1354,6 @@
       "url": "https://crates.io/crates/cookie/0.18.2"
     },
     {
-      "name": "cookie_store",
-      "version": "0.22.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://crates.io/crates/cookie_store/0.22.1"
-    },
-    {
       "name": "core_detect",
       "version": "1.0.0",
       "license": "MIT/Apache-2.0",
@@ -1582,12 +1504,6 @@
       "url": "https://crates.io/crates/data-encoding/2.11.1"
     },
     {
-      "name": "data-url",
-      "version": "0.3.2",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://crates.io/crates/data-url/0.3.2"
-    },
-    {
       "name": "dbus",
       "version": "0.9.12",
       "license": "Apache-2.0/MIT",
@@ -1688,12 +1604,6 @@
       "version": "0.4.3",
       "license": "MIT",
       "url": "https://crates.io/crates/dlopen2_derive/0.4.3"
-    },
-    {
-      "name": "document-features",
-      "version": "0.2.12",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://crates.io/crates/document-features/0.2.12"
     },
     {
       "name": "dom_query",
@@ -2746,12 +2656,6 @@
       "url": "https://crates.io/crates/litemap/0.8.3"
     },
     {
-      "name": "litrs",
-      "version": "1.0.0",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://crates.io/crates/litrs/1.0.0"
-    },
-    {
       "name": "llama-cpp-2",
       "version": "0.1.158",
       "license": "MIT OR Apache-2.0",
@@ -3380,18 +3284,6 @@
       "version": "1.0.107",
       "license": "MIT OR Apache-2.0",
       "url": "https://crates.io/crates/proc-macro2/1.0.107"
-    },
-    {
-      "name": "psl-types",
-      "version": "2.0.11",
-      "license": "MIT/Apache-2.0",
-      "url": "https://crates.io/crates/psl-types/2.0.11"
-    },
-    {
-      "name": "publicsuffix",
-      "version": "2.3.0",
-      "license": "MIT/Apache-2.0",
-      "url": "https://crates.io/crates/publicsuffix/2.3.0"
     },
     {
       "name": "pxfm",
@@ -4154,12 +4046,6 @@
       "version": "2.4.0",
       "license": "Apache-2.0 OR MIT",
       "url": "https://crates.io/crates/tauri-plugin-global-shortcut/2.4.0"
-    },
-    {
-      "name": "tauri-plugin-http",
-      "version": "2.9.0",
-      "license": "Apache-2.0 OR MIT",
-      "url": "https://crates.io/crates/tauri-plugin-http/2.9.0"
     },
     {
       "name": "tauri-plugin-notification",

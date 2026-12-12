@@ -107,6 +107,8 @@ pub(crate) mod desktop {
             crate::local_api::local_api_stop(app.state::<crate::local_api::LocalApi>()),
         );
         report.step("native-messaging", crate::vault_bridge::wipe(app));
+        // the home-network endpoints the user allowed (sync server, Ollama elsewhere)
+        report.step("net-endpoints", crate::net::wipe(app));
     }
 
     fn files(app: &AppHandle, models: bool, report: &mut WipeReport) {
@@ -208,6 +210,7 @@ pub(crate) mod mobile {
         let mut report = WipeReport::default();
         report.step("lan-client", crate::lan_client::unpair_now(app));
         report.step("exchange-inbox", crate::exchange_client::wipe(app));
+        report.step("net-endpoints", crate::net::wipe(app));
         report
     }
 }

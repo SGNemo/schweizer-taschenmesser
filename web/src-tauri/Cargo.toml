@@ -29,9 +29,13 @@ tauri-build = { version = "2.7", features = [] }
 # browser (src/browser.rs, `Window::add_child`); revisit when Tauri stabilises multiwebview.
 tauri = { version = "2.12", features = ["tray-icon", "unstable"] }
 tauri-plugin-notification = "2.8"
-# `unsafe-headers`: a loopback request goes without Origin (Ollama refuses `http://tauri.localhost`);
-# the other forbidden headers are still dropped in `core/platform/tauri/nativeHeaders.ts`.
-tauri-plugin-http = { version = "~2.9", features = ["unsafe-headers"] }
+# The page's fetch (src/net.rs, replaces tauri-plugin-http): public addresses only, checked after
+# the name lookup and on every redirect; this device and the home network only where the user allowed.
+taschenmesser-net-guard = { path = "crates/net-guard" }
+# Reads the request options the page sends in an IPC header (src/net.rs).
+percent-encoding = "2"
+# Abort handles and the body lock of the page's fetch (src/net.rs), on every platform.
+tokio = { version = "1", features = ["sync", "rt"] }
 tauri-plugin-dialog = "2.8"
 tauri-plugin-fs = "2.7"
 tauri-plugin-clipboard-manager = "2.5"
