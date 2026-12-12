@@ -268,6 +268,8 @@ export const downloads: Strings['downloads'] & DownloadsStrings = {
       dir: 'Nemo only saves into folders you picked with “Choose folder”. Pick the folder there.',
       badPath:
         'The torrent contains file names that could land somewhere else on Windows. Nemo does not load it.',
+      networkPath:
+        'Nemo doesn’t open .torrent files from a network address (\\\\server\\…). Copy the file to this PC first.',
       shortcut:
         'The torrent contains files such as .url, .lnk or desktop.ini that Windows reads as soon as the folder is shown. Nemo does not load it.',
       tracker:

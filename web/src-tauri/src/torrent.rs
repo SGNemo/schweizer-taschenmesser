@@ -1,6 +1,9 @@
 //! Torrent part of the Downloads module (desktop only): thin wrapper around the `torrent` crate.
-//! The webview hands over a magnet link or the path of a `.torrent` file it opened; nothing is
-//! searched, nothing downloaded is opened or run. The engine starts on the first call (the module
+//! The webview hands over a magnet link, or a `.torrent` file Rust itself holds: one the user picked
+//! in the shell's own dialog (`torrent_pick_file`) or one a start of the app was given (OS
+//! association). A path the page made up is refused, and so is any network path (UNC, `\\?\`):
+//! reading it would send the Windows sign-in to that host. Nothing is searched, nothing downloaded
+//! is opened or run. The engine starts on the first call (the module
 //! only makes that call after the user switched the torrent part on and confirmed the notice).
 
 use std::{
@@ -28,6 +31,31 @@ pub struct Torrents {
     generation: Arc<std::sync::atomic::AtomicU64>,
     /// Generation + 1 of the running watch loop (0: none).
     loop_of: Arc<std::sync::atomic::AtomicU64>,
+    /// `.torrent` files Rust handed to the page (newest last): only these are read.
+    files: std::sync::Mutex<Vec<String>>,
+}
+
+/// How many picked or forwarded `.torrent` files stay readable.
+const MAX_HELD: usize = 8;
+
+impl Torrents {
+    /// Lets the page use `path` (a pick in the shell's dialog, or an OS association start).
+    pub fn hold(&self, path: String) {
+        let mut files = self.files.lock().unwrap_or_else(|e| e.into_inner());
+        files.retain(|p| *p != path);
+        files.push(path);
+        if files.len() > MAX_HELD {
+            files.remove(0);
+        }
+    }
+
+    fn holds(&self, path: &str) -> bool {
+        self.files
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+            .any(|p| p == path)
+    }
 }
 
 #[derive(Deserialize)]
@@ -48,8 +76,7 @@ pub struct TorrentSettings {
     resume: bool,
 }
 
-/// What the user handed over: a pasted magnet link, or the path of a `.torrent` file picked in the
-/// system dialog.
+/// What the user handed over: a pasted magnet link, or a `.torrent` path Rust handed to the page.
 #[derive(Deserialize)]
 #[serde(tag = "kind", content = "value", rename_all = "camelCase")]
 pub enum SourceIn {
@@ -57,10 +84,16 @@ pub enum SourceIn {
     File(String),
 }
 
-fn source(input: SourceIn) -> Result<Source, String> {
+fn source(state: &Torrents, input: SourceIn) -> Result<Source, String> {
     match input {
         SourceIn::Magnet(m) => Ok(Source::Magnet(m)),
         SourceIn::File(path) => {
+            if !::os_association::local_path(&path) {
+                return Err("network-path".into());
+            }
+            if !state.holds(&path) {
+                return Err("file".into());
+            }
             let path = Path::new(&path);
             let is_torrent = path
                 .extension()
@@ -247,7 +280,7 @@ pub async fn torrent_preview(
     input: SourceIn,
 ) -> Result<Preview, String> {
     let engine = state.engine().await?;
-    let src = source(input)?;
+    let src = source(&state, input)?;
     match tokio::time::timeout(PREVIEW_TIMEOUT, engine.preview(src, vec![])).await {
         Ok(r) => r.map_err(code),
         Err(_) => Err("timeout".into()),
@@ -267,11 +300,36 @@ pub async fn torrent_add(
         .state::<crate::downloads::Downloads>()
         .target(&app, &dir)?;
     let engine = state.engine().await?;
-    let src = source(input)?;
+    let src = source(&state, input)?;
     match tokio::time::timeout(PREVIEW_TIMEOUT, engine.add(src, &dir, files, vec![])).await {
         Ok(r) => r.map_err(code),
         Err(_) => Err("timeout".into()),
     }
+}
+
+/// "Datei öffnen": the shell's own file dialog; the picked `.torrent` file becomes readable for
+/// preview and add. `None` when the dialog was closed, `network-path` for a network path.
+#[tauri::command(async)]
+pub fn torrent_pick_file(
+    app: AppHandle,
+    state: State<'_, Torrents>,
+) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt as _;
+    let Some(chosen) = app
+        .dialog()
+        .file()
+        .add_filter("Torrent", &["torrent"])
+        .blocking_pick_file()
+    else {
+        return Ok(None);
+    };
+    let path = chosen.into_path().map_err(|_| "file")?;
+    let path = path.to_str().ok_or("file")?.to_owned();
+    if !::os_association::local_path(&path) {
+        return Err("network-path".into());
+    }
+    state.hold(path.clone());
+    Ok(Some(path))
 }
 
 #[tauri::command]
@@ -339,6 +397,38 @@ pub async fn torrent_watch(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn only_held_local_paths_are_read() {
+        use super::{source, SourceIn, Torrents};
+        let dir = std::env::temp_dir().join(format!("nemo-torrent-held-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("x.torrent");
+        std::fs::write(&file, b"d4:infod4:name1:xee").unwrap();
+        let path = file.to_str().unwrap().to_owned();
+        let state = Torrents::default();
+        // made up by the page: refused before anything is opened
+        assert!(source(&state, SourceIn::File(path.clone())).is_err());
+        state.hold(path.clone());
+        assert!(source(&state, SourceIn::File(path)).is_ok());
+        // a network path is refused even when held
+        let unc = r"\\host\share\x.torrent".to_owned();
+        state.hold(unc.clone());
+        assert_eq!(
+            source(&state, SourceIn::File(unc)).err().as_deref(),
+            Some("network-path")
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_held_list_keeps_the_newest() {
+        let state = super::Torrents::default();
+        for i in 0..20 {
+            state.hold(format!("/t/{i}.torrent"));
+        }
+        assert!(!state.holds("/t/0.torrent"));
+        assert!(state.holds("/t/19.torrent"));
+    }
     #[test]
     fn only_downloading_seeding_or_starting_torrents_keep_the_engine() {
         use ::torrent::TorrentState as S;

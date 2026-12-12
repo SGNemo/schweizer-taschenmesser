@@ -27,6 +27,12 @@ pub fn remember(app: &AppHandle, args: &[String]) {
     let Some(target) = launch_target(args) else {
         return;
     };
+    // a `.torrent` path (already checked: local, existing, small) becomes readable for the page
+    if !target.to_ascii_lowercase().starts_with("magnet:") {
+        if let Some(torrents) = app.try_state::<crate::torrent::Torrents>() {
+            torrents.hold(target.clone());
+        }
+    }
     if let Some(state) = app.try_state::<Launch>() {
         *state.pending.lock().unwrap_or_else(|e| e.into_inner()) = Some(target);
     }

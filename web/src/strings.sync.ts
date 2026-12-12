@@ -52,6 +52,10 @@ export const deSync = {
       : `Zuletzt: ${applied} Änderungen übernommen, ${pushed} gesendet`,
   rejected: (n: number) =>
     `${n} empfangene Änderungen konnten nicht entschlüsselt werden und wurden übersprungen.`,
+  quarantined: (n: number) =>
+    n === 1
+      ? '1 Eintrag bleibt vorerst nur auf diesem Gerät, meist weil er zu groß ist; alles andere wird synchronisiert. Wird er kleiner (z. B. ohne großes Bild), wird er gesendet.'
+      : `${n} Einträge bleiben vorerst nur auf diesem Gerät, meist weil sie zu groß sind; alles andere wird synchronisiert. Wird einer kleiner (z. B. ohne großes Bild), wird er gesendet.`,
   failuresInRow: (n: number) => (n === 1 ? '1 Fehlversuch' : `${n} Fehlversuche in Folge`),
   serverSize: 'Daten auf dem Server',
   serverSizeValue: (records: number, kb: number) =>
@@ -73,6 +77,17 @@ export const deSync = {
     'Das Gerät kann danach nicht mehr synchronisieren. Bereits gesendete Daten bleiben auf dem Server. Zum erneuten Verbinden braucht das Gerät das Server-Token.',
   deviceLocked: 'Gerät gesperrt.',
   deviceLockFailed: 'Das Gerät konnte nicht gesperrt werden.',
+  deviceRestore: 'Wieder zulassen',
+  deviceRestoreTitle: (name: string) => `„${name}“ wieder zulassen?`,
+  deviceRestoreText:
+    'Das Gerät kann danach wieder synchronisieren, mit seinem bisherigen Zugang. Lass es nur wieder zu, wenn du es selbst in der Hand hast. Dafür brauchst du das Server-Token; es wird nicht gespeichert.',
+  deviceRestoreToken: 'Server-Token',
+  deviceRestored: 'Gerät wieder zugelassen.',
+  deviceRestoreWrongToken:
+    'Das ist nicht das Server-Token. Nur das Server-Token kann ein Gerät wieder zulassen.',
+  deviceRestoreUnsupported:
+    'Dieser Server kann gesperrte Geräte nicht wieder zulassen. Aktualisiere den Server.',
+  deviceRestoreFailed: 'Das Gerät konnte nicht wieder zugelassen werden.',
   deviceId: (id: string) => `Geräte-ID: ${id}`,
   rotateToken: 'Token dieses Geräts erneuern',
   rotated: 'Token erneuert.',
@@ -109,6 +124,8 @@ export const deSync = {
       'Das Server-Token ist auf diesem Gerät gerade nicht verfügbar. Falls das so bleibt, trenne die Verbindung und verbinde das Gerät neu mit dem Server-Token (Feld „Zugangstoken“).',
     server: 'Der Server hat einen Fehler gemeldet.',
     clock: 'Die Uhr dieses Geräts geht mehr als eine Stunde vor. Bitte Datum und Uhrzeit prüfen.',
+    refused:
+      'Die Änderungen dieses Geräts werden nicht angenommen. Bring Nemo auf allen Geräten und einen eigenen Sync-Server auf den neuesten Stand.',
     decrypt: 'Entschlüsselung fehlgeschlagen – stimmt der Passwortsatz?',
     'no-key':
       'Die Daten auf dem Server sind verschlüsselt. Bitte trennen und neu mit dem Passwortsatz verbinden.',

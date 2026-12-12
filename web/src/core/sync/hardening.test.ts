@@ -23,6 +23,7 @@ import {
   fetchDevices,
   loadServerConfig,
   lockDevice,
+  restoreDevice,
   rotateThisDeviceToken,
   runMaintenance,
   signOutThisDevice,
@@ -144,7 +145,42 @@ describe('devices', () => {
     // the laptop is unaffected and sees the lock
     const list = await fetchDevices(b.deps);
     expect(list!.find((d) => d.id === phone)!.revokedAt).not.toBeNull();
+    // Connecting again with the shared token allows the device again, with a fresh own token.
     expect((await connect({ ...params, deviceName: 'Handy neu' }, a.deps)).ok).toBe(true);
+    expect(JSON.stringify((await loadServerConfig(a.db))!.token)).toMatch(/^"device-token-/);
+    expect((await fetchDevices(b.deps))!.find((d) => d.id === phone)!.revokedAt).toBeNull();
+  });
+
+  it('a lock-out is undone with the shared token only; the device syncs again as it was', async () => {
+    const a = dev();
+    const b = dev();
+    await connect({ ...params, deviceName: 'Handy' }, a.deps);
+    await connect({ ...params, deviceName: 'Laptop' }, b.deps);
+    const phone = (await loadServerConfig(a.db))!.deviceId!;
+    const phoneToken = (await loadServerConfig(a.db))!.token;
+    await lockDevice(phone, b.deps);
+    await syncNow(a.deps);
+    expect(useSyncStatus.getState().error).toBe('revoked');
+
+    expect(await restoreDevice(phone, 'wrong-token', b.deps)).toBe('wrong-token');
+    const laptopToken = (await loadServerConfig(b.db))!.token!;
+    expect(await restoreDevice(phone, laptopToken, b.deps)).toBe('wrong-token');
+    expect(await restoreDevice(phone, ' right-token ', b.deps)).toBe('ok');
+
+    expect((await loadServerConfig(a.db))!.token).toBe(phoneToken); // nothing to do on the phone
+    await syncNow(a.deps);
+    expect(useSyncStatus.getState()).toMatchObject({ phase: 'idle', error: undefined });
+    expect(await restoreDevice('nobody', 'right-token', b.deps)).toBe('failed');
+  });
+
+  it('says when the server cannot undo a lock-out', async () => {
+    const a = dev();
+    await connect(params, a.deps);
+    server.supportsDevices = false;
+    expect(await restoreDevice('phone', 'right-token', a.deps)).toBe('unsupported');
+    server.online = false;
+    server.supportsDevices = true;
+    expect(await restoreDevice('phone', 'right-token', a.deps)).toBe('failed');
   });
 
   it('signing out revokes the token on the server and disconnects', async () => {

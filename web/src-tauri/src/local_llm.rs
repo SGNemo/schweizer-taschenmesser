@@ -27,8 +27,9 @@ pub struct ModelFile {
     pub bytes: u64,
 }
 
-#[derive(Deserialize, Clone, Debug)]
-#[serde(rename_all = "camelCase")]
+/// What a download fetches. Built only from the catalogue below: the webview names a file, never a
+/// URL, checksum or size.
+#[derive(Clone, Debug)]
 pub struct DownloadSpec {
     pub file: String,
     pub url: String,
@@ -36,7 +37,65 @@ pub struct DownloadSpec {
     pub bytes: u64,
 }
 
-/// What the webview may ask to download. Hosts of Hugging Face and its CDN only.
+/// The app's model list, the same file the page shows (`web/src/core/ai/local/catalogue.json`),
+/// compiled into the shell so a page cannot swap source, checksum or size.
+const CATALOGUE: &str = include_str!("../../src/core/ai/local/catalogue.json");
+
+#[derive(Deserialize)]
+struct Catalogue {
+    models: Vec<CatalogueModel>,
+}
+
+#[derive(Deserialize)]
+struct CatalogueModel {
+    repo: String,
+    file: String,
+    revision: Option<String>,
+    bytes: u64,
+    sha256: Option<String>,
+}
+
+/// The download of catalogue model `file`: pinned revision and checksum required (`unknown-model`
+/// otherwise), checked again with [`check_spec`].
+pub fn catalogue_spec(file: &str) -> Result<DownloadSpec, &'static str> {
+    catalogue_spec_in(CATALOGUE, file)
+}
+
+fn catalogue_spec_in(json: &str, file: &str) -> Result<DownloadSpec, &'static str> {
+    let catalogue: Catalogue = serde_json::from_str(json).map_err(|_| "unknown-model")?;
+    let model = catalogue
+        .models
+        .into_iter()
+        .find(|m| m.file == file)
+        .ok_or("unknown-model")?;
+    let (Some(revision), Some(sha256)) = (model.revision, model.sha256) else {
+        return Err("unknown-model");
+    };
+    let plain = |s: &str| {
+        !s.is_empty()
+            && s.chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+    };
+    let repo_ok =
+        matches!(model.repo.split_once('/'), Some((org, name)) if plain(org) && plain(name));
+    let revision_ok = revision.len() == 40 && revision.chars().all(|c| c.is_ascii_hexdigit());
+    if !repo_ok || !revision_ok {
+        return Err("unknown-model");
+    }
+    let spec = DownloadSpec {
+        url: format!(
+            "https://huggingface.co/{}/resolve/{revision}/{}",
+            model.repo, model.file
+        ),
+        file: model.file,
+        sha256,
+        bytes: model.bytes,
+    };
+    check_spec(&spec)?;
+    Ok(spec)
+}
+
+/// Hosts of Hugging Face and its CDN only.
 const HOSTS: &[&str] = &["huggingface.co", "hf.co"];
 const MAX_BYTES: u64 = 20 * 1024 * 1024 * 1024;
 
@@ -46,13 +105,19 @@ pub fn valid_file_name(name: &str) -> bool {
         && s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_')) && !s.starts_with('.'))
 }
 
+/// `https` on the default port to a Hugging Face host, read with a URL parser (no user info).
 pub fn allowed_url(url: &str) -> bool {
-    let Some(rest) = url.strip_prefix("https://") else {
+    let Ok(parsed) = tauri::Url::parse(url) else {
         return false;
     };
-    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
-    !host.contains('@')
-        && !host.contains(':')
+    // `domain()` is `None` for an IP address
+    let Some(host) = parsed.domain() else {
+        return false;
+    };
+    parsed.scheme() == "https"
+        && parsed.port().is_none()
+        && parsed.username().is_empty()
+        && parsed.password().is_none()
         && HOSTS
             .iter()
             .any(|h| host == *h || host.ends_with(&format!(".{h}")))
@@ -380,10 +445,11 @@ mod real {
     pub async fn llm_download(
         app: AppHandle,
         state: State<'_, LocalLlm>,
-        spec: DownloadSpec,
+        file: String,
         on_event: Channel<ProgressEvent>,
     ) -> Result<(), String> {
-        check_spec(&spec).map_err(str::to_owned)?;
+        // the page names the catalogue file; source, checksum and size come from Rust
+        let spec = catalogue_spec(&file).map_err(str::to_owned)?;
         let models = dir(&app)?;
         let dest = models.join(&spec.file);
         // Enough room for what is still missing (the `.part` stays either way)?
@@ -775,7 +841,7 @@ mod real {
 
     #[tauri::command]
     pub async fn llm_download(
-        _spec: DownloadSpec,
+        _file: String,
         _on_event: Channel<ProgressEvent>,
     ) -> Result<(), String> {
         Err(BUILD.into())
@@ -841,6 +907,48 @@ mod tests {
         assert_eq!(check_spec(&spec(|_| {})), Ok(()));
         assert!(allowed_url("https://cas-bridge.xethub.hf.co/x/y"));
         assert!(allowed_url("https://cdn-lfs.huggingface.co/repos/a"));
+    }
+
+    #[test]
+    fn every_catalogue_model_has_a_pinned_download() {
+        let catalogue: Catalogue = serde_json::from_str(CATALOGUE).unwrap();
+        assert!(!catalogue.models.is_empty());
+        for m in &catalogue.models {
+            let spec = catalogue_spec(&m.file).unwrap();
+            assert_eq!(spec.bytes, m.bytes);
+            assert!(spec
+                .url
+                .starts_with(&format!("https://huggingface.co/{}/resolve/", m.repo)));
+            assert!(spec.url.ends_with(&format!("/{}", m.file)));
+        }
+    }
+
+    #[test]
+    fn only_catalogue_files_with_revision_and_checksum_download() {
+        assert_eq!(catalogue_spec("evil.gguf").unwrap_err(), "unknown-model");
+        let sha = "a".repeat(64);
+        let rev = "b".repeat(40);
+        let one = |repo: &str, rev: Option<&str>, sha: Option<&str>| {
+            serde_json::json!({ "models": [{
+                "repo": repo, "file": "m.gguf", "revision": rev, "bytes": 10, "sha256": sha
+            }]})
+            .to_string()
+        };
+        assert!(catalogue_spec_in(&one("o/r", Some(&rev), Some(&sha)), "m.gguf").is_ok());
+        for json in [
+            one("o/r", None, Some(&sha)),
+            one("o/r", Some(&rev), None),
+            one("o/r", Some("main"), Some(&sha)),
+            one("o/../r", Some(&rev), Some(&sha)),
+            one("o", Some(&rev), Some(&sha)),
+            one("o/r?x=", Some(&rev), Some(&sha)),
+        ] {
+            assert_eq!(
+                catalogue_spec_in(&json, "m.gguf").unwrap_err(),
+                "unknown-model",
+                "{json}"
+            );
+        }
     }
 
     #[test]

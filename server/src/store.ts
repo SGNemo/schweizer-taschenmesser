@@ -86,6 +86,8 @@ export interface Store {
   listDevices(): DeviceRecord[];
   /** False when unknown; revoking twice keeps the first timestamp. */
   revokeDevice(id: string, at: number): boolean;
+  /** Lifts a revocation (the device's token works again); false when unknown. */
+  restoreDevice(id: string): boolean;
   touchDevice(id: string, at: number, kind: 'seen' | 'push' | 'pull'): void;
 
   /* ---- Web Push ---- */
@@ -263,6 +265,7 @@ export function openStore(path: string): Store {
     `SELECT ${deviceCols} FROM device ORDER BY created_at, id`,
   );
   const revoke = db.prepare('UPDATE device SET revoked_at = COALESCE(revoked_at, ?) WHERE id = ?');
+  const restore = db.prepare('UPDATE device SET revoked_at = NULL WHERE id = ?');
   const touchCols = {
     seen: db.prepare('UPDATE device SET last_seen_at = ? WHERE id = ?'),
     push: db.prepare('UPDATE device SET last_seen_at = ?, last_push_at = ? WHERE id = ?'),
@@ -411,6 +414,7 @@ export function openStore(path: string): Store {
     getDevice: (id) => deviceById.get(id),
     listDevices: () => allDevices.all(),
     revokeDevice: (id, at) => revoke.run(at, id).changes > 0,
+    restoreDevice: (id) => restore.run(id).changes > 0,
     touchDevice(id, at, kind) {
       if (kind === 'seen') touchCols.seen.run(at, id);
       else touchCols[kind].run(at, at, id);

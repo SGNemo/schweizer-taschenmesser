@@ -55,6 +55,10 @@ export const sync: Strings['sync'] & SyncStrings = {
     n === 1
       ? '1 received change couldn’t be decrypted and was skipped.'
       : `${n} received changes couldn’t be decrypted and were skipped.`,
+  quarantined: (n: number) =>
+    n === 1
+      ? '1 entry stays only on this device for now, usually because it is too large; everything else syncs. Once it gets smaller (e.g. without a large image), it will be sent.'
+      : `${n} entries stay only on this device for now, usually because they are too large; everything else syncs. Once one gets smaller (e.g. without a large image), it will be sent.`,
   failuresInRow: (n: number) => (n === 1 ? '1 failed attempt' : `${n} failed attempts in a row`),
   serverSize: 'Data on the server',
   serverSizeValue: (records: number, kb: number) =>
@@ -76,6 +80,16 @@ export const sync: Strings['sync'] & SyncStrings = {
     'The device can no longer sync afterwards. Data it already sent stays on the server. To reconnect, the device needs the server token.',
   deviceLocked: 'Device blocked.',
   deviceLockFailed: 'The device couldn’t be blocked.',
+  deviceRestore: 'Allow again',
+  deviceRestoreTitle: (name: string) => `Allow “${name}” again?`,
+  deviceRestoreText:
+    'The device can sync again afterwards, with its previous access. Only allow it again if you have it in your hands. This needs the server token; it is not stored.',
+  deviceRestoreToken: 'Server token',
+  deviceRestored: 'Device allowed again.',
+  deviceRestoreWrongToken:
+    'That isn’t the server token. Only the server token can allow a device again.',
+  deviceRestoreUnsupported: 'This server can’t allow blocked devices again. Update the server.',
+  deviceRestoreFailed: 'The device couldn’t be allowed again.',
   deviceId: (id: string) => `Device ID: ${id}`,
   rotateToken: 'Renew this device’s token',
   rotated: 'Token renewed.',
@@ -112,6 +126,8 @@ export const sync: Strings['sync'] & SyncStrings = {
       'The server token isn’t available on this device right now. If it stays unavailable, disconnect and connect again with the server token (the “Access token” field).',
     server: 'The server reported an error.',
     clock: 'This device’s clock is more than an hour fast. Please check the date and time.',
+    refused:
+      'This device’s changes aren’t being accepted. Update Nemo on all devices, and your own sync server if you use one.',
     decrypt: 'Decryption failed – is the passphrase right?',
     'no-key':
       'The data on the server is encrypted. Please disconnect and connect again with the passphrase.',

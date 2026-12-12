@@ -72,6 +72,26 @@ describe('startSync', () => {
     }
   });
 
+  it('gives set-aside records one more try at start; a failing release still starts the round', async () => {
+    expect((await connect(params, deps)).ok).toBe(true);
+    const storage = deps.storage as DexieStorageAdapter;
+    const release = vi.spyOn(storage, 'releaseQuarantine');
+    let stop = startSync(deps);
+    try {
+      await vi.waitFor(() => expect(release).toHaveBeenCalledTimes(1));
+    } finally {
+      stop();
+    }
+    release.mockRejectedValueOnce(new Error('broken'));
+    const before = pulls;
+    stop = startSync(deps);
+    try {
+      await vi.waitFor(() => expect(pulls).toBeGreaterThan(before));
+    } finally {
+      stop();
+    }
+  });
+
   it('a round that meets a closed database after stop leaves no unhandled rejection', async () => {
     // The pull is held back until the database is closed: the round then fails inside its try block and
     // the status write in the catch block fails too. That rejection used to escape as an unhandled one

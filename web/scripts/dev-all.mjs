@@ -56,6 +56,8 @@ if (existsSync(join(serverDir, 'node_modules'))) {
     SYNC_TOKEN: token,
     PORT: port,
     DB_PATH: join(dataDir, 'sync.db'),
+    // The dev app (Vite, other port, also from the LAN with --host) is another origin.
+    CORS_ORIGINS: '*',
   });
   console.log(`[dev:all] Sync server: http://localhost:${port}  token: ${token}`);
   console.log('[dev:all] Settings → Sync: enter this address and token (valid until you stop).');

@@ -37,7 +37,7 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
   readDir: mocks.readDir,
   remove: mocks.remove,
 }));
-vi.mock('@tauri-apps/plugin-http', () => ({ fetch: mocks.nativeFetch }));
+vi.mock('./netFetch', () => ({ netFetch: mocks.nativeFetch }));
 vi.mock('@tauri-apps/plugin-notification', () => ({
   isPermissionGranted: mocks.isPermissionGranted,
   requestPermission: mocks.requestPermission,

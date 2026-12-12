@@ -26,6 +26,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
 ureq = { version = "3", default-features = false, features = ["rustls", "gzip"] }
+url = "2"
 
 # Android (the app's 64-bit build, profile "Leicht"): the APK carries no libc++_shared.so, so the C++ runtime is
 # linked into the app's own library.

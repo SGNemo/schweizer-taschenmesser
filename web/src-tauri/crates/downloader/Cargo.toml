@@ -17,4 +17,6 @@ sha2 = "0.10"
 ureq = { version = "3", default-features = false, features = ["rustls", "gzip"] }
 url = "2"
 taschenmesser-file-names = { path = "../file-names" }
+# Which addresses count as the internet (shared with the page's fetch).
+taschenmesser-net-guard = { path = "../net-guard" }
 

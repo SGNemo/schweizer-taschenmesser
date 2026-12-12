@@ -3,6 +3,12 @@
 /// with the `generate_handler!` block in `src/lib.rs`.
 const COMMANDS: &[&str] = &[
     "downloads_watch",
+    "net_fetch",
+    "net_fetch_send",
+    "net_fetch_read_body",
+    "net_fetch_cancel",
+    "net_fetch_cancel_body",
+    "net_allow",
     "launch_take_pending",
     "association_status",
     "association_set",
@@ -14,6 +20,7 @@ const COMMANDS: &[&str] = &[
     "torrent_resume",
     "torrent_remove",
     "torrent_watch",
+    "torrent_pick_file",
     "downloads_default_dir",
     "downloads_add",
     "downloads_pick_dir",

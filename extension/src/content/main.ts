@@ -5,10 +5,12 @@
  * request, the user name / password / title the user confirmed, and a request for entries (the
  * service worker takes the origin from the browser, not from here).
  */
+import { failureText } from '../lib/failureText';
 import { findForms, findOtpField, formOf, type FormAnalysis } from '../lib/forms';
 import type { GenSettings, Generated } from '../lib/generate';
-import type { ContentCommand, Reply, Request } from '../lib/messages';
+import type { ContentCommand, FillAnswer, Reply, Request } from '../lib/messages';
 import { t } from '../strings';
+import { asCommand, isThisOrigin, noteUserInput, userSubmitForm } from './commands';
 import { setFieldValue } from './dom';
 import {
   closeAll,
@@ -31,17 +33,6 @@ async function send<T = unknown>(request: Request): Promise<Reply<T>> {
     return { ok: false, error: 'app-missing' };
   }
 }
-
-const failureText = (error: string): string =>
-  error === 'locked'
-    ? t.status.locked
-    : error === 'app-missing'
-      ? t.status.appMissing
-      : error === 'not-paired'
-        ? t.status.rejected
-        : error === 'origin-mismatch'
-          ? t.errors.mismatch
-          : t.errors.generic;
 
 const dismissed = new WeakSet<Element>();
 let lastGen: GenSettings | undefined;
@@ -196,11 +187,8 @@ function onFocusIn(event: FocusEvent): void {
 }
 
 function onSubmit(event: Event): void {
-  // Only a submit the user caused: a page script can dispatch `submit` or call `requestSubmit()`
-  // with values of its choosing and would otherwise learn through the save card whether they
-  // match a stored entry.
-  if (!event.isTrusted) return;
-  const form = event.target instanceof HTMLFormElement ? event.target : null;
+  // Only a submit the user caused (see `userSubmitForm`).
+  const form = userSubmitForm(event);
   if (!form) return;
   const analysis = findForms(document).find((f) => f.root === form || form.contains(f.root));
   const password = analysis?.passwordFields.find((p) => p.value !== '')?.value;
@@ -222,40 +210,39 @@ function onSubmit(event: Event): void {
   });
 }
 
-/** Tiny strict check (the content script stays free of schema libraries to load fast on every page). */
-function asCommand(message: unknown): ContentCommand | undefined {
-  if (typeof message !== 'object' || message === null) return undefined;
-  const m = message as Record<string, unknown>;
-  const keys = Object.keys(m).sort().join(',');
-  if (
-    m.type === 'do-fill' &&
-    keys === 'password,type,username' &&
-    typeof m.username === 'string' &&
-    typeof m.password === 'string'
-  ) {
-    return {
-      type: 'do-fill',
-      username: m.username.slice(0, 500),
-      password: m.password.slice(0, 1024),
-    };
-  }
-  return undefined;
+/**
+ * The popup's fill. The command names the entry and the origin the service worker checked; it
+ * carries no secret. This document fills only if it has that origin, and then asks for user name
+ * and password like the overlay does, so the service worker and the app check the browser-reported
+ * origin of this frame once more. A page that navigated meanwhile gets nothing.
+ */
+async function popupFill(command: ContentCommand): Promise<FillAnswer> {
+  if (!isThisOrigin(command.origin)) return 'other-page';
+  const forms = findForms(document);
+  const form = forms.find((f) => f.kind === 'login') ?? forms[0];
+  if (!form?.passwordFields[0]) return 'no-form';
+  const found = await send<{ id: string; username: string }[]>({ type: 'match' });
+  if (!found.ok) return found.error;
+  const entry = found.data.find((e) => e.id === command.entryId);
+  if (!entry) return 'no-entry'; // not offered for this document
+  const secret = await send<string>({ type: 'secret', entryId: entry.id, field: 'password' });
+  if (!secret.ok) return secret.error;
+  if (!fillLogin(form, entry.username, secret.data)) return 'failed';
+  showNotice(t.fill.filled, 'ok');
+  return 'filled';
 }
 
-chrome.runtime.onMessage.addListener((message, sender) => {
-  if (sender.id !== chrome.runtime.id) return;
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (sender.id !== chrome.runtime.id) return false;
   const command = asCommand(message);
-  if (!command) return;
-  if (window !== window.top) return; // popup fills only the top frame
-  if (command.type === 'do-fill') {
-    const forms = findForms(document);
-    const form = forms.find((f) => f.kind === 'login') ?? forms[0];
-    if (fillLogin(form, command.username, command.password)) showNotice(t.fill.filled, 'ok');
-    else showNotice(t.errors.generic, 'err');
-  }
+  if (!command || window !== window.top) return false; // popup fills only the top frame
+  void popupFill(command).then(sendResponse, () => sendResponse('failed'));
+  return true; // answered asynchronously
 });
 
 document.addEventListener('focusin', onFocusIn, true);
+document.addEventListener('click', noteUserInput, true);
+document.addEventListener('keydown', noteUserInput, true);
 document.addEventListener('submit', onSubmit, true);
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeAll();

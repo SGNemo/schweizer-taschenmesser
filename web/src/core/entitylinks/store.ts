@@ -11,7 +11,7 @@ import { createRepo, type Repo } from '@/core/db/repo';
 import type { Stored } from '@/core/db/types';
 import { allManifests } from '@/core/modules/registry';
 import { DexieStorageAdapter } from '@/core/storage/dexie';
-import { HLC_RE } from '@/core/sync/ops';
+import { HLC_RE } from '@/core/db/hlc';
 import type { FieldOp } from '@/core/sync/types';
 import type { ModuleManifest } from '@/core/modules/types';
 import { DATE_RE } from '@/core/time/dates';

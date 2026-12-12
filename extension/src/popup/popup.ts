@@ -3,6 +3,7 @@
  * generator. No master password, no vault, no storage – everything comes live from the app.
  * Secrets never pass through here: fill and copy are done by the service worker.
  */
+import { failureText } from '../lib/failureText';
 import { t } from '../strings';
 import type { ConnectionState } from '../lib/bridgeClient';
 import type { Generated, GenSettings } from '../lib/generate';
@@ -56,7 +57,7 @@ function statusLine(state: ConnectionState): HTMLElement {
 function entryCard(entry: Entry, message: (text: string) => void): HTMLElement {
   const run = async (request: Request, done: string) => {
     const r = await send(request);
-    message(r.ok ? done : t.errors.generic);
+    message(r.ok ? done : failureText(r.error));
   };
   return h(
     'li',
@@ -194,7 +195,7 @@ async function render(state?: PopupState, note = ''): Promise<void> {
             onclick: async () => {
               if (!generated) return;
               const r = await send({ type: 'popup-copy-text', text: generated.value });
-              message.textContent = r.ok ? t.popup.copied('Passwort') : t.errors.generic;
+              message.textContent = r.ok ? t.popup.copied('Passwort') : failureText(r.error);
             },
           },
           t.popup.copy,

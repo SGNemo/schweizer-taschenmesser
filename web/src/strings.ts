@@ -4665,6 +4665,8 @@ export const de = {
         dir: 'Nemo speichert nur in Ordnern, die du mit „Ordner wählen“ ausgesucht hast. Wähle den Ordner dort aus.',
         badPath:
           'Der Torrent enthält Dateinamen, die auf Windows an einer anderen Stelle landen könnten. Nemo lädt ihn nicht.',
+        networkPath:
+          'Nemo öffnet keine .torrent-Dateien über eine Netzwerkadresse (\\\\Server\\…). Kopiere die Datei zuerst auf diesen PC.',
         shortcut:
           'Der Torrent enthält Dateien wie .url, .lnk oder desktop.ini, die Windows schon beim Anzeigen des Ordners ausliest. Nemo lädt ihn nicht.',
         tracker:

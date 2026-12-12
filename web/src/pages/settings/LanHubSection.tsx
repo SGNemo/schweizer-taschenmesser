@@ -248,6 +248,11 @@ export function LanHubSection({ tinted = true }: { tinted?: boolean }) {
             : []),
         ]}
       />
+      {sync.quarantined > 0 ? (
+        <p className={styles.muted} data-testid="sync-quarantined">
+          {tSync.quarantined(sync.quarantined)}
+        </p>
+      ) : null}
       {sync.phase === 'error' ? (
         <p className={styles.muted} data-testid="lan-sync-error">
           {tSync.errors[sync.error ?? 'unknown']}

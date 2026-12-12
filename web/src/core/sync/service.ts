@@ -94,6 +94,8 @@ export interface RemoteServer extends SyncAdapter {
   rotateDevice?(id: string): Promise<{ token: string } | undefined>;
   listDevices?(): Promise<DeviceInfo[]>;
   revokeDevice?(id: string): Promise<boolean>;
+  /** Needs the shared token: `'forbidden'` for a device token, `false` for an unknown device. */
+  restoreDevice?(id: string): Promise<boolean | 'forbidden'>;
   status?(): Promise<ServerStatus>;
 }
 
@@ -400,6 +402,7 @@ export function syncNow(deps: SyncServiceDeps = defaultDeps()): Promise<void> {
         encrypted: false,
         error: undefined,
         pending: 0,
+        quarantined: 0,
         failures: 0,
         retryAt: undefined,
         errorAt: undefined,
@@ -434,6 +437,7 @@ export function syncNow(deps: SyncServiceDeps = defaultDeps()): Promise<void> {
           rejected: result.rejected,
         },
         pending: await deps.storage.pendingCount(),
+        quarantined: await deps.storage.quarantinedCount(),
       });
     } catch (e) {
       const code = e instanceof SyncError ? e.code : 'unknown';
@@ -442,13 +446,19 @@ export function syncNow(deps: SyncServiceDeps = defaultDeps()): Promise<void> {
       const failures = useSyncStatus.getState().failures + 1;
       // A missing token heals only where the OS keystore answers; on a start without it, it cannot.
       const retry = RETRYABLE.has(code) && (code !== 'token-missing' || tokenInKeystore());
+      // The counts are a nicety: a failing read (database closed meanwhile) must not leave the
+      // status at "syncing" with the error unreported.
+      const counts = await Promise.all([
+        deps.storage.pendingCount(),
+        deps.storage.quarantinedCount(),
+      ]).catch(() => undefined);
       status.set({
         phase: 'error',
         error: code,
         errorAt: at,
         failures,
         retryAt: retry ? at + backoffMs(failures) : undefined,
-        pending: await deps.storage.pendingCount(),
+        ...(counts ? { pending: counts[0], quarantined: counts[1] } : {}),
       });
     }
   });
@@ -468,6 +478,7 @@ export async function restoreSyncStatus(deps: SyncServiceDeps = defaultDeps()): 
           ...statusLabel(config),
           lastSyncAt: last,
           pending: await deps.storage.pendingCount(),
+          quarantined: await deps.storage.quarantinedCount(),
         }
       : {
           phase: 'off',
@@ -524,7 +535,12 @@ export function startSync(deps: SyncServiceDeps = defaultDeps()): () => void {
     if (document.visibilityState === 'visible') tick(true);
   };
 
-  void restoreSyncStatus(deps)
+  // Records set aside last time get one more try per start: the store's limit may have been raised.
+  void deps.storage
+    .releaseQuarantine()
+    // a failed release only costs the retry, never the start round
+    .catch(() => undefined)
+    .then(() => restoreSyncStatus(deps))
     .then(() => tick(true))
     .catch(ignoreClosedDatabase);
   const interval = setInterval(() => tick(), INTERVAL_MS);
@@ -707,9 +723,15 @@ export async function connect(
       const id = (await getDeviceContext(deps.database)).deviceId;
       const name = (params.deviceName ?? '').trim().slice(0, 64) || t.sync.defaultDeviceName;
       let issued = await remote.registerDevice({ id, name });
-      // Same device connecting again (e.g. after disconnecting): rotate instead of failing.
-      if (issued === 'exists' && remote.rotateDevice)
-        issued = (await remote.rotateDevice(id)) ?? issued;
+      // Same device connecting again (e.g. after disconnecting): rotate instead of failing. A locked
+      // device that connects with the shared token is allowed again first (that token may do it).
+      if (issued === 'exists' && remote.rotateDevice) {
+        let rotated = await remote.rotateDevice(id);
+        if (!rotated && server.features.includes('device-restore') && remote.restoreDevice) {
+          if ((await remote.restoreDevice(id)) === true) rotated = await remote.rotateDevice(id);
+        }
+        issued = rotated ?? issued;
+      }
       if (typeof issued === 'object') {
         token = issued.token;
         deviceId = id;
@@ -749,6 +771,7 @@ export async function disconnect(deps: SyncServiceDeps = defaultDeps()): Promise
     encrypted: false,
     error: undefined,
     pending: 0,
+    quarantined: 0,
     failures: 0,
     retryAt: undefined,
     errorAt: undefined,
@@ -954,6 +977,32 @@ export async function lockDevice(
 ): Promise<boolean> {
   const c = await connectedRemote(deps);
   return c?.remote.revokeDevice ? c.remote.revokeDevice(id) : false;
+}
+
+export type RestoreDeviceResult = 'ok' | 'wrong-token' | 'unsupported' | 'failed';
+
+/**
+ * Undoes a lock-out: the device's own token works again. Only the shared server token may do it
+ * (devices keep only their own token, so the user types it here); it is used once and not stored.
+ */
+export async function restoreDevice(
+  id: string,
+  sharedToken: string,
+  deps: SyncServiceDeps = defaultDeps(),
+): Promise<RestoreDeviceResult> {
+  const config = await loadServerConfig(deps.database);
+  if (!config) return 'failed';
+  const remote = deps.remote(config.url, sharedToken.trim());
+  try {
+    const server = await remote.info?.();
+    if (!server?.features.includes('device-restore') || !remote.restoreDevice) return 'unsupported';
+    if (server.role !== 'admin') return 'wrong-token';
+    const done = await remote.restoreDevice(id);
+    return done === true ? 'ok' : done === 'forbidden' ? 'wrong-token' : 'failed';
+  } catch (e) {
+    const code = e instanceof SyncError ? e.code : undefined;
+    return code === 'unauthorized' || code === 'revoked' ? 'wrong-token' : 'failed';
+  }
 }
 
 /**

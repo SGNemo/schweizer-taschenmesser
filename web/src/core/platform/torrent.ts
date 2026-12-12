@@ -41,7 +41,7 @@ export interface TorrentPreview {
 
 export type TorrentSource =
   | { kind: 'magnet'; value: string }
-  /** `value` = path from the system file dialog. */
+  /** `value` = a path the shell handed out (`pickFile`, OS association); any other is refused. */
   | { kind: 'file'; value: string };
 
 export interface TorrentSettings {

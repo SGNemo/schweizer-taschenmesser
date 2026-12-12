@@ -1,12 +1,10 @@
 /**
- * Request headers for the desktop's own fetch (Tauri http plugin, built with `unsafe-headers`).
+ * Request headers for the native app's own fetch (`netFetch.ts` → `src-tauri/src/net.rs`).
  *
- * The plugin stamps every request with the webview's origin. On Windows and Android that is
- * `http://tauri.localhost`, which a local Ollama refuses with 403 by default (it allows `tauri://*`,
- * the macOS/Linux origin, but not this one), so a running Ollama looked "unreachable". A request to
- * this device (loopback) therefore goes without an Origin: an empty value is the plugin's word for
- * "send none". The feature would also let callers set the other forbidden headers (Host, Cookie, …);
- * they are dropped here as the plugin did before, so nothing else changes.
+ * The shell drops every forbidden header of the fetch spec (Origin, Host, Cookie, …) itself and
+ * sends no Origin at all, so a local Ollama no longer refuses `http://tauri.localhost` with 403.
+ * They are dropped here too, so the request the page builds is the one that is sent; the empty
+ * Origin for loopback is kept from the former http plugin and does no harm.
  */
 
 // Forbidden request headers per the fetch spec (the list the plugin applies without the feature).

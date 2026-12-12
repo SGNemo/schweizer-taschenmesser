@@ -77,8 +77,38 @@ describe('SelfHostedAdapter maps a refused clock', () => {
     });
   });
 
-  it('keeps other 400 answers as server errors', async () => {
+  it('other 400 answers and 413 are refusals that a retry cannot heal', async () => {
     await expect(adapter({ error: 'bad-request' }, 400).push([])).rejects.toMatchObject({
+      code: 'refused',
+    });
+    await expect(adapter({ error: 'value-too-large' }, 413).push([])).rejects.toMatchObject({
+      code: 'refused',
+      message: 'value-too-large',
+    });
+    // a proxy's own 413 page is no JSON: about the request body, not a value
+    await expect(adapter('<html>too large</html>', 413).push([])).rejects.toMatchObject({
+      code: 'refused',
+      message: 'body-too-large',
+    });
+    await expect(adapter('<html>bad</html>', 400).push([])).rejects.toMatchObject({
+      code: 'refused',
+      message: 'HTTP 400',
+    });
+  });
+
+  it('only a push is refused: a 400 elsewhere stays a server error, as before', async () => {
+    await expect(adapter({ error: 'bad-request' }, 400).pull(0, 10)).rejects.toMatchObject({
+      code: 'server',
+    });
+    await expect(
+      adapter({ error: 'bad-vault' }, 400).putVault({ salt: 's', check: 'c' }),
+    ).rejects.toMatchObject({
+      code: 'server',
+    });
+  });
+
+  it('a 5xx stays a server error (retried)', async () => {
+    await expect(adapter({ error: 'internal' }, 500).push([])).rejects.toMatchObject({
       code: 'server',
     });
   });

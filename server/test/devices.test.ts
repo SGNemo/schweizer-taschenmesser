@@ -172,6 +172,33 @@ describe('devices', () => {
     ).toBe(404);
   });
 
+  it('a lock-out can be undone with the shared token only; the device token works again', async () => {
+    await boot();
+    const phone = await register('phone01', 'Handy');
+    const thief = await register('laptop01', 'Laptop');
+    const restore = (id: string, headers: Record<string, string>) =>
+      app.inject({ method: 'POST', url: `/v1/devices/${id}/restore`, headers });
+    // A stolen device token locks the phone out ...
+    await app.inject({ method: 'DELETE', url: '/v1/devices/phone01', headers: bearer(thief) });
+    // ... but cannot restore anybody, itself included once it is locked.
+    expect((await restore('phone01', bearer(thief))).statusCode).toBe(403);
+    expect(
+      (await app.inject({ method: 'GET', url: '/v1/info', headers: auth })).json().features,
+    ).toContain('device-restore');
+
+    expect((await restore('phone01', auth)).json()).toEqual({ ok: true });
+    expect(
+      (await app.inject({ method: 'GET', url: '/v1/pull', headers: bearer(phone) })).statusCode,
+    ).toBe(200);
+    expect(store.getDevice('phone01')!.revokedAt).toBeNull();
+    // Restoring twice is harmless; an unknown id is 404.
+    expect((await restore('phone01', auth)).statusCode).toBe(200);
+    expect((await restore('nobody', auth)).statusCode).toBe(404);
+
+    await app.inject({ method: 'DELETE', url: '/v1/devices/laptop01', headers: auth });
+    expect((await restore('phone01', bearer(thief))).statusCode).toBe(401);
+  });
+
   it('rotates a token: the old one stops working, only admin or the device itself may rotate', async () => {
     await boot();
     const old = await register();
