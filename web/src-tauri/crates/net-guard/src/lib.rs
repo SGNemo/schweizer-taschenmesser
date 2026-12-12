@@ -80,6 +80,19 @@ fn public_v6(ip: Ipv6Addr) -> bool {
         || (first & 0xffc0) == 0xfe80)
 }
 
+/// `localhost` or a name under it.
+pub fn is_localhost(name: &str) -> bool {
+    let name = name.trim_end_matches('.').to_ascii_lowercase();
+    name == "localhost" || name.ends_with(".localhost")
+}
+
+/// An address that reaches this device: loopback or unspecified (`0.0.0.0` connects to local
+/// listeners), also written as IPv4 inside IPv6.
+pub fn is_this_device(ip: IpAddr) -> bool {
+    let ip = ip.to_canonical();
+    ip.is_loopback() || ip.is_unspecified()
+}
+
 /// Host (lower case, IPv6 in brackets, no trailing dot) and port of `url`, the key of a grant.
 pub fn endpoint(url: &Url) -> Option<(String, u16)> {
     let host = url
@@ -176,7 +189,7 @@ pub fn check(url: &Url, grants: &Grants) -> Result<(), Refused> {
         Some(Host::Domain(_)) => {
             // the resolver lets an allowed name reach the home network on any port: the port is
             // checked here
-            !(host == "localhost" || host.ends_with(".localhost") || grants.has_host(&host))
+            !(is_localhost(&host) || grants.has_host(&host))
         }
         None => return Err(Refused::Scheme),
     };
@@ -199,11 +212,17 @@ impl GuardResolver {
         Self { grants }
     }
 
+    /// An allowed name may answer with home-network addresses; this device's own addresses only
+    /// for `localhost` names, so a name allowed for the home network cannot later be pointed at a
+    /// listener of this device (DNS rebinding).
     fn keep(&self, name: &str, addrs: Vec<SocketAddr>) -> Result<Vec<SocketAddr>, Refused> {
         let allowed = self.grants.has_host(name);
+        let local_name = is_localhost(name);
         let kept: Vec<_> = addrs
             .into_iter()
-            .filter(|a| allowed || is_public_ip(a.ip()))
+            .filter(|a| {
+                is_public_ip(a.ip()) || (allowed && (local_name || !is_this_device(a.ip())))
+            })
             .collect();
         if kept.is_empty() {
             Err(Refused::Blocked)
@@ -241,8 +260,11 @@ pub fn client(
     let max = max_redirects.unwrap_or(MAX_REDIRECTS).min(MAX_REDIRECTS);
     let hops = grants.clone();
     let policy = Policy::custom(move |attempt| {
+        // 0 = follow nothing: the 3xx comes back with its `Location` (`redirect: 'manual'`)
+        if max == 0 {
+            attempt.stop()
         // `previous` starts with the first request
-        if attempt.previous().len() > max {
+        } else if attempt.previous().len() > max {
             attempt.error("too many redirects")
         } else if let Err(refused) = check(attempt.url(), &hops) {
             attempt.error(refused)
@@ -381,6 +403,33 @@ mod tests {
         assert_eq!(r.keep("mixed.example", vec![lan, public]), Ok(vec![public]));
         g.add("nas.local", 8787);
         assert_eq!(r.keep("nas.local.", vec![lan]), Ok(vec![lan]));
+        // allowed for the home network, then pointed at this device: refused
+        let unspecified: SocketAddr = "0.0.0.0:0".parse().unwrap();
+        let mapped: SocketAddr = "[::ffff:127.0.0.1]:0".parse().unwrap();
+        for own in [local, unspecified, mapped] {
+            assert_eq!(r.keep("nas.local", vec![own]), Err(Refused::Blocked), "{own}");
+        }
+        g.add("localhost", 1234);
+        assert_eq!(r.keep("localhost", vec![local]), Ok(vec![local]));
+    }
+
+    #[test]
+    fn zero_redirects_hand_the_redirect_back() {
+        let port = serve(|_| {
+            "HTTP/1.1 302 Found\r\nLocation: https://example.org/next\r\nContent-Length: 0\r\n\r\n".into()
+        });
+        let g = Arc::new(Grants::new());
+        g.add("127.0.0.1", port);
+        let res = runtime()
+            .block_on(
+                client(g, Some(0), None)
+                    .unwrap()
+                    .get(format!("http://127.0.0.1:{port}/"))
+                    .send(),
+            )
+            .unwrap();
+        assert_eq!(res.status(), 302);
+        assert_eq!(res.headers()["location"], "https://example.org/next");
     }
 
     fn runtime() -> tokio::runtime::Runtime {

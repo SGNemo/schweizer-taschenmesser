@@ -28,7 +28,7 @@ internal object ReleaseHosts {
 
     /** https, no user info, default port. */
     private fun plain(uri: URI): Boolean =
-        uri.scheme == "https" && uri.rawUserInfo == null && (uri.port == -1 || uri.port == 443) && uri.host != null
+        uri.scheme == "https" && uri.rawUserInfo == null && uri.port == -1 && uri.host != null
 
     /** `https://github.com/SGNemo/schweizer-taschenmesser/releases/download/<tag>/<name>.apk`. */
     fun isReleaseAsset(url: String): Boolean {

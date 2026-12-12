@@ -34,12 +34,18 @@ const FILE: &str = "net-endpoints.json";
 
 type Sent = Result<reqwest::Response, String>;
 
+struct Request {
+    task: Option<JoinHandle<Sent>>,
+    abort: tokio::task::AbortHandle,
+}
+
 #[derive(Default)]
 pub struct Net {
     grants: Arc<Grants>,
     loaded: OnceLock<()>,
     next: AtomicU32,
-    requests: Mutex<HashMap<u32, JoinHandle<Sent>>>,
+    /// Requests until their head arrived: the task (until `net_fetch_send` takes it) and its abort.
+    requests: Mutex<HashMap<u32, Request>>,
     bodies: Mutex<HashMap<u32, Arc<tokio::sync::Mutex<reqwest::Response>>>>,
     /// A question is on screen (one at a time).
     asking: AtomicBool,
@@ -68,6 +74,41 @@ impl Net {
 
     fn id(&self) -> u32 {
         self.next.fetch_add(1, Ordering::Relaxed).wrapping_add(1)
+    }
+
+    fn track(&self, task: JoinHandle<Sent>) -> Result<u32, String> {
+        let id = self.id();
+        let abort = task.inner().abort_handle();
+        let req = Request {
+            task: Some(task),
+            abort,
+        };
+        self.requests
+            .lock()
+            .map_err(|_| "internal")?
+            .insert(id, req);
+        Ok(id)
+    }
+
+    fn cancel(&self, rid: u32) -> Result<(), String> {
+        if let Some(req) = self.requests.lock().map_err(|_| "internal")?.remove(&rid) {
+            req.abort.abort();
+        }
+        Ok(())
+    }
+
+    /// Waits for a request's head; the entry (with its abort) stays while it is awaited.
+    async fn head(&self, rid: u32) -> Sent {
+        let task = self
+            .requests
+            .lock()
+            .map_err(|_| "internal")?
+            .get_mut(&rid)
+            .and_then(|r| r.task.take())
+            .ok_or("Request cancelled")?;
+        let joined = task.await;
+        self.requests.lock().map_err(|_| "internal")?.remove(&rid);
+        joined.map_err(|_| "Request cancelled")?
     }
 }
 
@@ -221,6 +262,10 @@ pub async fn net_fetch(
     let grants = state.grants(&app);
     net_guard::check(&config.url, &grants).map_err(|e| e.to_string())?;
     let method = Method::from_bytes(config.method.as_bytes()).map_err(|_| "method")?;
+    // forbidden methods of the fetch spec
+    if matches!(method.as_str(), "CONNECT" | "TRACE" | "TRACK") {
+        return Err("method".into());
+    }
     let mut headers = headers_of(config.headers)?;
     if body.is_empty() && matches!(method, Method::POST | Method::PUT) {
         headers.insert(
@@ -253,34 +298,20 @@ pub async fn net_fetch(
     }
     let task =
         tauri::async_runtime::spawn(async move { builder.send().await.map_err(|e| code(&e)) });
-    let id = state.id();
-    state
-        .requests
-        .lock()
-        .map_err(|_| "internal")?
-        .insert(id, task);
-    Ok(id)
+    state.track(task)
 }
 
-/// Stops a request that has not answered yet.
+/// Stops a request that has not answered yet, also while `net_fetch_send` waits for it (that call
+/// then fails with `Request cancelled`).
 #[tauri::command]
 pub fn net_fetch_cancel(state: State<'_, Net>, rid: u32) -> Result<(), String> {
-    if let Some(task) = state.requests.lock().map_err(|_| "internal")?.remove(&rid) {
-        task.abort();
-    }
-    Ok(())
+    state.cancel(rid)
 }
 
 /// Waits for the answer's head; the body stays here under the returned `rid`.
 #[tauri::command]
 pub async fn net_fetch_send(state: State<'_, Net>, rid: u32) -> Result<FetchResponse, String> {
-    let task = state
-        .requests
-        .lock()
-        .map_err(|_| "internal")?
-        .remove(&rid)
-        .ok_or("Request cancelled")?;
-    let res = task.await.map_err(|_| "Request cancelled")??;
+    let res = state.head(rid).await?;
     let status = res.status();
     let url = res.url().to_string();
     let headers = res
@@ -353,7 +384,7 @@ fn place(url: &Url) -> Option<Place> {
     let of = |ip: std::net::IpAddr| {
         if net_guard::is_public_ip(ip) {
             None
-        } else if ip.is_loopback() {
+        } else if net_guard::is_this_device(ip) {
             Some(Place::ThisDevice)
         } else {
             Some(Place::HomeNetwork)
@@ -366,10 +397,10 @@ fn place(url: &Url) -> Option<Place> {
         Host::Ipv4(ip) => of(ip.into()),
         Host::Ipv6(ip) => of(ip.into()),
         Host::Domain(name) => {
-            let name = name.trim_end_matches('.').to_ascii_lowercase();
-            if name == "localhost" || name.ends_with(".localhost") {
+            if net_guard::is_localhost(name) {
                 return Some(Place::ThisDevice);
             }
+            let name = name.trim_end_matches('.').to_ascii_lowercase();
             let port = url.port_or_known_default()?;
             let found: Vec<_> = (name.as_str(), port).to_socket_addrs().ok()?.collect();
             // a name of the home network answers with its addresses only
@@ -377,13 +408,26 @@ fn place(url: &Url) -> Option<Place> {
             if private.is_empty() || private.len() != found.len() {
                 return None;
             }
-            Some(if private.iter().all(|p| *p == Place::ThisDevice) {
-                Place::ThisDevice
-            } else {
-                Place::HomeNetwork
-            })
+            // this device only under `localhost` (the resolver refuses it for other names)
+            private
+                .iter()
+                .all(|p| *p == Place::HomeNetwork)
+                .then_some(Place::HomeNetwork)
         }
     }
+}
+
+/// Ports of Nemo's own listeners on this device: the Local API (its default and the running one)
+/// and the Spotify sign-in redirect. The page has no business with them.
+fn own_ports(app: &AppHandle) -> Vec<u16> {
+    let mut ports = vec![47631, 38417];
+    #[cfg(desktop)]
+    if let Some(p) = app.state::<crate::local_api::LocalApi>().running_port() {
+        ports.push(p);
+    }
+    #[cfg(not(desktop))]
+    let _ = app;
+    ports
 }
 
 /// The question's texts: title, text, allow, cancel.
@@ -401,11 +445,11 @@ fn question(
                 "Verbindung ins Heimnetz erlauben?"
             },
             format!(
-                "Nemo möchte {host}:{port} erreichen ({}).\n\nErlaube das nur, wenn du diese Adresse selbst in Nemo eingetragen hast, zum Beispiel als Sync-Server oder für Ollama. Die Erlaubnis gilt nur für diese Adresse mit diesem Port. „Alle Daten löschen“ nimmt sie zurück.",
+                "Nemo möchte {host}:{port} erreichen ({}).\n\nErlaube das nur, wenn du diese Adresse selbst in Nemo eingetragen hast, zum Beispiel als Sync-Server oder für Ollama. Die Erlaubnis gilt nur für diese Adresse mit diesem Port.",
                 if p == Place::ThisDevice {
                     "ein Dienst auf diesem Gerät"
                 } else {
-                    "ein Gerät in deinem Heimnetz"
+                    "ein Gerät in deinem Netzwerk"
                 }
             ),
             "Erlauben",
@@ -418,11 +462,11 @@ fn question(
                 "Allow a connection to your home network?"
             },
             format!(
-                "Nemo wants to reach {host}:{port} ({}).\n\nOnly allow this if you entered this address in Nemo yourself, for example as your sync server or for Ollama. The permission covers only this address with this port. “Delete all data” takes it back.",
+                "Nemo wants to reach {host}:{port} ({}).\n\nOnly allow this if you entered this address in Nemo yourself, for example as your sync server or for Ollama. The permission covers only this address with this port.",
                 if p == Place::ThisDevice {
                     "a service on this device"
                 } else {
-                    "a device in your home network"
+                    "a device on your network"
                 }
             ),
             "Allow",
@@ -451,6 +495,10 @@ pub fn net_allow(
     let Some(place) = place(&url) else {
         return Ok(false);
     };
+    // Nemo's own listeners on this device are never offered (Local API, sign-in redirect)
+    if place == Place::ThisDevice && own_ports(&app).contains(&port) {
+        return Ok(false);
+    }
     let key = (host.clone(), port);
     if state.refused.lock().map_err(|_| "internal")?.contains(&key) {
         return Ok(false);
@@ -484,7 +532,7 @@ pub fn net_allow(
 
 #[cfg(desktop)]
 fn ask(app: &AppHandle, title: &str, text: String, allow: &str, cancel: &str) -> bool {
-    crate::native_ask::ask(app, title, text, true, allow, cancel)
+    crate::native_ask::ask(app, title, text, false, allow, cancel)
 }
 
 /// The phone: the dialog plugin with [allow, cancel]; only the exact allow button counts (Back
@@ -498,7 +546,7 @@ fn ask(app: &AppHandle, title: &str, text: String, allow: &str, cancel: &str) ->
         .dialog()
         .message(text)
         .title(title)
-        .kind(MessageDialogKind::Warning)
+        .kind(MessageDialogKind::Info)
         .buttons(MessageDialogButtons::OkCancelCustom(
             allow.into(),
             cancel.into(),
@@ -509,6 +557,21 @@ fn ask(app: &AppHandle, title: &str, text: String, allow: &str, cancel: &str) ->
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_request_can_be_cancelled_while_its_head_is_awaited() {
+        let net = std::sync::Arc::new(super::Net::default());
+        let rid = net
+            .track(tauri::async_runtime::spawn(std::future::pending()))
+            .unwrap();
+        let waiting = net.clone();
+        let head = tauri::async_runtime::spawn(async move { waiting.head(rid).await.err() });
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        net.cancel(rid).unwrap();
+        let err = tauri::async_runtime::block_on(head).unwrap();
+        assert_eq!(err.as_deref(), Some("Request cancelled"));
+        assert!(net.requests.lock().unwrap().is_empty());
+    }
+
     use super::*;
 
     #[test]
@@ -538,7 +601,7 @@ mod tests {
     fn the_question_names_the_place_host_and_port() {
         let (title, text, allow, cancel) = question(true, Place::HomeNetwork, "192.168.1.10", 8787);
         assert_eq!(title, "Verbindung ins Heimnetz erlauben?");
-        assert!(text.contains("192.168.1.10:8787") && text.contains("Heimnetz"));
+        assert!(text.contains("192.168.1.10:8787") && text.contains("in deinem Netzwerk"));
         assert_eq!((allow, cancel), ("Erlauben", "Nicht erlauben"));
         let (title, text, ..) = question(false, Place::ThisDevice, "localhost", 1234);
         assert_eq!(title, "Allow a connection to this device?");
@@ -553,6 +616,8 @@ mod tests {
         assert_eq!(p("http://127.0.0.1:1234/"), Some(Place::ThisDevice));
         assert_eq!(p("http://localhost:1234/"), Some(Place::ThisDevice));
         assert_eq!(p("http://x.localhost/"), Some(Place::ThisDevice));
+        assert_eq!(p("http://0.0.0.0:47631/"), Some(Place::ThisDevice));
+        assert_eq!(p("http://[::ffff:127.0.0.1]:1/"), Some(Place::ThisDevice));
         assert_eq!(p("https://1.1.1.1/"), None);
         assert_eq!(p("ftp://192.168.1.10/"), None);
     }

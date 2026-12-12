@@ -110,8 +110,8 @@ pub fn check_url(url: &str) -> Result<bool, DownloadError> {
     }
 }
 
-/// The agent of one download: redirects only to `https` (except the loopback case), the idle cap
-/// on every wait for input, no proxy from the environment.
+/// The agent of one download: redirects only to `https` (except the loopback case) and the idle
+/// cap on every wait for input.
 fn agent(local: bool) -> ureq::Agent {
     let config = ureq::Agent::config_builder()
         .timeout_global(None)
@@ -119,7 +119,6 @@ fn agent(local: bool) -> ureq::Agent {
         .timeout_recv_response(Some(IDLE))
         .https_only(!local)
         .max_redirects(MAX_REDIRECTS)
-        .proxy(None)
         .build();
     let connector = DefaultConnector::default().chain(IdleConnector);
     ureq::Agent::with_parts(config, connector, DefaultResolver::default())

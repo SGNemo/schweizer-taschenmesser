@@ -21,13 +21,13 @@ mod downloads;
 mod file_read;
 // Home-network sync, device side: the phone, and a second PC that pairs with the hub PC.
 mod lan_client;
-// The page's fetch: public addresses only, the home network only where the user allowed.
 #[cfg(desktop)]
 mod lan_sync;
 #[cfg(desktop)]
 mod lan_sync_net;
 #[cfg(desktop)]
 mod local_api;
+// The page's fetch: public addresses only, the home network only where the user allowed.
 mod net;
 // Built-in local model: the desktop app, and the phone for the chat ("Leicht" models, 64-bit only;
 // any other build gets the stub that answers `build` / `platform`).

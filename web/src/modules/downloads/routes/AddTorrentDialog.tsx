@@ -20,6 +20,7 @@ function errorText(code: string): string {
   if (code === 'already-added') return e.alreadyAdded;
   if (code === 'dir') return e.dir;
   if (code === 'bad-path') return e.badPath;
+  if (code === 'network-path') return e.networkPath;
   if (code === 'shortcut') return e.shortcut;
   if (code === 'tracker') return e.tracker;
   return e.other;
@@ -132,9 +133,12 @@ export function AddTorrentDialog({
           <div className={styles.bar}>
             <Button
               onClick={() =>
-                void platform.pickFile().then((picked) => {
-                  if (picked) setFilePath(picked);
-                })
+                void platform
+                  .pickFile()
+                  .then((picked) => {
+                    if (picked) setFilePath(picked);
+                  })
+                  .catch((e: unknown) => setError(errorText(message(e))))
               }
             >
               {t.downloads.torrent.add.openFile}

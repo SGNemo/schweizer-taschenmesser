@@ -88,7 +88,10 @@ fn source(state: &Torrents, input: SourceIn) -> Result<Source, String> {
     match input {
         SourceIn::Magnet(m) => Ok(Source::Magnet(m)),
         SourceIn::File(path) => {
-            if !state.holds(&path) || !::os_association::local_path(&path) {
+            if !::os_association::local_path(&path) {
+                return Err("network-path".into());
+            }
+            if !state.holds(&path) {
                 return Err("file".into());
             }
             let path = Path::new(&path);
@@ -305,7 +308,7 @@ pub async fn torrent_add(
 }
 
 /// "Datei öffnen": the shell's own file dialog; the picked `.torrent` file becomes readable for
-/// preview and add. `None` when the dialog was closed, `file` for a network path.
+/// preview and add. `None` when the dialog was closed, `network-path` for a network path.
 #[tauri::command(async)]
 pub fn torrent_pick_file(
     app: AppHandle,
@@ -323,7 +326,7 @@ pub fn torrent_pick_file(
     let path = chosen.into_path().map_err(|_| "file")?;
     let path = path.to_str().ok_or("file")?.to_owned();
     if !::os_association::local_path(&path) {
-        return Err("file".into());
+        return Err("network-path".into());
     }
     state.hold(path.clone());
     Ok(Some(path))
@@ -410,7 +413,10 @@ mod tests {
         // a network path is refused even when held
         let unc = r"\\host\share\x.torrent".to_owned();
         state.hold(unc.clone());
-        assert!(source(&state, SourceIn::File(unc)).is_err());
+        assert_eq!(
+            source(&state, SourceIn::File(unc)).err().as_deref(),
+            Some("network-path")
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 

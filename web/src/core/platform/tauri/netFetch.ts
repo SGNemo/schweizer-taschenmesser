@@ -43,7 +43,11 @@ async function start(
     throw new Error(CANCELLED);
   }
   signal?.addEventListener('abort', abort, { once: true });
-  return invoke<Head>('net_fetch_send', { rid });
+  try {
+    return await invoke<Head>('net_fetch_send', { rid });
+  } finally {
+    signal?.removeEventListener('abort', abort);
+  }
 }
 
 export async function netFetch(
