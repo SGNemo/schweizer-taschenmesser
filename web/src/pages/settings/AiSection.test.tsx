@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render as rtlRender, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAiConfig } from '@/core/ai/config';
@@ -13,7 +13,11 @@ import { useLocalModel } from '@/core/ai/local/state';
 import { t } from '@/strings';
 import { tAi } from '@/strings.ai';
 import { tSettingsConnect } from '@/strings.settingsConnect';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router';
 import { AiSection } from './AiSection';
+
+const render = (ui: ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
 
 const s = t.ai.settings;
 const c = tSettingsConnect.get().ai;

@@ -63,9 +63,12 @@ export const deChat = {
     modelsLocked: 'Dieser Chat nutzt eine Rolle. Für ein anderes Modell beginne einen neuen Chat.',
   },
   playground: {
-    title: 'Rollen',
+    title: 'Playground',
+    /** The two visible buttons in the head of the chat page (no longer hidden in „⋯“). */
+    headerModels: 'Modelle',
+    headerPlayground: 'Playground',
     newTitle: 'Neue Rolle',
-    lead: 'Eine Rolle ändert Ton und Form der Antworten, nicht das Wissen des Modells.',
+    lead: 'Hier legst du Rollen für das eingebaute Modell an und probierst sie aus. Eine Rolle ändert Ton und Form der Antworten, nicht das Wissen des Modells.',
     back: 'Zum Chat',
     backToList: 'Alle Rollen',
     newProfile: 'Neue Rolle',
@@ -73,7 +76,8 @@ export const deChat = {
     empty: 'Noch keine Rolle. Mit einer Rolle antwortet das eingebaute Modell in deinem Ton.',
     rowMeta: (model: string, examples: number, preset: string) =>
       `${model} · ${examples === 1 ? '1 Beispiel' : `${examples} Beispiele`} · ${preset}`,
-    noRuntime: 'Rollen laufen in der PC-App. Dort legst du sie an und probierst sie aus.',
+    noRuntime:
+      'Der Playground läuft mit dem eingebauten Modell der PC-App. Dort legst du Rollen an und probierst sie aus.',
     notFound: 'Diese Rolle gibt es auf diesem PC nicht.',
     tabs: 'Ansicht',
     tabSetup: 'Einstellen',

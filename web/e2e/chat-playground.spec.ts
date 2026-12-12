@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { dismissNotices, showPreview } from './helpers';
 
 /**
- * KI-Chat → Rollen (`/chat/playground`): create a profile, try it (with the base model beside it), then use it in a
+ * KI-Chat → Playground (`/chat/playground`): create a profile, try it (with the base model beside it), then use it in a
  * chat. The shell is the fake one (`localStorage.__tmLocalModel`); it keeps downloaded files in memory, so the test
  * stays in the app (client-side navigation) after the download.
  */
@@ -59,7 +59,7 @@ test('browser: profiles are a note, no form', async ({ page }) => {
   await enableChat(page);
   await page.goto('/chat/playground');
   await expect(page.getByTestId('playground-no-runtime')).toHaveText(
-    'Rollen laufen in der PC-App. Dort legst du sie an und probierst sie aus.',
+    'Der Playground läuft mit dem eingebauten Modell der PC-App. Dort legst du Rollen an und probierst sie aus.',
   );
   await expect(page.getByTestId('profile-name')).toHaveCount(0);
 });
@@ -75,8 +75,10 @@ test('create a profile, try it against the base model, use it in a chat', async 
   await page.reload();
   await expect(page.locator('main h1')).toBeVisible();
 
+  // The playground is a visible button in the chat's head, not hidden in „⋯“.
+  await go(page, '/chat');
+  await page.getByTestId('chat-open-playground').click();
   // Empty list: one next step.
-  await go(page, '/chat/playground');
   await expect(page.getByTestId('playground-empty')).toBeVisible();
   await page.getByTestId('playground-new').click();
   await expect(page.getByTestId('profile-name')).toBeVisible();
