@@ -9,7 +9,7 @@ import { createTestDb } from '@/test-utils';
 import { restoreConflict } from './conflicts';
 import type { ConflictRow } from './conflictLog';
 import { deriveKey, newSalt } from './crypto';
-import { chunkOps, runSync } from './engine';
+import { chunkOps, chunkRecords, runSync } from './engine';
 import { MAX_FIELD_LENGTH, MAX_ID_LENGTH, MAX_VALUE_LENGTH, opWithinLimits } from './limits';
 import { syncNow, type SyncServiceDeps } from './service';
 import { useSyncStatus } from './status';
@@ -197,9 +197,44 @@ describe('a record the server refuses does not block the rest', () => {
     expect(await a.storage.quarantinedCount()).toBe(1);
     server.maxValueChars = 1_000_000; // the admin raised the proxy limit
     await a.storage.releaseQuarantine();
+    // still counted as set aside until it went through: no flicker in the settings
+    expect(await a.storage.quarantinedCount()).toBe(1);
+    expect(await a.storage.pendingCount()).toBe(0);
+    const result = await runSync({ storage: a.storage, adapter: server.adapter() });
+    expect(result).toMatchObject({ pushed: 1, quarantined: 0 });
+    expect(serverTitles()).toEqual(['big', 'small']);
     expect(await a.storage.quarantinedCount()).toBe(0);
-    expect(await a.storage.pendingCount()).toBe(1);
-    await runSync({ storage: a.storage, adapter: server.adapter() });
+  });
+
+  it('a released record refused again alone goes back aside, without an error', async () => {
+    const a = dev();
+    const base = server.adapter();
+    let proxyLimit = true;
+    // a proxy in front of the server: 413 without a body for large requests
+    const adapter: SyncAdapter = {
+      ...base,
+      push: async (ops) => {
+        if (proxyLimit && JSON.stringify(ops).length > 3_000)
+          throw new SyncError('refused', 'HTTP 413');
+        return base.push(ops);
+      },
+    };
+    await a.repo.create({ title: 'big', done: false, note: 'n'.repeat(5_000) });
+    await a.repo.create({ title: 'small', done: false });
+    await runSync({ storage: a.storage, adapter });
+    expect(await a.storage.quarantinedCount()).toBe(1);
+
+    // next app start: the record is alone in the outbox, and the proxy still refuses it
+    await a.storage.releaseQuarantine();
+    const result = await runSync({ storage: a.storage, adapter });
+    expect(result).toMatchObject({ pushed: 0, quarantined: 1 });
+    expect(await a.storage.quarantinedCount()).toBe(1);
+    expect(await a.storage.pendingCount()).toBe(0);
+
+    // the admin raises the limit: the next start lets it through
+    proxyLimit = false;
+    await a.storage.releaseQuarantine();
+    await runSync({ storage: a.storage, adapter });
     expect(serverTitles()).toEqual(['big', 'small']);
   });
 
@@ -265,6 +300,25 @@ describe('a record the server refuses does not block the rest', () => {
     expect(await a.storage.quarantinedCount()).toBe(0);
     expect(await a.storage.pendingCount()).toBe(0);
     expect(serverTitles()).toEqual(['big', 'other']);
+  });
+});
+
+describe('requests keep a record whole', () => {
+  const record = (id: string, fields: number) => ({
+    entry: { collection: 'example_entry', id, rev: 1 },
+    ops: Array.from({ length: fields }, (_, i) => op({ id, field: `f${i}` })),
+  });
+
+  it('a record that does not fit the rest of a request starts the next one', () => {
+    // op by op, B would span both requests (1 998 + 2 | 2): refused later, half of it would be stored
+    const chunks = chunkRecords([record('a', 1_998), record('b', 4)]);
+    expect(chunks.map((c) => c.length)).toEqual([1_998, 4]);
+    expect(chunks[1]!.every((o) => o.id === 'b')).toBe(true);
+  });
+
+  it('only a record larger than one request on its own is split', () => {
+    const chunks = chunkRecords([record('a', 3), record('big', 4_500), record('c', 3)]);
+    expect(chunks.map((c) => c.length)).toEqual([3, 2_000, 2_000, 500, 3]);
   });
 });
 

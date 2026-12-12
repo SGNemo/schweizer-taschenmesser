@@ -47,6 +47,10 @@ export const MAX_BYTES_PER_REQUEST = 3_000_000;
 
 const encoder = new TextEncoder();
 
+/** An op's share of a request: its JSON in UTF-8 bytes (what the server's body limit counts). */
+const opBytes = (op: FieldOp): number =>
+  encoder.encode(JSON.stringify({ ...op, value: op.value ?? null })).length + 1;
+
 /**
  * Splits ops into requests of bounded count and size. Ops are independent (one field each), so a
  * record may span requests; the outbox entry is only cleared after every chunk was accepted.
@@ -62,7 +66,7 @@ export function chunkOps(
   let current: FieldOp[] = [];
   let bytes = 0;
   for (const op of ops) {
-    const size = encoder.encode(JSON.stringify({ ...op, value: op.value ?? null })).length + 1;
+    const size = opBytes(op);
     if (current.length > 0 && (current.length >= maxOps || bytes + size > maxBytes)) {
       chunks.push(current);
       current = [];
@@ -172,7 +176,7 @@ async function pullAll(deps: EngineDeps, result: SyncResult): Promise<void> {
   throw new SyncError('server', 'pull did not finish');
 }
 
-interface PendingRecord {
+export interface PendingRecord {
   entry: OutboxEntry;
   ops: FieldOp[];
 }
@@ -203,8 +207,8 @@ const recordKey = (r: { collection: string; id: string }) => `${r.collection}\u0
  *    the record's: when the store took nothing at all (a filter in front of it, an older server) the
  *    push fails as `refused` and nothing is set aside. A hub that took some slices of a request and
  *    refused a later one counts as having taken nothing: the conservative side.
- *  - Set-aside records are queued again at every app start (`releaseQuarantine`), so a limit raised
- *    meanwhile lets them through.
+ *  - Set-aside records get one more try at every app start (`releaseQuarantine`, entries marked
+ *    `retry`), so a limit raised meanwhile lets them through; refused again, they go back aside.
  */
 async function pushAll(deps: EngineDeps, result: SyncResult): Promise<void> {
   const { storage, adapter, key } = deps;
@@ -251,8 +255,11 @@ async function pushAll(deps: EngineDeps, result: SyncResult): Promise<void> {
       if (!tombstone || left.length > 0) refusals.push(r);
     }
     if (refusals.length > 0) {
-      if (!run.accepted && !refusals.every((r) => VALUE_REFUSALS.has(r.reason)))
-        throw new SyncError('refused', refusals[0]!.reason);
+      // A record that was set aside before and is refused again on its retry goes back aside: it
+      // is often alone in the outbox then, so "nothing went through" says nothing about the store.
+      const fresh = refusals.filter((r) => !r.entry.retry);
+      if (fresh.length > 0 && !run.accepted && !fresh.every((r) => VALUE_REFUSALS.has(r.reason)))
+        throw new SyncError('refused', fresh[0]!.reason);
       for (const r of refusals) setAside.add(r.entry);
     }
     if (setAside.size > 0) {
@@ -275,6 +282,38 @@ function groupByRecord(entries: OutboxEntry[], ops: FieldOp[]): PendingRecord[] 
   return [...byKey.values()];
 }
 
+/**
+ * Requests of whole records, so a record that is refused and set aside has no fields on the store
+ * yet; only a record larger than one request on its own is split (`chunkOps`).
+ */
+export function chunkRecords(records: PendingRecord[]): FieldOp[][] {
+  const chunks: FieldOp[][] = [];
+  let current: FieldOp[] = [];
+  let bytes = 0;
+  const flush = () => {
+    if (current.length > 0) chunks.push(current);
+    current = [];
+    bytes = 0;
+  };
+  for (const record of records) {
+    const size = record.ops.reduce((sum, op) => sum + opBytes(op), 0);
+    if (record.ops.length > MAX_OPS_PER_REQUEST || size > MAX_BYTES_PER_REQUEST) {
+      flush();
+      chunks.push(...chunkOps(record.ops));
+      continue;
+    }
+    if (
+      current.length + record.ops.length > MAX_OPS_PER_REQUEST ||
+      bytes + size > MAX_BYTES_PER_REQUEST
+    )
+      flush();
+    current.push(...record.ops);
+    bytes += size;
+  }
+  flush();
+  return chunks;
+}
+
 /** Sends the records' ops; on `refused` halves the records until each refused one stands alone. */
 async function pushRecords(
   deps: EngineDeps,
@@ -285,7 +324,7 @@ async function pushRecords(
 ): Promise<void> {
   if (records.length === 0) return;
   try {
-    for (const chunk of chunkOps(records.flatMap((r) => r.ops))) {
+    for (const chunk of chunkRecords(records)) {
       const { epoch } = await deps.adapter.push(chunk);
       run.accepted = true;
       if (epoch !== (await deps.storage.getEpoch())) {

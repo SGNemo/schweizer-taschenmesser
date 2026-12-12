@@ -5,6 +5,8 @@ export interface OutboxEntry {
   id: string;
   /** Write counter of the record when the ops were read. */
   rev: number;
+  /** Set aside before and released for one more try (`releaseQuarantine`); refused again, it goes back. */
+  retry?: true;
 }
 
 export interface OutboxBatch {
@@ -39,9 +41,12 @@ export interface StorageAdapter {
    * queues it anew (and it is tried again).
    */
   quarantine(entries: OutboxEntry[]): Promise<void>;
-  /** Records set aside by `quarantine` and not written since. */
+  /** Records set aside by `quarantine` and not written since (released ones included until sent). */
   quarantinedCount(): Promise<number>;
-  /** Queues every set-aside record again (once per app start: a store's limit may have been raised). */
+  /**
+   * Gives every set-aside record one more try (once per app start: a store's limit may have been
+   * raised): `readOutbox` returns them again, marked `retry`; `pendingCount` still leaves them out.
+   */
   releaseQuarantine(): Promise<void>;
   /** Merges remote ops (greatest HLC per field wins). `markDirty` queues touched records for pushing. */
   applyRemote(

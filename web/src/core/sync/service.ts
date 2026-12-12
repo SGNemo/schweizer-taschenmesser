@@ -536,6 +536,8 @@ export function startSync(deps: SyncServiceDeps = defaultDeps()): () => void {
   // Records set aside last time get one more try per start: the store's limit may have been raised.
   void deps.storage
     .releaseQuarantine()
+    // a failed release only costs the retry, never the start round
+    .catch(() => undefined)
     .then(() => restoreSyncStatus(deps))
     .then(() => tick(true))
     .catch(ignoreClosedDatabase);

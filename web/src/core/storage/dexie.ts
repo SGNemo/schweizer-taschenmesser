@@ -34,6 +34,11 @@ interface OutboxRow extends OutboxEntry {
  * with `queuedAt = now()`, so the next local write releases the record.
  */
 const QUARANTINED_AT = Number.MAX_SAFE_INTEGER;
+/**
+ * `queuedAt` of a set-aside row released for one more try (`releaseQuarantine`): read last by
+ * `readOutbox` (marked `retry`), but still counted as set aside, not as pending.
+ */
+const RELEASED_AT = QUARANTINED_AT - 1;
 
 export class DexieStorageAdapter implements StorageAdapter {
   private readonly tables: Set<string>;
@@ -98,7 +103,12 @@ export class DexieStorageAdapter implements StorageAdapter {
         continue;
       }
       ops.push(...recordToOps(row.collection, record));
-      entries.push({ collection: row.collection, id: row.id, rev: row.rev ?? 0 });
+      entries.push({
+        collection: row.collection,
+        id: row.id,
+        rev: row.rev ?? 0,
+        ...(row.queuedAt === RELEASED_AT ? { retry: true as const } : {}),
+      });
     }
     if (orphans.length) await this.outbox().bulkDelete(orphans);
     return { ops, entries };
@@ -128,11 +138,11 @@ export class DexieStorageAdapter implements StorageAdapter {
   }
 
   async releaseQuarantine(): Promise<void> {
-    await this.outbox().where('queuedAt').equals(QUARANTINED_AT).modify({ queuedAt: now() });
+    await this.outbox().where('queuedAt').equals(QUARANTINED_AT).modify({ queuedAt: RELEASED_AT });
   }
 
   quarantinedCount(): Promise<number> {
-    return this.outbox().where('queuedAt').equals(QUARANTINED_AT).count();
+    return this.outbox().where('queuedAt').aboveOrEqual(RELEASED_AT).count();
   }
 
   async applyRemote(
@@ -249,7 +259,7 @@ export class DexieStorageAdapter implements StorageAdapter {
   }
 
   pendingCount(): Promise<number> {
-    return this.outbox().where('queuedAt').below(QUARANTINED_AT).count();
+    return this.outbox().where('queuedAt').below(RELEASED_AT).count();
   }
 
   async getCursor(): Promise<number> {
