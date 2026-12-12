@@ -49,4 +49,28 @@ describe('database backup', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it('deletes a copy that fails its check, so it cannot rotate good copies away', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tm-backup-'));
+    try {
+      const path = join(dir, 'sync.db');
+      const store = openStore(path);
+      store.push([op('title', hlc(1000), 'x')]);
+      const dest = join(dir, 'backups');
+      const day = (d: number) => new Date(Date.UTC(2026, 0, d, 3, 0, 0));
+      await backupDatabase(path, dest, 1, day(1));
+      await expect(
+        backupDatabase(path, dest, 1, day(2), () => {
+          throw new Error('backup failed its integrity check');
+        }),
+      ).rejects.toThrow('integrity');
+      expect(readdirSync(dest)).toEqual([backupName(day(1))]);
+      // The next good copy rotates normally.
+      await backupDatabase(path, dest, 1, day(3));
+      expect(readdirSync(dest)).toEqual([backupName(day(3))]);
+      store.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

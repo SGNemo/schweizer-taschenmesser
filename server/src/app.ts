@@ -106,7 +106,10 @@ export interface AppOptions {
 export const MAX_OPS_PER_PUSH = 5000;
 export const MAX_PULL_LIMIT = 5000;
 export const MAX_SCHEDULE_ITEMS = 500;
-const MAX_VALUE_BYTES = 1_000_000;
+/** Push subscriptions per sync token; past it the one unused the longest is dropped. */
+export const MAX_SUBSCRIPTIONS_PER_TOKEN = 20;
+/** UTF-8 bytes of one op's JSON value (as stored), not UTF-16 characters. */
+export const MAX_VALUE_BYTES = 1_000_000;
 
 const HLC_PATTERN = '^\\d{13}-\\d{4}-[a-z0-9]{1,32}$';
 /**
@@ -275,7 +278,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     },
     async (req, reply) => {
       const { ops } = req.body as { ops: FieldOp[] };
-      if (ops.some((op) => JSON.stringify(op.value ?? null).length > MAX_VALUE_BYTES)) {
+      if (ops.some((op) => Buffer.byteLength(JSON.stringify(op.value ?? null)) > MAX_VALUE_BYTES)) {
         return reply.code(413).send({ error: 'value-too-large' });
       }
       // With a vault the server holds ciphertext only: a device without the key (or an old client)
@@ -450,13 +453,26 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     return addresses.length === 0 || addresses.some(isBlockedAddress);
   }
 
+  /**
+   * Whose subscription this is, for the per-token cap: a device token counts per device (stable
+   * across token rotation), a shared token per token (stored as a short SHA-256 prefix only).
+   */
+  const subscriptionOwner = (req: FastifyRequest): string => {
+    if (req.auth?.role === 'device') return `device:${req.auth.deviceId}`;
+    const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1] ?? '';
+    return `token:${hashToken(token).slice(0, 16)}`;
+  };
+
   app.put('/v1/push/subscription', { schema: { body: subscriptionBody } }, async (req, reply) => {
     const { endpoint, keys } = req.body as {
       endpoint: string;
       keys: { p256dh: string; auth: string };
     };
     if (await endpointBlocked(endpoint)) return reply.code(400).send({ error: 'blocked-endpoint' });
-    store.upsertSubscription({ endpoint, p256dh: keys.p256dh, auth: keys.auth });
+    store.upsertSubscription(
+      { endpoint, p256dh: keys.p256dh, auth: keys.auth },
+      { id: subscriptionOwner(req), at: clock(), keep: MAX_SUBSCRIPTIONS_PER_TOKEN },
+    );
     return { ok: true };
   });
 
@@ -501,7 +517,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
       if (!store.getSubscription(endpoint)) {
         return reply.code(404).send({ error: 'unknown-subscription' });
       }
-      return { stored: store.replaceSchedule(endpoint, items) };
+      return { stored: store.replaceSchedule(endpoint, items, clock()) };
     },
   );
 
