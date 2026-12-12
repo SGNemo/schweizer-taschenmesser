@@ -6,7 +6,7 @@ import { syncedTableNames } from '@/core/db/schema';
 import { allManifests } from '@/core/modules/registry';
 import type { StorageAdapter } from '@/core/storage/types';
 import type { SyncRow } from '@/core/sync/ops';
-import { MAX_FIELD_LENGTH, MAX_ID_LENGTH } from '@/core/sync/limits';
+import { MAX_ID_LENGTH } from '@/core/sync/limits';
 import { applyBackup } from './apply';
 import { seededIdsOfTable } from '@/core/seed/guard';
 
@@ -24,11 +24,10 @@ const coreRowSchema = z.looseObject({
 });
 
 /** Further envelope checks: a row that fails them is skipped and counted, the rest is still restored. */
-// Id and field names within the sync store's bounds (`core/sync/limits.ts`): a restored row outside them
-// could never be uploaded. An oversized value is restored all the same: sync sets that record aside alone.
+// The id within the sync store's bound (`core/sync/limits.ts`): a record id is never edited, so a
+// restored row beyond it could never be uploaded.
 const extraRowSchema = z.looseObject({
   id: z.string().max(MAX_ID_LENGTH),
-  _f: z.record(z.string().max(MAX_FIELD_LENGTH), z.string()),
   createdAt: z.number().finite().optional(),
   updatedAt: z.number().finite().optional(),
   deviceId: z.string().max(200).optional(),

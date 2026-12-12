@@ -10,7 +10,7 @@ import { restoreConflict } from './conflicts';
 import type { ConflictRow } from './conflictLog';
 import { deriveKey, newSalt } from './crypto';
 import { chunkOps, runSync } from './engine';
-import { MAX_FIELD_LENGTH, MAX_ID_LENGTH, MAX_VALUE_BYTES, opWithinLimits } from './limits';
+import { MAX_FIELD_LENGTH, MAX_ID_LENGTH, MAX_VALUE_LENGTH, opWithinLimits } from './limits';
 import { syncNow, type SyncServiceDeps } from './service';
 import { useSyncStatus } from './status';
 import { MemoryServer } from './testing';
@@ -77,10 +77,10 @@ describe('shared store limits', () => {
     expect(opWithinLimits(op({ hlc: 'not-a-stamp' }))).toBe(false);
     expect(opWithinLimits(op({ collection: 'bad name' }))).toBe(false);
     // the value's JSON: two quotes plus the text
-    expect(opWithinLimits(op({ value: 'v'.repeat(MAX_VALUE_BYTES - 2) }))).toBe(true);
-    expect(opWithinLimits(op({ value: 'v'.repeat(MAX_VALUE_BYTES - 1) }))).toBe(false);
-    // counted in UTF-8 bytes: never below what the server counts
-    expect(opWithinLimits(op({ value: 'ä'.repeat(600_000) }))).toBe(false);
+    expect(opWithinLimits(op({ value: 'v'.repeat(MAX_VALUE_LENGTH - 2) }))).toBe(true);
+    expect(opWithinLimits(op({ value: 'v'.repeat(MAX_VALUE_LENGTH - 1) }))).toBe(false);
+    // counted in characters, as the server does (`JSON.stringify(value).length`)
+    expect(opWithinLimits(op({ value: 'ä'.repeat(600_000) }))).toBe(true);
     expect(opWithinLimits(op({ value: 'x'.repeat(100) }), 50)).toBe(false);
   });
 
@@ -99,7 +99,7 @@ describe('shared store limits', () => {
 });
 
 describe('a record the server refuses does not block the rest', () => {
-  it('an oversized record is set aside before sending; an edit sends it again', async () => {
+  it('an oversized record is set aside before sending, its other fields go up; shrinking sends it', async () => {
     const a = dev();
     await a.repo.create({ title: 'before', done: false });
     const big = await a.repo.create({ title: 'big', done: false, note: 'n'.repeat(1_000_000) });
@@ -107,7 +107,9 @@ describe('a record the server refuses does not block the rest', () => {
 
     const first = await runSync({ storage: a.storage, adapter: server.adapter() });
     expect(first).toMatchObject({ pushed: 2, quarantined: 1 });
-    expect(serverTitles()).toEqual(['after', 'before']);
+    // the fields within the limits went up, the note did not
+    expect(serverTitles()).toEqual(['after', 'before', 'big']);
+    expect(server.dump().some((o) => o.id === big.id && o.field === 'note')).toBe(false);
     expect(server.refusedPushes).toBe(0); // checked before sending
     expect(await a.storage.pendingCount()).toBe(0);
     expect(await a.storage.quarantinedCount()).toBe(1);
@@ -124,6 +126,25 @@ describe('a record the server refuses does not block the rest', () => {
     const third = await runSync({ storage: a.storage, adapter: server.adapter() });
     expect(third).toMatchObject({ pushed: 1, quarantined: 0 });
     expect(serverTitles()).toEqual(['after', 'before', 'big', 'later']);
+    expect(server.dump().find((o) => o.id === big.id && o.field === 'note')?.value).toBe('short');
+  });
+
+  it('deleting an oversized record sends the delete and sets nothing aside', async () => {
+    const a = dev();
+    const b = dev();
+    const big = await a.repo.create({ title: 'big', done: false, note: 'n'.repeat(1_000_000) });
+    await runSync({ storage: a.storage, adapter: server.adapter() });
+    await runSync({ storage: b.storage, adapter: server.adapter() });
+    expect((await b.repo.get(big.id))?.title).toBe('big');
+    expect(await a.storage.quarantinedCount()).toBe(1);
+
+    await a.repo.remove(big.id);
+    const result = await runSync({ storage: a.storage, adapter: server.adapter() });
+    expect(result).toMatchObject({ pushed: 1, quarantined: 0 });
+    expect(await a.storage.quarantinedCount()).toBe(0);
+    expect(await a.storage.pendingCount()).toBe(0);
+    await runSync({ storage: b.storage, adapter: server.adapter() });
+    expect((await b.repo.get(big.id))?.deletedAt).not.toBeNull();
   });
 
   it('a refusal the check did not foresee is narrowed down to the record by halving', async () => {
@@ -143,12 +164,46 @@ describe('a record the server refuses does not block the rest', () => {
     expect(await a.storage.quarantinedCount()).toBe(1);
   });
 
+  it('a refusal beside records that went through belongs to the record', async () => {
+    const a = dev();
+    const base = server.adapter();
+    // an op the server's schema refuses for a reason the client cannot see (plain 400)
+    const adapter: SyncAdapter = {
+      ...base,
+      push: async (ops) => {
+        if (ops.some((o) => o.value === 'poison')) throw new SyncError('refused', 'HTTP 400');
+        return base.push(ops);
+      },
+    };
+    for (const title of ['a', 'poison', 'c']) await a.repo.create({ title, done: false });
+    const result = await runSync({ storage: a.storage, adapter });
+    expect(result).toMatchObject({ pushed: 2, quarantined: 1 });
+    expect(serverTitles()).toEqual(['a', 'c']);
+  });
+
+  it('a store that takes nothing at all fails the push and sets nothing aside', async () => {
+    const a = dev();
+    // a filter in front of the server, or an older server that refuses every request
+    const adapter: SyncAdapter = {
+      ...server.adapter(),
+      push: async () => {
+        throw new SyncError('refused', 'HTTP 400');
+      },
+    };
+    for (const title of ['a', 'b', 'c']) await a.repo.create({ title, done: false });
+    await expect(runSync({ storage: a.storage, adapter })).rejects.toMatchObject({
+      code: 'refused',
+    });
+    expect(await a.storage.quarantinedCount()).toBe(0);
+    expect(await a.storage.pendingCount()).toBe(3);
+  });
+
   it('with encryption the limit applies to the ciphertext that is sent', async () => {
     const a = dev();
     const key = await deriveKey('a long passphrase', newSalt(), 1_000);
     // a transport with a small value bound (like the home-network hub): 1 500 characters of note
     // fit as plain text, but not once encrypted and base64-encoded
-    const adapter: SyncAdapter = { ...server.adapter(), maxValueBytes: 1_800 };
+    const adapter: SyncAdapter = { ...server.adapter(), maxValueLength: 1_800 };
     await a.repo.create({ title: 'small', done: false });
     await a.repo.create({ title: 'near the limit', done: false, note: 'n'.repeat(1_500) });
 
@@ -223,7 +278,7 @@ describe('the pull loop never reports a pull that did not finish', () => {
     await expect(runSync({ storage: a.storage, adapter })).rejects.toEqual(
       new SyncError('server', 'pull did not finish'),
     );
-    expect(await a.storage.getCursor()).toBe(1000);
+    expect(await a.storage.getCursor()).toBe(10_000);
   });
 });
 

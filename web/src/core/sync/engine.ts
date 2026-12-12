@@ -36,6 +36,11 @@ export interface SyncResult {
 class EpochChanged extends Error {}
 
 const MAX_ROUNDS = 1000;
+/**
+ * Pull pages per run. Well above a healthy pull (the hub shrinks its pages to fit one frame): reaching it
+ * means a store that keeps reporting more; the run ends as an error and the next one goes on.
+ */
+const MAX_PULL_ROUNDS = 10_000;
 /** Server limit is 5000 ops and 8 MB per request; stay well below both. */
 export const MAX_OPS_PER_REQUEST = 2000;
 export const MAX_BYTES_PER_REQUEST = 3_000_000;
@@ -115,7 +120,7 @@ async function pullAll(deps: EngineDeps, result: SyncResult): Promise<void> {
   const limit = deps.pullLimit ?? 1000;
   // Until the last page is applied, the field ops of one record may be split across pages.
   await storage.setPullComplete?.(false);
-  for (let round = 0; round < MAX_ROUNDS; round++) {
+  for (let round = 0; round < MAX_PULL_ROUNDS; round++) {
     const cursor = await storage.getCursor();
     const page = await adapter.pull(cursor, limit);
 
@@ -126,7 +131,7 @@ async function pullAll(deps: EngineDeps, result: SyncResult): Promise<void> {
     }
 
     // A store that reports more but does not move the cursor would be asked for the same page until
-    // MAX_ROUNDS ran out – and the sync would end as if complete. Nothing is applied from it.
+    // MAX_PULL_ROUNDS ran out – and the sync would end as if complete. Nothing is applied from it.
     if (page.more && page.cursor <= cursor) throw new SyncError('server', 'pull cursor stuck');
 
     // Asked of the whole page, before the drift filter below: a device whose clock is far behind
@@ -162,8 +167,8 @@ async function pullAll(deps: EngineDeps, result: SyncResult): Promise<void> {
       return;
     }
   }
-  // Still more after MAX_ROUNDS pages: not complete. The cursor is stored, so the next run goes on
-  // from here; nothing is pushed on a pull that did not finish.
+  // Still more after MAX_PULL_ROUNDS pages: not complete. The cursor is stored, so the next run goes
+  // on from here; nothing is pushed on a pull that did not finish.
   throw new SyncError('server', 'pull did not finish');
 }
 
@@ -172,38 +177,68 @@ interface PendingRecord {
   ops: FieldOp[];
 }
 
+interface Refusal {
+  entry: OutboxEntry;
+  /** What the store said (`value-too-large`, `HTTP 400` …). */
+  reason: string;
+}
+
+/** Refusals that name the op's value: the record alone is at fault, whatever else went through. */
+const VALUE_REFUSALS = new Set(['value-too-large']);
+
+const recordKey = (r: { collection: string; id: string }) => `${r.collection}\u0000${r.id}`;
+
 /**
  * Pushes the outbox. A record the store refuses for good (an op over its limits: a value too large,
  * an id too long) would otherwise fail the whole request on every run and hold back everything queued
- * after it. Such a record is set aside (`quarantine`) and the rest goes on:
- *  - checked before sending, against `core/sync/limits.ts` and the transport's value bound;
- *  - for a refusal the check did not foresee (`refused`: a server or proxy with lower limits), the
- *    records of the request are halved until the refused one stands alone. Ops sent twice on the way
- *    are ignored by the store (not greater), so nothing is duplicated.
+ * after it. Such a record is set aside (`quarantine`, until it is written again) and the rest goes on:
+ *  - Checked before sending, against `core/sync/limits.ts` and the transport's value bound. The
+ *    record's fields within the limits still go up; a deleted record needs nothing but its tombstone,
+ *    so once that went up it is done.
+ *  - A refusal the check did not foresee (`refused`: a server or proxy with lower limits) halves the
+ *    request's records until the refused one stands alone. Ops sent twice on the way are ignored by
+ *    the store (not greater), so nothing is duplicated. Only a refusal that names the value, or one
+ *    beside records that went through, is the record's: when the store took nothing at all (a filter
+ *    in front of it, an older server) the push fails as `refused` and nothing is set aside.
  */
 async function pushAll(deps: EngineDeps, result: SyncResult): Promise<void> {
   const { storage, adapter, key } = deps;
   const records = deps.pushRecords ?? 250;
+  const run = { accepted: false };
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const batch = await storage.readOutbox(records);
     if (batch.entries.length === 0) return;
+    const tombstones = new Set(
+      batch.ops
+        .filter((op) => op.field === 'deletedAt' && typeof op.value === 'number')
+        .map(recordKey),
+    );
     // Encrypted first: the limits and the request size apply to what is sent.
     const ops = key ? await encryptOps(key, batch.ops) : batch.ops;
-    const refused: OutboxEntry[] = [];
+    const setAside = new Set<OutboxEntry>();
     const sendable: PendingRecord[] = [];
     for (const record of groupByRecord(batch.entries, ops)) {
-      if (record.ops.every((op) => opWithinLimits(op, adapter.maxValueBytes)))
-        sendable.push(record);
-      else refused.push(record.entry);
+      const fits = record.ops.filter((op) => opWithinLimits(op, adapter.maxValueLength));
+      if (fits.length > 0) sendable.push({ entry: record.entry, ops: fits });
+      if (fits.length === record.ops.length) continue;
+      const deleted =
+        tombstones.has(recordKey(record.entry)) && fits.some((op) => op.field === 'deletedAt');
+      if (!deleted) setAside.add(record.entry);
     }
-    await pushRecords(deps, result, sendable, refused);
-    if (refused.length > 0) {
-      await storage.quarantine(refused);
-      result.quarantined += refused.length;
+    const refusals: Refusal[] = [];
+    await pushRecords(deps, result, sendable, refusals, run);
+    if (refusals.length > 0) {
+      if (!run.accepted && !refusals.every((r) => VALUE_REFUSALS.has(r.reason)))
+        throw new SyncError('refused', refusals[0]!.reason);
+      for (const r of refusals) setAside.add(r.entry);
+    }
+    if (setAside.size > 0) {
+      await storage.quarantine([...setAside]);
+      result.quarantined += setAside.size;
     }
     // Only now: an interruption above leaves the entries queued and the next run pushes them again
     // (the server ignores ops it already has, so nothing is duplicated).
-    const sent = batch.entries.filter((e) => !refused.includes(e));
+    const sent = batch.entries.filter((e) => !setAside.has(e));
     await storage.acknowledge(sent);
     result.pushed += sent.length;
   }
@@ -212,9 +247,8 @@ async function pushAll(deps: EngineDeps, result: SyncResult): Promise<void> {
 /** The batch's ops per outbox entry, in outbox order. */
 function groupByRecord(entries: OutboxEntry[], ops: FieldOp[]): PendingRecord[] {
   const byKey = new Map<string, PendingRecord>();
-  for (const entry of entries)
-    byKey.set(`${entry.collection}\u0000${entry.id}`, { entry, ops: [] });
-  for (const op of ops) byKey.get(`${op.collection}\u0000${op.id}`)?.ops.push(op);
+  for (const entry of entries) byKey.set(recordKey(entry), { entry, ops: [] });
+  for (const op of ops) byKey.get(recordKey(op))?.ops.push(op);
   return [...byKey.values()];
 }
 
@@ -223,12 +257,14 @@ async function pushRecords(
   deps: EngineDeps,
   result: SyncResult,
   records: PendingRecord[],
-  refused: OutboxEntry[],
+  refusals: Refusal[],
+  run: { accepted: boolean },
 ): Promise<void> {
   if (records.length === 0) return;
   try {
     for (const chunk of chunkOps(records.flatMap((r) => r.ops))) {
       const { epoch } = await deps.adapter.push(chunk);
+      run.accepted = true;
       if (epoch !== (await deps.storage.getEpoch())) {
         await adoptEpoch(deps, epoch, result);
         throw new EpochChanged();
@@ -237,11 +273,11 @@ async function pushRecords(
   } catch (e) {
     if (!(e instanceof SyncError) || e.code !== 'refused') throw e;
     if (records.length === 1) {
-      refused.push(records[0]!.entry);
+      refusals.push({ entry: records[0]!.entry, reason: e.message });
       return;
     }
     const half = Math.ceil(records.length / 2);
-    await pushRecords(deps, result, records.slice(0, half), refused);
-    await pushRecords(deps, result, records.slice(half), refused);
+    await pushRecords(deps, result, records.slice(0, half), refusals, run);
+    await pushRecords(deps, result, records.slice(half), refusals, run);
   }
 }

@@ -26,10 +26,10 @@ export interface PullPage {
 export interface SyncAdapter {
   readonly kind: string;
   /**
-   * Largest JSON of one value (UTF-8 bytes) this transport's store accepts; default the server's
-   * (`core/sync/limits.ts` `MAX_VALUE_BYTES`). Ops above it are set aside before sending.
+   * Largest JSON of one value (characters) this transport's store accepts; default the server's
+   * (`core/sync/limits.ts` `MAX_VALUE_LENGTH`). Ops above it are set aside before sending.
    */
-  readonly maxValueBytes?: number;
+  readonly maxValueLength?: number;
   push(ops: FieldOp[]): Promise<{ epoch: string }>;
   pull(since: number, limit: number): Promise<PullPage>;
 }

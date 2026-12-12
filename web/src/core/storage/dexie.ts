@@ -26,14 +26,14 @@ const DIRTY_CHUNK = 5_000;
 
 interface OutboxRow extends OutboxEntry {
   queuedAt: number;
-  /**
-   * Set by `quarantine`: the sync store refuses the record for good. Every writer of the outbox puts a
-   * fresh row without it, so the next local write releases the record.
-   */
-  quarantined?: true;
 }
 
-const isQueued = (row: OutboxRow): boolean => !row.quarantined;
+/**
+ * `queuedAt` of a row set aside by `quarantine`: past every real time, so the indexed ranges below
+ * tell queued from set-aside rows without a schema change. Every writer of the outbox puts a fresh row
+ * with `queuedAt = now()`, so the next local write releases the record.
+ */
+const QUARANTINED_AT = Number.MAX_SAFE_INTEGER;
 
 export class DexieStorageAdapter implements StorageAdapter {
   private readonly tables: Set<string>;
@@ -54,7 +54,11 @@ export class DexieStorageAdapter implements StorageAdapter {
   }
 
   async readOutbox(maxRecords: number): Promise<OutboxBatch> {
-    let rows = await this.outbox().orderBy('queuedAt').filter(isQueued).limit(maxRecords).toArray();
+    let rows = await this.outbox()
+      .where('queuedAt')
+      .below(QUARANTINED_AT)
+      .limit(maxRecords)
+      .toArray();
     // Generated test data stays on the device unless the dev switch allows it.
     if (!(await seedSyncAllowed(this.database))) {
       const seeded = await seededOf(
@@ -119,14 +123,12 @@ export class DexieStorageAdapter implements StorageAdapter {
         (row, i): row is OutboxRow => row !== undefined && (row.rev ?? 0) === entries[i]!.rev,
       );
       if (refused.length > 0)
-        await this.outbox().bulkPut(refused.map((row) => ({ ...row, quarantined: true as const })));
+        await this.outbox().bulkPut(refused.map((row) => ({ ...row, queuedAt: QUARANTINED_AT })));
     });
   }
 
   quarantinedCount(): Promise<number> {
-    return this.outbox()
-      .filter((row) => !isQueued(row))
-      .count();
+    return this.outbox().where('queuedAt').equals(QUARANTINED_AT).count();
   }
 
   async applyRemote(
@@ -243,7 +245,7 @@ export class DexieStorageAdapter implements StorageAdapter {
   }
 
   pendingCount(): Promise<number> {
-    return this.outbox().filter(isQueued).count();
+    return this.outbox().where('queuedAt').below(QUARANTINED_AT).count();
   }
 
   async getCursor(): Promise<number> {

@@ -6,7 +6,7 @@
 import { HLC_RE, MAX_HLC_DRIFT_MS } from '@/core/db/hlc';
 import type { VaultInfo } from './adapters/selfHosted';
 import { isEncrypted } from './crypto';
-import { COLLECTION_RE, MAX_FIELD_LENGTH, MAX_ID_LENGTH, MAX_VALUE_BYTES } from './limits';
+import { COLLECTION_RE, MAX_FIELD_LENGTH, MAX_ID_LENGTH, MAX_VALUE_LENGTH } from './limits';
 import type { RemoteServer } from './service';
 import { SyncError, type DeviceInfo, type FieldOp, type PullPage, type SyncAdapter } from './types';
 
@@ -50,7 +50,7 @@ export class MemoryServer {
    * The server's value limit, counted as it does (characters of the value's JSON). Tests lower it to
    * stand for a server or proxy whose limit the client does not know.
    */
-  maxValueChars = MAX_VALUE_BYTES;
+  maxValueChars = MAX_VALUE_LENGTH;
   /** The server's clock for its drift check (`hlc-drift`); unset = no check (tests with free stamps). */
   clock?: () => number;
   /** Pushes refused as a whole because of the limits above. */

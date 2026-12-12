@@ -93,7 +93,7 @@ describe('LanHubAdapter', () => {
       const refusing = new LanHubAdapter({ request: async () => JSON.stringify({ error }) }, 1);
       await expect(refusing.push([])).rejects.toMatchObject({ code: 'refused' });
     }
-    expect(new LanHubAdapter({ request: async () => '{}' }, 1).maxValueBytes).toBe(60_000);
+    expect(new LanHubAdapter({ request: async () => '{}' }, 1).maxValueLength).toBe(60_000);
   });
 
   it('treats a hub that is not running as "not reachable", and a malformed page as a server problem', async () => {

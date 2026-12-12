@@ -501,17 +501,16 @@ describe('parseBackup: size cap and damaged rows', () => {
         good,
         { ...good, id: 'b', updatedAt: 'yesterday' },
         { ...good, id: 'c', deviceId: 5 },
-        // beyond the sync store's bounds (id 128, field name 64): could never be uploaded
+        // beyond the sync store's id bound (128): could never be uploaded
         { ...good, id: 'x'.repeat(129) },
-        { ...good, id: 'e', _f: { ['f'.repeat(65)]: stamp } },
         { ...good, id: 'd', createdAt: Number.NaN },
-        // exactly at the bounds: kept
-        { ...good, id: 'y'.repeat(128), _f: { ['f'.repeat(64)]: stamp } },
+        // exactly at the bound: kept
+        { ...good, id: 'y'.repeat(128) },
       ]),
     );
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.skippedRows).toBe(5);
+    expect(result.skippedRows).toBe(4);
     expect(result.backup.tables.example_entry!.map((r) => r.id)).toEqual(['a', 'y'.repeat(128)]);
   });
 

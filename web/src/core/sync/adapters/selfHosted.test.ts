@@ -83,10 +83,22 @@ describe('SelfHostedAdapter maps a refused clock', () => {
     });
     await expect(adapter({ error: 'value-too-large' }, 413).push([])).rejects.toMatchObject({
       code: 'refused',
+      message: 'value-too-large',
     });
     // a proxy's own 413 page is no JSON
     await expect(adapter('<html>too large</html>', 413).push([])).rejects.toMatchObject({
       code: 'refused',
+    });
+  });
+
+  it('only a push is refused: a 400 elsewhere stays a server error, as before', async () => {
+    await expect(adapter({ error: 'bad-request' }, 400).pull(0, 10)).rejects.toMatchObject({
+      code: 'server',
+    });
+    await expect(
+      adapter({ error: 'bad-vault' }, 400).putVault({ salt: 's', check: 'c' }),
+    ).rejects.toMatchObject({
+      code: 'server',
     });
   });
 

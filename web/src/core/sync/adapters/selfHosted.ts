@@ -123,6 +123,8 @@ export class SelfHostedAdapter implements SyncAdapter {
     path: string,
     init: RequestInit = {},
     okStatuses: number[] = [],
+    /** Push only: a 400/413 for the request's content is `refused` (sending it again cannot help). */
+    refusable = false,
   ): Promise<Response> {
     let res: Response;
     try {
@@ -143,16 +145,15 @@ export class SelfHostedAdapter implements SyncAdapter {
       throw new SyncError(body?.error === 'revoked' ? 'revoked' : 'unauthorized');
     }
     if (res.status === 429) throw new SyncError('rate-limited');
-    if (res.status === 400) {
+    if (res.status === 400 || res.status === 413) {
       const body = (await res.json().catch(() => undefined)) as { error?: string } | undefined;
       if (body?.error === 'hlc-drift') throw new SyncError('clock');
       // The server has a vault and refused plain values: this device has no key for it.
       if (body?.error === 'missing-enc') throw new SyncError('no-key');
-      // Anything else the server refuses (an op outside its schema) fails again unchanged.
-      throw new SyncError('refused', body?.error ?? 'HTTP 400');
+      // An op outside the schema, a value over the limit (`value-too-large`), a body over the
+      // server's or a proxy's size limit: the same request fails again unchanged.
+      if (refusable) throw new SyncError('refused', body?.error ?? `HTTP ${res.status}`);
     }
-    // A value over the server's limit, or a body over its (or a proxy's) size limit.
-    if (res.status === 413) throw new SyncError('refused', 'HTTP 413');
     if (!res.ok && !okStatuses.includes(res.status))
       throw new SyncError('server', `HTTP ${res.status}`);
     return res;
@@ -171,7 +172,12 @@ export class SelfHostedAdapter implements SyncAdapter {
   }
 
   async push(ops: FieldOp[]): Promise<{ epoch: string }> {
-    const res = await this.request('/v1/push', { method: 'POST', body: JSON.stringify({ ops }) });
+    const res = await this.request(
+      '/v1/push',
+      { method: 'POST', body: JSON.stringify({ ops }) },
+      [],
+      true,
+    );
     return { epoch: (await parseBody(res, epochOnlySchema)).epoch };
   }
 

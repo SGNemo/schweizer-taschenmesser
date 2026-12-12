@@ -34,13 +34,13 @@ const pushSchema = z.object({ epoch: z.string().min(1).max(64) });
 /** Hub refusals that sending the same ops again cannot heal (`crates/lan-sync/src/hub/validate.rs`). */
 const REFUSED = new Set(['value-too-large', 'bad-op', 'bad-hlc', 'too-many-ops']);
 
-/** The hub's `MAX_VALUE_BYTES` (`crates/lan-sync/src/hub/mod.rs`): one op always fits one frame. */
-export const HUB_MAX_VALUE_BYTES = 60_000;
+/** The hub's `MAX_VALUE_BYTES` (`crates/lan-sync/src/hub/mod.rs`; `enc:v1:` text is ASCII). */
+export const HUB_MAX_VALUE_LENGTH = 60_000;
 
 export class HubJsonAdapter implements SyncAdapter {
   /** Page size that last fitted one frame: kept between calls, grows back gently. */
   private pullAsk: number;
-  readonly maxValueBytes = HUB_MAX_VALUE_BYTES;
+  readonly maxValueLength = HUB_MAX_VALUE_LENGTH;
 
   constructor(
     readonly kind: string,

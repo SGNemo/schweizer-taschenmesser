@@ -57,8 +57,8 @@ export const sync: Strings['sync'] & SyncStrings = {
       : `${n} received changes couldn’t be decrypted and were skipped.`,
   quarantined: (n: number) =>
     n === 1
-      ? '1 entry is too large for the server and stays on this device for now. Everything else keeps syncing. Once you change it, it is sent again.'
-      : `${n} entries are too large for the server and stay on this device for now. Everything else keeps syncing. Once you change one of them, it is sent again.`,
+      ? '1 entry can’t be synced, usually because it is too large. It stays on this device for now; everything else keeps syncing. Once it gets smaller (e.g. without a large image), it is sent again.'
+      : `${n} entries can’t be synced, usually because they are too large. They stay on this device for now; everything else keeps syncing. Once one gets smaller (e.g. without a large image), it is sent again.`,
   failuresInRow: (n: number) => (n === 1 ? '1 failed attempt' : `${n} failed attempts in a row`),
   serverSize: 'Data on the server',
   serverSizeValue: (records: number, kb: number) =>
@@ -116,7 +116,8 @@ export const sync: Strings['sync'] & SyncStrings = {
       'The server token isn’t available on this device right now. If it stays unavailable, disconnect and connect again with the server token (the “Access token” field).',
     server: 'The server reported an error.',
     clock: 'This device’s clock is more than an hour fast. Please check the date and time.',
-    refused: 'The server refused the request.',
+    refused:
+      'The server doesn’t accept the changes. Please update the app and the sync server; if a proxy sits in front of it, check its size limit.',
     decrypt: 'Decryption failed – is the passphrase right?',
     'no-key':
       'The data on the server is encrypted. Please disconnect and connect again with the passphrase.',
