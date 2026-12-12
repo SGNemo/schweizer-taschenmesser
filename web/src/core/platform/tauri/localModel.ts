@@ -44,7 +44,8 @@ export function createLocalModel(supported: boolean): LocalModelService {
       const cancel = () => void invoke('llm_download_cancel');
       signal?.addEventListener('abort', cancel, { once: true });
       try {
-        await invoke('llm_download', { spec, onEvent: channel });
+        // only the file name: the shell takes source, checksum and size from its own catalogue
+        await invoke('llm_download', { file: spec.file, onEvent: channel });
       } catch (e) {
         throw asError(e);
       } finally {

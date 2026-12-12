@@ -3,6 +3,13 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
+use ureq::unversioned::resolver::DefaultResolver;
+use ureq::unversioned::transport::{
+    time::Duration as UreqDuration, Buffers, ConnectionDetails, Connector, DefaultConnector,
+    NextTimeout, Transport,
+};
+use url::{Host, Url};
 
 /// Bytes written so far and the expected total.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -13,7 +20,7 @@ pub struct Progress {
 
 #[derive(Debug)]
 pub enum DownloadError {
-    /// Only `https://` is accepted (and `http://127.0.0.1` for tests).
+    /// Only `https://` with a host name is accepted (and `http://` to loopback for tests).
     UnsupportedUrl,
     Http(String),
     Io(String),
@@ -73,6 +80,106 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
+/// Longest wait for the next byte (connect, answer, every read of the body): a server that stops
+/// sending ends the download instead of holding the slot for ever.
+pub const IDLE: Duration = Duration::from_secs(60);
+/// Most redirects one download follows (Hugging Face sends one to its CDN).
+const MAX_REDIRECTS: u32 = 5;
+
+/// Parses `url` (no string prefixes: `https://localhost.evil.example` is a name like any other).
+/// `https` with a host name, no user info, is the download; `http` only to this machine's loopback
+/// address (tests and `llm-batch`). Returns whether it is the loopback case.
+pub fn check_url(url: &str) -> Result<bool, DownloadError> {
+    let parsed = Url::parse(url).map_err(|_| DownloadError::UnsupportedUrl)?;
+    if !parsed.username().is_empty() || parsed.password().is_some() {
+        return Err(DownloadError::UnsupportedUrl);
+    }
+    match (parsed.scheme(), parsed.host()) {
+        ("https", Some(Host::Domain(name))) => {
+            let name = name.trim_end_matches('.').to_ascii_lowercase();
+            if name == "localhost" || name.ends_with(".localhost") || !name.contains('.') {
+                Err(DownloadError::UnsupportedUrl)
+            } else {
+                Ok(false)
+            }
+        }
+        ("http", Some(Host::Ipv4(ip))) if ip.is_loopback() => Ok(true),
+        ("http", Some(Host::Ipv6(ip))) if ip.is_loopback() => Ok(true),
+        ("http", Some(Host::Domain("localhost"))) => Ok(true),
+        _ => Err(DownloadError::UnsupportedUrl),
+    }
+}
+
+/// The agent of one download: redirects only to `https` (except the loopback case), the idle cap
+/// on every wait for input, no proxy from the environment.
+fn agent(local: bool) -> ureq::Agent {
+    let config = ureq::Agent::config_builder()
+        .timeout_global(None)
+        .timeout_connect(Some(Duration::from_secs(30)))
+        .timeout_recv_response(Some(IDLE))
+        .https_only(!local)
+        .max_redirects(MAX_REDIRECTS)
+        .proxy(None)
+        .build();
+    let connector = DefaultConnector::default().chain(IdleConnector);
+    ureq::Agent::with_parts(config, connector, DefaultResolver::default())
+}
+
+/// Puts [`IdleCap`] over the transports the default connector makes (same as the downloader's
+/// `net.rs`: ureq only has whole-body timeouts).
+#[derive(Debug)]
+struct IdleConnector;
+
+impl Connector<Box<dyn Transport>> for IdleConnector {
+    type Out = IdleCap;
+
+    fn connect(
+        &self,
+        _details: &ConnectionDetails,
+        chained: Option<Box<dyn Transport>>,
+    ) -> Result<Option<IdleCap>, ureq::Error> {
+        Ok(chained.map(IdleCap))
+    }
+}
+
+/// A transport whose every wait ends after [`IDLE`] at the latest.
+#[derive(Debug)]
+struct IdleCap(Box<dyn Transport>);
+
+fn capped(timeout: NextTimeout) -> NextTimeout {
+    let idle = UreqDuration::from(IDLE);
+    NextTimeout {
+        after: if timeout.after < idle {
+            timeout.after
+        } else {
+            idle
+        },
+        reason: timeout.reason,
+    }
+}
+
+impl Transport for IdleCap {
+    fn buffers(&mut self) -> &mut dyn Buffers {
+        self.0.buffers()
+    }
+
+    fn transmit_output(&mut self, amount: usize, timeout: NextTimeout) -> Result<(), ureq::Error> {
+        self.0.transmit_output(amount, capped(timeout))
+    }
+
+    fn await_input(&mut self, timeout: NextTimeout) -> Result<bool, ureq::Error> {
+        self.0.await_input(capped(timeout))
+    }
+
+    fn is_open(&mut self) -> bool {
+        self.0.is_open()
+    }
+
+    fn is_tls(&self) -> bool {
+        self.0.is_tls()
+    }
+}
+
 /// Downloads `url` to `dest` (through `dest.part`, resumed with a `Range` request when a partial
 /// file exists), checks the size and the SHA-256 and only then renames it. A file that does not
 /// match is deleted, so a model that is on disk has always been verified.
@@ -87,10 +194,7 @@ pub fn download_verified(
     cancel: &AtomicBool,
     mut on_progress: impl FnMut(Progress),
 ) -> Result<(), DownloadError> {
-    let local = url.starts_with("http://127.0.0.1") || url.starts_with("http://localhost");
-    if !url.starts_with("https://") && !local {
-        return Err(DownloadError::UnsupportedUrl);
-    }
+    let local = check_url(url)?;
     if let Some(dir) = dest.parent() {
         fs::create_dir_all(dir).map_err(|e| DownloadError::Io(e.to_string()))?;
     }
@@ -102,11 +206,7 @@ pub fn download_verified(
     }
 
     if have < expected_size {
-        let agent: ureq::Agent = ureq::Agent::config_builder()
-            .timeout_global(None)
-            .timeout_connect(Some(std::time::Duration::from_secs(30)))
-            .build()
-            .into();
+        let agent = agent(local);
         let mut request = agent.get(url);
         if have > 0 {
             request = request.header("Range", format!("bytes={have}-"));
@@ -139,6 +239,15 @@ pub fn download_verified(
                 .map_err(|e| DownloadError::Io(e.to_string()))?;
             if n == 0 {
                 break;
+            }
+            // never more than announced: a server that sends on and on cannot fill the disk
+            if done + n as u64 > expected_size {
+                drop(file);
+                let _ = fs::remove_file(&part);
+                return Err(DownloadError::SizeMismatch {
+                    expected: expected_size,
+                    actual: done + n as u64,
+                });
             }
             file.write_all(&buf[..n])
                 .map_err(|e| DownloadError::Io(e.to_string()))?;
@@ -295,6 +404,66 @@ mod tests {
             }
         ));
         assert!(!dest.exists() && !part_path(&dest).exists());
+    }
+
+    #[test]
+    fn stops_writing_past_the_announced_size() {
+        let body = vec![9u8; 10_000];
+        let (url, server) = serve(body.clone());
+        let dest = temp("over").join("m.gguf");
+        let err = download_verified(
+            &url,
+            &dest,
+            &sha(&body[..4_000]),
+            4_000,
+            &AtomicBool::new(false),
+            |_| {},
+        )
+        .unwrap_err();
+        server.join().unwrap();
+        assert!(matches!(
+            err,
+            DownloadError::SizeMismatch {
+                expected: 4_000,
+                ..
+            }
+        ));
+        assert!(!dest.exists() && !part_path(&dest).exists());
+    }
+
+    #[test]
+    fn hosts_are_parsed_not_prefix_matched() {
+        for ok in [
+            "https://huggingface.co/a/b/resolve/x/m.gguf",
+            "https://cdn-lfs.hf.co/x",
+        ] {
+            assert!(!check_url(ok).unwrap(), "{ok}");
+        }
+        for local in [
+            "http://127.0.0.1:8080/m.gguf",
+            "http://localhost:1/m",
+            "http://[::1]:2/m",
+        ] {
+            assert!(check_url(local).unwrap(), "{local}");
+        }
+        for bad in [
+            "http://localhost.evil.example/m.gguf",
+            "http://127.0.0.1.evil.example/m.gguf",
+            "http://example.org/m.gguf",
+            "http://192.168.1.2/m.gguf",
+            "https://user:pw@huggingface.co/m.gguf",
+            "https://127.0.0.1/m.gguf",
+            "https://localhost/m.gguf",
+            "https://intranet/m.gguf",
+            "ftp://huggingface.co/m.gguf",
+            "file:///etc/passwd",
+            "not a url",
+        ] {
+            assert!(
+                matches!(check_url(bad), Err(DownloadError::UnsupportedUrl)),
+                "{bad}"
+            );
+        }
     }
 
     #[test]

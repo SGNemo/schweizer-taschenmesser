@@ -7,6 +7,7 @@ import { loggedFetch } from '@/core/net/netlog';
 import { now } from '@/core/time/now';
 import { checkRedirect, nativeInit } from './redirect';
 import { nativeHeaders } from './nativeHeaders';
+import { netFetch as nativeFetch } from './netFetch';
 import { getVersion } from '@tauri-apps/api/app';
 import { invoke } from '@tauri-apps/api/core';
 import { clear, readText, writeSecret, writeText } from '@tauri-apps/plugin-clipboard-manager';
@@ -19,7 +20,6 @@ import {
   remove,
   writeFile,
 } from '@tauri-apps/plugin-fs';
-import { fetch as nativeFetch } from '@tauri-apps/plugin-http';
 import {
   cancel,
   createChannel,
