@@ -224,6 +224,11 @@ export function SyncSection() {
               {tSync.rejected(status.rejected)}
             </p>
           ) : null}
+          {status.quarantined > 0 ? (
+            <p className={styles.muted} data-testid="sync-quarantined">
+              {tSync.quarantined(status.quarantined)}
+            </p>
+          ) : null}
           {status.phase === 'error' ? (
             <p role="alert" className={styles.error}>
               {tSync.errors[status.error ?? 'unknown']}

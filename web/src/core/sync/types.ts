@@ -25,6 +25,11 @@ export interface PullPage {
  */
 export interface SyncAdapter {
   readonly kind: string;
+  /**
+   * Largest JSON of one value (UTF-8 bytes) this transport's store accepts; default the server's
+   * (`core/sync/limits.ts` `MAX_VALUE_BYTES`). Ops above it are set aside before sending.
+   */
+  readonly maxValueBytes?: number;
   push(ops: FieldOp[]): Promise<{ epoch: string }>;
   pull(since: number, limit: number): Promise<PullPage>;
 }
@@ -38,6 +43,11 @@ export type SyncErrorCode =
   | 'server'
   /** The server refused our stamps: this device's clock is more than an hour ahead. */
   | 'clock'
+  /**
+   * The store refused the request's content for good (HTTP 413/400, hub `value-too-large`, `bad-op`):
+   * sending it again cannot help. A push narrows it down to the record and sets that one aside.
+   */
+  | 'refused'
   | 'decrypt'
   | 'no-key'
   /** The server token is not in this device's key store (another PC, a reset profile). */

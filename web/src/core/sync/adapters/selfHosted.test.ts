@@ -77,8 +77,21 @@ describe('SelfHostedAdapter maps a refused clock', () => {
     });
   });
 
-  it('keeps other 400 answers as server errors', async () => {
+  it('other 400 answers and 413 are refusals that a retry cannot heal', async () => {
     await expect(adapter({ error: 'bad-request' }, 400).push([])).rejects.toMatchObject({
+      code: 'refused',
+    });
+    await expect(adapter({ error: 'value-too-large' }, 413).push([])).rejects.toMatchObject({
+      code: 'refused',
+    });
+    // a proxy's own 413 page is no JSON
+    await expect(adapter('<html>too large</html>', 413).push([])).rejects.toMatchObject({
+      code: 'refused',
+    });
+  });
+
+  it('a 5xx stays a server error (retried)', async () => {
+    await expect(adapter({ error: 'internal' }, 500).push([])).rejects.toMatchObject({
       code: 'server',
     });
   });

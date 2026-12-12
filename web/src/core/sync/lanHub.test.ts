@@ -87,6 +87,13 @@ describe('LanHubAdapter', () => {
       1,
     );
     await expect(drift.push([])).rejects.toMatchObject({ code: 'clock' });
+
+    // refusals a retry cannot heal: the engine narrows them down to the record and sets it aside
+    for (const error of ['value-too-large', 'bad-op', 'bad-hlc', 'too-many-ops']) {
+      const refusing = new LanHubAdapter({ request: async () => JSON.stringify({ error }) }, 1);
+      await expect(refusing.push([])).rejects.toMatchObject({ code: 'refused' });
+    }
+    expect(new LanHubAdapter({ request: async () => '{}' }, 1).maxValueBytes).toBe(60_000);
   });
 
   it('treats a hub that is not running as "not reachable", and a malformed page as a server problem', async () => {

@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import { HLC_RE } from '@/core/db/hlc';
 import { getPlatform } from '@/core/platform';
+import { COLLECTION_RE, MAX_FIELD_LENGTH, MAX_ID_LENGTH } from '../limits';
 import {
   SyncError,
   type DeviceInfo,
@@ -29,13 +31,10 @@ const REQUEST_TIMEOUT_MS = 30_000;
 const epochSchema = z.string().min(1).max(64);
 
 const fieldOpSchema = z.object({
-  collection: z
-    .string()
-    .max(128)
-    .regex(/^[A-Za-z_][A-Za-z0-9_]{0,63}$/),
-  id: z.string().min(1).max(128),
-  field: z.string().min(1).max(64),
-  hlc: z.string().regex(/^\d{13}-\d{4}-[a-z0-9]{1,32}$/),
+  collection: z.string().regex(COLLECTION_RE),
+  id: z.string().min(1).max(MAX_ID_LENGTH),
+  field: z.string().min(1).max(MAX_FIELD_LENGTH),
+  hlc: z.string().regex(HLC_RE),
   value: z.unknown(),
 });
 
@@ -149,7 +148,11 @@ export class SelfHostedAdapter implements SyncAdapter {
       if (body?.error === 'hlc-drift') throw new SyncError('clock');
       // The server has a vault and refused plain values: this device has no key for it.
       if (body?.error === 'missing-enc') throw new SyncError('no-key');
+      // Anything else the server refuses (an op outside its schema) fails again unchanged.
+      throw new SyncError('refused', body?.error ?? 'HTTP 400');
     }
+    // A value over the server's limit, or a body over its (or a proxy's) size limit.
+    if (res.status === 413) throw new SyncError('refused', 'HTTP 413');
     if (!res.ok && !okStatuses.includes(res.status))
       throw new SyncError('server', `HTTP ${res.status}`);
     return res;

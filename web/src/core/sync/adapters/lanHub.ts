@@ -31,9 +31,16 @@ interface Options {
 
 const pushSchema = z.object({ epoch: z.string().min(1).max(64) });
 
+/** Hub refusals that sending the same ops again cannot heal (`crates/lan-sync/src/hub/validate.rs`). */
+const REFUSED = new Set(['value-too-large', 'bad-op', 'bad-hlc', 'too-many-ops']);
+
+/** The hub's `MAX_VALUE_BYTES` (`crates/lan-sync/src/hub/mod.rs`): one op always fits one frame. */
+export const HUB_MAX_VALUE_BYTES = 60_000;
+
 export class HubJsonAdapter implements SyncAdapter {
   /** Page size that last fitted one frame: kept between calls, grows back gently. */
   private pullAsk: number;
+  readonly maxValueBytes = HUB_MAX_VALUE_BYTES;
 
   constructor(
     readonly kind: string,
@@ -64,6 +71,8 @@ export class HubJsonAdapter implements SyncAdapter {
 
   private errorCode(code: string): SyncErrorCode {
     if (code === 'hlc-drift') return 'clock';
+    // The hub refused an op of the batch for good: the engine narrows it down to the record.
+    if (REFUSED.has(code)) return 'refused';
     if (code === 'stale-key-version') return this.opts.staleKey;
     return 'server';
   }

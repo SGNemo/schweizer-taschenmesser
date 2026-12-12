@@ -1,6 +1,7 @@
 import { isHlcTooFarAhead } from '@/core/db/hlc';
-import type { StorageAdapter } from '@/core/storage/types';
+import type { OutboxEntry, StorageAdapter } from '@/core/storage/types';
 import { decryptOps, encryptOps, isEncrypted } from './crypto';
+import { opWithinLimits } from './limits';
 import { SyncError, type FieldOp, type SyncAdapter } from './types';
 
 export interface EngineDeps {
@@ -23,6 +24,8 @@ export interface SyncResult {
   pushed: number;
   /** Ops dropped because they were not valid ciphertext or stamped too far in the future. */
   rejected: number;
+  /** Records set aside because the store refuses them for good (see `StorageAdapter.quarantine`). */
+  quarantined: number;
   /** The remote was new, reset or replaced: everything local was queued for upload. */
   fullUpload: boolean;
   /** The pull started again at 0 because this app version syncs a table the last pull did not know. */
@@ -37,9 +40,13 @@ const MAX_ROUNDS = 1000;
 export const MAX_OPS_PER_REQUEST = 2000;
 export const MAX_BYTES_PER_REQUEST = 3_000_000;
 
+const encoder = new TextEncoder();
+
 /**
  * Splits ops into requests of bounded count and size. Ops are independent (one field each), so a
  * record may span requests; the outbox entry is only cleared after every chunk was accepted.
+ * Called with the ops as they are sent (ciphertext when encrypted): the size is the op's JSON in
+ * UTF-8 bytes, what the server's body limit counts.
  */
 export function chunkOps(
   ops: FieldOp[],
@@ -50,7 +57,7 @@ export function chunkOps(
   let current: FieldOp[] = [];
   let bytes = 0;
   for (const op of ops) {
-    const size = JSON.stringify(op.value ?? null).length + 120;
+    const size = encoder.encode(JSON.stringify({ ...op, value: op.value ?? null })).length + 1;
     if (current.length > 0 && (current.length >= maxOps || bytes + size > maxBytes)) {
       chunks.push(current);
       current = [];
@@ -75,7 +82,14 @@ export function chunkOps(
  *    know (`restartForNewTables`): the ops of that table were dropped then, so the cursor restarts once.
  */
 export async function runSync(deps: EngineDeps): Promise<SyncResult> {
-  const result: SyncResult = { pulled: 0, applied: 0, pushed: 0, rejected: 0, fullUpload: false };
+  const result: SyncResult = {
+    pulled: 0,
+    applied: 0,
+    pushed: 0,
+    rejected: 0,
+    quarantined: 0,
+    fullUpload: false,
+  };
   if (await deps.storage.restartForNewTables?.()) result.restarted = true;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
@@ -111,6 +125,10 @@ async function pullAll(deps: EngineDeps, result: SyncResult): Promise<void> {
       if (cursor !== 0) continue;
     }
 
+    // A store that reports more but does not move the cursor would be asked for the same page until
+    // MAX_ROUNDS ran out – and the sync would end as if complete. Nothing is applied from it.
+    if (page.more && page.cursor <= cursor) throw new SyncError('server', 'pull cursor stuck');
+
     // Asked of the whole page, before the drift filter below: a device whose clock is far behind
     // would drop every encrypted op as "too far ahead", see nothing encrypted and upload plain data.
     if (!key && page.ops.some((op) => isEncrypted(op.value))) throw new SyncError('no-key');
@@ -144,25 +162,86 @@ async function pullAll(deps: EngineDeps, result: SyncResult): Promise<void> {
       return;
     }
   }
+  // Still more after MAX_ROUNDS pages: not complete. The cursor is stored, so the next run goes on
+  // from here; nothing is pushed on a pull that did not finish.
+  throw new SyncError('server', 'pull did not finish');
 }
 
+interface PendingRecord {
+  entry: OutboxEntry;
+  ops: FieldOp[];
+}
+
+/**
+ * Pushes the outbox. A record the store refuses for good (an op over its limits: a value too large,
+ * an id too long) would otherwise fail the whole request on every run and hold back everything queued
+ * after it. Such a record is set aside (`quarantine`) and the rest goes on:
+ *  - checked before sending, against `core/sync/limits.ts` and the transport's value bound;
+ *  - for a refusal the check did not foresee (`refused`: a server or proxy with lower limits), the
+ *    records of the request are halved until the refused one stands alone. Ops sent twice on the way
+ *    are ignored by the store (not greater), so nothing is duplicated.
+ */
 async function pushAll(deps: EngineDeps, result: SyncResult): Promise<void> {
   const { storage, adapter, key } = deps;
   const records = deps.pushRecords ?? 250;
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const batch = await storage.readOutbox(records);
     if (batch.entries.length === 0) return;
-    for (const chunk of chunkOps(batch.ops)) {
-      const ops = key ? await encryptOps(key, chunk) : chunk;
-      const { epoch } = await adapter.push(ops);
-      if (epoch !== (await storage.getEpoch())) {
+    // Encrypted first: the limits and the request size apply to what is sent.
+    const ops = key ? await encryptOps(key, batch.ops) : batch.ops;
+    const refused: OutboxEntry[] = [];
+    const sendable: PendingRecord[] = [];
+    for (const record of groupByRecord(batch.entries, ops)) {
+      if (record.ops.every((op) => opWithinLimits(op, adapter.maxValueBytes)))
+        sendable.push(record);
+      else refused.push(record.entry);
+    }
+    await pushRecords(deps, result, sendable, refused);
+    if (refused.length > 0) {
+      await storage.quarantine(refused);
+      result.quarantined += refused.length;
+    }
+    // Only now: an interruption above leaves the entries queued and the next run pushes them again
+    // (the server ignores ops it already has, so nothing is duplicated).
+    const sent = batch.entries.filter((e) => !refused.includes(e));
+    await storage.acknowledge(sent);
+    result.pushed += sent.length;
+  }
+}
+
+/** The batch's ops per outbox entry, in outbox order. */
+function groupByRecord(entries: OutboxEntry[], ops: FieldOp[]): PendingRecord[] {
+  const byKey = new Map<string, PendingRecord>();
+  for (const entry of entries)
+    byKey.set(`${entry.collection}\u0000${entry.id}`, { entry, ops: [] });
+  for (const op of ops) byKey.get(`${op.collection}\u0000${op.id}`)?.ops.push(op);
+  return [...byKey.values()];
+}
+
+/** Sends the records' ops; on `refused` halves the records until each refused one stands alone. */
+async function pushRecords(
+  deps: EngineDeps,
+  result: SyncResult,
+  records: PendingRecord[],
+  refused: OutboxEntry[],
+): Promise<void> {
+  if (records.length === 0) return;
+  try {
+    for (const chunk of chunkOps(records.flatMap((r) => r.ops))) {
+      const { epoch } = await deps.adapter.push(chunk);
+      if (epoch !== (await deps.storage.getEpoch())) {
         await adoptEpoch(deps, epoch, result);
         throw new EpochChanged();
       }
     }
-    // Only now: an interruption above leaves the entries queued and the next run pushes them again
-    // (the server ignores ops it already has, so nothing is duplicated).
-    await storage.acknowledge(batch.entries);
-    result.pushed += batch.entries.length;
+  } catch (e) {
+    if (!(e instanceof SyncError) || e.code !== 'refused') throw e;
+    if (records.length === 1) {
+      refused.push(records[0]!.entry);
+      return;
+    }
+    const half = Math.ceil(records.length / 2);
+    await pushRecords(deps, result, records.slice(0, half), refused);
+    await pushRecords(deps, result, records.slice(half), refused);
   }
 }

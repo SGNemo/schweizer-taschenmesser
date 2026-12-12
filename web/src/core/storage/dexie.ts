@@ -1,5 +1,6 @@
 import { db as defaultDb, type TaschenmesserDB } from '@/core/db/db';
 import { getDeviceContext } from '@/core/db/device';
+import { HLC_RE } from '@/core/db/hlc';
 import { rwTransaction } from '@/core/db/tx';
 import { syncedTableNames } from '@/core/db/schema';
 import { allManifests } from '@/core/modules/registry';
@@ -25,7 +26,14 @@ const DIRTY_CHUNK = 5_000;
 
 interface OutboxRow extends OutboxEntry {
   queuedAt: number;
+  /**
+   * Set by `quarantine`: the sync store refuses the record for good. Every writer of the outbox puts a
+   * fresh row without it, so the next local write releases the record.
+   */
+  quarantined?: true;
 }
+
+const isQueued = (row: OutboxRow): boolean => !row.quarantined;
 
 export class DexieStorageAdapter implements StorageAdapter {
   private readonly tables: Set<string>;
@@ -46,7 +54,7 @@ export class DexieStorageAdapter implements StorageAdapter {
   }
 
   async readOutbox(maxRecords: number): Promise<OutboxBatch> {
-    let rows = await this.outbox().orderBy('queuedAt').limit(maxRecords).toArray();
+    let rows = await this.outbox().orderBy('queuedAt').filter(isQueued).limit(maxRecords).toArray();
     // Generated test data stays on the device unless the dev switch allows it.
     if (!(await seedSyncAllowed(this.database))) {
       const seeded = await seededOf(
@@ -104,6 +112,23 @@ export class DexieStorageAdapter implements StorageAdapter {
     });
   }
 
+  async quarantine(entries: OutboxEntry[]): Promise<void> {
+    await rwTransaction(this.database, [this.outbox()], async () => {
+      const current = await this.outbox().bulkGet(entries.map((e) => [e.collection, e.id]));
+      const refused = current.filter(
+        (row, i): row is OutboxRow => row !== undefined && (row.rev ?? 0) === entries[i]!.rev,
+      );
+      if (refused.length > 0)
+        await this.outbox().bulkPut(refused.map((row) => ({ ...row, quarantined: true as const })));
+    });
+  }
+
+  quarantinedCount(): Promise<number> {
+    return this.outbox()
+      .filter((row) => !isQueued(row))
+      .count();
+  }
+
   async applyRemote(
     ops: FieldOp[],
     opts: { markDirty?: boolean; replay?: boolean } = {},
@@ -120,7 +145,7 @@ export class DexieStorageAdapter implements StorageAdapter {
       const group = groups.get(key) ?? { collection: op.collection, id: op.id, ops: [] };
       group.ops.push(op);
       groups.set(key, group);
-      if (op.hlc > newest && /^\d{13}-\d{4}-/.test(op.hlc)) newest = op.hlc;
+      if (op.hlc > newest && HLC_RE.test(op.hlc)) newest = op.hlc;
     }
     if (groups.size === 0) return result;
 
@@ -218,7 +243,7 @@ export class DexieStorageAdapter implements StorageAdapter {
   }
 
   pendingCount(): Promise<number> {
-    return this.outbox().count();
+    return this.outbox().filter(isQueued).count();
   }
 
   async getCursor(): Promise<number> {

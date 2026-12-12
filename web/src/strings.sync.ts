@@ -52,6 +52,10 @@ export const deSync = {
       : `Zuletzt: ${applied} Änderungen übernommen, ${pushed} gesendet`,
   rejected: (n: number) =>
     `${n} empfangene Änderungen konnten nicht entschlüsselt werden und wurden übersprungen.`,
+  quarantined: (n: number) =>
+    n === 1
+      ? '1 Eintrag ist zu groß für den Server und bleibt vorerst nur auf diesem Gerät. Alles andere wird weiter synchronisiert. Sobald du ihn änderst, wird er erneut gesendet.'
+      : `${n} Einträge sind zu groß für den Server und bleiben vorerst nur auf diesem Gerät. Alles andere wird weiter synchronisiert. Sobald du einen davon änderst, wird er erneut gesendet.`,
   failuresInRow: (n: number) => (n === 1 ? '1 Fehlversuch' : `${n} Fehlversuche in Folge`),
   serverSize: 'Daten auf dem Server',
   serverSizeValue: (records: number, kb: number) =>
@@ -109,6 +113,7 @@ export const deSync = {
       'Das Server-Token ist auf diesem Gerät gerade nicht verfügbar. Falls das so bleibt, trenne die Verbindung und verbinde das Gerät neu mit dem Server-Token (Feld „Zugangstoken“).',
     server: 'Der Server hat einen Fehler gemeldet.',
     clock: 'Die Uhr dieses Geräts geht mehr als eine Stunde vor. Bitte Datum und Uhrzeit prüfen.',
+    refused: 'Der Server hat die Anfrage abgelehnt.',
     decrypt: 'Entschlüsselung fehlgeschlagen – stimmt der Passwortsatz?',
     'no-key':
       'Die Daten auf dem Server sind verschlüsselt. Bitte trennen und neu mit dem Passwortsatz verbinden.',
