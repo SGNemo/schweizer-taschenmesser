@@ -183,6 +183,17 @@ describe('a submit counts only after a user gesture for that form', () => {
     noteUserInput(click as unknown as Event);
     expect(submit()).toBe($('login'));
   });
+  it('a plain element with type="submit" around the fields is no submit control', () => {
+    const wrap = document.createElement('div');
+    wrap.setAttribute('type', 'submit');
+    $('login').prepend(wrap);
+    wrap.append($('pw'));
+    noteUserInput({
+      ...trusted('click', $('pw')),
+      composedPath: () => [$('pw'), wrap],
+    } as unknown as Event);
+    expect(submit()).toBeNull();
+  });
   it('a custom element that is not a submit control arms nothing', () => {
     const host = document.createElement('sl-button');
     $('login').append(host);

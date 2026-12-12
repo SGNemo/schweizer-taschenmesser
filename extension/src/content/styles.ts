@@ -22,6 +22,7 @@ export const OVERLAY_CSS = `
 .panel, .key { pointer-events: auto; }
 .panel {
   position: fixed; z-index: 2147483647; box-sizing: border-box; width: min(340px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px); overflow: auto;
   background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px;
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.22), 0 2px 6px rgb(0 0 0 / 0.1); display: grid; gap: 8px;
 }

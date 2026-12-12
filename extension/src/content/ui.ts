@@ -33,13 +33,15 @@ let onDismiss: (() => void) | undefined;
 
 /**
  * Creates the host once. `raiseNow` (a new panel) puts it on top of the top layer again; the key
- * button only brings it back when the page detached it or took it out of the top layer.
+ * button does so only while no panel is open (re-attaching would replay its animation). A host
+ * the page had detached or taken out of the top layer comes back with the click delay restarted.
  */
 function ensureRoot(raiseNow: boolean): HTMLDivElement {
   if (root && host) {
     const shown =
       host.isConnected && typeof host.showPopover === 'function' && host.matches(':popover-open');
-    if (raiseNow || !shown) raise(host);
+    if (raiseNow || !shown || !panel) raise(host);
+    if (!shown) rearm();
     return root;
   }
   const el = document.createElement('div');
@@ -135,7 +137,9 @@ function placeAt(el: HTMLElement, anchor: Element | null): void {
     Math.max(margin, rect.left),
     Math.max(margin, window.innerWidth - width - margin),
   );
-  if (moveTo(el, `${Math.max(margin, top)}px`, `${left}px`)) panelShownAt = performance.now();
+  // Kept inside the viewport (the panel scrolls), so every button can be seen and hit-tested.
+  const inside = Math.min(top, window.innerHeight - height - margin);
+  if (moveTo(el, `${Math.max(margin, inside)}px`, `${left}px`)) panelShownAt = performance.now();
 }
 
 function reposition(): void {
@@ -541,3 +545,9 @@ export function hideKey(): void {
 }
 
 export const isOverlayOpen = (): boolean => panel !== undefined;
+
+/** For tests: when the click delay of the panel and of the key button last started. */
+export const armedAt = (): { panel: number; key: number } => ({
+  panel: panelShownAt,
+  key: keyShownAt,
+});

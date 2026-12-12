@@ -12,8 +12,9 @@ export const failureText = (error: string): string => {
     case 'origin-mismatch':
       return t.errors.mismatch;
     case 'page-changed':
-    case 'unknown-entry': // listed in the popup a moment ago, not offered for the tab now
       return t.errors.pageChanged;
+    case 'unknown-entry':
+      return t.errors.entryGone;
     case 'not-ready':
       return t.errors.notReady;
     case 'no-form':

@@ -74,6 +74,7 @@ export const t = {
     mismatch: 'Dieser Eintrag gehört nicht zu dieser Seite.',
     pageChanged: 'Die Seite hat sich geändert. Schließe dieses Fenster und öffne es neu.',
     notReady: 'Die Erweiterung ist auf dieser Seite noch nicht bereit. Lade die Seite neu.',
-    noForm: 'Kein Anmeldeformular gefunden. Klicke ins Feld und nutze den Schlüssel 🔑.',
+    noForm: 'Kein Anmeldeformular gefunden. Klicke ins Feld und nutze dort den Schlüssel-Knopf.',
+    entryGone: 'Dieser Eintrag ist nicht mehr verfügbar.',
   },
 } as const;

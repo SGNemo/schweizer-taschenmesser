@@ -376,6 +376,16 @@ describe('popup actions', () => {
       error,
     });
   });
+  it('a tab that navigated while the content script worked is page-changed', async () => {
+    ctx.fake.contentAnswer = () => {
+      ctx.fake.active = { id: 7, url: 'https://evil.test/' };
+      throw new Error('The message channel closed before a response was received');
+    };
+    expect(await ctx.bg.handle({ type: 'popup-fill', entryId: 'e1' }, {})).toEqual({
+      ok: false,
+      error: 'page-changed',
+    });
+  });
   it('no content script in the tab (opened before the extension) is not-ready', async () => {
     ctx.fake.contentAnswer = () => {
       throw new Error('Receiving end does not exist');
@@ -392,12 +402,23 @@ describe('popup actions', () => {
     await ctx.bg.handle({ type: 'popup-copy', entryId: 'e1', field: 'username' }, {});
     expect(ctx.fake.copied.at(-1)).toBe('alice@example.test');
   });
-  it('has no tab on a non-web page', async () => {
+  it('a tab that is no web page any more (it listed entries a moment ago) is page-changed', async () => {
     ctx.fake.active = { id: 1, url: 'chrome://extensions' };
-    expect(await ctx.bg.handle({ type: 'popup-fill', entryId: 'e1' }, {})).toEqual({
-      ok: false,
-      error: 'no-tab',
-    });
+    for (const r of [
+      await ctx.bg.handle({ type: 'popup-fill', entryId: 'e1' }, {}),
+      await ctx.bg.handle({ type: 'popup-copy', entryId: 'e1', field: 'password' }, {}),
+    ]) {
+      expect(r).toEqual({ ok: false, error: 'page-changed' });
+    }
+    expect(ctx.fake.sent).toEqual([]);
+    expect(ctx.fake.copied).toEqual([]);
+  });
+  it('copy of an entry not offered for the page showing now is page-changed', async () => {
+    ctx.fake.active = { id: 7, url: 'https://shop-example.test/login' };
+    expect(
+      await ctx.bg.handle({ type: 'popup-copy', entryId: 'e1', field: 'password' }, {}),
+    ).toEqual({ ok: false, error: 'page-changed' });
+    expect(ctx.fake.copied).toEqual([]);
   });
 });
 

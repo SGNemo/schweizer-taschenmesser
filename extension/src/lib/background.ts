@@ -252,7 +252,7 @@ export function createBackground(deps: Deps) {
       }
       case 'popup-fill': {
         const target = await popupTarget();
-        if (!target) return failure('no-tab');
+        if (!target) return failure('page-changed'); // it listed entries, now no web page
         // No secret travels with the command: the tab can navigate while this runs. The content
         // script fills only on the origin checked here and fetches user name and password itself,
         // with the origin the browser reports for its frame (checked again by the app).
@@ -264,17 +264,21 @@ export function createBackground(deps: Deps) {
             entryId: request.entryId,
           });
         } catch {
-          return failure('not-ready'); // no content script there (opened before the extension)
+          // The page navigated while it worked (channel closed), or no content script runs there
+          // (a tab opened before the extension).
+          const now = await popupTarget();
+          const moved = now?.tab.id !== target.tab.id || now?.origin !== target.origin;
+          return failure(moved ? 'page-changed' : 'not-ready');
         }
         return fillResult(answer);
       }
       case 'popup-copy': {
         const target = await popupTarget();
-        if (!target) return failure('no-tab');
+        if (!target) return failure('page-changed');
         const entries = await entriesFor(target.origin);
         if (!entries.ok) return entries;
         const entry = entries.data.find((e) => e.id === request.entryId);
-        if (!entry) return failure('unknown-entry');
+        if (!entry) return failure('page-changed'); // listed a moment ago, not for this page now
         let text = entry.username;
         if (request.field !== 'username') {
           const value = await secret(entry.id, target.origin, request.field);

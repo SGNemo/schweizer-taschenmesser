@@ -62,7 +62,7 @@ const isSubmitControl = (el: Element): boolean =>
     ? el.type === 'submit'
     : el instanceof HTMLInputElement
       ? el.type === 'submit' || el.type === 'image'
-      : el.getAttribute('type') === 'submit'; // a custom element such as `<sl-button type="submit">`
+      : el.localName.includes('-') && el.getAttribute('type') === 'submit'; // e.g. `<sl-button type="submit">`
 
 /**
  * The form a click on a submit control, or Enter in a field, submits. Walks the composed path, so
