@@ -79,6 +79,18 @@ function expectNoAmount(...amounts: string[]) {
   }
 }
 
+/**
+ * The shared "Werte ausblenden" query may still hold the previous mount's `false` until Dexie re-runs it after
+ * `setHideValues(true)`: wait until the view shows its placeholder before looking for leaks.
+ */
+async function masked() {
+  await waitFor(() =>
+    expect(
+      document.querySelector('[data-testid="sensitive-value"], [data-testid="amount-hidden"]'),
+    ).toBeTruthy(),
+  );
+}
+
 async function shows(amount: string) {
   await waitFor(() => expect(visible()).toContain(norm(amount)));
 }
@@ -219,6 +231,7 @@ describe('"Werte ausblenden" on the finance views', () => {
     fireEvent.click(screen.getByRole('button', { name: /Tabelle/ }));
     await screen.findByTestId('table-trend');
     await screen.findByTestId('formula-sheet');
+    await masked();
     expectNoAmount(money(SHOP), money(RENT));
   });
 
@@ -230,6 +243,7 @@ describe('"Werte ausblenden" on the finance views', () => {
     await setHideValues(true);
     wrap(<YearView data={data} year={2026} />);
     await screen.findByTestId('year-months');
+    await masked();
     expectNoAmount(money(SHOP + OLD + RENT));
   });
 
@@ -241,6 +255,7 @@ describe('"Werte ausblenden" on the finance views', () => {
     await setHideValues(true);
     wrap(<TransactionsTab data={data} month="2026-11" onOpen={() => {}} />);
     await screen.findByText('Laden');
+    await masked();
     expectNoAmount(money(SHOP));
   });
 
@@ -272,6 +287,7 @@ describe('"Werte ausblenden" on the finance views', () => {
     await setHideValues(true);
     wrap(<AccountsTab data={data} />);
     await screen.findByTestId(`balance-${giro.name}`);
+    await masked();
     expectNoAmount();
   });
 
@@ -284,6 +300,7 @@ describe('"Werte ausblenden" on the finance views', () => {
     await setHideValues(true);
     wrap(<NetWorthTab data={data} all={data} points={points} />);
     await screen.findByTestId('net-worth-chart');
+    await masked();
     expectNoAmount();
   });
 });
