@@ -212,16 +212,16 @@ impl GuardResolver {
         Self { grants }
     }
 
-    /// An allowed name may answer with home-network addresses; this device's own addresses only
-    /// for `localhost` names, so a name allowed for the home network cannot later be pointed at a
-    /// listener of this device (DNS rebinding).
+    /// An allowed name may answer with home-network addresses, a `localhost` name only with this
+    /// device's own: a name allowed for the home network cannot later be pointed at a listener of
+    /// this device (DNS rebinding), nor a `*.localhost` name a DNS server answers at a LAN device.
     fn keep(&self, name: &str, addrs: Vec<SocketAddr>) -> Result<Vec<SocketAddr>, Refused> {
         let allowed = self.grants.has_host(name);
         let local_name = is_localhost(name);
         let kept: Vec<_> = addrs
             .into_iter()
             .filter(|a| {
-                is_public_ip(a.ip()) || (allowed && (local_name || !is_this_device(a.ip())))
+                is_public_ip(a.ip()) || (allowed && local_name == is_this_device(a.ip()))
             })
             .collect();
         if kept.is_empty() {
@@ -411,6 +411,10 @@ mod tests {
         }
         g.add("localhost", 1234);
         assert_eq!(r.keep("localhost", vec![local]), Ok(vec![local]));
+        // a `localhost` name a DNS server answers with a LAN device: refused
+        g.add("x.localhost", 80);
+        assert_eq!(r.keep("x.localhost", vec![lan]), Err(Refused::Blocked));
+        assert_eq!(r.keep("x.localhost", vec![lan, local]), Ok(vec![local]));
     }
 
     #[test]

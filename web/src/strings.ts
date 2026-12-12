@@ -4666,7 +4666,7 @@ export const de = {
         badPath:
           'Der Torrent enthält Dateinamen, die auf Windows an einer anderen Stelle landen könnten. Nemo lädt ihn nicht.',
         networkPath:
-          'Nemo öffnet .torrent-Dateien nur von diesem PC, nicht von einem Netzlaufwerk. Kopiere die Datei zuerst auf den PC.',
+          'Nemo öffnet keine .torrent-Dateien über eine Netzwerkadresse (\\\\Server\\…). Kopiere die Datei zuerst auf diesen PC.',
         shortcut:
           'Der Torrent enthält Dateien wie .url, .lnk oder desktop.ini, die Windows schon beim Anzeigen des Ordners ausliest. Nemo lädt ihn nicht.',
         tracker:

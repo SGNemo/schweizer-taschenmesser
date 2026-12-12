@@ -403,24 +403,29 @@ fn place(url: &Url) -> Option<Place> {
             let name = name.trim_end_matches('.').to_ascii_lowercase();
             let port = url.port_or_known_default()?;
             let found: Vec<_> = (name.as_str(), port).to_socket_addrs().ok()?.collect();
-            // a name of the home network answers with its addresses only
+            // a name of the home network answers with its addresses only; of these, the resolver
+            // keeps the home-network ones (this device only under `localhost`)
             let private: Vec<_> = found.iter().filter_map(|a| of(a.ip())).collect();
             if private.is_empty() || private.len() != found.len() {
                 return None;
             }
-            // this device only under `localhost` (the resolver refuses it for other names)
             private
-                .iter()
-                .all(|p| *p == Place::HomeNetwork)
+                .contains(&Place::HomeNetwork)
                 .then_some(Place::HomeNetwork)
         }
     }
 }
 
+/// The Local API's default port (`DEFAULT_PORT` in `web/src/core/localapi/config.ts`).
+const LOCAL_API_PORT: u16 = 47631;
+/// The Spotify sign-in redirect (`SPOTIFY_REDIRECT_PORT` in `web/src/connectors/spotify/index.ts`).
+const SPOTIFY_REDIRECT_PORT: u16 = 38417;
+
 /// Ports of Nemo's own listeners on this device: the Local API (its default and the running one)
-/// and the Spotify sign-in redirect. The page has no business with them.
+/// and the Spotify sign-in redirect. The page has no business with them. (The LAN hub listens on
+/// a home-network address; pairing by QR and PC confirmation guards it.)
 fn own_ports(app: &AppHandle) -> Vec<u16> {
-    let mut ports = vec![47631, 38417];
+    let mut ports = vec![LOCAL_API_PORT, SPOTIFY_REDIRECT_PORT];
     #[cfg(desktop)]
     if let Some(p) = app.state::<crate::local_api::LocalApi>().running_port() {
         ports.push(p);
@@ -442,14 +447,14 @@ fn question(
             if p == Place::ThisDevice {
                 "Verbindung zu diesem Gerät erlauben?"
             } else {
-                "Verbindung ins Heimnetz erlauben?"
+                "Verbindung ins lokale Netzwerk erlauben?"
             },
             format!(
                 "Nemo möchte {host}:{port} erreichen ({}).\n\nErlaube das nur, wenn du diese Adresse selbst in Nemo eingetragen hast, zum Beispiel als Sync-Server oder für Ollama. Die Erlaubnis gilt nur für diese Adresse mit diesem Port.",
                 if p == Place::ThisDevice {
                     "ein Dienst auf diesem Gerät"
                 } else {
-                    "ein Gerät in deinem Netzwerk"
+                    "ein Gerät in deinem lokalen Netzwerk"
                 }
             ),
             "Erlauben",
@@ -459,14 +464,14 @@ fn question(
             if p == Place::ThisDevice {
                 "Allow a connection to this device?"
             } else {
-                "Allow a connection to your home network?"
+                "Allow a connection to your local network?"
             },
             format!(
                 "Nemo wants to reach {host}:{port} ({}).\n\nOnly allow this if you entered this address in Nemo yourself, for example as your sync server or for Ollama. The permission covers only this address with this port.",
                 if p == Place::ThisDevice {
                     "a service on this device"
                 } else {
-                    "a device on your network"
+                    "a device on your local network"
                 }
             ),
             "Allow",
@@ -476,7 +481,8 @@ fn question(
 }
 
 /// The page's request to `url` was refused (`blocked`): asks the user natively whether Nemo may
-/// reach this host and port. `true` once allowed (also when it already was); `false` for an answer
+/// reach this host and port. `true` once the user allowed it now; `false` when it already was (a
+/// retry would be refused again, e.g. by a redirect hop, and would send the body twice), for an answer
 /// of no, an address of the internet, a second question while one is open, an endpoint already
 /// refused in this run, or past the questions of this run. The page cannot answer it.
 #[tauri::command(async)]
@@ -490,7 +496,7 @@ pub fn net_allow(
     let (host, port) = net_guard::endpoint(&url).ok_or("url")?;
     let grants = state.grants(&app);
     if grants.contains(&host, port) {
-        return Ok(true);
+        return Ok(false);
     }
     let Some(place) = place(&url) else {
         return Ok(false);
@@ -600,8 +606,8 @@ mod tests {
     #[test]
     fn the_question_names_the_place_host_and_port() {
         let (title, text, allow, cancel) = question(true, Place::HomeNetwork, "192.168.1.10", 8787);
-        assert_eq!(title, "Verbindung ins Heimnetz erlauben?");
-        assert!(text.contains("192.168.1.10:8787") && text.contains("in deinem Netzwerk"));
+        assert_eq!(title, "Verbindung ins lokale Netzwerk erlauben?");
+        assert!(text.contains("192.168.1.10:8787") && text.contains("in deinem lokalen Netzwerk"));
         assert_eq!((allow, cancel), ("Erlauben", "Nicht erlauben"));
         let (title, text, ..) = question(false, Place::ThisDevice, "localhost", 1234);
         assert_eq!(title, "Allow a connection to this device?");
