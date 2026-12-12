@@ -57,8 +57,8 @@ export const sync: Strings['sync'] & SyncStrings = {
       : `${n} received changes couldn’t be decrypted and were skipped.`,
   quarantined: (n: number) =>
     n === 1
-      ? '1 entry stays only on this device for now, usually because it is too large; everything else syncs. Once it gets smaller (e.g. without a large image), it is sent.'
-      : `${n} entries stay only on this device for now, usually because they are too large; everything else syncs. Once one gets smaller (e.g. without a large image), it is sent.`,
+      ? '1 entry stays only on this device for now, usually because it is too large; everything else syncs. Once it gets smaller (e.g. without a large image), it will be sent.'
+      : `${n} entries stay only on this device for now, usually because they are too large; everything else syncs. Once one gets smaller (e.g. without a large image), it will be sent.`,
   failuresInRow: (n: number) => (n === 1 ? '1 failed attempt' : `${n} failed attempts in a row`),
   serverSize: 'Data on the server',
   serverSizeValue: (records: number, kb: number) =>
