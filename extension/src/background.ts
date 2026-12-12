@@ -33,8 +33,8 @@ const background = createBackground({
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     return tab?.id === undefined ? undefined : { id: tab.id, url: tab.url };
   },
-  async sendToTab(tabId, frameId, command) {
-    await chrome.tabs.sendMessage(tabId, command, { frameId });
+  async sendToTop(tabId, command) {
+    return chrome.tabs.sendMessage(tabId, command, { frameId: 0 });
   },
 });
 

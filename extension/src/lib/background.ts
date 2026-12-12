@@ -6,7 +6,7 @@
 import { matchesOrigin, normalizeOrigin, originString } from '@nemo/vault-core';
 import type { BridgeClient, CallError, ConnectionState } from './bridgeClient';
 import { DEFAULT_GEN, generate, sanitize, type GenSettings, type Generated } from './generate';
-import type { ContentCommand, Failure, Reply, Request } from './messages';
+import type { ContentCommand, Failure, FillAnswer, Reply, Request } from './messages';
 
 export const PENDING_TTL_MS = 5 * 60_000;
 
@@ -28,7 +28,8 @@ export interface Deps {
   now(): number;
   copySecret(text: string): Promise<void>;
   activeTab(): Promise<TabInfo | undefined>;
-  sendToTab(tabId: number, frameId: number, command: ContentCommand): Promise<void>;
+  /** Sends a command to the top frame of a tab; resolves to the content script's answer. */
+  sendToTop(tabId: number, command: ContentCommand): Promise<unknown>;
 }
 
 interface Pending {
@@ -79,6 +80,17 @@ export function pageOriginOf(sender: { origin?: string; url?: string }): string 
   return normalized ? originString(normalized) : undefined;
 }
 
+const PASSED_ON: readonly Failure[] = ['locked', 'app-missing', 'not-paired', 'origin-mismatch'];
+
+/** The popup's view of the content script's answer to `do-fill`. */
+function fillResult(answer: unknown): Reply<null> {
+  const a = answer as FillAnswer | undefined;
+  if (a === 'filled') return ok(null);
+  if (a === 'other-page' || a === 'no-entry') return failure('page-changed');
+  if (a === 'no-form') return failure('no-form');
+  return failure(a !== undefined && PASSED_ON.includes(a as Failure) ? (a as Failure) : 'failed');
+}
+
 export function createBackground(deps: Deps) {
   const { client } = deps;
   const pending = new Map<number, Pending>();
@@ -96,7 +108,7 @@ export function createBackground(deps: Deps) {
   async function entriesFor(pageOrigin: string): Promise<Reply<EntryInfo[]>> {
     const r = await client.call('match', { pageOrigin });
     if (!r.ok) return failure(mapError(r.error));
-    return ok((r.data as { entries: EntryInfo[] }).entries);
+    return ok(r.data.entries);
   }
 
   async function secret(
@@ -106,13 +118,13 @@ export function createBackground(deps: Deps) {
   ): Promise<Reply<string>> {
     const r = await client.call('secret', { entryId, pageOrigin, field });
     if (!r.ok) return failure(mapError(r.error));
-    return ok((r.data as { value: string }).value);
+    return ok(r.data.value);
   }
 
   async function adoptAppGenerator(): Promise<void> {
     const r = await client.call('genParams', {});
     if (!r.ok) return;
-    const p = r.data as GenSettings['password'];
+    const p: GenSettings['password'] = r.data;
     gen = sanitize({ ...gen, password: { ...gen.password, ...p } });
   }
 
@@ -163,7 +175,7 @@ export function createBackground(deps: Deps) {
       password,
       pageOrigin: origin,
     });
-    if (cmp.ok && (cmp.data as { same: boolean }).same) return ok(null);
+    if (cmp.ok && cmp.data.same) return ok(null);
     pending.set(tabId, {
       kind: 'update',
       entryId: sameUser.id,
@@ -200,19 +212,6 @@ export function createBackground(deps: Deps) {
         return origin ? entriesFor(origin) : failure('bad-request');
       case 'secret':
         return origin ? secret(request.entryId, origin, request.field) : failure('bad-request');
-      case 'create': {
-        if (!origin) return failure('bad-request');
-        const r = await client.call('create', {
-          title: request.title,
-          username: request.username,
-          password: request.password,
-          url: '',
-          pageOrigin: origin,
-        });
-        if (!r.ok) return failure(mapError(r.error));
-        if (fromTab !== undefined) pending.delete(fromTab);
-        return ok(r.data);
-      }
       case 'pending-set': {
         if (fromTab === undefined || !origin) return failure('no-tab');
         pending.set(fromTab, {
@@ -253,27 +252,35 @@ export function createBackground(deps: Deps) {
       }
       case 'popup-fill': {
         const target = await popupTarget();
-        if (!target) return failure('no-tab');
-        const entries = await entriesFor(target.origin);
-        if (!entries.ok) return entries;
-        const entry = entries.data.find((e) => e.id === request.entryId);
-        if (!entry) return failure('unknown-entry');
-        const pw = await secret(entry.id, target.origin, 'password');
-        if (!pw.ok) return pw;
-        await deps.sendToTab(target.tab.id, 0, {
-          type: 'do-fill',
-          username: entry.username,
-          password: pw.data,
-        });
-        return ok(null);
+        if (!target) return failure('page-changed'); // it listed entries, now no web page
+        // No secret travels with the command: the tab can navigate while this runs. The content
+        // script fills only on the origin checked here and fetches user name and password itself,
+        // with the origin the browser reports for its frame (checked again by the app).
+        let answer: unknown;
+        try {
+          answer = await deps.sendToTop(target.tab.id, {
+            type: 'do-fill',
+            origin: target.origin,
+            entryId: request.entryId,
+          });
+        } catch {
+          // The page navigated while it worked (channel closed), or no content script runs there
+          // (a tab opened before the extension).
+          const now = await popupTarget();
+          const page = (url?: string) => url?.split('#')[0];
+          const moved =
+            now?.tab.id !== target.tab.id || page(now?.tab.url) !== page(target.tab.url);
+          return failure(moved ? 'page-changed' : 'not-ready');
+        }
+        return fillResult(answer);
       }
       case 'popup-copy': {
         const target = await popupTarget();
-        if (!target) return failure('no-tab');
+        if (!target) return failure('page-changed');
         const entries = await entriesFor(target.origin);
         if (!entries.ok) return entries;
         const entry = entries.data.find((e) => e.id === request.entryId);
-        if (!entry) return failure('unknown-entry');
+        if (!entry) return failure('page-changed'); // listed a moment ago, not for this page now
         let text = entry.username;
         if (request.field !== 'username') {
           const value = await secret(entry.id, target.origin, request.field);

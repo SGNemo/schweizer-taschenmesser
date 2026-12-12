@@ -11,5 +11,8 @@ export default defineConfig({
       zod: at('./node_modules/zod'),
     },
   },
+  // As in the e2e flavour: open shadow root (tests can look inside), no click delay (tested on
+  // `clickAllowed` directly).
+  define: { __NEMO_E2E__: 'true' },
   test: { environment: 'node', include: ['test/**/*.test.ts'] },
 });

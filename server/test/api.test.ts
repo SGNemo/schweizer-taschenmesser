@@ -149,6 +149,14 @@ describe('push and pull', () => {
     expect((await push(app, [huge])).status).toBe(413);
   });
 
+  it('counts the value limit in UTF-8 bytes, not characters', async () => {
+    // 600 000 characters, 1.2 MB as stored: over the 1 MB limit although .length is not.
+    const umlauts = op('blob', hlc(1), 'ä'.repeat(600_000));
+    expect((await push(app, [umlauts])).status).toBe(413);
+    const fits = op('blob', hlc(1), 'ä'.repeat(400_000));
+    expect((await push(app, [fits])).status).toBe(200);
+  });
+
   it('refuses ops stamped further ahead of the server clock than the drift bound', async () => {
     const t = 1_800_000_000_000;
     const fixed = await setup({ clock: () => t });

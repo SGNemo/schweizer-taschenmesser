@@ -18,6 +18,18 @@ export const backupName = (at: Date): string =>
     .replace(/[-:]/g, '')
     .replace(/\.\d{3}Z$/, 'Z')}.db`;
 
+/** Opens the copy, switches it to a rollback journal and runs SQLite's integrity check. */
+export function verifyBackup(file: string): void {
+  const check = new Database(file);
+  try {
+    check.pragma('journal_mode = DELETE');
+    const result = check.pragma('integrity_check', { simple: true });
+    if (result !== 'ok') throw new Error('backup failed its integrity check');
+  } finally {
+    check.close();
+  }
+}
+
 export interface BackupResult {
   file: string;
   pruned: string[];
@@ -28,6 +40,8 @@ export async function backupDatabase(
   destDir: string,
   keep = 7,
   at: Date = new Date(),
+  /** Test seam; the default is SQLite's integrity check. */
+  verify: (file: string) => void = verifyBackup,
 ): Promise<BackupResult> {
   mkdirSync(destDir, { recursive: true, mode: 0o700 });
   const file = join(destDir, backupName(at));
@@ -41,13 +55,12 @@ export async function backupDatabase(
   chmodSync(file, 0o600);
   // Prove that the copy opens and is intact before older copies are rotated away.
   // Also switch the copy to a rollback journal so it stays one self-contained file.
-  const check = new Database(file);
+  // A copy that fails is deleted: it would otherwise count as the newest and rotate good ones away.
   try {
-    check.pragma('journal_mode = DELETE');
-    const result = check.pragma('integrity_check', { simple: true });
-    if (result !== 'ok') throw new Error('backup failed its integrity check');
-  } finally {
-    check.close();
+    verify(file);
+  } catch (e) {
+    rmSync(file, { force: true });
+    throw e;
   }
   const names = readdirSync(destDir)
     .filter((n) => NAME_RE.test(n))
