@@ -50,14 +50,22 @@ SYNC_TOKEN=<dein-token> WEB_DIR=../web/dist npm start
 
 ## Konfiguration (Umgebungsvariablen)
 
-| Variable                     | Bedeutung                                                             | Standard                                   |
-| ---------------------------- | --------------------------------------------------------------------- | ------------------------------------------ |
-| `SYNC_TOKEN` / `SYNC_TOKENS` | Zugangstoken(s), mind. 16 Zeichen, mehrere kommagetrennt. **Pflicht** | –                                          |
-| `PORT`, `HOST`               | Adresse des Servers                                                   | `8787`, `0.0.0.0`                          |
-| `DB_PATH`                    | SQLite-Datei                                                          | `./data/sync.db` (Docker: `/data/sync.db`) |
-| `WEB_DIR`                    | gebaute PWA (`web/dist`), wird mit SPA-Fallback ausgeliefert          | aus                                        |
-| `CORS_ORIGINS`               | erlaubte Origins, kommagetrennt (`*` = alle)                          | `*`                                        |
-| `RATE_LIMIT`                 | Anfragen pro Minute und Adresse                                       | `600`                                      |
+| Variable                     | Bedeutung                                                                                                  | Standard                                   |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `SYNC_TOKEN` / `SYNC_TOKENS` | Zugangstoken(s), mind. 16 Zeichen, mehrere kommagetrennt. **Pflicht**                                      | –                                          |
+| `PORT`, `HOST`               | Adresse des Servers                                                                                        | `8787`, `0.0.0.0`                          |
+| `DB_PATH`                    | SQLite-Datei                                                                                               | `./data/sync.db` (Docker: `/data/sync.db`) |
+| `WEB_DIR`                    | gebaute PWA (`web/dist`), wird mit SPA-Fallback ausgeliefert                                               | aus                                        |
+| `CORS_ORIGINS`               | erlaubte Origins, kommagetrennt (`*` = alle)                                                               | `*`                                        |
+| `RATE_LIMIT`                 | Anfragen pro Minute und Adresse (ganze Zahl ≥ 1, sonst startet der Server nicht)                           | `600`                                      |
+| `AUTH_FAILURE_LIMIT`         | fehlgeschlagene Anmeldungen pro Adresse und Minute, bevor sie gesperrt wird (ganze Zahl ≥ 1)               | `20`                                       |
+| `TRUST_PROXY`                | `true` nur hinter deinem eigenen Reverse Proxy: Limits zählen dann die echte Adresse aus `X-Forwarded-For` | `false`                                    |
+| `BIND_ADDRESS`               | nur Docker: Adresse, auf der der Port freigegeben wird (`127.0.0.1` = nur dieser Rechner)                  | alle Adressen                              |
+| `BACKUP_DIR`                 | nur Backup (`node dist/backup-cli.js`): Ordner für die Kopien                                              | `./data/backups`                           |
+| `BACKUP_KEEP`                | nur Backup: wie viele Kopien bleiben                                                                       | `7`                                        |
+
+`PORT` muss eine ganze Zahl von 1 bis 65535 sein. Eine falsche Zahl (z. B. `RATE_LIMIT=6OO`) bricht den Start
+mit einer Meldung ab, die die Variable nennt.
 
 ## Von unterwegs: Tailscale und HTTPS
 

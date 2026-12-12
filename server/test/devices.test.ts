@@ -320,6 +320,42 @@ describe('vault v2, status, logging', () => {
     expect(status.bytes).toBeGreaterThan(0);
   });
 
+  it('counts stored bytes, caches per change and starts over after a reset', async () => {
+    await boot();
+    const status = async () =>
+      (await app.inject({ method: 'GET', url: '/v1/status', headers: auth })).json();
+    await app.inject({
+      method: 'POST',
+      url: '/v1/push',
+      headers: auth,
+      payload: { ops: [op('a', hlc(1), 'ää', 'r1')] },
+    });
+    // JSON "ää" = 2 quotes + 2 × 2 bytes.
+    expect((await status()).bytes).toBe(6);
+    expect((await status()).bytes).toBe(6); // served from the cache, same answer
+    await app.inject({
+      method: 'POST',
+      url: '/v1/push',
+      headers: auth,
+      payload: { ops: [op('a', hlc(2), 'ä', 'r1'), op('b', hlc(2), 1, 'r2')] },
+    });
+    expect(await status()).toMatchObject({ fields: 2, records: 2, bytes: 5 });
+    await app.inject({
+      method: 'POST',
+      url: '/v1/reset',
+      headers: auth,
+      payload: { confirm: 'RESET' },
+    });
+    // Back at the same seq as before the reset (3), different data: the cache must not answer.
+    await app.inject({
+      method: 'POST',
+      url: '/v1/push',
+      headers: auth,
+      payload: { ops: ['a', 'b', 'c'].map((f) => op(f, hlc(3), 1, 'r1')) },
+    });
+    expect(await status()).toMatchObject({ fields: 3, records: 1, bytes: 3 });
+  });
+
   it('keeps feed URLs out of the log', () => {
     expect(redactUrl('/v1/proxy?url=https%3A%2F%2Fexample.org%2Fcal.ics%3Ftoken%3DSECRET')).toBe(
       '/v1/proxy?url=[redacted]',
