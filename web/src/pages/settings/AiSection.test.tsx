@@ -42,7 +42,10 @@ async function addProvider(label: string) {
   const toggle = await screen.findByRole('button', { name: s.addProvider });
   if (toggle.getAttribute('aria-expanded') !== 'true') await user.click(toggle);
   await user.click(await screen.findByRole('radio', { name: label }));
-  await user.click(screen.getByRole('button', { name: t.actions.add }));
+  await user.click(await screen.findByRole('button', { name: t.actions.add }));
+  // `add` saves asynchronously and then closes the picker: wait for that, or the next call picks a
+  // tile in a picker that is about to close (flaky under CI load).
+  await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'false'));
   return user;
 }
 
