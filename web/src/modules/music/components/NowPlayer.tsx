@@ -143,23 +143,25 @@ export function NowPlayer({
           ))}
         </div>
         <div className={styles.nodevActions}>
-          <a
-            className={styles.linkButton}
-            href={OPEN_APP}
-            data-testid="music-open-app"
-            onClick={(e) => {
-              // The desktop app's window does not follow custom schemes by itself: the platform opens it (scoped grant in the opener capability).
-              // The Android app opens no app scheme (`isOpenableUrl`): there the web address goes out, which the Spotify app claims.
-              const platform = getPlatform();
-              if (platform.isNative) {
-                e.preventDefault();
-                void platform.app.openUrl(platform.kind === 'desktop' ? OPEN_APP : OPEN_WEB);
-              }
-            }}
-          >
-            <Icon name="external" size={16} />
-            {tm.openApp}
-          </a>
+          {/* The Android app opens no app scheme (`isOpenableUrl`): there „Im Browser öffnen“ is the one way, and
+              the Spotify app claims that address when it is installed. */}
+          {getPlatform().kind !== 'android' ? (
+            <a
+              className={styles.linkButton}
+              href={OPEN_APP}
+              data-testid="music-open-app"
+              onClick={(e) => {
+                // The desktop app's window does not follow custom schemes by itself: the platform opens it (scoped grant in the opener capability).
+                if (getPlatform().isNative) {
+                  e.preventDefault();
+                  void getPlatform().app.openUrl(OPEN_APP);
+                }
+              }}
+            >
+              <Icon name="external" size={16} />
+              {tm.openApp}
+            </a>
+          ) : null}
           <Button variant="ghost" onClick={() => void getPlatform().app.openUrl(OPEN_WEB)}>
             {tm.openWeb}
           </Button>

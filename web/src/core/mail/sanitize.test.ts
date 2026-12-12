@@ -70,6 +70,8 @@ describe('sanitizeMailHtml', () => {
     expect(html).not.toContain('target=');
     expect(html).not.toContain('data:text/html');
     expect(html).toContain('mailto:a@example.org');
+    // a web address without `//` is no link the platform would open
+    expect(clean('<a href="https:example.org">x</a>').html).not.toContain('href=');
   });
 
   it('strips CSS that could load or run something but keeps layout', () => {

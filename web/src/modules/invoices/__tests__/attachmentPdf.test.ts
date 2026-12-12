@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asPdf } from '../pay';
+import { asPdf, isAttachable, isInlineImage } from '../pay';
 
 // „Öffnen“ shows the stored bytes in the app's origin: they must reach the PDF viewer, never the HTML or
 // SVG renderer, even when the blob store holds something else than its note says.
@@ -16,5 +16,13 @@ describe('invoice attachment: open as PDF', () => {
       expect(packed.type).toBe('application/pdf');
       expect(await packed.text()).toBe('<script>alert(1)</script>');
     }
+  });
+
+  it('never shows an SVG inline nor takes a new one: opened on its own it would run scripts', () => {
+    expect(isInlineImage('image/jpeg')).toBe(true);
+    expect(isInlineImage('image/svg+xml')).toBe(false);
+    expect(isAttachable('image/svg+xml')).toBe(false);
+    expect(isAttachable('image/png')).toBe(true);
+    expect(isAttachable('application/pdf')).toBe(true);
   });
 });

@@ -333,7 +333,7 @@ export function createWebPlatform(): PlatformService {
       async openUrl(url) {
         // stored links decide the address: only web pages, mail and phone numbers (`isOpenableUrl`)
         if (!isOpenableUrl(url, 'web')) return warnRefused(url);
-        window.open(url, '_blank', 'noopener,noreferrer');
+        window.open(url.trim(), '_blank', 'noopener,noreferrer');
       },
     },
     files: {

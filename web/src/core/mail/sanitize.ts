@@ -77,7 +77,7 @@ const FORBID_ATTR = [
   'usemap',
 ];
 
-const SAFE_LINK = /^(https?:|mailto:|tel:)/i;
+const SAFE_LINK = /^(https?:\/\/|mailto:|tel:)/i;
 const BAD_DECLARATION =
   /url\s*\(|image-set\s*\(|expression\s*\(|@import|behavior\s*:|-moz-binding|javascript:/i;
 

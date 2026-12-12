@@ -295,7 +295,7 @@ export async function createTauriPlatform(): Promise<PlatformService> {
       version: () => getVersion(),
       // the scheme allowlist in front of the opener capability: app schemes on the desktop only
       openUrl: async (url) => {
-        if (isOpenableUrl(url, kind)) await openUrl(url);
+        if (isOpenableUrl(url, kind)) await openUrl(url.trim());
         else warnRefused(url);
       },
     },

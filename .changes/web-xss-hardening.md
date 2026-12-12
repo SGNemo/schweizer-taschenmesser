@@ -10,8 +10,8 @@ en: Clickable areas in mail images (image maps) no longer react, and tampered ma
 type: security
 area: app
 breaking: false
-de: Gespeicherte Links öffnen nur noch Webseiten, Mail-Adressen und Telefonnummern. Am Handy öffnet „Spotify-App öffnen“ jetzt die Spotify-Webseite (oder die App, falls installiert).
-en: Stored links only open web pages, mail addresses and phone numbers. On the phone, "Open Spotify app" now opens the Spotify website (or the app, if installed).
+de: Gespeicherte Links öffnen nur noch Webseiten, Mail-Adressen und Telefonnummern. Am Handy führt nur noch „Im Browser öffnen“ zu Spotify (oder in die App, falls installiert).
+en: Stored links only open web pages, mail addresses and phone numbers. On the phone, only "Open in the browser" leads to Spotify (or the app, if installed).
 ---
 
 ---
@@ -26,6 +26,6 @@ en: When notes are printed, nothing can load or run in the print window any more
 type: security
 area: invoices
 breaking: false
-de: „Öffnen“ zeigt einen Rechnungsanhang immer als PDF.
-en: "Open" always shows an invoice attachment as a PDF.
+de: „Öffnen“ zeigt einen Rechnungsanhang immer als PDF; SVG-Bilder lassen sich nicht mehr anhängen.
+en: "Open" always shows an invoice attachment as a PDF; SVG images can no longer be attached.
 ---

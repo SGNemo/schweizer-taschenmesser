@@ -846,13 +846,14 @@ describe('music page', () => {
       expect(opened).toEqual(['spotify:', 'https://open.spotify.com/']);
     });
 
-    it('the Android app opens the Spotify web address instead (it opens no app scheme)', async () => {
+    it('the Android app offers only the web address (it opens no app scheme)', async () => {
       nativeKind = 'android';
       install();
       await connect();
       await renderPage();
-      fireEvent.click(await screen.findByTestId('music-open-app'));
+      fireEvent.click(await screen.findByRole('button', { name: 'Im Browser öffnen' }));
       expect(opened).toEqual(['https://open.spotify.com/']);
+      expect(screen.queryByTestId('music-open-app')).toBeNull();
     });
 
     it('"Hier abspielen" moves the playback to that device', async () => {

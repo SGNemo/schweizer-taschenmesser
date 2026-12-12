@@ -8,6 +8,7 @@ import {
   ATTACHMENT_ACCEPT,
   attachmentKey,
   isAttachable,
+  isInlineImage,
   MAX_ATTACHMENT_BYTES,
 } from '../pay';
 import type { Invoice } from '../schema';
@@ -48,9 +49,9 @@ export function AttachmentSection({
       : choice.kind === 'keep' && meta
         ? meta
         : undefined;
-  const isImage = shown?.mime.startsWith('image/') ?? false;
-  // An object URL lives as long as its file is shown. A photo goes only into an <img>; everything else
-  // only to „Öffnen“, and there always as a PDF (`asPdf`), whatever the stored bytes really are.
+  const isImage = isInlineImage(shown?.mime ?? '');
+  // An object URL lives as long as its file is shown. A photo (never SVG) goes only into an <img>; a PDF
+  // only to „Öffnen“, and there always as `asPdf`, whatever the stored bytes really are.
   const url = useMemo(
     () => (blob ? URL.createObjectURL(isImage ? blob : asPdf(blob)) : undefined),
     [blob, isImage],
