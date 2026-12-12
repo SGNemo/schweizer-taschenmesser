@@ -146,7 +146,11 @@ export function sensitiveClipboard(
     try {
       const current = await io.read().catch(() => UNKNOWN);
       // cannot tell (a refused read, or a shell that reports it as empty) and past the due time: leave it alone
-      if (!blind && current !== text) return;
+      if (!blind && current !== text) {
+        // something else readable is on it: ours is gone, the mark goes too
+        if (opts.mark && typeof current === 'string') writeSecretMark(null);
+        return;
+      }
       if (current === UNKNOWN || current === undefined || current === text) await io.clear();
       // cleared, or replaced by the user: Nemo's secret is no longer on the clipboard
       if (opts.mark) writeSecretMark(null);
