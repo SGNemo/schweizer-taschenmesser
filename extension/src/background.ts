@@ -33,8 +33,11 @@ const background = createBackground({
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     return tab?.id === undefined ? undefined : { id: tab.id, url: tab.url };
   },
-  async sendToTab(tabId, frameId, command) {
-    await chrome.tabs.sendMessage(tabId, command, { frameId });
+  async sendToTop(tabId, documentId, command) {
+    return chrome.tabs.sendMessage(tabId, command, {
+      frameId: 0,
+      ...(documentId ? { documentId } : {}),
+    });
   },
 });
 
@@ -58,6 +61,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   const from: Sender = {
     tabId: sender.tab?.id,
     frameId: sender.frameId,
+    documentId: sender.documentId,
     origin: sender.origin,
     url: sender.url ?? sender.tab?.url,
   };

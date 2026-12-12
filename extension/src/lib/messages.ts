@@ -37,12 +37,6 @@ export const requestSchema = z.discriminatedUnion('type', [
   }),
   z.strictObject({ type: z.literal('generate'), settings: genSettings.optional() }),
   z.strictObject({
-    type: z.literal('create'),
-    title: z.string().min(1).max(200),
-    username: short(500),
-    password,
-  }),
-  z.strictObject({
     type: z.literal('pending-set'),
     title: short(200),
     username: short(500),
@@ -84,6 +78,8 @@ export type Reply<T = unknown> = { ok: true; data: T } | { ok: false; error: Fai
 export const contentCommandSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('do-fill'),
+    /** The origin the service worker checked; the content script fills only on that origin. */
+    origin: short(2048),
     username: short(500),
     password: short(1024),
   }),

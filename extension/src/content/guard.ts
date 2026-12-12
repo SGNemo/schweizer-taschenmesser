@@ -1,0 +1,72 @@
+/**
+ * Clickjacking guard of the overlay. The page owns the DOM around the overlay host: it can hide,
+ * cover, fade or move it to trick a click. A click in the overlay only counts when
+ * - it is a real user event (`isTrusted`),
+ * - the overlay part was shown (or moved) at least `delayMs` ago,
+ * - the host is still attached, still in the top layer and still has exactly the inline style
+ *   the extension gave it (a page stylesheet cannot override it, a page script can only change it),
+ * - the host is rendered and not faded out (`checkVisibility`), and
+ * - for a pointer click, the topmost element at the click point is the overlay host.
+ * Not covered: a decoy the page lays over the overlay with `pointer-events: none` in its own top
+ * layer entry (see docs/security/VAULT-EXTENSION.md).
+ */
+
+/** Inline style of the host: `!important` inline beats every page stylesheet. */
+export const HOST_STYLE = [
+  'all: initial !important',
+  'display: block !important',
+  'position: fixed !important',
+  'top: 0px !important',
+  'left: 0px !important',
+  'width: 0px !important',
+  'height: 0px !important',
+  'margin: 0px !important',
+  'padding: 0px !important',
+  'border: 0px !important',
+  'overflow: visible !important',
+  'pointer-events: none !important',
+].join('; ');
+
+export interface ClickLike {
+  isTrusted: boolean;
+  /** 0 for a keyboard activation (Enter, Space), ≥ 1 for a pointer click. */
+  detail: number;
+  clientX: number;
+  clientY: number;
+}
+
+export interface GuardContext {
+  host: HTMLElement;
+  /** The style attribute as the extension set it (read back once after setting it). */
+  hostStyle: string;
+  /** When the clicked part (panel or key button) was shown or last moved. */
+  shownAt: number;
+  now: number;
+  delayMs: number;
+}
+
+export function clickAllowed(event: ClickLike, ctx: GuardContext): boolean {
+  const { host } = ctx;
+  if (!event.isTrusted) return false;
+  if (ctx.now - ctx.shownAt < ctx.delayMs) return false;
+  if (!host.isConnected) return false;
+  if (host.getAttribute('style') !== ctx.hostStyle) return false;
+  if (typeof host.showPopover === 'function' && !host.matches(':popover-open')) return false;
+  if (
+    typeof host.checkVisibility === 'function' &&
+    // Both spellings: the older ones are what Chrome before 121 understands.
+    !host.checkVisibility({
+      opacityProperty: true,
+      visibilityProperty: true,
+      checkOpacity: true,
+      checkVisibilityCSS: true,
+    })
+  ) {
+    return false;
+  }
+  if (event.detail > 0 && typeof document.elementFromPoint === 'function') {
+    // Retargeted: a point on the overlay yields the host, a point on a page element that element.
+    if (document.elementFromPoint(event.clientX, event.clientY) !== host) return false;
+  }
+  return true;
+}

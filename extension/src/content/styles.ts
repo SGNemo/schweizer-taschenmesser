@@ -2,6 +2,7 @@
  * Styles of the overlay (inside its closed shadow root). The values mirror the Nemo tokens in
  * `web/src/ui/tokens.css` (flat surfaces, borders, one accent for the primary action); the page's
  * own CSS cannot reach into the shadow root and `all: initial` stops inheritance from the page.
+ * The host is `pointer-events: none` (it must not swallow page clicks); panel and key take them.
  */
 export const OVERLAY_CSS = `
 :host { all: initial; }
@@ -18,6 +19,7 @@ export const OVERLAY_CSS = `
     --danger: #f4a39c; --success: #74d39c; --focus: #4fd1c5;
   }
 }
+.panel, .key { pointer-events: auto; }
 .panel {
   position: fixed; z-index: 2147483647; box-sizing: border-box; width: min(340px, calc(100vw - 16px));
   background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px;

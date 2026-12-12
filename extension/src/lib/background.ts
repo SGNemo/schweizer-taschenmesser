@@ -13,6 +13,8 @@ export const PENDING_TTL_MS = 5 * 60_000;
 export interface Sender {
   tabId?: number;
   frameId?: number;
+  /** Browser-provided id of the sending document (changes with every navigation). */
+  documentId?: string;
   /** Browser-provided origin of the sending frame (never taken from a message). */
   origin?: string;
   url?: string;
@@ -28,7 +30,21 @@ export interface Deps {
   now(): number;
   copySecret(text: string): Promise<void>;
   activeTab(): Promise<TabInfo | undefined>;
-  sendToTab(tabId: number, frameId: number, command: ContentCommand): Promise<void>;
+  /**
+   * Sends a command to the top frame of a tab, and only to `documentId` when given. Resolves to
+   * the content script's answer (true = done); rejects when that document is gone (navigated).
+   */
+  sendToTop(
+    tabId: number,
+    documentId: string | undefined,
+    command: ContentCommand,
+  ): Promise<unknown>;
+}
+
+/** The top-frame document of a tab as the browser reported it with its last message. */
+interface TopDocument {
+  documentId: string;
+  origin: string;
 }
 
 interface Pending {
@@ -82,6 +98,13 @@ export function pageOriginOf(sender: { origin?: string; url?: string }): string 
 export function createBackground(deps: Deps) {
   const { client } = deps;
   const pending = new Map<number, Pending>();
+  /**
+   * Per tab, the top-frame document that last sent a message. Every top-frame content script
+   * sends one when its page has loaded (`pending-get`), so this usually names the document that
+   * is showing. Ids and origins only, dropped with the tab – and with the service worker, which
+   * the browser stops when idle; the origin check in the content script does not depend on it.
+   */
+  const topDocuments = new Map<number, TopDocument>();
   let gen: GenSettings = DEFAULT_GEN;
 
   const livePending = (tabId: number): Pending | undefined => {
@@ -96,7 +119,7 @@ export function createBackground(deps: Deps) {
   async function entriesFor(pageOrigin: string): Promise<Reply<EntryInfo[]>> {
     const r = await client.call('match', { pageOrigin });
     if (!r.ok) return failure(mapError(r.error));
-    return ok((r.data as { entries: EntryInfo[] }).entries);
+    return ok(r.data.entries);
   }
 
   async function secret(
@@ -106,13 +129,13 @@ export function createBackground(deps: Deps) {
   ): Promise<Reply<string>> {
     const r = await client.call('secret', { entryId, pageOrigin, field });
     if (!r.ok) return failure(mapError(r.error));
-    return ok((r.data as { value: string }).value);
+    return ok(r.data.value);
   }
 
   async function adoptAppGenerator(): Promise<void> {
     const r = await client.call('genParams', {});
     if (!r.ok) return;
-    const p = r.data as GenSettings['password'];
+    const p: GenSettings['password'] = r.data;
     gen = sanitize({ ...gen, password: { ...gen.password, ...p } });
   }
 
@@ -163,7 +186,7 @@ export function createBackground(deps: Deps) {
       password,
       pageOrigin: origin,
     });
-    if (cmp.ok && (cmp.data as { same: boolean }).same) return ok(null);
+    if (cmp.ok && cmp.data.same) return ok(null);
     pending.set(tabId, {
       kind: 'update',
       entryId: sameUser.id,
@@ -183,6 +206,9 @@ export function createBackground(deps: Deps) {
   async function handle(request: Request, sender: Sender): Promise<Reply> {
     const fromTab = sender.tabId;
     const origin = pageOriginOf(sender);
+    if (fromTab !== undefined && sender.frameId === 0 && sender.documentId && origin) {
+      topDocuments.set(fromTab, { documentId: sender.documentId, origin });
+    }
 
     switch (request.type) {
       case 'status': {
@@ -200,19 +226,6 @@ export function createBackground(deps: Deps) {
         return origin ? entriesFor(origin) : failure('bad-request');
       case 'secret':
         return origin ? secret(request.entryId, origin, request.field) : failure('bad-request');
-      case 'create': {
-        if (!origin) return failure('bad-request');
-        const r = await client.call('create', {
-          title: request.title,
-          username: request.username,
-          password: request.password,
-          url: '',
-          pageOrigin: origin,
-        });
-        if (!r.ok) return failure(mapError(r.error));
-        if (fromTab !== undefined) pending.delete(fromTab);
-        return ok(r.data);
-      }
       case 'pending-set': {
         if (fromTab === undefined || !origin) return failure('no-tab');
         pending.set(fromTab, {
@@ -254,18 +267,29 @@ export function createBackground(deps: Deps) {
       case 'popup-fill': {
         const target = await popupTarget();
         if (!target) return failure('no-tab');
+        // Bind the fill to the page checked now: the tab can navigate while the app answers. The
+        // document id (when known) pins the document, the origin travels along and the content
+        // script fills only if its own origin is that one.
+        const doc = topDocuments.get(target.tab.id);
+        const documentId = doc?.origin === target.origin ? doc.documentId : undefined;
         const entries = await entriesFor(target.origin);
         if (!entries.ok) return entries;
         const entry = entries.data.find((e) => e.id === request.entryId);
         if (!entry) return failure('unknown-entry');
         const pw = await secret(entry.id, target.origin, 'password');
         if (!pw.ok) return pw;
-        await deps.sendToTab(target.tab.id, 0, {
-          type: 'do-fill',
-          username: entry.username,
-          password: pw.data,
-        });
-        return ok(null);
+        let filled: unknown;
+        try {
+          filled = await deps.sendToTop(target.tab.id, documentId, {
+            type: 'do-fill',
+            origin: target.origin,
+            username: entry.username,
+            password: pw.data,
+          });
+        } catch {
+          return failure('no-tab'); // that document is gone: nothing was sent anywhere else
+        }
+        return filled === true ? ok(null) : failure('failed');
       }
       case 'popup-copy': {
         const target = await popupTarget();
@@ -294,6 +318,7 @@ export function createBackground(deps: Deps) {
     handle,
     tabClosed(tabId: number) {
       pending.delete(tabId);
+      topDocuments.delete(tabId);
     },
     /** For tests: how many tabs hold pending data. */
     pendingCount: () => pending.size,

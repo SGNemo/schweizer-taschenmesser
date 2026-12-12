@@ -1,17 +1,29 @@
 /**
  * The overlay: one closed shadow root with one panel at a time (suggestion, save card, entry menu,
  * notice) and a small key button next to login fields. The page cannot read or style it; it only
- * ever sees the events its own fields receive.
+ * ever sees the events its own fields receive. The host sits in the top layer (manual popover)
+ * with a locked inline style, and every click in it passes the clickjacking guard (`guard.ts`).
  */
 import { t } from '../strings';
 import type { GenSettings, Generated } from '../lib/generate';
 import { h } from './dom';
+import { HOST_STYLE, clickAllowed } from './guard';
 import { OVERLAY_CSS } from './styles';
 
 /** Replaced at build time; true only in the e2e flavour (see scripts/build.mjs). */
 declare const __NEMO_E2E__: boolean;
 
+/**
+ * Clicks right after a panel or the key button appeared (or moved) are ignored. The e2e flavour
+ * clicks at machine speed and turns only this part off; the unit tests cover it.
+ */
+export const CLICK_DELAY_MS = __NEMO_E2E__ ? 0 : 500;
+
 let shadow: ShadowRoot | undefined;
+let host: HTMLDivElement | undefined;
+let hostStyle = '';
+let panelShownAt = 0;
+let keyShownAt = 0;
 let root: HTMLDivElement | undefined;
 let panel: HTMLElement | undefined;
 let keyButton: HTMLButtonElement | undefined;
@@ -19,16 +31,64 @@ let anchorEl: Element | null = null;
 let onDismiss: (() => void) | undefined;
 
 function ensureRoot(): HTMLDivElement {
-  if (root) return root;
-  const host = document.createElement('div');
-  shadow = host.attachShadow({ mode: __NEMO_E2E__ ? 'open' : 'closed' });
+  if (root && host) {
+    raise(host);
+    return root;
+  }
+  const el = document.createElement('div');
+  el.setAttribute('style', HOST_STYLE);
+  hostStyle = el.getAttribute('style') ?? '';
+  if (typeof el.showPopover === 'function') el.popover = 'manual';
+  shadow = el.attachShadow({ mode: __NEMO_E2E__ ? 'open' : 'closed' });
   shadow.append(h('style', { textContent: OVERLAY_CSS }));
   root = h('div', { class: 'root' });
+  root.addEventListener('click', guardClick, true);
   shadow.append(root);
-  (document.body ?? document.documentElement).append(host);
+  host = el;
+  raise(el);
   window.addEventListener('scroll', reposition, true);
   window.addEventListener('resize', reposition);
   return root;
+}
+
+/**
+ * (Re-)attaches the host and puts it on top of the top layer, above anything the page opened
+ * before. Re-attaching (instead of hide/show) never moves the focus.
+ */
+function raise(el: HTMLDivElement): void {
+  el.remove();
+  (document.body ?? document.documentElement).append(el);
+  if (typeof el.showPopover !== 'function') return;
+  try {
+    el.showPopover();
+  } catch {
+    // not attached or the page broke it: the guard then refuses every click
+  }
+}
+
+/** Capture listener on the overlay root: a click that fails the guard never reaches a button. */
+function guardClick(event: MouseEvent): void {
+  if (!host) return;
+  const target = event.target instanceof Node ? event.target : null;
+  const inKey = keyButton !== undefined && target !== null && keyButton.contains(target);
+  const allowed = clickAllowed(event, {
+    host,
+    hostStyle,
+    shownAt: inKey ? keyShownAt : panelShownAt,
+    now: performance.now(),
+    delayMs: CLICK_DELAY_MS,
+  });
+  if (allowed) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}
+
+/** Sets a position; a part that moved counts as newly shown (the click delay starts again). */
+function moveTo(el: HTMLElement, top: string, left: string): boolean {
+  if (el.style.top === top && el.style.left === left) return false;
+  el.style.top = top;
+  el.style.left = left;
+  return true;
 }
 
 function placeAt(el: HTMLElement, anchor: Element | null): void {
@@ -50,8 +110,7 @@ function placeAt(el: HTMLElement, anchor: Element | null): void {
     Math.max(margin, rect.left),
     Math.max(margin, window.innerWidth - width - margin),
   );
-  el.style.top = `${Math.max(margin, top)}px`;
-  el.style.left = `${left}px`;
+  if (moveTo(el, `${Math.max(margin, top)}px`, `${left}px`)) panelShownAt = performance.now();
 }
 
 function reposition(): void {
@@ -61,8 +120,8 @@ function reposition(): void {
 
 function placeKey(button: HTMLElement, field: Element): void {
   const rect = field.getBoundingClientRect();
-  button.style.top = `${rect.top + (rect.height - 28) / 2}px`;
-  button.style.left = `${rect.right - 28 - 6}px`;
+  const top = `${rect.top + (rect.height - 28) / 2}px`;
+  if (moveTo(button, top, `${rect.right - 28 - 6}px`)) keyShownAt = performance.now();
 }
 
 export function closePanel(): void {
@@ -91,6 +150,7 @@ function mount(content: HTMLElement, anchor: Element | null, dismiss?: () => voi
     }
   });
   root!.append(panel);
+  panelShownAt = performance.now();
   placeAt(panel, anchor);
   return panel;
 }
@@ -446,6 +506,7 @@ export function showKey(field: Element, label: string, onClick: () => void): voi
   );
   keyButton.addEventListener('mousedown', (e) => e.preventDefault()); // keep focus in the field
   root!.append(keyButton);
+  keyShownAt = performance.now();
   placeKey(keyButton, field);
 }
 

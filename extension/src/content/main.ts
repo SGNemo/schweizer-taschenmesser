@@ -195,13 +195,37 @@ function onFocusIn(event: FocusEvent): void {
   hideKey();
 }
 
-function onSubmit(event: Event): void {
-  // Only a submit the user caused: a page script can dispatch `submit` or call `requestSubmit()`
-  // with values of its choosing and would otherwise learn through the save card whether they
-  // match a stored entry.
+/** How long a user's click or Enter in a form allows one submit of that form. */
+export const SUBMIT_GESTURE_MS = 1000;
+let gesture: { form: HTMLFormElement; at: number } | undefined;
+
+/**
+ * A real click (pointer, touch or keyboard on a button) or Enter inside a form. `element.click()`
+ * and dispatched events from a page script are not `isTrusted`, so only the user arms a submit.
+ */
+export function onUserInput(event: Pick<Event, 'isTrusted' | 'target' | 'type'>): void {
+  if (!event.isTrusted) return;
+  if (event.type === 'keydown' && (event as KeyboardEvent).key !== 'Enter') return;
+  const el = event.target instanceof Element ? event.target : null;
+  const control = el?.closest('button, input');
+  const form =
+    control instanceof HTMLButtonElement || control instanceof HTMLInputElement
+      ? control.form
+      : (el?.closest('form') ?? null);
+  gesture = form ? { form, at: performance.now() } : undefined;
+}
+
+export function onSubmit(event: Pick<Event, 'isTrusted' | 'target'>): void {
+  // Only a submit the user caused: a page script can dispatch `submit`, and `requestSubmit()` or
+  // `button.click()` even fire a trusted one, with values of its choosing; it would learn through
+  // the save card whether they match a stored entry. So a submit counts only right after a real
+  // click or Enter in the same form, and one gesture allows one submit.
   if (!event.isTrusted) return;
   const form = event.target instanceof HTMLFormElement ? event.target : null;
   if (!form) return;
+  const g = gesture;
+  gesture = undefined;
+  if (!g || g.form !== form || performance.now() - g.at > SUBMIT_GESTURE_MS) return;
   const analysis = findForms(document).find((f) => f.root === form || form.contains(f.root));
   const password = analysis?.passwordFields.find((p) => p.value !== '')?.value;
   if (!analysis || !password) return;
@@ -222,19 +246,24 @@ function onSubmit(event: Event): void {
   });
 }
 
-/** Tiny strict check (the content script stays free of schema libraries to load fast on every page). */
-function asCommand(message: unknown): ContentCommand | undefined {
+/**
+ * Tiny strict check (the content script stays free of schema libraries to load fast on every page).
+ * Anything that is not exactly a `do-fill` with string fields is not a command.
+ */
+export function asCommand(message: unknown): ContentCommand | undefined {
   if (typeof message !== 'object' || message === null) return undefined;
   const m = message as Record<string, unknown>;
   const keys = Object.keys(m).sort().join(',');
   if (
     m.type === 'do-fill' &&
-    keys === 'password,type,username' &&
+    keys === 'origin,password,type,username' &&
+    typeof m.origin === 'string' &&
     typeof m.username === 'string' &&
     typeof m.password === 'string'
   ) {
     return {
       type: 'do-fill',
+      origin: m.origin.slice(0, 2048),
       username: m.username.slice(0, 500),
       password: m.password.slice(0, 1024),
     };
@@ -242,20 +271,58 @@ function asCommand(message: unknown): ContentCommand | undefined {
   return undefined;
 }
 
-chrome.runtime.onMessage.addListener((message, sender) => {
+/**
+ * True if `expected` (the origin the service worker checked against the vault) is the origin of
+ * this document. Scheme, host (case and a trailing dot ignored, punycode via URL) and port must
+ * be equal; an opaque origin never matches.
+ */
+export function isThisOrigin(expected: string, here: string = location.origin): boolean {
+  const host = (u: URL) => u.hostname.replace(/\.$/, '').toLowerCase();
+  try {
+    const a = new URL(expected);
+    const b = new URL(here);
+    return (
+      (a.protocol === 'https:' || a.protocol === 'http:') &&
+      a.protocol === b.protocol &&
+      host(a) === host(b) &&
+      a.port === b.port
+    );
+  } catch {
+    return false; // 'null' (opaque origin) or garbage
+  }
+}
+
+/**
+ * A command from the service worker (popup fill). Answers true only if it filled. The page may
+ * have navigated since the service worker checked it: a document of another origin fills nothing
+ * and shows nothing.
+ */
+export function onCommand(
+  message: unknown,
+  sender: { id?: string },
+  sendResponse: (filled: boolean) => void,
+): void {
   if (sender.id !== chrome.runtime.id) return;
   const command = asCommand(message);
   if (!command) return;
   if (window !== window.top) return; // popup fills only the top frame
-  if (command.type === 'do-fill') {
-    const forms = findForms(document);
-    const form = forms.find((f) => f.kind === 'login') ?? forms[0];
-    if (fillLogin(form, command.username, command.password)) showNotice(t.fill.filled, 'ok');
-    else showNotice(t.errors.generic, 'err');
-  }
+  if (!isThisOrigin(command.origin)) return sendResponse(false);
+  const forms = findForms(document);
+  const form = forms.find((f) => f.kind === 'login') ?? forms[0];
+  const filled = fillLogin(form, command.username, command.password);
+  if (filled) showNotice(t.fill.filled, 'ok');
+  else showNotice(t.errors.generic, 'err');
+  sendResponse(filled);
+}
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  onCommand(message, sender, sendResponse);
+  return false; // answered synchronously (or not at all)
 });
 
 document.addEventListener('focusin', onFocusIn, true);
+document.addEventListener('click', onUserInput, true);
+document.addEventListener('keydown', onUserInput, true);
 document.addEventListener('submit', onSubmit, true);
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeAll();

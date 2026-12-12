@@ -127,6 +127,25 @@ test.describe('submitted forms', () => {
     await expect(page.getByTestId('nemo-status')).toHaveText('Im Tresor gespeichert.');
     await expect(env.app.getByRole('button', { name: /bob@example.test/ }).first()).toBeVisible();
   });
+
+  test('a submit a page script starts (requestSubmit, button.click) offers nothing', async ({
+    env,
+  }) => {
+    await pair(env);
+    const page = await env.context.newPage();
+    await page.goto(`${SHOP}/login`);
+    // Chromium fires these submits as trusted events; only a user gesture in the form counts.
+    await page.evaluate(() => {
+      const form = document.querySelector<HTMLFormElement>('#login')!;
+      form.addEventListener('submit', (e) => e.preventDefault());
+      document.querySelector<HTMLInputElement>('#user')!.value = 'guess@example.test';
+      document.querySelector<HTMLInputElement>('#pw')!.value = 'Rate-1'; // gitleaks:allow
+      form.requestSubmit();
+      form.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    });
+    await page.waitForTimeout(800);
+    await expect(page.getByTestId('nemo-save')).toHaveCount(0);
+  });
 });
 
 test.describe('login autofill', () => {
@@ -147,6 +166,28 @@ test.describe('login autofill', () => {
     await page.getByRole('button', { name: /carol@example.test/ }).click();
     await expect(page.locator('#user')).toHaveValue('carol@example.test');
     await expect(page.locator('#pw')).toHaveValue(password);
+  });
+
+  test('a click on an overlay the page has tampered with does nothing', async ({ env }) => {
+    await pair(env);
+    const page = await env.context.newPage();
+    await page.goto(`${SHOP}/login`);
+    await page.click('#pw');
+    const key = page.getByTestId('nemo-key');
+    await expect(key).toBeVisible();
+    // The host is in the top layer with a locked inline style; the page fades it out.
+    const inTopLayer = await page.evaluate(() => {
+      const host = [...document.querySelectorAll('div')].find((d) =>
+        d.shadowRoot?.querySelector('[data-testid="nemo-key"]'),
+      )!;
+      const open = host.matches(':popover-open');
+      host.style.setProperty('opacity', '0.05', 'important');
+      return open;
+    });
+    expect(inTopLayer).toBe(true);
+    await key.click({ force: true });
+    await page.waitForTimeout(500);
+    await expect(page.getByText('Zugang auswählen')).toHaveCount(0); // the entry menu stayed closed
   });
 
   test('fills a TOTP code into a code field when the entry has one', async ({ env }) => {

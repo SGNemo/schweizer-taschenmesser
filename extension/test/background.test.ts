@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PENDING_TTL_MS, createBackground, pageOriginOf, type Deps } from '../src/lib/background';
 import type { BridgeClient, CallResult, ConnectionState } from '../src/lib/bridgeClient';
-import { requestSchema } from '../src/lib/messages';
+import { contentCommandSchema, requestSchema } from '../src/lib/messages';
 
 interface Entry {
   id: string;
@@ -30,6 +30,8 @@ interface Fake {
   copied: string[];
   sent: unknown[];
   active: { id: number; url?: string } | undefined;
+  /** What the content script answers to a fill; a function to model a document that is gone. */
+  contentAnswer: unknown;
 }
 
 function setup() {
@@ -40,12 +42,14 @@ function setup() {
     copied: [],
     sent: [],
     active: { id: 7, url: 'https://shop.example.test/login' },
+    contentAnswer: true,
   };
   const client: BridgeClient = {
     connectState: async () => fake.state,
     hasSession: () => fake.state.state === 'unlocked',
     reset: () => undefined,
-    async call(op, body): Promise<CallResult> {
+    // The real client checks each answer against its reply schema; this fake answers validly.
+    call: (async (op: string, body: object): Promise<CallResult> => {
       const b = body as Record<string, unknown>;
       fake.calls.push({ op, body: b });
       if (fake.state.state === 'locked') return { ok: false, error: 'locked' };
@@ -86,19 +90,29 @@ function setup() {
         default:
           return { ok: false, error: 'bad-request' };
       }
-    },
+    }) as BridgeClient['call'],
   };
   const deps: Deps = {
     client,
     now: () => fake.time,
     copySecret: async (text) => void fake.copied.push(text),
     activeTab: async () => fake.active,
-    sendToTab: async (tabId, frameId, command) => void fake.sent.push({ tabId, frameId, command }),
+    async sendToTop(tabId, documentId, command) {
+      fake.sent.push({ tabId, documentId, command });
+      if (typeof fake.contentAnswer === 'function') return (fake.contentAnswer as () => unknown)();
+      return fake.contentAnswer;
+    },
   };
   return { fake, bg: createBackground(deps) };
 }
 
-const tab = (url: string, id = 7) => ({ tabId: id, frameId: 0, origin: new URL(url).origin, url });
+const tab = (url: string, id = 7, documentId = `doc-${id}`) => ({
+  tabId: id,
+  frameId: 0,
+  documentId,
+  origin: new URL(url).origin,
+  url,
+});
 
 let ctx: ReturnType<typeof setup>;
 beforeEach(() => {
@@ -339,18 +353,68 @@ describe('popup actions', () => {
     expect(JSON.stringify(r)).not.toContain('geheim');
   });
   it('fills through the content script of the top frame with the origin of the tab', async () => {
-    await ctx.bg.handle({ type: 'popup-fill', entryId: 'e1' }, {});
+    expect(await ctx.bg.handle({ type: 'popup-fill', entryId: 'e1' }, {})).toEqual({
+      ok: true,
+      data: null,
+    });
     expect(ctx.fake.sent).toEqual([
       {
         tabId: 7,
-        frameId: 0,
+        documentId: undefined, // no message from this tab yet (e.g. the worker was restarted)
         command: {
           type: 'do-fill',
+          origin: 'https://shop.example.test',
           username: 'alice@example.test',
           password: entries[0]!.password,
         },
       },
     ]);
+  });
+  it('pins the fill to the top document that reported this origin', async () => {
+    await ctx.bg.handle({ type: 'pending-get' }, tab('https://shop.example.test/login', 7, 'd1'));
+    // A subframe or another tab does not replace the top document of tab 7.
+    await ctx.bg.handle(
+      { type: 'pending-get' },
+      { ...tab('https://shop.example.test/frame', 7, 'd-frame'), frameId: 3 },
+    );
+    await ctx.bg.handle({ type: 'pending-get' }, tab('https://shop.example.test/', 8, 'd8'));
+    await ctx.bg.handle({ type: 'popup-fill', entryId: 'e1' }, {});
+    expect(ctx.fake.sent).toMatchObject([{ tabId: 7, documentId: 'd1' }]);
+  });
+  it('never pins to a known document of another origin, the origin still travels along', async () => {
+    await ctx.bg.handle({ type: 'pending-get' }, tab('https://evil.test/', 7, 'd-evil'));
+    await ctx.bg.handle({ type: 'popup-fill', entryId: 'e1' }, {});
+    expect(ctx.fake.sent).toMatchObject([
+      { documentId: undefined, command: { origin: 'https://shop.example.test' } },
+    ]);
+  });
+  it('a document that navigated away while the app answered gets nothing', async () => {
+    await ctx.bg.handle({ type: 'pending-get' }, tab('https://shop.example.test/login', 7, 'd1'));
+    ctx.fake.contentAnswer = () => {
+      throw new Error('No matching document'); // the browser refuses: d1 is gone
+    };
+    expect(await ctx.bg.handle({ type: 'popup-fill', entryId: 'e1' }, {})).toEqual({
+      ok: false,
+      error: 'no-tab',
+    });
+  });
+  it('reports a failure when the content script did not fill (other origin, no form)', async () => {
+    ctx.fake.contentAnswer = false;
+    expect(await ctx.bg.handle({ type: 'popup-fill', entryId: 'e1' }, {})).toEqual({
+      ok: false,
+      error: 'failed',
+    });
+    ctx.fake.contentAnswer = undefined; // no content script answered
+    expect(await ctx.bg.handle({ type: 'popup-fill', entryId: 'e1' }, {})).toEqual({
+      ok: false,
+      error: 'failed',
+    });
+  });
+  it('forgets the top document when the tab closes', async () => {
+    await ctx.bg.handle({ type: 'pending-get' }, tab('https://shop.example.test/login', 7, 'd1'));
+    ctx.bg.tabClosed(7);
+    await ctx.bg.handle({ type: 'popup-fill', entryId: 'e1' }, {});
+    expect(ctx.fake.sent).toMatchObject([{ documentId: undefined }]);
   });
   it('refuses to fill an entry that is not offered for this tab', async () => {
     ctx.fake.active = { id: 7, url: 'https://shop-example.test/login' };
@@ -383,9 +447,24 @@ describe('message schema', () => {
     expect(requestSchema.safeParse({ type: 'secret', entryId: 'e', field: 'notes' }).success).toBe(
       false,
     );
+  });
+  it('has no direct create: a page can only save what the user confirmed in the save card', () => {
     expect(
-      requestSchema.safeParse({ type: 'create', title: '', username: '', password: 'x' }).success,
+      requestSchema.safeParse({ type: 'create', title: 'T', username: 'u', password: 'x' }).success,
     ).toBe(false);
+  });
+  it('a do-fill command always names the origin it was checked for', () => {
+    expect(
+      contentCommandSchema.safeParse({ type: 'do-fill', username: 'u', password: 'p' }).success,
+    ).toBe(false);
+    expect(
+      contentCommandSchema.safeParse({
+        type: 'do-fill',
+        origin: 'https://a.test',
+        username: 'u',
+        password: 'p',
+      }).success,
+    ).toBe(true);
   });
 });
 
