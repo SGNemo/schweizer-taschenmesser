@@ -35,7 +35,9 @@ export function SyncDevices() {
   const [error, setError] = useState<string | undefined>();
   const [restore, setRestore] = useState<DeviceInfo | undefined>();
   const [sharedToken, setSharedToken] = useState('');
-  const [restoreFailure, setRestoreFailure] = useState<string | undefined>();
+  const [restoreFailure, setRestoreFailure] = useState<
+    Exclude<RestoreDeviceResult, 'ok'> | undefined
+  >();
   const [restoring, setRestoring] = useState(false);
   // The list is read again after every sync, so devices that joined or were locked elsewhere show up.
   const lastSyncAt = useSyncStatus((s) => s.lastSyncAt);
@@ -84,7 +86,7 @@ export function SyncDevices() {
     const result = await restoreDevice(restore.id, sharedToken).catch(() => 'failed' as const);
     setRestoring(false);
     if (result !== 'ok') {
-      setRestoreFailure(restoreError(result));
+      setRestoreFailure(result);
       return;
     }
     closeRestore();
@@ -199,12 +201,15 @@ export function SyncDevices() {
             type="password"
             autoComplete="off"
             value={sharedToken}
-            onChange={(e) => setSharedToken(e.target.value)}
+            onChange={(e) => {
+              setSharedToken(e.target.value);
+              setRestoreFailure(undefined);
+            }}
           />
         </NoReadAid>
         {restoreFailure ? (
           <p role="alert" className={styles.error}>
-            {restoreFailure}
+            {restoreError(restoreFailure)}
           </p>
         ) : null}
       </Dialog>

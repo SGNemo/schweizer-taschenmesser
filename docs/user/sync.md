@@ -118,5 +118,6 @@ changes and when it comes back online/visible; the status is shown in the settin
 - **Devices:** every device gets its own token. Under _Devices_ any connected device can **block** another one
   (for example a lost phone). **Allow again** undoes it and needs the server token (`SYNC_TOKEN`), which is
   used once and not stored; a blocked device that connects again with the server token is allowed again too.
+  The allowed device syncs again at its next start or with _Sync now_.
 
 Backups (file, encrypted, automatic): [Backup](backup.md).

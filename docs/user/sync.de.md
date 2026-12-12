@@ -118,6 +118,7 @@ vorausgewählt. Danach synchronisiert die App beim Start, jede Minute, nach loka
 - **Geräte:** Jedes Gerät bekommt ein eigenes Token. Unter _Geräte_ kann jedes verbundene Gerät ein anderes
   **sperren** (z. B. ein verlorenes Handy). **Wieder zulassen** hebt die Sperre auf und braucht das Server-Token
   (`SYNC_TOKEN`), das einmal genutzt und nicht gespeichert wird; ein gesperrtes Gerät, das sich mit dem
-  Server-Token neu verbindet, ist ebenfalls wieder zugelassen.
+  Server-Token neu verbindet, ist ebenfalls wieder zugelassen. Das zugelassene Gerät synchronisiert beim
+  nächsten Start oder mit _Jetzt synchronisieren_ wieder.
 
 Backups (Datei, verschlüsselt, automatisch): [Backup](backup.de.md).
