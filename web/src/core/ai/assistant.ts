@@ -274,6 +274,25 @@ async function proposeLocally(
       throw e;
     }
   };
+  const local = deps.write.local;
+  const askLocal = async () =>
+    local
+      ? attempt(
+          await local.propose(q, {
+            manifests: writable,
+            today: ctx.today,
+            database: ctx.database,
+            signal: deps.signal,
+          }),
+          LOCAL_ACCEPT,
+        )
+      : undefined;
+  // A sentence the user taught (training ground): the model with the examples first, the rules after.
+  const taught = Boolean(local?.available() && (await local.prefers?.(q).catch(() => false)));
+  if (taught) {
+    const byTraining = await askLocal();
+    if (byTraining) return byTraining;
+  }
   const byRules = await attempt(
     await parseWrite(q, {
       manifests: writable,
@@ -286,18 +305,7 @@ async function proposeLocally(
     RULE_ACCEPT,
   );
   if (byRules) return byRules;
-  const local = deps.write.local;
-  if (local?.available()) {
-    return attempt(
-      await local.propose(q, {
-        manifests: writable,
-        today: ctx.today,
-        database: ctx.database,
-        signal: deps.signal,
-      }),
-      LOCAL_ACCEPT,
-    );
-  }
+  if (!taught && local?.available()) return askLocal();
   return undefined;
 }
 

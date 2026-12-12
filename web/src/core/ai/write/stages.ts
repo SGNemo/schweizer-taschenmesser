@@ -10,6 +10,11 @@ import type { WriteProposal } from './types';
 export interface LocalStage {
   /** Model loaded and the device strong enough. */
   available(): boolean;
+  /**
+   * The user taught a sentence like this one (training ground): ask the model before the rules, so a
+   * taught answer wins over a rule that would read the sentence differently.
+   */
+  prefers?(text: string): Promise<boolean>;
   propose(
     text: string,
     ctx: {

@@ -32,6 +32,7 @@ export async function clearAll(): Promise<void> {
   await db.table('_outbox').clear();
   await db.table('_aiCache').clear();
   await db.table('_aiUsage').clear();
+  await db.table('_aiTraining').clear();
 }
 
 export function useFixedClock(): void {

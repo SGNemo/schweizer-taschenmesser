@@ -26,6 +26,11 @@ export const SYSTEM_TABLES = {
    * and reader). The id is a hash – a record id travels in clear – and both refs are values.
    */
   _links: { stores: 'id, updatedAt, fromKey, toKey', synced: true },
+  /**
+   * Training examples of the AI entry stage (`core/ai/training`, its only writer and reader): the user's
+   * own data, synced and in the backup, never shared, never in a data API, never sent to a cloud model.
+   */
+  _aiTraining: { stores: 'id, updatedAt', synced: true },
 } as const;
 
 export type SystemTableName = keyof typeof SYSTEM_TABLES;
