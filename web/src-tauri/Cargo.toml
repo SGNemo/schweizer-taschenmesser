@@ -34,6 +34,8 @@ tauri-plugin-notification = "2.8"
 taschenmesser-net-guard = { path = "crates/net-guard" }
 # Reads the request options the page sends in an IPC header (src/net.rs).
 percent-encoding = "2"
+# Abort handles and the body lock of the page's fetch (src/net.rs), on every platform.
+tokio = { version = "1", features = ["sync", "rt"] }
 tauri-plugin-dialog = "2.8"
 tauri-plugin-fs = "2.7"
 tauri-plugin-clipboard-manager = "2.5"
