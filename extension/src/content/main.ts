@@ -5,6 +5,7 @@
  * request, the user name / password / title the user confirmed, and a request for entries (the
  * service worker takes the origin from the browser, not from here).
  */
+import { failureText } from '../lib/failureText';
 import { findForms, findOtpField, formOf, type FormAnalysis } from '../lib/forms';
 import type { GenSettings, Generated } from '../lib/generate';
 import type { ContentCommand, FillAnswer, Reply, Request } from '../lib/messages';
@@ -32,17 +33,6 @@ async function send<T = unknown>(request: Request): Promise<Reply<T>> {
     return { ok: false, error: 'app-missing' };
   }
 }
-
-const failureText = (error: string): string =>
-  error === 'locked'
-    ? t.status.locked
-    : error === 'app-missing'
-      ? t.status.appMissing
-      : error === 'not-paired'
-        ? t.status.rejected
-        : error === 'origin-mismatch'
-          ? t.errors.mismatch
-          : t.errors.generic;
 
 const dismissed = new WeakSet<Element>();
 let lastGen: GenSettings | undefined;
@@ -232,10 +222,12 @@ async function popupFill(command: ContentCommand): Promise<FillAnswer> {
   const form = forms.find((f) => f.kind === 'login') ?? forms[0];
   if (!form?.passwordFields[0]) return 'no-form';
   const found = await send<{ id: string; username: string }[]>({ type: 'match' });
-  const entry = found.ok ? found.data.find((e) => e.id === command.entryId) : undefined;
-  if (!entry) return 'failed';
+  if (!found.ok) return found.error;
+  const entry = found.data.find((e) => e.id === command.entryId);
+  if (!entry) return 'no-entry'; // not offered for this document
   const secret = await send<string>({ type: 'secret', entryId: entry.id, field: 'password' });
-  if (!secret.ok || !fillLogin(form, entry.username, secret.data)) return 'failed';
+  if (!secret.ok) return secret.error;
+  if (!fillLogin(form, entry.username, secret.data)) return 'failed';
   showNotice(t.fill.filled, 'ok');
   return 'filled';
 }

@@ -4,8 +4,8 @@ import { HOST_STYLE, clickAllowed, type ClickLike, type GuardContext } from '../
 
 let host: HTMLDivElement;
 let ctx: GuardContext;
-const pointer: ClickLike = { isTrusted: true, detail: 1, clientX: 10, clientY: 10 };
-const keyboard: ClickLike = { isTrusted: true, detail: 0, clientX: 0, clientY: 0 };
+const pointer: ClickLike = { isTrusted: true, detail: 1, clientX: 10, clientY: 10, target: null };
+let keyboard: ClickLike;
 
 beforeEach(() => {
   document.body.innerHTML = '';
@@ -14,6 +14,9 @@ beforeEach(() => {
   document.body.append(host);
   ctx = { host, hostStyle: host.getAttribute('style')!, shownAt: 1_000, now: 2_000, delayMs: 500 };
   document.elementFromPoint = () => host;
+  const button = document.createElement('button');
+  host.attachShadow({ mode: 'open' }).append(button);
+  keyboard = { isTrusted: true, detail: 0, clientX: 0, clientY: 0, target: button };
   // jsdom has neither; Chrome 116+ has both.
   host.showPopover = () => undefined;
   host.matches = ((sel: string) => sel === ':popover-open') as unknown as typeof host.matches;
@@ -51,7 +54,16 @@ describe('overlay click guard', () => {
     document.body.append(cover);
     document.elementFromPoint = () => cover;
     expect(clickAllowed(pointer, ctx)).toBe(false);
-    expect(clickAllowed(keyboard, ctx)).toBe(true); // focus is inside the overlay, no point
+    expect(clickAllowed(keyboard, ctx)).toBe(false); // the button's centre is covered too
+  });
+  it('a keyboard activation hit-tests the centre of the activated button', () => {
+    const seen: number[][] = [];
+    (keyboard.target as HTMLElement).getBoundingClientRect = () =>
+      ({ left: 100, top: 40, width: 60, height: 20 }) as DOMRect;
+    document.elementFromPoint = (x, y) => (seen.push([x, y]), host);
+    expect(clickAllowed(keyboard, ctx)).toBe(true);
+    expect(seen).toEqual([[130, 50]]);
+    expect(clickAllowed({ ...keyboard, target: null }, ctx)).toBe(false);
   });
   it('refuses when the host is no longer in the top layer', () => {
     host.matches = (() => false) as unknown as typeof host.matches;

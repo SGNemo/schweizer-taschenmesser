@@ -358,12 +358,16 @@ describe('popup actions', () => {
       },
     ]);
     expect(JSON.stringify(ctx.fake.sent)).not.toContain('geheim');
-    expect(ctx.fake.calls.map((c) => c.op)).toEqual(['match']); // the secret is the page's own ask
+    expect(ctx.fake.calls).toEqual([]); // entries and secret are the page's own ask
   });
   it.each([
-    ['other-page', 'no-tab'], // the tab moved to another site meanwhile
+    ['other-page', 'page-changed'], // the tab moved to another site meanwhile
+    ['no-entry', 'page-changed'], // not offered for the page that is showing now
     ['no-form', 'no-form'],
+    ['locked', 'locked'],
+    ['origin-mismatch', 'origin-mismatch'],
     ['failed', 'failed'],
+    ['dump-everything', 'failed'],
     [undefined, 'failed'],
   ])('maps the content answer %s to %s', async (answer, error) => {
     ctx.fake.contentAnswer = answer;
@@ -372,22 +376,14 @@ describe('popup actions', () => {
       error,
     });
   });
-  it('no content script in the tab (yet) is no-tab', async () => {
+  it('no content script in the tab (opened before the extension) is not-ready', async () => {
     ctx.fake.contentAnswer = () => {
       throw new Error('Receiving end does not exist');
     };
     expect(await ctx.bg.handle({ type: 'popup-fill', entryId: 'e1' }, {})).toEqual({
       ok: false,
-      error: 'no-tab',
+      error: 'not-ready',
     });
-  });
-  it('refuses to fill an entry that is not offered for this tab', async () => {
-    ctx.fake.active = { id: 7, url: 'https://shop-example.test/login' };
-    expect(await ctx.bg.handle({ type: 'popup-fill', entryId: 'e1' }, {})).toEqual({
-      ok: false,
-      error: 'unknown-entry',
-    });
-    expect(ctx.fake.sent).toEqual([]);
   });
   it('copies through the 30 s clipboard, never back to the popup', async () => {
     const r = await ctx.bg.handle({ type: 'popup-copy', entryId: 'e1', field: 'totp' }, {});

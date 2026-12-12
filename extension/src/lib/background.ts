@@ -80,6 +80,17 @@ export function pageOriginOf(sender: { origin?: string; url?: string }): string 
   return normalized ? originString(normalized) : undefined;
 }
 
+const PASSED_ON: readonly Failure[] = ['locked', 'app-missing', 'not-paired', 'origin-mismatch'];
+
+/** The popup's view of the content script's answer to `do-fill`. */
+function fillResult(answer: unknown): Reply<null> {
+  const a = answer as FillAnswer | undefined;
+  if (a === 'filled') return ok(null);
+  if (a === 'other-page' || a === 'no-entry') return failure('page-changed');
+  if (a === 'no-form') return failure('no-form');
+  return failure(a !== undefined && PASSED_ON.includes(a as Failure) ? (a as Failure) : 'failed');
+}
+
 export function createBackground(deps: Deps) {
   const { client } = deps;
   const pending = new Map<number, Pending>();
@@ -242,9 +253,6 @@ export function createBackground(deps: Deps) {
       case 'popup-fill': {
         const target = await popupTarget();
         if (!target) return failure('no-tab');
-        const entries = await entriesFor(target.origin);
-        if (!entries.ok) return entries;
-        if (!entries.data.some((e) => e.id === request.entryId)) return failure('unknown-entry');
         // No secret travels with the command: the tab can navigate while this runs. The content
         // script fills only on the origin checked here and fetches user name and password itself,
         // with the origin the browser reports for its frame (checked again by the app).
@@ -256,13 +264,9 @@ export function createBackground(deps: Deps) {
             entryId: request.entryId,
           });
         } catch {
-          return failure('no-tab'); // no content script there (yet)
+          return failure('not-ready'); // no content script there (opened before the extension)
         }
-        const filled = answer as FillAnswer | undefined;
-        if (filled === 'filled') return ok(null);
-        if (filled === 'other-page') return failure('no-tab');
-        if (filled === 'no-form') return failure('no-form');
-        return failure('failed');
+        return fillResult(answer);
       }
       case 'popup-copy': {
         const target = await popupTarget();

@@ -17,11 +17,12 @@ export function asCommand(message: unknown): ContentCommand | undefined {
     m.type === 'do-fill' &&
     keys === 'entryId,origin,type' &&
     typeof m.origin === 'string' &&
+    m.origin.length <= 2048 &&
     typeof m.entryId === 'string' &&
     m.entryId.length > 0 &&
     m.entryId.length <= 64
   ) {
-    return { type: 'do-fill', origin: m.origin.slice(0, 2048), entryId: m.entryId };
+    return { type: 'do-fill', origin: m.origin, entryId: m.entryId };
   }
   return undefined;
 }
@@ -52,16 +53,37 @@ export function isThisOrigin(expected: string, here: string = location.origin): 
 export const SUBMIT_GESTURE_MS = 5000;
 let gesture: { form: HTMLFormElement; at: number } | undefined;
 
-/** The form a control submits, if it is a submit button or Enter in a text field submits it. */
-function submittedForm(event: Pick<Event, 'target' | 'type'>): HTMLFormElement | null {
-  const el = event.target instanceof Element ? event.target : null;
-  const control = el?.closest('button, input');
-  if (event.type === 'keydown') {
-    return control instanceof HTMLInputElement ? control.form : null;
-  }
-  if (control instanceof HTMLButtonElement) return control.type === 'submit' ? control.form : null;
-  if (control instanceof HTMLInputElement) {
-    return control.type === 'submit' || control.type === 'image' ? control.form : null;
+type GestureEvent = Pick<Event, 'isTrusted' | 'target' | 'type'> & {
+  composedPath?: () => EventTarget[];
+};
+
+const isSubmitControl = (el: Element): boolean =>
+  el instanceof HTMLButtonElement
+    ? el.type === 'submit'
+    : el instanceof HTMLInputElement
+      ? el.type === 'submit' || el.type === 'image'
+      : el.getAttribute('type') === 'submit'; // a custom element such as `<sl-button type="submit">`
+
+/**
+ * The form a click on a submit control, or Enter in a field, submits. Walks the composed path, so
+ * a native button inside a web component's shadow root (which has no form of its own) leads to
+ * the component host, the element the page put into the form.
+ */
+function submittedForm(event: GestureEvent): HTMLFormElement | null {
+  const path = event.composedPath?.() ?? [event.target];
+  for (const node of path) {
+    if (!(node instanceof Element)) continue;
+    if (node instanceof HTMLFormElement) return null; // reached the form: no control on the way
+    if (event.type === 'keydown') {
+      if (node instanceof HTMLInputElement && node.form) return node.form;
+      continue;
+    }
+    if (!isSubmitControl(node)) continue;
+    const form =
+      node instanceof HTMLButtonElement || node instanceof HTMLInputElement
+        ? node.form
+        : node.closest('form');
+    if (form) return form;
   }
   return null;
 }
@@ -71,7 +93,7 @@ function submittedForm(event: Pick<Event, 'target' | 'type'>): HTMLFormElement |
  * `element.click()` and dispatched events from a page script are not `isTrusted`; a click into a
  * text field arms nothing.
  */
-export function noteUserInput(event: Pick<Event, 'isTrusted' | 'target' | 'type'>): void {
+export function noteUserInput(event: GestureEvent): void {
   if (!event.isTrusted) return;
   if (event.type === 'keydown' && (event as KeyboardEvent).key !== 'Enter') return;
   const form = submittedForm(event);

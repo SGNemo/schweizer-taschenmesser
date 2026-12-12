@@ -72,7 +72,8 @@ export const t = {
   errors: {
     generic: 'Das hat nicht geklappt.',
     mismatch: 'Dieser Eintrag gehört nicht zu dieser Seite.',
-    pageChanged: 'Die Seite hat sich geändert. Öffne das Popup noch einmal.',
-    noForm: 'Auf dieser Seite ist kein Anmeldeformular.',
+    pageChanged: 'Die Seite hat sich geändert. Schließe dieses Fenster und öffne es neu.',
+    notReady: 'Die Erweiterung ist auf dieser Seite noch nicht bereit. Lade die Seite neu.',
+    noForm: 'Kein Anmeldeformular gefunden. Klicke ins Feld und nutze den Schlüssel 🔑.',
   },
 } as const;

@@ -24,15 +24,22 @@ let host: HTMLDivElement | undefined;
 let hostStyle = '';
 let panelShownAt = 0;
 let keyShownAt = 0;
+let raising = false;
 let root: HTMLDivElement | undefined;
 let panel: HTMLElement | undefined;
 let keyButton: HTMLButtonElement | undefined;
 let anchorEl: Element | null = null;
 let onDismiss: (() => void) | undefined;
 
-function ensureRoot(): HTMLDivElement {
+/**
+ * Creates the host once. `raiseNow` (a new panel) puts it on top of the top layer again; the key
+ * button only brings it back when the page detached it or took it out of the top layer.
+ */
+function ensureRoot(raiseNow: boolean): HTMLDivElement {
   if (root && host) {
-    raise(host);
+    const shown =
+      host.isConnected && typeof host.showPopover === 'function' && host.matches(':popover-open');
+    if (raiseNow || !shown) raise(host);
     return root;
   }
   const el = document.createElement('div');
@@ -41,7 +48,10 @@ function ensureRoot(): HTMLDivElement {
   if (typeof el.showPopover === 'function') el.popover = 'manual';
   // The page hiding and re-showing the host, or changing and restoring its style, starts the
   // click delay again; a changed style is put back.
-  el.addEventListener('beforetoggle', rearm); // fires synchronously inside show/hidePopover
+  // Fires synchronously inside show/hidePopover; our own raise is not a page toggle.
+  el.addEventListener('beforetoggle', () => {
+    if (!raising) rearm();
+  });
   new MutationObserver(() => {
     if (el.getAttribute('style') !== hostStyle) el.setAttribute('style', hostStyle);
     rearm();
@@ -69,13 +79,15 @@ function rearm(): void {
  */
 function raise(el: HTMLDivElement): void {
   if (shadow?.activeElement) return;
-  el.remove();
-  (document.body ?? document.documentElement).append(el);
-  if (typeof el.showPopover !== 'function') return;
+  raising = true;
   try {
-    el.showPopover();
+    el.remove();
+    (document.body ?? document.documentElement).append(el);
+    if (typeof el.showPopover === 'function') el.showPopover();
   } catch {
-    // not attached or the page broke it: the guard then refuses every click
+    // the page broke it: the guard then refuses every click
+  } finally {
+    raising = false;
   }
 }
 
@@ -151,7 +163,7 @@ export function closeAll(): void {
 }
 
 function mount(content: HTMLElement, anchor: Element | null, dismiss?: () => void): HTMLElement {
-  ensureRoot();
+  ensureRoot(true);
   closePanel();
   anchorEl = anchor;
   onDismiss = dismiss;
@@ -503,7 +515,7 @@ export function showNotice(
 }
 
 export function showKey(field: Element, label: string, onClick: () => void): void {
-  ensureRoot();
+  ensureRoot(false);
   hideKey();
   anchorEl = field;
   keyButton = h(

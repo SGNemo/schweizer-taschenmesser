@@ -12,7 +12,7 @@ const ENTRY = { id: 'e1', title: 'Shop', username: 'alice@example.test', url: ''
 const PASSWORD = 'pw-geheim'; // gitleaks:allow (invented fixture)
 
 /** The service worker as the content script sees it: answers for this document's origin. */
-const sendMessage = vi.fn(async (message: unknown) => {
+const sendMessage = vi.fn(async (message: unknown): Promise<unknown> => {
   const m = message as { type: string };
   if (m.type === 'match') return { ok: true, data: [ENTRY] };
   if (m.type === 'secret') return { ok: true, data: PASSWORD };
@@ -66,6 +66,7 @@ describe('asCommand: only an exact do-fill is a command', () => {
     ['a non-string entry id', { ...good, entryId: 1 }],
     ['an empty entry id', { ...good, entryId: '' }],
     ['an overlong entry id', { ...good, entryId: 'e'.repeat(65) }],
+    ['an overlong origin', { ...good, origin: `https://${'a'.repeat(2050)}.test` }],
     ['a non-string origin', { ...good, origin: { href: 'https://a.test' } }],
     ['null', null],
     ['a string', 'do-fill'],
@@ -132,9 +133,14 @@ describe('popup fill (do-fill)', () => {
     expect(await run(location.origin)).toBe('no-form');
     expect(types()).toEqual([]);
   });
-  it('fails when the entry is not offered for this document', async () => {
+  it('passes the service worker failure on (e.g. locked), and fills nothing', async () => {
+    sendMessage.mockResolvedValueOnce({ ok: false, error: 'locked' });
+    expect(await run(location.origin)).toBe('locked');
+    expect($<HTMLInputElement>('pw').value).toBe('');
+  });
+  it('says no-entry when the entry is not offered for this document', async () => {
     sendMessage.mockResolvedValueOnce({ ok: true, data: [] });
-    expect(await run(location.origin)).toBe('failed');
+    expect(await run(location.origin)).toBe('no-entry');
     expect(types()).toEqual(['match']);
     expect($<HTMLInputElement>('pw').value).toBe('');
   });
@@ -165,6 +171,28 @@ describe('a submit counts only after a user gesture for that form', () => {
   it('a click into a field or on a non-submit button arms nothing', () => {
     noteUserInput(trusted('click', $('pw')));
     noteUserInput(trusted('click', $('show')));
+    expect(submit()).toBeNull();
+  });
+  it('a submit button inside a web component arms the form it sits in', () => {
+    const host = document.createElement('sl-button');
+    host.setAttribute('type', 'submit');
+    $('login').append(host);
+    const inner = document.createElement('button'); // in the shadow root: no form of its own
+    host.attachShadow({ mode: 'open' }).append(inner);
+    const click = { ...trusted('click', host), composedPath: () => [inner, host, $('login')] };
+    noteUserInput(click as unknown as Event);
+    expect(submit()).toBe($('login'));
+  });
+  it('a custom element that is not a submit control arms nothing', () => {
+    const host = document.createElement('sl-button');
+    $('login').append(host);
+    const inner = document.createElement('button');
+    inner.type = 'button';
+    host.attachShadow({ mode: 'open' }).append(inner);
+    noteUserInput({
+      ...trusted('click', host),
+      composedPath: () => [inner, host],
+    } as unknown as Event);
     expect(submit()).toBeNull();
   });
   it('Enter in a field of the form arms it, other keys do not', () => {

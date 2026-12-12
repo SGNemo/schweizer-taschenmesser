@@ -7,7 +7,8 @@
  * - the host is still attached, still in the top layer and still has exactly the inline style
  *   the extension gave it (a page stylesheet cannot override it, a page script can only change it),
  * - the host is rendered and not faded out (`checkVisibility`), and
- * - for a pointer click, the topmost element at the click point is the overlay host.
+ * - the topmost element at the click point (for a keyboard activation: at the centre of the
+ *   activated button) is the overlay host.
  * Every check fails closed when the browser lacks the API (Chrome 116+ has them all).
  * Not covered: a decoy the page lays over the overlay with `pointer-events: none`, or a cover it
  * takes away just before the click, both in a top-layer element it opens after ours (see
@@ -36,6 +37,7 @@ export interface ClickLike {
   detail: number;
   clientX: number;
   clientY: number;
+  target: EventTarget | null;
 }
 
 export interface GuardContext {
@@ -68,8 +70,14 @@ export function clickAllowed(event: ClickLike, ctx: GuardContext): boolean {
     return false;
   }
   // Retargeted: a point on the overlay yields the host, a point on a page element that element.
-  if (event.detail > 0 && document.elementFromPoint(event.clientX, event.clientY) !== host) {
-    return false;
+  let x = event.clientX;
+  let y = event.clientY;
+  if (event.detail === 0) {
+    if (!(event.target instanceof Element)) return false;
+    const r = event.target.getBoundingClientRect();
+    x = r.left + r.width / 2;
+    y = r.top + r.height / 2;
   }
+  if (document.elementFromPoint(x, y) !== host) return false;
   return true;
 }
