@@ -266,8 +266,28 @@ describe('reset', () => {
 });
 
 describe('CORS', () => {
-  it('answers preflight requests for the API', async () => {
+  it('is off unless origins are configured', async () => {
     const res = await app.inject({
+      method: 'OPTIONS',
+      url: '/v1/push',
+      headers: {
+        origin: 'http://localhost:5173',
+        'access-control-request-method': 'POST',
+        'access-control-request-headers': 'authorization,content-type',
+      },
+    });
+    expect(res.headers['access-control-allow-origin']).toBeUndefined();
+    const get = await app.inject({
+      method: 'GET',
+      url: '/v1/health',
+      headers: { origin: 'https://evil.example' },
+    });
+    expect(get.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  it('answers preflight requests for the API when allowed', async () => {
+    const open = await setup({ corsOrigins: '*' });
+    const res = await open.app.inject({
       method: 'OPTIONS',
       url: '/v1/push',
       headers: {
@@ -281,6 +301,8 @@ describe('CORS', () => {
     expect(String(res.headers['access-control-allow-headers']).toLowerCase()).toContain(
       'authorization',
     );
+    await open.app.close();
+    open.store.close();
   });
 
   it('can be restricted to an allow-list of origins', async () => {

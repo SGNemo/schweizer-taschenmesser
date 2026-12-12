@@ -113,7 +113,7 @@ export class MemoryServer {
               const who = guard();
               return {
                 protocol: 2,
-                features: ['devices', 'stats', 'vault-v2'],
+                features: ['devices', 'stats', 'vault-v2', 'device-restore'],
                 role: who === 'admin' ? ('admin' as const) : ('device' as const),
                 deviceId: who === 'admin' ? null : who,
               };
@@ -154,6 +154,13 @@ export class MemoryServer {
               const d = this.devices.get(id);
               if (!d) return false;
               d.revokedAt ??= Date.now();
+              return true;
+            },
+            restoreDevice: async (id: string) => {
+              if (guard() !== 'admin') return 'forbidden' as const;
+              const d = this.devices.get(id);
+              if (!d) return false;
+              d.revokedAt = null;
               return true;
             },
             status: async () => ({

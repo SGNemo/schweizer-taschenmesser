@@ -50,19 +50,19 @@ SYNC_TOKEN=<dein-token> WEB_DIR=../web/dist npm start
 
 ## Konfiguration (Umgebungsvariablen)
 
-| Variable                     | Bedeutung                                                                                                  | Standard                                   |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `SYNC_TOKEN` / `SYNC_TOKENS` | Zugangstoken(s), mind. 16 Zeichen, mehrere kommagetrennt. **Pflicht**                                      | –                                          |
-| `PORT`, `HOST`               | Adresse des Servers                                                                                        | `8787`, `0.0.0.0`                          |
-| `DB_PATH`                    | SQLite-Datei                                                                                               | `./data/sync.db` (Docker: `/data/sync.db`) |
-| `WEB_DIR`                    | gebaute PWA (`web/dist`), wird mit SPA-Fallback ausgeliefert                                               | aus                                        |
-| `CORS_ORIGINS`               | erlaubte Origins, kommagetrennt (`*` = alle)                                                               | `*`                                        |
-| `RATE_LIMIT`                 | Anfragen pro Minute und Adresse (ganze Zahl ≥ 1, sonst startet der Server nicht)                           | `600`                                      |
-| `AUTH_FAILURE_LIMIT`         | fehlgeschlagene Anmeldungen pro Adresse und Minute, bevor sie gesperrt wird (ganze Zahl ≥ 1)               | `20`                                       |
-| `TRUST_PROXY`                | `true` nur hinter deinem eigenen Reverse Proxy: Limits zählen dann die echte Adresse aus `X-Forwarded-For` | `false`                                    |
-| `BIND_ADDRESS`               | nur Docker: Adresse, auf der der Port freigegeben wird (`127.0.0.1` = nur dieser Rechner)                  | alle Adressen                              |
-| `BACKUP_DIR`                 | nur Backup (`node dist/backup-cli.js`): Ordner für die Kopien                                              | `./data/backups`                           |
-| `BACKUP_KEEP`                | nur Backup: wie viele Kopien bleiben                                                                       | `7`                                        |
+| Variable                     | Bedeutung                                                                                                                                                                                          | Standard                                   |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `SYNC_TOKEN` / `SYNC_TOKENS` | Zugangstoken(s), mind. 16 Zeichen, mehrere kommagetrennt. **Pflicht**                                                                                                                              | –                                          |
+| `PORT`, `HOST`               | Adresse des Servers                                                                                                                                                                                | `8787`, `0.0.0.0`                          |
+| `DB_PATH`                    | SQLite-Datei                                                                                                                                                                                       | `./data/sync.db` (Docker: `/data/sync.db`) |
+| `WEB_DIR`                    | gebaute PWA (`web/dist`), wird mit SPA-Fallback ausgeliefert                                                                                                                                       | aus                                        |
+| `CORS_ORIGINS`               | erlaubte Origins, kommagetrennt (`*` = alle). Nur nötig, wenn die PWA von einer anderen Adresse als der Server geöffnet wird; die mitgelieferte PWA und die Windows-/Android-App brauchen es nicht | aus                                        |
+| `RATE_LIMIT`                 | Anfragen pro Minute und Adresse (ganze Zahl ≥ 1, sonst startet der Server nicht)                                                                                                                   | `600`                                      |
+| `AUTH_FAILURE_LIMIT`         | fehlgeschlagene Anmeldungen pro Adresse und Minute, bevor sie gesperrt wird (ganze Zahl ≥ 1)                                                                                                       | `20`                                       |
+| `TRUST_PROXY`                | `true` nur hinter deinem eigenen Reverse Proxy: Limits zählen dann die echte Adresse aus `X-Forwarded-For`                                                                                         | `false`                                    |
+| `BIND_ADDRESS`               | nur Docker: Adresse, auf der der Port freigegeben wird (`127.0.0.1` = nur dieser Rechner)                                                                                                          | alle Adressen                              |
+| `BACKUP_DIR`                 | nur Backup (`node dist/backup-cli.js`): Ordner für die Kopien                                                                                                                                      | `./data/backups`                           |
+| `BACKUP_KEEP`                | nur Backup: wie viele Kopien bleiben                                                                                                                                                               | `7`                                        |
 
 `PORT` muss eine ganze Zahl von 1 bis 65535 sein. Eine falsche Zahl (z. B. `RATE_LIMIT=6OO`) bricht den Start
 mit einer Meldung ab, die die Variable nennt.
@@ -115,5 +115,10 @@ vorausgewählt. Danach synchronisiert die App beim Start, jede Minute, nach loka
   Datenschlüssel einmal, verschlüsselt, an dieses Gerät.
 - **Neuer oder zurückgesetzter Server:** die App erkennt das und lädt alle lokalen Daten hoch.
 - **Trennen** beendet nur den Sync auf diesem Gerät, lokale Daten bleiben.
+- **Geräte:** Jedes Gerät bekommt ein eigenes Token. Unter _Geräte_ kann jedes verbundene Gerät ein anderes
+  **sperren** (z. B. ein verlorenes Handy). **Wieder zulassen** hebt die Sperre auf und braucht das Server-Token
+  (`SYNC_TOKEN`), das einmal genutzt und nicht gespeichert wird; ein gesperrtes Gerät, das sich mit dem
+  Server-Token neu verbindet, ist ebenfalls wieder zugelassen. Das zugelassene Gerät synchronisiert beim
+  nächsten Start oder mit _Jetzt synchronisieren_ wieder.
 
 Backups (Datei, verschlüsselt, automatisch): [Backup](backup.de.md).

@@ -34,7 +34,7 @@ declare module 'fastify' {
 
 /** Protocol level of this server. 2 adds devices, `/v1/info`, `/v1/status` and Argon2id vaults. */
 export const PROTOCOL_VERSION = 2;
-export const FEATURES = ['devices', 'stats', 'vault-v2'] as const;
+export const FEATURES = ['devices', 'stats', 'vault-v2', 'device-restore'] as const;
 
 /**
  * The served PWA's Content-Security-Policy: the desktop shell's (`web/src-tauri/tauri.conf.json`)
@@ -82,7 +82,10 @@ const TOUCH_INTERVAL_MS = 60_000;
 export interface AppOptions {
   store: Store;
   tokens: readonly string[];
-  /** '*' or an allow-list of origins (the PWA is usually same-origin and needs no CORS). */
+  /**
+   * '*' or an allow-list of origins; unset or empty = no cross-origin access (the bundled PWA is
+   * same-origin, the native apps do not use CORS).
+   */
   corsOrigins?: '*' | string[];
   /** Built PWA (`web/dist`); served with SPA fallback when set. */
   webDir?: string;
@@ -179,7 +182,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   });
 
   await app.register(cors, {
-    origin: opts.corsOrigins ?? '*',
+    origin: opts.corsOrigins?.length ? opts.corsOrigins : false,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['authorization', 'content-type', 'if-none-match', 'if-modified-since'],
     exposedHeaders: ['etag', 'last-modified'],
@@ -410,6 +413,15 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   app.delete('/v1/devices/:id', { schema: { params: idParams } }, async (req, reply) => {
     const { id } = req.params as { id: string };
     if (!store.revokeDevice(id, clock())) return reply.code(404).send({ error: 'unknown-device' });
+    return { ok: true };
+  });
+
+  // Undoes a lock-out: the device's token works again. Only the shared token may do it, so a stolen
+  // device token can lock others out but cannot keep them out, nor bring back a locked token.
+  app.post('/v1/devices/:id/restore', { schema: { params: idParams } }, async (req, reply) => {
+    if (req.auth?.role !== 'admin') return reply.code(403).send({ error: 'forbidden' });
+    const { id } = req.params as { id: string };
+    if (!store.restoreDevice(id)) return reply.code(404).send({ error: 'unknown-device' });
     return { ok: true };
   });
 

@@ -34,9 +34,9 @@ The app opens these connections only in the cases named. Where a line names noth
 ### Securing the sync server
 
 - The token protects the server; over plain HTTP in the LAN it travels unencrypted. Use HTTPS (Tailscale) or a
-  trusted network. End-to-end encryption protects the *content*, not the token.
+  trusted network. End-to-end encryption protects the _content_, not the token.
 - No secrets in the repository: `.env` is ignored, only `.env.example` is checked in.
-- Restrict `CORS_ORIGINS` to your address if you do not serve the PWA from the server itself.
+- Cross-origin access is off by default. If you open the PWA from another address than the server, allow exactly that address in `CORS_ORIGINS` (not `*`).
 - Every connected device can sign out other devices with its own token; resetting the server needs the shared admin token.
 - The server's test suite: `cd server && npm test` (auth, rate limit, conflict rule, persistence, serving the PWA).
 

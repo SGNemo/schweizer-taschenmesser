@@ -32,7 +32,8 @@ try {
 const dbPath = env.DB_PATH ?? './data/sync.db';
 if (dbPath !== ':memory:') mkdirSync(dirname(resolve(dbPath)), { recursive: true });
 
-const origins = (env.CORS_ORIGINS ?? '*')
+// Off unless listed: the bundled PWA is same-origin and the native apps do not use CORS.
+const origins = (env.CORS_ORIGINS ?? '')
   .split(',')
   .map((o) => o.trim())
   .filter(Boolean);
