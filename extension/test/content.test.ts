@@ -1,40 +1,52 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type * as Main from '../src/content/main';
+import {
+  SUBMIT_GESTURE_MS,
+  asCommand,
+  isThisOrigin,
+  noteUserInput,
+  userSubmitForm,
+} from '../src/content/commands';
 
-const sendMessage = vi.fn(async (_message: unknown) => ({ ok: true, data: null }));
-let listener:
-  | ((message: unknown, sender: { id?: string }, respond: (r: unknown) => void) => unknown)
-  | undefined;
+const ENTRY = { id: 'e1', title: 'Shop', username: 'alice@example.test', url: '', hasTotp: false };
+const PASSWORD = 'pw-geheim'; // gitleaks:allow (invented fixture)
+
+/** The service worker as the content script sees it: answers for this document's origin. */
+const sendMessage = vi.fn(async (message: unknown) => {
+  const m = message as { type: string };
+  if (m.type === 'match') return { ok: true, data: [ENTRY] };
+  if (m.type === 'secret') return { ok: true, data: PASSWORD };
+  return { ok: true, data: null };
+});
+type Listener = (
+  message: unknown,
+  sender: { id?: string },
+  respond: (r: unknown) => void,
+) => unknown;
+let listener: Listener | undefined;
 vi.stubGlobal('chrome', {
   runtime: {
     id: 'nemo-ext',
     sendMessage,
-    onMessage: { addListener: (cb: typeof listener) => (listener = cb) },
+    onMessage: { addListener: (cb: Listener) => (listener = cb) },
   },
 });
 
-let main: typeof Main;
 beforeAll(async () => {
-  main = await import('../src/content/main');
+  await import('../src/content/main'); // registers the listeners, as on a real page
 });
 
 const LOGIN = `
   <form id="login">
     <input id="user" type="email" autocomplete="username">
     <input id="pw" type="password" autocomplete="current-password">
+    <button id="show" type="button">Anzeigen</button>
     <button id="go" type="submit">Anmelden</button>
   </form>
   <form id="other"><input id="q" type="search"><button id="search">Suchen</button></form>`;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const fill = (command: Record<string, unknown>, sender = { id: 'nemo-ext' }) => {
-  const respond = vi.fn();
-  listener?.(command, sender, respond);
-  return respond;
-};
-const submitted = () =>
-  sendMessage.mock.calls.filter(([m]) => (m as { type?: string }).type === 'submitted');
+const types = () => sendMessage.mock.calls.map(([m]) => (m as { type: string }).type);
 
 beforeEach(() => {
   document.body.innerHTML = LOGIN;
@@ -43,26 +55,23 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('asCommand: only an exact do-fill is a command', () => {
-  const good = { type: 'do-fill', origin: 'https://a.test', username: 'u', password: 'p' };
+  const good = { type: 'do-fill', origin: 'https://a.test', entryId: 'e1' };
   it('accepts the exact shape', () => {
-    expect(main.asCommand(good)).toEqual(good);
+    expect(asCommand(good)).toEqual(good);
   });
   it.each([
-    ['a missing origin', { type: 'do-fill', username: 'u', password: 'p' }],
-    ['an extra field', { ...good, entryId: 'e1' }],
+    ['a missing origin', { type: 'do-fill', entryId: 'e1' }],
+    ['a secret riding along', { ...good, password: 'p' }],
     ['another type', { ...good, type: 'do-copy' }],
-    ['a non-string value', { ...good, password: 42 }],
+    ['a non-string entry id', { ...good, entryId: 1 }],
+    ['an empty entry id', { ...good, entryId: '' }],
+    ['an overlong entry id', { ...good, entryId: 'e'.repeat(65) }],
     ['a non-string origin', { ...good, origin: { href: 'https://a.test' } }],
     ['null', null],
     ['a string', 'do-fill'],
     ['an array', [good]],
   ])('rejects %s', (_, message) => {
-    expect(main.asCommand(message)).toBeUndefined();
-  });
-  it('caps the lengths', () => {
-    const c = main.asCommand({ ...good, username: 'u'.repeat(600), password: 'p'.repeat(2000) });
-    expect(c?.username).toHaveLength(500);
-    expect(c?.password).toHaveLength(1024);
+    expect(asCommand(message)).toBeUndefined();
   });
 });
 
@@ -70,7 +79,7 @@ describe('isThisOrigin: the fill target is checked against the document', () => 
   it.each([
     ['https://shop.example.test', 'https://shop.example.test', true],
     ['https://Shop.Example.TEST', 'https://shop.example.test', true],
-    ['https://shop.example.test.', 'https://shop.example.test', true],
+    ['https://shop.example.test', 'https://shop.example.test.', true],
     ['https://shop.example.test:443', 'https://shop.example.test', true],
     ['https://xn--bcher-kva.example', 'https://bücher.example', true],
     ['https://shop.example.test', 'https://evil.test', false],
@@ -84,96 +93,92 @@ describe('isThisOrigin: the fill target is checked against the document', () => 
     ['javascript:alert(1)', 'https://shop.example.test', false],
     ['file:///etc', 'file:///etc', false],
   ])('%s on %s → %s', (expected, here, result) => {
-    expect(main.isThisOrigin(expected, here)).toBe(result);
+    expect(isThisOrigin(expected, here)).toBe(result);
   });
 });
 
-describe('popup fill (onCommand)', () => {
-  const command = (origin: string) => ({
-    type: 'do-fill',
-    origin,
-    username: 'alice@example.test',
-    password: 'pw-geheim', // gitleaks:allow (invented fixture)
-  });
-  it('fills the login form when the document has the checked origin', () => {
-    const respond = fill(command(location.origin));
+describe('popup fill (do-fill)', () => {
+  const run = async (origin: string, sender = { id: 'nemo-ext' }, extra = {}) => {
+    let answer: unknown = 'no answer';
+    const respond = (r: unknown) => void (answer = r);
+    const kept = listener?.({ type: 'do-fill', origin, entryId: 'e1', ...extra }, sender, respond);
+    await vi.waitFor(() => expect(answer === 'no answer' && kept === true).toBe(false));
+    return answer;
+  };
+  it('on the checked origin it fetches user name and password itself and fills', async () => {
+    expect(await run(location.origin)).toBe('filled');
     expect($<HTMLInputElement>('user').value).toBe('alice@example.test');
-    expect($<HTMLInputElement>('pw').value).toBe('pw-geheim');
-    expect(respond).toHaveBeenCalledWith(true);
+    expect($<HTMLInputElement>('pw').value).toBe(PASSWORD);
+    expect(sendMessage.mock.calls.map(([m]) => m)).toEqual([
+      { type: 'match' },
+      { type: 'secret', entryId: 'e1', field: 'password' },
+    ]);
   });
-  it('a document of another origin (navigated meanwhile) gets nothing and says so', () => {
-    const respond = fill(command('https://shop.example.test'));
-    expect($<HTMLInputElement>('user').value).toBe('');
+  it('a document of another origin (navigated meanwhile) asks for nothing and fills nothing', async () => {
+    expect(await run('https://shop.example.test')).toBe('other-page');
+    expect(types()).toEqual([]);
     expect($<HTMLInputElement>('pw').value).toBe('');
-    expect(respond).toHaveBeenCalledWith(false);
   });
   it('ignores commands from anyone but the extension, and anything that is not a command', () => {
-    expect(fill(command(location.origin), { id: 'other-ext' })).not.toHaveBeenCalled();
-    expect(fill({ ...command(location.origin), extra: 1 })).not.toHaveBeenCalled();
-    expect($<HTMLInputElement>('pw').value).toBe('');
+    const respond = vi.fn();
+    const cmd = { type: 'do-fill', origin: location.origin, entryId: 'e1' };
+    expect(listener?.(cmd, { id: 'other-ext' }, respond)).toBe(false);
+    expect(listener?.({ ...cmd, password: 'x' }, { id: 'nemo-ext' }, respond)).toBe(false);
+    expect(respond).not.toHaveBeenCalled();
+    expect(types()).toEqual([]);
   });
-  it('answers false when there is no login form', () => {
+  it('says no-form when there is no login form, and asks for nothing', async () => {
     document.body.innerHTML = '<p>no form</p>';
-    expect(fill(command(location.origin))).toHaveBeenCalledWith(false);
+    expect(await run(location.origin)).toBe('no-form');
+    expect(types()).toEqual([]);
+  });
+  it('fails when the entry is not offered for this document', async () => {
+    sendMessage.mockResolvedValueOnce({ ok: true, data: [] });
+    expect(await run(location.origin)).toBe('failed');
+    expect(types()).toEqual(['match']);
+    expect($<HTMLInputElement>('pw').value).toBe('');
   });
 });
 
-describe('onSubmit: only a submit the user caused is reported', () => {
+describe('a submit counts only after a user gesture for that form', () => {
   const trusted = (type: string, target: EventTarget, key?: string) =>
     ({ isTrusted: true, type, target, key }) as unknown as Event;
-  const typeLogin = () => {
-    $<HTMLInputElement>('user').value = 'bob@example.test';
-    $<HTMLInputElement>('pw').value = 'Bobs-Passwort'; // gitleaks:allow (invented fixture)
-  };
+  const submit = (isTrusted = true) => userSubmitForm({ isTrusted, target: $('login') });
 
-  it('a dispatched (untrusted) submit is ignored', () => {
-    typeLogin();
+  it('a dispatched (untrusted) submit is ignored and nothing is sent', () => {
+    $<HTMLInputElement>('pw').value = 'Bobs-Passwort'; // gitleaks:allow (invented fixture)
+    noteUserInput(trusted('click', $('go')));
     $('login').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-    main.onSubmit({ isTrusted: false, target: $('login') });
-    expect(submitted()).toEqual([]);
+    expect(types()).toEqual([]);
+    expect(submit(false)).toBeNull();
   });
-  it('a trusted submit without a user gesture (requestSubmit, button.click from a script) is ignored', () => {
-    typeLogin();
-    // Chromium fires the submit of requestSubmit() and of a scripted button.click() as trusted
-    // (checked by hand); the scripted click itself is not trusted.
-    main.onUserInput({ isTrusted: false, type: 'click', target: $('go') });
-    main.onSubmit({ isTrusted: true, target: $('login') });
-    expect(submitted()).toEqual([]);
+  it('a trusted submit without a gesture (requestSubmit, button.click from a script) is ignored', () => {
+    // Chromium fires those submits as trusted; the scripted click itself is not.
+    noteUserInput({ isTrusted: false, type: 'click', target: $('go') });
+    expect(submit()).toBeNull();
   });
   it('a real click on the submit button arms exactly one submit of that form', () => {
-    typeLogin();
-    main.onUserInput(trusted('click', $('go')));
-    main.onSubmit({ isTrusted: true, target: $('login') });
-    expect(submitted()).toEqual([
-      [{ type: 'submitted', username: 'bob@example.test', password: 'Bobs-Passwort' }],
-    ]);
-    main.onSubmit({ isTrusted: true, target: $('login') }); // a script submitting again
-    expect(submitted()).toHaveLength(1);
+    noteUserInput(trusted('click', $('go')));
+    expect(submit()).toBe($('login'));
+    expect(submit()).toBeNull(); // a script submitting again
+  });
+  it('a click into a field or on a non-submit button arms nothing', () => {
+    noteUserInput(trusted('click', $('pw')));
+    noteUserInput(trusted('click', $('show')));
+    expect(submit()).toBeNull();
   });
   it('Enter in a field of the form arms it, other keys do not', () => {
-    typeLogin();
-    main.onUserInput(trusted('keydown', $('pw'), 'a'));
-    main.onSubmit({ isTrusted: true, target: $('login') });
-    expect(submitted()).toEqual([]);
-    main.onUserInput(trusted('keydown', $('pw'), 'Enter'));
-    main.onSubmit({ isTrusted: true, target: $('login') });
-    expect(submitted()).toHaveLength(1);
+    noteUserInput(trusted('keydown', $('pw'), 'a'));
+    expect(submit()).toBeNull();
+    noteUserInput(trusted('keydown', $('pw'), 'Enter'));
+    expect(submit()).toBe($('login'));
   });
-  it('a gesture in another form, an untrusted gesture or an old one arms nothing', () => {
-    typeLogin();
-    main.onUserInput(trusted('click', $('search')));
-    main.onSubmit({ isTrusted: true, target: $('login') });
-    main.onUserInput({ isTrusted: false, type: 'click', target: $('go') });
-    main.onSubmit({ isTrusted: true, target: $('login') });
+  it('a gesture for another form or an old one arms nothing', () => {
+    noteUserInput(trusted('click', $('search')));
+    expect(submit()).toBeNull();
     const now = vi.spyOn(performance, 'now').mockReturnValue(10_000);
-    main.onUserInput(trusted('click', $('go')));
-    now.mockReturnValue(10_000 + main.SUBMIT_GESTURE_MS + 1);
-    main.onSubmit({ isTrusted: true, target: $('login') });
-    expect(submitted()).toEqual([]);
-  });
-  it('an empty password is not reported', () => {
-    main.onUserInput(trusted('click', $('go')));
-    main.onSubmit({ isTrusted: true, target: $('login') });
-    expect(submitted()).toEqual([]);
+    noteUserInput(trusted('click', $('go')));
+    now.mockReturnValue(10_000 + SUBMIT_GESTURE_MS + 1);
+    expect(submit()).toBeNull();
   });
 });

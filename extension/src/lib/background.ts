@@ -6,15 +6,13 @@
 import { matchesOrigin, normalizeOrigin, originString } from '@nemo/vault-core';
 import type { BridgeClient, CallError, ConnectionState } from './bridgeClient';
 import { DEFAULT_GEN, generate, sanitize, type GenSettings, type Generated } from './generate';
-import type { ContentCommand, Failure, Reply, Request } from './messages';
+import type { ContentCommand, Failure, FillAnswer, Reply, Request } from './messages';
 
 export const PENDING_TTL_MS = 5 * 60_000;
 
 export interface Sender {
   tabId?: number;
   frameId?: number;
-  /** Browser-provided id of the sending document (changes with every navigation). */
-  documentId?: string;
   /** Browser-provided origin of the sending frame (never taken from a message). */
   origin?: string;
   url?: string;
@@ -30,21 +28,8 @@ export interface Deps {
   now(): number;
   copySecret(text: string): Promise<void>;
   activeTab(): Promise<TabInfo | undefined>;
-  /**
-   * Sends a command to the top frame of a tab, and only to `documentId` when given. Resolves to
-   * the content script's answer (true = done); rejects when that document is gone (navigated).
-   */
-  sendToTop(
-    tabId: number,
-    documentId: string | undefined,
-    command: ContentCommand,
-  ): Promise<unknown>;
-}
-
-/** The top-frame document of a tab as the browser reported it with its last message. */
-interface TopDocument {
-  documentId: string;
-  origin: string;
+  /** Sends a command to the top frame of a tab; resolves to the content script's answer. */
+  sendToTop(tabId: number, command: ContentCommand): Promise<unknown>;
 }
 
 interface Pending {
@@ -98,13 +83,6 @@ export function pageOriginOf(sender: { origin?: string; url?: string }): string 
 export function createBackground(deps: Deps) {
   const { client } = deps;
   const pending = new Map<number, Pending>();
-  /**
-   * Per tab, the top-frame document that last sent a message. Every top-frame content script
-   * sends one when its page has loaded (`pending-get`), so this usually names the document that
-   * is showing. Ids and origins only, dropped with the tab – and with the service worker, which
-   * the browser stops when idle; the origin check in the content script does not depend on it.
-   */
-  const topDocuments = new Map<number, TopDocument>();
   let gen: GenSettings = DEFAULT_GEN;
 
   const livePending = (tabId: number): Pending | undefined => {
@@ -206,9 +184,6 @@ export function createBackground(deps: Deps) {
   async function handle(request: Request, sender: Sender): Promise<Reply> {
     const fromTab = sender.tabId;
     const origin = pageOriginOf(sender);
-    if (fromTab !== undefined && sender.frameId === 0 && sender.documentId && origin) {
-      topDocuments.set(fromTab, { documentId: sender.documentId, origin });
-    }
 
     switch (request.type) {
       case 'status': {
@@ -267,29 +242,27 @@ export function createBackground(deps: Deps) {
       case 'popup-fill': {
         const target = await popupTarget();
         if (!target) return failure('no-tab');
-        // Bind the fill to the page checked now: the tab can navigate while the app answers. The
-        // document id (when known) pins the document, the origin travels along and the content
-        // script fills only if its own origin is that one.
-        const doc = topDocuments.get(target.tab.id);
-        const documentId = doc?.origin === target.origin ? doc.documentId : undefined;
         const entries = await entriesFor(target.origin);
         if (!entries.ok) return entries;
-        const entry = entries.data.find((e) => e.id === request.entryId);
-        if (!entry) return failure('unknown-entry');
-        const pw = await secret(entry.id, target.origin, 'password');
-        if (!pw.ok) return pw;
-        let filled: unknown;
+        if (!entries.data.some((e) => e.id === request.entryId)) return failure('unknown-entry');
+        // No secret travels with the command: the tab can navigate while this runs. The content
+        // script fills only on the origin checked here and fetches user name and password itself,
+        // with the origin the browser reports for its frame (checked again by the app).
+        let answer: unknown;
         try {
-          filled = await deps.sendToTop(target.tab.id, documentId, {
+          answer = await deps.sendToTop(target.tab.id, {
             type: 'do-fill',
             origin: target.origin,
-            username: entry.username,
-            password: pw.data,
+            entryId: request.entryId,
           });
         } catch {
-          return failure('no-tab'); // that document is gone: nothing was sent anywhere else
+          return failure('no-tab'); // no content script there (yet)
         }
-        return filled === true ? ok(null) : failure('failed');
+        const filled = answer as FillAnswer | undefined;
+        if (filled === 'filled') return ok(null);
+        if (filled === 'other-page') return failure('no-tab');
+        if (filled === 'no-form') return failure('no-form');
+        return failure('failed');
       }
       case 'popup-copy': {
         const target = await popupTarget();
@@ -318,7 +291,6 @@ export function createBackground(deps: Deps) {
     handle,
     tabClosed(tabId: number) {
       pending.delete(tabId);
-      topDocuments.delete(tabId);
     },
     /** For tests: how many tabs hold pending data. */
     pendingCount: () => pending.size,

@@ -175,16 +175,20 @@ test.describe('login autofill', () => {
     await page.click('#pw');
     const key = page.getByTestId('nemo-key');
     await expect(key).toBeVisible();
-    // The host is in the top layer with a locked inline style; the page fades it out.
-    const inTopLayer = await page.evaluate(() => {
+    // The host is in the top layer with a locked inline style: a faded style is put back at
+    // once; a host the page takes out of the top layer takes no click.
+    const state = await page.evaluate(async () => {
       const host = [...document.querySelectorAll('div')].find((d) =>
         d.shadowRoot?.querySelector('[data-testid="nemo-key"]'),
       )!;
       const open = host.matches(':popover-open');
       host.style.setProperty('opacity', '0.05', 'important');
-      return open;
+      await Promise.resolve(); // mutation observers run
+      const restored = !host.getAttribute('style')!.includes('0.05');
+      host.hidePopover();
+      return { open, restored };
     });
-    expect(inTopLayer).toBe(true);
+    expect(state).toEqual({ open: true, restored: true });
     await key.click({ force: true });
     await page.waitForTimeout(500);
     await expect(page.getByText('Zugang auswählen')).toHaveCount(0); // the entry menu stayed closed

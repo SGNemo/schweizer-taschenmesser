@@ -72,5 +72,7 @@ export const t = {
   errors: {
     generic: 'Das hat nicht geklappt.',
     mismatch: 'Dieser Eintrag gehört nicht zu dieser Seite.',
+    pageChanged: 'Die Seite hat sich geändert. Öffne das Popup noch einmal.',
+    noForm: 'Auf dieser Seite ist kein Anmeldeformular.',
   },
 } as const;

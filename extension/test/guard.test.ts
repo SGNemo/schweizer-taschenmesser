@@ -14,6 +14,10 @@ beforeEach(() => {
   document.body.append(host);
   ctx = { host, hostStyle: host.getAttribute('style')!, shownAt: 1_000, now: 2_000, delayMs: 500 };
   document.elementFromPoint = () => host;
+  // jsdom has neither; Chrome 116+ has both.
+  host.showPopover = () => undefined;
+  host.matches = ((sel: string) => sel === ':popover-open') as unknown as typeof host.matches;
+  host.checkVisibility = () => true;
 });
 
 describe('overlay click guard', () => {
@@ -50,12 +54,17 @@ describe('overlay click guard', () => {
     expect(clickAllowed(keyboard, ctx)).toBe(true); // focus is inside the overlay, no point
   });
   it('refuses when the host is no longer in the top layer', () => {
-    let open = false;
-    host.showPopover = () => undefined;
-    host.matches = ((s: string) => (s === ':popover-open' ? open : false)) as typeof host.matches;
+    host.matches = (() => false) as unknown as typeof host.matches;
     expect(clickAllowed(pointer, ctx)).toBe(false);
-    open = true;
-    expect(clickAllowed(pointer, ctx)).toBe(true);
+  });
+  it('fails closed when the browser lacks popover or checkVisibility', () => {
+    const bare = document.createElement('div');
+    bare.setAttribute('style', HOST_STYLE);
+    document.body.append(bare);
+    document.elementFromPoint = () => bare;
+    expect(
+      clickAllowed(pointer, { ...ctx, host: bare, hostStyle: bare.getAttribute('style')! }),
+    ).toBe(false);
   });
   it('refuses when the browser reports the host as not rendered or transparent', () => {
     host.checkVisibility = () => false;

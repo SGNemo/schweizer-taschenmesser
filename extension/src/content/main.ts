@@ -7,8 +7,9 @@
  */
 import { findForms, findOtpField, formOf, type FormAnalysis } from '../lib/forms';
 import type { GenSettings, Generated } from '../lib/generate';
-import type { ContentCommand, Reply, Request } from '../lib/messages';
+import type { ContentCommand, FillAnswer, Reply, Request } from '../lib/messages';
 import { t } from '../strings';
+import { asCommand, isThisOrigin, noteUserInput, userSubmitForm } from './commands';
 import { setFieldValue } from './dom';
 import {
   closeAll,
@@ -195,37 +196,10 @@ function onFocusIn(event: FocusEvent): void {
   hideKey();
 }
 
-/** How long a user's click or Enter in a form allows one submit of that form. */
-export const SUBMIT_GESTURE_MS = 1000;
-let gesture: { form: HTMLFormElement; at: number } | undefined;
-
-/**
- * A real click (pointer, touch or keyboard on a button) or Enter inside a form. `element.click()`
- * and dispatched events from a page script are not `isTrusted`, so only the user arms a submit.
- */
-export function onUserInput(event: Pick<Event, 'isTrusted' | 'target' | 'type'>): void {
-  if (!event.isTrusted) return;
-  if (event.type === 'keydown' && (event as KeyboardEvent).key !== 'Enter') return;
-  const el = event.target instanceof Element ? event.target : null;
-  const control = el?.closest('button, input');
-  const form =
-    control instanceof HTMLButtonElement || control instanceof HTMLInputElement
-      ? control.form
-      : (el?.closest('form') ?? null);
-  gesture = form ? { form, at: performance.now() } : undefined;
-}
-
-export function onSubmit(event: Pick<Event, 'isTrusted' | 'target'>): void {
-  // Only a submit the user caused: a page script can dispatch `submit`, and `requestSubmit()` or
-  // `button.click()` even fire a trusted one, with values of its choosing; it would learn through
-  // the save card whether they match a stored entry. So a submit counts only right after a real
-  // click or Enter in the same form, and one gesture allows one submit.
-  if (!event.isTrusted) return;
-  const form = event.target instanceof HTMLFormElement ? event.target : null;
+function onSubmit(event: Event): void {
+  // Only a submit the user caused (see `userSubmitForm`).
+  const form = userSubmitForm(event);
   if (!form) return;
-  const g = gesture;
-  gesture = undefined;
-  if (!g || g.form !== form || performance.now() - g.at > SUBMIT_GESTURE_MS) return;
   const analysis = findForms(document).find((f) => f.root === form || form.contains(f.root));
   const password = analysis?.passwordFields.find((p) => p.value !== '')?.value;
   if (!analysis || !password) return;
@@ -247,82 +221,36 @@ export function onSubmit(event: Pick<Event, 'isTrusted' | 'target'>): void {
 }
 
 /**
- * Tiny strict check (the content script stays free of schema libraries to load fast on every page).
- * Anything that is not exactly a `do-fill` with string fields is not a command.
+ * The popup's fill. The command names the entry and the origin the service worker checked; it
+ * carries no secret. This document fills only if it has that origin, and then asks for user name
+ * and password like the overlay does, so the service worker and the app check the browser-reported
+ * origin of this frame once more. A page that navigated meanwhile gets nothing.
  */
-export function asCommand(message: unknown): ContentCommand | undefined {
-  if (typeof message !== 'object' || message === null) return undefined;
-  const m = message as Record<string, unknown>;
-  const keys = Object.keys(m).sort().join(',');
-  if (
-    m.type === 'do-fill' &&
-    keys === 'origin,password,type,username' &&
-    typeof m.origin === 'string' &&
-    typeof m.username === 'string' &&
-    typeof m.password === 'string'
-  ) {
-    return {
-      type: 'do-fill',
-      origin: m.origin.slice(0, 2048),
-      username: m.username.slice(0, 500),
-      password: m.password.slice(0, 1024),
-    };
-  }
-  return undefined;
-}
-
-/**
- * True if `expected` (the origin the service worker checked against the vault) is the origin of
- * this document. Scheme, host (case and a trailing dot ignored, punycode via URL) and port must
- * be equal; an opaque origin never matches.
- */
-export function isThisOrigin(expected: string, here: string = location.origin): boolean {
-  const host = (u: URL) => u.hostname.replace(/\.$/, '').toLowerCase();
-  try {
-    const a = new URL(expected);
-    const b = new URL(here);
-    return (
-      (a.protocol === 'https:' || a.protocol === 'http:') &&
-      a.protocol === b.protocol &&
-      host(a) === host(b) &&
-      a.port === b.port
-    );
-  } catch {
-    return false; // 'null' (opaque origin) or garbage
-  }
-}
-
-/**
- * A command from the service worker (popup fill). Answers true only if it filled. The page may
- * have navigated since the service worker checked it: a document of another origin fills nothing
- * and shows nothing.
- */
-export function onCommand(
-  message: unknown,
-  sender: { id?: string },
-  sendResponse: (filled: boolean) => void,
-): void {
-  if (sender.id !== chrome.runtime.id) return;
-  const command = asCommand(message);
-  if (!command) return;
-  if (window !== window.top) return; // popup fills only the top frame
-  if (!isThisOrigin(command.origin)) return sendResponse(false);
+async function popupFill(command: ContentCommand): Promise<FillAnswer> {
+  if (!isThisOrigin(command.origin)) return 'other-page';
   const forms = findForms(document);
   const form = forms.find((f) => f.kind === 'login') ?? forms[0];
-  const filled = fillLogin(form, command.username, command.password);
-  if (filled) showNotice(t.fill.filled, 'ok');
-  else showNotice(t.errors.generic, 'err');
-  sendResponse(filled);
+  if (!form?.passwordFields[0]) return 'no-form';
+  const found = await send<{ id: string; username: string }[]>({ type: 'match' });
+  const entry = found.ok ? found.data.find((e) => e.id === command.entryId) : undefined;
+  if (!entry) return 'failed';
+  const secret = await send<string>({ type: 'secret', entryId: entry.id, field: 'password' });
+  if (!secret.ok || !fillLogin(form, entry.username, secret.data)) return 'failed';
+  showNotice(t.fill.filled, 'ok');
+  return 'filled';
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  onCommand(message, sender, sendResponse);
-  return false; // answered synchronously (or not at all)
+  if (sender.id !== chrome.runtime.id) return false;
+  const command = asCommand(message);
+  if (!command || window !== window.top) return false; // popup fills only the top frame
+  void popupFill(command).then(sendResponse, () => sendResponse('failed'));
+  return true; // answered asynchronously
 });
 
 document.addEventListener('focusin', onFocusIn, true);
-document.addEventListener('click', onUserInput, true);
-document.addEventListener('keydown', onUserInput, true);
+document.addEventListener('click', noteUserInput, true);
+document.addEventListener('keydown', noteUserInput, true);
 document.addEventListener('submit', onSubmit, true);
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeAll();

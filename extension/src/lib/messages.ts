@@ -71,6 +71,7 @@ export type Failure =
   | 'unknown-entry'
   | 'bad-request'
   | 'no-tab'
+  | 'no-form'
   | 'failed';
 export type Reply<T = unknown> = { ok: true; data: T } | { ok: false; error: Failure };
 
@@ -80,11 +81,13 @@ export const contentCommandSchema = z.discriminatedUnion('type', [
     type: z.literal('do-fill'),
     /** The origin the service worker checked; the content script fills only on that origin. */
     origin: short(2048),
-    username: short(500),
-    password: short(1024),
+    /** No secret: the content script fetches user name and password itself (`match`, `secret`). */
+    entryId,
   }),
 ]);
 export type ContentCommand = z.infer<typeof contentCommandSchema>;
+/** What the content script answers to `do-fill`. */
+export type FillAnswer = 'filled' | 'other-page' | 'no-form' | 'failed';
 
 /** Service worker → offscreen document. */
 export const offscreenCommandSchema = z.strictObject({

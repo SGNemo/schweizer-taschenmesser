@@ -39,6 +39,13 @@ function ensureRoot(): HTMLDivElement {
   el.setAttribute('style', HOST_STYLE);
   hostStyle = el.getAttribute('style') ?? '';
   if (typeof el.showPopover === 'function') el.popover = 'manual';
+  // The page hiding and re-showing the host, or changing and restoring its style, starts the
+  // click delay again; a changed style is put back.
+  el.addEventListener('beforetoggle', rearm); // fires synchronously inside show/hidePopover
+  new MutationObserver(() => {
+    if (el.getAttribute('style') !== hostStyle) el.setAttribute('style', hostStyle);
+    rearm();
+  }).observe(el, { attributes: true });
   shadow = el.attachShadow({ mode: __NEMO_E2E__ ? 'open' : 'closed' });
   shadow.append(h('style', { textContent: OVERLAY_CSS }));
   root = h('div', { class: 'root' });
@@ -51,11 +58,17 @@ function ensureRoot(): HTMLDivElement {
   return root;
 }
 
+function rearm(): void {
+  panelShownAt = keyShownAt = performance.now();
+}
+
 /**
  * (Re-)attaches the host and puts it on top of the top layer, above anything the page opened
- * before. Re-attaching (instead of hide/show) never moves the focus.
+ * before. Skipped while the focus is inside the overlay (re-attaching would drop it); otherwise
+ * re-attaching, unlike hide/show, does not move the focus.
  */
 function raise(el: HTMLDivElement): void {
+  if (shadow?.activeElement) return;
   el.remove();
   (document.body ?? document.documentElement).append(el);
   if (typeof el.showPopover !== 'function') return;

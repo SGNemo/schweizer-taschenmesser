@@ -2,13 +2,16 @@
  * Clickjacking guard of the overlay. The page owns the DOM around the overlay host: it can hide,
  * cover, fade or move it to trick a click. A click in the overlay only counts when
  * - it is a real user event (`isTrusted`),
- * - the overlay part was shown (or moved) at least `delayMs` ago,
+ * - the overlay part was shown, moved or re-shown at least `delayMs` ago (the overlay restarts
+ *   the clock when the page toggles the host's popover or touches its attributes),
  * - the host is still attached, still in the top layer and still has exactly the inline style
  *   the extension gave it (a page stylesheet cannot override it, a page script can only change it),
  * - the host is rendered and not faded out (`checkVisibility`), and
  * - for a pointer click, the topmost element at the click point is the overlay host.
- * Not covered: a decoy the page lays over the overlay with `pointer-events: none` in its own top
- * layer entry (see docs/security/VAULT-EXTENSION.md).
+ * Every check fails closed when the browser lacks the API (Chrome 116+ has them all).
+ * Not covered: a decoy the page lays over the overlay with `pointer-events: none`, or a cover it
+ * takes away just before the click, both in a top-layer element it opens after ours (see
+ * docs/security/VAULT-EXTENSION.md).
  */
 
 /** Inline style of the host: `!important` inline beats every page stylesheet. */
@@ -51,9 +54,9 @@ export function clickAllowed(event: ClickLike, ctx: GuardContext): boolean {
   if (ctx.now - ctx.shownAt < ctx.delayMs) return false;
   if (!host.isConnected) return false;
   if (host.getAttribute('style') !== ctx.hostStyle) return false;
-  if (typeof host.showPopover === 'function' && !host.matches(':popover-open')) return false;
+  if (typeof host.showPopover !== 'function' || !host.matches(':popover-open')) return false;
   if (
-    typeof host.checkVisibility === 'function' &&
+    typeof host.checkVisibility !== 'function' ||
     // Both spellings: the older ones are what Chrome before 121 understands.
     !host.checkVisibility({
       opacityProperty: true,
@@ -64,9 +67,9 @@ export function clickAllowed(event: ClickLike, ctx: GuardContext): boolean {
   ) {
     return false;
   }
-  if (event.detail > 0 && typeof document.elementFromPoint === 'function') {
-    // Retargeted: a point on the overlay yields the host, a point on a page element that element.
-    if (document.elementFromPoint(event.clientX, event.clientY) !== host) return false;
+  // Retargeted: a point on the overlay yields the host, a point on a page element that element.
+  if (event.detail > 0 && document.elementFromPoint(event.clientX, event.clientY) !== host) {
+    return false;
   }
   return true;
 }

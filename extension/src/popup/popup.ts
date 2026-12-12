@@ -53,10 +53,19 @@ function statusLine(state: ConnectionState): HTMLElement {
   }
 }
 
+const failureText = (error: string): string =>
+  error === 'no-tab'
+    ? t.errors.pageChanged
+    : error === 'no-form'
+      ? t.errors.noForm
+      : error === 'origin-mismatch'
+        ? t.errors.mismatch
+        : t.errors.generic;
+
 function entryCard(entry: Entry, message: (text: string) => void): HTMLElement {
   const run = async (request: Request, done: string) => {
     const r = await send(request);
-    message(r.ok ? done : t.errors.generic);
+    message(r.ok ? done : failureText(r.error));
   };
   return h(
     'li',
