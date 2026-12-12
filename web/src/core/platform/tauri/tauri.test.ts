@@ -377,4 +377,24 @@ describe('tauri platform', () => {
     await p.app.openUrl('https://example.com');
     expect(mocks.openUrl).toHaveBeenCalledWith('https://example.com');
   });
+
+  it('opens app schemes on the desktop only and never javascript: or file:', async () => {
+    const desktop = await createTauriPlatform();
+    mocks.openUrl.mockClear();
+    await desktop.app.openUrl('spotify:');
+    await desktop.app.openUrl('ms-settings:network-status');
+    await desktop.app.openUrl('javascript:alert(1)');
+    await desktop.app.openUrl('file:///C:/Windows/system32/calc.exe');
+    expect(mocks.openUrl.mock.calls.map((c) => c[0])).toEqual([
+      'spotify:',
+      'ms-settings:network-status',
+    ]);
+
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 14)');
+    const phone = await createTauriPlatform();
+    mocks.openUrl.mockClear();
+    await phone.app.openUrl('spotify:');
+    await phone.app.openUrl('tel:+491701234567');
+    expect(mocks.openUrl.mock.calls.map((c) => c[0])).toEqual(['tel:+491701234567']);
+  });
 });

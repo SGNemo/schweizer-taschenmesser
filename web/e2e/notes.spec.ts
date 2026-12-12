@@ -326,6 +326,28 @@ test.describe('notebook (links, search, export, import, to-do)', () => {
     expect(readFileSync(path, 'utf8')).toContain('# Exportseite\n\nInhalt zum Mitnehmen');
   });
 
+  test('the PDF view prints from a sandboxed frame that runs no script', async ({ page }) => {
+    const logs: string[] = [];
+    page.on('console', (m) => logs.push(m.text()));
+    await enable(page, 'notes');
+    await ready(page, '/notes');
+    await addPage(page, 'Druckseite', 'Inhalt zum Drucken');
+    await page.getByTestId('notes-export').click();
+    await page
+      .getByRole('dialog', { name: 'Exportieren' })
+      .getByRole('button', { name: 'PDF (Druckansicht)' })
+      .click();
+    const frame = page.locator('iframe[aria-hidden="true"][sandbox]');
+    await expect(frame).toHaveAttribute('sandbox', 'allow-same-origin allow-modals');
+    await expect(frame).toHaveAttribute('srcdoc', /Content-Security-Policy/);
+    await expect(
+      page.frameLocator('iframe[sandbox]').getByText('Inhalt zum Drucken'),
+    ).toBeAttached();
+    // the browser says so when a sandbox swallows print(): it must not have
+    await page.waitForTimeout(500);
+    expect(logs.join('\n')).not.toMatch(/Ignored call to 'print\(\)'/);
+  });
+
   test('import takes several files and a folder (folder = notebook), duplicates are skipped', async ({
     page,
   }, info) => {

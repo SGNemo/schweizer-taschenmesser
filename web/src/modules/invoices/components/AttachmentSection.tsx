@@ -3,7 +3,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { getBlob } from '@/core/blobs';
 import { getPlatform } from '@/core/platform';
 import { Button, FileField } from '@/ui';
-import { ATTACHMENT_ACCEPT, attachmentKey, isAttachable, MAX_ATTACHMENT_BYTES } from '../pay';
+import {
+  asPdf,
+  ATTACHMENT_ACCEPT,
+  attachmentKey,
+  isAttachable,
+  MAX_ATTACHMENT_BYTES,
+} from '../pay';
 import type { Invoice } from '../schema';
 import styles from '../routes/invoices.module.css';
 import { tInvoices } from '@/strings.invoices';
@@ -52,6 +58,14 @@ export function AttachmentSection({
         ? meta
         : undefined;
 
+  /** „Öffnen“: the bytes as a PDF in a new tab, whatever type the blob carries (`asPdf`). */
+  function openPdf() {
+    if (!blob) return;
+    const pdfUrl = URL.createObjectURL(asPdf(blob));
+    window.open(pdfUrl, '_blank', 'noopener');
+    setTimeout(() => URL.revokeObjectURL(pdfUrl), 60_000);
+  }
+
   function pick(files: FileList) {
     const file = files[0];
     if (!file) return;
@@ -74,7 +88,7 @@ export function AttachmentSection({
           {url ? (
             <div className={styles.attachActions}>
               {shown.mime === 'application/pdf' ? (
-                <Button variant="ghost" onClick={() => window.open(url, '_blank', 'noopener')}>
+                <Button variant="ghost" onClick={openPdf}>
                   {e.open}
                 </Button>
               ) : null}

@@ -36,3 +36,11 @@ export const attachmentKey = (invoiceId: string): string => `invoices:${invoiceI
 export const ATTACHMENT_ACCEPT = 'application/pdf,image/*';
 export const isAttachable = (mime: string): boolean =>
   mime === 'application/pdf' || mime.startsWith('image/');
+
+/**
+ * The file as the browser will open it: always a PDF. The stored note's type says "PDF", but the bytes in the
+ * blob store are what opens in the app's origin; packed as `application/pdf` they go to the PDF viewer, never
+ * to the HTML or SVG renderer, whatever they really are.
+ */
+export const asPdf = (blob: Blob): Blob =>
+  blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
