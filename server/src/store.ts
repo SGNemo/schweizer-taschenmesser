@@ -92,13 +92,13 @@ export interface Store {
   vapid(): { publicKey: string; privateKey: string } | null;
   setVapid(keys: { publicKey: string; privateKey: string }): void;
   /**
-   * Stores a subscription for `owner` (one per sync token). When the owner then holds more than
-   * `keep`, the ones unused the longest are dropped with their schedules; returns their endpoints.
+   * Stores a subscription for `owner`. When the owner then holds more than `keep`, the ones unused
+   * the longest are dropped with their schedules.
    */
   upsertSubscription(
     sub: PushSubscriptionRecord,
-    owner?: { id: string; at: number; keep: number },
-  ): string[];
+    owner: { id: string; at: number; keep: number },
+  ): void;
   getSubscription(endpoint: string): PushSubscriptionRecord | undefined;
   /** Also drops the subscription's schedule. */
   removeSubscription(endpoint: string): void;
@@ -280,7 +280,7 @@ export function openStore(path: string): Store {
     `INSERT INTO push_subscription (endpoint, p256dh, auth, owner, used_at)
      VALUES (@endpoint, @p256dh, @auth, @owner, @at)
      ON CONFLICT (endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth,
-       owner = COALESCE(excluded.owner, owner), used_at = COALESCE(excluded.used_at, used_at)`,
+       owner = excluded.owner, used_at = excluded.used_at`,
   );
   const touchSub = db.prepare('UPDATE push_subscription SET used_at = ? WHERE endpoint = ?');
   const surplusSubs = db.prepare<[string, number], { endpoint: string }>(
@@ -325,12 +325,9 @@ export function openStore(path: string): Store {
     delSub.run(endpoint);
   });
   const upsertSubTx = db.transaction(
-    (sub: PushSubscriptionRecord, owner?: { id: string; at: number; keep: number }) => {
-      upsertSub.run({ ...sub, owner: owner?.id ?? null, at: owner?.at ?? null });
-      if (!owner) return [];
-      const dropped = surplusSubs.all(owner.id, Math.max(1, owner.keep)).map((r) => r.endpoint);
-      for (const endpoint of dropped) removeSubTx(endpoint);
-      return dropped;
+    (sub: PushSubscriptionRecord, owner: { id: string; at: number; keep: number }) => {
+      upsertSub.run({ ...sub, owner: owner.id, at: owner.at });
+      for (const { endpoint } of surplusSubs.all(owner.id, owner.keep)) removeSubTx(endpoint);
     },
   );
 
@@ -364,7 +361,7 @@ export function openStore(path: string): Store {
         setMeta.run('vapid.private', keys.privateKey);
       })();
     },
-    upsertSubscription: (sub, owner) => upsertSubTx(sub, owner),
+    upsertSubscription: (sub, owner) => void upsertSubTx(sub, owner),
     getSubscription: (endpoint) => getSub.get(endpoint),
     removeSubscription: (endpoint) => void removeSubTx(endpoint),
     replaceSchedule: (endpoint, items, at) => replaceTx(endpoint, items, at),

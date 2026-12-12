@@ -28,7 +28,8 @@ describe('store persistence', () => {
         auth: 'A'.repeat(10),
       };
       // Rows without an owner do not count against anybody's allowance.
-      expect(store.upsertSubscription(sub, { id: 'token:x', at: 1, keep: 1 })).toEqual([]);
+      store.upsertSubscription(sub, { id: 'admin', at: 1, keep: 1 });
+      expect(store.getSubscription(sub.endpoint)).toBeDefined();
       expect(store.getSubscription('https://push.example.test/old')).toBeDefined();
       store.close();
       openStore(path).close(); // a second start finds the columns in place

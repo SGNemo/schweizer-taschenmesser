@@ -142,7 +142,7 @@ export function createPushService(opts: {
 }): PushService {
   const { store, sender } = opts;
   const now = opts.now ?? Date.now;
-  const concurrency = Math.max(1, opts.concurrency ?? SEND_CONCURRENCY);
+  const concurrency = opts.concurrency ?? SEND_CONCURRENCY;
   const budgetMs = opts.budgetMs ?? TICK_BUDGET_MS;
   let timer: NodeJS.Timeout | undefined;
   let running = false;
@@ -182,7 +182,12 @@ export function createPushService(opts: {
           if (now() >= deadline) return;
         }
       };
-      await Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, worker));
+      // allSettled: a store error in one worker must not end the tick while others still send.
+      const results = await Promise.allSettled(
+        Array.from({ length: Math.min(concurrency, queue.length) }, worker),
+      );
+      const failed = results.find((r) => r.status === 'rejected');
+      if (failed) throw failed.reason;
       return delivered;
     } finally {
       running = false;

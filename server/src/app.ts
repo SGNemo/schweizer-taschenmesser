@@ -106,8 +106,8 @@ export interface AppOptions {
 export const MAX_OPS_PER_PUSH = 5000;
 export const MAX_PULL_LIMIT = 5000;
 export const MAX_SCHEDULE_ITEMS = 500;
-/** Push subscriptions per sync token; past it the one unused the longest is dropped. */
-export const MAX_SUBSCRIPTIONS_PER_TOKEN = 20;
+/** Push subscriptions per device token (shared tokens together); past it the one unused the longest is dropped. */
+export const MAX_SUBSCRIPTIONS_PER_OWNER = 20;
 /** UTF-8 bytes of one op's JSON value (as stored), not UTF-16 characters. */
 export const MAX_VALUE_BYTES = 1_000_000;
 
@@ -454,14 +454,11 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   }
 
   /**
-   * Whose subscription this is, for the per-token cap: a device token counts per device (stable
-   * across token rotation), a shared token per token (stored as a short SHA-256 prefix only).
+   * Whose subscription this is, for the cap: a device token counts per device (stable across token
+   * rotation); the shared tokens count together, so nothing derived from them is stored.
    */
-  const subscriptionOwner = (req: FastifyRequest): string => {
-    if (req.auth?.role === 'device') return `device:${req.auth.deviceId}`;
-    const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1] ?? '';
-    return `token:${hashToken(token).slice(0, 16)}`;
-  };
+  const subscriptionOwner = (req: FastifyRequest): string =>
+    req.auth?.role === 'device' ? `device:${req.auth.deviceId}` : 'admin';
 
   app.put('/v1/push/subscription', { schema: { body: subscriptionBody } }, async (req, reply) => {
     const { endpoint, keys } = req.body as {
@@ -471,7 +468,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     if (await endpointBlocked(endpoint)) return reply.code(400).send({ error: 'blocked-endpoint' });
     store.upsertSubscription(
       { endpoint, p256dh: keys.p256dh, auth: keys.auth },
-      { id: subscriptionOwner(req), at: clock(), keep: MAX_SUBSCRIPTIONS_PER_TOKEN },
+      { id: subscriptionOwner(req), at: clock(), keep: MAX_SUBSCRIPTIONS_PER_OWNER },
     );
     return { ok: true };
   });

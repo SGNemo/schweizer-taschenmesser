@@ -11,7 +11,7 @@ import {
   requestOptions,
   type PushSender,
 } from '../src/push.js';
-import { MAX_SUBSCRIPTIONS_PER_TOKEN } from '../src/app.js';
+import { MAX_SUBSCRIPTIONS_PER_OWNER } from '../src/app.js';
 import { openStore, type Store } from '../src/store.js';
 import { auth, setup } from './helpers.js';
 
@@ -354,8 +354,8 @@ describe('push service with several subscriptions', () => {
     mem = openStore(':memory:');
     delivered = [];
     failFor = new Map();
-    mem.upsertSubscription({ endpoint: A, ...keys });
-    mem.upsertSubscription({ endpoint: B, ...keys });
+    mem.upsertSubscription({ endpoint: A, ...keys }, { id: 'admin', at: 1, keep: 20 });
+    mem.upsertSubscription({ endpoint: B, ...keys }, { id: 'admin', at: 2, keep: 20 });
   });
   afterEach(() => mem.close());
 
@@ -443,7 +443,7 @@ describe('push service with several subscriptions', () => {
 });
 
 describe('push subscriptions per token', () => {
-  it(`keeps at most ${MAX_SUBSCRIPTIONS_PER_TOKEN} per token and drops the one unused the longest`, async () => {
+  it(`keeps at most ${MAX_SUBSCRIPTIONS_PER_OWNER} per owner and drops the one unused the longest`, async () => {
     let clock = 1_000;
     const own = await setup({ pushSender: sender, proxy: publicDns, clock: () => clock });
     const at = (i: number) => `https://push.example.test/send/n${i}`;
@@ -454,7 +454,7 @@ describe('push subscriptions per token', () => {
         headers,
         payload: { endpoint: at(i), keys: subscription.keys },
       });
-    for (let i = 0; i < MAX_SUBSCRIPTIONS_PER_TOKEN; i++) {
+    for (let i = 0; i < MAX_SUBSCRIPTIONS_PER_OWNER; i++) {
       clock++;
       expect((await subscribeAs(i)).statusCode).toBe(200);
     }
@@ -467,10 +467,10 @@ describe('push subscriptions per token', () => {
       payload: { endpoint: at(0), items: [{ key: 'k', at: 1, payload: 'x' }] },
     });
     clock++;
-    expect((await subscribeAs(MAX_SUBSCRIPTIONS_PER_TOKEN)).statusCode).toBe(200);
+    expect((await subscribeAs(MAX_SUBSCRIPTIONS_PER_OWNER)).statusCode).toBe(200);
     expect(own.store.getSubscription(at(0))).toBeDefined();
     expect(own.store.getSubscription(at(1))).toBeUndefined(); // the one unused the longest
-    expect(own.store.getSubscription(at(MAX_SUBSCRIPTIONS_PER_TOKEN))).toBeDefined();
+    expect(own.store.getSubscription(at(MAX_SUBSCRIPTIONS_PER_OWNER))).toBeDefined();
 
     // Another token has its own allowance.
     const created = await own.app.inject({
