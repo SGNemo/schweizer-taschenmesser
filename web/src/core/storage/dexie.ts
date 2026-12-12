@@ -127,6 +127,10 @@ export class DexieStorageAdapter implements StorageAdapter {
     });
   }
 
+  async releaseQuarantine(): Promise<void> {
+    await this.outbox().where('queuedAt').equals(QUARANTINED_AT).modify({ queuedAt: now() });
+  }
+
   quarantinedCount(): Promise<number> {
     return this.outbox().where('queuedAt').equals(QUARANTINED_AT).count();
   }

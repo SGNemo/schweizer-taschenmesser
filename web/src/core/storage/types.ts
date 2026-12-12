@@ -41,6 +41,8 @@ export interface StorageAdapter {
   quarantine(entries: OutboxEntry[]): Promise<void>;
   /** Records set aside by `quarantine` and not written since. */
   quarantinedCount(): Promise<number>;
+  /** Queues every set-aside record again (once per app start: a store's limit may have been raised). */
+  releaseQuarantine(): Promise<void>;
   /** Merges remote ops (greatest HLC per field wins). `markDirty` queues touched records for pushing. */
   applyRemote(
     ops: FieldOp[],

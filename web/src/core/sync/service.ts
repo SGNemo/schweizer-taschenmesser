@@ -533,7 +533,10 @@ export function startSync(deps: SyncServiceDeps = defaultDeps()): () => void {
     if (document.visibilityState === 'visible') tick(true);
   };
 
-  void restoreSyncStatus(deps)
+  // Records set aside last time get one more try per start: the store's limit may have been raised.
+  void deps.storage
+    .releaseQuarantine()
+    .then(() => restoreSyncStatus(deps))
     .then(() => tick(true))
     .catch(ignoreClosedDatabase);
   const interval = setInterval(() => tick(), INTERVAL_MS);

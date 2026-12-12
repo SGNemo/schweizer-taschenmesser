@@ -7,6 +7,7 @@ import { formatDateTime } from '@/core/time/dates';
 import { now, toDateString, today } from '@/core/time/now';
 import { t } from '@/strings';
 import { tLanSync } from '@/strings.lanSync';
+import { tSync } from '@/strings.sync';
 import { Button, Dialog } from '@/ui';
 import { Actions, Facts, StateBanner } from './ConnectParts';
 import { SwitchToLanDialog } from './SwitchToLanDialog';
@@ -109,6 +110,11 @@ export function LanClientSection({ tinted = true }: { tinted?: boolean }) {
             : []),
         ]}
       />
+      {sync.quarantined > 0 ? (
+        <p className={styles.muted} data-testid="sync-quarantined">
+          {tSync.quarantined(sync.quarantined)}
+        </p>
+      ) : null}
       {longWithoutPc(sync.phase, sync.error, sync.lastSyncAt) ? (
         <p className={styles.muted} data-testid="lan-long-no-pc">
           {l.longNoPc}
@@ -180,7 +186,8 @@ function clientBanner(
     // the same cases the badge does not call "waiting": each with its next step
     if (error === 'clock')
       return { title: pc ? l.clockOffPc : l.clockOff, line: l.clockLine, tone: 'attention' };
-    if (error === 'server')
+    // `refused`: the PC takes none of this phone's changes (versions apart) – the same next step
+    if (error === 'server' || error === 'refused')
       return { title: l.pcUnexpected, line: l.pcUnexpectedLine, tone: 'attention' };
     // not reachable is the normal state away from home: neutral, with the one helpful question
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;

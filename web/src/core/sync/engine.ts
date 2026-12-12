@@ -192,14 +192,19 @@ const recordKey = (r: { collection: string; id: string }) => `${r.collection}\u0
  * Pushes the outbox. A record the store refuses for good (an op over its limits: a value too large,
  * an id too long) would otherwise fail the whole request on every run and hold back everything queued
  * after it. Such a record is set aside (`quarantine`, until it is written again) and the rest goes on:
- *  - Checked before sending, against `core/sync/limits.ts` and the transport's value bound. The
- *    record's fields within the limits still go up; a deleted record needs nothing but its tombstone,
- *    so once that went up it is done.
+ *  - Checked before sending, against `core/sync/limits.ts` and the transport's value bound. A record
+ *    is held back whole (another device must not get a new record without a field it needs) – except
+ *    a deleted one: it needs nothing but its tombstone, so its fields within the limits go up and it
+ *    is done (a later restore elsewhere meets this device's unsent value only when it is edited).
  *  - A refusal the check did not foresee (`refused`: a server or proxy with lower limits) halves the
- *    request's records until the refused one stands alone. Ops sent twice on the way are ignored by
- *    the store (not greater), so nothing is duplicated. Only a refusal that names the value, or one
- *    beside records that went through, is the record's: when the store took nothing at all (a filter
- *    in front of it, an older server) the push fails as `refused` and nothing is set aside.
+ *    request's records until the refused one stands alone (a deleted one then tries its tombstone
+ *    alone). Ops sent twice on the way are ignored by the store (not greater), so nothing is
+ *    duplicated. Only a refusal that names the value, or one beside a request that went through, is
+ *    the record's: when the store took nothing at all (a filter in front of it, an older server) the
+ *    push fails as `refused` and nothing is set aside. A hub that took some slices of a request and
+ *    refused a later one counts as having taken nothing: the conservative side.
+ *  - Set-aside records are queued again at every app start (`releaseQuarantine`), so a limit raised
+ *    meanwhile lets them through.
  */
 async function pushAll(deps: EngineDeps, result: SyncResult): Promise<void> {
   const { storage, adapter, key } = deps;
@@ -208,25 +213,43 @@ async function pushAll(deps: EngineDeps, result: SyncResult): Promise<void> {
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const batch = await storage.readOutbox(records);
     if (batch.entries.length === 0) return;
-    const tombstones = new Set(
+    const deleted = new Set(
       batch.ops
         .filter((op) => op.field === 'deletedAt' && typeof op.value === 'number')
         .map(recordKey),
     );
     // Encrypted first: the limits and the request size apply to what is sent.
     const ops = key ? await encryptOps(key, batch.ops) : batch.ops;
+    /** The tombstone op (as sent) of each deleted record that fits the limits. */
+    const tombstones = new Map(
+      ops
+        .filter(
+          (op) =>
+            op.field === 'deletedAt' &&
+            deleted.has(recordKey(op)) &&
+            opWithinLimits(op, adapter.maxValueLength),
+        )
+        .map((op) => [recordKey(op), op]),
+    );
     const setAside = new Set<OutboxEntry>();
     const sendable: PendingRecord[] = [];
     for (const record of groupByRecord(batch.entries, ops)) {
       const fits = record.ops.filter((op) => opWithinLimits(op, adapter.maxValueLength));
-      if (fits.length > 0) sendable.push({ entry: record.entry, ops: fits });
-      if (fits.length === record.ops.length) continue;
-      const deleted =
-        tombstones.has(recordKey(record.entry)) && fits.some((op) => op.field === 'deletedAt');
-      if (!deleted) setAside.add(record.entry);
+      if (fits.length === record.ops.length) sendable.push(record);
+      else if (tombstones.has(recordKey(record.entry)))
+        sendable.push({ entry: record.entry, ops: fits });
+      else setAside.add(record.entry);
     }
+    const refused: Refusal[] = [];
+    await pushRecords(deps, result, sendable, refused, run);
     const refusals: Refusal[] = [];
-    await pushRecords(deps, result, sendable, refusals, run);
+    for (const r of refused) {
+      const tombstone = tombstones.get(recordKey(r.entry));
+      const left: Refusal[] = [];
+      if (tombstone)
+        await pushRecords(deps, result, [{ entry: r.entry, ops: [tombstone] }], left, run);
+      if (!tombstone || left.length > 0) refusals.push(r);
+    }
     if (refusals.length > 0) {
       if (!run.accepted && !refusals.every((r) => VALUE_REFUSALS.has(r.reason)))
         throw new SyncError('refused', refusals[0]!.reason);

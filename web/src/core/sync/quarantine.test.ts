@@ -99,7 +99,7 @@ describe('shared store limits', () => {
 });
 
 describe('a record the server refuses does not block the rest', () => {
-  it('an oversized record is set aside before sending, its other fields go up; shrinking sends it', async () => {
+  it('an oversized record is set aside whole before sending; shrinking it sends it', async () => {
     const a = dev();
     await a.repo.create({ title: 'before', done: false });
     const big = await a.repo.create({ title: 'big', done: false, note: 'n'.repeat(1_000_000) });
@@ -107,9 +107,8 @@ describe('a record the server refuses does not block the rest', () => {
 
     const first = await runSync({ storage: a.storage, adapter: server.adapter() });
     expect(first).toMatchObject({ pushed: 2, quarantined: 1 });
-    // the fields within the limits went up, the note did not
-    expect(serverTitles()).toEqual(['after', 'before', 'big']);
-    expect(server.dump().some((o) => o.id === big.id && o.field === 'note')).toBe(false);
+    // nothing of it went up: another device must not get the record without its note
+    expect(serverTitles()).toEqual(['after', 'before']);
     expect(server.refusedPushes).toBe(0); // checked before sending
     expect(await a.storage.pendingCount()).toBe(0);
     expect(await a.storage.quarantinedCount()).toBe(1);
@@ -132,10 +131,12 @@ describe('a record the server refuses does not block the rest', () => {
   it('deleting an oversized record sends the delete and sets nothing aside', async () => {
     const a = dev();
     const b = dev();
-    const big = await a.repo.create({ title: 'big', done: false, note: 'n'.repeat(1_000_000) });
+    const big = await a.repo.create({ title: 'big', done: false, note: 'short' });
     await runSync({ storage: a.storage, adapter: server.adapter() });
     await runSync({ storage: b.storage, adapter: server.adapter() });
     expect((await b.repo.get(big.id))?.title).toBe('big');
+    await a.repo.update(big.id, { note: 'n'.repeat(1_000_000) });
+    await runSync({ storage: a.storage, adapter: server.adapter() });
     expect(await a.storage.quarantinedCount()).toBe(1);
 
     await a.repo.remove(big.id);
@@ -144,7 +145,8 @@ describe('a record the server refuses does not block the rest', () => {
     expect(await a.storage.quarantinedCount()).toBe(0);
     expect(await a.storage.pendingCount()).toBe(0);
     await runSync({ storage: b.storage, adapter: server.adapter() });
-    expect((await b.repo.get(big.id))?.deletedAt).not.toBeNull();
+    const onB = await b.db.table<{ deletedAt: number | null }, string>('example_entry').get(big.id);
+    expect(typeof onB?.deletedAt).toBe('number');
   });
 
   it('a refusal the check did not foresee is narrowed down to the record by halving', async () => {
@@ -162,6 +164,43 @@ describe('a record the server refuses does not block the rest', () => {
     expect(server.refusedPushes).toBeLessThanOrEqual(5); // log2 of the batch, not one per record
     expect(await a.storage.pendingCount()).toBe(0);
     expect(await a.storage.quarantinedCount()).toBe(1);
+  });
+
+  it('a deleted record the server refuses still sends its tombstone alone', async () => {
+    const a = dev();
+    const b = dev();
+    const r = await a.repo.create({ title: 'x', done: false, note: 'short' });
+    await runSync({ storage: a.storage, adapter: server.adapter() });
+    await runSync({ storage: b.storage, adapter: server.adapter() });
+    // a lower limit the client does not know; then the record grows and is deleted
+    server.maxValueChars = 2_000;
+    await a.repo.update(r.id, { note: 'n'.repeat(5_000) });
+    await a.repo.remove(r.id);
+    await a.repo.create({ title: 'other', done: false });
+    const result = await runSync({ storage: a.storage, adapter: server.adapter() });
+    expect(result).toMatchObject({ pushed: 2, quarantined: 0 });
+    await runSync({ storage: b.storage, adapter: server.adapter() });
+    const onB = await b.db
+      .table<{ deletedAt: number | null; note?: string }, string>('example_entry')
+      .get(r.id);
+    expect(typeof onB?.deletedAt).toBe('number');
+    // only the tombstone went up: the oversized note stayed on A
+    expect(onB?.note).toBe('short');
+  });
+
+  it('set-aside records get one more try per app start (a raised limit lets them through)', async () => {
+    const a = dev();
+    server.maxValueChars = 2_000;
+    await a.repo.create({ title: 'big', done: false, note: 'n'.repeat(5_000) });
+    await a.repo.create({ title: 'small', done: false });
+    await runSync({ storage: a.storage, adapter: server.adapter() });
+    expect(await a.storage.quarantinedCount()).toBe(1);
+    server.maxValueChars = 1_000_000; // the admin raised the proxy limit
+    await a.storage.releaseQuarantine();
+    expect(await a.storage.quarantinedCount()).toBe(0);
+    expect(await a.storage.pendingCount()).toBe(1);
+    await runSync({ storage: a.storage, adapter: server.adapter() });
+    expect(serverTitles()).toEqual(['big', 'small']);
   });
 
   it('a refusal beside records that went through belongs to the record', async () => {
