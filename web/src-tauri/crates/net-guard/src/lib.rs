@@ -95,10 +95,7 @@ pub fn is_this_device(ip: IpAddr) -> bool {
 
 /// Host (lower case, IPv6 in brackets, no trailing dot) and port of `url`, the key of a grant.
 pub fn endpoint(url: &Url) -> Option<(String, u16)> {
-    let host = url
-        .host_str()?
-        .trim_end_matches('.')
-        .to_ascii_lowercase();
+    let host = url.host_str()?.trim_end_matches('.').to_ascii_lowercase();
     let port = url.port_or_known_default()?;
     (!host.is_empty()).then_some((host, port))
 }
@@ -220,9 +217,7 @@ impl GuardResolver {
         let local_name = is_localhost(name);
         let kept: Vec<_> = addrs
             .into_iter()
-            .filter(|a| {
-                is_public_ip(a.ip()) || (allowed && local_name == is_this_device(a.ip()))
-            })
+            .filter(|a| is_public_ip(a.ip()) || (allowed && local_name == is_this_device(a.ip())))
             .collect();
         if kept.is_empty() {
             Err(Refused::Blocked)
@@ -399,7 +394,10 @@ mod tests {
         let public: SocketAddr = "93.184.216.34:0".parse().unwrap();
         let g = Arc::new(Grants::new());
         let r = GuardResolver::new(g.clone());
-        assert_eq!(r.keep("rebind.example", vec![local, lan]), Err(Refused::Blocked));
+        assert_eq!(
+            r.keep("rebind.example", vec![local, lan]),
+            Err(Refused::Blocked)
+        );
         assert_eq!(r.keep("mixed.example", vec![lan, public]), Ok(vec![public]));
         g.add("nas.local", 8787);
         assert_eq!(r.keep("nas.local.", vec![lan]), Ok(vec![lan]));
@@ -407,7 +405,11 @@ mod tests {
         let unspecified: SocketAddr = "0.0.0.0:0".parse().unwrap();
         let mapped: SocketAddr = "[::ffff:127.0.0.1]:0".parse().unwrap();
         for own in [local, unspecified, mapped] {
-            assert_eq!(r.keep("nas.local", vec![own]), Err(Refused::Blocked), "{own}");
+            assert_eq!(
+                r.keep("nas.local", vec![own]),
+                Err(Refused::Blocked),
+                "{own}"
+            );
         }
         g.add("localhost", 1234);
         assert_eq!(r.keep("localhost", vec![local]), Ok(vec![local]));
@@ -420,7 +422,8 @@ mod tests {
     #[test]
     fn zero_redirects_hand_the_redirect_back() {
         let port = serve(|_| {
-            "HTTP/1.1 302 Found\r\nLocation: https://example.org/next\r\nContent-Length: 0\r\n\r\n".into()
+            "HTTP/1.1 302 Found\r\nLocation: https://example.org/next\r\nContent-Length: 0\r\n\r\n"
+                .into()
         });
         let g = Arc::new(Grants::new());
         g.add("127.0.0.1", port);
