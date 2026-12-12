@@ -85,10 +85,10 @@ describe('SelfHostedAdapter maps a refused clock', () => {
       code: 'refused',
       message: 'value-too-large',
     });
-    // a proxy's own 413 page is no JSON: still about size, so the record alone is at fault
+    // a proxy's own 413 page is no JSON: about the request body, not a value
     await expect(adapter('<html>too large</html>', 413).push([])).rejects.toMatchObject({
       code: 'refused',
-      message: 'value-too-large',
+      message: 'body-too-large',
     });
     await expect(adapter('<html>bad</html>', 400).push([])).rejects.toMatchObject({
       code: 'refused',

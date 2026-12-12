@@ -272,6 +272,39 @@ describe('a record the server refuses does not block the rest', () => {
     expect(await a.storage.pendingCount()).toBe(3);
   });
 
+  it('a proxy refusing one large record alone sets it aside without an error', async () => {
+    const a = dev();
+    const base = server.adapter();
+    // nginx's default 1 MB, scaled down: 413 without our JSON for bodies over 100 000 chars
+    const adapter: SyncAdapter = {
+      ...base,
+      push: async (ops) => {
+        if (JSON.stringify(ops).length > 100_000) throw new SyncError('refused', 'body-too-large');
+        return base.push(ops);
+      },
+    };
+    await a.repo.create({ title: 'big', done: false, note: 'n'.repeat(120_000) });
+    const result = await runSync({ storage: a.storage, adapter });
+    expect(result).toMatchObject({ pushed: 0, quarantined: 1 });
+    expect(await a.storage.pendingCount()).toBe(0);
+  });
+
+  it('a proxy refusing every request, small ones too, fails the push and sets nothing aside', async () => {
+    const a = dev();
+    const adapter: SyncAdapter = {
+      ...server.adapter(),
+      push: async () => {
+        throw new SyncError('refused', 'body-too-large');
+      },
+    };
+    for (const title of ['a', 'b']) await a.repo.create({ title, done: false });
+    await expect(runSync({ storage: a.storage, adapter })).rejects.toMatchObject({
+      code: 'refused',
+    });
+    expect(await a.storage.quarantinedCount()).toBe(0);
+    expect(await a.storage.pendingCount()).toBe(2);
+  });
+
   it('with encryption the limit applies to the ciphertext that is sent', async () => {
     const a = dev();
     const key = await deriveKey('a long passphrase', newSalt(), 1_000);

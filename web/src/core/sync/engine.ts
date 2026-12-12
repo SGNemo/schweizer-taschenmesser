@@ -186,12 +186,24 @@ export interface PendingRecord {
 
 interface Refusal {
   entry: OutboxEntry;
-  /** What the store said (`value-too-large`, `HTTP 400` …). */
+  /** What the store said (`value-too-large`, `body-too-large`, `HTTP 400` …). */
   reason: string;
+  /** The refused record's size as sent. */
+  bytes: number;
 }
 
-/** Refusals that name the op's value: the record alone is at fault, whatever else went through. */
-const VALUE_REFUSALS = new Set(['value-too-large']);
+/**
+ * A request body this large is no proxy's honest limit (nginx's default is 1 MB): a `body-too-large`
+ * for a record above it is the record's size, below it a proxy or filter that refuses everything.
+ */
+const BODY_LIMIT_FLOOR = 64 * 1024;
+
+/** The refusal is about the record itself, whatever else went through. */
+const recordAtFault = (r: Refusal): boolean =>
+  r.reason === 'value-too-large' || (r.reason === 'body-too-large' && r.bytes > BODY_LIMIT_FLOOR);
+
+const recordBytes = (record: PendingRecord): number =>
+  record.ops.reduce((sum, op) => sum + opBytes(op), 0);
 
 const recordKey = (r: { collection: string; id: string }) => `${r.collection}\u0000${r.id}`;
 
@@ -206,17 +218,20 @@ const recordKey = (r: { collection: string; id: string }) => `${r.collection}\u0
  *  - A refusal the check did not foresee (`refused`: a server or proxy with lower limits) halves the
  *    request's records until the refused one stands alone (a deleted one then tries its tombstone
  *    alone). Ops sent twice on the way are ignored by the store (not greater), so nothing is
- *    duplicated. Only a refusal that names the value, or one beside a request that went through, is
- *    the record's: when the store took nothing at all (a filter in front of it, an older server) the
- *    push fails as `refused` and nothing is set aside. A hub that took some slices of a request and
- *    refused a later one counts as having taken nothing: the conservative side.
+ *    duplicated. Only a refusal about the record (`value-too-large`, or a body over a proxy's size
+ *    limit from a record above `BODY_LIMIT_FLOOR`) or one beside a request that went through is the
+ *    record's: when the store took nothing at all (a filter in front of it, an older server, a proxy
+ *    with an absurd limit) the push fails as `refused` and nothing is set aside. A hub that took some
+ *    slices of a request and refused a later one counts as having taken nothing: the conservative side.
  *  - Set-aside records get one more try at every app start (`releaseQuarantine`, entries marked
- *    `retry`), so a limit raised meanwhile lets them through; refused again, they go back aside
- *    without an error, even from a store that now refuses everything (the next fresh write shows it).
+ *    `retry`), one request each, so a limit raised meanwhile lets them through; refused again, they
+ *    go back aside without an error, even from a store that now refuses everything (the next fresh
+ *    write shows it).
  *  - Known gaps, kept on purpose: a record too large for one request alone is split (`chunkOps`); if
  *    an early part goes through and a later one is refused, the store keeps the fields it got. A
- *    deleted record whose own tombstone breaks the limits (an id over 128, which neither `createRepo`
- *    nor a backup writes) keeps its outbox row, so trash and tombstone compaction wait for it.
+ *    record over a proxy's lower body limit is not split further, so it stays aside until it is
+ *    smaller. A deleted record whose own tombstone breaks the limits (an id over 128, which neither
+ *    `createRepo` nor a backup writes) keeps its outbox row, so trash and tombstone compaction wait.
  */
 async function pushAll(deps: EngineDeps, result: SyncResult): Promise<void> {
   const { storage, adapter, key } = deps;
@@ -253,7 +268,16 @@ async function pushAll(deps: EngineDeps, result: SyncResult): Promise<void> {
       else setAside.add(record.entry);
     }
     const refused: Refusal[] = [];
-    await pushRecords(deps, result, sendable, refused, run);
+    await pushRecords(
+      deps,
+      result,
+      sendable.filter((r) => !r.entry.retry),
+      refused,
+      run,
+    );
+    // A retry was refused before: alone per request, so it costs one upload, not a halving.
+    for (const record of sendable.filter((r) => r.entry.retry))
+      await pushRecords(deps, result, [record], refused, run);
     const refusals: Refusal[] = [];
     for (const r of refused) {
       const tombstone = tombstones.get(recordKey(r.entry));
@@ -266,7 +290,7 @@ async function pushAll(deps: EngineDeps, result: SyncResult): Promise<void> {
       // A record that was set aside before and is refused again on its retry goes back aside: it
       // is often alone in the outbox then, so "nothing went through" says nothing about the store.
       const fresh = refusals.filter((r) => !r.entry.retry);
-      if (fresh.length > 0 && !run.accepted && !fresh.every((r) => VALUE_REFUSALS.has(r.reason)))
+      if (fresh.length > 0 && !run.accepted && !fresh.every(recordAtFault))
         throw new SyncError('refused', fresh[0]!.reason);
       for (const r of refusals) setAside.add(r.entry);
     }
@@ -304,7 +328,7 @@ export function chunkRecords(records: PendingRecord[]): FieldOp[][] {
     bytes = 0;
   };
   for (const record of records) {
-    const size = record.ops.reduce((sum, op) => sum + opBytes(op), 0);
+    const size = recordBytes(record);
     if (record.ops.length > MAX_OPS_PER_REQUEST || size > MAX_BYTES_PER_REQUEST) {
       flush();
       chunks.push(...chunkOps(record.ops));
@@ -343,7 +367,11 @@ async function pushRecords(
   } catch (e) {
     if (!(e instanceof SyncError) || e.code !== 'refused') throw e;
     if (records.length === 1) {
-      refusals.push({ entry: records[0]!.entry, reason: e.message });
+      refusals.push({
+        entry: records[0]!.entry,
+        reason: e.message,
+        bytes: recordBytes(records[0]!),
+      });
       return;
     }
     const half = Math.ceil(records.length / 2);
