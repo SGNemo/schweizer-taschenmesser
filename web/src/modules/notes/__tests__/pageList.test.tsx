@@ -184,6 +184,26 @@ describe('PageList rows: right-click, long press and the Delete key', () => {
     await waitFor(() => expect(rowOf('Beta').querySelector('button')).toHaveFocus());
   });
 
+  it('in a long list (blocks) Delete keeps the focus when the next row moves into the previous block', async () => {
+    const pages = Array.from({ length: 41 }, (_, i) =>
+      page(`p${i}`, `Seite ${String(i).padStart(2, '0')}`),
+    );
+    const onDelete = vi.fn();
+    const { rerender } = render(<PageList {...props({ pages, sort: 'title', onDelete })} />);
+    // The last row of the first block of ten: after the delete its neighbour moves into that block (remounted).
+    (rowOf('Seite 09').querySelector('button') as HTMLElement).focus();
+    onDelete.mockImplementation(() =>
+      rerender(
+        <PageList
+          {...props({ pages: pages.filter((p) => p.id !== 'p9'), sort: 'title', onDelete })}
+        />,
+      ),
+    );
+    await userEvent.setup().keyboard('{Delete}');
+    expect(onDelete).toHaveBeenCalledOnce();
+    await waitFor(() => expect(rowOf('Seite 10').querySelector('button')).toHaveFocus());
+  });
+
   it('Delete with a modifier or while the ⋯ is open does nothing', async () => {
     const onDelete = vi.fn();
     render(<PageList {...props({ pages: [page('a', 'Alpha')], onDelete })} />);

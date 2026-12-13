@@ -171,7 +171,7 @@ describe('query micro-benchmarks', () => {
   it('plural formatting', async () => {
     const calls = 100_000;
     const ms = await time(() => {
-      for (let i = 0; i < calls; i++) plural(i, { one: '# Eintrag', other: '# Einträge' });
+      for (let i = 0; i < calls; i++) plural(i, { one: '# x', other: '# xs' });
     }, 3);
     save('plural', { calls, ms });
   });
