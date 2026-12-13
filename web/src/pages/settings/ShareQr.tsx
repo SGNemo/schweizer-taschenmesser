@@ -167,8 +167,7 @@ export function QrScanner({
       alive = false;
       release();
     };
-    // The camera starts once per opening; the callbacks only hand results upwards.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the camera starts once per opening; the callbacks only hand results upwards
   }, []);
 
   return (

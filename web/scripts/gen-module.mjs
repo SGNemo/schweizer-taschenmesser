@@ -63,6 +63,7 @@ const block = `
     },
     empty: 'Noch keine Einträge.',
     add: 'Eintrag anlegen',
+    open: ${q(`${name} öffnen`)},
     addPlaceholder: 'Neuer Eintrag …',
   },`;
 writeFileSync(stringsPath, strings.slice(0, end) + block + strings.slice(end));

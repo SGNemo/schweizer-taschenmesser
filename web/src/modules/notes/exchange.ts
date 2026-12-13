@@ -11,7 +11,7 @@ type Page = Pick<Note, 'title' | 'body'> & { id: string };
 /** File-name safe form of a title (no path characters, no trailing dots), at most 80 characters. */
 export function safeFileName(title: string, fallback = 'Notiz'): string {
   const clean = title
-    // eslint-disable-next-line no-control-regex
+    // eslint-disable-next-line no-control-regex -- control characters are not allowed in a file name
     .replace(/[\u0000-\u001f<>:"/\\|?*]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()

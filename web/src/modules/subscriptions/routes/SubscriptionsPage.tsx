@@ -149,7 +149,7 @@ export default function SubscriptionsPage() {
   const strayView = params.has('view') && view !== 'overview';
   useEffect(() => {
     if (strayView) setParam('view', undefined);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `setParam` builds the address from that render's params; runs once per stray `view`
   }, [strayView]);
   const rawSort = params.get('sort');
   const sort: SortKey = isSortKey(rawSort) ? rawSort : 'next';

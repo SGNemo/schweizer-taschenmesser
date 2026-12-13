@@ -1,5 +1,5 @@
 import { formatNumber, formatTimestamp } from '@/core/i18n/format';
-import type { GpuInfo, NetIface, RamModule, SystemInfo } from '@/core/platform/system';
+import type { GpuInfo, NetIface, RamModule } from '@/core/platform/system';
 import { formatCapacity } from './drives';
 
 const KB = 1024;
@@ -75,6 +75,3 @@ export function formatBoot(bootTimeSecs: number): string {
     minute: '2-digit',
   });
 }
-
-export const hasDedicatedGpu = (info: SystemInfo): boolean =>
-  info.gpus.some((g) => g.dedicatedBytes > 0);

@@ -204,7 +204,7 @@ export default function BookmarksPage() {
             },
           ]
         : [],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `filterTag` and `focusAfterLetGo` only use state setters and `thinking`
     [thinking, kept, planner],
   );
   const groups = useMemo(
@@ -257,7 +257,7 @@ export default function BookmarksPage() {
           ),
         };
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `filterTag` and `read` only use a state setter and `navigate`; a language switch remounts the app
     [shown, thinking, grouping, pinboard, prefs.sort, marks],
   );
   const sameTag = (a?: string, b?: string) => !!a && !!b && a.toLowerCase() === b.toLowerCase();

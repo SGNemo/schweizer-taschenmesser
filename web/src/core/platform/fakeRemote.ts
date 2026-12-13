@@ -213,7 +213,7 @@ export function createFakeRemoteParts() {
     text: async (session, text) => {
       // like the shell: checked whole first, then the session, the level and the lock
       const bytes = new TextEncoder().encode(text).length;
-      // eslint-disable-next-line no-control-regex
+      // eslint-disable-next-line no-control-regex -- the shell refuses control characters; the fake mirrors that
       if (bytes === 0 || bytes > 2048 || /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(text))
         throw new Error('bad-text');
       if (!live || live.session !== session) throw new Error('closed');

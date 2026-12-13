@@ -27,10 +27,6 @@ export const planFocusPath = (unitId: string): string => {
   return `/planner?${q.toString()}`;
 };
 
-/** The old focus screen's address (`/planner/focus/:item`, still registered: it redirects to `planFocusPath`). */
-export const oldFocusPath = (unitId: string): string =>
-  `/planner/focus/${encodeURIComponent(unitId)}`;
-
 /** Minutes of a round: the session's own length, at least 5, at most the longest round. */
 export const planFocusMinutes = (minutes: number): number =>
   Math.min(Math.max(5, Math.round(minutes)), MAX_SESSION_MS / 60_000);

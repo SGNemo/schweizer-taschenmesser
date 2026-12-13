@@ -44,8 +44,7 @@ export function useMouseLevel(view: RemoteView): MouseLevel {
     const kind = remoteSession.pad().kind;
     if (kind === 'not-granted' || kind === 'unavailable')
       void remoteSession.raise(lang, { again: true });
-    // only when the view opens
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the view opens; `lang` does not change while it is open (a switch remounts the app)
   }, []);
 
   // Being on the view asks for the level – a few times by itself at most, then a touch does

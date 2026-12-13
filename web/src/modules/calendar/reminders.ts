@@ -1,4 +1,4 @@
-import { datesInRange, firstOnOrAfter, nextOccurrence } from '@/core/recurrence/expand';
+import { firstOnOrAfter, nextOccurrence } from '@/core/recurrence/expand';
 import { toDateString, toEpoch } from '@/core/time/dates';
 import type { CalendarEvent } from './schema';
 
@@ -20,11 +20,6 @@ export interface Occurrence {
 }
 const occ = (date: string, time: string): Occurrence => ({ date, time, at: toEpoch(date, time) });
 const timeOf = (r: Pick<R, 'startTime'>) => r.startTime ?? REMINDER_DEFAULT_TIME;
-
-/** All occurrences on the dates within [from, to]. */
-export function occurrencesInRange(r: R, from: string, to: string): Occurrence[] {
-  return datesInRange(r.startDate, r.recurrence, from, to).map((d) => occ(d, timeOf(r)));
-}
 
 /** First occurrence at or after `nowMs`, or undefined when the reminder is over. */
 export function nextOccurrenceAt(r: R, nowMs: number): Occurrence | undefined {

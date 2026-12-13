@@ -38,8 +38,7 @@ export function useSavedTracks(np: NowPlayingHandle, ids: readonly string[]) {
     return () => {
       alive = false;
     };
-    // `map` is read for the unknown ids only; a new answer must not start another request for the same ids.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `map` is read for the unknown ids only; a new answer must not start another request for the same ids
   }, [available, source, ctx, key]);
 
   const toggle = useCallback(

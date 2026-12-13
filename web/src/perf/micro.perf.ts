@@ -62,8 +62,7 @@ describe('data micro-benchmarks', () => {
         amountMinor: 100 + (i % 977),
         date: `2026-${String(1 + (i % 12)).padStart(2, '0')}-${String(1 + (i % 28)).padStart(2, '0')}`,
       }));
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      rows[`${n} bookings`] = await time(() => balances(accounts, txs as any, '2026-12-31'), 1);
+      rows[`${n} bookings`] = await time(() => balances(accounts, txs, '2026-12-31'), 1);
     }
     save('balances', rows);
   });

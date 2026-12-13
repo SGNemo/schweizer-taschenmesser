@@ -69,8 +69,7 @@ function useLoad<T>(read: (() => Promise<T>) | undefined, key: string): Load<T> 
     return () => {
       alive = false;
     };
-    // `read` is rebuilt every render; the key (and a retry's round) says when to read again.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `read` is rebuilt every render; `roundKey` (a retry's round) says when to read again
   }, [roundKey]);
   return load && load.key === roundKey ? load.result : { state: 'loading' };
 }
