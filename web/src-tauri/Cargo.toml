@@ -156,5 +156,7 @@ windows = { version = "0.61", features = [
 codegen-units = 1
 lto = true
 opt-level = "s"
+# Kept on purpose (docs/decisions/distribution.md, 2026-12-14): jobs come back paused after a
+# restart instead of hanging in a half-unwound state.
 panic = "abort"
 strip = true
