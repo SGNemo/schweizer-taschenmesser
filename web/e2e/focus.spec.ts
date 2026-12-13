@@ -138,7 +138,7 @@ test.describe('Focus and attention aids', () => {
     await expect(plan).toContainText('Heute · 1 erledigt');
   });
 
-  test('old ToDos stand in „Heute“ calmly: „seit … fällig“, no red wording, and Neu planen (⋯ menu) spreads them out', async ({
+  test('old ToDos stand in „Heute“ calmly: „war am … fällig“, no red wording, and Neu planen (⋯ menu) spreads them out', async ({
     page,
   }) => {
     await addTodo(page, 'Alte Sache');
@@ -147,9 +147,11 @@ test.describe('Focus and attention aids', () => {
     await page.getByLabel('Fällig am').fill('2026-09-01');
     await page.getByRole('button', { name: 'Speichern' }).click();
 
-    // QA 8 H1: an overdue ToDo is today's matter: no „Wartet noch“ group, calm wording in days.
+    // QA 8 H1: an overdue ToDo is today's matter: no „Wartet noch“ group, calm wording that names the day
+    // (no daily growing count of days).
     await expect(page.locator('[data-group="overdue"]')).toHaveCount(0);
-    await expect(page.locator('[data-group="today"]')).toContainText(/seit \d+ Tagen fällig/);
+    await expect(page.locator('[data-group="today"]')).toContainText('war am 1. Sep. fällig');
+    await expect(page.locator('[data-group="today"]')).not.toContainText(/seit \d+ Tag/);
     await expect(page.getByText('Überfällig', { exact: false })).toHaveCount(0);
     // „Neu planen“ is an entry of the page's „⋯“ menu (planner off, an overdue ToDo exists).
     await page.getByRole('main').getByRole('button', { name: 'Weitere Optionen' }).click();
