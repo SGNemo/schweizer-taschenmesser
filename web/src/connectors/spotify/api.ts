@@ -1,4 +1,5 @@
 import { coverCandidates, pickCover } from '@/core/connectors/coverUrl';
+import { fetchWithTimeout } from '@/core/connectors/timeout';
 import { z } from 'zod';
 import {
   ConnectorError,
@@ -93,7 +94,7 @@ export async function call(
     const token = await ctx.accessToken(attempt > 0 ? { refresh: true } : undefined);
     let res: Response;
     try {
-      res = await ctx.fetch(url, {
+      res = await fetchWithTimeout(ctx.fetch, url, {
         method,
         headers: {
           authorization: `Bearer ${token}`,
@@ -102,6 +103,7 @@ export async function call(
         ...(json === undefined ? {} : { body: JSON.stringify(json) }),
       });
     } catch (e) {
+      if (e instanceof ConnectorError) throw e;
       throw new ConnectorError('network', ctx.redact(String(e)));
     }
     if (res.status === 401 && attempt === 0) continue;

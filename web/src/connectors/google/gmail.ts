@@ -4,7 +4,7 @@
  * (mark, archive, trash, drafts) needs `gmail.modify`, `send` needs `gmail.send`, each switched on
  * by the user; without them nothing here writes to the mailbox (M8, launch review 2026-11).
  */
-import { ConnectorError, type ConnectorContext } from '@/core/connectors/types';
+import type { ConnectorContext } from '@/core/connectors/types';
 import type {
   ListRequest,
   MailAttachment,
@@ -22,7 +22,7 @@ import { parseAddress, parseAddressList } from '@/core/mail/address';
 import { buildRaw } from '@/core/mail/compose';
 import { isPersonalMail } from '@/core/mail/heuristics';
 import { unsubscribeUrl } from '@/core/mail/unsubscribe';
-import { googleRequest, type GoogleResponse } from './http';
+import { googleRequestWithRefresh, type GoogleResponse } from './http';
 
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me';
 const PAGE = 25;
@@ -38,20 +38,12 @@ async function gmailCall(
     body?: unknown;
   },
 ): Promise<GoogleResponse> {
-  const call = () =>
-    googleRequest(ctx, {
-      method: req.method,
-      url: `${API}${req.path}`,
-      params: req.params,
-      body: req.body,
-    });
-  try {
-    return await call();
-  } catch (e) {
-    if (!(e instanceof ConnectorError) || e.code !== 'expired') throw e;
-    await ctx.accessToken({ refresh: true });
-    return await call();
-  }
+  return googleRequestWithRefresh(ctx, {
+    method: req.method,
+    url: `${API}${req.path}`,
+    params: req.params,
+    body: req.body,
+  });
 }
 
 const gmailGet = (

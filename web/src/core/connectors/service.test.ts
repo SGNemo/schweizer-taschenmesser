@@ -5,7 +5,7 @@ import { getPlatform, setPlatform, type PlatformService } from '@/core/platform'
 import { createWebPlatform } from '@/core/platform/web';
 import { setNow } from '@/core/time/now';
 import { externalRepo } from '@/modules/calendar/repo';
-import { forgetAccessToken } from './context';
+import { createContext, forgetAccessToken } from './context';
 import { challengeOf } from './oauth';
 import {
   connectOAuth,
@@ -314,6 +314,40 @@ describe('syncCalendars', () => {
     await saveClient('testco', { clientId: 'client-abc-123' });
     await connectOAuth(def, ['calendar']);
   }
+
+  it('runs one sync per connector at a time; a second request joins the running one', async () => {
+    await connected();
+    let release: () => void = () => {};
+    nextSync = () =>
+      new Promise<CalendarSyncResult>((resolve) => {
+        release = () => resolve({ events: [event('a', 'Zahnarzt')], removedIds: [], full: true });
+      });
+    const first = syncCalendars(def);
+    const second = syncCalendars(def);
+    await vi.waitFor(() => expect(syncCalls).toHaveLength(1));
+    release();
+    expect(await first).toEqual({ added: 1, updated: 0, removed: 0 });
+    expect(await second).toEqual({ added: 1, updated: 0, removed: 0 });
+    expect(syncCalls).toHaveLength(1);
+    // Once finished, the next request syncs again.
+    nextSync = () => ({ events: [], removedIds: [], full: false });
+    await syncCalendars(def);
+    expect(syncCalls).toHaveLength(2);
+  });
+
+  it('shares one token refresh between parallel callers of the same account', async () => {
+    await connected();
+    forgetAccessToken('testco');
+    tokenBodies.length = 0;
+    const a = createContext(def);
+    const b = createContext(def);
+    const tokens = await Promise.all([a.accessToken(), b.accessToken(), a.accessToken()]);
+    expect(tokens).toEqual(['AT-1', 'AT-1', 'AT-1']);
+    expect(tokenBodies).toHaveLength(1);
+    // A forced refresh while one is running joins it as well; afterwards a new one starts.
+    await Promise.all([a.accessToken({ refresh: true }), b.accessToken({ refresh: true })]);
+    expect(tokenBodies).toHaveLength(2);
+  });
 
   it('copies the primary calendar into the calendar module and remembers the sync token', async () => {
     await connected();

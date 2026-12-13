@@ -130,7 +130,6 @@ export function prepare(input: string): string | undefined {
     .replaceAll(':', '/')
     .replaceAll('−', '-')
     .replaceAll('–', '-')
-    .replaceAll(';', ',')
     .replace(/√\s*([0-9][0-9.,]*|pi|π)/g, 'sqrt($1)')
     .replaceAll('√', 'sqrt')
     .replaceAll('π', 'pi')
@@ -142,7 +141,9 @@ export function prepare(input: string): string | undefined {
     .trim();
   if (s === '') throw new CalcError('empty');
   if (s.length > MAX_LENGTH || FORBIDDEN_CHARS.test(s)) throw new CalcError('syntax');
-  return normalizeNumbers(s, separatorsFor(formatLocale()));
+  // ";" separates arguments ("max(1;2)"): turned into "," only after the numbers are read, so a
+  // German "1;2" never becomes the decimal number 1,2.
+  return normalizeNumbers(s, separatorsFor(formatLocale()))?.replaceAll(';', ',');
 }
 
 function mapError(e: unknown): CalcError {

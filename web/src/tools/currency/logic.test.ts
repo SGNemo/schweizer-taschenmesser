@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { convert, currencies, parseRates } from './logic';
+import { convert, currencies, currencyLabel, formatRate, parseRates } from './logic';
 
 const answer = {
   amount: 1,
@@ -34,5 +34,18 @@ describe('currency logic', () => {
     expect(convert(125, 'USD', 'EUR', r)).toBe(100);
     expect(convert(160, 'JPY', 'USD', r)).toBeCloseTo(1.25);
     expect(convert(1, 'EUR', 'XXX', r)).toBeUndefined();
+  });
+});
+
+describe('rate display', () => {
+  it('shows 4–6 significant digits instead of two decimals', () => {
+    expect(formatRate(1.08423)).toBe('1,08423');
+    expect(formatRate(0.00612345)).toBe('0,00612345');
+    expect(formatRate(162.3456)).toBe('162,346');
+    expect(formatRate(1)).toBe('1,000');
+  });
+  it('names currencies in the app language', () => {
+    expect(currencyLabel('USD', 'de')).toBe('USD – US-Dollar');
+    expect(currencyLabel('USD', 'en')).toBe('USD – US Dollar');
   });
 });

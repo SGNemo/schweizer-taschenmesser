@@ -234,6 +234,9 @@ export const tools: Strings['tools'] = {
       perPerson: 'Per person',
       tipAmount: 'Tip',
       sum: 'Total',
+      extraCents: 'Leftover cents',
+      extraNote: (n: number, amount: string) =>
+        n === 1 ? `1 person pays ${amount}` : `${n} people pay ${amount}`,
       invalid: 'Please check the amount and people.',
     },
   },

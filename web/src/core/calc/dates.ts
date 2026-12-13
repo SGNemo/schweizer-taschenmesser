@@ -81,7 +81,10 @@ export function addWorkdays(
   return d;
 }
 
-/** Reads a date the way people type it: 2026-03-15, 15.03.2026, 15.03., 15/03/2026, "heute", "today". */
+/**
+ * Reads a date the way people type it: 2026-03-15, 15.03.2026, 15.03., 15.03, 15/03/2026,
+ * 15-03-2026, "heute", "today". Day and month use one separator throughout.
+ */
 export function parseDateInput(text: string, ref: string = today()): string | undefined {
   const s = text.trim().toLowerCase();
   if (['heute', 'today', 'hoy', "aujourd'hui", 'hoje'].includes(s)) return ref;
@@ -90,9 +93,9 @@ export function parseDateInput(text: string, ref: string = today()): string | un
   let m: string | undefined;
   let d: string | undefined;
   const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
-  const dmy = /^(\d{1,2})[./](\d{1,2})[./](\d{4}|\d{2})?$/.exec(s);
+  const dmy = /^(\d{1,2})([./-])(\d{1,2})(?:\2(\d{4}|\d{2})?)?$/.exec(s);
   if (iso) [, y, m, d] = iso;
-  else if (dmy) [, d, m, y] = dmy;
+  else if (dmy) [, d, , m, y] = dmy;
   else return undefined;
   const year = y === undefined ? ref.slice(0, 4) : y.length === 2 ? `20${y}` : y;
   const out = `${year}-${m!.padStart(2, '0')}-${d!.padStart(2, '0')}`;

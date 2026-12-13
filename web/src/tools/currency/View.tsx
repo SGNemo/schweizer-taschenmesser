@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { formatNumber } from '@/core/i18n/format';
+import { useLang } from '@/core/i18n/lang';
 import { getPlatform } from '@/core/platform';
 import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
@@ -7,11 +8,13 @@ import { Button, Icon, SelectField, TextField } from '@/ui';
 import { Flow, kit } from '../kit';
 import { copyWithToast, fmt2, num, readStored, writeStored } from '../shared';
 import styles from '../tools.module.css';
-import { convert, currencies, parseRates, type Rates } from './logic';
+import { convert, currencies, currencyLabel, formatRate, parseRates, type Rates } from './logic';
 
 const s = t.tools.currency;
 const URL = 'https://api.frankfurter.dev/v1/latest?base=EUR';
 const CACHE = 'tm-currency-rates';
+/** A hanging network must not keep the tool on "loading": fall back to the cache after this. */
+export const RATES_TIMEOUT_MS = 8_000;
 
 function cached(): Rates | undefined {
   try {
@@ -24,7 +27,7 @@ function cached(): Rates | undefined {
 /** Fresh rates if the network answers, otherwise the last stored ones. */
 export async function loadRates(): Promise<{ rates: Rates; live: boolean } | undefined> {
   try {
-    const res = await getPlatform().fetch(URL);
+    const res = await getPlatform().fetch(URL, { signal: AbortSignal.timeout(RATES_TIMEOUT_MS) });
     if (res.ok) {
       const json: unknown = await res.json();
       const rates = parseRates(json);
@@ -40,20 +43,13 @@ export async function loadRates(): Promise<{ rates: Rates; live: boolean } | und
   return old ? { rates: old, live: false } : undefined;
 }
 
-const names = new Intl.DisplayNames('de', { type: 'currency' });
-const label = (code: string) => {
-  try {
-    return `${code} – ${names.of(code) ?? code}`;
-  } catch {
-    return code;
-  }
-};
-
 export default function CurrencyTool() {
   const [data, setData] = useState<{ rates: Rates; live: boolean } | null | undefined>();
   const [amount, setAmount] = useState('100');
   const [from, setFrom] = useState('EUR');
   const [to, setTo] = useState('USD');
+  const lang = useLang();
+  const label = (code: string) => currencyLabel(code, lang);
 
   useEffect(() => {
     let alive = true;
@@ -121,7 +117,7 @@ export default function CurrencyTool() {
               {result !== undefined ? `${fmt2(result)} ${to}` : s.invalid}
             </p>
             {one !== undefined ? (
-              <p className={kit.caption}>{s.rate(from, to, fmt2(one))}</p>
+              <p className={kit.caption}>{s.rate(from, to, formatRate(one))}</p>
             ) : null}
             {result !== undefined ? (
               <Button
