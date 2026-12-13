@@ -98,7 +98,7 @@ export interface Report {
 
 /**
  * Sums the sessions that **started** in [from, to] (a night shift stays on its first day).
- * Amounts use the job's rate for billable jobs only; sessions without a job count as time, not money.
+ * Amounts and billable minutes come from billable jobs only; sessions without a job count as time, not money.
  */
 export function report(
   sessions: readonly Pick<Session, 'jobId' | keyof S>[],
@@ -128,7 +128,8 @@ export function report(
     const c = job && job.billable && job.rateCents ? amountCents(m, job.rateCents) : 0;
     minutes += m;
     cents += c;
-    if (job?.billable !== false) billableMinutes += m;
+    // Billable is a job's property: time without a job ("Ohne Projekt") is never billable.
+    if (job && job.billable !== false) billableMinutes += m;
     byDay.set(s.date, (byDay.get(s.date) ?? 0) + m);
     add(byJob, s.jobId ?? '', job?.name ?? labels.noJob, m, c);
     const clientId = job?.clientId;

@@ -45,10 +45,6 @@ export function sortInvoices<
   });
 }
 
-/** What is still open over all open invoices: part payments are already deducted. */
-export const openTotal = (list: (Pick<Invoice, 'status'> & Money)[]): number =>
-  sumMinor(list.filter((i) => i.status === 'open').map(remainingMinor));
-
 /** The open total as text, per currency when there is more than one ("120,00 € · 80,00 USD"). */
 export const openTotalText = (list: (Pick<Invoice, 'status' | 'currency'> & Money)[]): string =>
   formatTotals(

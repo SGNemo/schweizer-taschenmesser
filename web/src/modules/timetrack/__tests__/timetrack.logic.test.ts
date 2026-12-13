@@ -34,6 +34,51 @@ describe('session minutes', () => {
   it('never goes below zero', () => {
     expect(sessionMinutes(s({ endTime: '09:10', breakMin: 60 }), NOW)).toBe(0);
   });
+  it('counts real minutes over the change of summer and winter time (Europe/Berlin)', () => {
+    const before = process.env.TZ;
+    process.env.TZ = 'Europe/Berlin';
+    try {
+      // 29 Mar 2026: the clocks jump from 02:00 to 03:00 – a night shift 22:00–06:00 is 7 hours.
+      const spring = s({
+        date: '2026-03-28',
+        startTime: '22:00',
+        endDate: '2026-03-29',
+        endTime: '06:00',
+      });
+      expect(sessionMinutes(spring, NOW)).toBe(7 * 60);
+      // 25 Oct 2026: the clocks go back from 03:00 to 02:00 – the same shift is 9 hours.
+      const autumn = s({
+        date: '2026-10-24',
+        startTime: '22:00',
+        endDate: '2026-10-25',
+        endTime: '06:00',
+      });
+      expect(sessionMinutes(autumn, NOW)).toBe(9 * 60);
+      // A day shift on the day of the change is not touched by it, and the break still comes off.
+      expect(
+        sessionMinutes(
+          s({ date: '2026-03-29', startTime: '08:00', endTime: '16:30', breakMin: 30 }),
+          NOW,
+        ),
+      ).toBe(8 * 60);
+      // A night shift stays on its first day in the report, with its real length.
+      const r = report(
+        [{ ...(spring as object), jobId: 'a' }] as never,
+        new Map([['a', { name: 'Nacht', rateCents: 6000, billable: true, clientId: undefined }]]),
+        new Map(),
+        '2026-03-23',
+        '2026-03-29',
+        NOW,
+        { noJob: 'Ohne Projekt', noClient: 'Ohne Kunde' },
+      );
+      expect(r.byDay.get('2026-03-28')).toBe(420);
+      expect(r.byDay.has('2026-03-29')).toBe(false);
+      expect(r.cents).toBe(42000);
+    } finally {
+      if (before === undefined) delete process.env.TZ;
+      else process.env.TZ = before;
+    }
+  });
   it('knows how long a pause has lasted', () => {
     expect(elapsedBreak({ pausedDate: '2026-11-03', pausedAt: '11:20' }, NOW)).toBe(40);
     expect(elapsedBreak({}, NOW)).toBe(0);
@@ -87,7 +132,7 @@ describe('report', () => {
   it('sums time and money per job, client and day', () => {
     const r = report(sessions, jobs, clients, '2026-11-02', '2026-11-08', NOW, labels);
     expect(r.minutes).toBe(345);
-    expect(r.billableMinutes).toBe(165); // the non-billable job is time only
+    expect(r.billableMinutes).toBe(135); // the non-billable job and time without a job are time only
     expect(r.cents).toBe(13500); // 135 min × 60 €/h = 135 €
     expect(r.byJob.map((l) => [l.name, l.minutes])).toEqual([
       ['Intern', 180],

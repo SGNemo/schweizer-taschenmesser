@@ -4,7 +4,7 @@ import { bus } from '@/core/events';
 import { collectCalendarItems, collectNotifications } from '@/core/modules/contributions';
 import { toEpoch } from '@/core/time/dates';
 import { markOpen, markPaid, saveInvoice } from '../actions';
-import { nextDueDate, openTotal, sortInvoices } from '../logic';
+import { nextDueDate, openTotalText, sortInvoices } from '../logic';
 import manifest from '../manifest';
 import { listOpenInvoices, sumOpenInvoices } from '../public';
 import { invoiceRepo } from '../repo';
@@ -42,7 +42,7 @@ describe('invoices module', () => {
       c('soon', { dueDate: '2026-10-01' }),
     ]);
     expect(list.map((x) => x.id)).toEqual(['soon', 'late', 'paid-new', 'paid-old']);
-    expect(openTotal(list)).toBe(2 * 8990);
+    expect(openTotalText(list)).toContain('179,80');
   });
 
   it('markPaid announces the payment on the bus; markOpen announces the reopening', async () => {

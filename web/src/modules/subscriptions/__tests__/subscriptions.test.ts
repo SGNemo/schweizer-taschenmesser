@@ -63,6 +63,18 @@ describe('subscriptions module', () => {
     expect(await subscriptionTotals()).toEqual({ monthly: 1000 + 200, yearly: 12000 + 2400 });
   });
 
+  it('lists no charge within a trial, up to and including its last day', async () => {
+    // Charges on the 15th; the trial runs to 15 Oct (its last free day), so the first charge is on 15 Nov.
+    await subscriptionRepo.create(sub({ name: 'Trial', trialEndsOn: '2026-10-15' }));
+    await subscriptionRepo.create(sub({ name: 'Short', trialEndsOn: '2026-10-14' }));
+    const charges = await listSubscriptionCharges('2026-10-01', '2026-11-30');
+    expect(charges.map((c) => [c.name, c.date])).toEqual([
+      ['Short', '2026-10-15'],
+      ['Short', '2026-11-15'],
+      ['Trial', '2026-11-15'],
+    ]);
+  });
+
   it('puts charges and cancellation deadlines on the calendar', async () => {
     await subscriptionRepo.create(sub({ cancelNoticeDays: 10 }));
     const items = await collectCalendarItems({ from: '2026-10-01', to: '2026-10-31' }, [manifest]);
