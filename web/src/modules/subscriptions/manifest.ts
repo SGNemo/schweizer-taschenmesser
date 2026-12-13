@@ -37,7 +37,7 @@ const manifest: ModuleManifest = {
   ],
   dataSchema: {
     collections: {
-      subscription: { schema: subscriptionSchema, indexes: ['startDate'] },
+      subscription: { schema: subscriptionSchema, indexes: [] },
     },
   },
   migrations,

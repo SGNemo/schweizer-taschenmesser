@@ -38,6 +38,19 @@ import { SignatureMark } from '@/ui/identity';
 import styles from './PageList.module.css';
 import { tNotes } from '@/strings.notes';
 
+/**
+ * Z16: a long list (from `BLOCK_FROM` pages, list view only) lies in blocks of `BLOCK` rows; a block off the screen is
+ * not laid out or painted (`.block`). Per block, not per row, like the Listen blocks; shorter lists stay one part.
+ */
+const BLOCK = 10;
+const BLOCK_FROM = 40;
+function inBlocks<T>(items: T[], allowed: boolean): T[][] {
+  if (!allowed || items.length < BLOCK_FROM) return [items];
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += BLOCK) out.push(items.slice(i, i + BLOCK));
+  return out;
+}
+
 type Page = Stored<Note>;
 type Book = Stored<Notebook>;
 
@@ -256,15 +269,28 @@ export function PageList(p: PageListProps) {
             )}
           />
         ) : (
-          rest.map((n) => (
-            <PageRow
-              key={n.id}
-              page={n}
-              book={bookOf.get(n.notebookId ?? '')}
-              mark={marks?.get(n.id)}
-              {...p}
-            />
-          ))
+          inBlocks(rest, p.view !== 'cards').map((part, b) => {
+            const rows = part.map((n) => (
+              <PageRow
+                key={n.id}
+                page={n}
+                book={bookOf.get(n.notebookId ?? '')}
+                mark={marks?.get(n.id)}
+                {...p}
+              />
+            ));
+            return part === rest ? (
+              rows
+            ) : (
+              <div
+                key={b}
+                className={styles.block}
+                style={{ '--block-rows': part.length } as React.CSSProperties}
+              >
+                {rows}
+              </div>
+            );
+          })
         )}
       </div>
 

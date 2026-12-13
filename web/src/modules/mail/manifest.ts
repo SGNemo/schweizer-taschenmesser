@@ -42,7 +42,7 @@ const manifest: ModuleManifest = {
     collections: {
       thread: {
         schema: threadSchema,
-        indexes: ['accountKey', 'sortKey'],
+        indexes: ['accountKey'],
         local: true,
         dataApi: false,
       },

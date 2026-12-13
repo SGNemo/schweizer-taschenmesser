@@ -38,7 +38,7 @@ const manifest: ModuleManifest = {
     collections: {
       feed: {
         schema: feedSchema,
-        indexes: ['createdAt'],
+        indexes: [],
         example: feedExample,
       },
     },

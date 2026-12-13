@@ -58,3 +58,13 @@
   display: flex;
   gap: var(--space-1);
 }
+/* Z16: a group off the screen is not styled, laid out or painted while the page scrolls (per group, not per row, like
+   the Listen blocks). Until a group was shown its height is a guess from its rows (`--block-rows`, a row about
+   3.5rem); `auto` then keeps the real one. The rows stay in the page, so search, focus and keys reach every one. Paint
+   containment clips at the padding box: the padding (taken back by the margin) leaves room for a row's focus ring. */
+div.groupBlock {
+  content-visibility: auto;
+  contain-intrinsic-size: auto calc(var(--block-rows, 1) * 3.5rem);
+  margin: calc(-1 * var(--space-1));
+  padding: var(--space-1);
+}

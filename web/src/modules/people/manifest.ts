@@ -38,12 +38,12 @@ const manifest: ModuleManifest = {
     collections: {
       person: {
         schema: personSchema,
-        indexes: ['name'],
+        indexes: [],
         example: { name: 'Beispielperson', birthday: { month: 3, day: 15 } },
       },
       gift: {
         schema: giftSchema,
-        indexes: ['personId', 'status', 'date'],
+        indexes: ['personId', 'date'],
         example: { personId: 'Beispielperson', title: 'Beispielbuch', priceCents: 1990 },
       },
     },
