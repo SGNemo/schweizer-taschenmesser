@@ -372,6 +372,10 @@ describe('protected paths', () => {
       'web/scripts/lib/eslintAutoFocus.test.ts',
       'web/scripts/lib/cssMotion.ts',
       'web/scripts/lib/cssMotion.test.ts',
+      // The bundle budget gate: script, logic and its test.
+      'web/scripts/check-bundle.mjs',
+      'web/scripts/lib/bundleReport.ts',
+      'web/scripts/lib/bundleReport.test.ts',
     ])
       expect(hits({ [path]: 'a\n' }, { [path]: 'b\n' }), path).toEqual([
         `protected ${path} ${blob('a\n')}→${blob('b\n')}`,
