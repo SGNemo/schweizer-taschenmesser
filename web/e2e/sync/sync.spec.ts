@@ -303,6 +303,9 @@ test.describe('end-to-end encryption', () => {
   }) => {
     const old = await newDevice(browser);
     await connect(old.page);
+    // Connecting already uploads the device's own version row (`_settings/device.<id>`): empty the
+    // server again, or encryption is refused there as `server-has-plain-data`.
+    await resetServer(request);
 
     // B turns encryption on; its first encrypted push is held back, so the server has a vault
     // and no data yet: the page the keyless device pulls is empty.
