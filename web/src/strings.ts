@@ -2830,7 +2830,12 @@ export const de = {
         nothing: 'Im Zeitraum ist nichts Geplantes eingetragen.',
         note: 'Nur was eingetragen ist: wiederkehrende Buchungen, Abos und offene Rechnungen.',
         chartLabel: 'Kontostand bis zum Ende des Zeitraums',
-        sources: { repeat: 'Wiederkehrend', subscription: 'Abo', invoice: 'Rechnung' },
+        sources: {
+          repeat: 'Wiederkehrend',
+          scheduled: 'Geplant',
+          subscription: 'Abo',
+          invoice: 'Rechnung',
+        },
       },
       export: {
         button: 'Als CSV exportieren',
@@ -3175,6 +3180,7 @@ export const de = {
         auth: 'Schlüssel abgelehnt',
         'rate-limit': 'Zu viele Anfragen',
         network: 'Nicht erreichbar',
+        blocked: 'Adresse nicht erlaubt',
         'bad-request': 'Anfrage abgelehnt (unterstützt das Modell Tool-Aufrufe?)',
         server: 'Serverfehler beim Anbieter',
         refusal: 'Antwort verweigert',
@@ -3199,6 +3205,8 @@ export const de = {
       ollamaDownload: 'Ollama herunterladen',
       statusRunning: 'Läuft',
       statusDown: 'Nicht erreichbar',
+      blockedNote:
+        'Du hast die Frage, ob Nemo diese Adresse erreichen darf, abgelehnt. Beim nächsten Start fragt Nemo noch einmal.',
       statusModelMissing: (m: string) =>
         `Läuft, aber das Modell „${m}“ fehlt. Im Terminal: ollama pull ${m}`,
       baseUrlInsecure:

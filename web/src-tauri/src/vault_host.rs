@@ -14,6 +14,7 @@ pub fn is_host(args: &[String]) -> bool {
 /// Runs the relay until the browser closes the connection; the return value is the exit code.
 pub fn run(args: &[String]) -> i32 {
     let Some(origin) = args.first() else { return 2 };
+    // Without an endpoint every request is answered with `app-not-running`.
     let endpoint = crate::vault_bridge::endpoint();
     let allowed = origin_arg_allowed(origin);
     let result = relay(
@@ -21,7 +22,13 @@ pub fn run(args: &[String]) -> i32 {
         allowed,
         &mut std::io::stdin().lock(),
         &mut std::io::stdout().lock(),
-        &|| connect(&endpoint),
+        &|| {
+            connect(
+                endpoint
+                    .as_ref()
+                    .map_err(|e| std::io::Error::from(e.kind()))?,
+            )
+        },
     );
     i32::from(result.is_err())
 }

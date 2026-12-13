@@ -115,6 +115,8 @@ export const deSync = {
   } as Record<string, string>,
   errors: {
     network: 'Server nicht erreichbar.',
+    blocked:
+      'Nemo darf diese Adresse nicht erreichen, weil du die Frage dazu abgelehnt hast. Beim nächsten Start fragt Nemo noch einmal.',
     revoked:
       'Dieses Gerät wurde gesperrt. Trenne es und verbinde es neu, wenn du es wieder zulassen willst.',
     'rate-limited': 'Zu viele Anfragen oder Fehlversuche – es wird automatisch erneut versucht.',
@@ -136,6 +138,8 @@ export const deSync = {
     'invalid-url': 'Bitte eine gültige Adresse mit http:// oder https:// eingeben.',
     unreachable:
       'Server nicht erreichbar. Wird die App per HTTPS geöffnet, muss auch der Server per HTTPS erreichbar sein (z. B. mit „tailscale serve“).',
+    blocked:
+      'Nemo darf diese Adresse nicht erreichen, weil du die Frage dazu abgelehnt hast. Beim nächsten Start fragt Nemo noch einmal.',
     unauthorized: 'Das Token wurde abgelehnt.',
     'passphrase-required': 'Dieser Server ist verschlüsselt. Bitte den Passwortsatz eingeben.',
     'passphrase-too-short': 'Der Passwortsatz braucht mindestens 12 Zeichen.',

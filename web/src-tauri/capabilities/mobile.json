@@ -1,10 +1,14 @@
 {
   "$schema": "../gen/schemas/mobile-schema.json",
   "identifier": "mobile",
-  "description": "Android only: the Wi-Fi state and events of the lan-watch plugin (its hub search is Rust-only). The lan_client commands are granted in default.json (one path per device, phone and second PC); nothing runs in the background. clip-clear (vault): the native alarm that clears a copied secret on time while the app is in the background. payment-notes (finance): the access state, the ticked apps and the waiting suggestions (Android only; never in desktop.json or default.json). Remote control and device exchange, phone side (remote_client_*, exchange_client_*): granted here only, never to the desktop app. The built-in model (llm_*, without llm_import: no file dialog on the phone), the same commands desktop.json grants the PC.",
+  "description": "Android only: the Wi-Fi state and events of the lan-watch plugin (its hub search is Rust-only). The lan_client commands are granted in default.json (one path per device, phone and second PC); nothing runs in the background. clip-clear (vault): the native alarm that clears a copied secret on time while the app is in the background. payment-notes (finance): the access state, the ticked apps and the waiting suggestions (Android only; never in desktop.json or default.json). Remote control and device exchange, phone side (remote_client_*, exchange_client_*): granted here only, never to the desktop app. The built-in model (llm_*, without llm_import: no file dialog on the phone), the same commands desktop.json grants the PC. The opener may also open a `geo:` map position (maps: the phone's own map app), matching `isOpenableUrl` (web/src/core/platform/openUrl.ts) for Android.",
   "webviews": ["main"],
   "platforms": ["android", "iOS"],
   "permissions": [
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "geo:*" }]
+    },
     "lan-watch:default",
     "payment-notes:default",
     "clip-clear:default",

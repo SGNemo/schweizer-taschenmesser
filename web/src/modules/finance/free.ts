@@ -33,17 +33,26 @@ export interface FreeCharge {
   date: string;
 }
 
-/** An open invoice as `invoices/public.ts` lists it (`amountMinor` = the rest after part payments). */
+/**
+ * An open invoice as `invoices/public.ts` lists it: `amountMinor` is what is still claimed (the rest after part
+ * payments, or a noted reminder's amount with fees), `dueDate` the deadline that holds (a reminder's own one first).
+ */
 export interface FreeInvoice {
   id: string;
   payee: string;
   amountMinor: number;
+  /** The rest without a reminder's fees, when a reminder claims more: a booking of it pays the invoice too. */
+  plainMinor?: number;
   currency: string;
   dueDate: string;
-  /** The invoice's own date (when it was entered). */
+  /** The invoice's own date (or, without one, the earliest day it can have been paid). */
   date: string;
   reference?: string;
 }
+
+/** Booking id of an invoice's rest; a part payment's booking is `inv-<invoice>-<payment>` (`services.ts`). */
+export const invoiceTransactionId = (invoiceId: string, paymentId?: string): string =>
+  paymentId ? `inv-${invoiceId}-${paymentId}` : `inv-${invoiceId}`;
 
 export interface FreeInput {
   today: string;
@@ -65,7 +74,8 @@ export interface FreeGoing {
   date: string;
   minor: number;
   label: string;
-  source: 'repeat' | 'subscription' | 'invoice';
+  /** `scheduled`: a one-off expense booked with a date after today. */
+  source: 'repeat' | 'scheduled' | 'subscription' | 'invoice';
   ref: string;
   /** An invoice whose deadline has passed (it counts today). */
   overdue?: boolean;
@@ -186,19 +196,37 @@ type BookingLike = Pick<
   'kind' | 'amountMinor' | 'date' | 'payee' | 'note' | 'transferId' | 'sourceRef'
 > & { id?: string };
 
+/** The days a booking may come after an invoice's deadline and still stand for it. */
+const LATE_DAYS = 14;
+
+/** Is `date` in the window a payment of the invoice can have: from the invoice's date to deadline + 14 days. */
+export const inInvoiceWindow = (invoice: Pick<FreeInvoice, 'date' | 'dueDate'>, date: string) =>
+  date >= invoice.date && date <= addDaysStr(invoice.dueDate, LATE_DAYS);
+
 /**
- * "Invoice paid by a booking" – the one definition (CONCEPT §1.2): amount equals the rest; the invoice's reference in
- * the purpose or the payee word in the bank's text; booking date from the invoice's date to deadline + 14 days.
+ * "Invoice paid by a booking" – the one definition (CONCEPT §1.2): amount equals the rest (or, after a reminder,
+ * its claim); the invoice's reference in the purpose or the payee word in the bank's text; booking date from the
+ * invoice's date to deadline + 14 days. A part payment's booking never pays the rest, and a booking linked to
+ * another invoice never pays this one. With `today`, a booking dated later has not happened and pays nothing.
  */
 export function paidByBooking(
-  invoice: Pick<FreeInvoice, 'amountMinor' | 'payee' | 'dueDate' | 'date' | 'reference' | 'id'>,
+  invoice: Pick<
+    FreeInvoice,
+    'amountMinor' | 'plainMinor' | 'payee' | 'dueDate' | 'date' | 'reference' | 'id'
+  >,
   booking: BookingLike,
+  today?: string,
 ): boolean {
   if (booking.kind !== 'expense' || booking.transferId) return false;
-  // Always the rest: a part payment's booking carries the invoice's link too, and pays only its part.
-  if (booking.amountMinor !== invoice.amountMinor) return false;
+  if (today !== undefined && booking.date > today) return false;
+  if (booking.amountMinor !== invoice.amountMinor && booking.amountMinor !== invoice.plainMinor)
+    return false;
+  if (booking.sourceRef?.startsWith('invoice:') && booking.sourceRef !== `invoice:${invoice.id}`)
+    return false;
+  // A part payment's booking (`inv-<invoice>-<payment>`) pays only its part, even when it equals the rest.
+  if (booking.id?.startsWith(`${invoiceTransactionId(invoice.id)}-`)) return false;
   if (booking.sourceRef === `invoice:${invoice.id}`) return true;
-  if (booking.date < invoice.date || booking.date > addDaysStr(invoice.dueDate, 14)) return false;
+  if (!inInvoiceWindow(invoice, booking.date)) return false;
   const ref = fold(invoice.reference ?? '');
   const text = `${booking.payee ?? ''} ${booking.note ?? ''}`;
   if (ref.length >= 3 && fold(text).includes(ref)) return true;
@@ -261,7 +289,9 @@ export function computeFree(input: FreeInput): FreeResult {
   const leftOut = inCurrency.filter((a) => !accountCounts(a)).map((a) => a.id);
   const txs = input.txs.filter((x) => inCurrency.some((a) => a.id === x.accountId));
   const charges = input.charges.filter((c) => c.currency === currency);
-  const invoices = input.invoices.filter((i) => i.currency === currency && i.amountMinor > 0);
+  const invoices = input.invoices
+    .filter((i) => i.currency === currency && i.amountMinor > 0)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id));
 
   const empty: FreeResult = {
     state: 'noAccount',
@@ -333,6 +363,19 @@ export function computeFree(input: FreeInput): FreeResult {
       planned.push({ ...head, date });
     }
   }
+  // A one-off expense dated after today is not in the balance yet: it goes out on its own date.
+  for (const x of txs) {
+    if (x.repeat || x.kind !== 'expense' || isTransfer(x)) continue;
+    if (!countingIds.has(x.accountId) || x.date <= today || x.date > horizon) continue;
+    going.push({
+      date: x.date,
+      minor: x.amountMinor,
+      label: x.payee ?? '',
+      source: 'scheduled',
+      ref: x.id,
+    });
+    planned.push(x);
+  }
   for (const c of charges) {
     if (c.date < today || c.date > horizon) continue;
     if (chargeCovered(c, recent)) continue;
@@ -344,18 +387,32 @@ export function computeFree(input: FreeInput): FreeResult {
       ref: c.subscriptionId,
     });
   }
+  // A booking pays at most one invoice (the earliest deadline first), and only once it has happened.
+  const paidWith = new Set<BookingLike>();
+  const booked = txs.filter((b) => b.date <= today);
   for (const inv of invoices) {
     if (inv.dueDate > horizon) continue;
-    if (txs.some((b) => paidByBooking(inv, b))) continue;
-    // A repeating expense that stands for this invoice (same payee and amount, its occurrence in "going") counts once.
-    const payee = normalizePayee(inv.payee);
-    if (
-      payee !== '' &&
-      planned.some(
-        (b) => b.amountMinor === inv.amountMinor && normalizePayee(b.payee ?? '') === payee,
-      )
-    )
+    const paid = booked.find((b) => !paidWith.has(b) && paidByBooking(inv, b, today));
+    if (paid) {
+      paidWith.add(paid);
       continue;
+    }
+    // A planned expense in "going" already that stands for this invoice (it would pay it, or same payee and amount
+    // with its date in the invoice's window) counts once; again one invoice per occurrence.
+    const payee = normalizePayee(inv.payee);
+    const stands = planned.find(
+      (b) =>
+        !paidWith.has(b) &&
+        (paidByBooking(inv, b) ||
+          (payee !== '' &&
+            (b.amountMinor === inv.amountMinor || b.amountMinor === inv.plainMinor) &&
+            inInvoiceWindow(inv, b.date) &&
+            normalizePayee(b.payee ?? '') === payee)),
+    );
+    if (stands) {
+      paidWith.add(stands);
+      continue;
+    }
     going.push({
       date: inv.dueDate < today ? today : inv.dueDate,
       minor: inv.amountMinor,

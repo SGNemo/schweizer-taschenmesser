@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isOpenableUrl } from '@/core/platform/openUrl';
 import {
   clampZoom,
   distanceMeters,
@@ -163,6 +164,12 @@ describe('links to other apps', () => {
     );
     expect(placeLink('apple', p)).toContain('ll=49.5981,11.0044');
     expect(placeLink('geo', p)).toBe('geo:49.5981,11.0044?q=49.5981,11.0044(Schlossplatz)');
+  });
+
+  it('the geo: link is one the Android app opens (isOpenableUrl), labels with brackets and umlauts too', () => {
+    for (const label of [undefined, 'Schlossplatz', 'Café (Zürich) & Co', "O'Brien's / 100%"])
+      for (const at of [ERLANGEN, { lat: -33.86882, lon: -151.20929 }])
+        expect(isOpenableUrl(placeLink('geo', { ...at, label }), 'android')).toBe(true);
   });
 
   it('a route: OSM engines per mode, Google modes and stops, Apple flags', () => {

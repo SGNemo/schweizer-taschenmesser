@@ -480,37 +480,42 @@ fn question(
     }
 }
 
+const NOT_OFFERED: &str = "not-offered";
+
 /// The page's request to `url` was refused (`blocked`): asks the user natively whether Nemo may
-/// reach this host and port. `true` once the user allowed it now; `false` when it already was (a
-/// retry would be refused again, e.g. by a redirect hop, and would send the body twice), for an answer
-/// of no, an address of the internet, a second question while one is open, an endpoint already
-/// refused in this run, or past the questions of this run. The page cannot answer it.
+/// reach this host and port. The page cannot answer it. The outcome:
+/// - `allowed`: the user allowed it now (the page sends the request again);
+/// - `refused`: the user said no, now or earlier in this run (asked again at the next start);
+/// - `busy`: another question is open (the page may try again later);
+/// - `not-offered`: no question for this address: already allowed (a retry would be refused again,
+///   e.g. by a redirect hop, and send the body twice), an internet address, Nemo's own listener, or
+///   past the questions of this run.
 #[tauri::command(async)]
 pub fn net_allow(
     app: AppHandle,
     state: State<'_, Net>,
     url: String,
     lang: Option<String>,
-) -> Result<bool, String> {
+) -> Result<&'static str, String> {
     let url = Url::parse(&url).map_err(|_| "url")?;
     let (host, port) = net_guard::endpoint(&url).ok_or("url")?;
     let grants = state.grants(&app);
     if grants.contains(&host, port) {
-        return Ok(false);
+        return Ok(NOT_OFFERED);
     }
     let Some(place) = place(&url) else {
-        return Ok(false);
+        return Ok(NOT_OFFERED);
     };
     // Nemo's own listeners on this device are never offered (Local API, sign-in redirect)
     if place == Place::ThisDevice && own_ports(&app).contains(&port) {
-        return Ok(false);
+        return Ok(NOT_OFFERED);
     }
     let key = (host.clone(), port);
     if state.refused.lock().map_err(|_| "internal")?.contains(&key) {
-        return Ok(false);
+        return Ok("refused");
     }
     if state.asking.swap(true, Ordering::SeqCst) {
-        return Ok(false);
+        return Ok("busy");
     }
     struct Release<'a>(&'a AtomicBool);
     impl Drop for Release<'_> {
@@ -520,7 +525,7 @@ pub fn net_allow(
     }
     let _release = Release(&state.asking);
     if state.asked.fetch_add(1, Ordering::SeqCst) >= MAX_QUESTIONS {
-        return Ok(false);
+        return Ok(NOT_OFFERED);
     }
     let german = lang.is_some_and(|l| {
         let l = l.to_ascii_lowercase();
@@ -529,11 +534,11 @@ pub fn net_allow(
     let (title, text, allow, cancel) = question(german, place, &host, port);
     if !ask(&app, title, text, allow, cancel) {
         state.refused.lock().map_err(|_| "internal")?.insert(key);
-        return Ok(false);
+        return Ok("refused");
     }
     grants.add(&host, port);
     save(&app, &grants)?;
-    Ok(true)
+    Ok("allowed")
 }
 
 #[cfg(desktop)]

@@ -118,6 +118,8 @@ export const deBackup = {
     'checksum-mismatch':
       'Die Prüfsumme stimmt nicht: Die Datei ist beschädigt, unvollständig oder wurde verändert.',
     'restore-failed': 'Die Probe-Wiederherstellung ist fehlgeschlagen.',
+    'storage-full':
+      'Der Speicher des Geräts ist voll, darum ließ sich die Probe nicht durchführen. Die Datei ist nicht schuld. Schaffe Platz und prüfe erneut.',
     'count-mismatch': 'Nach der Probe-Wiederherstellung fehlen Einträge.',
     'safety-failed': 'Die Sicherheitskopie konnte nicht angelegt werden. Es wurde nichts geändert.',
     'safety-cancelled':

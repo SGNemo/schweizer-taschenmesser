@@ -14,9 +14,16 @@ pub const MAX_TORRENT_FILE: u64 = 10 * 1024 * 1024;
 const MAX_MAGNET: usize = 8192;
 
 /// The first argument (after the program name) that is a magnet link or an existing `.torrent`
-/// file within the size limit.
+/// file within the size limit. A `.torrent` on a network or device path is forwarded unread, so the
+/// page can say why it is not opened (the shell refuses to read it, `network-path`).
 pub fn launch_target(args: &[String]) -> Option<String> {
-    args.iter().skip(1).find_map(|a| accept(a))
+    let found: Vec<String> = args.iter().skip(1).filter_map(|a| accept(a)).collect();
+    // a usable target wins over a network path forwarded only to explain the refusal
+    found
+        .iter()
+        .find(|t| !network_path(t))
+        .or(found.first())
+        .cloned()
 }
 
 fn accept(arg: &str) -> Option<String> {
@@ -27,6 +34,9 @@ fn accept(arg: &str) -> Option<String> {
     }
     if lower.ends_with(".torrent") {
         // never touch a network path: opening `\\host\share\x` would send the Windows sign-in
+        if network_path(arg) {
+            return (!arg.chars().any(char::is_control)).then(|| arg.to_string());
+        }
         if !local_path(arg) {
             return None;
         }
@@ -36,16 +46,18 @@ fn accept(arg: &str) -> Option<String> {
     None
 }
 
+/// A UNC share or a device / verbatim path (`\\host\share`, `\\?\`, `\\.\`, `\??\`, also with `/`).
+fn network_path(path: &str) -> bool {
+    let lead = path.replace('/', "\\");
+    lead.starts_with("\\\\") || lead.starts_with("\\??\\")
+}
+
 /// Whether `path` is an absolute path on a local drive: never a UNC share (`\\host\share`), a
 /// device or verbatim path (`\\?\`, `\\.\`, `\??\`), a drive-relative path (`C:x`) or one with a
 /// NUL. Reading a file on a share makes Windows sign in there (NTLM), so such a path is refused
 /// before anything opens it.
 pub fn local_path(path: &str) -> bool {
-    if path.is_empty() || path.contains('\0') {
-        return false;
-    }
-    let lead = path.replace('/', "\\");
-    if lead.starts_with("\\\\") || lead.starts_with("\\??\\") {
+    if path.is_empty() || path.contains('\0') || network_path(path) {
         return false;
     }
     #[cfg(windows)]
@@ -337,12 +349,26 @@ mod tests {
         let ok = temp("beispiel.torrent", 100);
         let big = temp("gross.TORRENT", (MAX_TORRENT_FILE + 1) as usize);
         let p = ok.to_string_lossy().to_string();
-        assert_eq!(launch_target(&args(&["nemo.exe", &p])), Some(p));
+        assert_eq!(launch_target(&args(&["nemo.exe", &p])), Some(p.clone()));
         assert_eq!(
             launch_target(&args(&["nemo.exe", &big.to_string_lossy()])),
             None
         );
         assert_eq!(launch_target(&args(&["nemo.exe", "fehlt.torrent"])), None);
+        // a network path is forwarded unread: the page says why it is not opened
+        let unc = r"\\host\share\x.torrent";
+        assert_eq!(
+            launch_target(&args(&["nemo.exe", unc])),
+            Some(unc.to_string())
+        );
+        assert_eq!(
+            launch_target(&args(&["nemo.exe", unc, &p])),
+            Some(p.clone())
+        );
+        assert_eq!(
+            launch_target(&args(&["nemo.exe", "\\\\host\\a\nb.torrent"])),
+            None
+        );
         let dir = ok.parent().unwrap().join("ordner.torrent");
         std::fs::create_dir_all(&dir).unwrap();
         assert_eq!(

@@ -10,6 +10,7 @@
  * `data:` and `blob:` URLs are no network: the webview reads them itself.
  */
 import { invoke } from '@tauri-apps/api/core';
+import { BlockedError } from '../blocked';
 
 const CANCELLED = 'Request cancelled';
 
@@ -77,11 +78,18 @@ export async function netFetch(
   } catch (e) {
     if (message(e) !== 'blocked') throw e;
     // this device or the home network: the shell asks the user (natively), then once more
-    const allowed = await invoke<boolean>('net_allow', { url: req.url, lang: pageLang() }).catch(
-      () => false,
+    const outcome = await invoke<string>('net_allow', { url: req.url, lang: pageLang() }).catch(
+      () => 'not-offered',
     );
-    if (!allowed) throw e;
-    head = await start(config, buffer, signal);
+    // only the user's "no" is `BlockedError`; no question shown (one open, none offered) stays an
+    // ordinary network failure the caller may retry
+    if (outcome === 'refused') throw new BlockedError();
+    if (outcome !== 'allowed') throw new TypeError('network', { cause: e });
+    // refused again although the user said yes (a redirect to another local address): no "you
+    // declined" for that, an ordinary network failure
+    head = await start(config, buffer, signal).catch((again: unknown) => {
+      throw message(again) === 'blocked' ? new TypeError('network', { cause: again }) : again;
+    });
   }
   const { status, statusText, url, headers: responseHeaders, rid } = head;
 

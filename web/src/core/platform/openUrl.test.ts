@@ -40,6 +40,26 @@ describe('isOpenableUrl', () => {
     expect(isOpenableUrl('spotify:track:x/../../evil', 'desktop')).toBe(false);
   });
 
+  it('opens a map position (geo:) in the Android app only, in the shape the maps module builds', () => {
+    // placeLink('geo', …) in modules/maps/logic.ts (its test checks the same shape)
+    const link = 'geo:47.37689,-8.54169?q=47.37689,-8.54169(Caf%C3%A9%20(Z%C3%BCrich)%20%26%20Co)';
+    expect(isOpenableUrl(link, 'android')).toBe(true);
+    expect(isOpenableUrl('geo:-33.9,151.2?q=-33.9,151.2', 'android')).toBe(true);
+    expect(isOpenableUrl(link, 'desktop')).toBe(false);
+    expect(isOpenableUrl(link, 'web')).toBe(false);
+    for (const url of [
+      'geo:',
+      'geo:47.3,8.5?q=x',
+      'geo:47.3,8.5?z=20',
+      'geo:47.3,8.5?q=47.3,8.5(a b)',
+      'geo:47.3,8.5?q=47.3,8.5(a)&x=javascript:alert(1)',
+      'geo:47.3,8.5#x',
+      'GEO:47.3,8.5/../x',
+      'spotify:',
+    ])
+      expect(isOpenableUrl(url, 'android')).toBe(false);
+  });
+
   it('a refused address leaves only its scheme in the console, never the rest of the link', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     warnRefused('FTP://user:secret@example.org/geheim');

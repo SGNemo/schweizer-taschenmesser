@@ -16,8 +16,33 @@ use std::time::Duration;
 
 /// How long the app may take to answer before the host gets an `internal` error.
 pub const RESPONSE_TIMEOUT: Duration = Duration::from_secs(30);
-/// More simultaneous hosts than this are dropped (a browser runs one per profile and extension).
+/// More simultaneous hosts than this get `busy` (a browser runs one per profile and extension).
 pub const MAX_CONNECTIONS: usize = 8;
+/// A connection that sends nothing for this long is closed and gives its slot back. The host
+/// reconnects on its next request, so a quiet browser profile notices nothing. It bounds each
+/// wait for a read, not writes: a client that never reads its replies is not covered (only a
+/// process of the same user can reach the channel).
+pub const IDLE_TIMEOUT: Duration = Duration::from_secs(120);
+/// How long one read of a connection beyond the limit may wait (the request it gets `busy` for).
+const BUSY_WAIT: Duration = Duration::from_secs(2);
+/// At most this many connections are being turned away at once; more are closed without a reply.
+const MAX_TURNED_AWAY: usize = 4;
+
+/// Connection limits of a server; `Limits::default()` is what the app uses.
+#[derive(Clone, Copy, Debug)]
+pub struct Limits {
+    pub max_connections: usize,
+    pub idle_timeout: Duration,
+}
+
+impl Default for Limits {
+    fn default() -> Limits {
+        Limits {
+            max_connections: MAX_CONNECTIONS,
+            idle_timeout: IDLE_TIMEOUT,
+        }
+    }
+}
 
 /// One request on its way to the app.
 pub struct Forwarded {
@@ -35,6 +60,8 @@ struct Shared {
     /// Set when another process took the channel while serving (X2); the loop has ended.
     taken: AtomicBool,
     connections: AtomicUsize,
+    turned_away: AtomicUsize,
+    limits: Limits,
     forward: Box<Forward>,
 }
 
@@ -63,6 +90,15 @@ impl Server {
         endpoint: Endpoint,
         forward: impl Fn(Forwarded) -> bool + Send + Sync + 'static,
     ) -> io::Result<Server> {
+        Server::start_with(endpoint, Limits::default(), forward)
+    }
+
+    /// `start` with other connection limits (tests).
+    pub fn start_with(
+        endpoint: Endpoint,
+        limits: Limits,
+        forward: impl Fn(Forwarded) -> bool + Send + Sync + 'static,
+    ) -> io::Result<Server> {
         let listener = Listener::bind(&endpoint)?;
         let shared = Arc::new(Shared {
             next_id: AtomicU64::new(1),
@@ -70,6 +106,8 @@ impl Server {
             stopped: AtomicBool::new(false),
             taken: AtomicBool::new(false),
             connections: AtomicUsize::new(0),
+            turned_away: AtomicUsize::new(0),
+            limits,
             forward: Box::new(forward),
         });
         let accept_shared = Arc::clone(&shared);
@@ -137,9 +175,10 @@ fn accept_loop(listener: Listener, shared: Arc<Shared>) {
         if shared.stopped.load(Ordering::SeqCst) {
             break;
         }
-        if shared.connections.fetch_add(1, Ordering::SeqCst) >= MAX_CONNECTIONS {
+        if shared.connections.fetch_add(1, Ordering::SeqCst) >= shared.limits.max_connections {
             shared.connections.fetch_sub(1, Ordering::SeqCst);
-            continue; // dropped: closes the connection
+            turn_away(stream, &shared);
+            continue;
         }
         let conn = Arc::clone(&shared);
         let spawned = std::thread::Builder::new()
@@ -154,6 +193,37 @@ fn accept_loop(listener: Listener, shared: Arc<Shared>) {
     }
 }
 
+/// All slots are taken: the host gets `busy` for its request instead of a silently closed
+/// connection, then the connection closes. On its own thread with a short read timeout, so the
+/// accept loop never waits for it; beyond `MAX_TURNED_AWAY` at once a connection is just closed.
+fn turn_away(stream: Stream, shared: &Arc<Shared>) {
+    if shared.turned_away.fetch_add(1, Ordering::SeqCst) >= MAX_TURNED_AWAY {
+        shared.turned_away.fetch_sub(1, Ordering::SeqCst);
+        return; // dropped: closes the connection
+    }
+    let conn = Arc::clone(shared);
+    let spawned = std::thread::Builder::new()
+        .name("vault-bridge-busy".into())
+        .spawn(move || {
+            let _ = answer_busy(stream, BUSY_WAIT);
+            conn.turned_away.fetch_sub(1, Ordering::SeqCst);
+        });
+    if spawned.is_err() {
+        shared.turned_away.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+fn answer_busy(mut stream: Stream, wait: Duration) -> io::Result<()> {
+    stream.set_idle_timeout(wait)?;
+    if let Some(frame) = read_frame(&mut stream, MAX_MESSAGE)? {
+        let request = std::str::from_utf8(&frame)
+            .map(request_id)
+            .unwrap_or_default();
+        write_frame(&mut stream, &error_reply(&request, "busy"), MAX_MESSAGE)?;
+    }
+    Ok(())
+}
+
 fn request_id(body: &str) -> String {
     serde_json::from_str::<serde_json::Value>(body)
         .ok()
@@ -162,6 +232,8 @@ fn request_id(body: &str) -> String {
 }
 
 fn serve(mut stream: Stream, shared: &Shared) -> io::Result<()> {
+    // Only the wait for the next request counts as idle; waiting for the app's reply does not.
+    stream.set_idle_timeout(shared.limits.idle_timeout)?;
     while let Some(frame) = read_frame(&mut stream, MAX_MESSAGE)? {
         if shared.stopped.load(Ordering::SeqCst) {
             break;

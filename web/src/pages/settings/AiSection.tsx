@@ -82,9 +82,14 @@ function providerState(
   down: boolean,
   paused: boolean,
   modelMissing: boolean,
+  refused = false,
 ): { word: string; tone: TileTone; icon?: IconName } {
   if (!entry.enabled) return { word: c.stateOff, tone: 'neutral' };
-  if (down) return { word: t.ai.settings.statusDown, tone: 'attention' };
+  if (down)
+    return {
+      word: refused ? (t.ai.settings.errors.blocked ?? '') : t.ai.settings.statusDown,
+      tone: 'attention',
+    };
   if (paused) return { word: c.statePaused, tone: 'attention', icon: 'pause' };
   if (entry.kind !== 'ollama' && entry.keyRequired && !entry.keySet)
     return { word: c.stateNoKey, tone: 'attention' };
@@ -198,8 +203,9 @@ function ProviderTile({
 
   const name = entry.label || preset.label;
   const down = reach !== undefined && !reach.found;
+  const refused = reach !== undefined && !reach.found && reach.refused === true;
   const modelMissing = reach?.found === true && !reach.models.includes(entry.model);
-  const state = providerState(entry, c, down, cooling !== undefined, modelMissing);
+  const state = providerState(entry, c, down, cooling !== undefined, modelMissing, refused);
   const used = stats !== undefined && stats.requests + stats.errors + stats.fallbacks > 0;
 
   return (
@@ -227,7 +233,11 @@ function ProviderTile({
           ) : null}
           {entry.mayTrainOnInputs ? <TileNote>{s.trainingNotice}</TileNote> : null}
           {modelMissing ? <TileNote>{s.statusModelMissing(entry.model)}</TileNote> : null}
-          {down ? <TileNote>{ollamaHelp(entry, 'unavailable', localOffered)}</TileNote> : null}
+          {down ? (
+            <TileNote>
+              {refused ? s.blockedNote : ollamaHelp(entry, 'unavailable', localOffered)}
+            </TileNote>
+          ) : null}
           {cooling && !down ? (
             <TileNote>
               {s.coolingDown(Math.max(1, Math.ceil((cooling.until - now()) / 60_000)))}{' '}

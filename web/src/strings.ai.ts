@@ -571,6 +571,10 @@ export const deAi = {
       title: 'Keine Verbindung zum Anbieter.',
       body: 'Prüfe deine Internetverbindung. Ist unter Einstellungen → Verbindungen „Netzwerk sperren“ eingeschaltet, geht keine Anfrage hinaus.',
     },
+    blocked: {
+      title: 'Nemo darf diese Adresse nicht erreichen.',
+      body: 'Du hast die Frage, ob Nemo diese Adresse in deinem lokalen Netzwerk oder auf diesem Gerät erreichen darf, abgelehnt. Beim nächsten Start fragt Nemo noch einmal. Oder wähle für diesen Chat einen anderen Anbieter.',
+    },
     timeout: {
       title: 'Der Anbieter hat zu lange nicht geantwortet.',
       body: 'Versuche es noch einmal. Bei hohem Aufwand kann eine Antwort lange dauern.',

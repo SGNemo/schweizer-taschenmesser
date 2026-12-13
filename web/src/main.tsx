@@ -23,13 +23,25 @@ import { initSafeMode, isSafeMode } from '@/core/safemode/safeMode';
 import { FatalErrorScreen, RootErrorBoundary } from '@/layout/FatalErrorScreen';
 import { RecoveryScreen } from '@/layout/RecoveryScreen';
 import { initLang } from '@/core/i18n/lang';
-import { DB_NAME } from '@/core/db/db';
+import { db, DB_NAME } from '@/core/db/db';
+import {
+  dismissStorageNotice,
+  installStorageAlerts,
+  showStorageNotice,
+} from '@/core/db/storageAlerts';
+import { StorageNotice } from '@/layout/StorageNotice';
 import { installFileDropGuard } from '@/core/shell/fileDropGuard';
 import { App } from './App';
 import './ui/global.css';
 
 installErrorLog();
 installFileDropGuard();
+// Another window upgraded the database, an upgrade waits for other windows, or the disk is full: a notice that
+// stays until it is handled (in a root of its own, so it also shows while the start waits for the database).
+installStorageAlerts({ database: db, target: window, notify: showStorageNotice });
+const noticeHost = document.createElement('div');
+document.body.append(noticeHost);
+createRoot(noticeHost).render(<StorageNotice />);
 
 /** An installation from before the language choice already has its database. */
 async function hasExistingData(): Promise<boolean> {
@@ -46,6 +58,7 @@ void Promise.all([initPlatform(), initLang(hasExistingData)]).then(async () => {
   const root = createRoot(document.getElementById('root')!);
   // A database that cannot be opened or read gets the recovery screen instead of a blank crash.
   const problem = await checkDb();
+  dismissStorageNotice('blocked'); // the open went through: nothing waits any more
   if (problem) {
     recordError('database', `${problem.name}: ${problem.message}`);
     root.render(

@@ -48,8 +48,22 @@ export const tDiag = defineBundle(
         'passphrase-required': 'Diese Datei ist verschlüsselt. Gib das Passwort ein.',
         'wrong-passphrase': 'Das Passwort passt nicht.',
         cancelled: 'Abgebrochen. Es wurde nichts verändert.',
-        failed: 'Das Einspielen ist fehlgeschlagen.',
+        failed:
+          'Das Einspielen ist fehlgeschlagen. Die Datenbank kann jetzt leer oder unvollständig sein. Versuche es erneut oder wähle ein anderes Backup.',
+        unverified:
+          'Die Prüfung der Backup-Datei ist fehlgeschlagen. Es wurde nichts verändert. Wähle eine andere Datei.',
+        'storage-full':
+          'Der Speicher des Geräts ist voll. Es wurde nichts verändert. Schaffe Platz und versuche es erneut.',
       },
+      incompleteTitle: 'Ohne vollständige Kopie weitermachen?',
+      incompletePartial: (tables: string) =>
+        `Die Kopie ist gespeichert, aber diese Bereiche ließen sich nicht lesen und fehlen darin: ${tables}. Wenn du weitermachst, werden sie geleert und sind verloren.`,
+      incompleteReadFailed:
+        'Die Datenbank ließ sich nicht lesen, darum gibt es keine Kopie. Starte Nemo zuerst neu und versuche es erneut. Wenn du jetzt weitermachst, sind die bisherigen Daten auf diesem Gerät verloren.',
+      incompleteConfirm: 'Trotzdem weitermachen',
+      coreData: 'Weitere Daten',
+      resetFailed:
+        'Der Neustart mit leerer Datenbank ist fehlgeschlagen. Starte Nemo neu und versuche es erneut.',
       reset: 'Mit leerer Datenbank neu starten',
       resetHint:
         'Zuerst wird eine Kopie des defekten Stands gesichert. Danach beginnt Nemo ohne Daten.',
@@ -75,6 +89,16 @@ export const tDiag = defineBundle(
     widget: {
       message: 'Diese Karte konnte nicht angezeigt werden. Der Rest der Startseite läuft weiter.',
       retry: 'Erneut versuchen',
+    },
+    storage: {
+      versionChange:
+        'Nemo wurde in einem anderen Fenster oder Tab geändert. Lade diese Seite neu, damit nichts verloren geht.',
+      reload: 'Neu laden',
+      blocked: 'Nemo wartet auf ein Update der Datenbank. Schließe andere Nemo-Fenster oder -Tabs.',
+      quota: 'Der Speicher ist voll, die Änderung wurde nicht gespeichert.',
+      quotaHint:
+        'Was Platz belegt, zeigt Einstellungen → Allgemein → Daten → Speicher. Gemerkte Mails leerst du in E-Mail → ⋯ → Zwischenspeicher leeren.',
+      close: 'Schließen',
     },
     card: {
       title: (name: string) => `${name} hat ein Problem`,
@@ -131,8 +155,20 @@ export const tDiag = defineBundle(
           'passphrase-required': 'This file is encrypted. Enter the password.',
           'wrong-passphrase': 'The password does not match.',
           cancelled: 'Cancelled. Nothing was changed.',
-          failed: 'Restoring failed.',
+          failed:
+            'Restoring failed. The database may now be empty or incomplete. Try again or choose another backup.',
+          unverified: 'The backup file failed its check. Nothing was changed. Choose another file.',
+          'storage-full':
+            'The device storage is full. Nothing was changed. Free up space and try again.',
         },
+        incompleteTitle: 'Continue without a complete copy?',
+        incompletePartial: (tables: string) =>
+          `The copy is saved, but these parts could not be read and are missing from it: ${tables}. If you continue, they are emptied and lost.`,
+        incompleteReadFailed:
+          'The database could not be read, so there is no copy. Restart Nemo first and try again. If you continue now, the previous data on this device is lost.',
+        incompleteConfirm: 'Continue anyway',
+        coreData: 'Other data',
+        resetFailed: 'Starting over with an empty database failed. Restart Nemo and try again.',
         reset: 'Start again with an empty database',
         resetHint: 'A copy of the defective state is saved first. Then Nemo starts without data.',
         resetTitle: 'Start again with an empty database',
@@ -156,6 +192,16 @@ export const tDiag = defineBundle(
       widget: {
         message: 'This card could not be shown. The rest of the home screen keeps running.',
         retry: 'Try again',
+      },
+      storage: {
+        versionChange:
+          'Nemo was changed in another window or tab. Reload this page so nothing gets lost.',
+        reload: 'Reload',
+        blocked: 'Nemo is waiting for a database update. Close other Nemo windows or tabs.',
+        quota: 'Storage is full, the change was not saved.',
+        quotaHint:
+          'Settings → General → Data → Storage shows what takes up space. Stored mails are cleared in Mail → ⋯ → Clear cache.',
+        close: 'Close',
       },
       card: {
         title: (name: string) => `${name} ran into a problem`,

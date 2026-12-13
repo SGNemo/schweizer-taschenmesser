@@ -8,6 +8,7 @@
  *  5. restore     – dry run: the backup is restored into a temporary database, which is deleted again
  *  6. counts      – the temporary database holds exactly the records of the file
  */
+import { isQuotaError } from '@/core/db/storageAlerts';
 import { TaschenmesserDB } from '@/core/db/db';
 import { syncedTableNames } from '@/core/db/schema';
 import { allManifests } from '@/core/modules/registry';
@@ -150,8 +151,9 @@ export async function verifyBackup(
   try {
     try {
       await applyBackup(backup, 'replace', tmp, deps.tableNames);
-    } catch {
-      return fail('restore', 'restore-failed', details);
+    } catch (e) {
+      // A full disk is no fault of the file: say so apart.
+      return fail('restore', isQuotaError(e) ? 'storage-full' : 'restore-failed', details);
     }
     status.set('restore', 'ok');
     for (const [name, rows] of Object.entries(backup.tables)) {

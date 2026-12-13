@@ -154,4 +154,51 @@ describe('module migrations', () => {
     await runMigrations(v2, db);
     expect((await entries(db).active().toArray())[0]?.note).toBe('edited');
   });
+
+  it('skips a record the steps cannot migrate, migrates the rest and runs once', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await runMigrations(example, db);
+    await entries(db).create({ title: 'good', done: false });
+    const bad = await entries(db).create({ title: 'bad', done: false });
+    const third = vi.fn((r: Record<string, unknown>) => ({ note: `${String(r.note)}+3` }));
+    // Step 2 turns "bad" into an invalid row (title must not be empty): the repo refuses it.
+    const strict: ModuleManifest = {
+      ...example,
+      version: 3,
+      migrations: {
+        2: (ctx) =>
+          ctx.forEachRecord('entry', (r) =>
+            r.title === 'bad' ? { title: '' } : { note: `migrated:${String(r.title)}` },
+          ),
+        3: (ctx) => ctx.forEachRecord('entry', third),
+      },
+    };
+    await expect(runMigrations(strict, db)).resolves.toEqual({ skipped: 1 });
+    const rows = await entries(db).active().toArray();
+    expect(rows.find((r) => r.title === 'good')?.note).toBe('migrated:good+3');
+    expect(rows.find((r) => r.id === bad.id)?.title).toBe('bad');
+    // The later step never sees the skipped row; the version is recorded (steps run once).
+    expect(third).toHaveBeenCalledTimes(1);
+    expect((await db.table('_meta').get('moduleVersion.example'))?.value).toBe(3);
+    // The log names module, collection and id, never a value.
+    expect(String(warn.mock.calls[0]?.[0])).toContain(`example/entry ${bad.id}`);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('bad"');
+    warn.mockRestore();
+  });
+
+  it('a storage failure fails the whole run and keeps the version (no row is marked done)', async () => {
+    await runMigrations(example, db);
+    await entries(db).create({ title: 'a', done: false });
+    const full: ModuleManifest = {
+      ...v2,
+      migrations: {
+        2: (ctx) =>
+          ctx.forEachRecord('entry', () => {
+            throw new DOMException('full', 'QuotaExceededError');
+          }),
+      },
+    };
+    await expect(runMigrations(full, db)).rejects.toThrow('full');
+    expect((await db.table('_meta').get('moduleVersion.example'))?.value).toBe(1);
+  });
 });

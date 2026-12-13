@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { BlockedError } from '@/core/platform/blocked';
 import { createOllamaProvider } from './ollama';
 import type { CompletionRequest } from './types';
 
@@ -80,6 +81,12 @@ describe('Ollama provider', () => {
     await expect(
       createOllamaProvider({ fetch: down as unknown as typeof fetch }).complete(req),
     ).rejects.toMatchObject({ code: 'unavailable' });
+    const refused = vi.fn(async () => {
+      throw new BlockedError();
+    });
+    await expect(
+      createOllamaProvider({ fetch: refused as unknown as typeof fetch }).complete(req),
+    ).rejects.toMatchObject({ code: 'blocked' });
     const broken = vi.fn(async () => reply({}, 500));
     await expect(
       createOllamaProvider({ fetch: broken as unknown as typeof fetch }).complete(req),

@@ -37,7 +37,7 @@ describe('L6: the reminder’s claims are fields', () => {
     ).toMatchObject({ dunnedDueDate: '2026-11-20', dunnedAmountMinor: 9240 });
     expect(invoiceSchema.safeParse({ ...base, dunnedDueDate: '20.11.2026' }).success).toBe(false);
     expect(invoiceSchema.safeParse({ ...base, dunnedAmountMinor: 92.4 }).success).toBe(false);
-    expect(manifest.version).toBe(5);
+    expect(manifest.version).toBe(6);
     const before = await add();
     await migrations![5]!({} as never);
     expect(await invoiceRepo.get(before.id)).toEqual(before);
