@@ -25,7 +25,9 @@ describe('Settings → Tastenkürzel', () => {
     render(<ShortcutsSection />);
     expect(screen.getByTestId('shortcut-quickAdd')).toHaveTextContent('F2');
     expect(screen.getByTestId('shortcut-palette')).toHaveTextContent('F3');
-    expect(screen.getByTestId('shortcut-today')).toHaveTextContent('F6');
+    // F6/F7 start free: the browser uses them for its keyboard navigation.
+    expect(screen.getByTestId('shortcut-today')).toHaveTextContent(tx.none);
+    expect(screen.getByTestId('shortcut-focus')).toHaveTextContent(tx.none);
     expect(screen.getByTestId('shortcut-tool-timer')).toHaveTextContent('F8');
     expect(screen.getByTestId('shortcut-tool-screenshot')).toHaveTextContent(tx.none);
     expect(screen.getByTestId('shortcut-voice')).toHaveTextContent('F4');
@@ -33,9 +35,12 @@ describe('Settings → Tastenkürzel', () => {
 
   it('rebinds a free key and stores only the difference', () => {
     render(<ShortcutsSection />);
-    record('shortcut-tool-screenshot', 'F7'); // F7 is "Fokus starten"
-    expect(screen.getByTestId('shortcut-message')).toHaveTextContent('„Fokus starten“');
+    record('shortcut-tool-screenshot', 'F8'); // F8 is the timer
+    expect(screen.getByTestId('shortcut-message')).toHaveTextContent('Timer');
     expect(readShortcutPrefs().keys).toEqual({});
+    record('shortcut-focus', 'F7');
+    expect(readShortcutPrefs().keys).toEqual({ focus: 'F7' });
+    expect(screen.getByTestId('shortcut-focus')).toHaveTextContent('F7');
   });
 
   it('refuses a taken key with a text, then accepts it once it is freed', () => {
@@ -73,5 +78,16 @@ describe('Settings → Tastenkürzel', () => {
     expect(screen.getByTestId('shortcut-tool-calc')).toHaveTextContent(tx.none);
     record('shortcut-today', 'F9');
     expect(screen.getByTestId('shortcut-message')).toHaveTextContent(tx.takenVoice('F9'));
+  });
+
+  it('switches single-key shortcuts off and on, keeping the key map', () => {
+    writeShortcutPrefs({ keys: { today: 'F6' } });
+    render(<ShortcutsSection />);
+    const toggle = screen.getByRole('switch', { name: tx.singleKeys });
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    expect(readShortcutPrefs()).toEqual({ keys: { today: 'F6' }, singleKeys: false });
+    fireEvent.click(screen.getByRole('switch', { name: tx.singleKeys }));
+    expect(readShortcutPrefs()).toEqual({ keys: { today: 'F6' } });
   });
 });

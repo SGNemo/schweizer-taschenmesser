@@ -66,7 +66,11 @@ const manifest: ModuleManifest = {
   layout: 'wide',
   order: 160,
   area: 'knowledge',
-  contributions: { onboarding: noOnboarding },
+  contributions: {
+    onboarding: noOnboarding,
+    // The sleep timer runs while the module is on, also with no page or widget open.
+    services: () => import('./services'),
+  },
 };
 
 export default manifest;

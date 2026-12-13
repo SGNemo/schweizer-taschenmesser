@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { singleKeyAllowed } from '@/core/keyboard/typing';
 import type { NowPlayingHandle } from './useNowPlaying';
 
 const VOLUME_STEP = 10;
@@ -32,6 +33,7 @@ export function useShortcuts(
       const { np: player, openSearch: search, trackId: id } = latest.current;
       if (!player || e.ctrlKey || e.altKey || e.metaKey || e.isComposing || typing(e.target))
         return;
+      if (!singleKeyAllowed(e)) return; // S, L, / off with the app's single-character shortcuts
       if (e.key === '/' && !e.shiftKey) {
         e.preventDefault();
         return search();

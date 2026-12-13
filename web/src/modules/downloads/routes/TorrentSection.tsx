@@ -106,8 +106,9 @@ export function TorrentSection({
     if (!device.torrent || !platform.supported || stopped) return;
     let alive = true;
     void (async () => {
-      await requireNotice('downloads-torrent');
       try {
+        // Inside the try (it does not reject today): nothing on the way to the engine leaves a lasting „startet“.
+        await requireNotice('downloads-torrent');
         const asked = resume.current;
         resume.current = false;
         await platform.configure({

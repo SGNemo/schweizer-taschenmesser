@@ -23,6 +23,8 @@ export const tSpotify = defineBundle(
     next: 'Nächster',
     controlsLabel: 'Wiedergabe steuern',
     premiumHint: 'Steuern braucht Spotify Premium.',
+    controlFailed:
+      'Spotify hat gerade nicht reagiert. Läuft die Musik auf einem deiner Geräte, klappt es beim nächsten Tippen.',
     browserHint:
       'Anmelden geht in der Windows-App und im Browser über eine https-Adresse (die installierte PWA). Hier nicht.',
     clientIntroWeb: (uri: string) =>
@@ -177,6 +179,8 @@ export const tSpotify = defineBundle(
       next: 'Next',
       controlsLabel: 'Playback controls',
       premiumHint: 'Controlling needs Spotify Premium.',
+      controlFailed:
+        'Spotify did not respond just now. If the music is playing on one of your devices, the next tap will work.',
       browserHint:
         'Signing in works in the Windows app and in the browser on an https address (the installed PWA). Not here.',
       clientIntroWeb: (uri: string) =>

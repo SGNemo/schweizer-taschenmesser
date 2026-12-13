@@ -18,6 +18,10 @@ import { useUiStore } from '@/stores/ui';
 import { PictureKindContext, type PictureKind } from '@/ui/scene';
 import MusicPage from '../routes/MusicPage';
 import NowPlayingWidget from '../widgets/NowPlayingWidget';
+import startMusicService from '../services';
+import { currentSleep, forgetSleep, setSleep } from '../sleepTimer';
+import { tSpotify } from '@/strings.spotify';
+import { now } from '@/core/time/now';
 import type * as Settled from '@/core/status/settled';
 
 /** The frame's hold bound (`FIRST_READ_HOLD_MS`), raised in one test so only the reads themselves can release the hold. */
@@ -181,6 +185,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
   cleanup();
+  forgetSleep();
   setPlatform(undefined);
   clearCovers();
   forgetRecent();
@@ -362,6 +367,34 @@ describe('music widget (overview)', () => {
     await screen.findByTestId('music-widget');
     expect(screen.queryByTestId('now-playing-toggle')).toBeNull();
     expect(useUiStore.getState().toasts).toEqual([]);
+  });
+
+  it('says so when a tap does not reach Spotify (no active device), and keeps the controls', async () => {
+    await connect();
+    router = (c) =>
+      c.path.startsWith('/me/player/pause')
+        ? json(
+            { error: { status: 404, message: 'Player command failed: No active device found' } },
+            404,
+          )
+        : undefined;
+    renderWidget();
+    fireEvent.click(await screen.findByTestId('now-playing-toggle'));
+    await waitFor(() =>
+      expect(useUiStore.getState().toasts.map((x) => x.message)).toEqual([
+        tSpotify.get().controlFailed,
+      ]),
+    );
+    expect(screen.getByTestId('now-playing-toggle')).toHaveAttribute('aria-label', 'Pause');
+  });
+
+  it('the sleep timer pauses with no player on screen (module service)', async () => {
+    await connect();
+    const stop = startMusicService();
+    setSleep({ at: now() + 30, mode: 'time' });
+    await waitFor(() => expect(requested()).toContain('PUT /me/player/pause'));
+    expect(currentSleep()).toBeUndefined();
+    stop();
   });
 
   it('marks the connection expired when Spotify rejects the sign-in, and the widget offers to connect again', async () => {

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
+import { writeShortcutPrefs } from '@/core/keyboard/prefs';
 import { isTypingTarget } from '@/core/keyboard/typing';
 import { entryAction } from '../shortcuts';
 
@@ -12,6 +13,13 @@ const key = (k: string, mods: Partial<Record<'ctrlKey' | 'metaKey' | 'altKey', b
 });
 
 describe('entry shortcuts', () => {
+  it('stay silent while single-key shortcuts are off app-wide', () => {
+    writeShortcutPrefs({ keys: {}, singleKeys: false });
+    onTestFinished(() => writeShortcutPrefs({ keys: {} }));
+    expect(entryAction(key('p'))).toBeUndefined();
+    writeShortcutPrefs({ keys: {} });
+    expect(entryAction(key('p'))).toBe('password');
+  });
   it('maps u, p, t, o (any case) to actions', () => {
     expect(entryAction(key('u'))).toBe('username');
     expect(entryAction(key('P'))).toBe('password');

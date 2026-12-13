@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FIXED_SHORTCUTS } from '@/core/keyboard/fixed';
+import { readAidKeyActive } from '@/core/keyboard/shortcuts';
 import { actionLabel, shortcutActions, shortcutRowKey } from '@/core/keyboard/labels';
 import {
   assignKey,
@@ -7,6 +8,8 @@ import {
   DEFAULT_FKEYS,
   resetKey,
   resolveKeys,
+  singleKeysOn,
+  withSingleKeys,
   type AssignResult,
   type FKeyAction,
 } from '@/core/keyboard/map';
@@ -17,7 +20,7 @@ import { useVoicePrefs } from '@/core/voice/settings';
 import { tKeys } from '@/strings.keys';
 import { tSettings4 } from '@/strings.settings4';
 import { useUiStore } from '@/stores/ui';
-import { Button, KeyRecorder, Keys, SettingRow } from '@/ui';
+import { Button, KeyRecorder, Keys, SettingRow, Switch } from '@/ui';
 import styles from './settings.module.css';
 
 /**
@@ -56,6 +59,17 @@ export function ShortcutsSection() {
     <>
       <p className={styles.muted}>{tx.intro}</p>
       <p className={styles.muted}>{tx.touch}</p>
+      <SettingRow id="shortcuts--singleKeys" label={tx.singleKeys} description={tx.singleKeysHint}>
+        <Switch
+          label={tx.singleKeys}
+          labelHidden
+          checked={singleKeysOn(prefs)}
+          onChange={(on) => {
+            writeShortcutPrefs(withSingleKeys(prefs, on));
+            toast(on ? tx.singleKeysOn : tx.singleKeysOff);
+          }}
+        />
+      </SettingRow>
       {shortcutActions().map((action) => {
         const key = keys[action];
         const label = actionLabel(action);
@@ -108,7 +122,7 @@ export function ShortcutsSection() {
             variant="ghost"
             data-testid="shortcuts-reset-all"
             onClick={() => {
-              writeShortcutPrefs({ keys: {} });
+              writeShortcutPrefs({ ...prefs, keys: {} });
               toast(t4.resetAllDone);
             }}
           >
@@ -118,7 +132,7 @@ export function ShortcutsSection() {
       ) : null}
       <SettingRow id="shortcuts--fixed" label={t4.fixedTitle} description={t4.fixedHint} stacked>
         <ul aria-label={t4.fixedTitle} data-testid="shortcut-fixed">
-          {FIXED_SHORTCUTS.map((f) => (
+          {FIXED_SHORTCUTS.filter((f) => f.id !== 'readAid' || readAidKeyActive()).map((f) => (
             <li key={f.id}>
               <Keys keys={keyCaps(f.keys)} /> {t4.fixed[f.id]}
             </li>

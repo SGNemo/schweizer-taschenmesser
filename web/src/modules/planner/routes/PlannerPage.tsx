@@ -14,6 +14,7 @@ import {
 import { useSearchParams } from 'react-router';
 import { deleteMeta, getMeta, setMeta } from '@/core/db/metaKv';
 import { getLang } from '@/core/i18n/lang';
+import { singleKeyAllowed } from '@/core/keyboard/typing';
 import { dateTimeFormat } from '@/core/i18n/format';
 import { motionReduced } from '@/core/shell/topbarCollapse';
 import { undoEntry } from '@/core/undo';
@@ -3098,6 +3099,7 @@ function PlannerBoard() {
     if (!room) return;
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!singleKeyAllowed(e)) return; // W, H, [ ] off with the app's single-character shortcuts
       const at = e.target instanceof HTMLElement ? e.target : null;
       if (at?.closest('input, textarea, select, [contenteditable="true"]')) return;
       // A native `<dialog>` (the chooser, a sheet) has no role attribute: it counts as open too.
@@ -3172,6 +3174,7 @@ function PlannerBoard() {
     if (room) return;
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!singleKeyAllowed(e)) return; // W, H, [ ] off with the app's single-character shortcuts
       const week = (e.key === 'w' || e.key === 'W') && !e.shiftKey;
       const toToday = (e.key === 'h' || e.key === 'H') && !e.shiftKey;
       if (e.key !== ']' && e.key !== '[' && e.key !== 'Escape' && !week && !toToday) return;

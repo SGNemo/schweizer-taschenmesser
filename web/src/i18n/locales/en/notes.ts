@@ -60,6 +60,9 @@ export const notes: Strings['notes'] & NotesStrings = {
   saved: 'Saved',
   savedWhere: 'Saved. The page is under Notes → All pages.',
   saving: 'Saving …',
+  saveFailed:
+    'Not saved. The text stays as a draft on this device; Nemo tries again with your next edit.',
+  emptyKept: 'An empty page is not saved. The last text is back the next time you open it.',
   words: (n: number) => (n === 1 ? '1 word' : `${n} words`),
   writingMode: 'Writing mode',
   fullscreen: 'Full screen',
