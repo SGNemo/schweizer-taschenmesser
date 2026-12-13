@@ -1,7 +1,7 @@
 import { useSubmitOnce } from '@/core/forms/submitOnce';
 import { changedFields } from '@/core/db/patch';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { bus } from '@/core/events';
 import { mapsUrl } from '@/core/links';
@@ -35,6 +35,7 @@ import {
   useFormDraft,
 } from '@/ui';
 import { moveExdates } from '../exdates';
+import { detachOccurrence, occurrenceStart, splitSeries } from '../split';
 import { recentSlots } from '../recentSlots';
 import { endsNextDay, newStartTime } from '../startTime';
 import { eventRepo } from '../repo';
@@ -178,6 +179,18 @@ function Form({
   // The record as the editor opened it: only fields that differ from it are saved (QA X01).
   const [opened] = useState(existing);
   const [error, setError] = useState('');
+  // A series opened from a later day asks which days a save or delete is for ("nur diesen", "diesen und folgende", "alle").
+  // The occurrence's own first day: a multi-day entry can be opened from any of its days.
+  const seriesDay = existing && occurrence ? occurrenceStart(existing, occurrence) : undefined;
+  const laterDay = existing && seriesDay && seriesDay > existing.startDate ? seriesDay : undefined;
+  const [scopeFor, setScopeFor] = useState<
+    { action: 'save'; data: CalendarEvent } | { action: 'delete' } | null
+  >(null);
+  // The question appears inside the open dialog: focus moves to its first answer.
+  const scopeRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (scopeFor) scopeRef.current?.querySelector('button')?.focus();
+  }, [scopeFor]);
   const navigate = useNavigate();
   // The remembered lead time of a new appointment (`focus.eventLead`) applies while "Erinnern" is still folded
   // behind "Mehr Felder" too: the summary beside that button names it, and saving keeps it.
@@ -244,10 +257,67 @@ function Form({
       );
       return;
     }
+    if (existing && laterDay) {
+      if (Object.keys(changedFields(opened ?? existing, data)).length === 0) return cancel();
+      setScopeFor({ action: 'save', data: data as CalendarEvent });
+      return;
+    }
     if (existing) await eventRepo.update(existing.id, changedFields(opened ?? existing, data));
     else await eventRepo.create(data);
     draft.clear();
     onClose();
+  }
+
+  /** Saves or deletes for the days the user chose; the split writes count as one action with one undo. */
+  async function applyScope(scope: 'only' | 'following' | 'all') {
+    if (!existing || !laterDay || !scopeFor) return;
+    try {
+      await writeScope(scope, existing, laterDay, scopeFor);
+    } catch {
+      // A failed split is rolled back (`undoable`); the form stays open with its values.
+      setScopeFor(null);
+      setError(t.errors.generic);
+      return;
+    }
+    draft.clear();
+    onClose();
+  }
+
+  async function writeScope(
+    scope: 'only' | 'following' | 'all',
+    existing: Stored<CalendarEvent>,
+    laterDay: string,
+    scopeFor: { action: 'save'; data: CalendarEvent } | { action: 'delete' },
+  ) {
+    const id = existing.id;
+    if (scopeFor.action === 'save') {
+      // Fields the form does not show (a reminder's „einmal“) carry over to the new entries.
+      const data = { ...copyData(existing), ...scopeFor.data };
+      if (scope === 'all') await eventRepo.update(id, changedFields(opened ?? existing, data));
+      else if (scope === 'only') {
+        const { exdates, single } = detachOccurrence(existing, laterDay, data);
+        await changeWithUndo(async () => {
+          await eventRepo.update(id, { exdates });
+          await eventRepo.create(single);
+        });
+      } else {
+        const { head, tail } = splitSeries(existing, laterDay, data);
+        await changeWithUndo(async () => {
+          if (!head) return eventRepo.update(id, changedFields(opened ?? existing, tail));
+          await eventRepo.update(id, head);
+          await eventRepo.create(tail);
+        });
+      }
+    } else if (scope === 'only') {
+      const exdates = [...new Set([...(existing.exdates ?? []), laterDay])].sort();
+      await deleteWithUndo(() => eventRepo.update(id, { exdates }));
+    } else {
+      const head = scope === 'following' ? splitSeries(existing, laterDay, existing).head : null;
+      await deleteWithUndo(async () => {
+        if (head) await eventRepo.update(id, head);
+        else await eventRepo.remove(id);
+      });
+    }
   }
   const cancel = () => {
     draft.clear();
@@ -512,17 +582,17 @@ function Form({
               {tTimetrack.fromEvent.action}
             </Button>
           ) : null}
-          {existing?.recurrence && occurrence ? (
+          {existing?.recurrence && seriesDay ? (
             <Button
               variant="ghost"
               onClick={async () => {
-                const skipped = [...new Set([...(existing.exdates ?? []), occurrence])].sort();
+                const skipped = [...new Set([...(existing.exdates ?? []), seriesDay])].sort();
                 await changeWithUndo(() => eventRepo.update(existing.id, { exdates: skipped }));
                 draft.clear();
                 onClose();
               }}
             >
-              {tCalendar.skipOccurrence(formatDay(occurrence, 'd. MMM'))}
+              {tCalendar.skipOccurrence(formatDay(seriesDay, 'd. MMM'))}
             </Button>
           ) : null}
           {existing ? (
@@ -544,12 +614,39 @@ function Form({
           ) : null}
         </div>
       ) : null}
+      {scopeFor && laterDay ? (
+        <div
+          ref={scopeRef}
+          role="group"
+          aria-labelledby="series-scope-q"
+          data-testid="series-scope"
+        >
+          <p id="series-scope-q">
+            {(scopeFor.action === 'save'
+              ? tCalendar.seriesScope.saveQuestion
+              : tCalendar.seriesScope.deleteQuestion)(formatDay(laterDay, 'd. MMM'))}
+          </p>
+          <div className={patternStyles.hstackWrap}>
+            <Button variant="primary" onClick={() => void applyScope('only')}>
+              {tCalendar.seriesScope.only}
+            </Button>
+            <Button onClick={() => void applyScope('following')}>
+              {tCalendar.seriesScope.following}
+            </Button>
+            <Button onClick={() => void applyScope('all')}>{tCalendar.seriesScope.all}</Button>
+            <Button variant="ghost" onClick={() => setScopeFor(null)}>
+              {t.actions.cancel}
+            </Button>
+          </div>
+        </div>
+      ) : null}
       <FormActions
         start={
           existing ? (
             <Button
               variant="danger"
               onClick={async () => {
+                if (laterDay) return setScopeFor({ action: 'delete' });
                 await deleteWithUndo(() => eventRepo.remove(existing.id));
                 draft.clear();
                 onClose();

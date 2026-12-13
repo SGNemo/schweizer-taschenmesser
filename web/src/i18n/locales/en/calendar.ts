@@ -41,6 +41,14 @@ export const calendar: Strings['calendar'] & CalendarStrings = {
     tick: (title: string) => `Tick off “${title}”`,
   },
   skipOccurrence: (date: string) => `Remove only the one on ${date}`,
+  seriesScope: {
+    saveQuestion: (date: string) => `The event on ${date} is part of a series. What should change?`,
+    deleteQuestion: (date: string) =>
+      `The event on ${date} is part of a series. What should be deleted?`,
+    only: 'Only this one',
+    following: 'This and following',
+    all: 'All',
+  },
   movedToast: 'Event moved.',
   dragRecurring: 'Change repeating events in the editor.',
   calendars: {

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { backSettled, ready } from './helpers';
+import { backSettled, calendarEntry, ready } from './helpers';
 
 test.describe('Calendar: repeating shifts (QA V04)', () => {
   test('an appointment repeating every 2 weeks on Mo–Mi shows on exactly those days, end time visible', async ({
@@ -42,5 +42,56 @@ test.describe('Calendar: repeating shifts (QA V04)', () => {
 
     await page.goto('/calendar?view=day&date=2026-11-02');
     await expect(page.getByText('06:00–14:30').first()).toBeVisible();
+  });
+});
+
+test.describe('Calendar: a series opened from a later day', () => {
+  test('"Diesen und folgende" splits the series; "Nur diesen" deletes one day', async ({
+    page,
+  }) => {
+    await page.clock.install({ time: new Date('2026-10-29T10:00:00') });
+    await ready(page, '/calendar?new=1');
+    const dialog = page.getByRole('dialog', { name: 'Termin eintragen' });
+    await dialog.getByLabel('Titel').fill('Yoga');
+    await dialog.getByLabel('Datum', { exact: true }).fill('2026-11-02');
+    await dialog.getByLabel('Beginn').fill('18:00');
+    await dialog.getByRole('button', { name: 'Mehr Felder anzeigen' }).click();
+    await dialog.getByLabel('Wiederholung').selectOption('weekly');
+    await dialog.getByRole('button', { name: /^(Speichern|.+ eintragen)$/ }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await backSettled(page);
+
+    // Opened on 16 Nov: the new title applies from that day on.
+    await page.goto('/calendar?view=day&date=2026-11-16');
+    await calendarEntry(page, /Termin Yoga/)
+      .first()
+      .click();
+    const editor = page.getByRole('dialog', { name: 'Termin bearbeiten' });
+    await editor.getByLabel('Titel').fill('Pilates');
+    await editor.getByRole('button', { name: 'Speichern' }).click();
+    const scope = editor.getByTestId('series-scope');
+    await expect(scope).toContainText('Der Termin am 16. Nov. gehört zu einer Serie.');
+    await scope.getByRole('button', { name: 'Diesen und folgende' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await backSettled(page);
+
+    await page.goto('/calendar?view=day&date=2026-11-09');
+    await expect(calendarEntry(page, /Termin Yoga/).first()).toBeVisible();
+    await page.goto('/calendar?view=day&date=2026-11-23');
+    await expect(calendarEntry(page, /Termin Pilates/).first()).toBeVisible();
+    await expect(calendarEntry(page, /Termin Yoga/)).toHaveCount(0);
+
+    // Delete only 30 Nov from the new series: 7 Dec stays.
+    await page.goto('/calendar?view=day&date=2026-11-30');
+    await calendarEntry(page, /Termin Pilates/)
+      .first()
+      .click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
+    await page.getByTestId('series-scope').getByRole('button', { name: 'Nur diesen' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await backSettled(page);
+    await expect(calendarEntry(page, /Termin Pilates/)).toHaveCount(0);
+    await page.goto('/calendar?view=day&date=2026-12-07');
+    await expect(calendarEntry(page, /Termin Pilates/).first()).toBeVisible();
   });
 });
