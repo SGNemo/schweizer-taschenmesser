@@ -131,3 +131,29 @@ fn save(app: &AppHandle) {
         let _ = std::fs::rename(&tmp, &path);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[cfg(not(target_os = "macos"))]
+    fn the_kept_place_is_physical_pixels_off_macos() {
+        match place(-1920.0, 40.0) {
+            tauri::Position::Physical(p) => assert_eq!((p.x, p.y), (-1920, 40)),
+            tauri::Position::Logical(_) => panic!("expected a physical position"),
+        }
+    }
+
+    #[test]
+    fn the_file_name_and_main_label_are_fixed() {
+        assert_eq!(FILE, "window-state.json");
+        assert_eq!(MAIN, "main");
+    }
+
+    #[test]
+    fn a_new_memory_has_nothing_to_keep() {
+        let memory = WindowMemory::default();
+        assert!(memory.0.lock().unwrap().kept().is_none());
+    }
+}

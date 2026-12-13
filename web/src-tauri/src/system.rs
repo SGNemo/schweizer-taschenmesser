@@ -97,3 +97,67 @@ pub fn system_open_task_manager() -> Result<(), String> {
         Err("unsupported".to_string())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn note(hz: f32, at_ms: u32, dur_ms: u32) -> Note {
+        Note {
+            hz,
+            at_ms,
+            dur_ms,
+            gain: 1.0,
+        }
+    }
+
+    #[test]
+    fn an_empty_tone_is_refused_as_invalid() {
+        assert_eq!(
+            system_play_tone(Vec::new(), 0.5),
+            Err("invalid".to_string())
+        );
+    }
+
+    #[test]
+    fn out_of_range_or_non_finite_requests_are_refused() {
+        assert_eq!(
+            system_play_tone(vec![note(20.0, 0, 100)], 0.5),
+            Err("invalid".to_string())
+        );
+        assert_eq!(
+            system_play_tone(vec![note(440.0, 0, 0)], 0.5),
+            Err("invalid".to_string())
+        );
+        assert_eq!(
+            system_play_tone(vec![note(440.0, 0, 100)], f32::NAN),
+            Err("invalid".to_string())
+        );
+    }
+
+    #[test]
+    fn a_valid_tone_is_accepted() {
+        assert_eq!(system_play_tone(vec![note(660.0, 0, 50)], 0.0), Ok(()));
+    }
+
+    #[test]
+    fn notes_arrive_from_the_page_in_camel_case() {
+        let notes: Vec<Note> =
+            serde_json::from_str(r#"[{"hz":440,"atMs":10,"durMs":200,"gain":0.5}]"#).unwrap();
+        assert_eq!(
+            notes,
+            vec![Note {
+                hz: 440.0,
+                at_ms: 10,
+                dur_ms: 200,
+                gain: 0.5
+            }]
+        );
+    }
+
+    #[test]
+    #[cfg(not(windows))]
+    fn the_task_manager_is_unsupported_off_windows() {
+        assert_eq!(system_open_task_manager(), Err("unsupported".to_string()));
+    }
+}

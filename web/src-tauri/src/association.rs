@@ -80,3 +80,30 @@ pub fn association_set(webview: Webview, app: AppHandle, enabled: bool) -> Resul
         ::os_association::Error::Failed => "failed".to_string(),
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_new_launch_state_holds_nothing_pending() {
+        let launch = Launch::default();
+        assert!(launch.pending.lock().unwrap().is_none());
+    }
+
+    #[test]
+    fn the_pending_target_is_taken_once() {
+        let launch = Launch::default();
+        *launch.pending.lock().unwrap() = Some("magnet:?xt=urn:btih:abc".to_string());
+        assert_eq!(
+            launch.pending.lock().unwrap().take().as_deref(),
+            Some("magnet:?xt=urn:btih:abc")
+        );
+        assert!(launch.pending.lock().unwrap().take().is_none());
+    }
+
+    #[test]
+    fn only_the_main_window_label_is_accepted() {
+        assert_eq!(MAIN, "main");
+    }
+}
