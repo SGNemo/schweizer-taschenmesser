@@ -2,6 +2,6 @@
 type: fixed
 area: accounts
 breaking: false
-de: Die Verbindung zur Browser-Erweiterung prüft unter Windows, dass die Gegenstelle dem eigenen Konto gehört, antwortet bei zu vielen gleichzeitigen Verbindungen mit „belegt“ statt still abzubrechen und gibt untätige Verbindungen nach zwei Minuten frei.
-en: The browser extension connection on Windows checks that the other end belongs to your own account, answers "busy" instead of silently dropping when too many connections are open, and frees idle connections after two minutes.
+de: Die Browser-Erweiterung prüft unter Windows, dass wirklich dein eigenes Nemo antwortet, zeigt bei zu vielen gleichzeitigen Verbindungen eine Fehlermeldung, statt still abzubrechen, und ungenutzte Verbindungen werden nach zwei Minuten freigegeben.
+en: On Windows the browser extension checks that it is really your own Nemo answering, shows an error instead of silently dropping when too many connections are open, and unused connections are freed after two minutes.
 ---

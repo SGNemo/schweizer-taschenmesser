@@ -21,18 +21,16 @@ pub const MAX_CONNECTIONS: usize = 8;
 /// A connection that sends nothing for this long is closed and gives its slot back. The host
 /// reconnects on its next request, so a quiet browser profile notices nothing.
 pub const IDLE_TIMEOUT: Duration = Duration::from_secs(120);
-/// How long a connection beyond the limit may take to send the request it gets `busy` for.
-pub const BUSY_WAIT: Duration = Duration::from_secs(2);
+/// How long one read of a connection beyond the limit may wait (the request it gets `busy` for).
+const BUSY_WAIT: Duration = Duration::from_secs(2);
 /// At most this many connections are being turned away at once; more are closed without a reply.
-pub const MAX_TURNED_AWAY: usize = 4;
+const MAX_TURNED_AWAY: usize = 4;
 
 /// Connection limits of a server; `Limits::default()` is what the app uses.
 #[derive(Clone, Copy, Debug)]
 pub struct Limits {
     pub max_connections: usize,
     pub idle_timeout: Duration,
-    pub busy_wait: Duration,
-    pub max_turned_away: usize,
 }
 
 impl Default for Limits {
@@ -40,8 +38,6 @@ impl Default for Limits {
         Limits {
             max_connections: MAX_CONNECTIONS,
             idle_timeout: IDLE_TIMEOUT,
-            busy_wait: BUSY_WAIT,
-            max_turned_away: MAX_TURNED_AWAY,
         }
     }
 }
@@ -197,9 +193,9 @@ fn accept_loop(listener: Listener, shared: Arc<Shared>) {
 
 /// All slots are taken: the host gets `busy` for its request instead of a silently closed
 /// connection, then the connection closes. On its own thread with a short read timeout, so the
-/// accept loop never waits for it; beyond `max_turned_away` at once a connection is just closed.
+/// accept loop never waits for it; beyond `MAX_TURNED_AWAY` at once a connection is just closed.
 fn turn_away(stream: Stream, shared: &Arc<Shared>) {
-    if shared.turned_away.fetch_add(1, Ordering::SeqCst) >= shared.limits.max_turned_away {
+    if shared.turned_away.fetch_add(1, Ordering::SeqCst) >= MAX_TURNED_AWAY {
         shared.turned_away.fetch_sub(1, Ordering::SeqCst);
         return; // dropped: closes the connection
     }
@@ -207,7 +203,7 @@ fn turn_away(stream: Stream, shared: &Arc<Shared>) {
     let spawned = std::thread::Builder::new()
         .name("vault-bridge-busy".into())
         .spawn(move || {
-            let _ = answer_busy(stream, conn.limits.busy_wait);
+            let _ = answer_busy(stream, BUSY_WAIT);
             conn.turned_away.fetch_sub(1, Ordering::SeqCst);
         });
     if spawned.is_err() {

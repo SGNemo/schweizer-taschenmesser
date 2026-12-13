@@ -170,7 +170,10 @@ mod imp {
         /// the same user as the socket it creates.
         pub fn bind(ep: &Endpoint) -> io::Result<Listener> {
             use std::os::unix::fs::MetadataExt;
-            let dir = private_dir(std::path::Path::new(&ep.0))?;
+            // A refused directory is not "taken by someone else": InvalidInput, so Settings shows
+            // "failed" and not "belegt".
+            let dir = private_dir(std::path::Path::new(&ep.0))
+                .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
             if std::fs::symlink_metadata(&ep.0).is_ok() {
                 // A live server answers; a leftover file from a crashed run does not.
                 if UnixStream::connect(&ep.0).is_ok() {
@@ -187,11 +190,12 @@ mod imp {
                 path: ep.0.clone(),
             };
             std::fs::set_permissions(&ep.0, std::fs::Permissions::from_mode(0o600))?;
-            // The socket is ours by construction; the directory has to be too (on an error the
-            // listener drops and removes the socket again).
+            // The socket is ours by construction; the directory has to be too. Only matters for
+            // root, who can chmod a foreign directory (on an error the listener drops and removes
+            // the socket again).
             if std::fs::symlink_metadata(&dir)?.uid() != std::fs::symlink_metadata(&ep.0)?.uid() {
                 return Err(io::Error::new(
-                    io::ErrorKind::PermissionDenied,
+                    io::ErrorKind::InvalidInput,
                     "the socket directory belongs to someone else",
                 ));
             }
@@ -401,7 +405,9 @@ mod imp {
     }
 
     /// The pipe name is predictable, so a process of another user could have created it first.
-    /// The client asks who serves the instance it opened and accepts only its own user.
+    /// The client asks who serves the instance it opened and accepts only its own user. The
+    /// check names the process that created the instance; it fails closed when that process's
+    /// token cannot be read (e.g. an elevated app seen from a normal host).
     fn served_by_current_user(pipe: &File) -> io::Result<()> {
         let foreign = || {
             io::Error::new(
@@ -468,24 +474,35 @@ mod imp {
             self.state.lock().unwrap_or_else(|e| e.into_inner())
         }
 
+        /// Sleeps until a read starts, then until it is due; after expiry it repeats the cancel
+        /// every 50 ms until the read has returned.
         fn run(&self, idle: Duration, thread: ThreadHandle) {
-            let tick = Duration::from_millis(250).min(idle);
             let mut state = self.lock();
             while !state.done {
-                if state
-                    .reading_since
-                    .is_some_and(|since| since.elapsed() >= idle)
-                {
-                    state.expired = true;
-                    unsafe {
-                        let _ = CancelSynchronousIo((thread.0).0);
+                let wait = match state.reading_since {
+                    None => None,
+                    Some(since) => {
+                        let left = idle.saturating_sub(since.elapsed());
+                        if left.is_zero() {
+                            state.expired = true;
+                            unsafe {
+                                let _ = CancelSynchronousIo((thread.0).0);
+                            }
+                            Some(Duration::from_millis(50))
+                        } else {
+                            Some(left)
+                        }
                     }
-                }
-                state = self
-                    .wake
-                    .wait_timeout(state, tick)
-                    .unwrap_or_else(|e| e.into_inner())
-                    .0;
+                };
+                state = match wait {
+                    None => self.wake.wait(state).unwrap_or_else(|e| e.into_inner()),
+                    Some(wait) => {
+                        self.wake
+                            .wait_timeout(state, wait)
+                            .unwrap_or_else(|e| e.into_inner())
+                            .0
+                    }
+                };
             }
             drop(state);
             drop(thread);
@@ -501,9 +518,12 @@ mod imp {
                 return Err(Self::timed_out());
             }
             state.reading_since = Some(Instant::now());
+            self.wake.notify_all();
             Ok(())
         }
 
+        /// Data a read returned in the instant the watchdog expired it is dropped on purpose: the
+        /// request was never handled, and the host reconnects and sends it once more.
         pub fn end(&self) -> io::Result<()> {
             let mut state = self.lock();
             state.reading_since = None;

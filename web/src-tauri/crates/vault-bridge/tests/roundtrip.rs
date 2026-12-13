@@ -199,7 +199,7 @@ fn a_symlinked_socket_directory_is_refused() {
     std::os::unix::fs::symlink(&real, &link).unwrap();
     let endpoint = Endpoint(link.join("bridge.sock").to_string_lossy().into_owned());
     let err = Server::start(endpoint, |_| true).err().expect("refused");
-    assert_eq!(err.kind(), std::io::ErrorKind::PermissionDenied);
+    assert_eq!(err.kind(), std::io::ErrorKind::InvalidInput);
     assert!(!real.join("bridge.sock").exists());
 }
 
@@ -207,7 +207,6 @@ fn one_slot(idle: Duration) -> Limits {
     Limits {
         max_connections: 1,
         idle_timeout: idle,
-        ..Limits::default()
     }
 }
 
@@ -215,8 +214,11 @@ fn one_slot(idle: Duration) -> Limits {
 fn connections_beyond_the_limit_get_busy_instead_of_silence() {
     let dir = TempDir::new();
     let (_server, endpoint, _seen) = start_with(&dir, one_slot(Duration::from_secs(30)));
-    let _holder = connect(&endpoint).unwrap();
-    std::thread::sleep(Duration::from_millis(150)); // the first connection takes the slot
+    // One full exchange proves the first connection holds the slot.
+    let mut holder = connect(&endpoint).unwrap();
+    let hello = json!({"v":1,"id":"h","op":"status","body":{}}).to_string();
+    write_frame(&mut holder, hello.as_bytes(), MAX_MESSAGE).unwrap();
+    assert!(read_frame(&mut holder, MAX_MESSAGE).unwrap().is_some());
     let mut input = Cursor::new(frames(&[json!({"v":1,"id":"q","op":"status","body":{}})]));
     let mut output = Vec::new();
     relay("o", true, &mut input, &mut output, &|| connect(&endpoint)).unwrap();

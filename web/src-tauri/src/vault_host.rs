@@ -26,7 +26,7 @@ pub fn run(args: &[String]) -> i32 {
             connect(
                 endpoint
                     .as_ref()
-                    .map_err(|e| std::io::Error::new(e.kind(), "no channel"))?,
+                    .map_err(|e| std::io::Error::from(e.kind()))?,
             )
         },
     );
