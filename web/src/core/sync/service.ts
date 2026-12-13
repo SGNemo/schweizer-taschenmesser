@@ -408,7 +408,11 @@ function markFormat2(database: TaschenmesserDB, used: SyncConfig): Promise<void>
   });
 }
 
-/** Undoes `markFormat2` for a home-network key version that turned out to hold nothing yet. */
+/**
+ * Undoes the format-2 latch of a renewed home-network key version that holds nothing yet or whose
+ * first round failed. A round that failed after some v2 chunks went in heals: the PC's next pull
+ * decrypts its own v2 ops and latches again (`onFormat2`) before it pushes.
+ */
 function dropFormat2(database: TaschenmesserDB, used: LanHubSyncConfig): Promise<void> {
   return withTokenLock(async () => {
     const stored = await readRecord(database);
@@ -1225,7 +1229,7 @@ export type RenewEncryptionResult =
 /**
  * "Verschlüsselung erneuern" (enc:v2, package A2): moves a `v: 2` vault (format 1) to `v: 3` (values
  * bound to their stamps). In one `exclusive` section: a round first, so this device holds everything
- * the server has (a failed round or one that set changes aside stops here); then the server is wiped
+ * the server has (a failed round stops here; one that set pulled ops aside stops it once, best effort); then the server is wiped
  * and the SAME vault (salt, KDF parameters, check) re-created as `v: 3` in one request (`reset-vault`:
  * no push lands in between, so no `enc:v1:` op ever sits on the `v: 3` vault); then format 2 is
  * latched and everything uploaded again as `enc:v2:`. The key stays the same, so the other devices
@@ -1248,7 +1252,7 @@ export async function renewEncryption(
     const config = await loadServerConfig(deps.database);
     if (!config?.key) return 'failed';
     // Switched already (in this round, or before): nothing to wipe.
-    if (config.encFormat === 2) return settled ? 'ok' : 'ok-upload-pending';
+    if (config.encFormat === 2) return before ? 'ok' : 'ok-upload-pending';
     const admin = deps.remote(config.url, sharedToken.trim());
     try {
       const server = await admin.info?.();
