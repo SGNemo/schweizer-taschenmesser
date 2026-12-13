@@ -135,7 +135,9 @@ mod tests {
         );
     }
 
+    /// Not on Windows: there the command starts a real sound.
     #[test]
+    #[cfg(not(windows))]
     fn a_valid_tone_is_accepted() {
         assert_eq!(system_play_tone(vec![note(660.0, 0, 50)], 0.0), Ok(()));
     }

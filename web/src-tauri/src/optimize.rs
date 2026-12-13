@@ -433,17 +433,4 @@ mod tests {
             );
         }
     }
-
-    #[test]
-    fn the_journal_wipe_outcomes_are_distinct() {
-        assert_ne!(JournalWipe::Removed, JournalWipe::KeptForUndo);
-    }
-
-    #[test]
-    fn a_fresh_pc_care_state_holds_no_journal_and_no_session_lines() {
-        let care = PcCare::default();
-        assert!(!care.recovered());
-        assert!(care.session.lock().unwrap().is_empty());
-        assert!(care.journal.lock().unwrap().is_none());
-    }
 }

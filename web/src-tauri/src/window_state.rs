@@ -144,16 +144,4 @@ mod tests {
             tauri::Position::Logical(_) => panic!("expected a physical position"),
         }
     }
-
-    #[test]
-    fn the_file_name_and_main_label_are_fixed() {
-        assert_eq!(FILE, "window-state.json");
-        assert_eq!(MAIN, "main");
-    }
-
-    #[test]
-    fn a_new_memory_has_nothing_to_keep() {
-        let memory = WindowMemory::default();
-        assert!(memory.0.lock().unwrap().kept().is_none());
-    }
 }

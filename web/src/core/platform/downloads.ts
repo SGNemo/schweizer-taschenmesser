@@ -19,7 +19,7 @@ export interface DownloadJob {
   limitBps: number;
   /** Current speed in bytes per second. */
   speedBps: number;
-  /** `http`, `io`, `checksum`, `size` */
+  /** `http`, `io`, `checksum`, `size`, `space`, `url`, `blocked`, `redirect` */
   error: string | null;
   /** SHA-256 of the finished file. */
   sha256: string | null;
