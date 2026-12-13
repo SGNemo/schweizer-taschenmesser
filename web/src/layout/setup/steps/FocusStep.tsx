@@ -4,6 +4,7 @@ import { readSetupState } from '@/core/setup/state';
 import type { SetupStepProps } from '@/core/setup/types';
 import { t } from '@/strings';
 import { patternStyles, Switch } from '@/ui';
+import styles from './steps.module.css';
 
 const KEYS = ['motion', 'ownReminders', 'noCounts', 'toastStay', 'readAid'] as const;
 
@@ -64,15 +65,7 @@ export default function FocusStep({ registerCommit, setCanContinue, mode }: Setu
             ['custom', s.custom, s.customHint],
           ] as const
         ).map(([id, label, hint]) => (
-          <label
-            key={id}
-            style={{
-              display: 'flex',
-              gap: 'var(--space-2)',
-              minHeight: 44,
-              alignItems: 'flex-start',
-            }}
-          >
+          <label key={id} className={styles.choiceTop}>
             <input
               type="radio"
               name="setup-focus-way"

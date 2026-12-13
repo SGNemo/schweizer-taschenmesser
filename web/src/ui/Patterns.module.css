@@ -455,6 +455,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  /* A wrapped row keeps the 44 px hit strips (below) apart: the chip is 2rem, so the rows stand
+     --touch minus that apart, never less than the column gap. */
+  row-gap: max(var(--space-2), calc(var(--touch) - 2rem));
 }
 .chip {
   position: relative;

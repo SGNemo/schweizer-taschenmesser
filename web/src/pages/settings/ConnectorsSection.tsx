@@ -93,7 +93,8 @@ function ClientForm({ def, onSaved }: { def: ConnectorDef; onSaved: () => void }
       )}
       <div className={styles.row}>
         <Button type="submit">{tConnectors.client.save}</Button>
-        {message ? <span role="status">{message}</span> : null}
+        {/* Mounted before the message: a status that appears together with it is not read. */}
+        <span role="status">{message || null}</span>
       </div>
     </form>
   );

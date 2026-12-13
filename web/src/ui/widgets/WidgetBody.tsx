@@ -1,3 +1,4 @@
+import { t } from '@/strings';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { EmptyState, Skeleton } from '../Misc';
@@ -25,7 +26,9 @@ export function WidgetBody({
 }: WidgetEmpty & { loading: boolean; isEmpty: boolean; children: ReactNode }) {
   if (loading)
     return (
-      <div className={styles.skeleton} role="status" aria-label="…">
+      // Not a live region (one per card would speak once per card); the text is there to read.
+      <div className={styles.skeleton} aria-busy="true">
+        <span className="sr-only">{t.ui.loading}</span>
         <Skeleton width="60%" height="1.25rem" />
         <Skeleton width="85%" />
         <Skeleton width="70%" />

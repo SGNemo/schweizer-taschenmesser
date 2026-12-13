@@ -1,3 +1,4 @@
+import { t } from '@/strings';
 import { Link } from 'react-router';
 import { EmptyState, Skeleton } from './Misc';
 import miscStyles from './Misc.module.css';
@@ -40,7 +41,10 @@ export function WidgetList({
 }) {
   if (loading)
     return (
-      <div className={styles.widgetSkeleton} role="status" aria-label="…">
+      // Not a live region: a dashboard full of loading cards would speak once per card. The text
+      // is there for whoever reads the card.
+      <div className={styles.widgetSkeleton} aria-busy="true">
+        <span className="sr-only">{t.ui.loading}</span>
         <Skeleton width="60%" height="1.25rem" />
         <Skeleton width="85%" />
         <Skeleton width="70%" />

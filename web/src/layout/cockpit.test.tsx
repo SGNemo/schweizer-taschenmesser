@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getPlatform, setPlatform } from '@/core/platform';
 import type { DisplayService } from '@/core/platform/types';
@@ -55,6 +55,16 @@ function Host({ start = '/' }: { start?: string }) {
       <Where />
       <Shell />
     </MemoryRouter>
+  );
+}
+function Opener() {
+  const navigate = useNavigate();
+  return (
+    <div>
+      <button type="button" onClick={() => void navigate('/finance')}>
+        Finanzen öffnen
+      </button>
+    </div>
   );
 }
 function Shell() {
@@ -114,6 +124,27 @@ describe('cockpit mode', () => {
     expect(useUiStore.getState().cockpit).toBe(true);
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(useUiStore.getState().cockpit).toBe(false);
+  });
+
+  it('the panel is a modal dialog: the page behind is inert, closing gives the focus back', async () => {
+    useUiStore.setState({ cockpit: true });
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Opener />
+        <Shell />
+      </MemoryRouter>,
+    );
+    const opener = screen.getByRole('button', { name: 'Finanzen öffnen' });
+    opener.focus();
+    fireEvent.click(opener);
+    const panel = await screen.findByRole('dialog');
+    expect(panel).toHaveAttribute('aria-modal', 'true');
+    expect(panel).toHaveFocus();
+    expect(opener.closest('[inert]')).not.toBeNull();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(opener.closest('[inert]')).toBeNull();
+    expect(opener).toHaveFocus();
   });
 
   it('Esc leaves an open dialog and a text field alone', () => {

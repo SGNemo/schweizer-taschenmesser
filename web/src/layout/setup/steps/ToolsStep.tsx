@@ -13,6 +13,7 @@ import { setSettings, useSettings } from '@/core/settings/settings';
 import type { SetupStepProps } from '@/core/setup/types';
 import { t } from '@/strings';
 import { Button, Icon, patternStyles, Switch } from '@/ui';
+import styles from './steps.module.css';
 
 const s = t.setup.steps.tools;
 
@@ -39,10 +40,7 @@ export default function ToolsStep({ registerCommit }: SetupStepProps) {
       <Switch tone="neutral" label={s.showDev} checked={showDev} onChange={setShowDev} />
       <ul className={patternStyles.gridList}>
         {shown.map((tool) => (
-          <li
-            key={tool.id}
-            style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', minHeight: 44 }}
-          >
+          <li key={tool.id} className={styles.choice}>
             <span className={patternStyles.grow}>
               <Switch
                 tone="neutral"

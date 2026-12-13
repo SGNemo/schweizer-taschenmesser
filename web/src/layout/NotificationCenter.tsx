@@ -45,6 +45,11 @@ export function NotificationCenter() {
   const [upcoming, setUpcoming] = useState<DueNotification | undefined>();
   // A choice made while an opening is still loading must survive the end of that load.
   const pickedWhileLoading = useRef(false);
+  // "Später" replaces the buttons by the options: the focus goes onto the first one, not to <body>.
+  const optionsRef = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (choosing) optionsRef.current?.querySelector('button')?.focus();
+  }, [choosing]);
 
   // Every opening reads the current state and shows what was asked for.
   useEffect(() => {
@@ -150,7 +155,7 @@ export function NotificationCenter() {
             </>,
           )}
           {choosing ? (
-            <ul className={styles.options} aria-label={t.reminder.later}>
+            <ul ref={optionsRef} className={styles.options} aria-label={t.reminder.later}>
               {options.map((o) => (
                 <li key={o}>
                   <button

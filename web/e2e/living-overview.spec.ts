@@ -25,9 +25,9 @@ test('"Verspielt": the tone behind the cards and the panorama in the head, cards
   );
   // greeting and date are ordinary text, the page keeps its one h1
   await expect(page.locator('main h1')).toHaveCount(1);
-  // the content area is toned, the cards keep their surface
+  // the content area is toned (its own layer behind the page, faded in by opacity), the cards keep their surface
   const [main, card] = await Promise.all([
-    page.locator('#main').evaluate((el) => getComputedStyle(el).backgroundColor),
+    page.locator('#main').evaluate((el) => getComputedStyle(el, '::before').backgroundColor),
     page
       .locator('[data-testid^="widget-"] > section')
       .first()

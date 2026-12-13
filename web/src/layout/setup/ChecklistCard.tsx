@@ -61,26 +61,10 @@ export function ChecklistCard() {
           </div>
         </div>
         <div id={listId} hidden={!expanded} className={styles.steps}>
-          <ul
-            style={{
-              listStyle: 'none',
-              margin: 0,
-              padding: 0,
-              display: 'grid',
-              gap: 'var(--space-1)',
-            }}
-          >
+          <ul className={styles.list}>
             {shown.map((item) => (
               <li key={item.id}>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 'var(--space-2)',
-                    minHeight: 44,
-                  }}
-                >
+                <div className={styles.row}>
                   <span>
                     {item.title} {item.isNew ? <Badge tone="accent">{t.setup.isNew}</Badge> : null}
                     {item.progress === 'skipped' ? <Badge>{t.setup.statusSkipped}</Badge> : null}
@@ -95,19 +79,10 @@ export function ChecklistCard() {
                 {item.sub ? (
                   <ul
                     aria-label={t.setup.steps.migrate.subLabel}
-                    className={patternStyles.muted}
-                    style={{ listStyle: 'none', margin: 0, padding: '0 0 0 var(--space-4)' }}
+                    className={`${patternStyles.muted} ${styles.subList}`}
                   >
                     {item.sub.map((sub) => (
-                      <li
-                        key={sub.id}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: 'var(--space-2)',
-                        }}
-                      >
+                      <li key={sub.id} className={styles.subRow}>
                         <span>
                           {sub.done ? '✓ ' : ''}
                           {sub.done

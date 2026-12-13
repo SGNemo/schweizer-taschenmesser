@@ -7,40 +7,89 @@
    shown with a tone; the overview's frame sets `data-sky-tone` and marks `#main` with `data-page-tone`
    (`Frame` in Home.tsx, layout/pageMark.ts: an attribute, not `:has()`, which was re-checked on DOM changes far from
    the page; hidden behind a module, layout/KeptOverview.tsx, the overview drops the mark). Light 22 %, dark 60 % of a
-   tone already scaled to the dark page (`--tone-mix`), mixed in srgb. Cards stay as they are. The change between two
-   tones is a 600 ms colour transition, none with less motion. */
+   tone already scaled to the dark page (`--tone-mix`), mixed in srgb. Cards stay as they are. The tone lies on its own
+   layer behind the page (fixed, under everything of the content area; the sidebar and the bars cover it) and a new tone
+   fades in by opacity, `--dur-slow` (motion is transform/opacity only: no colour transition); none with less motion.
+   Each tone names its own keyframes, so a change of tone starts the fade again. */
 #main[data-page-tone='day'] {
   --tone: var(--tone-day);
+  --tone-fade: tone-in-day;
 }
 #main[data-page-tone='golden'] {
   --tone: var(--tone-golden);
+  --tone-fade: tone-in-golden;
 }
 #main[data-page-tone='dusk'] {
   --tone: var(--tone-dusk);
+  --tone-fade: tone-in-dusk;
 }
 #main[data-page-tone='night'] {
   --tone: var(--tone-night);
+  --tone-fade: tone-in-night;
 }
 #main[data-page-tone='overcast'] {
   --tone: var(--tone-overcast);
+  --tone-fade: tone-in-overcast;
 }
 #main[data-page-tone='rain'] {
   --tone: var(--tone-rain);
+  --tone-fade: tone-in-rain;
 }
 #main[data-page-tone='snow'] {
   --tone: var(--tone-snow);
+  --tone-fade: tone-in-snow;
 }
-#main[data-page-tone] {
+#main[data-page-tone]::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-color: color-mix(in srgb, var(--tone) var(--tone-mix), var(--bg));
-  transition: background-color 600ms ease;
+  animation: var(--tone-fade) var(--dur-slow) var(--ease-out) both;
 }
 @media (prefers-reduced-motion: reduce) {
-  #main[data-page-tone] {
-    transition: none;
+  #main[data-page-tone]::before {
+    animation: none;
   }
 }
-:root[data-motion='reduce'] #main[data-page-tone] {
-  transition: none;
+:root[data-motion='reduce'] #main[data-page-tone]::before {
+  animation: none;
+}
+@keyframes tone-in-day {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes tone-in-golden {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes tone-in-dusk {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes tone-in-night {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes tone-in-overcast {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes tone-in-rain {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes tone-in-snow {
+  from {
+    opacity: 0;
+  }
 }
 /* Texts that stand on the toned page take the page inks (A11Y §1); nothing on a card changes colour. */
 [data-sky-tone] {

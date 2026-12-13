@@ -18,6 +18,7 @@ import {
 import type { SetupStepProps } from '@/core/setup/types';
 import { t } from '@/strings';
 import { Badge, Button, patternStyles } from '@/ui';
+import styles from './steps.module.css';
 
 const s = t.setup.steps.migrate;
 
@@ -39,15 +40,7 @@ const TARGETS: Record<Origin, { action: string; moduleId: string }[]> = {
 
 export function MigrateItemLine({ item }: { item: MigrateItemStatus }) {
   return (
-    <li
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 'var(--space-2)',
-        minHeight: 44,
-      }}
-    >
+    <li className={styles.rowBetweenGap}>
       <span data-testid={`migrate-item-${item.id}`}>
         {item.done ? '✓ ' : ''}
         {item.done ? s.items[item.id] : s.goals[item.id]}
@@ -109,7 +102,7 @@ function Tiles({
   const [order] = useState(() => orderOrigins(TARGET_MODULES, states));
   const chosen = new Set(Object.keys(overview.state.origins));
   return (
-    <div style={{ display: 'grid', gap: 'var(--space-3)' }}>
+    <div className={styles.stackLoose}>
       <p className={patternStyles.muted}>{s.optional}</p>
       {order.map((origin) => {
         const info = s.origins[origin]!;
@@ -120,13 +113,7 @@ function Tiles({
             key={origin}
             aria-label={info.title}
             data-testid={`migrate-${origin}`}
-            style={{
-              display: 'grid',
-              gap: 'var(--space-2)',
-              padding: 'var(--space-3)',
-              border: '1px solid var(--border)',
-              borderRadius: 'var(--radius-md)',
-            }}
+            className={styles.origin}
           >
             <strong>
               {info.title} {picked ? <Badge>{s.chosen}</Badge> : null}
@@ -145,7 +132,7 @@ function Tiles({
               ) : null}
             </div>
             {items.length > 0 ? (
-              <ul style={{ listStyle: 'none', margin: 0, padding: 0 }} aria-label={s.subLabel}>
+              <ul className={styles.plainList} aria-label={s.subLabel}>
                 {items.map((i) => (
                   <MigrateItemLine key={i.id} item={i} />
                 ))}

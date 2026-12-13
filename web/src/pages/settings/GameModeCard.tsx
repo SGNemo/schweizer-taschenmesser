@@ -56,15 +56,21 @@ export function GameModeCard() {
                 onChange={(sound) => setGameSettings({ sound })}
               />
             </SettingRow>
+            {/* The name stays "Lautstärke"; the value is the slider's own (aria-valuetext), else every
+                step would be read as a new name. */}
             <TextField
-              label={`${s.volume}: ${s.volumeValue(settings.volume)}`}
+              label={s.volume}
               type="range"
               min={0}
               max={100}
               step={5}
               value={settings.volume}
+              aria-valuetext={s.volumeValue(settings.volume)}
               onChange={(e) => setGameSettings({ volume: Number(e.target.value) })}
             />
+            <p className={styles.muted} aria-hidden="true" data-testid="game-volume-value">
+              {s.volumeValue(settings.volume)}
+            </p>
             <Actions>
               <Button onClick={() => void playReminderTone(settings.sound, settings.volume)}>
                 {s.test}

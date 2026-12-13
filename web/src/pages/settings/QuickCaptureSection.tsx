@@ -21,6 +21,7 @@ import { t } from '@/strings';
 import { tSettingsV31 } from '@/strings.settingsV31';
 import {
   Button,
+  Icon,
   KeyRecorder,
   SelectField,
   SettingRow,
@@ -112,7 +113,8 @@ export function HotkeyField({
       </div>
       {hint ? <span className={styles.muted}>{hint}</span> : null}
       {error ? (
-        <p role="alert" className={styles.muted}>
+        <p role="alert" className={styles.errorLine}>
+          <Icon name="alert" size={16} />
           {error}
         </p>
       ) : startText ? (
@@ -330,7 +332,8 @@ export function QuickCaptureSection() {
               />
             </SettingRow>
             {error ? (
-              <p role="alert" className={styles.muted}>
+              <p role="alert" className={styles.errorLine}>
+                <Icon name="alert" size={16} />
                 {error}
               </p>
             ) : null}

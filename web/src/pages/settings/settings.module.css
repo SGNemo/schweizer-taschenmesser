@@ -24,6 +24,15 @@
 .error {
   color: var(--danger);
 }
+/* An error under a field: the danger ink and an icon, never only a grey hint (colour never alone). */
+.errorLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
 .muted {
   color: var(--text-muted);
   font-size: var(--text-sm);

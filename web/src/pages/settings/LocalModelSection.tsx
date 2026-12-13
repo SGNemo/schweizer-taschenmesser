@@ -162,9 +162,15 @@ export function LocalModelSection({
       <section aria-labelledby="ai-local-next" data-testid="local-next">
         <h3 id="ai-local-next">{l.next.title}</h3>
         {downloading ? (
-          <div role="status" data-testid="local-progress">
+          // No live region: a status around a changing number reads every step aloud.
+          <div data-testid="local-progress">
             <p>{l.next.downloading}</p>
-            <progress value={progress.done} max={progress.total} />{' '}
+            <progress
+              value={progress.done}
+              max={progress.total}
+              aria-label={l.next.downloading}
+              aria-valuetext={l.progress(gb(progress.done), gb(progress.total))}
+            />{' '}
             {l.progress(gb(progress.done), gb(progress.total))}{' '}
             <Button variant="ghost" onClick={cancelDownload}>
               {l.cancel}

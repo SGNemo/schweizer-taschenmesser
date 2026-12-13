@@ -25,6 +25,31 @@ export function PaletteRows() {
     else startPreview(id);
   }
 
+  // A radio group: one stop in the Tab order (the checked tile), the arrows move and choose
+  // (WAI-ARIA radio group pattern).
+  const ids: (PaletteId | null)[] = [null, ...PALETTES];
+  function onArrows(e: React.KeyboardEvent<HTMLDivElement>) {
+    const at = ids.indexOf(shown);
+    let next: number;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (at + 1) % ids.length;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp')
+      next = (at - 1 + ids.length) % ids.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = ids.length - 1;
+    else return;
+    e.preventDefault();
+    const id = ids[next]!;
+    pick(id);
+    e.currentTarget.querySelector<HTMLElement>(`[data-palette-id="${id ?? 'standard'}"]`)?.focus();
+  }
+  /** The checked tile says so with a tick too, not by the border colour alone. */
+  const tick = (on: boolean) =>
+    on ? (
+      <span className={styles.tick} aria-hidden="true">
+        <Icon name="check" size={16} />
+      </span>
+    ) : null;
+
   return (
     <>
       <SettingRow
@@ -34,15 +59,25 @@ export function PaletteRows() {
         description={isSupporter ? s.palette.hintSupporter : s.palette.hintLocked}
       >
         <div className={styles.stack}>
-          <div role="radiogroup" aria-label={s.palette.label} className={styles.tiles}>
+          <div
+            role="radiogroup"
+            aria-label={s.palette.label}
+            className={styles.tiles}
+            onKeyDown={onArrows}
+          >
             <button
               type="button"
               role="radio"
               aria-checked={shown === null}
+              tabIndex={shown === null ? 0 : -1}
               className={styles.tile}
+              data-palette-id="standard"
               onClick={() => pick(null)}
             >
-              <span className={styles.name}>{s.palette.standard}</span>
+              <span className={styles.name}>
+                {tick(shown === null)}
+                {s.palette.standard}
+              </span>
             </button>
             {PALETTES.map((id) => {
               const name = s.palette.names[id];
@@ -52,6 +87,8 @@ export function PaletteRows() {
                   type="button"
                   role="radio"
                   aria-checked={shown === id}
+                  tabIndex={shown === id ? 0 : -1}
+                  data-palette-id={id}
                   aria-label={isSupporter ? s.palette.choose(name) : s.palette.tryOut(name)}
                   className={styles.tile}
                   data-testid={`palette-${id}`}
@@ -62,6 +99,7 @@ export function PaletteRows() {
                     <span className={styles.chip2} />
                   </span>
                   <span className={styles.name}>
+                    {tick(shown === id)}
                     {name}
                     {isSupporter ? null : (
                       <span title={s.palette.locked}>
@@ -73,14 +111,17 @@ export function PaletteRows() {
               );
             })}
           </div>
-          {preview ? (
-            <p className={styles.preview} role="status" data-testid="palette-preview">
-              {s.palette.previewing(s.palette.names[preview])}{' '}
-              <button type="button" className={styles.link} onClick={stopPreview}>
-                {s.palette.previewEnd}
-              </button>
-            </p>
-          ) : null}
+          {/* Mounted before the message: a status that appears together with it is not read. */}
+          <div role="status">
+            {preview ? (
+              <p className={styles.preview} data-testid="palette-preview">
+                {s.palette.previewing(s.palette.names[preview])}{' '}
+                <button type="button" className={styles.link} onClick={stopPreview}>
+                  {s.palette.previewEnd}
+                </button>
+              </p>
+            ) : null}
+          </div>
         </div>
       </SettingRow>
       <SettingRow

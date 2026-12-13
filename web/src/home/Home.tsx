@@ -209,6 +209,16 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   }
   const editing = useUiStore((s) => s.homeEditing);
   const setEditing = useUiStore((s) => s.setHomeEditing);
+  // "Anpassen" and "Fertig" are two buttons: the one clicked goes away with the switch. The focus
+  // follows to the other one instead of falling to <body> (WCAG 2.4.3).
+  const editToggleRef = useRef<HTMLButtonElement>(null);
+  const editingBefore = useRef(editing);
+  useEffect(() => {
+    if (editingBefore.current === editing) return;
+    editingBefore.current = editing;
+    const active = document.activeElement;
+    if (!active || active === document.body) editToggleRef.current?.focus();
+  }, [editing]);
 
   const layout = saved ?? DEFAULT_LAYOUT;
   const showPreview = useUiStore((s) => s.showPreview);
@@ -677,7 +687,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
         editing ? (
           <div className={styles.cockpitTools} data-testid="cockpit-edit-tools">
             {editTools}
-            <Button variant="primary" onClick={() => setEditing(false)} aria-pressed>
+            <Button ref={editToggleRef} variant="primary" onClick={() => setEditing(false)}>
               <Icon name="check" size={18} />
               {t.homeEdit.done}
             </Button>
@@ -722,7 +732,8 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
                       data-testid="cockpit-enter"
                     >
                       <Icon name="maximize" size={18} />
-                      <span className={styles.toolLabel}>{tx.enter}</span>
+                      {/* Phone: the button shows its icon only; the word stays its name (global.css). */}
+                      <span className="sr-only-phone">{tx.enter}</span>
                     </Button>
                   </span>
                 )}
@@ -739,14 +750,14 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
                   />
                 )}
                 {editing ? (
-                  <Button variant="primary" onClick={() => setEditing(false)} aria-pressed>
+                  <Button ref={editToggleRef} variant="primary" onClick={() => setEditing(false)}>
                     <Icon name="check" size={18} />
                     {t.homeEdit.done}
                   </Button>
                 ) : (
                   <IconButton
+                    ref={editToggleRef}
                     label={t.homeEdit.customize}
-                    aria-pressed={false}
                     onClick={() => setEditing(true)}
                   >
                     <Icon name="edit" size={18} />
@@ -1062,7 +1073,9 @@ function AreaHead({
 
 function WidgetFallback() {
   return (
-    <div role="status" aria-label="…">
+    // Not a live region: one per card would speak once per card.
+    <div aria-busy="true">
+      <span className="sr-only">{t.ui.loading}</span>
       <Skeleton width="60%" height="1.25rem" />
     </div>
   );

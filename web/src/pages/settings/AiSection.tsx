@@ -396,45 +396,44 @@ function ProviderTile({
             <Button onClick={() => void runTest()} disabled={test === 'running'}>
               {test === 'running' ? s.testing : s.test}
             </Button>
-            {saved ? <span role="status">{s.saved}</span> : null}
+            {/* Mounted before the message: a status that appears together with it is not read. */}
+            <span role="status">{saved ? s.saved : null}</span>
           </div>
-          {test && test !== 'running' ? (
-            <div
-              role="status"
-              data-testid={`test-${entry.id}`}
-              className={failure ? styles.error : undefined}
-            >
-              {test.ok ? (
-                test.unreported ? (
-                  s.testOkDetail(test.ms, test.model)
-                ) : (
-                  s.testOkDetail(
-                    test.ms,
-                    test.model,
-                    numberFormat().format(test.inputTokens),
-                    numberFormat().format(test.outputTokens),
+          <div role="status">
+            {test && test !== 'running' ? (
+              <div data-testid={`test-${entry.id}`} className={failure ? styles.error : undefined}>
+                {test.ok ? (
+                  test.unreported ? (
+                    s.testOkDetail(test.ms, test.model)
+                  ) : (
+                    s.testOkDetail(
+                      test.ms,
+                      test.model,
+                      numberFormat().format(test.inputTokens),
+                      numberFormat().format(test.outputTokens),
+                    )
                   )
-                )
-              ) : (
-                <>
-                  <p>
-                    <strong>{failed!.title}</strong>
-                    {failed!.body ? ` ${failed!.body}` : ''}
-                  </p>
-                  {test.detail && test.detail !== test.code ? (
-                    <details className={styles.testDetails}>
-                      <summary>{s.testDetails}</summary>
-                      <p>
-                        {test.status !== undefined ? `HTTP ${test.status} · ` : ''}
-                        {test.detail}
-                        {test.requestId ? ` · ${test.requestId}` : ''}
-                      </p>
-                    </details>
-                  ) : null}
-                </>
-              )}
-            </div>
-          ) : null}
+                ) : (
+                  <>
+                    <p>
+                      <strong>{failed!.title}</strong>
+                      {failed!.body ? ` ${failed!.body}` : ''}
+                    </p>
+                    {test.detail && test.detail !== test.code ? (
+                      <details className={styles.testDetails}>
+                        <summary>{s.testDetails}</summary>
+                        <p>
+                          {test.status !== undefined ? `HTTP ${test.status} · ` : ''}
+                          {test.detail}
+                          {test.requestId ? ` · ${test.requestId}` : ''}
+                        </p>
+                      </details>
+                    ) : null}
+                  </>
+                )}
+              </div>
+            ) : null}
+          </div>
           <div className={styles.row}>
             {confirmRemove ? (
               <Button
@@ -486,7 +485,7 @@ function UsageBlock({ rows }: { rows: UsageRow[] }) {
         >
           {t.ai.settings.clearCache}
         </Button>
-        {cleared ? <span role="status">{t.ai.settings.cacheCleared}</span> : null}
+        <span role="status">{cleared ? t.ai.settings.cacheCleared : null}</span>
       </Actions>
     </Step>
   );
