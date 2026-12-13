@@ -3,7 +3,7 @@ import type { Stored } from '@/core/db/types';
 import { currencyOf, DEFAULT_CURRENCY } from '@/core/money';
 import { useModuleStates } from '@/core/modules/activation';
 import { getSettings } from '@/core/settings/settings';
-import { addMonthsToMonth, today as todayStr } from '@/core/time/dates';
+import { addMonthsToMonth, today as todayStr, toDateString } from '@/core/time/dates';
 // Sanctioned cross-module read access (see CLAUDE.md): finance/public only.
 import {
   expensesByCategory,
@@ -66,12 +66,16 @@ export interface BudgetData {
 /** Spending per category of one month and currency, fetched once per (currency, month). */
 function monthCache() {
   const cache = new Map<string, Promise<Map<string, number>>>();
-  return (month: string, currency: string) => {
-    const key = `${currency}|${month}`;
-    if (!cache.has(key)) cache.set(key, expensesByCategory(month, currency));
+  return (month: string, currency: string, until?: string) => {
+    const key = `${currency}|${month}|${until ?? ''}`;
+    if (!cache.has(key)) cache.set(key, expensesByCategory(month, currency, until));
     return cache.get(key)!;
   };
 }
+
+/** The local day a budget was made ('YYYY-MM-DD'): no carry-over comes from a period that ended before it. */
+const createdOn = (budget: Pick<Stored<Budget>, 'createdAt'>): string =>
+  toDateString(new Date(budget.createdAt));
 
 /** Planned (not yet booked) repeating expenses, fetched once per (currency, range): one scan, not one per budget. */
 function plannedCache() {
@@ -108,8 +112,9 @@ export async function loadBudgetRows(
     const maps = await Promise.all(info.months.map((m) => spentIn(m, currency)));
     const spent = spentInMonths(maps, categories, budget.categoryId);
     let carry = 0;
-    if (budget.carryOver) {
-      const prev = periodOf(previousPeriodMonth(month, period), period);
+    const prev = periodOf(previousPeriodMonth(month, period), period);
+    // A period that was over before the budget existed carries nothing over (a 300 € budget made today is not 600 €).
+    if (budget.carryOver && prev.to >= createdOn(budget)) {
       const prevMaps = await Promise.all(prev.months.map((m) => spentIn(m, currency)));
       carry = carryIn(
         budget.monthlyLimitMinor,
@@ -121,12 +126,15 @@ export async function loadBudgetRows(
     const { total, elapsed, running } = elapsedIn(info, day);
     let projected: number | undefined;
     if (running && prefs.showForecast && forecastReady(elapsed)) {
-      const planned = spentInMonths(
-        [await plannedIn(day, info.to, currency)],
-        categories,
-        budget.categoryId,
-      );
-      projected = projectedSpend({ spent, planned, elapsed, total });
+      // The run rate uses only bookings up to today; bookings dated later in the period count as planned, beside the
+      // repeating ones not booked yet – otherwise a rent entered ahead was spread over the days gone and doubled.
+      const toDate = await Promise.all(info.months.map((m) => spentIn(m, currency, day)));
+      const spentToDate = spentInMonths(toDate, categories, budget.categoryId);
+      const planned =
+        spent -
+        spentToDate +
+        spentInMonths([await plannedIn(day, info.to, currency)], categories, budget.categoryId);
+      projected = projectedSpend({ spent: spentToDate, planned, elapsed, total });
     }
     rows.push({
       budget,

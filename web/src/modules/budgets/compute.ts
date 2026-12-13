@@ -4,7 +4,7 @@ import { compareText } from '@/core/i18n/format';
  * included), the carry-over, the status against a warning threshold, the forecast to the end of the
  * period and the plan of a savings goal.
  */
-import { addMonthsStr, daysBetween } from '@/core/time/dates';
+import { addDaysStr, addMonthsStr, daysBetween } from '@/core/time/dates';
 import type { Deposit, Goal } from './schema';
 
 type Cat = { id: string; parentId?: string };
@@ -105,6 +105,18 @@ export interface GoalProgress {
 
 const DAYS_PER_MONTH = 30.4375;
 
+/**
+ * The months a deadline leaves for saving: whole calendar months from today until the deadline's day is over (a goal
+ * reached on today plus that many months is in time), at least one. The rate per month and the plan's "months late"
+ * both count with it, so saving the suggested rate is never "1 Monat zu spät".
+ */
+export function monthsUntil(today: string, deadline: string): number {
+  const limit = addDaysStr(deadline, 1);
+  let months = 0;
+  while (addMonthsStr(today, months + 1) <= limit) months++;
+  return Math.max(1, months);
+}
+
 export function goalProgress(
   goal: Pick<Goal, 'targetMinor' | 'deadline'>,
   deposits: readonly Pick<Deposit, 'amountMinor'>[],
@@ -115,8 +127,7 @@ export function goalProgress(
   const reached = saved >= goal.targetMinor;
   let perMonth: number | undefined;
   if (!reached && goal.deadline && goal.deadline >= today) {
-    const months = Math.max(1, Math.ceil(daysBetween(today, goal.deadline) / DAYS_PER_MONTH));
-    perMonth = Math.ceil(remaining / months);
+    perMonth = Math.ceil(remaining / monthsUntil(today, goal.deadline));
   }
   return {
     saved,
@@ -146,12 +157,12 @@ export function goalPlan(
   if (!rate || rate < 1 || saved >= goal.targetMinor) return undefined;
   const months = Math.ceil((goal.targetMinor - saved) / rate);
   const reachedOn = addMonthsStr(today, months);
-  // Late in whole months: the months the plan needs beyond the full months the deadline leaves.
-  let monthsLate = 0;
-  if (goal.deadline) {
-    const allowed = Math.max(0, Math.floor(daysBetween(today, goal.deadline) / DAYS_PER_MONTH));
-    monthsLate = Math.max(0, months - allowed);
-  }
+  // Late in whole months: the months the plan needs beyond the months the deadline leaves (counted as for the rate).
+  const monthsLate = goal.deadline
+    ? goal.deadline < today
+      ? months
+      : Math.max(0, months - monthsUntil(today, goal.deadline))
+    : 0;
   return { months, reachedOn, monthsLate };
 }
 
