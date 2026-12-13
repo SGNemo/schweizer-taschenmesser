@@ -1373,7 +1373,8 @@ export interface ModuleManifest {
   dataSchema: { collections: Record<string, CollectionDef> };
   /**
    * Key = target version; runs once when the stored version is lower. A record a step cannot patch is skipped and
-   * keeps its old shape for good (`core/modules/migrate.ts`): readers must tolerate pre-migration rows.
+   * keeps its old shape for good (`core/modules/migrate.ts`): readers must tolerate pre-migration rows. A storage
+   * failure stops the run and it starts again later, so steps must be idempotent.
    */
   migrations: Record<number, (ctx: ModuleContext) => Promise<void>>;
   widgets: WidgetDef[];

@@ -11,9 +11,9 @@ import { tDiag } from '@/strings.diagnostics';
 import { Button, Card, DoubleConfirmDialog, FileField, Logo, TextField } from '@/ui';
 import styles from './RecoveryScreen.module.css';
 
-/** `finance_entry` → the module's name ("Finanzen"); a table of no module keeps its id. */
-const areaName = (table: string): string =>
-  allManifests.find((m) => table.startsWith(`${m.id}_`))?.name ?? table;
+/** `finance_entry` → the module's name ("Finanzen"); a table of no module → one plain label. */
+const areaName = (table: string, core: string): string =>
+  allManifests.find((m) => table.startsWith(`${m.id}_`))?.name ?? core;
 
 /** Dexie repeats the error name inside its message; show the text after the last "<name>:" only. */
 const shortMessage = (p: DbProblem): string => {
@@ -102,13 +102,14 @@ export function RecoveryScreen({ problem }: { problem: DbProblem }) {
     try {
       await replaceWithEmptyDb();
     } catch {
-      return setMessage(r.errors.failed);
+      return setMessage(r.resetFailed);
     }
     location.reload();
   };
-  async function resetEmpty() {
-    if (await copied(() => safely(doReset))) await safely(doReset);
-  }
+  const resetEmpty = () =>
+    safely(async () => {
+      if (await copied(() => safely(doReset))) await doReset();
+    });
 
   return (
     <main className={styles.page}>
@@ -196,7 +197,9 @@ export function RecoveryScreen({ problem }: { problem: DbProblem }) {
         >
           <p data-testid="recovery-incomplete">
             {incomplete?.kind === 'partial'
-              ? r.incompletePartial(formatList(incomplete.tables.map(areaName)))
+              ? r.incompletePartial(
+                  formatList([...new Set(incomplete.tables.map((n) => areaName(n, r.coreData)))]),
+                )
               : r.incompleteReadFailed}
           </p>
         </DoubleConfirmDialog>

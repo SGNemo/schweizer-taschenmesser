@@ -48,7 +48,8 @@ export const tDiag = defineBundle(
         'passphrase-required': 'Diese Datei ist verschlüsselt. Gib das Passwort ein.',
         'wrong-passphrase': 'Das Passwort passt nicht.',
         cancelled: 'Abgebrochen. Es wurde nichts verändert.',
-        failed: 'Das Einspielen ist fehlgeschlagen.',
+        failed:
+          'Das Einspielen ist fehlgeschlagen. Die Datenbank kann jetzt leer oder unvollständig sein. Versuche es erneut oder wähle ein anderes Backup.',
         unverified:
           'Die Prüfung der Backup-Datei ist fehlgeschlagen. Es wurde nichts verändert. Wähle eine andere Datei.',
         'storage-full':
@@ -60,6 +61,9 @@ export const tDiag = defineBundle(
       incompleteReadFailed:
         'Die Datenbank ließ sich nicht lesen, darum gibt es keine Kopie. Starte Nemo zuerst neu und versuche es erneut. Wenn du jetzt weitermachst, sind die bisherigen Daten auf diesem Gerät verloren.',
       incompleteConfirm: 'Trotzdem weitermachen',
+      coreData: 'Einstellungen und Abgleich',
+      resetFailed:
+        'Der Neustart mit leerer Datenbank ist fehlgeschlagen. Starte Nemo neu und versuche es erneut.',
       reset: 'Mit leerer Datenbank neu starten',
       resetHint:
         'Zuerst wird eine Kopie des defekten Stands gesichert. Danach beginnt Nemo ohne Daten.',
@@ -151,7 +155,8 @@ export const tDiag = defineBundle(
           'passphrase-required': 'This file is encrypted. Enter the password.',
           'wrong-passphrase': 'The password does not match.',
           cancelled: 'Cancelled. Nothing was changed.',
-          failed: 'Restoring failed.',
+          failed:
+            'Restoring failed. The database may now be empty or incomplete. Try again or choose another backup.',
           unverified: 'The backup file failed its check. Nothing was changed. Choose another file.',
           'storage-full':
             'The device storage is full. Nothing was changed. Free up space and try again.',
@@ -162,6 +167,8 @@ export const tDiag = defineBundle(
         incompleteReadFailed:
           'The database could not be read, so there is no copy. Restart Nemo first and try again. If you continue now, the previous data on this device is lost.',
         incompleteConfirm: 'Continue anyway',
+        coreData: 'Settings and sync',
+        resetFailed: 'Starting over with an empty database failed. Restart Nemo and try again.',
         reset: 'Start again with an empty database',
         resetHint: 'A copy of the defective state is saved first. Then Nemo starts without data.',
         resetTitle: 'Start again with an empty database',

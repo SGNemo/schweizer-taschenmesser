@@ -26,7 +26,8 @@ const isStorageFailure = (e: unknown): boolean =>
  * A record a step cannot migrate (its patch throws or fails the schema, e.g. an old row that breaks a newer rule)
  * is logged by id (never its values) and skipped, also by the later steps of this run, so one bad row never
  * blocks the start. The version is still recorded: steps run once (`ModuleManifest.migrations`), and a skipped
- * row stays as it was, editable like any other. Resolves the number of skipped records.
+ * row stays as it was, editable like any other. A storage failure (full, closed) stops the run with the version
+ * kept, so the steps start again later over rows already patched: they must be idempotent. Resolves the number of skipped records.
  */
 export async function runMigrations(
   manifest: ModuleManifest,
