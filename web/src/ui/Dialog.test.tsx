@@ -43,6 +43,22 @@ describe('dialog', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it('the question takes the focus onto "keep editing" and gives it back to the field', async () => {
+    const user = userEvent.setup();
+    render(
+      <Dialog open onClose={vi.fn()} title="Neu" dirty>
+        <input aria-label="Name" defaultValue="Anna" />
+      </Dialog>,
+    );
+    const field = screen.getByLabelText('Name');
+    field.focus();
+    // Esc reaches the dialog as the native `cancel` event (jsdom does not raise it by itself).
+    fireEvent(document.querySelector('dialog')!, new Event('cancel', { cancelable: true }));
+    expect(screen.getByRole('button', { name: 'Weiter bearbeiten' })).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Weiter bearbeiten' }));
+    expect(field).toHaveFocus();
+  });
+
   it('at the question, Esc and the X mean "keep editing"; only "Verwerfen" discards', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

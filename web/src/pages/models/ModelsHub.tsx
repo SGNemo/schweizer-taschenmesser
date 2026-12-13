@@ -480,7 +480,8 @@ export function ModelsHub({ back, activeChoice, useLabel, onUse, ownUse }: Model
                     </p>
                   ) : null}
                   {importing && progress ? (
-                    <div className={styles.state} role="status">
+                    // No live region: it would read every copied step aloud; the bar holds the value.
+                    <div className={styles.state}>
                       <Progress
                         value={progress.done}
                         max={progress.total}

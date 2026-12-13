@@ -1,0 +1,11 @@
+/* The widget rows of the setup's dashboard step: grip and switch on one line. */
+.list {
+  display: grid;
+  gap: var(--space-2);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+}

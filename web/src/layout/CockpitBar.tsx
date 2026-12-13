@@ -112,7 +112,8 @@ export function CockpitBar() {
       >
         <span className={styles.gripLine} aria-hidden="true" />
       </button>
-      <div id="cockpit-bar" className={styles.bar} role="toolbar" aria-label={tx.bar}>
+      {/* A group, not a toolbar: a toolbar promises arrow keys; here every control is its own Tab stop. */}
+      <div id="cockpit-bar" className={styles.bar} role="group" aria-label={tx.bar}>
         <button
           type="button"
           className={styles.search}
@@ -122,7 +123,7 @@ export function CockpitBar() {
           }}
         >
           <Icon name="search" size={18} />
-          <span className={styles.label}>{t.actions.search}</span>
+          <span className={`${styles.label} sr-only-phone`}>{t.actions.search}</span>
         </button>
         <Button
           variant="primary"
@@ -133,7 +134,7 @@ export function CockpitBar() {
           }}
         >
           <Icon name="plus" size={18} />
-          <span className={styles.label}>{t.nav.create}</span>
+          <span className={`${styles.label} sr-only-phone`}>{t.nav.create}</span>
         </Button>
         <NotificationBell />
         <IconButton
@@ -146,8 +147,10 @@ export function CockpitBar() {
           <Icon name="wrench" />
         </IconButton>
         <IconButton
-          label={editing ? t.homeEdit.done : tx.customize}
+          // A toggle keeps its name; only its pressed state changes (a name that flips too is read twice).
+          label={tx.customize}
           aria-pressed={editing}
+          data-cockpit-customize=""
           onClick={() => {
             retract();
             setEditing(!editing);
@@ -165,7 +168,7 @@ export function CockpitBar() {
         ) : null}
         <Button variant="secondary" onClick={exitCockpit} data-testid="cockpit-exit">
           <Icon name="minimize" size={18} />
-          <span className={styles.label}>{tx.exit}</span>
+          <span className={`${styles.label} sr-only-phone`}>{tx.exit}</span>
         </Button>
       </div>
     </div>

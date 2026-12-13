@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useModuleIdentity, type ModuleIdentityMark } from '@/core/modules/identityContext';
 import { useBackClose } from '@/core/shell/useBackClose';
 import { t } from '@/strings';
@@ -97,6 +97,28 @@ export function Dialog({
   const dirty = dirtyProp || (askAfterTyping && typed);
   const [dragY, setDragY] = useState(0);
   const dragFrom = useRef<number | null>(null);
+  // The "discard?" question hides the body: focus would fall to <body>. Remember where it was,
+  // move it onto "keep editing", and give it back when the question goes away (WCAG 2.4.3).
+  const focusBeforeConfirm = useRef<HTMLElement | null>(null);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  const askDiscard = () => {
+    const active = document.activeElement;
+    focusBeforeConfirm.current =
+      active instanceof HTMLElement && ref.current?.contains(active) ? active : null;
+    setConfirming(true);
+  };
+  const wasConfirming = useRef(false);
+  useEffect(() => {
+    if (confirming) keepRef.current?.focus();
+    else if (wasConfirming.current && open) {
+      const back = focusBeforeConfirm.current;
+      if (back?.isConnected) back.focus();
+      else if (focusTitle) titleRef.current?.focus();
+      else ref.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+      focusBeforeConfirm.current = null;
+    }
+    wasConfirming.current = confirming;
+  }, [confirming, open, focusTitle]);
 
   // A layout effect: closing must happen before the passive effects of the same commit, or a page
   // that renders at once behind the closing modal (code already loaded) is still inert when it
@@ -120,7 +142,7 @@ export function Dialog({
   // "keep editing", like a second Back: only the explicit "Verwerfen" button throws a draft away.
   const requestClose = () => {
     if (confirming) setConfirming(false);
-    else if (dirty) setConfirming(true);
+    else if (dirty) askDiscard();
     else onClose();
   };
 
@@ -132,7 +154,7 @@ export function Dialog({
       return 'keep';
     }
     if (dirty) {
-      setConfirming(true);
+      askDiscard();
       return 'keep';
     }
     onClose();
@@ -241,7 +263,7 @@ export function Dialog({
               </h3>
               <p className={styles.confirmHint}>{t.ui.discardHint}</p>
               <div className={styles.footer}>
-                <Button variant="ghost" data-autofocus onClick={() => setConfirming(false)}>
+                <Button ref={keepRef} variant="ghost" onClick={() => setConfirming(false)}>
                   {t.ui.keepEditing}
                 </Button>
                 <Button variant="danger" onClick={onClose}>

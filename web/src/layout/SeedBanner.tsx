@@ -29,7 +29,7 @@ export default function SeedBanner() {
           }}
         >
           <Icon name="settings" size={18} />
-          <span className={styles.openLabel}>{tDev.banner.open}</span>
+          <span className="sr-only-phone">{tDev.banner.open}</span>
         </Button>
         <Button variant="ghost" onClick={dismiss}>
           {tDev.banner.dismiss}

@@ -5,6 +5,7 @@ import { tConnectors } from '@/strings.connectors';
 import { tHelp } from '@/strings.help';
 import { ConnectorCard } from '@/pages/settings/ConnectorsSection';
 import { HelpHint, patternStyles } from '@/ui';
+import styles from './steps.module.css';
 
 const s = t.setup.steps.connectors;
 
@@ -21,11 +22,7 @@ export default function ConnectorsStep(_props: SetupStepProps) {
         {tConnectors.intro} <HelpHint text={tHelp.connectors} label={t.help.label} />
       </p>
       {connectors.map((def) => (
-        <section
-          key={def.id}
-          aria-label={def.name}
-          style={{ display: 'grid', gap: 'var(--space-2)' }}
-        >
+        <section key={def.id} aria-label={def.name} className={styles.stack}>
           <ConnectorCard def={def} />
           <details>
             <summary>{s.scopes}</summary>
