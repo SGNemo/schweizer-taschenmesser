@@ -1,0 +1,110 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { db } from '@/core/db/db';
+import manifest from '../manifest';
+import { migrations } from '../migrations';
+import { taskSchema } from '../schema';
+import { anchorPin, nextDueDate, nextInstanceId } from '../logic';
+import { postponePatch } from '../postpone';
+import { setDone, taskRepo } from '../repo';
+
+beforeEach(async () => {
+  await db.table('todos_task').clear();
+});
+
+const weekly = { freq: 'weekly', interval: 1 } as const;
+const monthly = { freq: 'monthly', interval: 1 } as const;
+const base = { listId: 'inbox', done: false, priority: 0, order: 0 };
+
+describe('series day (seriesAnchor)', () => {
+  it('verschieben + abhaken: an instance moved back onto the previous date still continues the series', async () => {
+    const t = await taskRepo.create({
+      ...base,
+      title: 'Müll',
+      dueDate: '2026-10-05',
+      recurrence: weekly,
+    });
+    await setDone(t, true);
+    const second = (await taskRepo.get(`${t.id}:2026-10-12`))!;
+    // moved back onto the day of the first one, then ticked off
+    await taskRepo.update(second.id, { dueDate: '2026-10-05' });
+    await setDone((await taskRepo.get(second.id))!, true);
+    const third = await taskRepo.get(`${t.id}:2026-10-19`);
+    expect(third).toMatchObject({ done: false, dueDate: '2026-10-19' });
+    // and the chain goes on from there
+    await setDone(third!, true);
+    expect((await taskRepo.get(`${t.id}:2026-10-26`))?.done).toBe(false);
+  });
+
+  it('a moved instance never gets its own id as the next one (no silent end)', () => {
+    const moved = { id: 'abc:2026-10-12', dueDate: '2026-10-05', recurrence: weekly };
+    expect(nextInstanceId(moved)).toBe('abc:2026-10-19');
+    // even with a pinned anchor behind the id's day
+    expect(nextInstanceId({ ...moved, seriesAnchor: '2026-10-05' })).toBe('abc:2026-10-19');
+  });
+
+  it('a date moved past the next day skips the days it already covers', () => {
+    expect(nextDueDate({ id: 'abc:2026-10-12', dueDate: '2026-10-20', recurrence: weekly })).toBe(
+      '2026-10-26',
+    );
+  });
+
+  it('31. bleibt 31.: moving one month’s date does not move the series', async () => {
+    const t = await taskRepo.create({
+      ...base,
+      title: 'Miete',
+      dueDate: '2027-01-31',
+      recurrence: monthly,
+    });
+    await setDone(t, true);
+    const feb = (await taskRepo.get(`${t.id}:2027-02-28`))!;
+    expect(feb.recurrence?.byMonthDay).toBe(31);
+    await taskRepo.update(feb.id, { dueDate: '2027-02-15' });
+    await setDone((await taskRepo.get(feb.id))!, true);
+    expect((await taskRepo.get(`${t.id}:2027-03-31`))?.dueDate).toBe('2027-03-31');
+  });
+
+  it('moving the first task pins its series day, so the series stays', async () => {
+    const t = await taskRepo.create({
+      ...base,
+      title: 'Miete',
+      dueDate: '2027-01-31',
+      recurrence: monthly,
+    });
+    await taskRepo.update(t.id, { dueDate: '2027-01-20', ...anchorPin(t, '2027-01-20') });
+    const moved = (await taskRepo.get(t.id))!;
+    expect(moved.seriesAnchor).toBe('2027-01-31');
+    await setDone(moved, true);
+    expect((await taskRepo.get(`${t.id}:2027-02-28`))?.recurrence?.byMonthDay).toBe(31);
+  });
+
+  it('„Später“ on a repeating task pins the series day; an instance needs no pin', () => {
+    const first = { id: 'abc', dueDate: '2026-10-05', recurrence: weekly };
+    expect(postponePatch(first, '2026-10-05')).toMatchObject({
+      dueDate: '2026-10-06',
+      seriesAnchor: '2026-10-05',
+    });
+    expect(anchorPin({ ...first, id: 'abc:2026-10-12' }, '2026-10-13')).toEqual({});
+    expect(anchorPin({ id: 'x', dueDate: '2026-10-05' }, '2026-10-06')).toEqual({});
+  });
+
+  it('reopening a moved instance removes exactly the instance it created', async () => {
+    const t = await taskRepo.create({
+      ...base,
+      title: 'Müll',
+      dueDate: '2026-10-05',
+      recurrence: weekly,
+    });
+    await taskRepo.update(t.id, { dueDate: '2026-10-07', ...anchorPin(t, '2026-10-07') });
+    const moved = (await taskRepo.get(t.id))!;
+    await setDone(moved, true);
+    expect((await taskRepo.get(`${t.id}:2026-10-12`))?.deletedAt).toBeNull();
+    await setDone((await taskRepo.get(t.id))!, false);
+    expect((await taskRepo.get(`${t.id}:2026-10-12`))?.deletedAt).not.toBeNull();
+  });
+
+  it('the shape step to v7 is recorded and old records stay valid', () => {
+    expect(manifest.version).toBe(7);
+    expect(Object.keys(migrations ?? {})).toContain('7');
+    expect(taskSchema.safeParse({ ...base, title: 'x', dueDate: '2026-10-05' }).success).toBe(true);
+  });
+});

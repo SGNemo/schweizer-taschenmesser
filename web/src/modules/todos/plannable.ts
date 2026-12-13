@@ -16,7 +16,7 @@ import {
   type PlannableSource,
 } from '@/core/modules/types';
 import { today } from '@/core/time/now';
-import { nextInstanceId } from './logic';
+import { nextInstanceId, seriesAnchorOf } from './logic';
 import { restorePatch } from './planMark';
 import {
   addChecklistLine,
@@ -161,6 +161,8 @@ const source: PlannableSource = {
       ...(task.dueDate && task.dueTime ? { dueTime: task.dueTime } : {}),
       ...(task.dueDate && task.dueTime && task.dueRemind ? { dueRemind: true } : {}),
       ...(task.recurrence ? { recurrence: task.recurrence } : {}),
+      // The new id has no series day of its own: carry the old one, so the series stays where it was.
+      ...(task.recurrence && seriesAnchorOf(task) ? { seriesAnchor: seriesAnchorOf(task) } : {}),
       ...(task.tags?.length ? { tags: [...task.tags] } : {}),
       ...(task.links?.length ? { links: task.links.map((l) => ({ ...l })) } : {}),
       ...(task.personId ? { personId: task.personId } : {}),

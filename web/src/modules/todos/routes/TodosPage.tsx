@@ -66,7 +66,7 @@ import {
 } from '../planState';
 import { ListEditor } from '../components/ListEditor';
 import { TaskEditor } from '../components/TaskEditor';
-import { dueTone, groupTasks, isActionable } from '../logic';
+import { anchorPin, dueTone, groupTasks, isActionable } from '../logic';
 import { replan, waitingTasks, type PickTask } from '../next';
 import { beginFocus, focusPath } from '../focus';
 import { postponePatch } from '../postpone';
@@ -408,7 +408,10 @@ function TaskRow({
 
 /** Moves the due date ("Morgen", "Nächste Woche", none) as one undoable change. */
 function moveDue(task: StoredTask, dueDate: string | undefined) {
-  void changeWithUndo(() => taskRepo.update(task.id, { dueDate }), tTodos.changed);
+  void changeWithUndo(
+    () => taskRepo.update(task.id, { dueDate, ...anchorPin(task, dueDate) }),
+    tTodos.changed,
+  );
 }
 
 /** "Später": out of today in one step, with the same toast and undo as the card. */
@@ -876,7 +879,13 @@ export default function TodosPage() {
   function replanNow() {
     const moves = replan((tasks ?? []) as unknown as PickTask[], day, focus.planLimit);
     void undoableWithToast(tFocus.waiting.replanned, tFocus.waiting.replanned, async () => {
-      for (const m of moves) await taskRepo.update(m.id, { dueDate: m.dueDate });
+      for (const m of moves) {
+        const task = tasks?.find((x) => x.id === m.id);
+        await taskRepo.update(m.id, {
+          dueDate: m.dueDate,
+          ...(task ? anchorPin(task, m.dueDate) : {}),
+        });
+      }
     });
   }
 

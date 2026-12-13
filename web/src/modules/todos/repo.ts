@@ -4,7 +4,7 @@ import { tableName } from '@/core/db/schema';
 import type { Stored } from '@/core/db/types';
 import { addDaysStr, daysBetween } from '@/core/time/dates';
 import { now } from '@/core/time/now';
-import { nextDueDate, nextInstanceId, nextRecurrence } from './logic';
+import { nextDueDate, nextInstanceId, nextRecurrence, seriesAnchorOf } from './logic';
 import { listSchema, taskSchema, type Task } from './schema';
 
 export const listRepo = createRepo(tableName('todos', 'list'), listSchema);
@@ -64,7 +64,8 @@ export async function createNextInstance(task: Stored<Task>): Promise<void> {
   const nextId = nextInstanceId(task);
   const nextDue = nextDueDate(task);
   if (!nextId || !nextDue) return;
-  const shift = daysBetween(task.dueDate!, nextDue);
+  // Subtask dates move by the series' step (scheduled day to scheduled day), not by a moved due date.
+  const shift = daysBetween(seriesAnchorOf(task)!, nextDue);
   const subs = (await taskRepo.table.where('parentId').equals(task.id).toArray()).filter(
     (s) => s.deletedAt === null,
   );

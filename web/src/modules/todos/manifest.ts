@@ -20,7 +20,7 @@ const manifest: ModuleManifest = {
     tabs: true,
     signature: 'todayCard',
   },
-  version: 6,
+  version: 7,
   get description() {
     return t.todos.meta.description;
   },

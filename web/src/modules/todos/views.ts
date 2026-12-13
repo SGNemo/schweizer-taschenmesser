@@ -100,7 +100,14 @@ export const inView = (task: V, view: TodoView, day: string): boolean => viewOf(
 export type MovePatch = Partial<
   Pick<
     Task,
-    'someday' | 'plannedFor' | 'planMark' | 'dueDate' | 'done' | 'completedAt' | 'startDate'
+    | 'someday'
+    | 'plannedFor'
+    | 'planMark'
+    | 'dueDate'
+    | 'seriesAnchor'
+    | 'done'
+    | 'completedAt'
+    | 'startDate'
   >
 >;
 

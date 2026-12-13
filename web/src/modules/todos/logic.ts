@@ -1,5 +1,6 @@
 import { nextOccurrence } from '@/core/recurrence/expand';
 import type { Recurrence } from '@/core/recurrence/types';
+import { DATE_RE } from '@/core/time/dates';
 import type { Task } from './schema';
 
 type T = Pick<Task, 'done' | 'dueDate' | 'priority' | 'order'> & { createdAt: number };
@@ -43,24 +44,45 @@ export function groupTasks<X extends T & { id: string; parentId?: string }>(
 
 export { dueTone, type DueTone } from '@/core/time/due';
 
-/** The due date of the next instance of a recurring task (after its current due date). */
-export function nextDueDate(task: Pick<Task, 'dueDate' | 'recurrence'>): string | undefined {
-  return task.dueDate && task.recurrence
-    ? nextOccurrence(task.recurrence, task.dueDate, task.dueDate)
-    : undefined;
+type SeriesTask = Pick<Task, 'dueDate' | 'recurrence' | 'seriesAnchor'> & { id?: string };
+
+/** The date in an instance id `<first id>:<date>`: the day the series scheduled that instance for. */
+function idDate(id: string | undefined): string | undefined {
+  const tail = id?.split(':')[1];
+  return tail && DATE_RE.test(tail) ? tail : undefined;
+}
+
+/**
+ * The day the series scheduled this task for, whatever its due date was moved to: the pinned
+ * `seriesAnchor`, else the date in the instance id, else the due date (a first task never moved).
+ */
+export function seriesAnchorOf(task: SeriesTask): string | undefined {
+  if (!task.dueDate || !task.recurrence) return undefined;
+  return task.seriesAnchor ?? idDate(task.id) ?? task.dueDate;
+}
+
+/**
+ * The due date of the next instance: the series' next day after this one's scheduled day. A due
+ * date moved past it (or an anchor behind the id's day) skips those days too, so the next instance
+ * never lands on a day already covered and its id never equals this task's own.
+ */
+export function nextDueDate(task: SeriesTask): string | undefined {
+  const anchor = seriesAnchorOf(task);
+  if (!anchor) return undefined;
+  const after = [anchor, task.dueDate!, idDate(task.id) ?? anchor].sort().at(-1)!;
+  return nextOccurrence(task.recurrence!, anchor, after);
 }
 
 /**
  * The rule the next instance carries: `count` counts down (the series ends after that many
  * instances), and a day cut to a short month's end is kept (yearly from 29 Feb returns in leap years).
+ * The day comes from the scheduled day, not a moved due date: „31.“ stays „31.“.
  */
-export function nextRecurrence(
-  task: Pick<Task, 'dueDate' | 'recurrence'>,
-  nextDue: string,
-): Recurrence | undefined {
+export function nextRecurrence(task: SeriesTask, nextDue: string): Recurrence | undefined {
   const rule = task.recurrence;
-  if (!rule || !task.dueDate) return rule;
-  const day = Number(task.dueDate.slice(8, 10));
+  const anchor = seriesAnchorOf(task);
+  if (!rule || !anchor) return rule;
+  const day = Number(anchor.slice(8, 10));
   const clamped =
     (rule.freq === 'monthly' || rule.freq === 'yearly') &&
     rule.byMonthDay === undefined &&
@@ -73,15 +95,30 @@ export function nextRecurrence(
 }
 
 /**
- * Id of the next instance: `<first id>:<due date>`. Deterministic, so completing the same
- * task twice (or on two devices) never creates a second copy.
+ * Id of the next instance: `<first id>:<next scheduled day>`. Deterministic (it depends only on
+ * synced fields), so completing the same task twice (or on two devices) never creates a second copy.
  */
-export function nextInstanceId(
-  task: Pick<Task, 'dueDate' | 'recurrence'> & { id: string },
-): string | undefined {
+export function nextInstanceId(task: SeriesTask & { id: string }): string | undefined {
   const next = nextDueDate(task);
   return next ? `${task.id.split(':')[0]}:${next}` : undefined;
 }
+
+/**
+ * Pins the series day before a recurring first task's due date moves (instances carry it in their
+ * id), so moving one date never shifts the series. Add it to every patch that changes `dueDate`.
+ */
+export function anchorPin(
+  task: SeriesTask,
+  dueDate: string | undefined,
+): Pick<Task, 'seriesAnchor'> | Record<string, never> {
+  if (dueDate === task.dueDate || task.seriesAnchor || idDate(task.id)) return {};
+  const anchor = seriesAnchorOf(task);
+  return anchor ? { seriesAnchor: anchor } : {};
+}
+
+/** Whether two rules are the same (the editor's „rule changed?“). */
+export const sameRule = (a: Recurrence | undefined, b: Recurrence | undefined): boolean =>
+  JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /** Tasks that belong in the open views (not "Irgendwann"). */
 export const isActionable = (t: Pick<Task, 'someday'>): boolean => !t.someday;
