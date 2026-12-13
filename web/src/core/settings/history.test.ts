@@ -35,7 +35,7 @@ beforeEach(async () => {
 });
 
 describe('change history', () => {
-  // First on purpose: the weather rows are not loaded yet in this file.
+  // First on purpose: the weather rows are not loaded yet in this file (asserted, so a reorder fails loudly).
   it('decides when a module change happens, not when its lazy rows arrive', async () => {
     expect(settingFieldsPending([weather])).toBe(true);
     let clock = 1_000;

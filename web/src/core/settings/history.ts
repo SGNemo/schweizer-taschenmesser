@@ -97,6 +97,7 @@ export function isHistoryOn(): boolean {
 }
 
 export function setHistoryOn(on: boolean): void {
+  generation++;
   try {
     if (on) localStorage.removeItem(ON_KEY);
     else localStorage.setItem(ON_KEY, 'off');
@@ -106,7 +107,11 @@ export function setHistoryOn(on: boolean): void {
   notify();
 }
 
+/** Bumped by a clear or the off switch: a late entry decided before it is dropped. */
+let generation = 0;
+
 export function clearHistory(): void {
+  generation++;
   write([]);
 }
 
@@ -127,12 +132,22 @@ const nextId = () => `h-${now().toString(36)}-${(counter++).toString(36)}`;
 
 const recording = () => suppressed === 0 && isHistoryOn();
 
-/** `stamp`: the change was already let through (and dated) when it happened, its words came later. */
-function push(label: string, undo: Undo, stamp?: { id: string; at: number }): void {
-  if (!stamp && !recording()) return;
+interface Stamp {
+  id: string;
+  at: number;
+  generation: number;
+}
+const stampNow = (): Stamp => ({ id: nextId(), at: now(), generation });
+
+/** `stamp`: the change was let through (and dated) when it happened, its words came later. */
+function push(label: string, undo: Undo, stamp?: Stamp): void {
+  if (stamp ? stamp.generation !== generation || !isHistoryOn() : !recording()) return;
   const entry = { id: stamp?.id ?? nextId(), at: stamp?.at ?? now(), label, undo };
+  const list = [...readHistory()];
   // Newest first; a late entry (rows still loading) goes where its change happened.
-  write([entry, ...readHistory()].sort((a, b) => b.at - a.at));
+  const i = stamp ? list.findIndex((e) => e.at < entry.at) : 0;
+  list.splice(i < 0 ? list.length : i, 0, entry);
+  write(list);
 }
 
 /** One entry for several writes at once (a profile switch, an import). */
@@ -205,7 +220,7 @@ export function startHistory(): () => void {
   setChangeListener((scope, key, before, after) => {
     if (!isRecorded(scope) || !recording()) return;
     // Decided now: an undo or import running while the rows load must not be written down later.
-    const stamp = { id: nextId(), at: now() };
+    const stamp = stampNow();
     const record = () => {
       const h = tSettings3.get().history;
       push(

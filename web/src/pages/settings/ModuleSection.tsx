@@ -147,6 +147,7 @@ export function FieldsFailedRow({ manifest }: { manifest: ModuleManifest }) {
   // A retry that failed too is most likely a stale chunk after an update: then only a reload helps.
   const [tried, setTried] = useState(false);
   const retry = () => {
+    if (busy) return;
     setBusy(true);
     void loadSettingFields([manifest]).finally(() => {
       setBusy(false);
@@ -160,7 +161,8 @@ export function FieldsFailedRow({ manifest }: { manifest: ModuleManifest }) {
           {t.actions.reload}
         </Button>
       ) : (
-        <Button variant="ghost" disabled={busy} aria-busy={busy} onClick={retry}>
+        // aria-disabled, not disabled: the focused button keeps focus while the retry runs
+        <Button variant="ghost" aria-disabled={busy} aria-busy={busy} onClick={retry}>
           {t.ui.retry}
         </Button>
       )}

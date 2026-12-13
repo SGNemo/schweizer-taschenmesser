@@ -3,6 +3,6 @@ type: performance
 area: app
 breaking: false
 pr: 1567
-de: Einstellungen laden im Hintergrund, so startet die App schneller.
-en: Settings load in the background, so the app starts faster.
+de: Die App startet schneller, weil die Einstellungen der Module erst nach dem Start geladen werden.
+en: The app starts faster because module settings now load after start-up.
 ---

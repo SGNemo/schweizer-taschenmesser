@@ -305,7 +305,12 @@ export function ModuleList() {
               <span className={styles.headText}>
                 <span className={styles.listName}>{m.name}</span>
                 <span className={styles.listDesc}>
-                  {counts?.[m.id] ? o.changed(counts[m.id]!) : o.default}
+                  {/* No count yet (rows loading) or none (rows failed): blank, not a false "Standard". */}
+                  {counts?.[m.id] === undefined
+                    ? '\u00a0'
+                    : counts[m.id]
+                      ? o.changed(counts[m.id]!)
+                      : o.default}
                 </span>
               </span>
             </Link>
