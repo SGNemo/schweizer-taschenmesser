@@ -18,7 +18,7 @@
  */
 import { now } from '@/core/time/now';
 import { keyOf, keyString } from '@/core/voice/keys';
-import { isToolChordLetter, TOOL_CHORDS, type FKeyAction } from './map';
+import { isSingleCharKey, isToolChordLetter, TOOL_CHORDS, type FKeyAction } from './map';
 import { isTypingTarget } from './typing';
 
 /** How long after `G` the second key may follow. */
@@ -113,7 +113,7 @@ export function createShortcutHandler(ctx: ShortcutContext): (e: Key) => void {
     }
     if (e.ctrlKey || e.metaKey || e.altKey || typing) return;
     if (document.querySelector('dialog[open]')) return;
-    if (key.length === 1 && key !== ' ' && ctx.singleKeys?.() === false) {
+    if (isSingleCharKey(e) && ctx.singleKeys?.() === false) {
       chord = null;
       return;
     }

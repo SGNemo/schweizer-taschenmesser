@@ -2,7 +2,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { db } from '@/core/db/db';
 import type {
   MailAccountRef,
@@ -162,6 +162,7 @@ describe('keyboard shortcuts', () => {
 
   it('stays silent while single-key shortcuts are off app-wide', () => {
     writeShortcutPrefs({ keys: {}, singleKeys: false });
+    onTestFinished(() => writeShortcutPrefs({ keys: {} }));
     expect(mailKeyOf({ ...base, key: 'e' })).toBeUndefined();
     expect(mailKeyOf({ ...base, key: 'I', shiftKey: true })).toBeUndefined();
     writeShortcutPrefs({ keys: {} });
