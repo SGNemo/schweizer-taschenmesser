@@ -1,12 +1,35 @@
 import { formatTimestamp, DATE_TIME_NUMERIC } from '@/core/i18n/format';
 import type { RestorePlan } from '@/core/backup/restore';
 import type { VerifyReport } from '@/core/backup/verify';
+import { isRetiredModule, type DroppedModule } from '@/core/backup/dropped';
 import { allManifests } from '@/core/modules/registry';
 import styles from './settings.module.css';
 import { tBackup } from '@/strings.backup';
 
 const moduleLabel = (id: string): string =>
   id === 'core' ? tBackup.core : (allManifests.find((m) => m.id === id)?.name ?? id);
+
+/** A dropped module: a module that still exists in an older shape, its old name, or the raw id. */
+function droppedLabel(id: string): string {
+  if (id === 'core' || allManifests.some((m) => m.id === id))
+    return tBackup.droppedOlder(moduleLabel(id));
+  if (isRetiredModule(id)) return tBackup.retiredModules[id];
+  return tBackup.droppedUnknown(id);
+}
+
+function DroppedList({ title, dropped }: { title: string; dropped: DroppedModule[] }) {
+  if (dropped.length === 0) return null;
+  return (
+    <div className={styles.muted} data-testid="backup-dropped">
+      <p>{title}</p>
+      <ul>
+        {dropped.map((d) => (
+          <li key={d.module}>{tBackup.droppedRow(droppedLabel(d.module), d.rows)}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 export function VerifyReportView({ report }: { report: VerifyReport }) {
   return (
@@ -44,9 +67,7 @@ export function VerifyReportView({ report }: { report: VerifyReport }) {
               </li>
             ))}
           </ul>
-          {report.skippedTables > 0 ? (
-            <p className={styles.muted}>{tBackup.verifySkipped(report.skippedTables)}</p>
-          ) : null}
+          <DroppedList title={tBackup.droppedInCheck} dropped={report.dropped} />
         </>
       ) : null}
     </div>
@@ -73,11 +94,7 @@ export function PlanView({ plan }: { plan: RestorePlan }) {
           <p>{tBackup.previewTotals(added, replaced, removed)}</p>
         </>
       )}
-      {plan.skippedTables > 0 ? (
-        <p className={styles.muted} data-testid="backup-skipped">
-          {tBackup.skippedOnRestore(plan.skippedTables)}
-        </p>
-      ) : null}
+      <DroppedList title={tBackup.droppedOnRestore} dropped={plan.dropped} />
       <p className={styles.muted}>{tBackup.safetyNote}</p>
     </div>
   );

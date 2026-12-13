@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import type * as TauriCore from '@tauri-apps/api/core';
+import type { InvokeArgs } from '@tauri-apps/api/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -20,6 +22,7 @@ const mocks = vi.hoisted(() => ({
   pending: vi.fn(async () => [] as { id: number }[]),
   cancel: vi.fn(async (_ids: number[]) => undefined),
   openUrl: vi.fn(async (_u: string) => undefined),
+  invoke: vi.fn(async (_cmd: string, _args?: unknown): Promise<unknown> => undefined),
 }));
 
 vi.mock('@tauri-apps/api/app', () => ({ getVersion: mocks.getVersion }));
@@ -30,6 +33,15 @@ vi.mock('@tauri-apps/plugin-clipboard-manager', () => ({
   clear: mocks.clear,
 }));
 vi.mock('@tauri-apps/plugin-dialog', () => ({ save: mocks.save }));
+// only the clip-clear plugin's calls are faked; every other command keeps the real (failing) invoke
+vi.mock('@tauri-apps/api/core', async (importOriginal) => {
+  const real = await importOriginal<typeof TauriCore>();
+  return {
+    ...real,
+    invoke: (cmd: string, args?: InvokeArgs) =>
+      cmd.startsWith('plugin:clip-clear|') ? mocks.invoke(cmd, args) : real.invoke(cmd, args),
+  };
+});
 vi.mock('@tauri-apps/plugin-fs', () => ({
   BaseDirectory: { AppData: 14 },
   writeFile: mocks.writeFile,
@@ -345,6 +357,60 @@ describe('tauri platform', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('Android also sets the native clear alarm, and drops it once the page cleared', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 14)');
+      const p = await createTauriPlatform();
+      mocks.readText.mockResolvedValue('secret');
+      await p.clipboard.writeSensitive('secret', 30_000);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(mocks.invoke).toHaveBeenCalledWith('plugin:clip-clear|schedule', {
+        request: { delayMs: 30_000 },
+      });
+      await vi.advanceTimersByTimeAsync(30_001);
+      expect(mocks.invoke).toHaveBeenLastCalledWith('plugin:clip-clear|cancel', undefined);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('only an alarm the plugin reports as set stops a late, unreadable page timer from wiping', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 14)');
+      for (const [answer, wipes] of [
+        [{ set: true }, false],
+        [{ set: false }, true],
+        [null, true],
+      ] as const) {
+        mocks.clear.mockClear();
+        mocks.invoke.mockImplementation(async (cmd: string) =>
+          cmd === 'plugin:clip-clear|schedule' ? answer : undefined,
+        );
+        mocks.readText.mockRejectedValue(new Error('no focus'));
+        const p = await createTauriPlatform();
+        await p.clipboard.writeSensitive('secret', 30_000);
+        await vi.advanceTimersByTimeAsync(0);
+        vi.setSystemTime(Date.now() + 30_000 + 3 * 60_000); // the frozen timer runs minutes late
+        await vi.advanceTimersByTimeAsync(30_000);
+        expect(mocks.clear).toHaveBeenCalledTimes(wipes ? 1 : 0);
+      }
+    } finally {
+      mocks.invoke.mockReset();
+      mocks.invoke.mockResolvedValue(undefined);
+      mocks.readText.mockResolvedValue('clip');
+      vi.useRealTimers();
+    }
+  });
+
+  it('the desktop app sets no native clear alarm', async () => {
+    const p = await createTauriPlatform();
+    await p.clipboard.writeSensitive('secret', 30_000);
+    await p.clipboard.clearSensitive();
+    expect(mocks.invoke).not.toHaveBeenCalled();
   });
 
   it('keeps app files in the private data folder (creating the folder, listing only files)', async () => {

@@ -32,6 +32,10 @@ describe('a backup with tables this version no longer has', () => {
     dbs.push(db);
     const plan = await preview(load(), 'merge', db);
     expect(plan.skippedTables).toBe(1);
+    // By module, entries only: the tombstone of the fourth reminder is no entry.
+    expect(plan.dropped).toEqual([
+      { module: 'reminders', rows: 3, tables: ['reminders_reminder'] },
+    ]);
     expect(plan.totals.added).toBe(1); // the calendar event
   });
 
@@ -43,6 +47,7 @@ describe('a backup with tables this version no longer has', () => {
       safety: async () => 'safety',
     });
     expect(summary.skippedTables).toBe(1);
+    expect(summary.dropped.map((d) => d.module)).toEqual(['reminders']);
     const events = await db.table('calendar_event').toArray();
     expect(events.map((e) => e.id)).toEqual(['fx-ev-1']);
     expect(db.tables.map((t) => t.name)).not.toContain('reminders_reminder');

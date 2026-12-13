@@ -13,6 +13,7 @@ import { TaschenmesserDB } from '@/core/db/db';
 import { syncedTableNames } from '@/core/db/schema';
 import { allManifests } from '@/core/modules/registry';
 import { applyBackup, moduleOfTable } from './apply';
+import { droppedModules, type DroppedModule } from './dropped';
 import type { Backup } from './backup';
 import {
   checksumMatches,
@@ -48,6 +49,8 @@ export interface VerifyReport {
   totals: { records: number; tombstones: number };
   /** Tables in the file that this app version does not know (they would be skipped). */
   skippedTables: number;
+  /** Those tables by module, only modules with entries (`dropped.ts`). */
+  dropped: DroppedModule[];
   /** Plain file without a checksum: a change cannot be detected. */
   unprotected?: boolean;
 }
@@ -97,6 +100,7 @@ export async function verifyBackup(
     modules: [],
     totals: { records: 0, tombstones: 0 },
     skippedTables: 0,
+    dropped: [],
     ...extra,
   });
   const fail = (id: VerifyStepId, failure: string, extra: Partial<VerifyReport> = {}) => {
@@ -144,7 +148,14 @@ export async function verifyBackup(
   );
   const known = new Set(deps.tableNames);
   const skippedTables = Object.keys(backup.tables).filter((n) => !known.has(n)).length;
-  const details = { exportedAt: backup.exportedAt, modules, totals, skippedTables, unprotected };
+  const details = {
+    exportedAt: backup.exportedAt,
+    modules,
+    totals,
+    skippedTables,
+    dropped: droppedModules(backup, deps.tableNames),
+    unprotected,
+  };
 
   // 5 + 6: dry-run restore into a temporary database
   const tmp = deps.createTempDb();

@@ -47,14 +47,23 @@ export const backup: BackupStrings = {
   verifyExported: (when: string) => `Created on ${when}`,
   verifyTotals: (records: number, tombstones: number) =>
     `${records} ${records === 1 ? 'entry' : 'entries'}, ${tombstones} deletion ${tombstones === 1 ? 'marker' : 'markers'}`,
-  skippedOnRestore: (n: number) =>
-    n === 1
-      ? '1 table in the file is no longer known to this app version (e.g. old modules like shopping, packing lists or habits) and won’t be restored.'
-      : `${n} tables in the file are no longer known to this app version (e.g. old modules like shopping, packing lists or habits) and won’t be restored.`,
-  verifySkipped: (n: number) =>
-    n === 1
-      ? '1 table comes from a different app version and is skipped.'
-      : `${n} tables come from a different app version and are skipped.`,
+  droppedOnRestore:
+    'These areas no longer exist in this app version. Their entries won’t be restored:',
+  droppedInCheck:
+    'These areas no longer exist in this app version and would be skipped on restore:',
+  droppedRow: (name: string, n: number) => `${name}: ${n} ${n === 1 ? 'entry' : 'entries'}`,
+  droppedOlder: (name: string) => `${name} (earlier version)`,
+  droppedUnknown: (id: string) => `Unknown area “${id}”`,
+  retiredModules: {
+    birthdays: 'Birthdays',
+    contracts: 'Contracts & warranties',
+    gifts: 'Gifts',
+    launcher: 'Apps & links',
+    news: 'News',
+    packing: 'Packing lists',
+    reminders: 'Reminders',
+    shopping: 'Shopping list',
+  },
   steps: {
     format: 'File format',
     checksum: 'Checksum (SHA-256)',

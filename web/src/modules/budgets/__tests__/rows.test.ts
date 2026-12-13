@@ -96,6 +96,33 @@ describe('budget rows', () => {
     });
   });
 
+  it('carries nothing over from a period that was over before the budget was made', async () => {
+    // Made on 3 September: August's unused 300 € are not added (300 € stays 300 €, not 600 €).
+    await budget('new', { carryOver: true, createdAt: new Date(2026, 8, 3, 12).getTime() });
+    expect((await loadBudgetRows('2026-09', '2026-09-15', true)).rows[0]).toMatchObject({
+      carry: 0,
+      limit: 30000,
+    });
+    // Made during August: August's rest carries into September.
+    await db.table('budgets_budget').clear();
+    await budget('aug', { carryOver: true, createdAt: new Date(2026, 7, 31, 23).getTime() });
+    expect((await loadBudgetRows('2026-09', '2026-09-15', true)).rows[0]).toMatchObject({
+      carry: 30000,
+      limit: 60000,
+    });
+  });
+
+  it('forecasts the pace from bookings up to today and counts later-dated ones as planned', async () => {
+    await budget('f', { monthlyLimitMinor: 50000 });
+    await booking('t1', { categoryId: 'food', amountMinor: 10000, date: '2026-09-02' });
+    // Entered ahead for the 25th: spent in the period, but not part of the pace so far.
+    await booking('t2', { categoryId: 'food', amountMinor: 30000, date: '2026-09-25' });
+    const r = (await loadBudgetRows('2026-09', '2026-09-15', true)).rows[0]!;
+    expect(r.spent).toBe(40000);
+    // Pace: 10.000 ÷ 15 × 30 = 20.000; known: 10.000 + 30.000 planned = 40.000 (not 40.000 ÷ 15 × 30 = 80.000).
+    expect(r.projected).toBe(40000);
+  });
+
   it('applies its own warning level before the default', async () => {
     await budget('w', { warnAtPercent: 50 });
     await booking('t1', { categoryId: 'food', amountMinor: 15000, date: '2026-09-02' });

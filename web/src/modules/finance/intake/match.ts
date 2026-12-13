@@ -20,7 +20,7 @@ export interface MatchRow {
   tx: BankTransaction;
   /** `refOf(tx, n)`: the bank's reference or the `key:` hash. */
   ref: string;
-  /** Today's dedupe key with its occurrence number (`bankDedupeKey(tx)#n`). */
+  /** Today's dedupe key of the target account with its occurrence number (`accountKey(account, bankDedupeKey(tx)#n)`). */
   key: string;
 }
 

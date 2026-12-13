@@ -294,6 +294,7 @@ export const deFinance = {
     subscriptions: (list: string) => `Abos: ${list}`,
     invoices: (list: string) => `Rechnungen: ${list}`,
     repeating: (list: string) => `Wiederkehrend: ${list}`,
+    scheduled: (list: string) => `Geplant: ${list}`,
     deadlinePassed: (date: string) => `Frist war am ${date}`,
     setAside: 'Zurückgelegt',
     goalOn: (goal: string, account: string) => `${goal} (liegt auf: ${account})`,

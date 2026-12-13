@@ -130,7 +130,7 @@ describe('yearly ranking and list sort', () => {
   it('ranks what a subscription costs in a year', () => {
     expect(yearlyRanking(list, TODAY, 'EUR').map((r) => [r.sub.name, r.yearly])).toEqual([
       ['Teuer', 35880],
-      ['Woche', 26000],
+      ['Woche', 26089],
       ['Jahr', 6900],
       ['Billig', 3600],
     ]);
@@ -219,7 +219,7 @@ describe('deadlines, price changes and unused ones (p2)', () => {
       recentPriceChanges([down, old, up], TODAY).map((r) => [r.sub.name, r.change.date, r.perYear]),
     ).toEqual([
       ['Video', '2026-10-01', 2400],
-      ['Box', '2026-06-01', -5200],
+      ['Box', '2026-06-01', -5218],
     ]);
   });
 

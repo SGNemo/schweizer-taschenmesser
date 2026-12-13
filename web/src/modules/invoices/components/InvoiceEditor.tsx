@@ -77,6 +77,7 @@ function Form({
   const [payee, setPayee] = useState(existing?.payee ?? '');
   const [amount, setAmount] = useState(existing ? formatMoneyInput(existing.amountMinor) : '');
   const [dueDate, setDueDate] = useState(existing?.dueDate ?? today());
+  const [issueDate, setIssueDate] = useState(existing?.issueDate ?? '');
   const [paidAt, setPaidAt] = useState(existing?.paidAt ?? '');
   const [currency, setCurrency] = useState(currencyOf(existing));
   const [reference, setReference] = useState(existing?.reference ?? '');
@@ -128,6 +129,7 @@ function Form({
         amountMinor,
         currency: currency === 'EUR' ? undefined : currency,
         dueDate,
+        issueDate: issueDate || undefined,
         status: existing?.status ?? 'open',
         paidAt: isPaid ? paidAt || today() : undefined,
         reference: reference.trim() || undefined,
@@ -203,6 +205,7 @@ function Form({
         moduleId="invoices"
         hasData={
           !!reference ||
+          !!issueDate ||
           !!note ||
           currencyOf(existing) !== 'EUR' ||
           !!iban ||
@@ -211,6 +214,12 @@ function Form({
         }
       >
         <CurrencyField label={t.money.currency} value={currency} onChange={setCurrency} />
+        <DayField
+          label={tInvoices.issueDate}
+          value={issueDate}
+          onChange={setIssueDate}
+          hint={tInvoices.issueDateHint}
+        />
         <TextField
           label={tInvoices.reference}
           value={reference}

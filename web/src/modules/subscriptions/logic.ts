@@ -24,14 +24,17 @@ export const noticeOf = (
     ? undefined
     : { days: s.cancelNoticeDays, months: s.cancelNoticeMonths };
 
-/** Charges per year implied by the rule (365 days, 52 weeks, 12 months). */
+/** Average length of a year in days (leap years included): a year has a bit more than 52 weeks. */
+const DAYS_PER_YEAR = 365.25;
+
+/** Charges per year implied by the rule (365 days, 365.25 / 7 weeks, 12 months). */
 export function chargesPerYear(rule: Subscription['recurrence']): number {
   const n = rule.interval ?? 1;
   switch (rule.freq) {
     case 'daily':
       return 365 / n;
     case 'weekly':
-      return ((rule.byWeekday?.length || 1) * 52) / n;
+      return ((rule.byWeekday?.length || 1) * DAYS_PER_YEAR) / 7 / n;
     case 'monthly':
       return 12 / n;
     case 'yearly':
@@ -213,7 +216,7 @@ export function recentIncrease(
   return [...history].reverse().find((c) => c.date >= since && c.toMinor > c.fromMinor);
 }
 
-/** What one charge cost per month, in cents, rounded half up (a weekly 5,00 € is 21,67 €). */
+/** What one charge cost per month, in cents, rounded half up (a weekly 5,00 € is 21,74 €). */
 export const monthlyEquivalent = (s: Pick<Sub, 'amountMinor' | 'recurrence'>): number =>
   Math.round(annualCost(s) / 12);
 

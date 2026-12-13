@@ -174,6 +174,7 @@ export function FormulaBody({
   const subs = bySource('subscription');
   const invoices = bySource('invoice');
   const repeats = bySource('repeat');
+  const scheduled = bySource('scheduled');
   const counting = free.parts.spendable.map((s) => s.accountId);
   const stale = staleAccount(data.accounts, data.txs, counting, today);
   const goalName = (goalId: string) =>
@@ -245,6 +246,17 @@ export function FormulaBody({
                 </>
               }
               value={amount(sum(repeats))}
+            />
+          ) : null}
+          {scheduled.length > 0 ? (
+            <Line
+              label={
+                <>
+                  {tFinance.sheet.scheduled('')}
+                  {listText(scheduled)}
+                </>
+              }
+              value={amount(sum(scheduled))}
             />
           ) : null}
         </Group>
