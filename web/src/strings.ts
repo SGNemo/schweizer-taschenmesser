@@ -3175,6 +3175,7 @@ export const de = {
         auth: 'Schlüssel abgelehnt',
         'rate-limit': 'Zu viele Anfragen',
         network: 'Nicht erreichbar',
+        blocked: 'Adresse nicht erlaubt',
         'bad-request': 'Anfrage abgelehnt (unterstützt das Modell Tool-Aufrufe?)',
         server: 'Serverfehler beim Anbieter',
         refusal: 'Antwort verweigert',

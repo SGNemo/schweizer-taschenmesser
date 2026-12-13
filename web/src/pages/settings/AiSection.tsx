@@ -34,6 +34,7 @@ import { numberFormat } from '@/core/i18n/format';
 import { getPlatform } from '@/core/platform';
 import { now } from '@/core/time/now';
 import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
 import { tSettingsConnect } from '@/strings.settingsConnect';
 import { Badge, Button, Icon, IconButton, PickTiles, Switch, TextField, type IconName } from '@/ui';
 import { Card } from '@/ui';
@@ -227,7 +228,13 @@ function ProviderTile({
           ) : null}
           {entry.mayTrainOnInputs ? <TileNote>{s.trainingNotice}</TileNote> : null}
           {modelMissing ? <TileNote>{s.statusModelMissing(entry.model)}</TileNote> : null}
-          {down ? <TileNote>{ollamaHelp(entry, 'unavailable', localOffered)}</TileNote> : null}
+          {down ? (
+            <TileNote>
+              {reach && !reach.found && reach.refused
+                ? tAi.failure.blocked.body
+                : ollamaHelp(entry, 'unavailable', localOffered)}
+            </TileNote>
+          ) : null}
           {cooling && !down ? (
             <TileNote>
               {s.coolingDown(Math.max(1, Math.ceil((cooling.until - now()) / 60_000)))}{' '}

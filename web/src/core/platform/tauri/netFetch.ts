@@ -78,10 +78,13 @@ export async function netFetch(
   } catch (e) {
     if (message(e) !== 'blocked') throw e;
     // this device or the home network: the shell asks the user (natively), then once more
-    const allowed = await invoke<boolean>('net_allow', { url: req.url, lang: pageLang() }).catch(
-      () => false,
+    const outcome = await invoke<string>('net_allow', { url: req.url, lang: pageLang() }).catch(
+      () => 'not-offered',
     );
-    if (!allowed) throw new BlockedError();
+    // only the user's "no" is `BlockedError`; no question shown (one open, none offered) stays an
+    // ordinary network failure the caller may retry
+    if (outcome === 'refused') throw new BlockedError();
+    if (outcome !== 'allowed') throw new TypeError('network', { cause: e });
     head = await start(config, buffer, signal).catch((again: unknown) => {
       throw message(again) === 'blocked' ? new BlockedError() : again;
     });

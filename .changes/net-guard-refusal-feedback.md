@@ -9,6 +9,6 @@ en: If you declined the question about an address on your local network, sync an
 type: changed
 area: downloads
 breaking: false
-de: Eine .torrent-Datei auf einer Netzwerkfreigabe, die du per Doppelklick öffnest, zeigt jetzt einen Hinweis, statt dass nichts passiert.
-en: A .torrent file on a network share that you open by double-click now shows a note instead of nothing happening.
+de: Öffnest du eine .torrent-Datei auf einer Netzwerkfreigabe per Doppelklick, öffnet sich jetzt der Torrent-Dialog und erklärt, warum Nemo sie nicht lädt.
+en: If you double-click a .torrent file on a network share, the torrent dialog now opens and explains why Nemo doesn’t load it.
 ---

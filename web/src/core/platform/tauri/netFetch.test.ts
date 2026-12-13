@@ -17,7 +17,7 @@ const chunk = (text: string, last: 0 | 1) => {
 };
 
 /** A shell that answers `net_fetch` with `start` and serves one body chunk. */
-function shell(start: () => Promise<number>, allow = false) {
+function shell(start: () => Promise<number>, allow = 'refused') {
   const reads = [chunk('hel', 0), chunk('lo', 0), new Uint8Array([1]).buffer];
   invoke.mockImplementation(async (cmd: string, args?: unknown) => {
     if (cmd === 'net_fetch') return start();
@@ -69,7 +69,7 @@ describe('netFetch (the shell decides what may be reached)', () => {
         throw 'blocked';
       }
       return 2;
-    }, true);
+    }, 'allowed');
     const res = await netFetch('http://192.168.1.10:8787/v1/sync');
     expect(await res.text()).toBe('hello');
     expect(calls('net_allow')).toHaveLength(1);
@@ -80,15 +80,27 @@ describe('netFetch (the shell decides what may be reached)', () => {
   it('keeps the refusal, as a BlockedError, when the user does not allow it', async () => {
     shell(async () => {
       throw 'blocked';
-    }, false);
+    }, 'refused');
     await expect(netFetch('http://10.0.0.2/')).rejects.toBeInstanceOf(BlockedError);
     expect(calls('net_fetch')).toHaveLength(1);
+  });
+
+  it('is an ordinary network failure when no question was shown', async () => {
+    for (const outcome of ['busy', 'not-offered']) {
+      invoke.mockReset();
+      shell(async () => {
+        throw 'blocked';
+      }, outcome);
+      const err = await netFetch('http://10.0.0.2/').catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(TypeError);
+      expect(err).not.toBeInstanceOf(BlockedError);
+    }
   });
 
   it('never asks for other errors', async () => {
     shell(async () => {
       throw 'network';
-    }, true);
+    }, 'allowed');
     await expect(netFetch('https://example.org/')).rejects.toBe('network');
     expect(calls('net_allow')).toHaveLength(0);
   });

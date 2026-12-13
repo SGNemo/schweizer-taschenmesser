@@ -800,6 +800,7 @@ export const ai: Strings['ai'] & AiStrings = {
       auth: 'Key rejected',
       'rate-limit': 'Too many requests',
       network: 'Unreachable',
+      blocked: 'Address not allowed',
       'bad-request': 'Request rejected (does the model support tool calls?)',
       server: 'Provider server error',
       refusal: 'Answer refused',

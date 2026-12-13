@@ -17,7 +17,13 @@ const MAX_MAGNET: usize = 8192;
 /// file within the size limit. A `.torrent` on a network or device path is forwarded unread, so the
 /// page can say why it is not opened (the shell refuses to read it, `network-path`).
 pub fn launch_target(args: &[String]) -> Option<String> {
-    args.iter().skip(1).find_map(|a| accept(a))
+    let found: Vec<String> = args.iter().skip(1).filter_map(|a| accept(a)).collect();
+    // a usable target wins over a network path forwarded only to explain the refusal
+    found
+        .iter()
+        .find(|t| !network_path(t))
+        .or(found.first())
+        .cloned()
 }
 
 fn accept(arg: &str) -> Option<String> {
@@ -343,7 +349,7 @@ mod tests {
         let ok = temp("beispiel.torrent", 100);
         let big = temp("gross.TORRENT", (MAX_TORRENT_FILE + 1) as usize);
         let p = ok.to_string_lossy().to_string();
-        assert_eq!(launch_target(&args(&["nemo.exe", &p])), Some(p));
+        assert_eq!(launch_target(&args(&["nemo.exe", &p])), Some(p.clone()));
         assert_eq!(
             launch_target(&args(&["nemo.exe", &big.to_string_lossy()])),
             None
@@ -354,6 +360,10 @@ mod tests {
         assert_eq!(
             launch_target(&args(&["nemo.exe", unc])),
             Some(unc.to_string())
+        );
+        assert_eq!(
+            launch_target(&args(&["nemo.exe", unc, &p])),
+            Some(p.clone())
         );
         assert_eq!(
             launch_target(&args(&["nemo.exe", "\\\\host\\a\nb.torrent"])),

@@ -43,6 +43,8 @@ const NO_RETRY_CODES: readonly string[] = [
   'billing',
   'model-not-found',
   'not-configured',
+  // the user said no to the native question; it is asked again only at the next start
+  'blocked',
 ];
 /** The provider's console helps (key, credit, model access). */
 const CONSOLE_CODES: readonly string[] = ['auth', 'billing', 'permission'];
@@ -50,7 +52,7 @@ const CONSOLE_CODES: readonly string[] = ['auth', 'billing', 'permission'];
 type Primary = 'aiSettings' | 'chatSettings' | 'newChat' | 'retry' | 'choose';
 
 export function primaryAction(code: string, hasNewChat: boolean): Primary {
-  if (code === 'provider-paused') return 'choose';
+  if (code === 'provider-paused' || code === 'blocked') return 'choose';
   if (AI_SETTINGS_CODES.includes(code)) return 'aiSettings';
   if (CHAT_SETTINGS_CODES.includes(code)) return 'chatSettings';
   if (code === 'too-large' && hasNewChat) return 'newChat';

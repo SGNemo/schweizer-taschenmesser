@@ -1,9 +1,14 @@
 /** Best-effort check for a local Ollama server (default port). Sends nothing but a GET. */
 import { getPlatform } from '@/core/platform';
+import { isBlocked } from '@/core/platform/blocked';
 import { DEFAULT_OLLAMA_URL } from './providers/ollama';
 
-/** `blocked`: a server answered 403, the sign of an Ollama that refuses this app's origin (`OLLAMA_ORIGINS`). */
-export type OllamaDetection = { found: true; models: string[] } | { found: false; blocked?: true };
+/**
+ * `blocked`: a server answered 403, the sign of an Ollama that refuses this app's origin (`OLLAMA_ORIGINS`).
+ * `refused`: the native app may not reach this address (the user said no to its question).
+ */
+export type OllamaDetection =
+  { found: true; models: string[] } | { found: false; blocked?: true; refused?: true };
 
 export async function detectOllama(
   fetchFn: typeof fetch = getPlatform().fetch,
@@ -23,7 +28,8 @@ export async function detectOllama(
       .map((m) => m.name)
       .filter((n): n is string => typeof n === 'string');
     return { found: true, models };
-  } catch {
+  } catch (e) {
+    if (isBlocked(e)) return { found: false, refused: true };
     // Not running, blocked by CORS/mixed content, timed out: all just "not found".
     return { found: false };
   } finally {
