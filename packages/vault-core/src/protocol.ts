@@ -96,6 +96,7 @@ export const ERROR_CODES = [
   'unknown-entry',
   'rate-limited',
   'app-not-running', // set by the native host, never by the app
+  'busy', // set by the app's pipe server when every connection slot is taken
   'internal',
 ] as const;
 export const errorCodeSchema = z.enum(ERROR_CODES);
