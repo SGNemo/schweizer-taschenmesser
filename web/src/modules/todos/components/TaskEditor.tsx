@@ -38,6 +38,7 @@ import { now, today } from '@/core/time/now';
 import { undoableWithToast } from '@/core/undo/withToast';
 import { PersonField } from '@/core/people/PersonField';
 import { beginFocus, focusPath } from '../focus';
+import { editorAnchor } from '../logic';
 import { deleteTask, taskRepo } from '../repo';
 import { userPlannedFor } from '../views';
 import type { ChecklistItem, Task, TaskLink, TodoList } from '../schema';
@@ -178,7 +179,7 @@ function EditorForm({
         dueRemind: (dueDate && dueTime && dueRemind) || undefined,
         recurrence: dueDate ? recurrence : undefined,
         // A date typed here is the series' day from now on (the quick moves keep it: `anchorPin`).
-        seriesAnchor: dueDate && recurrence ? dueDate : undefined,
+        ...editorAnchor(opened ?? task, dueDate || undefined, recurrence),
         someday: someday || undefined,
         estimateMin: estimate,
         // The planner's mark goes only when the date really changes (`userPlannedFor`).

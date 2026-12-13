@@ -112,10 +112,28 @@ export function nextInstanceId(task: SeriesTask & { id: string }): string | unde
 export function anchorPin(
   task: SeriesTask,
   dueDate: string | undefined,
-): Pick<Task, 'seriesAnchor'> | Record<string, never> {
-  if (!dueDate || dueDate === task.dueDate || task.seriesAnchor || idDate(task.id)) return {};
+): Partial<Pick<Task, 'seriesAnchor'>> {
+  // A cleared date drops a pin too: a later date must not follow an old, unrelated series day.
+  if (!dueDate) return task.seriesAnchor ? { seriesAnchor: undefined } : {};
+  if (dueDate === task.dueDate || task.seriesAnchor || idDate(task.id)) return {};
   const anchor = seriesAnchorOf(task);
   return anchor ? { seriesAnchor: anchor } : {};
+}
+
+/**
+ * The editor's series day: a date typed there (or a rule changed there) on an open repeating task is
+ * the new series day. A save that touched neither leaves it alone (a quick-moved task keeps its
+ * series), and so does a done task (its reopen must find the instance its tick created).
+ */
+export function editorAnchor(
+  opened: Pick<Task, 'done' | 'dueDate' | 'recurrence'>,
+  dueDate: string | undefined,
+  recurrence: Recurrence | undefined,
+): Pick<Task, 'seriesAnchor'> | Record<string, never> {
+  if (opened.done || !dueDate || !recurrence) return {};
+  // The editor holds the stored rule object until its rule editor changes it.
+  const touched = dueDate !== opened.dueDate || recurrence !== opened.recurrence;
+  return touched ? { seriesAnchor: dueDate } : {};
 }
 
 /** Tasks that belong in the open views (not "Irgendwann"). */

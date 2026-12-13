@@ -3,7 +3,7 @@ import { db } from '@/core/db/db';
 import manifest from '../manifest';
 import { migrations } from '../migrations';
 import { taskSchema } from '../schema';
-import { anchorPin, nextDueDate, nextInstanceId } from '../logic';
+import { anchorPin, editorAnchor, nextDueDate, nextInstanceId } from '../logic';
 import { postponePatch } from '../postpone';
 import { setDone, taskRepo } from '../repo';
 
@@ -53,10 +53,26 @@ describe('series day (seriesAnchor)', () => {
     expect(nextInstanceId({ ...reset, id: 'abc:2026-10-12' })).toBe('abc:2026-10-19');
   });
 
+  it('the editor sets the series day only when its date or rule was changed, never on a done task', () => {
+    const opened = { done: false, dueDate: '2027-02-01', recurrence: monthly };
+    // quick-moved rent, only the title edited: the series stays on the 31st
+    expect(editorAnchor(opened, '2027-02-01', opened.recurrence)).toEqual({});
+    expect(editorAnchor(opened, '2027-02-03', opened.recurrence)).toEqual({
+      seriesAnchor: '2027-02-03',
+    });
+    expect(editorAnchor(opened, '2027-02-01', { ...monthly, interval: 2 })).toEqual({
+      seriesAnchor: '2027-02-01',
+    });
+    expect(editorAnchor({ ...opened, done: true }, '2027-02-03', opened.recurrence)).toEqual({});
+  });
+
   it('clearing the date pins nothing', () => {
     expect(anchorPin({ id: 'abc', dueDate: '2026-10-05', recurrence: weekly }, undefined)).toEqual(
       {},
     );
+    expect(
+      anchorPin({ id: 'abc', dueDate: '2026-10-07', seriesAnchor: '2026-10-05' }, undefined),
+    ).toEqual({ seriesAnchor: undefined });
   });
 
   it('a date moved past the next day skips the days it already covers', () => {
