@@ -37,13 +37,16 @@ describe('push payload link', () => {
 });
 
 describe('push while the app is open', () => {
-  it('shows no OS popup when a window is visible', async () => {
-    const { pushNeedsPopup } = await import('./pushPayload');
-    expect(pushNeedsPopup([])).toBe(true);
-    expect(pushNeedsPopup([{ visibilityState: 'hidden' }])).toBe(true);
-    expect(pushNeedsPopup([{ visibilityState: 'hidden' }, { visibilityState: 'visible' }])).toBe(
-      false,
-    );
+  it('shows no extra popup while a window is visible; quietly where a push must show one', async () => {
+    const { pushPresentation } = await import('./pushPayload');
+    const visible = [
+      { visibilityState: 'hidden' as const },
+      { visibilityState: 'visible' as const },
+    ];
+    expect(pushPresentation([], true)).toBe('show');
+    expect(pushPresentation([{ visibilityState: 'hidden' }], false)).toBe('show');
+    expect(pushPresentation(visible, true)).toBe('skip');
+    expect(pushPresentation(visible, false)).toBe('quiet');
   });
 });
 

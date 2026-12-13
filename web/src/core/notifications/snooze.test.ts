@@ -38,6 +38,8 @@ describe('snooze options', () => {
     expect(snoozeOptions(at(10), 'android')).toEqual(['10min', '1h', 'evening', 'tomorrow', 'pc']);
     expect(snoozeOptions(at(10), 'desktop')).toEqual(['10min', '1h', 'evening', 'tomorrow']);
     expect(snoozeOptions(at(17, 30), 'web')).toEqual(['10min', '1h', 'tomorrow', 'pc']);
+    // at 1:00 "Heute Abend" would come after "Morgen früh" (9:00 this morning)
+    expect(snoozeOptions(at(1), 'web')).toEqual(['10min', '1h', 'tomorrow', 'pc']);
   });
 });
 
@@ -62,13 +64,11 @@ describe('snoozed notifications', () => {
       '1h',
       at(10),
     );
-    expect(e).toMatchObject({
-      id: await snoozeRowId(`event:1:x@${at(11)}`),
-      until: at(11),
-      title: 'Paket',
-    });
-    // a hash: the reminder key does not travel in clear
-    expect(e.id).toMatch(/^[0-9a-f]{32}$/);
+    expect(e).toMatchObject({ id: `event:1:x@${at(11)}`, until: at(11), title: 'Paket' });
+    // the row id is a hash: the reminder key does not travel in clear
+    const rowId = await snoozeRowId(e.id);
+    expect(rowId).toMatch(/^[0-9a-f]{32}$/);
+    expect((await db.table(SNOOZES_TABLE).get(rowId)).ref).toBe(e.id);
     expect(await getSnoozed()).toHaveLength(1);
     await snoozeNotification({ key: 'event:1:x', title: 'Paket' }, '1h', at(10)); // same again: one entry
     expect(await getSnoozed()).toHaveLength(1);
@@ -104,11 +104,11 @@ describe('snooze rows across devices', () => {
     const legacy = { id: `event:9@${at(11)}`, until: at(11), title: 'Alt-App' };
     await setSettings(REMINDERS_SCOPE, { snoozed: [legacy] });
     const [entry] = await getSnoozed(at(10));
-    expect(entry).toMatchObject({ id: await snoozeRowId(legacy.id), title: 'Alt-App' });
-    // shown → removed by its key (the row id), as the scheduler does
+    // same id (and so the same notification key and answers) as before the update
+    expect(entry).toMatchObject({ id: legacy.id, title: 'Alt-App' });
     await removeSnoozed(`snooze:${entry!.id}`, at(11));
     expect(await getSnoozed(at(11))).toEqual([]);
-    const row = await db.table(SNOOZES_TABLE).get(entry!.id);
+    const row = await db.table(SNOOZES_TABLE).get(await snoozeRowId(legacy.id));
     expect(row.deletedAt).not.toBeNull();
     // older apps stop firing it too
     const stored = await db.table('_settings').get(REMINDERS_SCOPE);
@@ -116,6 +116,16 @@ describe('snooze rows across devices', () => {
     // an older app writing the same entry back is still hidden by the tombstone
     await setSettings(REMINDERS_SCOPE, { snoozed: [legacy] });
     expect(await getSnoozed(at(11))).toEqual([]);
+  });
+
+  it('writes the array older apps read too (a desktop app that is not updated yet), once', async () => {
+    const e = await snoozeNotification({ key: 'k', title: 'Am PC' }, 'pc', at(10));
+    const stored = await db.table('_settings').get(REMINDERS_SCOPE);
+    expect(stored.snoozed).toEqual([e]);
+    // read once, not twice (row + array)
+    expect(await getSnoozed(at(10))).toEqual([e]);
+    await removeSnoozed(`snooze:${e.id}`, at(10));
+    expect((await db.table('_settings').get(REMINDERS_SCOPE)).snoozed).toEqual([]);
   });
 
   it('a removed entry comes back when it is snoozed again', async () => {

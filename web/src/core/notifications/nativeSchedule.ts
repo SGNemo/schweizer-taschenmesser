@@ -26,7 +26,8 @@ export interface NativeScheduleDeps {
 
 /**
  * Upcoming, de-duplicated, earliest first, capped. The budget goes to single reminders and appointments
- * first, then to the repeats of unanswered ones, and what is left to dense series (habit windows).
+ * first, then to dense series (habit windows), and what is left to the repeats of unanswered ones –
+ * a few reminders with six repeats each would otherwise take every alarm days ahead.
  */
 export function pickUpcoming(
   due: readonly DueNotification[],
@@ -34,7 +35,7 @@ export function pickUpcoming(
 ): ScheduledNotification[] {
   const unique = new Map<string, DueNotification>();
   for (const n of due) if (n.at > from && !unique.has(n.key)) unique.set(n.key, n);
-  const tier = (n: DueNotification): number => (n.series ? 2 : isRepeatKey(n.key) ? 1 : 0);
+  const tier = (n: DueNotification): number => (isRepeatKey(n.key) ? 2 : n.series ? 1 : 0);
   return [...unique.values()]
     .sort((a, b) => tier(a) - tier(b) || a.at - b.at)
     .slice(0, MAX_SCHEDULED)

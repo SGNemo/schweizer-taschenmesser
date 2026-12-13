@@ -10,7 +10,7 @@ import {
   fallbackPayload,
   parsePushMessage,
   pushAad,
-  pushNeedsPopup,
+  pushPresentation,
   type PushPayload,
 } from '@/core/notifications/pushPayload';
 import { notificationTag } from '@/core/notifications/keys';
@@ -122,7 +122,9 @@ self.addEventListener('push', (event) => {
     (async () => {
       // An open, visible app shows the reminder itself (core/notifications/scheduler.ts).
       const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-      if (!pushNeedsPopup(windows)) return;
+      // `userAgentData` exists only in Chromium-based browsers.
+      const how = pushPresentation(windows, 'userAgentData' in self.navigator);
+      if (how === 'skip') return;
       const { key, payload } = await payloadOf(event.data?.text() ?? '');
       await self.registration.showNotification(payload.title, {
         body: payload.body,
@@ -132,7 +134,7 @@ self.addEventListener('push', (event) => {
         badge: '/pwa-badge-96.png',
         data: { url: payload.url ?? '/' },
         // "Stumm" (core/notifications/mute.ts): shown, but without sound or vibration.
-        ...(payload.quiet ? { silent: true } : {}),
+        ...(payload.quiet || how === 'quiet' ? { silent: true } : {}),
       });
     })(),
   );

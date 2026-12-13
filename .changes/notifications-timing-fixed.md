@@ -2,8 +2,8 @@
 type: fixed
 area: app
 breaking: false
-de: Erinnerungen kommen bei offener App nicht mehr doppelt, „Morgen“ und „Stumm bis morgen“ nach Mitternacht meinen diesen Morgen, und „In x Min“ stimmt auch am Tag der Zeitumstellung.
-en: Reminders no longer arrive twice while the app is open, "Tomorrow" and "Mute until tomorrow" after midnight mean this morning, and "in x min" is right on the day the clocks change.
+de: Erinnerungen kommen bei offener App nicht mehr doppelt, „Später: Morgen früh“ und „Pause: Bis morgen“ meinen vor 4 Uhr nachts diesen Morgen, und „in x Min“ stimmt auch am Tag der Zeitumstellung.
+en: Reminders no longer arrive twice while the app is open, "Later: Tomorrow morning" and "Pause: Until tomorrow" before 4 a.m. mean this morning, and "in x min" is right on the day the clocks change.
 ---
 type: fixed
 area: app
@@ -14,6 +14,6 @@ en: On Android habit reminders no longer push out appointments and one-time remi
 type: fixed
 area: sync
 breaking: false
-de: „Später“ auf zwei Geräten zur selben Zeit behält beide Einträge.
-en: "Later" on two devices at the same time keeps both entries.
+de: „Später“ auf zwei Geräten zur selben Zeit: beide Erinnerungen kommen wieder.
+en: "Later" on two devices at the same time: both reminders come back.
 ---

@@ -74,10 +74,16 @@ export function asPayload(value: unknown): PushPayload | undefined {
 }
 
 /**
- * Whether a pushed notification needs an OS popup: not while a window of the app is visible. The open
- * app's own scheduler shows it then (in-app card or its own popup with the same tag), so the push
- * would only show it a second time.
+ * How a pushed notification appears. While a window of the app is visible, its own scheduler shows the
+ * reminder (in-app card, or its own popup with the same tag), so the push adds nothing: Chromium lets
+ * it pass without a notification (`skip`); WebKit and Firefox count a push without one against the
+ * subscription and may end it, so there it comes quietly under the same tag (`quiet`, replaces, no
+ * sound). Otherwise it is a normal popup (`show`).
  */
-export const pushNeedsPopup = (
+export function pushPresentation(
   windows: readonly { visibilityState: DocumentVisibilityState }[],
-): boolean => !windows.some((w) => w.visibilityState === 'visible');
+  chromium: boolean,
+): 'show' | 'quiet' | 'skip' {
+  if (!windows.some((w) => w.visibilityState === 'visible')) return 'show';
+  return chromium ? 'skip' : 'quiet';
+}
