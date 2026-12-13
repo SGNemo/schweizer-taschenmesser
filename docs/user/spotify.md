@@ -1,4 +1,4 @@
-# Spotify: "Now playing" on the Overview
+# Music (Spotify): connect, “Now playing” and the player
 
 Nemo can show what is playing in Spotify as one quiet line on the Overview and offer Pause/Resume and Next. Nemo does not play music itself. Works in the Windows app and in the installed PWA (browser) – not in the Android app yet.
 

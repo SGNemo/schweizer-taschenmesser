@@ -9,7 +9,7 @@
 
 <h1 align="center">Nemo</h1>
 
-<p align="center">A calm everyday app for Windows and Android: calendar, to-dos, money, passwords and more. Made with ADHD in mind. Your data lives on your device; only what you set up goes online.</p>
+<p align="center">A calm everyday app for Windows and Android: calendar, to-dos, money, passwords and more. Made with ADHD in mind. Your data lives on your device; only what you set up goes online (plus a check for new versions once a day, which you can switch off under Settings → Updates).</p>
 
 <p align="center">
   <a href="https://github.com/SGNemo/schweizer-taschenmesser/releases"><img src="https://img.shields.io/github/v/release/SGNemo/schweizer-taschenmesser?label=release" alt="Latest stable release"></a>
@@ -47,8 +47,8 @@ Nemo is a set of small modules for everyday life. You turn on what you need in t
 |  | Habits | Goals to count, daily or weekly | optional |
 |  | Time tracking | Start and stop the clock with one click, per project and client | optional |
 |  | Weather | A page of its own for the weather at your place | on by default |
-|  | Clock | Add places and always see their time | preview |
-|  | Maps & places | Places and routes you need often | preview |
+|  | Clock | Add places and always see their time | in progress |
+|  | Maps & places | Places and routes you need often | in progress |
 |  | People | Never forget a birthday again and collect gifts per person | optional |
 | **Money** | Finances | Accounts, income and expenses with categories | on by default |
 |  | Invoices | Open invoices with amount, payee and due date | on by default |
@@ -57,27 +57,27 @@ Nemo is a set of small modules for everyday life. You turn on what you need in t
 | **Household** | Lists | Shopping, packing lists and checklists | on for new installations |
 |  | Routines | Recurring sequences of steps to tick off, for the day and the household, also taking turns | on for new installations |
 |  | Pantry | What’s in the fridge, the cupboard and the freezer? | optional |
-|  | Fitness | Keep a rough log of training and food | preview |
+|  | Fitness | Keep a rough log of training and food | in progress |
 | **Knowledge** | Saved | What you still want to look at, read, buy, try out or visit | optional |
 |  | Notes | A notebook with formatting, the scratchpad always at the top, pinning and search | optional |
-|  | AI chat | Conversations with an AI | preview |
-|  | Browser | Simple browser with tabs, bookmarks and a private mode | preview, Windows and Android apps only |
+|  | AI chat | Conversations with an AI | in progress |
+|  | Browser | Simple browser with tabs, bookmarks and a private mode | in progress, Windows and Android apps only |
 |  | Feeds | The news, blogs and podcasts you follow in one place | optional |
-|  | Mail | Inbox, search and reading mail | preview, Windows app only |
-|  | Music | Spotify on one page | preview |
-|  | Device drop | Send notes, links, images and files between phone and PC | preview, Windows and Android apps only |
+|  | Mail | Inbox, search and reading mail | in progress, Windows app only |
+|  | Music | Spotify on one page | in progress |
+|  | Device drop | Send notes, links, images and files between phone and PC | in progress, Windows and Android apps only |
 | **Vault** | Documents | IDs, contracts, insurance and warranties with end date, notice period and an attached file | optional |
 |  | Passwords | Password vault | optional |
 | **System** | Device status | Backup, sync, storage and updates of this device on one page, plus a backup to download | on for new installations |
 |  | This PC | Drives with a scan of the biggest folders, tidy-up suggestions and system info | optional, Windows app only |
 |  | Downloads | Downloads files | on for new installations, Windows app only |
-|  | Remote | Control media, volume, mouse and keyboard of your PC from your phone | preview, Android app only |
+|  | Remote | Control media, volume, mouse and keyboard of your PC from your phone | in progress, Android app only |
 
 “On for new installations”: switched on when you install Nemo fresh. An installation that already existed stays as it is; there you turn the module on in the module library.
 
-**Tools:** Calculator · Currency · Timer & stopwatch · QR code · Units · Date calculator · Time zones · Dice & random · Text tool · Shrink images · PDF tool · Screenshot (preview) · Anonymous persona · Developer · Text compare (preview) · Regex tester (preview). Open with Ctrl+. or the Tools button; more can be turned on under “Manage tools”.
+**Tools:** Calculator · Currency · Timer & stopwatch · QR code · Units · Date calculator · Time zones · Dice & random · Text tool · Shrink images · PDF tool · Screenshot (in progress) · Anonymous persona · Developer · Text compare (in progress) · Regex tester (in progress). Open with Ctrl+. or the Tools button; more can be turned on under “Manage tools”.
 
-Preview modules and tools stay hidden until you turn on “Show work in progress” (Settings → Appearance).
+Modules and tools marked “in progress” stay hidden until you turn on “Show work in progress” (Settings → Appearance).
 
 <!-- modules:end -->
 
@@ -90,7 +90,7 @@ Nemo is built with ADHD in mind. It helps with starting and staying on track; it
 - **Up next:** the overview suggests one thing to start, with a first step and a duration. The rest waits, folded away.
 - **Day plan and focus mode:** a few things for today; one task at a time with its steps and a ring timer.
 - **Calm reminders:** quiet hours, bundled, “later” with sensible options, no streaks to lose. They reach a closed app on Android, a running app on Windows (it can stay in the tray) and, in the browser, through Web Push from your own sync server.
-- **Easier to read:** larger text, less motion, a reading aid (preview) and profiles (Calm, Work, Evening) with schedules.
+- **Easier to read:** larger text, less motion, a reading aid (in progress) and profiles (Calm, Work, Evening) with schedules.
 
 ### AI, optional
 
@@ -102,7 +102,7 @@ Nemo is built with ADHD in mind. It helps with starting and staying on track; it
 
 ### Connections and import, optional
 
-- **Google** (Windows app, with your own client ID): calendar and Mail (preview), read-only unless you allow more. **Spotify** (preview; Windows app and browser, not Android): what is playing and your playlists; Nemo plays nothing itself. **Calendar subscriptions:** any iCalendar link, no login.
+- **Google** (Windows app, with your own client ID): calendar and Mail (in progress), read-only unless you allow more. **Spotify** (in progress; Windows app and browser, not Android): what is playing and your playlists; Nemo plays nothing itself. **Calendar subscriptions:** any iCalendar link, no login.
 - **Import from another app:** Evernote, Obsidian and Markdown, Todoist, Google Tasks, Keep and Calendar files, Notion, Microsoft To Do, bank files, Bitwarden, KeePass and 1Password exports, OPML. Every import shows a preview first and can be undone; password exports use the vault’s own import, which needs your master password.
 
 ## Screenshots
@@ -204,7 +204,7 @@ A small Node server (Fastify + SQLite) with token login. Build the Docker image 
 <details>
 <summary><strong>Local AI model (Windows app)</strong></summary>
 
-Settings → AI → “Local model” downloads a model once (from Hugging Face) and then answers offline. It is the first step for “Add with AI” and powers the AI chat module (preview) without any provider. It needs a processor with AVX2; a graphics card is used if one is found. Guide: [Search and AI](docs/user/ai-assistant.md).
+Settings → AI → “Local model” downloads a model once (from Hugging Face) and then answers offline. It is the first step for “Add with AI” and powers the AI chat module (in progress) without any provider. It needs a processor with AVX2; a graphics card is used if one is found. Guide: [Search and AI](docs/user/ai-assistant.md).
 </details>
 
 <details>

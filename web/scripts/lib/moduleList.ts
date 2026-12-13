@@ -53,9 +53,9 @@ const WORDS = {
     fresh: 'on for new installations',
     freshHint:
       '“On for new installations”: switched on when you install Nemo fresh. An installation that already existed stays as it is; there you turn the module on in the module library.',
-    preview: 'preview',
+    preview: 'in progress',
     previewHint:
-      'Preview modules and tools stay hidden until you turn on “Show work in progress” (Settings → Appearance).',
+      'Modules and tools marked “in progress” stay hidden until you turn on “Show work in progress” (Settings → Appearance).',
     only: (p: string) => `${p} only`,
     windows: 'Windows app',
     android: 'Android app',
@@ -74,9 +74,9 @@ const WORDS = {
     fresh: 'bei Neuinstallationen an',
     freshHint:
       '„Bei Neuinstallationen an“: eingeschaltet, wenn du Nemo neu installierst. Eine Installation, die es schon gab, bleibt, wie sie ist; dort schaltest du das Modul in der Modul-Bibliothek ein.',
-    preview: 'Vorschau',
+    preview: 'In Arbeit',
     previewHint:
-      'Vorschau-Module und -Werkzeuge bleiben versteckt, bis du „In Arbeit anzeigen“ einschaltest (Einstellungen → Darstellung).',
+      'Module und Werkzeuge mit „In Arbeit“ bleiben versteckt, bis du „In Arbeit anzeigen“ einschaltest (Einstellungen → Darstellung).',
     only: (p: string) => `nur ${p}`,
     windows: 'Windows-App',
     android: 'Android-App',

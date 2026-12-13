@@ -31,7 +31,7 @@ Nemo comes as a portable Windows file, as an Android app and as a PWA in the bro
 
 **Switching from the installed version (Setup/MSI, up to `0.2.0-beta.1`):** the portable app uses the same
 app id and therefore finds your data in your profile right away.
-1. In the old app: Settings → Backup → export (safety copy).
+1. In the old app: Settings → Sync & backup → export (safety copy).
 2. Start `Nemo-Portable.exe` and check that everything is there (do not run it at the same time as the old app).
 3. Uninstall the old version via "Apps & features". In the uninstall window, do **NOT tick "Delete application
    data"**. If something is missing after all: import the backup in the new app.
@@ -49,7 +49,7 @@ The old installed version cannot update itself to the portable file; the switch 
    Android's installer (if asked, allow installing from this source). The new APK must be signed with the same
    key, otherwise Android rejects it.
 
-> **Bringing data over from the PWA:** the installed app has its own storage. Move your data via *Settings → Backup*
+> **Bringing data over from the PWA:** the installed app has its own storage. Move your data via *Settings → Sync & backup*
 > (export in the PWA, import in the app) or simply via the sync server.
 
 ## Installing as a PWA
@@ -57,7 +57,7 @@ Open Chrome/Edge (Windows) or Chrome (Android) → "Install app". Service worker
 HTTPS (or `localhost`).
 
 ## Moving from another app
-**Settings → Sync & Backup → Move from another app → Start moving** (also from the command palette, "Import from another app"). Three steps on one sheet:
+**Settings → Sync & backup → Move from another app → Start moving** (also from the command palette, "Import from another app"). Three steps on one sheet:
 1. **Where are you coming from?** Google, Apple, Microsoft, Todoist, TickTick, Notion, Evernote, Obsidian/Markdown, bank statement, password manager, browser bookmarks, or "I don't know". Nemo says where to get the export.
 2. **Files:** choose the files or the ZIP as it is (Google Takeout, Todoist backup, Notion export). They are read on this device only.
 3. **Check:** Nemo shows what it recognised, why, how sure it is and how much ("Todoist (CSV) · 3 projects · 214 tasks"). Then the usual preview per area: new entries, already there, not readable, and what stays out and why.

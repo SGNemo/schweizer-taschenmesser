@@ -9,7 +9,7 @@ The exe has no purchased code-signing certificate. The update payload is still s
 No. On the iPhone you can use the PWA in the browser (without push).
 
 ## Can I export my data?
-Yes. Settings → Backup creates a file with everything except credentials; the vault has its own encrypted export. Details: [Backup](backup.md).
+Yes. Settings → Sync & backup creates a file with everything except credentials; the vault has its own encrypted export. Details: [Backup](backup.md).
 
 ## Which languages does the app speak?
 German and English. The app follows your device language (any other device language shows English); change it under Settings → General. Your own entries are never translated. Quick capture understands German sentences only for now.

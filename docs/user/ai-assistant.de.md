@@ -11,7 +11,7 @@ Freien Text, der keine Frage ist, übergibt Enter an „Neu eintragen“; mit �
   „überfällige Aufgaben“, „Kontostand“, „Was kosten meine Abos?“, „Wie viel muss ich noch bezahlen?“, „suche Zahnarzt“.
   Kurze Stichworte starten die Volltextsuche.
 - **Mit KI (optional):** komplexere Fragen („Wie viel habe ich im September für Lebensmittel ausgegeben?“) und Sätze wie
-  „Erinnere mich jeden 1. an Miete“ kann die App an KI-Anbieter geben. _Einstellungen → KI-Assistent_: Anbieter hinzufügen –
+  „Erinnere mich jeden 1. an Miete“ kann die App an KI-Anbieter geben. _Einstellungen → KI_: Anbieter hinzufügen –
   **Claude**, **OpenAI**, **Google Gemini**, **Groq**, **OpenRouter** (auch kostenlose Modelle), **Mistral**, **Ollama** (lokal) oder ein
   eigener OpenAI-kompatibler Server. Mehrere Anbieter werden **der Reihe nach** gefragt (lokal → kostenlos → bezahlt, per Pfeiltasten
   änderbar); ist einer erschöpft, gestört oder abgelehnt, springt der nächste ein. Pro Anbieter lassen sich Limits (Anfragen pro Tag, Kosten

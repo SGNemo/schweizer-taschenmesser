@@ -9,7 +9,7 @@
 
 <h1 align="center">Nemo</h1>
 
-<p align="center">Eine ruhige Alltags-App für Windows und Android: Kalender, ToDos, Geld, Passwörter und mehr. Mit ADHS im Blick gebaut. Deine Daten liegen auf deinem Gerät; ins Netz geht nur, was du einrichtest.</p>
+<p align="center">Eine ruhige Alltags-App für Windows und Android: Kalender, ToDos, Geld, Passwörter und mehr. Mit ADHS im Blick gebaut. Deine Daten liegen auf deinem Gerät; ins Netz geht nur, was du einrichtest (dazu einmal am Tag die Suche nach neuen Versionen, die du unter Einstellungen → Updates abschalten kannst).</p>
 
 <p align="center">
   <a href="https://github.com/SGNemo/schweizer-taschenmesser/releases"><img src="https://img.shields.io/github/v/release/SGNemo/schweizer-taschenmesser?label=Version" alt="Neueste stabile Version"></a>
@@ -47,8 +47,8 @@ Nemo ist eine Sammlung kleiner Module für den Alltag. Was du brauchst, schaltes
 |  | Gewohnheiten | Ziele zum Zählen, täglich oder wöchentlich | optional |
 |  | Zeiterfassung | Zeit mit einem Klick starten und stoppen, je Projekt und Kunde | optional |
 |  | Wetter | Eine eigene Seite für das Wetter deines Ortes | standardmäßig an |
-|  | Uhr | Orte eintragen und ihre Uhrzeit immer sehen | Vorschau |
-|  | Karten & Orte | Orte und Wege, die du oft brauchst | Vorschau |
+|  | Uhr | Orte eintragen und ihre Uhrzeit immer sehen | In Arbeit |
+|  | Karten & Orte | Orte und Wege, die du oft brauchst | In Arbeit |
 |  | Personen | Geburtstage nie mehr vergessen und Geschenke je Person sammeln | optional |
 | **Geld** | Finanzen | Konten, Einnahmen und Ausgaben mit Kategorien | standardmäßig an |
 |  | Rechnungen | Offene Rechnungen mit Betrag, Empfänger und Fälligkeit | standardmäßig an |
@@ -57,27 +57,27 @@ Nemo ist eine Sammlung kleiner Module für den Alltag. Was du brauchst, schaltes
 | **Haushalt** | Listen | Einkauf, Packlisten und Checklisten | bei Neuinstallationen an |
 |  | Routinen | Wiederkehrende Abläufe zum Abhaken, für den Tag und den Haushalt, auch reihum | bei Neuinstallationen an |
 |  | Vorräte | Was ist im Kühlschrank, im Vorratsschrank und im Tiefkühler? | optional |
-|  | Fitness | Training und Essen grob festhalten | Vorschau |
+|  | Fitness | Training und Essen grob festhalten | In Arbeit |
 | **Wissen** | Merkliste | Was du dir noch anschauen, lesen, kaufen, ausprobieren oder besuchen willst | optional |
 |  | Notizen | Ein Notizblock mit Formatierung, dem Schmierzettel immer oben, Anheften und Suche | optional |
-|  | KI-Chat | Gespräche mit einer KI | Vorschau |
-|  | Browser | Einfacher Browser mit Tabs, Lesezeichen und privatem Modus | Vorschau, nur Windows- und Android-App |
+|  | KI-Chat | Gespräche mit einer KI | In Arbeit |
+|  | Browser | Einfacher Browser mit Tabs, Lesezeichen und privatem Modus | In Arbeit, nur Windows- und Android-App |
 |  | Feeds | Nachrichten, Blogs und Podcasts, die du verfolgst, an einem Ort | optional |
-|  | E-Mail | Posteingang, Suche und Mails lesen | Vorschau, nur Windows-App |
-|  | Musik | Spotify auf einer Seite | Vorschau |
-|  | Austausch | Notizen, Links, Bilder und Dateien zwischen Handy und PC hin- und herschicken | Vorschau, nur Windows- und Android-App |
+|  | E-Mail | Posteingang, Suche und Mails lesen | In Arbeit, nur Windows-App |
+|  | Musik | Spotify auf einer Seite | In Arbeit |
+|  | Austausch | Notizen, Links, Bilder und Dateien zwischen Handy und PC hin- und herschicken | In Arbeit, nur Windows- und Android-App |
 | **Tresor** | Unterlagen | Ausweise, Verträge, Versicherungen und Garantien mit Ende, Kündigungsfrist und angehängter Datei | optional |
 |  | Passwörter | Passwort-Tresor | optional |
 | **System** | Gerätestatus | Backup, Sync, Speicher und Updates dieses Geräts auf einer Seite, dazu ein Backup zum Herunterladen | bei Neuinstallationen an |
 |  | Dieser PC | Laufwerke mit Scan der größten Ordner, Aufräum-Vorschläge und Systeminfo | optional, nur Windows-App |
 |  | Downloads | Lädt Dateien herunter | bei Neuinstallationen an, nur Windows-App |
-|  | Fernbedienung | Steuere Medien, Lautstärke, Maus und Tastatur deines PCs vom Handy aus | Vorschau, nur Android-App |
+|  | Fernbedienung | Steuere Medien, Lautstärke, Maus und Tastatur deines PCs vom Handy aus | In Arbeit, nur Android-App |
 
 „Bei Neuinstallationen an“: eingeschaltet, wenn du Nemo neu installierst. Eine Installation, die es schon gab, bleibt, wie sie ist; dort schaltest du das Modul in der Modul-Bibliothek ein.
 
-**Werkzeuge:** Rechner · Währung · Timer & Stoppuhr · QR-Code · Einheiten · Datumsrechner · Zeitzonen · Würfel & Zufall · Text-Werkzeug · Bilder verkleinern · PDF-Werkzeug · Bildschirmfoto (Vorschau) · Anonyme Persona · Entwickler · Textvergleich (Vorschau) · Regex-Tester (Vorschau). Öffnen mit Strg+. oder dem Knopf „Werkzeuge“; weitere schaltest du unter „Werkzeuge verwalten“ ein.
+**Werkzeuge:** Rechner · Währung · Timer & Stoppuhr · QR-Code · Einheiten · Datumsrechner · Zeitzonen · Würfel & Zufall · Text-Werkzeug · Bilder verkleinern · PDF-Werkzeug · Bildschirmfoto (In Arbeit) · Anonyme Persona · Entwickler · Textvergleich (In Arbeit) · Regex-Tester (In Arbeit). Öffnen mit Strg+. oder dem Knopf „Werkzeuge“; weitere schaltest du unter „Werkzeuge verwalten“ ein.
 
-Vorschau-Module und -Werkzeuge bleiben versteckt, bis du „In Arbeit anzeigen“ einschaltest (Einstellungen → Darstellung).
+Module und Werkzeuge mit „In Arbeit“ bleiben versteckt, bis du „In Arbeit anzeigen“ einschaltest (Einstellungen → Darstellung).
 
 <!-- modules:end -->
 
@@ -90,7 +90,7 @@ Nemo ist mit ADHS im Blick gebaut. Es hilft beim Anfangen und Dranbleiben; es is
 - **Jetzt dran:** Die Übersicht schlägt eine Sache zum Anfangen vor, mit erstem Schritt und Dauer. Der Rest wartet, eingeklappt.
 - **Tagesplan und Fokusmodus:** ein paar Dinge für heute; eine Aufgabe nach der anderen mit ihren Schritten und einem Ring-Timer.
 - **Ruhige Erinnerungen:** Ruhezeiten, gebündelt, „später“ mit sinnvollen Optionen, keine Serien, die man verlieren kann. Sie erreichen eine geschlossene App unter Android, eine laufende App unter Windows (sie darf im Tray bleiben) und im Browser per Web-Push über deinen eigenen Sync-Server.
-- **Leichter zu lesen:** größere Schrift, weniger Bewegung, eine Lesehilfe (Vorschau) und Profile (Ruhig, Arbeit, Abends) mit Zeitplänen.
+- **Leichter zu lesen:** größere Schrift, weniger Bewegung, eine Lesehilfe (In Arbeit) und Profile (Ruhig, Arbeit, Abends) mit Zeitplänen.
 
 ### KI, optional
 
@@ -102,7 +102,7 @@ Nemo ist mit ADHS im Blick gebaut. Es hilft beim Anfangen und Dranbleiben; es is
 
 ### Verbindungen und Import, optional
 
-- **Google** (Windows-App, mit deiner eigenen Client-ID): Kalender und E-Mail (Vorschau), nur lesend, solange du nicht mehr erlaubst. **Spotify** (Vorschau; Windows-App und Browser, nicht Android): was läuft und deine Playlists; Nemo spielt selbst nichts ab. **Kalender-Abos:** jeder iCalendar-Link, ohne Anmeldung.
+- **Google** (Windows-App, mit deiner eigenen Client-ID): Kalender und E-Mail (In Arbeit), nur lesend, solange du nicht mehr erlaubst. **Spotify** (In Arbeit; Windows-App und Browser, nicht Android): was läuft und deine Playlists; Nemo spielt selbst nichts ab. **Kalender-Abos:** jeder iCalendar-Link, ohne Anmeldung.
 - **Aus einer anderen App importieren:** Evernote, Obsidian und Markdown, Todoist, Google Tasks, Keep und Kalenderdateien, Notion, Microsoft To Do, Bankdateien, Exporte von Bitwarden, KeePass und 1Password, OPML. Jeder Import zeigt zuerst eine Vorschau und lässt sich rückgängig machen; Passwort-Exporte laufen über den eigenen Import des Tresors, der dein Master-Passwort braucht.
 
 ## Bildschirmfotos
@@ -204,7 +204,7 @@ Ein kleiner Node-Server (Fastify + SQLite) mit Token-Login. Das Docker-Image bau
 <details>
 <summary><strong>Lokales KI-Modell (Windows-App)</strong></summary>
 
-Einstellungen → KI → „Lokales Modell“ lädt einmal ein Modell herunter (von Hugging Face) und antwortet danach offline. Es ist der erste Schritt bei „Mit KI eintragen“ und treibt das Modul KI-Chat (Vorschau) ganz ohne Anbieter an. Es braucht einen Prozessor mit AVX2; eine Grafikkarte wird genutzt, wenn eine gefunden wird. Anleitung: [Suche und KI](docs/user/ai-assistant.de.md).
+Einstellungen → KI → „Lokales Modell“ lädt einmal ein Modell herunter (von Hugging Face) und antwortet danach offline. Es ist der erste Schritt bei „Mit KI eintragen“ und treibt das Modul KI-Chat (In Arbeit) ganz ohne Anbieter an. Es braucht einen Prozessor mit AVX2; eine Grafikkarte wird genutzt, wenn eine gefunden wird. Anleitung: [Suche und KI](docs/user/ai-assistant.de.md).
 </details>
 
 <details>
