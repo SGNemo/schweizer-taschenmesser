@@ -78,7 +78,7 @@ export interface SensitiveClipboard {
    * last secret copy (`marked`: the source's `EXTRA_IS_SENSITIVE`; Android 13+ clears the clipboard after an hour).
    */
   isOwnSensitive(text: string, marked: boolean): boolean;
-  /** Nemo itself put plain text on the clipboard: the secret is gone, nothing is left to clear. */
+  /** Nemo put plain text on the clipboard via this service's `writeText`: the secret is gone, nothing is left to clear. */
   overwritten(): void;
 }
 
@@ -120,7 +120,11 @@ export function sensitiveClipboard(
      * Native clear at the due time that also runs while the app's own timer is frozen in the background (Android:
      * `plugins/clip-clear`). Dropped once this side has decided; kept when a clear was refused.
      */
-    backstop?: { schedule(delayMs: number): Promise<void>; cancel(): Promise<void> };
+    backstop?: {
+      /** Resolves whether an alarm was really set (not below Android 8, nor where exact alarms are refused). */
+      schedule(delayMs: number): Promise<boolean>;
+      cancel(): Promise<void>;
+    };
   },
   /** Keep the time mark of the last secret copy (only where the phone reads the clipboard on a tap, package 4). */
   opts: { mark?: boolean } = {},
@@ -140,10 +144,17 @@ export function sensitiveClipboard(
   const wipeNow = () => void clearIfUnchanged();
   // in order: a cancel never overtakes the schedule it is meant to drop
   let backstop: Promise<void> = Promise.resolve();
+  /** A schedule was asked for since the last cancel (the native side may have set nothing; its cancel is a no-op). */
   let armed = false;
-  const toBackstop = (call: (b: NonNullable<typeof io.backstop>) => Promise<void>) => {
+  const toBackstop = (call: (b: NonNullable<typeof io.backstop>) => Promise<unknown>) => {
     const b = io.backstop;
-    if (b) backstop = backstop.then(() => call(b)).catch(() => undefined);
+    if (b)
+      backstop = backstop
+        .then(() => call(b))
+        .then(
+          () => undefined,
+          () => undefined,
+        );
   };
   // only while no newer copy took over (its own alarm must stay)
   const dropBackstop = () => {
@@ -190,7 +201,7 @@ export function sensitiveClipboard(
     } catch {
       // Clipboard access denied (a hidden or unfocused page, e.g. a lock in the background): keep it as ours and try
       // again when the page has the focus back – unless a newer copy took over meanwhile.
-      if (pending === undefined) {
+      if (pending === undefined && copies === copy) {
         pending = text;
         blindUntil = dueAt;
         watch(['pagehide', 'focus']);
@@ -205,11 +216,23 @@ export function sensitiveClipboard(
       clearTimeout(timer);
       pending = text;
       dueAt = now() + clearAfterMs;
-      blindUntil = io.backstop ? dueAt + BACKSTOP_LATE_MS : Infinity;
+      blindUntil = Infinity;
       if (opts.mark) writeSecretMark(now());
       timer = setTimeout(() => void clearIfUnchanged(), clearAfterMs);
       armed = Boolean(io.backstop);
-      toBackstop((b) => b.schedule(clearAfterMs));
+      const copy = copies;
+      const due = dueAt;
+      toBackstop(async (b) => {
+        // only an alarm that is really set narrows the page's own blind wipe (fail closed otherwise)
+        if (
+          (await b.schedule(clearAfterMs)) &&
+          copies === copy &&
+          pending !== undefined &&
+          blindUntil === Infinity
+        ) {
+          blindUntil = due + BACKSTOP_LATE_MS;
+        }
+      });
       watch(['pagehide']);
     },
     clearSensitive: clearIfUnchanged,

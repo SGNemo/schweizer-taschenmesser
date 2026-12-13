@@ -325,11 +325,14 @@ describe('sensitive clipboard', () => {
   });
 
   describe('native backstop (Android: the page timer freezes in the background)', () => {
-    function withBackstop(initial = '') {
+    function withBackstop(initial = '', set = true) {
       const fake = fakeClipboard(initial);
       const calls: string[] = [];
       const backstop = {
-        schedule: async (ms: number) => void calls.push(`schedule ${ms}`),
+        schedule: async (ms: number) => {
+          calls.push(`schedule ${ms}`);
+          return set;
+        },
         cancel: async () => void calls.push('cancel'),
       };
       return { ...fake, calls, backstop };
@@ -423,6 +426,24 @@ describe('sensitive clipboard', () => {
       expect(state.cleared).toBe(0);
     });
 
+    it('where no alarm could be set, a late page timer still wipes blind (fail closed)', async () => {
+      vi.useFakeTimers();
+      for (const backstop of [
+        withBackstop('', false).backstop,
+        {
+          schedule: async () => Promise.reject(new Error('no plugin')),
+          cancel: async () => undefined,
+        },
+      ]) {
+        const { state, io } = fakeClipboard();
+        const clip = sensitiveClipboard({ ...io, backstop, read: async () => undefined });
+        await clip.writeSensitive('secret', 30_000);
+        vi.setSystemTime(Date.now() + 30_000 + 3 * 60_000);
+        await vi.advanceTimersByTimeAsync(30_000);
+        expect(state.cleared).toBe(1);
+      }
+    });
+
     it('a plain copy while a clear is still reading leaves that copy alone', async () => {
       vi.useFakeTimers();
       const { state, io, calls, backstop } = withBackstop();
@@ -474,13 +495,13 @@ describe('sensitive clipboard', () => {
       let first = true;
       const backstop = {
         schedule: (ms: number) =>
-          new Promise<void>((resolve, reject) =>
+          new Promise<boolean>((resolve, reject) =>
             setTimeout(() => {
               calls.push(`schedule ${ms}`);
               if (first) {
                 first = false;
                 reject(new Error('no plugin'));
-              } else resolve();
+              } else resolve(true);
             }, 100),
           ),
         cancel: async () => void calls.push('cancel'),

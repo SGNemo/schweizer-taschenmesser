@@ -286,7 +286,9 @@ export async function createTauriPlatform(): Promise<PlatformService> {
             ? {
                 backstop: {
                   schedule: (delayMs: number) =>
-                    invoke<void>('plugin:clip-clear|schedule', { request: { delayMs } }),
+                    invoke<{ set?: boolean } | null>('plugin:clip-clear|schedule', {
+                      request: { delayMs },
+                    }).then((r) => r?.set === true),
                   cancel: () => invoke<void>('plugin:clip-clear|cancel'),
                 },
               }

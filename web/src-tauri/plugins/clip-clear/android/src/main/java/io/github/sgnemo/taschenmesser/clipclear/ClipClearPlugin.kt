@@ -14,6 +14,7 @@ import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
+import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 
 private const val EXTRA_DUE = "due"
@@ -43,13 +44,13 @@ class ClipClearPlugin(private val activity: Activity) : Plugin(activity) {
         // Below Android 8 a clip has no timestamp and stays readable in the background: the receiver
         // could never tell Nemo's clip from the user's, so it would never clear. Set nothing.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            invoke.resolve()
+            resolveSet(invoke, false)
             return
         }
         val context = activity.applicationContext
         val alarms = context.getSystemService(AlarmManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarms.canScheduleExactAlarms()) {
-            invoke.resolve()
+            resolveSet(invoke, false)
             return
         }
         val due = SystemClock.elapsedRealtime() + args.delayMs.coerceAtLeast(0)
@@ -63,12 +64,24 @@ class ClipClearPlugin(private val activity: Activity) : Plugin(activity) {
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        try {
+        val set = try {
             alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, due, pending)
+            true
         } catch (_: SecurityException) {
-            // exact alarms were taken away between the check and the call: no alarm
+            // exact alarms were taken away between the check and the call: no alarm, and none left
+            // from an earlier copy carrying this copy's times
+            alarms.cancel(pending)
+            pending.cancel()
+            false
         }
-        invoke.resolve()
+        resolveSet(invoke, set)
+    }
+
+    /** Tells the page whether an alarm is really set: only then does it narrow its own blind wipe. */
+    private fun resolveSet(invoke: Invoke, set: Boolean) {
+        val ret = JSObject()
+        ret.put("set", set)
+        invoke.resolve(ret)
     }
 
     @Command

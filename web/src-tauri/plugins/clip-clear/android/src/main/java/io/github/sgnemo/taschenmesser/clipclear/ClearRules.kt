@@ -8,7 +8,8 @@ package io.github.sgnemo.taschenmesser.clipclear
  *    it still carries the timestamp of Nemo's copy (which travels with the alarm); an unknown stamp
  *    (0) clears nothing;
  *  - unreadable (Android 10+ in the background, where reading needs the focus and writing does
- *    not): clear without looking – on time only.
+ *    not): clear without looking – on time only. An empty clipboard has no description either and
+ *    counts as unreadable on purpose: clearing it changes nothing.
  */
 object ClearRules {
     const val LATE_MS = 2 * 60 * 1000L
