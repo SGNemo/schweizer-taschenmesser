@@ -16,6 +16,11 @@ export const connectorSecret = (id: string, name: string) => `connector:${id}:${
 
 /** Access tokens live in memory only (they expire within an hour anyway). */
 const tokenCache = new Map<string, { token: string; expiresAt: number }>();
+/**
+ * Refreshes in flight, per login. Parallel callers (several widgets, a sync, a 401 retry) share one
+ * token request; providers that rotate refresh tokens would otherwise reject the second use.
+ */
+const refreshing = new Map<string, Promise<string>>();
 
 export function forgetAccessToken(id: string): void {
   tokenCache.delete(id);
@@ -43,6 +48,14 @@ export function createContext(
   async function accessToken(opts?: { refresh?: boolean }): Promise<string> {
     const cached = opts?.refresh ? undefined : tokenCache.get(key);
     if (cached && cached.expiresAt - 60_000 > now()) return cached.token;
+    const running = refreshing.get(key);
+    if (running) return running;
+    const pending = refresh().finally(() => refreshing.delete(key));
+    refreshing.set(key, pending);
+    return pending;
+  }
+
+  async function refresh(): Promise<string> {
     if (!def.oauth) throw new ConnectorError('unsupported', 'no oauth');
     const { clientId, clientSecret, refreshToken } = await loadClient(def.id, accountId);
     literals.push(clientId, clientSecret, refreshToken);

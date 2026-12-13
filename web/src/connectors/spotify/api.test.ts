@@ -169,6 +169,21 @@ describe('readCurrentlyPlaying', () => {
   });
 });
 
+describe('call timeout', () => {
+  it('gives up on a hanging request after 20 s as a network error', async () => {
+    vi.useFakeTimers();
+    try {
+      const { ctx } = ctxWith([]);
+      ctx.fetch = (() => new Promise<Response>(() => {})) as unknown as typeof fetch;
+      const result = readCurrentlyPlaying(ctx).catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(await result).toMatchObject({ code: 'network', message: 'timeout' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('sendCommand', () => {
   it('uses PUT for pause and play and POST for next', async () => {
     const { ctx, calls } = ctxWith([
