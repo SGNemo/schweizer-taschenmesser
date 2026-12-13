@@ -281,6 +281,16 @@ export async function createTauriPlatform(): Promise<PlatformService> {
           write: (text) => writeSecret(text),
           read: () => readText().catch(() => undefined),
           clear: () => clear(),
+          // Android freezes the page's timer in the background: a native alarm clears on time there too
+          ...(kind === 'android'
+            ? {
+                backstop: {
+                  schedule: (delayMs: number) =>
+                    invoke<void>('plugin:clip-clear|schedule', { request: { delayMs } }),
+                  cancel: () => invoke<void>('plugin:clip-clear|cancel'),
+                },
+              }
+            : {}),
         },
         // the phone keeps the time of its last secret copy for „Zwischenablage senden“ (package 4)
         { mark: phoneReadsClip },

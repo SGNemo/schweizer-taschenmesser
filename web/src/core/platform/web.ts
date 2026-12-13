@@ -111,6 +111,11 @@ export function sensitiveClipboard(
     write(text: string): Promise<void>;
     read(): Promise<string | undefined>;
     clear(): Promise<void>;
+    /**
+     * Native clear at the due time that also runs while the app's own timer is frozen in the background (Android:
+     * `plugins/clip-clear`). Dropped once this side has decided; kept when a clear was refused.
+     */
+    backstop?: { schedule(delayMs: number): Promise<void>; cancel(): Promise<void> };
   },
   /** Keep the time mark of the last secret copy (only where the phone reads the clipboard on a tap, package 4). */
   opts: { mark?: boolean } = {},
@@ -125,6 +130,13 @@ export function sensitiveClipboard(
   // A reload or closing the page kills the timer: wipe on the way out instead (best effort, the page may be gone
   // before the clipboard answers). A switch to another app does not wipe (the timer does; a vault lock in front wipes at once).
   const wipeNow = () => void clearIfUnchanged();
+  // in order: a cancel never overtakes the schedule it is meant to drop
+  let backstop: Promise<void> = Promise.resolve();
+  const toBackstop = (call: (b: NonNullable<typeof io.backstop>) => Promise<void>) => {
+    const b = io.backstop;
+    if (b) backstop = backstop.then(() => call(b)).catch(() => undefined);
+  };
+  const dropBackstop = () => toBackstop((b) => b.cancel());
   const watch = (events: readonly ('pagehide' | 'focus')[]) => {
     if (!hasWindow) return;
     for (const type of ['pagehide', 'focus'] as const) window.removeEventListener(type, wipeNow);
@@ -150,11 +162,13 @@ export function sensitiveClipboard(
       if (!blind && current !== text) {
         // something else readable is on it: ours is gone, the mark goes too
         if (opts.mark && typeof current === 'string') writeSecretMark(null);
+        dropBackstop();
         return;
       }
       if (current === UNKNOWN || current === undefined || current === text) await io.clear();
       // cleared, or replaced by the user: Nemo's secret is no longer on the clipboard
       if (opts.mark) writeSecretMark(null);
+      dropBackstop();
     } catch {
       // Clipboard access denied (a hidden or unfocused page, e.g. a lock in the background): keep it as ours and try
       // again when the page has the focus back – unless a newer copy took over meanwhile.
@@ -175,6 +189,7 @@ export function sensitiveClipboard(
       dueAt = now() + clearAfterMs;
       if (opts.mark) writeSecretMark(now());
       timer = setTimeout(() => void clearIfUnchanged(), clearAfterMs);
+      toBackstop((b) => b.schedule(clearAfterMs));
       watch(['pagehide']);
     },
     clearSensitive: clearIfUnchanged,

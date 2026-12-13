@@ -75,6 +75,8 @@ export const APK_ALLOW_LIST: ManifestAllowList = {
     'android.permission.POST_NOTIFICATIONS', // reminders
     'android.permission.USE_BIOMETRIC', // plugins/secure-store: biometric unlock
     'android.permission.USE_FINGERPRINT', // androidx.biometric, for Android versions before 9
+    // plugins/clip-clear: clear a copied password on time while Nemo is in the background (falls back to a 10-min window)
+    'android.permission.SCHEDULE_EXACT_ALARM',
     // androidx.core: signature-level permission of the app itself for its non-exported receivers
     'io.github.sgnemo.taschenmesser.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION',
   ],

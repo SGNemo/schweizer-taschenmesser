@@ -1,0 +1,3 @@
+[default]
+description = "Set and cancel the Android alarm that clears a copied secret from the clipboard when the app's own timer cannot run (app in the background)."
+permissions = ["allow-schedule", "allow-cancel"]

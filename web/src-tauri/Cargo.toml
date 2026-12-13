@@ -53,6 +53,8 @@ tauri-plugin-payment-notes = { path = "plugins/payment-notes" }
 tauri-plugin-custom-tabs = { path = "plugins/custom-tabs" }
 # Android: immersive mode and keep-awake for the cockpit; a stub elsewhere.
 tauri-plugin-screen-mode = { path = "plugins/screen-mode" }
+# Android: clears a copied password on time even while the app is in the background; a stub elsewhere.
+tauri-plugin-clip-clear = { path = "plugins/clip-clear" }
 # Android, home-network sync: Wi-Fi available/lost and the NsdManager search for the hub PC; a stub elsewhere.
 tauri-plugin-lan-watch = { path = "plugins/lan-watch" }
 serde = { version = "1", features = ["derive"] }

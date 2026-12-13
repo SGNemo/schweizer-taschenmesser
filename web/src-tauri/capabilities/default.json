@@ -89,6 +89,7 @@
     "secure-store:default",
     "share-intent:default",
     "custom-tabs:default",
-    "screen-mode:default"
+    "screen-mode:default",
+    "clip-clear:default"
   ]
 }
