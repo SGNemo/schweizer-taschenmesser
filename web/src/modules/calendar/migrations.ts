@@ -15,4 +15,6 @@ export const migrations: ModuleManifest['migrations'] = {
   5: async () => {},
   // 6: synced events gained the optional `exdates`; recurrence the optional `skipMissingDays` (ICS).
   6: async () => {},
+  // 7: recurrence gained the optional `bySetPos` (n-th weekday, „letzter Freitag“) and keeps unknown keys. Nothing to rewrite.
+  7: async () => {},
 };

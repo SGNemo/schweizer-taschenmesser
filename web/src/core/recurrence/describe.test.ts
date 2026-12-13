@@ -60,6 +60,24 @@ describe('describeRecurrence', () => {
   });
 });
 
+describe('describeRecurrence: n-th weekday', () => {
+  it('monthly and yearly', () => {
+    expect(describeRecurrence(rule({ freq: 'monthly', byWeekday: [5], bySetPos: -1 }))).toBe(
+      'Jeden letzten Freitag im Monat',
+    );
+    expect(
+      describeRecurrence(rule({ freq: 'monthly', interval: 3, byWeekday: [2], bySetPos: 2 })),
+    ).toBe('Jeden 2. Dienstag alle 3 Monate');
+    expect(
+      describeRecurrence(rule({ freq: 'yearly', monthOfYear: 11, byWeekday: [4], bySetPos: 4 })),
+    ).toBe('Jährlich am 4. Donnerstag im November');
+    // Several weekdays (imports): one of them counts.
+    expect(describeRecurrence(rule({ freq: 'monthly', byWeekday: [3, 1, 2], bySetPos: -1 }))).toBe(
+      'Jeden letzten Montag, Dienstag oder Mittwoch im Monat',
+    );
+  });
+});
+
 describe('name helpers', () => {
   it('maps ISO weekdays and months, empty outside the range', () => {
     expect(weekdayShort(1)).toBe('Mo');
