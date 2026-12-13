@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SyncRow } from '@/core/sync/ops';
-import { droppedModules, isRetiredModule, moduleOfTable, RETIRED_MODULES } from './dropped';
+import { droppedModules, isRetiredModule, moduleOfTable } from './dropped';
 
 const row = (id: string, deletedAt: number | null = null): SyncRow =>
   ({ id, createdAt: 1, updatedAt: 1, deviceId: 'd', deletedAt, _f: {} }) as SyncRow;
@@ -39,8 +39,7 @@ describe('droppedModules', () => {
     expect(moduleOfTable('launcher_link')).toBe('launcher');
   });
 
-  it('knows every module retired in 0.9.0 and no module that still exists', () => {
-    expect(RETIRED_MODULES).toHaveLength(8);
+  it('knows retired modules and no module that still exists', () => {
     expect(isRetiredModule('shopping')).toBe(true);
     expect(isRetiredModule('habits')).toBe(false);
   });

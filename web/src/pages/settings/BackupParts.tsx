@@ -9,11 +9,11 @@ import { tBackup } from '@/strings.backup';
 const moduleLabel = (id: string): string =>
   id === 'core' ? tBackup.core : (allManifests.find((m) => m.id === id)?.name ?? id);
 
-/** A dropped module: its old name, a module that still exists in an older shape, or the raw id. */
+/** A dropped module: a module that still exists in an older shape, its old name, or the raw id. */
 function droppedLabel(id: string): string {
-  if (isRetiredModule(id)) return tBackup.retiredModules[id];
   if (id === 'core' || allManifests.some((m) => m.id === id))
     return tBackup.droppedOlder(moduleLabel(id));
+  if (isRetiredModule(id)) return tBackup.retiredModules[id];
   return tBackup.droppedUnknown(id);
 }
 

@@ -20,7 +20,7 @@ In the installed app, Nemo can back up regularly and encrypted into its own data
 - **Merge:** nothing gets lost; in a conflict the newer change wins.
 - **Replace:** the backup becomes the current state. Entries that are not in the backup are deleted, also on other devices as soon as they sync.
 - Beforehand the app shows what changes per module and automatically makes a safety copy of your current data. If anything fails, everything stays as it was.
-- Tables of old, removed modules are skipped on restore; the app tells you how many.
+- Tables of old, removed modules are skipped on restore; the preview and the backup check name each removed area with its number of entries.
 
 ## File format
 The download without a password is readable JSON (indented, opens in any text editor; a very large backup stays compact so it can be read back):
