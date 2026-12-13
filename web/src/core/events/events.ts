@@ -96,7 +96,7 @@ export interface EventMap {
    * reply while the documents module is off or the app is locked.
    */
   'document.requested': { title: string; file: File; reply: (outcome: 'ok' | 'too-large') => void };
-  /** Something is running low (pantry). The shopping list adds the item unless it is already open there. */
+  /** Something is running low (pantry). The shopping list adds the item, or a quantity to the open one. */
   'shopping.requested': {
     name: string;
     quantity?: string;

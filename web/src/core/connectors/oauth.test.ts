@@ -111,6 +111,20 @@ describe('token requests', () => {
     expect(err).toBeInstanceOf(ConnectorError);
     expect((err as Error).message).not.toMatch(/hunter2|my-client-id-99/);
   });
+
+  it('gives up on a hanging token endpoint after 20 s as a network error', async () => {
+    vi.useFakeTimers();
+    try {
+      const hanging = (() => new Promise<Response>(() => {})) as unknown as typeof fetch;
+      const result = refreshTokens({ fetch: hanging, endpoints, clientId: 'cid' }, 'RT').catch(
+        (e: unknown) => e,
+      );
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(await result).toMatchObject({ code: 'network', message: 'timeout' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe('revokeToken', () => {

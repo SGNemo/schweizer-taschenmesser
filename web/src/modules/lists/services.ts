@@ -5,10 +5,10 @@ import { addItem, itemsOf, shoppingTargetId } from './repo';
 import { parseEntry } from './logic';
 
 /**
- * Adds a requested item to the shopping list (the first one in use) once: an open item with the same name covers
- * it. With `ref` (the pantry entry that asked) the open entry of that name gets a link back to it (`_links`, entry →
- * asker), so the pantry can say „Auf der Einkaufsliste“ and the entry leads back. A ref that cannot be linked is
- * ignored.
+ * Adds a requested item to the shopping list (the first one in use) once: for an open item with the same name a
+ * new amount is added to its quantity (`addItem` → `mergeQuantity`). With `ref` (the pantry entry that asked) the
+ * open entry of that name gets a link back to it (`_links`, entry → asker), so the pantry can say „Auf der
+ * Einkaufsliste“ and the entry leads back. A ref that cannot be linked is ignored.
  */
 export async function addRequested(req: EventMap['shopping.requested']): Promise<void> {
   const text = [req.quantity?.trim(), req.name.trim()].filter(Boolean).join(' ');

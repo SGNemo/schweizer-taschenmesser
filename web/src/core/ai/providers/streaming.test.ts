@@ -327,3 +327,110 @@ describe('cost with prompt cache', () => {
     expect(usd!).toBeLessThan(estimateCostUsd('claude-sonnet-5-5', 1000, 42, price)!);
   });
 });
+
+/** A body the test feeds piece by piece; a pending read fails with the signal's reason, like fetch. */
+function fed(signal: AbortSignal | null | undefined) {
+  let ctl!: ReadableStreamDefaultController<Uint8Array>;
+  const stream = new ReadableStream<Uint8Array>({
+    start(c) {
+      ctl = c;
+      signal?.addEventListener('abort', () => c.error(signal.reason));
+    },
+  });
+  return { stream, push: (s: string) => ctl.enqueue(enc.encode(s)), end: () => ctl.close() };
+}
+
+describe('timeouts', () => {
+  const delta = (text: string) =>
+    `data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\n`;
+
+  /** Starts a streamed request and hands back the body feeder once the request is made. */
+  async function streaming(start: (fetchImpl: unknown) => Promise<unknown>) {
+    let feeder: ReturnType<typeof fed> | undefined;
+    const fetchMock = vi.fn(async (_u: string, init?: RequestInit) => {
+      feeder = fed(init?.signal);
+      return feeder.stream;
+    });
+    const run = start(fetchMock);
+    run.catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(0);
+    return { run, feed: () => feeder! };
+  }
+
+  it('a stream may run past 30 s as long as pieces keep coming (idle timeout)', async () => {
+    vi.useFakeTimers();
+    try {
+      const { run, feed } = await streaming((f) =>
+        openai(
+          vi.fn(async (u: string, i?: RequestInit) =>
+            sseResponse((await (f as typeof fetch)(u, i)) as unknown as ReadableStream<Uint8Array>),
+          ),
+        ).complete({ ...base, onToken: () => {} }),
+      );
+      for (let i = 0; i < 5; i++) {
+        feed().push(delta(`${i}`));
+        await vi.advanceTimersByTimeAsync(20_000);
+      }
+      feed().push('data: [DONE]\n\n');
+      feed().end();
+      await expect(run).resolves.toMatchObject({ text: '01234' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a stream that goes quiet ends as "timeout", not as a network error', async () => {
+    vi.useFakeTimers();
+    try {
+      const { run, feed } = await streaming((f) =>
+        openai(
+          vi.fn(async (u: string, i?: RequestInit) =>
+            sseResponse((await (f as typeof fetch)(u, i)) as unknown as ReadableStream<Uint8Array>),
+          ),
+        ).complete({ ...base, onToken: () => {} }),
+      );
+      feed().push(delta('Hal'));
+      await vi.advanceTimersByTimeAsync(31_000);
+      await expect(run).rejects.toMatchObject({ code: 'timeout' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('Ollama: a quiet stream is "timeout" too', async () => {
+    vi.useFakeTimers();
+    try {
+      const { run, feed } = await streaming((f) =>
+        createOllamaProvider({
+          fetch: vi.fn(
+            async (u: string, i?: RequestInit) =>
+              new Response(
+                (await (f as typeof fetch)(u, i)) as unknown as ReadableStream<Uint8Array>,
+              ),
+          ) as unknown as typeof fetch,
+        }).complete({ ...base, onToken: () => {} }),
+      );
+      feed().push(`${JSON.stringify({ message: { content: 'Gu' } })}\n`);
+      await vi.advanceTimersByTimeAsync(121_000);
+      await expect(run).rejects.toMatchObject({ code: 'timeout' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a request in one piece that times out is "timeout" (OpenAI and Ollama)', async () => {
+    const expired = () => AbortSignal.abort(new DOMException('timed out', 'TimeoutError'));
+    const spy = vi.spyOn(AbortSignal, 'timeout').mockImplementation(expired);
+    try {
+      const rejecting = vi.fn(async (_u: string, init?: RequestInit) => {
+        throw init?.signal?.reason;
+      });
+      await expect(openai(rejecting).complete(base)).rejects.toMatchObject({ code: 'timeout' });
+      await expect(
+        createOllamaProvider({ fetch: rejecting as unknown as typeof fetch }).complete(base),
+      ).rejects.toMatchObject({ code: 'timeout' });
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});

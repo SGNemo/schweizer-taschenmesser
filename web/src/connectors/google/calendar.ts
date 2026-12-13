@@ -1,5 +1,5 @@
 /** Google Calendar API v3 (read only): calendar list and incremental event sync. */
-import { addDaysStr, pad2, toDateString } from '@/core/time/dates';
+import { addDaysStr, pad2, parseDate, toDateString } from '@/core/time/dates';
 import type {
   CalendarCapability,
   CalendarSyncRequest,
@@ -8,7 +8,7 @@ import type {
   ExternalCalendar,
   ExternalEvent,
 } from '@/core/connectors/types';
-import { googleGet } from './http';
+import { googleRequestWithRefresh } from './http';
 
 const API = 'https://www.googleapis.com/calendar/v3';
 const NOTE_LIMIT = 2000;
@@ -43,6 +43,18 @@ export function localParts(dateTime: string): { date: string; time: string } | u
     date: toDateString(d),
     time: `${pad2(d.getHours())}:${pad2(d.getMinutes())}`,
   };
+}
+
+/**
+ * Local midnight of `date` (YYYY-MM-DD) as RFC 3339 with this device's offset, e.g.
+ * `2026-08-01T00:00:00+02:00`, so the sync window matches the user's days instead of UTC days.
+ */
+export function localMidnight(date: string): string {
+  const d = parseDate(date);
+  const offset = -d.getTimezoneOffset();
+  const sign = offset >= 0 ? '+' : '-';
+  const abs = Math.abs(offset);
+  return `${date}T00:00:00${sign}${pad2(Math.floor(abs / 60))}:${pad2(abs % 60)}`;
 }
 
 /**
@@ -105,10 +117,9 @@ export async function listGoogleCalendars(ctx: ConnectorContext): Promise<Extern
   const out: ExternalCalendar[] = [];
   let pageToken: string | undefined;
   for (let page = 0; page < MAX_PAGES; page++) {
-    const { json } = await googleGet(ctx, `${API}/users/me/calendarList`, {
-      minAccessRole: 'reader',
-      maxResults: '250',
-      pageToken,
+    const { json } = await googleRequestWithRefresh(ctx, {
+      url: `${API}/users/me/calendarList`,
+      params: { minAccessRole: 'reader', maxResults: '250', pageToken },
     });
     const body = json as { items?: ApiCalendar[]; nextPageToken?: string };
     for (const c of body.items ?? [])
@@ -138,24 +149,24 @@ async function fetchEvents(
   let nextSyncToken: string | undefined;
   const url = `${API}/calendars/${encodeURIComponent(req.calendarId)}/events`;
   for (let page = 0; page < MAX_PAGES; page++) {
-    const { status, json } = await googleGet(
-      ctx,
+    const { status, json } = await googleRequestWithRefresh(ctx, {
       url,
-      {
+      params: {
         singleEvents: 'true',
         maxResults: '250',
         pageToken,
         // A sync token replaces the time window; deleted events then arrive as "cancelled".
+        // The window runs from local midnight of `from` to local midnight after `to` (exclusive).
         ...(syncToken
           ? { syncToken }
           : {
-              timeMin: `${req.from}T00:00:00Z`,
-              timeMax: `${req.to}T23:59:59Z`,
+              timeMin: localMidnight(req.from),
+              timeMax: localMidnight(addDaysStr(req.to, 1)),
               showDeleted: 'false',
             }),
       },
-      [410],
-    );
+      allow: [410],
+    });
     if (status === 410) return 'gone';
     const body = json as { items?: ApiEvent[]; nextPageToken?: string; nextSyncToken?: string };
     for (const item of body.items ?? []) {
@@ -170,7 +181,16 @@ async function fetchEvents(
     nextSyncToken = body.nextSyncToken ?? nextSyncToken;
     if (!pageToken) break;
   }
-  return { events, removedIds, nextSyncToken, full: !syncToken };
+  // Stopped at MAX_PAGES with pages left: the result is incomplete, so it must not replace
+  // everything (events beyond the cut would be deleted locally) and no sync token is kept
+  // (Google only sends it on the last page; the next run starts with a fresh window).
+  const truncated = pageToken !== undefined;
+  return {
+    events,
+    removedIds,
+    nextSyncToken: truncated ? undefined : nextSyncToken,
+    full: !syncToken && !truncated,
+  };
 }
 
 export const googleCalendar: CalendarCapability = {
