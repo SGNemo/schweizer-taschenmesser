@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { dismissNotices, ready, showPreview, settled } from '../helpers';
+import { dismissNotices, ready, settled, showPreview } from '../helpers';
 import { suggestWeek } from '../suggestWeek';
 
 /**
@@ -720,9 +720,9 @@ test('C Wochenende einteilen', async ({ page, isMobile }, info) => {
   facts(info, 'C-sheet-lines', { sheetEvents });
 });
 
-test('D Arbeitszeit nachtragen', async ({ page, isMobile }, info) => {
+// @desktop: measured on the PC (the phone path is the same dialog)
+test('D Arbeitszeit nachtragen', { tag: '@desktop' }, async ({ page }, info) => {
   const name = 'D Arbeitszeit nachtragen';
-  test.skip(isMobile, 'measured on the PC (the phone path is the same dialog)');
   await prepare(page, []);
   const m = new Meter(page, false);
   // Zeiterfassung is off on a new install: library, switch, then the module.
@@ -747,106 +747,109 @@ test('D Arbeitszeit nachtragen', async ({ page, isMobile }, info) => {
   await record(info, m, name);
 });
 
-test('E Mail: Persönlich, Suche, Rechnung, Antwort in den Plan', async ({
-  page,
-  isMobile,
-}, info) => {
-  const name = 'E Mail: Persönlich, Suche, Rechnung, Antwort in den Plan';
-  test.skip(isMobile, 'mail is a desktop-only module');
-  const seed = process.env.USECASE_SEED_URL;
-  test.skip(
-    !seed,
-    'needs the demo mails of a seeded Dev-Preview: USECASE_SEED_URL=http://localhost:4174',
-  );
-  test.setTimeout(180_000);
-  await page.clock.setFixedTime(new Date('2026-09-29T10:00:00')); // the seed's clock
-  await page.addInitScript(() => {
-    localStorage.setItem('__tmPlatformKind', 'desktop');
-    localStorage.setItem('tm-seed-autofilled', '1');
-  });
-  await showPreview(page);
-  await page.goto(`${seed}/settings/developer`);
-  await expect(page.locator('main h1')).toBeVisible();
-  const section = page.locator('section[aria-labelledby="developer"]');
-  await section.getByLabel('Umfang').selectOption('medium');
-  await section.getByTestId('seed-load').click();
-  await expect(section.getByTestId('seed-status')).toContainText('2026-09-29', { timeout: 90_000 });
-  await page.evaluate(
-    (base) =>
-      new Promise<void>((resolve, reject) => {
-        const open = indexedDB.open('taschenmesser');
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const db = open.result;
-          const tx = db.transaction('_modules', 'readwrite');
-          for (const id of ['mail', 'planner'])
-            tx.objectStore('_modules').put({ ...base, id, enabled: true, dataPolicy: null });
-          tx.oncomplete = () => {
-            db.close();
-            resolve();
+// @desktop: mail is a desktop-only module
+test(
+  'E Mail: Persönlich, Suche, Rechnung, Antwort in den Plan',
+  { tag: '@desktop' },
+  async ({ page }, info) => {
+    const name = 'E Mail: Persönlich, Suche, Rechnung, Antwort in den Plan';
+    const seed = process.env.USECASE_SEED_URL;
+    test.skip(
+      !seed,
+      'needs the demo mails of a seeded Dev-Preview: USECASE_SEED_URL=http://localhost:4174',
+    );
+    test.setTimeout(180_000);
+    await page.clock.setFixedTime(new Date('2026-09-29T10:00:00')); // the seed's clock
+    await page.addInitScript(() => {
+      localStorage.setItem('__tmPlatformKind', 'desktop');
+      localStorage.setItem('tm-seed-autofilled', '1');
+    });
+    await showPreview(page);
+    await page.goto(`${seed}/settings/developer`);
+    await expect(page.locator('main h1')).toBeVisible();
+    const section = page.locator('section[aria-labelledby="developer"]');
+    await section.getByLabel('Umfang').selectOption('medium');
+    await section.getByTestId('seed-load').click();
+    await expect(section.getByTestId('seed-status')).toContainText('2026-09-29', {
+      timeout: 90_000,
+    });
+    await page.evaluate(
+      (base) =>
+        new Promise<void>((resolve, reject) => {
+          const open = indexedDB.open('taschenmesser');
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const db = open.result;
+            const tx = db.transaction('_modules', 'readwrite');
+            for (const id of ['mail', 'planner'])
+              tx.objectStore('_modules').put({ ...base, id, enabled: true, dataPolicy: null });
+            tx.oncomplete = () => {
+              db.close();
+              resolve();
+            };
+            tx.onerror = () => reject(tx.error);
           };
-          tx.onerror = () => reject(tx.error);
-        };
-      }),
-    meta('x'),
-  );
-  const m = new Meter(page, false);
-  m.screens += 1;
-  await page.goto(`${seed}/mail`);
-  await expect(page.getByText('Beispiel-Mails (Testdaten)')).toBeVisible();
-  // „die wichtigen finden“: „Persönlich“ in the choice „Welche Mails zeigen“ (one tap each way, like the old chip).
-  const show = page.getByRole('combobox', { name: 'Welche Mails zeigen' });
-  const hasPersonal = (await show.count()) > 0;
-  if (hasPersonal) {
-    m.taps += 1;
-    await show.selectOption({ label: 'Persönlich' });
-    await settled(() => page.locator('main').innerText());
-    m.taps += 1;
-    await show.selectOption({ label: 'Alle Mails' }); // back to all mails for the search
-  } else m.detour();
-  // „nach einer bestimmten Mail suchen“: the search field.
-  const search = page.getByRole('search').getByRole('combobox', { name: 'Suchen' });
-  await m.type(search, 'Rechnung');
-  await m.enter(search);
-  // The demo account never searches (useMailbox: searches go to Gmail only), so the result is recorded, not
-  // asserted; with a real account the search runs on Gmail's side.
-  const afterSearch = await settled(() => page.locator('main').innerText());
-  // The invoice from the mail, one tap (kopf-leer 3b).
-  await page.goto(`${seed}/mail`);
-  const invoice = page.getByRole('button', { name: /^Rechnung anlegen: Stadtwerke Musterstadt/ });
-  await expect(invoice).toBeVisible({ timeout: 10_000 });
-  await m.tap(invoice);
-  await expect(page.getByText('Rechnung angelegt')).toBeVisible();
-  // A reply as a plan thing, one tap (kopf-leer 3a).
-  const reply = page.getByRole('button', { name: /^In den Plan: Anna Beispiel/ });
-  await expect(reply).toBeVisible({ timeout: 10_000 });
-  await m.tap(reply);
-  await expect(page.getByText(/^Im Plan/).first()).toBeVisible();
-  // „Beantwortet? · Erledigt“ (TARGET F5 b): a reply the person planned earlier and has since answered (the seed
-  // thread's newest message is their own). Planning it is the set-up of an earlier day, so it is not counted;
-  // the path counts the one tap that ticks the ToDo off, and the toast offers the undo.
-  await page.getByRole('button', { name: /^In den Plan: Umzugshilfe am Sonntag\?/ }).click();
-  const answered = page.getByRole('button', { name: /^Erledigt: Umzugshilfe am Sonntag\?/ });
-  await expect(answered).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByTestId('mail-answered')).toContainText('Beantwortet?');
-  await m.tap(answered);
-  const toast = page
-    .getByRole('status')
-    .locator('div')
-    .filter({ has: page.getByText('Erledigt', { exact: true }) })
-    .last();
-  await expect(toast.getByRole('button', { name: 'Rückgängig' })).toBeVisible();
-  await expect(answered).toBeHidden();
-  // Not counted: „Rückgängig“ reopens the ToDo and the row asks again.
-  await toast.getByRole('button', { name: 'Rückgängig' }).click();
-  await expect(answered).toBeVisible({ timeout: 10_000 });
-  facts(info, 'E', {
-    hasPersonal,
-    searchFound: /Stadtwerke|Rechnung/.test(afterSearch),
-    answeredUndo: true,
-  });
-  await record(info, m, name);
-});
+        }),
+      meta('x'),
+    );
+    const m = new Meter(page, false);
+    m.screens += 1;
+    await page.goto(`${seed}/mail`);
+    await expect(page.getByText('Beispiel-Mails (Testdaten)')).toBeVisible();
+    // „die wichtigen finden“: „Persönlich“ in the choice „Welche Mails zeigen“ (one tap each way, like the old chip).
+    const show = page.getByRole('combobox', { name: 'Welche Mails zeigen' });
+    const hasPersonal = (await show.count()) > 0;
+    if (hasPersonal) {
+      m.taps += 1;
+      await show.selectOption({ label: 'Persönlich' });
+      await settled(() => page.locator('main').innerText());
+      m.taps += 1;
+      await show.selectOption({ label: 'Alle Mails' }); // back to all mails for the search
+    } else m.detour();
+    // „nach einer bestimmten Mail suchen“: the search field.
+    const search = page.getByRole('search').getByRole('combobox', { name: 'Suchen' });
+    await m.type(search, 'Rechnung');
+    await m.enter(search);
+    // The demo account never searches (useMailbox: searches go to Gmail only), so the result is recorded, not
+    // asserted; with a real account the search runs on Gmail's side.
+    const afterSearch = await settled(() => page.locator('main').innerText());
+    // The invoice from the mail, one tap (kopf-leer 3b).
+    await page.goto(`${seed}/mail`);
+    const invoice = page.getByRole('button', { name: /^Rechnung anlegen: Stadtwerke Musterstadt/ });
+    await expect(invoice).toBeVisible({ timeout: 10_000 });
+    await m.tap(invoice);
+    await expect(page.getByText('Rechnung angelegt')).toBeVisible();
+    // A reply as a plan thing, one tap (kopf-leer 3a).
+    const reply = page.getByRole('button', { name: /^In den Plan: Anna Beispiel/ });
+    await expect(reply).toBeVisible({ timeout: 10_000 });
+    await m.tap(reply);
+    await expect(page.getByText(/^Im Plan/).first()).toBeVisible();
+    // „Beantwortet? · Erledigt“ (TARGET F5 b): a reply the person planned earlier and has since answered (the seed
+    // thread's newest message is their own). Planning it is the set-up of an earlier day, so it is not counted;
+    // the path counts the one tap that ticks the ToDo off, and the toast offers the undo.
+    await page.getByRole('button', { name: /^In den Plan: Umzugshilfe am Sonntag\?/ }).click();
+    const answered = page.getByRole('button', { name: /^Erledigt: Umzugshilfe am Sonntag\?/ });
+    await expect(answered).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId('mail-answered')).toContainText('Beantwortet?');
+    await m.tap(answered);
+    const toast = page
+      .getByRole('status')
+      .locator('div')
+      .filter({ has: page.getByText('Erledigt', { exact: true }) })
+      .last();
+    await expect(toast.getByRole('button', { name: 'Rückgängig' })).toBeVisible();
+    await expect(answered).toBeHidden();
+    // Not counted: „Rückgängig“ reopens the ToDo and the row asks again.
+    await toast.getByRole('button', { name: 'Rückgängig' }).click();
+    await expect(answered).toBeVisible({ timeout: 10_000 });
+    facts(info, 'E', {
+      hasPersonal,
+      searchFound: /Stadtwerke|Rechnung/.test(afterSearch),
+      answeredUndo: true,
+    });
+    await record(info, m, name);
+  },
+);
 
 test('F Abend: Rest auf andere Tage', async ({ page, isMobile }, info) => {
   const name = 'F Abend: Rest auf andere Tage';
@@ -894,9 +897,9 @@ test('F Abend: Rest auf andere Tage', async ({ page, isMobile }, info) => {
   await record(info, m, name);
 });
 
-test('G Sonntag-Frist und Montag früh', async ({ page, isMobile }, info) => {
+// @desktop: measured on the PC
+test('G Sonntag-Frist und Montag früh', { tag: '@desktop' }, async ({ page }, info) => {
   const name = 'G Sonntag-Frist und Montag früh';
-  test.skip(isMobile, 'measured on the PC');
   await prepare(page, ['todos', 'planner']);
   const m = new Meter(page, false);
   await m.go('/planner');
@@ -968,9 +971,9 @@ test('G Sonntag-Frist und Montag früh', async ({ page, isMobile }, info) => {
   await record(info, m, name);
 });
 
-test('H Schlaf: Abendgrenze für den Plan', async ({ page, isMobile }, info) => {
+// @desktop: measured on the PC
+test('H Schlaf: Abendgrenze für den Plan', { tag: '@desktop' }, async ({ page }, info) => {
   const name = 'H Schlaf: Abendgrenze für den Plan';
-  test.skip(isMobile, 'measured on the PC');
   // „Duschen“ lies on today (laid by the person; nothing is spread unasked).
   await prepare(page, ['todos', 'planner'], [{ title: 'Duschen', laidOn: SATURDAY }]);
   const m = new Meter(page, false);

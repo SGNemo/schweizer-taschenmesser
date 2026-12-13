@@ -134,11 +134,8 @@ async function mouseDrag(page: Page, from: Locator, to: Locator) {
 }
 
 test.describe('Planer: Bewegen (package 5)', () => {
-  test.describe('desktop', () => {
-    test.beforeEach(({ isMobile }) => {
-      test.skip(isMobile, 'mouse and keyboard');
-    });
-
+  // @desktop: mouse and keyboard
+  test.describe('desktop', { tag: '@desktop' }, () => {
     test('drag a row onto a tile: that thing moves, nothing else (row snapshot); one live message; a click still opens', async ({
       page,
     }) => {
@@ -280,11 +277,8 @@ test.describe('Planer: Bewegen (package 5)', () => {
     });
   });
 
-  test.describe('phone', () => {
-    test.beforeEach(({ isMobile }) => {
-      test.skip(!isMobile, 'touch');
-    });
-
+  // @phone: touch
+  test.describe('phone', { tag: '@phone' }, () => {
     test('touch: a long press lifts the row, moving it onto a tile moves it; a short swipe does not', async ({
       page,
     }) => {

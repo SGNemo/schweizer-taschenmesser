@@ -127,16 +127,18 @@ test('a file that is not a settings file is refused with one calm line', async (
   await expect(page.locator(dark)).toHaveCount(0);
 });
 
-test('palette: "Profil: Abends" switches the profile without leaving the page', async ({
-  page,
-}, info) => {
-  test.skip(isPhone(info), 'keyboard shortcut');
-  await ready(page, '/settings/appearance');
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: /Suchen, springen/ }).fill('Profil: Abends');
-  await page.keyboard.press('Enter');
-  await expect(page.locator(dark)).toHaveCount(1);
-});
+// @desktop: keyboard shortcut
+test(
+  'palette: "Profil: Abends" switches the profile without leaving the page',
+  { tag: '@desktop' },
+  async ({ page }) => {
+    await ready(page, '/settings/appearance');
+    await page.keyboard.press('Control+k');
+    await page.getByRole('combobox', { name: /Suchen, springen/ }).fill('Profil: Abends');
+    await page.keyboard.press('Enter');
+    await expect(page.locator(dark)).toHaveCount(1);
+  },
+);
 
 test('the new sections are listed under "Verwalten" and found by the search', async ({
   page,

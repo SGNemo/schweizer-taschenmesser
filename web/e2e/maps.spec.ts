@@ -300,61 +300,62 @@ test.describe('Karten & Orte', () => {
     await expect(page.getByTestId('map-selection')).toContainText('Schloss');
   });
 
-  test('phone: a place clicked in the list is centred above the lowered sheet', async ({
-    page,
-    isMobile,
-  }) => {
-    test.skip(!isMobile, 'the bottom sheet exists on the phone only');
-    const seen = await mockOsm(page);
-    await enable(page, 'maps');
-    await ready(page, '/maps?view=map');
-    // An auto-waiting assertion runs the helper's notice handler (a bare poll would not); then the veil goes.
-    await expect(page.getByTestId('map-show')).toHaveCount(0);
-    await expect.poll(() => seen.some((u) => hostOf(u) === 'tile.openstreetmap.org')).toBe(true);
-    await page.getByLabel('Ort oder Adresse suchen').fill('Schlossplatz Erlangen');
-    await page.locator('main form').getByRole('button', { name: 'Suchen' }).click();
-    await page
-      .getByTestId('map-hits')
-      .getByText(/Schlossplatz, Erlangen/)
-      .click();
-    await page
-      .getByTestId('map-selection')
-      .getByRole('button', { name: 'Als Ort speichern' })
-      .click();
-    await page.getByLabel('Name').fill('Schloss');
-    await page
-      .getByRole('dialog')
-      .getByRole('button', { name: /^(Speichern|.+ eintragen)$/ })
-      .click();
-    await expect(page.getByTestId('map-marker')).toHaveAttribute('aria-label', 'Schloss');
+  // @phone: the bottom sheet exists on the phone only
+  test(
+    'phone: a place clicked in the list is centred above the lowered sheet',
+    { tag: '@phone' },
+    async ({ page }) => {
+      const seen = await mockOsm(page);
+      await enable(page, 'maps');
+      await ready(page, '/maps?view=map');
+      // An auto-waiting assertion runs the helper's notice handler (a bare poll would not); then the veil goes.
+      await expect(page.getByTestId('map-show')).toHaveCount(0);
+      await expect.poll(() => seen.some((u) => hostOf(u) === 'tile.openstreetmap.org')).toBe(true);
+      await page.getByLabel('Ort oder Adresse suchen').fill('Schlossplatz Erlangen');
+      await page.locator('main form').getByRole('button', { name: 'Suchen' }).click();
+      await page
+        .getByTestId('map-hits')
+        .getByText(/Schlossplatz, Erlangen/)
+        .click();
+      await page
+        .getByTestId('map-selection')
+        .getByRole('button', { name: 'Als Ort speichern' })
+        .click();
+      await page.getByLabel('Name').fill('Schloss');
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Speichern|.+ eintragen)$/ })
+        .click();
+      await expect(page.getByTestId('map-marker')).toHaveAttribute('aria-label', 'Schloss');
 
-    // Fresh page (notice already read): the list is the only way to send the map to the place.
-    await ready(page, '/maps?view=places');
-    const sheet = page.getByRole('region', { name: 'Orte und Routen' });
-    await page.getByRole('button', { name: 'Liste einklappen' }).click();
-    await expect(page.getByRole('button', { name: 'Liste aufklappen' })).toBeVisible();
-    await page.getByRole('button', { name: 'Liste aufklappen' }).click();
-    const row = sheet.getByRole('listitem').filter({ hasText: 'Schloss' });
-    await row
-      .getByRole('button', { name: /Schloss/ })
-      .first()
-      .click();
+      // Fresh page (notice already read): the list is the only way to send the map to the place.
+      await ready(page, '/maps?view=places');
+      const sheet = page.getByRole('region', { name: 'Orte und Routen' });
+      await page.getByRole('button', { name: 'Liste einklappen' }).click();
+      await expect(page.getByRole('button', { name: 'Liste aufklappen' })).toBeVisible();
+      await page.getByRole('button', { name: 'Liste aufklappen' }).click();
+      const row = sheet.getByRole('listitem').filter({ hasText: 'Schloss' });
+      await row
+        .getByRole('button', { name: /Schloss/ })
+        .first()
+        .click();
 
-    const pin = page.locator('[data-testid="map-marker"][aria-label="Schloss"]');
-    await expect(pin).toBeVisible();
-    await expect
-      .poll(async () => {
-        const m = await pin.boundingBox();
-        const sh = await sheet.boundingBox();
-        const map = await page.getByTestId('tile-map').boundingBox();
-        if (!m || !sh || !map) return 'missing box';
-        const ok = m.y + m.height <= sh.y && m.y >= map.y;
-        return ok
-          ? 'above sheet'
-          : `pin bottom ${m.y + m.height}, sheet top ${sh.y}, map top ${map.y}`;
-      })
-      .toBe('above sheet');
-  });
+      const pin = page.locator('[data-testid="map-marker"][aria-label="Schloss"]');
+      await expect(pin).toBeVisible();
+      await expect
+        .poll(async () => {
+          const m = await pin.boundingBox();
+          const sh = await sheet.boundingBox();
+          const map = await page.getByTestId('tile-map').boundingBox();
+          if (!m || !sh || !map) return 'missing box';
+          const ok = m.y + m.height <= sh.y && m.y >= map.y;
+          return ok
+            ? 'above sheet'
+            : `pin bottom ${m.y + m.height}, sheet top ${sh.y}, map top ${map.y}`;
+        })
+        .toBe('above sheet');
+    },
+  );
 
   test('K1a one view: list and map together, the map stays mounted', async ({ page, isMobile }) => {
     await mockOsm(page);

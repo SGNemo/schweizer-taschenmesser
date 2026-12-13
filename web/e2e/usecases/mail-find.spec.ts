@@ -217,12 +217,9 @@ async function record(info: TestInfo, row: Row) {
 }
 
 for (const width of [1920, 412]) {
-  test.describe(`mail find at ${width} px`, () => {
+  // @desktop: mail is a desktop-only module; the width covers the narrow window
+  test.describe(`mail find at ${width} px`, { tag: '@desktop' }, () => {
     test.use({ viewport: { width, height: width > 1000 ? 1080 : 915 } });
-    test.skip(
-      ({ isMobile }) => isMobile,
-      'mail is a desktop-only module; the width covers the narrow window',
-    );
     for (const [task, run] of Object.entries(TASKS)) {
       test(task, async ({ page }, info) => {
         test.setTimeout(90_000);
@@ -258,64 +255,66 @@ for (const width of [1920, 412]) {
 
 test.describe('mail search accessibility', () => {
   for (const width of [1920, 412]) {
-    test(`search, chips and both result parts pass axe at ${width} px`, async ({
-      page,
-      isMobile,
-    }) => {
-      test.skip(isMobile, 'mail is a desktop-only module');
-      test.setTimeout(90_000);
-      await page.setViewportSize({ width, height: width > 1000 ? 1080 : 915 });
-      await openMailbox(page);
-      const m = new Meter(page);
-      await m.search('Mietvertrag');
-      await expect(page.getByText('Mietvertrag', { exact: true }).first()).toBeVisible();
-      // the chips row shows while a search runs; the hit line names the attachment
-      await expect(page.getByRole('group', { name: 'Filter für die Suche' })).toBeVisible();
-      await expect(page.getByTestId('mail-hit-line')).toContainText(
-        'Anhang: Mietvertrag_Nachtrag_2026.pdf',
-      );
-      const results = await new AxeBuilder({ page })
-        // known finding of the shared GroupedList toggle (see e2e/seed/mail.seed.spec.ts)
-        .disableRules(['label-content-name-mismatch'])
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze();
-      expect(
-        results.violations.map((v) => `${v.id}: ${v.help} ${v.nodes[0]?.target.join(' ')}`),
-      ).toEqual([]);
-    });
+    // @desktop: mail is a desktop-only module
+    test(
+      `search, chips and both result parts pass axe at ${width} px`,
+      { tag: '@desktop' },
+      async ({ page }) => {
+        test.setTimeout(90_000);
+        await page.setViewportSize({ width, height: width > 1000 ? 1080 : 915 });
+        await openMailbox(page);
+        const m = new Meter(page);
+        await m.search('Mietvertrag');
+        await expect(page.getByText('Mietvertrag', { exact: true }).first()).toBeVisible();
+        // the chips row shows while a search runs; the hit line names the attachment
+        await expect(page.getByRole('group', { name: 'Filter für die Suche' })).toBeVisible();
+        await expect(page.getByTestId('mail-hit-line')).toContainText(
+          'Anhang: Mietvertrag_Nachtrag_2026.pdf',
+        );
+        const results = await new AxeBuilder({ page })
+          // known finding of the shared GroupedList toggle (see e2e/seed/mail.seed.spec.ts)
+          .disableRules(['label-content-name-mismatch'])
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+          .analyze();
+        expect(
+          results.violations.map((v) => `${v.id}: ${v.help} ${v.nodes[0]?.target.join(' ')}`),
+        ).toEqual([]);
+      },
+    );
   }
 
   for (const width of [1920, 412]) {
-    test(`the queue and its walk pass axe at ${width} px; „Erledigt“ moves on and can be undone`, async ({
-      page,
-      isMobile,
-    }) => {
-      test.skip(isMobile, 'mail is a desktop-only module');
-      test.setTimeout(90_000);
-      await page.setViewportSize({ width, height: width > 1000 ? 1080 : 915 });
-      await openMailbox(page);
-      await openQueue(page, new Meter(page));
-      const first = await listedIds(page);
-      if (process.env.MAIL_FIND_SHOTS)
-        await page.screenshot({ path: `test-results/mail-find-shots/Q-list-${width}.png` });
-      await page.getByTestId('mail-queue-walk').click();
-      const bar = page.getByRole('group', { name: 'Durch „Wartet auf mich“ gehen' });
-      await expect(bar).toContainText(`Mail 1 von ${first.length}`);
-      const results = await new AxeBuilder({ page })
-        .disableRules(['label-content-name-mismatch'])
-        .exclude('iframe[title^="Inhalt der Mail"]')
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze();
-      expect(
-        results.violations.map((v) => `${v.id}: ${v.help} ${v.nodes[0]?.target.join(' ')}`),
-      ).toEqual([]);
-      if (process.env.MAIL_FIND_SHOTS)
-        await page.screenshot({ path: `test-results/mail-find-shots/Q-walk-${width}.png` });
-      await bar.getByRole('button', { name: 'Erledigt' }).click();
-      // The done mail left the queue; the walk shows the next one as „1 von n-1“.
-      await expect(bar).toContainText(`Mail 1 von ${first.length - 1}`);
-      await page.getByRole('button', { name: 'Rückgängig' }).click();
-      await expect(bar).toContainText(`von ${first.length}`);
-    });
+    // @desktop: mail is a desktop-only module
+    test(
+      `the queue and its walk pass axe at ${width} px; „Erledigt“ moves on and can be undone`,
+      { tag: '@desktop' },
+      async ({ page }) => {
+        test.setTimeout(90_000);
+        await page.setViewportSize({ width, height: width > 1000 ? 1080 : 915 });
+        await openMailbox(page);
+        await openQueue(page, new Meter(page));
+        const first = await listedIds(page);
+        if (process.env.MAIL_FIND_SHOTS)
+          await page.screenshot({ path: `test-results/mail-find-shots/Q-list-${width}.png` });
+        await page.getByTestId('mail-queue-walk').click();
+        const bar = page.getByRole('group', { name: 'Durch „Wartet auf mich“ gehen' });
+        await expect(bar).toContainText(`Mail 1 von ${first.length}`);
+        const results = await new AxeBuilder({ page })
+          .disableRules(['label-content-name-mismatch'])
+          .exclude('iframe[title^="Inhalt der Mail"]')
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+          .analyze();
+        expect(
+          results.violations.map((v) => `${v.id}: ${v.help} ${v.nodes[0]?.target.join(' ')}`),
+        ).toEqual([]);
+        if (process.env.MAIL_FIND_SHOTS)
+          await page.screenshot({ path: `test-results/mail-find-shots/Q-walk-${width}.png` });
+        await bar.getByRole('button', { name: 'Erledigt' }).click();
+        // The done mail left the queue; the walk shows the next one as „1 von n-1“.
+        await expect(bar).toContainText(`Mail 1 von ${first.length - 1}`);
+        await page.getByRole('button', { name: 'Rückgängig' }).click();
+        await expect(bar).toContainText(`von ${first.length}`);
+      },
+    );
   }
 });

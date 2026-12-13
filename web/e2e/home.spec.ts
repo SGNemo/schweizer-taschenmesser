@@ -19,15 +19,19 @@ test.describe('Home screen', () => {
     await expect(page.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeVisible();
   });
 
-  test('navigation separates the home entry from the module list', async ({ page }, info) => {
-    test.skip(info.project.name === 'pixel-7', 'the labelled module list is the desktop sidebar');
-    await ready(page, '/todos');
-    const nav = mainNav(page);
-    // The home entry stands alone above the favourites bar and the area blocks (each area folds with its heading button).
-    await expect(nav.getByRole('heading', { name: 'Favoriten' })).toBeVisible();
-    await expect(nav.getByRole('button', { name: /Planen/ })).toBeVisible();
-    await expect(nav.getByRole('link', { name: 'Übersicht' })).toBeVisible();
-  });
+  // @desktop: the labelled module list is the desktop sidebar
+  test(
+    'navigation separates the home entry from the module list',
+    { tag: '@desktop' },
+    async ({ page }) => {
+      await ready(page, '/todos');
+      const nav = mainNav(page);
+      // The home entry stands alone above the favourites bar and the area blocks (each area folds with its heading button).
+      await expect(nav.getByRole('heading', { name: 'Favoriten' })).toBeVisible();
+      await expect(nav.getByRole('button', { name: /Planen/ })).toBeVisible();
+      await expect(nav.getByRole('link', { name: 'Übersicht' })).toBeVisible();
+    },
+  );
 
   test('N05: every widget head carries its signature mark at the same place, hidden from assistive tech', async ({
     page,
@@ -58,8 +62,8 @@ test.describe('Home screen', () => {
     }
   });
 
-  test('Alt+Home goes to the home screen', async ({ page }, info) => {
-    test.skip(info.project.name === 'pixel-7', 'keyboard shortcut is a desktop feature');
+  // @desktop: keyboard shortcut is a desktop feature
+  test('Alt+Home goes to the home screen', { tag: '@desktop' }, async ({ page }) => {
     await ready(page, '/todos');
     await page.keyboard.press('Alt+Home');
     await expect(page).toHaveURL(/\/$/);

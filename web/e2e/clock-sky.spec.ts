@@ -127,42 +127,44 @@ async function worstContrast(page: Page, width: number) {
 for (const colorScheme of ['light', 'dark'] as const)
   test.describe(`${colorScheme} theme`, () => {
     test.use({ colorScheme });
-    test('every tile keeps 4.5 : 1 under its text at every hour and width; word and sky agree', async ({
-      page,
-    }, info) => {
-      // the widths are set on the grid, so the phone project adds nothing here
-      test.skip(info.project.name !== 'desktop-chrome', 'tile widths are forced');
-      test.setTimeout(180_000);
-      await setUp(page, '2026-11-29T00:00:00Z');
-      const seen = new Set<string>();
-      for (const hour of [0, 1, 2, 3, 4, 5]) {
-        await page.clock.setFixedTime(new Date(`2026-11-29T0${hour}:00:00Z`));
-        await page.goto('/');
-        const card = page.getByTestId('widget-clock:places');
-        await expect(card.getByTestId('sky-tile')).toHaveCount(4);
-        for (const width of [162, 220, 363]) {
-          const rows = await worstContrast(page, width);
-          expect(rows).toHaveLength(4);
-          if (process.env.CLOCK_SKY_LOG)
-            console.log(
-              colorScheme,
-              hour,
-              width,
-              JSON.stringify(rows.map((r) => [r.word, r.min.toFixed(2)])),
-            );
-          for (const row of rows) {
-            seen.add(row.band);
-            expect.soft(row.tileW, 'tile width').toBe(width);
-            expect.soft(row.word, `word of the ${row.band} band`).toBe(WORDS[row.band]);
-            expect
-              .soft(row.min, `${row.band} at ${width} px, UTC 0${hour}:00`)
-              .toBeGreaterThanOrEqual(4.5);
+    // @desktop: tile widths are forced
+    test(
+      'every tile keeps 4.5 : 1 under its text at every hour and width; word and sky agree',
+      { tag: '@desktop' },
+      async ({ page }) => {
+        // the widths are set on the grid, so the phone project adds nothing here
+        test.setTimeout(180_000);
+        await setUp(page, '2026-11-29T00:00:00Z');
+        const seen = new Set<string>();
+        for (const hour of [0, 1, 2, 3, 4, 5]) {
+          await page.clock.setFixedTime(new Date(`2026-11-29T0${hour}:00:00Z`));
+          await page.goto('/');
+          const card = page.getByTestId('widget-clock:places');
+          await expect(card.getByTestId('sky-tile')).toHaveCount(4);
+          for (const width of [162, 220, 363]) {
+            const rows = await worstContrast(page, width);
+            expect(rows).toHaveLength(4);
+            if (process.env.CLOCK_SKY_LOG)
+              console.log(
+                colorScheme,
+                hour,
+                width,
+                JSON.stringify(rows.map((r) => [r.word, r.min.toFixed(2)])),
+              );
+            for (const row of rows) {
+              seen.add(row.band);
+              expect.soft(row.tileW, 'tile width').toBe(width);
+              expect.soft(row.word, `word of the ${row.band} band`).toBe(WORDS[row.band]);
+              expect
+                .soft(row.min, `${row.band} at ${width} px, UTC 0${hour}:00`)
+                .toBeGreaterThanOrEqual(4.5);
+            }
           }
         }
-      }
-      // four zones 6 h apart at six hours: all 24 hours, so all four bands
-      expect([...seen].sort()).toEqual(['day', 'evening', 'morning', 'night']);
-    });
+        // four zones 6 h apart at six hours: all 24 hours, so all four bands
+        expect([...seen].sort()).toEqual(['day', 'evening', 'morning', 'night']);
+      },
+    );
   });
 
 test('"Bilder: Aufgeräumt" keeps the plain tiles and the four words', async ({ page }) => {

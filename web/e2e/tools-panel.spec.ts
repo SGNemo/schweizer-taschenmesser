@@ -6,26 +6,27 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('toolbox panel', () => {
-  test('opens on the first tool, then on the one used last, in its own hue', async ({
-    page,
-    isMobile,
-  }) => {
-    test.skip(isMobile, 'a phone starts on the list (see the phone test)');
-    await ready(page, '/');
-    await page.getByRole('button', { name: 'Werkzeuge' }).first().click();
-    const calc = page.getByRole('dialog', { name: 'Rechner' });
-    await expect(calc).toBeVisible();
-    await expect(calc.locator('[data-tool="calc"]')).toHaveAttribute('data-hue', 'cobalt');
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+  // @desktop: a phone starts on the list (see the phone test)
+  test(
+    'opens on the first tool, then on the one used last, in its own hue',
+    { tag: '@desktop' },
+    async ({ page }) => {
+      await ready(page, '/');
+      await page.getByRole('button', { name: 'Werkzeuge' }).first().click();
+      const calc = page.getByRole('dialog', { name: 'Rechner' });
+      await expect(calc).toBeVisible();
+      await expect(calc.locator('[data-tool="calc"]')).toHaveAttribute('data-hue', 'cobalt');
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    await pickTool(page, 'Timer & Stoppuhr');
-    await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Werkzeuge' }).first().click();
-    const timer = page.getByRole('dialog', { name: 'Timer & Stoppuhr' });
-    await expect(timer).toBeVisible();
-    await expect(timer.locator('[data-tool="timer"]')).toHaveAttribute('data-hue', 'violet');
-  });
+      await pickTool(page, 'Timer & Stoppuhr');
+      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: 'Werkzeuge' }).first().click();
+      const timer = page.getByRole('dialog', { name: 'Timer & Stoppuhr' });
+      await expect(timer).toBeVisible();
+      await expect(timer.locator('[data-tool="timer"]')).toHaveAttribute('data-hue', 'violet');
+    },
+  );
 
   test('Esc closes the panel and the focus returns to the button that opened it', async ({
     page,
@@ -41,9 +42,8 @@ test.describe('toolbox panel', () => {
   });
 });
 
-test.describe('toolbox panel – keyboard (desktop)', () => {
-  test.skip(({ isMobile }) => isMobile, 'keys are a desktop feature');
-
+// @desktop: keys are a desktop feature
+test.describe('toolbox panel – keyboard (desktop)', { tag: '@desktop' }, () => {
   test('the search is focused, Enter opens the first match, Esc empties it before it closes', async ({
     page,
   }) => {
@@ -152,9 +152,8 @@ test.describe('toolbox panel – keyboard (desktop)', () => {
   });
 });
 
-test.describe('toolbox panel – phone', () => {
-  test.skip(({ isMobile }) => !isMobile, 'phone sheet');
-
+// @phone: phone sheet
+test.describe('toolbox panel – phone', { tag: '@phone' }, () => {
   test('is a full-screen sheet: the list on first use, then the tool used last, no overflow', async ({
     page,
   }) => {

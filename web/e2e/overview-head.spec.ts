@@ -213,18 +213,20 @@ test.describe('Overview head', () => {
     expect(running).toBe(0);
   });
 
-  test('reads the same with the reading aid on (desktop shortcut Alt+L)', async ({
-    page,
-  }, info) => {
-    test.skip(info.project.name === 'pixel-7', 'the shortcut is a desktop feature');
-    await ready(page, '/');
-    const h1 = page.getByTestId('overview-head').getByRole('heading', { level: 1 });
-    await expect(h1).toHaveText('Übersicht: Guten Morgen');
-    await page.keyboard.press('Alt+L');
-    await expect(page.getByText('Lesehilfe ist an')).toBeVisible();
-    await expect(h1).toHaveText('Übersicht: Guten Morgen');
-    await expect(
-      page.getByTestId('overview-head').getByRole('heading', { name: 'Übersicht: Guten Morgen' }),
-    ).toBeVisible();
-  });
+  // @desktop: the shortcut is a desktop feature
+  test(
+    'reads the same with the reading aid on (desktop shortcut Alt+L)',
+    { tag: '@desktop' },
+    async ({ page }) => {
+      await ready(page, '/');
+      const h1 = page.getByTestId('overview-head').getByRole('heading', { level: 1 });
+      await expect(h1).toHaveText('Übersicht: Guten Morgen');
+      await page.keyboard.press('Alt+L');
+      await expect(page.getByText('Lesehilfe ist an')).toBeVisible();
+      await expect(h1).toHaveText('Übersicht: Guten Morgen');
+      await expect(
+        page.getByTestId('overview-head').getByRole('heading', { name: 'Übersicht: Guten Morgen' }),
+      ).toBeVisible();
+    },
+  );
 });

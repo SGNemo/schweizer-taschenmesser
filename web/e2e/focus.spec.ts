@@ -72,19 +72,23 @@ test.describe('Focus and attention aids', () => {
     void info;
   });
 
-  test('Esc leaves the focus screen and the round keeps running', async ({ page }, info) => {
-    test.skip(info.project.name === 'pixel-7', 'keyboard shortcut is a desktop feature');
-    await addTodo(page, 'Mail beantworten');
-    await ready(page, '/');
-    await page
-      .getByTestId('next-card')
-      .getByRole('button', { name: /Anfangen/ })
-      .click();
-    await expect(page.getByRole('timer')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByTestId('focus-indicator')).toBeVisible();
-  });
+  // @desktop: keyboard shortcut is a desktop feature
+  test(
+    'Esc leaves the focus screen and the round keeps running',
+    { tag: '@desktop' },
+    async ({ page }) => {
+      await addTodo(page, 'Mail beantworten');
+      await ready(page, '/');
+      await page
+        .getByTestId('next-card')
+        .getByRole('button', { name: /Anfangen/ })
+        .click();
+      await expect(page.getByRole('timer')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page).toHaveURL(/\/$/);
+      await expect(page.getByTestId('focus-indicator')).toBeVisible();
+    },
+  );
 
   test('"Etwas anderes" shows the next suggestion; "Später" moves it to tomorrow with undo', async ({
     page,

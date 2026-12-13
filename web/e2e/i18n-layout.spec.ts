@@ -60,21 +60,25 @@ async function findProblems(page: Page): Promise<Problem[]> {
 
 for (const lang of LANGS)
   for (const width of WIDTHS) {
-    test(`${lang}: main views keep their layout at ${width} px`, async ({ page }, info) => {
-      test.skip(info.project.name !== 'desktop-chrome', 'widths are set explicitly');
-      await page.addInitScript((l) => {
-        if (l === 'pseudo') localStorage.setItem('__tmPseudo', '1');
-        localStorage.setItem('tm-lang', l === 'pseudo' ? 'en' : l);
-      }, lang);
-      await page.setViewportSize({ width, height: 800 });
-      const problems: string[] = [];
-      for (const view of VIEWS) {
-        await page.goto(view);
-        await expect(page.locator('main h1')).toBeVisible();
-        if (lang === 'pseudo') await expect(page.locator('main h1')).toContainText('⟦');
-        for (const p of await findProblems(page))
-          problems.push(`${view} ${p.kind} ${p.where} "${p.text}"`);
-      }
-      expect(problems).toEqual([]);
-    });
+    // @desktop: widths are set explicitly
+    test(
+      `${lang}: main views keep their layout at ${width} px`,
+      { tag: '@desktop' },
+      async ({ page }) => {
+        await page.addInitScript((l) => {
+          if (l === 'pseudo') localStorage.setItem('__tmPseudo', '1');
+          localStorage.setItem('tm-lang', l === 'pseudo' ? 'en' : l);
+        }, lang);
+        await page.setViewportSize({ width, height: 800 });
+        const problems: string[] = [];
+        for (const view of VIEWS) {
+          await page.goto(view);
+          await expect(page.locator('main h1')).toBeVisible();
+          if (lang === 'pseudo') await expect(page.locator('main h1')).toContainText('⟦');
+          for (const p of await findProblems(page))
+            problems.push(`${view} ${p.kind} ${p.where} "${p.text}"`);
+        }
+        expect(problems).toEqual([]);
+      },
+    );
   }

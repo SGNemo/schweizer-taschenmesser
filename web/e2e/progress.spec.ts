@@ -110,18 +110,19 @@ test.describe('Visible progress without pressure', () => {
     await expect(page.getByTestId('week-review')).toHaveCount(0);
   });
 
-  test('on the phone the narrow ToDo card shows „Jetzt dran“ only, no plan, review or wrap-up', async ({
-    page,
-    isMobile,
-  }) => {
-    test.skip(!isMobile, 'phone layout only');
-    await page.clock.setFixedTime(new Date('2026-09-29T18:30:00'));
-    await addTodo(page, 'Etwas Kleines');
-    await switchOn(page, ['Rückblick auf die Woche']);
-    await ready(page, '/');
-    const card = page.getByTestId('widget-todos:next');
-    await expect(card).toContainText('Etwas Kleines');
-    await expect(card.getByTestId('week-review')).toHaveCount(0);
-    await expect(card.getByTestId('wrap-up')).toHaveCount(0);
-  });
+  // @phone: phone layout only
+  test(
+    'on the phone the narrow ToDo card shows „Jetzt dran“ only, no plan, review or wrap-up',
+    { tag: '@phone' },
+    async ({ page }) => {
+      await page.clock.setFixedTime(new Date('2026-09-29T18:30:00'));
+      await addTodo(page, 'Etwas Kleines');
+      await switchOn(page, ['Rückblick auf die Woche']);
+      await ready(page, '/');
+      const card = page.getByTestId('widget-todos:next');
+      await expect(card).toContainText('Etwas Kleines');
+      await expect(card.getByTestId('week-review')).toHaveCount(0);
+      await expect(card.getByTestId('wrap-up')).toHaveCount(0);
+    },
+  );
 });

@@ -543,11 +543,6 @@ function reached(name: string, figures: Figures) {
   }
 }
 
-test.skip(
-  ({ isMobile }) => isMobile,
-  'measured on the desktop; the phone path is the same controls',
-);
-
 test.beforeEach(() => {
   test.setTimeout(240_000);
 });

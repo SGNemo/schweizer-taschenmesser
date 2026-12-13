@@ -63,6 +63,19 @@ const SMOKE_FILES = [
 // `screenshots/` is manual tooling (playwright.screens.config.ts), not part of the suite.
 const NOT_IN_APP_SUITE = ['**/sync/**', '**/screenshots/**', '**/seed/**', '**/perf/**'];
 
+// Files that only make sense on the desktop (CDP metrics, drag, profiles): pixel-7 does not schedule them.
+// Single tests and describes carry the tag `@desktop` / `@phone` instead (see `grepInvert` below).
+const DESKTOP_ONLY_FILES = [
+  'sidebar-toggle-counts',
+  'resize-pack-counts',
+  'resize-scene-counts',
+  'resize-root-steps',
+  'calendar-jump-counts',
+  'usecases/tag-kippt',
+  'chat-playground',
+  'models',
+].map((name) => new RegExp(`/${name}\\.spec\\.ts$`));
+
 export default defineConfig({
   testDir: './e2e',
   testIgnore: NOT_IN_APP_SUITE,
@@ -83,14 +96,27 @@ export default defineConfig({
     serviceWorkers: 'block',
     launchOptions: { executablePath },
   },
+  // Project-specific tests carry a static tag instead of skipping themselves at runtime (a skipped test still
+  // starts a worker, a page and its fixtures): `{ tag: '@desktop' }` = desktop only, `{ tag: '@phone' }` = phone
+  // only, on a test or a `test.describe`. desktop-chrome drops `@phone`, pixel-7 drops `@desktop`.
   projects: [
     {
       name: 'desktop-chrome',
       use: { ...devices['Desktop Chrome'] },
+      grepInvert: /@phone/,
       ...(smoke ? { testMatch: SMOKE_FILES } : {}),
       ...(rest ? { testIgnore: [...NOT_IN_APP_SUITE, ...SMOKE_FILES] } : {}),
     },
-    ...(smoke ? [] : [{ name: 'pixel-7', use: { ...devices['Pixel 7'] } }]),
+    ...(smoke
+      ? []
+      : [
+          {
+            name: 'pixel-7',
+            use: { ...devices['Pixel 7'] },
+            grepInvert: /@desktop/,
+            testIgnore: [...NOT_IN_APP_SUITE, ...DESKTOP_ONLY_FILES],
+          },
+        ]),
     ...(withSeed
       ? [
           {
@@ -98,6 +124,7 @@ export default defineConfig({
             name: 'seed-dev',
             testIgnore: ['**/sync/**', '**/screenshots/**'],
             testMatch: '**/seed/**/*.spec.ts',
+            grepInvert: /@phone/,
             use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:4174' },
           },
         ]

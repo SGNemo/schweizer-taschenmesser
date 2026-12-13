@@ -448,103 +448,109 @@ test('A Kopf leeren: fünf Dinge auf einmal', async ({ page, isMobile }, info) =
   await record(info, m, name);
 });
 
-test('B Mail → Antwort-ToDo und Rechnung in den Plan', async ({ page, isMobile }, info) => {
-  const name = 'B Mail → Antwort-ToDo und Rechnung in den Plan';
-  test.skip(isMobile, 'mail is a desktop-only module (U06)');
-  const seed = process.env.USECASE_SEED_URL;
-  test.skip(
-    !seed,
-    'needs the demo mails of a seeded Dev-Preview: USECASE_SEED_URL=http://localhost:4174',
-  );
-  test.setTimeout(180_000);
-  // Pose as the Windows app, show preview modules, load the medium seed (the real UI path), switch mail on.
-  await page.addInitScript(() => {
-    localStorage.setItem('__tmPlatformKind', 'desktop');
-    localStorage.setItem('tm-seed-autofilled', '1');
-  });
-  await showPreview(page);
-  await page.goto(`${seed}/settings/developer`);
-  await expect(page.locator('main h1')).toBeVisible();
-  const section = page.locator('section[aria-labelledby="developer"]');
-  await section.getByLabel('Umfang').selectOption('medium');
-  await section.getByTestId('seed-load').click();
-  await expect(section.getByTestId('seed-status')).toContainText(TODAY, { timeout: 90_000 });
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve, reject) => {
-        const open = indexedDB.open('taschenmesser');
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const db = open.result;
-          const tx = db.transaction('_modules', 'readwrite');
-          for (const id of ['mail', 'planner'])
-            tx.objectStore('_modules').put({
-              id,
-              enabled: true,
-              dataPolicy: null,
-              createdAt: 1,
-              updatedAt: 1,
-              deviceId: 'e2e',
-              deletedAt: null,
-              _f: {},
-            });
-          tx.oncomplete = () => {
-            db.close();
-            resolve();
+// @desktop: mail is a desktop-only module (U06)
+test(
+  'B Mail → Antwort-ToDo und Rechnung in den Plan',
+  { tag: '@desktop' },
+  async ({ page }, info) => {
+    const name = 'B Mail → Antwort-ToDo und Rechnung in den Plan';
+    const seed = process.env.USECASE_SEED_URL;
+    test.skip(
+      !seed,
+      'needs the demo mails of a seeded Dev-Preview: USECASE_SEED_URL=http://localhost:4174',
+    );
+    test.setTimeout(180_000);
+    // Pose as the Windows app, show preview modules, load the medium seed (the real UI path), switch mail on.
+    await page.addInitScript(() => {
+      localStorage.setItem('__tmPlatformKind', 'desktop');
+      localStorage.setItem('tm-seed-autofilled', '1');
+    });
+    await showPreview(page);
+    await page.goto(`${seed}/settings/developer`);
+    await expect(page.locator('main h1')).toBeVisible();
+    const section = page.locator('section[aria-labelledby="developer"]');
+    await section.getByLabel('Umfang').selectOption('medium');
+    await section.getByTestId('seed-load').click();
+    await expect(section.getByTestId('seed-status')).toContainText(TODAY, { timeout: 90_000 });
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          const open = indexedDB.open('taschenmesser');
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const db = open.result;
+            const tx = db.transaction('_modules', 'readwrite');
+            for (const id of ['mail', 'planner'])
+              tx.objectStore('_modules').put({
+                id,
+                enabled: true,
+                dataPolicy: null,
+                createdAt: 1,
+                updatedAt: 1,
+                deviceId: 'e2e',
+                deletedAt: null,
+                _f: {},
+              });
+            tx.oncomplete = () => {
+              db.close();
+              resolve();
+            };
+            tx.onerror = () => reject(tx.error);
           };
-          tx.onerror = () => reject(tx.error);
-        };
-      }),
-  );
-  const m = new Meter(page, false);
-  m.screens += 1;
-  await page.goto(`${seed}/mail`);
-  await expect(page.getByText('Beispiel-Mails (Testdaten)')).toBeVisible();
-  // Package 3a: the reply goes into the plan straight from the row – one tap, no sheet; the row then says
-  // „im Plan“. (Before: open the mail, „Aus dieser Mail anlegen“, „ToDo“, a sheet with „Speichern“.)
-  const annaRow = page.getByRole('button', { name: /^In den Plan: Anna Beispiel · Wochenende\?/ });
-  // The row action appears once the module states are read (a moment after the list); it must be there.
-  await expect(annaRow).toBeVisible({ timeout: 10_000 });
-  await m.tap(annaRow);
-  await expect(page.getByText(/^Im Plan/).first()).toBeVisible();
-  // Package 3b: the invoice mail shows payee, amount and due date under its row; one tap writes the invoice
-  // (before: open the mail, „Aus dieser Mail anlegen“, „Rechnung“, a sheet with „Speichern“).
-  const invoice = page.getByRole('button', {
-    name: /^Rechnung anlegen: Stadtwerke Musterstadt · 84,30/,
-  });
-  await expect(invoice).toBeVisible({ timeout: 10_000 });
-  await m.tap(invoice);
-  await expect(page.getByText('Rechnung angelegt')).toBeVisible();
-  // Is it in the plan? The reply's row says „Im Plan“ (3a); the invoice line says only „angelegt“. While the invoice
-  // line's done mark does not say „Im Plan“, the person opens the planner to see it (a counted screen). Only a
-  // positive mark counts – „nicht im Plan“, „war im Plan“ or „im Planer“ never drop the screen; it is the capitalised
-  // mark of the mail strings (a lowercase one would still count the screen: stricter, never a false pass).
-  const invoiceLine = page
-    .getByTestId('mail-invoice-line')
-    .filter({ hasText: 'Stadtwerke Musterstadt' });
-  const saysPlan = await invoiceLine
-    .first()
-    .getByTestId('mail-invoice-done')
-    .filter({ hasText: /^\s*·?\s*Im Plan(\s*·.*|:.*)?$/ })
-    .count();
-  if (!saysPlan) m.screens += 1;
-  await page.goto(`${seed}/planner`);
-  await expect(page.getByTestId('planner-head')).toBeVisible();
-  await expect(page.getByText('Stadtwerke Musterstadt bezahlen').first()).toBeVisible({
-    timeout: 15_000,
-  });
-  // The reply sits in the plan as „Anna Beispiel · Wochenende?“ (with „Zur Mail“ since 3a). The run that places it
-  // follows the ToDo write; wait for it to settle before deciding whether the person has to search.
-  const reply = page.getByText(/Wochenende\?$/).first();
-  await expect(reply)
-    .toBeVisible({ timeout: 15_000 })
-    .catch(() => m.detour()); // waiting or not placed: the person has to look for it
-  await record(info, m, name);
-});
+        }),
+    );
+    const m = new Meter(page, false);
+    m.screens += 1;
+    await page.goto(`${seed}/mail`);
+    await expect(page.getByText('Beispiel-Mails (Testdaten)')).toBeVisible();
+    // Package 3a: the reply goes into the plan straight from the row – one tap, no sheet; the row then says
+    // „im Plan“. (Before: open the mail, „Aus dieser Mail anlegen“, „ToDo“, a sheet with „Speichern“.)
+    const annaRow = page.getByRole('button', {
+      name: /^In den Plan: Anna Beispiel · Wochenende\?/,
+    });
+    // The row action appears once the module states are read (a moment after the list); it must be there.
+    await expect(annaRow).toBeVisible({ timeout: 10_000 });
+    await m.tap(annaRow);
+    await expect(page.getByText(/^Im Plan/).first()).toBeVisible();
+    // Package 3b: the invoice mail shows payee, amount and due date under its row; one tap writes the invoice
+    // (before: open the mail, „Aus dieser Mail anlegen“, „Rechnung“, a sheet with „Speichern“).
+    const invoice = page.getByRole('button', {
+      name: /^Rechnung anlegen: Stadtwerke Musterstadt · 84,30/,
+    });
+    await expect(invoice).toBeVisible({ timeout: 10_000 });
+    await m.tap(invoice);
+    await expect(page.getByText('Rechnung angelegt')).toBeVisible();
+    // Is it in the plan? The reply's row says „Im Plan“ (3a); the invoice line says only „angelegt“. While the invoice
+    // line's done mark does not say „Im Plan“, the person opens the planner to see it (a counted screen). Only a
+    // positive mark counts – „nicht im Plan“, „war im Plan“ or „im Planer“ never drop the screen; it is the capitalised
+    // mark of the mail strings (a lowercase one would still count the screen: stricter, never a false pass).
+    const invoiceLine = page
+      .getByTestId('mail-invoice-line')
+      .filter({ hasText: 'Stadtwerke Musterstadt' });
+    const saysPlan = await invoiceLine
+      .first()
+      .getByTestId('mail-invoice-done')
+      .filter({ hasText: /^\s*·?\s*Im Plan(\s*·.*|:.*)?$/ })
+      .count();
+    if (!saysPlan) m.screens += 1;
+    await page.goto(`${seed}/planner`);
+    await expect(page.getByTestId('planner-head')).toBeVisible();
+    await expect(page.getByText('Stadtwerke Musterstadt bezahlen').first()).toBeVisible({
+      timeout: 15_000,
+    });
+    // The reply sits in the plan as „Anna Beispiel · Wochenende?“ (with „Zur Mail“ since 3a). The run that places it
+    // follows the ToDo write; wait for it to settle before deciding whether the person has to search.
+    const reply = page.getByText(/Wochenende\?$/).first();
+    await expect(reply)
+      .toBeVisible({ timeout: 15_000 })
+      .catch(() => m.detour()); // waiting or not placed: the person has to look for it
+    await record(info, m, name);
+  },
+);
 
-test('C Handy: eine Sache im Vorbeigehen', async ({ page, isMobile }, info) => {
+// @phone: phone path
+test('C Handy: eine Sache im Vorbeigehen', { tag: '@phone' }, async ({ page }, info) => {
   const name = 'C Handy: eine Sache im Vorbeigehen';
-  test.skip(!isMobile, 'phone path');
   await prepare(page);
   const m = new Meter(page, true);
   await m.go('/');
