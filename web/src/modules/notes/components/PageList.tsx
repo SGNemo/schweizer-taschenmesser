@@ -38,6 +38,19 @@ import { SignatureMark } from '@/ui/identity';
 import styles from './PageList.module.css';
 import { tNotes } from '@/strings.notes';
 
+/**
+ * Z16: a long list (from `BLOCK_FROM` pages, list view only) lies in blocks of `BLOCK` rows; a block off the screen is
+ * not laid out or painted (`.block`). Per block, not per row, like the Listen blocks; shorter lists stay one part.
+ */
+const BLOCK = 10;
+const BLOCK_FROM = 40;
+function inBlocks<T>(items: T[], allowed: boolean): T[][] {
+  if (!allowed || items.length < BLOCK_FROM) return [items];
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += BLOCK) out.push(items.slice(i, i + BLOCK));
+  return out;
+}
+
 type Page = Stored<Note>;
 type Book = Stored<Notebook>;
 
@@ -256,15 +269,28 @@ export function PageList(p: PageListProps) {
             )}
           />
         ) : (
-          rest.map((n) => (
-            <PageRow
-              key={n.id}
-              page={n}
-              book={bookOf.get(n.notebookId ?? '')}
-              mark={marks?.get(n.id)}
-              {...p}
-            />
-          ))
+          inBlocks(rest, p.view !== 'cards').map((part, b) => {
+            const rows = part.map((n) => (
+              <PageRow
+                key={n.id}
+                page={n}
+                book={bookOf.get(n.notebookId ?? '')}
+                mark={marks?.get(n.id)}
+                {...p}
+              />
+            ));
+            return part === rest ? (
+              rows
+            ) : (
+              <div
+                key={b}
+                className={styles.block}
+                style={{ '--block-rows': part.length } as React.CSSProperties}
+              >
+                {rows}
+              </div>
+            );
+          })
         )}
       </div>
 
@@ -335,6 +361,7 @@ function PageRow({
 }
 
 function Row({
+  id,
   title,
   meta,
   pinned,
@@ -380,6 +407,7 @@ function Row({
     <div
       className={active ? `${styles.row} ${styles.rowActive}` : styles.row}
       data-testid="note-row"
+      data-page-id={id}
       style={book ? ({ '--strip': categoryColor(book.tone) } as React.CSSProperties) : undefined}
       onContextMenu={
         onMenu
@@ -422,21 +450,23 @@ function Row({
 
 /**
  * Deletes a page from the keyboard and keeps the place: the next page row's button (the previous one at the end) gets
- * the focus, unless the delete moved the focus elsewhere itself.
+ * the focus, unless the delete moved the focus elsewhere itself. The neighbour is found again by its page id after the
+ * delete: a long list's blocks (`inBlocks`) can move a row into another block, which remounts it.
  */
 function deleteKeepingFocus(row: HTMLElement, run: () => void): void {
-  const rows = [
-    ...(row.closest('nav') ?? document).querySelectorAll<HTMLElement>(`.${styles.row}`),
-  ];
+  const scope = row.closest('nav') ?? document;
+  const rows = [...scope.querySelectorAll<HTMLElement>(`.${styles.row}`)];
   const at = rows.indexOf(row);
-  const neighbour = at < 0 ? undefined : (rows[at + 1] ?? rows[at - 1]);
-  const target = neighbour?.querySelector<HTMLElement>(`.${styles.main}`);
+  const neighbourId = (at < 0 ? undefined : (rows[at + 1] ?? rows[at - 1]))?.dataset.pageId;
   run();
-  if (!target) return;
+  if (!neighbourId) return;
   requestAnimationFrame(() => {
     const active = document.activeElement;
-    const kept = !active || active === document.body || row.contains(active);
-    if (kept && target.isConnected) target.focus();
+    const kept = !active || active === document.body || !active.isConnected || row.contains(active);
+    const target = scope.querySelector<HTMLElement>(
+      `.${styles.row}[data-page-id="${CSS.escape(neighbourId)}"] .${styles.main}`,
+    );
+    if (kept && target) target.focus();
   });
 }
 

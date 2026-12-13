@@ -269,7 +269,7 @@ export function FeedView({
         ) : (
           <ol className={styles.cards} aria-label={h.label} data-tidy={tidy ? '' : undefined}>
             {fetched.items.map((item, i) => (
-              <li key={item.guid} className={i === 0 ? styles.leadItem : undefined}>
+              <li key={item.guid} className={i === 0 ? styles.leadItem : styles.item}>
                 <ArticleCard
                   item={item}
                   lead={i === 0}

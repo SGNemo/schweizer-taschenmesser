@@ -2,8 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router';
 import { t } from '@/strings';
 import { WidgetBody } from '@/ui';
-import { displayTitle, excerpt, isScratch, sortNotes } from '../logic';
-import { noteRepo } from '../repo';
+import { displayTitle, excerpt } from '../logic';
+import { loadRecentNotes } from './data';
 import styles from './RecentNotesWidget.module.css';
 import { tNotes } from '@/strings.notes';
 
@@ -12,16 +12,13 @@ import { tNotes } from '@/strings.notes';
  * underneath as small print, and "new page" when empty.
  */
 export default function RecentNotesWidget() {
-  const notes = useLiveQuery(async () => sortNotes(await noteRepo.active().toArray()), []);
-  const scratch = notes?.find(isScratch);
+  const data = useLiveQuery(loadRecentNotes, []);
+  const scratch = data?.scratch;
   const scratchText = scratch ? excerpt({ title: tNotes.scratch, body: scratch.body }, 120) : '';
-  const recent = (notes ?? [])
-    .filter((n) => !isScratch(n))
-    .sort((a, b) => b.updatedAt - a.updatedAt)
-    .slice(0, 3);
+  const recent = data?.recent ?? [];
   return (
     <WidgetBody
-      loading={!notes}
+      loading={!data}
       isEmpty={!scratchText && recent.length === 0}
       empty={tNotes.widgetEmpty}
       emptyAction={{ label: t.homeEmpty.notes, to: '/notes?new=1' }}

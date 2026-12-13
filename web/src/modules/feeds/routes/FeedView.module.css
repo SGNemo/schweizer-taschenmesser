@@ -122,6 +122,15 @@
 .leadItem {
   grid-column: 1 / -1;
 }
+/* Z16: a card off the screen is not styled, laid out or painted while the page scrolls (a card is big enough to pay
+   off alone). Until shown its height is a guess; `auto` then keeps the real one. Paint containment clips at the
+   padding box: the padding (taken back by the margin) leaves room for a focus ring. */
+.item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 18rem;
+  margin: calc(-1 * var(--space-1));
+  padding: var(--space-1);
+}
 
 .card {
   position: relative;
