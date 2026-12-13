@@ -198,3 +198,35 @@ describe('recurrence schema and description', () => {
     expect(describeRecurrence(rule({ freq: 'daily', count: 5 }))).toBe('Täglich, 5×');
   });
 });
+
+describe('recurrence: ICS rules skip days a month lacks (RFC 5545, X18)', () => {
+  it('a yearly Feb 29 appears only in leap years; the app rule moves it to Feb 28', () => {
+    const ics = rule({ freq: 'yearly', skipMissingDays: true });
+    expect(occurrencesBetween(ics, '2024-02-29', '2024-01-01', '2032-12-31')).toEqual([
+      '2024-02-29',
+      '2028-02-29',
+      '2032-02-29',
+    ]);
+    expect(
+      occurrencesBetween(rule({ freq: 'yearly' }), '2024-02-29', '2025-01-01', '2025-12-31'),
+    ).toEqual(['2025-02-28']);
+  });
+
+  it('a monthly 31st skips short months; the last day (-1) still means every month', () => {
+    const ics = rule({ freq: 'monthly', byMonthDay: 31, skipMissingDays: true });
+    expect(occurrencesBetween(ics, '2026-01-31', '2026-01-01', '2026-05-31')).toEqual([
+      '2026-01-31',
+      '2026-03-31',
+      '2026-05-31',
+    ]);
+    const last = rule({ freq: 'monthly', byMonthDay: -1, skipMissingDays: true });
+    expect(occurrencesBetween(last, '2026-01-31', '2026-02-01', '2026-02-28')).toEqual([
+      '2026-02-28',
+    ]);
+  });
+
+  it('counts only occurrences that happen', () => {
+    const ics = rule({ freq: 'yearly', skipMissingDays: true, count: 2 });
+    expect([...iterateOccurrences(ics, '2024-02-29')]).toEqual(['2024-02-29', '2028-02-29']);
+  });
+});

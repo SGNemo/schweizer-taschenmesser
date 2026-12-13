@@ -45,6 +45,9 @@ const ISSUE_TEXT: Record<IcsIssueCode, (n: number) => string> = {
   get invalid() {
     return tOnboarding.ics.invalid;
   },
+  get tzid() {
+    return tOnboarding.ics.tzid;
+  },
 };
 
 function fromMail(input: ImportInput): ImportParseResult {

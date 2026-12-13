@@ -17,6 +17,11 @@ export const recurrenceSchema = z.object({
   monthOfYear: z.number().int().min(1).max(12).optional(),
   until: z.string().regex(DATE_RE).optional(),
   count: z.number().int().min(1).max(9999).optional(),
+  /**
+   * RFC 5545 behaviour for rules from an iCalendar file: a day a month lacks (Feb 29, the 31st) is
+   * skipped, not moved to the month's last day. Absent = the app's own rules, which clamp.
+   */
+  skipMissingDays: z.literal(true).optional(),
 });
 
 export type Recurrence = z.output<typeof recurrenceSchema>;

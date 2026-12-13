@@ -11,6 +11,15 @@ function clampDay(year: number, monthIndex: number, want: number): number {
   return want === -1 ? dim : Math.min(want, dim);
 }
 
+/**
+ * The day for the wanted month day, or `undefined` when the month lacks it and the rule skips such
+ * months (RFC 5545: Feb 29 only in leap years, the 31st only in long months).
+ */
+function dayFor(rule: Recurrence, year: number, monthIndex: number, want: number) {
+  if (!rule.skipMissingDays || want === -1) return clampDay(year, monthIndex, want);
+  return want <= getDaysInMonth(new Date(year, monthIndex, 1)) ? want : undefined;
+}
+
 /** Candidate dates in strictly increasing order; may include dates before `start`. */
 function* candidates(rule: Recurrence, start: Date): Generator<Date> {
   const interval = rule.interval ?? 1;
@@ -33,14 +42,16 @@ function* candidates(rule: Recurrence, start: Date): Generator<Date> {
         const total = start.getMonth() + k * interval;
         const year = start.getFullYear() + Math.floor(total / 12);
         const month = total % 12;
-        yield new Date(year, month, clampDay(year, month, rule.byMonthDay ?? start.getDate()));
+        const day = dayFor(rule, year, month, rule.byMonthDay ?? start.getDate());
+        if (day !== undefined) yield new Date(year, month, day);
       }
       return;
     case 'yearly':
       for (let k = 0; k < MAX_ITERATIONS; k++) {
         const year = start.getFullYear() + k * interval;
         const month = (rule.monthOfYear ?? start.getMonth() + 1) - 1;
-        yield new Date(year, month, clampDay(year, month, rule.byMonthDay ?? start.getDate()));
+        const day = dayFor(rule, year, month, rule.byMonthDay ?? start.getDate());
+        if (day !== undefined) yield new Date(year, month, day);
       }
       return;
   }

@@ -52,10 +52,13 @@ export const deOnboarding = {
   required: 'Bitte ausfüllen.',
   ics: {
     exdate: (n: number) =>
-      `${n} wiederkehrende Termine hatten Ausnahmetage (einzelne ausgelassene Tage); diese Ausnahmen werden nicht übernommen.`,
+      `Bei ${n} wiederkehrenden Terminen ließ sich ein Ausnahmetag nicht lesen; diese Tage erscheinen weiter.`,
     rruleUnsupported: (n: number) =>
       `${n} Termine haben eine Wiederholung, die diese App nicht kennt; sie werden als einzelner Termin importiert.`,
-    override: (n: number) => `${n} geänderte Einzeltermine einer Serie wurden übersprungen.`,
+    override: (n: number) =>
+      `${n} geänderte Einzeltermine einer Serie werden als eigene Termine übernommen.`,
+    tzid: (n: number) =>
+      `${n} Serien stammen aus einer Zeitzone mit anderer Zeitumstellung; in den Wochen dazwischen kann ihre Uhrzeit um eine Stunde abweichen.`,
     cancelled: (n: number) => `${n} abgesagte Termine wurden übersprungen.`,
     invalid: (n: number) => `${n} Termine ohne gültiges Datum wurden übersprungen.`,
   },

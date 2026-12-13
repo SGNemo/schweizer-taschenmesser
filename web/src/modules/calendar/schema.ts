@@ -97,6 +97,8 @@ export const externalEventSchema = z.object({
   location: z.string().optional(),
   note: z.string().optional(),
   recurrence: recurrenceSchema.optional(),
+  /** Skipped occurrence days of a series (EXDATE, a moved or cancelled single occurrence). */
+  exdates: z.array(z.string().regex(DATE_RE)).optional(),
   /** '#rrggbb' of the source calendar. */
   color: z
     .string()
