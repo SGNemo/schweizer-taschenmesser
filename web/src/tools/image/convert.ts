@@ -1,4 +1,4 @@
-import { decodePlan, type CropRatio, type OutType } from './logic';
+import { cropRect, decodePlan, fitSize, type CropRatio, type OutType } from './logic';
 
 export interface ConvertOptions {
   type: OutType;
@@ -57,11 +57,14 @@ export async function convert(
       : {}),
   });
   try {
-    // Without resizing, trust the decoded size over the header (it is the same in current browsers).
-    const plan = planned.resize
-      ? planned
-      : decodePlan(bitmap.width, bitmap.height, o.crop, o.maxSide);
-    const { crop: c, out } = plan;
+    // An engine that ignored the resize (or read the header differently) decoded another size: crop
+    // and scale from the bitmap as it is, never with coordinates it does not have.
+    const expected = planned.resize ?? size;
+    let { crop: c, out } = planned;
+    if (bitmap.width !== expected.w || bitmap.height !== expected.h) {
+      c = cropRect(bitmap.width, bitmap.height, o.crop);
+      out = fitSize(c.w, c.h, o.maxSide);
+    }
     const canvas = document.createElement('canvas');
     canvas.width = out.w;
     canvas.height = out.h;

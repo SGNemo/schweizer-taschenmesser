@@ -56,7 +56,6 @@ export function cropRect(
   };
 }
 
-/** `Urlaub.HEIC` → `Urlaub-klein.webp` */
 export interface DecodePlan {
   /** Decode straight at this size (`resizeWidth`/`resizeHeight`); undefined = full resolution. */
   resize: { w: number; h: number } | undefined;
@@ -89,6 +88,7 @@ export function decodePlan(
   return { resize: { w: rw, h: rh }, crop: { x, y, w: cw, h: ch }, out };
 }
 
+/** `Urlaub.HEIC` → `Urlaub-klein.webp` */
 export function outName(name: string, type: OutType): string {
   const base = name.replace(/\.[^./\\]+$/, '') || 'bild';
   return `${base}-klein.${formatOf(type).ext}`;
