@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BlockedError } from '@/core/platform/blocked';
 import { SelfHostedAdapter } from './selfHosted';
 
 const HLC = '1800000000000-0000-aaaa0001';
@@ -14,6 +15,23 @@ function adapter(body: unknown, status = 200) {
     });
   return new SelfHostedAdapter('https://sync.example', 'tok', fetchFn);
 }
+
+describe('SelfHostedAdapter and the native app', () => {
+  it('reports an address the user did not allow as blocked, not as unreachable', async () => {
+    const refused: typeof fetch = async () => {
+      throw new BlockedError();
+    };
+    const a = new SelfHostedAdapter('http://192.168.1.10:8787', 'tok', refused);
+    await expect(a.pull(0, 100)).rejects.toMatchObject({ code: 'blocked' });
+    await expect(a.health()).rejects.toMatchObject({ code: 'blocked' });
+    const down: typeof fetch = async () => {
+      throw new TypeError('Failed to fetch');
+    };
+    await expect(
+      new SelfHostedAdapter('http://192.168.1.10:8787', 'tok', down).health(),
+    ).rejects.toMatchObject({ code: 'network' });
+  });
+});
 
 describe('SelfHostedAdapter validates server responses', () => {
   it('accepts a well-formed pull page', async () => {

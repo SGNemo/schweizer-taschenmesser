@@ -668,6 +668,10 @@ export const ai: Strings['ai'] & AiStrings = {
       title: 'No connection to the provider.',
       body: 'Check your internet connection. If “Block network” is on under Settings → Connections, no request goes out.',
     },
+    blocked: {
+      title: 'Nemo isn’t allowed to reach this address.',
+      body: 'You declined the question whether Nemo may reach this address on your local network or on this device. Nemo will ask again at the next start. Or choose another provider for this chat.',
+    },
     timeout: {
       title: 'The provider took too long to answer.',
       body: 'Try again. With high effort an answer can take a long time.',
@@ -796,6 +800,7 @@ export const ai: Strings['ai'] & AiStrings = {
       auth: 'Key rejected',
       'rate-limit': 'Too many requests',
       network: 'Unreachable',
+      blocked: 'Address not allowed',
       'bad-request': 'Request rejected (does the model support tool calls?)',
       server: 'Provider server error',
       refusal: 'Answer refused',
@@ -820,6 +825,8 @@ export const ai: Strings['ai'] & AiStrings = {
     ollamaDownload: 'Download Ollama',
     statusRunning: 'Running',
     statusDown: 'Not reachable',
+    blockedNote:
+      'You declined the question whether Nemo may reach this address. Nemo will ask again at the next start.',
     statusModelMissing: (m: string) =>
       `Running, but model “${m}” is missing. In a terminal: ollama pull ${m}`,
     baseUrlInsecure:

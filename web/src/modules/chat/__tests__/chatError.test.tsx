@@ -30,6 +30,7 @@ describe('chat error card', () => {
     expect(primaryAction('billing', false)).toBe('aiSettings');
     expect(primaryAction('permission', false)).toBe('aiSettings');
     expect(primaryAction('not-configured', false)).toBe('aiSettings');
+    expect(primaryAction('blocked', false)).toBe('choose');
     expect(primaryAction('model-not-found', false)).toBe('chatSettings');
     expect(primaryAction('bad-request', false)).toBe('chatSettings');
     expect(primaryAction('truncated', false)).toBe('chatSettings');

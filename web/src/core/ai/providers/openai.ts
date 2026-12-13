@@ -9,6 +9,7 @@
  */
 import { z } from 'zod';
 import { getPlatform } from '@/core/platform';
+import { isBlocked } from '@/core/platform/blocked';
 import { retryAfterMs } from './claude';
 import { readSse } from './stream';
 import {
@@ -285,6 +286,7 @@ export function createOpenAiCompatibleProvider(opts: OpenAiCompatibleOptions): A
           });
         } catch (e) {
           if (req.signal?.aborted) throw new AiError('aborted');
+          if (isBlocked(e)) throw new AiError('blocked');
           throw new AiError('network', e instanceof Error ? e.message : String(e));
         }
       };

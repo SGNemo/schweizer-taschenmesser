@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { HLC_RE } from '@/core/db/hlc';
 import { getPlatform } from '@/core/platform';
+import { isBlocked } from '@/core/platform/blocked';
 import { COLLECTION_RE, MAX_FIELD_LENGTH, MAX_ID_LENGTH } from '../limits';
 import {
   SyncError,
@@ -136,7 +137,9 @@ export class SelfHostedAdapter implements SyncAdapter {
         },
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
-    } catch {
+    } catch (e) {
+      // The native app refused this address (the user said no to its question).
+      if (isBlocked(e)) throw new SyncError('blocked');
       // Offline, server down, blocked by CORS or mixed content: the browser does not tell which.
       throw new SyncError('network');
     }
@@ -174,8 +177,8 @@ export class SelfHostedAdapter implements SyncAdapter {
       res = await this.fetchFn(`${this.base}/v1/health`, {
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
-    } catch {
-      throw new SyncError('network');
+    } catch (e) {
+      throw new SyncError(isBlocked(e) ? 'blocked' : 'network');
     }
     if (!res.ok) throw new SyncError('server', `HTTP ${res.status}`);
   }

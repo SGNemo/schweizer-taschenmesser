@@ -12,6 +12,7 @@ describe('failureText', () => {
     expect(failureText('overloaded')).toEqual(f.overloaded);
     expect(failureText('server')).toEqual(f.server);
     expect(failureText('network')).toEqual(f.network);
+    expect(failureText('blocked')).toEqual(f.blocked);
     expect(failureText('timeout')).toEqual(f.timeout);
     expect(failureText('bad-request')).toEqual(f.badRequest);
     expect(failureText('too-large')).toEqual(f.tooLarge);

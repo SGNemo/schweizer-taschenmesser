@@ -59,6 +59,8 @@ export function ownFailureText(code: string, ctx: FailureContext = {}): FailureT
       if (ctx.ollamaHost)
         return { title: f.ollamaDown.title(ctx.ollamaHost), body: f.ollamaDown.body };
       return code === 'network' ? f.network : undefined;
+    case 'blocked':
+      return f.blocked;
     case 'timeout':
       return f.timeout;
     case 'bad-request':

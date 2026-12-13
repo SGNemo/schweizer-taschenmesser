@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BlockedError } from '@/core/platform/blocked';
 import { detectOllama } from './detectOllama';
 
 const json = (body: unknown, status = 200) =>
@@ -36,5 +37,10 @@ describe('detectOllama', () => {
       found: false,
       blocked: true,
     });
+  });
+
+  it('reports an address the user did not allow in the native app as refused', async () => {
+    const refused = (() => Promise.reject(new BlockedError())) as unknown as typeof fetch;
+    expect(await detectOllama(refused)).toEqual({ found: false, refused: true });
   });
 });

@@ -135,6 +135,8 @@ export type AiErrorCode =
   /** The answer was cut off at the output limit and has no usable text (chat). */
   | 'truncated'
   | 'network'
+  /** The native app may not reach this address (a provider in the local network): the user said no. */
+  | 'blocked'
   | 'bad-request'
   | 'server'
   | 'refusal'

@@ -3,6 +3,7 @@
  * with `OLLAMA_ORIGINS` including this app's origin.
  */
 import { getPlatform } from '@/core/platform';
+import { isBlocked } from '@/core/platform/blocked';
 import { readLines } from './stream';
 import { AiError, type AiProvider, type CompletionRequest, type CompletionResult } from './types';
 
@@ -70,6 +71,7 @@ export function createOllamaProvider(opts: OllamaOptions = {}): AiProvider {
         });
       } catch (e) {
         if (req.signal?.aborted) throw new AiError('aborted');
+        if (isBlocked(e)) throw new AiError('blocked');
         throw new AiError('unavailable', e instanceof Error ? e.message : String(e));
       }
       if (!res.ok) {
