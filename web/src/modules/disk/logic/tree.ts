@@ -1,3 +1,4 @@
+import { compareText } from '@/core/i18n/format';
 import { FILE_KINDS, type DiskNode, type FileKind } from '@/core/platform/disk';
 import type { LayoutNode } from './treemap';
 
@@ -42,12 +43,11 @@ export const share = (part: number, whole: number): number => (whole > 0 ? part 
 export type SortKey = 'name' | 'bytes' | 'files' | 'modified';
 export type SortDir = 'asc' | 'desc';
 
-const label = (n: DiskNode) => n.name.toLocaleLowerCase('de');
-
 export function sortNodes(nodes: readonly DiskNode[], key: SortKey, dir: SortDir): DiskNode[] {
   const sign = dir === 'asc' ? 1 : -1;
   return [...nodes].sort((a, b) => {
-    const c = key === 'name' ? label(a).localeCompare(label(b), 'de') : a[key] - b[key];
+    const c =
+      key === 'name' ? compareText(a.name, b.name, { sensitivity: 'accent' }) : a[key] - b[key];
     return c * sign || a.id - b.id;
   });
 }

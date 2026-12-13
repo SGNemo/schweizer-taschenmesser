@@ -29,7 +29,7 @@ export async function keepBrokenCopy(
   if (dump.rows === 0 && dump.unreadable.length === 0) return 'kept';
   const done = (): CopyOutcome => (dump.unreadable.length > 0 ? 'partial' : 'kept');
   // Date and time: a second copy (a retry after a failed step) never overwrites the first one.
-  const fileName = `nemo-defekte-datenbank-${stampOf(new Date(now()))}.json`;
+  const fileName = `nemo-recovery-${stampOf(new Date(now()))}.json`;
   if (platform.kind !== 'web') {
     try {
       await platform.files.write(`backups/${fileName}`, dump.text);

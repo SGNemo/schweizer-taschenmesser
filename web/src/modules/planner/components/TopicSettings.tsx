@@ -4,6 +4,7 @@
  */
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
+import { compareText } from '@/core/i18n/format';
 import { t } from '@/strings';
 import { Button, Dialog, SettingRow, TextField } from '@/ui';
 import { topicRepo } from '../repo';
@@ -17,7 +18,7 @@ export function TopicSettings() {
   const topics = useLiveQuery(
     async () =>
       (await topicRepo.active().toArray()).sort((a, b) =>
-        a.title.localeCompare(b.title, 'de', { sensitivity: 'base' }),
+        compareText(a.title, b.title, { sensitivity: 'base' }),
       ),
     [],
   );

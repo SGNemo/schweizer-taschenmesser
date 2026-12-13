@@ -12,7 +12,14 @@ import {
 import type { DiskNode } from '@/core/platform/disk';
 import { now } from '@/core/time/now';
 import { AGE_VAR, ageDays, ageIndex, lastUse } from '../logic/age';
-import { KIND_PATTERN, KIND_VAR, drawPattern, resolveColors, textOn } from '../logic/colors';
+import {
+  KIND_PATTERN,
+  KIND_VAR,
+  drawPattern,
+  resolveColors,
+  textOn,
+  withAlpha,
+} from '../logic/colors';
 
 import { groupByParent, toLayoutNodes } from '../logic/tree';
 import { DEFAULT_LAYOUT, hitTest, layoutTree, type LaidOut } from '../logic/treemap';
@@ -53,6 +60,9 @@ interface Palette {
   muted: string;
   accent: string;
   focus: string;
+  /** The lightening and darkening overlays on a tile (`--tile-light`, `--tile-dark`). */
+  light: string;
+  dark: string;
   font: string;
 }
 
@@ -64,6 +74,8 @@ const UI_VARS = [
   '--text-muted',
   '--accent',
   '--focus',
+  '--tile-light',
+  '--tile-dark',
 ] as const;
 
 /** Reads the computed colours once per theme (palette + UI tokens), resolved to `#rrggbb` for the canvas. */
@@ -80,6 +92,8 @@ const readPalette = (el: HTMLElement): Palette => {
     muted: c['--text-muted']!,
     accent: c['--accent']!,
     focus: c['--focus']!,
+    light: c['--tile-light']!,
+    dark: c['--tile-dark']!,
     font: getComputedStyle(el).fontFamily || 'sans-serif',
   };
 };
@@ -250,18 +264,18 @@ export function TreemapView({
       ctx.globalAlpha = 1;
       if (rw > 8 && rh > 8) {
         const shade = ctx.createLinearGradient(rx, ry, rx + rw, ry + rh);
-        shade.addColorStop(0, 'rgba(255,255,255,0.18)');
-        shade.addColorStop(0.6, 'rgba(255,255,255,0)');
-        shade.addColorStop(1, 'rgba(0,0,0,0.12)');
+        shade.addColorStop(0, withAlpha(p.light, 0.18));
+        shade.addColorStop(0.6, withAlpha(p.light, 0));
+        shade.addColorStop(1, withAlpha(p.dark, 0.12));
         ctx.fillStyle = shade;
         ctx.fill();
       }
       if (colorBy === 'type') {
-        drawPattern(ctx, KIND_PATTERN[n.fileKind], rx, ry, rw, rh, 'rgba(255,255,255,0.22)');
+        drawPattern(ctx, KIND_PATTERN[n.fileKind], rx, ry, rw, rh, withAlpha(p.light, 0.22));
       }
       if (n.id === hoverId) {
         shape();
-        ctx.fillStyle = 'rgba(255,255,255,0.18)';
+        ctx.fillStyle = withAlpha(p.light, 0.18);
         ctx.fill();
       }
       if (n.pending) dashed(rx, ry, rw, rh);
