@@ -16,3 +16,4 @@ area: sync
 breaking: false
 de: „Später“ auf zwei Geräten zur selben Zeit behält beide Einträge.
 en: "Later" on two devices at the same time keeps both entries.
+---
