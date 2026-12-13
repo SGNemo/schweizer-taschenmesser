@@ -75,8 +75,12 @@ export interface Store {
   /** Accepts an op only if its HLC is greater than the stored one (field-level last-write-wins). */
   push(ops: FieldOp[]): { accepted: number; cursor: number };
   pull(since: number, limit: number): PullResult;
-  /** Wipes all data and the vault; returns the new epoch. Push subscriptions and devices survive. */
-  reset(): string;
+  /**
+   * Wipes all data and the vault; returns the new epoch. Push subscriptions and devices survive.
+   * With `vault`, the new data set starts with that vault in the same transaction, so no push can
+   * land between the wipe and the vault ("Verschlüsselung erneuern": same key, `v: 3`).
+   */
+  reset(vault?: Vault): string;
   stats(): StoreStats;
 
   /* ---- Devices (per-device tokens; only SHA-256 hashes are stored) ---- */
@@ -190,6 +194,13 @@ export function openStore(path: string): Store {
   const setMeta = db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)');
   const delMeta = db.prepare('DELETE FROM meta WHERE key = ?');
   const meta = (key: string) => getMeta.get(key)?.value;
+  /** Writes a vault's meta rows; callers run it inside a transaction. */
+  const writeVault = (v: Vault) => {
+    setMeta.run('vault.salt', v.salt);
+    setMeta.run('vault.check', v.check);
+    if (v.kdf) setMeta.run('vault.kdf', JSON.stringify(v.kdf));
+    if (v.v === 3) setMeta.run('vault.v', '3');
+  };
 
   if (!meta('epoch')) setMeta.run('epoch', newEpoch());
 
@@ -236,7 +247,7 @@ export function openStore(path: string): Store {
     return accepted;
   });
 
-  const resetTx = db.transaction(() => {
+  const resetTx = db.transaction((vault?: Vault) => {
     db.exec('DELETE FROM field_state');
     db.exec('DELETE FROM push_item');
     db.exec('DELETE FROM push_sent');
@@ -244,6 +255,7 @@ export function openStore(path: string): Store {
     delMeta.run('vault.check');
     delMeta.run('vault.kdf');
     delMeta.run('vault.v');
+    if (vault) writeVault(vault);
     const epoch = newEpoch();
     setMeta.run('epoch', epoch);
     seq = 0;
@@ -402,12 +414,7 @@ export function openStore(path: string): Store {
     },
     setVault(v) {
       if (meta('vault.salt')) return false;
-      db.transaction(() => {
-        setMeta.run('vault.salt', v.salt);
-        setMeta.run('vault.check', v.check);
-        if (v.kdf) setMeta.run('vault.kdf', JSON.stringify(v.kdf));
-        if (v.v === 3) setMeta.run('vault.v', '3');
-      })();
+      db.transaction(() => writeVault(v))();
       return true;
     },
     stats() {
@@ -449,7 +456,7 @@ export function openStore(path: string): Store {
         more,
       };
     },
-    reset: () => resetTx(),
+    reset: (vault) => resetTx(vault),
     close: () => db.close(),
   };
 }

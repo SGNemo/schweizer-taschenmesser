@@ -284,9 +284,15 @@ export class SelfHostedAdapter implements SyncAdapter {
     return parseBody(await this.request('/v1/status'), serverStatusSchema);
   }
 
-  /** Deletes all data on the server (and its vault). */
-  async reset(): Promise<void> {
-    await this.request('/v1/reset', { method: 'POST', body: JSON.stringify({ confirm: 'RESET' }) });
+  /**
+   * Deletes all data on the server (and its vault). With `vault` (feature `reset-vault`) the new data
+   * set starts with that vault in the same step: nothing can be pushed in between.
+   */
+  async reset(vault?: VaultInfo): Promise<void> {
+    await this.request('/v1/reset', {
+      method: 'POST',
+      body: JSON.stringify(vault ? { confirm: 'RESET', vault } : { confirm: 'RESET' }),
+    });
   }
 }
 

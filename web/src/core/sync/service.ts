@@ -20,9 +20,9 @@ import type {
   LanHubService,
   LanPairing,
 } from '@/core/platform/types';
-import { makeVaultCheck, verifyVaultCheck } from './crypto';
+import { makeVaultCheck, verifyVaultCheck, type EncFormat } from './crypto';
 import { purgeConflicts } from './conflicts';
-import { runSync } from './engine';
+import { runSync, type SyncResult } from './engine';
 import { useSyncStatus } from './status';
 import { purgeTombstones } from './tombstones';
 import {
@@ -34,6 +34,7 @@ import {
 } from './types';
 import {
   ENC_V2_FEATURE,
+  RESET_VAULT_FEATURE,
   deriveVaultKey,
   newVaultParams,
   toVaultInfo,
@@ -69,11 +70,20 @@ export interface ServerSyncConfig {
 }
 
 /**
+ * Op format of a home-network connection, for its data key version only: 2 from a data-key renewal
+ * (`renewLanHubKey`) or once a pull of this key version decrypted a v2 op. A new key version (renewal,
+ * new pairing) starts without it.
+ */
+interface LanFormat {
+  encFormat?: 2;
+}
+
+/**
  * This PC is the home-network hub (`src-tauri/crates/lan-sync`) and syncs with it in process. The
  * data key comes from the hub (OS keystore) on every start; here it is only the non-extractable
  * `CryptoKey` imported from it, plus its version, which every request carries.
  */
-export interface LanHubSyncConfig {
+export interface LanHubSyncConfig extends LanFormat {
   kind: 'lanHub';
   key: CryptoKey;
   keyVersion: number;
@@ -84,7 +94,7 @@ export interface LanHubSyncConfig {
  * keystore on the Rust side (`lan_client.rs`); here only the data key (non-extractable) and its
  * version, received once when the pairing was confirmed on the PC.
  */
-export interface LanClientSyncConfig {
+export interface LanClientSyncConfig extends LanFormat {
   kind: 'lanClient';
   key: CryptoKey;
   keyVersion: number;
@@ -97,7 +107,8 @@ export interface RemoteServer extends SyncAdapter {
   health(): Promise<void>;
   getVault(): Promise<{ epoch: string; vault: VaultInfo | null }>;
   putVault(vault: VaultInfo): Promise<boolean>;
-  reset(): Promise<void>;
+  /** With `vault` (feature `reset-vault`): the new data set starts with it, in one step. */
+  reset(vault?: VaultInfo): Promise<void>;
   /* Protocol 2 (optional: a server or test double without them behaves like a legacy server). */
   info?(): Promise<ServerInfo | undefined>;
   registerDevice?(device: {
@@ -369,19 +380,45 @@ async function adapterFor(
 }
 
 /**
- * Notes on the stored record that the server connection is of op format 2 (`encFormat`). Writes the
- * record as stored (its token field untouched, see S5) and only while it is still the round's
- * connection (keys are compared by presence: every read of the record clones its CryptoKey).
- * Home-network connections get the format with a data-key renewal (package A2), not here.
+ * Whether the stored record is still the connection a round used: keys are compared by presence or
+ * version (every read of the record clones its CryptoKey).
+ */
+function sameConnection(stored: SyncConfig, used: SyncConfig): boolean {
+  if (stored.kind === 'selfHosted' && used.kind === 'selfHosted')
+    return (
+      stored.url === used.url && stored.deviceId === used.deviceId && !stored.key === !used.key
+    );
+  if (stored.kind === 'lanHub' && used.kind === 'lanHub')
+    return stored.keyVersion === used.keyVersion;
+  if (stored.kind === 'lanClient' && used.kind === 'lanClient')
+    return stored.hub === used.hub && stored.keyVersion === used.keyVersion;
+  return false;
+}
+
+/**
+ * Notes on the stored record that the connection is of op format 2 (`encFormat`). Writes the record
+ * as stored (its token field untouched, see S5) and only while it is still the round's connection;
+ * a home-network connection only for the data key version the round used.
  */
 function markFormat2(database: TaschenmesserDB, used: SyncConfig): Promise<void> {
   return withTokenLock(async () => {
     const stored = await readRecord(database);
-    if (stored?.kind !== 'selfHosted' || used.kind !== 'selfHosted') return;
-    const same =
-      stored.url === used.url && stored.deviceId === used.deviceId && !stored.key === !used.key;
-    if (!same || stored.encFormat === 2) return;
+    if (!stored || !sameConnection(stored, used) || stored.encFormat === 2) return;
     await database.table('_secrets').put({ key: CONFIG_KEY, value: { ...stored, encFormat: 2 } });
+  });
+}
+
+/**
+ * Undoes the format-2 latch of a renewed home-network key version that holds nothing yet or whose
+ * first round failed. A round that failed after some v2 chunks went in heals: the PC's next pull
+ * decrypts its own v2 ops and latches again (`onFormat2`) before it pushes.
+ */
+function dropFormat2(database: TaschenmesserDB, used: LanHubSyncConfig): Promise<void> {
+  return withTokenLock(async () => {
+    const stored = await readRecord(database);
+    if (stored?.kind !== 'lanHub' || !sameConnection(stored, used) || !stored.encFormat) return;
+    const { encFormat: _dropped, ...rest } = stored;
+    await database.table('_secrets').put({ key: CONFIG_KEY, value: rest });
   });
 }
 
@@ -399,15 +436,23 @@ async function importDataKey(dataKey: LanHubDataKey): Promise<CryptoKey> {
   }
 }
 
-/** Stores the hub PC's own connection with its current data key. */
+/**
+ * Stores the hub PC's own connection with its current data key; `format` 2 for a key this PC just
+ * renewed (its store is empty, so it starts in v2 at once). The format already stored for the same
+ * key version stays.
+ */
 async function adoptLanHubKey(
   deps: SyncServiceDeps,
   dataKey: LanHubDataKey,
+  format: EncFormat = 1,
 ): Promise<LanHubSyncConfig> {
+  const stored = await readRecord(deps.database);
+  const kept = stored?.kind === 'lanHub' && stored.keyVersion === dataKey.version;
   const config: LanHubSyncConfig = {
     kind: 'lanHub',
     key: await importDataKey(dataKey),
     keyVersion: dataKey.version,
+    ...(format === 2 || (kept && stored.encFormat === 2) ? { encFormat: 2 as const } : {}),
   };
   await saveSyncConfig(deps.database, config);
   return config;
@@ -426,86 +471,92 @@ export function backoffMs(failures: number, random: () => number = Math.random):
 /** Runs one sync cycle if sync is configured; never throws (errors go to the status store). */
 export function syncNow(deps: SyncServiceDeps = defaultDeps()): Promise<void> {
   return exclusive(async () => {
-    const status = useSyncStatus.getState();
-    const config = await loadSyncConfig(deps.database);
-    if (!config) {
-      status.set({
-        phase: 'off',
-        server: undefined,
-        via: undefined,
-        encrypted: false,
-        error: undefined,
-        pending: 0,
-        quarantined: 0,
-        failures: 0,
-        retryAt: undefined,
-        errorAt: undefined,
-        lastResult: undefined,
-        serverStats: undefined,
-      });
-      return;
-    }
-    status.set({ phase: 'syncing', ...statusLabel(config) });
-    try {
-      const used = await adapterFor(config, deps);
-      const result = await runSync({
-        storage: deps.storage,
-        adapter: used.adapter,
-        key: used.key,
-        ...(used.config.kind === 'selfHosted'
-          ? {
-              format: used.config.encFormat ?? 1,
-              onFormat2: () => markFormat2(deps.database, used.config),
-            }
-          : {}),
-      });
-      // Older devices keep writing the retired tables: copy what the pull brought into the new ones.
-      if (result.applied > 0) await runAppMigrations(deps.database);
-      // …and they keep writing links into the ToDo's own field: those become link rows here – after the
-      // pull completed, so a removal made elsewhere is already on this device (first copy included).
-      await copyTodoLinksAfterSync(deps.database, result.applied > 0 || result.pushed > 0);
-      const at = now();
-      await deps.database.table('_meta').put({ key: LAST_SYNC_KEY, value: at });
-      status.set({
-        phase: 'idle',
-        lastSyncAt: at,
-        error: undefined,
-        errorAt: undefined,
-        retryAt: undefined,
-        failures: 0,
-        rejected: useSyncStatus.getState().rejected + result.rejected,
-        lastResult: {
-          pulled: result.pulled,
-          applied: result.applied,
-          pushed: result.pushed,
-          rejected: result.rejected,
-        },
-        pending: await deps.storage.pendingCount(),
-        quarantined: await deps.storage.quarantinedCount(),
-      });
-    } catch (e) {
-      const code = e instanceof SyncError ? e.code : 'unknown';
-      if (code === 'unknown') console.error('[sync] failed');
-      const at = now();
-      const failures = useSyncStatus.getState().failures + 1;
-      // A missing token heals only where the OS keystore answers; on a start without it, it cannot.
-      const retry = RETRYABLE.has(code) && (code !== 'token-missing' || tokenInKeystore());
-      // The counts are a nicety: a failing read (database closed meanwhile) must not leave the
-      // status at "syncing" with the error unreported.
-      const counts = await Promise.all([
-        deps.storage.pendingCount(),
-        deps.storage.quarantinedCount(),
-      ]).catch(() => undefined);
-      status.set({
-        phase: 'error',
-        error: code,
-        errorAt: at,
-        failures,
-        retryAt: retry ? at + backoffMs(failures) : undefined,
-        ...(counts ? { pending: counts[0], quarantined: counts[1] } : {}),
-      });
-    }
+    await syncRound(deps);
   });
+}
+
+/**
+ * One sync cycle; the caller holds `exclusive`. Never throws: the outcome goes to the status store,
+ * and the round's result is returned (`undefined` without a connection or after an error).
+ */
+async function syncRound(deps: SyncServiceDeps): Promise<SyncResult | undefined> {
+  const status = useSyncStatus.getState();
+  const config = await loadSyncConfig(deps.database);
+  if (!config) {
+    status.set({
+      phase: 'off',
+      server: undefined,
+      via: undefined,
+      encrypted: false,
+      error: undefined,
+      pending: 0,
+      quarantined: 0,
+      failures: 0,
+      retryAt: undefined,
+      errorAt: undefined,
+      lastResult: undefined,
+      serverStats: undefined,
+    });
+    return undefined;
+  }
+  status.set({ phase: 'syncing', ...statusLabel(config) });
+  try {
+    const used = await adapterFor(config, deps);
+    const result = await runSync({
+      storage: deps.storage,
+      adapter: used.adapter,
+      key: used.key,
+      format: used.config.encFormat ?? 1,
+      onFormat2: () => markFormat2(deps.database, used.config),
+    });
+    // Older devices keep writing the retired tables: copy what the pull brought into the new ones.
+    if (result.applied > 0) await runAppMigrations(deps.database);
+    // …and they keep writing links into the ToDo's own field: those become link rows here – after the
+    // pull completed, so a removal made elsewhere is already on this device (first copy included).
+    await copyTodoLinksAfterSync(deps.database, result.applied > 0 || result.pushed > 0);
+    const at = now();
+    await deps.database.table('_meta').put({ key: LAST_SYNC_KEY, value: at });
+    status.set({
+      phase: 'idle',
+      lastSyncAt: at,
+      error: undefined,
+      errorAt: undefined,
+      retryAt: undefined,
+      failures: 0,
+      rejected: useSyncStatus.getState().rejected + result.rejected,
+      lastResult: {
+        pulled: result.pulled,
+        applied: result.applied,
+        pushed: result.pushed,
+        rejected: result.rejected,
+      },
+      pending: await deps.storage.pendingCount(),
+      quarantined: await deps.storage.quarantinedCount(),
+    });
+    return result;
+  } catch (e) {
+    const code = e instanceof SyncError ? e.code : 'unknown';
+    if (code === 'unknown') console.error('[sync] failed');
+    const at = now();
+    const failures = useSyncStatus.getState().failures + 1;
+    // A missing token heals only where the OS keystore answers; on a start without it, it cannot.
+    const retry = RETRYABLE.has(code) && (code !== 'token-missing' || tokenInKeystore());
+    // The counts are a nicety: a failing read (database closed meanwhile) must not leave the
+    // status at "syncing" with the error unreported.
+    const counts = await Promise.all([
+      deps.storage.pendingCount(),
+      deps.storage.quarantinedCount(),
+    ]).catch(() => undefined);
+    status.set({
+      phase: 'error',
+      error: code,
+      errorAt: at,
+      failures,
+      retryAt: retry ? at + backoffMs(failures) : undefined,
+      ...(counts ? { pending: counts[0], quarantined: counts[1] } : {}),
+    });
+    return undefined;
+  }
 }
 
 /** Loads persisted status after a reload so the UI is not blank until the first sync finishes. */
@@ -887,25 +938,31 @@ export async function disableLanHub(deps: SyncServiceDeps = defaultDeps()): Prom
 
 /**
  * "Schlüssel erneuern": the hub empties its store under a new key version; this PC imports the new
- * key and uploads everything again. Paired devices pair again (they never get the new key otherwise).
+ * key and uploads everything again, as `enc:v2:` (values bound to their stamps, op format 2). Paired
+ * devices pair again (they never get the new key otherwise) and switch to format 2 on their first
+ * pull, when they decrypt this PC's v2 ops.
  */
 export async function renewLanHubKey(deps: SyncServiceDeps = defaultDeps()): Promise<boolean> {
   const hub = deps.lanHub?.();
   if (!hub?.supported) return false;
-  const done = await exclusive(async () => {
+  return exclusive(async () => {
     const config = await loadSyncConfig(deps.database);
     if (config?.kind !== 'lanHub') return false;
+    let renewed: LanHubSyncConfig;
     try {
-      await adoptLanHubKey(deps, await hub.rotate());
+      renewed = await adoptLanHubKey(deps, await hub.rotate(), 2);
     } catch {
       return false;
     }
     await deps.storage.setEpoch(undefined);
     await deps.storage.setCursor(0);
+    const first = await syncRound(deps);
+    // Nothing went into the emptied store (or the round failed): no v2 op a paired device could
+    // switch on, and a device writing v1 then would meet a hub PC that refuses it. Format 2 then
+    // comes with the first v2 op of this key version instead (`onFormat2`), or the next renewal.
+    if (!first || first.pushed === 0) await dropFormat2(deps.database, renewed);
     return true;
   });
-  if (done) await syncNow(deps);
-  return done;
 }
 
 /* ------------------------------ device paired with a PC ------------------------------ */
@@ -1126,4 +1183,107 @@ export async function resetServer(
     return mapError(e);
   }
   return undefined;
+}
+
+/* ------------------------------ renewing the encryption ------------------------------ */
+
+/** The server can hold a `v: 3` vault and start a data set with it in one step. */
+const canRenew = (server: ServerInfo | undefined): boolean =>
+  Boolean(
+    server?.features.includes(ENC_V2_FEATURE) && server.features.includes(RESET_VAULT_FEATURE),
+  );
+
+/**
+ * Whether "Verschlüsselung erneuern" applies: an encrypted server connection still in op format 1,
+ * on a server that knows `enc-v2` and `reset-vault`, with a `v: 2` vault – or a `v: 3` vault this
+ * device's key opens (a renewal whose answer was lost or that stopped before the latch: the button
+ * then finishes it). Any failure: no.
+ */
+export async function encryptionRenewable(deps: SyncServiceDeps = defaultDeps()): Promise<boolean> {
+  const c = await connectedRemote(deps);
+  if (!c?.config.key || c.config.encFormat === 2) return false;
+  try {
+    if (!canRenew(await c.remote.info?.())) return false;
+    const { vault } = await c.remote.getVault();
+    if (vault?.v === 2) return true;
+    return vault?.v === 3 && (await verifyVaultCheck(c.config.key, vault.check));
+  } catch {
+    return false;
+  }
+}
+
+export type RenewEncryptionResult =
+  | 'ok'
+  /** Renewed; the upload did not get through yet and follows with the next rounds. */
+  | 'ok-upload-pending'
+  /** Not the shared server token (a device token may not wipe the server). */
+  | 'wrong-token'
+  | 'unsupported'
+  /** The round before the wipe failed or set changes aside: nothing was changed. */
+  | 'sync-failed'
+  /** This device's key does not open the server's vault: nothing was changed. */
+  | 'wrong-key'
+  /** Did not work; trying again is safe (a wipe that went through is finished then). */
+  | 'failed';
+
+/**
+ * "Verschlüsselung erneuern" (enc:v2, package A2): moves a `v: 2` vault (format 1) to `v: 3` (values
+ * bound to their stamps). In one `exclusive` section: a round first, so this device holds everything
+ * the server has (a failed round stops here; one that set pulled ops aside stops it once, best effort); then the server is wiped
+ * and the SAME vault (salt, KDF parameters, check) re-created as `v: 3` in one request (`reset-vault`:
+ * no push lands in between, so no `enc:v1:` op ever sits on the `v: 3` vault); then format 2 is
+ * latched and everything uploaded again as `enc:v2:`. The key stays the same, so the other devices
+ * keep their connection: the new epoch makes them upload their data again, and their first push
+ * (refused as v1) or pull (a v2 op) moves them to format 2. Older app versions stop with a server
+ * error until they are updated. Only the shared token may wipe the server; it is used once, not
+ * kept. A `v: 3` vault this key opens (another device renewed, or this one's answer was lost) only
+ * latches and uploads.
+ */
+export async function renewEncryption(
+  sharedToken: string,
+  deps: SyncServiceDeps = defaultDeps(),
+): Promise<RenewEncryptionResult> {
+  return exclusive(async (): Promise<RenewEncryptionResult> => {
+    const before = await syncRound(deps);
+    // Best effort: a round that set pulled ops aside stops the wipe once, so the user hears of it.
+    // The cursor has moved past them, so the next try goes ahead; their writers upload them again
+    // under the new epoch (they are on another device, this one cannot read them anyway).
+    const settled = before !== undefined && before.rejected === 0;
+    const config = await loadServerConfig(deps.database);
+    if (!config?.key) return 'failed';
+    // Switched already (in this round, or before): nothing to wipe.
+    if (config.encFormat === 2) return before ? 'ok' : 'ok-upload-pending';
+    const admin = deps.remote(config.url, sharedToken.trim());
+    try {
+      const server = await admin.info?.();
+      if (!canRenew(server)) return 'unsupported';
+      if (server?.role !== 'admin') return 'wrong-token';
+      const { vault } = await admin.getVault();
+      const kdf = vault && vaultParams(vault);
+      if (!vault || !kdf) return 'failed';
+      // The stored key must be this vault's: the same vault again keeps every device's key valid.
+      if (!(await verifyVaultCheck(config.key, vault.check))) return 'wrong-key';
+      if (vault.v !== 3) {
+        if (!settled) return 'sync-failed';
+        try {
+          await admin.reset(toVaultInfo(kdf, vault.check, 2));
+        } catch (e) {
+          // The wipe may have gone through with its answer lost: the vault tells.
+          const after = (await admin.getVault().catch(() => undefined))?.vault;
+          if (after?.v !== 3 || after.salt !== vault.salt || after.check !== vault.check) throw e;
+        }
+      }
+    } catch (e) {
+      const code = e instanceof SyncError ? e.code : undefined;
+      if (code === 'unauthorized' || code === 'revoked') return 'wrong-token';
+      // Unreachable already in the round before: say that, nothing was changed.
+      return settled ? 'failed' : 'sync-failed';
+    }
+    await saveSyncConfig(deps.database, { ...config, encFormat: 2 });
+    // A new data set: cursor 0 and a full upload, now as `enc:v2:`.
+    await deps.storage.setEpoch(undefined);
+    await deps.storage.setCursor(0);
+    useSyncStatus.getState().set({ failures: 0, retryAt: undefined, errorAt: undefined });
+    return (await syncRound(deps)) ? 'ok' : 'ok-upload-pending';
+  });
 }

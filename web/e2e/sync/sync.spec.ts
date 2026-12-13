@@ -599,3 +599,70 @@ test.describe('devices and conflicts', () => {
     await b.context.close();
   });
 });
+
+test.describe('renewing the encryption', () => {
+  test('a v: 2 vault becomes v: 3 with the same passphrase; the other device follows', async ({
+    browser,
+    request,
+  }) => {
+    const auth = { authorization: `Bearer ${TOKEN}` };
+    const passphrase = 'ein langer geheimer Satz';
+    const a = await newDevice(browser);
+    const b = await newDevice(browser);
+    await addTask(a.page, 'Vor dem Erneuern');
+    await connect(a.page, { encrypt: true, passphrase });
+    // Stand in for a vault made before enc:v2: the same vault again, as `v: 2`, on an empty server.
+    const { vault } = (await (
+      await request.get(`${SERVER}/v1/vault`, { headers: auth })
+    ).json()) as {
+      vault: Record<string, unknown>;
+    };
+    const old = await request.post(`${SERVER}/v1/reset`, {
+      headers: auth,
+      data: { confirm: 'RESET', vault: { ...vault, v: 2 } },
+    });
+    expect(old.ok()).toBe(true);
+    await a.page.getByRole('button', { name: 'Trennen', exact: true }).click();
+    await connect(a.page, { encrypt: true, passphrase });
+    await connect(b.page, { encrypt: true, passphrase });
+    await addTask(b.page, 'Von B');
+    await syncNow(b.page);
+    let ops = (await serverDump(request)).ops;
+    expect(ops.every((o) => String(o.value).startsWith('enc:v1:'))).toBe(true);
+
+    await openSettings(a.page);
+    const renew = a.page.getByTestId('sync-renew');
+    await renew.getByRole('button', { name: 'Verschlüsselung erneuern' }).click();
+    const dialog = a.page.getByRole('dialog', { name: 'Verschlüsselung erneuern?' });
+    await dialog.getByLabel('Server-Token').fill(TOKEN);
+    await dialog.getByRole('button', { name: 'Erneuern', exact: true }).click();
+    await expect(a.page.getByText('Verschlüsselung erneuert.')).toBeVisible();
+    await expect(renew).toBeHidden();
+    await expect(a.page.getByTestId('sync-status')).toContainText('Synchronisiert');
+
+    const now = (await (await request.get(`${SERVER}/v1/vault`, { headers: auth })).json()) as {
+      vault: Record<string, unknown>;
+    };
+    expect(now.vault).toEqual({ ...vault, v: 3 });
+    ops = (await serverDump(request)).ops;
+    expect(ops.length).toBeGreaterThan(3);
+    expect(ops.every((o) => String(o.value).startsWith('enc:v2:'))).toBe(true);
+    // a had pulled b's task before the server was emptied
+    await a.page.goto('/todos');
+    await expect(a.page.getByRole('checkbox', { name: 'Von B' })).toBeVisible();
+
+    // b keeps its connection: no passphrase, no reconnect
+    await addTask(b.page, 'Danach von B');
+    await syncNow(b.page);
+    await b.page.goto('/todos');
+    await expect(b.page.getByRole('checkbox', { name: 'Vor dem Erneuern' })).toBeVisible();
+    expect(
+      (await serverDump(request)).ops.every((o) => String(o.value).startsWith('enc:v2:')),
+    ).toBe(true);
+    await syncNow(a.page);
+    await a.page.goto('/todos');
+    await expect(a.page.getByRole('checkbox', { name: 'Danach von B' })).toBeVisible();
+    await a.context.close();
+    await b.context.close();
+  });
+});

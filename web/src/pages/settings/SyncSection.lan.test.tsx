@@ -18,6 +18,7 @@ vi.mock('@/core/sync/service', () => ({
 }));
 vi.mock('./SyncConflicts', () => ({ SyncConflicts: () => null }));
 vi.mock('./SyncDevices', () => ({ SyncDevices: () => null }));
+vi.mock('./SyncRenewEncryption', () => ({ SyncRenewEncryption: () => null }));
 // The home-network block's own main action (its real section needs the native hub).
 vi.mock('./LanHubSection', () => ({
   LanHubSection: () => <Button variant="primary">Gerät koppeln</Button>,

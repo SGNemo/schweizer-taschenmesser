@@ -308,6 +308,42 @@ describe('reset', () => {
     // Sequence numbers start over.
     expect((await push(app, [op('title', hlc(1), 'again')])).body.cursor).toBe(1);
   });
+
+  it('starts the new data set with the given vault (reset-vault), so v1 values never land', async () => {
+    await push(app, [op('title', hlc(1000), 'enc:v1:aaaa:bbbb')]);
+    const kdf = { alg: 'argon2id', m: 8, t: 1, p: 1 };
+    await app.inject({
+      method: 'PUT',
+      url: '/v1/vault',
+      headers: auth,
+      payload: { salt: 'c2FsdHNhbHRz', check: 'checkcheck', v: 2, kdf },
+    });
+    const info = await app.inject({ method: 'GET', url: '/v1/info', headers: auth });
+    expect(info.json().features).toContain('reset-vault');
+
+    const vault = { salt: 'c2FsdHNhbHRz', check: 'checkcheck', v: 3, kdf };
+    const res = await app.inject({
+      method: 'POST',
+      url: '/v1/reset',
+      headers: auth,
+      payload: { confirm: 'RESET', vault },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(store.vault()).toEqual(vault);
+    expect((await pull(app)).body.ops).toEqual([]);
+    expect((await push(app, [op('title', hlc(2000), 'enc:v1:aaaa:bbbb')])).status).toBe(409);
+    expect((await push(app, [op('title', hlc(2000), 'enc:v2:aaaa:bbbb')])).status).toBe(200);
+
+    // A v3 vault without KDF parameters is refused, and nothing is wiped.
+    const bad = await app.inject({
+      method: 'POST',
+      url: '/v1/reset',
+      headers: auth,
+      payload: { confirm: 'RESET', vault: { salt: 'c2FsdHNhbHRz', check: 'checkcheck', v: 3 } },
+    });
+    expect(bad.statusCode).toBe(400);
+    expect((await pull(app)).body.ops).toHaveLength(1);
+  });
 });
 
 describe('CORS', () => {

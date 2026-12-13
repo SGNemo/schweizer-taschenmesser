@@ -13,8 +13,9 @@ export interface EngineDeps {
    * Op format of the remote (`crypto.ts`): 1 (default) writes `enc:v1:` and reads both, 2 only v2.
    * Only a decrypted v2 op in a pull (which only a key holder can write) switches a run to format 2,
    * and only with `onFormat2` given (the service stores the latch, never to go back on this
-   * connection; server connections only): it pulls again from 0, then calls `onFormat2`. A push refused with `enc-v2-required` (unauthenticated: the server says so) does not
-   * switch; it only makes the run pull again from 0 once, to find such an op.
+   * connection, or on this data key version for the home network): it pulls again from 0, then
+   * calls `onFormat2`. A push refused with `enc-v2-required` (unauthenticated: the server says so)
+   * does not switch; it only makes the run pull again from 0 once, to find such an op.
    */
   format?: EncFormat;
   onFormat2?: () => Promise<void>;

@@ -93,6 +93,28 @@ export const sync: Strings['sync'] & SyncStrings = {
   deviceId: (id: string) => `Device ID: ${id}`,
   rotateToken: 'Renew this device’s token',
   rotated: 'Token renewed.',
+  renewTitle: 'Renew encryption',
+  renewIntro:
+    'Your server supports stronger encryption: each value is also bound to the time it was changed, so older values can’t be put back unnoticed. Your passphrase stays the same.',
+  renew: 'Renew encryption',
+  renewDialogTitle: 'Renew encryption?',
+  renewDialogText:
+    'The app syncs once, then empties the server and uploads everything again, newly encrypted – your data on this device stays. Your other devices stay connected and follow on their own once they have the current app version – older versions report a server error until then.',
+  renewToken: 'Server token',
+  renewTokenHint:
+    'The token from your sync server’s setup. Only it can empty the server; it isn’t stored.',
+  renewConfirm: 'Renew',
+  renewBusy: 'Renewing … this can take a while.',
+  renewDone: 'Encryption renewed.',
+  renewDoneLater: 'Encryption renewed. The upload continues once the server can be reached.',
+  renewFailed: {
+    'wrong-token': 'That isn’t the server token. Only the server token can empty the server.',
+    unsupported: 'This server can’t do this yet. Update the server.',
+    'sync-failed': 'Syncing first didn’t fully work. Nothing was changed – please try again later.',
+    'wrong-key':
+      'This device’s key doesn’t match the server. Nothing was changed – connect this device again.',
+    failed: 'That didn’t work. Please try again.',
+  } as Record<string, string>,
   conflictsTitle: 'Conflicts',
   conflictsIntro:
     'If two devices changed the same field at the same time, the newer change wins. The overwritten value is shown here and can be restored.',
@@ -130,7 +152,7 @@ export const sync: Strings['sync'] & SyncStrings = {
     clock: 'This device’s clock is more than an hour fast. Please check the date and time.',
     refused:
       'This device’s changes aren’t being accepted. Update Nemo on all devices, and your own sync server if you use one.',
-    decrypt: 'Decryption failed – is the passphrase right?',
+    decrypt: 'Decryption failed – is the passphrase right? If it is, connect this device again.',
     'no-key':
       'The data on the server is encrypted. Please disconnect and connect again with the passphrase.',
     unsupported: 'Not supported.',
