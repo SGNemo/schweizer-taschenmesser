@@ -7,7 +7,7 @@ import {
   nextOccurrence,
   occurrencesBetween,
 } from './expand';
-import { recurrenceSchema, type Recurrence } from './types';
+import { recurrenceInputSchema, recurrenceSchema, type Recurrence } from './types';
 
 const rule = (r: Partial<Recurrence> & Pick<Recurrence, 'freq'>): Recurrence =>
   recurrenceSchema.parse(r);
@@ -228,5 +228,75 @@ describe('recurrence: ICS rules skip days a month lacks (RFC 5545, X18)', () => 
   it('counts only occurrences that happen', () => {
     const ics = rule({ freq: 'yearly', skipMissingDays: true, count: 2 });
     expect([...iterateOccurrences(ics, '2024-02-29')]).toEqual(['2024-02-29', '2028-02-29']);
+  });
+});
+
+describe('recurrence: n-th weekday (bySetPos)', () => {
+  it('the last Friday of every month', () => {
+    const r = rule({ freq: 'monthly', byWeekday: [5], bySetPos: -1 });
+    expect(occurrencesBetween(r, '2026-12-25', '2026-12-01', '2027-02-28')).toEqual([
+      '2026-12-25',
+      '2027-01-29',
+      '2027-02-26',
+    ]);
+  });
+
+  it('the 2nd Tuesday, every 2 months, with a count', () => {
+    const r = rule({ freq: 'monthly', interval: 2, byWeekday: [2], bySetPos: 2, count: 3 });
+    expect([...iterateOccurrences(r, '2026-12-08')]).toEqual([
+      '2026-12-08',
+      '2027-02-09',
+      '2027-04-13',
+    ]);
+  });
+
+  it('skips a month without a 5th Tuesday', () => {
+    const r = rule({ freq: 'monthly', byWeekday: [2], bySetPos: 5 });
+    expect(occurrencesBetween(r, '2026-12-29', '2026-12-01', '2027-03-31')).toEqual([
+      '2026-12-29',
+      '2027-03-30',
+    ]);
+  });
+
+  it('the last weekday (Mon–Fri) of the month', () => {
+    const r = rule({ freq: 'monthly', byWeekday: [1, 2, 3, 4, 5], bySetPos: -1 });
+    expect(occurrencesBetween(r, '2027-01-29', '2027-01-01', '2027-03-31')).toEqual([
+      '2027-01-29',
+      '2027-02-26',
+      '2027-03-31',
+    ]);
+  });
+
+  it('yearly: the 4th Thursday of November and the last Monday of May (leap year)', () => {
+    const nov = rule({ freq: 'yearly', monthOfYear: 11, byWeekday: [4], bySetPos: 4 });
+    expect(occurrencesBetween(nov, '2026-11-26', '2026-01-01', '2027-12-31')).toEqual([
+      '2026-11-26',
+      '2027-11-25',
+    ]);
+    const may = rule({ freq: 'yearly', monthOfYear: 5, byWeekday: [1], bySetPos: -1 });
+    expect(nextOccurrence(may, '2027-05-31', '2027-05-31')).toBe('2028-05-29');
+  });
+
+  it('stops at until', () => {
+    const r = rule({ freq: 'monthly', byWeekday: [5], bySetPos: -1, until: '2027-01-31' });
+    expect([...iterateOccurrences(r, '2026-12-25')]).toEqual(['2026-12-25', '2027-01-29']);
+  });
+});
+
+describe('recurrence schema', () => {
+  it('bySetPos needs a weekday on a monthly or yearly rule without a month day', () => {
+    const ok = { freq: 'monthly', byWeekday: [5], bySetPos: -1 };
+    expect(recurrenceSchema.safeParse(ok).success).toBe(true);
+    expect(recurrenceSchema.safeParse({ freq: 'monthly', bySetPos: 1 }).success).toBe(false);
+    expect(recurrenceSchema.safeParse({ ...ok, freq: 'weekly' }).success).toBe(false);
+    expect(recurrenceSchema.safeParse({ ...ok, byMonthDay: 3 }).success).toBe(false);
+    expect(recurrenceSchema.safeParse({ ...ok, bySetPos: -2 }).success).toBe(false);
+    expect(recurrenceSchema.safeParse({ ...ok, bySetPos: 6 }).success).toBe(false);
+  });
+
+  it('the stored rule keeps keys a newer version wrote; input from outside drops them', () => {
+    const newer = { freq: 'monthly', interval: 1, byWeekday: [5], bySetPos: -1, byHour: [9] };
+    expect(recurrenceSchema.parse(newer)).toEqual(newer);
+    expect(recurrenceInputSchema.parse(newer)).not.toHaveProperty('byHour');
   });
 });

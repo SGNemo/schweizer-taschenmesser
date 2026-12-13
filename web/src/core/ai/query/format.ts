@@ -1,7 +1,7 @@
 import { formatTimestamp } from '@/core/i18n/format';
 import { formatMoney } from '@/core/money';
 import { describeRecurrence } from '@/core/recurrence/describe';
-import { recurrenceSchema } from '@/core/recurrence/types';
+import { recurrenceInputSchema } from '@/core/recurrence/types';
 import { formatDay } from '@/core/time/dates';
 import type { AiFieldType } from '@/core/modules/types';
 import { t } from '@/strings';
@@ -18,7 +18,7 @@ export function formatFieldValue(type: AiFieldType, value: unknown): string | un
   if (type === 'bool') return value ? t.ai.yes : t.ai.no;
   if (type === 'ts' && typeof value === 'number') return formatTimestamp(new Date(value).getTime());
   if (type === 'recurrence') {
-    const parsed = recurrenceSchema.safeParse(value);
+    const parsed = recurrenceInputSchema.safeParse(value);
     return parsed.success ? describeRecurrence(parsed.data) : undefined;
   }
   if (type.startsWith('enum:')) return enumLabel(String(value));

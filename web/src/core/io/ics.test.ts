@@ -180,11 +180,19 @@ describe('parseIcs', () => {
 
   it('imports unsupported rules as single events and reports them', () => {
     const { events, issues } = parseIcs(
-      wrap(ev('SUMMARY:Erster Montag', 'DTSTART:20261005T080000', 'RRULE:FREQ=MONTHLY;BYDAY=1MO')),
+      wrap(ev('SUMMARY:Montags', 'DTSTART:20261005T080000', 'RRULE:FREQ=MONTHLY;BYDAY=MO')),
     );
     expect(events).toHaveLength(1);
     expect(events[0]!.recurrence).toBeUndefined();
-    expect(issues).toEqual([{ code: 'rrule-unsupported', title: 'Erster Montag' }]);
+    expect(issues).toEqual([{ code: 'rrule-unsupported', title: 'Montags' }]);
+  });
+
+  it('imports the first Monday of the month as a series', () => {
+    const { events, issues } = parseIcs(
+      wrap(ev('SUMMARY:Erster Montag', 'DTSTART:20261005T080000', 'RRULE:FREQ=MONTHLY;BYDAY=1MO')),
+    );
+    expect(events[0]!.recurrence).toMatchObject({ byWeekday: [1], bySetPos: 1 });
+    expect(issues).toEqual([]);
   });
 
   it('skips cancelled events and broken dates', () => {
@@ -262,10 +270,44 @@ describe('parseIcs: limits', () => {
 describe('parseRrule / durationMinutes', () => {
   it('rejects rules the model cannot express', () => {
     expect(parseRrule('FREQ=HOURLY')).toBeUndefined();
-    expect(parseRrule('FREQ=MONTHLY;BYDAY=MO;BYSETPOS=1')).toBeUndefined();
+    expect(parseRrule('FREQ=MONTHLY;BYSETPOS=1')).toBeUndefined();
     expect(parseRrule('FREQ=MONTHLY;BYMONTHDAY=1,15')).toBeUndefined();
     expect(parseRrule('FREQ=DAILY;INTERVAL=0')).toBeUndefined();
     expect(parseRrule('nonsense')).toBeUndefined();
+  });
+
+  it('reads the n-th weekday of a month (BYDAY=-1FR, BYSETPOS)', () => {
+    expect(parseRrule('FREQ=MONTHLY;BYDAY=-1FR')).toEqual({
+      freq: 'monthly',
+      interval: 1,
+      byWeekday: [5],
+      bySetPos: -1,
+      skipMissingDays: true,
+    });
+    expect(parseRrule('FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1')).toMatchObject({
+      byWeekday: [1, 2, 3, 4, 5],
+      bySetPos: -1,
+    });
+    expect(parseRrule('FREQ=MONTHLY;BYDAY=MO;BYSETPOS=1')).toMatchObject({
+      byWeekday: [1],
+      bySetPos: 1,
+    });
+    expect(parseRrule('FREQ=YEARLY;BYMONTH=11;BYDAY=+4TH')).toMatchObject({
+      freq: 'yearly',
+      monthOfYear: 11,
+      byWeekday: [4],
+      bySetPos: 4,
+    });
+  });
+
+  it('rejects n-th weekday forms the model cannot express', () => {
+    expect(parseRrule('FREQ=YEARLY;BYDAY=20MO')).toBeUndefined(); // 20th Monday of the year
+    expect(parseRrule('FREQ=MONTHLY;BYDAY=1MO,-1FR')).toBeUndefined(); // mixed positions
+    expect(parseRrule('FREQ=WEEKLY;BYDAY=1MO')).toBeUndefined();
+    expect(parseRrule('FREQ=MONTHLY;BYDAY=-2FR')).toBeUndefined();
+    expect(parseRrule('FREQ=MONTHLY;BYDAY=2TU;BYSETPOS=1')).toBeUndefined();
+    expect(parseRrule('FREQ=MONTHLY;BYDAY=FR')).toBeUndefined(); // every Friday of the month
+    expect(parseRrule('FREQ=MONTHLY;BYDAY=FR;BYSETPOS=1;BYMONTHDAY=3')).toBeUndefined();
   });
 
   it('reads ISO durations', () => {

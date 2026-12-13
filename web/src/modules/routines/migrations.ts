@@ -9,4 +9,6 @@ export const migrations: ModuleManifest['migrations'] = {
   // 3: the optional reminder time and the planner switch; a routine without them behaves as before (no reminder,
   // offered to the planner). Nothing to rewrite.
   3: async () => {},
+  // 4: the repeat rule gained the optional `bySetPos` (n-th weekday) and keeps unknown keys. Nothing to rewrite.
+  4: async () => {},
 };

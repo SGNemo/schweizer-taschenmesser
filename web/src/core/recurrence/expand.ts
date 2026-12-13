@@ -20,6 +20,31 @@ function dayFor(rule: Recurrence, year: number, monthIndex: number, want: number
   return want <= getDaysInMonth(new Date(year, monthIndex, 1)) ? want : undefined;
 }
 
+/**
+ * The `bySetPos`-th day of the month whose ISO weekday is in `weekdays` (1-based, -1 = the last), or
+ * `undefined` when the month has no such day (a 5th Tuesday).
+ */
+export function nthWeekdayOfMonth(
+  year: number,
+  monthIndex: number,
+  weekdays: readonly number[],
+  pos: number,
+): number | undefined {
+  const dim = getDaysInMonth(new Date(year, monthIndex, 1));
+  const days: number[] = [];
+  for (let d = 1; d <= dim; d++) {
+    if (weekdays.includes(getISODay(new Date(year, monthIndex, d)))) days.push(d);
+  }
+  return pos < 0 ? days[days.length + pos] : days[pos - 1];
+}
+
+/** The day of the month the rule picks, or `undefined` when this month has none. */
+function monthDay(rule: Recurrence, start: Date, year: number, monthIndex: number) {
+  if (rule.bySetPos !== undefined && rule.byWeekday?.length)
+    return nthWeekdayOfMonth(year, monthIndex, rule.byWeekday, rule.bySetPos);
+  return dayFor(rule, year, monthIndex, rule.byMonthDay ?? start.getDate());
+}
+
 /** Candidate dates in strictly increasing order; may include dates before `start`. */
 function* candidates(rule: Recurrence, start: Date): Generator<Date> {
   const interval = rule.interval ?? 1;
@@ -42,7 +67,7 @@ function* candidates(rule: Recurrence, start: Date): Generator<Date> {
         const total = start.getMonth() + k * interval;
         const year = start.getFullYear() + Math.floor(total / 12);
         const month = total % 12;
-        const day = dayFor(rule, year, month, rule.byMonthDay ?? start.getDate());
+        const day = monthDay(rule, start, year, month);
         if (day !== undefined) yield new Date(year, month, day);
       }
       return;
@@ -50,7 +75,7 @@ function* candidates(rule: Recurrence, start: Date): Generator<Date> {
       for (let k = 0; k < MAX_ITERATIONS; k++) {
         const year = start.getFullYear() + k * interval;
         const month = (rule.monthOfYear ?? start.getMonth() + 1) - 1;
-        const day = dayFor(rule, year, month, rule.byMonthDay ?? start.getDate());
+        const day = monthDay(rule, start, year, month);
         if (day !== undefined) yield new Date(year, month, day);
       }
       return;

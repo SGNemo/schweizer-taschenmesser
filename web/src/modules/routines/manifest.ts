@@ -24,7 +24,7 @@ const manifest: ModuleManifest = {
     tabs: true,
     signature: 'cycle',
   },
-  version: 3,
+  version: 4,
   get description() {
     return t.routines.meta.description;
   },

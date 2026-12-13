@@ -7,7 +7,7 @@
  * as an issue and the event is still imported as far as possible.
  */
 import { addDaysStr, daysBetween, pad2, toDateString } from '@/core/time/dates';
-import { recurrenceSchema, type Recurrence } from '@/core/recurrence/types';
+import { recurrenceInputSchema, type Recurrence } from '@/core/recurrence/types';
 
 export interface IcsEvent {
   uid?: string;
@@ -238,6 +238,25 @@ const FREQ: Record<string, Recurrence['freq']> = {
   YEARLY: 'yearly',
 };
 
+/**
+ * BYDAY as ISO weekdays. A position ("2TU", "-1FR") is allowed only as one shared by every day of the list;
+ * `undefined` when the value is malformed or mixes positions.
+ */
+function parseByDay(value: string): { days: number[]; pos?: number } | undefined {
+  const days = new Set<number>();
+  const positions = new Set<number | undefined>();
+  for (const part of value.split(',')) {
+    const m = /^([+-]?\d{1,2})?([A-Z]{2})$/.exec(part.trim().toUpperCase());
+    const day = m ? WEEKDAYS[m[2]!] : undefined;
+    if (!m || day === undefined) return undefined;
+    days.add(day);
+    positions.add(m[1] === undefined ? undefined : Number(m[1]));
+  }
+  if (positions.size !== 1) return undefined;
+  const [pos] = positions;
+  return { days: [...days].sort((a, b) => a - b), ...(pos === undefined ? {} : { pos }) };
+}
+
 /** Maps the RRULE forms our recurrence model knows; `undefined` = cannot be represented. */
 export function parseRrule(value: string): Recurrence | undefined {
   const rule: Record<string, string> = {};
@@ -247,15 +266,7 @@ export function parseRrule(value: string): Recurrence | undefined {
   }
   const freq = FREQ[rule.FREQ ?? ''];
   if (!freq) return undefined;
-  const unsupported = [
-    'BYSETPOS',
-    'BYWEEKNO',
-    'BYYEARDAY',
-    'BYHOUR',
-    'BYMINUTE',
-    'BYSECOND',
-    'RSCALE',
-  ];
+  const unsupported = ['BYWEEKNO', 'BYYEARDAY', 'BYHOUR', 'BYMINUTE', 'BYSECOND', 'RSCALE'];
   if (unsupported.some((k) => k in rule)) return undefined;
 
   const out: Record<string, unknown> = {
@@ -263,11 +274,20 @@ export function parseRrule(value: string): Recurrence | undefined {
     interval: rule.INTERVAL ? Number(rule.INTERVAL) : 1,
   };
   if (rule.BYDAY) {
-    const days = rule.BYDAY.split(',').map((d) => WEEKDAYS[d.trim().toUpperCase()]);
-    if (days.some((d) => d === undefined)) return undefined; // "1MO", "-1FR" …
-    if (freq !== 'weekly') return undefined;
-    out.byWeekday = [...new Set(days as number[])].sort();
-  }
+    const byDay = parseByDay(rule.BYDAY);
+    if (!byDay) return undefined;
+    const monthly = freq === 'monthly' || freq === 'yearly';
+    if (byDay.pos !== undefined) {
+      // "2TU", "-1FR": the n-th weekday of the month; with BYSETPOS as well it cannot be represented.
+      if (!monthly || rule.BYSETPOS) return undefined;
+      out.bySetPos = byDay.pos;
+    } else if (rule.BYSETPOS) {
+      // "BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1": one position among the listed weekdays.
+      if (!monthly || !/^-?\d+$/.test(rule.BYSETPOS)) return undefined;
+      out.bySetPos = Number(rule.BYSETPOS);
+    } else if (freq !== 'weekly') return undefined;
+    out.byWeekday = byDay.days;
+  } else if (rule.BYSETPOS) return undefined;
   if (rule.BYMONTHDAY) {
     const days = rule.BYMONTHDAY.split(',');
     if (days.length !== 1 || freq !== 'monthly') return undefined;
@@ -277,6 +297,9 @@ export function parseRrule(value: string): Recurrence | undefined {
     if (rule.BYMONTH.includes(',') || freq !== 'yearly') return undefined;
     out.monthOfYear = Number(rule.BYMONTH);
   }
+  // A yearly "2TU" without a month counts Tuesdays of the whole year; the model counts within one month.
+  if (freq === 'yearly' && out.bySetPos !== undefined && out.monthOfYear === undefined)
+    return undefined;
   if (rule.COUNT) out.count = Number(rule.COUNT);
   // RFC 5545: a month day the month lacks (Feb 29, the 31st) is skipped, not moved (X18).
   if (freq === 'monthly' || freq === 'yearly') out.skipMissingDays = true;
@@ -285,18 +308,20 @@ export function parseRrule(value: string): Recurrence | undefined {
     if (!until) return undefined;
     out.until = until.date;
   }
-  const parsed = recurrenceSchema.safeParse(out);
+  const parsed = recurrenceInputSchema.safeParse(out);
   return parsed.success ? parsed.data : undefined;
 }
 
 /**
  * The rule for a start that moved from day `from` (its own zone) to `to` (local wall clock): BYDAY
  * and BYMONTHDAY move by the same days. `undefined` when the moved rule cannot be expressed (the
- * 31st one day later, a month day past the 28th).
+ * 31st one day later, a month day past the 28th, an n-th weekday).
  */
 function shiftRule(rec: Recurrence, from: string, to: string): Recurrence | undefined {
   const days = daysBetween(from, to);
   if (days === 0) return rec;
+  // The last Friday one day later is not the last Saturday (the month may end in between).
+  if (rec.bySetPos !== undefined) return undefined;
   const out: Recurrence = { ...rec };
   if (out.byWeekday)
     out.byWeekday = [

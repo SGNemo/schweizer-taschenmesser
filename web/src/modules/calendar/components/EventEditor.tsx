@@ -327,7 +327,12 @@ function Form({
       />
       {reminder ? (
         <>
-          <RecurrenceEditor value={recurrence} onChange={setRecurrence} startDate={startDate} />
+          <RecurrenceEditor
+            value={recurrence}
+            onChange={setRecurrence}
+            startDate={startDate}
+            nthWeekday
+          />
           <SelectField
             label={tCalendar.notify.label}
             value={notifyChoice}
@@ -408,7 +413,12 @@ function Form({
           </SelectField>
         ) : null}
         {reminder ? null : (
-          <RecurrenceEditor value={recurrence} onChange={setRecurrence} startDate={startDate} />
+          <RecurrenceEditor
+            value={recurrence}
+            onChange={setRecurrence}
+            startDate={startDate}
+            nthWeekday
+          />
         )}
         <PersonField value={personId} onChange={setPersonId} />
         {reminder ? null : !allDay && startTime ? (

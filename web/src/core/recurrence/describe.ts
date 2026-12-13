@@ -4,6 +4,14 @@ import type { Recurrence } from './types';
 
 export const weekdayShort = (iso: number): string => t.recurrence.weekdaysShort[iso - 1] ?? '';
 export const monthName = (m: number): string => t.recurrence.months[m - 1] ?? '';
+export const weekdayLong = (iso: number): string => t.recurrence.weekdaysLong[iso - 1] ?? '';
+
+/** The weekdays of an n-th-weekday rule as words ("Freitag", "Montag, Dienstag"). */
+const weekdayWords = (days: readonly number[]): string =>
+  [...days]
+    .sort((a, b) => a - b)
+    .map(weekdayLong)
+    .join(', ');
 
 /** Human-readable description in the UI language, e.g. "Jeden 1. des Monats". */
 export function describeRecurrence(rule: Recurrence | undefined): string {
@@ -21,14 +29,22 @@ export function describeRecurrence(rule: Recurrence | undefined): string {
       break;
     }
     case 'monthly': {
-      if (rule.byMonthDay === -1) base = d.monthlyOnLastDay(n);
+      if (rule.bySetPos !== undefined && rule.byWeekday?.length)
+        base = d.monthlyOnNth(rule.bySetPos, weekdayWords(rule.byWeekday), n);
+      else if (rule.byMonthDay === -1) base = d.monthlyOnLastDay(n);
       else if (rule.byMonthDay) base = d.monthlyOnDay(rule.byMonthDay, n);
       else base = d.monthly(n);
       break;
     }
     case 'yearly': {
       let when = '';
-      if (rule.byMonthDay && rule.monthOfYear) {
+      if (rule.bySetPos !== undefined && rule.byWeekday?.length && rule.monthOfYear) {
+        when = d.yearlyOnNth(
+          rule.bySetPos,
+          weekdayWords(rule.byWeekday),
+          monthName(rule.monthOfYear),
+        );
+      } else if (rule.byMonthDay && rule.monthOfYear) {
         const month = monthName(rule.monthOfYear);
         when =
           rule.byMonthDay === -1
