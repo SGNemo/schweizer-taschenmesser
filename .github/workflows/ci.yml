@@ -835,6 +835,10 @@ jobs:
       - name: Payment notes plugin rules (Kotlin, JVM)
         working-directory: web/src-tauri/plugins/payment-notes/android/rules-test
         run: gradle test --no-daemon
+      # The clip-clear plugin's rule for when its alarm may clear the clipboard (on time only, Nemo's clip only).
+      - name: Clipboard clear plugin rules (Kotlin, JVM)
+        working-directory: web/src-tauri/plugins/clip-clear/android/rules-test
+        run: gradle test --no-daemon
       # Windows-only code (named pipe, registry; the snip overlay) of these crates compiles without a Windows box.
       - run: rustup target add x86_64-pc-windows-msvc && cargo check --locked -p taschenmesser-vault-bridge --target x86_64-pc-windows-msvc -p taschenmesser-screen-snip
 

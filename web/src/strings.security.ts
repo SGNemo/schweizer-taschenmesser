@@ -73,7 +73,7 @@ export const tSecurity = defineBundle(
     },
     clipboard: {
       label: 'Kopiertes aus der Zwischenablage löschen',
-      help: 'So lange bleibt ein kopiertes Passwort oder ein Code in der Zwischenablage. Hast du inzwischen etwas anderes kopiert, bleibt das unberührt.',
+      help: 'So lange bleibt ein kopiertes Passwort oder ein Code in der Zwischenablage. Hast du inzwischen etwas anderes kopiert, bleibt das unberührt – nur unter Android kann es zu dieser Zeit mitgelöscht werden, wenn Nemo im Hintergrund ist.',
       s10: 'Nach 10 Sekunden',
       s30: 'Nach 30 Sekunden',
       s60: 'Nach 1 Minute',
@@ -151,7 +151,7 @@ export const tSecurity = defineBundle(
       },
       clipboard: {
         label: 'Clear copied items from the clipboard',
-        help: 'How long a copied password or code stays on the clipboard. If you copied something else meanwhile, that stays untouched.',
+        help: 'How long a copied password or code stays on the clipboard. If you copied something else meanwhile, that stays untouched – only on Android can it be cleared along with it at that time while Nemo is in the background.',
         s10: 'After 10 seconds',
         s30: 'After 30 seconds',
         s60: 'After 1 minute',

@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Exact clear time for a copied secret; without it the alarm falls back to a 10-minute window. -->
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Exact clear time for a copied secret, granted without a prompt: USE_EXACT_ALARM at install on
+         Android 13+, SCHEDULE_EXACT_ALARM by default on Android 12. -->
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
     <application>
         <receiver

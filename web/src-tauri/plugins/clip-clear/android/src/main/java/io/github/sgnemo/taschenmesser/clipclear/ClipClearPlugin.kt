@@ -16,10 +16,11 @@ import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.Plugin
 
-/** A clear that comes later than this after its due time does nothing: by then the clip may be the user's own. */
-private const val LATE_MS = 2 * 60 * 1000L
-
-/** Without the exact-alarm permission the system may move the alarm within this window (its minimum on Android 12+). */
+/**
+ * Only if exact alarms are refused after all (the manifest asks for `USE_EXACT_ALARM`, granted at install
+ * on Android 13+, and `SCHEDULE_EXACT_ALARM` on 12): the system's minimum window on Android 12+. A clear
+ * that lands more than [ClearRules.LATE_MS] late still does nothing.
+ */
 private const val WINDOW_MS = 10 * 60 * 1000L
 
 private const val EXTRA_DUE = "due"
@@ -42,6 +43,12 @@ class ClipClearPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun schedule(invoke: Invoke) {
         val args = invoke.parseArgs(ScheduleArgs::class.java)
+        // Below Android 8 a clip has no timestamp and stays readable in the background: the receiver
+        // could never tell Nemo's clip from the user's, so it would never clear. Set nothing.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            invoke.resolve()
+            return
+        }
         val context = activity.applicationContext
         // Called right after the copy, while Nemo has the focus: the clip's description is readable.
         ownStamp = clipStamp(context)
@@ -64,13 +71,22 @@ class ClipClearPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun cancel(invoke: Invoke) {
         val context = activity.applicationContext
-        context.getSystemService(AlarmManager::class.java).cancel(pendingIntent(context, 0))
+        val intent = Intent(context, ClipClearReceiver::class.java)
+        PendingIntent.getBroadcast(
+            context,
+            0,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE,
+        )?.let {
+            context.getSystemService(AlarmManager::class.java).cancel(it)
+            it.cancel()
+        }
         ownStamp = 0
         invoke.resolve()
     }
 
     companion object {
-        /** When the copied secret landed on the clipboard (memory only; 0 = unknown). */
+        /** When the copied secret landed on the clipboard (memory only: 0 after the process was ended). */
         @Volatile
         internal var ownStamp = 0L
 
@@ -96,27 +112,18 @@ class ClipClearPlugin(private val activity: Activity) : Plugin(activity) {
     }
 }
 
-/**
- * Clears the clipboard when the alarm goes off – only on time, and never a clip that is visibly
- * someone else's:
- *  - more than [LATE_MS] after the due time: nothing (the user may have copied their own text);
- *  - Nemo in front (the clip's description is readable): only if it is still the clip Nemo
- *    copied (same timestamp); the web app's own timer runs there anyway;
- *  - Nemo in the background (description unreadable): clear. Writing the clipboard needs no
- *    focus on Android, reading it does.
- */
+/** Clears the clipboard when the alarm goes off, by [ClearRules]. Nothing is logged. */
 class ClipClearReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val due = intent.getLongExtra(EXTRA_DUE, 0)
         val own = ClipClearPlugin.ownStamp
         ClipClearPlugin.ownStamp = 0
-        if (due <= 0 || SystemClock.elapsedRealtime() - due > LATE_MS) return
         try {
             val clipboard = context.getSystemService(ClipboardManager::class.java)
-            if (clipboard.primaryClipDescription != null) {
-                val stamp = ClipClearPlugin.clipStamp(context)
-                if (own == 0L || stamp != own) return
-            }
+            val description = clipboard.primaryClipDescription
+            val stamp = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) description?.timestamp ?: 0 else 0
+            val now = SystemClock.elapsedRealtime()
+            if (!ClearRules.shouldClear(now, due, description != null, own, stamp)) return
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 clipboard.clearPrimaryClip()
             } else {

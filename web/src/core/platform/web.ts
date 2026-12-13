@@ -78,6 +78,8 @@ export interface SensitiveClipboard {
    * last secret copy (`marked`: the source's `EXTRA_IS_SENSITIVE`; Android 13+ clears the clipboard after an hour).
    */
   isOwnSensitive(text: string, marked: boolean): boolean;
+  /** Nemo itself put plain text on the clipboard: the secret is gone, nothing is left to clear. */
+  overwritten(): void;
 }
 
 /** When Nemo last copied a secret – the time only, never the text or a hash of it (device-local). */
@@ -136,7 +138,10 @@ export function sensitiveClipboard(
     const b = io.backstop;
     if (b) backstop = backstop.then(() => call(b)).catch(() => undefined);
   };
-  const dropBackstop = () => toBackstop((b) => b.cancel());
+  // only while no newer copy took over (its own alarm must stay)
+  const dropBackstop = () => {
+    if (pending === undefined) toBackstop((b) => b.cancel());
+  };
   const watch = (events: readonly ('pagehide' | 'focus')[]) => {
     if (!hasWindow) return;
     for (const type of ['pagehide', 'focus'] as const) window.removeEventListener(type, wipeNow);
@@ -161,8 +166,10 @@ export function sensitiveClipboard(
       // cannot tell (a refused read, or a shell that reports it as empty) and past the due time: leave it alone
       if (!blind && current !== text) {
         // something else readable is on it: ours is gone, the mark goes too
-        if (opts.mark && typeof current === 'string') writeSecretMark(null);
-        dropBackstop();
+        if (typeof current === 'string') {
+          if (opts.mark) writeSecretMark(null);
+          dropBackstop();
+        }
         return;
       }
       if (current === UNKNOWN || current === undefined || current === text) await io.clear();
@@ -193,6 +200,16 @@ export function sensitiveClipboard(
       watch(['pagehide']);
     },
     clearSensitive: clearIfUnchanged,
+    overwritten() {
+      if (pending === undefined) return;
+      clearTimeout(timer);
+      timer = undefined;
+      pending = undefined;
+      blindUntil = Infinity;
+      watch([]);
+      if (opts.mark) writeSecretMark(null);
+      dropBackstop();
+    },
     isOwnSensitive(text, marked) {
       if (pending !== undefined) return pending === text;
       const at = opts.mark ? readSecretMark() : null;
@@ -210,8 +227,15 @@ export function clipboardService(
   sensitive: SensitiveClipboard,
   readRaw?: () => Promise<{ text: string; sensitive: boolean } | null>,
 ): PlatformService['clipboard'] {
-  const { isOwnSensitive, writeSensitive, clearSensitive } = sensitive;
-  const base: PlatformService['clipboard'] = { writeText, writeSensitive, clearSensitive };
+  const { isOwnSensitive, writeSensitive, clearSensitive, overwritten } = sensitive;
+  const base: PlatformService['clipboard'] = {
+    async writeText(text) {
+      await writeText(text);
+      overwritten();
+    },
+    writeSensitive,
+    clearSensitive,
+  };
   if (!readRaw) return base;
   return {
     ...base,

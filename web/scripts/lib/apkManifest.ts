@@ -75,7 +75,10 @@ export const APK_ALLOW_LIST: ManifestAllowList = {
     'android.permission.POST_NOTIFICATIONS', // reminders
     'android.permission.USE_BIOMETRIC', // plugins/secure-store: biometric unlock
     'android.permission.USE_FINGERPRINT', // androidx.biometric, for Android versions before 9
-    // plugins/clip-clear: clear a copied password on time while Nemo is in the background (falls back to a 10-min window)
+    // plugins/clip-clear: clear a copied password on time while Nemo is in the background (Sven's call, 2026-12-13).
+    // Both are granted without a prompt: USE_EXACT_ALARM at install on Android 13+ (an alarm/reminder app, sideloaded),
+    // SCHEDULE_EXACT_ALARM by default on Android 12 (declared with maxSdkVersion 32).
+    'android.permission.USE_EXACT_ALARM',
     'android.permission.SCHEDULE_EXACT_ALARM',
     // androidx.core: signature-level permission of the app itself for its non-exported receivers
     'io.github.sgnemo.taschenmesser.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION',

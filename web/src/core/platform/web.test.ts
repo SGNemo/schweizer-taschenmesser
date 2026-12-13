@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getPlatform, initPlatform, setPlatform } from './index';
-import { browserDownload, createWebPlatform, onPageHidden, sensitiveClipboard } from './web';
+import {
+  browserDownload,
+  clipboardService,
+  createWebPlatform,
+  onPageHidden,
+  sensitiveClipboard,
+} from './web';
 
 afterEach(() => {
   setPlatform(undefined);
@@ -371,6 +377,55 @@ describe('sensitive clipboard', () => {
         write: async () => Promise.reject(new Error('refused')),
       });
       await expect(refusing.writeSensitive('other', 30_000)).rejects.toThrow('refused');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(calls).toEqual(['schedule 30000']);
+    });
+
+    it('drops it when Nemo itself copies plain text over the secret', async () => {
+      vi.useFakeTimers();
+      const { state, io, calls, backstop } = withBackstop();
+      const clip = clipboardService(io.write, sensitiveClipboard({ ...io, backstop }));
+      await clip.writeSensitive('secret', 30_000);
+      await clip.writeText('IBAN');
+      await vi.advanceTimersByTimeAsync(31_000);
+      expect(state.text).toBe('IBAN');
+      expect(state.cleared).toBe(0);
+      expect(calls).toEqual(['schedule 30000', 'cancel']);
+    });
+
+    it('a newer copy during a slow read keeps its own alarm', async () => {
+      vi.useFakeTimers();
+      const { state, io, calls, backstop } = withBackstop();
+      let release = (): void => undefined;
+      const clip = sensitiveClipboard({
+        ...io,
+        backstop,
+        read: () => new Promise<string>((resolve) => (release = () => resolve(state.text))),
+      });
+      await clip.writeSensitive('one', 30_000);
+      const clearing = clip.clearSensitive();
+      await clip.writeSensitive('two', 30_000);
+      release();
+      await clearing;
+      await vi.advanceTimersByTimeAsync(0);
+      expect(calls).toEqual(['schedule 30000', 'schedule 30000']);
+    });
+
+    it('keeps it when a late retry cannot read the clipboard', async () => {
+      vi.useFakeTimers();
+      const { io, calls, backstop } = withBackstop();
+      let refuse = true;
+      const clip = sensitiveClipboard({
+        ...io,
+        backstop,
+        read: async () => undefined,
+        clear: async () => (refuse ? Promise.reject(new Error('refused')) : io.clear()),
+      });
+      await clip.writeSensitive('secret', 30_000);
+      await clip.clearSensitive(); // refused: retried on focus
+      refuse = false;
+      vi.setSystemTime(Date.now() + 60_000);
+      window.dispatchEvent(new Event('focus'));
       await vi.advanceTimersByTimeAsync(0);
       expect(calls).toEqual(['schedule 30000']);
     });
