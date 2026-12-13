@@ -548,10 +548,13 @@ export function startSync(deps: SyncServiceDeps = defaultDeps()): () => void {
   document.addEventListener('visibilitychange', onVisible);
   const stopWifi = watchWifi(deps, () => stopped, tick);
 
-  // Local writes queue records in the outbox; sync soon after they settle.
-  const sub = liveQuery(() => deps.storage.pendingCount()).subscribe({
-    next(pending) {
-      useSyncStatus.getState().set({ pending });
+  // Local writes queue records in the outbox; sync soon after they settle. The set-aside count is
+  // read alongside, so editing a set-aside record moves it between the two counts at once.
+  const sub = liveQuery(() =>
+    Promise.all([deps.storage.pendingCount(), deps.storage.quarantinedCount()]),
+  ).subscribe({
+    next([pending, quarantined]) {
+      useSyncStatus.getState().set({ pending, quarantined });
       if (pending > 0 && useSyncStatus.getState().phase !== 'off') {
         clearTimeout(debounce);
         debounce = setTimeout(() => tick(), DEBOUNCE_MS);

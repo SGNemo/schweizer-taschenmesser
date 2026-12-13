@@ -38,7 +38,9 @@ import { LanHubSection } from './LanHubSection';
 beforeEach(() => {
   fake.parts = createFakeLanHubParts();
   fake.client = undefined;
-  useSyncStatus.getState().set({ phase: 'off', via: undefined, encrypted: false, pending: 0 });
+  useSyncStatus
+    .getState()
+    .set({ phase: 'off', via: undefined, encrypted: false, pending: 0, quarantined: 0 });
 });
 
 const flush = () => act(async () => new Promise((r) => setTimeout(r, 0)));
@@ -78,6 +80,21 @@ describe('LanHubSection (desktop)', () => {
     render(<LanHubSection />);
     await flush();
     expect(screen.getByTestId('lan-hub-state').textContent).toBe('Windows blockiert den Abgleich.');
+  });
+
+  it('entries set aside are one calm line on the running hub, none without them', async () => {
+    useSyncStatus.getState().set({ phase: 'idle', via: 'lanHub', encrypted: true });
+    await fake.parts.hub.start();
+    const { unmount } = render(<LanHubSection />);
+    await flush();
+    expect(screen.queryByTestId('sync-quarantined')).toBeNull();
+    unmount();
+    useSyncStatus.getState().set({ quarantined: 2 });
+    render(<LanHubSection />);
+    await flush();
+    const line = screen.getByTestId('sync-quarantined');
+    expect(line.textContent).toMatch(/^2 Einträge bleiben vorerst nur auf diesem Gerät/);
+    expect(line.getAttribute('role')).toBeNull(); // no alert: nothing is broken
   });
 
   it('a public network shows the way out instead of a missing QR, and the QR follows by itself', async () => {

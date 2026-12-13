@@ -43,7 +43,9 @@ export async function copySecret(what: string, value: string): Promise<void> {
   }
   // locked while the copy was on its way: the lock's wipe ran before it landed, so wipe now
   if (!isUnlocked()) {
-    await clipboard.clearSensitive().catch(() => undefined);
+    // …unless that lock happened in the background, which leaves the clipboard to its timer (`lockVault`)
+    if (document.visibilityState !== 'hidden')
+      await clipboard.clearSensitive().catch(() => undefined);
     return;
   }
   useUiStore.getState().toast(texts.copied(what, ms / 1000));
