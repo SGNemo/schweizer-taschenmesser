@@ -69,11 +69,11 @@ describe('snoozed notifications', () => {
     const rowId = await snoozeRowId(e.id);
     expect(rowId).toMatch(/^[0-9a-f]{32}$/);
     expect((await db.table(SNOOZES_TABLE).get(rowId)).ref).toBe(e.id);
-    expect(await getSnoozed()).toHaveLength(1);
+    expect(await getSnoozed(at(10))).toHaveLength(1);
     await snoozeNotification({ key: 'event:1:x', title: 'Paket' }, '1h', at(10)); // same again: one entry
-    expect(await getSnoozed()).toHaveLength(1);
+    expect(await getSnoozed(at(10))).toHaveLength(1);
     await removeSnoozed(`snooze:${e.id}`);
-    expect(await getSnoozed()).toEqual([]);
+    expect(await getSnoozed(at(10))).toEqual([]);
   });
 
   it('drops entries that are more than a day old when something new is added', async () => {

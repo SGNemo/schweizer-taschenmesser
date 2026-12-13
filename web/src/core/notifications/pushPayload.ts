@@ -77,13 +77,16 @@ export function asPayload(value: unknown): PushPayload | undefined {
  * How a pushed notification appears. While a window of the app is visible, its own scheduler shows the
  * reminder (in-app card, or its own popup with the same tag), so the push adds nothing: Chromium lets
  * it pass without a notification (`skip`); WebKit and Firefox count a push without one against the
- * subscription and may end it, so there it comes quietly under the same tag (`quiet`, replaces, no
- * sound). Otherwise it is a normal popup (`show`).
+ * subscription and may end it, so there it is shown silently under the same tag and closed again at
+ * once unless the app's own popup holds that tag (`quiet`). Otherwise it is a normal popup (`show`).
  */
 export function pushPresentation(
-  windows: readonly { visibilityState: DocumentVisibilityState }[],
+  windows: readonly { visibilityState: DocumentVisibilityState; url: string }[],
   chromium: boolean,
 ): 'show' | 'quiet' | 'skip' {
-  if (!windows.some((w) => w.visibilityState === 'visible')) return 'show';
+  // A detached tool window (`/tool/<id>`, TOOL_WINDOW_PREFIX in core/tools/window.ts, not imported:
+  // it reaches the platform layer) runs no scheduler: it does not count as the open app.
+  const app = windows.filter((w) => !new URL(w.url).pathname.startsWith('/tool/'));
+  if (!app.some((w) => w.visibilityState === 'visible')) return 'show';
   return chromium ? 'skip' : 'quiet';
 }

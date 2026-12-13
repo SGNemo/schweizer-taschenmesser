@@ -39,7 +39,7 @@ export async function collectDue(
   const wide = { from: range.from - back, to: range.to };
   const [fromModules, snoozed, focus, rules] = await Promise.all([
     collectNotifications(wide, manifestsForChannel(manifests, settings.notifyChannels, channel)),
-    getSnoozed().catch(() => []),
+    getSnoozed(range.from).catch(() => []),
     focusEndDue().catch(() => []),
     automationDue(wide).catch(() => []),
   ]);

@@ -147,7 +147,7 @@ const legacyList = async (): Promise<SnoozeEntry[]> =>
 export async function getSnoozed(at: number = now()): Promise<SnoozeEntry[]> {
   const rows = await repo().table.toArray();
   const known = new Set(rows.map((r) => r.id));
-  const live = rows.filter((r) => r.deletedAt === null).map(toEntry);
+  const live = rows.filter((r) => r.deletedAt === null && current(r, at)).map(toEntry);
   const legacy: SnoozeEntry[] = [];
   for (const e of await legacyList())
     if (current(e, at) && !known.has(await snoozeRowId(e.id))) legacy.push(e);
@@ -158,7 +158,9 @@ export async function getSnoozed(at: number = now()): Promise<SnoozeEntry[]> {
 const changeLegacy = (at: number, fn: (all: SnoozeEntry[]) => SnoozeEntry[]): Promise<void> =>
   updateSettings(REMINDERS_SCOPE, (values) => {
     const parsed = legacySchema.safeParse({ snoozed: [], ...values });
-    const all = parsed.success ? parsed.data.snoozed : [];
+    // An array this app cannot read is left alone for the older app that wrote it.
+    if (!parsed.success) return undefined;
+    const all = parsed.data.snoozed;
     const next = fn(all.filter((e) => current(e, at))).slice(-MAX_ENTRIES);
     const same = next.length === all.length && next.every((e, i) => e === all[i]);
     return same ? undefined : { snoozed: next };

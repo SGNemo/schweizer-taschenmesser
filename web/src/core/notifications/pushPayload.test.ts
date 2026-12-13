@@ -39,14 +39,25 @@ describe('push payload link', () => {
 describe('push while the app is open', () => {
   it('shows no extra popup while a window is visible; quietly where a push must show one', async () => {
     const { pushPresentation } = await import('./pushPayload');
-    const visible = [
-      { visibilityState: 'hidden' as const },
-      { visibilityState: 'visible' as const },
-    ];
+    const w = (visibilityState: 'visible' | 'hidden', path = '/') => ({
+      visibilityState,
+      url: `https://app.example${path}`,
+    });
+    const visible = [w('hidden'), w('visible', '/todos')];
     expect(pushPresentation([], true)).toBe('show');
-    expect(pushPresentation([{ visibilityState: 'hidden' }], false)).toBe('show');
+    expect(pushPresentation([w('hidden')], false)).toBe('show');
     expect(pushPresentation(visible, true)).toBe('skip');
     expect(pushPresentation(visible, false)).toBe('quiet');
+  });
+
+  it('does not count a detached tool window: it runs no scheduler', async () => {
+    const { pushPresentation } = await import('./pushPayload');
+    const { toolWindowPath } = await import('@/core/tools/window');
+    const tool = {
+      visibilityState: 'visible' as const,
+      url: `https://a.example${toolWindowPath('timer')}`,
+    };
+    expect(pushPresentation([tool], true)).toBe('show');
   });
 });
 
