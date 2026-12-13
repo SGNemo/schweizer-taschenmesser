@@ -501,12 +501,9 @@ describe('blockers (rule 1)', () => {
     expect(new Set(out.map((b) => b.id)).size).toBe(2);
   });
 
-  it('an end before the start without an end date runs into the next day', () => {
+  it('an end before the start without an end date blocks up to midnight, as the calendar draws it', () => {
     const out = calendarBlockers([cal({ time: '22:00', endTime: '01:00' })]);
-    expect(out.map((b) => [b.date, b.from, b.min])).toEqual([
-      [MON, '22:00', 120],
-      ['2026-11-10', '00:00', 60],
-    ]);
+    expect(out.map((b) => [b.date, b.from, b.min])).toEqual([[MON, '22:00', 120]]);
   });
 
   it('a timed appointment over three days blocks the middle day whole, even with allDayBlocks', () => {
@@ -554,6 +551,21 @@ describe('blockers (rule 1)', () => {
       }),
     ]);
     expect(out.map((b) => [b.date, b.from, b.to, b.min])).toEqual([[MON, '00:00', '06:00', 360]]);
+  });
+
+  it('a middle day of a timed trip that began before the range is taken whole', () => {
+    const out = calendarBlockers([
+      cal({
+        id: 'y:' + MON,
+        entityId: 'y',
+        allDay: true,
+        time: undefined,
+        endTime: undefined,
+        continued: true,
+        timedSpan: true,
+      }),
+    ]);
+    expect(out.map((b) => [b.date, b.from, b.min])).toEqual([[MON, '00:00', 1440]]);
   });
 
   it('overlapping appointments count their common time once (backlog 18)', () => {

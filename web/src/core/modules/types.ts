@@ -634,6 +634,8 @@ export interface CalendarItem {
   endDate?: string;
   /** True on the days after the first of a multi-day entry. */
   continued?: boolean;
+  /** On a `continued` day of an entry with a clock time (a trip from 20:00 to Thursday 08:00): the day is taken whole. */
+  timedSpan?: true;
   allDay: boolean;
   done?: boolean;
   /** Route to open when the item is activated. */

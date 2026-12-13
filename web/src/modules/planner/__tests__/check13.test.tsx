@@ -71,7 +71,9 @@ describe('C5: a move past the deadline', () => {
 });
 
 describe('C6: appointments fill the chosen time', () => {
-  const day = (blockers: { min: number; calendar: boolean }[]) => ({ blockers });
+  const day = (blockers: { min: number; calendar: boolean; from?: string; to?: string }[]) => ({
+    blockers,
+  });
 
   it('only when the day’s appointments take at least the chosen minutes', () => {
     const office = day([{ min: 480, calendar: true }]);
@@ -82,5 +84,12 @@ describe('C6: appointments fill the chosen time', () => {
     expect(eventsFill(office, 0)).toBe(false);
     expect(eventsFill(day([{ min: 480, calendar: false }]), 240)).toBe(false);
     expect(eventsFill(day([]), 240)).toBe(false);
+    // Two appointments 09–11 and 10–12 take three hours, not four (backlog 18).
+    const overlap = day([
+      { min: 120, calendar: true, from: '09:00', to: '11:00' },
+      { min: 120, calendar: true, from: '10:00', to: '12:00' },
+    ]);
+    expect(eventsFill(overlap, 180)).toBe(true);
+    expect(eventsFill(overlap, 240)).toBe(false);
   });
 });

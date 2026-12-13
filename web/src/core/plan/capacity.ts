@@ -25,8 +25,8 @@ function blockerSpan(b: Pick<PlanBlocker, 'from' | 'to'>): [number, number] | un
 /**
  * Rule 1: which calendar items block time. Only items of kind `event` or `external` with a start
  * time count (minutes = end − start, else 60); reminders, ToDos, plan chips and done items never
- * block; all-day items block nothing unless `allDayBlocks`. One that runs past midnight (an end date, or an end
- * before its start) blocks its first day up to 24:00, the days in between whole and its last day from 00:00 to its
+ * block; all-day items block nothing unless `allDayBlocks`. An end before the start without an end date blocks up to
+ * 24:00 (as the calendar draws it). One with a later end date blocks its first day up to 24:00, the days in between whole and its last day from 00:00 to its
  * end, each part on its own date; its `continued` items add nothing. Pure; a timed blocker has its `from`/`to` (the
  * minutes reach 24:00, also when `to` is cut at 23:59).
  */
@@ -91,14 +91,15 @@ export function calendarBlockers(
   for (const i of timed) {
     const start = toMinutes(i.time!);
     const endMin = i.endTime ? toMinutes(i.endTime) : undefined;
-    const lastDay =
-      i.endDate && i.endDate > i.date
-        ? i.endDate
-        : endMin !== undefined && endMin < start
-          ? addDays(i.date, 1) // 22:00–02:00 without an end date: a night appointment
-          : undefined;
+    const lastDay = i.endDate && i.endDate > i.date ? i.endDate : undefined;
     if (!lastDay) {
-      const end = endMin !== undefined && endMin > start ? endMin : start + DEFAULT_APPOINTMENT_MIN;
+      // An end before the start without an end date runs to midnight, as the calendar draws it (`splitDay`).
+      const end =
+        endMin === undefined || endMin === start
+          ? start + DEFAULT_APPOINTMENT_MIN
+          : endMin > start
+            ? endMin
+            : DAY_MIN;
       timedPart(i, i.date, start, Math.min(end, DAY_MIN), true);
       continue;
     }
@@ -120,6 +121,11 @@ export function calendarBlockers(
     if (i.continued && i.endTime) {
       const end = toMinutes(i.endTime);
       if (end > 0) timedPart(i, i.date, 0, end, true);
+      continue;
+    }
+    // A middle day of a timed appointment whose first day lies before the range: the whole day.
+    if (i.continued && i.timedSpan) {
+      timedPart(i, i.date, 0, DAY_MIN, true);
       continue;
     }
     if (opts.allDayBlocks && i.allDay)
