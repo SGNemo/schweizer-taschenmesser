@@ -50,7 +50,7 @@ const setPosIssue = {
  * Unknown keys are kept, not stripped: a rule written by a newer app version keeps the parts this
  * version does not know when it is edited here and synced back (an older version stripped `bySetPos`).
  * The combination rule of `bySetPos` is checked on input only: a newer version may widen it, and the
- * engine ignores a `bySetPos` it cannot use.
+ * engine ignores a `bySetPos` it cannot use (`usableSetPos`).
  */
 export const recurrenceSchema = z.looseObject(fields);
 
@@ -70,3 +70,13 @@ export const recurrenceInputSchema = z
   .refine(setPosValid, setPosIssue);
 
 export type Recurrence = z.output<typeof recurrenceInputSchema>;
+
+/**
+ * The rule's `bySetPos` when this version can use it (-1 or 1–5 with weekdays), else `undefined`: a
+ * wider value from a newer version is ignored, the rule then repeats as if it had none.
+ */
+export function usableSetPos(r: Recurrence): number | undefined {
+  const pos = r.bySetPos;
+  if (pos === undefined || !r.byWeekday?.length) return undefined;
+  return pos === -1 || (pos >= 1 && pos <= 5) ? pos : undefined;
+}

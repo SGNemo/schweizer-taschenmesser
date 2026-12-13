@@ -1,7 +1,7 @@
 import type { Stored } from '@/core/db/types';
 import { compareText } from '@/core/i18n/format';
 import { firstOnOrAfter, nextOccurrence, occurrencesBetween } from '@/core/recurrence/expand';
-import type { Recurrence } from '@/core/recurrence/types';
+import { recurrenceInputSchema, type Recurrence } from '@/core/recurrence/types';
 import { addDaysStr } from '@/core/time/dates';
 import type { Daypart, Routine, Step } from './schema';
 
@@ -185,6 +185,8 @@ export function rhythmOf(rule: Recurrence): Rhythm {
     rule.bySetPos !== undefined
   )
     return 'custom';
+  // A key of a newer version: a plain choice would rebuild the rule without it on save.
+  if (Object.keys(rule).some((k) => !(k in recurrenceInputSchema.shape))) return 'custom';
   if (rule.freq === 'daily' && n === 1) return 'daily';
   if (rule.freq === 'weekly' && n === 1 && days.length > 0) return 'weekdays';
   if (rule.freq === 'weekly' && days.length === 0)

@@ -10,7 +10,7 @@
  */
 import { z } from 'zod';
 import type { ModuleManifest } from '@/core/modules/types';
-import { recurrenceSchema } from '@/core/recurrence/types';
+import { recurrenceInputSchema, recurrenceSchema } from '@/core/recurrence/types';
 import { apiCollections } from './scope';
 
 export type FieldKind = 'plain' | 'money' | 'ref';
@@ -30,9 +30,22 @@ export interface FieldFormat {
   recurrence?: true;
 }
 
+/** The advertised format of a recurrence field: the strict input rule the parser checks against. */
+function recurrenceFormat(): JsonObject {
+  const { $schema: _drop, ...rest } = jsonSchemaOf(recurrenceInputSchema);
+  void _drop;
+  return rest;
+}
+
 /** True for a field stored with the shared recurrence schema (optional or not). */
 function isRecurrence(field: unknown): boolean {
-  const inner = field instanceof z.ZodOptional ? field.unwrap() : field;
+  let inner = field;
+  while (
+    inner instanceof z.ZodOptional ||
+    inner instanceof z.ZodNullable ||
+    inner instanceof z.ZodDefault
+  )
+    inner = inner.unwrap();
   return inner === recurrenceSchema;
 }
 
@@ -140,8 +153,9 @@ export function describeCollection(manifest: ModuleManifest, collection: string)
         storeName,
         kind: 'plain',
         required: required.has(storeName),
-        schema: clean,
-        ...(isRecurrence(def.schema.shape[storeName]) ? { recurrence: true as const } : {}),
+        ...(isRecurrence(def.schema.shape[storeName])
+          ? { schema: recurrenceFormat(), recurrence: true as const }
+          : { schema: clean }),
       });
     }
   }

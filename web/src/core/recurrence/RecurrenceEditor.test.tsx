@@ -129,12 +129,12 @@ describe('RecurrenceEditor: n-th weekday (calendar)', () => {
         nthWeekday
       />,
     );
-    expect(options('Tag im Jahr')).toEqual([
+    expect(options('Wiederholt am')).toEqual([
       '26. November',
       '4. Donnerstag im November',
       'Letzter Donnerstag im November',
     ]);
-    const select = screen.getByLabelText('Tag im Jahr') as HTMLSelectElement;
+    const select = screen.getByLabelText('Wiederholt am') as HTMLSelectElement;
     fireEvent.change(select, { target: { value: select.options[1]!.value } });
     expect(onChange).toHaveBeenLastCalledWith({
       freq: 'yearly',

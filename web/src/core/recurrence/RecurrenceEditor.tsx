@@ -4,7 +4,7 @@ import { parseDate } from '@/core/time/dates';
 import { t } from '@/strings';
 import { DayField, SelectField, TextField } from '@/ui';
 import { monthName, weekdayShort, weekdayWords } from './describe';
-import type { Recurrence } from './types';
+import { usableSetPos, type Recurrence } from './types';
 import styles from './RecurrenceEditor.module.css';
 
 type Freq = Recurrence['freq'];
@@ -75,9 +75,8 @@ export function nthChoices(startDate: string): NthChoice[] {
 
 /** The rule's n-th weekday choice, if it has one. */
 function currentNth(r: Recurrence): NthChoice | undefined {
-  return r.bySetPos !== undefined && r.byWeekday?.length
-    ? { pos: r.bySetPos, days: [...r.byWeekday].sort((a, b) => a - b) }
-    : undefined;
+  const pos = usableSetPos(r);
+  return pos !== undefined ? { pos, days: [...r.byWeekday!].sort((a, b) => a - b) } : undefined;
 }
 
 /**
@@ -271,7 +270,12 @@ export function RecurrenceEditor({
                   {t.recurrence.nthWeekdayIn(
                     c.pos,
                     weekdayWords(c.days),
-                    monthName(value.monthOfYear ?? monthOf(startDate)),
+                    // A choice of the start date counts in its month; the rule's own in the rule's.
+                    monthName(
+                      nthChoices(startDate).some((s) => nthKey(s) === nthKey(c))
+                        ? monthOf(startDate)
+                        : (value.monthOfYear ?? monthOf(startDate)),
+                    ),
                   )}
                 </option>
               ))}

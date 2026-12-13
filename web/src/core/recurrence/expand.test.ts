@@ -295,17 +295,17 @@ describe('recurrence schema', () => {
     expect(input({ ...ok, bySetPos: 6 })).toBe(false);
   });
 
-  it('stored: a wider rule of a newer version still parses; the engine skips what it cannot use', () => {
+  it('stored: a wider rule of a newer version still parses; the engine ignores an unusable position', () => {
     const wider = { freq: 'weekly', interval: 1, byWeekday: [1], bySetPos: -2 };
     expect(recurrenceSchema.safeParse(wider).success).toBe(true);
-    expect(
-      occurrencesBetween(
-        rule({ freq: 'monthly', bySetPos: 9, byWeekday: [5] }),
-        '2026-12-25',
-        '2026-12-01',
-        '2027-03-31',
-      ),
-    ).toEqual([]);
+    // bySetPos 9 is ignored: the rule repeats on the start's day, and quickly (no 50 000 empty months).
+    const odd = rule({ freq: 'monthly', bySetPos: 9, byWeekday: [5] });
+    expect(occurrencesBetween(odd, '2026-12-25', '2026-12-01', '2027-02-28')).toEqual([
+      '2026-12-25',
+      '2027-01-25',
+      '2027-02-25',
+    ]);
+    expect(describeRecurrence(odd)).toBe('Monatlich');
   });
 
   it('the stored rule keeps keys a newer version wrote; input from outside drops them', () => {

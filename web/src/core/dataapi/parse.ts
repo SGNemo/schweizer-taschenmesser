@@ -296,8 +296,7 @@ export async function buildCandidates(
         // The schemas check only the shape of a date; 2026-02-30 must not get in (X19).
         if (hasImpossibleDate(value)) errors.push(`${name}: ${t.dataApi.badFormat}`);
         // A rule from outside keeps only the keys the app knows (the stored schema keeps unknown ones).
-        const rule =
-          field.recurrence && value !== null ? recurrenceInputSchema.safeParse(value) : undefined;
+        const rule = field.recurrence ? recurrenceInputSchema.safeParse(value) : undefined;
         if (rule && !rule.success) errors.push(`${name}: ${t.dataApi.badFormat}`);
         data[field.storeName] = rule?.success ? rule.data : value;
       }

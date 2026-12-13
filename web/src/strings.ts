@@ -1368,7 +1368,7 @@ export const de = {
     weekdayGroup: 'Wochentag',
     dateGroup: 'Datum',
     /** Label of the day choice of a yearly rule. */
-    yearDay: 'Tag im Jahr',
+    yearDay: 'Wiederholt am',
     /** Yearly day choice: the start's date ("12. März"). */
     yearlyDate: (day: number, month: string) => `${day}. ${month}`,
     /** Yearly day choice: the n-th weekday in the start's month. */

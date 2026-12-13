@@ -1,6 +1,6 @@
 import { addDays, getDaysInMonth, getISODay, startOfISOWeek } from 'date-fns';
 import { parseDate, toDateString } from '@/core/time/dates';
-import type { Recurrence } from './types';
+import { usableSetPos, type Recurrence } from './types';
 
 /** Hard stop against runaway iteration (≈ 137 years of daily occurrences). */
 const MAX_ITERATIONS = 50_000;
@@ -40,8 +40,8 @@ export function nthWeekdayOfMonth(
 
 /** The day of the month the rule picks, or `undefined` when this month has none. */
 function monthDay(rule: Recurrence, start: Date, year: number, monthIndex: number) {
-  if (rule.bySetPos !== undefined && rule.byWeekday?.length)
-    return nthWeekdayOfMonth(year, monthIndex, rule.byWeekday, rule.bySetPos);
+  const pos = usableSetPos(rule);
+  if (pos !== undefined) return nthWeekdayOfMonth(year, monthIndex, rule.byWeekday!, pos);
   return dayFor(rule, year, monthIndex, rule.byMonthDay ?? start.getDate());
 }
 
