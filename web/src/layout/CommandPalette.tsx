@@ -830,7 +830,11 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
               role="option"
               aria-selected={i === active}
               className={styles.option}
-              onMouseEnter={() => setActive(i)}
+              // Only a pointer that moves picks: a list drawn under a resting pointer (a tap just
+              // before) must not move the choice away from the first option.
+              onMouseMove={() => {
+                if (i !== active) setActive(i);
+              }}
               onClick={() => run(o)}
             >
               <Icon name={o.icon} />
