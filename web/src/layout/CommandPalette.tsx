@@ -385,7 +385,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
         id: 'shortcuts',
         label: t.palette.shortcutsCommand,
         icon: 'keyboard',
-        keywords: ['tastenkürzel', 'kürzel', 'tastatur', 'shortcuts', 'keyboard', 'hotkeys'],
+        keywords: ['tastenkurzel', 'kurzel', 'tastatur', 'shortcuts', 'keyboard', 'hotkeys'],
         run: () => useUiStore.getState().setShortcutsOpen(true),
       },
       { id: 'setup', label: t.setup.paletteCommand, icon: 'check', run: () => openSetup() },
