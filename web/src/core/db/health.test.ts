@@ -65,6 +65,33 @@ describe('database health', () => {
     mk(name); // deleted in afterEach
   });
 
+  it('dump reports a database it could not open instead of "no rows"', async () => {
+    const open = vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+      const req = {} as IDBOpenDBRequest & { error: DOMException };
+      queueMicrotask(() => {
+        Object.defineProperty(req, 'error', { value: new DOMException('broken', 'UnknownError') });
+        req.onerror?.(new Event('error'));
+      });
+      return req;
+    });
+    const dump = await dumpDb('whatever');
+    open.mockRestore();
+    expect(dump).toMatchObject({ rows: 0, readFailed: true });
+  });
+
+  it('dump names tables it could not read', async () => {
+    const name = `partial-${Date.now()}`;
+    await newerDatabase(name);
+    const tx = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(() => {
+      throw new DOMException('unreadable', 'DataError');
+    });
+    const dump = await dumpDb(name);
+    tx.mockRestore();
+    expect(dump).toMatchObject({ readFailed: false, rows: 0, unreadable: ['todos_task'] });
+    expect(JSON.parse(dump.text).unreadable).toEqual(['todos_task']);
+    mk(name);
+  });
+
   it('replaces a broken database with an empty one that works', async () => {
     const name = `reset-${Date.now()}`;
     await newerDatabase(name);
