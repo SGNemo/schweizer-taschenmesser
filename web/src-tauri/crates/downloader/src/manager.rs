@@ -77,6 +77,24 @@ pub(crate) struct Inner {
     pub(crate) global_bps: AtomicU64,
     next_id: AtomicU64,
     notify: Arc<dyn Fn() + Send + Sync>,
+    /// Free bytes on the volume of a folder (`None`: unknown); the shell asks the OS.
+    pub(crate) free_space: FreeSpace,
+}
+
+/// Free bytes on the volume of a folder, `None` when unknown. The crate has no OS calls of its
+/// own: the shell passes its own function, the tests a made-up one.
+pub type FreeSpace = Arc<dyn Fn(&Path) -> Option<u64> + Send + Sync>;
+
+/// Bytes a download always leaves free on its volume (the system needs room too).
+pub const SPACE_RESERVE: u64 = 200 * 1024 * 1024;
+
+/// Whether `remaining` more bytes fit and leave [`SPACE_RESERVE`]. Unknown free space lets the
+/// download go ahead (a full disk then ends it with `space` while writing).
+pub fn has_room(free: Option<u64>, remaining: u64) -> bool {
+    match free {
+        Some(free) => free >= remaining.saturating_add(SPACE_RESERVE),
+        None => true,
+    }
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -105,6 +123,14 @@ impl Inner {
     /// The address to request: with its credentials when they were given in this run.
     pub(crate) fn request_url(&self, id: u64) -> Option<String> {
         lock(&self.with_credentials).get(&id).cloned()
+    }
+
+    /// The job's own speed limit, read without copying the job (the worker asks often).
+    pub(crate) fn limit_bps(&self, id: u64) -> u64 {
+        lock(&self.jobs)
+            .iter()
+            .find(|j| j.id == id)
+            .map_or(0, |j| j.limit_bps)
     }
 
     pub(crate) fn job(&self, id: u64) -> Option<Job> {
@@ -192,9 +218,14 @@ pub struct Manager(pub(crate) Arc<Inner>);
 
 impl Manager {
     /// Opens (or creates) the job list at `state_file`. Jobs that were running when the program ended
-    /// come back as `Paused` with their partial file; nothing starts by itself.
-    pub fn open(state_file: PathBuf, notify: Arc<dyn Fn() + Send + Sync>) -> Manager {
-        Self::open_with(state_file, notify, net::Reach::Internet)
+    /// come back as `Paused` with their partial file; nothing starts by itself. `free_space` tells
+    /// a job whether its file fits before it writes (and while it writes a file of unknown size).
+    pub fn open(
+        state_file: PathBuf,
+        notify: Arc<dyn Fn() + Send + Sync>,
+        free_space: FreeSpace,
+    ) -> Manager {
+        Self::open_with(state_file, notify, free_space, net::Reach::Internet)
     }
 
     /// The download tests' manager: their server is on 127.0.0.1 (never in a build of the app).
@@ -202,13 +233,15 @@ impl Manager {
     pub fn open_allowing_loopback(
         state_file: PathBuf,
         notify: Arc<dyn Fn() + Send + Sync>,
+        free_space: FreeSpace,
     ) -> Manager {
-        Self::open_with(state_file, notify, net::Reach::InternetAndLoopback)
+        Self::open_with(state_file, notify, free_space, net::Reach::InternetAndLoopback)
     }
 
     fn open_with(
         state_file: PathBuf,
         notify: Arc<dyn Fn() + Send + Sync>,
+        free_space: FreeSpace,
         reach: net::Reach,
     ) -> Manager {
         let saved: Saved = fs::read(&state_file)
@@ -243,6 +276,7 @@ impl Manager {
             global_bps: AtomicU64::new(saved.global_bps),
             next_id: AtomicU64::new(saved.next_id.max(next)),
             notify,
+            free_space,
         }))
     }
 
@@ -451,7 +485,7 @@ mod tests {
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(&root).unwrap();
         let state = root.join("downloads.json");
-        let manager = Manager::open(state.clone(), Arc::new(|| {}));
+        let manager = Manager::open(state.clone(), Arc::new(|| {}), Arc::new(|_| None));
         // A list long enough that one write takes a moment.
         lock(&manager.0.jobs).extend((1..=200).map(|id| job(id, &root, "base")));
 

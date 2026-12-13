@@ -146,3 +146,66 @@ pub fn bank_folder_read(app: AppHandle, name: String) -> Result<Response, String
         Err(ReadError::Io) => Err("io".into()),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn plain_paths_are_shown_unchanged() {
+        assert_eq!(display_path(Path::new("/home/a/Bank")), "/home/a/Bank");
+        assert_eq!(
+            display_path(Path::new(r"C:\Users\a\Bank")),
+            r"C:\Users\a\Bank"
+        );
+    }
+
+    #[test]
+    fn the_extended_length_prefix_is_dropped() {
+        assert_eq!(display_path(Path::new(r"\\?\C:\Bank")), r"C:\Bank");
+    }
+
+    #[test]
+    fn extended_unc_paths_become_normal_unc_paths() {
+        assert_eq!(
+            display_path(Path::new(r"\\?\UNC\server\share\Bank")),
+            r"\\server\share\Bank"
+        );
+    }
+
+    #[test]
+    fn the_stored_choice_round_trips_as_a_dir_field() {
+        let stored = Stored {
+            dir: PathBuf::from("/x/Bank"),
+        };
+        let json = serde_json::to_value(&stored).unwrap();
+        assert_eq!(json, serde_json::json!({ "dir": "/x/Bank" }));
+        let back: Stored = serde_json::from_value(json).unwrap();
+        assert_eq!(back.dir, PathBuf::from("/x/Bank"));
+    }
+
+    #[test]
+    fn a_stored_file_without_a_dir_is_not_read() {
+        assert!(serde_json::from_slice::<Stored>(b"{}").is_err());
+        assert!(serde_json::from_slice::<Stored>(b"not json").is_err());
+    }
+
+    #[test]
+    fn the_listing_has_the_fields_the_page_reads() {
+        let listing = Listing {
+            folder: "/x/Bank".into(),
+            gone: false,
+            files: vec![Entry {
+                name: "a.csv".into(),
+                size: 12,
+                modified: 3,
+            }],
+        };
+        let json = serde_json::to_value(&listing).unwrap();
+        assert_eq!(json["folder"], "/x/Bank");
+        assert_eq!(json["gone"], false);
+        assert_eq!(json["files"][0]["name"], "a.csv");
+        assert_eq!(json["files"][0]["size"], 12);
+        assert_eq!(json["files"][0]["modified"], 3);
+    }
+}

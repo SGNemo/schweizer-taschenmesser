@@ -35,7 +35,7 @@ pub struct Job {
     /// Current speed in bytes per second (not persisted meaningfully; 0 when not running).
     #[serde(default)]
     pub speed_bps: u64,
-    /// Short code: `http`, `io`, `checksum`, `size`, `url`.
+    /// Short code: `http`, `io`, `checksum`, `size`, `space`, `url`, `blocked`, `redirect`.
     pub error: Option<String>,
     /// SHA-256 of the finished file (hex).
     pub sha256: Option<String>,

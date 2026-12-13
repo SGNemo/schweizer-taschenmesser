@@ -11,7 +11,7 @@ import { tDownloads } from '@/strings.downloads';
 
 type Step = 'input' | 'looking' | 'files';
 
-const CODES = ['off', 'file', 'timeout'] as const;
+const CODES = ['off', 'file', 'timeout', 'space'] as const;
 
 /** Maps a native error code to a sentence the user can act on. */
 function errorText(code: string): string {

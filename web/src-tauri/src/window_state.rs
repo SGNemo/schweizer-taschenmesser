@@ -131,3 +131,17 @@ fn save(app: &AppHandle) {
         let _ = std::fs::rename(&tmp, &path);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[cfg(not(target_os = "macos"))]
+    fn the_kept_place_is_physical_pixels_off_macos() {
+        match place(-1920.0, 40.0) {
+            tauri::Position::Physical(p) => assert_eq!((p.x, p.y), (-1920, 40)),
+            tauri::Position::Logical(_) => panic!("expected a physical position"),
+        }
+    }
+}

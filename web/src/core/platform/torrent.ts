@@ -69,7 +69,7 @@ export interface TorrentService {
   configure(settings: TorrentSettings): Promise<void>;
   /** Shuts the engine down; saved torrents stay in the list for the next start (paused). */
   stop(): Promise<void>;
-  /** Rejects with `off`, `file`, `not-a-magnet`, `timeout`, `already-added`, `other`. */
+  /** Rejects with `off`, `file`, `not-a-magnet`, `timeout`, `already-added`, `space`, `other`. */
   preview(source: TorrentSource): Promise<TorrentPreview>;
   /** `files` = indices to download, omitted = all. Resolves with the torrent's id. */
   add(source: TorrentSource, dir: string, files?: number[]): Promise<number>;

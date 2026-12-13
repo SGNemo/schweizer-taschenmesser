@@ -4,6 +4,7 @@
 use std::{
     net::SocketAddr,
     path::{Path, PathBuf},
+    sync::Arc,
     time::{Duration, Instant},
 };
 
@@ -77,6 +78,10 @@ async fn make_pack(parent: &Path) -> Vec<u8> {
 }
 
 async fn engine(env: &Env, name: &str) -> Engine {
+    engine_with(env, name, Arc::new(|_| None)).await
+}
+
+async fn engine_with(env: &Env, name: &str, free_space: downloader::FreeSpace) -> Engine {
     Engine::start(EngineConfig {
         state_dir: env.dir(&format!("{name}-state")),
         default_dir: env.dir(&format!("{name}-default")),
@@ -85,6 +90,8 @@ async fn engine(env: &Env, name: &str) -> Engine {
         listen: Some("127.0.0.1:0".parse().unwrap()),
         upnp: false,
         ipv4_only: true,
+        free_space,
+        metadata_timeout: Duration::from_secs(90),
     })
     .await
     .unwrap()
@@ -183,6 +190,27 @@ async fn preview_lists_files_and_selection_downloads_only_those() {
             || std::fs::read(&c).unwrap() != bytes(C, 3),
         "the file that was not selected is not downloaded"
     );
+}
+
+/// A torrent whose selected files do not fit on the volume is refused before its folder is made.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_add_that_does_not_fit_is_refused_without_a_folder() {
+    if no_ipv6() {
+        return;
+    }
+    let env = Env::new("space");
+    let file = make_pack(&env.dir("files")).await;
+    // room for the reserve and one byte less than the whole torrent
+    let free = downloader::SPACE_RESERVE + TOTAL - 1;
+    let tight = engine_with(&env, "tight", Arc::new(move |_| Some(free))).await;
+    let out = env.dir("out");
+    let err = tight
+        .add(Source::File(file.clone()), &out, None, vec![])
+        .await
+        .unwrap_err();
+    assert_eq!(err.to_string(), "space");
+    assert!(std::fs::read_dir(&out).unwrap().next().is_none(), "no folder was made");
+    assert!(tight.list().is_empty());
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

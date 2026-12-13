@@ -385,3 +385,52 @@ pub fn disk_opt_clock() -> Result<Option<::system_info::clock::Clock>, String> {
     }
     Ok(::system_info::clock::processor_clock())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn session_ids_start_far_above_journal_ids_and_stay_exact_in_the_webview() {
+        assert!(SESSION_ID_BASE > u64::from(u32::MAX));
+        // JavaScript numbers hold integers exactly up to 2^53
+        assert!(SESSION_ID_BASE + (SESSION_MAX as u64) < (1 << 53));
+    }
+
+    #[test]
+    fn history_view_uses_the_camel_case_names_the_page_reads() {
+        let view = HistoryView {
+            entries: Vec::new(),
+            recovered: true,
+            unreadable: false,
+        };
+        let json = serde_json::to_value(&view).unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!({ "entries": [], "recovered": true, "unreadable": false })
+        );
+    }
+
+    #[test]
+    fn care_tools_carry_the_build_and_the_tool_codes() {
+        let tools = CareTools {
+            build: 19041,
+            tools: vec!["diskCleanup"],
+        };
+        let json = serde_json::to_value(&tools).unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!({ "build": 19041, "tools": ["diskCleanup"] })
+        );
+    }
+
+    #[test]
+    fn unknown_tool_names_are_refused_before_anything_opens() {
+        for name in ["", "cmd", "../taskmgr", "DISKCLEANUP-x"] {
+            assert_eq!(
+                disk_care_open_tool(name.to_string()),
+                Err("unknown-tool".to_string())
+            );
+        }
+    }
+}
