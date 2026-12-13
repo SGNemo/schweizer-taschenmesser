@@ -13,4 +13,6 @@ export const migrations: ModuleManifest['migrations'] = {
   4: async () => {},
   // 5: reminders gained the optional `once` („einmal“); old records keep the global repeat rule.
   5: async () => {},
+  // 6: synced events gained the optional `exdates`; recurrence the optional `skipMissingDays` (ICS).
+  6: async () => {},
 };

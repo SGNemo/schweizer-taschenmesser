@@ -99,6 +99,8 @@ export interface ExternalEvent {
   location?: string;
   note?: string;
   recurrence?: Recurrence;
+  /** Skipped occurrence days of a series ('YYYY-MM-DD'). */
+  exdates?: string[];
   color?: string;
   /** Link that opens the event in the service. */
   url?: string;

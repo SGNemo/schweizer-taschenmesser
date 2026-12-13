@@ -168,42 +168,35 @@ describe('parseIcs', () => {
       interval: 1,
       byMonthDay: 15,
       until: '2027-12-31',
+      skipMissingDays: true,
     });
-    expect(events[2]!.recurrence).toEqual({ freq: 'yearly', interval: 1, monthOfYear: 11 });
+    expect(events[2]!.recurrence).toEqual({
+      freq: 'yearly',
+      interval: 1,
+      monthOfYear: 11,
+      skipMissingDays: true,
+    });
   });
 
   it('imports unsupported rules as single events and reports them', () => {
     const { events, issues } = parseIcs(
-      wrap(
-        ev('SUMMARY:Erster Montag', 'DTSTART:20261005T080000', 'RRULE:FREQ=MONTHLY;BYDAY=1MO'),
-        ev(
-          'SUMMARY:Mit Ausnahme',
-          'DTSTART:20261012T080000',
-          'RRULE:FREQ=DAILY',
-          'EXDATE:20261013T080000',
-        ),
-      ),
+      wrap(ev('SUMMARY:Erster Montag', 'DTSTART:20261005T080000', 'RRULE:FREQ=MONTHLY;BYDAY=1MO')),
     );
-    expect(events).toHaveLength(2);
+    expect(events).toHaveLength(1);
     expect(events[0]!.recurrence).toBeUndefined();
-    expect(events[1]!.recurrence).toMatchObject({ freq: 'daily' });
-    expect(issues).toEqual([
-      { code: 'rrule-unsupported', title: 'Erster Montag' },
-      { code: 'exdate', title: 'Mit Ausnahme' },
-    ]);
+    expect(issues).toEqual([{ code: 'rrule-unsupported', title: 'Erster Montag' }]);
   });
 
-  it('skips cancelled events, series overrides and broken dates', () => {
+  it('skips cancelled events and broken dates', () => {
     const { events, issues } = parseIcs(
       wrap(
         ev('SUMMARY:Abgesagt', 'DTSTART:20261012T080000', 'STATUS:CANCELLED'),
-        ev('SUMMARY:Verschoben', 'DTSTART:20261013T080000', 'RECURRENCE-ID:20261012T080000'),
         ev('SUMMARY:Kaputt', 'DTSTART:20261332T080000'),
         ev('SUMMARY:Ohne Start'),
       ),
     );
     expect(events).toEqual([]);
-    expect(issues.map((i) => i.code)).toEqual(['cancelled', 'override', 'invalid', 'invalid']);
+    expect(issues.map((i) => i.code)).toEqual(['cancelled', 'invalid', 'invalid']);
   });
 
   it('uses a placeholder for events without a title and tolerates junk', () => {
@@ -297,7 +290,7 @@ describe('parseIcs: a start that moves to another local day moves the rule too (
     const earlier = rule('TZID=Asia/Tokyo:20261103T050000', 'FREQ=WEEKLY;BYDAY=TU,MO');
     expect(earlier.events[0]).toMatchObject({ startDate: '2026-11-02', startTime: '21:00' });
     expect(earlier.events[0]!.recurrence?.byWeekday).toEqual([1, 7]);
-    expect(later.issues).toEqual([]);
+    expect(later.issues).toEqual([{ code: 'tzid', title: 'Serie' }]);
   });
 
   it('shifts BYMONTHDAY, or reports the rule when the shifted day does not exist', () => {
@@ -313,5 +306,129 @@ describe('parseIcs: a start that moves to another local day moves the rule too (
   it('leaves the rule alone when the day stays', () => {
     const same = rule('TZID=America/New_York:20261102T090000', 'FREQ=WEEKLY;BYDAY=MO');
     expect(same.events[0]!.recurrence?.byWeekday).toEqual([1]);
+  });
+});
+
+describe('parseIcs: EXDATE (X18, X13)', () => {
+  it('keeps skipped days of floating, DATE, UTC and TZID values as local days', () => {
+    const { events, issues } = parseIcs(
+      wrap(
+        ev(
+          'UID:s1',
+          'SUMMARY:Täglich',
+          'DTSTART:20261012T080000',
+          'RRULE:FREQ=DAILY',
+          'EXDATE:20261013T080000,20261015T080000',
+          'EXDATE;VALUE=DATE:20261014',
+          // 23:30 UTC is 00:30 the next day in Berlin.
+          'EXDATE:20261017T233000Z',
+          'EXDATE;TZID=America/New_York:20261019T020000',
+        ),
+      ),
+    );
+    expect(events[0]!.exdates).toEqual([
+      '2026-10-13',
+      '2026-10-14',
+      '2026-10-15',
+      '2026-10-18',
+      '2026-10-19',
+    ]);
+    expect(issues).toEqual([]);
+  });
+
+  it('reports unreadable values, drops days before the start and ignores EXDATE without a series', () => {
+    const { events, issues } = parseIcs(
+      wrap(
+        ev(
+          'SUMMARY:Serie',
+          'DTSTART:20261012T080000',
+          'RRULE:FREQ=DAILY',
+          'EXDATE:kaputt,20261001T080000,20261013T080000',
+        ),
+        ev('SUMMARY:Einzeln', 'DTSTART:20261012T080000', 'EXDATE:20261012T080000'),
+      ),
+    );
+    expect(events[0]!.exdates).toEqual(['2026-10-13']);
+    expect(events[1]!.exdates).toBeUndefined();
+    expect(issues).toEqual([{ code: 'exdate', title: 'Serie' }]);
+  });
+});
+
+describe('parseIcs: RECURRENCE-ID overrides', () => {
+  it('skips the original day in the series and keeps the moved occurrence as its own event', () => {
+    const { events, issues } = parseIcs(
+      wrap(
+        // The override may come first.
+        ev(
+          'UID:team',
+          'SUMMARY:Team (verschoben)',
+          'RECURRENCE-ID:20261019T090000',
+          'DTSTART:20261020T100000',
+          'DTEND:20261020T110000',
+        ),
+        ev('UID:team', 'SUMMARY:Team', 'DTSTART:20261012T090000', 'RRULE:FREQ=WEEKLY'),
+      ),
+    );
+    expect(events).toHaveLength(2);
+    expect(events[0]).toMatchObject({ uid: 'team', exdates: ['2026-10-19'] });
+    expect(events[1]).toEqual({
+      uid: 'team#20261019T090000',
+      title: 'Team (verschoben)',
+      allDay: false,
+      startDate: '2026-10-20',
+      startTime: '10:00',
+      endTime: '11:00',
+    });
+    expect(issues).toEqual([{ code: 'override', title: 'Team (verschoben)' }]);
+  });
+
+  it('a cancelled occurrence only skips the day; an orphan override shows once', () => {
+    const { events, issues } = parseIcs(
+      wrap(
+        ev('UID:yoga', 'SUMMARY:Yoga', 'DTSTART:20261012T180000', 'RRULE:FREQ=WEEKLY'),
+        ev(
+          'UID:yoga',
+          'SUMMARY:Yoga',
+          'RECURRENCE-ID:20261026T180000',
+          'DTSTART:20261026T180000',
+          'STATUS:CANCELLED',
+        ),
+        ev(
+          'UID:other',
+          'SUMMARY:Fremd',
+          'RECURRENCE-ID:20261013T080000',
+          'DTSTART:20261014T080000',
+        ),
+      ),
+    );
+    expect(events.map((e) => e.title)).toEqual(['Yoga', 'Fremd']);
+    expect(events[0]!.exdates).toEqual(['2026-10-26']);
+    expect(events[1]!.uid).toBe('other#20261013T080000');
+    expect(issues).toEqual([{ code: 'override', title: 'Fremd' }]);
+  });
+});
+
+describe('parseIcs: series in another zone (X18)', () => {
+  it('says so when the zone changes clocks on other days than the device', () => {
+    const ny = parseIcs(
+      wrap(
+        ev('SUMMARY:Call', 'DTSTART;TZID=America/New_York:20261012T090000', 'RRULE:FREQ=WEEKLY'),
+      ),
+    );
+    expect(ny.issues).toEqual([{ code: 'tzid', title: 'Call' }]);
+    const utc = parseIcs(wrap(ev('SUMMARY:UTC', 'DTSTART:20261012T090000Z', 'RRULE:FREQ=DAILY')));
+    expect(utc.issues).toEqual([{ code: 'tzid', title: 'UTC' }]);
+  });
+
+  it('stays quiet for the same rules, single events, all-day and floating series', () => {
+    const { issues } = parseIcs(
+      wrap(
+        ev('SUMMARY:Wien', 'DTSTART;TZID=Europe/Vienna:20261012T090000', 'RRULE:FREQ=WEEKLY'),
+        ev('SUMMARY:Einmal', 'DTSTART;TZID=America/New_York:20261012T090000'),
+        ev('SUMMARY:Ganztag', 'DTSTART;VALUE=DATE:20261012', 'RRULE:FREQ=WEEKLY'),
+        ev('SUMMARY:Lokal', 'DTSTART:20261012T090000', 'RRULE:FREQ=WEEKLY'),
+      ),
+    );
+    expect(issues).toEqual([]);
   });
 });

@@ -34,6 +34,7 @@ import {
   patternStyles,
   useFormDraft,
 } from '@/ui';
+import { moveExdates } from '../exdates';
 import { recentSlots } from '../recentSlots';
 import { endsNextDay, newStartTime } from '../startTime';
 import { eventRepo } from '../repo';
@@ -218,6 +219,10 @@ function Form({
       note: note.trim() || undefined,
       personId: personId || undefined,
       recurrence,
+      // Skipped days follow a series that moved, so a skipped Monday does not stay behind (X18).
+      ...(existing?.exdates?.length
+        ? { exdates: moveExdates(existing, existing.exdates, { startDate, recurrence }) }
+        : {}),
       calendarId: !reminder && calendarId ? calendarId : undefined,
       taken: reminder && taken ? true : undefined,
       notify:

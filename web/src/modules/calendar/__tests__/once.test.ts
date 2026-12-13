@@ -56,12 +56,14 @@ describe('„einmal“ (once) reminders', () => {
     expect(keys.some((k) => /:r1$/.test(k))).toBe(true);
   });
 
-  it('migration to version 5 keeps every stored event as it was (lossless, no once added)', async () => {
+  it('migrations up to the current version keep every stored event as it was (lossless, no once added)', async () => {
     await db.table('_meta').put({ key: 'moduleVersion.calendar', value: 4 });
     const old = await eventRepo.create({ ...base, notify: { enabled: true, minutesBefore: 5 } });
     const before = await eventRepo.get(old.id);
     await runMigrations(calendarManifest, db);
-    expect((await db.table('_meta').get('moduleVersion.calendar'))?.value).toBe(5);
+    expect((await db.table('_meta').get('moduleVersion.calendar'))?.value).toBe(
+      calendarManifest.version,
+    );
     const after = await eventRepo.get(old.id);
     expect(after).toEqual(before);
     expect(after?.once).toBeUndefined();
