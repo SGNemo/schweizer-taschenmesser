@@ -25,6 +25,7 @@ import { personalTableNames, syncedTableNames } from '@/core/db/schema';
 import { generatePassphrase, loadWordlist } from '@nemo/vault-core';
 import { allManifests } from '@/core/modules/registry';
 import { maxHlc } from '@/core/db/hlc';
+import { now } from '@/core/time/now';
 import { applyListChoice } from './scopes';
 
 export const SHARE_FORMAT = 'taschenmesser-share';
@@ -116,7 +117,7 @@ export async function newPairingCode(): Promise<string> {
   });
 }
 
-export function shareFileName(date: Date = new Date()): string {
+export function shareFileName(date: Date = new Date(now())): string {
   return `nemo-teilen-${date.toISOString().slice(0, 10)}.json`;
 }
 
@@ -151,7 +152,7 @@ export async function createPairFile(opts: CreateShareOptions): Promise<CreatedS
   const chosen = new Set(opts.modules);
   const tables = shareableTables(opts.tableNames).filter((n) => chosen.has(moduleOfTable(n)));
   if (tables.length === 0) throw new RangeError('no module chosen');
-  const at = opts.createdAt ?? new Date();
+  const at = opts.createdAt ?? new Date(now());
   const whole = await createBackup(opts.database ?? defaultDb, tables, at);
   const full: Backup = { ...whole, tables: applyListChoice(whole.tables, opts.lists) };
   // Newest stamp of everything shared, before the delta filter: that is where the next file starts.

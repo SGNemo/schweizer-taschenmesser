@@ -10,7 +10,7 @@ import type { Stored } from '@/core/db/types';
 import { useAmountMask } from '@/core/focus/maskAmounts';
 import { currencyOf, formatMoney } from '@/core/money';
 import { addMonthsToMonth, formatMonth, monthOf, parseDate, today } from '@/core/time/dates';
-import { dateTimeFormat } from '@/core/i18n/format';
+import { compareText, dateTimeFormat } from '@/core/i18n/format';
 import { useSettings } from '@/core/settings/settings';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { t } from '@/strings';
@@ -138,7 +138,7 @@ export default function BudgetsPage() {
       ? {
           goal: pickedGoal,
           mode: 'in',
-          amount: Number.isInteger(amountParam) && amountParam > 0 ? amountParam : undefined,
+          amount: Number.isSafeInteger(amountParam) && amountParam > 0 ? amountParam : undefined,
           ...(choices && choices.length > 1 ? { choices } : {}),
         }
       : null);
@@ -169,7 +169,8 @@ export default function BudgetsPage() {
       ? {
           draft: true as const,
           name: params.get('name')?.slice(0, 200) || undefined,
-          targetMinor: Number.isInteger(targetParam) && targetParam > 0 ? targetParam : undefined,
+          targetMinor:
+            Number.isSafeInteger(targetParam) && targetParam > 0 ? targetParam : undefined,
         }
       : null);
   const openBudget =
@@ -181,7 +182,7 @@ export default function BudgetsPage() {
     categories.find((c) => c.id === id)?.name ?? tBudgets.unknownCategory;
   const taken = new Set((data?.budgets ?? []).map((b) => b.categoryId));
   const rows = [...(data?.rows ?? [])].sort((a, b) =>
-    categoryName(a.budget.categoryId).localeCompare(categoryName(b.budget.categoryId), 'de'),
+    compareText(categoryName(a.budget.categoryId), categoryName(b.budget.categoryId)),
   );
   const budgets = rows.map((r) => r.budget);
   // The head: what is still free in the main currency and where the spending went (decoration; the cards carry every number).

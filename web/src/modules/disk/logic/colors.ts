@@ -72,6 +72,14 @@ export function resolveColors(el: HTMLElement, names: readonly string[]): Record
   return out;
 }
 
+/** `#rrggbb` with an alpha for the canvas (`rgba(…)`); anything else (a token that did not resolve) is no overlay. */
+export function withAlpha(hex: string, alpha: number): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return 'transparent';
+  const n = parseInt(m[1]!, 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
 /** Black or white, whichever reads better on `hex` (WCAG relative luminance). */
 export function textOn(hex: string): '#111111' | '#ffffff' {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());

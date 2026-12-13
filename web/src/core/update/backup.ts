@@ -7,6 +7,7 @@ import {
 } from '@/core/backup/encrypted';
 import { AUTO_PASSPHRASE_SECRET, stampOf } from '@/core/backup/safety';
 import { getPlatform } from '@/core/platform';
+import { now } from '@/core/time/now';
 
 export const BACKUP_DIR = 'backups';
 export const KEEP_BACKUPS = 3;
@@ -34,7 +35,7 @@ export function backupsToPrune(names: readonly string[], keep = KEEP_BACKUPS): s
 export async function createPreUpdateBackup(
   from: string,
   to: string,
-  at = new Date(),
+  at = new Date(now()),
 ): Promise<string> {
   const { files } = getPlatform();
   const path = `${BACKUP_DIR}/${preUpdateBackupName(from, to, at)}`;

@@ -18,6 +18,7 @@ import { AiQueryError, type AiResult, type ExecContext } from './types';
 import { findModule, isSortable, validateQuery } from './validate';
 import { fold } from '../text';
 import { searchText } from '../search/fulltext';
+import { compareText } from '@/core/i18n/format';
 
 type Row = Record<string, unknown> & { id: string; deletedAt: number | null };
 
@@ -28,7 +29,7 @@ function compareValues(a: unknown, b: unknown): number {
   if (b === undefined || b === null) return -1;
   if (typeof a === 'number' && typeof b === 'number') return a - b;
   if (typeof a === 'boolean' && typeof b === 'boolean') return Number(a) - Number(b);
-  return String(a).localeCompare(String(b), 'de');
+  return compareText(String(a), String(b));
 }
 
 /** Does the stored value satisfy the (already validated) filter? */

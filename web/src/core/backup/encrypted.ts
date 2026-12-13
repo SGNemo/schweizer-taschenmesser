@@ -9,6 +9,7 @@
  * additionally proves that nobody modified the content.
  */
 import { z } from 'zod';
+import { now } from '@/core/time/now';
 import {
   CryptoError,
   decryptWithPassword,
@@ -128,7 +129,7 @@ export async function encryptBackup(
   backup: Backup,
   passphrase: string,
   kdf: { m?: number; t?: number; p?: number } = {},
-  createdAt: Date = new Date(),
+  createdAt: Date = new Date(now()),
 ): Promise<EncryptedBackupFile> {
   const blob = await encryptWithPassword(PAYLOAD_FORMAT, passphrase, serializeBackup(backup), kdf);
   return {
@@ -142,7 +143,7 @@ export async function encryptBackup(
 
 export const serializeEncryptedBackup = (file: EncryptedBackupFile): string => JSON.stringify(file);
 
-export function encryptedBackupFileName(date: Date = new Date()): string {
+export function encryptedBackupFileName(date: Date = new Date(now())): string {
   return `nemo-backup-${date.toISOString().slice(0, 10)}.enc.json`;
 }
 

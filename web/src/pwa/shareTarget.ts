@@ -12,6 +12,7 @@
  */
 
 import { SHARE_FILE_PATH } from '@/core/handoff/bankFile';
+import { now as clock } from '@/core/time/now';
 
 export { SHARE_FILE_PATH };
 export const SHARE_PATH = '/share';
@@ -55,7 +56,7 @@ export function createShareTarget(opts: { now?: () => number; token?: () => stri
   /** Tests only. */
   size(): number;
 } {
-  const now = opts.now ?? (() => Date.now());
+  const now = opts.now ?? clock;
   const token = opts.token ?? randomToken;
   const held = new Map<string, Held>();
   const sweep = () => {

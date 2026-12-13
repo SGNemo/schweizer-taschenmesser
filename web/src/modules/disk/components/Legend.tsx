@@ -6,6 +6,7 @@ import {
   KIND_VAR,
   drawPattern,
   resolveColors,
+  withAlpha,
   type PatternId,
 } from '../logic/colors';
 import type { ColorMode } from './TreemapView';
@@ -21,14 +22,15 @@ function ColorSwatch({ cssVar, pattern }: { cssVar: string; pattern: PatternId }
     const c = ref.current;
     const ctx = c?.getContext('2d');
     if (!c || !ctx) return;
-    const color = resolveColors(c.parentElement ?? c, [cssVar])[cssVar]!;
+    const colors = resolveColors(c.parentElement ?? c, [cssVar, '--tile-light']);
+    const color = colors[cssVar]!;
     const dpr = window.devicePixelRatio || 1;
     c.width = 24 * dpr;
     c.height = 16 * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = color;
     ctx.fillRect(0, 0, 24, 16);
-    drawPattern(ctx, pattern, 0, 0, 24, 16, 'rgba(255,255,255,0.35)');
+    drawPattern(ctx, pattern, 0, 0, 24, 16, withAlpha(colors['--tile-light']!, 0.35));
   }, [cssVar, pattern, themeKey]);
   return <canvas ref={ref} className={styles.swatch} width={24} height={16} aria-hidden="true" />;
 }
