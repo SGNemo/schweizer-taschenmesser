@@ -1,6 +1,6 @@
 /**
  * Makes untrusted mail HTML safe to show. DOMPurify does the heavy lifting; on top:
- *  - no `<style>`, forms, frames, SVG, scripts, event handlers, `srcset`, CSS `url()` / `@import`;
+ *  - no `<style>`, forms, frames, SVG, scripts, image maps, event handlers, `srcset`, CSS `url()` / `@import`;
  *  - remote images are withheld unless the caller hands in their (already downloaded) data URLs;
  *  - tracking pixels (1×1 / hidden images) are always dropped;
  *  - `cid:` images resolve to inline parts passed in, otherwise disappear;
@@ -58,6 +58,9 @@ const FORBID_TAGS = [
   'noscript',
   'template',
   'dialog',
+  // Image maps: an `<area href>` is a link too, and a forbidden tag needs no second link check.
+  'map',
+  'area',
 ];
 const FORBID_ATTR = [
   'srcset',
@@ -71,18 +74,24 @@ const FORBID_ATTR = [
   'draggable',
   'id',
   'name',
+  'usemap',
 ];
 
-const SAFE_LINK = /^(https?:|mailto:|tel:)/i;
+// the same schemes `isOpenableUrl` (core/platform/openUrl.ts) opens on the web: keep both in step
+const SAFE_LINK = /^(https?:\/\/|mailto:|tel:)/i;
 const BAD_DECLARATION =
-  /url\s*\(|image-set\s*\(|expression\s*\(|@import|behavior\s*:|-moz-binding|javascript:/i;
+  /url\s*\(|src\s*\(|image-set\s*\(|expression\s*\(|@import|behavior\s*:|-moz-binding|javascript:/i;
 
-/** Removes every CSS declaration that could load something or run code. */
+/**
+ * Removes every CSS declaration that could load something or run code. A declaration with a backslash is
+ * dropped whole: a CSS escape (`u\72l(`) would spell a forbidden word the pattern cannot see. The price is
+ * small: an escaped font name (CJK mailers write `"\5FAE\8F6F…"`) falls back to the default font.
+ */
 export function cleanStyle(style: string): string {
   return style
     .split(';')
     .map((d) => d.trim())
-    .filter((d) => d !== '' && !BAD_DECLARATION.test(d))
+    .filter((d) => d !== '' && !d.includes('\\') && !BAD_DECLARATION.test(d))
     .join('; ');
 }
 

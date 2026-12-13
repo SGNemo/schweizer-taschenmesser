@@ -3,9 +3,11 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setPlatform } from '@/core/platform';
+import type { KeychainHeader } from '@/core/crypto';
 import { createWebPlatform } from '@/core/platform/web';
 import { GeneratorDialog } from '../components/GeneratorDialog';
 import { clearGeneratedHistory } from '../history';
+import { setSession } from '../session';
 import { tAccounts } from '@/strings.accounts';
 
 const g = tAccounts.generator;
@@ -16,8 +18,18 @@ beforeEach(() => {
   writeSensitive.mockClear();
   const base = createWebPlatform();
   setPlatform({ ...base, clipboard: { ...base.clipboard, writeSensitive } });
+  // the generator lives in the unlocked vault; copying is refused while locked
+  setSession({
+    status: 'unlocked',
+    vaultId: 'v',
+    header: {} as KeychainHeader,
+    dek: {} as CryptoKey,
+  });
 });
-afterEach(() => setPlatform(undefined));
+afterEach(() => {
+  setSession({ status: 'locked' });
+  setPlatform(undefined);
+});
 
 describe('GeneratorDialog', () => {
   it('hands the shown password to "save as account"', async () => {

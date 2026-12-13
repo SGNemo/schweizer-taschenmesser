@@ -89,6 +89,25 @@ describe('web platform', () => {
     await createWebPlatform().app.openUrl('https://example.com');
     expect(open).toHaveBeenCalledWith('https://example.com', '_blank', 'noopener,noreferrer');
   });
+
+  it('opens only web, mail and phone addresses: a stored link with another scheme stays shut', async () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const p = createWebPlatform();
+    for (const url of [
+      'javascript:alert(1)',
+      ' data:text/html,<script>x()</script>',
+      'file:///etc/passwd',
+      'spotify:',
+      'ms-settings:network-status',
+    ])
+      await p.app.openUrl(url);
+    expect(open).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(5);
+    await p.app.openUrl('mailto:a@example.org');
+    await p.app.openUrl('tel:+491701234567');
+    expect(open).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('background lifecycle', () => {
@@ -184,5 +203,118 @@ describe('sensitive clipboard', () => {
     await clip.clearSensitive();
     expect(state.text).toBe('user copied this');
     expect(state.cleared).toBe(1);
+  });
+
+  it('wipes on pagehide (reload, closing the page) – the timer would never run', async () => {
+    vi.useFakeTimers();
+    const { state, io } = fakeClipboard();
+    const clip = sensitiveClipboard(io);
+    window.dispatchEvent(new Event('pagehide')); // nothing copied: nothing happens
+    expect(state.cleared).toBe(0);
+
+    await clip.writeSensitive('secret', 30_000);
+    window.dispatchEvent(new Event('pagehide'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(state.text).toBe('');
+    expect(state.cleared).toBe(1);
+
+    window.dispatchEvent(new Event('pagehide')); // listener gone with the secret
+    await vi.advanceTimersByTimeAsync(31_000);
+    expect(state.cleared).toBe(1);
+  });
+
+  it('a refused write keeps the timer of the secret already on the clipboard', async () => {
+    vi.useFakeTimers();
+    const { state, io } = fakeClipboard();
+    let refuse = false;
+    const clip = sensitiveClipboard({
+      ...io,
+      write: async (t) => (refuse ? Promise.reject(new Error('not focused')) : io.write(t)),
+    });
+    await clip.writeSensitive('first', 30_000);
+    refuse = true;
+    await expect(clip.writeSensitive('second', 30_000)).rejects.toThrow();
+    await vi.advanceTimersByTimeAsync(31_000);
+    expect(state.text).toBe('');
+    expect(state.cleared).toBe(1);
+  });
+
+  it('a wipe refused in the background is tried again when the page gets the focus back', async () => {
+    vi.useFakeTimers();
+    const { state, io } = fakeClipboard();
+    let refuse = true;
+    const clip = sensitiveClipboard({
+      ...io,
+      clear: async () => (refuse ? Promise.reject(new Error('not focused')) : io.clear()),
+    });
+    await clip.writeSensitive('secret', 30_000);
+    await clip.clearSensitive(); // e.g. the vault locked while the page was hidden
+    expect(state.text).toBe('secret');
+    expect(clip.isOwnSensitive('secret', false)).toBe(true);
+    refuse = false;
+    window.dispatchEvent(new Event('focus'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(state.text).toBe('');
+    window.dispatchEvent(new Event('focus')); // done: no further wipes
+    await vi.advanceTimersByTimeAsync(0);
+    expect(state.cleared).toBe(1);
+  });
+
+  it("a retry after the secret's own time never wipes blind: what the user copied meanwhile stays", async () => {
+    vi.useFakeTimers();
+    const { state, io } = fakeClipboard();
+    let refuse = true;
+    const clip = sensitiveClipboard({
+      ...io,
+      read: async () => Promise.reject(new Error('needs a gesture')),
+      clear: async () => (refuse ? Promise.reject(new Error('not focused')) : io.clear()),
+    });
+    await clip.writeSensitive('secret', 30_000);
+    await clip.clearSensitive(); // refused in the background
+    state.text = 'the user copied this elsewhere';
+    refuse = false;
+    vi.setSystemTime(Date.now() + 60_000); // back after the 30 s
+    window.dispatchEvent(new Event('focus'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(state.text).toBe('the user copied this elsewhere');
+    expect(state.cleared).toBe(0);
+  });
+
+  it("a late retry that reads the user's own text drops the time mark of the secret copy", async () => {
+    vi.useFakeTimers();
+    const { state, io } = fakeClipboard();
+    let refuse = true;
+    const clip = sensitiveClipboard(
+      { ...io, clear: async () => (refuse ? Promise.reject(new Error('refused')) : io.clear()) },
+      { mark: true },
+    );
+    await clip.writeSensitive('secret', 30_000);
+    await clip.clearSensitive();
+    state.text = 'the user copied this';
+    refuse = false;
+    vi.setSystemTime(Date.now() + 60_000);
+    window.dispatchEvent(new Event('focus'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(state.text).toBe('the user copied this');
+    expect(clip.isOwnSensitive('the user copied this', true)).toBe(false);
+  });
+
+  it('the same in the shell, whose read reports a refusal as an empty clipboard', async () => {
+    vi.useFakeTimers();
+    const { state, io } = fakeClipboard();
+    let refuse = true;
+    const clip = sensitiveClipboard({
+      ...io,
+      read: async () => undefined,
+      clear: async () => (refuse ? Promise.reject(new Error('refused')) : io.clear()),
+    });
+    await clip.writeSensitive('secret', 30_000);
+    await clip.clearSensitive();
+    state.text = 'an image the user copied';
+    refuse = false;
+    vi.setSystemTime(Date.now() + 60_000);
+    window.dispatchEvent(new Event('focus'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(state.cleared).toBe(0);
   });
 });

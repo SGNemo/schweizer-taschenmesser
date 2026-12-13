@@ -166,6 +166,54 @@ describe('a record the server refuses does not block the rest', () => {
     expect(await a.storage.quarantinedCount()).toBe(1);
   });
 
+  it('a value the server names as too large is set aside even when it is alone', async () => {
+    const a = dev();
+    server.maxValueChars = 2_000;
+    await a.repo.create({ title: 'big', done: false, note: 'n'.repeat(5_000) });
+    const result = await runSync({ storage: a.storage, adapter: server.adapter() });
+    expect(result).toMatchObject({ pushed: 0, quarantined: 1 });
+    expect(server.refusedPushes).toBe(1);
+  });
+
+  it('records retried at start go one per request', async () => {
+    const a = dev();
+    server.maxValueChars = 2_000;
+    for (const title of ['x', 'y'])
+      await a.repo.create({ title, done: false, note: 'n'.repeat(5_000) });
+    await a.repo.create({ title: 'small', done: false });
+    await runSync({ storage: a.storage, adapter: server.adapter() });
+    expect(await a.storage.quarantinedCount()).toBe(2);
+
+    await a.storage.releaseQuarantine();
+    const refusedBefore = server.refusedPushes;
+    const result = await runSync({ storage: a.storage, adapter: server.adapter() });
+    expect(result).toMatchObject({ pushed: 0, quarantined: 2 });
+    expect(server.refusedPushes - refusedBefore).toBe(2); // one each, no halving round
+  });
+
+  it('a store that takes nothing fails a mixed batch; the retries stay released', async () => {
+    const a = dev();
+    server.maxValueChars = 2_000;
+    await a.repo.create({ title: 'big', done: false, note: 'n'.repeat(5_000) });
+    await a.repo.create({ title: 'small', done: false });
+    await runSync({ storage: a.storage, adapter: server.adapter() });
+    await a.storage.releaseQuarantine();
+    await a.repo.create({ title: 'fresh', done: false });
+    const adapter: SyncAdapter = {
+      ...server.adapter(),
+      push: async () => {
+        throw new SyncError('refused', 'HTTP 400');
+      },
+    };
+    await expect(runSync({ storage: a.storage, adapter })).rejects.toMatchObject({
+      code: 'refused',
+    });
+    // nothing new set aside; the released record keeps its retry for the next run
+    expect(await a.storage.pendingCount()).toBe(1);
+    expect(await a.storage.quarantinedCount()).toBe(1);
+    expect((await a.storage.readOutbox(10)).entries.filter((e) => e.retry)).toHaveLength(1);
+  });
+
   it('a deleted record the server refuses still sends its tombstone alone', async () => {
     const a = dev();
     const b = dev();
@@ -215,7 +263,7 @@ describe('a record the server refuses does not block the rest', () => {
       ...base,
       push: async (ops) => {
         if (proxyLimit && JSON.stringify(ops).length > 3_000)
-          throw new SyncError('refused', 'HTTP 413');
+          throw new SyncError('refused', 'body-too-large');
         return base.push(ops);
       },
     };

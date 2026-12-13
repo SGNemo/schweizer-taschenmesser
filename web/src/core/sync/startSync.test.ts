@@ -131,6 +131,28 @@ describe('startSync', () => {
     expect(pulls).toBe(before);
   });
 
+  it('the set-aside count follows the outbox at once, without waiting for a round', async () => {
+    expect((await connect(params, deps)).ok).toBe(true);
+    const afterConnect = pulls;
+    const stop = startSync(deps);
+    try {
+      // the start round has pulled and ended
+      await vi.waitFor(() => expect(pulls).toBeGreaterThan(afterConnect));
+      await vi.waitFor(() => expect(useSyncStatus.getState().phase).toBe('idle'));
+      const before = pulls;
+      await repo.create({ title: 'Großes Bild', done: false });
+      const { entries } = await deps.storage.readOutbox(10);
+      // as a refused push would, before the debounce fires
+      await deps.storage.quarantine(entries.filter((e) => e.collection === 'example_entry'));
+      await vi.waitFor(() =>
+        expect(useSyncStatus.getState()).toMatchObject({ quarantined: 1, pending: 0 }),
+      );
+      expect(pulls).toBe(before); // no round in between: the live query set it
+    } finally {
+      stop();
+    }
+  });
+
   it('still syncs shortly after a local change', async () => {
     expect((await connect(params, deps)).ok).toBe(true);
     const stop = startSync(deps);

@@ -25,6 +25,7 @@ vi.mock('@/core/sync/service', () => ({
 vi.mock('./SyncConflicts', () => ({ SyncConflicts: () => null }));
 vi.mock('./SyncDevices', () => ({ SyncDevices: () => null }));
 
+import { useSyncStatus } from '@/core/sync/status';
 import { ENCRYPT_BY_DEFAULT, SyncSection, firstPath } from './SyncSection';
 
 const choose = (name: string) => fireEvent.click(screen.getByRole('radio', { name }));
@@ -109,5 +110,21 @@ describe('SyncSection before the first connect', () => {
     expect(screen.getByLabelText('Server-Adresse')).toBeTruthy();
     expect(screen.queryByTestId('sync-paste-url')).toBeNull();
     expect(screen.queryByTestId('sync-paste-token')).toBeNull();
+  });
+});
+
+describe('SyncSection with an own server connected', () => {
+  afterEach(() => useSyncStatus.setState({ phase: 'off', via: undefined, quarantined: 0 }));
+
+  it('entries set aside are one calm line, none without them', () => {
+    useSyncStatus.setState({ phase: 'idle', via: 'server', quarantined: 0 });
+    const { unmount } = render(<SyncSection />);
+    expect(screen.queryByTestId('sync-quarantined')).toBeNull();
+    unmount();
+    useSyncStatus.setState({ quarantined: 1 });
+    render(<SyncSection />);
+    const line = screen.getByTestId('sync-quarantined');
+    expect(line.textContent).toMatch(/^1 Eintrag bleibt vorerst nur auf diesem Gerät/);
+    expect(line.getAttribute('role')).toBeNull(); // no alert: nothing is broken
   });
 });

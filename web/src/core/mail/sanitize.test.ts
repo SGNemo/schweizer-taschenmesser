@@ -70,6 +70,8 @@ describe('sanitizeMailHtml', () => {
     expect(html).not.toContain('target=');
     expect(html).not.toContain('data:text/html');
     expect(html).toContain('mailto:a@example.org');
+    // a web address without `//` is no link the platform would open
+    expect(clean('<a href="https:example.org">x</a>').html).not.toContain('href=');
   });
 
   it('strips CSS that could load or run something but keeps layout', () => {
@@ -79,6 +81,7 @@ describe('sanitizeMailHtml', () => {
     expect(html).toContain('color: red');
     expect(html).not.toMatch(/url\(|expression|t\.example/);
     expect(cleanStyle('a:b;@import url(x);c:d')).toBe('a:b; c:d');
+    expect(cleanStyle('a:b; background: src("https://t.example/c.png")')).toBe('a:b');
   });
 
   it('removes svg, srcset, background attributes and ids', () => {
@@ -86,6 +89,28 @@ describe('sanitizeMailHtml', () => {
       '<svg onload="x()"><circle/></svg><img srcset="https://a.example/1.png 1x" src="data:image/png;base64,CC"><table background="https://a.example/bg.png" id="x"><tr><td>c</td></tr></table>',
     );
     expect(html).not.toMatch(/<svg|srcset|background=|id="x"|a\.example/);
+  });
+
+  it('drops image maps: an <area href> must not become a link past the link check', () => {
+    const { html } = clean(
+      '<img src="data:image/png;base64,CC" usemap="#m" width="80">' +
+        '<map name="m"><area shape="rect" coords="0,0,80,80" href="https://evil.example/x"></map>' +
+        '<area href="javascript:alert(1)">',
+    );
+    expect(html).not.toMatch(/<map|<area|usemap|evil\.example|javascript:/i);
+    expect(html).toContain('data:image/png;base64,CC');
+  });
+
+  it('drops a CSS declaration written with escapes, which the word filter could not see', () => {
+    const { html } = clean(
+      '<div style="color: blue; background: u\\72l(https://t.example/b.png); width: 10px">x</div>' +
+        '<p style="background-image: \\75 rl(https://t.example/c.png)">y</p>',
+    );
+    expect(html).toContain('color: blue');
+    expect(html).toContain('width: 10px');
+    expect(html).not.toMatch(/t\.example|\\/);
+    expect(cleanStyle('a:b; c: \\65 xpression(1); d:e')).toBe('a:b; d:e');
+    expect(cleanStyle('content: "\\201C"')).toBe('');
   });
 });
 
