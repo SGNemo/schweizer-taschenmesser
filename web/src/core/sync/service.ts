@@ -77,8 +77,6 @@ export interface LanHubSyncConfig {
   kind: 'lanHub';
   key: CryptoKey;
   keyVersion: number;
-  /** As `ServerSyncConfig.encFormat`, for this key version (a new data key starts without it). */
-  encFormat?: 2;
 }
 
 /**
@@ -92,8 +90,6 @@ export interface LanClientSyncConfig {
   keyVersion: number;
   /** The pinned hub (hex public key): every request names it, so no round reaches another PC. */
   hub: string;
-  /** As `ServerSyncConfig.encFormat`, for this key version (a new data key starts without it). */
-  encFormat?: 2;
 }
 
 /** The server API the service needs beyond the SyncAdapter contract. */
@@ -372,25 +368,19 @@ async function adapterFor(
   return { adapter: new LanHubAdapter(hub, current.keyVersion), key: current.key, config: current };
 }
 
-/** The same connection: a record `connect`, a key renewal or `disconnect` replaced meanwhile is not. */
-function sameConnection(a: SyncConfig, b: SyncConfig): boolean {
-  // Keys are compared by presence only: every read of the record clones its CryptoKey.
-  if (a.kind === 'selfHosted' && b.kind === 'selfHosted')
-    return a.url === b.url && a.deviceId === b.deviceId && !a.key === !b.key;
-  if (a.kind === 'lanHub' && b.kind === 'lanHub') return a.keyVersion === b.keyVersion;
-  if (a.kind === 'lanClient' && b.kind === 'lanClient')
-    return a.keyVersion === b.keyVersion && a.hub === b.hub;
-  return false;
-}
-
 /**
- * Notes on the stored record that the connection is of op format 2 (`encFormat`). Writes the record
- * as stored (its token field untouched, see S5) and only while it is still the round's connection.
+ * Notes on the stored record that the server connection is of op format 2 (`encFormat`). Writes the
+ * record as stored (its token field untouched, see S5) and only while it is still the round's
+ * connection (keys are compared by presence: every read of the record clones its CryptoKey).
+ * Home-network connections get the format with a data-key renewal (package A2), not here.
  */
 function markFormat2(database: TaschenmesserDB, used: SyncConfig): Promise<void> {
   return withTokenLock(async () => {
     const stored = await readRecord(database);
-    if (!stored || !sameConnection(stored, used) || stored.encFormat === 2) return;
+    if (stored?.kind !== 'selfHosted' || used.kind !== 'selfHosted') return;
+    const same =
+      stored.url === used.url && stored.deviceId === used.deviceId && !stored.key === !used.key;
+    if (!same || stored.encFormat === 2) return;
     await database.table('_secrets').put({ key: CONFIG_KEY, value: { ...stored, encFormat: 2 } });
   });
 }
@@ -462,7 +452,7 @@ export function syncNow(deps: SyncServiceDeps = defaultDeps()): Promise<void> {
         storage: deps.storage,
         adapter: used.adapter,
         key: used.key,
-        format: used.config.encFormat ?? 1,
+        format: used.config.kind === 'selfHosted' ? (used.config.encFormat ?? 1) : 1,
         onFormat2: () => markFormat2(deps.database, used.config),
       });
       // Older devices keep writing the retired tables: copy what the pull brought into the new ones.

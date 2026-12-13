@@ -2,6 +2,6 @@
 type: security
 area: sync
 breaking: false
-de: Verschlüsselter Sync auf einem neu eingerichteten eigenen Server bindet jeden Wert an seinen Zeitstempel, damit ein manipulierter Server keine alten Werte zurückspielen kann. Für bereits eingerichtete Server folgt die Umstellung in einem späteren Update.
-en: Encrypted sync on a newly set up own server binds every value to its timestamp, so a tampered server cannot play back old values. Servers that are already set up will be switched over in a later update.
+de: Wird die Verschlüsselung auf einem aktualisierten eigenen Server neu eingerichtet, bindet der Sync jeden Wert an seinen Zeitstempel. So kann ein manipulierter Server keine alten Werte zurückspielen. Andere Geräte brauchen dafür die aktuelle App-Version, sonst können sie sich nicht verbinden. Bereits eingerichtete Server lassen sich mit einem späteren Update umstellen.
+en: When encryption is newly set up on an updated own server, sync binds every value to its timestamp. This way a tampered server cannot play back old values. Other devices need the current app version for this, otherwise they cannot connect. Servers that are already set up can be switched over with a later update.
 ---

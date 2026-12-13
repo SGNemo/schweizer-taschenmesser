@@ -113,6 +113,8 @@ vorausgewählt. Danach synchronisiert die App beim Start, jede Minute, nach loka
 - **Verschlüsselung:** Werte werden auf dem Gerät mit AES-256-GCM verschlüsselt (Schlüssel aus dem Passwortsatz mit
   Argon2id, 64 MiB Speicher, 3 Durchgänge; die Parameter stehen mit dem Salt auf dem Server). Der Server sieht Sammlung, Datensatz-ID, Feldname und Zeitstempel – **nicht** die Inhalte.
   Weitere Geräte treten mit demselben Passwortsatz bei. Ohne Passwortsatz sind die Daten **nicht** wiederherstellbar.
+  Auf einem aktuellen Server eingerichtet, bindet die Verschlüsselung außerdem jeden Wert an seinen Zeitstempel, damit der Server
+  keine alten Werte zurückspielen kann; dann braucht jedes Gerät die aktuelle App-Version – eine ältere meldet nur einen Serverfehler, bis sie aktualisiert ist.
   Verschlüsselung lässt sich nur auf einem leeren Server einschalten; enthält der Server schon Klartext-Daten, bietet
   die App an, ihn zurückzusetzen (das löscht alle Serverdaten; die Geräte laden ihre Daten danach erneut hoch).
 - **Zugangsdaten** (Token, Schlüssel) bleiben lokal in der Datenbank des Browsers, werden nie synchronisiert und nie

@@ -172,8 +172,8 @@ describe('enc:v2 (value bound to its HLC)', () => {
     const two = await decryptOps(k, [v1!, v2!], 2);
     expect(two.ops.map((o) => o.id)).toEqual(['r2']);
     expect(two.rejected).toBe(1);
-    // Only v1 in a format-2 page: nothing of an accepted format, so no `decrypt` alarm either.
-    expect(await decryptOps(k, [v1!], 2)).toMatchObject({ rejected: 1, sawCipher: false });
+    // Only v1 in a format-2 page: still ciphertext, so the engine raises `decrypt` (stale key).
+    expect(await decryptOps(k, [v1!], 2)).toMatchObject({ ops: [], rejected: 1, sawCipher: true });
   });
 
   it('refuses a v1 ciphertext relabelled as v2 and malformed v2 strings', async () => {

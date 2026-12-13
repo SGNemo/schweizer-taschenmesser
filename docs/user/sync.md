@@ -112,6 +112,8 @@ changes and when it comes back online/visible; the status is shown in the settin
 - **Encryption:** values are encrypted on the device with AES-256-GCM (key derived from the passphrase with
   Argon2id, 64 MiB memory, 3 passes; the parameters are stored with the salt on the server). The server sees collection, record ID, field name and timestamp, **not** the content.
   Further devices join with the same passphrase. Without the passphrase the data **cannot** be recovered.
+  Encryption set up on a current server also binds each value to its timestamp, so the server cannot play back old values;
+  every device then needs the current app version – an older one only reports a server error until it is updated.
   Encryption can only be turned on for an empty server; if the server already holds plain-text data,
   the app offers to reset it (this deletes all server data; the devices then upload their data again).
 - **Credentials** (token, keys) stay local in the browser's database, are never synced and never

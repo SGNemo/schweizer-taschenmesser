@@ -106,3 +106,18 @@ describe('storage adapter: reads and writes in batches', () => {
     expect((await db.table('_outbox').get(['example_entry', 'bulk-11999']))?.rev).toBe(2);
   });
 });
+
+describe('storage adapter: restartPull', () => {
+  it('sets the cursor to 0 and keeps the highest replaced cursor as replay mark', async () => {
+    await adapter.restartPull();
+    expect(await adapter.getCursor()).toBe(0);
+    expect(await adapter.getReplayUntil()).toBe(0); // nothing to replay from 0
+    await adapter.setCursor(40);
+    await adapter.restartPull();
+    expect(await adapter.getCursor()).toBe(0);
+    expect(await adapter.getReplayUntil()).toBe(40);
+    await adapter.setCursor(10);
+    await adapter.restartPull();
+    expect(await adapter.getReplayUntil()).toBe(40);
+  });
+});

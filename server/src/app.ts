@@ -121,8 +121,7 @@ const HLC_PATTERN = '^\\d{13}-\\d{4}-[a-z0-9]{1,32}$';
  */
 export const MAX_HLC_DRIFT_MS = 60 * 60 * 1000;
 const hlcWall = (hlc: string): number => Number(hlc.slice(0, 13));
-/** Client-side ciphertext marker (`web/src/core/sync/crypto.ts`); the server never reads further. */
-/** End-to-end encrypted values (`web/src/core/sync/crypto.ts`); v2 also binds the value's HLC. */
+/** Client-side ciphertext markers (`web/src/core/sync/crypto.ts`; v2 also binds the HLC); the server never reads further. */
 const ENC_PREFIX = 'enc:v1:';
 const ENC_V2_PREFIX = 'enc:v2:';
 const isEncrypted = (value: unknown): boolean =>

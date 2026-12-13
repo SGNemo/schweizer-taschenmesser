@@ -91,34 +91,62 @@ describe('new vaults', () => {
 });
 
 describe('switching a format-1 connection to format 2', () => {
-  it('switches when the server holds v: 3 and refuses a v1 push', async () => {
+  it('does not switch on a refused push alone (the server is not proof); the data stays queued', async () => {
     const a = dev();
     expect((await connect(params, a.deps)).ok).toBe(true);
-    expect(await format(a)).toBe(1);
-    // Same vault (salt, check), now marked v: 3: the server refuses v1 values from here on.
+    await a.repo.create({ title: 'eins', done: false });
+    await syncNow(a.deps);
+    // The server claims v: 3 but holds no v2 op a key holder wrote.
     server.vault = { ...server.vault!, v: 3 };
-    await a.repo.create({ title: 'neu', done: false });
+    await a.repo.create({ title: 'zwei', done: false });
+    await syncNow(a.deps);
+    expect(useSyncStatus.getState().error).toBe('server');
+    expect(await format(a)).toBe(1);
+    expect(await a.deps.storage.pendingCount()).toBe(1);
+  });
+
+  it('switches on a v2 op in a pull (after the server was switched with the same key)', async () => {
+    const a = dev();
+    const b = dev();
+    expect((await connect(params, a.deps)).ok).toBe(true);
+    expect((await connect(params, b.deps)).ok).toBe(true);
+    await a.repo.create({ title: 'von a', done: false });
+    await syncNow(a.deps);
+    await syncNow(b.deps);
+    // What "Verschlüsselung erneuern" does (package A2): reset, same key as a v: 3 vault, b uploads.
+    const vault = server.vault!;
+    server.reset();
+    server.vault = { ...vault, v: 3 };
+    expect((await connect(params, b.deps)).ok).toBe(true);
+    expect(await format(b)).toBe(2);
+    expect(prefixes()).toEqual(new Set(['enc:v2:']));
+
     await syncNow(a.deps);
     expect(useSyncStatus.getState().error).toBeUndefined();
     expect(await format(a)).toBe(2);
+    expect(await titles(a)).toEqual(['von a']);
     expect(prefixes()).toEqual(new Set(['enc:v2:']));
   });
 
-  it('switches on a v2 op in a pull and reads the remote again from 0', async () => {
+  it('a refused push reads the remote again from 0 and finds v2 ops an older app skipped', async () => {
     const a = dev();
     const b = dev();
     expect((await connect(params, a.deps)).ok).toBe(true);
     expect((await connect(params, b.deps)).ok).toBe(true);
     server.vault = { ...server.vault!, v: 3 };
-    // b learns format 2 through its push and writes v2 from then on.
+    expect((await connect(params, b.deps)).ok).toBe(true);
     await b.repo.create({ title: 'von b', done: false });
     await syncNow(b.deps);
     expect(await format(b)).toBe(2);
+    // a ran an app version before enc:v2: it skipped b's v2 op as "not encrypted" and moved on.
+    await a.deps.storage.setCursor(server.dump().length + 10);
+    await a.repo.create({ title: 'von a', done: false });
 
     await syncNow(a.deps);
     expect(useSyncStatus.getState().error).toBeUndefined();
     expect(await format(a)).toBe(2);
-    expect(await titles(a)).toEqual(['von b']);
+    expect(await titles(a)).toEqual(['von a', 'von b']);
+    expect(prefixes()).toEqual(new Set(['enc:v2:']));
   });
 });
 
@@ -129,6 +157,7 @@ describe('format 2 refuses v1 for good', () => {
     expect((await connect(params, a.deps)).ok).toBe(true);
     await a.repo.create({ title: 'aktuell', done: false });
     await syncNow(a.deps);
+    await syncNow(a.deps); // the cursor now stands past a's own ops
 
     // A hostile server that kept an old v1 ciphertext of the title serves it with a fresh stamp.
     // Made here with the real key, which the server never has: the strongest form of the attack.
@@ -143,5 +172,7 @@ describe('format 2 refuses v1 for good', () => {
     await syncNow(a.deps);
     expect(await titles(a)).toEqual(['aktuell']);
     expect(await format(a)).toBe(2);
+    // A page of v1 ciphertext only on a format-2 connection: said, not skipped in silence.
+    expect(useSyncStatus.getState().error).toBe('decrypt');
   });
 });

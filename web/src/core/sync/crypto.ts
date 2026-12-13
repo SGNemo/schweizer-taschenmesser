@@ -147,7 +147,10 @@ export interface DecryptedOps {
   ops: FieldOp[];
   /** Ops that were not encrypted, not of an accepted format or failed to decrypt; never applied. */
   rejected: number;
-  /** Ciphertext of an accepted format was in the batch (whether or not it decrypted). */
+  /**
+   * Ciphertext was in the batch (whether or not it decrypted), in format 2 also `enc:v1:`: an honest
+   * format-2 remote holds none, so a page of only v1 there means a stale key or a foreign store.
+   */
   sawCipher: boolean;
   /** At least one `enc:v2:` op decrypted: only a key holder can have written it. */
   sawV2: boolean;
@@ -168,11 +171,15 @@ export async function decryptOps(
   let sawV2 = false;
   const out: FieldOp[] = [];
   for (const op of ops) {
-    if (!isEncrypted(op.value) || (format === 2 && !isV2(op.value))) {
+    if (!isEncrypted(op.value)) {
       rejected++;
       continue;
     }
     sawCipher = true;
+    if (format === 2 && !isV2(op.value)) {
+      rejected++;
+      continue;
+    }
     const v2 = isV2(op.value);
     try {
       out.push({ ...op, value: await decryptValue(key, v2 ? aadV2Of(op) : aadOf(op), op.value) });

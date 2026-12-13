@@ -11,9 +11,10 @@ export interface EngineDeps {
   key?: CryptoKey;
   /**
    * Op format of the remote (`crypto.ts`): 1 (default) writes `enc:v1:` and reads both, 2 only v2.
-   * A run that learns the remote is format 2 – a decrypted v2 op in a pull, or a push refused with
-   * `enc-v2-required` – switches for the rest of the run, calls `onFormat2` (the service stores it,
-   * never to go back on this connection) and pulls again from 0.
+   * Only a decrypted v2 op in a pull (which only a key holder can write) switches a run to format 2:
+   * it calls `onFormat2` (the service stores it, never to go back on this connection) and pulls again
+   * from 0. A push refused with `enc-v2-required` (unauthenticated: the server says so) does not
+   * switch; it only makes the run pull again from 0 once, to find such an op.
    */
   format?: EncFormat;
   onFormat2?: () => Promise<void>;
@@ -41,26 +42,31 @@ export interface SyncResult {
   fullUpload: boolean;
   /** The pull started again at 0 because this app version syncs a table the last pull did not know. */
   restarted?: boolean;
-  /** This run found the remote to be of op format 2 and switched to it. */
-  format2?: boolean;
 }
 
 /** Raised internally when the remote epoch changed between pull and push. */
 class EpochChanged extends Error {}
 
-/** Raised internally after switching to format 2 in a push: the run starts over. */
+/** Raised internally after a push refused with `enc-v2-required`: the run starts over from 0. */
 class FormatChanged extends Error {}
 
 /** The engine deps of one run, with the format that may change during it. */
-type RunDeps = EngineDeps & { format: EncFormat };
+type RunDeps = EngineDeps & { format: EncFormat; probed?: boolean };
 
-async function switchToFormat2(deps: RunDeps, result: SyncResult): Promise<void> {
-  deps.format = 2;
-  result.format2 = true;
-  await deps.onFormat2?.();
-  // Pulled under format 1, v1 ops were applied that format 2 refuses: read everything again.
+/**
+ * Pull from 0 again (replay mark kept). The pages below the cursor may hold v2 ops that an app version
+ * before enc:v2 skipped as "not encrypted" while its cursor moved on; they are read now. Re-reading
+ * does not undo anything already applied.
+ */
+async function restartPull(deps: RunDeps): Promise<void> {
   if (deps.storage.restartPull) await deps.storage.restartPull();
   else await deps.storage.setCursor(0);
+}
+
+async function switchToFormat2(deps: RunDeps): Promise<void> {
+  deps.format = 2;
+  await deps.onFormat2?.();
+  await restartPull(deps);
 }
 
 const MAX_ROUNDS = 1000;
@@ -180,7 +186,7 @@ async function pullAll(deps: RunDeps, result: SyncResult): Promise<void> {
       // A v2 op that decrypts was written by a key holder on a format-2 remote: switch and read the
       // remote again from 0 under format 2. Nothing of this page is applied.
       if (deps.format === 1 && decrypted.sawV2) {
-        await switchToFormat2(deps, result);
+        await switchToFormat2(deps);
         continue;
       }
       result.rejected += decrypted.rejected;
@@ -400,9 +406,12 @@ async function pushRecords(
       }
     }
   } catch (e) {
-    // The remote is format 2 and refused v1 ciphertext: nothing was stored, switch and start over.
-    if (e instanceof EncFormatRequired && deps.format === 1) {
-      await switchToFormat2(deps, result);
+    // The server says it holds v2 only and stored nothing. Not proof (a server can say anything):
+    // read it again from 0 once – a v2 op that decrypts there switches the run (`pullAll`). Refused
+    // again, it stays a retryable `server` error and the data stays queued.
+    if (e instanceof EncFormatRequired && deps.format === 1 && !deps.probed) {
+      deps.probed = true;
+      await restartPull(deps);
       throw new FormatChanged();
     }
     if (!(e instanceof SyncError) || e.code !== 'refused') throw e;
