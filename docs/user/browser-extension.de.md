@@ -18,6 +18,6 @@ Sie ist für Brave gebaut. Die Windows-App trägt ihre Verbindung für Brave, Ch
 - Nichts wird automatisch ausgefüllt oder gespeichert – immer erst nach deinem Klick. Einträge werden nur für die passende Website angeboten (einstellbar: gleiche Domain oder genau derselbe Host).
 
 ## Probleme
-- „Nemo wurde nicht gefunden“: App starten, in **Passwörter → Browser-Erweiterung** prüfen, dass die Verbindung an ist. Nemo nicht „Als Administrator“ starten: Dann lehnt die Erweiterung die Verbindung absichtlich ab.
+- „Nemo wurde nicht gefunden“: App starten, in **Passwörter → Browser-Erweiterung** prüfen, dass die Verbindung an ist. Nemo nicht „Als Administrator“ starten: Dann kann die Erweiterung die Verbindung ablehnen, auch wenn die Einstellungen „Bereit“ zeigen.
 - Portable-Ordner verschoben: Nemo trägt den neuen Pfad beim Start selbst ein; sonst im selben Dialog **Neu eintragen**.
 - Brave Shields: Die Erweiterung wird dadurch nicht blockiert. Falls eine Seite nichts anzeigt, Shields kurz ausschalten und prüfen.

@@ -244,3 +244,14 @@ fn an_idle_connection_gives_its_slot_back() {
     assert_eq!(out[0]["ok"], true);
     assert_eq!(out[0]["id"], "n");
 }
+
+#[test]
+fn a_leftover_socket_from_a_crashed_run_is_replaced() {
+    let dir = TempDir::new();
+    let path = dir.path().join("bridge.sock");
+    // A listener that goes away without removing its file, like a crashed app.
+    drop(std::os::unix::net::UnixListener::bind(&path).unwrap());
+    assert!(path.exists());
+    let endpoint = Endpoint(path.to_string_lossy().into_owned());
+    assert!(Server::start(endpoint, |_| true).is_ok());
+}

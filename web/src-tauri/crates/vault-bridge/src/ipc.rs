@@ -169,8 +169,9 @@ mod imp {
         /// Binds inside a private 0700 directory (created or tightened here) that must belong to
         /// the same user as the socket it creates.
         pub fn bind(ep: &Endpoint) -> io::Result<Listener> {
-            // Inside the private directory nobody else can hold the name, so a refusal is a setup
-            // problem, not "taken": InvalidInput, so Settings shows "failed" and not "belegt".
+            // Inside the private directory nobody else can hold the name, so any refusal while
+            // setting up the private socket is a setup problem, not "taken": InvalidInput, so
+            // Settings shows "failed" and not "belegt".
             Self::bind_private(ep).map_err(|e| {
                 if e.kind() == io::ErrorKind::PermissionDenied {
                     io::Error::new(io::ErrorKind::InvalidInput, e)
