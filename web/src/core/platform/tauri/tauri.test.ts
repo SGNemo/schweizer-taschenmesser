@@ -378,7 +378,7 @@ describe('tauri platform', () => {
     expect(mocks.openUrl).toHaveBeenCalledWith('https://example.com');
   });
 
-  it('opens app schemes on the desktop only and never javascript: or file:', async () => {
+  it('opens app schemes on the desktop only, geo: on Android only, never javascript: or file:', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const desktop = await createTauriPlatform();
     mocks.openUrl.mockClear();
@@ -396,6 +396,15 @@ describe('tauri platform', () => {
     mocks.openUrl.mockClear();
     await phone.app.openUrl('spotify:');
     await phone.app.openUrl('tel:+491701234567');
-    expect(mocks.openUrl.mock.calls.map((c) => c[0])).toEqual(['tel:+491701234567']);
+    await phone.app.openUrl('geo:47.37689,8.54169?q=47.37689,8.54169(Z%C3%BCrich)');
+    await phone.app.openUrl('geo:0,0?q=x(javascript:alert(1))');
+    expect(mocks.openUrl.mock.calls.map((c) => c[0])).toEqual([
+      'tel:+491701234567',
+      'geo:47.37689,8.54169?q=47.37689,8.54169(Z%C3%BCrich)',
+    ]);
+
+    mocks.openUrl.mockClear();
+    await desktop.app.openUrl('geo:47.37689,8.54169');
+    expect(mocks.openUrl).not.toHaveBeenCalled();
   });
 });

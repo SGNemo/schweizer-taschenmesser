@@ -33,7 +33,9 @@ export async function copyIban(iban: string): Promise<void> {
 /** Largest file kept with an invoice (the store is on this device only). */
 export const MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024;
 export const attachmentKey = (invoiceId: string): string => `invoices:${invoiceId}`;
-export const ATTACHMENT_ACCEPT = 'application/pdf,image/*';
+/** PDF and raster photos, listed one by one: `image/*` would offer SVG in the file dialog (see `isInlineImage`). */
+export const ATTACHMENT_ACCEPT =
+  'application/pdf,image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,image/avif,.pdf,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif,.avif';
 /** A photo the dialog shows in an <img>. Not SVG: opened on its own (“open image in new tab”) it is a document that runs scripts. */
 export const isInlineImage = (mime: string): boolean => {
   const type = mime.split(';')[0]!.trim().toLowerCase();
