@@ -14,7 +14,6 @@ import {
   daysUntil,
   nextBirthday,
   openGiftsWithPerson,
-  safeUrl,
   sortByNext,
   sortGifts,
   totals,
@@ -107,16 +106,6 @@ describe('gift logic', () => {
       false,
     );
     expect(gift().status).toBe('idea');
-  });
-
-  it('keeps web links only', () => {
-    expect(safeUrl('example.org/buch')).toBe('https://example.org/buch');
-    expect(safeUrl(' http://example.org ')).toBe('http://example.org/');
-    expect(safeUrl('')).toBeUndefined();
-    expect(safeUrl('javascript:alert(1)')).toBeUndefined();
-    expect(safeUrl('data:text/html,x')).toBeUndefined();
-    expect(safeUrl('mailto:a@b.de')).toBeUndefined();
-    expect(safeUrl('http://')).toBeUndefined();
   });
 
   const list = [

@@ -2,6 +2,7 @@
  * RSS 2.0, RSS 1.0 (RDF) and Atom feeds as plain, safe data: every text is reduced to plain text (no
  * markup survives), only http(s) links are kept, sizes are capped. Pure; uses `DOMParser`.
  */
+import { safeHttpUrl } from '@/core/net/safeUrl';
 
 export interface FeedItem {
   /** Stable id of the entry inside the feed. */
@@ -51,18 +52,6 @@ export function plainText(html: string, limit: number): string {
   const cut = text.slice(0, limit);
   const space = cut.lastIndexOf(' ');
   return `${(space > limit * 0.6 ? cut.slice(0, space) : cut).trimEnd()} …`;
-}
-
-export function safeHttpUrl(value: string | null | undefined, base?: string): string | undefined {
-  if (!value) return undefined;
-  try {
-    const url = new URL(value.trim(), base);
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') return undefined;
-    if (url.username || url.password) return undefined;
-    return url.toString().length <= 2048 ? url.toString() : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 const kids = (el: Element, name: string): Element[] =>

@@ -57,7 +57,7 @@ export const tTrash = defineBundle(
     en: {
       title: 'Recently deleted',
       description:
-        'Deleted items (documents, subscriptions, appointments, to-dos, notes and more) stay here for a while and can be brought back.',
+        'Deleted items (documents, subscriptions, events, to-dos, notes and more) stay here for a while and can be brought back.',
       keywords: ['trash', 'recycle bin', 'restore', 'deleted', 'undelete'],
       keep: 'Keep deleted items',
       keepHint:
@@ -76,7 +76,7 @@ export const tTrash = defineBundle(
       kinds: {
         document: 'Document',
         subscription: 'Subscription',
-        event: 'Appointment',
+        event: 'Event',
         reminder: 'Reminder',
         todo: 'To-do',
         note: 'Note',

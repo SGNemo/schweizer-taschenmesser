@@ -55,8 +55,9 @@ export const tFieldHelp = defineBundle(
   {
     en: {
       'accounts.autoLockMinutes':
-        'After this long without input the vault locks and has to be unlocked again.',
-      'accounts.backgroundLock': 'Sets how quickly the vault locks when you switch to another app.',
+        'After this long without input the password vault locks and has to be unlocked again.',
+      'accounts.backgroundLock':
+        'Sets how quickly the password vault locks when you switch to another app.',
       'accounts.originMatch':
         'Decides where the browser extension offers logins: for the whole domain or only for exactly this address.',
       'accounts.genLength': 'The length of passwords the browser extension creates.',

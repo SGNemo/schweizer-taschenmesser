@@ -5,7 +5,6 @@ export const nav: Strings['nav'] = {
   homeAria: 'Go to Overview',
   modules: 'Modules',
   library: 'Module library',
-  libraryShort: 'Library',
   settings: 'Settings',
   more: 'More',
   main: 'Main navigation',
@@ -19,7 +18,6 @@ export const nav: Strings['nav'] = {
     vault: 'Vault',
     system: 'System',
   },
-  areasHeading: 'Areas',
   favourites: 'Favourites',
   areaTabs: (area: string) => `${area}: modules`,
   switchModule: (module: string) => `${module}, switch module`,
@@ -33,7 +31,6 @@ export const nav: Strings['nav'] = {
   create: 'New',
   createAria: 'New: add something',
   plusCapture: 'New entry',
-  plusThing: (thing: string) => `Add ${thing}`,
   plusModule: (module: string) => `New: ${module}`,
   plusThings: {
     list: 'List',

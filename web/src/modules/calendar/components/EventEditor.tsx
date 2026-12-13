@@ -47,7 +47,7 @@ import { endsNextDay, newStartTime } from '../startTime';
 import { eventRepo } from '../repo';
 import { useCalendars } from './CalendarsBar';
 import { EventTodos } from './EventTodos';
-import { relinkTo, type EntityRef } from '@/core/entitylinks';
+import { relinkTo, unlinkDays, type EntityRef } from '@/core/entitylinks';
 import { PlanMark } from '@/core/entitylinks/PlanMark';
 import { LeadRow, NOTIFY_LEADS, leadLabel } from './LeadRow';
 import { eventSchema, type CalendarEvent, type EventKind } from '../schema';
@@ -321,12 +321,19 @@ function Form({
       }
     } else if (scope === 'only') {
       const exdates = [...new Set([...(existing.exdates ?? []), laterDay])].sort();
-      await deleteWithUndo(() => eventRepo.update(id, { exdates }));
+      const only = onlyLinkDay(existing, laterDay);
+      await deleteWithUndo(async () => {
+        await eventRepo.update(id, { exdates });
+        // The ToDos made for this day (before / after, `on` = its day) have no appointment left.
+        await unlinkDays(ref(id), (on) => only(on) !== null);
+      });
     } else {
       const head = scope === 'following' ? splitSeries(existing, laterDay, existing).head : null;
       await deleteWithUndo(async () => {
-        if (head) await eventRepo.update(id, head);
-        else await eventRepo.remove(id);
+        if (!head) return eventRepo.remove(id);
+        await eventRepo.update(id, head);
+        // The days from `laterDay` on are gone: so are the links made for them. Day-less links stay with the series.
+        await unlinkDays(ref(id), (on) => !!on && on >= laterDay);
       });
     }
   }
@@ -598,7 +605,11 @@ function Form({
               variant="ghost"
               onClick={async () => {
                 const skipped = [...new Set([...(existing.exdates ?? []), seriesDay])].sort();
-                await changeWithUndo(() => eventRepo.update(existing.id, { exdates: skipped }));
+                const only = onlyLinkDay(existing, seriesDay);
+                await changeWithUndo(async () => {
+                  await eventRepo.update(existing.id, { exdates: skipped });
+                  await unlinkDays(ref(existing.id), (on) => only(on) !== null);
+                });
                 draft.clear();
                 onClose();
               }}

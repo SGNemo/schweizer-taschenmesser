@@ -148,7 +148,6 @@ export const notes: Strings['notes'] & NotesStrings = {
   trashRestore: 'Restore',
   moveSelection: 'Move to a new page',
   shortcutNew: 'New page (Alt+N)',
-  shortcutScratch: 'Scratchpad (Alt+Z)',
   pageCount: (n: number) => (n === 1 ? '1 page' : `${n} pages`),
   trashDays: (n: number) => (n === 1 ? '1 day left' : `${n} days left`),
   colourN: (n: number) => `Colour ${n}`,
@@ -174,7 +173,6 @@ export const notes: Strings['notes'] & NotesStrings = {
     toTodo: 'Add as to-do',
     todoOff: 'This needs the “To-dos” module to be switched on.',
     todoAdded: 'Added as a to-do.',
-    unlinked: 'This page does not exist yet – it is created when you open it.',
     newPage: (title: string) => `New page “${title}”`,
   },
   exportMenu: {

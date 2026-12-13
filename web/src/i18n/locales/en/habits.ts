@@ -90,7 +90,7 @@ export const habits: Strings['habits'] & HabitsStrings = {
     pick: 'Habit',
     last30: 'Last 30 days',
     ofDays: (done: number, of: number) => `${done} of ${of} planned days`,
-    ofWeeks: (done: number, of: number) => `${done} of ${of} weeks met`,
+    ofWeeks: (done: number, of: number) => `${done} of ${of} weeks achieved`,
     perWeekday: 'By weekday',
     best: (n: number) => `Longest run: ${n}`,
     grid: 'The last year, one column per week',

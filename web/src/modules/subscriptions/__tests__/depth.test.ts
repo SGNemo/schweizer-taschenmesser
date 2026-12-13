@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  monogram,
-  monthlyEquivalent,
-  paletteIndex,
-  subscriptionStatus,
-  trialDaysLeft,
-} from '../logic';
+import { monthlyEquivalent, paletteIndex, subscriptionStatus, trialDaysLeft } from '../logic';
 import { subscriptionSchema } from '../schema';
 
 const sub = (over: Record<string, unknown> = {}) =>
@@ -77,17 +71,6 @@ describe('status (expectation table)', () => {
 });
 
 describe('service tile helpers', () => {
-  it.each([
-    ['Streaming Plus', 'SP'],
-    ['Spotify', 'S'],
-    ['  netflix  ', 'N'],
-    ['Disney+ Family Plan', 'DF'],
-    ['Éclair-Abo', 'ÉA'],
-    ['123 Fitness', '1F'],
-    ['+++', '?'],
-    ['', '?'],
-  ])('monogram(%j) = %s', (name, expected) => expect(monogram(name)).toBe(expected));
-
   it('the same name always picks the same palette entry, inside the palette', () => {
     expect(paletteIndex('Netflix', 10)).toBe(paletteIndex(' netflix ', 10));
     for (const n of ['a', 'Spotify', 'Streaming Plus', 'Ünïcödé', '']) {

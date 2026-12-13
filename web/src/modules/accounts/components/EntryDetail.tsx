@@ -7,19 +7,11 @@ import { deleteEntry } from '../vault';
 import { copySecret } from '../copy';
 import { isTypingTarget } from '@/core/keyboard/typing';
 import { entryAction } from '../shortcuts';
+import { safeHttpUrl } from '@/core/net/safeUrl';
 import { totpNow } from '../totp';
 import styles from '../accounts.module.css';
 import { TotpCode } from './TotpCode';
 import { tAccounts } from '@/strings.accounts';
-
-function safeUrl(raw: string): string | undefined {
-  try {
-    const u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : `https://${raw}`);
-    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 export function EntryDetail({
   entry,
@@ -66,7 +58,7 @@ function Body({
   const { data } = entry;
   const [reveal, setReveal] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const link = data.url ? safeUrl(data.url) : undefined;
+  const link = data.url ? safeHttpUrl(data.url, { guessScheme: true }) : undefined;
   const root = useRef<HTMLDivElement>(null);
 
   // U / P / T / O act on the shown entry – but not while typing, and not for events from another dialog.

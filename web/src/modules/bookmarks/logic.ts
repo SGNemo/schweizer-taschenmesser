@@ -1,3 +1,4 @@
+import { hostOf as coreHostOf, safeHttpUrl } from '@/core/net/safeUrl';
 import { compareText } from '@/core/i18n/format';
 import { addDaysStr, today, toDateString } from '@/core/time/dates';
 import { KINDS, type BookmarkItem, type Kind } from './schema';
@@ -6,41 +7,19 @@ import type { Grouping, SortMode } from './settings';
 export { GROUPINGS, type Grouping } from './settings';
 
 /** "example.com/x" → "https://example.com/x"; anything that is not a http(s) address → undefined. */
-export function normalizeUrl(input: string): string | undefined {
-  const text = input.trim();
-  if (!text) return undefined;
-  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `https://${text}`;
-  try {
-    const url = new URL(withScheme);
-    return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : undefined;
-  } catch {
-    return undefined;
-  }
-}
+export const normalizeUrl = (input: string): string | undefined =>
+  safeHttpUrl(input, { guessScheme: true });
 
 /**
  * The address as a link, only for http(s) (Q3, launch review 2026-11): a bookmark from sync or a
  * share file did not pass `normalizeUrl`, so anything else (`javascript:`, `data:`, `file:` …)
  * stays plain text.
  */
-export function linkOf(url: string | undefined): string | undefined {
-  if (!url) return undefined;
-  try {
-    const { protocol } = new URL(url);
-    return protocol === 'http:' || protocol === 'https:' ? url : undefined;
-  } catch {
-    return undefined;
-  }
-}
+export const linkOf = (url: string | undefined): string | undefined => safeHttpUrl(url);
 
-export function hostOf(url: string | undefined): string | undefined {
-  if (!url) return undefined;
-  try {
-    return new URL(url).host.replace(/^www\./, '');
-  } catch {
-    return undefined;
-  }
-}
+/** Host without „www.“ (with port) for the source line. */
+export const hostOf = (url: string | undefined): string | undefined =>
+  coreHostOf(url, { keepPort: true });
 
 /** Query parameters that only track where a click came from; they never change the page. */
 const TRACKING = /^(utm_\w+|fbclid|gclid|dclid|msclkid|mc_cid|mc_eid|igshid|si|ref_src)$/i;

@@ -19,6 +19,7 @@ import {
   relinkTo,
   removeLink,
   removeLinkOf,
+  unlinkDays,
 } from './index';
 import { copyTodoLinks, copyTodoLinksAfterSync, copyTodoLinksAtStart, todoLink } from './migrate';
 import { LINKS_TABLE, linksRepo } from './store';
@@ -343,6 +344,29 @@ describe('relinkTo (a series split)', () => {
       }),
     ).rejects.toThrow('boom');
     expect(await toKeys()).toEqual(['t1>e1@2026-11-17']);
+  });
+});
+
+describe('unlinkDays (days of a series deleted)', () => {
+  const series = { module: 'calendar', id: 'e1' };
+  const live = async () =>
+    (await rows())
+      .filter((r) => r.deletedAt === null)
+      .map((r) => `${r.from.id}@${r.on ?? '-'}`)
+      .sort();
+
+  it('removes the links whose day matches; day-less links stay; one undo brings them back', async () => {
+    await addLink(link('t1', 'e1', { rel: 'before', on: '2026-11-10' }));
+    await addLink(link('t2', 'e1', { rel: 'after', on: '2026-11-17' }));
+    await addLink(link('t3', 'e1', { rel: 'before', on: '2026-11-24' }));
+    await addLink(link('t4', 'e1'));
+    const { result } = await undoable('delete', () =>
+      unlinkDays(series, (on) => !!on && on >= '2026-11-17'),
+    );
+    expect(result).toBe(2);
+    expect(await live()).toEqual(['t1@2026-11-10', 't4@-']);
+    await undoLast();
+    expect(await live()).toEqual(['t1@2026-11-10', 't2@2026-11-17', 't3@2026-11-24', 't4@-']);
   });
 });
 

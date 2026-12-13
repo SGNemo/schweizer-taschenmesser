@@ -1,4 +1,5 @@
 import type { Feed } from './schema';
+import { hostOf as coreHostOf } from '@/core/net/safeUrl';
 
 /** `example.org/feed` → `https://example.org/feed`; anything that is not an http(s) address → undefined. */
 export function normalizeFeedUrl(input: string): string | undefined {
@@ -15,13 +16,8 @@ export function normalizeFeedUrl(input: string): string | undefined {
   }
 }
 
-export function hostOf(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
-}
+/** Host without „www.“; the address itself when it cannot be read. */
+export const hostOf = (url: string): string => coreHostOf(url) ?? url;
 
 /** Key to recognise the same feed twice: host + path without scheme, `www.` and trailing slash. */
 export function feedKey(url: string): string {

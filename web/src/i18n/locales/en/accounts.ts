@@ -121,7 +121,6 @@ export const accounts: Strings['accounts'] & AccountsStrings = {
     old: (n: number) => `Older than a year (${n})`,
     unavailable:
       'The strength check needs the internet once to load its dictionaries. Reuse and age were checked anyway.',
-    openEntry: 'Open',
     breached: (n: number) => `Found in a known data leak (${n})`,
     breachHint:
       'These passwords appear in publicly known data leaks. It is worth replacing them when you get a chance.',

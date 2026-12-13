@@ -351,7 +351,6 @@ export const disk: Strings['disk'] & DiskStrings = {
     empty: 'Empty folders',
     dupes: 'Duplicate files',
     inFolder: (name: string) => `Inside ${name}`,
-    none_found: 'No results.',
     results: (n: number) => (n === 1 ? '1 result' : `${n} results`),
   },
   games: {
@@ -563,7 +562,6 @@ export const disk: Strings['disk'] & DiskStrings = {
   tweaks: {
     lead: 'These are settings of Windows. You can switch them here without looking for them in Windows. Every change can be taken back.',
     onlyWindows: 'These settings exist on Windows only.',
-    onlyWindowsHint: 'Nemo changes nothing here on this device.',
     loading: 'Reading settings …',
     failed: 'The settings couldn’t be read.',
     again: 'Read again',
@@ -922,7 +920,6 @@ export const disk: Strings['disk'] & DiskStrings = {
     power: {
       allAccounts: 'Applies to all accounts on this PC.',
     },
-    viewInWindows: 'View in Windows',
     profile: {
       eyebrow: 'Presets',
       title: 'Get ready for gaming',

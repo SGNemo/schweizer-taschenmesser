@@ -1,6 +1,7 @@
 import { HeroFigure, HeroSlot } from '@/ui/identity';
 import { useUiStore } from '@/stores/ui';
-import { ageOn, closeness, daysUntil, monogram, nextBirthday, whenLabel } from '../logic';
+import { monogram } from '@/core/text/monogram';
+import { ageOn, closeness, daysUntil, nextBirthday, whenLabel } from '../logic';
 import type { Birthday } from '../schema';
 import styles from './PersonRing.module.css';
 import { tPeople } from '@/strings.people';
@@ -37,7 +38,7 @@ export function PersonRing({
       data-confetti={days === 0 && !tidy ? 'true' : undefined}
       aria-hidden="true"
     >
-      <span className={styles.face}>{monogram(name)}</span>
+      <span className={styles.face}>{monogram(name, { lastWord: true, spacesOnly: true })}</span>
     </span>
   );
 }

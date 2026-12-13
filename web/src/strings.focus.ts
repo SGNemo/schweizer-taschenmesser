@@ -173,7 +173,6 @@ export const deFocus = {
     inMinutes: (n: number) => `in ${n} Min`,
     inHours: (h: number, m: number) => (m === 0 ? `in ${h} Std` : `in ${h} Std ${m} Min`),
     appointments: 'Termine',
-    allAppointments: 'Alle Termine',
   },
   plan: {
     planned: 'Für heute eingeplant.',

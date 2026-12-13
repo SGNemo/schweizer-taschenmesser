@@ -27,11 +27,7 @@ export const tIdentity = defineBundle(
       keywords: ['module colour', 'module colours', 'colour', 'head', 'pattern', 'icon'],
       head: {
         hourStrip: (n: number) =>
-          n === 0
-            ? 'No timed appointments today'
-            : n === 1
-              ? '1 appointment today'
-              : `${n} appointments today`,
+          n === 0 ? 'No timed events today' : n === 1 ? '1 event today' : `${n} events today`,
         week: (n: string) => `Week ${n}`,
       },
     },

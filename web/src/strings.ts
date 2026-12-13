@@ -36,7 +36,6 @@ export const de = {
       build: (n: number) => `Build ${n}`,
       installed: 'installiert',
       noChanges: 'keine Änderungen für dich',
-      olderBuilds: (n: number) => `Ältere Builds (${n})`,
       showMore: 'Ältere Builds anzeigen',
       unreleased: 'Unveröffentlicht',
       unreleasedNote: 'Noch nicht veröffentlicht, nur in dieser Vorschau.',
@@ -76,7 +75,6 @@ export const de = {
     homeAria: 'Zur Übersicht',
     modules: 'Module',
     library: 'Modul-Bibliothek',
-    libraryShort: 'Bibliothek',
     settings: 'Einstellungen',
     more: 'Mehr',
     main: 'Hauptnavigation',
@@ -91,7 +89,6 @@ export const de = {
       vault: 'Tresor',
       system: 'System',
     },
-    areasHeading: 'Bereiche',
     favourites: 'Favoriten',
     areaTabs: (area: string) => `${area}: Module`,
     /** Phone (QA 7 HD4): the title is the module switch; its name says both what is open and what it does. */
@@ -109,7 +106,6 @@ export const de = {
     createAria: 'Neu: etwas eintragen',
     /** Plus in the phone's bottom bar: the name always contains the visible label (WCAG 2.5.3). */
     plusCapture: 'Neu eintragen',
-    plusThing: (thing: string) => `${thing} eintragen`,
     plusModule: (module: string) => `Neu: ${module}`,
     /** The thing a page's action adds, where the module has no such noun yet (the text under the plus). */
     plusThings: {
@@ -646,14 +642,8 @@ export const de = {
       off: 'Aus',
       preview: 'Vorschau',
       previewText: 'So sieht ein längerer Satz mit Lesehilfe aus: Wortanfänge tragen den Blick.',
-      hintTitle: 'Lesen fällt schwer?',
-      hintText:
-        'Die Lesehilfe hebt Wortanfänge hervor. Du kannst sie jederzeit in den Einstellungen abschalten.',
-      hintOn: 'Einschalten',
-      hintLater: 'Nicht jetzt',
       toastOn: 'Lesehilfe ist an',
       toastOff: 'Lesehilfe ist aus',
-      focusRead: 'Fokus-Lesen',
       focusReadExit: 'Fokus-Lesen beenden',
     },
     motion: 'Bewegung',
@@ -1229,14 +1219,12 @@ export const de = {
     noTargets: 'Es ist kein Zielmodul eingeschaltet.',
     multi: {
       lineHint: 'Eine Zeile = ein Eintrag',
-      shiftEnter: 'Umschalt+Enter: neue Zeile. Eine Zeile = ein Eintrag.',
       listLabel: (n: number) => `Vorschau: ${n} Einträge`,
       /** The type chips with several lines: a pick holds for every line (QA round 8 N1). */
       allLabel: 'Typ für alle Zeilen',
       rowTarget: (text: string) => `Ziel für „${text}“`,
       choose: 'Bitte wählen',
       inbox: 'Eingang',
-      financeDraft: 'Buchung (Entwurf)',
       saveAll: (n: number) => `Alle speichern (${n})`,
       saved: (n: number) => `${n} Dinge gespeichert. Sortiert wird später.`,
       change: 'Ändern',
@@ -2441,8 +2429,6 @@ export const de = {
     more: (n: number) => `+ ${n} weitere`,
     invoicesSummary: (sum: string, overdue: number) =>
       overdue > 0 ? `${sum} offen · ${overdue} überfällig` : `${sum} offen`,
-    subsSummary: (monthly: string, next?: string) =>
-      next ? `${monthly} pro Monat · nächste ${next}` : `${monthly} pro Monat`,
     /** Calm: what is due today or earlier is counted as „fällig“, never as „warten“ (QA 8 H1). */
     todosSummaryCalm: (open: number, due: number) =>
       (open === 1 ? '1 offen' : `${open} offen`) + (due > 0 ? ` · ${due} fällig` : ''),
@@ -2463,8 +2449,6 @@ export const de = {
           ? '1 Budget überschritten'
           : `${over} Budgets überschritten`,
     packingSummary: (packed: number, total: number) => `${packed} von ${total} gepackt`,
-    contractsSummary: (n: number) =>
-      n === 1 ? '1 Kündigungsfrist in Sicht' : `${n} Kündigungsfristen in Sicht`,
     expirySummary: (expired: number, soon: number, low = 0) =>
       [
         expired ? `${expired} abgelaufen` : '',
@@ -2662,7 +2646,6 @@ export const de = {
       },
       status: { ended: 'Beendet' },
       payment: { label: 'Bezahlt mit', placeholder: 'z. B. Lastschrift Girokonto' },
-      monthlyShort: (amount: string) => `${amount} / Monat`,
       top: { title: 'Teuerste Abos', perYear: (amount: string) => `${amount} pro Jahr` },
       head: {
         /** The important part first: a line cut short on the phone still says the right thing. */
@@ -2817,7 +2800,6 @@ export const de = {
         noParent: 'Keine (Hauptkategorie)',
         icon: 'Symbol',
         iconAuto: 'Automatisch',
-        subOf: (parent: string) => `in ${parent}`,
         addSub: 'Unterkategorie',
       },
       filter: {
@@ -2854,8 +2836,6 @@ export const de = {
       forecast: {
         title: 'Ausblick',
         horizon: 'Zeitraum des Ausblicks',
-        showDetails: 'Details',
-        hideDetails: 'Weniger',
         month: 'Bis Monatsende',
         d30: '30 Tage',
         d90: '90 Tage',
@@ -2943,8 +2923,6 @@ export const de = {
       srPeriodUntil: (date: string) => `bis zum ${date}`,
       srWaiting: (amount: string, income: string) =>
         `Noch da: ${amount}. ${income} ist noch nicht gebucht.`,
-      srHidden: 'Ausgeblendet. Zum Einblenden tippen',
-      maskHint: 'Zum Einblenden tippen',
       periodGroup: 'Zeitraum für Noch frei',
       srSwitched: (period: string, amount: string) => `${period}: ${amount} frei`,
       defaultIncome: 'Gehalt',
@@ -2955,18 +2933,11 @@ export const de = {
     card: {
       title: 'Finanzen',
       titleLink: 'Zu den Finanzen',
-      showValues: 'Werte einblenden',
       periodGroup: 'Noch frei',
       howLink: 'So entsteht die Zahl',
       left: (amount: string) => `noch ${amount}`,
       over: (amount: string) => `${amount} über dem Budget`,
       goal: (saved: string, target: string) => `${saved} von ${target}`,
-      srBudget: (name: string, amount: string, limit: string) =>
-        `${name}: noch ${amount} von ${limit}`,
-      srBudgetOver: (name: string, amount: string) => `${name}: ${amount} über dem Budget`,
-      srGoal: (name: string, saved: string, target: string) =>
-        `${name}: ${saved} von ${target} gespart`,
-      srHiddenRow: (name: string) => `${name}: ausgeblendet`,
       empty: 'Noch kein Konto. Ein Kontostand reicht für die erste Zahl.',
       emptyAction: 'Konto anlegen',
       /** QA 8 G1: bookings, but no balance ever entered: one sentence and one button instead of the figure. */
@@ -3146,7 +3117,6 @@ export const de = {
       privacy:
         'Datenschutz: An die Anbieter gehen nur deine Frage, das heutige Datum und die kurze Beschreibung der aktiven Module – niemals deine Daten (und nie der Passwort-Tresor). Die Antwort wird lokal berechnet.',
       providers: 'Anbieter (Reihenfolge = Priorität)',
-      noProviders: 'Noch kein Anbieter eingerichtet – die App beantwortet Fragen ohne KI.',
       addProvider: 'Anbieter hinzufügen',
       addPlaceholder: 'Anbieter wählen …',
       tiers: { local: 'Auf diesem Rechner', free: 'Kostenlos', paid: 'Bezahlt' } as Record<
@@ -3236,7 +3206,6 @@ export const de = {
       ollamaHelpNoLocal:
         'Ollama läuft nicht oder ist nicht installiert. Installiere Ollama und starte es (Port 11434), dann „Verbindung testen“.',
       ollamaDownload: 'Ollama herunterladen',
-      statusRunning: 'Läuft',
       statusDown: 'Nicht erreichbar',
       blockedNote:
         'Du hast die Frage, ob Nemo diese Adresse erreichen darf, abgelehnt. Beim nächsten Start fragt Nemo noch einmal.',
@@ -3409,7 +3378,6 @@ export const de = {
         pace: (avg: string) => `Bisher legst du im Schnitt ${avg} pro Monat zurück.`,
         paceReach: (date: string) => `Im bisherigen Tempo bist du im ${date} am Ziel.`,
         plan: (rate: string, date: string) => `Mit ${rate} im Monat bist du im ${date} am Ziel.`,
-        inTime: 'Das passt zum Zieldatum.',
         late: (months: number) =>
           months === 1
             ? 'Das ist 1 Monat nach dem Zieldatum.'
@@ -3897,7 +3865,6 @@ export const de = {
         zero: 'Betrag 0',
         pending: 'noch vorgemerkt, nicht gebucht',
       },
-      bankTruncated: (n: number) => `Es werden nur die ersten ${n} Buchungen angezeigt.`,
       bankDetected: (name: string) => `Erkannt: ${name}`,
       bankRemembered: 'Erkannt: deine gemerkte Spaltenzuordnung',
       bankNeedsMapping:
@@ -4314,7 +4281,6 @@ export const de = {
       noMail: 'Nichts erhalten? Schau auch im Spam-Ordner nach.',
       resend: 'Code erneut senden',
       contact: 'Kontakt aufnehmen',
-      linkOpen: 'Öffnen',
     },
     aboutRow: {
       label: 'Nemo unterstützen',
@@ -4835,7 +4801,6 @@ export const de = {
         minSessionMin: 'Kürzeste Sitzung (Minuten)',
         minSessionMinHelp: 'Ein Teil ist nie kürzer als das.',
         autoReplan: 'Plan von selbst aktuell halten',
-        autoReplanHelp: 'Aus: der Plan ändert sich nur, wenn du im Planer etwas tust.',
         calendarBlocks: 'Termine blocken Zeit',
         calendarBlocksHelp: 'Termine mit Uhrzeit nehmen dem Tag ihre Dauer weg; Erinnerungen nie.',
         suggestNew: 'Neues automatisch vorschlagen',

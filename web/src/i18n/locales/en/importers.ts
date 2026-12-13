@@ -16,8 +16,8 @@ export const importers: ImportersStrings = {
   step: (i: number, n: number) => `Part ${i} of ${n}`,
   nothing: 'Nothing readable was found in the files.',
   vaultHint:
-    'Passwords are imported in the vault, after you enter the master password. The CSV import opens there.',
-  openVault: 'Go to the vault',
+    'Passwords are imported in the password vault, after you enter the master password. The CSV import opens there.',
+  openVault: 'Go to the password vault',
   paletteCommand: 'Import from another app …',
   start: 'Start moving',
   back: 'Back',
@@ -68,7 +68,7 @@ export const importers: ImportersStrings = {
     },
     passwords: {
       title: 'Password manager',
-      how: 'Export Bitwarden, 1Password or KeePass as CSV. The import then runs in the vault, with your master password.',
+      how: 'Export Bitwarden, 1Password or KeePass as CSV. The import then runs in the password vault, with your master password.',
     },
     browser: {
       title: 'Browser bookmarks',
@@ -89,7 +89,7 @@ export const importers: ImportersStrings = {
   },
   why: {
     'vault-csv':
-      'The columns match a password manager. Only the rows are counted; the import runs in the vault.',
+      'The columns match a password manager. Only the rows are counted; the import runs in the password vault.',
     ticktick: 'Header of a TickTick backup (List Name, Title, Kind).',
     todoist: 'Columns TYPE and CONTENT as in a Todoist export, one file per project.',
     'google-tasks': 'Tasks file from Google Takeout (“tasks#…”).',

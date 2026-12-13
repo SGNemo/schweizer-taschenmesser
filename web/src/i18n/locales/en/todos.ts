@@ -23,7 +23,7 @@ export const todos: Strings['todos'] & TodosStrings = {
     date: 'Date',
     onDate: 'On this day',
     noDay: 'No day yet',
-    noDayHint: 'Without a day it sits under “No day yet” in the planner.',
+    noDayHint: 'Until it has a day, it sits under “No day yet” in the planner.',
     select: 'Select',
     selectAll: 'Select all',
   },
@@ -92,7 +92,6 @@ export const todos: Strings['todos'] & TodosStrings = {
   },
   startDate: 'Starts on',
   startHint: 'Until then the task stays under "Upcoming".',
-  startsOn: (date: string) => `from ${date}`,
   moveTomorrow: 'To tomorrow',
   swipeHint: {
     text: 'Tip: swipe right to tick off, left to move to tomorrow.',

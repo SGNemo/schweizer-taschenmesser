@@ -1,19 +1,15 @@
 import { useAppLock } from '@/core/applock/state';
 import { bus } from '@/core/events';
-import { settingsRepo, setSettings } from '@/core/settings/settings';
+import { carryOverSettings as carryOver } from '@/core/settings/carryOver';
 import { dropIncoming, holdIncoming } from './incoming';
 
-/**
- * One-time carry-over of the retired `contracts` reminder lead (days before the cancellation
- * deadline) into `remindDaysBeforeDeadline`, unless that setting was already chosen here.
- */
-export async function carryOverSettings(): Promise<void> {
-  const here = await settingsRepo.get('module.vault');
-  if (here && 'remindDaysBeforeDeadline' in here) return;
-  const old = await settingsRepo.get('module.contracts');
-  if (typeof old?.remindDaysBefore === 'number')
-    await setSettings('module.vault', { remindDaysBeforeDeadline: old.remindDaysBefore });
-}
+/** The retired `contracts` reminder lead (days before the deadline), unless that was already chosen here. */
+export const carryOverSettings = (): Promise<void> =>
+  carryOver({
+    from: 'contracts',
+    to: 'vault',
+    fields: { remindDaysBeforeDeadline: ['remindDaysBefore', 'number'] },
+  });
 
 /**
  * Downloads' „Zu Unterlagen …“ (L1b, `document.requested`): the file is held in memory for the prefilled „Unterlage
