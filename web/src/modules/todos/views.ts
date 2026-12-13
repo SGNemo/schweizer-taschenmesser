@@ -115,7 +115,11 @@ export type MovePatch = Partial<
  * The change that moves a task into a board column. "Erledigt" is not here: ticking off goes
  * through `setDone` (it creates the next instance of a repeating task).
  */
-export function movePatch(task: V, to: Exclude<TodoView, 'done'>, day: string): MovePatch {
+export function movePatch(
+  task: V & Parameters<typeof postponePatch>[0],
+  to: Exclude<TodoView, 'done'>,
+  day: string,
+): MovePatch {
   const open = { done: false, completedAt: undefined };
   if (to === 'someday')
     return { ...open, someday: true, plannedFor: undefined, ...userPlannedFor(task, undefined) };

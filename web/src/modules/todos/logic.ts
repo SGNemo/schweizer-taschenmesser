@@ -79,7 +79,7 @@ export function nextDueDate(task: SeriesTask): string | undefined {
   if (!anchor) return undefined;
   const base = seriesBase(task)!;
   const after = base > task.dueDate! ? base : task.dueDate!;
-  // `count` counts instances (down by one per tick, `nextRecurrence`), not the days walked here.
+  // `count` counts instances (down by one per tick, `nextRecurrence`; 1 = the last one), not days walked here.
   const { count, ...rule } = task.recurrence!;
   return count === 1 ? undefined : nextOccurrence(rule, anchor, after);
 }

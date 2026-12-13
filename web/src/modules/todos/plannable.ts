@@ -171,6 +171,7 @@ const source: PlannableSource = {
     await taskRepo.update(id, {
       title,
       ...(task.recurrence ? { recurrence: undefined } : {}),
+      ...(task.seriesAnchor ? { seriesAnchor: undefined } : {}),
       ...(task.dueDate ? { dueDate: undefined } : {}),
       ...(task.dueTime ? { dueTime: undefined } : {}),
       ...(task.dueRemind ? { dueRemind: undefined } : {}),
