@@ -1,0 +1,130 @@
+name: Web app (hosted PWA)
+
+# Builds the PWA of the latest STABLE release and uploads it to Cloudflare Pages (direct upload), so the web app at
+# the public address always matches the Windows and Android downloads. Setup, address and rollback:
+# docs/howto/web-app-hosting.md. Without the two Cloudflare secrets every run ends with a notice and deploys nothing.
+#
+# Triggers: a finished Release run (the release itself is created with GITHUB_TOKEN, which fires no `release`
+# event), a change to this file or to the hosting headers on develop, and a manual run. Whatever the trigger, the
+# deployed code is `releases/latest` (or the ref given to a manual run), never the branch that started the run;
+# only the headers file comes from the workflow's own commit, because older tags do not have it.
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  push:
+    branches: [develop]
+    paths: [".github/workflows/web-app.yml", "web/deploy/pages/**"]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag to build (empty = latest stable release). Anything but the latest release goes to preview."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-app
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and upload
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: web-app
+    env:
+      PAGES_PROJECT: ${{ vars.PAGES_PROJECT || 'nemo-app' }}
+    steps:
+      - name: Cloudflare configured?
+        id: cfg
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ]; then
+            echo "::notice::Hosted PWA not set up (CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID missing); nothing deployed. See docs/howto/web-app-hosting.md."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Which release
+        id: ref
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_REF: ${{ inputs.ref }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          ref="${INPUT_REF:-$latest}"
+          if ! [[ "$ref" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Not a release tag: $ref"; exit 1
+          fi
+          # Production only for the latest stable release; anything else is a preview deployment.
+          if [ "$ref" = "$latest" ]; then branch=main; else branch=preview; fi
+          echo "tag=$ref" >> "$GITHUB_OUTPUT"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          echo "Deploying $ref as $branch" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Checkout (hosting headers)
+        if: steps.cfg.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: tooling
+          persist-credentials: false
+          sparse-checkout: web/deploy/pages
+
+      - name: Checkout (release)
+        if: steps.cfg.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.ref.outputs.tag }}
+          path: app
+          persist-credentials: false
+
+      # Tags before .nvmrc existed (0.3.x) were built with Node 22.
+      - name: Node version of the release
+        id: node
+        if: steps.cfg.outputs.ready == 'true'
+        run: echo "version=$(cat app/.nvmrc 2>/dev/null || echo 22)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.cfg.outputs.ready == 'true'
+        with:
+          node-version: ${{ steps.node.outputs.version }}
+
+      # Stable build: no VITE_RELEASE_CHANNEL, so no seed data and no dev UI (core/seed/load.ts).
+      - name: Build the PWA
+        if: steps.cfg.outputs.ready == 'true'
+        working-directory: app/web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Add hosting headers
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          # Copies _headers and adds the sha256 of each inline script (theme script) to script-src.
+          node tooling/web/deploy/pages/add-headers.mjs app/web/dist
+          # Pages serves index.html for unknown paths (SPA) only while there is no top-level 404.html.
+          test ! -e app/web/dist/404.html
+          test -f app/web/dist/sw.js
+          test -f app/web/dist/manifest.webmanifest
+
+      - name: Upload to Cloudflare Pages
+        if: steps.cfg.outputs.ready == 'true'
+        working-directory: app/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BRANCH: ${{ steps.ref.outputs.branch }}
+          TAG: ${{ steps.ref.outputs.tag }}
+        run: >-
+          npx --yes wrangler@4.173.1 pages deploy dist
+          --project-name "$PAGES_PROJECT" --branch "$BRANCH"
+          --commit-hash "$(git rev-parse HEAD)" --commit-message "$TAG" --commit-dirty=true
