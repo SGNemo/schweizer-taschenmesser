@@ -82,7 +82,12 @@ export function AttachmentSection({
         <>
           <p>{e.previewOf(shown.name)}</p>
           {url && isImage ? (
-            <img className={styles.attachImage} src={url} alt={e.previewOf(shown.name)} />
+            <img
+              className={styles.attachImage}
+              src={url}
+              alt={e.previewOf(shown.name)}
+              decoding="async"
+            />
           ) : null}
           {url ? (
             <div className={styles.attachActions}>

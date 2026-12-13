@@ -10,10 +10,10 @@ import {
   getISODay,
   startOfISOWeek,
 } from 'date-fns';
-import { de, enGB, enIE, enUS, es, fr, ptBR, pt, deAT, type Locale } from 'date-fns/locale';
 import { capitalize, dateLocale, relativeDays } from '@/core/i18n/format';
 import { getLang, type KnownLang, type Lang } from '@/core/i18n/lang';
 import { t } from '@/strings';
+import { dateFnsLocale } from './dateLocales';
 import { now, pad2, toDateString, today } from './now';
 
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -85,20 +85,6 @@ export function eachDay(from: string, to: string): string[] {
   for (let d = from; d <= to; d = addDaysStr(d, 1)) out.push(d);
   return out;
 }
-
-const DATE_FNS: Record<string, Locale> = {
-  'de-DE': de,
-  'de-AT': deAT,
-  'de-CH': de,
-  'en-GB': enGB,
-  'en-IE': enIE,
-  'en-US': enUS,
-  'es-ES': es,
-  'es-MX': es,
-  'fr-FR': fr,
-  'pt-BR': ptBR,
-  'pt-PT': pt,
-};
 
 /**
  * The code writes date patterns in German style; each language has its own equivalent (word order,
@@ -198,7 +184,7 @@ export function formatDay(s: string, pattern: string): string {
   const lang = getLang();
   const locale = dateLocale(lang);
   return format(parseDate(s), localPattern(pattern, locale, lang), {
-    locale: DATE_FNS[locale] ?? de,
+    locale: dateFnsLocale(locale),
   });
 }
 

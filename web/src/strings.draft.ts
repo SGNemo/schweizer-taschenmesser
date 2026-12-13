@@ -8,8 +8,5 @@ export const tDraft = defineBundle(
   },
   {
     en: { restored: 'Your draft is back.', discard: 'Discard draft' },
-    es: { restored: 'Tu borrador ha vuelto.', discard: 'Descartar borrador' },
-    fr: { restored: 'Votre brouillon est de retour.', discard: 'Abandonner le brouillon' },
-    'pt-BR': { restored: 'Seu rascunho está de volta.', discard: 'Descartar rascunho' },
   },
 );

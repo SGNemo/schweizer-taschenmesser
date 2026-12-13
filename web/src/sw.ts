@@ -36,11 +36,11 @@ registerRoute(
   ({ url }) => url.origin === self.location.origin && url.pathname.startsWith(SHARE_FILE_PATH),
   async ({ url }) => shareTarget.take(url.pathname.slice(SHARE_FILE_PATH.length)),
 );
-// Build files outside the precache (tools, chat, password dictionaries) load on first use and are kept
-// here afterwards, so they work offline too (src/pwa/lazyCache.ts).
+// Build files outside the precache (tools, chat, password dictionaries, PDF.js fonts and decoders) load on
+// first use and are kept here afterwards, so they work offline too (src/pwa/lazyCache.ts).
 registerRoute(
   ({ url, request }) => isLazyAsset(url, request.method, self.location.origin),
-  ({ request }) => cacheFirst(request),
+  ({ request, event }) => cacheFirst(request, { waitUntil: (work) => event.waitUntil(work) }),
 );
 
 // The page asks us to activate a waiting worker after the user accepted the update prompt.

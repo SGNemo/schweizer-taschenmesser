@@ -31,7 +31,7 @@ export function Cover({
   return (
     <span ref={frame} className={className} data-testid={testId}>
       {cover ? (
-        <img src={cover} alt={alt} decoding="async" draggable={false} />
+        <img src={cover} alt={alt} loading="lazy" decoding="async" draggable={false} />
       ) : (
         <Icon name="music" size={icon} />
       )}

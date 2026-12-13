@@ -8,6 +8,7 @@ import type { Plugin } from 'vite';
 import { buildChangelogData, wantsUnreleased } from './scripts/lib/changelogBuild.ts';
 import { onlineOnlyFiles } from './scripts/lib/precacheSplit.ts';
 import { CHUNK_GROUPS } from './scripts/lib/chunkGroups.ts';
+import { fontPreloadTag, mainFontFile } from './scripts/lib/fontPreload.ts';
 import { fileURLToPath } from 'node:url';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
@@ -25,6 +26,22 @@ const bundleReport = process.env.VITE_BUNDLE_REPORT === '1';
  * service worker's runtime cache keeps them after their first (online) use.
  */
 const onlineOnly = new Set<string>();
+
+/** Preloads the main text font in the pages that use the global CSS (rule: scripts/lib/fontPreload.ts). */
+function fontPreload(): Plugin {
+  return {
+    name: 'nemo-font-preload',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        if (!ctx.bundle || ctx.path.endsWith('power.html')) return html;
+        const file = mainFontFile(Object.keys(ctx.bundle));
+        return file ? html.replace('</title>', `</title>\n    ${fontPreloadTag(file)}`) : html;
+      },
+    },
+  };
+}
 
 function precacheSplit(): Plugin {
   return {
@@ -172,6 +189,7 @@ export default defineConfig({
   plugins: [
     ...(bundleReport ? [moduleReport()] : []),
     precacheSplit(),
+    fontPreload(),
     changelogData(),
     pdfjsAssets(),
     react({ jsxImportSource: '@/core/text/readjsx' }),

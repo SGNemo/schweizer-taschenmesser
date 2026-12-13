@@ -24,20 +24,5 @@ export const tOffline = defineBundle(
       page: 'This page needs the internet once. As soon as you are back online, you can reload it here.',
       pageBack: 'You are back online. “Reload” brings the page up right away.',
     },
-    es: {
-      part: 'Esta parte se carga de internet la primera vez que la abres. En cuanto vuelvas a estar en línea, sigue aquí.',
-      strength:
-        'El indicador de seguridad se carga de internet la primera vez. En cuanto estés en línea, aparece aquí.',
-    },
-    fr: {
-      part: 'Cette partie se charge depuis internet la première fois que vous l’ouvrez. Dès que vous êtes de nouveau en ligne, elle s’affiche ici.',
-      strength:
-        'L’indicateur de robustesse se charge depuis internet la première fois. Dès que vous êtes en ligne, il s’affiche ici.',
-    },
-    'pt-BR': {
-      part: 'Esta parte é carregada da internet na primeira vez que você a abre. Assim que você estiver online de novo, ela continua aqui.',
-      strength:
-        'O indicador de força é carregado da internet na primeira vez. Assim que você estiver online, ele aparece aqui.',
-    },
   },
 );
