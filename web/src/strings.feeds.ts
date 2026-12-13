@@ -81,8 +81,8 @@ export const deFeeds = {
     media: { audio: 'Folge', video: 'Video' },
     age: {
       now: 'gerade eben',
-      minutes: (n: number) => `vor ${n} Min.`,
-      hours: (n: number) => `vor ${n} Std.`,
+      minutes: (n: number) => `vor ${n} Min`,
+      hours: (n: number) => `vor ${n} Std`,
     },
   },
   catalog: {

@@ -161,7 +161,8 @@ export const deDisk = {
   basket: {
     title: 'Auswahl-Korb',
     empty: 'Noch nichts gesammelt. Lege Einträge mit „Zum Korb“ ab und lösche sie gemeinsam.',
-    total: (n: number, size: string) => `${n} Einträge, zusammen ${size}`,
+    total: (n: number, size: string) =>
+      `${n === 1 ? '1 Eintrag' : `${n} Einträge`}, zusammen ${size}`,
     clear: 'Korb leeren',
     deleteAll: 'Alle löschen …',
     remove: (name: string) => `${name} aus dem Korb nehmen`,
@@ -174,7 +175,8 @@ export const deDisk = {
     planFailed: 'Die Auswahl konnte nicht geprüft werden.',
     nothing: 'Nichts davon kann gelöscht werden.',
     items: 'Das wird gelöscht',
-    total: (n: number, size: string, files: string) => `${n} Einträge · ${size} · ${files} Dateien`,
+    total: (n: number, size: string, files: number) =>
+      `${n === 1 ? '1 Eintrag' : `${n} Einträge`} · ${size} · ${files === 1 ? '1 Datei' : `${formatNumber(files)} Dateien`}`,
     modeLabel: 'Wohin damit?',
     modeTrash: 'In den Papierkorb verschieben (empfohlen)',
     modePermanent: 'Endgültig löschen – ohne Papierkorb',
@@ -182,10 +184,10 @@ export const deDisk = {
     permBtn: 'Endgültig löschen',
     twiceHint: 'Weil das viel ist oder endgültig, fragt Nemo gleich noch einmal nach.',
     againTitle: 'Wirklich löschen?',
-    againTrash: (n: number, size: string, files: string) =>
-      `${n === 1 ? '1 Eintrag' : `${n} Einträge`} mit ${size} (${files} Dateien) kommen in den Papierkorb.`,
-    againPermanent: (n: number, size: string, files: string) =>
-      `${n === 1 ? '1 Eintrag' : `${n} Einträge`} mit ${size} (${files} Dateien) werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.`,
+    againTrash: (n: number, size: string, files: number) =>
+      `${n === 1 ? '1 Eintrag' : `${n} Einträge`} mit ${size} (${files === 1 ? '1 Datei' : `${formatNumber(files)} Dateien`}) ${n === 1 ? 'kommt' : 'kommen'} in den Papierkorb.`,
+    againPermanent: (n: number, size: string, files: number) =>
+      `${n === 1 ? '1 Eintrag' : `${n} Einträge`} mit ${size} (${files === 1 ? '1 Datei' : `${formatNumber(files)} Dateien`}) ${n === 1 ? 'wird' : 'werden'} endgültig gelöscht. Das lässt sich nicht rückgängig machen.`,
     againYesTrash: 'Ja, in den Papierkorb',
     againYesPermanent: 'Ja, endgültig löschen',
     back: 'Zurück',
@@ -199,8 +201,8 @@ export const deDisk = {
     warnPermanent: 'Endgültig heißt: weg, ohne Papierkorb. Das lässt sich nicht rückgängig machen.',
     notDeletable: 'Nicht löschbar (bleibt unberührt)',
     running: 'Löschen läuft …',
-    progress: (done: number, total: number, files: string) =>
-      `Eintrag ${Math.min(done + 1, total)} von ${total} · ${files} Dateien gelöscht`,
+    progress: (done: number, total: number, files: number) =>
+      `Eintrag ${Math.min(done + 1, total)} von ${total} · ${files === 1 ? '1 Datei' : `${formatNumber(files)} Dateien`} gelöscht`,
     cancel: 'Abbrechen',
     stop: 'Stoppen',
     close: 'Schließen',
@@ -213,7 +215,7 @@ export const deDisk = {
     } as Record<string, string>,
     report: {
       freed: (size: string) => `${size} Speicher freigegeben`,
-      files: (n: string) => `${n} Dateien entfernt`,
+      files: (n: number) => (n === 1 ? '1 Datei entfernt' : `${formatNumber(n)} Dateien entfernt`),
       cancelled: 'Das Löschen wurde abgebrochen. Was noch nicht dran war, bleibt unberührt.',
       toBin: 'Die Einträge liegen jetzt im Papierkorb und können dort wiederhergestellt werden.',
       permanent: 'Die Einträge sind endgültig gelöscht.',
@@ -231,7 +233,8 @@ export const deDisk = {
         other: 'Unbekannter Fehler',
         changed: 'Hat sich seit dem Scan verändert',
       } as Record<string, string>,
-      moreErrors: (n: number) => `… und ${n} weitere Fehler`,
+      moreErrors: (n: number) =>
+        n === 1 ? '… und 1 weiterer Fehler' : `… und ${n} weitere Fehler`,
       permanentInstead: 'Diese endgültig löschen …',
       partialHint: 'Die Zahlen dieses Ordners können jetzt abweichen. Scanne ihn bei Bedarf neu.',
     },
@@ -251,7 +254,7 @@ export const deDisk = {
   },
   map: {
     label: (name: string, n: number) =>
-      `Kartenansicht des Ordners ${name || 'Laufwerk'} mit ${n} Einträgen. Pfeiltasten wählen, Eingabe öffnet einen Ordner, Rücktaste geht eine Ebene hoch.`,
+      `Kartenansicht des Ordners ${name || 'Laufwerk'} mit ${n === 1 ? '1 Eintrag' : `${n} Einträgen`}. Pfeiltasten wählen, Eingabe öffnet einen Ordner, Rücktaste geht eine Ebene hoch.`,
     help: 'Jede Fläche ist ein Ordner oder eine Datei, ihre Größe zeigt den belegten Platz. Klick auf einen Ordner öffnet ihn, Umschalt+Klick wählt nur aus. Die Liste enthält dieselben Angaben als Text.',
     empty: 'In diesem Ordner gibt es nichts, was Platz belegt.',
     legend: 'Legende',
@@ -412,7 +415,8 @@ export const deDisk = {
     paused: 'Scan pausiert',
     runningOf: (root: string) => `Scan von ${root} läuft`,
     pausedOf: (root: string) => `Scan von ${root} pausiert`,
-    soFar: (files: string, size: string) => `bisher ${files} Dateien, ${size}`,
+    soFar: (files: number, size: string) =>
+      `bisher ${files === 1 ? '1 Datei' : `${formatNumber(files)} Dateien`}, ${size}`,
     toScan: 'Zum Scan',
     liveList: 'Ordner bisher',
     pendingShort: 'zählt noch',
@@ -468,7 +472,7 @@ export const deDisk = {
       'too-deep': 'zu tief verschachtelt',
       error: 'nicht lesbar',
     },
-    smallFiles: (n: number) => `${n} kleinere Dateien`,
+    smallFiles: (n: number) => (n === 1 ? '1 kleinere Datei' : `${n} kleinere Dateien`),
   },
   /** Tab "Aufräumen": suggestions with preview and size; deleting stays the delete dialog. */
   tidy: {

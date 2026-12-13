@@ -176,7 +176,7 @@ export const todos: Strings['todos'] & TodosStrings = {
   addSubtask: 'Add subtask',
   editTask: 'Edit task',
   showDone: 'Show completed',
-  overdue: 'Overdue',
+  overdue: 'Still waiting',
   openCount: (n: number) => (n === 1 ? '1 open task' : `${n} open tasks`),
   progress: (done: number, total: number) => `${done}/${total}`,
 };

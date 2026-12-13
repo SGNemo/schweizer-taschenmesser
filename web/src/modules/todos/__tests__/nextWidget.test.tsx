@@ -190,7 +190,7 @@ describe('NextWidget (Jetzt dran)', () => {
     expect(card).not.toHaveTextContent('Wohnung putzen');
   });
 
-  it('QA 8 H1: an overdue one under „Jetzt dran“ carries „seit n Tagen fällig“; „Danach“ says it too, calm', async () => {
+  it('QA 8 H1: an overdue one under „Jetzt dran“ carries the passed day („war am Di. fällig“), never a count of days; „Danach“ says it too, calm', async () => {
     await taskRepo.create({ ...base, title: 'Bewerbung', dueDate: '2026-09-30' });
     await taskRepo.create({ ...base, title: 'Steuer', dueDate: '2026-09-29' });
     await taskRepo.create({ ...base, title: 'Wohnung putzen', plannedFor: '2026-09-28' });
@@ -198,11 +198,11 @@ describe('NextWidget (Jetzt dran)', () => {
     // the older deadline first
     const card = await screen.findByTestId('next-card');
     expect(card).toHaveTextContent('Steuer');
-    expect(card).toHaveTextContent('seit 3 Tagen fällig');
+    expect(card).toHaveTextContent('war am Di. fällig');
     const after = await screen.findByTestId('todos-after');
     expect(after).toHaveTextContent('Bewerbung');
-    expect(after).toHaveTextContent('seit 2 Tagen fällig');
-    expect(after).not.toHaveTextContent(/war am|überfällig/);
+    expect(after).toHaveTextContent('war am Mi. fällig');
+    expect(after).not.toHaveTextContent(/seit \d+ Tag|überfällig/);
   });
 
   it('never an empty card: both focus parts off and nothing open says „Alles erledigt.“', async () => {

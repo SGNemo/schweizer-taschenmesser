@@ -6,7 +6,7 @@ import type { PileArea } from '@/core/modules/types';
 import { PlanPanelHost } from '@/core/modules/PlanPanelHost';
 import { getManifest } from '@/core/modules/registry';
 import { dayName, partWord } from '@/core/plan/explain';
-import { daysBetween } from '@/core/time/dates';
+import { pastDay } from '@/core/time/due';
 import { now, toDateString } from '@/core/time/now';
 import { t } from '@/strings';
 import { DoneTick, Icon, type IconName, ItemRow, type RowMenuItem, SensitiveValue } from '@/ui';
@@ -371,12 +371,12 @@ export function ThingRow({
     const when = time ? `${dayName(shownDue)} ${time}` : dayName(shownDue);
     const passed = dueWas({ hardDue: shownDue, ...(time ? { hardDueTime: time } : {}) }, dueClock);
     // Late is said in words, in the tone of every other fact (never red, never a warning colour): a hard deadline that
-    // has passed „Frist war Mo“; a ToDo's passed date in the ToDos' own words („seit 2 Tagen fällig“, decision
+    // has passed „Frist war Mo“; a ToDo's passed date in the ToDos' own words („war am Di. fällig“, decision
     // 2026-12-09); a deadline still ahead that the row lies after „Frist Mi · davor war kein Platz“.
     const text = passed
       ? row.hardDue
         ? t.planner.row.dueWas(when)
-        : t.time.dueSince(Math.max(1, daysBetween(shownDue, toDateString(new Date(dueClock)))))
+        : t.time.overdueOn(pastDay(shownDue, toDateString(new Date(dueClock))))
       : row.late
         ? row.hardDue
           ? t.planner.row.dueAfter(when)

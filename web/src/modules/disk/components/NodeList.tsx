@@ -1,8 +1,8 @@
-import { formatTimestamp } from '@/core/i18n/format';
+import { formatBytes, formatTimestamp } from '@/core/i18n/format';
 import { useRef, useState } from 'react';
 import type { DiskNode } from '@/core/platform/disk';
 import { now } from '@/core/time/now';
-import { formatBytes, formatCount } from '../format';
+import { formatCount } from '../format';
 import { ageDays } from '../logic/age';
 import { share, visibleRange, type SortDir, type SortKey } from '../logic/tree';
 import styles from './NodeList.module.css';

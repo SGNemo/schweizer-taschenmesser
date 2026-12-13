@@ -20,7 +20,7 @@ describe('todos attention (QA 8 H1)', () => {
   it('one entry „für heute“: due today and overdue together, the oldest deadline named, no red', async () => {
     const items = await attention({ today: TODAY });
     expect(items.map((i) => [i.id, i.tone, i.title, i.detail])).toEqual([
-      ['todos:today', 'accent', '3 ToDos für heute', 'alt 1 (seit 31 Tagen fällig) · 2 weitere'],
+      ['todos:today', 'accent', '3 ToDos für heute', 'alt 1 (war am 1. Sep. fällig) · 2 weitere'],
     ]);
     expect(JSON.stringify(items)).not.toMatch(/überfällig|warten/);
   });
@@ -41,11 +41,9 @@ describe('todos attention (QA 8 H1)', () => {
   it('QA 8 T2: names the deadlines for the line „Fällig“, oldest first, the pick of „Jetzt dran“ marked', async () => {
     // „Jetzt dran“ picks what is due today first (`nextTier`)
     const items = await attention({ today: TODAY });
-    expect(
-      items[0]?.dueNames?.map(({ title, sinceDays, next }) => [title, sinceDays, next]),
-    ).toEqual([
-      ['alt 1', 31, undefined],
-      ['alt 2', 22, undefined],
+    expect(items[0]?.dueNames?.map(({ title, dueDate, next }) => [title, dueDate, next])).toEqual([
+      ['alt 1', '2026-09-01', undefined],
+      ['alt 2', '2026-09-10', undefined],
       ['heute', undefined, true],
     ]);
   });
@@ -73,7 +71,7 @@ describe('todos attention (QA 8 H1)', () => {
     await taskRepo.create({ ...base, title: 'für heute geplant', plannedFor: TODAY });
     const items = await attention({ today: TODAY });
     expect(items.map((i) => [i.title, i.detail])).toEqual([
-      ['5 ToDos für heute', 'alt 1 (seit 31 Tagen fällig) · 4 weitere'],
+      ['5 ToDos für heute', 'alt 1 (war am 1. Sep. fällig) · 4 weitere'],
     ]);
   });
 

@@ -1,3 +1,4 @@
+import { formatBytes } from '@/core/i18n/format';
 import { defineBundle } from '@/core/i18n/bundle';
 import type { NetWhen } from '@/core/net/catalogue';
 
@@ -46,8 +47,8 @@ export const tNet = defineBundle(
     statusCode: (code: number) => `Antwort ${code}`,
     size: (out: number, inn: number | undefined) =>
       inn === undefined
-        ? `gesendet ${bytes(out)}`
-        : `gesendet ${bytes(out)}, empfangen ${bytes(inn)}`,
+        ? `gesendet ${formatBytes(out)}`
+        : `gesendet ${formatBytes(out)}, empfangen ${formatBytes(inn)}`,
     block: 'Netzwerk sperren',
     blockHint:
       'Die App selbst sendet nichts mehr, bis du es wieder erlaubst. Nicht erfasst: Seiten im Browser-Modul, Downloads und Torrents, der Abgleich im Heimnetz, die Push-Anmeldung des Browsers und in der Web-Version das Nachladen der App von ihrer eigenen Adresse; sie starten nur, wenn du sie öffnest oder einrichtest, und laufen dann auch bei gesperrtem Netz.',
@@ -107,7 +108,9 @@ export const tNet = defineBundle(
       } as Record<string, string>,
       statusCode: (code: number) => `Answer ${code}`,
       size: (out: number, inn: number | undefined) =>
-        inn === undefined ? `sent ${bytes(out)}` : `sent ${bytes(out)}, received ${bytes(inn)}`,
+        inn === undefined
+          ? `sent ${formatBytes(out)}`
+          : `sent ${formatBytes(out)}, received ${formatBytes(inn)}`,
       block: 'Block network',
       blockHint:
         'The app itself sends nothing until you allow it again. Not covered: pages in the browser module, downloads and torrents, home-network sync, the browser’s push sign-up and, in the web version, loading the app from its own address; they only start when you open or set them up, and then keep running while the network is blocked.',
@@ -172,8 +175,8 @@ export const tNet = defineBundle(
       statusCode: (code: number) => `Respuesta ${code}`,
       size: (out: number, inn: number | undefined) =>
         inn === undefined
-          ? `enviado ${bytes(out)}`
-          : `enviado ${bytes(out)}, recibido ${bytes(inn)}`,
+          ? `enviado ${formatBytes(out)}`
+          : `enviado ${formatBytes(out)}, recibido ${formatBytes(inn)}`,
       block: 'Bloquear la red',
       blockHint:
         'La app no envía nada hasta que lo permitas de nuevo. Sincronización, búsqueda de actualizaciones, tiempo e IA indican entonces «bloqueada». Tus datos en este dispositivo y esta lista siguen funcionando.',
@@ -223,7 +226,9 @@ export const tNet = defineBundle(
       } as Record<string, string>,
       statusCode: (code: number) => `Réponse ${code}`,
       size: (out: number, inn: number | undefined) =>
-        inn === undefined ? `envoyé ${bytes(out)}` : `envoyé ${bytes(out)}, reçu ${bytes(inn)}`,
+        inn === undefined
+          ? `envoyé ${formatBytes(out)}`
+          : `envoyé ${formatBytes(out)}, reçu ${formatBytes(inn)}`,
       block: 'Bloquer le réseau',
       blockHint:
         'L’app n’envoie plus rien jusqu’à ce que vous l’autorisiez de nouveau. Synchronisation, recherche de mises à jour, météo et IA indiquent alors « bloquée ». Vos données sur cet appareil et cette liste continuent de fonctionner.',
@@ -267,8 +272,8 @@ export const tNet = defineBundle(
       statusCode: (code: number) => `Resposta ${code}`,
       size: (out: number, inn: number | undefined) =>
         inn === undefined
-          ? `enviado ${bytes(out)}`
-          : `enviado ${bytes(out)}, recebido ${bytes(inn)}`,
+          ? `enviado ${formatBytes(out)}`
+          : `enviado ${formatBytes(out)}, recebido ${formatBytes(inn)}`,
       block: 'Bloquear a rede',
       blockHint:
         'O app não envia nada até você permitir de novo. Sincronização, verificação de atualização, clima e IA informam então “bloqueada”. Seus dados neste dispositivo e esta lista continuam funcionando.',
@@ -281,10 +286,3 @@ export const tNet = defineBundle(
     },
   },
 );
-
-/** Plain bytes for a connection line (language-neutral units). */
-function bytes(n: number): string {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
-  return `${(n / 1024 / 1024).toFixed(1)} MB`;
-}

@@ -10,7 +10,7 @@ import { useAmountMask } from '@/core/focus/maskAmounts';
 import { bus } from '@/core/events';
 import { useFocusSettings } from '@/core/settings/focus';
 import { addDaysStr, formatDay } from '@/core/time/dates';
-import { dueState } from '@/core/time/due';
+import { dueState, pastDay } from '@/core/time/due';
 import { useUiStore } from '@/stores/ui';
 import { now, pad2, toDateString } from '@/core/time/now';
 import { undoableWithToast } from '@/core/undo/withToast';
@@ -45,9 +45,9 @@ import { tTodos } from '@/strings.todos';
 /** The round a plan step starts with (the room's „Anfangen · 5 Min“, planner day room 1b). */
 const PLAN_ROUND_MIN = 5;
 
-/** A deadline that is today's matter in words (QA 8 H1): „heute fällig“, „seit 2 Tagen fällig“ – never red. */
-const dueWords = (m: DueMark | undefined): string | undefined =>
-  !m ? undefined : m.kind === 'today' ? t.time.dueToday : t.time.dueSince(m.days);
+/** A deadline that is today's matter in words (QA 8 H1): „heute fällig“, „war am Di. fällig“ – never red. */
+const dueWords = (m: DueMark | undefined, day: string): string | undefined =>
+  !m ? undefined : m.kind === 'today' ? t.time.dueToday : t.time.overdueOn(pastDay(m.date, day));
 
 /** "in 20 Min", "in 1 Std 5 Min", "Jetzt" for the time to the next appointment. */
 const untilText = (minutes: number): string =>
@@ -160,7 +160,7 @@ export default function NextWidget() {
   const planNextTask = planLeads
     ? all.find((x) => fromPlan?.next?.key === `todos:${x.id}`)
     : undefined;
-  const planNextDue = planNextTask ? dueWords(dueMark(planNextTask, day)) : undefined;
+  const planNextDue = planNextTask ? dueWords(dueMark(planNextTask, day), day) : undefined;
   // The fold below the step: the planned ToDos – the plan's next one not a second time.
   const stepShown = settings.nextOne && planLeads && fromPlan?.next;
   const foldRows = stepShown
@@ -426,7 +426,7 @@ export default function NextWidget() {
                   <span className={styles.meta}>
                     {[
                       // the deadline first, in words: it is why this one is „dran“ (QA 8 H1)
-                      dueWords(dueMark(next, day)),
+                      dueWords(dueMark(next, day), day),
                       listName(next.listId),
                       next.estimateMin ? tFocus.next.about(next.estimateMin) : undefined,
                     ]
@@ -559,10 +559,10 @@ export default function NextWidget() {
                 <ul className={styles.rows}>
                   {after.rows.map((task) => {
                     const s = task.dueDate ? dueState(task.dueDate, day) : undefined;
-                    // calm: a passed deadline is said in words („seit 2 Tagen fällig“, QA 8 H1), not the overdue tone
+                    // calm: a passed deadline is said in words („war am Di. fällig“, QA 8 H1), not the overdue tone
                     const since = calm && s?.tone === 'overdue';
                     const tone = since ? ('later' as const) : s?.tone;
-                    const label = since ? dueWords(dueMark(task, day)) : s?.label;
+                    const label = since ? dueWords(dueMark(task, day), day) : s?.label;
                     return (
                       <li key={task.id} className={styles.row}>
                         <DoneTick

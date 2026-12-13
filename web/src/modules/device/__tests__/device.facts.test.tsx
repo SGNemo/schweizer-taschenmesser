@@ -105,7 +105,7 @@ describe('Gerätestatus – live facts on the PC', () => {
     expect(screen.getByTestId('device-live-battery')).toHaveTextContent('Lädt');
     expect(screen.getByTestId('device-live-connection')).toHaveTextContent('WLAN');
     expect(screen.getByTestId('device-live-connection')).toHaveTextContent('Starkes Signal');
-    expect(screen.getByTestId('device-live-uptime')).toHaveTextContent('3 Tagen, 5 Std.');
+    expect(screen.getByTestId('device-live-uptime')).toHaveTextContent('3 Tagen, 5 Std');
     const programs = screen.getByTestId('device-programs');
     expect(programs).toHaveTextContent('browser.exe');
     expect(programs).not.toHaveTextContent('dienst.exe'); // no CPU share: left out

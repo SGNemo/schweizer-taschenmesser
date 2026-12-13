@@ -24,7 +24,7 @@ import {
   useSplitView,
   type MetaChip,
 } from '@/ui';
-import { formatNumber } from '@/core/i18n/format';
+import { formatBytes, formatNumber } from '@/core/i18n/format';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
 import { DownloadsEmpty } from '../components/DownloadsEmpty';
 import { SourcesEmpty } from '../components/SourcesEmpty';
@@ -32,7 +32,7 @@ import { FileDetail, type FileDetailContent } from '../components/FileDetail';
 import { FileTile, type TileTone } from '../components/FileTile';
 import tileStyles from '../components/FileTile.module.css';
 import { extensionOf, kindOf } from '../components/fileKind';
-import { bandSummary, etaSeconds, formatBytes, formatEta, percent } from '../lib/format';
+import { bandSummary, etaSeconds, formatEta, percent } from '../lib/format';
 import { hostOf, markNew, sendableAddress, seenAt } from '../lib/arrivals';
 import { fileToVault, jobCanFile, refusalWords } from '../lib/toVault';
 import { ARRIVAL_TONE, ArrivalTile, arrivalDetail } from './ArrivalTile';

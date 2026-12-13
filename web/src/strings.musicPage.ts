@@ -123,7 +123,7 @@ export const tMusicPage = defineBundle(
     sleepTitle: 'Schlaf-Timer',
     extrasMenu: 'Mehr zum Titel',
     extrasTrack: 'Dieser Titel',
-    sleepIn: (minutes: number) => `In ${minutes} Min. pausieren`,
+    sleepIn: (minutes: number) => `In ${minutes} Min pausieren`,
     sleepTrack: 'Am Ende dieses Titels pausieren',
     sleepOff: 'Schlaf-Timer aus',
     sleepAt: (time: string) => `Pausiert um ${time}`,

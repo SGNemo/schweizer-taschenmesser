@@ -1,3 +1,4 @@
+import { formatBytes } from '@/core/i18n/format';
 import { useEffect, useRef, useState } from 'react';
 import { getPlatform } from '@/core/platform';
 import type {
@@ -9,7 +10,7 @@ import type {
   DiskNode,
 } from '@/core/platform/disk';
 import { Button, Dialog } from '@/ui';
-import { formatBytes, formatCount } from '../format';
+import { formatCount } from '../format';
 import styles from './DeleteDialog.module.css';
 import { tDisk } from '@/strings.disk';
 
@@ -115,12 +116,12 @@ export function DeleteDialog({ scanId, nodeIds, presetMode = 'trash', onClose }:
                 ? tDisk.del.againTrash(
                     step.plan.items.length,
                     formatBytes(step.plan.totalBytes),
-                    formatCount(step.plan.totalFiles),
+                    step.plan.totalFiles,
                   )
                 : tDisk.del.againPermanent(
                     step.plan.items.length,
                     formatBytes(step.plan.totalBytes),
-                    formatCount(step.plan.totalFiles),
+                    step.plan.totalFiles,
                   )}
             </p>
           </div>
@@ -137,11 +138,7 @@ export function DeleteDialog({ scanId, nodeIds, presetMode = 'trash', onClose }:
               aria-label={tDisk.del.running}
             />
             <p>
-              {tDisk.del.progress(
-                p?.itemsDone ?? 0,
-                step.plan.items.length,
-                formatCount(p?.filesDeleted ?? 0),
-              )}
+              {tDisk.del.progress(p?.itemsDone ?? 0, step.plan.items.length, p?.filesDeleted ?? 0)}
             </p>
             {p?.current ? <p className={styles.muted}>{p.current}</p> : null}
           </div>
@@ -242,11 +239,7 @@ function Confirm({
             ))}
           </ul>
           <p className={styles.strong} data-testid="delete-total">
-            {tDisk.del.total(
-              plan.items.length,
-              formatBytes(plan.totalBytes),
-              formatCount(plan.totalFiles),
-            )}
+            {tDisk.del.total(plan.items.length, formatBytes(plan.totalBytes), plan.totalFiles)}
           </p>
 
           {has('userData') ? (
@@ -334,7 +327,7 @@ function Report({
       {report.cancelled ? <p role="status">{tDisk.del.report.cancelled}</p> : null}
       <p className={styles.strong}>
         {tDisk.del.report.freed(formatBytes(report.freedBytes))} ·{' '}
-        {tDisk.del.report.files(formatCount(report.filesDeleted))}
+        {tDisk.del.report.files(report.filesDeleted)}
       </p>
       {report.freedBytes > 0 ? (
         <p className={styles.muted}>

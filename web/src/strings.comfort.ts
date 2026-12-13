@@ -42,8 +42,8 @@ export const tComfort = defineBundle(
       done: (title: string) => `„${title}“ zurückgesetzt`,
     },
     tools: {
-      timerStart: (min: string) => `Timer ${min} Min. starten`,
-      timerStarted: (min: string) => `Timer läuft: ${min} Min.`,
+      timerStart: (min: string) => `Timer ${min} Min starten`,
+      timerStarted: (min: string) => `Timer läuft: ${min} Min`,
       recent: 'Zuletzt benutzt',
       search: 'Werkzeuge durchsuchen',
       searchPlaceholder: 'Name oder Aufgabe …',

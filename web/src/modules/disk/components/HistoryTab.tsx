@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { formatTimestamp } from '@/core/i18n/format';
+import { formatBytes, formatTimestamp } from '@/core/i18n/format';
 import { getPlatform } from '@/core/platform';
 import type { CareEntry, CareHistory, TweakOption } from '@/core/platform/optimize';
 import { useUiStore } from '@/stores/ui';
 import { Button, Card, EmptyState, Skeleton } from '@/ui';
-import { formatBytes } from '../format';
+
 import { undoMessage } from './useTweakActions';
 import styles from './HistoryTab.module.css';
 import { tDisk } from '@/strings.disk';

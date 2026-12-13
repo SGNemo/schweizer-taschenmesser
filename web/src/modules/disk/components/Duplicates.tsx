@@ -1,8 +1,9 @@
+import { formatBytes } from '@/core/i18n/format';
 import { useState } from 'react';
 import { getPlatform } from '@/core/platform';
 import type { DiskNode, DupGroup } from '@/core/platform/disk';
 import { Button, Checkbox } from '@/ui';
-import { formatBytes } from '../format';
+
 import { joinPath } from '../logic/tree';
 import { useDiskStore } from '../store';
 import styles from './Duplicates.module.css';

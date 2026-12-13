@@ -4,7 +4,7 @@ import { useAmountMask } from '@/core/focus/maskAmounts';
 import { useNow } from '@/core/focus/useNow';
 import { formatClock } from '@/core/i18n/format';
 import type { CalendarItem } from '@/core/modules/types';
-import { addDaysStr } from '@/core/time/dates';
+import { addDaysStr, pastDay } from '@/core/time/dates';
 import { t } from '@/strings';
 import styles from './OverviewHead.module.css';
 import { buildHeadLines, clockOf, type HeadLinesInput } from './dayLines';
@@ -50,9 +50,9 @@ export function HeadLines({ input }: { input: Omit<HeadLinesInput, 'nowHhmm'> })
       to: '/todos',
       parts: [
         ...lines.due.names.map((n) =>
-          n.sinceDays !== undefined ? (
+          n.dueDate !== undefined ? (
             <>
-              {mask(n.title)} {tl.since(n.sinceDays)}
+              {mask(n.title)} {tl.since(pastDay(n.dueDate, day))}
             </>
           ) : (
             mask(n.title)

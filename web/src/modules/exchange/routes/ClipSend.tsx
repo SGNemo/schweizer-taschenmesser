@@ -1,8 +1,9 @@
+import { formatBytes } from '@/core/i18n/format';
 import { useEffect, useRef, useState } from 'react';
 import { getPlatform } from '@/core/platform';
 import type { ExchangeFile, ExchangeService } from '@/core/platform/types';
 import { Button, Icon, IconButton } from '@/ui';
-import { formatBytes } from '../files';
+
 import { sendRequested } from '../services';
 import styles from '../exchange.module.css';
 import { tExchange } from '@/strings.exchange';

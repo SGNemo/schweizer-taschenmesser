@@ -1,8 +1,9 @@
+import { formatBytes } from '@/core/i18n/format';
 import { useEffect } from 'react';
 import { getPlatform } from '@/core/platform';
 import { t } from '@/strings';
 import { ProgressList } from '@/ui';
-import { formatBytes, isActive, percent } from '../lib/format';
+import { isActive, percent } from '../lib/format';
 import { ensureWatching, useJobs } from '../store';
 import { tDownloads } from '@/strings.downloads';
 

@@ -277,3 +277,33 @@ export function formatMinutes(minutes: number, options: { compact?: boolean } = 
   const m = total % 60;
   return options.compact ? t.time.durationCompact(h, m) : t.time.duration(h, m);
 }
+
+const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'] as const;
+
+/**
+ * A size in bytes in the UI language's number format, Windows-style (powers of 1024, labelled KB/MB/GB): „812 KB“,
+ * „14,3 MB“ (de) / „14.3 MB“ (en). One decimal below 100 of a unit, none for bytes or from 100 on; `–` for invalid
+ * input. The one helper for every size in the app (no module copies).
+ */
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return '–';
+  let v = bytes;
+  let i = 0;
+  while (v >= 1024 && i < BYTE_UNITS.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  const digits = i === 0 || v >= 100 ? 0 : 1;
+  return `${numberFormat({ maximumFractionDigits: digits }).format(v)} ${BYTE_UNITS[i]}`;
+}
+
+/**
+ * How long a computer has been running, in the UI language: „3 Tagen, 4 Std“ with days (dative, it follows „seit“),
+ * else the long duration of `formatMinutes` („4 Std 5 Min“, „45 Min“). One text for the system tab and the device page.
+ */
+export function formatUptime(secs: number): string {
+  const s = Math.max(0, Math.floor(Number.isFinite(secs) ? secs : 0));
+  const days = Math.floor(s / 86_400);
+  const hours = Math.floor((s % 86_400) / 3600);
+  return days > 0 ? t.time.uptimeDays(days, hours) : formatMinutes(Math.floor(s / 60));
+}

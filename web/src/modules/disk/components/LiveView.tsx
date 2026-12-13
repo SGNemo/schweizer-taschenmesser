@@ -1,7 +1,8 @@
+import { formatBytes } from '@/core/i18n/format';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DiskNode } from '@/core/platform/disk';
 import { Segmented } from '@/ui';
-import { formatBytes, formatCount } from '../format';
+import { formatCount } from '../format';
 import { minBytesFor, sortNodes } from '../logic/tree';
 import { LIVE_POLL_MS, useDiskStore } from '../store';
 import { Legend } from './Legend';

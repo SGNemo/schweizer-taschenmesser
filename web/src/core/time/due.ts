@@ -1,6 +1,6 @@
 import { capitalize, relativeDays } from '@/core/i18n/format';
 import { t } from '@/strings';
-import { daysBetween, formatDay } from './dates';
+import { daysBetween, formatDay, pastDay } from './dates';
 
 export type DueTone = 'overdue' | 'today' | 'soon' | 'later' | 'none';
 
@@ -39,13 +39,8 @@ export function dueState(
   return { tone, days, label: dueLabel(tone, days, dueDate) };
 }
 
-/**
- * The day a past date was (N08): the short weekday within the last week ("Di."), the date before that
- * ("17. Sep."). Never a count of days, which would grow every day (FOCUS-GUIDELINES text rules).
- */
-export function pastDay(date: string, today: string): string {
-  return dayOf(date, daysBetween(today, date));
-}
+/** The day a past date was (N08); lives in `dates` so the start path needs no extra chunk. */
+export { pastDay };
 
 const dayOf = (date: string, days: number) => formatDay(date, days >= -6 ? 'EEE' : 'd. MMM');
 

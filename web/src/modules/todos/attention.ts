@@ -2,6 +2,7 @@ import { readSkipped } from '@/core/focus/state';
 import { loadModuleStates } from '@/core/modules/activation';
 import type { AttentionSource, DueName } from '@/core/modules/types';
 import { getFocusSettings } from '@/core/settings/focus';
+import { pastDay } from '@/core/time/dates';
 import { t } from '@/strings';
 import { compareTasks } from './logic';
 import { pickNext } from './next';
@@ -11,17 +12,17 @@ import { dueMark, isToday } from './views';
 /** How many of today's ToDos the context line names (one: the strip stays short on a phone; „Jetzt dran“ names the next); the rest is counted. */
 export const NAMED_TODOS = 1;
 
-/** Only a passed deadline is marked here („seit 2 Tagen fällig“): „heute“ is what the entry says already. */
+/** Only a passed deadline is marked here („war am Di. fällig“): „heute“ is what the entry says already. */
 const sinceText = (x: Parameters<typeof dueMark>[0], today: string): string | undefined => {
   const m = dueMark(x, today);
-  return m?.kind === 'since' ? t.time.dueSince(m.days) : undefined;
+  return m?.kind === 'since' ? t.time.overdueOn(pastDay(m.date, today)) : undefined;
 };
 
 /**
  * ToDos for today (`isToday`: planned for today, due today and overdue – QA 8 H1, decision 2026-12-09) as one entry,
  * accent, `due` (never folded under „Kann warten“). Its context line names the deadlines first, the oldest first
  * (`compareTasks`: by due date, the undated plan last), so what is overdue is never only a number; a passed one is
- * marked in words („seit 2 Tagen fällig“) – no red, no second „warten“ entry, in both modes of „ruhiges Jetzt wichtig“.
+ * marked in words („war am Di. fällig“) – no red, no second „warten“ entry, in both modes of „ruhiges Jetzt wichtig“.
  */
 const source: AttentionSource = async ({ today }) => {
   const open = (await taskRepo.active().toArray()).filter(
@@ -44,7 +45,7 @@ const source: AttentionSource = async ({ today }) => {
           {
             id: x.id,
             title: x.title,
-            ...(m.kind === 'since' ? { sinceDays: m.days } : {}),
+            ...(m.kind === 'since' ? { dueDate: m.date } : {}),
             ...(x.id === nextId ? { next: true as const } : {}),
           },
         ]

@@ -88,7 +88,7 @@ test('Packliste: pack, reset, copy as template, checklist and delete', async ({ 
   await tick(page.getByRole('checkbox', { name: 'Zahnbürste' }));
   await expect(page.getByTestId('lists-progress')).toContainText('1 von 2 gepackt');
   await tick(page.getByRole('checkbox', { name: 'Ladekabel' }));
-  await expect(page.getByTestId('lists-progress')).toContainText('Alles gepackt!');
+  await expect(page.getByTestId('lists-progress')).toContainText('Alles gepackt.');
 
   await (await openPageMenu(page)).getByRole('menuitem', { name: 'Als Vorlage kopieren' }).click();
   await expect(page.getByRole('button', { name: 'Kopie von Urlaub' })).toHaveAttribute(

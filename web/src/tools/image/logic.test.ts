@@ -1,5 +1,6 @@
+import { formatBytes } from '@/core/i18n/format';
 import { describe, expect, it } from 'vitest';
-import { cropRect, decodePlan, fitSize, humanSize, outName } from './logic';
+import { cropRect, decodePlan, fitSize, outName } from './logic';
 
 describe('fitSize', () => {
   it('keeps the aspect ratio and never enlarges', () => {
@@ -39,7 +40,7 @@ describe('cropRect', () => {
   });
 });
 
-describe('outName and humanSize', () => {
+describe('outName and formatBytes', () => {
   it('replaces the extension', () => {
     expect(outName('Urlaub.HEIC', 'image/webp')).toBe('Urlaub-klein.webp');
     expect(outName('a.b.png', 'image/jpeg')).toBe('a.b-klein.jpg');
@@ -47,9 +48,9 @@ describe('outName and humanSize', () => {
     expect(outName('.png', 'image/png')).toBe('bild-klein.png');
   });
   it('formats sizes', () => {
-    expect(humanSize(999)).toBe('999 B');
-    expect(humanSize(1536)).toBe('1,5 KB');
-    expect(humanSize(5 * 1024 * 1024)).toBe('5 MB');
+    expect(formatBytes(999)).toBe('999 B');
+    expect(formatBytes(1536)).toBe('1,5 KB');
+    expect(formatBytes(5 * 1024 * 1024)).toBe('5 MB');
   });
 });
 

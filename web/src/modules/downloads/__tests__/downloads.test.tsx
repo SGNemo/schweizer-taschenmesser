@@ -1,3 +1,4 @@
+import { formatBytes } from '@/core/i18n/format';
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
@@ -5,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { validateManifest } from '@/core/modules/registry';
 import type { DownloadJob } from '@/core/platform/downloads';
 import manifest from '../manifest';
-import { formatBytes, isActive, percent } from '../lib/format';
+import { isActive, percent } from '../lib/format';
 import { useJobs } from '../store';
 import RunningWidget from '../widgets/RunningWidget';
 

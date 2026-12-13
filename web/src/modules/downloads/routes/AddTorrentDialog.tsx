@@ -1,10 +1,11 @@
+import { formatBytes } from '@/core/i18n/format';
 import { useState } from 'react';
 import { getPlatform } from '@/core/platform';
 import { setDevicePrefs } from '../devicePrefs';
 import type { TorrentPreview, TorrentSource } from '@/core/platform/torrent';
 import { t } from '@/strings';
 import { Button, Checkbox, Dialog, Form, FormActions, TextField } from '@/ui';
-import { formatBytes } from '../lib/format';
+
 import styles from './DownloadsPage.module.css';
 import { tDownloads } from '@/strings.downloads';
 

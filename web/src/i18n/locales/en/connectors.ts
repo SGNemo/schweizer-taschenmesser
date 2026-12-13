@@ -66,7 +66,7 @@ export const connectors: Strings['connectors'] & ConnectorsStrings = {
   client: {
     title: 'Your own Google app',
     intro:
-      'To sign in, you need your own “OAuth client ID” (type Desktop app) from the Google Cloud Console. The guide is in docs/MANUAL-TESTS.md under “Anleitungen für Sven”.',
+      'To sign in, you need your own “OAuth client ID” (type Desktop app) from the Google Cloud Console. How: create a project in the console, enable the Google Calendar API and the Gmail API, then create an OAuth client ID under “Credentials” and enter the client ID and client secret here.',
     id: 'Client ID',
     secret: 'Client secret',
     secretHint: 'Google requires it for desktop apps too; there it isn’t considered confidential.',

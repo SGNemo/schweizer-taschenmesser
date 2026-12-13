@@ -49,17 +49,19 @@ export const deSync = {
   lastResult: (applied: number, pushed: number) =>
     applied === 0 && pushed === 0
       ? 'Zuletzt: alles aktuell, nichts Neues'
-      : `Zuletzt: ${applied} Änderungen übernommen, ${pushed} gesendet`,
+      : `Zuletzt: ${applied === 1 ? '1 Änderung' : `${applied} Änderungen`} übernommen, ${pushed} gesendet`,
   rejected: (n: number) =>
-    `${n} empfangene Änderungen konnten nicht entschlüsselt werden und wurden übersprungen.`,
+    n === 1
+      ? '1 empfangene Änderung konnte nicht entschlüsselt werden und wurde übersprungen.'
+      : `${n} empfangene Änderungen konnten nicht entschlüsselt werden und wurden übersprungen.`,
   quarantined: (n: number) =>
     n === 1
       ? '1 Eintrag bleibt vorerst nur auf diesem Gerät, meist weil er zu groß ist; alles andere wird synchronisiert. Wird er kleiner (z. B. ohne großes Bild), wird er gesendet.'
       : `${n} Einträge bleiben vorerst nur auf diesem Gerät, meist weil sie zu groß sind; alles andere wird synchronisiert. Wird einer kleiner (z. B. ohne großes Bild), wird er gesendet.`,
   failuresInRow: (n: number) => (n === 1 ? '1 Fehlversuch' : `${n} Fehlversuche in Folge`),
   serverSize: 'Daten auf dem Server',
-  serverSizeValue: (records: number, kb: number) =>
-    `${records} Einträge, ${kb < 1024 ? `${kb} KB` : `${(kb / 1024).toFixed(1)} MB`}`,
+  serverSizeValue: (records: number, size: string) =>
+    `${records === 1 ? '1 Eintrag' : `${records} Einträge`}, ${size}`,
   devicesTitle: 'Geräte',
   devicesIntro:
     'Alle Geräte, die mit diesem Server synchronisieren. Ein gesperrtes Gerät kann nicht mehr synchronisieren; seine bereits gesendeten Daten bleiben erhalten.',

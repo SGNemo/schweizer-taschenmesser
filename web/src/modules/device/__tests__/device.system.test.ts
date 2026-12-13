@@ -18,7 +18,6 @@ import {
   specs,
   topPrograms,
   totalRates,
-  uptimeParts,
 } from '../system';
 import { tDevice } from '@/strings.device';
 
@@ -95,14 +94,6 @@ describe('programs', () => {
 });
 
 describe('facts', () => {
-  it('uptime in days, hours and minutes', () => {
-    expect(uptimeParts(2 * 86_400 + 3 * 3600 + 4 * 60 + 59)).toEqual({
-      days: 2,
-      hours: 3,
-      minutes: 4,
-    });
-    expect(uptimeParts(-5)).toEqual({ days: 0, hours: 0, minutes: 0 });
-  });
   it('equal memory modules are grouped', () => {
     const m = { sizeBytes: 8 * GB, speedMhz: 6000, kind: 'DDR5', manufacturer: 'X' };
     expect(ramSummary([m, m])).toBe('2 × 8 GB DDR5 · 6000 MHz');

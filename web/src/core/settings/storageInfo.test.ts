@@ -1,3 +1,4 @@
+import { formatBytes } from '@/core/i18n/format';
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -7,7 +8,6 @@ import {
   attachmentStats,
   cacheEntries,
   clearRuntimeCache,
-  formatBytes,
   moduleEntryCounts,
   readUsage,
 } from './storageInfo';

@@ -1,8 +1,8 @@
+import { formatBytes } from '@/core/i18n/format';
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import type { ScanProgress } from '@/core/platform/disk';
 import { Button, Card, Icon } from '@/ui';
-import { formatBytes, formatCount } from '../format';
 import styles from './ScanStatusLine.module.css';
 import { tDisk } from '@/strings.disk';
 
@@ -22,7 +22,7 @@ interface Props {
 
 /** "bisher 312.000 Dateien, 210 GB" (read at render time). */
 export const soFarOf = (p: ScanProgress | null): string | undefined =>
-  p ? tDisk.scan.soFar(formatCount(p.files), formatBytes(p.bytes)) : undefined;
+  p ? tDisk.scan.soFar(p.files, formatBytes(p.bytes)) : undefined;
 
 /**
  * The one calm line about a scan: its state, what was counted so far (a new figure at most once

@@ -29,8 +29,8 @@ export const deBackup = {
     'Alle Einträge, die nicht im Backup stehen, werden gelöscht – auch auf anderen Geräten, sobald sie synchronisieren.',
   done: (records: number, removed: number) =>
     removed > 0
-      ? `${records} Einträge wiederhergestellt, ${removed} entfernt.`
-      : `${records} Einträge wiederhergestellt.`,
+      ? `${records === 1 ? '1 Eintrag' : `${records} Einträge`} wiederhergestellt, ${removed} entfernt.`
+      : `${records === 1 ? '1 Eintrag' : `${records} Einträge`} wiederhergestellt.`,
   encryptedExport: 'Verschlüsselt exportieren',
   encryptedExported: 'Verschlüsseltes Backup heruntergeladen.',
   exporting: 'Wird gesichert …',
@@ -52,7 +52,7 @@ export const deBackup = {
   verifyFailed: 'Das Backup ist nicht in Ordnung.',
   verifyExported: (when: string) => `Erstellt am ${when}`,
   verifyTotals: (records: number, tombstones: number) =>
-    `${records} Einträge, ${tombstones} gelöschte Markierungen`,
+    `${records === 1 ? '1 Eintrag' : `${records} Einträge`}, ${tombstones === 1 ? '1 gelöschte Markierung' : `${tombstones} gelöschte Markierungen`}`,
   droppedOnRestore:
     'Diese Bereiche gibt es in dieser App-Version nicht mehr. Ihre Einträge werden nicht wiederhergestellt:',
   droppedInCheck:

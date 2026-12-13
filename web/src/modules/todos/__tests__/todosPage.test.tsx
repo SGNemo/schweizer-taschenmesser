@@ -104,7 +104,7 @@ describe('ToDos views', () => {
     await screen.findAllByText('Alt eins');
     expect(container.querySelector('[data-group="overdue"]')).toBeNull();
     expect(container.querySelector('[data-group="today"]')).toHaveTextContent(
-      'seit 14 Tagen fällig',
+      'war am 20. Okt. fällig',
     );
     await userEvent.click(screen.getByRole('button', { name: 'Weitere Optionen' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Neu planen' }));

@@ -87,7 +87,7 @@ test.describe('Visible progress without pressure', () => {
     const wrap = page.getByTestId('wrap-up');
     await expect(wrap).toContainText('Eine Sache ist noch offen.');
     await wrap.getByRole('button', { name: 'Auf morgen schieben' }).click();
-    await expect(page.getByText('Auf morgen geschoben. Schönen Abend!')).toBeVisible();
+    await expect(page.getByText('Auf morgen geschoben. Schönen Abend.')).toBeVisible();
     await expect(wrap).toContainText('Alles für heute erledigt');
   });
 

@@ -173,8 +173,8 @@ export const disk: Strings['disk'] & DiskStrings = {
     planFailed: 'The selection couldn’t be checked.',
     nothing: 'None of this can be deleted.',
     items: 'This will be deleted',
-    total: (n: number, size: string, files: string) =>
-      `${n === 1 ? '1 entry' : `${n} entries`} · ${size} · ${files} files`,
+    total: (n: number, size: string, files: number) =>
+      `${n === 1 ? '1 entry' : `${n} entries`} · ${size} · ${files === 1 ? '1 file' : `${formatNumber(files)} files`}`,
     modeLabel: 'Where should it go?',
     modeTrash: 'Move to recycle bin (recommended)',
     modePermanent: 'Delete permanently – without recycle bin',
@@ -182,10 +182,10 @@ export const disk: Strings['disk'] & DiskStrings = {
     permBtn: 'Delete permanently',
     twiceHint: 'Because this is a lot or permanent, Nemo asks once more.',
     againTitle: 'Really delete?',
-    againTrash: (n: number, size: string, files: string) =>
-      `${n === 1 ? '1 entry' : `${n} entries`} with ${size} (${files} files) will go to the recycle bin.`,
-    againPermanent: (n: number, size: string, files: string) =>
-      `${n === 1 ? '1 entry' : `${n} entries`} with ${size} (${files} files) will be deleted permanently. This can’t be undone.`,
+    againTrash: (n: number, size: string, files: number) =>
+      `${n === 1 ? '1 entry' : `${n} entries`} with ${size} (${files === 1 ? '1 file' : `${formatNumber(files)} files`}) will go to the recycle bin.`,
+    againPermanent: (n: number, size: string, files: number) =>
+      `${n === 1 ? '1 entry' : `${n} entries`} with ${size} (${files === 1 ? '1 file' : `${formatNumber(files)} files`}) will be deleted permanently. This can’t be undone.`,
     againYesTrash: 'Yes, move to recycle bin',
     againYesPermanent: 'Yes, delete permanently',
     back: 'Back',
@@ -198,8 +198,8 @@ export const disk: Strings['disk'] & DiskStrings = {
     warnPermanent: 'Permanently means: gone, without recycle bin. This can’t be undone.',
     notDeletable: 'Can’t be deleted (stays untouched)',
     running: 'Deleting …',
-    progress: (done: number, total: number, files: string) =>
-      `Entry ${Math.min(done + 1, total)} of ${total} · ${files} files deleted`,
+    progress: (done: number, total: number, files: number) =>
+      `Entry ${Math.min(done + 1, total)} of ${total} · ${files === 1 ? '1 file' : `${formatNumber(files)} files`} deleted`,
     cancel: 'Cancel',
     stop: 'Stop',
     close: 'Close',
@@ -212,7 +212,7 @@ export const disk: Strings['disk'] & DiskStrings = {
     } as Record<string, string>,
     report: {
       freed: (size: string) => `${size} of space freed`,
-      files: (n: string) => `${n} files removed`,
+      files: (n: number) => (n === 1 ? '1 file removed' : `${formatNumber(n)} files removed`),
       cancelled: 'Deleting was cancelled. Anything not yet reached stays untouched.',
       toBin: 'The entries are now in the recycle bin and can be restored from there.',
       permanent: 'The entries have been permanently deleted.',
@@ -407,7 +407,8 @@ export const disk: Strings['disk'] & DiskStrings = {
     paused: 'Scan paused',
     runningOf: (root: string) => `Scan of ${root} running`,
     pausedOf: (root: string) => `Scan of ${root} paused`,
-    soFar: (files: string, size: string) => `${files} files, ${size} so far`,
+    soFar: (files: number, size: string) =>
+      `${files === 1 ? '1 file' : `${formatNumber(files)} files`}, ${size} so far`,
     toScan: 'Open the scan',
     liveList: 'Folders so far',
     pendingShort: 'still counting',

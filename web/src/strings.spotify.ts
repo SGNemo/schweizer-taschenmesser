@@ -12,7 +12,7 @@ export const tSpotify = defineBundle(
     controlHint: 'Pause, Weiter und Nächster (braucht Spotify Premium).',
     clientTitle: 'Deine eigene Spotify-App',
     clientIntro:
-      'Zum Anmelden brauchst du eine eigene „Client ID“ aus dem Spotify Developer Dashboard. Trage dort als Redirect-URI http://127.0.0.1:38417/callback ein. Die Schritte stehen in docs/user/spotify.de.md.',
+      'Zum Anmelden brauchst du eine eigene „Client ID“ aus dem Spotify Developer Dashboard. Trage dort als Redirect-URI http://127.0.0.1:38417/callback ein. Die Schritte stehen in der Dokumentation (Einstellungen → Über Nemo → Dokumentation).',
     privacy:
       'Titel und Interpret gehen nur von Spotify an dieses Gerät. Sie werden nicht synchronisiert, nicht an die KI und nicht in Fehlerberichte gegeben.',
     playing: 'Läuft gerade',
@@ -26,7 +26,7 @@ export const tSpotify = defineBundle(
     browserHint:
       'Anmelden geht in der Windows-App und im Browser über eine https-Adresse (die installierte PWA). Hier nicht.',
     clientIntroWeb: (uri: string) =>
-      `Zum Anmelden brauchst du eine eigene „Client ID“ aus dem Spotify Developer Dashboard. Trage dort als Redirect-URI genau ${uri} ein. Die Schritte stehen in docs/user/spotify.de.md.`,
+      `Zum Anmelden brauchst du eine eigene „Client ID“ aus dem Spotify Developer Dashboard. Trage dort als Redirect-URI genau ${uri} ein. Die Schritte stehen in der Dokumentation (Einstellungen → Über Nemo → Dokumentation).`,
     callbackWorking: 'Die Anmeldung wird abgeschlossen …',
     playlistsFeature: 'Playlists',
     playlistsHint: 'Deine Playlists zur Auswahl für die Fokus-Runde lesen.',
@@ -166,7 +166,7 @@ export const tSpotify = defineBundle(
       controlHint: 'Pause, resume and next (needs Spotify Premium).',
       clientTitle: 'Your own Spotify app',
       clientIntro:
-        'To sign in you need your own “Client ID” from the Spotify Developer Dashboard. Add http://127.0.0.1:38417/callback there as the redirect URI. The steps are in docs/user/spotify.md.',
+        'To sign in you need your own “Client ID” from the Spotify Developer Dashboard. Add http://127.0.0.1:38417/callback there as the redirect URI. The steps are in the documentation (Settings → About Nemo → Documentation).',
       privacy:
         'Title and artist only travel from Spotify to this device. They are not synced, not sent to the AI and not included in error reports.',
       playing: 'Now playing',
@@ -180,7 +180,7 @@ export const tSpotify = defineBundle(
       browserHint:
         'Signing in works in the Windows app and in the browser on an https address (the installed PWA). Not here.',
       clientIntroWeb: (uri: string) =>
-        `To sign in you need your own “Client ID” from the Spotify Developer Dashboard. Add exactly ${uri} there as the redirect URI. The steps are in docs/user/spotify.md.`,
+        `To sign in you need your own “Client ID” from the Spotify Developer Dashboard. Add exactly ${uri} there as the redirect URI. The steps are in the documentation (Settings → About Nemo → Documentation).`,
       callbackWorking: 'Finishing the sign-in …',
       playlistsFeature: 'Playlists',
       playlistsHint: 'Read your playlists so you can choose one for the focus round.',

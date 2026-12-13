@@ -15,6 +15,7 @@ import { planFacts, requestManyIntoPlan } from '@/core/entitylinks/planRow';
 import { useFocusSettings } from '@/core/settings/focus';
 import { useSettings } from '@/core/settings/settings';
 import { relativeDayLabel, today } from '@/core/time/dates';
+import { pastDay } from '@/core/time/due';
 import { now } from '@/core/time/now';
 import { usePageWidthAtLeastPx } from '@/ui/pageWidth';
 import { groupByTime } from '@/core/time/groups';
@@ -176,7 +177,7 @@ function TaskRow({
   onEdit,
 }: RowProps) {
   const tone = dueTone(task.dueDate, task.done, day);
-  // calm: a passed deadline stands in „Heute“ and is said in words („seit 2 Tagen fällig“, QA 8 H1), never red
+  // calm: a passed deadline stands in „Heute“ and is said in words („war am Di. fällig“, QA 8 H1), never red
   const since = calm && tone === 'overdue';
   const streak = !task.done && task.recurrence ? streaks?.get(seriesKey(task.id)) : undefined;
   const prioId = useId();
@@ -229,7 +230,7 @@ function TaskRow({
   const sinceMark = since ? dueMark(task, day) : undefined;
   const dueLabel = task.dueDate
     ? sinceMark?.kind === 'since'
-      ? t.time.dueSince(sinceMark.days)
+      ? t.time.overdueOn(pastDay(sinceMark.date, day))
       : (relativeDayLabel(task.dueDate, day) as string)
     : '';
   const chips: MetaChip[] = task.dueDate

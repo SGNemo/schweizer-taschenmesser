@@ -42,7 +42,7 @@ describe('device widget – core numbers', () => {
     const out = await view('desktop');
     // the reading is async: wait for the line instead of a fixed time (a loaded CI runner is slow)
     expect(await screen.findByTestId('device-widget-facts')).toHaveTextContent(
-      'Arbeitsspeicher 59 % · läuft seit 3 Tagen, 5 Std.',
+      'Arbeitsspeicher 59 % · läuft seit 3 Tagen, 5 Std',
     );
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 200));
