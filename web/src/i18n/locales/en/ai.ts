@@ -825,6 +825,8 @@ export const ai: Strings['ai'] & AiStrings = {
     ollamaDownload: 'Download Ollama',
     statusRunning: 'Running',
     statusDown: 'Not reachable',
+    blockedNote:
+      'You declined the question whether Nemo may reach this address. Nemo will ask again at the next start.',
     statusModelMissing: (m: string) =>
       `Running, but model “${m}” is missing. In a terminal: ollama pull ${m}`,
     baseUrlInsecure:

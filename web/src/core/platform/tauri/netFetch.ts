@@ -85,8 +85,10 @@ export async function netFetch(
     // ordinary network failure the caller may retry
     if (outcome === 'refused') throw new BlockedError();
     if (outcome !== 'allowed') throw new TypeError('network', { cause: e });
+    // refused again although the user said yes (a redirect to another local address): no "you
+    // declined" for that, an ordinary network failure
     head = await start(config, buffer, signal).catch((again: unknown) => {
-      throw message(again) === 'blocked' ? new BlockedError() : again;
+      throw message(again) === 'blocked' ? new TypeError('network', { cause: again }) : again;
     });
   }
   const { status, statusText, url, headers: responseHeaders, rid } = head;

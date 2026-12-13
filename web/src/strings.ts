@@ -3200,6 +3200,8 @@ export const de = {
       ollamaDownload: 'Ollama herunterladen',
       statusRunning: 'Läuft',
       statusDown: 'Nicht erreichbar',
+      blockedNote:
+        'Du hast die Frage, ob Nemo diese Adresse erreichen darf, abgelehnt. Beim nächsten Start fragt Nemo noch einmal.',
       statusModelMissing: (m: string) =>
         `Läuft, aber das Modell „${m}“ fehlt. Im Terminal: ollama pull ${m}`,
       baseUrlInsecure:

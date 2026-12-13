@@ -34,7 +34,6 @@ import { numberFormat } from '@/core/i18n/format';
 import { getPlatform } from '@/core/platform';
 import { now } from '@/core/time/now';
 import { t } from '@/strings';
-import { tAi } from '@/strings.ai';
 import { tSettingsConnect } from '@/strings.settingsConnect';
 import { Badge, Button, Icon, IconButton, PickTiles, Switch, TextField, type IconName } from '@/ui';
 import { Card } from '@/ui';
@@ -83,9 +82,14 @@ function providerState(
   down: boolean,
   paused: boolean,
   modelMissing: boolean,
+  refused = false,
 ): { word: string; tone: TileTone; icon?: IconName } {
   if (!entry.enabled) return { word: c.stateOff, tone: 'neutral' };
-  if (down) return { word: t.ai.settings.statusDown, tone: 'attention' };
+  if (down)
+    return {
+      word: refused ? (t.ai.settings.errors.blocked ?? '') : t.ai.settings.statusDown,
+      tone: 'attention',
+    };
   if (paused) return { word: c.statePaused, tone: 'attention', icon: 'pause' };
   if (entry.kind !== 'ollama' && entry.keyRequired && !entry.keySet)
     return { word: c.stateNoKey, tone: 'attention' };
@@ -199,8 +203,9 @@ function ProviderTile({
 
   const name = entry.label || preset.label;
   const down = reach !== undefined && !reach.found;
+  const refused = reach !== undefined && !reach.found && reach.refused === true;
   const modelMissing = reach?.found === true && !reach.models.includes(entry.model);
-  const state = providerState(entry, c, down, cooling !== undefined, modelMissing);
+  const state = providerState(entry, c, down, cooling !== undefined, modelMissing, refused);
   const used = stats !== undefined && stats.requests + stats.errors + stats.fallbacks > 0;
 
   return (
@@ -230,9 +235,7 @@ function ProviderTile({
           {modelMissing ? <TileNote>{s.statusModelMissing(entry.model)}</TileNote> : null}
           {down ? (
             <TileNote>
-              {reach && !reach.found && reach.refused
-                ? tAi.failure.blocked.body
-                : ollamaHelp(entry, 'unavailable', localOffered)}
+              {refused ? s.blockedNote : ollamaHelp(entry, 'unavailable', localOffered)}
             </TileNote>
           ) : null}
           {cooling && !down ? (
