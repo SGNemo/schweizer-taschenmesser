@@ -838,7 +838,8 @@ jobs:
           if [ "$SEED_PART" = "page walks" ]; then
             npx playwright test --project=seed-dev --grep 'every page fits the window' --shard="$SEED_SHARD/$SEED_OF"
           else
-            mapfile -t files < <(node scripts/e2e-seed-shard.mjs "$SEED_SHARD" "$SEED_OF")
+            out="$(node scripts/e2e-seed-shard.mjs "$SEED_SHARD" "$SEED_OF")" # fails the step if the script fails
+            mapfile -t files <<< "$out"
             [ "${#files[@]}" -gt 0 ] || { echo "::error::scripts/e2e-seed-shard.mjs gave shard $SEED_SHARD/$SEED_OF no file."; exit 1; }
             npx playwright test --project=seed-dev --grep-invert 'every page fits the window' "${files[@]}"
           fi
