@@ -58,6 +58,8 @@ const source: NotificationSource = async ({ from, to }) => {
               ? tHabits.notify.body(entry?.count ?? 0, goal.target, goal.unit)
               : undefined,
           url: '/habits',
+          // A window ("Trink was") asks many times a day: it fills the alarm budget last.
+          ...(goal.reminder!.kind === 'time' ? {} : { series: true as const }),
         });
       }
     }

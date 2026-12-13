@@ -6,6 +6,7 @@ import { getSnoozed, removeSnoozed, snoozeNotification } from './snooze';
 beforeEach(async () => {
   await db.table('_settings').clear();
   await db.table('_meta').clear();
+  await db.table('_snoozes').clear();
 });
 
 describe('answers (Erledigt / Später)', () => {
@@ -45,7 +46,7 @@ describe('answers (Erledigt / Später)', () => {
     await ackNotification('k3');
     const row = await db.table('_settings').get('reminders');
     expect(Object.keys(row).filter((f) => f.startsWith('ack:'))).toEqual(['ack:k1', 'ack:k3']);
-    expect(row.snoozed).toHaveLength(1);
+    expect(await getSnoozed(1_000_000)).toHaveLength(1);
   });
 
   it('keeps everything when answers and "Später" entries are written at the same time', async () => {
@@ -57,10 +58,10 @@ describe('answers (Erledigt / Später)', () => {
     ]);
     expect(await isAcked('k1')).toBe(true);
     expect(await isAcked('k4')).toBe(true);
-    expect((await getSnoozed()).map((e) => e.title)).toEqual(['Paket', 'Post']);
-    const [first] = await getSnoozed();
+    expect((await getSnoozed(1_000_000)).map((e) => e.title)).toEqual(['Paket', 'Post']);
+    const [first] = await getSnoozed(1_000_000);
     await Promise.all([removeSnoozed(first!.id), ackNotification('k5')]);
-    expect((await getSnoozed()).map((e) => e.title)).toEqual(['Post']);
+    expect((await getSnoozed(1_000_000)).map((e) => e.title)).toEqual(['Post']);
     expect(await isAcked('k5')).toBe(true);
   });
 

@@ -35,3 +35,38 @@ describe('push payload link', () => {
       expect(asPayload({ title: 'x', url })?.url, url).toBeUndefined();
   });
 });
+
+describe('push while the app is open', () => {
+  it('shows no extra popup while a window is visible; quietly where a push must show one', async () => {
+    const { pushPresentation } = await import('./pushPayload');
+    const w = (visibilityState: 'visible' | 'hidden', path = '/') => ({
+      visibilityState,
+      url: `https://app.example${path}`,
+    });
+    const visible = [w('hidden'), w('visible', '/todos')];
+    expect(pushPresentation([], true)).toBe('show');
+    expect(pushPresentation([w('hidden')], false)).toBe('show');
+    expect(pushPresentation(visible, true)).toBe('skip');
+    expect(pushPresentation(visible, false)).toBe('quiet');
+  });
+
+  it('does not count a detached tool window: it runs no scheduler', async () => {
+    const { pushPresentation } = await import('./pushPayload');
+    const { toolWindowPath } = await import('@/core/tools/window');
+    const tool = {
+      visibilityState: 'visible' as const,
+      url: `https://a.example${toolWindowPath('timer')}`,
+    };
+    expect(pushPresentation([tool], true)).toBe('show');
+  });
+});
+
+describe('push tag', () => {
+  it('follows the same rule as the local scheduler', async () => {
+    const { notificationTag } = await import('./keys');
+    expect(notificationTag('event:1:r3')).toBe('event:1');
+    expect(notificationTag('event:1')).toBe('event:1');
+    // a staged lead keeps its own popup
+    expect(notificationTag('event:1:s60')).toBe('event:1:s60');
+  });
+});

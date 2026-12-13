@@ -8,7 +8,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { dateTimeFormat } from '@/core/i18n/format';
 import { now } from '@/core/time/now';
-import type { Mute } from './policy';
+import { DAY_TURN_HOUR, type Mute } from './policy';
 
 const KEY = 'tm-mute';
 const EVENT = 'tm-mute-changed';
@@ -23,11 +23,11 @@ export interface MuteState extends Mute {
   preset: MutePreset;
 }
 
-/** When a preset ends, given the current time. */
+/** When a preset ends, given the current time. "Bis morgen" after midnight (before 4:00) ends this morning. */
 export function muteUntil(preset: MutePreset, at: number): number {
   if (preset === '1h') return at + HOUR_MS;
   const d = new Date(at);
-  d.setDate(d.getDate() + 1);
+  if (d.getHours() >= DAY_TURN_HOUR) d.setDate(d.getDate() + 1);
   d.setHours(TOMORROW_HOUR, 0, 0, 0);
   return d.getTime();
 }
