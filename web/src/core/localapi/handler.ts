@@ -4,6 +4,7 @@
  * is unit-tested without Tauri. Error bodies are fixed codes plus fixed German texts – they never
  * echo input values, and blocked modules look exactly like unknown ones.
  */
+import { ensureAiSchemas } from '@/core/ai/loadSchemas';
 import { db as defaultDb, type TaschenmesserDB } from '@/core/db/db';
 import { createCollectionRepo } from '@/core/db/repo';
 import { buildExample } from '@/core/dataapi/example';
@@ -123,6 +124,8 @@ const ROUTE_LOG: Record<string, string> = {
 
 export async function handleRequest(req: ApiRequest, ctx: HandlerContext): Promise<ApiResult> {
   const database = ctx.database ?? defaultDb;
+  // Collection labels and title fields come from the lazy `aiSchema` (core/ai/scope.ts).
+  await ensureAiSchemas();
   const at = (ctx.now ?? clockNow)();
   const log: AccessEntry = {
     at,

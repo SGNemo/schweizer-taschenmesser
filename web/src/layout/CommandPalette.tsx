@@ -1,3 +1,4 @@
+import { useLoadedAiSchemas } from '@/core/ai/loadSchemas';
 import { useDeferredValue, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { isAiConfigured, useAiConfig } from '@/core/ai/config';
@@ -108,6 +109,7 @@ function ReadAidGate({ off, children }: { off: boolean; children: ReactNode }) {
 }
 
 export function CommandPalette() {
+  useLoadedAiSchemas(); // lazy assistant schemas (core/ai/scope.ts): load, re-render once they arrived
   const open = useUiStore((s) => s.paletteOpen);
   const setOpen = useUiStore((s) => s.setPaletteOpen);
   const writeMode = useUiStore((s) => s.paletteWrite);

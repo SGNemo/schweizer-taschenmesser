@@ -4,6 +4,8 @@
  * model gets the most similar ones with each sentence (`core/ai/local/stage.ts`). The test run asks every
  * active example without its own answer and shows how many come out right.
  */
+
+import { useLoadedAiSchemas } from '@/core/ai/loadSchemas';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
@@ -38,6 +40,7 @@ import styles from './TrainingGround.module.css';
 const blank = (): ExampleDraft => ({ input: '', today: today(), ops: [] });
 
 export function TrainingGround() {
+  useLoadedAiSchemas(); // lazy assistant schemas (core/ai/scope.ts): load, re-render once they arrived
   const x = tAi.training;
   const toast = useUiStore((s) => s.toast);
   const states = useModuleStates();

@@ -1,4 +1,5 @@
 import { StrictMode } from 'react';
+import { preloadAiSchemas } from '@/core/ai/loadSchemas';
 import { createRoot } from 'react-dom/client';
 import { startAutoBackup } from '@/core/backup/auto';
 import { startRemoteBusyReport } from '@/core/remote/busy';
@@ -79,6 +80,8 @@ void Promise.all([initPlatform(), initLang(hasExistingData)]).then(async () => {
       </RootErrorBoundary>
     </StrictMode>,
   );
+  // The modules' assistant schemas are lazy chunks: fetch them once the first screen is up.
+  preloadAiSchemas();
   void initCore(start)
     .then(() => {
       // A detached tool window (`/tool/:id`) needs the database, not a second set of background services.

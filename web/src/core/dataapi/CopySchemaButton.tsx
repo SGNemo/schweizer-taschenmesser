@@ -1,3 +1,4 @@
+import { loadAiSchemas } from '@/core/ai/scope';
 import type { ModuleManifest } from '@/core/modules/types';
 import { getPlatform } from '@/core/platform';
 import { t } from '@/strings';
@@ -10,6 +11,7 @@ export function CopySchemaButton({ manifest }: { manifest: ModuleManifest }) {
   const toast = useUiStore((s) => s.toast);
   async function copy() {
     try {
+      await loadAiSchemas([manifest]);
       await getPlatform().clipboard.writeText(buildAiSchemaText(manifest));
       toast(t.dataApi.schemaCopied);
     } catch {

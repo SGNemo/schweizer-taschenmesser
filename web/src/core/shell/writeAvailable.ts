@@ -1,3 +1,6 @@
+import { useLoadedAiSchemas } from '@/core/ai/loadSchemas';
+import { aiSchemaOf } from '@/core/ai/scope';
+
 import { isAiConfigured, useAiConfig } from '@/core/ai/config';
 import { useAiOn } from '@/core/ai/switch';
 import { useAiWriteSettings } from '@/core/ai/write/settings';
@@ -8,8 +11,9 @@ import { t } from '@/strings';
 export function useWriteAvailable(moduleId: string | undefined): boolean {
   const [settings] = useAiWriteSettings();
   const aiOn = useAiOn();
+  useLoadedAiSchemas(); // the schema is a lazy chunk: load, re-render once it arrived
   const manifest = availableManifests().find((m) => m.id === moduleId);
-  const hasActions = Object.keys(manifest?.aiSchema?.actions ?? {}).length > 0;
+  const hasActions = Object.keys(aiSchemaOf(manifest)?.actions ?? {}).length > 0;
   return !!(
     aiOn &&
     manifest &&

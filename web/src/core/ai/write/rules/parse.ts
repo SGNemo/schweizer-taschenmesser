@@ -10,7 +10,7 @@ import type { AiActionDef, AiRole, ModuleManifest } from '@/core/modules/types';
 import { extractEstimate } from '@/quickCapture/parser/estimate';
 import { extractFacts, type ExtractedFacts } from '@/quickCapture/parser/extract';
 import { fold } from '../../text';
-import { aiModules, type AiModule } from '../../scope';
+import { aiModules, type AiModule, loadAiSchemas } from '../../scope';
 import { findTarget, withinOneEdit } from '../targets';
 import type { ProposalHint, ProposedOp, WriteProposal } from '../types';
 import {
@@ -643,6 +643,7 @@ export async function parseWrite(
 ): Promise<WriteProposal | undefined> {
   const segments = splitSegments(text);
   if (segments.length === 0) return undefined;
+  await loadAiSchemas(ctx.manifests);
   const ops: ProposedOp[] = [];
   let confidence = 1;
   for (const segment of segments) {

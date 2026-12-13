@@ -1391,8 +1391,12 @@ export interface ModuleManifest {
    * Compact description for the assistant. **Optional on purpose:** a module without one does not
    * exist for the AI – not in the prompt, the full-text search, the parser or the executor
    * (`core/ai/scope.ts`). Modules holding secrets (`accounts`) must leave it out.
+   * Modules declare a loader, so the schema stays out of the start bundle:
+   * `aiSchema: () => import('./ai').then((m) => m.aiSchema)` (pinned by `core/ai/aiSchemaLoad.test.ts`); the
+   * object form is the loaded schema (`AiModule`, tests). Read it only through `core/ai/scope.ts`
+   * (`aiModules`, `aiSchemaOf`), after `loadAiSchemas`.
    */
-  aiSchema?: ModuleAiSchema;
+  aiSchema?: ModuleAiSchema | (() => Promise<ModuleAiSchema>);
   settings: ModuleSettings;
   /** Preferred page width of the module's routes; default `content`. */
   layout?: PageLayout;

@@ -1,3 +1,4 @@
+import { useLoadedAiSchemas } from '@/core/ai/loadSchemas';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -34,6 +35,7 @@ import { tChat } from '@/strings.chat';
 import { tAi } from '@/strings.ai';
 
 export default function ChatPage() {
+  useLoadedAiSchemas(); // lazy assistant schemas (core/ai/scope.ts): load, re-render once they arrived
   const [params, setParams] = useSearchParams();
   const [prefs] = useSettings('module.chat', settings.schema, settings.defaults);
   const aiOn = useAiOn();

@@ -1,3 +1,4 @@
+import { aiSchemaOf } from '@/core/ai/scope';
 /**
  * "Second reading" of a sentence for the two-suggestions idea (measured by
  * `npm run ai:eval -- --top2`; not used by the app yet). Instead of asking the model for two answers
@@ -18,11 +19,11 @@ export function withoutActions(
   return writable
     .map((m) => {
       const actions = Object.fromEntries(
-        Object.entries(m.aiSchema!.actions ?? {}).filter(([id]) => !used.has(`${m.id}.${id}`)),
+        Object.entries(aiSchemaOf(m)!.actions ?? {}).filter(([id]) => !used.has(`${m.id}.${id}`)),
       );
-      return { ...m, aiSchema: { ...m.aiSchema!, actions } } as ModuleManifest;
+      return { ...m, aiSchema: { ...aiSchemaOf(m)!, actions } } as ModuleManifest;
     })
-    .filter((m) => Object.keys(m.aiSchema!.actions ?? {}).length > 0);
+    .filter((m) => Object.keys(aiSchemaOf(m)!.actions ?? {}).length > 0);
 }
 
 /** Grammar for the second reading, or `undefined` when nothing else is left to choose. */

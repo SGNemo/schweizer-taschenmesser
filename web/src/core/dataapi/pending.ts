@@ -3,6 +3,7 @@
  * local `_imports` table with status `pending` and their checked entries; confirming re-checks them
  * against the current data (duplicates, validity) and writes through the normal repos (sync).
  */
+import { loadAiSchemas } from '@/core/ai/scope';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db as defaultDb, type TaschenmesserDB } from '@/core/db/db';
 import { batchStatus, commitImport } from '@/core/importer/batches';
@@ -68,6 +69,7 @@ export async function reviewRows(
   batch: ImportBatch,
   database: TaschenmesserDB = defaultDb,
 ): Promise<PreviewRow[]> {
+  await loadAiSchemas([manifest]);
   return buildPreview(
     manifest,
     createJsonRuntime(manifest, database),

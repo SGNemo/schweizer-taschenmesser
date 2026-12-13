@@ -1,3 +1,4 @@
+import { aiSchemaOf } from '@/core/ai/scope';
 /**
  * Validation of model/parser output against the modules' `aiSchema`s: module and collection must
  * exist and be enabled, fields come from a whitelist, operators must fit the field type and
@@ -37,7 +38,7 @@ export function findCollection(
   manifest: ModuleManifest,
   name: string,
 ): { collection: string; schema: AiCollectionSchema } {
-  const ai: ModuleAiSchema = manifest.aiSchema ?? { description: '', collections: {} };
+  const ai: ModuleAiSchema = aiSchemaOf(manifest) ?? { description: '', collections: {} };
   const key = Object.keys(ai.collections).find((c) => squash(c) === squash(name));
   if (!key) throw new AiQueryError('unknown-collection', `${manifest.id}.${name}`);
   return { collection: key, schema: ai.collections[key]! };

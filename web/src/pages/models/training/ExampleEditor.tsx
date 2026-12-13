@@ -1,3 +1,6 @@
+import { useLoadedAiSchemas } from '@/core/ai/loadSchemas';
+import { aiSchemaOf } from '@/core/ai/scope';
+
 import { useState } from 'react';
 import type { TrainingOp } from '@/core/ai/training/schema';
 import { MAX_TRAINING_INPUT, MAX_TRAINING_OPS } from '@/core/ai/training/schema';
@@ -116,6 +119,7 @@ export function ExampleEditor({
   onSave: (draft: ExampleDraft) => Promise<void>;
   onCancel?: () => void;
 }) {
+  useLoadedAiSchemas(); // lazy assistant schemas (core/ai/scope.ts): load, re-render once they arrived
   const x = tAi.training;
   const [input, setInput] = useState(initial.input);
   const [day, setDay] = useState(initial.today);
@@ -157,7 +161,7 @@ export function ExampleEditor({
   }
 
   const first = writable[0];
-  const firstAction = first ? Object.keys(first.aiSchema?.actions ?? {})[0] : undefined;
+  const firstAction = first ? Object.keys(aiSchemaOf(first)?.actions ?? {})[0] : undefined;
 
   return (
     <Card className={styles.editor} data-testid="training-editor">
@@ -203,7 +207,7 @@ export function ExampleEditor({
                 value={op.module}
                 onChange={(e) => {
                   const next = writable.find((w) => w.id === e.target.value);
-                  const action = Object.keys(next?.aiSchema?.actions ?? {})[0] ?? '';
+                  const action = Object.keys(aiSchemaOf(next)?.actions ?? {})[0] ?? '';
                   patch(op.key, { module: e.target.value, action, inputs: {}, kept: {} });
                 }}
               >
@@ -221,7 +225,7 @@ export function ExampleEditor({
               >
                 {def ? null : <option value={op.action}>{op.action}</option>}
                 {m
-                  ? Object.keys(m.aiSchema?.actions ?? {}).map((a) => (
+                  ? Object.keys(aiSchemaOf(m)?.actions ?? {}).map((a) => (
                       <option key={a} value={a}>
                         {actionLabel(m, a)}
                       </option>

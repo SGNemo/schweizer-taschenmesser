@@ -1,4 +1,5 @@
 import type { PlatformKind } from '@/core/platform/types';
+import { aiSchemaOf } from '@/core/ai/scope';
 import { validateAiActions } from './aiActions';
 import {
   ALL_WIDGET_SIZES,
@@ -11,6 +12,7 @@ import {
   PAGE_LAYOUTS,
   WIDGET_VARIANTS,
   settingsExtras,
+  type ModuleAiSchema,
   type ModuleManifest,
 } from './types';
 
@@ -82,6 +84,20 @@ function validateRetired(m: ModuleManifest): string[] {
 }
 
 /** Structural checks shared by the registry unit test and the generator docs. */
+/** Checks a loaded `aiSchema` against its manifest (collections, title fields, personal data, actions). */
+export function validateAiSchema(m: ModuleManifest, schema: ModuleAiSchema): string[] {
+  const errors: string[] = [];
+  for (const [name, c] of Object.entries(schema.collections)) {
+    if (!(name in m.dataSchema.collections))
+      errors.push(`aiSchema collection "${name}" has no dataSchema`);
+    if (!(c.titleField in c.fields)) errors.push(`aiSchema "${name}".titleField is not a field`);
+    if (m.dataSchema.collections[name]?.personal)
+      errors.push(`aiSchema collection "${name}" is personal: never offered to an assistant`);
+  }
+  errors.push(...validateAiActions(schema));
+  return errors;
+}
+
 export function validateManifest(m: ModuleManifest): string[] {
   const errors: string[] = [];
   if (!/^[a-z][a-z0-9]*$/.test(m.id)) errors.push(`id "${m.id}" must be lowercase alphanumeric`);
@@ -150,17 +166,12 @@ export function validateManifest(m: ModuleManifest): string[] {
   for (const v of Object.keys(m.migrations).map(Number)) {
     if (v > m.version) errors.push(`migration ${v} is newer than manifest version ${m.version}`);
   }
-  for (const [name, c] of Object.entries(m.aiSchema?.collections ?? {})) {
-    if (!(name in m.dataSchema.collections))
-      errors.push(`aiSchema collection "${name}" has no dataSchema`);
-    if (!(c.titleField in c.fields)) errors.push(`aiSchema "${name}".titleField is not a field`);
-    if (m.dataSchema.collections[name]?.personal)
-      errors.push(`aiSchema collection "${name}" is personal: never offered to an assistant`);
-  }
   for (const { after } of settingsExtras(m.settings))
     if (!m.settings.fields.some((f) => f.key === after))
       errors.push(`settings.extra.after "${after}" is not a settings field`);
-  errors.push(...validateAiActions(m.aiSchema));
+  // A literal schema (tests) is checked here; a module's loader in `core/ai/aiSchemaLoad.test.ts`.
+  const schema = aiSchemaOf(m);
+  if (schema) errors.push(...validateAiSchema(m, schema));
   const onboarding = m.contributions?.onboarding;
   if (m.retired) return errors;
   if (!onboarding) {

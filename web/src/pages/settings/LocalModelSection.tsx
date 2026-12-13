@@ -1,3 +1,4 @@
+import { ensureAiSchemas } from '@/core/ai/loadSchemas';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { builtinBeyondChat, localModelGap } from '@/core/ai/local/availability';
@@ -84,6 +85,7 @@ export function LocalModelSection({
   async function runTest() {
     setTest({ state: 'running' });
     const started = performance.now();
+    await ensureAiSchemas();
     const manifests = writableModules(activeManifests(await loadModuleStates()));
     const proposal = await createLocalStage().propose(l.testSentence, {
       manifests,

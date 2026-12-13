@@ -1,3 +1,6 @@
+import { useLoadedAiSchemas } from '@/core/ai/loadSchemas';
+import { aiSchemaOf } from '@/core/ai/scope';
+
 import { useLocalPrefs } from '@/core/ai/local/prefs';
 import { localModelActive } from '@/core/ai/local/state';
 import { cloudAllowed, useAiWriteSettings } from '@/core/ai/write/settings';
@@ -13,13 +16,14 @@ import { ToggleChips } from './ServiceTiles';
  * as a chip grid (CONCEPT ui-ideas-2026-12 §2). The explanations sit behind the "?" (P8).
  */
 export function AiWriteSection() {
+  useLoadedAiSchemas(); // lazy assistant schemas (core/ai/scope.ts): load, re-render once they arrived
   const [v, patch] = useAiWriteSettings();
   useLocalPrefs(); // the default of the cloud switch follows the local model choice
   const states = useModuleStates();
   const s = tAi.writeSettings;
   if (!v) return null;
   const modules = availableManifests().filter(
-    (m) => Object.keys(m.aiSchema?.actions ?? {}).length > 0 && states?.[m.id],
+    (m) => Object.keys(aiSchemaOf(m)?.actions ?? {}).length > 0 && states?.[m.id],
   );
   const toggleModule = (id: string, on: boolean) =>
     void patch({

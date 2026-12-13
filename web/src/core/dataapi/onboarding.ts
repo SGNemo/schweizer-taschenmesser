@@ -2,6 +2,7 @@
  * The wizard's view of a module's importers: what the manifest declares plus the generic JSON
  * import, which every data-API module gets without any module code.
  */
+import { loadAiSchemas } from '@/core/ai/scope';
 import type { ImporterMeta, ImporterRuntime } from '@/core/importer/types';
 import type { ModuleManifest } from '@/core/modules/types';
 import { createJsonRuntime, JSON_IMPORTER_ID, jsonImporterMeta } from './importer';
@@ -19,6 +20,10 @@ export async function runtimeFor(
   manifest: ModuleManifest,
   importerId: string,
 ): Promise<ImporterRuntime> {
-  if (importerId === JSON_IMPORTER_ID) return createJsonRuntime(manifest);
+  if (importerId === JSON_IMPORTER_ID) {
+    // Title fields for matching come from the lazy `aiSchema` (core/ai/scope.ts).
+    await loadAiSchemas([manifest]);
+    return createJsonRuntime(manifest);
+  }
   return (await manifest.contributions!.onboarding!.load!()).default;
 }

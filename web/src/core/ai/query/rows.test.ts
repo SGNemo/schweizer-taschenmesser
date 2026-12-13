@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import financeManifest from '@/modules/finance/manifest';
 import notesManifest from '@/modules/notes/manifest';
 import { tAi } from '@/strings.ai';
+import { loadAiSchemas } from '../scope';
 import { toResultRow } from './rows';
+
+await loadAiSchemas([financeManifest, notesManifest]);
 
 describe('result rows: a row without a title (QA 8 N6)', () => {
   it('an imported booking without payee is named by its booking text', () => {

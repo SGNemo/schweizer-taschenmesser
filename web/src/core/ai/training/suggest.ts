@@ -3,6 +3,7 @@
  * first, then the built-in model (with the other examples) – as a starting point the user corrects.
  * Device only: no provider is ever asked here.
  */
+import { loadAiSchemas } from '@/core/ai/scope';
 import type { TaschenmesserDB } from '@/core/db/db';
 import type { ModuleManifest } from '@/core/modules/types';
 import { now } from '@/core/time/now';
@@ -39,6 +40,7 @@ export async function suggestOps(
     signal?: AbortSignal;
   },
 ): Promise<{ ops: TrainingOp[]; stage: Stage } | undefined> {
+  await loadAiSchemas(ctx.manifests);
   const writable = writableModules(ctx.manifests);
   if (writable.length === 0 || !text.trim()) return undefined;
   const byRules = await parseWrite(text, {
