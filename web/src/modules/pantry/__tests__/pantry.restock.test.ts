@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
+import { bus } from '@/core/events';
 import { restockAmount } from '../logic';
 import { changeCount, itemRepo } from '../repo';
 import start, { restock } from '../services';
-import { bus } from '@/core/events';
 
 beforeEach(async () => {
   await db.table('pantry_item').clear();
