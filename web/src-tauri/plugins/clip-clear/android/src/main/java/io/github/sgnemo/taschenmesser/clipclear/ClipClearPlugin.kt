@@ -50,6 +50,7 @@ class ClipClearPlugin(private val activity: Activity) : Plugin(activity) {
         val context = activity.applicationContext
         val alarms = context.getSystemService(AlarmManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarms.canScheduleExactAlarms()) {
+            dropAlarm(context) // none left from an earlier copy either
             resolveSet(invoke, false)
             return
         }
@@ -86,7 +87,11 @@ class ClipClearPlugin(private val activity: Activity) : Plugin(activity) {
 
     @Command
     fun cancel(invoke: Invoke) {
-        val context = activity.applicationContext
+        dropAlarm(activity.applicationContext)
+        invoke.resolve()
+    }
+
+    private fun dropAlarm(context: Context) {
         PendingIntent.getBroadcast(
             context,
             0,
@@ -96,7 +101,6 @@ class ClipClearPlugin(private val activity: Activity) : Plugin(activity) {
             context.getSystemService(AlarmManager::class.java).cancel(it)
             it.cancel()
         }
-        invoke.resolve()
     }
 
     private fun clipStamp(context: Context): Long {

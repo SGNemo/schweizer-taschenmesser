@@ -223,6 +223,7 @@ export function sensitiveClipboard(
       const copy = copies;
       const due = dueAt;
       toBackstop(async (b) => {
+        if (copies !== copy) return; // a newer copy took over before this call ran: its own schedule decides
         // only an alarm that is really set narrows the page's own blind wipe (fail closed otherwise); the time left
         // is taken when the queued call runs. The page counts on the wall clock, the alarm on the phone's uptime: a
         // clock change shifts the two windows apart by that much, accepted (they are minutes long).
