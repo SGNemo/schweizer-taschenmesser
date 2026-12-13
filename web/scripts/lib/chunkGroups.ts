@@ -14,10 +14,12 @@ export interface ChunkGroup {
 export const CHUNK_GROUPS: ChunkGroup[] = [
   // One stable vendor chunk for the libraries every start needs: its hash only changes with a
   // dependency update, so an app update re-downloads less (before, react-dom shared a chunk with app
-  // code). Measured: 2 requests fewer on the critical path, no byte added to a lazy path.
+  // code). Measured: 2 requests fewer on the critical path, no byte added to a lazy path. The date-fns
+  // locale helpers (`locale/_lib`) are shared by the eager German and the lazy English locales: without the
+  // group they became a chunk of their own on the critical path.
   {
     name: 'vendor',
-    test: /node_modules[\\/](react|react-dom|scheduler|react-router|dexie|dexie-react-hooks|zod|zustand)[\\/]/,
+    test: /(?:node_modules[\\/](react|react-dom|scheduler|react-router|dexie|dexie-react-hooks|zod|zustand)[\\/])|node_modules[\\/]date-fns[\\/]locale[\\/]_lib[\\/]/,
   },
   // The settings page (layout, registry, shared pieces) as one file: it left the start bundle and
   // loads right after the start (`preloadSettings` in router.tsx). Without this group its many
