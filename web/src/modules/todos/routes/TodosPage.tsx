@@ -796,7 +796,7 @@ export default function TodosPage() {
           },
         ]
       : timed;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `row` otherwise reads stable setters, the module-level `toggle` and `selection`/`listName`, which follow `selection.selected`, `planOf` and `lists`
   }, [
     top,
     children,
@@ -805,6 +805,8 @@ export default function TodosPage() {
     selected,
     focus.calmAttention,
     lists,
+    people,
+    streaks,
     pageView,
     plannerOn,
     split,

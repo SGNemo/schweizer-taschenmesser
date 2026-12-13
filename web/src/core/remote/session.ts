@@ -198,7 +198,7 @@ const TEXT_PIECE = 400;
  * not a key), cut into pieces at whole characters.
  */
 export function textPieces(text: string): string[] {
-  // eslint-disable-next-line no-control-regex
+  // eslint-disable-next-line no-control-regex -- control characters become a space, as the shell takes text
   const spaced = text.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ');
   // half a character (a broken paste) is not text: the shell would refuse the whole call
   const whole = spaced.replace(

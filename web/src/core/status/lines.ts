@@ -94,8 +94,7 @@ export function useRead<T>(
     return () => {
       live = false;
     };
-    // The readers are stable per platform; only "exists here" and the caller's key can differ.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the readers are stable per platform; only "exists here" and the caller's key can differ
   }, [on, key]);
   return state;
 }

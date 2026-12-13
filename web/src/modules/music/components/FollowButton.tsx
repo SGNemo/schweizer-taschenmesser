@@ -35,8 +35,7 @@ export function FollowButton({
     return () => {
       alive = false;
     };
-    // `read` is rebuilt every render; the id says which thing it asks about.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `read` is rebuilt every render; the id says which thing it asks about
   }, [id]);
   if (on === undefined) return null;
   const toggle = () => {

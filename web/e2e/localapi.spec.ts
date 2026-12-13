@@ -17,7 +17,7 @@ interface Call {
 }
 
 /* The JSON bodies are checked field by field below. */
-type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- the API's JSON is checked field by field in the specs
 
 async function api(page: Page, call: Call): Promise<{ status: number; body: Json }> {
   return page.evaluate(

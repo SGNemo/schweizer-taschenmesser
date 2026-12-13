@@ -92,8 +92,7 @@ export default function PlotMode() {
 
   const series = useMemo(
     () => fns.map((f) => (f?.fn ? sample(f.fn, xRange[0], xRange[1]) : undefined)),
-    // `fns` is rebuilt every render; its content only changes with these
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `fns` is rebuilt every render; its content only changes with these
     [compiled, exprs, angle, xRange[0], xRange[1]],
   );
 

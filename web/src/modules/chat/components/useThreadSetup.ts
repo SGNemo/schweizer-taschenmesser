@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { loadAiConfig, routerEntries, useAiConfig, type ProviderEntry } from '@/core/ai/config';
-import { modelsFor, suggestedModels } from '@/core/ai/providers/models';
+import { modelsFor } from '@/core/ai/providers/models';
 import type { Price } from '@/core/ai/providers/presets';
 import type { Effort } from '@/core/ai/providers/types';
 import { costTier, modelPrice, type CostTier } from '@/core/ai/usage';
@@ -8,9 +8,6 @@ import type { Thread } from '../schema';
 import { defaultChatEntry, fittingModel } from '../providerChoice';
 import { effectiveEffort } from '../tokens';
 import { engineOf } from '../profile';
-
-/** Claude's suggestions only (free text wins): model names change often, the Console has the full list. */
-export const MODEL_SUGGESTIONS = suggestedModels('anthropic');
 
 /** The cost class an effort level stands for (more effort, more tokens): xhigh and max are the top step. */
 export function effortTier(level: Effort): CostTier {

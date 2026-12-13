@@ -19,7 +19,7 @@ export function LinkedEntries({ accountKey, threadId }: { accountKey: string; th
   // read). A synced link is never removed here: its carrier is gone, and the sweep of its tombstone takes it.
   useEffect(() => {
     if (dead.length > 0) void linkRepo.purge(dead);
-  }, [dead.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [dead.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps -- `dead` is rebuilt every render; its joined ids are its content
 
   const shown = (links ?? []).filter((l) => !l.dead);
   if (shown.length === 0) return null;

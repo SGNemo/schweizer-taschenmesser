@@ -78,8 +78,7 @@ function useNative<T>(read: (() => Promise<T>) | undefined): T | undefined {
     return () => {
       live = false;
     };
-    // One read per mount by design.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one read per mount by design
   }, []);
   return value;
 }

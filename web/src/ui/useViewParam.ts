@@ -27,7 +27,6 @@ export function useViewParam<V extends string>(
       },
       { replace: true },
     );
-    // `allowed` is a fixed list of the page.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `allowed` is a fixed list of the page
   }, [raw, setParams]);
 }

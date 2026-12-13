@@ -166,8 +166,7 @@ function Strip({
   // disabled button may never hear of the finger lifting
   useEffect(() => {
     if (disabled) release();
-    // `release` reads refs only
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `release` reads refs only
   }, [disabled]);
   const press = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (disabled || held.current) return;

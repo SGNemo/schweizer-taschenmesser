@@ -83,7 +83,6 @@ export function useViewedForecast(requested: number): ViewedForecast {
         if (mounted.current && asked > 0) setForced(0);
       });
     // `forced` is a new round of "Erneut versuchen"
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target, targetKey, active, beat, forced]);
   const retryExtra = useCallback(() => {
     setFailed(undefined);

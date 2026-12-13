@@ -71,8 +71,7 @@ function Fields({
     return () => {
       live = false;
     };
-    // Asked once when the dialog opens; later changes of the list do not reshuffle the choice.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- asked once when the dialog opens; later changes of the list do not reshuffle the choice
   }, []);
 
   function add() {

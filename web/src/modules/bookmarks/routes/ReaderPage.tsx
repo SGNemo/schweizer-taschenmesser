@@ -48,8 +48,7 @@ export default function ReaderPage() {
   const open = item && statusOf(item) === 'open';
   useEffect(() => {
     if (ready && open && item) void itemRepo.update(item.id, { started: true });
-    // only when the text has arrived, once per item
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the text has arrived, once per item
   }, [ready, item?.id]);
 
   if (item === undefined) return <PageTitle title={t.bookmarks.reader.mode} />;

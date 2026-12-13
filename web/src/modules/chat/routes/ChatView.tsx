@@ -120,6 +120,15 @@ export default function ChatPage() {
   // the vault), only when a chat may be created at all (as Ctrl+N). The newest empty chat with exactly this module is
   // used again instead of another one. Nothing is sent: the question waits in the composer, the preview comes first.
   const attachParam = params.get('attach');
+  const newParam = params.get('new');
+  // The effects below start once the data has arrived, not on every new array: the flags are their trigger.
+  const [hasThreads, hasMessages, hasPrefs, hasStates, hasSetup] = [
+    threads,
+    messages,
+    prefs,
+    states,
+    setup,
+  ].map(Boolean);
   useEffect(() => {
     if (!attachParam || !threads || !messages || !prefs || !states || !setup) return;
     if (creating.current) return;
@@ -155,16 +164,8 @@ export default function ChatPage() {
       .finally(() => {
         creating.current = false;
       });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    attachParam,
-    Boolean(threads),
-    Boolean(messages),
-    Boolean(prefs),
-    Boolean(states),
-    Boolean(setup),
-    aiOn,
-  ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per `?attach=` and when the data it needs has arrived (the Boolean flags); it reads that render's values
+  }, [attachParam, hasThreads, hasMessages, hasPrefs, hasStates, hasSetup, aiOn]);
 
   // `?new=1` (quick add) starts a chat.
   useEffect(() => {
@@ -174,8 +175,8 @@ export default function ChatPage() {
         creating.current = false;
       });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.get('new'), Boolean(threads), Boolean(prefs)]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one chat per `?new=1`, once the data has arrived; `create` is read at that render
+  }, [newParam, hasThreads, hasPrefs]);
 
   const shown = useMemo(
     () =>

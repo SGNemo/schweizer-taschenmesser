@@ -38,6 +38,11 @@ const MODULES = [
   'music',
   'clock',
   'browser',
+  'disk',
+  'downloads',
+  'exchange',
+  'mail',
+  'remote',
 ];
 
 /** Enables every module (raw write into the module table, like the library would do). */
@@ -172,6 +177,34 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.locator('main h1')).toBeVisible();
       await expect(page.getByLabel('Adresse oder Suchbegriff')).toBeVisible();
       await audit(page, `browser (${scheme})`);
+    });
+
+    // Platform-only modules: pose as the shell they live in (E2E builds read `__tmPlatformKind`; the fakes of
+    // `core/platform/fake*.ts` stand in for the native side, so nothing here touches the real machine).
+    const DESKTOP_PAGES = [
+      ['disk (drives)', '/disk', 'Dieser PC'],
+      ['downloads', '/downloads', 'Downloads'],
+      ['exchange', '/exchange', 'Austausch'],
+      ['mail (no mailbox connected)', '/mail', 'E-Mail'],
+    ] as const;
+    for (const [name, url, title] of DESKTOP_PAGES) {
+      test(`page: ${name} (desktop)`, async ({ page }) => {
+        await page.addInitScript(() => localStorage.setItem('__tmPlatformKind', 'desktop'));
+        await page.goto(url);
+        await expect(page.locator('main h1')).toHaveText(title);
+        await audit(page, `${name} (${scheme})`);
+      });
+    }
+
+    test('page: remote control (phone)', async ({ page }) => {
+      await page.addInitScript(() => {
+        localStorage.setItem('__tmPlatformKind', 'android');
+        localStorage.setItem('tm-e2e-remote', '1');
+      });
+      await page.goto('/remote');
+      await expect(page.locator('main h1')).toBeVisible();
+      await expect(page.getByTestId('remote-state')).toBeVisible();
+      await audit(page, `remote (${scheme})`);
     });
 
     // Profiles run in the PC app: pose as the desktop with the fake shell (E2E builds), the editor of a new profile.

@@ -1,10 +1,7 @@
 import type { ModuleManifest } from '@/core/modules/types';
 
-/**
- * Data migrations, keyed by target version.
- * v2: optional person fields `phone`, `email`, `remindDaysBefore`, `giftBudgetCents`. Old rows stay valid
- * as they are, the step only records the shape version.
- */
 export const migrations: ModuleManifest['migrations'] = {
+  // 2: optional person fields `phone`, `email`, `remindDaysBefore`, `giftBudgetCents`. A person without them reads as
+  // "not set", so nothing is rewritten (a write on every device would race over sync): the step records the version.
   2: async () => {},
 };

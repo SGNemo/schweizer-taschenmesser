@@ -52,7 +52,7 @@ export function MailSettingsPanel({ open, onClose }: { open: boolean; onClose: (
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `first` is rebuilt every render; `firstKey` identifies it
   }, [open, prefs?.notify, firstKey]);
 
   async function clear() {
