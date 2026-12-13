@@ -89,6 +89,26 @@
       // "Bilder": a blocked storage reads as the default.
       if (!document.documentElement.dataset.pictures)
         document.documentElement.dataset.pictures = 'playful';
+      // The start script can fail to load although every file is there: a reload while the page still
+      // preloads code cancels those requests, and Chromium hands the cancellation to the next page's
+      // preload of the same file. The splash would then stay for good: reload once instead (at most
+      // once in 10 s, so a start that really cannot load does not loop).
+      addEventListener(
+        'error',
+        function (e) {
+          var s = e.target;
+          if (!s || s.tagName !== 'SCRIPT' || s.type !== 'module') return;
+          try {
+            var last = Number(sessionStorage.getItem('tm-boot-retry') || 0);
+            if (Date.now() - last < 10000) return;
+            sessionStorage.setItem('tm-boot-retry', String(Date.now()));
+          } catch (x) {
+            return;
+          }
+          location.reload();
+        },
+        true,
+      );
     </script>
   </head>
   <!-- data-nemo-ignore: the Nemo browser extension never offers or saves anything on Nemo's own pages. -->
