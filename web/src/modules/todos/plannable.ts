@@ -16,7 +16,7 @@ import {
   type PlannableSource,
 } from '@/core/modules/types';
 import { today } from '@/core/time/now';
-import { nextInstanceId } from './logic';
+import { nextInstanceId, seriesAnchorOf } from './logic';
 import { restorePatch } from './planMark';
 import {
   addChecklistLine,
@@ -150,6 +150,7 @@ const source: PlannableSource = {
     const task = await taskRepo.get(id);
     const title = todayTitle.trim();
     if (!task || task.done || !title || title === task.title) return undefined;
+    const anchor = seriesAnchorOf(task);
     const rest = await taskRepo.create({
       listId: task.listId,
       title: task.title,
@@ -161,6 +162,8 @@ const source: PlannableSource = {
       ...(task.dueDate && task.dueTime ? { dueTime: task.dueTime } : {}),
       ...(task.dueDate && task.dueTime && task.dueRemind ? { dueRemind: true } : {}),
       ...(task.recurrence ? { recurrence: task.recurrence } : {}),
+      // The new id has no series day of its own: carry a moved one, so the series stays where it was.
+      ...(anchor && anchor !== task.dueDate ? { seriesAnchor: anchor } : {}),
       ...(task.tags?.length ? { tags: [...task.tags] } : {}),
       ...(task.links?.length ? { links: task.links.map((l) => ({ ...l })) } : {}),
       ...(task.personId ? { personId: task.personId } : {}),
@@ -168,6 +171,7 @@ const source: PlannableSource = {
     await taskRepo.update(id, {
       title,
       ...(task.recurrence ? { recurrence: undefined } : {}),
+      ...(task.seriesAnchor ? { seriesAnchor: undefined } : {}),
       ...(task.dueDate ? { dueDate: undefined } : {}),
       ...(task.dueTime ? { dueTime: undefined } : {}),
       ...(task.dueRemind ? { dueRemind: undefined } : {}),

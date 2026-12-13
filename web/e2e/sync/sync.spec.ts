@@ -225,7 +225,8 @@ test.describe('end-to-end encryption', () => {
     const { text, ops } = await serverDump(request);
     expect(ops.length).toBeGreaterThan(3);
     expect(text).not.toMatch(/Geheime|Steuernummer|12345/);
-    expect(ops.every((o) => typeof o.value === 'string' && o.value.startsWith('enc:v1:'))).toBe(
+    // New vaults are `v: 3` (the server knows enc-v2): every value is bound to its stamp.
+    expect(ops.every((o) => typeof o.value === 'string' && o.value.startsWith('enc:v2:'))).toBe(
       true,
     );
 
@@ -281,7 +282,7 @@ test.describe('end-to-end encryption', () => {
     await expect(old.page.getByRole('alert')).toContainText('verschlüsselt');
     const { text, ops } = await serverDump(request);
     expect(text).not.toMatch(/Altlast/);
-    expect(ops.every((o) => typeof o.value === 'string' && o.value.startsWith('enc:v1:'))).toBe(
+    expect(ops.every((o) => typeof o.value === 'string' && o.value.startsWith('enc:v2:'))).toBe(
       true,
     );
 
@@ -334,7 +335,7 @@ test.describe('end-to-end encryption', () => {
     await b.page.unroute('**/v1/push');
     const { text, ops } = await serverDump(request);
     expect(text).not.toContain('Klartext im Fenster');
-    expect(ops.every((o) => typeof o.value === 'string' && o.value.startsWith('enc:v1:'))).toBe(
+    expect(ops.every((o) => typeof o.value === 'string' && o.value.startsWith('enc:v2:'))).toBe(
       true,
     );
 
@@ -385,7 +386,7 @@ test.describe('end-to-end encryption', () => {
     expect(ops.length).toBeGreaterThan(0);
     expect(text).not.toContain('lag unverschlüsselt');
     expect(text).not.toContain('Neuer Start');
-    expect(ops.every((o) => typeof o.value === 'string' && o.value.startsWith('enc:v1:'))).toBe(
+    expect(ops.every((o) => typeof o.value === 'string' && o.value.startsWith('enc:v2:'))).toBe(
       true,
     );
 

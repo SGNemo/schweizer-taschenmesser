@@ -220,6 +220,51 @@ describe('vault (end-to-end encryption metadata)', () => {
     });
     expect(res.statusCode).toBe(400);
   });
+  const kdf = { alg: 'argon2id', m: 65536, t: 3, p: 1 };
+  const putVault = (payload: object) =>
+    app.inject({ method: 'PUT', url: '/v1/vault', headers: auth, payload });
+
+  it('stores a v3 vault (enc:v2); a reset clears the mark', async () => {
+    expect((await putVault({ ...vault, v: 3, kdf })).statusCode).toBe(201);
+    expect(store.vault()).toEqual({ ...vault, v: 3, kdf });
+    store.reset();
+    expect((await putVault({ ...vault, v: 2, kdf })).statusCode).toBe(201);
+    expect(store.vault()).toEqual({ ...vault, v: 2, kdf });
+  });
+
+  it('refuses v2/v3 without KDF parameters and unknown versions', async () => {
+    expect((await putVault({ ...vault, v: 3 })).statusCode).toBe(400);
+    expect((await putVault({ ...vault, v: 4, kdf })).statusCode).toBe(400);
+  });
+
+  it('a v2 vault takes enc:v1 and enc:v2 values', async () => {
+    await putVault({ ...vault, v: 2, kdf });
+    const res = await push(app, [
+      op('title', hlc(1000), 'enc:v1:aaaa:bbbb'),
+      op('note', hlc(1001), 'enc:v2:aaaa:bbbb'),
+    ]);
+    expect(res.status).toBe(200);
+  });
+
+  it('a v3 vault refuses any enc:v1 value with 409 enc-v2-required, the whole batch', async () => {
+    await putVault({ ...vault, v: 3, kdf });
+    const mixed = await push(app, [
+      op('title', hlc(1000), 'enc:v2:aaaa:bbbb'),
+      op('note', hlc(1001), 'enc:v1:aaaa:bbbb'),
+    ]);
+    expect(mixed.status).toBe(409);
+    expect(mixed.body).toEqual({ error: 'enc-v2-required' });
+    expect((await pull(app)).body.ops).toHaveLength(0);
+    expect((await push(app, [op('title', hlc(1000), 'plain')])).body).toEqual({
+      error: 'missing-enc',
+    });
+    expect((await push(app, [op('title', hlc(1000), 'enc:v2:aaaa:bbbb')])).status).toBe(200);
+  });
+
+  it('announces enc-v2 in /v1/info', async () => {
+    const res = await app.inject({ method: 'GET', url: '/v1/info', headers: auth });
+    expect(res.json().features).toContain('enc-v2');
+  });
 });
 
 describe('reset', () => {

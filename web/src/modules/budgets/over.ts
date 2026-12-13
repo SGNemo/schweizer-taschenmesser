@@ -1,6 +1,5 @@
 /** Budgets over their frame in the running month: name and how far over (minor units), for the pile's lines. */
 import { currencyOf } from '@/core/money';
-import { monthOf } from '@/core/time/dates';
 import { loadBudgetRows } from './data';
 import { tBudgets } from '@/strings.budgets';
 
@@ -13,7 +12,7 @@ export interface OverBudget {
 }
 
 export async function overBudgets(today: string): Promise<OverBudget[]> {
-  const { rows, categories } = await loadBudgetRows(monthOf(today), today, true);
+  const { rows, categories } = await loadBudgetRows(undefined, today, true);
   const name = (id: string) =>
     categories.find((c) => c.id === id)?.name ?? tBudgets.unknownCategory;
   return rows

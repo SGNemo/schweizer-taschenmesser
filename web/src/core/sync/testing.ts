@@ -8,7 +8,14 @@ import type { VaultInfo } from './adapters/selfHosted';
 import { isEncrypted } from './crypto';
 import { COLLECTION_RE, MAX_FIELD_LENGTH, MAX_ID_LENGTH, MAX_VALUE_LENGTH } from './limits';
 import type { RemoteServer } from './service';
-import { SyncError, type DeviceInfo, type FieldOp, type PullPage, type SyncAdapter } from './types';
+import {
+  EncFormatRequired,
+  SyncError,
+  type DeviceInfo,
+  type FieldOp,
+  type PullPage,
+  type SyncAdapter,
+} from './types';
 
 interface Entry extends FieldOp {
   seq: number;
@@ -113,7 +120,7 @@ export class MemoryServer {
               const who = guard();
               return {
                 protocol: 2,
-                features: ['devices', 'stats', 'vault-v2', 'device-restore'],
+                features: ['devices', 'stats', 'vault-v2', 'device-restore', 'enc-v2'],
                 role: who === 'admin' ? ('admin' as const) : ('device' as const),
                 deviceId: who === 'admin' ? null : who,
               };
@@ -190,6 +197,11 @@ export class MemoryServer {
       refuse('refused', 'value-too-large');
     // Like the real server: with a vault it holds ciphertext only (400 `missing-enc`).
     if (this.vault && !ops.every((op) => isEncrypted(op.value))) refuse('no-key', 'missing-enc');
+    // Like the real server: a vault of `v: 3` takes `enc:v2:` values only (409 `enc-v2-required`).
+    if (this.vault?.v === 3 && !ops.every((op) => String(op.value).startsWith('enc:v2:'))) {
+      this.refusedPushes++;
+      throw new EncFormatRequired();
+    }
     const latest = this.clock ? this.clock() + MAX_HLC_DRIFT_MS : Infinity;
     if (ops.some((op) => Number(op.hlc.slice(0, 13)) > latest)) refuse('clock', 'hlc-drift');
     let accepted = 0;

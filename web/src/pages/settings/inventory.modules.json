@@ -122,6 +122,11 @@
   "budgets": {
     "scope": "module.budgets",
     "fields": {
+      "periodStart": {
+        "type": "select",
+        "label": "Budget-Zeitraum",
+        "default": "month"
+      },
       "warnAtPercent": {
         "type": "number",
         "label": "Warnen ab (Prozent des Limits)",

@@ -60,8 +60,13 @@ export const taskSchema = z.object({
    * Set only by the person in the editor: not part of the import format (no AI or API switches it on in bulk).
    */
   dueRemind: z.boolean().optional().meta({ internal: true }),
-  /** Repeats from `dueDate`: ticking it off creates the next one (see `completeTask`). */
+  /** Repeats from the series day (`seriesAnchor`): ticking it off creates the next one (see `setDone`). */
   recurrence: recurrenceSchema.optional(),
+  /**
+   * The day the series scheduled this task for, pinned when its due date is moved (`anchorPin`): the
+   * next instance follows it, not the moved date. Missing = the date in the instance id, else `dueDate`.
+   */
+  seriesAnchor: z.string().regex(DATE_RE).optional().meta({ internal: true }),
   /** "Irgendwann": kept out of the open views, the widget and the calendar. */
   someday: z.boolean().optional(),
   /** The day the user plans to do it (the "Heute" plan); independent of the due date. */

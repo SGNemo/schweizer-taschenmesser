@@ -93,3 +93,14 @@ export class SyncError extends Error {
     this.name = 'SyncError';
   }
 }
+
+/**
+ * The remote holds `enc:v2:` ops only (vault `v: 3`) and refused this device's `enc:v1:` push. The
+ * engine switches to format 2 and starts over; should it escape, it reads as a retryable `server`.
+ */
+export class EncFormatRequired extends SyncError {
+  constructor() {
+    super('server', 'enc-v2-required');
+    this.name = 'EncFormatRequired';
+  }
+}
