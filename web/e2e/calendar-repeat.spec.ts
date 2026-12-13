@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { backSettled, calendarEntry, ready } from './helpers';
 
 test.describe('Calendar: repeating shifts (QA V04)', () => {
@@ -96,67 +96,75 @@ test.describe('Calendar: a series opened from a later day', () => {
   });
 });
 
+/**
+ * A weekly „Yoga“ from 2 Nov with two invented ToDos: „Matte waschen“ linked to the occurrence of 23 Nov,
+ * „Beitrag zahlen“ to the whole series.
+ */
+async function seedYogaWithTodos(page: Page) {
+  await ready(page, '/calendar');
+  const base = { createdAt: 1, updatedAt: 1, deviceId: 'e2e', deletedAt: null, _f: {} };
+  const link = (id: string, task: string, on?: string) => ({
+    id,
+    from: { module: 'todos', id: task },
+    to: { module: 'calendar', id: 'yoga' },
+    rel: 'before',
+    label: 'Yoga',
+    ...(on ? { on } : {}),
+    fromKey: `todos:${task}`,
+    toKey: 'calendar:yoga',
+  });
+  const task = (id: string, title: string) => ({
+    id,
+    listId: 'inbox',
+    title,
+    done: false,
+    priority: 0,
+    order: 0,
+  });
+  const rows: Record<string, Record<string, unknown>[]> = {
+    _modules: ['todos', 'calendar'].map((id) => ({ id, enabled: true, dataPolicy: null })),
+    todos_list: [{ id: 'inbox', name: 'Eingang', order: 0 }],
+    todos_task: [task('t1', 'Matte waschen'), task('t2', 'Beitrag zahlen')],
+    calendar_event: [
+      {
+        id: 'yoga',
+        title: 'Yoga',
+        allDay: false,
+        startDate: '2026-11-02',
+        startTime: '18:00',
+        recurrence: { freq: 'weekly', interval: 1 },
+      },
+    ],
+    // Invented rows: one link for the occurrence of 23 Nov, one for the whole series.
+    _links: [link('l1', 't1', '2026-11-23'), link('l2', 't2')],
+  };
+  await page.evaluate(
+    ({ rows, base }) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('taschenmesser');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction(Object.keys(rows), 'readwrite');
+          for (const [store, list] of Object.entries(rows))
+            for (const r of list) tx.objectStore(store).put({ ...base, ...r });
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+    { rows, base },
+  );
+}
+
 test.describe('Calendar: a split series takes its linked ToDos along', () => {
   test('"Diesen und folgende": a ToDo made for a later occurrence follows the new series; one for the whole series stays', async ({
     page,
   }) => {
     await page.clock.install({ time: new Date('2026-10-29T10:00:00') });
-    await ready(page, '/calendar');
-    const base = { createdAt: 1, updatedAt: 1, deviceId: 'e2e', deletedAt: null, _f: {} };
-    const link = (id: string, task: string, on?: string) => ({
-      id,
-      from: { module: 'todos', id: task },
-      to: { module: 'calendar', id: 'yoga' },
-      rel: 'before',
-      label: 'Yoga',
-      ...(on ? { on } : {}),
-      fromKey: `todos:${task}`,
-      toKey: 'calendar:yoga',
-    });
-    const task = (id: string, title: string) => ({
-      id,
-      listId: 'inbox',
-      title,
-      done: false,
-      priority: 0,
-      order: 0,
-    });
-    const rows: Record<string, Record<string, unknown>[]> = {
-      _modules: ['todos', 'calendar'].map((id) => ({ id, enabled: true, dataPolicy: null })),
-      todos_list: [{ id: 'inbox', name: 'Eingang', order: 0 }],
-      todos_task: [task('t1', 'Matte waschen'), task('t2', 'Beitrag zahlen')],
-      calendar_event: [
-        {
-          id: 'yoga',
-          title: 'Yoga',
-          allDay: false,
-          startDate: '2026-11-02',
-          startTime: '18:00',
-          recurrence: { freq: 'weekly', interval: 1 },
-        },
-      ],
-      // Invented rows: one link for the occurrence of 23 Nov, one for the whole series.
-      _links: [link('l1', 't1', '2026-11-23'), link('l2', 't2')],
-    };
-    await page.evaluate(
-      ({ rows, base }) =>
-        new Promise<void>((resolve, reject) => {
-          const open = indexedDB.open('taschenmesser');
-          open.onerror = () => reject(open.error);
-          open.onsuccess = () => {
-            const db = open.result;
-            const tx = db.transaction(Object.keys(rows), 'readwrite');
-            for (const [store, list] of Object.entries(rows))
-              for (const r of list) tx.objectStore(store).put({ ...base, ...r });
-            tx.oncomplete = () => {
-              db.close();
-              resolve();
-            };
-            tx.onerror = () => reject(tx.error);
-          };
-        }),
-      { rows, base },
-    );
+    await seedYogaWithTodos(page);
 
     await page.goto('/calendar?view=day&date=2026-11-16');
     await calendarEntry(page, /Termin Yoga/)
@@ -191,5 +199,36 @@ test.describe('Calendar: a split series takes its linked ToDos along', () => {
     const head = page.getByRole('dialog', { name: 'Termin bearbeiten' }).getByTestId('event-todos');
     await expect(head).toContainText('Beitrag zahlen');
     await expect(head).not.toContainText('Matte waschen');
+  });
+});
+
+test.describe('Calendar: deleting days of a series removes their links', () => {
+  test('deleting "Diesen und folgende": the ToDo made for a deleted day loses its link; the series\' ToDo keeps it', async ({
+    page,
+  }) => {
+    await page.clock.install({ time: new Date('2026-10-29T10:00:00') });
+    await seedYogaWithTodos(page);
+
+    await page.goto('/calendar?view=day&date=2026-11-16');
+    await calendarEntry(page, /Termin Yoga/)
+      .first()
+      .click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
+    await page
+      .getByTestId('series-scope')
+      .getByRole('button', { name: 'Diesen und folgende' })
+      .click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await backSettled(page);
+
+    await page.goto('/calendar?view=day&date=2026-11-09');
+    await calendarEntry(page, /Termin Yoga/)
+      .first()
+      .click();
+    const todos = page
+      .getByRole('dialog', { name: 'Termin bearbeiten' })
+      .getByTestId('event-todos');
+    await expect(todos).toContainText('Beitrag zahlen');
+    await expect(todos).not.toContainText('Matte waschen');
   });
 });

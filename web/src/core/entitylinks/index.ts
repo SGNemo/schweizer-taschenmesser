@@ -223,6 +223,26 @@ export async function relinkTo(
   return moved;
 }
 
+/**
+ * Removes the links of a thing whose day `match` names (days of a series that were deleted: the things made for them
+ * have nothing to stand before or after any more). Links without a day are offered with `undefined`. Each goes through
+ * `removeLink`, so run it inside the `undoable` of the deletion: one undo brings the links back with it. Returns how
+ * many links were removed.
+ */
+export async function unlinkDays(
+  ref: EntityRef,
+  match: (on: string | undefined) => boolean,
+  database: TaschenmesserDB = defaultDb,
+): Promise<number> {
+  let removed = 0;
+  for (const entry of await linkEntries(ref, database)) {
+    if (!match(entry.link.on)) continue;
+    await removeLink(entry.id, database);
+    removed++;
+  }
+  return removed;
+}
+
 function entries(rows: readonly StoredLink[], key: string): LinkEntry[] {
   const out: LinkEntry[] = [];
   for (const row of rows) {
