@@ -57,6 +57,18 @@ export function reasoningParams(
   return out;
 }
 
+/**
+ * The SDK chunk is online-only (not precached, scripts/lib/precacheSplit.ts): offline before its first use
+ * the import fails, and that reads as the same `network` error a failed request gives once it is cached.
+ */
+async function loadSdk(): Promise<typeof Anthropic> {
+  try {
+    return (await import('@anthropic-ai/sdk')).default;
+  } catch (e) {
+    throw new AiError('network', e instanceof Error ? e.message : String(e));
+  }
+}
+
 export function createClaudeProvider(opts: ClaudeOptions): AiProvider {
   const model = opts.model || DEFAULT_CLAUDE_MODEL;
   return {
@@ -64,7 +76,7 @@ export function createClaudeProvider(opts: ClaudeOptions): AiProvider {
     model,
     async complete(req: CompletionRequest): Promise<CompletionResult> {
       if (!opts.apiKey) throw new AiError('not-configured');
-      const { default: Anthropic } = await import('@anthropic-ai/sdk');
+      const Anthropic = await loadSdk();
       const client = new Anthropic({
         apiKey: opts.apiKey,
         dangerouslyAllowBrowser: true,

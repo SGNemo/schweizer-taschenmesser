@@ -156,7 +156,7 @@ function Attachments({ account, message }: { account: MailAccountRef; message: M
         }
       >
         {preview?.kind === 'image' ? (
-          <img className={styles.preview} src={preview.src} alt={preview.name} />
+          <img className={styles.preview} src={preview.src} alt={preview.name} decoding="async" />
         ) : preview?.kind === 'pdf' ? (
           <PdfPreview bytes={preview.bytes} />
         ) : null}

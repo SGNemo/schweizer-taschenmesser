@@ -22,7 +22,7 @@ export function SiteMedia({
   return (
     <span className={`${styles.media} ${isPrivate ? styles.mediaPlain : ''}`} aria-hidden="true">
       {!isPrivate && image ? (
-        <img src={image} alt="" className={styles.image} decoding="async" />
+        <img src={image} alt="" className={styles.image} loading="lazy" decoding="async" />
       ) : (
         <span className={styles.monogram}>{isPrivate ? '◐' : monogram(url, title)}</span>
       )}

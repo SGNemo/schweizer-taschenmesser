@@ -17,28 +17,6 @@ export const tOverview = defineBundle(
       },
       weatherAria: (text: string) => `Weather: ${text}`,
     },
-    es: {
-      greeting: {
-        morning: 'Buenos días',
-        day: 'Buenas tardes',
-        evening: 'Buenas noches',
-        night: 'Hola',
-      },
-      weatherAria: (text: string) => `Tiempo: ${text}`,
-    },
-    fr: {
-      greeting: {
-        morning: 'Bonjour',
-        day: 'Bon après-midi',
-        evening: 'Bonsoir',
-        night: 'Bonsoir',
-      },
-      weatherAria: (text: string) => `Météo : ${text}`,
-    },
-    'pt-BR': {
-      greeting: { morning: 'Bom dia', day: 'Boa tarde', evening: 'Boa noite', night: 'Olá' },
-      weatherAria: (text: string) => `Clima: ${text}`,
-    },
   },
 );
 

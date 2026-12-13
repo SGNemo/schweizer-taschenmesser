@@ -253,7 +253,9 @@ export function FileCard({
           ) : null}
         </div>
       </div>
-      {thumb ? <img className={styles.preview} src={thumb} alt={s.preview(file.name)} /> : null}
+      {thumb ? (
+        <img className={styles.preview} src={thumb} alt={s.preview(file.name)} decoding="async" />
+      ) : null}
       {done && hasGuard(file.name) ? <span className={styles.meta}>{s.underscore}</span> : null}
       {other ? (
         <span className={styles.warning}>

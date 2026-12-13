@@ -21,6 +21,12 @@ describe('chunk groups', () => {
 
   it('puts the start libraries into the vendor group', () => {
     expect(chunkGroupOf('/repo/web/node_modules/react-dom/client.js')).toBe('vendor');
+    expect(chunkGroupOf('/repo/web/node_modules/date-fns/locale/_lib/buildMatchFn.js')).toBe(
+      'vendor',
+    );
+    expect(
+      chunkGroupOf('/repo/web/node_modules/date-fns/locale/en-GB/_lib/localize.js'),
+    ).toBeUndefined();
     expect(chunkGroupOf('/repo/web/src/pages/ModuleLibrary.tsx')).toBeUndefined();
   });
 });
