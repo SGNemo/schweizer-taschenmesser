@@ -19,6 +19,13 @@ export const MAX_VERSION_ENTRIES = 8;
 
 export const deviceRowId = (deviceId: string) => `${DEVICE_ROW_PREFIX}${deviceId}`;
 
+/**
+ * A device's version row: history, not state of the person. `device.` is a reserved `_settings` scope prefix (no
+ * settings scope may start with it): a replace restore merges these rows, the fresh-start check ignores them.
+ */
+export const isDeviceVersionRow = (table: string, id: string): boolean =>
+  table === '_settings' && id.startsWith(DEVICE_ROW_PREFIX);
+
 export type VersionEntry = [version: number, sinceHlc: string];
 export type VersionHistory = Record<string, VersionEntry[]>;
 

@@ -16,14 +16,14 @@ import { now } from '@/core/time/now';
 import type { Backup, ImportMode, ImportSummary } from './backup';
 import { droppedModules, moduleOfTable, type DroppedModule } from './dropped';
 import { isFromNewerApp } from './origin';
-import { DEVICE_ROW_PREFIX } from '@/core/modules/deviceVersions';
+import { isDeviceVersionRow } from '@/core/modules/deviceVersions';
 
 /**
  * A device's version row (`deviceVersions.ts`) is history, not state: a replace restore must neither delete it nor
- * reset it with winning stamps (that would rewrite every device's history on all devices). It always merges.
+ * reset it with winning stamps (that would rewrite every device's history on all devices). It always merges. Accepted:
+ * a file holding a newer tombstone of another device's row deletes it until that device writes its row again.
  */
-const isDeviceRow = (table: string, id: string): boolean =>
-  table === '_settings' && id.startsWith(DEVICE_ROW_PREFIX);
+const isDeviceRow = isDeviceVersionRow;
 
 export { moduleOfTable };
 

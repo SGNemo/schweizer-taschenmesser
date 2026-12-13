@@ -3,7 +3,7 @@ import { db as defaultDb, type TaschenmesserDB } from '@/core/db/db';
 import { tableName } from '@/core/db/schema';
 import { readTransaction, rwTransaction } from '@/core/db/tx';
 import { allManifests } from '@/core/modules/registry';
-import { DEVICE_ROW_PREFIX } from '@/core/modules/deviceVersions';
+import { isDeviceVersionRow } from '@/core/modules/deviceVersions';
 import type { ModuleManifest } from '@/core/modules/types';
 import { initialState, readSetupState, SETUP_STATE_KEY, type SetupState } from './state';
 
@@ -31,7 +31,7 @@ async function holdsData(database: TaschenmesserDB, tables: string[]): Promise<b
       name === '_settings'
         ? await database
             .table<{ id: string }, string>(name)
-            .filter((r) => !r.id.startsWith(DEVICE_ROW_PREFIX))
+            .filter((r) => !isDeviceVersionRow(name, r.id))
             .count()
         : await database.table(name).count();
     if (count > 0) return true;

@@ -124,7 +124,7 @@ describe('device version rows in a replace restore', () => {
         id: 'device.other',
         deletedAt: null,
         modules: newer,
-        _f: { modules: '1800000000000-0000-other' },
+        _f: { modules: '1800000000000-0000-other', deletedAt: '1800000000000-0000-other' },
       },
       {
         id: 'device.mine',
@@ -135,7 +135,15 @@ describe('device version rows in a replace restore', () => {
     ]);
     const plan = await preview(file, 'replace', db);
     expect(plan.totals.removed).toBe(0);
-    await restoreBackup(file, 'replace', { database: db, safety: async () => 'safety' });
+    expect(plan.modules.find((m) => m.module === 'core')).toMatchObject({
+      unchanged: 1,
+      replaced: 0,
+    });
+    const { summary } = await restoreBackup(file, 'replace', {
+      database: db,
+      safety: async () => 'safety',
+    });
+    expect(summary.removed).toBe(0);
     expect((await db.table('_settings').get('device.other')).modules).toEqual(newer);
     expect((await db.table('_settings').get('device.mine')).deletedAt).toBeNull();
   });
