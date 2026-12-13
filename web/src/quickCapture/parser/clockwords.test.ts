@@ -86,4 +86,12 @@ describe('night and midnight', () => {
   ])('%s → %s', (text, time) => {
     expect(f(text).time).toBe(time);
   });
+
+  it('the small hours of "heute/morgen Nacht" fall on the next day', () => {
+    expect(f('heute Nacht um 2')).toMatchObject({ date: '2026-09-30', time: '02:00' });
+    expect(f('morgen Nacht um 1')).toMatchObject({ date: '2026-10-01', time: '01:00' });
+    expect(f('heute Nacht um 12')).toMatchObject({ date: '2026-09-30', time: '00:00' });
+    // Late evening stays on the named day.
+    expect(f('heute Nacht um 11')).toMatchObject({ date: '2026-09-29', time: '23:00' });
+  });
 });

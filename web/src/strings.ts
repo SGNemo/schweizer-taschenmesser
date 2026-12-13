@@ -1797,6 +1797,9 @@ export const de = {
         perPerson: 'Pro Person',
         tipAmount: 'Trinkgeld',
         sum: 'Gesamt',
+        extraCents: 'Rest-Cent',
+        extraNote: (n: number, amount: string) =>
+          n === 1 ? `1 Person zahlt ${amount}` : `${n} Personen zahlen ${amount}`,
         invalid: 'Bitte Betrag und Personen prüfen.',
       },
     },

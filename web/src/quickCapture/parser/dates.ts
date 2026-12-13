@@ -343,8 +343,14 @@ function extractDate(s: Scan, st: DateTimeState, today: Ymd): void {
         const day = m[1]!.toLowerCase();
         st.date = addDays(today, day === 'heute' ? 0 : day === 'morgen' ? 1 : 2);
         const [h, min] = DAY_PARTS[m[2]!.toLowerCase()]!;
-        if (st.time !== undefined) settleWithPart(st, m[2]!.toLowerCase());
-        else setTime(st, h, min, true);
+        const part = m[2]!.toLowerCase();
+        if (st.time !== undefined) {
+          settleWithPart(st, part);
+          // "heute Nacht um 2" is 02:00 after midnight: the night's small hours fall on the next day.
+          if (/^nacht/.test(part) && !st.twelveHour && Number(st.time.slice(0, 2)) < 6) {
+            st.nextDay = true;
+          }
+        } else setTime(st, h, min, true);
         return true;
       },
     },

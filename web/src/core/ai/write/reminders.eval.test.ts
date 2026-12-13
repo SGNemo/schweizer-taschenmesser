@@ -227,7 +227,8 @@ const LATER: [string, Date, Want][] = [
   [
     'Erinner mich heute Nacht um 2 an den Wecker',
     NOW,
-    { title: 'Wecker', date: TODAY, time: '02:00' },
+    // The small hours of tonight are tomorrow's date (a reminder for today 02:00 would be past).
+    { title: 'Wecker', date: '2026-09-30', time: '02:00' },
   ],
   [
     'Erinner mich um 12 Uhr nachts an den Wecker',
