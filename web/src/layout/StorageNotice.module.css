@@ -1,7 +1,10 @@
 .notice {
   position: fixed;
   inset-inline: var(--space-3);
-  bottom: var(--space-3);
+  /* Phone: above the bottom bar and the plus, as the toasts (C06). */
+  bottom: calc(
+    var(--bottom-nav-h) + var(--space-5) + env(safe-area-inset-bottom) + var(--toast-lift, 0px)
+  );
   z-index: var(--z-toast);
   display: flex;
   flex-wrap: wrap;
@@ -16,6 +19,11 @@
   color: var(--bg);
   box-shadow: var(--shadow-2);
 }
+@media (min-width: 900px) {
+  .notice {
+    bottom: calc(var(--space-5) + var(--toast-lift, 0px));
+  }
+}
 
 .text {
   flex: 1 1 14rem;
@@ -29,7 +37,14 @@
   margin-top: var(--space-1);
 }
 
-.actions {
-  display: flex;
-  gap: var(--space-2);
+/* The toasts' action style: inherits the inverted colours, so contrast holds in both themes. */
+.action {
+  min-height: var(--touch);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: var(--weight-bold);
+  text-decoration: underline;
+  cursor: pointer;
 }

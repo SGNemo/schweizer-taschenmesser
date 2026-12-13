@@ -56,7 +56,7 @@ export const tDiag = defineBundle(
       },
       incompleteTitle: 'Ohne vollständige Kopie weitermachen?',
       incompletePartial: (tables: string) =>
-        `Die Kopie ist gespeichert, aber diese Bereiche ließen sich nicht lesen und fehlen darin: ${tables}. Wenn du weitermachst, sind sie verloren.`,
+        `Die Kopie ist gespeichert, aber diese Bereiche ließen sich nicht lesen und fehlen darin: ${tables}. Wenn du weitermachst, werden sie geleert und sind verloren.`,
       incompleteReadFailed:
         'Die Datenbank ließ sich nicht lesen, darum gibt es keine Kopie. Starte Nemo zuerst neu und versuche es erneut. Wenn du jetzt weitermachst, sind die bisherigen Daten auf diesem Gerät verloren.',
       incompleteConfirm: 'Trotzdem weitermachen',
@@ -93,7 +93,7 @@ export const tDiag = defineBundle(
       blocked: 'Nemo wartet auf ein Update der Datenbank. Schließe andere Nemo-Fenster oder -Tabs.',
       quota: 'Der Speicher ist voll, die Änderung wurde nicht gespeichert.',
       quotaHint:
-        'Platz schaffen: E-Mail → Zwischenspeicher leeren oder Einstellungen → Allgemein → Daten → Speicher → Zwischenspeicher leeren.',
+        'Was Platz belegt, zeigt Einstellungen → Allgemein → Daten → Speicher. Gemerkte Mails leerst du in E-Mail → ⋯ → Zwischenspeicher leeren.',
       close: 'Schließen',
     },
     card: {
@@ -158,7 +158,7 @@ export const tDiag = defineBundle(
         },
         incompleteTitle: 'Continue without a complete copy?',
         incompletePartial: (tables: string) =>
-          `The copy is saved, but these parts could not be read and are missing from it: ${tables}. If you continue, they are lost.`,
+          `The copy is saved, but these parts could not be read and are missing from it: ${tables}. If you continue, they are emptied and lost.`,
         incompleteReadFailed:
           'The database could not be read, so there is no copy. Restart Nemo first and try again. If you continue now, the previous data on this device is lost.',
         incompleteConfirm: 'Continue anyway',
@@ -193,7 +193,7 @@ export const tDiag = defineBundle(
         blocked: 'Nemo is waiting for a database update. Close other Nemo windows or tabs.',
         quota: 'Storage is full, the change was not saved.',
         quotaHint:
-          'Free up space: Mail → Clear cache, or Settings → General → Data → Storage → Clear the cache.',
+          'Settings → General → Data → Storage shows what takes up space. Stored mails are cleared in Mail → ⋯ → Clear cache.',
         close: 'Close',
       },
       card: {

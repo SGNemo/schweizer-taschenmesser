@@ -110,7 +110,8 @@ export async function restoreIntoFreshDb(
       safety: async () => 'recovery',
     });
     return { ok: true, records: summary.records };
-  } catch (e) {
-    return { ok: false, reason: isQuotaError(e) ? 'storage-full' : 'failed' };
+  } catch {
+    // After the delete: never "nothing changed" (that text belongs to the check above).
+    return { ok: false, reason: 'failed' };
   }
 }

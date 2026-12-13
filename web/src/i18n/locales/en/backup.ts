@@ -114,6 +114,8 @@ export const backup: BackupStrings = {
     'checksum-mismatch':
       'The checksum doesn’t match: the file is damaged, incomplete or was changed.',
     'restore-failed': 'The trial restore failed.',
+    'storage-full':
+      'The device storage is full, so the trial could not run. The file is not at fault. Free up space and check again.',
     'count-mismatch': 'Entries are missing after the trial restore.',
     'safety-failed': 'The safety copy couldn’t be created. Nothing was changed.',
     'safety-cancelled': 'No restore without a safety copy. Nothing was changed.',

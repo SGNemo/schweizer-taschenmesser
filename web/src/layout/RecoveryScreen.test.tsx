@@ -83,7 +83,7 @@ describe('RecoveryScreen', () => {
     h.keepBrokenCopy.mockResolvedValue('partial');
     render(<RecoveryScreen problem={problem} />);
     fireEvent.click(screen.getAllByRole('button', { name: 'Datenbank reparieren' })[0]!);
-    expect(await screen.findByTestId('recovery-incomplete')).toHaveTextContent('todos_task');
+    expect(await screen.findByTestId('recovery-incomplete')).toHaveTextContent(/ToDos|Aufgaben/);
     expect(h.repairDb).not.toHaveBeenCalled();
     const yes = await screen.findByRole('button', { name: 'Trotzdem weitermachen' });
     fireEvent.click(yes);

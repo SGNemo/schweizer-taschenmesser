@@ -4,10 +4,16 @@ import { scrub } from '@/core/diagnostics/errorLog';
 import { reportBug } from '@/core/diagnostics/report';
 import { dumpDb, repairDb, replaceWithEmptyDb, type DbProblem } from '@/core/db/health';
 import { keepBrokenCopy, restoreIntoFreshDb } from '@/core/db/recovery';
+import { formatList } from '@/core/i18n/format';
+import { allManifests } from '@/core/modules/registry';
 import { NoReadAid } from '@/core/text/ReadableText';
 import { tDiag } from '@/strings.diagnostics';
 import { Button, Card, DoubleConfirmDialog, FileField, Logo, TextField } from '@/ui';
 import styles from './RecoveryScreen.module.css';
+
+/** `finance_entry` → the module's name ("Finanzen"); a table of no module keeps its id. */
+const areaName = (table: string): string =>
+  allManifests.find((m) => table.startsWith(`${m.id}_`))?.name ?? table;
 
 /** Dexie repeats the error name inside its message; show the text after the last "<name>:" only. */
 const shortMessage = (p: DbProblem): string => {
@@ -93,11 +99,15 @@ export function RecoveryScreen({ problem }: { problem: DbProblem }) {
   }
 
   const doReset = async () => {
-    await replaceWithEmptyDb();
+    try {
+      await replaceWithEmptyDb();
+    } catch {
+      return setMessage(r.errors.failed);
+    }
     location.reload();
   };
   async function resetEmpty() {
-    if (await copied(doReset)) await doReset();
+    if (await copied(() => safely(doReset))) await safely(doReset);
   }
 
   return (
@@ -186,7 +196,7 @@ export function RecoveryScreen({ problem }: { problem: DbProblem }) {
         >
           <p data-testid="recovery-incomplete">
             {incomplete?.kind === 'partial'
-              ? r.incompletePartial(incomplete.tables.join(', '))
+              ? r.incompletePartial(formatList(incomplete.tables.map(areaName)))
               : r.incompleteReadFailed}
           </p>
         </DoubleConfirmDialog>

@@ -24,7 +24,7 @@ describe('StorageNotice', () => {
   it('shows the full-storage notice with where to free space until it is closed', () => {
     render(<StorageNotice />);
     act(() => showStorageNotice('quota'));
-    expect(screen.getByRole('alert')).toHaveTextContent('Zwischenspeicher leeren');
+    expect(screen.getByRole('alert')).toHaveTextContent('Daten → Speicher');
     fireEvent.click(screen.getByRole('button', { name: 'Schließen' }));
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -32,10 +32,10 @@ describe('StorageNotice', () => {
   it('the "close other windows" notice goes once the database opened', () => {
     render(<StorageNotice />);
     act(() => showStorageNotice('blocked'));
-    expect(screen.getByRole('alert')).toHaveTextContent('andere Nemo-Fenster');
+    expect(screen.getByRole('status')).toHaveTextContent('andere Nemo-Fenster');
     act(() => dismissStorageNotice('quota'));
-    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('status')).toBeTruthy();
     act(() => dismissStorageNotice('blocked'));
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByTestId('storage-notice')).toBeNull();
   });
 });

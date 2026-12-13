@@ -185,4 +185,20 @@ describe('module migrations', () => {
     expect(JSON.stringify(warn.mock.calls)).not.toContain('bad"');
     warn.mockRestore();
   });
+
+  it('a storage failure fails the whole run and keeps the version (no row is marked done)', async () => {
+    await runMigrations(example, db);
+    await entries(db).create({ title: 'a', done: false });
+    const full: ModuleManifest = {
+      ...v2,
+      migrations: {
+        2: (ctx) =>
+          ctx.forEachRecord('entry', () => {
+            throw new DOMException('full', 'QuotaExceededError');
+          }),
+      },
+    };
+    await expect(runMigrations(full, db)).rejects.toThrow('full');
+    expect((await db.table('_meta').get('moduleVersion.example'))?.value).toBe(1);
+  });
 });

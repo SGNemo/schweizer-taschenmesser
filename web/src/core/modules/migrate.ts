@@ -1,8 +1,22 @@
 import { db as defaultDb, type TaschenmesserDB } from '@/core/db/db';
 import { createCollectionRepo } from '@/core/db/repo';
+import { isQuotaError } from '@/core/db/storageAlerts';
 import type { ModuleContext, ModuleManifest } from './types';
 
 const versionKey = (id: string) => `moduleVersion.${id}`;
+
+/** Dexie/IndexedDB errors about the database, not about one record. */
+const STORAGE_FAILURES = new Set([
+  'DatabaseClosedError',
+  'InvalidStateError',
+  'OpenFailedError',
+  'VersionChangeError',
+  'AbortError',
+  'TimeoutError',
+  'UnknownError',
+]);
+const isStorageFailure = (e: unknown): boolean =>
+  isQuotaError(e) || (e instanceof Error && STORAGE_FAILURES.has(e.name));
 
 /**
  * Runs pending data migrations. The installed version is device-local (`_meta`), because
@@ -35,12 +49,15 @@ export async function runMigrations(
       if (!def) throw new Error(`Unknown collection "${collection}" in module "${manifest.id}"`);
       const repo = createCollectionRepo(manifest, collection, database);
       for (const rec of await repo.active().toArray()) {
-        if (skippedIds.has(rec.id)) continue;
+        if (skippedIds.has(`${collection}/${rec.id}`)) continue;
         try {
           const patch = fn(rec as unknown as Record<string, unknown>);
           if (patch) await repo.update(rec.id, patch);
         } catch (e) {
-          skippedIds.add(rec.id);
+          // The storage itself failed (full, closed, upgraded elsewhere): no row is at fault, so the whole run
+          // fails and the version stays for the next start.
+          if (isStorageFailure(e)) throw e;
+          skippedIds.add(`${collection}/${rec.id}`);
           // Ids and the error name only: never field values (they are user data).
           console.warn(
             `[migrate] ${manifest.id}/${collection} ${rec.id} skipped:`,

@@ -5,7 +5,6 @@ import {
   subscribeStorageNotice,
 } from '@/core/db/storageAlerts';
 import { tDiag } from '@/strings.diagnostics';
-import { Button } from '@/ui';
 import styles from './StorageNotice.module.css';
 
 /**
@@ -19,21 +18,26 @@ export function StorageNotice() {
   if (!notice) return null;
   const text = { versionchange: s.versionChange, blocked: s.blocked, quota: s.quota }[notice];
   return (
-    <div className={styles.notice} role="alert" data-testid="storage-notice">
+    // A waiting start is a status, not an alarm (calm wording); the other two need action.
+    <div
+      className={styles.notice}
+      role={notice === 'blocked' ? 'status' : 'alert'}
+      data-testid="storage-notice"
+    >
       <p className={styles.text}>
         {text}
         {notice === 'quota' ? <span className={styles.hint}>{s.quotaHint}</span> : null}
       </p>
-      <div className={styles.actions}>
-        {notice === 'versionchange' ? (
-          <Button variant="primary" onClick={() => location.reload()}>
-            {s.reload}
-          </Button>
-        ) : null}
-        {notice === 'quota' ? (
-          <Button onClick={() => dismissStorageNotice()}>{s.close}</Button>
-        ) : null}
-      </div>
+      {notice === 'versionchange' ? (
+        <button type="button" className={styles.action} onClick={() => location.reload()}>
+          {s.reload}
+        </button>
+      ) : null}
+      {notice === 'quota' ? (
+        <button type="button" className={styles.action} onClick={() => dismissStorageNotice()}>
+          {s.close}
+        </button>
+      ) : null}
     </div>
   );
 }

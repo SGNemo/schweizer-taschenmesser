@@ -1371,7 +1371,10 @@ export interface ModuleManifest {
   description: string;
   routes: ModuleRoute[];
   dataSchema: { collections: Record<string, CollectionDef> };
-  /** Key = target version; runs once when the stored version is lower. */
+  /**
+   * Key = target version; runs once when the stored version is lower. A record a step cannot patch is skipped and
+   * keeps its old shape for good (`core/modules/migrate.ts`): readers must tolerate pre-migration rows.
+   */
   migrations: Record<number, (ctx: ModuleContext) => Promise<void>>;
   widgets: WidgetDef[];
   /** A panorama-only picture (`ModuleScene`): the module's things in „Mein Tag“, without a card. */
