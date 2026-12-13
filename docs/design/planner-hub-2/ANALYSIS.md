@@ -117,7 +117,7 @@ Target = the script's `TARGET` (the designed path after the last package of the 
 
 ## 6. Measured after (package M, 2026-11-26, `develop` after 11)
 
-`E2E_SEED=0 MEASURE=1 npx playwright test e2e/usecases/planner-hub-2.spec.ts` on the closed round (20 of 20 paths green, `MEASURE` off as well). „a / b“ = desktop / phone.
+`E2E_SEED=0 MEASURE=1 npx playwright test e2e/usecases/planner-hub-2-` on the closed round (20 of 20 paths green, `MEASURE` off as well). „a / b“ = desktop / phone.
 
 | Flow | Figure | Before (2026-11-23) | Target | Measured after |
 | --- | --- | --- | --- | --- |

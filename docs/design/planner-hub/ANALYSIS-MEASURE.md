@@ -2,7 +2,7 @@
 
 2026-11-15 · `develop` @ `6ef3a2cb` · script `web/e2e/usecases/planner-hub.spec.ts` (method in its head comment) · design-system audit: [ANALYSIS-DESIGN-SYSTEM.md](ANALYSIS-DESIGN-SYSTEM.md) (split off for size).
 
-Re-run in `web/`: `npm run build:e2e && npm run preview`, then `E2E_SEED=0 npx playwright test e2e/usecases/planner-hub.spec.ts --trace off` (`PLANNER_HUB_SHOTS=1`: pictures in `.screens/planner-hub/`; `USECASE_SEED_URL=http://localhost:4174`: seeded screen S). Output: `test-results/usecase-planner-hub.md`, facts beside it.
+Re-run in `web/`: `npm run build:e2e && npm run preview`, then `E2E_SEED=0 npx playwright test e2e/usecases/planner-hub-paths.spec.ts e2e/usecases/planner-hub-sources.spec.ts e2e/usecases/planner-hub-design.spec.ts --trace off` (`PLANNER_HUB_SHOTS=1`: pictures in `.screens/planner-hub/`; `USECASE_SEED_URL=http://localhost:4174`: seeded screen S). Output: `test-results/usecase-planner-hub.md`, facts beside it.
 
 **Scene** (made up): Sunday 2026-11-15, three ToDos (35/30/30 min), six open invoices due 8., 10., 12. Nov. Default times put all nine on Monday, as on the maintainer's screenshot: „Heute ist frei.“ · „0 Dinge · 0 Min geplant · KW 46“ · „Mo. 16. · 37 Min frei von 3 h 12 · 9 Dinge“.
 

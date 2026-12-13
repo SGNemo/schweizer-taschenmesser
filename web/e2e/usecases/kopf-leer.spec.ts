@@ -622,11 +622,11 @@ test('D Planer öffnen bei Überlast', async ({ page, isMobile }, info) => {
   // a planner change that adds one fails here on purpose (run this script for planner PRs).
   // Planner hub R1 (2026-11-15, „Der Tag als Blatt“), measured: PC 29 · 210 · 4 · 178 px (clearly under the
   // target), phone 26 · 3 rows. The phone's bound for interactive elements is 26 since R1 (25 before): every row's
-  // title is a control now (it opens the thing: path C of planner-hub.spec.ts went from 3 taps to 1), and the
+  // title is a control now (it opens the thing: path C of planner-hub-sources.spec.ts went from 3 taps to 1), and the
   // phone keeps its field as the page's last row next to the plus's sheet. Without that field the phone measures
   // 24, at the price of one tap and one sheet more per entry – the maintainer's call (docs/decisions/plan-hub.md).
   // Planner hub K1b (2026-11-15): 27 – the late invoice's lead is now the action „Bezahlt …“ (one tap to the pay
-  // step) instead of a silent icon; path F of planner-hub.spec.ts went from 5 taps and a detour to 4. Raised with
+  // step) instead of a silent icon; path F of planner-hub-paths.spec.ts went from 5 taps and a detour to 4. Raised with
   // the maintainer's approval in the chat (docs/decisions/plan-links.md, K1b).
   // Planner rethink package 1 (2026-11-22): 28 on the phone. The scene is now laid by „Woche vorschlagen“ and nothing is
   // cut into parts any more, so today holds a fourth, small thing where develop had three rows (one of them

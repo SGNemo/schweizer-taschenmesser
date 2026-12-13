@@ -6,7 +6,7 @@ Goal (maintainer, 2026-11-15): the planner becomes the hub – things from every
 
 | Phase | File (owner chat)                                                 | Content                                                                      | Friction ids |
 | ----- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------ |
-| 1     | `ANALYSIS-MEASURE.md` (C), `web/e2e/usecases/planner-hub.spec.ts` | measurement 1920/412, click paths, design critique; measured after (M)       | P01–P39      |
+| 1     | `ANALYSIS-MEASURE.md` (C), `web/e2e/usecases/planner-hub.fixture.ts` + `planner-hub-{paths,sources,design}.spec.ts` | measurement 1920/412, click paths, design critique; measured after (M)       | P01–P39      |
 | 1     | `ANALYSIS-SOURCES.md` (A)                                         | source matrix per module, links today, where the mail → invoice chain breaks | P40–P69      |
 | 1     | `ANALYSIS-RESEARCH.md` (B)                                        | synthesis of the existing QA, persona and use-case material                  | P70–P89      |
 | 2     | `CONCEPT-LINKS.md` (D)                                            | link contract (small / medium / large), dunning chain, source plan           | –            |

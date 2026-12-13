@@ -13,6 +13,6 @@ Brief (maintainer, 2026-11-23): everything goes from the head into one field, un
 | [COPY](COPY.md) | every new word, German and English, with ids and the rejected ones |
 | [A11Y](A11Y.md) | keyboard paths, names, focus order, target sizes, review findings |
 | [`struck/`](struck/PROMPTS.md) | what is parked or struck, ready should the maintainer say yes: the prompts 5b, 7, 6, the hand-offs and mockups they need, CONCEPT-STRUCK, copies of the shared block and `00-common` they cite |
-| [`planner-hub-2.spec.ts`](../../../web/e2e/usecases/planner-hub-2.spec.ts) | the measuring script: `IST` and `TARGET`, asserted on every run |
+| [`planner-hub-2.fixture.ts`](../../../web/e2e/usecases/planner-hub-2.fixture.ts) + `planner-hub-2-*.spec.ts` | the measuring script: `IST` and `TARGET`, asserted on every run |
 
 What each package built and why: [decisions/plan-hub-2](../../decisions/plan-hub-2.md) (the round's working documents – package order, prompts, hand-offs, mockups – were removed when it closed; code comments that cite „hand-off 02“ … „11“ mean those files, in git history before package M). Sample data everywhere: Monday 2026-11-30, invented things. Never a source, target, label, pile, step or topic member: `accounts`.
