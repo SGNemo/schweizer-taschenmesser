@@ -3,6 +3,9 @@ import { db as defaultDb, type TaschenmesserDB } from '@/core/db/db';
 import { getDeviceContext } from '@/core/db/device';
 import { compareHlc, HLC_RE, maxHlc } from '@/core/db/hlc';
 import { createRepo } from '@/core/db/repo';
+import { DEVICE_ROW_PREFIX } from '@/core/db/schema';
+
+export { DEVICE_ROW_PREFIX, isDeviceVersionRow } from '@/core/db/schema';
 import type { ModuleManifest } from './types';
 
 /**
@@ -13,18 +16,10 @@ import type { ModuleManifest } from './types';
  * `sinceHlc <= op.hlc`. No row, or no entry that early = unknown (the device ran an app older than this record).
  * `_settings` is synced and loose: no `db:bump`, no server change, older apps carry the row along untouched.
  */
-export const DEVICE_ROW_PREFIX = 'device.';
 /** Entries kept per module: the newest ones. */
 export const MAX_VERSION_ENTRIES = 8;
 
 export const deviceRowId = (deviceId: string) => `${DEVICE_ROW_PREFIX}${deviceId}`;
-
-/**
- * A device's version row: history, not state of the person. `device.` is a reserved `_settings` scope prefix (no
- * settings scope may start with it): a replace restore merges these rows, the fresh-start check ignores them.
- */
-export const isDeviceVersionRow = (table: string, id: string): boolean =>
-  table === '_settings' && id.startsWith(DEVICE_ROW_PREFIX);
 
 export type VersionEntry = [version: number, sinceHlc: string];
 export type VersionHistory = Record<string, VersionEntry[]>;

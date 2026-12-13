@@ -1,9 +1,8 @@
 /** "Does this app hold anything yet?" – decides the migration, the welcome card and the calm first-start defaults. */
 import { db as defaultDb, type TaschenmesserDB } from '@/core/db/db';
-import { tableName } from '@/core/db/schema';
+import { isDeviceVersionRow, tableName } from '@/core/db/schema';
 import { readTransaction, rwTransaction } from '@/core/db/tx';
 import { allManifests } from '@/core/modules/registry';
-import { isDeviceVersionRow } from '@/core/modules/deviceVersions';
 import type { ModuleManifest } from '@/core/modules/types';
 import { initialState, readSetupState, SETUP_STATE_KEY, type SetupState } from './state';
 

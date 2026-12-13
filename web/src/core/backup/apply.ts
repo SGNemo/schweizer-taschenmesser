@@ -16,7 +16,7 @@ import { now } from '@/core/time/now';
 import type { Backup, ImportMode, ImportSummary } from './backup';
 import { droppedModules, moduleOfTable, type DroppedModule } from './dropped';
 import { isFromNewerApp } from './origin';
-import { isDeviceVersionRow } from '@/core/modules/deviceVersions';
+import { isDeviceVersionRow } from '@/core/db/schema';
 
 /**
  * A device's version row (`deviceVersions.ts`) is history, not state: a replace restore must neither delete it nor

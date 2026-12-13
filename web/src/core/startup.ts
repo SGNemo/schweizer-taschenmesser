@@ -2,7 +2,6 @@ import { runAppMigrations } from '@/core/db/appMigrations';
 import { copyTodoLinksAtStart } from '@/core/entitylinks/migrate';
 import { loadModuleStates } from '@/core/modules/activation';
 import { runMigrations } from '@/core/modules/migrate';
-import { recordDeviceVersions } from '@/core/modules/deviceVersions';
 import { availableManifests } from '@/core/modules/available';
 import { applyDefaultsEra } from '@/core/focus/defaults';
 import { holdDefaults, markFreshDefaults } from '@/core/modules/defaults';
@@ -67,6 +66,8 @@ export async function initCore(
   // (`deviceVersions.ts`). Before the migrations, so their writes count as the new version's; written only when a
   // version changed, a failure never blocks the start.
   try {
+    // Lazy: keeps the module off the critical start path (bundle budget).
+    const { recordDeviceVersions } = await import('@/core/modules/deviceVersions');
     await recordDeviceVersions(availableManifests());
   } catch (e) {
     console.warn('[device-versions] not recorded:', e instanceof Error ? e.name : 'Error');
