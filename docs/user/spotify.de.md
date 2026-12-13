@@ -1,4 +1,4 @@
-# Spotify: „Läuft gerade“ auf der Übersicht
+# Musik (Spotify): verbinden, „Läuft gerade“ und Player
 
 Nemo kann auf der Übersicht in einer ruhigen Zeile zeigen, was in Spotify läuft, und Pause/Weiter und Nächster anbieten. Nemo spielt selbst keine Musik ab. Funktioniert in der Windows-App und in der installierten PWA (Browser), noch nicht in der Android-App.
 
