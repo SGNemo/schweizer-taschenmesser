@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { isReadAidKey, readAidKeyActive } from './shortcuts';
+import { t } from '@/strings';
+import { isReadAidKey, isReadAidKeys, readAidKeyActive } from './shortcuts';
 
 const key = (init: Partial<KeyboardEventInit> = {}, target: EventTarget = document.body) => {
   const e = new KeyboardEvent('keydown', { key: 'l', code: 'KeyL', altKey: true, ...init });
@@ -9,6 +10,16 @@ const key = (init: Partial<KeyboardEventInit> = {}, target: EventTarget = docume
 };
 
 describe('Alt+L (reading aid)', () => {
+  it('finds its row in the overview by meaning, whatever the spelling of the caps', () => {
+    expect(isReadAidKeys(['Alt', 'L'])).toBe(true);
+    expect(isReadAidKeys(['Option', 'l'])).toBe(true);
+    expect(isReadAidKeys(['⌥', 'L'])).toBe(true);
+    expect(isReadAidKeys(['Alt', 'Pos1'])).toBe(false);
+    expect(isReadAidKeys(['L'])).toBe(false);
+    // exactly one row of the overview is it
+    expect(t.shortcuts.items.filter((i) => isReadAidKeys(i.keys))).toHaveLength(1);
+  });
+
   it('fires for Alt+L outside text fields on other keyboards', () => {
     expect(isReadAidKey(key(), false)).toBe(true);
     expect(isReadAidKey(key({ key: '¬' }), false)).toBe(true); // layout-independent via code
