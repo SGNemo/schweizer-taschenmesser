@@ -113,11 +113,12 @@ export function Dialog({
     else if (wasConfirming.current && open) {
       const back = focusBeforeConfirm.current;
       if (back?.isConnected) back.focus();
+      else if (focusTitle) titleRef.current?.focus();
       else ref.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
       focusBeforeConfirm.current = null;
     }
     wasConfirming.current = confirming;
-  }, [confirming, open]);
+  }, [confirming, open, focusTitle]);
 
   // A layout effect: closing must happen before the passive effects of the same commit, or a page
   // that renders at once behind the closing modal (code already loaded) is still inert when it

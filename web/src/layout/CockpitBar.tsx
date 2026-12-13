@@ -150,6 +150,7 @@ export function CockpitBar() {
           // A toggle keeps its name; only its pressed state changes (a name that flips too is read twice).
           label={tx.customize}
           aria-pressed={editing}
+          data-cockpit-customize=""
           onClick={() => {
             retract();
             setEditing(!editing);

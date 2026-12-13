@@ -217,7 +217,11 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     if (editingBefore.current === editing) return;
     editingBefore.current = editing;
     const active = document.activeElement;
-    if (!active || active === document.body) editToggleRef.current?.focus();
+    if (active && active !== document.body) return;
+    // the cockpit's overview has no "Anpassen" of its own: its bar's toggle takes the focus
+    (
+      editToggleRef.current ?? document.querySelector<HTMLElement>('[data-cockpit-customize]')
+    )?.focus();
   }, [editing]);
 
   const layout = saved ?? DEFAULT_LAYOUT;

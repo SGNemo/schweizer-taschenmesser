@@ -31,6 +31,14 @@ export function ReminderPrompt() {
   const current: InAppPrompt | undefined = items[0];
   const currentKey = current?.key;
   const seconds = settings.inAppSeconds;
+  // A new card starts unheld: the last one went away under the pointer or with the focus in it,
+  // and a removed node fires neither pointerleave nor blur (adjusting state during render).
+  const [heldFor, setHeldFor] = useState(currentKey);
+  if (heldFor !== currentKey) {
+    setHeldFor(currentKey);
+    setHovered(false);
+    setFocusedIn(false);
+  }
   const held = choosing || hovered || focusedIn;
   // The card hides itself after the chosen time; the reminder stays open in the notification centre.
   useEffect(() => {
@@ -71,6 +79,8 @@ export function ReminderPrompt() {
         className={`${styles.card} ${settings.inAppPosition === 'bottom' ? styles.bottom : ''}`}
         aria-label={t.reminder.label}
         data-testid="reminder-prompt"
+        // stays usable above an open cockpit panel (layout/CockpitPanel.tsx)
+        data-keep-live=""
         onPointerEnter={() => setHovered(true)}
         onPointerLeave={() => setHovered(false)}
         onFocus={() => setFocusedIn(true)}

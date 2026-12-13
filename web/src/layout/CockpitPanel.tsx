@@ -15,7 +15,8 @@ function moduleTitle(pathname: string): string | undefined {
 }
 
 /** Left alone when the panel makes the page behind it inert: sheets, toasts and announcements. */
-const KEEP_LIVE = 'dialog, [aria-live], [role="status"], [role="alert"], [role="log"]';
+const KEEP_LIVE =
+  'dialog, [aria-live], [role="status"], [role="alert"], [role="log"], [data-keep-live]';
 
 /**
  * Makes everything beside `el` inert, walking up to <body>: the dimmed overview, the top bar and
@@ -49,22 +50,12 @@ function inertAround(el: HTMLElement): () => void {
   };
 }
 
-function tabbables(root: HTMLElement): HTMLElement[] {
-  return Array.from(
-    root.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]',
-    ),
-  ).filter(
-    (n) => !n.closest('[hidden], [inert], dialog:not([open])') && n.getClientRects().length > 0,
-  );
-}
-
 /**
  * Any route other than the overview, shown on top of the cockpit instead of replacing it. The
  * router stays the single source of truth: a widget link, a deep link or quick capture lands here,
  * closing is `navigate('/')`. Esc (useCockpit) and the Android back gesture close it too.
  * It is modal like a dialog (WCAG 2.4.3, 4.1.2): `role="dialog"` with `aria-modal`, the page
- * behind is inert, Tab stays inside, and closing gives the focus back to what opened it.
+ * behind is inert (so Tab stays in the panel and the kept toasts and reminders), and closing gives the focus back to what opened it.
  */
 export function CockpitPanel({ open, children }: { open: boolean; children: ReactNode }) {
   const navigate = useNavigate();
@@ -90,22 +81,6 @@ export function CockpitPanel({ open, children }: { open: boolean; children: Reac
   }, [open, pathname]);
   if (!open) return null;
   const title = moduleTitle(pathname);
-  const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
-    const el = ref.current;
-    // A sheet opened from the page traps its own focus.
-    if (e.key !== 'Tab' || !el || (e.target as Element).closest('dialog')) return;
-    const list = tabbables(el);
-    if (list.length === 0) return;
-    const first = list[0]!;
-    const last = list[list.length - 1]!;
-    if (e.shiftKey && (document.activeElement === first || document.activeElement === el)) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    }
-  };
   return (
     <div className={styles.backdrop} data-testid="cockpit-panel">
       <section
@@ -115,7 +90,6 @@ export function CockpitPanel({ open, children }: { open: boolean; children: Reac
         role="dialog"
         aria-modal="true"
         aria-label={title ? tx.panel(title) : tx.panelClose}
-        onKeyDown={onKeyDown}
       >
         <div className={styles.head}>
           <IconButton label={tx.panelClose} onClick={close} data-testid="cockpit-panel-close">
