@@ -1,5 +1,5 @@
 import { nextOccurrence } from '@/core/recurrence/expand';
-import type { Recurrence } from '@/core/recurrence/types';
+import { usableSetPos, type Recurrence } from '@/core/recurrence/types';
 import { DATE_RE } from '@/core/time/dates';
 import type { Task } from './schema';
 
@@ -97,6 +97,7 @@ export function nextRecurrence(task: SeriesTask, nextDue: string): Recurrence | 
   const clamped =
     (rule.freq === 'monthly' || rule.freq === 'yearly') &&
     rule.byMonthDay === undefined &&
+    usableSetPos(rule) === undefined && // "last Friday" lands on another day number every month
     Number(nextDue.slice(8, 10)) !== day;
   return {
     ...rule,
@@ -158,6 +159,7 @@ const ruleDays = (r: Recurrence | undefined): string =>
         [...(r.byWeekday ?? [])].sort(),
         r.byMonthDay,
         r.monthOfYear,
+        r.bySetPos,
       ])
     : '';
 

@@ -1,6 +1,6 @@
 import { addDays, getDaysInMonth, getISODay, startOfISOWeek } from 'date-fns';
 import { parseDate, toDateString } from '@/core/time/dates';
-import type { Recurrence } from './types';
+import { usableSetPos, type Recurrence } from './types';
 
 /** Hard stop against runaway iteration (≈ 137 years of daily occurrences). */
 const MAX_ITERATIONS = 50_000;
@@ -18,6 +18,31 @@ function clampDay(year: number, monthIndex: number, want: number): number {
 function dayFor(rule: Recurrence, year: number, monthIndex: number, want: number) {
   if (!rule.skipMissingDays || want === -1) return clampDay(year, monthIndex, want);
   return want <= getDaysInMonth(new Date(year, monthIndex, 1)) ? want : undefined;
+}
+
+/**
+ * The `bySetPos`-th day of the month whose ISO weekday is in `weekdays` (1-based, -1 = the last), or
+ * `undefined` when the month has no such day (a 5th Tuesday).
+ */
+export function nthWeekdayOfMonth(
+  year: number,
+  monthIndex: number,
+  weekdays: readonly number[],
+  pos: number,
+): number | undefined {
+  const dim = getDaysInMonth(new Date(year, monthIndex, 1));
+  const days: number[] = [];
+  for (let d = 1; d <= dim; d++) {
+    if (weekdays.includes(getISODay(new Date(year, monthIndex, d)))) days.push(d);
+  }
+  return pos < 0 ? days[days.length + pos] : days[pos - 1];
+}
+
+/** The day of the month the rule picks, or `undefined` when this month has none. */
+function monthDay(rule: Recurrence, start: Date, year: number, monthIndex: number) {
+  const pos = usableSetPos(rule);
+  if (pos !== undefined) return nthWeekdayOfMonth(year, monthIndex, rule.byWeekday!, pos);
+  return dayFor(rule, year, monthIndex, rule.byMonthDay ?? start.getDate());
 }
 
 /** Candidate dates in strictly increasing order; may include dates before `start`. */
@@ -42,7 +67,7 @@ function* candidates(rule: Recurrence, start: Date): Generator<Date> {
         const total = start.getMonth() + k * interval;
         const year = start.getFullYear() + Math.floor(total / 12);
         const month = total % 12;
-        const day = dayFor(rule, year, month, rule.byMonthDay ?? start.getDate());
+        const day = monthDay(rule, start, year, month);
         if (day !== undefined) yield new Date(year, month, day);
       }
       return;
@@ -50,7 +75,7 @@ function* candidates(rule: Recurrence, start: Date): Generator<Date> {
       for (let k = 0; k < MAX_ITERATIONS; k++) {
         const year = start.getFullYear() + k * interval;
         const month = (rule.monthOfYear ?? start.getMonth() + 1) - 1;
-        const day = dayFor(rule, year, month, rule.byMonthDay ?? start.getDate());
+        const day = monthDay(rule, start, year, month);
         if (day !== undefined) yield new Date(year, month, day);
       }
       return;

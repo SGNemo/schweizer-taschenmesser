@@ -88,6 +88,39 @@ export const countLabel = (
   fallback: (n: number) => string,
 ): string => (item.unit ? `${item.count} ${item.unit}` : fallback(item.count));
 
+/** Words that name a piece (pack, bottle, can …): "2 Packungen" is two pieces. */
+const PIECE_UNIT =
+  /^(x|×|stk\.?|st\.?|stück|pkg\.?|pack|packung(en)?|flasche(n)?|dose(n)?|glas|gläser)$/i;
+/** Weights and volumes that convert into each other, as a factor of the base unit (g, ml). */
+const MEASURE: Record<string, { base: string; factor: number }> = {
+  g: { base: 'g', factor: 1 },
+  kg: { base: 'g', factor: 1000 },
+  ml: { base: 'ml', factor: 1 },
+  l: { base: 'ml', factor: 1000 },
+};
+
+/**
+ * How much a bought quantity adds to a stock counted in `unit` (the item's unit, none = pieces).
+ * "3" or "2 Packungen" add pieces to a stock in pieces; "500 g" adds 500 to a stock in g, "1,5 kg" 1500, and
+ * one pack to a stock in pieces. Counts are whole numbers: "250 g" into a stock in kg rounds (to at least 1).
+ * Anything that does not fit the stock's unit counts as one pack. Always at least 1, at most 9999.
+ */
+export function restockAmount(quantity: string | undefined, unit: string | undefined): number {
+  const clamp = (n: number) => Math.min(9999, Math.max(1, Math.round(n)));
+  const m = /^\s*(\d{1,6}(?:[.,]\d+)?)\s*([^\d\s][^\s]*)?\s*$/.exec(quantity ?? '');
+  if (!m) return 1;
+  const amount = Number(m[1]!.replace(',', '.'));
+  const given = m[2]?.trim().toLowerCase();
+  const own = unit?.trim().toLowerCase();
+  const to = own ? MEASURE[own] : undefined;
+  // Pieces only count as pieces in a stock that is not weighed or measured.
+  if (!given || PIECE_UNIT.test(given)) return to ? 1 : clamp(amount);
+  if (given === own) return clamp(amount);
+  const from = MEASURE[given];
+  if (from && to && from.base === to.base) return clamp((amount * from.factor) / to.factor);
+  return 1;
+}
+
 /** True when taking one away moved the stock from above the minimum down to it (or below). */
 export const crossedMinimum = (item: PantryItem, next: number): boolean =>
   item.minCount !== undefined && item.count > item.minCount && next <= item.minCount;

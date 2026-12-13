@@ -9,6 +9,7 @@ import type { CandidateUpdate, ImportCandidate, ImportParseResult } from '@/core
 import type { ModuleManifest } from '@/core/modules/types';
 import { deepEqual } from '@/core/db/util';
 import { CURRENCY, formatMoney, parseMoney } from '@/core/money';
+import { recurrenceInputSchema } from '@/core/recurrence/types';
 import { DATE_RE, isCalendarDate } from '@/core/time/dates';
 import { t } from '@/strings';
 import { describeCollection, hasMoney, type CollectionFormat, type FieldFormat } from './format';
@@ -294,7 +295,10 @@ export async function buildCandidates(
       } else {
         // The schemas check only the shape of a date; 2026-02-30 must not get in (X19).
         if (hasImpossibleDate(value)) errors.push(`${name}: ${t.dataApi.badFormat}`);
-        data[field.storeName] = value;
+        // A rule from outside keeps only the keys the app knows (the stored schema keeps unknown ones).
+        const rule = field.recurrence ? recurrenceInputSchema.safeParse(value) : undefined;
+        if (rule && !rule.success) errors.push(`${name}: ${t.dataApi.badFormat}`);
+        data[field.storeName] = rule?.success ? rule.data : value;
       }
     }
     if (!ownCurrency && 'currency' in draft.raw && draft.raw.currency !== null) {
