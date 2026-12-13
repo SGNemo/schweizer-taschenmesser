@@ -19,7 +19,7 @@ runs:
         TARGETS: ${{ inputs.targets }}
       run: |
         set -euo pipefail
-        file=web/src-tauri/rust-toolchain.toml
+        file="$GITHUB_WORKSPACE/web/src-tauri/rust-toolchain.toml"
         channel="$(sed -n 's/^channel *= *"\([^"]*\)".*$/\1/p' "$file")"
         if [ -z "$channel" ]; then echo "::error file=$file::no channel found"; exit 1; fi
         args=(--profile minimal --no-self-update)
