@@ -140,10 +140,15 @@ export function unlockWithDek(header: KeychainHeader, dek: CryptoKey): void {
 
 /**
  * Drops the key and every reference to decrypted data, and wipes a copied secret that is still on the
- * clipboard (whatever locked: the user, auto-lock, the app lock, disabling the module).
+ * clipboard (the user, idle auto-lock, the app lock, disabling the module).
+ *
+ * Not while the app is in the background: that is where a copied password gets pasted into another app.
+ * Every background lock (the vault's or the app lock's, at once or after the grace period, idle while
+ * away) leaves the clipboard to its own timer, as the copy toast promised.
  */
 export function lockVault(): void {
   setSession({ status: 'locked' });
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
   void getPlatform()
     .clipboard.clearSensitive()
     .catch(() => undefined);

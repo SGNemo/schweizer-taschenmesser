@@ -77,4 +77,18 @@ describe('clipboard time of copied secrets', () => {
     expect(clearSensitive).toHaveBeenCalledTimes(1);
     expect(toast).not.toHaveBeenCalled();
   });
+
+  it('a lock in the background while the copy was on its way leaves it to the timer', async () => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    try {
+      writeSensitive.mockImplementationOnce(async () => setSession({ status: 'locked' }));
+      await copySecret('Passwort', 'geheim');
+      expect(clearSensitive).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => 'visible',
+      });
+    }
+  });
 });
