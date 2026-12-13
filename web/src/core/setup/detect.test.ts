@@ -23,6 +23,13 @@ describe('start migration', () => {
     expect((await ensureSetupState()).status).toBe('notStarted');
   });
 
+  it('a device version row (written by the app at start) is no data; another settings row is', async () => {
+    await db.table('_settings').put({ id: 'device.abc', modules: {} });
+    expect(await appHasData()).toBe(false);
+    await db.table('_settings').put({ id: 'core', theme: 'dark' });
+    expect(await appHasData()).toBe(true);
+  });
+
   it('takes what the start read: a page default written since does not make it an existing one', async () => {
     const hasData = await appHasData();
     // A page writes its own default (the to-do list) while the app is still starting.

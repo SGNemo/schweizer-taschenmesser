@@ -62,6 +62,16 @@ export async function initCore(
   // Dev-Preview: an empty app is no longer filled by itself; the welcome card offers
   // "Mit Testdaten ansehen" next to "Einrichtung starten" (A10, round 5), so a tester sees the setup.
   const states = await loadModuleStates();
+  // This device's module versions, synced so other devices know which version wrote an arriving field
+  // (`deviceVersions.ts`). Before the migrations, so their writes count as the new version's; written only when a
+  // version changed, a failure never blocks the start.
+  try {
+    // Lazy: keeps the module off the critical start path (bundle budget).
+    const { recordDeviceVersions } = await import('@/core/modules/deviceVersions');
+    await recordDeviceVersions(availableManifests());
+  } catch (e) {
+    console.warn('[device-versions] not recorded:', e instanceof Error ? e.name : 'Error');
+  }
   // One module whose migration fails as a whole is logged and tried again at the next start (its version stays);
   // it never blocks the others or the start itself.
   for (const m of availableManifests()) {
