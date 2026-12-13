@@ -203,7 +203,7 @@ jobs:
                 # manifests), the Tauri configs, the Cargo manifests, the Android scripts of the build, and the
                 # Tauri CLI that generates the Gradle project. Dev-Preview and release build it after the merge only,
                 # so a broken Gradle dependency (biometric 1.4.0, PR #1333) turned develop red: built on the PR now.
-                has '^web/src-tauri/(plugins/[^/]+/android/|tauri[^/]*\.conf\.json$|Cargo\.(toml|lock)$|icons/android/|crates/local-llm/|src/(local_llm|device_wipe)\.rs$)|^web/scripts/android-' && android=true
+                has '^web/src-tauri/(plugins/[^/]+/android/|tauri[^/]*\.conf\.json$|Cargo\.(toml|lock)$|icons/android/|crates/local-llm/|src/(local_llm|device_wipe)\.rs$)|^web/scripts/(android-|apk-manifest-check\.mjs$|lib/(apkManifest|androidManifest|androidShortcuts|android)\.ts$)' && android=true
                 git diff "$range" -- web/package.json 2>/dev/null | grep -Eq '^[-+].*"@tauri-apps/(cli|api)"' && android=true
               fi
             fi
@@ -299,7 +299,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 26
+          node-version-file: .nvmrc
       - run: node web/scripts/check-docs.mjs
 
   # Stimulus budget (focus audit, UI audit 2026-11): measures buttons, links, icons, frames, shadows, colour above
@@ -333,7 +333,7 @@ jobs:
           fetch-depth: 0 # the ratchet needs the merge base
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 26
+          node-version-file: .nvmrc
       - uses: ./.github/actions/web-install
       - uses: ./.github/actions/playwright-chromium
       # playwright.stimulus.config.ts builds (build:e2e-seed) and serves (preview:e2e-seed) the seeded app itself
@@ -357,7 +357,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 26
+          node-version-file: .nvmrc
       - run: node web/scripts/check-readme.mjs
 
   # The former single `web` job (about 14 min, one after the other) is split so that the pieces run side by
@@ -380,7 +380,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 26
+          node-version-file: .nvmrc
       - uses: ./.github/actions/web-install
       - name: Version files agree (package.json, Cargo, Tauri)
         run: npm run version:check
@@ -455,10 +455,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 26
+          node-version-file: .nvmrc
       - run: npm run check:licenses
 
-  # 598 files / 5421 tests: three slices by file (vitest --shard), so every test runs exactly once.
+  # 1428 test files (Dec 2026; 598 in Nov): three slices by file (vitest --shard), so every test runs exactly once.
+  # Checked 2026-12: a slice takes 9 to 10 min. A fourth would save about 2.5 min on the Dev-Preview gate but cost
+  # one more setup (about 1.2 runner min) in every web run; on pull requests the seed shards (15 min) finish last
+  # anyway. Revisit when a slice passes the seed shards (docs/perf/CI-2026-11.md, round 4).
   web-unit:
     name: Web unit tests (shard ${{ matrix.shard }}/3)
     needs: changes
@@ -476,7 +479,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 26
+          node-version-file: .nvmrc
       - uses: ./.github/actions/web-install
       - run: npx vitest run --shard=${{ matrix.shard }}/3
 
@@ -501,7 +504,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 26
+          node-version-file: .nvmrc
       - uses: ./.github/actions/web-install
       - uses: ./.github/actions/playwright-chromium
       - name: E2E (smoke), shard ${{ matrix.shard }} of ${{ strategy.job-total }}
@@ -538,7 +541,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 26
+          node-version-file: .nvmrc
       - uses: ./.github/actions/web-install
       - uses: ./.github/actions/playwright-chromium
       - name: E2E (rest), shard ${{ matrix.shard }} of ${{ strategy.job-total }}
@@ -617,7 +620,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 26
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: |
             server/package-lock.json
@@ -679,7 +682,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 26
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: extension/package-lock.json
       # The E2E suite loads the extension into Chromium and talks to the real web app (e2e build).
@@ -731,7 +734,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 26
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: npm ci
@@ -772,7 +775,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 26
+          node-version-file: .nvmrc
       - uses: ./.github/actions/web-install
       - uses: ./.github/actions/playwright-chromium
       - name: E2E (seed project, ${{ matrix.part }}), shard ${{ matrix.shard }} of ${{ matrix.of }}
@@ -930,8 +933,6 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.android == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    env:
-      NDK_VERSION: '27.2.12479018'
     defaults:
       run:
         working-directory: web
@@ -944,7 +945,7 @@ jobs:
           cache: gradle
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 26
+          node-version-file: .nvmrc
       - uses: ./.github/actions/web-install
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable branch, toolchain: stable
         with:
@@ -956,15 +957,7 @@ jobs:
           workspaces: web/src-tauri
           shared-key: android-dev
           save-if: ${{ github.event_name != 'pull_request' }}
-      - name: Android SDK and NDK
-        run: |
-          set -euo pipefail
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platforms;android-34" "platforms;android-35" "platforms;android-36" "build-tools;35.0.0" "ndk;$NDK_VERSION"
-          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
-          # llama.cpp (feature local-llm) builds with this NDK, not the newest one the runner has.
-          echo "ANDROID_NDK=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/android-toolchain # SDK platforms, build tools, pinned NDK
       - run: npx tauri android init --ci --config src-tauri/tauri.dev.conf.json
       - name: Android manifest hardening (allowBackup off)
         run: node scripts/android-manifest.mjs
@@ -979,6 +972,17 @@ jobs:
           # minSdkVersion, so older phones never meet a symbol they lack.
           ANDROID_API_LEVEL: '24'
         run: npx tauri android build --apk --target aarch64 --config src-tauri/tauri.dev.conf.json --features local-llm
+      # The merged-manifest allow-list of release.yml (NS4), here on the pull request: release.yml no longer dry-runs
+      # on develop, so this is where a new permission or exported component shows first. The dev application id is
+      # mapped to the release one, the only difference the allow-list in scripts/lib/apkManifest.ts would see.
+      - name: Merged manifest of the APK (allow-list, as in release.yml)
+        run: |
+          set -euo pipefail
+          APK="$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -n1)"
+          test -n "$APK"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$APK" \
+            | sed 's/io\.github\.sgnemo\.taschenmesser\.dev\b/io.github.sgnemo.taschenmesser/g' > "$RUNNER_TEMP/merged-manifest.xml"
+          node scripts/apk-manifest-check.mjs "$RUNNER_TEMP/merged-manifest.xml"
 
   # Signed Dev-Preview (portable exe + APK) as the rolling pre-release `dev-preview`, only after a green
   # push to develop that changed more than documentation. Never on pull requests, never a stable release.
