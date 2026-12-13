@@ -81,10 +81,6 @@
     "clipboard-manager:allow-clear",
     "opener:allow-open-url",
     "opener:allow-default-urls",
-    {
-      "identifier": "opener:allow-open-url",
-      "allow": [{ "url": "spotify:*" }, { "url": "ms-settings:network-status" }]
-    },
     "apk-installer:default",
     "secure-store:default",
     "share-intent:default",
