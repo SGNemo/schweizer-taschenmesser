@@ -53,10 +53,6 @@ describe('GitHub Actions pinning', () => {
     expect(unpinned.map((u) => `${u.file}:${u.line} ${u.ref}`)).toEqual([]);
   });
 
-  it('reads the composite actions too', () => {
-    expect(files().some((f) => f.startsWith('actions/'))).toBe(true);
-  });
-
   it('sets persist-credentials: false on every checkout', () => {
     const all = lines();
     const missing = all

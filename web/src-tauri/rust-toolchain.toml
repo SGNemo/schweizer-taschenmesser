@@ -1,6 +1,5 @@
 # The one Rust version for every build: local, CI, Dev-Preview and the signed releases.
 # CI installs it through .github/actions/rust-toolchain (reads this file); Dependabot (rust-toolchain) proposes bumps.
-# A bump runs the full CI (label full-ci) before it merges: clippy lints can change with the version.
+# Before a bump merges, add the label full-ci by hand (Windows release build): clippy lints can change with the version.
 [toolchain]
 channel = "1.100.1"
-profile = "default"

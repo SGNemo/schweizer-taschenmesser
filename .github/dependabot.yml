@@ -639,9 +639,11 @@ updates:
       time: "05:00"
       timezone: Europe/Berlin
     open-pull-requests-limit: 5
+    # Only the gitleaks pin moves; go.sum keeps the dependency set gitleaks itself resolved.
+    allow:
+      - dependency-name: github.com/zricethezav/gitleaks/v8
     labels:
       - dependencies
-      - github-actions
     commit-message:
       prefix: "chore(deps)"
   # The pinned Rust version (web/src-tauri/rust-toolchain.toml) of local, CI and release builds.

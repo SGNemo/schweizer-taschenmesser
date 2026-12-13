@@ -180,7 +180,8 @@ jobs:
             if [ "$full" = "false" ] && [ "$code" = "true" ]; then
               has() { printf '%s\n' "$relevant" | grep -Eq "$1"; }
               # Known areas; any other path is "unknown" and turns everything on.
-              known='^(web/|server/|mcp/|extension/|services/supporter-webhook/|tools/supporter-cli/|\.changes/|docs/)'
+              # .github/tools/gitleaks/: the secret scan's pin; that job runs on every change anyway.
+              known='^(web/|server/|mcp/|extension/|services/supporter-webhook/|tools/supporter-cli/|\.changes/|docs/|\.github/tools/gitleaks/)'
               shared=false
               if printf '%s\n' "$relevant" | grep -Evq "$known"; then shared=true; fi
               # Shared inputs of several packages (packages/, contract/, workflows, root manifests).
@@ -595,7 +596,7 @@ jobs:
     # In the rest part the check has another name: `Web (lint, types, unit, E2E)` is the required context of a
     # merge and must only ever come from a run that holds static, unit and smoke E2E.
     name: ${{ inputs.part == 'rest' && github.ref == 'refs/heads/develop' && 'Web outside the Dev-Preview gate (rest E2E, seed, stimulus)' || 'Web (lint, types, unit, E2E)' }}
-    needs: [changes, licences, web-static, web-unit, web-e2e, web-e2e-rest, e2e-seed, android]
+    needs: [changes, licences, web-static, web-unit, web-e2e, web-e2e-rest, e2e-seed, android, repo-tooling]
     # Always, so that a failed or cancelled part can never read as "skipped = passed" on a pull request. The one
     # exception is a cancelled rest run: a newer one waits in its group until every job here is done, and this
     # job would hold it up for as long as it waits for a runner.
@@ -619,6 +620,7 @@ jobs:
           SEED_RESULT: ${{ needs.e2e-seed.result }}
           ANDROID: ${{ needs.changes.outputs.android }}
           ANDROID_RESULT: ${{ needs.android.result }}
+          TOOLING_RESULT: ${{ needs.repo-tooling.result }}
         run: |
           echo "pre-check=$CHANGES web=$WEB e2e=$E2E static=$STATIC unit=$UNIT e2e-result=$E2E_RESULT"
           [ "$CHANGES" = "success" ] || echo "::notice::The pre-check did not finish; every part was asked to run."
@@ -630,6 +632,8 @@ jobs:
             fi
           }
           check "Licence list" "$LICENCES" "$CODE"
+          # Runs on every change (no flag): hook tests, doc links, agent definitions.
+          check "Repo tooling (hooks, doc links, agent definitions)" "$TOOLING_RESULT" true
           check "Web static (format, lint, types)" "$STATIC" "$WEB"
           check "Web unit tests (shards)" "$UNIT" "$WEB"
           check "E2E app (smoke shards)" "$E2E_RESULT" "$E2E"
@@ -886,14 +890,15 @@ jobs:
         run: gradle test --no-daemon
       # Gradle passes a test task that found no test class: each project must report at least one executed test.
       - name: Kotlin rules ran tests
-        if: ${{ !cancelled() }}
+        # Only after the gradle steps ran: a red Rust step skips them and would read as "no test" here.
         working-directory: web/src-tauri/plugins
         run: |
           set -euo pipefail
           for p in share-intent payment-notes clip-clear; do
             n="$( { cat "$p"/android/rules-test/build/test-results/test/*.xml 2>/dev/null || true; } \
-              | sed -n 's/.*<testsuite [^>]*tests="\([0-9]*\)".*/\1/p' | awk '{ s += $1 } END { print s + 0 }')"
-            echo "$p: ${n:-0} tests"
+              | sed -n 's/.*<testsuite [^>]*tests="\([0-9]*\)" skipped="\([0-9]*\)".*/\1 \2/p' \
+              | awk '{ s += $1 - $2 } END { print s + 0 }')"
+            echo "$p: ${n:-0} executed tests"
             [ "${n:-0}" -gt 0 ] || { echo "::error::$p: the Kotlin rules ran no test (rules-test/build.gradle.kts)."; exit 1; }
           done
       # The local model's verified download (resume, size and checksum, cancel, loopback-only http) without
