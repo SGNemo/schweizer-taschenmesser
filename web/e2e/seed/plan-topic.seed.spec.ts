@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { closePlanField, dismissNotices, openPlanField } from '../helpers';
-import { test } from './helpers';
+import { put, test } from './helpers';
 import { DESKTOP, PHONE } from './guards';
 
 /**
@@ -11,30 +11,7 @@ import { DESKTOP, PHONE } from './guards';
  * zeigen“ ends the filter; the settings delete a topic (T9). Axe on the chooser and the filtered page. Invented rows.
  */
 const TODAY = '2026-11-30'; // Monday
-const base = { updatedAt: 1, deviceId: 'e2e', deletedAt: null, _f: {} };
 const MODULES = ['todos', 'planner', 'calendar', 'invoices'];
-
-async function put(page: Page, rowsByStore: Record<string, Record<string, unknown>[]>) {
-  await page.evaluate(
-    ({ rowsByStore, base }) =>
-      new Promise<void>((resolve, reject) => {
-        const open = indexedDB.open('taschenmesser');
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const db = open.result;
-          const tx = db.transaction(Object.keys(rowsByStore), 'readwrite');
-          for (const [store, rows] of Object.entries(rowsByStore))
-            for (const r of rows) tx.objectStore(store).put({ createdAt: 1, ...base, ...r });
-          tx.oncomplete = () => {
-            db.close();
-            resolve();
-          };
-          tx.onerror = () => reject(tx.error);
-        };
-      }),
-    { rowsByStore, base },
-  );
-}
 
 const task = (id: string, title: string) => ({
   id,

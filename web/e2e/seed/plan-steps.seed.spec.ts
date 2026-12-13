@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { dismissNotices } from '../helpers';
-import { test } from './helpers';
+import { put, rows, test } from './helpers';
 import { DESKTOP, PHONE } from './guards';
 
 /**
@@ -11,7 +11,6 @@ import { DESKTOP, PHONE } from './guards';
  * plan – checked in IndexedDB. Invented rows only.
  */
 const TODAY = '2026-11-30'; // Monday
-const base = { createdAt: 1, updatedAt: 1, deviceId: 'e2e', deletedAt: null, _f: {} };
 const STEPS = ['Wäsche anstellen', 'Bad wischen', 'Müll rausbringen'];
 
 const laid = (itemKey: string, order: number) => ({
@@ -24,48 +23,6 @@ const laid = (itemKey: string, order: number) => ({
   order,
   reason: 'new',
 });
-
-async function put(page: Page, rowsByStore: Record<string, Record<string, unknown>[]>) {
-  await page.evaluate(
-    ({ rowsByStore, base }) =>
-      new Promise<void>((resolve, reject) => {
-        const open = indexedDB.open('taschenmesser');
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const db = open.result;
-          const tx = db.transaction(Object.keys(rowsByStore), 'readwrite');
-          for (const [store, rows] of Object.entries(rowsByStore))
-            for (const r of rows) tx.objectStore(store).put({ ...base, ...r });
-          tx.oncomplete = () => {
-            db.close();
-            resolve();
-          };
-          tx.onerror = () => reject(tx.error);
-        };
-      }),
-    { rowsByStore, base },
-  );
-}
-
-async function rows<T>(page: Page, store: string): Promise<T[]> {
-  return page.evaluate(
-    (store) =>
-      new Promise<T[]>((resolve, reject) => {
-        const open = indexedDB.open('taschenmesser');
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const db = open.result;
-          const req = db.transaction(store).objectStore(store).getAll();
-          req.onsuccess = () => {
-            db.close();
-            resolve(req.result as T[]);
-          };
-          req.onerror = () => reject(req.error);
-        };
-      }),
-    store,
-  );
-}
 
 async function prepare(page: Page) {
   await page.clock.setFixedTime(new Date(`${TODAY}T09:00:00`));

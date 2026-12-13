@@ -161,3 +161,48 @@ export async function settledShift(page: Page): Promise<{ cls: number; shifts: S
 
 // The condition waits of the app suite, for the seed specs from one place.
 export { animationsDone, frames, pageSettled, settled } from '../helpers';
+
+/** Writes rows (default envelope fields filled in) into the IndexedDB `taschenmesser`, keyed by store name. */
+export async function put(page: Page, rowsByStore: Record<string, Record<string, unknown>[]>) {
+  const base = { createdAt: 1, updatedAt: 1, deviceId: 'e2e', deletedAt: null, _f: {} };
+  await page.evaluate(
+    ({ rowsByStore, base }) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('taschenmesser');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction(Object.keys(rowsByStore), 'readwrite');
+          for (const [store, rows] of Object.entries(rowsByStore))
+            for (const r of rows) tx.objectStore(store).put({ ...base, ...r });
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+    { rowsByStore, base },
+  );
+}
+
+/** Reads all rows of one store of the IndexedDB `taschenmesser`. */
+export async function rows<T>(page: Page, store: string): Promise<T[]> {
+  return page.evaluate(
+    (store) =>
+      new Promise<T[]>((resolve, reject) => {
+        const open = indexedDB.open('taschenmesser');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const req = db.transaction(store).objectStore(store).getAll();
+          req.onsuccess = () => {
+            db.close();
+            resolve(req.result as T[]);
+          };
+          req.onerror = () => reject(req.error);
+        };
+      }),
+    store,
+  );
+}
