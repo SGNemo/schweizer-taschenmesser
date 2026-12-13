@@ -10,7 +10,7 @@ const h = vi.hoisted(() => ({
     text: '{}',
     rows: 2,
     tables: 1,
-    unreadable: [],
+    unreadable: [] as string[],
     readFailed: false,
   })),
   repairDb: vi.fn(async (): Promise<unknown> => undefined),
@@ -72,13 +72,35 @@ describe('RecoveryScreen', () => {
     expect(h.repairDb).not.toHaveBeenCalled();
   });
 
-  it('changes nothing and says why when the database could not be read for the copy', async () => {
+  it('a partial copy names the missing tables and repairs only after a second, explicit yes', async () => {
+    h.dumpDb.mockResolvedValueOnce({
+      text: '{}',
+      rows: 2,
+      tables: 1,
+      unreadable: ['todos_task'],
+      readFailed: false,
+    });
+    h.keepBrokenCopy.mockResolvedValue('partial');
+    render(<RecoveryScreen problem={problem} />);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Datenbank reparieren' })[0]!);
+    expect(await screen.findByTestId('recovery-incomplete')).toHaveTextContent('todos_task');
+    expect(h.repairDb).not.toHaveBeenCalled();
+    const yes = await screen.findByRole('button', { name: 'Trotzdem weitermachen' });
+    fireEvent.click(yes);
+    expect(h.repairDb).not.toHaveBeenCalled();
+    await waitFor(() => expect(yes).toBeEnabled());
+    fireEvent.click(yes);
+    await waitFor(() => expect(h.repairDb).toHaveBeenCalled());
+  });
+
+  it('a read error explains there is no copy and changes nothing without the confirmation', async () => {
     h.keepBrokenCopy.mockResolvedValue('read-failed');
     render(<RecoveryScreen problem={problem} />);
     fireEvent.click(screen.getAllByRole('button', { name: 'Datenbank reparieren' })[0]!);
-    expect(await screen.findByTestId('recovery-message')).toHaveTextContent(
-      'Kopie ließ sich nicht lesen',
+    expect(await screen.findByTestId('recovery-incomplete')).toHaveTextContent(
+      'darum gibt es keine Kopie',
     );
+    fireEvent.click(screen.getByRole('button', { name: /Abbrechen/ }));
     expect(h.repairDb).not.toHaveBeenCalled();
   });
 

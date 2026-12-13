@@ -62,8 +62,8 @@ export async function initCore(
   // Dev-Preview: an empty app is no longer filled by itself; the welcome card offers
   // "Mit Testdaten ansehen" next to "Einrichtung starten" (A10, round 5), so a tester sees the setup.
   const states = await loadModuleStates();
-  // One module whose migration fails is logged and tried again at the next start; it never blocks the others or
-  // the start itself (the version stays, so nothing is lost).
+  // One module whose migration fails as a whole is logged and tried again at the next start (its version stays);
+  // it never blocks the others or the start itself.
   for (const m of availableManifests()) {
     if (!states[m.id]) continue;
     try {

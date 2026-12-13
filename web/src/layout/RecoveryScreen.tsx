@@ -27,10 +27,12 @@ export function RecoveryScreen({ problem }: { problem: DbProblem }) {
   const [pass, setPass] = useState('');
   const [needPass, setNeedPass] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  // The copy lacks tables (`partial`) or could not be made (`read-failed`): the step goes on only after a
+  // confirmation that says so.
+  const [incomplete, setIncomplete] = useState<
+    { kind: 'partial' | 'read-failed'; tables: string[]; go: () => Promise<void> } | undefined
+  >();
   const pending = useRef<string | undefined>(undefined);
-
-  const copyMessage = (copy: 'cancelled' | 'read-failed') =>
-    copy === 'read-failed' ? r.errors['read-failed'] : r.copyCancelled;
 
   const restart = () => void setTimeout(() => location.reload(), 600);
 
@@ -44,21 +46,40 @@ export function RecoveryScreen({ problem }: { problem: DbProblem }) {
     }
   }
 
+  /** Copies first; `true` = go on now. Otherwise the message or the confirmation is already set. */
+  async function copied(go: () => Promise<void>): Promise<boolean> {
+    const dump = await dumpDb();
+    const copy = await keepBrokenCopy(dump);
+    if (copy === 'kept') return true;
+    if (copy === 'cancelled') setMessage(r.copyCancelled);
+    else setIncomplete({ kind: copy, tables: dump.unreadable, go });
+    return false;
+  }
+
+  const doRepair = async () => {
+    if (await repairDb()) return setMessage(r.repairFailed);
+    setMessage(r.repairDone);
+    restart();
+  };
   const repair = () =>
     safely(async () => {
-      const copy = await keepBrokenCopy(await dumpDb());
-      if (copy !== 'kept') return setMessage(copyMessage(copy));
-      if (await repairDb()) return setMessage(r.repairFailed);
-      setMessage(r.repairDone);
-      restart();
+      if (await copied(() => safely(doRepair))) await doRepair();
     });
 
-  const restore = (text: string, passphrase?: string) =>
+  const restore = (text: string, passphrase?: string, withoutFullCopy = false) =>
     safely(async () => {
-      const out = await restoreIntoFreshDb(text, passphrase);
+      const out = await restoreIntoFreshDb(text, passphrase, { withoutFullCopy });
       if (out.ok) {
         setMessage(r.repairDone);
         return restart();
+      }
+      if (out.reason === 'partial' || out.reason === 'read-failed') {
+        setIncomplete({
+          kind: out.reason,
+          tables: out.tables,
+          go: () => restore(text, passphrase, true),
+        });
+        return;
       }
       if (out.reason === 'passphrase-required') setNeedPass(true);
       setMessage(r.errors[out.reason]);
@@ -71,14 +92,12 @@ export function RecoveryScreen({ problem }: { problem: DbProblem }) {
     await restore(pending.current, pass || undefined);
   }
 
-  async function resetEmpty() {
-    const copy = await keepBrokenCopy(await dumpDb());
-    if (copy !== 'kept') {
-      setMessage(copyMessage(copy));
-      return;
-    }
+  const doReset = async () => {
     await replaceWithEmptyDb();
     location.reload();
+  };
+  async function resetEmpty() {
+    if (await copied(doReset)) await doReset();
   }
 
   return (
@@ -153,6 +172,23 @@ export function RecoveryScreen({ problem }: { problem: DbProblem }) {
           onConfirm={resetEmpty}
         >
           <p>{r.resetWarning}</p>
+        </DoubleConfirmDialog>
+        <DoubleConfirmDialog
+          open={incomplete !== undefined}
+          onClose={() => setIncomplete(undefined)}
+          title={r.incompleteTitle}
+          confirmLabel={r.incompleteConfirm}
+          onConfirm={() => {
+            const go = incomplete?.go;
+            setIncomplete(undefined);
+            void go?.();
+          }}
+        >
+          <p data-testid="recovery-incomplete">
+            {incomplete?.kind === 'partial'
+              ? r.incompletePartial(incomplete.tables.join(', '))
+              : r.incompleteReadFailed}
+          </p>
         </DoubleConfirmDialog>
       </div>
     </main>

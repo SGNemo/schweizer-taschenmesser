@@ -93,3 +93,33 @@ export function reportStorageError(e: unknown): boolean {
   report?.(e);
   return true;
 }
+
+/**
+ * The notice on screen (one at a time, the latest wins). It stays until the person closes it or the cause is gone
+ * (`dismissStorageNotice`): after a `versionchange` this page can no longer save, so a toast that times out would
+ * hide the only way out. Rendered by `layout/StorageNotice.tsx` in a root of its own, so it shows before the app.
+ */
+let notice: StorageAlert | undefined;
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((fn) => fn());
+
+export function showStorageNotice(alert: StorageAlert): void {
+  // A reload request is the one thing that must not be replaced by a lesser notice.
+  if (notice === 'versionchange' && alert !== 'versionchange') return;
+  notice = alert;
+  emit();
+}
+
+/** Closes the notice; with `only`, only when that notice is the one shown. */
+export function dismissStorageNotice(only?: StorageAlert): void {
+  if (notice === undefined || (only && notice !== only)) return;
+  notice = undefined;
+  emit();
+}
+
+export const currentStorageNotice = (): StorageAlert | undefined => notice;
+
+export function subscribeStorageNotice(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}

@@ -388,8 +388,13 @@ async function deleteSeed(
     const at = now();
     // `moduleId` is the indexed field (`_imports: id, createdAt, moduleId`); a query on the unindexed
     // `importerId` threw, and the swallowed error left every seed batch "committed".
-    for (const b of await imports(database).where('moduleId').equals('seed').toArray()) {
-      await imports(database).put({ ...b, status: 'undone', undoneAt: at });
+    try {
+      for (const b of await imports(database).where('moduleId').equals('seed').toArray()) {
+        await imports(database).put({ ...b, status: 'undone', undoneAt: at });
+      }
+    } catch (e) {
+      // The rows are gone already: the history mark is not worth keeping the seed state for.
+      console.warn('[seed] import history not marked:', e instanceof Error ? e.name : 'Error');
     }
     await meta(database).delete(SEED_STATE_KEY);
   } finally {

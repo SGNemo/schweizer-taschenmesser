@@ -9,10 +9,10 @@ const versionKey = (id: string) => `moduleVersion.${id}`;
  * every device migrates its own copy of the data; field-level LWW keeps the results convergent.
  * A module seen for the first time is considered current (nothing to migrate).
  *
- * A record the step cannot migrate (its patch throws or fails the schema, e.g. an old row that breaks a newer
- * rule) is logged by id and skipped, so one bad row never blocks the start. The version is then kept, so the
- * steps run again at the next start (they are idempotent) and pick the row up once it was fixed. Resolves the
- * number of skipped records.
+ * A record a step cannot migrate (its patch throws or fails the schema, e.g. an old row that breaks a newer rule)
+ * is logged by id (never its values) and skipped, also by the later steps of this run, so one bad row never
+ * blocks the start. The version is still recorded: steps run once (`ModuleManifest.migrations`), and a skipped
+ * row stays as it was, editable like any other. Resolves the number of skipped records.
  */
 export async function runMigrations(
   manifest: ModuleManifest,
@@ -27,7 +27,7 @@ export async function runMigrations(
     .filter((v) => v > installed && v <= manifest.version)
     .sort((a, b) => a - b);
 
-  let skipped = 0;
+  const skippedIds = new Set<string>();
   const ctx: ModuleContext = {
     moduleId: manifest.id,
     async forEachRecord(collection, fn) {
@@ -35,11 +35,12 @@ export async function runMigrations(
       if (!def) throw new Error(`Unknown collection "${collection}" in module "${manifest.id}"`);
       const repo = createCollectionRepo(manifest, collection, database);
       for (const rec of await repo.active().toArray()) {
+        if (skippedIds.has(rec.id)) continue;
         try {
           const patch = fn(rec as unknown as Record<string, unknown>);
           if (patch) await repo.update(rec.id, patch);
         } catch (e) {
-          skipped++;
+          skippedIds.add(rec.id);
           // Ids and the error name only: never field values (they are user data).
           console.warn(
             `[migrate] ${manifest.id}/${collection} ${rec.id} skipped:`,
@@ -51,8 +52,8 @@ export async function runMigrations(
   };
 
   for (const v of pending) await manifest.migrations[v]!(ctx);
-  if (skipped === 0 && row?.value !== manifest.version) {
+  if (row?.value !== manifest.version) {
     await meta.put({ key: versionKey(manifest.id), value: manifest.version });
   }
-  return { skipped };
+  return { skipped: skippedIds.size };
 }

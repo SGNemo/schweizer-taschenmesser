@@ -26,7 +26,7 @@ export interface RestoreResult {
   safetyBackup: string;
   /**
    * Follow-up steps that failed after the restore was committed (the data is in, so the restore succeeded):
-   * `app-migrations` (copies between merged modules), `todo-links` (link rows from ToDo fields). Both run again
+   * `app-migrations` (copies between merged modules), `todo-links` (link rows from ToDo fields). Log-only; both run again
    * at the next start.
    */
   warnings: RestoreWarning[];

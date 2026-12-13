@@ -51,9 +51,15 @@ export const tDiag = defineBundle(
         failed: 'Das Einspielen ist fehlgeschlagen.',
         unverified:
           'Die Prüfung der Backup-Datei ist fehlgeschlagen. Es wurde nichts verändert. Wähle eine andere Datei.',
-        'read-failed':
-          'Die Kopie ließ sich nicht lesen, darum wurde nichts verändert. Schließe andere Nemo-Tabs und versuche es erneut.',
+        'storage-full':
+          'Der Speicher des Geräts ist voll. Es wurde nichts verändert. Schaffe Platz und versuche es erneut.',
       },
+      incompleteTitle: 'Ohne vollständige Kopie weitermachen?',
+      incompletePartial: (tables: string) =>
+        `Die Kopie ist gespeichert, aber diese Bereiche ließen sich nicht lesen und fehlen darin: ${tables}. Wenn du weitermachst, sind sie verloren.`,
+      incompleteReadFailed:
+        'Die Datenbank ließ sich nicht lesen, darum gibt es keine Kopie. Starte Nemo zuerst neu und versuche es erneut. Wenn du jetzt weitermachst, sind die bisherigen Daten auf diesem Gerät verloren.',
+      incompleteConfirm: 'Trotzdem weitermachen',
       reset: 'Mit leerer Datenbank neu starten',
       resetHint:
         'Zuerst wird eine Kopie des defekten Stands gesichert. Danach beginnt Nemo ohne Daten.',
@@ -81,11 +87,14 @@ export const tDiag = defineBundle(
       retry: 'Erneut versuchen',
     },
     storage: {
-      versionChange: 'Nemo wurde in einem anderen Tab aktualisiert. Lade diese Seite neu.',
+      versionChange:
+        'Nemo wurde in einem anderen Fenster oder Tab geändert. Lade diese Seite neu, damit nichts verloren geht.',
       reload: 'Neu laden',
-      blocked: 'Nemo wartet auf ein Update der Datenbank. Schließe andere Nemo-Tabs.',
-      quota:
-        'Der Speicher ist voll, die Änderung wurde nicht gespeichert. Schaffe Platz: in Mail den Zwischenspeicher leeren, unter Einstellungen → Speicher den Zwischenspeicher leeren oder eine eigene Karte in Karten & Orte entfernen.',
+      blocked: 'Nemo wartet auf ein Update der Datenbank. Schließe andere Nemo-Fenster oder -Tabs.',
+      quota: 'Der Speicher ist voll, die Änderung wurde nicht gespeichert.',
+      quotaHint:
+        'Platz schaffen: E-Mail → Zwischenspeicher leeren oder Einstellungen → Allgemein → Daten → Speicher → Zwischenspeicher leeren.',
+      close: 'Schließen',
     },
     card: {
       title: (name: string) => `${name} hat ein Problem`,
@@ -144,9 +153,15 @@ export const tDiag = defineBundle(
           cancelled: 'Cancelled. Nothing was changed.',
           failed: 'Restoring failed.',
           unverified: 'The backup file failed its check. Nothing was changed. Choose another file.',
-          'read-failed':
-            'The copy could not be read, so nothing was changed. Close other Nemo tabs and try again.',
+          'storage-full':
+            'The device storage is full. Nothing was changed. Free up space and try again.',
         },
+        incompleteTitle: 'Continue without a complete copy?',
+        incompletePartial: (tables: string) =>
+          `The copy is saved, but these parts could not be read and are missing from it: ${tables}. If you continue, they are lost.`,
+        incompleteReadFailed:
+          'The database could not be read, so there is no copy. Restart Nemo first and try again. If you continue now, the previous data on this device is lost.',
+        incompleteConfirm: 'Continue anyway',
         reset: 'Start again with an empty database',
         resetHint: 'A copy of the defective state is saved first. Then Nemo starts without data.',
         resetTitle: 'Start again with an empty database',
@@ -172,11 +187,14 @@ export const tDiag = defineBundle(
         retry: 'Try again',
       },
       storage: {
-        versionChange: 'Nemo was updated in another tab. Reload this page.',
+        versionChange:
+          'Nemo was changed in another window or tab. Reload this page so nothing gets lost.',
         reload: 'Reload',
-        blocked: 'Nemo is waiting for a database update. Close other Nemo tabs.',
-        quota:
-          'Storage is full, the change was not saved. Free up space: clear the cache in Mail, clear the cache under Settings → Storage or remove an own map in Maps & places.',
+        blocked: 'Nemo is waiting for a database update. Close other Nemo windows or tabs.',
+        quota: 'Storage is full, the change was not saved.',
+        quotaHint:
+          'Free up space: Mail → Clear cache, or Settings → General → Data → Storage → Clear the cache.',
+        close: 'Close',
       },
       card: {
         title: (name: string) => `${name} ran into a problem`,

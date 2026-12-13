@@ -45,7 +45,7 @@ describe('recovery: restore a backup into a fresh database', () => {
     const broken = mk();
     await broken.table('todos_list').add({ id: 'old', name: 'Alt' });
     const p = platform('saved');
-    const out = await restoreIntoFreshDb(text, undefined, broken, p.fake);
+    const out = await restoreIntoFreshDb(text, undefined, { database: broken, platform: p.fake });
     expect(out).toMatchObject({ ok: true });
     expect(p.saveFile).toHaveBeenCalledOnce();
     expect(p.saveFile.mock.calls[0]![0].data).toContain('Alt');
@@ -57,7 +57,10 @@ describe('recovery: restore a backup into a fresh database', () => {
     const text = await backupText();
     const broken = mk();
     await broken.table('todos_list').add({ id: 'old', name: 'Alt' });
-    const out = await restoreIntoFreshDb(text, undefined, broken, platform('cancelled').fake);
+    const out = await restoreIntoFreshDb(text, undefined, {
+      database: broken,
+      platform: platform('cancelled').fake,
+    });
     expect(out).toEqual({ ok: false, reason: 'cancelled' });
     expect(await broken.table('todos_list').count()).toBe(1);
   });
@@ -74,7 +77,13 @@ describe('recovery: restore a backup into a fresh database', () => {
         throw new Error('no temp db');
       },
     };
-    expect(await restoreIntoFreshDb(text, undefined, broken, p.fake, verify)).toEqual({
+    expect(
+      await restoreIntoFreshDb(text, undefined, {
+        database: broken,
+        platform: p.fake,
+        verifyDeps: verify,
+      }),
+    ).toEqual({
       ok: false,
       reason: 'unverified',
     });
@@ -82,11 +91,63 @@ describe('recovery: restore a backup into a fresh database', () => {
     expect(await broken.table('todos_list').count()).toBe(1);
   });
 
+  it('tells a full disk during the check apart from a bad file', async () => {
+    const text = await backupText();
+    const broken = mk();
+    const verifyDeps = {
+      tableNames: ['todos_list'],
+      createTempDb: () => {
+        const tmp = mk();
+        (tmp as unknown as { transaction: () => never }).transaction = () => {
+          throw new DOMException('full', 'QuotaExceededError');
+        };
+        return tmp;
+      },
+    };
+    const p = platform('saved');
+    expect(
+      await restoreIntoFreshDb(text, undefined, { database: broken, platform: p.fake, verifyDeps }),
+    ).toEqual({ ok: false, reason: 'storage-full' });
+    expect(p.saveFile).not.toHaveBeenCalled();
+  });
+
+  it('read error: stops with "read-failed", goes on only when confirmed', async () => {
+    const text = await backupText();
+    const broken = mk();
+    await broken.table('todos_list').add({ id: 'old', name: 'Alt' });
+    const p = platform('saved');
+    const real = indexedDB.open.bind(indexedDB);
+    // Only the raw read of the broken database fails (the backup check opens its own database).
+    const open = vi.spyOn(indexedDB, 'open').mockImplementation((name, version) => {
+      if (name !== broken.name || version !== undefined) return real(name, version);
+      const req = {} as IDBOpenDBRequest & { error: DOMException };
+      queueMicrotask(() => {
+        Object.defineProperty(req, 'error', { value: new DOMException('broken', 'UnknownError') });
+        req.onerror?.(new Event('error'));
+      });
+      return req;
+    });
+    expect(
+      await restoreIntoFreshDb(text, undefined, { database: broken, platform: p.fake }),
+    ).toEqual({ ok: false, reason: 'read-failed', tables: [] });
+    open.mockRestore();
+    expect(await broken.table('todos_list').count()).toBe(1);
+    const out = await restoreIntoFreshDb(text, undefined, {
+      database: broken,
+      platform: p.fake,
+      withoutFullCopy: true,
+    });
+    expect(out).toMatchObject({ ok: true });
+    expect(p.saveFile).not.toHaveBeenCalled();
+  });
+
   it('rejects a file that is not a backup before anything happens', async () => {
     const broken = mk();
     await broken.table('todos_list').add({ id: 'old', name: 'Alt' });
     const p = platform('saved');
-    expect(await restoreIntoFreshDb('{"nope":1}', undefined, broken, p.fake)).toEqual({
+    expect(
+      await restoreIntoFreshDb('{"nope":1}', undefined, { database: broken, platform: p.fake }),
+    ).toEqual({
       ok: false,
       reason: 'unreadable',
     });
@@ -111,9 +172,9 @@ describe('keepBrokenCopy', () => {
     expect(await keepBrokenCopy({ ...dump, readFailed: true }, p.fake)).toBe('read-failed');
     expect(p.saveFile).not.toHaveBeenCalled();
   });
-  it('still saves a copy when only unreadable tables are left (it names them)', async () => {
+  it('saves a copy without the unreadable tables and says it is partial', async () => {
     const p = platform('saved');
-    expect(await keepBrokenCopy({ ...dump, unreadable: ['todos_task'] }, p.fake)).toBe('kept');
+    expect(await keepBrokenCopy({ ...dump, unreadable: ['todos_task'] }, p.fake)).toBe('partial');
     expect(p.saveFile).toHaveBeenCalledOnce();
   });
   it('reports a cancelled save', async () => {
