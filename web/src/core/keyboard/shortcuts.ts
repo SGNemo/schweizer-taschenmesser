@@ -226,6 +226,19 @@ export const IS_APPLE =
 /** Whether Alt+L (reading aid on/off) exists on this device. */
 export const readAidKeyActive = (apple = IS_APPLE): boolean => !apple;
 
+/** The reading-aid key in the form of `FIXED_SHORTCUTS` (`fixed.ts` takes it from here). */
+export const READ_AID_COMBO = 'Alt+L';
+
+/**
+ * Whether a row of key caps (`t.shortcuts.items[].keys`) is the reading-aid key: Alt or Option
+ * (any case, any catalog) plus L. Matched by meaning, not by one spelling of the caps.
+ */
+export function isReadAidKeys(keys: readonly string[]): boolean {
+  if (keys.length !== 2) return false;
+  const [mod, key] = keys.map((k) => k.trim().toLowerCase());
+  return (mod === 'alt' || mod === 'option' || mod === '⌥') && key === 'l';
+}
+
 type KeyLike = Pick<
   KeyboardEvent,
   'code' | 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'target' | 'defaultPrevented'
