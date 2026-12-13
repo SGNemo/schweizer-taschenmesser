@@ -58,6 +58,19 @@ describe('parseChangeFile', () => {
     expect(parseChangeFile(t('overview')).entries[0]?.area).toBe('home');
     expect(parseChangeFile(t('ui')).errors).toEqual([]);
   });
+  it('keeps every entry when a single --- separates them', () => {
+    const e = (de: string) => `type: fixed\narea: app\nde: ${de}.\nen: ${de}.`;
+    const text = `---\n${e('Eins')}\n---\n${e('Zwei')}\n---\n${e('Drei')}\n---\n`;
+    const { entries, errors } = parseChangeFile(text);
+    expect(errors).toEqual([]);
+    expect(entries.map((x) => x.de)).toEqual(['Eins.', 'Zwei.', 'Drei.']);
+    // A trailing entry without its closing --- is reported, not dropped.
+    expect(parseChangeFile(`---\n${e('Eins')}\n---\n${e('Zwei')}\n`).errors.join()).toMatch(
+      /#2: missing closing/,
+    );
+    // Free text between double-fenced entries still opens no entry.
+    expect(parseChangeFile(ok).entries).toHaveLength(2);
+  });
   it('round-trips through formatChangeFile', () => {
     const { entries } = parseChangeFile(ok);
     expect(parseChangeFile(formatChangeFile(entries)).entries).toEqual(entries);

@@ -10,8 +10,14 @@ en: Tapping a feed tile now opens the feed with its newest headlines as article 
 type: added
 area: feeds
 breaking: false
-de: Schlagzeilen werden nur beim Öffnen eines Feeds oder auf „Aktualisieren“ geladen, nie im Hintergrund, und nur bis zum nächsten Laden behalten. Im Browser braucht das deinen eigenen Sync-Server, Desktop und Android laden direkt.
-en: Headlines are fetched only when you open a feed or tap "Refresh", never in the background, and kept only until the next fetch. In the browser this needs your own sync server; desktop and Android fetch directly.
+de: Schlagzeilen werden nur beim Öffnen eines Feeds oder auf „Aktualisieren“ geladen, nie im Hintergrund, und nur bis zum nächsten Laden behalten.
+en: Headlines are fetched only when you open a feed or tap "Refresh", never in the background, and kept only until the next fetch.
+---
+type: added
+area: feeds
+breaking: false
+de: Im Browser braucht das Laden der Schlagzeilen deinen eigenen Sync-Server; Desktop und Android laden direkt.
+en: In the browser, fetching headlines needs your own sync server; desktop and Android fetch directly.
 ---
 type: added
 area: feeds

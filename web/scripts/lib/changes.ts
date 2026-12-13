@@ -93,19 +93,38 @@ const unquote = (v: string): string => {
   return s.length >= 2 && /^(["']).*\1$/.test(s) ? s.slice(1, -1) : s;
 };
 
-/** Splits a file into `---` fenced blocks; text outside the blocks is ignored (free comments). */
+/** True for a `key: value` line with a known key, i.e. entry content rather than free text. */
+const isKeyLine = (line: string): boolean => {
+  const m = /^([a-z]+):/.exec(line);
+  return !!m && KEYS.has(m[1]!);
+};
+
+/**
+ * Splits a file into `---` fenced blocks. Text between blocks is free comment and
+ * ignored, unless it holds a known `key:` line: then a single `---` separated two
+ * entries (YAML multi-document style) and that text is an entry of its own.
+ */
 function blocks(text: string): string[][] {
   const out: string[][] = [];
   let cur: string[] | undefined;
+  let between: string[] = [];
   for (const line of text.split(/\r?\n/)) {
-    if (line.trim() === '---') {
-      if (cur) {
-        out.push(cur);
-        cur = undefined;
-      } else cur = [];
-    } else cur?.push(line);
+    if (line.trim() !== '---') {
+      (cur ?? between).push(line);
+    } else if (cur) {
+      out.push(cur);
+      cur = undefined;
+      between = [];
+    } else if (between.some(isKeyLine)) {
+      out.push(between);
+      between = [];
+    } else {
+      cur = [];
+      between = [];
+    }
   }
   if (cur) out.push([...cur, '\u0000unterminated']);
+  else if (out.length > 0 && between.some(isKeyLine)) out.push([...between, '\u0000unterminated']);
   return out;
 }
 
