@@ -3,6 +3,7 @@
 | File | What |
 |---|---|
 | [backup-sync.md](backup-sync.md) | encrypted backups, backup check, restore flow, automatic backups (also referenced from `server/src/backup.ts`) |
+| [data-versions.md](data-versions.md) | data from sync/restore: module versions in backup and sync metadata, migrate on arrival, per-field checks, newer-backup warning, removed tables by name (plan) |
 | [quick-capture.md](quick-capture.md) | Schnellerfassung: create entries in seconds with a local parser (German text) |
 | [voice.md](voice.md) | push-to-talk voice input: platform check, key, privacy, code |
 | [repeat-reminders.md](repeat-reminders.md) | Ruhig wiederholen: unanswered reminders come back until Erledigt/Später, with calm limits |
