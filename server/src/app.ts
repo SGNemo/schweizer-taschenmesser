@@ -34,7 +34,14 @@ declare module 'fastify' {
 
 /** Protocol level of this server. 2 adds devices, `/v1/info`, `/v1/status` and Argon2id vaults. */
 export const PROTOCOL_VERSION = 2;
-export const FEATURES = ['devices', 'stats', 'vault-v2', 'device-restore', 'enc-v2'] as const;
+export const FEATURES = [
+  'devices',
+  'stats',
+  'vault-v2',
+  'device-restore',
+  'enc-v2',
+  'reset-vault',
+] as const;
 
 /**
  * The served PWA's Content-Security-Policy: the desktop shell's (`web/src-tauri/tauri.conf.json`)
@@ -124,6 +131,32 @@ const hlcWall = (hlc: string): number => Number(hlc.slice(0, 13));
 /** Client-side ciphertext markers (`web/src/core/sync/crypto.ts`; v2 also binds the HLC); the server never reads further. */
 const ENC_PREFIX = 'enc:v1:';
 const ENC_V2_PREFIX = 'enc:v2:';
+
+/** A vault as `PUT /v1/vault` and `POST /v1/reset` (feature `reset-vault`) take it. */
+const VAULT_SCHEMA = {
+  type: 'object',
+  required: ['salt', 'check'],
+  additionalProperties: false,
+  properties: {
+    salt: { type: 'string', minLength: 8, maxLength: 256 },
+    check: { type: 'string', minLength: 8, maxLength: 1024 },
+    v: { enum: [2, 3] },
+    kdf: {
+      type: 'object',
+      required: ['alg', 'm', 't', 'p'],
+      additionalProperties: false,
+      properties: {
+        alg: { const: 'argon2id' },
+        m: { type: 'integer', minimum: 8, maximum: 1_048_576 },
+        t: { type: 'integer', minimum: 1, maximum: 32 },
+        p: { type: 'integer', minimum: 1, maximum: 16 },
+      },
+    },
+  },
+} as const;
+
+/** A v2/v3 vault needs its KDF parameters and the other way round. */
+const vaultShapeOk = (v: Vault): boolean => (v.v !== undefined) === Boolean(v.kdf);
 const isEncrypted = (value: unknown): boolean =>
   typeof value === 'string' && (value.startsWith(ENC_PREFIX) || value.startsWith(ENC_V2_PREFIX));
 const isEncryptedV2 = (value: unknown): boolean =>
@@ -232,35 +265,12 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     '/v1/vault',
     {
       schema: {
-        body: {
-          type: 'object',
-          required: ['salt', 'check'],
-          additionalProperties: false,
-          properties: {
-            salt: { type: 'string', minLength: 8, maxLength: 256 },
-            check: { type: 'string', minLength: 8, maxLength: 1024 },
-            v: { enum: [2, 3] },
-            kdf: {
-              type: 'object',
-              required: ['alg', 'm', 't', 'p'],
-              additionalProperties: false,
-              properties: {
-                alg: { const: 'argon2id' },
-                m: { type: 'integer', minimum: 8, maximum: 1_048_576 },
-                t: { type: 'integer', minimum: 1, maximum: 32 },
-                p: { type: 'integer', minimum: 1, maximum: 16 },
-              },
-            },
-          },
-        },
+        body: VAULT_SCHEMA,
       },
     },
     async (req, reply) => {
       const body = req.body as Vault;
-      // A v2/v3 vault needs its KDF parameters and the other way round.
-      if ((body.v !== undefined) !== Boolean(body.kdf)) {
-        return reply.code(400).send({ error: 'bad-vault' });
-      }
+      if (!vaultShapeOk(body)) return reply.code(400).send({ error: 'bad-vault' });
       // Encryption starts on an empty server only. The client asks first, but a push can land
       // between its question and this request; plain data beside a vault must not come to exist.
       if (!store.vault() && store.pull(0, 1).ops.length > 0) {
@@ -339,14 +349,19 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
           type: 'object',
           required: ['confirm'],
           additionalProperties: false,
-          properties: { confirm: { const: 'RESET' } },
+          properties: { confirm: { const: 'RESET' }, vault: VAULT_SCHEMA },
         },
       },
     },
     async (req, reply) => {
       // Wiping the data set is an admin action; a device token (possibly stolen) must not do it.
       if (req.auth?.role !== 'admin') return reply.code(403).send({ error: 'forbidden' });
-      return { epoch: store.reset() };
+      // With a vault (feature `reset-vault`) the new data set starts encrypted at once: nothing can
+      // be pushed between the wipe and the vault ("Verschlüsselung erneuern" re-creates the same
+      // vault as `v: 3`, so no `enc:v1:` op ever lands on it).
+      const { vault } = req.body as { vault?: Vault };
+      if (vault && !vaultShapeOk(vault)) return reply.code(400).send({ error: 'bad-vault' });
+      return { epoch: store.reset(vault) };
     },
   );
 

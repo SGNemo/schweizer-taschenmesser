@@ -20,7 +20,7 @@ import type {
   LanHubService,
   LanPairing,
 } from '@/core/platform/types';
-import { makeVaultCheck, verifyVaultCheck } from './crypto';
+import { makeVaultCheck, verifyVaultCheck, type EncFormat } from './crypto';
 import { purgeConflicts } from './conflicts';
 import { runSync } from './engine';
 import { useSyncStatus } from './status';
@@ -34,6 +34,7 @@ import {
 } from './types';
 import {
   ENC_V2_FEATURE,
+  RESET_VAULT_FEATURE,
   deriveVaultKey,
   newVaultParams,
   toVaultInfo,
@@ -69,11 +70,20 @@ export interface ServerSyncConfig {
 }
 
 /**
+ * Op format of a home-network connection, for its data key version only: 2 from a data-key renewal
+ * (`renewLanHubKey`) or once a pull of this key version decrypted a v2 op. A new key version (renewal,
+ * new pairing) starts without it.
+ */
+interface LanFormat {
+  encFormat?: 2;
+}
+
+/**
  * This PC is the home-network hub (`src-tauri/crates/lan-sync`) and syncs with it in process. The
  * data key comes from the hub (OS keystore) on every start; here it is only the non-extractable
  * `CryptoKey` imported from it, plus its version, which every request carries.
  */
-export interface LanHubSyncConfig {
+export interface LanHubSyncConfig extends LanFormat {
   kind: 'lanHub';
   key: CryptoKey;
   keyVersion: number;
@@ -84,7 +94,7 @@ export interface LanHubSyncConfig {
  * keystore on the Rust side (`lan_client.rs`); here only the data key (non-extractable) and its
  * version, received once when the pairing was confirmed on the PC.
  */
-export interface LanClientSyncConfig {
+export interface LanClientSyncConfig extends LanFormat {
   kind: 'lanClient';
   key: CryptoKey;
   keyVersion: number;
@@ -97,7 +107,8 @@ export interface RemoteServer extends SyncAdapter {
   health(): Promise<void>;
   getVault(): Promise<{ epoch: string; vault: VaultInfo | null }>;
   putVault(vault: VaultInfo): Promise<boolean>;
-  reset(): Promise<void>;
+  /** With `vault` (feature `reset-vault`): the new data set starts with it, in one step. */
+  reset(vault?: VaultInfo): Promise<void>;
   /* Protocol 2 (optional: a server or test double without them behaves like a legacy server). */
   info?(): Promise<ServerInfo | undefined>;
   registerDevice?(device: {
@@ -369,18 +380,30 @@ async function adapterFor(
 }
 
 /**
- * Notes on the stored record that the server connection is of op format 2 (`encFormat`). Writes the
- * record as stored (its token field untouched, see S5) and only while it is still the round's
- * connection (keys are compared by presence: every read of the record clones its CryptoKey).
- * Home-network connections get the format with a data-key renewal (package A2), not here.
+ * Whether the stored record is still the connection a round used: keys are compared by presence or
+ * version (every read of the record clones its CryptoKey).
+ */
+function sameConnection(stored: SyncConfig, used: SyncConfig): boolean {
+  if (stored.kind === 'selfHosted' && used.kind === 'selfHosted')
+    return (
+      stored.url === used.url && stored.deviceId === used.deviceId && !stored.key === !used.key
+    );
+  if (stored.kind === 'lanHub' && used.kind === 'lanHub')
+    return stored.keyVersion === used.keyVersion;
+  if (stored.kind === 'lanClient' && used.kind === 'lanClient')
+    return stored.hub === used.hub && stored.keyVersion === used.keyVersion;
+  return false;
+}
+
+/**
+ * Notes on the stored record that the connection is of op format 2 (`encFormat`). Writes the record
+ * as stored (its token field untouched, see S5) and only while it is still the round's connection;
+ * a home-network connection only for the data key version the round used.
  */
 function markFormat2(database: TaschenmesserDB, used: SyncConfig): Promise<void> {
   return withTokenLock(async () => {
     const stored = await readRecord(database);
-    if (stored?.kind !== 'selfHosted' || used.kind !== 'selfHosted') return;
-    const same =
-      stored.url === used.url && stored.deviceId === used.deviceId && !stored.key === !used.key;
-    if (!same || stored.encFormat === 2) return;
+    if (!stored || !sameConnection(stored, used) || stored.encFormat === 2) return;
     await database.table('_secrets').put({ key: CONFIG_KEY, value: { ...stored, encFormat: 2 } });
   });
 }
@@ -399,15 +422,20 @@ async function importDataKey(dataKey: LanHubDataKey): Promise<CryptoKey> {
   }
 }
 
-/** Stores the hub PC's own connection with its current data key. */
+/**
+ * Stores the hub PC's own connection with its current data key; `format` 2 only for a key this PC
+ * just renewed (its store is empty, so it starts in v2 at once).
+ */
 async function adoptLanHubKey(
   deps: SyncServiceDeps,
   dataKey: LanHubDataKey,
+  format: EncFormat = 1,
 ): Promise<LanHubSyncConfig> {
   const config: LanHubSyncConfig = {
     kind: 'lanHub',
     key: await importDataKey(dataKey),
     keyVersion: dataKey.version,
+    ...(format === 2 ? { encFormat: 2 as const } : {}),
   };
   await saveSyncConfig(deps.database, config);
   return config;
@@ -452,12 +480,8 @@ export function syncNow(deps: SyncServiceDeps = defaultDeps()): Promise<void> {
         storage: deps.storage,
         adapter: used.adapter,
         key: used.key,
-        ...(used.config.kind === 'selfHosted'
-          ? {
-              format: used.config.encFormat ?? 1,
-              onFormat2: () => markFormat2(deps.database, used.config),
-            }
-          : {}),
+        format: used.config.encFormat ?? 1,
+        onFormat2: () => markFormat2(deps.database, used.config),
       });
       // Older devices keep writing the retired tables: copy what the pull brought into the new ones.
       if (result.applied > 0) await runAppMigrations(deps.database);
@@ -887,7 +911,9 @@ export async function disableLanHub(deps: SyncServiceDeps = defaultDeps()): Prom
 
 /**
  * "Schlüssel erneuern": the hub empties its store under a new key version; this PC imports the new
- * key and uploads everything again. Paired devices pair again (they never get the new key otherwise).
+ * key and uploads everything again, as `enc:v2:` (values bound to their stamps, op format 2). Paired
+ * devices pair again (they never get the new key otherwise) and switch to format 2 on their first
+ * pull, when they decrypt this PC's v2 ops.
  */
 export async function renewLanHubKey(deps: SyncServiceDeps = defaultDeps()): Promise<boolean> {
   const hub = deps.lanHub?.();
@@ -896,7 +922,7 @@ export async function renewLanHubKey(deps: SyncServiceDeps = defaultDeps()): Pro
     const config = await loadSyncConfig(deps.database);
     if (config?.kind !== 'lanHub') return false;
     try {
-      await adoptLanHubKey(deps, await hub.rotate());
+      await adoptLanHubKey(deps, await hub.rotate(), 2);
     } catch {
       return false;
     }
@@ -1126,4 +1152,87 @@ export async function resetServer(
     return mapError(e);
   }
   return undefined;
+}
+
+/* ------------------------------ renewing the encryption ------------------------------ */
+
+/** The server can hold a `v: 3` vault and start a data set with it in one step. */
+const canRenew = (server: ServerInfo | undefined): boolean =>
+  Boolean(
+    server?.features.includes(ENC_V2_FEATURE) && server.features.includes(RESET_VAULT_FEATURE),
+  );
+
+/**
+ * Whether "Verschlüsselung erneuern" applies: an encrypted server connection still in op format 1,
+ * on a server that knows `enc-v2` and `reset-vault` and still holds a `v: 2` vault. Any failure: no.
+ */
+export async function encryptionRenewable(deps: SyncServiceDeps = defaultDeps()): Promise<boolean> {
+  const c = await connectedRemote(deps);
+  if (!c?.config.key || c.config.encFormat === 2) return false;
+  try {
+    if (!canRenew(await c.remote.info?.())) return false;
+    return (await c.remote.getVault()).vault?.v === 2;
+  } catch {
+    return false;
+  }
+}
+
+export type RenewEncryptionResult =
+  | 'ok'
+  /** Not the shared server token (a device token may not wipe the server). */
+  | 'wrong-token'
+  | 'unsupported'
+  /** The round before the wipe failed: nothing was changed. */
+  | 'sync-failed'
+  /** This device's key does not open the server's vault: nothing was changed. */
+  | 'wrong-key'
+  | 'failed';
+
+/**
+ * "Verschlüsselung erneuern" (enc:v2, package A2): moves a `v: 2` vault (format 1) to `v: 3` (values
+ * bound to their stamps). Syncs once first, so this device holds everything the server has; then
+ * wipes the server and re-creates the SAME vault (salt, KDF parameters, check) as `v: 3` in one
+ * request (`reset-vault`: no push lands in between, so no `enc:v1:` op ever sits on the `v: 3` vault),
+ * latches format 2 and uploads everything again as `enc:v2:`. The key stays the same, so the other
+ * devices keep their connection: the new epoch makes them upload their data again, and their first
+ * push (refused as v1) or pull (a v2 op) moves them to format 2. Older app versions stop with a server
+ * error until they are updated. Only the shared token may wipe the server; it is used once, not kept.
+ */
+export async function renewEncryption(
+  sharedToken: string,
+  deps: SyncServiceDeps = defaultDeps(),
+): Promise<RenewEncryptionResult> {
+  await syncNow(deps);
+  if (useSyncStatus.getState().phase === 'error') return 'sync-failed';
+  const result = await exclusive(async (): Promise<RenewEncryptionResult> => {
+    const config = await loadServerConfig(deps.database);
+    if (!config?.key) return 'failed';
+    if (config.encFormat === 2) return 'ok';
+    const admin = deps.remote(config.url, sharedToken.trim());
+    try {
+      const server = await admin.info?.();
+      if (!canRenew(server)) return 'unsupported';
+      if (server?.role !== 'admin') return 'wrong-token';
+      const { vault } = await admin.getVault();
+      const kdf = vault && vaultParams(vault);
+      if (!vault || !kdf) return 'failed';
+      // The stored key must be this vault's: the same vault again keeps every device's key valid.
+      if (!(await verifyVaultCheck(config.key, vault.check))) return 'wrong-key';
+      // Another device renewed already: only this device's latch and upload are left.
+      if (vault.v !== 3) await admin.reset(toVaultInfo(kdf, vault.check, 2));
+    } catch (e) {
+      const code = e instanceof SyncError ? e.code : undefined;
+      return code === 'unauthorized' || code === 'revoked' ? 'wrong-token' : 'failed';
+    }
+    await saveSyncConfig(deps.database, { ...config, encFormat: 2 });
+    // A new data set: cursor 0 and a full upload, now as `enc:v2:`.
+    await deps.storage.setEpoch(undefined);
+    await deps.storage.setCursor(0);
+    return 'ok';
+  });
+  if (result === 'ok') {
+    useSyncStatus.getState().set({ failures: 0, retryAt: undefined, errorAt: undefined });
+    await syncNow(deps);
+  }
+  return result;
 }

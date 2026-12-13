@@ -67,9 +67,9 @@ export class MemoryServer {
     return `${op.collection}\u0000${op.id}\u0000${op.field}`;
   }
 
-  reset(): void {
+  reset(vault: VaultInfo | null = null): void {
     this.fields.clear();
-    this.vault = null;
+    this.vault = vault;
     this.seq = 0;
     this.epoch = `epoch-${Number(this.epoch.split('-')[1]) + 1}`;
   }
@@ -110,9 +110,9 @@ export class MemoryServer {
         this.vault = vault;
         return true;
       },
-      reset: async () => {
+      reset: async (vault?: VaultInfo) => {
         if (guard() !== 'admin') throw new SyncError('unauthorized');
-        this.reset();
+        this.reset(vault ?? null);
       },
       ...(devices
         ? {
@@ -120,7 +120,14 @@ export class MemoryServer {
               const who = guard();
               return {
                 protocol: 2,
-                features: ['devices', 'stats', 'vault-v2', 'device-restore', 'enc-v2'],
+                features: [
+                  'devices',
+                  'stats',
+                  'vault-v2',
+                  'device-restore',
+                  'enc-v2',
+                  'reset-vault',
+                ],
                 role: who === 'admin' ? ('admin' as const) : ('device' as const),
                 deviceId: who === 'admin' ? null : who,
               };

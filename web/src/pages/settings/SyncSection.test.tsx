@@ -24,6 +24,7 @@ vi.mock('@/core/sync/service', () => ({
 }));
 vi.mock('./SyncConflicts', () => ({ SyncConflicts: () => null }));
 vi.mock('./SyncDevices', () => ({ SyncDevices: () => null }));
+vi.mock('./SyncRenewEncryption', () => ({ SyncRenewEncryption: () => null }));
 
 import { useSyncStatus } from '@/core/sync/status';
 import { ENCRYPT_BY_DEFAULT, SyncSection, firstPath } from './SyncSection';

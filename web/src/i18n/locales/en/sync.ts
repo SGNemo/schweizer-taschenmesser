@@ -93,6 +93,27 @@ export const sync: Strings['sync'] & SyncStrings = {
   deviceId: (id: string) => `Device ID: ${id}`,
   rotateToken: 'Renew this device’s token',
   rotated: 'Token renewed.',
+  renewTitle: 'Renew encryption',
+  renewIntro:
+    'Your server supports stronger encryption: each value is also bound to the time it was changed, so the server can’t slip in old values. Your passphrase stays the same.',
+  renew: 'Renew encryption',
+  renewDialogTitle: 'Renew encryption?',
+  renewDialogText:
+    'The app syncs once, then empties the server and uploads everything again, newly encrypted. Your other devices stay connected and upload their data again on their own.',
+  renewDialogVersions:
+    'All devices need the current app version for this. Older versions report a server error until they are updated.',
+  renewToken: 'Server token',
+  renewTokenHint: 'Only the server token may empty the server. It isn’t stored.',
+  renewConfirm: 'Renew',
+  renewDone: 'Encryption renewed.',
+  renewFailed: {
+    'wrong-token': 'That isn’t the server token. Only the server token can empty the server.',
+    unsupported: 'This server can’t do this yet. Update the server.',
+    'sync-failed': 'Syncing first didn’t work. Nothing was changed – please try again later.',
+    'wrong-key':
+      'This device’s key doesn’t match the server. Nothing was changed – connect this device again.',
+    failed: 'That didn’t work. Nothing was changed.',
+  } as Record<string, string>,
   conflictsTitle: 'Conflicts',
   conflictsIntro:
     'If two devices changed the same field at the same time, the newer change wins. The overwritten value is shown here and can be restored.',
@@ -130,7 +151,7 @@ export const sync: Strings['sync'] & SyncStrings = {
     clock: 'This device’s clock is more than an hour fast. Please check the date and time.',
     refused:
       'This device’s changes aren’t being accepted. Update Nemo on all devices, and your own sync server if you use one.',
-    decrypt: 'Decryption failed – is the passphrase right?',
+    decrypt: 'Decryption failed – is the passphrase right? If it is, connect this device again.',
     'no-key':
       'The data on the server is encrypted. Please disconnect and connect again with the passphrase.',
     unsupported: 'Not supported.',

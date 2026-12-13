@@ -38,5 +38,8 @@ export const vaultFormat = (vault: VaultInfo): EncFormat => (vault.v === 3 ? 2 :
 /** Server feature: it accepts `enc:v2:` values and vaults of `v: 3`. */
 export const ENC_V2_FEATURE = 'enc-v2';
 
+/** Server feature: `POST /v1/reset` may carry the vault the new data set starts with (one step). */
+export const RESET_VAULT_FEATURE = 'reset-vault';
+
 export const deriveVaultKey = (passphrase: string, params: KdfParams): Promise<CryptoKey> =>
   deriveKey(passphrase, params);

@@ -91,6 +91,28 @@ export const deSync = {
   deviceId: (id: string) => `Geräte-ID: ${id}`,
   rotateToken: 'Token dieses Geräts erneuern',
   rotated: 'Token erneuert.',
+  renewTitle: 'Verschlüsselung erneuern',
+  renewIntro:
+    'Dein Server kann eine stärkere Verschlüsselung: Jeder Wert wird zusätzlich an seine Änderungszeit gebunden, so kann der Server keine alten Werte unterschieben. Dein Passwortsatz bleibt gleich.',
+  renew: 'Verschlüsselung erneuern',
+  renewDialogTitle: 'Verschlüsselung erneuern?',
+  renewDialogText:
+    'Die App gleicht einmal ab, leert dann den Server und lädt alles neu verschlüsselt hoch. Die anderen Geräte bleiben verbunden und laden ihre Daten danach von selbst neu hoch.',
+  renewDialogVersions:
+    'Alle Geräte brauchen dafür die aktuelle App-Version. Ältere Versionen melden einen Serverfehler, bis sie aktualisiert sind.',
+  renewToken: 'Server-Token',
+  renewTokenHint: 'Nur das Server-Token darf den Server leeren. Es wird nicht gespeichert.',
+  renewConfirm: 'Erneuern',
+  renewDone: 'Verschlüsselung erneuert.',
+  renewFailed: {
+    'wrong-token': 'Das ist nicht das Server-Token. Nur das Server-Token kann den Server leeren.',
+    unsupported: 'Dieser Server kann das noch nicht. Aktualisiere den Server.',
+    'sync-failed':
+      'Der Abgleich vorher hat nicht geklappt. Es wurde nichts geändert – versuch es später noch einmal.',
+    'wrong-key':
+      'Der Schlüssel dieses Geräts passt nicht zum Server. Es wurde nichts geändert – verbinde dieses Gerät neu.',
+    failed: 'Das hat nicht geklappt. Es wurde nichts geändert.',
+  } as Record<string, string>,
   conflictsTitle: 'Konflikte',
   conflictsIntro:
     'Wenn zwei Geräte dasselbe Feld gleichzeitig geändert haben, gewinnt die neuere Änderung. Der überschriebene Wert steht hier und lässt sich wiederherstellen.',
@@ -128,7 +150,8 @@ export const deSync = {
     clock: 'Die Uhr dieses Geräts geht mehr als eine Stunde vor. Bitte Datum und Uhrzeit prüfen.',
     refused:
       'Die Änderungen dieses Geräts werden nicht angenommen. Bring Nemo auf allen Geräten und einen eigenen Sync-Server auf den neuesten Stand.',
-    decrypt: 'Entschlüsselung fehlgeschlagen – stimmt der Passwortsatz?',
+    decrypt:
+      'Entschlüsselung fehlgeschlagen – stimmt der Passwortsatz? Wenn ja, verbinde dieses Gerät neu.',
     'no-key':
       'Die Daten auf dem Server sind verschlüsselt. Bitte trennen und neu mit dem Passwortsatz verbinden.',
     unsupported: 'Nicht unterstützt.',

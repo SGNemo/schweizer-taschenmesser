@@ -30,6 +30,7 @@ import {
 import parts from './ConnectParts.module.css';
 import { SyncConflicts } from './SyncConflicts';
 import { SyncDevices } from './SyncDevices';
+import { SyncRenewEncryption } from './SyncRenewEncryption';
 import { FoldedGroup } from './FoldedGroup';
 import { tLanSync } from '@/strings.lanSync';
 import styles from './settings.module.css';
@@ -269,6 +270,7 @@ export function SyncSection() {
             <p className={styles.muted}>{tSync.signOutHint}</p>
           </Step>
           <SyncDevices />
+          <SyncRenewEncryption />
           <SyncConflicts />
         </>
       ) : (
