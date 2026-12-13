@@ -24,7 +24,9 @@ export async function cacheFirst(
   fetcher: typeof fetch = fetch,
 ): Promise<Response> {
   const cache = await storage.open(LAZY_CACHE);
-  const hit = await cache.match(request);
+  // Hosts often answer with `Vary: Origin`; a module import and a modulepreload differ in that header, so a strict
+  // match misses a file that is kept and the tool says it loads once online. Hashed same-origin files never vary.
+  const hit = await cache.match(request, { ignoreVary: true });
   if (hit) return hit;
   const response = await fetcher(request);
   if (response.ok && response.type === 'basic') {
