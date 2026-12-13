@@ -29,15 +29,10 @@ pub struct BridgeRequest {
     body: String,
 }
 
-/// Current user's name, used to keep the channel per user.
-pub fn user_name() -> String {
-    std::env::var("USERNAME")
-        .or_else(|_| std::env::var("USER"))
-        .unwrap_or_else(|_| "user".into())
-}
-
-pub fn endpoint() -> Endpoint {
-    Endpoint::for_user(&user_name())
+/// The current user's channel: a pipe named after the user's SID on Windows; elsewhere a socket
+/// under `XDG_RUNTIME_DIR` (an error without it, so the bridge does not start).
+pub fn endpoint() -> std::io::Result<Endpoint> {
+    Endpoint::current()
 }
 
 #[tauri::command(async)]
@@ -49,7 +44,8 @@ pub fn vault_bridge_start(
     if let Some(mut old) = slot.take() {
         old.stop();
     }
-    let server = Server::start(endpoint(), move |forwarded| {
+    let endpoint = endpoint().map_err(|_| "failed")?;
+    let server = Server::start(endpoint, move |forwarded| {
         on_request
             .send(BridgeRequest {
                 id: forwarded.id,
