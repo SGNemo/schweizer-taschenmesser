@@ -156,7 +156,8 @@ test.describe('planner rethink, counter-scenarios (CONCEPT §7)', { tag: '@deskt
     await prepare(page, pile);
     await ready(page, '/planner');
     // Nothing was spread unasked.
-    await expect(page.locator('main li').first()).toBeVisible(); // booted, the plan has run once
+    // booted, the plan's rows are there (folded under „Noch ohne Tag“)
+    await expect(page.locator('main [data-row-key]').first()).toBeAttached();
     expect(await settled(() => rowDays(page), { times: 2, interval: 300 })).toEqual({});
     const taps = new Taps(page);
     await toWeek(page, taps);
