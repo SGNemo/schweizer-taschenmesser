@@ -15,7 +15,10 @@ const INCLUDE = ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'];
 //             once per worker; vitest.shared.setup.ts empties the database before each file
 //   isolated  no DOM, but module mocks or swapped language catalogs (ISOLATE): a module registry of its own
 //   jsdom     files marked `// @vitest-environment jsdom`: isolated, as before
-const files = globSync(INCLUDE, { cwd: fileURLToPath(new URL('.', import.meta.url)) });
+// Forward slashes: on Windows a backslash in `include`/`exclude` would read as a glob escape.
+const files = globSync(INCLUDE, { cwd: fileURLToPath(new URL('.', import.meta.url)) }).map((f) =>
+  f.replaceAll('\\', '/'),
+);
 const read = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
 // Module mocks, and swapping the process-wide language catalogs or loader, would leak into the next file.
 const ISOLATE = /vi\.(mock|doMock|resetModules|unmock|doUnmock)\(|provideCatalog\(|setLangLoader\(/;

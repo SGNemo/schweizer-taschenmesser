@@ -13,7 +13,7 @@ export function createTestDb(): TaschenmesserDB {
 /**
  * Empties every table of the app database and deletes the databases `createTestDb()` made.
  * The `node` test project (vitest.config.ts) calls it before every test file, so a file never
- * sees rows another file left behind; a file may also call it in its own `beforeEach`.
+ * sees rows another file left behind. It deletes every `createTestDb()` database made so far.
  */
 export async function resetDb(): Promise<void> {
   const stale = [...created];
