@@ -11,7 +11,7 @@ import { tDiag } from '@/strings.diagnostics';
 import { Button, Card, DoubleConfirmDialog, FileField, Logo, TextField } from '@/ui';
 import styles from './RecoveryScreen.module.css';
 
-/** `finance_entry` → the module's name ("Finanzen"); a table of no module → one plain label. */
+/** `finance_entry` → the module's name ("Finanzen"); a table of no module → "Weitere Daten". */
 const areaName = (table: string, core: string): string =>
   allManifests.find((m) => table.startsWith(`${m.id}_`))?.name ?? core;
 

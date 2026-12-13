@@ -61,7 +61,7 @@ export const tDiag = defineBundle(
       incompleteReadFailed:
         'Die Datenbank ließ sich nicht lesen, darum gibt es keine Kopie. Starte Nemo zuerst neu und versuche es erneut. Wenn du jetzt weitermachst, sind die bisherigen Daten auf diesem Gerät verloren.',
       incompleteConfirm: 'Trotzdem weitermachen',
-      coreData: 'Einstellungen und Abgleich',
+      coreData: 'Weitere Daten',
       resetFailed:
         'Der Neustart mit leerer Datenbank ist fehlgeschlagen. Starte Nemo neu und versuche es erneut.',
       reset: 'Mit leerer Datenbank neu starten',
@@ -167,7 +167,7 @@ export const tDiag = defineBundle(
         incompleteReadFailed:
           'The database could not be read, so there is no copy. Restart Nemo first and try again. If you continue now, the previous data on this device is lost.',
         incompleteConfirm: 'Continue anyway',
-        coreData: 'Settings and sync',
+        coreData: 'Other data',
         resetFailed: 'Starting over with an empty database failed. Restart Nemo and try again.',
         reset: 'Start again with an empty database',
         resetHint: 'A copy of the defective state is saved first. Then Nemo starts without data.',

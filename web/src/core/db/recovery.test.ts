@@ -177,6 +177,13 @@ describe('keepBrokenCopy', () => {
     expect(await keepBrokenCopy({ ...dump, unreadable: ['todos_task'] }, p.fake)).toBe('partial');
     expect(p.saveFile).toHaveBeenCalledOnce();
   });
+  it('names each copy by date and time, so a second copy never replaces the first', async () => {
+    const p = platform('cancelled', 'desktop');
+    await keepBrokenCopy({ ...dump, rows: 1 }, p.fake);
+    expect(p.files.write.mock.calls[0]![0]).toMatch(
+      /^backups\/nemo-defekte-datenbank-\d{8}-\d{6}\.json$/,
+    );
+  });
   it('reports a cancelled save', async () => {
     expect(await keepBrokenCopy({ ...dump, rows: 1 }, platform('cancelled').fake)).toBe(
       'cancelled',

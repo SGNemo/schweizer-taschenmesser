@@ -3,7 +3,8 @@ import { restoreBackup } from '@/core/backup/restore';
 import { defaultVerifyDeps, verifyBackup, type VerifyDeps } from '@/core/backup/verify';
 import { isQuotaError } from './storageAlerts';
 import { getPlatform } from '@/core/platform';
-import { toDateString } from '@/core/time/now';
+import { stampOf } from '@/core/backup/safety';
+import { now } from '@/core/time/now';
 import { dumpDb, replaceWithEmptyDb, type DumpResult } from './health';
 import { db as defaultDb, type TaschenmesserDB } from './db';
 
@@ -27,7 +28,8 @@ export async function keepBrokenCopy(
   if (dump.readFailed) return 'read-failed';
   if (dump.rows === 0 && dump.unreadable.length === 0) return 'kept';
   const done = (): CopyOutcome => (dump.unreadable.length > 0 ? 'partial' : 'kept');
-  const fileName = `nemo-defekte-datenbank-${toDateString(new Date())}.json`;
+  // Date and time: a second copy (a retry after a failed step) never overwrites the first one.
+  const fileName = `nemo-defekte-datenbank-${stampOf(new Date(now()))}.json`;
   if (platform.kind !== 'web') {
     try {
       await platform.files.write(`backups/${fileName}`, dump.text);
