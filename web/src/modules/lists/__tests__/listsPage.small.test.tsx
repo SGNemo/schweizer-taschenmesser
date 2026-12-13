@@ -3,7 +3,7 @@
  * QA 8 F3 and X5 on the lists page: a long list name is cut in its tab with „…“ while the page title keeps it whole
  * and the name field has a `maxLength`; after ticking, „In Vorräte übernehmen“ stands beside „Gekauftes entfernen“.
  */
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -97,6 +97,33 @@ describe('after shopping (X5)', () => {
     try {
       await userEvent.click(take);
       await waitFor(async () => expect(await itemRepo.active().count()).toBe(0));
+    } finally {
+      off();
+    }
+  });
+
+  it('a second tap while it runs hands nothing over twice', async () => {
+    await shop(true);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((r) => (release = r));
+    const seen: string[] = [];
+    const off = bus.on('pantry.restock', async (req) => {
+      seen.push(req.name);
+      await gate;
+      req.ack();
+    });
+    try {
+      draw('/lists?list=s');
+      const take = await screen.findByTestId('lists-to-pantry');
+      act(() => {
+        take.click();
+        take.click();
+      });
+      await waitFor(() => expect(seen).toEqual(['Milch']));
+      expect(take).toBeDisabled();
+      await act(async () => release());
+      await waitFor(async () => expect(await itemRepo.active().count()).toBe(0));
+      expect(seen).toEqual(['Milch']);
     } finally {
       off();
     }
