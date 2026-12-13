@@ -102,7 +102,7 @@ Nemo is built with ADHD in mind. It helps with starting and staying on track; it
 
 ### Connections and import, optional
 
-- **Google** (Windows app, with your own client ID): calendar and Mail (in progress), read-only unless you allow more. **Spotify** (in progress; Windows app and browser, not Android): what is playing and your playlists; Nemo plays nothing itself. **Calendar subscriptions:** any iCalendar link, no login.
+- **Google** (Windows app, with [your own client ID](docs/user/google.md)): calendar and Mail (in progress), read-only unless you allow more. **Spotify** (in progress; Windows app and browser, not Android): what is playing and your playlists; Nemo plays nothing itself. **Calendar subscriptions:** any iCalendar link, no login.
 - **Import from another app:** Evernote, Obsidian and Markdown, Todoist, Google Tasks, Keep and Calendar files, Notion, Microsoft To Do, bank files, Bitwarden, KeePass and 1Password exports, OPML. Every import shows a preview first and can be undone; password exports use the vault’s own import, which needs your master password.
 
 ## Screenshots

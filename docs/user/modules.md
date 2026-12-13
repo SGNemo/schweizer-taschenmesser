@@ -50,7 +50,7 @@ Modules and tools marked “in progress” stay hidden until you turn on “Show
 
 <!-- modules:end -->
 
-Highlights of the modules that start with a short line above:
+Highlights of the modules that start with a short line above. Short portraits of Pantry, Routines, Feeds, Fitness, Clock, Weather, Browser, Downloads, Device status, Subscriptions and Invoices are in [Module profiles](module-profiles.md); the vault is explained in [Passwords](passwords.md), the Google connection in [Google](google.md).
 
 - **Calendar** (on by default): reminders before events (in the bell and as a notification). **To-dos**: also recurring, with “Someday”.
 - **Saved:** what you still want to look at, read, buy, try out or visit, with tags and a status; every saved item has an end (done or gone). On the phone via “Share”. The “Bookmarks” tab shows the few links you need every day as tiles grouped by first tag (parcel tracking, trains, maps …); it does not replace your browser’s bookmarks.

@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { isAiConfigured, useAiConfig } from '@/core/ai/config';
 import { useAiOn } from '@/core/ai/switch';
 import { quoted } from '@/core/i18n/format';
-import { getLang } from '@/core/i18n/lang';
+import { userDocUrl } from '@/core/help/userDocs';
 import { getPlatform } from '@/core/platform';
 import { useWriteLabel } from '@/core/shell/writeAvailable';
 import { detectIntent } from '@/core/ai/write/rules/intent';
@@ -80,8 +80,6 @@ export interface Command {
 }
 
 export { normalize };
-
-const HELP_URL = 'https://github.com/SGNemo/schweizer-taschenmesser/blob/main/docs/user';
 
 const WORDS = /[^\p{L}\p{N}]+/u;
 
@@ -379,8 +377,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
         label: t.palette.helpCommand,
         icon: 'help',
         keywords: ['help', 'hilfe', 'anleitung', 'faq'],
-        run: () =>
-          void getPlatform().app.openUrl(`${HELP_URL}/faq${getLang() === 'de' ? '.de' : ''}.md`),
+        run: () => void getPlatform().app.openUrl(userDocUrl('faq')),
       },
       {
         // The way to the overview that does not need "?" (single-key shortcuts can be off, WCAG 2.1.4).

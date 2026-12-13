@@ -1,3 +1,4 @@
+import { UserDocLink } from '@/core/help/UserDocLink';
 import { useState } from 'react';
 import { t } from '@/strings';
 import { tHelp } from '@/strings.help';
@@ -54,7 +55,8 @@ export function SetupScreen() {
   return (
     <div className={styles.center}>
       <p className={styles.intro}>
-        {tAccounts.setup.intro} <HelpHint text={tHelp.vault} label={t.help.label} />
+        {tAccounts.setup.intro} <HelpHint text={tHelp.vault} label={t.help.label} />{' '}
+        <UserDocLink page="passwords" />
       </p>
       <p className={styles.warning} role="note">
         {tAccounts.setup.warning}

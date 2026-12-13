@@ -6,6 +6,7 @@ import type { Shape } from '@/core/i18n/shape';
  * English stays in the catalog part `i18n/locales/en/help.ts`.
  */
 export const deHelp = {
+  guide: 'Anleitung öffnen',
   sync: 'Der Sync-Server ist dein eigener kleiner Server, der die Daten mehrerer Geräte abgleicht. Auf Wunsch werden die Daten Ende-zu-Ende verschlüsselt: Der Server sieht dann nur unlesbare Werte, und den Passwortsatz kennen nur deine Geräte.',
   aiLocal:
     'Ein kleines Sprachmodell läuft nur auf diesem Gerät und versteht Sätze, die die festen Regeln nicht kennen – ohne Token, ohne Internet. Es wird erst nach deiner Zustimmung heruntergeladen (Größe, Quelle und Prüfsumme siehst du vorher) und prüft den Download selbst.',

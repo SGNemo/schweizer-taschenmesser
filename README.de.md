@@ -102,7 +102,7 @@ Nemo ist mit ADHS im Blick gebaut. Es hilft beim Anfangen und Dranbleiben; es is
 
 ### Verbindungen und Import, optional
 
-- **Google** (Windows-App, mit deiner eigenen Client-ID): Kalender und E-Mail (In Arbeit), nur lesend, solange du nicht mehr erlaubst. **Spotify** (In Arbeit; Windows-App und Browser, nicht Android): was läuft und deine Playlists; Nemo spielt selbst nichts ab. **Kalender-Abos:** jeder iCalendar-Link, ohne Anmeldung.
+- **Google** (Windows-App, mit [deiner eigenen Client-ID](docs/user/google.de.md)): Kalender und E-Mail (In Arbeit), nur lesend, solange du nicht mehr erlaubst. **Spotify** (In Arbeit; Windows-App und Browser, nicht Android): was läuft und deine Playlists; Nemo spielt selbst nichts ab. **Kalender-Abos:** jeder iCalendar-Link, ohne Anmeldung.
 - **Aus einer anderen App importieren:** Evernote, Obsidian und Markdown, Todoist, Google Tasks, Keep und Kalenderdateien, Notion, Microsoft To Do, Bankdateien, Exporte von Bitwarden, KeePass und 1Password, OPML. Jeder Import zeigt zuerst eine Vorschau und lässt sich rückgängig machen; Passwort-Exporte laufen über den eigenen Import des Tresors, der dein Master-Passwort braucht.
 
 ## Bildschirmfotos

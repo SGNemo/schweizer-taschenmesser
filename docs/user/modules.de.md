@@ -50,7 +50,7 @@ Module und Werkzeuge mit „In Arbeit“ bleiben versteckt, bis du „In Arbeit 
 
 <!-- modules:end -->
 
-Besonderheiten der Module, die oben nur eine kurze Zeile haben:
+Besonderheiten der Module, die oben nur eine kurze Zeile haben. Kurzporträts zu Vorräte, Routinen, Feeds, Fitness, Uhr, Wetter, Browser, Downloads, Gerätestatus, Abos und Rechnungen stehen in den [Modulporträts](module-profiles.de.md); der Tresor ist unter [Passwörter](passwords.de.md) erklärt, die Google-Verbindung unter [Google](google.de.md).
 
 - **Kalender** (standardmäßig an): Erinnerungen vor Terminen (in der Glocke und als Benachrichtigung). **ToDos:** auch wiederkehrend, mit „Irgendwann“.
 - **Merkliste:** was du dir noch anschauen, lesen, kaufen, ausprobieren oder besuchen willst, mit Tags und Status; jeder Merkzettel hat ein Ende (erledigt oder weg). Auf dem Handy per „Teilen“. Der Tab „Lesezeichen“ zeigt die paar Links, die du täglich brauchst, als Kacheln nach erstem Tag gruppiert (Paketverfolgung, Bahn, Karten …); die Lesezeichen deines Browsers ersetzt er nicht.
