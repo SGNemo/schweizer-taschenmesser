@@ -13,6 +13,8 @@ export const settingsSchema = z.object({
   proposeOnIncome: z.boolean(),
   /** The rest of the period offered with the next income, on the device that settled it (off). */
   proposeRest: z.boolean(),
+  /** Budget months: the calendar month, or from payday to payday (the main income's day, as "Noch frei"). */
+  periodStart: z.enum(['month', 'payday']),
 });
 
 export type BudgetSettings = z.output<typeof settingsSchema>;
@@ -26,12 +28,37 @@ export const DEFAULTS: BudgetSettings = {
   showCharts: true,
   proposeOnIncome: true,
   proposeRest: false,
+  periodStart: 'month',
 };
 
 export const settings: ModuleSettings = {
   schema: settingsSchema,
   defaults: DEFAULTS,
   fields: [
+    {
+      key: 'periodStart',
+      get label() {
+        return t.budgets.ext.settings.periodStart;
+      },
+      type: 'select',
+      options: [
+        {
+          value: 'month',
+          get label() {
+            return t.budgets.ext.settings.periodStartMonth;
+          },
+        },
+        {
+          value: 'payday',
+          get label() {
+            return t.budgets.ext.settings.periodStartPayday;
+          },
+        },
+      ],
+      get help() {
+        return t.budgets.ext.settings.periodStartHelp;
+      },
+    },
     {
       key: 'warnAtPercent',
       get label() {

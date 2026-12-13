@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useAmountLabel } from '@/core/focus/maskAmounts';
 import { currencyOf, formatMoney } from '@/core/money';
 import { useSettings } from '@/core/settings/settings';
-import { monthOf, today } from '@/core/time/dates';
+import { today } from '@/core/time/dates';
 import { t } from '@/strings';
 import { FortschrittBody, SensitiveValue, Skeleton, useWidgetSize, WidgetBody } from '@/ui';
 import { Spark } from '@/ui/charts';
@@ -17,19 +17,21 @@ import { tBudgets } from '@/strings.budgets';
 /** The two budgets that need the most attention (healthy ones too: "75 %" is information), and the goals; recording an expense is the card "Geld". */
 export default function OverviewWidget() {
   const day = today();
-  const month = monthOf(day);
-  const { data } = useBudgetData(month);
+  // The running budget month (with "ab Zahltag" not always today's calendar month).
+  const { data } = useBudgetData();
+  const month = data?.current;
   const size = useWidgetSize();
   const [prefs] = useSettings('module.budgets', settingsSchema, DEFAULTS);
   // The curve only from size m on and while the charts are on (the module setting switches it off too).
   const showTrend = size !== 's' && Boolean(prefs?.showCharts);
-  const insights = useBudgetInsights(month, data, showTrend);
+  const insights = useBudgetInsights(month ?? '', data, showTrend);
   const goals = useLiveQuery(() => goalRepo.active().toArray(), []);
   const deposits = useLiveQuery(() => depositRepo.active().toArray(), []);
   // "Werte ausblenden": an overrun's amount becomes "Ausgeblendet" (the body takes plain strings).
   const label = useAmountLabel();
   const trend =
-    insights && trendValues(insights.months, insights.spentPerMonth, insights.hasSpending, month);
+    insights &&
+    trendValues(insights.months, insights.spentPerMonth, insights.hasSpending, insights.month);
   if (!data || !goals || !deposits) return <Skeleton width="60%" height="1.25rem" />;
 
   const name = (id: string) =>

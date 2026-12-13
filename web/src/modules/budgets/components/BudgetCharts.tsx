@@ -1,5 +1,5 @@
 import { currencyOf, formatMoney, formatMoneyAxis } from '@/core/money';
-import { formatDay, monthOf, today } from '@/core/time/dates';
+import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
 import { useAmountLabel, useAmountMask } from '@/core/focus/maskAmounts';
 import { Card, Icon, SensitiveValue } from '@/ui';
@@ -95,7 +95,7 @@ export function BudgetCharts({
   const own = rows.filter((r) => currencyOf(r.budget) === currency);
   if (own.length === 0) return null;
   const money = (cents: number) => formatMoney(cents, currency);
-  const thisMonth = monthOf(today());
+  const thisMonth = data.current;
   if (!insights || insights.currency !== currency || insights.month !== month) return null;
   const spent = trendValues(
     insights.months,

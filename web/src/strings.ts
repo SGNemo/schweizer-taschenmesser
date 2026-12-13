@@ -3389,6 +3389,13 @@ export const de = {
         showForecast: 'Prognose bis Zeitraumende zeigen',
         showForecastHelp:
           'Eine Zeile je Limit: wo die Ausgaben im bisherigen Tempo landen, inklusive geplanter wiederkehrender Buchungen. Erst ab dem 10. Tag, vorher sagt das Tempo noch nichts.',
+        periodStart: 'Budget-Zeitraum',
+        periodStartHelp:
+          'Ab Zahltag laufen Limits, Übertrag und Prognose von Zahltag zu Zahltag – bis zum selben Tag wie „Noch frei“. Ohne monatliches Haupteinkommen gilt der Kalendermonat.',
+        periodStartMonth: 'Kalendermonat',
+        periodStartPayday: 'Ab Zahltag',
+        /** The days of a budget month from payday to payday, under the month switch. */
+        range: (from: string, to: string) => `${from} bis ${to}`,
       },
       charts: {
         more: 'Verlauf und Verteilung',

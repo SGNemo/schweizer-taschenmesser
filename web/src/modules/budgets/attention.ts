@@ -3,7 +3,6 @@ import type { AttentionSource } from '@/core/modules/types';
 import { tBudgets } from '@/strings.budgets';
 
 type Items = Awaited<ReturnType<AttentionSource>>;
-import { monthOf } from '@/core/time/dates';
 import { t } from '@/strings';
 import { loadBudgetRows } from './data';
 import { loadSaving } from './saving';
@@ -14,7 +13,7 @@ import { loadSaving } from './saving';
  */
 const source: AttentionSource = async ({ today }) => {
   const [{ rows, categories }, proposal] = await Promise.all([
-    loadBudgetRows(monthOf(today), today, true),
+    loadBudgetRows(undefined, today, true),
     proposalItem(today),
   ]);
   const name = (id: string) =>

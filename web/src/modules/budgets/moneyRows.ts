@@ -7,7 +7,6 @@ import { compareText } from '@/core/i18n/format';
 import { loadModuleStates } from '@/core/modules/activation';
 import type { MoneyNotice, MoneyRow, MoneyRowsSource } from '@/core/modules/types';
 import { currencyOf, formatMoney } from '@/core/money';
-import { monthOf } from '@/core/time/dates';
 import { t } from '@/strings';
 import { goalProgress } from './compute';
 import { loadBudgetRows } from './data';
@@ -116,7 +115,7 @@ export function sortMoneyRows(rows: MoneyRow[]): MoneyRow[] {
 const source: MoneyRowsSource = {
   async list({ today }) {
     const states = await loadModuleStates();
-    const data = await loadBudgetRows(monthOf(today), today, Boolean(states.finance));
+    const data = await loadBudgetRows(undefined, today, Boolean(states.finance));
     const name = (id: string) =>
       data.categories.find((c) => c.id === id)?.name ?? tBudgets.unknownCategory;
     const rows: MoneyRow[] = data.rows.map((r) => ({
