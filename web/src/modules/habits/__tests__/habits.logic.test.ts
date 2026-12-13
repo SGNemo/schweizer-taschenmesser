@@ -8,9 +8,13 @@ import {
   isScheduled,
   longestRun,
   perWeekday,
+  goalTurns,
   rate,
+  trackedSince,
   weekDone,
+  weekPart,
 } from '../logic';
+import { toEpoch } from '@/core/time/dates';
 
 const water = { kind: 'count', target: 8, period: 'day' } as const;
 const walk = { kind: 'yesno', target: 1, period: 'day', weekdays: [1, 2, 3, 4, 5] } as const;
@@ -137,5 +141,67 @@ describe('runs and heatmap', () => {
     expect(grid[0]).toHaveLength(7);
     expect(grid[52]![0]!.date).toBe('2026-11-02');
     expect(grid[52]![2]!.date).toBe('2026-11-04');
+  });
+});
+
+describe('numbers start with the goal (backlog 18)', () => {
+  it('days before the creation day are no misses', () => {
+    const created = toEpoch('2026-11-20', '12:00');
+    const map = byDate([e('w', '2026-11-20', 8), e('w', '2026-11-21', 8)], 'w');
+    const since = trackedSince(created, map);
+    expect(since).toBe('2026-11-20');
+    // „2 von 2“, not „2 von 29“: the window starts on the first day.
+    expect(rate(water, map, since, '2026-11-22')).toEqual({ done: 2, of: 2 });
+  });
+
+  it('an older entry (imported history) moves the first day back', () => {
+    const map = byDate([e('w', '2026-11-01', 8)], 'w');
+    expect(trackedSince(toEpoch('2026-11-20', '12:00'), map)).toBe('2026-11-01');
+  });
+
+  it('a weekly goal does not count the unmet week it began in', () => {
+    // Created Thursday 5 Nov; that week has one tick only, the next one is met.
+    const map = byDate(
+      [
+        e('s', '2026-11-05', 1),
+        e('s', '2026-11-09', 1),
+        e('s', '2026-11-10', 1),
+        e('s', '2026-11-11', 1),
+      ],
+      's',
+    );
+    expect(rate(stretch, map, '2026-11-05', '2026-11-16')).toEqual({ done: 1, of: 1 });
+  });
+});
+
+describe('weekStart reaches every weekly count (backlog 18)', () => {
+  // Sunday 8 Nov 2026: with weeks from Sunday it opens a new week, with weeks from Monday it closes one.
+  const map = byDate(
+    [e('s', '2026-11-03', 1), e('s', '2026-11-04', 1), e('s', '2026-11-05', 1)],
+    's',
+  );
+  it('rate judges the weeks as the person sees them', () => {
+    // Ticks on Sun 1, Mon 2, Tue 3; today is Tue 10.
+    const m = byDate(
+      [e('s', '2026-11-01', 1), e('s', '2026-11-02', 1), e('s', '2026-11-03', 1)],
+      's',
+    );
+    // Sunday weeks: Sun 1 – Sat 7 is met; the running week does not count yet.
+    expect(rate(stretch, m, '2026-11-01', '2026-11-10', 7)).toEqual({ done: 1, of: 1 });
+    // Monday weeks: the week of Sun 1 lies partly before the range (unmet, skipped); Mon 2 – Sun 8 has 2 of 3.
+    expect(rate(stretch, m, '2026-11-01', '2026-11-10', 1)).toEqual({ done: 0, of: 1 });
+  });
+
+  it('the weekly turn of the plan starts again on Sunday when weeks start on Sunday', () => {
+    const g = { ...stretch, id: 's', name: 'Dehnen', archived: false, planner: true };
+    const entries = [...map.values()];
+    const sun = '2026-11-08';
+    // Monday weeks: met on Sunday, no turn. Sunday weeks: a fresh week, a turn with 0 of 3.
+    expect(goalTurns([g], entries, sun, sun, 1)).toEqual([]);
+    const turns = goalTurns([g], entries, sun, sun, 7);
+    expect(turns).toHaveLength(1);
+    expect(turns[0]).toMatchObject({ id: `s:${weekPart(sun, 7)}`, week: { done: 0, of: 3 } });
+    expect(weekPart(sun, 7)).toBe('w2026-11-08');
+    expect(weekPart(sun, 1)).toBe('w2026-11-02');
   });
 });

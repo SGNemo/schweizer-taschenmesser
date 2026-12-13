@@ -162,6 +162,7 @@ export function expandEvent(
         endTime: !e.allDay && (last || (first && timed)) && e.endTime ? e.endTime : undefined,
         ...(first && span > 0 && e.endDate ? { endDate: e.endDate } : {}),
         ...(first ? {} : { continued: true }),
+        ...(!first && !e.allDay && e.startTime ? { timedSpan: true as const } : {}),
         allDay: !timed,
         ...(e.personId ? { personId: e.personId } : {}),
         to: `/calendar?view=day&date=${date}`,

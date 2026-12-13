@@ -1,4 +1,5 @@
 import type { CalendarItem } from '@/core/modules/types';
+import { addDays } from './dates';
 import type { PlanBlocker, PlanDay, PlanSettings } from './types';
 
 /** Minutes an appointment with a start but no end blocks (the calendar's `DEFAULT_BLOCK_MINUTES`). */
@@ -10,12 +11,24 @@ const toMinutes = (hhmm: string): number =>
   Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 const toTime = (min: number): string =>
   `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+const HHMM = /^\d{2}:\d{2}$/;
+const DAY_MIN = 24 * 60;
+const DAY_END_MIN = DAY_MIN - 1;
+
+/** The minutes of the day a blocker with both times covers, `[from, to)`; `undefined` without them. */
+function blockerSpan(b: Pick<PlanBlocker, 'from' | 'to'>): [number, number] | undefined {
+  return b.from && b.to && HHMM.test(b.from) && HHMM.test(b.to) && b.from < b.to
+    ? [toMinutes(b.from), toMinutes(b.to)]
+    : undefined;
+}
 
 /**
  * Rule 1: which calendar items block time. Only items of kind `event` or `external` with a start
  * time count (minutes = end − start, else 60); reminders, ToDos, plan chips and done items never
- * block; all-day items block nothing unless `allDayBlocks`. Pure; the result is a blocker per item,
- * a timed one with its `from`/`to` (the minutes stay end − start, also when `to` is cut at midnight).
+ * block; all-day items block nothing unless `allDayBlocks`. An end before the start without an end date blocks up to
+ * 24:00 (as the calendar draws it). One with a later end date blocks its first day up to 24:00, the days in between whole and its last day from 00:00 to its
+ * end, each part on its own date; its `continued` items add nothing. Pure; a timed blocker has its `from`/`to` (the
+ * minutes reach 24:00, also when `to` is cut at 23:59).
  */
 /** The calendar thing behind a blocker: the entity a link points to and the item (occurrence) its panel opens. */
 export interface BlockerRef {
@@ -35,44 +48,93 @@ export function calendarBlockers(
   opts: { allDayBlocks?: boolean } = {},
 ): (PlanBlocker & { date: string; ref?: BlockerRef })[] {
   const out: (PlanBlocker & { date: string; ref?: BlockerRef })[] = [];
+  // Days a timed appointment that runs past midnight already blocks (from its first day): their `continued` items
+  // (the calendar's „bis 06:30“ and middle days) must not block a second time.
+  const covered = new Set<string>();
+  const entity = (i: CalendarItem): string =>
+    `${i.source}|${i.entityId ?? i.id.replace(/:\d{4}-\d{2}-\d{2}$/, '')}`;
+  const refOf = (i: CalendarItem): { ref?: BlockerRef } =>
+    // A timed appointment that is a link target (package 9): its row opens, „Vorbereiten …“ links to it.
+    i.entityId && i.kind === 'event'
+      ? {
+          ref: {
+            module: i.source,
+            id: i.entityId,
+            item: i.id,
+            ...(i.to ? { to: i.to } : {}),
+            ...(i.series ? { series: true as const } : {}),
+          },
+        }
+      : {};
+  const timedPart = (
+    i: CalendarItem,
+    date: string,
+    start: number,
+    end: number,
+    own: boolean,
+  ): void => {
+    // The stretch it takes (package 5: kept free in a day's window); `to` never past 23:59, the minutes up to 24:00.
+    const to = Math.min(end, DAY_END_MIN);
+    out.push({
+      id: own ? `cal:${i.source}:${i.id}` : `cal:${i.source}:${i.id}@${date}`,
+      label: i.title,
+      min: end - start,
+      date,
+      from: toTime(start),
+      ...(to > start ? { to: toTime(to) } : {}),
+      ...refOf(i),
+    });
+  };
+  const timed = items.filter(
+    (i) => !i.done && (i.kind === 'event' || i.kind === 'external') && !i.allDay && i.time,
+  );
+  for (const i of timed) {
+    const start = toMinutes(i.time!);
+    const endMin = i.endTime ? toMinutes(i.endTime) : undefined;
+    const lastDay = i.endDate && i.endDate > i.date ? i.endDate : undefined;
+    if (!lastDay) {
+      // An end before the start without an end date runs to midnight, as the calendar draws it (`splitDay`).
+      const end =
+        endMin === undefined || endMin === start
+          ? start + DEFAULT_APPOINTMENT_MIN
+          : endMin > start
+            ? endMin
+            : DAY_MIN;
+      timedPart(i, i.date, start, Math.min(end, DAY_MIN), true);
+      continue;
+    }
+    // Rule 1 across midnight: the first day up to 24:00, whole days in between, the last day from 00:00 to its end.
+    timedPart(i, i.date, start, DAY_MIN, true);
+    const key = entity(i);
+    for (let d = addDays(i.date, 1); d <= lastDay; d = addDays(d, 1)) {
+      covered.add(`${key}|${d}`);
+      const end = d === lastDay ? (endMin ?? DAY_MIN) : DAY_MIN;
+      if (end > 0) timedPart(i, d, 0, end, false);
+    }
+  }
   for (const i of items) {
     if (i.done) continue;
     if (i.kind !== 'event' && i.kind !== 'external') continue;
-    if (i.allDay || !i.time) {
-      if (opts.allDayBlocks && i.allDay)
-        out.push({
-          id: `cal:${i.source}:${i.id}`,
-          label: i.title,
-          min: ALL_DAY_BLOCK_MIN,
-          date: i.date,
-        });
+    if (!i.allDay && i.time) continue;
+    if (i.continued && covered.has(`${entity(i)}|${i.date}`)) continue;
+    // The last day of a night appointment whose first day lies before the range: 00:00 up to its end.
+    if (i.continued && i.endTime) {
+      const end = toMinutes(i.endTime);
+      if (end > 0) timedPart(i, i.date, 0, end, true);
       continue;
     }
-    const start = toMinutes(i.time);
-    const end = i.endTime ? toMinutes(i.endTime) : start + DEFAULT_APPOINTMENT_MIN;
-    const min = end > start ? end - start : DEFAULT_APPOINTMENT_MIN;
-    // The stretch it takes (package 5: kept free in a day's window); never past the end of the day.
-    const to = Math.min(start + min, 23 * 60 + 59);
-    out.push({
-      id: `cal:${i.source}:${i.id}`,
-      label: i.title,
-      min,
-      date: i.date,
-      from: i.time,
-      ...(to > start ? { to: toTime(to) } : {}),
-      // A timed appointment that is a link target (package 9): its row opens, „Vorbereiten …“ links to it.
-      ...(i.entityId && i.kind === 'event'
-        ? {
-            ref: {
-              module: i.source,
-              id: i.entityId,
-              item: i.id,
-              ...(i.to ? { to: i.to } : {}),
-              ...(i.series ? { series: true as const } : {}),
-            },
-          }
-        : {}),
-    });
+    // A middle day of a timed appointment whose first day lies before the range: the whole day.
+    if (i.continued && i.timedSpan) {
+      timedPart(i, i.date, 0, DAY_MIN, true);
+      continue;
+    }
+    if (opts.allDayBlocks && i.allDay)
+      out.push({
+        id: `cal:${i.source}:${i.id}`,
+        label: i.title,
+        min: ALL_DAY_BLOCK_MIN,
+        date: i.date,
+      });
   }
   return out;
 }
@@ -83,15 +145,25 @@ export interface Capacity {
   blocked: number;
 }
 
-/** `raw = available − Σ blockers`, `usable = raw × (1 − buffer)`. */
+/**
+ * `raw = available − blocked`, `usable = raw × (1 − buffer)`. Blocked = Σ blockers, less the minutes a timed blocker
+ * shares with an earlier one (a minute map): two overlapping appointments count their common time once.
+ */
 export function capacity(day: PlanDay, settings: Pick<PlanSettings, 'bufferShare'>): Capacity {
-  const blocked = day.blockers.reduce((n, b) => n + b.min, 0);
+  const busy = new Uint8Array(DAY_MIN);
+  let blocked = 0;
+  for (const b of day.blockers) {
+    const s = blockerSpan(b);
+    let shared = 0;
+    if (s) {
+      for (let m = s[0]; m < s[1]; m++) if (busy[m]) shared++;
+      busy.fill(1, s[0], s[1]);
+    }
+    blocked += b.min - Math.min(shared, b.min);
+  }
   const raw = Math.max(0, day.availableMin - blocked);
   return { raw, usable: Math.floor(raw * (1 - settings.bufferShare)), blocked };
 }
-
-const HHMM = /^\d{2}:\d{2}$/;
-const DAY_END_MIN = 23 * 60 + 59;
 
 /**
  * The stretch of a fixed item (planner hub S4): its own `to`, else `from` + its minutes, never past the end of the

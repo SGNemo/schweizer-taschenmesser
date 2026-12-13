@@ -14,6 +14,7 @@ import { notDeleted } from '@/core/db/repo';
 import type { PlanBlock, PlannableSource } from '@/core/modules/types';
 import { addDaysStr, startOfWeekStr } from '@/core/time/dates';
 import { today } from '@/core/time/now';
+import { getWeekStart } from '@/core/settings/core';
 import { dailyTarget, dayState, goalTurns, isScheduled, weekPart } from './logic';
 import { bump, entryId, entryRepo, goalRepo, setEntry } from './repo';
 import type { Entry, Goal } from './schema';
@@ -54,11 +55,12 @@ const source: PlannableSource = {
     );
     if (goals.length === 0) return [];
     // The weekly turn needs this week's entries; the daily ones those of the horizon.
-    const from = startOfWeekStr(ctx.today, 1);
+    const weekStart = await getWeekStart();
+    const from = startOfWeekStr(ctx.today, weekStart);
     const entries = (
       await entryRepo.table.where('date').between(from, ctx.until, true, true).toArray()
     ).filter(notDeleted);
-    return goalTurns(goals, entries, ctx.today, ctx.until);
+    return goalTurns(goals, entries, ctx.today, ctx.until, weekStart);
   },
   async blocks(ctx) {
     const goals = (await goalRepo.active().toArray()).filter((g) => (g.minutes ?? 0) > 0);
@@ -76,7 +78,7 @@ const source: PlannableSource = {
   async onDone(key) {
     const { id, part } = split(key);
     const now = today();
-    if (part.startsWith('w') ? part !== weekPart(now) : part !== now) return;
+    if (part.startsWith('w') ? part !== weekPart(now, await getWeekStart()) : part !== now) return;
     const goal = await goalRepo.get(id);
     if (!goal || !notDeleted(goal) || goal.archived) return;
     const target = dailyTarget(goal);
