@@ -438,7 +438,7 @@ test.describe('Karten & Orte', () => {
     await expect(page.getByText('Zum Markt')).toBeVisible();
     await expect(page.getByTestId('route-row-figures').first()).toHaveAttribute(
       'aria-label',
-      /^Fahrrad · Luftlinie etwa 3,\d km · ca\. \d+ Min\.$/,
+      /^Fahrrad · Luftlinie etwa 3,\d km · ca\. \d+ Min$/,
     );
   });
 
