@@ -214,11 +214,15 @@ test.describe('Calendar', () => {
       .getByRole('dialog')
       .getByRole('button', { name: /^(Speichern|.+ eintragen)$/ })
       .click();
+    // the entry opened is a later day of the series (next week): the dialog asks which days the change is for
+    const scope = page.getByTestId('series-scope');
+    await scope.getByRole('button', { name: 'Alle' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0); // write is done once the dialog closed
     await expect(calendarEntry(page, /Sport im Park/)).toBeVisible();
 
     await calendarEntry(page, /Sport im Park/).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
+    await scope.getByRole('button', { name: 'Alle' }).click();
     await expect(calendarEntry(page, /Sport/)).toHaveCount(0);
   });
 
