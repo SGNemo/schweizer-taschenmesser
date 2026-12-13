@@ -118,6 +118,7 @@ vorausgewählt. Danach synchronisiert die App beim Start, jede Minute, nach loka
   App-Version – eine ältere meldet nur einen Serverfehler, bis sie aktualisiert ist.
   Verschlüsselung lässt sich nur auf einem leeren Server einschalten; enthält der Server schon Klartext-Daten, bietet
   die App an, ihn zurückzusetzen (das löscht alle Serverdaten; die Geräte laden ihre Daten danach erneut hoch).
+  Die App-Versionen, die jedes Gerät beim Verbinden meldet, zählen dabei nicht als Daten; sie bleiben auf dem Server lesbar.
 - **Zugangsdaten** (Token, Schlüssel) bleiben lokal in der Datenbank des Browsers, werden nie synchronisiert und nie
   in ein Backup geschrieben. Eine Ausnahme: Beim Koppeln eines Geräts für den Abgleich im Heimnetz geht der
   Datenschlüssel einmal, verschlüsselt, an dieses Gerät.

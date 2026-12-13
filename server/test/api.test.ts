@@ -261,6 +261,25 @@ describe('vault (end-to-end encryption metadata)', () => {
     expect((await push(app, [op('title', hlc(1000), 'enc:v2:aaaa:bbbb')])).status).toBe(200);
   });
 
+  it('takes a vault beside device version rows only; any other plain op keeps it off (409 not-empty)', async () => {
+    const deviceRow = op(
+      'modules',
+      hlc(1000),
+      { todos: [[1, hlc(1000)]] },
+      'device.abc',
+      '_settings',
+    );
+    expect((await push(app, [deviceRow])).status).toBe(200);
+    expect((await putVault({ ...vault, v: 3, kdf })).statusCode).toBe(201);
+
+    store.reset();
+    const setting = op('value', hlc(1001), 'dark', 'theme', '_settings');
+    expect((await push(app, [deviceRow, setting])).status).toBe(200);
+    const refused = await putVault({ ...vault, v: 3, kdf });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toEqual({ error: 'not-empty' });
+  });
+
   it('announces enc-v2 in /v1/info', async () => {
     const res = await app.inject({ method: 'GET', url: '/v1/info', headers: auth });
     expect(res.json().features).toContain('enc-v2');

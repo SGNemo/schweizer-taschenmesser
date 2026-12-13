@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRepo, type Repo } from '@/core/db/repo';
+import { recordDeviceVersions } from '@/core/modules/deviceVersions';
 import { allManifests } from '@/core/modules/registry';
 import { DexieStorageAdapter } from '@/core/storage/dexie';
 import { createTestDb } from '@/test-utils';
@@ -157,6 +158,41 @@ describe('connect', () => {
     expect(
       await connect({ ...params, encrypt: true, passphrase: 'a long passphrase' }, other.deps),
     ).toEqual({ ok: true, encrypted: true });
+  });
+
+  it('device version rows alone do not count as plain data; an encrypted device does not report them', async () => {
+    const plain = device();
+    await recordDeviceVersions(allManifests, plain.db);
+    await connect(params, plain.deps); // only its version row is on the server now
+    expect((await server.remote(params.token).pull(0, 100)).ops.length).toBeGreaterThan(0);
+
+    const other = device();
+    expect(
+      await connect({ ...params, encrypt: true, passphrase: 'a long passphrase' }, other.deps),
+    ).toEqual({ ok: true, encrypted: true });
+    expect(useSyncStatus.getState().rejected).toBe(0);
+  });
+
+  it('a server that refuses the vault (an older one counting version rows) never ends in a plain connection', async () => {
+    const other = device();
+    const refusing: SyncServiceDeps = {
+      ...other.deps,
+      remote: (url, token) => ({ ...other.deps.remote(url, token), putVault: async () => false }),
+    };
+    expect(
+      await connect({ ...params, encrypt: true, passphrase: 'a long passphrase' }, refusing),
+    ).toEqual({ ok: false, reason: 'server-has-plain-data' });
+    expect(await loadSyncConfig(other.db)).toBeUndefined();
+  });
+
+  it('a device version row beside real data still refuses encryption', async () => {
+    await recordDeviceVersions(allManifests, db);
+    await repo.create({ title: 'x', done: false });
+    await connect(params, deps);
+    const other = device();
+    expect(
+      await connect({ ...params, encrypt: true, passphrase: 'a long passphrase' }, other.deps),
+    ).toEqual({ ok: false, reason: 'server-has-plain-data' });
   });
 
   it('resetServer reports errors', async () => {

@@ -372,6 +372,22 @@ test.describe('end-to-end encryption', () => {
     await b.context.close();
   });
 
+  test('a server with only a plain device version row still takes encryption', async ({
+    browser,
+    request,
+  }) => {
+    // Connecting uploads the device's own version row (`_settings/device.<id>`) and nothing else.
+    const plain = await newDevice(browser);
+    await connect(plain.page);
+    expect((await serverDump(request)).ops.length).toBeGreaterThan(0);
+
+    const b = await newDevice(browser);
+    await connect(b.page, { encrypt: true, passphrase: 'ein langer geheimer Satz' });
+    await expect(b.page.getByTestId('sync-status')).toContainText('Verschlüsselt');
+    await plain.context.close();
+    await b.context.close();
+  });
+
   test('a passphrase must be long enough', async ({ browser }) => {
     const { page, context } = await newDevice(browser);
     await submitConnect(page, { encrypt: true, passphrase: 'kurz' });

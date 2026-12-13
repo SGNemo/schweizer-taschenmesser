@@ -6,6 +6,7 @@ import { DexieStorageAdapter, PULL_COMPLETE_KEY } from '@/core/storage/dexie';
 import type { StorageAdapter } from '@/core/storage/types';
 import { now } from '@/core/time/now';
 import { getDeviceContext } from '@/core/db/device';
+import { isDeviceVersionRow } from '@/core/db/deviceRow';
 import { syncedTableNames } from '@/core/db/schema';
 import { allManifests } from '@/core/modules/registry';
 import { SelfHostedAdapter, normalizeServerUrl, type VaultInfo } from './adapters/selfHosted';
@@ -768,6 +769,26 @@ export type ConnectResult =
 
 const failure = (reason: ConnectFailure): ConnectResult => ({ ok: false, reason });
 
+/** Ops read per page while looking for plain data on a server that gets a new vault. */
+const PLAIN_CHECK_PAGE = 200;
+
+/**
+ * Whether the server holds plain data that a new vault would sit beside. Device version rows
+ * (`_settings/device.<id>`) do not count: every device uploads its own on connect, and they hold
+ * module versions only. Encrypted devices drop them on pull like any plain op.
+ */
+async function hasPlainData(remote: Pick<SyncAdapter, 'pull'>): Promise<boolean> {
+  let since = 0;
+  for (;;) {
+    const page = await remote.pull(since, PLAIN_CHECK_PAGE);
+    if (page.ops.some((op) => !isDeviceVersionRow(op.collection, op.id))) return true;
+    // A cursor that does not move would ask for the same page forever: count that as data.
+    if (!page.more) return false;
+    if (page.cursor <= since) return true;
+    since = page.cursor;
+  }
+}
+
 function mapError(e: unknown): ConnectResult {
   if (e instanceof SyncError) {
     if (e.code === 'network') return failure('unreachable');
@@ -818,7 +839,7 @@ export async function connect(
       if (!params.encrypt) break;
       if (!params.passphrase || params.passphrase.length < MIN_PASSPHRASE_LENGTH)
         return failure('passphrase-too-short');
-      if ((await remote.pull(0, 1)).ops.length > 0) return failure('server-has-plain-data');
+      if (await hasPlainData(remote)) return failure('server-has-plain-data');
       const kdf = newVaultParams(deps.kdf);
       key = await deriveVaultKey(params.passphrase, kdf);
       // A new vault is format 2 (values bound to their stamps) where the server knows it.
@@ -829,6 +850,9 @@ export async function connect(
       key = undefined;
       format = 1;
     }
+    // Encryption asked for and no vault came of it (the server refused it as not empty, e.g. an older
+    // server that counts device version rows): never fall back to a plain connection.
+    if (params.encrypt && !key) return failure('server-has-plain-data');
 
     // Protocol 2: the device gets its own token, so it can be locked out without changing the shared
     // one. The shared token is not kept. Older servers keep working with the shared token.
