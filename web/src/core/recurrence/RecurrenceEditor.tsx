@@ -1,7 +1,10 @@
+import { getDaysInMonth, getISODay } from 'date-fns';
+import { useEffect, useRef } from 'react';
+import { parseDate } from '@/core/time/dates';
 import { t } from '@/strings';
 import { DayField, SelectField, TextField } from '@/ui';
-import { weekdayShort } from './describe';
-import type { Recurrence } from './types';
+import { monthName, weekdayShort, weekdayWords } from './describe';
+import { usableSetPos, type Recurrence } from './types';
 import styles from './RecurrenceEditor.module.css';
 
 type Freq = Recurrence['freq'];
@@ -40,10 +43,60 @@ interface Props {
    * `more` (the interval "Alle (Monate)" and "Ende") inside `AdvancedFields` (subscriptions, design check G8).
    */
   parts?: 'all' | 'basic' | 'more';
+  /**
+   * Offer the n-th weekday of the start date ("2. Dienstag", "Letzter Freitag") for monthly and
+   * yearly rules (calendar). The weekday and position follow the start date when it changes.
+   */
+  nthWeekday?: boolean;
+}
+
+interface NthChoice {
+  pos: number;
+  days: number[];
+  /** Yearly rule of its own whose month is not the start's (its label and key name that month). */
+  month?: number;
+}
+
+const nthKey = (c: NthChoice) => `pos:${c.pos}:${c.days.join('-')}${c.month ? `:${c.month}` : ''}`;
+const dayOf = (startDate: string) => Number(startDate.slice(8, 10)) || 1;
+const monthOf = (startDate: string) => Number(startDate.slice(5, 7)) || 1;
+
+/**
+ * The n-th weekday choices the start date offers: its position from the front (only up to the
+ * 4th, a 5th is said as "last") and "last" when it lies in the month's final seven days.
+ */
+export function nthChoices(startDate: string): NthChoice[] {
+  const date = parseDate(startDate);
+  const day = date.getDate();
+  const wd = getISODay(date);
+  const out: NthChoice[] = [];
+  if (day <= 28) out.push({ pos: Math.ceil(day / 7), days: [wd] });
+  if (day + 7 > getDaysInMonth(date)) out.push({ pos: -1, days: [wd] });
+  return out;
+}
+
+/** The rule's n-th weekday choice, if it has one. */
+function currentNth(r: Recurrence, startDate: string): NthChoice | undefined {
+  const pos = usableSetPos(r);
+  if (pos === undefined) return undefined;
+  const days = [...r.byWeekday!].sort((a, b) => a - b);
+  const month = r.freq === 'yearly' ? r.monthOfYear : undefined;
+  return month !== undefined && month !== monthOf(startDate) ? { pos, days, month } : { pos, days };
+}
+
+/**
+ * The choices to list: those of the start date (only where the editor offers them), plus the rule's
+ * own when it is none of them (imports, the assistant; other modules show it but offer no other).
+ */
+function choicesFor(r: Recurrence, startDate: string, offer: boolean): NthChoice[] {
+  const list = offer ? nthChoices(startDate) : [];
+  const cur = currentNth(r, startDate);
+  return cur && !list.some((c) => nthKey(c) === nthKey(cur)) ? [...list, cur] : list;
 }
 
 /** True when the rule has no pinned day, or pins the day `startDate` already has. */
 function followsStart(r: Recurrence, startDate: string): boolean {
+  if (usableSetPos(r) !== undefined) return false;
   return r.byMonthDay === undefined || r.byMonthDay === Number(startDate.slice(8, 10));
 }
 
@@ -60,10 +113,49 @@ export function RecurrenceEditor({
   followStartDay,
   noEnd,
   parts = 'all',
+  nthWeekday,
 }: Props) {
   const basic = parts !== 'more';
   const more = parts !== 'basic';
   const set = (patch: Partial<Recurrence>) => value && onChange({ ...value, ...patch });
+
+  // A rule on the n-th weekday follows a moved start: its weekday, and its position unless "last" still fits.
+  const prevStart = useRef(startDate);
+  useEffect(() => {
+    if (prevStart.current === startDate) return;
+    prevStart.current = startDate;
+    if (!nthWeekday || !basic || !value || usableSetPos(value) === undefined) return;
+    if ((value.byWeekday?.length ?? 0) !== 1) return; // "last weekday of the month" (imports) stays.
+    const choices = nthChoices(startDate);
+    const pick =
+      choices.find((c) => c.pos === -1 && value.bySetPos === -1) ??
+      choices.find((c) => c.pos !== -1) ??
+      choices[0];
+    if (!pick) return;
+    const next = { ...value, byWeekday: pick.days, bySetPos: pick.pos };
+    onChange(value.freq === 'yearly' ? { ...next, monthOfYear: monthOf(startDate) } : next);
+  }, [startDate, nthWeekday, basic, value, onChange]);
+
+  /** Picks a day choice: a month day ("13", "-1") or an n-th weekday key. */
+  const offer = nthWeekday === true;
+  function pickMonthDay(v: string) {
+    const nth = value && choicesFor(value, startDate, offer).find((c) => nthKey(c) === v);
+    if (nth) set({ byMonthDay: undefined, byWeekday: nth.days, bySetPos: nth.pos });
+    else set({ byMonthDay: v ? Number(v) : undefined, byWeekday: undefined, bySetPos: undefined });
+  }
+
+  function pickYearDay(v: string) {
+    const nth = value && choicesFor(value, startDate, offer).find((c) => nthKey(c) === v);
+    // A choice of the start date counts in the start's month; the rule's own keeps its month.
+    const fromStart = nthChoices(startDate).some((c) => nth && nthKey(c) === nthKey(nth));
+    if (nth)
+      set({
+        byWeekday: nth.days,
+        bySetPos: nth.pos,
+        monthOfYear: fromStart ? monthOf(startDate) : (nth.month ?? value?.monthOfYear),
+      });
+    else set({ byWeekday: undefined, bySetPos: undefined, monthOfYear: undefined });
+  }
 
   function changeFreq(freq: string) {
     if (freq === 'none') return onChange(undefined);
@@ -88,6 +180,22 @@ export function RecurrenceEditor({
   if (!basic && !value) return null;
   const monthDay =
     basic && value?.freq === 'monthly' && !(followStartDay && followsStart(value, startDate));
+  const weekdayChoices = value ? choicesFor(value, startDate, offer) : [];
+  const dayOptions = (
+    <>
+      {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+        <option key={d} value={d}>
+          {t.recurrence.dayNumber(d)}
+        </option>
+      ))}
+      <option value="-1">{t.recurrence.lastDay}</option>
+    </>
+  );
+  // Yearly: the start's date or its n-th weekday; a rule pinned to another date keeps its own form.
+  const yearDay =
+    !!value &&
+    (currentNth(value, startDate) !== undefined ||
+      (nthWeekday === true && value.byMonthDay === undefined));
   return (
     <div className={styles.wrap}>
       {basic ? (
@@ -126,21 +234,53 @@ export function RecurrenceEditor({
                 <div className={styles.grow}>
                   <SelectField
                     label={t.recurrence.monthDay}
-                    value={String(value.byMonthDay ?? '')}
-                    onChange={(e) =>
-                      set({ byMonthDay: e.target.value ? Number(e.target.value) : undefined })
+                    value={
+                      currentNth(value, startDate)
+                        ? nthKey(currentNth(value, startDate)!)
+                        : String(value.byMonthDay ?? '')
                     }
+                    onChange={(e) => pickMonthDay(e.target.value)}
                   >
-                    {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
-                      <option key={d} value={d}>
-                        {t.recurrence.dayNumber(d)}
-                      </option>
-                    ))}
-                    <option value="-1">{t.recurrence.lastDay}</option>
+                    {weekdayChoices.length ? (
+                      // The weekday choices first, so they are not lost below 31 day numbers.
+                      <optgroup label={t.recurrence.weekdayGroup}>
+                        {weekdayChoices.map((c) => (
+                          <option key={nthKey(c)} value={nthKey(c)}>
+                            {t.recurrence.nthWeekday(c.pos, weekdayWords(c.days))}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ) : null}
+                    {weekdayChoices.length ? (
+                      <optgroup label={t.recurrence.dateGroup}>{dayOptions}</optgroup>
+                    ) : (
+                      dayOptions
+                    )}
                   </SelectField>
                 </div>
               ) : null}
             </div>
+          ) : null}
+
+          {basic && value.freq === 'yearly' && yearDay ? (
+            <SelectField
+              label={t.recurrence.yearDay}
+              value={currentNth(value, startDate) ? nthKey(currentNth(value, startDate)!) : 'date'}
+              onChange={(e) => pickYearDay(e.target.value)}
+            >
+              <option value="date">
+                {t.recurrence.yearlyDate(dayOf(startDate), monthName(monthOf(startDate)))}
+              </option>
+              {weekdayChoices.map((c) => (
+                <option key={nthKey(c)} value={nthKey(c)}>
+                  {t.recurrence.nthWeekdayIn(
+                    c.pos,
+                    weekdayWords(c.days),
+                    monthName(c.month ?? monthOf(startDate)),
+                  )}
+                </option>
+              ))}
+            </SelectField>
           ) : null}
 
           {basic && value.freq === 'weekly' ? (
