@@ -21,10 +21,9 @@ pub fn init<R: Runtime, C: DeserializeOwned>(
 pub struct ClipClear<R: Runtime>(PluginHandle<R>);
 
 impl<R: Runtime> ClipClear<R> {
-    pub fn schedule(&self, request: ScheduleRequest) -> Result<()> {
+    pub fn schedule(&self, request: ScheduleRequest) -> Result<ScheduleResponse> {
         self.0
-            .run_mobile_plugin::<Value>("schedule", request)
-            .map(drop)
+            .run_mobile_plugin::<ScheduleResponse>("schedule", request)
             .map_err(Into::into)
     }
 

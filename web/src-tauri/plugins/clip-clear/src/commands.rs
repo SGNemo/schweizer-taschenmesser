@@ -7,7 +7,7 @@ use crate::{models::*, ClipClearExt, Result};
 pub(crate) async fn schedule<R: Runtime>(
     app: AppHandle<R>,
     request: ScheduleRequest,
-) -> Result<()> {
+) -> Result<ScheduleResponse> {
     app.clip_clear().schedule(request)
 }
 

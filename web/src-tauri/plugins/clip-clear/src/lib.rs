@@ -44,7 +44,10 @@ impl<R: Runtime, T: Manager<R>> ClipClearExt<R> for T {
 
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("clip-clear")
-        .invoke_handler(tauri::generate_handler![commands::schedule, commands::cancel])
+        .invoke_handler(tauri::generate_handler![
+            commands::schedule,
+            commands::cancel
+        ])
         .setup(|app, api| {
             #[cfg(target_os = "android")]
             let plugin = mobile::init(app, api)?;
@@ -64,5 +67,14 @@ mod tests {
     fn the_request_is_camel_case_like_the_web_app_sends_it() {
         let r: ScheduleRequest = serde_json::from_str(r#"{"delayMs":30000}"#).unwrap();
         assert_eq!(r.delay_ms, 30_000);
+    }
+
+    /// The Kotlin side resolves `{ set }` and the web app reads `set` (`core/platform/tauri/index.ts`):
+    /// the command must pass it through, not drop it.
+    #[test]
+    fn the_response_passes_set_through() {
+        let r: ScheduleResponse = serde_json::from_str(r#"{"set":true}"#).unwrap();
+        assert!(r.set);
+        assert_eq!(serde_json::to_string(&r).unwrap(), r#"{"set":true}"#);
     }
 }

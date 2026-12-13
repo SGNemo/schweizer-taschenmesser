@@ -377,6 +377,35 @@ describe('tauri platform', () => {
     }
   });
 
+  it('only an alarm the plugin reports as set stops a late, unreadable page timer from wiping', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 14)');
+      for (const [answer, wipes] of [
+        [{ set: true }, false],
+        [{ set: false }, true],
+        [null, true],
+      ] as const) {
+        mocks.clear.mockClear();
+        mocks.invoke.mockImplementation(async (cmd: string) =>
+          cmd === 'plugin:clip-clear|schedule' ? answer : undefined,
+        );
+        mocks.readText.mockRejectedValue(new Error('no focus'));
+        const p = await createTauriPlatform();
+        await p.clipboard.writeSensitive('secret', 30_000);
+        await vi.advanceTimersByTimeAsync(0);
+        vi.setSystemTime(Date.now() + 30_000 + 3 * 60_000); // the frozen timer runs minutes late
+        await vi.advanceTimersByTimeAsync(30_000);
+        expect(mocks.clear).toHaveBeenCalledTimes(wipes ? 1 : 0);
+      }
+    } finally {
+      mocks.invoke.mockReset();
+      mocks.invoke.mockResolvedValue(undefined);
+      mocks.readText.mockResolvedValue('clip');
+      vi.useRealTimers();
+    }
+  });
+
   it('the desktop app sets no native clear alarm', async () => {
     const p = await createTauriPlatform();
     await p.clipboard.writeSensitive('secret', 30_000);

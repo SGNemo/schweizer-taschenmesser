@@ -444,6 +444,28 @@ describe('sensitive clipboard', () => {
       }
     });
 
+    it('a stale "set" from an earlier copy never narrows a newer copy whose alarm was not set', async () => {
+      vi.useFakeTimers();
+      const { state, io } = fakeClipboard();
+      let first = true;
+      const backstop = {
+        schedule: (_ms: number) =>
+          new Promise<boolean>((resolve) => {
+            const set = first;
+            first = false;
+            setTimeout(() => resolve(set), 100); // the first (set) answers after the second copy
+          }),
+        cancel: async () => undefined,
+      };
+      const clip = sensitiveClipboard({ ...io, backstop, read: async () => undefined });
+      await clip.writeSensitive('one', 30_000);
+      await clip.writeSensitive('two', 30_000);
+      await vi.advanceTimersByTimeAsync(300);
+      vi.setSystemTime(Date.now() + 30_000 + 3 * 60_000);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(state.cleared).toBe(1);
+    });
+
     it('a plain copy while a clear is still reading leaves that copy alone', async () => {
       vi.useFakeTimers();
       const { state, io, calls, backstop } = withBackstop();
@@ -512,7 +534,8 @@ describe('sensitive clipboard', () => {
       await clip.writeSensitive('again', 30_000);
       await clip.clearSensitive();
       await vi.advanceTimersByTimeAsync(300);
-      expect(calls).toEqual(['schedule 30000', 'cancel', 'schedule 30000', 'cancel']);
+      // the second schedule ran 100 ms later, behind the first: it asks for the time left then
+      expect(calls).toEqual(['schedule 30000', 'cancel', 'schedule 29900', 'cancel']);
     });
   });
 });

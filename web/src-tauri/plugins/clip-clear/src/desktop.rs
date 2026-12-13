@@ -15,8 +15,8 @@ pub fn init<R: Runtime, C: DeserializeOwned>(
 pub struct ClipClear<R: Runtime>(#[allow(dead_code)] AppHandle<R>);
 
 impl<R: Runtime> ClipClear<R> {
-    pub fn schedule(&self, _request: ScheduleRequest) -> Result<()> {
-        Ok(())
+    pub fn schedule(&self, _request: ScheduleRequest) -> Result<ScheduleResponse> {
+        Ok(ScheduleResponse { set: false })
     }
 
     pub fn cancel(&self) -> Result<()> {
