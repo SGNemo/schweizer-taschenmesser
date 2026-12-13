@@ -54,6 +54,9 @@ export interface FeedPreview {
   items: FeedItem[];
   /** Address of the feed's own picture, when it names one (not loaded here). */
   image?: string;
+  /** The host's validators of this answer, for the next conditional request (memory only). */
+  etag?: string;
+  lastModified?: string;
 }
 
 export type LookUpResult =
@@ -77,12 +80,21 @@ class Unreachable extends Error {}
 export const https = (url: string): string => url.replace(/^http:\/\//i, 'https://');
 
 /** One feed, read on a click: its newest `limit` entries, or `'not-feed'`; a host that does not answer throws. */
+const validators = (res: Response): { etag?: string; lastModified?: string } => {
+  const etag = res.headers.get('etag');
+  const lastModified = res.headers.get('last-modified');
+  return { ...(etag ? { etag } : {}), ...(lastModified ? { lastModified } : {}) };
+};
+
 export async function readFeed(
   url: string,
   fetcher: Fetcher = fetchPublic,
   limit = PREVIEW_ITEMS,
-): Promise<FeedPreview | 'not-feed'> {
-  const res = await fetcher(url, undefined, undefined, 'feed');
+  init?: RequestInit,
+): Promise<FeedPreview | 'not-feed' | 'not-modified'> {
+  const res = await fetcher(url, init, undefined, 'feed');
+  // Only a conditional request (`init` with the last answer's validators) can get this.
+  if (res.status === 304) return 'not-modified';
   if (!res.ok) {
     if (NOT_THIS_KIND.has(res.status)) return 'not-feed';
     throw new Unreachable();
@@ -94,6 +106,7 @@ export async function readFeed(
       title: parsed.title,
       items: [...parsed.items].sort((a, b) => b.publishedAt - a.publishedAt).slice(0, limit),
       ...(parsed.image ? { image: parsed.image } : {}),
+      ...validators(res),
     };
   } catch (e) {
     if (e instanceof FeedFormatError) return 'not-feed';
@@ -110,7 +123,7 @@ export async function lookUp(typed: string, fetcher: Fetcher = fetchPublic): Pro
   const url = https(typed);
   try {
     const direct = await readFeed(url, fetcher);
-    if (direct !== 'not-feed') return { kind: 'feed', feed: direct };
+    if (typeof direct === 'object') return { kind: 'feed', feed: direct };
     const page = await fetcher(url, undefined, undefined, 'page');
     if (!page.ok) {
       if (NOT_THIS_KIND.has(page.status)) return { kind: 'none' };
@@ -124,7 +137,7 @@ export async function lookUp(typed: string, fetcher: Fetcher = fetchPublic): Pro
     if (links.length === 0) return { kind: 'none' };
     if (links.length > 1) return { kind: 'choices', links };
     const only = await readFeed(links[0]!.url, fetcher);
-    return only === 'not-feed' ? { kind: 'none' } : { kind: 'feed', feed: only };
+    return typeof only === 'object' ? { kind: 'feed', feed: only } : { kind: 'none' };
   } catch (e) {
     return {
       kind: 'error',

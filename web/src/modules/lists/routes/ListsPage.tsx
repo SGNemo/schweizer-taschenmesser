@@ -9,7 +9,6 @@ import { useSharedLiveQuery } from '@/core/modules/sharedQuery';
 import { bus } from '@/core/events';
 import { useModuleStates } from '@/core/modules/activation';
 import { offerEnableModule } from '@/core/modules/offerEnable';
-import { whenServicesSettled } from '@/core/modules/servicesReady';
 import { useSettled } from '@/core/status/settled';
 import { useSettings } from '@/core/settings/settings';
 import { SETTINGS_DEFAULTS, SETTINGS_SCOPE, settingsSchema } from '../settings';
@@ -76,7 +75,7 @@ import {
   resetList,
 } from '../repo';
 import type { Item } from '../schema';
-import { addRequested } from '../services';
+import { addRequested, moveToPantry } from '../services';
 import { createPackingFromTemplate, createRoutine, ROUTINES } from '../templates';
 import styles from './lists.module.css';
 import { tLists } from '@/strings.lists';
@@ -263,26 +262,19 @@ export default function ListsPage() {
     }
   }
 
-  /** Bought goods go to the pantry (amount added to the item of that name), then the bought entries are cleared. */
-  async function moveToPantry(listId: string, bought: readonly Stored<Item>[]) {
-    await whenServicesSettled();
-    for (const i of bought)
-      await bus.emit('pantry.restock', {
-        name: i.name,
-        ...(i.quantity ? { quantity: i.quantity } : {}),
-      });
-    await clearDone(listId);
-    void toast(tLists.toPantryDone(bought.length));
+  /** Bought goods go to the pantry; only what it took leaves the list (`moveToPantry`). */
+  async function takeToPantry(bought: readonly Stored<Item>[]) {
+    const { moved, kept } = await moveToPantry(bought);
+    void toast(kept === 0 ? tLists.toPantryDone(moved) : tLists.toPantryKept(moved, kept));
   }
 
   /** Without the pantry module nobody takes the goods: nothing is cleared, the module is offered instead. */
   function toPantry() {
     if (!current) return;
-    const listId = current.id;
     const bought = shown.filter((i) => i.done);
     if (moduleStates?.pantry !== true)
-      return offerEnableModule('pantry', tLists.pantryOff, () => moveToPantry(listId, bought));
-    void moveToPantry(listId, bought);
+      return offerEnableModule('pantry', tLists.pantryOff, () => takeToPantry(bought));
+    void takeToPantry(bought);
   }
 
   async function sendToBuy() {

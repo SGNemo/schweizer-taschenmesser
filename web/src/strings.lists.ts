@@ -126,6 +126,10 @@ export const deLists = {
   recurringHint: 'Bleibt nach „Gekauftes entfernen“ auf der Liste, nur abgehakt zurückgesetzt.',
   toPantry: (n: number) => `In Vorräte übernehmen (${n})`,
   toPantryDone: (n: number) => `${n} in die Vorräte übernommen.`,
+  toPantryKept: (moved: number, kept: number) =>
+    moved === 0
+      ? 'Die Vorräte haben gerade nichts angenommen. Alles bleibt auf der Liste.'
+      : `${moved} in die Vorräte übernommen, ${kept} ${kept === 1 ? 'bleibt' : 'bleiben'} auf der Liste.`,
   tripWeather: {
     check: 'Wetter am Ziel prüfen',
     loading: 'Wird geladen …',

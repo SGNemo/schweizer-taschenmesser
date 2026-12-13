@@ -93,6 +93,39 @@ describe('global shortcuts', () => {
   });
 });
 
+describe('single-key switch (WCAG 2.1.4)', () => {
+  it('off: letters, chords and symbols do nothing; F-keys, Ctrl+Z and Space stay', () => {
+    let on = false;
+    ctx.singleKeys = () => on;
+    handle = createShortcutHandler(ctx);
+    document.body.innerHTML =
+      '<main><ul><li><button data-row>a</button><button data-row-tick></button></li></ul></main>';
+    const tick = document.querySelector<HTMLElement>('[data-row-tick]')!;
+    tick.addEventListener('click', () => ctx.calls.push('tick'));
+    document.querySelector<HTMLElement>('[data-row]')!.focus();
+    for (const k of ['n', '?', 'g', 'h', 't', 't', 'j', '/']) press(k);
+    press(' ');
+    press('F2');
+    press('z', { ctrlKey: true });
+    expect(ctx.calls).toEqual(['tick', 'run quickAdd', 'undo']);
+    on = true; // read at key time
+    press('n');
+    expect(ctx.calls.at(-1)).toBe('quickAdd');
+  });
+
+  it('switching off mid-chord drops the chord', () => {
+    let on = true;
+    ctx.singleKeys = () => on;
+    handle = createShortcutHandler(ctx);
+    press('g');
+    on = false;
+    press('p');
+    on = true;
+    press('p');
+    expect(ctx.calls).toEqual([]);
+  });
+});
+
 describe('T chord (tools)', () => {
   it('T then a letter opens that tool and swallows the second key', () => {
     press('t');

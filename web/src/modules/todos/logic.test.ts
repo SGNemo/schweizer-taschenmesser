@@ -4,9 +4,13 @@ import {
   dueTone,
   groupTasks,
   isActionable,
+  editorAnchor,
   nextDueDate,
   nextInstanceId,
+  nextRecurrence,
 } from './logic';
+import type { Recurrence } from '@/core/recurrence/types';
+import { taskSchema } from './schema';
 
 const t = (
   over: Partial<Parameters<typeof compareTasks>[0]> & { id?: string; parentId?: string },
@@ -76,6 +80,29 @@ describe('recurring tasks', () => {
     expect(
       nextInstanceId({ id: 'abc:2026-10-12', dueDate: '2026-10-12', recurrence: weekly }),
     ).toBe('abc:2026-10-19');
+  });
+
+  it('a "last Friday" task ticks on to the next last Friday and stays a valid task', () => {
+    const lastFriday: Recurrence = { freq: 'monthly', interval: 1, byWeekday: [5], bySetPos: -1 };
+    const task = { id: 'f', dueDate: '2027-01-29', recurrence: lastFriday };
+    expect(nextDueDate(task)).toBe('2027-02-26');
+    const rule = nextRecurrence(task, '2027-02-26');
+    expect(rule).toEqual(lastFriday); // no month day pinned beside the position
+    expect(
+      taskSchema.safeParse({ listId: 'l', title: 'Miete', dueDate: '2027-02-26', recurrence: rule })
+        .success,
+    ).toBe(true);
+  });
+
+  it('a changed position counts as a changed series day', () => {
+    const rule = (bySetPos: number): Recurrence => ({
+      freq: 'monthly',
+      interval: 1,
+      byWeekday: [5],
+      bySetPos,
+    });
+    const opened = { done: false, dueDate: '2027-01-29', recurrence: rule(-1) };
+    expect(editorAnchor(opened, '2027-01-29', rule(4))).toEqual({ seriesAnchor: '2027-01-29' });
   });
 
   it('keeps "Irgendwann" tasks out of the open views', () => {

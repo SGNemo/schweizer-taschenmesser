@@ -134,6 +134,10 @@ export const lists: Strings['lists'] & ListsStrings = {
   recurringHint: 'Stays on the list after “Remove bought”, just unticked.',
   toPantry: (n: number) => `Move to pantry (${n})`,
   toPantryDone: (n: number) => `${n} moved to the pantry.`,
+  toPantryKept: (moved: number, kept: number) =>
+    moved === 0
+      ? 'The pantry did not take anything just now. Everything stays on the list.'
+      : `${moved} moved to the pantry, ${kept} ${kept === 1 ? 'stays' : 'stay'} on the list.`,
   tripWeather: {
     check: 'Check the weather at the destination',
     loading: 'Loading …',

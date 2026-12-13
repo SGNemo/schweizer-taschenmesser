@@ -120,9 +120,16 @@ export const historyOf = (listId: string) =>
  */
 export async function clearDone(listId: string): Promise<number> {
   const done = (await itemsOf(listId)).filter((i) => i.done);
-  await itemRepo.removeMany(done.filter((i) => !i.recurring).map((i) => i.id));
-  for (const i of done.filter((x) => x.recurring)) await itemRepo.update(i.id, { done: false });
+  await clearItems(done);
   return done.length;
+}
+
+/** Clears these entries the way `clearDone` does: removed, recurring ones unticked. */
+export async function clearItems(
+  items: readonly { id: string; recurring?: boolean }[],
+): Promise<void> {
+  await itemRepo.removeMany(items.filter((i) => !i.recurring).map((i) => i.id));
+  for (const i of items.filter((x) => x.recurring)) await itemRepo.update(i.id, { done: false });
 }
 
 /** Unticks everything, ready for the next trip. */

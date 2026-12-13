@@ -82,7 +82,9 @@ function Tile({
   size,
   resolve,
   resolveKey,
+  retry,
   onError,
+  onLoad,
 }: {
   url: string;
   z: number;
@@ -94,26 +96,43 @@ function Tile({
   resolve: TileResolver;
   /** Changes when the source changed (theme, own map, setting): the tile asks again. */
   resolveKey: string;
+  /** Bumped when the device is back online: only a tile that failed asks again. */
+  retry: number;
   onError: (why: 'blocked' | 'failed', status?: number) => void;
+  onLoad: () => void;
 }) {
   const [src, setSrc] = useState<string>();
   // The callbacks change identity on every render of the map; the tile only re-asks for a new address or key.
-  const latest = useRef({ resolve, onError });
+  const latest = useRef({ resolve, onError, onLoad });
   useEffect(() => {
-    latest.current = { resolve, onError };
+    latest.current = { resolve, onError, onLoad };
   });
+  const asked = useRef<{ key: string; failed: boolean }>(undefined);
   useEffect(() => {
+    const key = `${url}|${resolveKey}`;
+    // Back online: a tile that already has its image (or still waits for it) does not ask again.
+    if (asked.current?.key === key && !asked.current.failed) return;
+    const mine = { key, failed: false };
+    asked.current = mine;
     let alive = true;
-    void resolveKey;
+    let answered = false;
     void latest.current.resolve(z, x, y, url).then((r) => {
       if (!alive) return;
-      if (r.src) setSrc(r.src);
-      else if (r.error) latest.current.onError(r.error, r.status);
+      answered = true;
+      if (r.src) {
+        setSrc(r.src);
+        latest.current.onLoad();
+      } else if (r.error) {
+        mine.failed = true;
+        latest.current.onError(r.error, r.status);
+      }
     });
     return () => {
       alive = false;
+      // Cut off before its answer: the next run asks again.
+      if (!answered) mine.failed = true;
     };
-  }, [url, z, x, y, resolveKey]);
+  }, [url, z, x, y, resolveKey, retry]);
   return src ? (
     <img
       className={styles.tile}
@@ -206,6 +225,16 @@ export function TileMap({
     return () => ro.disconnect();
   }, []);
   const [problem, setProblem] = useState<{ why: 'blocked' | 'failed'; status?: number }>();
+  // One failed tile is not a lasting state: back online, the failed tiles ask again and the note goes.
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const again = () => {
+      setProblem(undefined);
+      setRetry((n) => n + 1);
+    };
+    window.addEventListener('online', again);
+    return () => window.removeEventListener('online', again);
+  }, []);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef({ moved: 0, startX: 0, startY: 0, pinch: 0 });
   const latest = useRef({ view, onView, onSize });
@@ -253,6 +282,12 @@ export function TileMap({
   const tiles = visibleTiles(view, size.w, size.h);
   const onTileError = (why: 'blocked' | 'failed', status?: number) =>
     setProblem((p) => (p?.why === 'blocked' ? p : { why, status }));
+  // A tile that loads after a failure shows the network is back: the „failed“ note goes (a block stays).
+  // Offline a tile from the memory cache proves nothing: the note stays until the device is back.
+  const onTileLoad = () => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    setProblem((p) => (p?.why === 'failed' ? undefined : p));
+  };
 
   function down(e: PointerEvent) {
     box.current?.setPointerCapture(e.pointerId);
@@ -417,7 +452,9 @@ export function TileMap({
             size={t.size}
             resolve={resolve}
             resolveKey={resolveKey}
+            retry={retry}
             onError={onTileError}
+            onLoad={onTileLoad}
           />
         ))}
         {line && line.length > 1 ? (

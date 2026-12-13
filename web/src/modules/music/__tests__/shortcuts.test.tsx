@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { writeShortcutPrefs } from '@/core/keyboard/prefs';
 import { settings as moduleSettings } from '../settings';
 import { useShortcuts } from '../useShortcuts';
 import type { NowPlayingHandle } from '../useNowPlaying';
@@ -35,6 +36,29 @@ const handle = (over: Partial<NowPlayingHandle> = {}) => {
 };
 
 describe('music keyboard shortcuts', () => {
+  it('S, L and / stay silent while single-key shortcuts are off app-wide; Space still plays', async () => {
+    writeShortcutPrefs({ keys: {}, singleKeys: false });
+    onTestFinished(() => writeShortcutPrefs({ keys: {} }));
+    const setShuffle = vi.fn(async () => {});
+    const save = vi.fn(async () => {});
+    const state = vi.fn(async () => ({ volume: 50, shuffle: false }));
+    const saved = vi.fn(async () => [false]);
+    const { np, control } = handle({
+      source: { state, setShuffle, save, saved } as never,
+      ctx: {} as never,
+    });
+    const openSearch = vi.fn();
+    render(<Host np={np} openSearch={openSearch} trackId="abc123" />);
+    fireEvent.keyDown(window, { key: '/' });
+    fireEvent.keyDown(window, { key: 's' });
+    fireEvent.keyDown(window, { key: 'l' });
+    fireEvent.keyDown(window, { key: ' ' });
+    await vi.waitFor(() => expect(control).toHaveBeenCalledWith('pause'));
+    expect(openSearch).not.toHaveBeenCalled();
+    expect(setShuffle).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
+  });
+
   it('are on by default (a setting)', () => {
     expect(moduleSettings.defaults).toMatchObject({ shortcuts: true });
   });
