@@ -36,6 +36,8 @@ export interface SyncAdapter {
 
 export type SyncErrorCode =
   | 'network'
+  /** The native app may not reach this address (the user said no); it asks again at the next start. */
+  | 'blocked'
   | 'unauthorized'
   /** This device was locked out from another device (its token was revoked). */
   | 'revoked'

@@ -27,8 +27,10 @@ pub fn remember(app: &AppHandle, args: &[String]) {
     let Some(target) = launch_target(args) else {
         return;
     };
-    // a `.torrent` path (already checked: local, existing, small) becomes readable for the page
-    if !target.to_ascii_lowercase().starts_with("magnet:") {
+    // a local `.torrent` path (already checked: existing, small) becomes readable for the page; a
+    // network path is forwarded unread and never held (preview answers `network-path`)
+    if !target.to_ascii_lowercase().starts_with("magnet:") && ::os_association::local_path(&target)
+    {
         if let Some(torrents) = app.try_state::<crate::torrent::Torrents>() {
             torrents.hold(target.clone());
         }

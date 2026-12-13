@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const invoke = vi.hoisted(() => vi.fn());
 vi.mock('@tauri-apps/api/core', () => ({ invoke }));
 
+import { BlockedError } from '../blocked';
 import { netFetch } from './netFetch';
 
 const head = { status: 200, statusText: 'OK', url: 'http://x/', headers: [['a', 'b']], rid: 7 };
@@ -76,11 +77,11 @@ describe('netFetch (the shell decides what may be reached)', () => {
     expect(calls('net_fetch')).toHaveLength(2);
   });
 
-  it('keeps the refusal when the user does not allow it', async () => {
+  it('keeps the refusal, as a BlockedError, when the user does not allow it', async () => {
     shell(async () => {
       throw 'blocked';
     }, false);
-    await expect(netFetch('http://10.0.0.2/')).rejects.toBe('blocked');
+    await expect(netFetch('http://10.0.0.2/')).rejects.toBeInstanceOf(BlockedError);
     expect(calls('net_fetch')).toHaveLength(1);
   });
 

@@ -117,6 +117,8 @@ export const sync: Strings['sync'] & SyncStrings = {
   } as Record<string, string>,
   errors: {
     network: 'Server not reachable.',
+    blocked:
+      'Nemo isn’t allowed to reach this address because you declined the question about it. Nemo will ask again at the next start.',
     revoked:
       'This device has been blocked. Disconnect it and connect again if you want to allow it again.',
     'rate-limited': 'Too many requests or failed attempts – it will retry automatically.',
@@ -138,6 +140,8 @@ export const sync: Strings['sync'] & SyncStrings = {
     'invalid-url': 'Please enter a valid address starting with http:// or https://.',
     unreachable:
       'Server not reachable. If the app is opened via HTTPS, the server must be reachable via HTTPS too (e.g. with “tailscale serve”).',
+    blocked:
+      'Nemo isn’t allowed to reach this address because you declined the question about it. Nemo will ask again at the next start.',
     unauthorized: 'The token was rejected.',
     'passphrase-required': 'This server is encrypted. Please enter the passphrase.',
     'passphrase-too-short': 'The passphrase needs at least 12 characters.',

@@ -10,6 +10,7 @@
  * `data:` and `blob:` URLs are no network: the webview reads them itself.
  */
 import { invoke } from '@tauri-apps/api/core';
+import { BlockedError } from '../blocked';
 
 const CANCELLED = 'Request cancelled';
 
@@ -80,8 +81,10 @@ export async function netFetch(
     const allowed = await invoke<boolean>('net_allow', { url: req.url, lang: pageLang() }).catch(
       () => false,
     );
-    if (!allowed) throw e;
-    head = await start(config, buffer, signal);
+    if (!allowed) throw new BlockedError();
+    head = await start(config, buffer, signal).catch((again: unknown) => {
+      throw message(again) === 'blocked' ? new BlockedError() : again;
+    });
   }
   const { status, statusText, url, headers: responseHeaders, rid } = head;
 

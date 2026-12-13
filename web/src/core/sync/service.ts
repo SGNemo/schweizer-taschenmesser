@@ -646,6 +646,8 @@ export interface ConnectParams {
 export type ConnectFailure =
   | 'invalid-url'
   | 'unreachable'
+  /** The native app may not reach this address: the user said no to its question. */
+  | 'blocked'
   | 'unauthorized'
   | 'revoked'
   | 'rate-limited'
@@ -665,6 +667,7 @@ const failure = (reason: ConnectFailure): ConnectResult => ({ ok: false, reason 
 function mapError(e: unknown): ConnectResult {
   if (e instanceof SyncError) {
     if (e.code === 'network') return failure('unreachable');
+    if (e.code === 'blocked') return failure('blocked');
     if (e.code === 'unauthorized') return failure('unauthorized');
     if (e.code === 'revoked') return failure('revoked');
     if (e.code === 'rate-limited') return failure('rate-limited');
