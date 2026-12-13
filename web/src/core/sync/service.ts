@@ -437,9 +437,9 @@ async function importDataKey(dataKey: LanHubDataKey): Promise<CryptoKey> {
 }
 
 /**
- * Stores the hub PC's own connection with its current data key; `format` 2 for a key this PC just
- * renewed (its store is empty, so it starts in v2 at once). The format already stored for the same
- * key version stays.
+ * Stores the hub PC's own connection with its current data key; `format` 2 for an empty store (a key
+ * this PC just renewed, a new hub), which then starts in v2 at once. The format already stored for
+ * the same key version stays.
  */
 async function adoptLanHubKey(
   deps: SyncServiceDeps,
@@ -914,16 +914,25 @@ export async function enableLanHub(deps: SyncServiceDeps = defaultDeps()): Promi
     if (code === 'client-paired') return { ok: false, reason: 'client-paired' };
     return { ok: false, reason: code === 'keystore-unavailable' ? 'keystore' : 'failed' };
   }
+  // A hub store that holds nothing yet starts in format 2 (values bound to their stamps), like a new
+  // server vault; one that holds data from an earlier use keeps its format until the next renewal.
+  const fresh =
+    !existing &&
+    (await new LanHubAdapter(hub, dataKey.version)
+      .pull(0, 1)
+      .then((page) => page.ops.length === 0)
+      .catch(() => false));
+  useSyncStatus.getState().set({ failures: 0, retryAt: undefined, errorAt: undefined });
   await exclusive(async () => {
-    await adoptLanHubKey(deps, dataKey);
+    const config = await adoptLanHubKey(deps, dataKey, fresh ? 2 : 1);
     if (!existing) {
       // A new hub store: cursor 0 and a full upload on the first round.
       await deps.storage.setEpoch(undefined);
       await deps.storage.setCursor(0);
     }
+    if (fresh) await firstRoundInFormat2(deps, config);
+    else await syncRound(deps);
   });
-  useSyncStatus.getState().set({ failures: 0, retryAt: undefined, errorAt: undefined });
-  await syncNow(deps);
   return { ok: true };
 }
 
@@ -956,13 +965,21 @@ export async function renewLanHubKey(deps: SyncServiceDeps = defaultDeps()): Pro
     }
     await deps.storage.setEpoch(undefined);
     await deps.storage.setCursor(0);
-    const first = await syncRound(deps);
-    // Nothing went into the emptied store (or the round failed): no v2 op a paired device could
-    // switch on, and a device writing v1 then would meet a hub PC that refuses it. Format 2 then
-    // comes with the first v2 op of this key version instead (`onFormat2`), or the next renewal.
-    if (!first || first.pushed === 0) await dropFormat2(deps.database, renewed);
+    await firstRoundInFormat2(deps, renewed);
     return true;
   });
+}
+
+/**
+ * The first round into an empty home-network store latched to format 2 (new hub, renewed key); the
+ * caller holds `exclusive`. If nothing went in (or the round failed), there is no v2 op a paired
+ * device could switch on, and a device writing v1 then would meet a hub PC that refuses it: the
+ * latch goes, and format 2 comes with the first v2 op of this key version instead (`onFormat2`),
+ * or the next renewal.
+ */
+async function firstRoundInFormat2(deps: SyncServiceDeps, config: LanHubSyncConfig): Promise<void> {
+  const first = await syncRound(deps);
+  if (!first || first.pushed === 0) await dropFormat2(deps.database, config);
 }
 
 /* ------------------------------ device paired with a PC ------------------------------ */
