@@ -53,10 +53,6 @@ test.describe('desktop', () => {
     await ready(page, '/settings/general');
     const field = page.getByRole('textbox').first();
     await field.focus();
-    await page.keyboard.press('F6'); // Heute
-    await expect(page).toHaveURL(/\/$/);
-    await ready(page, '/settings/general');
-    await page.getByRole('textbox').first().focus();
     await page.keyboard.press('F10'); // Cockpit
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByTestId('cockpit-grid')).toBeVisible();
@@ -86,7 +82,7 @@ test.describe('desktop', () => {
     // F9 belongs to the calculator: refused with a text, nothing moves.
     await record(page, 'shortcut-today', 'F9');
     await expect(page.getByTestId('shortcut-message')).toContainText('gehört schon');
-    await expect(page.getByTestId('shortcut-today')).toContainText('F6');
+    await expect(page.getByTestId('shortcut-today')).toContainText('Keine Taste'); // F6/F7 start free
     // A key of the browser is refused too.
     await record(page, 'shortcut-today', 'F5');
     await expect(page.getByTestId('shortcut-message')).toContainText('Browser');
@@ -97,7 +93,7 @@ test.describe('desktop', () => {
 
     await ready(page, '/settings');
     await page.keyboard.press('F6');
-    await expect(page).toHaveURL(/\/settings/); // the old key is free now
+    await expect(page).toHaveURL(/\/settings/); // F6 is not taken by default
     await page.keyboard.press('F9');
     await expect(page).toHaveURL(/\/$/);
 
@@ -107,6 +103,33 @@ test.describe('desktop', () => {
     await expect(sheet).toContainText('Zur Übersicht (Heute)');
     await expect(sheet.locator('kbd', { hasText: /^F9$/ })).toBeVisible();
     await expect(sheet).toContainText('dann R'); // chords of the tools that are on
+  });
+
+  test('Alt+L switches the reading aid, but never inside a text field', async ({ page }) => {
+    await ready(page, '/settings/general');
+    const html = page.locator('html');
+    await page.getByRole('textbox').first().focus();
+    await page.keyboard.press('Alt+KeyL');
+    await expect(html).not.toHaveAttribute('data-read-aid', /.*/);
+    await page.locator('main').click({ position: { x: 1, y: 1 } });
+    await page.keyboard.press('Alt+KeyL');
+    await expect(html).toHaveAttribute('data-read-aid', /.+/);
+    await page.keyboard.press('Alt+KeyL');
+    await expect(html).not.toHaveAttribute('data-read-aid', /.*/);
+  });
+
+  test('single-key shortcuts can be switched off; F-keys stay', async ({ page }) => {
+    await ready(page, SHORTCUTS);
+    const toggle = page.getByRole('switch', { name: 'Einbuchstaben-Kürzel' });
+    await expect(toggle).toBeChecked();
+    await toggle.click();
+    await expect(toggle).not.toBeChecked();
+    await ready(page, '/');
+    await page.keyboard.press('n');
+    await page.keyboard.press('?');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.keyboard.press('F2');
+    await expect(page.getByRole('dialog')).toBeVisible();
   });
 
   test('a key recorder keeps the key to itself while it records', async ({ page }) => {

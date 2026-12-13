@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { isTypingTarget } from '@/core/keyboard/typing';
+import { isTypingTarget, singleKeyAllowed } from '@/core/keyboard/typing';
 import { PLAIN_MAIL_KEYS, SHIFT_MAIL_KEYS, type MailKey } from './keys';
 
 /**
@@ -27,6 +27,7 @@ export function mailKeyOf(e: KeyLike): MailKey | undefined {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.repeat)
     return undefined;
   if (isTypingTarget(e.target)) return undefined;
+  if (!singleKeyAllowed(e)) return undefined; // single-character shortcuts switched off app-wide
   if (typeof document !== 'undefined' && document.querySelector('dialog[open]')) return undefined;
   if (e.shiftKey && SHIFT_MAIL_KEYS[e.key.toLowerCase()])
     return SHIFT_MAIL_KEYS[e.key.toLowerCase()];

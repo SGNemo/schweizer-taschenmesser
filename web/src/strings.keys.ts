@@ -52,6 +52,11 @@ export const tKeys = defineBundle(
     sheetFkeys: 'Funktionstasten',
     sheetChords: 'Werkzeuge',
     sheetVoice: 'Sprechen',
+    singleKeys: 'Einbuchstaben-Kürzel',
+    singleKeysHint:
+      'Tasten wie N, G, T, J, K, / und ? ohne Strg oder Alt, auch die der Module (Mail, Planen, Tresor, Musik). Aus, wenn du mit Spracheingabe oder Bildschirmtastatur arbeitest oder sie aus Versehen auslöst. Funktionstasten bleiben.',
+    singleKeysOff: 'Einbuchstaben-Kürzel sind aus.',
+    singleKeysOn: 'Einbuchstaben-Kürzel sind an.',
   },
   {
     en: {
@@ -96,6 +101,11 @@ export const tKeys = defineBundle(
       sheetFkeys: 'Function keys',
       sheetChords: 'Tools',
       sheetVoice: 'Speaking',
+      singleKeys: 'Single-key shortcuts',
+      singleKeysHint:
+        'Keys like N, G, T, J, K, / and ? without Ctrl or Alt, including those of the modules (Mail, Plan, Vault, Music). Turn them off if you use voice input or an on-screen keyboard, or trigger them by accident. Function keys stay.',
+      singleKeysOff: 'Single-key shortcuts are off.',
+      singleKeysOn: 'Single-key shortcuts are on.',
     },
     es: {
       title: 'Atajos de teclado',

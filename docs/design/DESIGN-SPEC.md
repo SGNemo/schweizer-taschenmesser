@@ -202,11 +202,11 @@ The audit (branch `fix/visual-polish-notifications`, 6 viewports from 412 to 344
 
 ## 8. Interaction
 
-- **Keyboard (desktop):** `Ctrl+K` search/ask · `N` new (quick capture) · `G` then `H/P/G/A/W/T` go to area (Heute, Planen, Geld, hAushalt, Wissen, Tresor) · `J/K` or arrows select row · `Enter` open, `E` edit, `Space` tick · `Ctrl+Z` undo (last 10, also after the toast) · `?` shortcut sheet · `Esc` close / clear selection · `/` focus list search · `Alt+Home` stays. Single letters never fire inside inputs or dialogs.
+- **Keyboard (desktop):** `Ctrl+K` search/ask · `N` new (quick capture) · `G` then `H/P/G/A/W/T` go to area (Heute, Planen, Geld, hAushalt, Wissen, Tresor) · `J/K` or arrows select row · `Enter` open, `E` edit, `Space` tick · `Ctrl+Z` undo (last 10, also after the toast) · `?` shortcut sheet · `Esc` close / clear selection · `/` focus list search · `Alt+Home` stays. Single letters never fire inside inputs or dialogs and can be switched off as a whole (Einstellungen → Tastenkürzel → Einbuchstaben-Kürzel, WCAG 2.1.4; module keys too). `Alt+L` (reading aid) never in text fields and not on Apple keyboards (Option+L types „@“).
   | Key | Action |
   |---|---|
   | `T` then `T/R/Q/U/D/S/C/Z/W/X/I/P/V` | open tool (timer, calc, QR, units, dates, screenshot, currency, timezones, dice, text, image, PDF, dev); only tools that are on |
-  | `F2` `F3` `F6` `F7` `F8` `F9` `F10` | Neu erfassen · Suchen · Heute · Fokus starten · Timer · Rechner · Einstellungen; rebindable (Einstellungen → Allgemein → Tastenkürzel); work inside fields; `F4` = voice; `F1` `F5` `F11` `F12` and combinations such as `Alt+F4` are refused |
+  | `F2` `F3` `F8` `F9` `F10` | Neu erfassen · Suchen · Timer · Rechner · Cockpit; Heute, Fokus starten, Einstellungen start without a key (F6/F7 belong to the browser's keyboard navigation until assigned); rebindable (Einstellungen → Allgemein → Tastenkürzel); work inside fields; `F4` = voice; `F1` `F5` `F11` `F12` and combinations such as `Alt+F4` are refused |
 
   Details: [features/shortcuts.md](../features/shortcuts.md).
 - **Mouse:** row actions on hover; right-click = same menu as "…"; drag-and-drop (dnd-kit) for ToDo order, home widgets, Einkauf, calendar move/resize (15-min steps).
