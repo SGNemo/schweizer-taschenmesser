@@ -1,4 +1,5 @@
 import { hasStartData } from '@/core/dataapi/onboarding';
+import { hasSettingFields } from '@/core/settings/fields';
 import type { availableManifests } from '@/core/modules/available';
 import { settingsPath } from '@/core/settings/registry/paths';
 
@@ -9,7 +10,7 @@ type Manifest = ReturnType<typeof availableManifests>[number];
  * the overview and the module frame need only this, and importing the section registry would put all of the
  * settings into the start bundle (docs/perf/CLICK-TO-CONTENT-2026-11.md).
  */
-export const hasSection = (m: Manifest) => m.settings.fields.length > 0 || hasStartData(m);
+export const hasSection = (m: Manifest) => hasSettingFields(m) || hasStartData(m);
 
 /** `/settings/<category>#module-<id>` for a module that has settings, else undefined. */
 export function moduleSettingsPath(m: Manifest): string | undefined {

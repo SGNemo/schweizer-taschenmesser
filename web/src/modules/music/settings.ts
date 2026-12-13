@@ -12,16 +12,5 @@ export type MusicPrefs = z.output<typeof settingsSchema>;
 export const settings: ModuleSettings = {
   schema: settingsSchema,
   defaults: { shortcuts: true } satisfies MusicPrefs,
-  fields: [
-    {
-      key: 'shortcuts',
-      get label() {
-        return tSpotify.get().shortcutsSetting;
-      },
-      get help() {
-        return tSpotify.get().shortcutsHelp;
-      },
-      type: 'boolean',
-    },
-  ],
+  fields: () => import('./settingsFields').then((m) => m.fields({ tSpotify })),
 };

@@ -5,6 +5,7 @@ import { META_SECTION_IDS, levelOf, scopeOf } from '@/core/settings/registry/met
 import { visibleSections } from '@/core/settings/registry/registry';
 import { SETTINGS_CATEGORY_IDS, type SettingsContext } from '@/core/settings/registry/types';
 import { allSettingsSections } from './useSections';
+import { hasSettingFields } from '@/core/settings/fields';
 
 const ctx = (over: Partial<SettingsContext> = {}): SettingsContext => ({
   platform: 'desktop',
@@ -23,7 +24,7 @@ describe('registered settings sections', () => {
   });
 
   it('gives every module with settings a section in a valid category', () => {
-    for (const m of allManifests.filter((x) => !x.retired && x.settings.fields.length > 0)) {
+    for (const m of allManifests.filter((x) => !x.retired && hasSettingFields(x))) {
       const s = sections.find((x) => x.id === `module-${m.id}`);
       expect(s, m.id).toBeDefined();
       expect(s!.category).toBe(m.settings.category ?? 'module');
@@ -81,7 +82,7 @@ describe('preview sections (maturity)', () => {
   it('an enabled preview module keeps its settings section', () => {
     // Only modules of this platform have sections (desktop-only previews like the browser are not listed on the web).
     const preview = availableManifests().filter(
-      (m) => m.maturity === 'preview' && m.settings.fields.length > 0,
+      (m) => m.maturity === 'preview' && hasSettingFields(m),
     );
     expect(preview.map((m) => m.id)).toContain('chat');
     for (const m of preview) {

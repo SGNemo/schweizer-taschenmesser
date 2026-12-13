@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import type { ModuleSettings } from '@/core/modules/types';
-import { t } from '@/strings';
 
 /** `kcalGoal` and `weekSessions`: 0 = no goal (then the widget only counts). Never computed by itself. */
 export const settingsSchema = z.object({
@@ -23,46 +22,5 @@ export const settings: ModuleSettings = {
   schema: settingsSchema,
   defaults: DEFAULTS,
   keywords: ['training', 'kalorien', 'kcal', 'sport', 'essen', 'pause', 'timer'],
-  fields: [
-    {
-      key: 'nutrition',
-      get label() {
-        return t.fitness.meta.settings.nutrition;
-      },
-      get help() {
-        return t.fitness.meta.settings.nutritionHelp;
-      },
-      type: 'boolean',
-    },
-    {
-      key: 'kcalGoal',
-      get label() {
-        return t.fitness.meta.settings.kcalGoal;
-      },
-      get help() {
-        return t.fitness.meta.settings.kcalGoalHelp;
-      },
-      type: 'number',
-    },
-    {
-      key: 'weekSessions',
-      get label() {
-        return t.fitness.meta.settings.weekSessions;
-      },
-      get help() {
-        return t.fitness.meta.settings.weekSessionsHelp;
-      },
-      type: 'number',
-    },
-    {
-      key: 'restSec',
-      get label() {
-        return t.fitness.meta.settings.restSec;
-      },
-      get help() {
-        return t.fitness.meta.settings.restSecHelp;
-      },
-      type: 'number',
-    },
-  ],
+  fields: () => import('./settingsFields').then((m) => m.fields),
 };

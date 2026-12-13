@@ -62,7 +62,17 @@ for (const id of readdirSync(modulesDir).sort()) {
   const settingsPath = join(dir, 'settings.ts');
   const settingsSource = existsSync(settingsPath) ? readFileSync(settingsPath, 'utf8') : manifest;
   errors.push(...checkSettingsSource(id, settingsSource, SETTINGS_CATEGORY_IDS));
-  errors.push(...checkSettingsFieldMeta(id, settingsSource, MODULE_FIELD_GROUPS, SETTINGS_LEVELS));
+  // The rows themselves live in `settingsFields.ts` (lazy chunk, `core/settings/fields.ts`).
+  const fieldsPath = join(dir, 'settingsFields.ts');
+  const fieldsSource = existsSync(fieldsPath) ? readFileSync(fieldsPath, 'utf8') : '';
+  errors.push(
+    ...checkSettingsFieldMeta(
+      id,
+      settingsSource + fieldsSource,
+      MODULE_FIELD_GROUPS,
+      SETTINGS_LEVELS,
+    ),
+  );
   // `aiSchema.actions` is optional; when a module has them they must be complete.
   const aiPath = join(dir, 'ai.ts');
   if (existsSync(aiPath) && /\bactions:\s*\{/.test(readFileSync(aiPath, 'utf8'))) {

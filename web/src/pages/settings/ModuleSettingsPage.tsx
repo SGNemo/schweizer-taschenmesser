@@ -9,6 +9,8 @@ import { useModuleStates } from '@/core/modules/activation';
 import { lazyComponent, preloadComponent } from '@/core/modules/lazy';
 import { availableManifests } from '@/core/modules/available';
 import { settingsExtras, type ModuleManifest } from '@/core/modules/types';
+import { settingFieldsFailed, settingFieldsOf, settingFieldsPending } from '@/core/settings/fields';
+import { useSettingFields } from '@/core/settings/loadFields';
 import { changedKeys, fieldBlocks } from '@/core/settings/moduleBlocks';
 import { settingsPath } from '@/core/settings/registry/paths';
 import { getSettings, useSettings } from '@/core/settings/settings';
@@ -29,7 +31,7 @@ import {
   Switch,
   useMediaQuery,
 } from '@/ui';
-import { FieldRow } from './ModuleSection';
+import { FieldRow, FieldsFailedRow } from './ModuleSection';
 import { STATUS_LOOK } from './categoryLook';
 import { hasKitPicture, hasModulePage } from './hasModulePage';
 import { WIDE_QUERY } from './wide';
@@ -42,18 +44,23 @@ function useChangedCounts(
   manifests: readonly ModuleManifest[],
 ): Record<string, number> | undefined {
   const ids = manifests.map((m) => m.id).join(',');
+  // Lazy rows (core/settings/fields.ts): loaded outside the query (no foreign await inside a live query);
+  // their arrival re-runs it. While they load, no count rather than a wrong 0.
+  const fields = useSettingFields(true);
   return useLiveQuery(async () => {
+    if (settingFieldsPending(manifests)) return undefined;
     const out: Record<string, number> = {};
     for (const m of manifests) {
+      if (settingFieldsFailed(m)) continue; // rows missing: no count rather than a false "unchanged"
       const v = await getSettings(`module.${m.id}`, m.settings.schema, m.settings.defaults);
       out[m.id] = changedKeys(
-        m.settings.fields,
+        settingFieldsOf(m),
         v as Record<string, unknown>,
         m.settings.defaults,
       ).length;
     }
     return out;
-  }, [ids]);
+  }, [ids, fields]);
 }
 
 /** Module identity in the page head (identity v3.1): tinted head in the module's hues with its area pattern, icon plate and the signature at size S. */
@@ -139,7 +146,9 @@ export function ModuleSettingsPage() {
 function ModuleSettingsBody({ manifest }: { manifest: ModuleManifest }) {
   const o = tSettings2.use().modulePage;
   const c = tSettings2.use().changed;
-  const { schema, defaults, fields } = manifest.settings;
+  const { schema, defaults } = manifest.settings;
+  useSettingFields(manifest); // lazy rows (core/settings/fields.ts): load now, re-render once they arrived
+  const fields = settingFieldsOf(manifest);
   const [values, patch] = useSettings(`module.${manifest.id}`, schema, defaults);
   const toast = useUiStore((st) => st.toast);
   const wide = useMediaQuery(WIDE_QUERY);
@@ -153,7 +162,8 @@ function ModuleSettingsBody({ manifest }: { manifest: ModuleManifest }) {
         setExtraReady(true),
       );
   }, [manifest.settings]);
-  if (!values || !extraReady) return null;
+  // Rows that pop in later would shift the page: wait for them like for the extras.
+  if (!values || !extraReady || settingFieldsPending([manifest])) return null;
   const v = values as Record<string, unknown>;
   const sectionId = `module-${manifest.id}`;
   const startData = hasStartData(manifest);
@@ -200,6 +210,7 @@ function ModuleSettingsBody({ manifest }: { manifest: ModuleManifest }) {
       className={styles.page}
       data-testid={`module-settings-${manifest.id}`}
     >
+      {settingFieldsFailed(manifest) ? <FieldsFailedRow manifest={manifest} /> : null}
       {changed ? (
         <div className={styles.changedRow}>
           <Badge>{o.changed(changed)}</Badge>
@@ -294,7 +305,12 @@ export function ModuleList() {
               <span className={styles.headText}>
                 <span className={styles.listName}>{m.name}</span>
                 <span className={styles.listDesc}>
-                  {counts?.[m.id] ? o.changed(counts[m.id]!) : o.default}
+                  {/* No count yet (rows loading) or none (rows failed): blank, not a false "Standard". */}
+                  {counts?.[m.id] === undefined
+                    ? '\u00a0'
+                    : counts[m.id]
+                      ? o.changed(counts[m.id]!)
+                      : o.default}
                 </span>
               </span>
             </Link>

@@ -36,6 +36,7 @@ import { now } from '@/core/time/now';
 import { isCredentialPath } from '@/core/text/credentialPath';
 import { normalize } from '@/core/text/normalize';
 import { useSettingsSections } from '@/pages/settings/useSections';
+import { useSettingFields } from '@/core/settings/loadFields';
 import type { ResultRow } from '@/core/ai/query/types';
 import { useSetupHost } from '@/core/setup/host';
 import { useTools } from '@/core/tools/state';
@@ -216,6 +217,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
   const openTools = useUiStore((s) => s.openTools);
   const tools = useTools();
   const settingsSections = useSettingsSections();
+  useSettingFields(true); // module rows for the settings hits: load when the palette opens, not only at idle
   const [focus] = useFocusSettings();
   // Read once per opening of the palette: what was used before, newest first.
   const [recent] = useState<RecentEntry[]>(() => readRecent());

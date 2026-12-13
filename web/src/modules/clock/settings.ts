@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { dateTimeFormat } from '@/core/i18n/format';
-import type { ModuleSettings, SettingField } from '@/core/modules/types';
+import type { ModuleSettings } from '@/core/modules/types';
 import { t } from '@/strings';
 import { workOf, type WorkHours } from './planner';
 
@@ -41,45 +41,10 @@ export const hourOptions = (from: number, to: number): { value: string; label: s
     };
   });
 
-const workField = (key: 'workFrom' | 'workTo'): SettingField => ({
-  key,
-  get label() {
-    return t.clock.meta[key];
-  },
-  get help() {
-    return t.clock.meta.workHelp;
-  },
-  type: 'select',
-  options: key === 'workFrom' ? hourOptions(0, 23) : hourOptions(1, 24),
-});
-
 export const settings: ModuleSettings = {
   schema,
   defaults: { showZone: true, workFrom: '9', workTo: '17', weather: false } satisfies ClockPrefs,
-  fields: [
-    {
-      key: 'showZone',
-      get label() {
-        return t.clock.meta.showZone;
-      },
-      get help() {
-        return t.clock.meta.showZoneHelp;
-      },
-      type: 'boolean',
-    },
-    workField('workFrom'),
-    workField('workTo'),
-    {
-      key: 'weather',
-      get label() {
-        return t.clock.meta.weather;
-      },
-      get help() {
-        return t.clock.meta.weatherHelp;
-      },
-      type: 'boolean',
-    },
-  ],
+  fields: () => import('./settingsFields').then((m) => m.fields({ hourOptions })),
 };
 
 /** The own working hours from the settings; a broken or equal pair falls back to 9–17. */

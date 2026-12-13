@@ -21,6 +21,14 @@ export const CHUNK_GROUPS: ChunkGroup[] = [
     name: 'vendor',
     test: /(?:node_modules[\\/](react|react-dom|scheduler|react-router|dexie|dexie-react-hooks|zod|zustand)[\\/])|node_modules[\\/]date-fns[\\/]locale[\\/]_lib[\\/]/,
   },
+  // The lazy manifest parts' readers (core/modules/lazyPart.ts) as one file: start and settings page both import
+  // them, and alone `core/settings/fields.ts` became an extra request on the start path. `ai/query/schema.ts`
+  // already shared a chunk with `ai/scope.ts`; it stays in the list so that chunk is not split anew.
+  {
+    name: 'lazy-parts',
+    test: /[\\/]src[\\/]core[\\/](settings[\\/]fields|modules[\\/]lazyPart|ai[\\/]scope|ai[\\/]query[\\/]schema)\.ts$/,
+    includeDependenciesRecursively: false,
+  },
   // The settings page (layout, registry, shared pieces) as one file: it left the start bundle and
   // loads right after the start (`preloadSettings` in router.tsx). Without this group its many
   // small shared modules become one file each. The section components stay chunks of their own.
@@ -31,6 +39,12 @@ export const CHUNK_GROUPS: ChunkGroup[] = [
   {
     name: 'ai-schemas',
     test: /[\\/]src[\\/]modules[\\/][^\\/]+[\\/]ai\.ts$/,
+    includeDependenciesRecursively: false,
+  },
+  // The rows of every module's settings page (`settings.fields` loaders, core/settings/fields.ts) as one file.
+  {
+    name: 'settings-fields',
+    test: /[\\/]src[\\/]modules[\\/][^\\/]+[\\/]settingsFields\.ts$/,
     includeDependenciesRecursively: false,
   },
   {

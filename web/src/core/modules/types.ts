@@ -568,7 +568,12 @@ export interface SettingField {
 export interface ModuleSettings {
   schema: z.ZodObject;
   defaults: Record<string, unknown>;
-  fields: SettingField[];
+  /**
+   * The rows of the module's settings page. A module with rows declares the loader
+   * `fields: () => import('./settingsFields').then((m) => m.fields)` (out of the start bundle, pinned by
+   * `core/settings/fields.test.ts`); `[]` for none. Read them only through `core/settings/fields.ts`.
+   */
+  fields: SettingField[] | (() => Promise<SettingField[]>);
   /** Settings category of this module's section; default `module` (own sub-section under "Module"). */
   category?: SettingsCategoryId;
   /** Sort order inside the category; default 100. */

@@ -15,16 +15,5 @@ export type WeatherPrefs = z.output<typeof settingsSchema>;
 export const settings: ModuleSettings = {
   schema: settingsSchema,
   defaults: { warnNotify: false } satisfies WeatherPrefs,
-  fields: [
-    {
-      key: 'warnNotify',
-      get label() {
-        return tWeatherMeta.get().warnNotify;
-      },
-      get help() {
-        return tWeatherMeta.get().warnNotifyHelp;
-      },
-      type: 'boolean',
-    },
-  ],
+  fields: () => import('./settingsFields').then((m) => m.fields({ tWeatherMeta })),
 };

@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import type { ModuleSettings } from '@/core/modules/types';
-import { t } from '@/strings';
 
 /** Harmless comfort switches of the phone. Nothing here is about what the phone may do at the PC. */
 const schema = z.object({
@@ -32,54 +31,5 @@ export const DEFAULTS: RemotePrefs = {
 export const settings: ModuleSettings = {
   schema,
   defaults: DEFAULTS,
-  fields: [
-    {
-      key: 'haptics',
-      get label() {
-        return t.remote.meta.haptics;
-      },
-      get help() {
-        return t.remote.meta.hapticsHelp;
-      },
-      type: 'boolean',
-    },
-    {
-      key: 'keepAwake',
-      get label() {
-        return t.remote.meta.keepAwake;
-      },
-      get help() {
-        return t.remote.meta.keepAwakeHelp;
-      },
-      type: 'boolean',
-    },
-    {
-      key: 'volumeKeys',
-      get label() {
-        return t.remote.meta.volumeKeys;
-      },
-      get help() {
-        return t.remote.meta.volumeKeysHelp;
-      },
-      type: 'boolean',
-    },
-    {
-      key: 'padSpeed',
-      get label() {
-        return t.remote.meta.padSpeed;
-      },
-      get help() {
-        return t.remote.meta.padSpeedHelp;
-      },
-      type: 'select',
-      get options() {
-        const m = t.remote.meta;
-        return [
-          { value: 'slow', label: m.padSlow },
-          { value: 'normal', label: m.padNormal },
-          { value: 'fast', label: m.padFast },
-        ];
-      },
-    },
-  ],
+  fields: () => import('./settingsFields').then((m) => m.fields),
 };

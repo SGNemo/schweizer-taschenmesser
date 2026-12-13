@@ -18,6 +18,7 @@ import {
 } from '../devicePrefs';
 import { settings, type DownloadsPrefs } from '../settings';
 import { TorrentSection } from '../routes/TorrentSection';
+import { fields } from '../settingsFields';
 
 beforeEach(() => {
   localStorage.clear();
@@ -37,7 +38,7 @@ describe('downloads device prefs (DL10)', () => {
     }) as Record<string, unknown>;
     for (const key of ['torrent', 'torrentDht', 'torrentUpnp', 'folder']) {
       expect(synced).not.toHaveProperty(key);
-      expect(settings.fields.map((f) => f.key)).not.toContain(key);
+      expect(fields.map((f) => f.key)).not.toContain(key);
     }
   });
 

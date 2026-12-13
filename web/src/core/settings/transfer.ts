@@ -14,6 +14,7 @@ import { t } from '@/strings';
 import { tSettings3 } from '@/strings.settings3';
 import { sameValue } from './changed';
 import { comfortSettingsSchema, COMFORT_SCOPE, DEFAULT_COMFORT } from './comfort';
+import { hasSettingFields } from './fields';
 import { CORE_SCOPE, coreSettingsSchema, DEFAULT_CORE } from './core';
 import { DEFAULT_FOCUS, FOCUS_SCOPE, focusSettingsSchema } from './focus';
 import { applyUndo, recordGroup, withoutHistory, type Undo } from './history';
@@ -57,9 +58,7 @@ function scopeDefs(): ScopeDef[] {
     { scope: PROFILES_SCOPE, schema: profilesSettingsSchema, defaults: DEFAULT_PROFILES },
   ];
   const modules = availableManifests()
-    .filter(
-      (m) => m.settings.fields.length > 0 && (m.settings.category ?? 'module') !== 'sicherheit',
-    )
+    .filter((m) => hasSettingFields(m) && (m.settings.category ?? 'module') !== 'sicherheit')
     .map((m) => ({
       scope: `module.${m.id}`,
       schema: m.settings.schema,
