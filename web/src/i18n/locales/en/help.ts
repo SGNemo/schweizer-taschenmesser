@@ -3,6 +3,7 @@ import type { HelpStrings } from '@/strings.help';
 
 export const help: Strings['help'] & HelpStrings = {
   label: 'Help',
+  guide: 'Open the guide',
   sync: 'The sync server is your own small server that keeps the data of several devices in step. If you like, the data is end-to-end encrypted: the server then only sees unreadable values, and only your devices know the passphrase.',
   aiLocal:
     'A small language model runs only on this device and understands sentences the fixed rules don’t know – no token, no internet. It is only downloaded after you agree (you see size, source and checksum first) and checks the download itself.',
