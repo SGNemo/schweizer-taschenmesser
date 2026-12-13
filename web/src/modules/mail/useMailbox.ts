@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ConnectorError } from '@/core/connectors/types';
 import { mailThreads } from '@/core/mail/service';
 import type { MailAccountRef, MailErrorCode } from '@/core/mail/types';
@@ -58,8 +58,15 @@ export function useMailbox(
   const req = `${key}|${labelId}|${q}|${tick}`;
   const [state, setState] = useState<Loaded>(() => fresh(req));
   const current = state.req === req ? state : fresh(req);
+  // The account list re-emits new objects for the same account (a token refresh, a settings write):
+  // the list hangs on the key, so pages loaded with „mehr laden“ stay.
+  const accountRef = useRef(account);
+  useEffect(() => {
+    accountRef.current = account;
+  });
 
   useEffect(() => {
+    const account = accountRef.current;
     if (!account) return;
     let alive = true;
     const set = (patch: Partial<Loaded>) =>
@@ -88,7 +95,7 @@ export function useMailbox(
     return () => {
       alive = false;
     };
-  }, [account, key, labelId, q, req]);
+  }, [key, labelId, q, req]);
 
   const loadMore = useCallback(() => {
     if (!account || !current.next) return;
