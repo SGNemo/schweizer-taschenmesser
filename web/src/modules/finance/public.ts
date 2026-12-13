@@ -86,11 +86,14 @@ export async function listExpenseCategories(): Promise<ExpenseCategory[]> {
 
 /**
  * Expenses (cents) of a month ('YYYY-MM') per category id; uncategorised bookings use the key ''.
- * Only accounts in `currency` (default euro) count: nothing is converted.
+ * Only accounts in `currency` (default euro) count: nothing is converted. With `until`
+ * ('YYYY-MM-DD'), only bookings dated on or before that day count (the budget forecast's run rate
+ * leaves bookings entered ahead of time out and counts them as planned).
  */
 export async function expensesByCategory(
   month: string,
   currency: string = DEFAULT_CURRENCY,
+  until?: string,
 ): Promise<Map<string, number>> {
   const sums = new Map<string, number>();
   const accountIds = new Set(
@@ -109,6 +112,7 @@ export async function expensesByCategory(
       tx.kind !== 'expense' ||
       isTransfer(tx) ||
       monthOf(tx.date) !== month ||
+      (until !== undefined && tx.date > until) ||
       !accountIds.has(tx.accountId)
     )
       continue;

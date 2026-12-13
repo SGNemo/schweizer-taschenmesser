@@ -13,6 +13,18 @@ export const paidSum = (i: Pick<Invoice, 'payments'>): number =>
 /** What is still to pay (never negative). */
 export const remainingMinor = (i: Money): number => Math.max(0, i.amountMinor - paidSum(i));
 
+/**
+ * What is still claimed: the rest, or – once a reminder noted its amount (with fees) – that amount minus the part
+ * payments made after the reminder (those before it are in its amount already).
+ */
+export function claimMinor(
+  i: Money & Pick<Invoice, 'dunningLevel' | 'dunnedAt' | 'dunnedAmountMinor'>,
+): number {
+  if (!i.dunningLevel || !i.dunnedAmountMinor) return remainingMinor(i);
+  const after = (i.payments ?? []).filter((p) => !i.dunnedAt || p.date > i.dunnedAt);
+  return Math.max(0, i.dunnedAmountMinor - sumMinor(after.map((p) => p.amountMinor)));
+}
+
 /** Open invoices by due date (oldest first), paid ones by payment date (newest first). */
 export function sortInvoices<
   T extends Pick<Invoice, 'status' | 'dueDate' | 'paidAt' | 'dunningLevel'> & {
@@ -32,10 +44,6 @@ export function sortInvoices<
     );
   });
 }
-
-/** What is still open over all open invoices: part payments are already deducted. */
-export const openTotal = (list: (Pick<Invoice, 'status'> & Money)[]): number =>
-  sumMinor(list.filter((i) => i.status === 'open').map(remainingMinor));
 
 /** The open total as text, per currency when there is more than one ("120,00 € · 80,00 USD"). */
 export const openTotalText = (list: (Pick<Invoice, 'status' | 'currency'> & Money)[]): string =>

@@ -31,8 +31,11 @@ describe('subscription costs', () => {
     expect(chargesPerYear({ freq: 'monthly', interval: 3 })).toBe(4);
     expect(chargesPerYear({ freq: 'yearly', interval: 1 })).toBe(1);
     expect(chargesPerYear({ freq: 'yearly', interval: 2 })).toBe(0.5);
-    expect(chargesPerYear({ freq: 'weekly', interval: 1 })).toBe(52);
-    expect(chargesPerYear({ freq: 'weekly', interval: 2, byWeekday: [1, 4] })).toBe(52);
+    expect(chargesPerYear({ freq: 'weekly', interval: 1 })).toBeCloseTo(365.25 / 7, 10);
+    expect(chargesPerYear({ freq: 'weekly', interval: 2, byWeekday: [1, 4] })).toBeCloseTo(
+      365.25 / 7,
+      10,
+    );
     expect(chargesPerYear({ freq: 'daily', interval: 1 })).toBe(365);
   });
 

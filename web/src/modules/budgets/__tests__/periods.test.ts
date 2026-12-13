@@ -195,7 +195,20 @@ describe('savings goals', () => {
       [{ amountMinor: 20000 }],
       '2026-07-01',
     );
-    expect(p.perMonth).toBe(Math.ceil(100000 / 7)); // 183 days = 7 started months
+    expect(p.perMonth).toBe(Math.ceil(100000 / 6)); // July to December: six months
+  });
+  it('is never late when the suggested rate is saved (the same month count)', () => {
+    for (const [today, deadline] of [
+      ['2026-09-29', '2026-12-29'],
+      ['2026-07-01', '2026-12-31'],
+      ['2026-01-31', '2026-03-15'],
+      ['2026-09-29', '2026-10-10'],
+      ['2026-03-01', '2028-02-29'],
+    ] as const) {
+      const g = { targetMinor: 99999, deadline };
+      const perMonth = goalProgress(g, [], today).perMonth!;
+      expect(goalPlan({ ...g, monthlyRateMinor: perMonth }, 0, today)!.monthsLate).toBe(0);
+    }
   });
   it.each([
     [

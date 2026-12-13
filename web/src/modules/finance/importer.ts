@@ -198,7 +198,7 @@ export async function planBank(
 
   const main = mainIncomeOf(accounts, past, currenciesOf(accounts)[0], day);
   const matches = matchRows({
-    rows: rows.map((tx, i) => ({ tx, ref: refs[i]!, key: keys[i]!.key })),
+    rows: rows.map((tx, i) => ({ tx, ref: refs[i]!, key: accountKey(accountId, keys[i]!.key) })),
     txs: all,
     accountId,
     ...(lastUndone ? { lastUndone } : {}),
@@ -245,7 +245,7 @@ export async function planBank(
       label: tx.payee || tx.purpose || money(Math.abs(tx.amountMinor)),
       // Payee is the title; the purpose and a suggested category follow in the detail line.
       detail: rowDetail(tx, i, categoryId ? categoryName(categoryId) : ''),
-      dedupeKey: keys[i]!.key,
+      dedupeKey: accountKey(accountId, keys[i]!.key),
       ...(chip ? { warning: chip } : {}),
     };
   };
@@ -285,7 +285,7 @@ export async function planBank(
       data: { ...stripEnvelope(stored), ...after },
       label: imp.joinedMark(short(stored.date)),
       detail: `${tx.payee || tx.purpose} · ${rowDetail(tx, i)}`,
-      dedupeKey: keys[i]!.key,
+      dedupeKey: accountKey(accountId, keys[i]!.key),
       update: {
         before,
         after,
@@ -313,7 +313,7 @@ export async function planBank(
       },
       label: tx.amountMinor < 0 ? imp.paypalTransferOut(name) : imp.paypalTransferIn(name),
       detail: `${tx.payee || tx.purpose} · ${rowDetail(tx, i)}`,
-      dedupeKey: keys[i]!.key,
+      dedupeKey: accountKey(accountId, keys[i]!.key),
     };
   };
 
@@ -482,7 +482,13 @@ export async function planBank(
   };
 }
 
-/** Today's dedupe keys of stored bookings, numbered like the rows of a file (two equal coffees: `#1`, `#2`). */
+/** A dedupe key belongs to one account: the same line on two accounts is two bookings. */
+export const accountKey = (accountId: string, key: string): string => `${accountId}\u0000${key}`;
+
+/**
+ * Today's dedupe keys of stored bookings per account (`accountKey`), numbered like the rows of a file (two equal
+ * coffees: `#1`, `#2`).
+ */
 export function liveKeysOf(txs: readonly Transaction[]): Set<string> {
   const counts = new Map<string, number>();
   return new Set(
@@ -494,9 +500,10 @@ export function liveKeysOf(txs: readonly Transaction[]): Set<string> {
         payee: tx.payee ?? '',
         purpose: tx.note ?? '',
       });
-      const n = (counts.get(base) ?? 0) + 1;
-      counts.set(base, n);
-      return `${base}#${n}`;
+      const own = accountKey(tx.accountId, base);
+      const n = (counts.get(own) ?? 0) + 1;
+      counts.set(own, n);
+      return `${own}#${n}`;
     }),
   );
 }

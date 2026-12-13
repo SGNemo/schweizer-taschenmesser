@@ -21,7 +21,7 @@ const manifest: ModuleManifest = {
     tabs: true,
     signature: 'bill',
   },
-  version: 5,
+  version: 6,
   get description() {
     return t.invoices.meta.description;
   },
