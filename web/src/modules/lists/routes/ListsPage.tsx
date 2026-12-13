@@ -8,7 +8,7 @@ import { usePlanRowEntries } from '@/core/entitylinks/planRow';
 import { useSharedLiveQuery } from '@/core/modules/sharedQuery';
 import { bus } from '@/core/events';
 import { useModuleStates } from '@/core/modules/activation';
-import { whenServicesSettled } from '@/core/modules/servicesReady';
+import { offerEnableModule } from '@/core/modules/offerEnable';
 import { useSettled } from '@/core/status/settled';
 import { useSettings } from '@/core/settings/settings';
 import { SETTINGS_DEFAULTS, SETTINGS_SCOPE, settingsSchema } from '../settings';
@@ -46,9 +46,11 @@ import { ManageLists } from '../components/ManageLists';
 import { ShareToList } from '../components/ShareToList';
 import { FillFromPantry } from '../components/FillFromPantry';
 import {
+  findOpen,
   groupItems,
   listAsText,
   namedSectionCount,
+  parseEntry,
   pickWidgetList,
   sharedEntries,
   PACKING_TEMPLATES,
@@ -68,11 +70,12 @@ import {
   ensureShoppingList,
   historyOf,
   itemRepo,
+  itemsOf,
   listRepo,
   resetList,
 } from '../repo';
 import type { Item } from '../schema';
-import { addRequested } from '../services';
+import { addRequested, moveToPantry } from '../services';
 import { createPackingFromTemplate, createRoutine, ROUTINES } from '../templates';
 import styles from './lists.module.css';
 import { tLists } from '@/strings.lists';
@@ -242,30 +245,36 @@ export default function ListsPage() {
   async function share() {
     if (!current) return;
     const text = listAsText(current.name, shown);
-    try {
-      if (typeof navigator.share === 'function')
+    if (typeof navigator.share === 'function') {
+      try {
         await navigator.share({ title: current.name, text });
-      else {
-        await navigator.clipboard.writeText(text);
-        void toast(tLists.shareCopied);
+        return;
+      } catch (e) {
+        // Closing the share sheet is a choice, not a failure; anything else falls back to the clipboard.
+        if (e instanceof DOMException && e.name === 'AbortError') return;
       }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      void toast(tLists.shareCopied);
     } catch {
-      // the share sheet was closed: nothing to do
+      void toast(tLists.shareFailed);
     }
   }
 
-  /** Bought goods go to the pantry (amount added to the item of that name), then the bought entries are cleared. */
-  async function toPantry() {
+  /** Bought goods go to the pantry; only what it took leaves the list (`moveToPantry`). */
+  async function takeToPantry(bought: readonly Stored<Item>[]) {
+    const { moved, kept } = await moveToPantry(bought);
+    void toast(kept === 0 ? tLists.toPantryDone(moved) : tLists.toPantryKept(moved, kept));
+  }
+
+  /** Without the pantry module nobody takes the goods: nothing is cleared, the module is offered instead. */
+  function toPantry() {
     if (!current) return;
     const bought = shown.filter((i) => i.done);
-    await whenServicesSettled();
-    for (const i of bought)
-      await bus.emit('pantry.restock', {
-        name: i.name,
-        ...(i.quantity ? { quantity: i.quantity } : {}),
-      });
-    await clearDone(current.id);
-    void toast(tLists.toPantryDone(bought.length));
+    if (moduleStates?.pantry !== true)
+      return offerEnableModule('pantry', tLists.pantryOff, () => takeToPantry(bought));
+    void takeToPantry(bought);
   }
 
   async function sendToBuy() {
@@ -279,7 +288,19 @@ export default function ListsPage() {
   async function add(e: FormEvent) {
     e.preventDefault();
     if (!current) return;
-    await addItem(current.id, text, current.kind, { category: isPacking ? category.trim() : '' });
+    const entry = text;
+    const result = await addItem(current.id, entry, current.kind, {
+      category: isPacking ? category.trim() : '',
+    });
+    if (result === 'exists' || result === 'merged') {
+      const { name } = parseEntry(entry);
+      const open = findOpen(await itemsOf(current.id), name);
+      void toast(
+        result === 'merged' && open?.quantity
+          ? tLists.mergedOnList(open.name, open.quantity)
+          : tLists.alreadyOnList(open?.name ?? name),
+      );
+    }
     setText('');
   }
 
@@ -479,7 +500,7 @@ export default function ListsPage() {
               {
                 id: 'to-pantry',
                 label: tLists.toPantry(doneCount),
-                onSelect: () => void toPantry(),
+                onSelect: toPantry,
               },
             ]
           : []),
@@ -752,11 +773,7 @@ export default function ListsPage() {
             <div className={styles.suggest}>
               {/* QA 8 X5: after ticking, "In Vorräte übernehmen" stands beside the one that only removes. */}
               {moduleStates?.pantry === true ? (
-                <Button
-                  variant="secondary"
-                  onClick={() => void toPantry()}
-                  data-testid="lists-to-pantry"
-                >
+                <Button variant="secondary" onClick={toPantry} data-testid="lists-to-pantry">
                   {tLists.toPantry(doneCount)}
                 </Button>
               ) : null}
