@@ -793,7 +793,9 @@ jobs:
   # their 20 minutes in Nov 2026 and timed out on busy runners). `--grep` and `--grep-invert` with the
   # same pattern split the project in two without a list to maintain: every test runs exactly once. Plain
   # shards put all walks into one job, the slowest of every web pull request (9.6 min of tests against 4.8
-  # in the other shard, docs/perf/CI-2026-11.md).
+  # in the other shard, docs/perf/CI-2026-11.md). The "other" part is split by measured time, not by test count
+  # (`--shard` gave 14.8 / 14.3 / 8.2 min in Dec 2026: the slow files sit early in the alphabet):
+  # scripts/e2e-seed-shard.mjs deals the files out by e2e/seed/timings.json; a new file counts as the median.
   e2e-seed:
     name: E2E seed project (Dev-Preview flavour, ${{ matrix.part }}, shard ${{ matrix.shard }})
     needs: changes
@@ -833,7 +835,13 @@ jobs:
           # (still run once) and this part must say so instead of passing empty.
           npx playwright test --project=seed-dev "$pick" 'every page fits the window' --list | grep 'Total: [1-9]' > /dev/null \
             || { echo "::error::No test matches 'every page fits the window' ($SEED_PART): update the pattern of the e2e-seed job."; exit 1; }
-          npx playwright test --project=seed-dev "$pick" 'every page fits the window' --shard="$SEED_SHARD/$SEED_OF"
+          if [ "$SEED_PART" = "page walks" ]; then
+            npx playwright test --project=seed-dev --grep 'every page fits the window' --shard="$SEED_SHARD/$SEED_OF"
+          else
+            mapfile -t files < <(node scripts/e2e-seed-shard.mjs "$SEED_SHARD" "$SEED_OF")
+            [ "${#files[@]}" -gt 0 ] || { echo "::error::scripts/e2e-seed-shard.mjs gave shard $SEED_SHARD/$SEED_OF no file."; exit 1; }
+            npx playwright test --project=seed-dev --grep-invert 'every page fits the window' "${files[@]}"
+          fi
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
