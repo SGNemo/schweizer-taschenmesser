@@ -26,9 +26,10 @@ updates:
         dependency-type: production
         update-types: [minor, patch]
     ignore:
-      # pdf-lib is pinned to 1.17.1 on purpose (docs/DECISIONS.md).
+      # TypeScript is pinned to 6.0.x: typescript-eslint supports < 6.1 only.
       - dependency-name: typescript
         update-types: [version-update:semver-minor, version-update:semver-major]
+      # pdf-lib is pinned to 1.17.1 on purpose (docs/decisions/features-disk.md).
       - dependency-name: pdf-lib
   - package-ecosystem: npm
     directory: "/server"

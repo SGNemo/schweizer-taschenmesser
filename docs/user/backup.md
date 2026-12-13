@@ -2,7 +2,7 @@
 
 # Backup
 
-*Settings → Sync & Backup* saves all data to a file and restores a backup. Credentials (sync token, keys) are never part of a backup.
+*Settings → Sync & backup* saves all data to a file and restores a backup. Credentials (sync token, keys) are never part of a backup.
 
 ## Creating a backup
 - **Encrypted export (recommended):** the file is protected with a password (Argon2id, AES-256), at least 8 characters. Without this password the backup cannot be opened; there is no reset.

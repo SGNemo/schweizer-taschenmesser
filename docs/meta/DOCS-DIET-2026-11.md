@@ -112,8 +112,8 @@ Root `CLAUDE.md` after them: ≈ 2,790 tokens, still above its 2,600 budget, bec
 **1. Root `CLAUDE.md`: three area rules keep one line, the text moves unchanged to `docs/rules/`** (about −170 tokens in every chat; root lands at ≈ 2,620, next to its 2,600 budget). Price: a chat that touches supporter codes, diagnostics or the setup assistant must open the rule file; the tests named in the rules still fail on a breach.
 
 ```diff
--- **Supporter mode:** cosmetic only, nothing behind a paywall, no nag; codes Ed25519-signed and checked offline (`packages/supporter-codes`, no network in `core/supporter`); status is derived from the code; the code-issuing service is separate and knows no user data. [docs/howto/supporter.md](docs/howto/supporter.md)
--- **Diagnostics / bug reports:** only on user action, previewed first, never sent by the app; never entries, vault, tokens, keys, server URLs, mails, IPs, user paths (negative-list test in `core/diagnostics`). [docs/howto/bug-reports.md](docs/howto/bug-reports.md)
+-- **Supporter mode:** cosmetic only, nothing behind a paywall, no nag; codes Ed25519-signed and checked offline (`packages/supporter-codes`, no network in `core/supporter`); status is derived from the code; the code-issuing service is separate and knows no user data. [docs/howto/supporter.md](../howto/supporter.md)
+-- **Diagnostics / bug reports:** only on user action, previewed first, never sent by the app; never entries, vault, tokens, keys, server URLs, mails, IPs, user paths (negative-list test in `core/diagnostics`). [docs/howto/bug-reports.md](../howto/bug-reports.md)
 -- **Setup assistant:** progress device-local (`_meta` `setup.state`), step ids only, never secrets, never appears by itself on an installation with data.
 +- **Supporter mode, diagnostics, setup assistant** (`core/supporter`, `core/diagnostics`, `core/setup`): never a paywall or nag, never data in a bug report, never a secret in setup progress. Read `docs/rules/core-privacy.md` before touching them.
 ```
