@@ -17,6 +17,8 @@ export interface LazyPart<T> {
   pending(manifests: readonly ModuleManifest[]): boolean;
   /** Loads the declared parts (never rejects; one notification per call that changed something). */
   load(manifests: readonly ModuleManifest[]): Promise<void>;
+  /** The last load of the part failed (settled, nothing to wait for; the next `load` tries again). */
+  failed(m: ModuleManifest): boolean;
   /** Loads, then rejects if a declared part is missing (for paths where a guess would change data). */
   require(manifests: readonly ModuleManifest[]): Promise<void>;
   subscribe(listener: () => void): () => void;
@@ -30,6 +32,7 @@ export function lazyPart<T>(name: string, read: (m: ModuleManifest) => Declared<
   const failed = new WeakSet<ModuleManifest>();
   const listeners = new Set<() => void>();
   let version = 0;
+  let settled = 0;
 
   const declares = (m: ModuleManifest) => read(m) !== undefined;
   const of = (m: ModuleManifest | undefined): T | undefined => {
@@ -39,7 +42,7 @@ export function lazyPart<T>(name: string, read: (m: ModuleManifest) => Declared<
   };
 
   async function load(manifests: readonly ModuleManifest[]): Promise<void> {
-    let changed = false;
+    const before = settled;
     await Promise.all(
       manifests.map((m) => {
         const v = read(m);
@@ -50,12 +53,12 @@ export function lazyPart<T>(name: string, read: (m: ModuleManifest) => Declared<
           p = (v as () => Promise<T>)()
             .then((value) => {
               values.set(m, value);
-              changed = true;
+              settled++;
             })
             // A chunk that fails to load leaves the part out (the safe side) until the next try.
             .catch(() => {
               failed.add(m);
-              changed = true;
+              settled++;
             })
             .finally(() => inFlight.delete(m));
           inFlight.set(m, p);
@@ -63,8 +66,9 @@ export function lazyPart<T>(name: string, read: (m: ModuleManifest) => Declared<
         return p;
       }),
     );
-    // One re-render per load, not one per module (the parts of all modules share one chunk).
-    if (changed) {
+    // One re-render per load, not one per module (the parts of all modules share one chunk); a call that only
+    // waited for another call's load notifies too.
+    if (settled !== before) {
       version++;
       listeners.forEach((l) => l());
     }
@@ -76,6 +80,7 @@ export function lazyPart<T>(name: string, read: (m: ModuleManifest) => Declared<
     pending: (manifests) =>
       manifests.some((m) => declares(m) && of(m) === undefined && !failed.has(m)),
     load,
+    failed: (m) => failed.has(m),
     async require(manifests) {
       await load(manifests);
       const missing = manifests.filter((m) => declares(m) && of(m) === undefined).map((m) => m.id);

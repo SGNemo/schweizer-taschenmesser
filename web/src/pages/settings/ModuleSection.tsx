@@ -3,7 +3,12 @@ import { hasStartData, importersOf } from '@/core/dataapi/onboarding';
 import { JSON_IMPORTER_ID } from '@/core/dataapi/importer';
 import { StartDataButton } from '@/core/importer/StartDataButton';
 import type { ModuleManifest, SettingField } from '@/core/modules/types';
-import { settingFieldsOf, settingFieldsPending } from '@/core/settings/fields';
+import {
+  loadSettingFields,
+  settingFieldsFailed,
+  settingFieldsOf,
+  settingFieldsPending,
+} from '@/core/settings/fields';
 import { useSettingFields } from '@/core/settings/loadFields';
 import { sameValue } from '@/core/settings/changed';
 import { warningFor } from '@/core/settings/warnings';
@@ -133,10 +138,23 @@ export function fieldsLine(fields: SettingField[], values: Record<string, unknow
   return rest > 0 ? [...all.slice(0, MAX_SHOWN), t.settings.moduleGroups.more(rest)] : all;
 }
 
+/** The module's rows could not be loaded (lazy chunk): say so calmly and offer a retry, never an empty look. */
+export function FieldsFailedRow({ manifest }: { manifest: ModuleManifest }) {
+  const sectionId = `module-${manifest.id}`;
+  const o = tSettings2.use().modulePage;
+  return (
+    <SettingRow id={`${sectionId}--fields-failed`} label={o.fieldsFailed}>
+      <Button variant="ghost" onClick={() => void loadSettingFields([manifest])}>
+        {t.ui.retry}
+      </Button>
+    </SettingRow>
+  );
+}
+
 /** One module's settings (declared in `manifest.settings.fields`, stored in scope `module.<id>`) plus its start-data actions. */
 export function ModuleSection({ manifest }: { manifest: ModuleManifest }) {
   const { schema, defaults } = manifest.settings;
-  useSettingFields(true); // lazy rows (core/settings/fields.ts): load now, re-render once they arrived
+  useSettingFields(manifest); // lazy rows (core/settings/fields.ts): load now, re-render once they arrived
   const fields = settingFieldsOf(manifest);
   const [values, patch] = useSettings(`module.${manifest.id}`, schema, defaults);
   if (!values || settingFieldsPending([manifest])) return null;
@@ -145,6 +163,7 @@ export function ModuleSection({ manifest }: { manifest: ModuleManifest }) {
   const startData = hasStartData(manifest);
   return (
     <SettingsGroup id={sectionId} title={manifest.name}>
+      {settingFieldsFailed(manifest) ? <FieldsFailedRow manifest={manifest} /> : null}
       {fields.length > 0 ? (
         <FoldedGroup
           section={sectionId}

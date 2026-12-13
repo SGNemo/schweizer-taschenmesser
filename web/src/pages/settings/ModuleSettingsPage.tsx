@@ -9,7 +9,7 @@ import { useModuleStates } from '@/core/modules/activation';
 import { lazyComponent, preloadComponent } from '@/core/modules/lazy';
 import { availableManifests } from '@/core/modules/available';
 import { settingsExtras, type ModuleManifest } from '@/core/modules/types';
-import { loadSettingFields, settingFieldsOf, settingFieldsPending } from '@/core/settings/fields';
+import { settingFieldsFailed, settingFieldsOf, settingFieldsPending } from '@/core/settings/fields';
 import { useSettingFields } from '@/core/settings/loadFields';
 import { changedKeys, fieldBlocks } from '@/core/settings/moduleBlocks';
 import { settingsPath } from '@/core/settings/registry/paths';
@@ -31,7 +31,7 @@ import {
   Switch,
   useMediaQuery,
 } from '@/ui';
-import { FieldRow } from './ModuleSection';
+import { FieldRow, FieldsFailedRow } from './ModuleSection';
 import { STATUS_LOOK } from './categoryLook';
 import { hasKitPicture, hasModulePage } from './hasModulePage';
 import { WIDE_QUERY } from './wide';
@@ -44,8 +44,11 @@ function useChangedCounts(
   manifests: readonly ModuleManifest[],
 ): Record<string, number> | undefined {
   const ids = manifests.map((m) => m.id).join(',');
+  // Lazy rows (core/settings/fields.ts): loaded outside the query (no foreign await inside a live query);
+  // their arrival re-runs it. While they load, no count rather than a wrong 0.
+  const fields = useSettingFields(true);
   return useLiveQuery(async () => {
-    await loadSettingFields(manifests); // lazy rows (core/settings/fields.ts)
+    if (settingFieldsPending(manifests)) return undefined;
     const out: Record<string, number> = {};
     for (const m of manifests) {
       const v = await getSettings(`module.${m.id}`, m.settings.schema, m.settings.defaults);
@@ -56,7 +59,7 @@ function useChangedCounts(
       ).length;
     }
     return out;
-  }, [ids]);
+  }, [ids, fields]);
 }
 
 /** Module identity in the page head (identity v3.1): tinted head in the module's hues with its area pattern, icon plate and the signature at size S. */
@@ -143,7 +146,7 @@ function ModuleSettingsBody({ manifest }: { manifest: ModuleManifest }) {
   const o = tSettings2.use().modulePage;
   const c = tSettings2.use().changed;
   const { schema, defaults } = manifest.settings;
-  useSettingFields(true); // lazy rows (core/settings/fields.ts): load now, re-render once they arrived
+  useSettingFields(manifest); // lazy rows (core/settings/fields.ts): load now, re-render once they arrived
   const fields = settingFieldsOf(manifest);
   const [values, patch] = useSettings(`module.${manifest.id}`, schema, defaults);
   const toast = useUiStore((st) => st.toast);
@@ -206,6 +209,7 @@ function ModuleSettingsBody({ manifest }: { manifest: ModuleManifest }) {
       className={styles.page}
       data-testid={`module-settings-${manifest.id}`}
     >
+      {settingFieldsFailed(manifest) ? <FieldsFailedRow manifest={manifest} /> : null}
       {changed ? (
         <div className={styles.changedRow}>
           <Badge>{o.changed(changed)}</Badge>

@@ -11,7 +11,7 @@ import { now } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { tSettings3 } from '@/strings.settings3';
-import { settingFieldsOf } from './fields';
+import { loadSettingFields, settingFieldsOf, settingFieldsPending } from './fields';
 import { setChangeListener, setSettings } from './settings';
 import { UI_KEYS, writeValues, type Values } from './values';
 
@@ -199,17 +199,25 @@ export function describeChange(
 export function startHistory(): () => void {
   setChangeListener((scope, key, before, after) => {
     if (!isRecorded(scope)) return;
-    const h = tSettings3.get().history;
-    push(
-      h.changed(
-        labelOf(scope, key),
-        moduleValueText(scope, key, before),
-        moduleValueText(scope, key, after),
-      ),
-      {
-        scopes: { [scope]: { [key]: before } },
-      },
-    );
+    const record = () => {
+      const h = tSettings3.get().history;
+      push(
+        h.changed(
+          labelOf(scope, key),
+          moduleValueText(scope, key, before),
+          moduleValueText(scope, key, after),
+        ),
+        {
+          scopes: { [scope]: { [key]: before } },
+        },
+      );
+    };
+    // The entry is stored with its words: a module's row labels are a lazy chunk, so wait for them first.
+    const m = scope.startsWith('module.')
+      ? availableManifests().find((x) => `module.${x.id}` === scope)
+      : undefined;
+    if (m && settingFieldsPending([m])) void loadSettingFields([m]).then(record);
+    else record();
   });
   const unsubscribe = useUiStore.subscribe((state, prev) => {
     const s = state as unknown as Record<string, unknown>;

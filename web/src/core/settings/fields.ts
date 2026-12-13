@@ -25,7 +25,9 @@ export const settingFieldsOf = (m: ModuleManifest | undefined): SettingField[] =
 export const settingFieldsPending = part.pending;
 
 export const loadSettingFields = part.load;
-export const requireSettingFields = part.require;
+
+/** The rows could not be loaded (the page says so and offers a retry instead of looking empty). */
+export const settingFieldsFailed = part.failed;
 
 /** Re-renders when rows arrive (returns a counter that changes with every load). */
 export const useSettingFieldsVersion = (): number =>

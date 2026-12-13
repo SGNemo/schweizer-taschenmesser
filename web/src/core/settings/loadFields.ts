@@ -5,7 +5,8 @@
  */
 import { useEffect } from 'react';
 import { allManifests } from '@/core/modules/registry';
-import { loadSettingFields, useSettingFieldsVersion } from './fields';
+import type { ModuleManifest } from '@/core/modules/types';
+import { loadSettingFields, settingFieldsFailed, useSettingFieldsVersion } from './fields';
 
 export const ensureSettingFields = (): Promise<void> => loadSettingFields(allManifests);
 
@@ -15,17 +16,25 @@ let scheduled = false;
 export function preloadSettingFields(): void {
   if (scheduled) return;
   scheduled = true;
-  const run = () => void ensureSettingFields();
+  // A failed load is tried again by the next reader that mounts (search, palette), not only by settings pages.
+  const run = () =>
+    void ensureSettingFields().then(() => {
+      if (allManifests.some(settingFieldsFailed)) scheduled = false;
+    });
   if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 2000 });
   else setTimeout(run, 200);
 }
 
 /**
  * For components that read the rows while rendering; re-renders once they arrived. By default it only
- * schedules the idle preload; `eager` (settings pages) loads at mount, and a failed load is tried again
+ * schedules the idle preload; `eager` (settings pages: `true` = every module, or the page's manifest) loads at
+ * mount, and a failed load is tried again
  * on the next visit.
  */
-export function useSettingFields(eager = false): number {
-  useEffect(() => (eager ? void ensureSettingFields() : preloadSettingFields()), [eager]);
+export function useSettingFields(eager: boolean | ModuleManifest = false): number {
+  useEffect(() => {
+    if (eager === false) preloadSettingFields();
+    else void (eager === true ? ensureSettingFields() : loadSettingFields([eager]));
+  }, [eager]);
   return useSettingFieldsVersion();
 }

@@ -10,6 +10,11 @@ import {
 
 const files = import.meta.glob('/src/modules/*/settingsFields.ts');
 const withFile = Object.keys(files).map((f) => f.split('/')[3]!);
+const sources = import.meta.glob<string>('/src/modules/*/settingsFields.ts', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
 
 describe('settings rows are a lazy chunk (start bundle)', () => {
   it('a module with rows declares them as a loader; an empty list is the only literal', () => {
@@ -22,6 +27,18 @@ describe('settings rows are a lazy chunk (start bundle)', () => {
   it('every settingsFields.ts belongs to a module that declares the loader, and the reverse', () => {
     const declared = allManifests.filter((m) => typeof m.settings.fields === 'function');
     expect(declared.map((m) => m.id).sort()).toEqual([...withFile].sort());
+  });
+
+  it('a row file imports nothing at runtime but the texts (any other start module split the start chunk)', () => {
+    for (const [file, src] of Object.entries(sources)) {
+      const runtime = [...src.matchAll(/^import (?!type\b)[^;]*?from '([^']+)';/gms)].map(
+        (m) => m[1],
+      );
+      expect(
+        runtime.filter((from) => !/^@\/strings(\.[\w]+)?$/.test(from ?? '')),
+        file,
+      ).toEqual([]);
+    }
   });
 
   it('every loaded list fits its manifest (rows exist, extras sit after a row)', async () => {

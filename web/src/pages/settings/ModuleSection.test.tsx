@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import accounts from '@/modules/accounts/manifest';
 import example from '@/modules/example/manifest';
 import { t } from '@/strings';
+import { tSettings2 } from '@/strings.settings2';
 import { ModuleSection } from './ModuleSection';
 import { loadSettingFields, settingFieldsOf } from '@/core/settings/fields';
 
@@ -55,5 +56,18 @@ describe('Module settings, folded', () => {
     await user.click(within(fields).getByRole('switch', { name: label }));
     expect(await within(fields).findByText(m.fields)).toBeInTheDocument();
     expect(within(fields).queryByText(g.line(m.fields, label))).toBeNull();
+  });
+});
+
+describe('Module settings, rows that fail to load', () => {
+  it('say so with a retry instead of an empty section', async () => {
+    const broken = {
+      ...example,
+      id: 'brokenrows',
+      settings: { ...example.settings, fields: () => Promise.reject(new Error('offline')) },
+    };
+    render(<ModuleSection manifest={broken} />);
+    expect(await screen.findByText(tSettings2.get().modulePage.fieldsFailed)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.ui.retry })).toBeInTheDocument();
   });
 });

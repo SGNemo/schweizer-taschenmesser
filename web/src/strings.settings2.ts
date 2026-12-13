@@ -132,6 +132,7 @@ export const tSettings2 = defineBundle(
       changed: (n: number) => (n === 1 ? '1 geändert' : `${n} geändert`),
       default: 'Standard',
       noSettings: 'Dieses Modul hat keine eigenen Einstellungen.',
+      fieldsFailed: 'Die Einstellungen dieses Moduls ließen sich gerade nicht laden.',
       notFound: 'Dieses Modul gibt es nicht oder es ist ausgeschaltet.',
       blocks: {
         general: 'Allgemein',
@@ -271,6 +272,7 @@ export const tSettings2 = defineBundle(
         changed: (n: number) => (n === 1 ? '1 changed' : `${n} changed`),
         default: 'Default',
         noSettings: 'This module has no settings of its own.',
+        fieldsFailed: 'This module’s settings couldn’t be loaded just now.',
         notFound: 'This module does not exist or is switched off.',
         blocks: {
           general: 'General',

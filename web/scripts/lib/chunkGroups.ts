@@ -22,7 +22,8 @@ export const CHUNK_GROUPS: ChunkGroup[] = [
     test: /(?:node_modules[\\/](react|react-dom|scheduler|react-router|dexie|dexie-react-hooks|zod|zustand)[\\/])|node_modules[\\/]date-fns[\\/]locale[\\/]_lib[\\/]/,
   },
   // The lazy manifest parts' readers (core/modules/lazyPart.ts) as one file: start and settings page both import
-  // them, and alone `core/settings/fields.ts` became an extra request on the start path.
+  // them, and alone `core/settings/fields.ts` became an extra request on the start path. `ai/query/schema.ts`
+  // already shared a chunk with `ai/scope.ts`; it stays in the list so that chunk is not split anew.
   {
     name: 'lazy-parts',
     test: /[\\/]src[\\/]core[\\/](settings[\\/]fields|modules[\\/]lazyPart|ai[\\/]scope|ai[\\/]query[\\/]schema)\.ts$/,
