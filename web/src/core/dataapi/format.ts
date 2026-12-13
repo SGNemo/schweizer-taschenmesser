@@ -154,7 +154,15 @@ export function describeCollection(manifest: ModuleManifest, collection: string)
         kind: 'plain',
         required: required.has(storeName),
         ...(isRecurrence(def.schema.shape[storeName])
-          ? { schema: recurrenceFormat(), recurrence: true as const }
+          ? {
+              schema: {
+                ...recurrenceFormat(),
+                ...(typeof clean.description === 'string'
+                  ? { description: clean.description }
+                  : {}),
+              },
+              recurrence: true as const,
+            }
           : { schema: clean }),
       });
     }

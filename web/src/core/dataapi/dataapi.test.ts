@@ -166,6 +166,15 @@ describe('parsing', () => {
     expect(rows[3]!.invalid).toContain('accountId');
   });
 
+  it('advertises the strict input format for recurrence fields', () => {
+    const field = describeCollection(getManifest('calendar')!, 'event').fields.find(
+      (f) => f.name === 'recurrence',
+    )!;
+    expect(field.recurrence).toBe(true);
+    const props = field.schema.properties as Record<string, Record<string, unknown>>;
+    expect(props.bySetPos).toBeDefined();
+  });
+
   it('a recurrence rule from outside keeps only known keys (the stored schema keeps unknown ones)', async () => {
     const { rows, parsed } = await run('calendar', [
       {

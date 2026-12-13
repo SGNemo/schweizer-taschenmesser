@@ -1371,9 +1371,9 @@ export const de = {
     yearDay: 'Wiederholt am',
     /** Yearly day choice: the start's date ("12. März"). */
     yearlyDate: (day: number, month: string) => `${day}. ${month}`,
-    /** Yearly day choice: the n-th weekday in the start's month. */
+    /** Yearly day choice after „Wiederholt am“ (dative): the n-th weekday in the start's month. */
     nthWeekdayIn: (pos: number, weekday: string, month: string) =>
-      `${pos === -1 ? 'Letzter' : `${pos}.`} ${weekday} im ${month}`,
+      `${pos === -1 ? 'Letzten' : `${pos}.`} ${weekday} im ${month}`,
     months: [
       'Januar',
       'Februar',
