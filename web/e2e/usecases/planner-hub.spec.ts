@@ -1372,6 +1372,8 @@ test('D Rest verteilen', async ({ page, isMobile }, info) => {
   const stuck = await settledCount(things(page, MONDAY));
   if (stuck > 0) m.detour();
   // … and the six are still in their group afterwards, on no day.
+  // eslint-disable-next-line no-restricted-syntax -- stability window: a late move would show here
+  await page.waitForTimeout(1500);
   expect(await settledCount((await lateGroup(page)).locator('li'))).toBe(6);
   // (The three upcoming invoices keep the days they were moved to.)
   const lateKeys = INVOICES.map((_, i) => `invoices:inv${i}`);

@@ -547,7 +547,8 @@ test('U1 Woche legen, zwei Tage verpassen, zurücklegen', async ({ page }, info)
   await page.clock.setFixedTime(new Date(`${MI}T08:00:00`));
   await page.reload();
   await expect(page.locator('main h1')).toContainText('Planer');
-  await expect(page.locator('main li').first()).toBeVisible(); // booted, the plan's reads are in
+  // eslint-disable-next-line no-restricted-syntax -- absence: nothing is moved by itself once the day changed
+  await page.waitForTimeout(1500);
   const wednesday = await settled(page);
   const unasked = changed(laid, wednesday);
 

@@ -86,16 +86,22 @@ export interface SettleOptions {
 
 /**
  * Waits until every finite CSS animation and transition on the page has finished (a dialog fading in, a header
- * collapsing, a card moving), e.g. before a screenshot or a measurement. Endless ones (spinners) are left out.
+ * collapsing, a card moving), e.g. before a screenshot or a measurement. Endless and paused ones are left out;
+ * bounded at 5 s.
  */
 export async function animationsDone(page: Page) {
   await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
-        .map((a) => a.finished.catch(() => undefined)),
-    ),
+    Promise.race([
+      Promise.all(
+        document
+          .getAnimations()
+          // a paused one (an off-screen scene) never finishes
+          .filter((a) => a.playState === 'running')
+          .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+          .map((a) => a.finished.catch(() => undefined)),
+      ),
+      new Promise((done) => setTimeout(done, 5_000)),
+    ]),
   );
 }
 

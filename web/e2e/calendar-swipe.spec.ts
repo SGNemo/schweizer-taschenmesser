@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { ready, animationsDone } from './helpers';
+import { ready } from './helpers';
 
 /**
  * QA 8 K2: on the phone a sideways swipe over the month grid or the week strip turns the period; the title opens
@@ -109,7 +109,8 @@ for (const vp of [
       await drag(page, vp.width - 10, y, -150, 0);
       await drag(page, box.x + box.width * 0.7, y, -100, 60);
       await drag(page, box.x + box.width * 0.7, y, -40, 0);
-      await animationsDone(page); // a swipe that counted has slid by now
+      // eslint-disable-next-line no-restricted-syntax -- absence: a swipe that counted would have navigated
+      await page.waitForTimeout(200);
       await expect(title(page)).toContainText('November 2026');
       await expect(page).toHaveURL(/date=2026-11-03/);
     });
@@ -123,7 +124,8 @@ for (const vp of [
       const row = page.locator('main li', { hasText: 'Zahnarzt' });
       await expect(row).toBeVisible();
       await swipeLeftOn(page, row);
-      await animationsDone(page);
+      // eslint-disable-next-line no-restricted-syntax -- absence: a swipe that counted would have navigated
+      await page.waitForTimeout(300);
       await expect(page).toHaveURL(/date=2026-11-03/);
       await expect(title(page)).toContainText('KW 45');
 

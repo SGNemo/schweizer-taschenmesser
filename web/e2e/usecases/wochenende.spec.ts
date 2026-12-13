@@ -508,7 +508,9 @@ test('B Kopf leeren: zwölf Dinge auf einmal', async ({ page, isMobile }, info) 
   await ready(page, `/planner?week=${SATURDAY}`);
   await expect(page.locator('[data-group="wait"] h2')).toContainText('Noch ohne Tag');
   await expect(page.getByTestId('planner-head')).toHaveCount(0);
-  const plan = await settled(() => planOf(page));
+  // eslint-disable-next-line no-restricted-syntax -- absence: nothing is laid on a day by itself
+  await page.waitForTimeout(1500);
+  const plan = await planOf(page);
   expect(plan.shown).toEqual([]);
   facts(info, 'B', {
     kinds,

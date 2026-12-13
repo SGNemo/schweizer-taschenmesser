@@ -1,6 +1,5 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { settled as settledRead } from '../helpers';
 
 /**
  * Use case „Tag kippt“ (docs/design/usecases/tag-kippt/ANALYSIS.md): a weekend plan of 20 invented things over
@@ -811,6 +810,7 @@ async function importOld(hand: Hand, page: Page, json: string) {
     for (let guard = 0; guard < 30 && (await place.count()); guard++) {
       hand.taps += 1;
       hand.perThing += 1;
+      const before = await place.count();
       // The muted row re-renders while the plan settles: a click that finds it detached is tried again.
       await place
         .first()
@@ -819,7 +819,11 @@ async function importOld(hand: Hand, page: Page, json: string) {
           hand.taps -= 1;
           hand.perThing -= 1;
         });
-      await settledRead(() => place.count(), { times: 2, interval: 150 });
+      // the click has landed (one place fewer); a lost one is tried again by the loop
+      await expect
+        .poll(() => place.count(), { timeout: 5_000 })
+        .toBeLessThan(before)
+        .catch(() => undefined);
     }
   }
 }
