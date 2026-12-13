@@ -5,8 +5,8 @@ export type { Shape } from './shape';
 
 /**
  * Every active language except the German source, each with the source's shape: English is
- * required. Frozen languages (es, fr, pt-BR; docs/i18n/FROZEN.md) are kept as they are, never
- * read and not type-checked, so a new German key never forces a frozen translation.
+ * required. Frozen languages (es, fr, pt-BR; docs/i18n/FROZEN.md) stay out of bundles (their old
+ * texts are in `src/i18n/frozen/`, never shipped) and are not type-checked if one is put back.
  */
 export type Translations<T> = { en: Shape<T> } & {
   [L in Exclude<Lang, 'de' | 'en'>]: Shape<T>;

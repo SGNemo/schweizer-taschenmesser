@@ -80,6 +80,7 @@ export function BookmarkCard({
             src={picture}
             alt=""
             loading="lazy"
+            decoding="async"
             onError={() => setBroken(picture)}
           />
         </div>

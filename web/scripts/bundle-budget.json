@@ -1,9 +1,9 @@
 {
   "version": 1,
   "tolerancePercent": 5,
-  "criticalGzip": 755349,
+  "criticalGzip": 746758,
   "criticalRequests": 107,
-  "precacheFiles": 784,
-  "precacheBytes": 8408892,
-  "reason": "Start of the blocking check: baseline reset to the production build at a5863e655 (107 files, 737.7 KB), 5 % tolerance; the old baseline had 2 files and 9 KB of room left"
+  "precacheFiles": 800,
+  "precacheBytes": 7940109,
+  "reason": "perf/startup-bundle: frozen texts and locales out, SDK and licences online-only; gzip and precache size lowered to the measured 729.3 KB and 7.75 MB, request base kept at 107 (limit 112 = measured)"
 }

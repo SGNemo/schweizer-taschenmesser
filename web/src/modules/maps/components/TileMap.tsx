@@ -138,6 +138,7 @@ function Tile({
       className={styles.tile}
       src={src}
       alt=""
+      decoding="async"
       draggable={false}
       style={{ left, top, width: size + 0.5, height: size + 0.5 }}
     />

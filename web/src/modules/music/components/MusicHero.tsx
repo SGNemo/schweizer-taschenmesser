@@ -83,7 +83,11 @@ export function MusicHero({
       ) : null}
       <HeroSlot area="signature">
         <div className={styles.coverLarge} data-testid="music-cover">
-          {cover ? <img src={cover} alt={alt} title={alt} /> : <Icon name="music" size={56} />}
+          {cover ? (
+            <img src={cover} alt={alt} title={alt} decoding="async" />
+          ) : (
+            <Icon name="music" size={56} />
+          )}
         </div>
       </HeroSlot>
       {phone ? (
