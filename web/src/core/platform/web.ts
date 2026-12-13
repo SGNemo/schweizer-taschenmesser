@@ -123,7 +123,7 @@ export function sensitiveClipboard(
   let dueAt = 0;
   const hasWindow = typeof window !== 'undefined';
   // A reload or closing the page kills the timer: wipe on the way out instead (best effort, the page may be gone
-  // before the clipboard answers). A switch to another app does not wipe here (a background lock of the vault does).
+  // before the clipboard answers). A switch to another app does not wipe (the timer does; a vault lock in front wipes at once).
   const wipeNow = () => void clearIfUnchanged();
   const watch = (events: readonly ('pagehide' | 'focus')[]) => {
     if (!hasWindow) return;
