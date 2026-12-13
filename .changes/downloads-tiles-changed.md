@@ -10,3 +10,4 @@ area: downloads
 breaking: false
 de: BitTorrent ist eine Kachel mit Schalter, Zustand und Tempo; Netz- und Windows-Einstellungen sind darunter eingeklappt.
 en: BitTorrent is a tile with a switch, its state and speed; network and Windows settings fold away below it.
+---

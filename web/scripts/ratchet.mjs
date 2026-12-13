@@ -119,6 +119,7 @@ const TOOL_LOGIC = [
   'ownH1',
   'motionSource',
   'cssMotion',
+  'bundleReport',
 ];
 // Tests without a logic file of their own: the seed rows and the ESLint blocks read through the real config.
 const TOOL_TESTS = [...TOOL_LOGIC, 'seedRows', 'eslintFixedLocale', 'eslintAutoFocus'];
@@ -136,6 +137,7 @@ export const PROTECTED = [
   'web/scripts/check.mjs',
   'web/scripts/check-modules.mjs',
   'web/scripts/check-stimulus.mjs',
+  'web/scripts/check-bundle.mjs',
   'web/scripts/ratchet.mjs',
   'web/scripts/ratchet.test.ts',
   ...TOOL_LOGIC.map((n) => `web/scripts/lib/${n}.ts`),

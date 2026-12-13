@@ -40,6 +40,9 @@ test.describe('phone density (QA 7 HD5)', () => {
     const measure = async () => {
       await openPage(page, '/todos');
       await expect(page.getByTestId('today-card')).toBeVisible();
+      // „Als Nächstes“ stands before the tasks load (it keeps its room); the list and the swipe hint come with
+      // the tasks. Measuring before them read no task row, and a hint never shown on the first visit.
+      await expect(page.locator('main [data-list-surface] li').first()).toBeVisible();
       await pageSettled(page);
       return page.evaluate(() => {
         const r = (el: Element | null | undefined) => el?.getBoundingClientRect() ?? null;

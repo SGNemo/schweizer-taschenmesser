@@ -14,11 +14,19 @@ const ORIGIN = 'https://app.example';
 /** In-memory Cache/CacheStorage with the insertion order of the real one. */
 function fakeStorage() {
   const entries = new Map<string, Response>();
+  const origins = new Map<string, string | null>();
   const cache = {
-    match: vi.fn(async (r: Request) => entries.get(r.url)?.clone()),
+    // Like the real Cache: `Vary: Origin` makes a request with another Origin header miss, unless ignoreVary.
+    match: vi.fn(async (r: Request, o?: CacheQueryOptions) => {
+      const res = entries.get(r.url);
+      const varies = /origin/i.test(res?.headers.get('vary') ?? '');
+      if (varies && !o?.ignoreVary && origins.get(r.url) !== r.headers.get('origin')) return;
+      return res?.clone();
+    }),
     put: vi.fn(async (r: Request, res: Response) => {
       entries.delete(r.url);
       entries.set(r.url, res);
+      origins.set(r.url, r.headers.get('origin'));
     }),
     keys: vi.fn(async () => [...entries.keys()].map((u) => new Request(u))),
     delete: vi.fn(async (r: Request) => entries.delete(r.url)),
@@ -36,8 +44,8 @@ function bg() {
   };
 }
 
-const ok = (body: string) => {
-  const res = new Response(body, { status: 200 });
+const ok = (body: string, headers?: HeadersInit) => {
+  const res = new Response(body, { status: 200, headers });
   Object.defineProperty(res, 'type', { value: 'basic' });
   return res;
 };
@@ -92,6 +100,23 @@ describe('cacheFirst', () => {
     expect(await (await cacheFirst(req, { storage, fetcher: offline })).text()).toBe('tool code');
     expect(offline).not.toHaveBeenCalled();
     expect(storage.open).toHaveBeenCalledWith(LAZY_CACHE);
+  });
+
+  it('a file kept from a request with an Origin header still answers one without (Vary: Origin)', async () => {
+    const { storage } = fakeStorage();
+    const { waitUntil, settle } = bg();
+    const url = `${ORIGIN}/assets/View-abc.js`;
+    const preload = new Request(url, { headers: { origin: ORIGIN } });
+    const fetcher = vi.fn(async () => ok('tool code', { vary: 'Origin' }));
+    await cacheFirst(preload, { storage, fetcher, waitUntil });
+    await settle();
+    const offline = vi.fn(async (): Promise<Response> => {
+      throw new TypeError('Failed to fetch');
+    });
+    expect(await (await cacheFirst(new Request(url), { storage, fetcher: offline })).text()).toBe(
+      'tool code',
+    );
+    expect(offline).not.toHaveBeenCalled();
   });
 
   it('never keeps an error answer', async () => {

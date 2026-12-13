@@ -64,7 +64,7 @@ async function touch(cache: Cache, request: Request): Promise<void> {
   const index = keys.findIndex((k) => k.url === request.url);
   if (!needsTouch(index, keys.length)) return;
   // Read again instead of cloning the hit: a clone would buffer a large body that is rarely re-written.
-  const again = await cache.match(request);
+  const again = await cache.match(request, { ignoreVary: true });
   if (again) await cache.put(request, again);
 }
 
@@ -81,7 +81,9 @@ function background(waitUntil: LazyCacheDeps['waitUntil'], work: Promise<unknown
 export async function cacheFirst(request: Request, deps: LazyCacheDeps = {}): Promise<Response> {
   const { storage = caches, fetcher = fetch, waitUntil } = deps;
   const cache = await storage.open(LAZY_CACHE);
-  const hit = await cache.match(request);
+  // Hosts often answer with `Vary: Origin`, and a request kept with an Origin header then misses one without it
+  // (a strict match). Build files never vary by origin.
+  const hit = await cache.match(request, { ignoreVary: true });
   if (hit) {
     if (isRevalidated(new URL(request.url))) {
       background(

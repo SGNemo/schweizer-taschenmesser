@@ -45,6 +45,14 @@ const noticeHost = document.createElement('div');
 document.body.append(noticeHost);
 createRoot(noticeHost).render(<StorageNotice />);
 
+// This module runs only once every file of the start has loaded: a later start of this tab that fails to load
+// may reload once again (index.html).
+try {
+  sessionStorage.removeItem('tm-boot-retry');
+} catch {
+  // blocked storage: index.html never reloads then
+}
+
 /** An installation from before the language choice already has its database. */
 async function hasExistingData(): Promise<boolean> {
   if (typeof indexedDB === 'undefined' || !('databases' in indexedDB)) return false;

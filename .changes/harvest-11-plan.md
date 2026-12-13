@@ -6,7 +6,7 @@ de: Auf Tablets und Touch-Bildschirmen zeigt der Monat Markierungen wie auf dem 
 en: On tablets and touch screens the month shows marks as on the phone instead of small lines that are hard to tap.
 ---
 type: changed
-area: quickCapture
+area: app
 breaking: false
 de: Mehrere Zeilen eintragen: Steht eine Uhrzeit darin, nennt der Hinweis einmal „erinnere mich …“ für eine Erinnerung statt eines Termins.
 en: Capturing several lines: once a line has a time, the hint names "erinnere mich …" once for a reminder instead of an appointment.

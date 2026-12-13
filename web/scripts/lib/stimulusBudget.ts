@@ -303,14 +303,17 @@ export function summaryMarkdown(
  * looser for any colour whose brightest channel is at least 102 (text) or 128 (surface). Darker colours with a
  * channel spread of at most 25 (text) / 15 (surface) are no longer counted, e.g. rgb(27, 15, 6) or rgb(50, 25, 25)
  * ink (that is the dark-theme fix); the budget measures the light theme only. Both sides are fixture tests.
- * An unweighted sRGB proxy, not perceived colourfulness: pale tints from max ≈ 240 count; a semi-transparent colour
- * is scored unblended; a colour space `parse` cannot read (`oklch()`, `lab()`) counts as no colour (follow-up).
+ * An unweighted sRGB proxy, not perceived colourfulness: pale tints from max ≈ 240 count. `oklch()`, `oklab()`,
+ * `lab()` and `lch()` are converted to sRGB (clipped to the gamut); a colour space still unknown counts as no colour.
+ * A semi-transparent colour is scored as it shows: blended over the backgrounds behind it (white below the page).
  */
 export function measurePage(): {
   borders: number;
   shadows: number;
   colouredText: number;
   colouredSurfaces: number;
+  /** One entry per counted colour (text or surface), for guards that sort them (calm-colour.seed.spec.ts). */
+  colourHits: ColourHit[];
   signatureBlockList: SignatureBlock[];
 } {
   const scope = document.getElementById('main') ?? document.querySelector('main') ?? document.body;
@@ -348,24 +351,115 @@ export function measurePage(): {
   ]);
   const neutralInk = new Set(['--text', '--text-muted', '--text-3', '--text-on-tint'].map(rgb));
   probe.remove();
-  const parse = (c: string) => {
+  type Rgba = { r: number; g: number; b: number; a: number };
+  const num = (v: string, percentOf = 1) =>
+    v === 'none' ? 0 : v.endsWith('%') ? (parseFloat(v) / 100) * percentOf : parseFloat(v);
+  const alphaOf = (v: string | undefined) => (v === undefined ? 1 : num(v));
+  const gamma = (x: number) =>
+    Math.round(
+      255 * Math.min(1, Math.max(0, x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055)),
+    );
+  const fromLinear = (r: number, g: number, b: number, a: number): Rgba => ({
+    r: gamma(r),
+    g: gamma(g),
+    b: gamma(b),
+    a,
+  });
+  // OKLab → linear sRGB (Björn Ottosson's matrices).
+  const fromOklab = (L: number, A: number, B: number, a: number) => {
+    const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
+    const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
+    const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+    return fromLinear(
+      4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+      -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+      -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+      a,
+    );
+  };
+  // CIE Lab (D50) → XYZ D50 → linear sRGB (Bradford-adapted matrix, CSS Color 4).
+  const fromLab = (L: number, A: number, B: number, a: number) => {
+    const fy = (L + 16) / 116;
+    const fx = fy + A / 500;
+    const fz = fy - B / 200;
+    const inv = (t: number) => (t ** 3 > 216 / 24389 ? t ** 3 : (116 * t - 16) / (24389 / 27));
+    const x = (0.3457 / 0.3585) * inv(fx);
+    const y = L > 8 ? fy ** 3 : L / (24389 / 27);
+    const z = ((1 - 0.3457 - 0.3585) / 0.3585) * inv(fz);
+    return fromLinear(
+      3.1341359569958707 * x - 1.6173863321612538 * y - 0.4906619460083532 * z,
+      -0.978795502912089 * x + 1.916254567259524 * y + 0.03344273116131949 * z,
+      0.07195537988411677 * x - 0.2289768264158322 * y + 1.405386058324125 * z,
+      a,
+    );
+  };
+  const polar = (C: number, H: number) => [
+    C * Math.cos((H * Math.PI) / 180),
+    C * Math.sin((H * Math.PI) / 180),
+  ];
+  const parse = (c: string): Rgba | null => {
     const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(c);
     if (m) return { r: +m[1]!, g: +m[2]!, b: +m[3]!, a: m[4] === undefined ? 1 : +m[4] };
     // Chromium serialises `color-mix()` results as `color(srgb r g b / a)` with channels from 0 to 1.
     const k = /color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\)/.exec(c);
-    return k
-      ? {
-          r: Math.round(+k[1]! * 255),
-          g: Math.round(+k[2]! * 255),
-          b: Math.round(+k[3]! * 255),
-          a: k[4] === undefined ? 1 : +k[4],
-        }
-      : null;
+    if (k)
+      return {
+        r: Math.round(+k[1]! * 255),
+        g: Math.round(+k[2]! * 255),
+        b: Math.round(+k[3]! * 255),
+        a: k[4] === undefined ? 1 : +k[4],
+      };
+    const f =
+      /^(oklch|oklab|lch|lab)\(\s*([-\d.e%]+|none)\s+([-\d.e%]+|none)\s+([-\d.e%]+|none)(?:\s*\/\s*([\d.%]+))?\s*\)$/.exec(
+        c.trim(),
+      );
+    if (!f) return null;
+    const [, space, p1, p2, p3, pa] = f as unknown as [
+      string,
+      string,
+      string,
+      string,
+      string,
+      string?,
+    ];
+    const a = alphaOf(pa);
+    if (space === 'oklab') return fromOklab(num(p1, 1), num(p2, 0.4), num(p3, 0.4), a);
+    if (space === 'oklch') {
+      const [A, B] = polar(num(p2, 0.4), num(p3));
+      return fromOklab(num(p1, 1), A!, B!, a);
+    }
+    if (space === 'lab') return fromLab(num(p1, 100), num(p2, 125), num(p3, 125), a);
+    const [A, B] = polar(num(p2, 150), num(p3));
+    return fromLab(num(p1, 100), A!, B!, a);
   };
-  const chroma = (c: string) => {
-    const p = parse(c);
+  /** `top` painted over the opaque `under`. */
+  const over = (top: Rgba, under: Rgba): Rgba => ({
+    r: top.r * top.a + under.r * (1 - top.a),
+    g: top.g * top.a + under.g * (1 - top.a),
+    b: top.b * top.a + under.b * (1 - top.a),
+    a: 1,
+  });
+  /** What shows behind `el`: the backgrounds of its ancestors composited, white below the page. */
+  const backdrop = (el: Element): Rgba => {
+    const layers: Rgba[] = [];
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      const bg = parse(getComputedStyle(p).backgroundColor);
+      if (!bg || bg.a <= 0) continue;
+      layers.push(bg);
+      if (bg.a >= 1) break;
+    }
+    return layers.reduceRight((under, top) => over(top, under), {
+      r: 255,
+      g: 255,
+      b: 255,
+      a: 1,
+    } as Rgba);
+  };
+  /** Chroma of `p` as it shows over `under` (a colour of alpha < 0.05 counts as none). */
+  const chromaOf = (p: Rgba | null, under: () => Rgba) => {
     if (!p || p.a < 0.05) return 0;
-    return (Math.max(p.r, p.g, p.b) - Math.min(p.r, p.g, p.b)) / 255;
+    const q = p.a < 1 ? over(p, under()) : p;
+    return (Math.max(q.r, q.g, q.b) - Math.min(q.r, q.g, q.b)) / 255;
   };
   const framed = (el: Element) => {
     const r = el.getBoundingClientRect();
@@ -406,6 +500,18 @@ export function measurePage(): {
   let shadows = 0;
   let colouredText = 0;
   let colouredSurfaces = 0;
+  const colourHits: ColourHit[] = [];
+  const hit = (kind: ColourHit['kind'], colour: string, el: Element) => {
+    const r = el.getBoundingClientRect();
+    const cls = (el.getAttribute('class') ?? '').split(' ')[0]?.replace(/_[a-z0-9]{5}_\d+$/, '');
+    colourHits.push({
+      kind,
+      colour,
+      el: `${el.tagName.toLowerCase()}.${cls}`,
+      width: r.width,
+      height: r.height,
+    });
+  };
   for (const el of Array.from(scope.querySelectorAll('*'))) {
     if (el instanceof SVGElement || !visible(el)) continue;
     if (!el.hasAttribute('data-signature-block') && framed(el)) borders++;
@@ -415,15 +521,23 @@ export function measurePage(): {
     const ownText = Array.from(el.childNodes).some(
       (n) => n.nodeType === 3 && (n.textContent ?? '').trim() !== '',
     );
-    if (ownText && chroma(s.color) > CHROMA_TEXT && !neutralInk.has(s.color)) colouredText++;
     const bg = parse(s.backgroundColor);
+    // Text shows over the element's own background, which shows over what is behind the element.
+    const behindText = () =>
+      bg && bg.a > 0 ? (bg.a < 1 ? over(bg, backdrop(el)) : bg) : backdrop(el);
+    if (ownText && !neutralInk.has(s.color) && chromaOf(parse(s.color), behindText) > CHROMA_TEXT) {
+      colouredText++;
+      hit('text', s.color, el);
+    }
     if (
       !plain.has(s.backgroundColor) &&
       bg &&
       bg.a > 0.05 &&
-      chroma(s.backgroundColor) > CHROMA_SURFACE
-    )
+      chromaOf(bg, () => backdrop(el)) > CHROMA_SURFACE
+    ) {
       colouredSurfaces++;
+      hit('surface', s.backgroundColor, el);
+    }
   }
   const signatureBlockList = Array.from(document.querySelectorAll('[data-signature-block]'))
     .filter(visible)
@@ -438,7 +552,16 @@ export function measurePage(): {
         ).length,
       };
     });
-  return { borders, shadows, colouredText, colouredSurfaces, signatureBlockList };
+  return { borders, shadows, colouredText, colouredSurfaces, colourHits, signatureBlockList };
+}
+
+/** A colour `measurePage` counted: the computed value as the page gives it and the element (tag.class, box). */
+export interface ColourHit {
+  kind: 'text' | 'surface';
+  colour: string;
+  el: string;
+  width: number;
+  height: number;
 }
 
 /** The metric values a row gets from `measurePage()`. */

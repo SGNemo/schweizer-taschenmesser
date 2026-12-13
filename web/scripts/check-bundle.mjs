@@ -101,9 +101,13 @@ function fail(errors, hints) {
 function readJson(path, { hint = fileHint, tolerant = false } = {}) {
   if (!existsSync(path)) return undefined;
   try {
-    return JSON.parse(readFileSync(path, 'utf8'));
+    const value = JSON.parse(readFileSync(path, 'utf8'));
+    // A budget is an object: `null`, a number or a list would read as "no limits" further down.
+    if (value === null || typeof value !== 'object' || Array.isArray(value))
+      throw new Error('not an object');
+    return value;
   } catch {
-    const message = `${path} is not valid JSON (merge conflict?).`;
+    const message = `${path} is not valid JSON or not a budget object (merge conflict?).`;
     if (tolerant) {
       console.log(`Note: ${message} Treated as absent and overwritten.`);
       return undefined;

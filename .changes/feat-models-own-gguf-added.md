@@ -10,3 +10,4 @@ area: ai
 breaking: false
 de: Am PC kannst du eine eigene GGUF-Modelldatei hinzufügen, ihre Vorlage wählen und sie im Chat nutzen oder vergleichen.
 en: On the PC you can add your own GGUF model file, choose its template and use it in the chat or compare it.
+---
