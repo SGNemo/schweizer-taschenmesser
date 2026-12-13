@@ -9,6 +9,8 @@ const versionKey = (id: string) => `moduleVersion.${id}`;
 const STORAGE_FAILURES = new Set([
   'DatabaseClosedError',
   'InvalidStateError',
+  'ReadOnlyError',
+  'MissingAPIError',
   'OpenFailedError',
   'VersionChangeError',
   'AbortError',
