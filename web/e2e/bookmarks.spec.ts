@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { enable, moreFields, openBookmarksMenu, ready } from './helpers';
+import { enable, frames, moreFields, openBookmarksMenu, ready, settled } from './helpers';
 
 /** Deterministic "today": Tuesday 2026-09-29, 10:00 local time. */
 test.beforeEach(async ({ page }) => {
@@ -365,11 +365,8 @@ test.describe('Pinboard (M1: default view, cards by kind, done as a verb)', () =
   });
 });
 
-test.describe('Shelves show their edge (QA 8 M10)', () => {
-  // The viewports and the pointer are this block's own: the desktop project alone runs it.
-  // eslint-disable-next-line no-empty-pattern -- Playwright reads the fixtures from a destructuring pattern
-  test.beforeEach(({}, info) => test.skip(info.project.name !== 'desktop-chrome'));
-
+// The viewports and the pointer are this block's own: the desktop project alone runs it.
+test.describe('Shelves show their edge (QA 8 M10)', { tag: '@desktop' }, () => {
   /** The seed's four links plus three more (so „Link“ runs on), one thing to read (a shelf that fits). */
   async function fill(page: Page) {
     await enable(page, 'bookmarks');
@@ -450,7 +447,8 @@ test.describe('Shelves show their edge (QA 8 M10)', () => {
       // Paged to its end by keyboard, › turns sunken and focus moves to ‹ instead of falling off the page.
       for (let i = 0; i < 5 && (await next.isEnabled()); i++) {
         await page.keyboard.press('Enter');
-        await page.waitForTimeout(400);
+        await frames(page);
+        await settled(() => link.evaluate((el) => el.scrollLeft), { times: 2 }); // paged to rest
       }
       await expect(next).toBeDisabled();
       await expect(back).toBeFocused();

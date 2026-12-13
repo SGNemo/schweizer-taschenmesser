@@ -80,8 +80,8 @@ test('snoozing a reminder from the list: "⋯" then "In 1 Std" = 2 clicks', asyn
   await expect(page.getByRole('button', { name: /^Müll rausstellen [^:]/ })).toContainText('10:30');
 });
 
-test('right-click on a reminder opens the same menu', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'long press is the touch equivalent of the contextmenu event');
+// @desktop: long press is the touch equivalent of the contextmenu event
+test('right-click on a reminder opens the same menu', { tag: '@desktop' }, async ({ page }) => {
   await page.goto('/calendar?tab=reminders&new=1');
   const dialog = page.getByRole('dialog', { name: 'Erinnerung eintragen' });
   await dialog.getByLabel('Titel').fill('Blumen gießen');

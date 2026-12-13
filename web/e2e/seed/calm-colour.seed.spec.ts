@@ -133,15 +133,22 @@ async function count(page: Page) {
   const key = (r: Awaited<ReturnType<typeof read>>) =>
     [r.colouredAboveFold, r.kept, r.inkMarks, r.others.length].join('/');
   let last = await read();
-  let stable = false;
-  for (let i = 0; i < 20 && !stable; i++) {
-    await page.waitForTimeout(300);
-    const now = await read();
-    stable = now.settled && last.settled && key(now) === key(last);
-    last = now;
-  }
   // A page that never came to rest is a failure of its own, not a number to judge.
-  expect(stable, `${page.url()}: the page did not stop changing, nothing to compare`).toBe(true);
+  await expect
+    .poll(
+      async () => {
+        const now = await read();
+        const stable = now.settled && last.settled && key(now) === key(last);
+        last = now;
+        return stable;
+      },
+      {
+        intervals: [300],
+        timeout: 6_000,
+        message: `${page.url()}: the page did not stop changing, nothing to compare`,
+      },
+    )
+    .toBe(true);
   return last;
 }
 

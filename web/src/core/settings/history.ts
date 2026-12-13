@@ -11,6 +11,7 @@ import { now } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { tSettings3 } from '@/strings.settings3';
+import { loadSettingFields, settingFieldsOf, settingFieldsPending } from './fields';
 import { setChangeListener, setSettings } from './settings';
 import { UI_KEYS, writeValues, type Values } from './values';
 
@@ -96,6 +97,7 @@ export function isHistoryOn(): boolean {
 }
 
 export function setHistoryOn(on: boolean): void {
+  generation++;
   try {
     if (on) localStorage.removeItem(ON_KEY);
     else localStorage.setItem(ON_KEY, 'off');
@@ -105,7 +107,11 @@ export function setHistoryOn(on: boolean): void {
   notify();
 }
 
+/** Bumped by a clear or the off switch: a late entry decided before it is dropped. */
+let generation = 0;
+
 export function clearHistory(): void {
+  generation++;
   write([]);
 }
 
@@ -124,9 +130,24 @@ export async function withoutHistory<T>(fn: () => Promise<T>): Promise<T> {
 let counter = 0;
 const nextId = () => `h-${now().toString(36)}-${(counter++).toString(36)}`;
 
-function push(label: string, undo: Undo): void {
-  if (suppressed > 0 || !isHistoryOn()) return;
-  write([{ id: nextId(), at: now(), label, undo }, ...readHistory()]);
+const recording = () => suppressed === 0 && isHistoryOn();
+
+interface Stamp {
+  id: string;
+  at: number;
+  generation: number;
+}
+const stampNow = (): Stamp => ({ id: nextId(), at: now(), generation });
+
+/** `stamp`: the change was let through (and dated) when it happened, its words came later. */
+function push(label: string, undo: Undo, stamp?: Stamp): void {
+  if (stamp ? stamp.generation !== generation || !isHistoryOn() : !recording()) return;
+  const entry = { id: stamp?.id ?? nextId(), at: stamp?.at ?? now(), label, undo };
+  const list = [...readHistory()];
+  // Newest first; a late entry (rows still loading) goes where its change happened.
+  const i = stamp ? list.findIndex((e) => e.at < entry.at) : 0;
+  list.splice(i < 0 ? list.length : i, 0, entry);
+  write(list);
 }
 
 /** One entry for several writes at once (a profile switch, an import). */
@@ -160,7 +181,7 @@ function labelOf(scope: string, key: string): string {
   const moduleId = scope.startsWith('module.') ? scope.slice('module.'.length) : undefined;
   if (moduleId) {
     const m = availableManifests().find((x) => x.id === moduleId);
-    const f = m?.settings.fields.find((x) => x.key === key);
+    const f = settingFieldsOf(m).find((x) => x.key === key);
     if (m && f) return `${m.name}: ${f.label}`;
   }
   return keys[key] ?? key;
@@ -169,9 +190,9 @@ function labelOf(scope: string, key: string): string {
 function moduleValueText(scope: string, key: string, v: unknown): string {
   const moduleId = scope.startsWith('module.') ? scope.slice('module.'.length) : undefined;
   const f = moduleId
-    ? availableManifests()
-        .find((x) => x.id === moduleId)
-        ?.settings.fields.find((x) => x.key === key)
+    ? settingFieldsOf(availableManifests().find((x) => x.id === moduleId)).find(
+        (x) => x.key === key,
+      )
     : undefined;
   return f?.options?.find((o) => o.value === String(v))?.label ?? valueText(key, v);
 }
@@ -197,18 +218,29 @@ export function describeChange(
 /** Starts recording; returns the stop function. Called once at app start. */
 export function startHistory(): () => void {
   setChangeListener((scope, key, before, after) => {
-    if (!isRecorded(scope)) return;
-    const h = tSettings3.get().history;
-    push(
-      h.changed(
-        labelOf(scope, key),
-        moduleValueText(scope, key, before),
-        moduleValueText(scope, key, after),
-      ),
-      {
-        scopes: { [scope]: { [key]: before } },
-      },
-    );
+    if (!isRecorded(scope) || !recording()) return;
+    // Decided now: an undo or import running while the rows load must not be written down later.
+    const stamp = stampNow();
+    const record = () => {
+      const h = tSettings3.get().history;
+      push(
+        h.changed(
+          labelOf(scope, key),
+          moduleValueText(scope, key, before),
+          moduleValueText(scope, key, after),
+        ),
+        {
+          scopes: { [scope]: { [key]: before } },
+        },
+        stamp,
+      );
+    };
+    // The entry is stored with its words: a module's row labels are a lazy chunk, so wait for them first.
+    const m = scope.startsWith('module.')
+      ? availableManifests().find((x) => `module.${x.id}` === scope)
+      : undefined;
+    if (m && settingFieldsPending([m])) void loadSettingFields([m]).then(record);
+    else record();
   });
   const unsubscribe = useUiStore.subscribe((state, prev) => {
     const s = state as unknown as Record<string, unknown>;

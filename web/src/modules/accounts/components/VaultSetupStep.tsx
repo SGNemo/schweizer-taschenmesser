@@ -1,3 +1,4 @@
+import { UserDocLink } from '@/core/help/UserDocLink';
 import { useEffect, useRef, useState } from 'react';
 import { getSettings, setSettings } from '@/core/settings/settings';
 import type { SetupStepProps } from '@/core/setup/types';
@@ -86,7 +87,8 @@ export default function VaultSetupStep({ registerCommit, setCanContinue }: Setup
       {creating ? (
         <>
           <p className={styles.intro}>
-            {tAccounts.setup.intro} <HelpHint text={tHelp.vault} label={t.help.label} />
+            {tAccounts.setup.intro} <HelpHint text={tHelp.vault} label={t.help.label} />{' '}
+            <UserDocLink page="passwords" />
           </p>
           <p className={styles.warning} role="note">
             {tAccounts.setup.warning}

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { measurePage, surfaceMetrics } from '../../scripts/lib/stimulusBudget';
 import { openPage } from './guards';
+import { pageSettled } from './helpers';
 
 /**
  * Shared reader of the plan-area guards (UI audit 2026-11, package 0b-4; Identity 4.0, rules 1, 4 and 5), after the
@@ -169,7 +170,7 @@ export async function checkPlanPage(
       })
       .not.toBe('');
   // Live queries settle.
-  await page.waitForTimeout(600);
+  await pageSettled(page);
   const r = await page.evaluate(read);
   const m = surfaceMetrics(await page.evaluate(measurePage));
   if (SHOTS) {

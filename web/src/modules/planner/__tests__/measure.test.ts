@@ -14,7 +14,8 @@ import { apiCollections } from '@/core/dataapi/scope';
 import { buildDiagnostics } from '@/core/diagnostics/export';
 import { enableModule } from '@/core/modules/activation';
 import { collectPlannable } from '@/core/modules/contributions';
-import { getManifest, validateManifest } from '@/core/modules/registry';
+import { getManifest, validateManifest, validateSettingFields } from '@/core/modules/registry';
+import { loadSettingFields, settingFieldsOf } from '@/core/settings/fields';
 import { setSettings } from '@/core/settings/settings';
 import { shareableTables } from '@/core/share/share';
 import { setNow } from '@/core/time/now';
@@ -288,14 +289,18 @@ describe('council round 1', () => {
     expect(planLength({ durationMin: 20 }, 45)).toBe(20);
   });
 
-  it('the manifest checks: extra.after names a field; a personal collection never gets an aiSchema', () => {
+  it('the manifest checks: extra.after names a field; a personal collection never gets an aiSchema', async () => {
     const extra = manifest.settings.extra as SettingsExtra;
     expect(validateManifest(manifest)).toEqual([]);
+    // The rows are a lazy chunk: the check runs on the loaded list (core/settings/fields.test.ts for all modules).
+    await loadSettingFields([manifest]);
+    const fields = settingFieldsOf(manifest);
+    expect(validateSettingFields(manifest, fields)).toEqual([]);
     expect(
-      validateManifest({
-        ...manifest,
-        settings: { ...manifest.settings, extra: { ...extra, after: 'nope' } },
-      }),
+      validateSettingFields(
+        { ...manifest, settings: { ...manifest.settings, extra: { ...extra, after: 'nope' } } },
+        fields,
+      ),
     ).toContain('settings.extra.after "nope" is not a settings field');
     const ai = {
       collections: { measure: { description: 'x', titleField: 'key', fields: { key: 'string' } } },

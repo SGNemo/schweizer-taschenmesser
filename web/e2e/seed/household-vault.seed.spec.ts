@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { measurePage, surfaceMetrics } from '../../scripts/lib/stimulusBudget';
-import { test } from './helpers';
+import { pageSettled, test } from './helpers';
 import { DESKTOP, openPage, PHONE, startSeeded } from './guards';
 
 /**
@@ -135,7 +135,7 @@ async function check(page: Page, phone: boolean, theme: string) {
     await openPage(page, path);
     await closeNotice(page);
     // Live queries settle.
-    await page.waitForTimeout(600);
+    await pageSettled(page);
     if (path === '/accounts') {
       // Locked: the door, the field, nothing of the content; no mark of the reading aid.
       const locked = await page.evaluate(read);
@@ -144,7 +144,7 @@ async function check(page: Page, phone: boolean, theme: string) {
       expect.soft(locked.sideways, '/accounts locked: no sideways overflow').toBe(false);
       await expect.soft(page.locator('main [data-row]'), 'locked: no entry row').toHaveCount(0);
       await unlock(page);
-      await page.waitForTimeout(400);
+      await pageSettled(page);
     }
     // Locking stays one tap on the open passwords page, on the phone too (never inside a menu).
     if (path === '/accounts')
@@ -337,7 +337,7 @@ test.describe('documents: master–detail', () => {
       await openPage(page, '/vault');
       await page.locator('main [data-row]').first().click();
       await expect(page.getByTestId('document-detail')).toBeVisible();
-      await page.waitForTimeout(400);
+      await pageSettled(page);
       const seen = await page.evaluate(() => ({
         sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
         // Width of the narrowest folder title: a title squeezed to a few letters per line is far below this.

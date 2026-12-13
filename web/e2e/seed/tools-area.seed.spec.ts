@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { measurePage, surfaceMetrics } from '../../scripts/lib/stimulusBudget';
 import { pickTool } from '../helpers';
-import { test } from './helpers';
+import { pageSettled, test } from './helpers';
 import { DESKTOP, openPage, PHONE, startSeeded } from './guards';
 
 /**
@@ -88,13 +88,14 @@ async function check(page: Page, phone: boolean) {
   // One tool stays off: the row of a tool that is off is part of the promise.
   const off = page.locator('main [data-testid^="tool-"] [role="switch"][aria-checked="false"]');
   while ((await off.count()) > 1) {
+    const left = await off.count();
     await off.first().click();
-    await page.waitForTimeout(150);
+    await expect(off).toHaveCount(left - 1);
   }
 
   for (const path of LISTS) {
     await openPage(page, path);
-    await page.waitForTimeout(700);
+    await pageSettled(page);
     const m = surfaceMetrics(await page.evaluate(measurePage));
     expect.soft(m.borders, `${path}: framed elements in main`).toBe(0);
     expect.soft(m.shadows, `${path}: shadows in main`).toBe(0);
@@ -136,7 +137,7 @@ async function check(page: Page, phone: boolean) {
   await page.goto('/');
   for (const name of names) {
     await pickTool(page, name.trim());
-    await page.waitForTimeout(300);
+    await pageSettled(page);
     const p = await page.evaluate(readPanel);
     expect.soft(p.shadows, `${name}: shadows in the panel`).toEqual([]);
     expect

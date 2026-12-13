@@ -573,30 +573,33 @@ test.describe('Chat', () => {
     await expect(tip).toHaveCount(0);
   });
 
-  test('a long code line scrolls inside the answer; the page never gets wider than the phone', async ({
-    page,
-    isMobile,
-  }) => {
-    test.skip(!isMobile, 'the overflow shows on the narrow phone viewport');
-    const line = "const week = plan.filter((t) => t.priority === 'high' && t.day === 'monday');";
-    await mockClaude(page, [`Hier der Filter:\n\n\`\`\`ts\n${line}\n\`\`\`\n\nDanach sortieren.`]);
-    await setUp(page);
-    await send(page, 'Wie filtere ich?');
-    const answer = page.getByTestId('msg-assistant').first();
-    await expect(answer.locator('pre')).toContainText(line);
-    await expect(answer).toContainText('Danach sortieren.');
+  // @phone: the overflow shows on the narrow phone viewport
+  test(
+    'a long code line scrolls inside the answer; the page never gets wider than the phone',
+    { tag: '@phone' },
+    async ({ page }) => {
+      const line = "const week = plan.filter((t) => t.priority === 'high' && t.day === 'monday');";
+      await mockClaude(page, [
+        `Hier der Filter:\n\n\`\`\`ts\n${line}\n\`\`\`\n\nDanach sortieren.`,
+      ]);
+      await setUp(page);
+      await send(page, 'Wie filtere ich?');
+      const answer = page.getByTestId('msg-assistant').first();
+      await expect(answer.locator('pre')).toContainText(line);
+      await expect(answer).toContainText('Danach sortieren.');
 
-    const widths = await page.evaluate(() => {
-      const pre = document.querySelector('[data-testid="msg-assistant"] pre')!;
-      return {
-        scroll: document.documentElement.scrollWidth,
-        client: document.documentElement.clientWidth,
-        preScroll: pre.scrollWidth,
-        preClient: pre.clientWidth,
-      };
-    });
-    expect(widths.scroll).toBe(widths.client);
-    // The code block scrolls by itself instead of widening the page.
-    expect(widths.preScroll).toBeGreaterThan(widths.preClient);
-  });
+      const widths = await page.evaluate(() => {
+        const pre = document.querySelector('[data-testid="msg-assistant"] pre')!;
+        return {
+          scroll: document.documentElement.scrollWidth,
+          client: document.documentElement.clientWidth,
+          preScroll: pre.scrollWidth,
+          preClient: pre.clientWidth,
+        };
+      });
+      expect(widths.scroll).toBe(widths.client);
+      // The code block scrolls by itself instead of widening the page.
+      expect(widths.preScroll).toBeGreaterThan(widths.preClient);
+    },
+  );
 });

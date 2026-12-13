@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { mockSpotify, seedConnected } from '../spotify-mock';
-import { test } from './helpers';
+import { mainSettled, test } from './helpers';
 import { DESKTOP, PHONE, startSeeded } from './guards';
 
 /**
@@ -81,16 +81,7 @@ async function watch(page: Page) {
 /** Waits until no marker is left and `main` has stopped changing, then reads hold and shift. */
 async function measure(page: Page, label: string, shown: number) {
   await expect(page.locator(MARKERS)).toHaveCount(0, { timeout: 15_000 });
-  let last = '';
-  for (let same = 0, i = 0; i < 40 && same < 4; i++) {
-    await page.waitForTimeout(250);
-    const now = await page.evaluate(() => {
-      const main = document.querySelector('main')!;
-      return `${main.querySelectorAll('*').length}/${main.scrollHeight}/${(main.textContent ?? '').length}`;
-    });
-    same = now === last ? same + 1 : 0;
-    last = now;
-  }
+  await mainSettled(page);
   const r = await page.evaluate(() => {
     const {
       __cls: cls,

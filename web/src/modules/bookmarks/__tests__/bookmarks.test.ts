@@ -178,7 +178,8 @@ describe('role: things to look at, buy or try (round 2026-11)', () => {
   it('the grouping is a stored setting (default: recent), so it survives a reload', async () => {
     const { settings, settingsSchema } = await import('../settings');
     expect(settingsSchema.parse(settings.defaults).groupBy).toBe('recent');
-    expect(settings.fields.map((f) => f.key)).toContain('groupBy');
+    const fields = await (settings.fields as () => Promise<{ key: string }[]>)();
+    expect(fields.map((f) => f.key)).toContain('groupBy');
     expect(manifest.version).toBeGreaterThanOrEqual(3);
     expect(Object.keys(manifest.migrations ?? {})).toContain('3');
   });

@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { test } from './helpers';
+import { pageSettled, test } from './helpers';
 import { DESKTOP, moduleRoutes, PHONE, startSeeded } from './guards';
 
 /**
@@ -129,7 +129,7 @@ async function check(page: Page, phone: boolean) {
     await page.goto(path);
     await expect(page.locator('main h1').first(), path).toBeVisible();
     // Settled: the module heads hold their room until the first read (U01); the settings states arrive together.
-    await page.waitForTimeout(600);
+    await pageSettled(page);
     const head = await page.evaluate(readHead);
     expect(head, `${path}: the page has a head around its h1`).not.toBeNull();
     if (!head) continue;

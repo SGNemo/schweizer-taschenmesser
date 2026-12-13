@@ -6,6 +6,9 @@ import { SETTINGS_CATEGORIES } from './categories';
 import { searchSettings } from './search';
 import { QUICK_SETTINGS } from '../quick';
 import { categoryOfSlug, settingsPath } from './paths';
+import { ensureSettingFields } from '../loadFields';
+
+await ensureSettingFields(); // module rows are a lazy chunk
 
 const find = (q: string) => searchSettings(CORE_SECTIONS, SETTINGS_CATEGORIES, q);
 

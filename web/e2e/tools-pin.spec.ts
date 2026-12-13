@@ -1,7 +1,7 @@
 import { expect, test, devices } from '@playwright/test';
 // Pinned tools on the overview (feature "Werkzeuge anpinnen"): pinned at the tool, a chip bar on the overview,
 // reordered by a long press and drag on a phone (Android), kept over a reload.
-import { pickTool, ready } from './helpers';
+import { frames, pickTool, ready } from './helpers';
 test.use({ ...devices['Pixel 7'] });
 test('phone: pin two tools, long-press drag reorders, survives reload', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-09-29T10:00:00'));
@@ -29,6 +29,7 @@ test('phone: pin two tools, long-press drag reorders, survives reload', async ({
     type: 'touchStart',
     touchPoints: at(a.x + a.width / 2, a.y + a.height / 2),
   });
+  // eslint-disable-next-line no-restricted-syntax -- a long press is held time (the touch sensor arms after 250 ms)
   await page.waitForTimeout(400);
   for (let i = 1; i <= 10; i++) {
     const x = a.x + a.width / 2 + ((b.x + 4 - (a.x + a.width / 2)) * i) / 10;
@@ -36,7 +37,7 @@ test('phone: pin two tools, long-press drag reorders, survives reload', async ({
       type: 'touchMove',
       touchPoints: at(x, a.y + a.height / 2),
     });
-    await page.waitForTimeout(30);
+    await frames(page, 1);
   }
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await expect.poll(order).toEqual([before[1], before[0]]);

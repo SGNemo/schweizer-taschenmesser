@@ -1,4 +1,5 @@
 import { connectors } from '@/core/connectors/registry';
+import { UserDocLink } from '@/core/help/UserDocLink';
 import type { SetupStepProps } from '@/core/setup/types';
 import { t } from '@/strings';
 import { tConnectors } from '@/strings.connectors';
@@ -38,6 +39,7 @@ export default function ConnectorsStep(_props: SetupStepProps) {
               <>
                 <p>{s.testingNote}</p>
                 <p>{s.stepsNote}</p>
+                <UserDocLink page="google" />
               </>
             ) : null}
           </details>

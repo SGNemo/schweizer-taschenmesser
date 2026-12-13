@@ -1,38 +1,40 @@
 import { expect, test } from '@playwright/test';
 import { openToolbox, ready } from './helpers';
 
-const isPhone = (info: { project: { name: string } }) => info.project.name === 'pixel-7';
+// @desktop: keyboard shortcut
+test(
+  'palette: "timer 10m" starts a ten minute timer without opening the toolbox',
+  { tag: '@desktop' },
+  async ({ page }) => {
+    await ready(page, '/');
+    await page.keyboard.press('Control+k');
+    await page.getByRole('combobox', { name: /Suchen, springen/ }).fill('timer 10m');
+    await page.getByRole('option', { name: /Timer 10 Min starten/ }).waitFor();
+    await page.keyboard.press('Enter');
+    // Ctrl+. opens the toolbox; the timer is already running in the background.
+    await page.keyboard.press('Control+.');
+    await page.getByRole('button', { name: /Timer/ }).first().click();
+    await expect(page.getByRole('timer')).toHaveText(/^(09:5\d|10:00)/);
+  },
+);
 
-test('palette: "timer 10m" starts a ten minute timer without opening the toolbox', async ({
-  page,
-}, info) => {
-  test.skip(isPhone(info), 'keyboard shortcut');
-  await ready(page, '/');
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: /Suchen, springen/ }).fill('timer 10m');
-  await page.getByRole('option', { name: /Timer 10 Min starten/ }).waitFor();
-  await page.keyboard.press('Enter');
-  // Ctrl+. opens the toolbox; the timer is already running in the background.
-  await page.keyboard.press('Control+.');
-  await page.getByRole('button', { name: /Timer/ }).first().click();
-  await expect(page.getByRole('timer')).toHaveText(/^(09:5\d|10:00)/);
-});
-
-test('palette: "umrechnen 5 km" answers on the spot and copies with Enter', async ({
-  page,
-}, info) => {
-  test.skip(isPhone(info), 'keyboard shortcut');
-  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-  await ready(page, '/tools');
-  const units = page.getByRole('switch', { name: /Einheiten.* einschalten/ });
-  await units.click();
-  await expect(units).toBeChecked();
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: /Suchen, springen/ }).fill('umrechnen 5 km');
-  await expect(page.getByRole('option', { name: /^5 km = 5\.000 m/ })).toBeVisible();
-  await page.keyboard.press('Enter');
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('5000');
-});
+// @desktop: keyboard shortcut
+test(
+  'palette: "umrechnen 5 km" answers on the spot and copies with Enter',
+  { tag: '@desktop' },
+  async ({ page }) => {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await ready(page, '/tools');
+    const units = page.getByRole('switch', { name: /Einheiten.* einschalten/ });
+    await units.click();
+    await expect(units).toBeChecked();
+    await page.keyboard.press('Control+k');
+    await page.getByRole('combobox', { name: /Suchen, springen/ }).fill('umrechnen 5 km');
+    await expect(page.getByRole('option', { name: /^5 km = 5\.000 m/ })).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('5000');
+  },
+);
 
 test('tool library: search finds a tool by purpose', async ({ page }) => {
   await ready(page, '/tools');
@@ -83,7 +85,7 @@ test('settings: tool order by keyboard drag and by the row menu', async ({ page 
     .click();
   await page.getByRole('menuitem', { name: /weiter nach oben/ }).click();
   await expect(rows.first()).toHaveAttribute('id', first!);
-  await page.waitForTimeout(500); // let the write reach IndexedDB before reloading
+  // the order on screen comes from the stored settings (live query): it is written once it shows
   await page.reload();
   await expect(page.locator('[id^="tools--"]').first()).toHaveAttribute('id', first!);
 });

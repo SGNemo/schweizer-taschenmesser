@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { enable, openMoreFocus, ready, openAppearanceGroup } from './helpers';
+import { enable, openAppearanceGroup, openMoreFocus, pageSettled, ready } from './helpers';
 
 /** Deterministic "today": Tuesday 2026-09-29, 10:00 local time. */
 test.beforeEach(async ({ page }) => {
@@ -108,7 +108,7 @@ test.describe('Calm display, capture and finding things again', () => {
     const more = page.getByTestId('home-calm-more');
     const toggle = more.getByTestId('home-calm-toggle');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await page.waitForTimeout(1000); // the page has built up
+    await pageSettled(page);
     const before = await toggle.boundingBox();
     await toggle.click();
     await expect(toggle).toHaveText('Weniger anzeigen');
@@ -204,32 +204,34 @@ test.describe('Calm display, capture and finding things again', () => {
     await expect(page.getByTestId('widget-todos:next')).toContainText('Irgendwas mit Oma klären');
   });
 
-  test('search remembers what was used and shows it first; the history can be deleted', async ({
-    page,
-  }, info) => {
-    test.skip(info.project.name === 'pixel-7', 'the palette shortcut is a desktop feature');
-    await ready(page, '/');
-    await page.keyboard.press('Control+k');
-    const box = page.getByRole('combobox');
-    await box.fill('einst');
-    await box.press('Enter');
-    await expect(page).toHaveURL(/\/settings/);
+  // @desktop: the palette shortcut is a desktop feature
+  test(
+    'search remembers what was used and shows it first; the history can be deleted',
+    { tag: '@desktop' },
+    async ({ page }) => {
+      await ready(page, '/');
+      await page.keyboard.press('Control+k');
+      const box = page.getByRole('combobox');
+      await box.fill('einst');
+      await box.press('Enter');
+      await expect(page).toHaveURL(/\/settings/);
 
-    await ready(page, '/');
-    await page.keyboard.press('Control+k');
-    const first = page.getByRole('option').first();
-    await expect(first).toContainText('Einstellungen');
-    await expect(first).toContainText('Zuletzt benutzt');
+      await ready(page, '/');
+      await page.keyboard.press('Control+k');
+      const first = page.getByRole('option').first();
+      await expect(first).toContainText('Einstellungen');
+      await expect(first).toContainText('Zuletzt benutzt');
 
-    await page.keyboard.press('Escape');
-    await ready(page, '/settings/accessibility');
-    await openMoreFocus(page);
-    await page.getByRole('button', { name: 'Verlauf löschen' }).click();
-    await expect(page.getByText('Verlauf gelöscht.')).toBeVisible();
-    await ready(page, '/');
-    await page.keyboard.press('Control+k');
-    await expect(page.getByRole('option').first()).not.toContainText('Zuletzt benutzt');
-  });
+      await page.keyboard.press('Escape');
+      await ready(page, '/settings/accessibility');
+      await openMoreFocus(page);
+      await page.getByRole('button', { name: 'Verlauf löschen' }).click();
+      await expect(page.getByText('Verlauf gelöscht.')).toBeVisible();
+      await ready(page, '/');
+      await page.keyboard.press('Control+k');
+      await expect(page.getByRole('option').first()).not.toContainText('Zuletzt benutzt');
+    },
+  );
 
   test('has no accessibility violations in the display settings', async ({ page }) => {
     await ready(page, '/settings/appearance');

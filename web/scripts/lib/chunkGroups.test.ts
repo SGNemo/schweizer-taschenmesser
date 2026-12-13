@@ -22,7 +22,13 @@ describe('chunk groups', () => {
   it('puts all module assistant schemas into one chunk', () => {
     expect(chunkGroupOf('/repo/web/src/modules/todos/ai.ts')).toBe('ai-schemas');
     expect(chunkGroupOf('/repo/web/src/modules/todos/aiActions.ts')).toBeUndefined();
-    expect(chunkGroupOf('/repo/web/src/core/ai/scope.ts')).toBeUndefined();
+    expect(chunkGroupOf('/repo/web/src/core/ai/scope.ts')).toBe('lazy-parts');
+  });
+
+  it('puts the module settings rows into one lazy group', () => {
+    expect(chunkGroupOf('/repo/web/src/modules/notes/settingsFields.ts')).toBe('settings-fields');
+    expect(chunkGroupOf('/repo/web/src/modules/notes/settings.ts')).toBeUndefined();
+    expect(chunkGroupOf('/repo/web/src/core/settings/fields.ts')).toBe('lazy-parts');
   });
 
   it('puts the start libraries into the vendor group', () => {

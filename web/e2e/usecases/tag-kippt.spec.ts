@@ -542,11 +542,6 @@ function reached(name: string, figures: Figures) {
   }
 }
 
-test.skip(
-  ({ isMobile }) => isMobile,
-  'measured on the desktop; the phone path is the same controls',
-);
-
 test.beforeEach(() => {
   test.setTimeout(240_000);
 });
@@ -815,6 +810,7 @@ async function importOld(hand: Hand, page: Page, json: string) {
     for (let guard = 0; guard < 30 && (await place.count()); guard++) {
       hand.taps += 1;
       hand.perThing += 1;
+      const before = await place.count();
       // The muted row re-renders while the plan settles: a click that finds it detached is tried again.
       await place
         .first()
@@ -823,7 +819,11 @@ async function importOld(hand: Hand, page: Page, json: string) {
           hand.taps -= 1;
           hand.perThing -= 1;
         });
-      await page.waitForTimeout(300);
+      // the click has landed (one place fewer); a lost one is tried again by the loop
+      await expect
+        .poll(() => place.count(), { timeout: 5_000 })
+        .toBeLessThan(before)
+        .catch(() => undefined);
     }
   }
 }

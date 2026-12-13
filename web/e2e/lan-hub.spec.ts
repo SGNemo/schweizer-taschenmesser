@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { animationsDone } from './helpers';
 
 /**
  * Settings → Sync on the desktop app with this PC as the home-network hub. The hub itself lives in
@@ -28,7 +29,7 @@ test('pair a phone by QR without typing, then see it in the device list', async 
   await page.getByTestId('lan-pair').click();
   const dialog = page.getByRole('dialog', { name: 'Gerät koppeln' });
   await expect(dialog.getByTestId('lan-pair-qr')).toBeVisible();
-  await page.waitForTimeout(400); // let the dialog finish fading in
+  await animationsDone(page); // the dialog has faded in
   await dialog.screenshot({ path: info.outputPath('lan-2-qr.png') });
 
   // the phone scanned the code and knocks: the PC asks with name and code

@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { isAiConfigured, useAiConfig } from '@/core/ai/config';
 import { useAiOn } from '@/core/ai/switch';
 import { quoted } from '@/core/i18n/format';
-import { getLang } from '@/core/i18n/lang';
+import { userDocUrl } from '@/core/help/userDocs';
 import { getPlatform } from '@/core/platform';
 import { useWriteLabel } from '@/core/shell/writeAvailable';
 import { detectIntent } from '@/core/ai/write/rules/intent';
@@ -36,6 +36,7 @@ import { now } from '@/core/time/now';
 import { isCredentialPath } from '@/core/text/credentialPath';
 import { normalize } from '@/core/text/normalize';
 import { useSettingsSections } from '@/pages/settings/useSections';
+import { useSettingFields } from '@/core/settings/loadFields';
 import type { ResultRow } from '@/core/ai/query/types';
 import { useSetupHost } from '@/core/setup/host';
 import { useTools } from '@/core/tools/state';
@@ -80,8 +81,6 @@ export interface Command {
 }
 
 export { normalize };
-
-const HELP_URL = 'https://github.com/SGNemo/schweizer-taschenmesser/blob/main/docs/user';
 
 const WORDS = /[^\p{L}\p{N}]+/u;
 
@@ -218,6 +217,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
   const openTools = useUiStore((s) => s.openTools);
   const tools = useTools();
   const settingsSections = useSettingsSections();
+  useSettingFields(true); // module rows for the settings hits: load when the palette opens, not only at idle
   const [focus] = useFocusSettings();
   // Read once per opening of the palette: what was used before, newest first.
   const [recent] = useState<RecentEntry[]>(() => readRecent());
@@ -379,8 +379,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
         label: t.palette.helpCommand,
         icon: 'help',
         keywords: ['help', 'hilfe', 'anleitung', 'faq'],
-        run: () =>
-          void getPlatform().app.openUrl(`${HELP_URL}/faq${getLang() === 'de' ? '.de' : ''}.md`),
+        run: () => void getPlatform().app.openUrl(userDocUrl('faq')),
       },
       {
         // The way to the overview that does not need "?" (single-key shortcuts can be off, WCAG 2.1.4).

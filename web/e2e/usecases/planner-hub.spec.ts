@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { backSettled, dismissNotices, ready, showPreview } from '../helpers';
+import { backSettled, dismissNotices, pageSettled, ready, showPreview } from '../helpers';
 
 /**
  * The planner page in numbers: the baseline before the „Planer als Steckenpferd“ redesign
@@ -1139,7 +1139,6 @@ test('B Ding auf einen anderen Tag', async ({ page, isMobile }, info) => {
   // One toast says where it went and carries the undo.
   await expect(page.getByRole('button', { name: 'Rückgängig' })).toBeVisible();
   // Where is it now? Looking at Wednesday is not counted; a thing that did not move is a detour.
-  await page.waitForTimeout(1500);
   await settledCount(things(page, MONDAY));
   const stillMonday = await day(page, MONDAY).getByText('Wohnung saugen').count();
   await page.goto(`/planner?day=${WEDNESDAY}`);
@@ -1170,7 +1169,6 @@ test('B Ding auf einen anderen Tag', async ({ page, isMobile }, info) => {
   if (await other.count()) {
     await other.click();
     await page.getByRole('menuitem', { name: 'Später' }).click();
-    await page.waitForTimeout(1500);
     await settledCount(things(page, MONDAY));
     laterMoved = (await day(page, MONDAY).getByText('Steuerunterlagen sortieren').count()) === 0;
     if (!laterMoved) m.detour();
@@ -1298,9 +1296,9 @@ test('C2 Quelle öffnen: Rechnung', async ({ page, isMobile }, info) => {
   await record(info, m, name);
 });
 
-test('C3 Quelle öffnen: Mail', async ({ page, isMobile }, info) => {
+// @desktop: mail is a desktop-only module
+test('C3 Quelle öffnen: Mail', { tag: '@desktop' }, async ({ page }, info) => {
   const name = 'C3 Quelle öffnen: Mail';
-  test.skip(isMobile, 'mail is a desktop-only module');
   // The e2e build lets the browser pose as the desktop app; the ToDo carries a mail link as „In den Plan“ writes it.
   await page.addInitScript(() => localStorage.setItem('__tmPlatformKind', 'desktop'));
   await showPreview(page);
@@ -1374,6 +1372,7 @@ test('D Rest verteilen', async ({ page, isMobile }, info) => {
   const stuck = await settledCount(things(page, MONDAY));
   if (stuck > 0) m.detour();
   // … and the six are still in their group afterwards, on no day.
+  // eslint-disable-next-line no-restricted-syntax -- stability window: a late move would show here
   await page.waitForTimeout(1500);
   expect(await settledCount((await lateGroup(page)).locator('li'))).toBe(6);
   // (The three upcoming invoices keep the days they were moved to.)
@@ -1547,7 +1546,7 @@ test('M Designmaße: die Woche des Sonntags, wie sie öffnet, und heute', async 
   await prepare(page, 'week');
   await ready(page, '/planner');
   await expect(day(page, SUNDAY)).toContainText('Noch nichts geplant. Eine Sache reicht.');
-  await page.waitForTimeout(1000);
+  await pageSettled(page);
   const room = await design(page, info, 'M0 Sonntag, wie der Planer öffnet (Raum)', 'dark');
   await design(page, info, 'M0 Sonntag, wie der Planer öffnet (Raum)', 'light');
   expect(room.rows.all, 'the room holds only its day').toBe(0);
@@ -1563,7 +1562,7 @@ test('M Designmaße: die Woche des Sonntags, wie sie öffnet, und heute', async 
   await expect(things(page, MONDAY)).not.toHaveCount(0);
   await expect(dayPick(page, MONDAY)).toHaveAttribute('aria-pressed', 'true');
   await settledCount(things(page, MONDAY));
-  await page.waitForTimeout(1500);
+  await pageSettled(page);
   const landing = await design(page, info, 'M1 Sonntag, wie die Seite öffnet', 'dark');
   const landingLight = await design(page, info, 'M1 Sonntag, wie die Seite öffnet', 'light');
   const board = await boardOf(page);
@@ -1669,7 +1668,7 @@ test('N Designmaße: leere Seite', async ({ page, isMobile }, info) => {
   await expect(page.getByTestId('planner-empty')).toBeVisible();
   // Nothing planned: no figure in the head (head rule 4), the sheet says the next step.
   await expect(page.getByTestId('planner-head')).toHaveCount(0);
-  await page.waitForTimeout(1000);
+  await pageSettled(page);
   const empty = await design(page, info, 'N Leer', 'dark');
   await design(page, info, 'N Leer', 'light');
   // M-5 and M-3 on the empty page too: every control named, all of them ≥ 44 px, the field whole on arrival.
@@ -1686,8 +1685,8 @@ test('N Designmaße: leere Seite', async ({ page, isMobile }, info) => {
   });
 });
 
-test('S Designmaße: Testdaten (Dev-Preview)', async ({ page, isMobile }, info) => {
-  test.skip(isMobile, 'the seeded tour is measured on the PC');
+// @desktop: the seeded tour is measured on the PC
+test('S Designmaße: Testdaten (Dev-Preview)', { tag: '@desktop' }, async ({ page }, info) => {
   const seed = process.env.USECASE_SEED_URL;
   test.skip(!seed, 'needs the test data of a Dev-Preview: USECASE_SEED_URL=http://localhost:4174');
   test.setTimeout(180_000);
@@ -1698,7 +1697,9 @@ test('S Designmaße: Testdaten (Dev-Preview)', async ({ page, isMobile }, info) 
   const section = page.locator('section[aria-labelledby="developer"]');
   await section.getByLabel('Umfang').selectOption('medium');
   await section.getByTestId('seed-load').click();
-  await expect(section.getByTestId('seed-status')).toContainText('2026-09-29', { timeout: 90_000 });
+  await expect(section.getByTestId('seed-status')).toContainText('2026-09-29', {
+    timeout: 90_000,
+  });
   await page.goto(`${seed}/planner`);
   await expect(page.getByTestId('planner-head')).toBeVisible();
   await expect(page.locator('main [data-testid^="day-"] li').first()).toBeVisible();

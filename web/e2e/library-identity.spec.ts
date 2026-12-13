@@ -1,8 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { ready } from './helpers';
 
-const isPhone = (info: { project: { name: string } }) => info.project.name === 'pixel-7';
-
 test.describe('libraries in identity v3', () => {
   test('the module library has a head with figures, a toolbar and cards in the modules colours', async ({
     page,
@@ -84,27 +82,33 @@ test.describe('libraries in identity v3', () => {
     await expect(page.getByTestId('tool-calc')).toHaveAttribute('data-hue', /.+/);
   });
 
-  test('phone: the first card shows its switch above the bottom navigation', async ({
-    page,
-  }, info) => {
-    test.skip(!isPhone(info), 'phone only');
-    await ready(page, '/library');
-    const card = page.locator('[data-testid^="module-"]').first();
-    const box = await card.getByRole('switch').boundingBox();
-    const nav = await page.getByRole('navigation', { name: 'Hauptnavigation' }).boundingBox();
-    expect(box, 'switch').not.toBeNull();
-    expect(nav, 'bottom navigation').not.toBeNull();
-    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(nav?.y ?? 0);
-  });
+  // @phone: phone only
+  test(
+    'phone: the first card shows its switch above the bottom navigation',
+    { tag: '@phone' },
+    async ({ page }) => {
+      await ready(page, '/library');
+      const card = page.locator('[data-testid^="module-"]').first();
+      const box = await card.getByRole('switch').boundingBox();
+      const nav = await page.getByRole('navigation', { name: 'Hauptnavigation' }).boundingBox();
+      expect(box, 'switch').not.toBeNull();
+      expect(nav, 'bottom navigation').not.toBeNull();
+      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(nav?.y ?? 0);
+    },
+  );
 
-  test('phone: the library fits and its cards stay one column', async ({ page }, info) => {
-    test.skip(!isPhone(info), 'phone only');
-    for (const path of ['/library', '/library/todos', '/tools']) {
-      await ready(page, path);
-      const over = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      );
-      expect(over, path).toBeLessThanOrEqual(0);
-    }
-  });
+  // @phone: phone only
+  test(
+    'phone: the library fits and its cards stay one column',
+    { tag: '@phone' },
+    async ({ page }) => {
+      for (const path of ['/library', '/library/todos', '/tools']) {
+        await ready(page, path);
+        const over = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(over, path).toBeLessThanOrEqual(0);
+      }
+    },
+  );
 });

@@ -79,11 +79,8 @@ async function enter(page: Page, text: string) {
 const rowOf = (page: Page, title: string) =>
   page.getByTestId('day-2026-12-02').locator('li').filter({ hasText: title }).first();
 
-test.describe('Planer: Tastatur (QA 7 P16, P17)', () => {
-  test.beforeEach(({ isMobile }) => {
-    test.skip(isMobile, 'keyboard: desktop');
-  });
-
+// @desktop: keyboard: desktop
+test.describe('Planer: Tastatur (QA 7 P16, P17)', { tag: '@desktop' }, () => {
   test('in the day: Space ticks the focused row, ←/→ leave it closed', async ({ page }) => {
     await enablePlanner(page);
     await ready(page, '/planner?day=2026-12-02');
@@ -216,69 +213,70 @@ test.describe('Planer: Auswahl und Termine (QA 7 P18, P28)', () => {
 
 /** W5 (QA 7 P9): „Plan einfügen“ – one folding row per target, the first one open. */
 test.describe('Plan einfügen: kurz und klar (W5)', () => {
-  test('12 lines on 4 targets: at most 8 rows before unfolding; „Übernehmen“ in sight at 1440 × 900', async ({
-    page,
-    isMobile,
-  }) => {
-    test.skip(isMobile, 'the desktop measure');
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await enablePlanner(page);
-    await ready(page, '/planner');
-    await enter(page, 'Altes Ding 30min');
-    const text = [
-      'Mittwoch',
-      '- Pfand wegbringen',
-      '- Wäsche waschen',
-      '- Küche aufräumen',
-      'Donnerstag',
-      '- Flur saugen',
-      '- Fenster putzen',
-      '- Keller',
-      'Freitag',
-      '- Steuer',
-      '- Blogpost',
-      '- Einkaufen',
-      'Nächste Wochen',
-      '- Garage',
-      '- Dachboden',
-      '- Fahrrad',
-    ].join('\n');
-    const field = page.getByRole('textbox', { name: 'Was steht an?', exact: true });
-    await field.click();
-    await field.evaluate((el, text) => {
-      const data = new DataTransfer();
-      data.setData('text/plain', text);
-      el.dispatchEvent(
-        new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+  // @desktop: the desktop measure
+  test(
+    '12 lines on 4 targets: at most 8 rows before unfolding; „Übernehmen“ in sight at 1440 × 900',
+    { tag: '@desktop' },
+    async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await enablePlanner(page);
+      await ready(page, '/planner');
+      await enter(page, 'Altes Ding 30min');
+      const text = [
+        'Mittwoch',
+        '- Pfand wegbringen',
+        '- Wäsche waschen',
+        '- Küche aufräumen',
+        'Donnerstag',
+        '- Flur saugen',
+        '- Fenster putzen',
+        '- Keller',
+        'Freitag',
+        '- Steuer',
+        '- Blogpost',
+        '- Einkaufen',
+        'Nächste Wochen',
+        '- Garage',
+        '- Dachboden',
+        '- Fahrrad',
+      ].join('\n');
+      const field = page.getByRole('textbox', { name: 'Was steht an?', exact: true });
+      await field.click();
+      await field.evaluate((el, text) => {
+        const data = new DataTransfer();
+        data.setData('text/plain', text);
+        el.dispatchEvent(
+          new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+        );
+      }, text);
+      const dialog = page.getByRole('dialog', { name: 'Plan einfügen' });
+      const folds = dialog.locator('button[aria-expanded]');
+      await expect(folds.first()).toHaveText(/Heute · Mi 2\. · 3 Dinge/);
+      await expect(folds.first()).toHaveAttribute('aria-expanded', 'true');
+      await expect(folds).toHaveCount(5);
+      const missing = dialog.getByTestId('paste-missing');
+      await expect(missing.getByRole('button')).toHaveText(
+        'Steht nicht im Text · 1 Ding · bleibt, wie es ist',
       );
-    }, text);
-    const dialog = page.getByRole('dialog', { name: 'Plan einfügen' });
-    const folds = dialog.locator('button[aria-expanded]');
-    await expect(folds.first()).toHaveText(/Heute · Mi 2\. · 3 Dinge/);
-    await expect(folds.first()).toHaveAttribute('aria-expanded', 'true');
-    await expect(folds).toHaveCount(5);
-    const missing = dialog.getByTestId('paste-missing');
-    await expect(missing.getByRole('button')).toHaveText(
-      'Steht nicht im Text · 1 Ding · bleibt, wie es ist',
-    );
-    await expect(missing.getByRole('button')).toHaveAttribute('aria-expanded', 'false');
-    await expect(missing).toContainText('Was nicht im Text steht, auf später legen');
-    await expect(missing).toContainText('1 Ding wandert zu „Nächste Wochen“');
-    const rows = (await folds.count()) + (await dialog.locator('li:visible').count());
-    expect(rows).toBeLessThanOrEqual(8);
-    const apply = dialog.getByRole('button', { name: 'Übernehmen', exact: true });
-    await expect(apply).toBeEnabled();
-    await expect(apply).toBeInViewport({ ratio: 1 });
-    // Unfolding shows the lines of that target.
-    await folds.nth(1).click();
-    await expect(folds.nth(1)).toHaveAttribute('aria-expanded', 'true');
-    await expect(dialog.getByRole('checkbox', { name: /Keller/ })).toBeVisible();
-    await apply.click();
-    await expect(dialog).toHaveCount(0);
-  });
+      await expect(missing.getByRole('button')).toHaveAttribute('aria-expanded', 'false');
+      await expect(missing).toContainText('Was nicht im Text steht, auf später legen');
+      await expect(missing).toContainText('1 Ding wandert zu „Nächste Wochen“');
+      const rows = (await folds.count()) + (await dialog.locator('li:visible').count());
+      expect(rows).toBeLessThanOrEqual(8);
+      const apply = dialog.getByRole('button', { name: 'Übernehmen', exact: true });
+      await expect(apply).toBeEnabled();
+      await expect(apply).toBeInViewport({ ratio: 1 });
+      // Unfolding shows the lines of that target.
+      await folds.nth(1).click();
+      await expect(folds.nth(1)).toHaveAttribute('aria-expanded', 'true');
+      await expect(dialog.getByRole('checkbox', { name: /Keller/ })).toBeVisible();
+      await apply.click();
+      await expect(dialog).toHaveCount(0);
+    },
+  );
 
-  test('a disabled „Übernehmen“ says why', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'desktop');
+  // @desktop: desktop
+  test('a disabled „Übernehmen“ says why', { tag: '@desktop' }, async ({ page }) => {
     await enablePlanner(page);
     await ready(page, '/planner');
     await page.getByRole('button', { name: 'Weitere Optionen', exact: true }).first().click();
@@ -291,8 +289,8 @@ test.describe('Plan einfügen: kurz und klar (W5)', () => {
 
 /** QA 7 P29: on the phone no empty band between the day's date line and the line under it. */
 test.describe('Planer am Handy: kein leeres Band (P29)', () => {
-  test('the over-line follows the date line closely', async ({ page, isMobile }) => {
-    test.skip(!isMobile, 'phone');
+  // @phone: phone
+  test('the over-line follows the date line closely', { tag: '@phone' }, async ({ page }) => {
     await enablePlanner(page);
     await ready(page, '/planner?day=2026-12-02');
     for (const line of ['Keller 2h heute', 'Steuer 3h heute', 'Fenster 3h heute'])
@@ -307,11 +305,8 @@ test.describe('Planer am Handy: kein leeres Band (P29)', () => {
 });
 
 /** Day and week are two levels with at most two history entries; Esc and `W` switch, back equals the visible control. */
-test.describe('Planer: Tag und Woche als zwei Ebenen', () => {
-  test.beforeEach(({ isMobile }) => {
-    test.skip(isMobile, 'keyboard: desktop');
-  });
-
+// @desktop: keyboard: desktop
+test.describe('Planer: Tag und Woche als zwei Ebenen', { tag: '@desktop' }, () => {
   test('„Woche“ and „Tag öffnen“ pop instead of piling up history', async ({ page }) => {
     await enablePlanner(page);
     await ready(page, '/planner?day=2026-12-02');
@@ -417,11 +412,8 @@ test.describe('Planer: Tag und Woche als zwei Ebenen', () => {
   });
 });
 
-test.describe('Planer: Ansichtsleiste und „Heute“', () => {
-  test.beforeEach(({ isMobile }) => {
-    test.skip(isMobile, 'keyboard and layout: desktop');
-  });
-
+// @desktop: keyboard and layout: desktop
+test.describe('Planer: Ansichtsleiste und „Heute“', { tag: '@desktop' }, () => {
   test('the level bar sits at the same spot in the room and in the overview', async ({ page }) => {
     await enablePlanner(page);
     await ready(page, '/planner?day=2026-12-02');

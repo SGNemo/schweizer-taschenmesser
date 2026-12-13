@@ -113,6 +113,7 @@ test('a double click on "Erfassen" books once (QA 8 F1 follow-up)', async ({ pag
   await card.getByTestId('capture-submit').dblclick();
   await expect(card.getByTestId('capture-done')).toContainText(/12,90\s€ erfasst/);
   // Give a second booking the time it would need to land.
+  // eslint-disable-next-line no-restricted-syntax -- absence: a second booking must not land
   await page.waitForTimeout(500);
   const live = (
     await rows<{ payee?: string; deletedAt: number | null }>(page, 'finance_transaction')

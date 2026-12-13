@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page } from '@playwright/test';
 import { onDesktop } from './guards';
-import { bootDev, SEED_TODAY, test } from './helpers';
+import { bootDev, pageSettled, SEED_TODAY, test } from './helpers';
 
 /**
  * Identity v3 frame test (docs/design/identity-v3/02-CONCEPT.md § 1): on the seeded Dev-Preview build, every module's
@@ -266,7 +266,7 @@ for (const vp of VIEWPORTS) {
           // area groups arrive with the module states.
           if (vp.width >= 900)
             await page.locator('nav section[data-area]').first().waitFor({ timeout: 10_000 });
-          await page.waitForTimeout(250);
+          await pageSettled(page);
           const r = await report(page);
           expect(r.docOverflow, `${path}: the page scrolls sideways`).toBeLessThanOrEqual(0);
           expect(r.mainOverflow, `${path}: the content area scrolls sideways`).toBeLessThanOrEqual(

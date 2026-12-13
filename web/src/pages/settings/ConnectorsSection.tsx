@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { createElement, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { createContext } from '@/core/connectors/context';
+import { UserDocLink } from '@/core/help/UserDocLink';
 import { connectors, isVisible } from '@/core/connectors/registry';
 import {
   addAccount,
@@ -73,6 +74,7 @@ function ClientForm({ def, onSaved }: { def: ConnectorDef; onSaved: () => void }
       aria-label={def.client?.title ?? tConnectors.client.title}
     >
       <p className={styles.muted}>{def.client?.intro ?? tConnectors.client.intro}</p>
+      {def.id === 'google' || def.id === 'spotify' ? <UserDocLink page={def.id} /> : null}
       <TextField
         label={tConnectors.client.id}
         value={clientId}

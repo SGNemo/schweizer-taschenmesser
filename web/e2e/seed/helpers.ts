@@ -1,4 +1,5 @@
 import { test as base, expect, type BrowserContextOptions, type Page } from '@playwright/test';
+import { settled } from '../helpers';
 
 /** Reference date of all seeded E2E data (`page.clock.setFixedTime`). Seed version in the status. */
 export const SEED_TODAY = '2026-09-29';
@@ -123,3 +124,85 @@ export const test = base.extend<
     await provide(await seedSnapshot.get(seeded));
   },
 });
+
+/** What `main` looks like right now, cheaply: element count, scroll height and text length. */
+const mainSignature = (page: Page) =>
+  page.evaluate(() => {
+    const main = document.querySelector('main')!;
+    return `${main.querySelectorAll('*').length}/${main.scrollHeight}/${(main.textContent ?? '').length}`;
+  });
+
+/**
+ * Waits until `main` has stopped changing: five equal reads 250 ms apart (a full second without a change, so a late
+ * card or chart still counts towards the shift measured after it). A page that never settles (a ticking clock) is
+ * measured as it is after 10 s, like before.
+ */
+export async function mainSettled(page: Page) {
+  await settled(() => mainSignature(page), { times: 5, interval: 250, timeout: 10_000 }).catch(
+    () => undefined,
+  );
+}
+
+/** One layout shift as the shift recorder of a spec writes it (`window.__shifts`). */
+export interface Shift {
+  at: number;
+  value: number;
+  sources: string[];
+}
+
+/** Once `main` has settled: the layout shift recorded so far (`window.__cls`) and its entries (`window.__shifts`). */
+export async function settledShift(page: Page): Promise<{ cls: number; shifts: Shift[] }> {
+  await mainSettled(page);
+  return page.evaluate(() => {
+    const w = window as unknown as { __cls: number; __shifts?: Shift[] };
+    return { cls: w.__cls, shifts: w.__shifts ?? [] };
+  });
+}
+
+// The condition waits of the app suite, for the seed specs from one place.
+export { animationsDone, frames, pageSettled, settled } from '../helpers';
+
+/** Writes rows (default envelope fields filled in) into the IndexedDB `taschenmesser`, keyed by store name. */
+export async function put(page: Page, rowsByStore: Record<string, Record<string, unknown>[]>) {
+  const base = { createdAt: 1, updatedAt: 1, deviceId: 'e2e', deletedAt: null, _f: {} };
+  await page.evaluate(
+    ({ rowsByStore, base }) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('taschenmesser');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction(Object.keys(rowsByStore), 'readwrite');
+          for (const [store, rows] of Object.entries(rowsByStore))
+            for (const r of rows) tx.objectStore(store).put({ ...base, ...r });
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+    { rowsByStore, base },
+  );
+}
+
+/** Reads all rows of one store of the IndexedDB `taschenmesser`. */
+export async function rows<T>(page: Page, store: string): Promise<T[]> {
+  return page.evaluate(
+    (store) =>
+      new Promise<T[]>((resolve, reject) => {
+        const open = indexedDB.open('taschenmesser');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const req = db.transaction(store).objectStore(store).getAll();
+          req.onsuccess = () => {
+            db.close();
+            resolve(req.result as T[]);
+          };
+          req.onerror = () => reject(req.error);
+        };
+      }),
+    store,
+  );
+}

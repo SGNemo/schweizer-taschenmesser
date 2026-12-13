@@ -1,9 +1,9 @@
 {
   "version": 1,
   "tolerancePercent": 5,
-  "criticalGzip": 741581,
+  "criticalGzip": 739056,
   "criticalRequests": 107,
   "precacheFiles": 800,
   "precacheBytes": 7940109,
-  "reason": "perf/manifest-lazy-parts: module aiSchemas lazy (own chunk, idle preload); gzip lowered to the measured 724.2 KB, other bases unchanged"
+  "reason": "perf/settings-fields-lazy: module settings.fields lazy (own chunk, idle preload); gzip lowered to the measured 721.7 KB, other bases unchanged"
 }

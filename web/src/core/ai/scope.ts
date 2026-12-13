@@ -10,33 +10,26 @@
  * can only hide a module from the AI, never show one.
  */
 import { useSyncExternalStore } from 'react';
+import { lazyPart } from '@/core/modules/lazyPart';
 import type { ModuleAiSchema, ModuleManifest } from '@/core/modules/types';
 
 /** A manifest with its loaded schema in place of the loader. */
 export type AiModule = Omit<ModuleManifest, 'aiSchema'> & { aiSchema: ModuleAiSchema };
 
-const schemas = new WeakMap<ModuleManifest, ModuleAiSchema>();
+const part = lazyPart<ModuleAiSchema>('aiSchema', (m) => m.aiSchema);
 const resolved = new WeakMap<ModuleManifest, AiModule>();
-const pending = new WeakMap<ModuleManifest, Promise<void>>();
-const failed = new WeakSet<ModuleManifest>();
-const listeners = new Set<() => void>();
-let version = 0;
-let loaded = 0;
-
-const isResolved = (m: ModuleManifest): m is AiModule => typeof m.aiSchema === 'object';
 
 /** The module declares a schema (loaded or not). */
-export const declaresAiSchema = (m: ModuleManifest): boolean => m.aiSchema !== undefined;
+export const declaresAiSchema = part.declares;
 
 /** The loaded schema, or undefined (none declared, or not loaded yet). */
-export const aiSchemaOf = (m: ModuleManifest | undefined): ModuleAiSchema | undefined =>
-  !m ? undefined : isResolved(m) ? m.aiSchema : schemas.get(m);
+export const aiSchemaOf = part.of;
 
 /** The manifest with its loaded schema (same object on every call), or undefined. */
 function asAiModule(m: ModuleManifest): AiModule | undefined {
-  if (isResolved(m)) return m;
-  const schema = schemas.get(m);
+  const schema = part.of(m);
   if (!schema) return undefined;
+  if (m.aiSchema === schema) return m as AiModule;
   let r = resolved.get(m);
   if (!r) {
     r = { ...m, aiSchema: schema };
@@ -46,67 +39,23 @@ function asAiModule(m: ModuleManifest): AiModule | undefined {
 }
 
 /** The module has a loaded schema. */
-export const hasAiSchema = (m: ModuleManifest): boolean => aiSchemaOf(m) !== undefined;
+export const hasAiSchema = (m: ModuleManifest): boolean => part.of(m) !== undefined;
 
-/** Some of these manifests declare a schema that has not loaded yet (show no empty state meanwhile). */
-export const aiSchemasPending = (manifests: readonly ModuleManifest[]): boolean =>
-  manifests.some((m) => declaresAiSchema(m) && !hasAiSchema(m) && !failed.has(m));
+/** Some of these manifests declare a schema that is still loading (show no empty state meanwhile). */
+export const aiSchemasPending = part.pending;
 
 /** The modules the assistant may see, with their schemas. */
 export const aiModules = (manifests: readonly ModuleManifest[]): AiModule[] =>
   manifests.flatMap((m) => asAiModule(m) ?? []);
 
-function remember(m: ModuleManifest, schema: ModuleAiSchema): void {
-  schemas.set(m, schema);
-  resolved.delete(m);
-  loaded++;
-}
-
-function notify(): void {
-  version++;
-  listeners.forEach((l) => l());
-}
-
 /** Loads the declared schemas of these manifests (each once; never rejects, a failed load is tried again next time). */
-export async function loadAiSchemas(manifests: readonly ModuleManifest[]): Promise<void> {
-  const before = loaded;
-  await Promise.all(
-    manifests.map((m) => {
-      if (typeof m.aiSchema !== 'function' || schemas.has(m)) return undefined;
-      let p = pending.get(m);
-      if (!p) {
-        failed.delete(m);
-        p = m
-          .aiSchema()
-          .then((schema) => remember(m, schema))
-          // A chunk that fails to load leaves the module out of the AI (the safe side) until the next try.
-          .catch(() => {
-            failed.add(m);
-          })
-          .finally(() => pending.delete(m));
-        pending.set(m, p);
-      }
-      return p;
-    }),
-  );
-  // One re-render per load, not one per module (they share one chunk, `ai-schemas` in scripts/lib/chunkGroups.ts).
-  if (loaded !== before || manifests.some((m) => failed.has(m))) notify();
-}
+export const loadAiSchemas = part.load;
 
 /**
  * For paths where a guess would change data (data API, JSON import, local API: title fields decide
  * duplicates and references): loads like `loadAiSchemas`, then rejects if a declared schema is missing.
  */
-export async function requireAiSchemas(manifests: readonly ModuleManifest[]): Promise<void> {
-  await loadAiSchemas(manifests);
-  const missing = manifests.filter((m) => declaresAiSchema(m) && !aiSchemaOf(m)).map((m) => m.id);
-  if (missing.length) throw new Error(`aiSchema not loaded: ${missing.join(', ')}`);
-}
-
-const subscribe = (l: () => void) => {
-  listeners.add(l);
-  return () => listeners.delete(l);
-};
+export const requireAiSchemas = part.require;
 
 /** Re-renders when schemas arrive (returns a counter that changes with every load). */
-export const useAiSchemas = (): number => useSyncExternalStore(subscribe, () => version);
+export const useAiSchemas = (): number => useSyncExternalStore(part.subscribe, part.version);

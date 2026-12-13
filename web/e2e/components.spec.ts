@@ -23,8 +23,8 @@ test.describe('undo', () => {
     await expect(page.getByRole('checkbox', { name: 'Zeitung abbestellen' })).not.toBeChecked();
   });
 
-  test('deleting a ToDo can be undone with Ctrl+Z', async ({ page }, info) => {
-    test.skip(info.project.name === 'pixel-7', 'keyboard shortcut is a desktop feature');
+  // @desktop: keyboard shortcut is a desktop feature
+  test('deleting a ToDo can be undone with Ctrl+Z', { tag: '@desktop' }, async ({ page }) => {
     await ready(page, '/todos');
     await addTodo(page, 'Altpapier rausstellen');
     await openEditor(page, page.getByRole('button', { name: /Altpapier rausstellen/ }));
@@ -38,17 +38,16 @@ test.describe('undo', () => {
     await expect(page.getByRole('checkbox', { name: 'Altpapier rausstellen' })).toBeVisible();
   });
 
-  test('Ctrl+Z with nothing to undo says so', async ({ page }, info) => {
-    test.skip(info.project.name === 'pixel-7', 'keyboard shortcut is a desktop feature');
+  // @desktop: keyboard shortcut is a desktop feature
+  test('Ctrl+Z with nothing to undo says so', { tag: '@desktop' }, async ({ page }) => {
     await ready(page, '/');
     await page.keyboard.press('Control+z');
     await expect(page.getByText('Nichts zum Rückgängigmachen.')).toBeVisible();
   });
 });
 
-test.describe('keyboard (desktop)', () => {
-  test.skip(({ isMobile }) => isMobile, 'keyboard shortcuts are a desktop feature');
-
+// @desktop: keyboard shortcuts are a desktop feature
+test.describe('keyboard (desktop)', { tag: '@desktop' }, () => {
   test('N opens quick capture, ? the shortcut sheet; neither fires inside a field', async ({
     page,
   }) => {

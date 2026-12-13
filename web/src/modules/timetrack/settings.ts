@@ -1,4 +1,3 @@
-import { t } from '@/strings';
 import { z } from 'zod';
 import type { ModuleSettings } from '@/core/modules/types';
 
@@ -19,16 +18,5 @@ export const settings: ModuleSettings = {
     'Stundensatz',
     'Abwesenheitsfrage',
   ],
-  fields: [
-    {
-      key: 'idleMinutes',
-      get label() {
-        return t.timetrack.meta.settings.idleMinutes;
-      },
-      type: 'number',
-      get help() {
-        return t.timetrack.meta.settings.idleHelp;
-      },
-    },
-  ],
+  fields: () => import('./settingsFields').then((m) => m.fields),
 };

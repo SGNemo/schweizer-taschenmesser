@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { test } from './helpers';
+import { pageSettled, test } from './helpers';
 import { openPage, PHONE, startSeeded } from './guards';
 
 /**
@@ -43,7 +43,7 @@ test.describe('phone density (QA 7 HD5)', () => {
       // „Als Nächstes“ stands before the tasks load (it keeps its room); the list and the swipe hint come with
       // the tasks. Measuring before them read no task row, and a hint never shown on the first visit.
       await expect(page.locator('main [data-list-surface] li').first()).toBeVisible();
-      await page.waitForTimeout(400);
+      await pageSettled(page);
       return page.evaluate(() => {
         const r = (el: Element | null | undefined) => el?.getBoundingClientRect() ?? null;
         const mid = (b: DOMRect | null) => (b ? Math.round(b.top + b.height / 2) : null);
@@ -97,7 +97,7 @@ test.describe('phone density (QA 7 HD5)', () => {
   }) => {
     await startSeeded(page, { phone: true });
     await openPage(page, '/calendar?view=month');
-    await page.waitForTimeout(400);
+    await pageSettled(page);
     const cells = await page.getByTestId('month-dots').evaluateAll((els) =>
       els.map((el) => ({
         // the number is CSS content of `data-count` (no text inside the day's button)
@@ -125,7 +125,7 @@ test.describe('phone density (QA 7 HD5)', () => {
     const seen: Record<string, number | null> = {};
     for (const path of ['/todos', '/finance', '/budgets', '/people', '/maps']) {
       await openPage(page, path);
-      await page.waitForTimeout(400);
+      await pageSettled(page);
       seen[path] = await page.evaluate(firstRow);
     }
     console.log(`first rows at 412: ${JSON.stringify(seen)}`);

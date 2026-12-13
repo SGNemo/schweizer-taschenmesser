@@ -1,4 +1,3 @@
-import { t } from '@/strings';
 import { z } from 'zod';
 import type { ModuleSettings } from '@/core/modules/types';
 
@@ -9,13 +8,5 @@ const schema = z.object({
 export const settings: ModuleSettings = {
   schema,
   defaults: { showDone: true },
-  fields: [
-    {
-      key: 'showDone',
-      get label() {
-        return t.example.showDone;
-      },
-      type: 'boolean',
-    },
-  ],
+  fields: () => import('./settingsFields').then((m) => m.fields),
 };

@@ -14,5 +14,5 @@ Recipes: `docs/HOW-TO.md`; example module `notes/`; scaffold `web/templates/modu
 
 ## Module: Pflichtbestandteile
 
-- **Settings:** registry category, no hand-made UI (`docs/howto/new-setting.md`).
+- **Settings:** registry category, no hand-made UI (`docs/howto/new-setting.md`). The rows live in `settingsFields.ts`, in `settings.ts` only as a loader `fields: () => import('./settingsFields').then((m) => m.fields)` (read them through `core/settings/fields.ts`); `settingsFields.ts` imports nothing at runtime but `@/strings`: other start-path values come in from `settings.ts` (`fields({ … })`, see `planner/`), or the start chunk splits.
 - **Seed data:** `seed: { version, dependsOn }` in the manifest (required by the type) + `seed.ts` (deterministic, `small|medium|large`). Recipe: `docs/howto/seed-data.md`. No module without a seed; output changed → bump `seed.version`. Enforced by `core/seed/registry.test.ts`, `check:modules`.

@@ -45,6 +45,7 @@ async function weatherOn(page: Page) {
 test('off by default: the clock asks nothing and shows no weather', async ({ page }) => {
   await addPlace(page, 'Tokio', 'Tokio');
   await expect(page.getByTestId('clock-place')).toContainText('Tokio');
+  // eslint-disable-next-line no-restricted-syntax -- absence: no weather request may follow
   await page.waitForTimeout(500);
   await expect(page.getByTestId('clock-weather')).toHaveCount(0);
   expect(asked).toHaveLength(0);
@@ -61,6 +62,7 @@ test('on, but the weather requests are off (Verbindungen → Wetter): still noth
   await weatherOn(page);
   await page.goto('/clock');
   await expect(page.getByTestId('clock-place')).toContainText('Tokio');
+  // eslint-disable-next-line no-restricted-syntax -- absence: no weather request may follow
   await page.waitForTimeout(500);
   await expect(page.getByTestId('clock-weather')).toHaveCount(0);
   expect(asked).toHaveLength(0);
