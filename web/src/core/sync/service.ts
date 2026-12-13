@@ -953,10 +953,10 @@ export async function renewLanHubKey(deps: SyncServiceDeps = defaultDeps()): Pro
     await deps.storage.setEpoch(undefined);
     await deps.storage.setCursor(0);
     const first = await syncRound(deps);
-    // Nothing went into the emptied store: no v2 op a paired device could switch on, and a device
-    // writing v1 then would meet a hub PC that refuses it. Format 2 then comes with the first v2
-    // op of this key version instead (`onFormat2`).
-    if (first?.pushed === 0) await dropFormat2(deps.database, renewed);
+    // Nothing went into the emptied store (or the round failed): no v2 op a paired device could
+    // switch on, and a device writing v1 then would meet a hub PC that refuses it. Format 2 then
+    // comes with the first v2 op of this key version instead (`onFormat2`), or the next renewal.
+    if (!first || first.pushed === 0) await dropFormat2(deps.database, renewed);
     return true;
   });
 }
@@ -1241,11 +1241,14 @@ export async function renewEncryption(
 ): Promise<RenewEncryptionResult> {
   return exclusive(async (): Promise<RenewEncryptionResult> => {
     const before = await syncRound(deps);
-    // Only a clean round may precede the wipe (an op set aside here would be gone with it).
+    // Best effort: a round that set pulled ops aside stops the wipe once, so the user hears of it.
+    // The cursor has moved past them, so the next try goes ahead; their writers upload them again
+    // under the new epoch (they are on another device, this one cannot read them anyway).
     const settled = before !== undefined && before.rejected === 0;
     const config = await loadServerConfig(deps.database);
     if (!config?.key) return 'failed';
-    if (config.encFormat === 2) return settled ? 'ok' : 'sync-failed';
+    // Switched already (in this round, or before): nothing to wipe.
+    if (config.encFormat === 2) return settled ? 'ok' : 'ok-upload-pending';
     const admin = deps.remote(config.url, sharedToken.trim());
     try {
       const server = await admin.info?.();

@@ -204,9 +204,18 @@ describe('this PC as the home-network hub', () => {
     const a = pc();
     await enableLanHub(a.deps);
     expect(await renewLanHubKey(a.deps)).toBe(true);
-    if (fake.hooks.opsCount() === 0)
-      expect((await loadSyncConfig(a.db))?.encFormat).toBeUndefined();
-    else expect((await loadSyncConfig(a.db))?.encFormat).toBe(2);
+    expect(fake.hooks.opsCount()).toBe(0);
+    expect((await loadSyncConfig(a.db))?.encFormat).toBeUndefined();
+  });
+
+  it('a renewal whose first round failed keeps format 1 as well', async () => {
+    const a = pc();
+    await a.repo.create({ title: 'Eins', done: false });
+    await enableLanHub(a.deps);
+    const hub = fake.hub;
+    a.deps.lanHub = () => ({ ...hub, request: () => Promise.reject(new Error('down')) });
+    expect(await renewLanHubKey(a.deps)).toBe(true);
+    expect((await loadSyncConfig(a.db))?.encFormat).toBeUndefined();
   });
 
   it('turning the hub on again keeps the format of the same key version', async () => {

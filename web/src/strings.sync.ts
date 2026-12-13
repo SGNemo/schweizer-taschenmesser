@@ -97,7 +97,7 @@ export const deSync = {
   renew: 'Verschlüsselung erneuern',
   renewDialogTitle: 'Verschlüsselung erneuern?',
   renewDialogText:
-    'Die App gleicht einmal ab, leert dann den Server und lädt alles neu verschlüsselt hoch. Die anderen Geräte bleiben verbunden und folgen von selbst, sobald sie die aktuelle App-Version haben – ältere Versionen melden bis dahin einen Serverfehler.',
+    'Die App gleicht einmal ab, leert dann den Server und lädt alles neu verschlüsselt hoch – deine Daten auf diesem Gerät bleiben erhalten. Die anderen Geräte bleiben verbunden und folgen von selbst, sobald sie die aktuelle App-Version haben – ältere Versionen melden bis dahin einen Serverfehler.',
   renewToken: 'Server-Token',
   renewTokenHint:
     'Das Token aus der Einrichtung deines Sync-Servers. Nur damit lässt sich der Server leeren; es wird nicht gespeichert.',

@@ -99,7 +99,7 @@ export const sync: Strings['sync'] & SyncStrings = {
   renew: 'Renew encryption',
   renewDialogTitle: 'Renew encryption?',
   renewDialogText:
-    'The app syncs once, then empties the server and uploads everything again, newly encrypted. Your other devices stay connected and follow on their own once they have the current app version – older versions report a server error until then.',
+    'The app syncs once, then empties the server and uploads everything again, newly encrypted – your data on this device stays. Your other devices stay connected and follow on their own once they have the current app version – older versions report a server error until then.',
   renewToken: 'Server token',
   renewTokenHint:
     'The token from your sync server’s setup. Only it can empty the server; it isn’t stored.',

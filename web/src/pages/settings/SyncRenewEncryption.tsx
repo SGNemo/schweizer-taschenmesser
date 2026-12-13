@@ -94,17 +94,17 @@ export function SyncRenewEncryption() {
             type="password"
             autoComplete="off"
             value={token}
+            disabled={busy}
             onChange={(e) => {
               setToken(e.target.value);
               setFailure(undefined);
             }}
           />
         </NoReadAid>
-        {busy ? (
-          <p role="status" className={styles.muted}>
-            {tSync.renewBusy}
-          </p>
-        ) : null}
+        {/* in the page from the start: a live region that arrives filled is often not read out */}
+        <p role="status" className={styles.muted}>
+          {busy ? tSync.renewBusy : ''}
+        </p>
         {failure ? (
           <p role="alert" className={styles.error}>
             {tSync.renewFailed[failure]}
