@@ -291,7 +291,6 @@ export const dePlanner = {
   room: {
     week: 'Woche',
     openDay: 'Tag öffnen',
-    openDayName: (day: string) => `${day}: Tag öffnen`,
     prevDay: 'Voriger Tag',
     nextDay: 'Nächster Tag',
     next: 'Als Nächstes',
@@ -682,9 +681,7 @@ export const dePlanner = {
     tookOff: (n: number) =>
       n === 1 ? '1 Ding ist jetzt ohne Tag' : `${n} Dinge sind jetzt ohne Tag`,
     close: 'Durchgang schließen',
-    mailPile: (n: number) => (n === 1 ? '1 Mail wartet' : `${n} Mails warten`),
     newMark: 'neu',
-    nothingLeft: 'Nichts mehr offen von vorher.',
   },
   toast: {
     planned: (days: string) => `Eingeplant: ${days}`,

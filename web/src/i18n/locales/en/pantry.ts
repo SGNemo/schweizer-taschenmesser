@@ -31,7 +31,7 @@ export const pantry: Strings['pantry'] & PantryStrings = {
     pantry: 'Cupboard',
     other: 'Other',
   },
-  count: 'Stock (count)',
+  count: 'Quantity in stock',
   minCount: 'Restock at (count, optional)',
   minCountHint: 'At this count or less, “Add to shopping list” is offered.',
   expires: 'Best before (optional)',

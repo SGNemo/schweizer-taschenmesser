@@ -16,7 +16,6 @@ export const routines: Strings['routines'] & RoutinesStrings = {
   empty: 'A routine is a sequence that repeats – add your first and choose when it is due.',
   nothingDue: 'Nothing is due today.',
   due: 'due',
-  dueGroup: 'Due today',
   done: 'Done',
   doneFor: (name: string) => `Done: ${name}`,
   doneToast: (name: string, next?: string) =>

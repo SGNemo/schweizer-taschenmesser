@@ -182,7 +182,6 @@ export const onboarding: Strings['onboarding'] & OnboardingStrings = {
       zero: 'amount 0',
       pending: 'still pending, not booked',
     },
-    bankTruncated: (n: number) => `Only the first ${n} transactions are shown.`,
     bankDetected: (name: string) => `Recognised: ${name}`,
     bankRemembered: 'Recognised: your saved column assignment',
     bankNeedsMapping:
@@ -416,10 +415,10 @@ export const onboarding: Strings['onboarding'] & OnboardingStrings = {
     },
   },
   papers: {
-    label: 'Important papers',
+    label: 'Important documents',
     hint: 'Documents you want to find fast',
     templatesHint: 'Add the expiry date later: it then shows up under “Deadlines & expiry”.',
-    kind: 'Papers',
+    kind: 'Documents',
     items: {
       passport: { name: 'Passport', category: 'identity' },
       idCard: { name: 'ID card', category: 'identity' },

@@ -225,7 +225,6 @@ export const deAi = {
     card: {
       size: (gb: string) => `${gb} GB`,
       ram: (gb: string) => `braucht etwa ${gb} GB Arbeitsspeicher`,
-      speedLabel: 'Tempo',
       speed: { fast: 'schnell', medium: 'mittel', slow: 'langsam' } as Record<string, string>,
       speedEstimated: (level: string) => `Tempo: ${level} (geschätzt)`,
       speedMeasured: (tps: string) => `Tempo: etwa ${tps} Tokens pro Sekunde (hier gemessen)`,
@@ -234,7 +233,6 @@ export const deAi = {
       installed: 'Installiert',
       paused: (percent: string) => `Pausiert bei ${percent} %`,
       downloading: (done: string, total: string) => `${done} von ${total} GB`,
-      notMeasured: 'Im Nemo-Test noch nicht gemessen.',
     },
     strength: {
       'qwen3.5-4b':

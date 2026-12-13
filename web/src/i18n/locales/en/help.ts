@@ -21,7 +21,7 @@ export const help: Strings['help'] & HelpStrings = {
   startData:
     'The assistant reads text or files and shows a preview first. Nothing is saved until you confirm, and every import can be undone as a whole.',
   localApi:
-    'The interface only listens on this computer (127.0.0.1) and is useless without an access key. Each access only gets the rights you tick. Imports land in the app as a preview first. It can never reach the vault (Passwords), settings or keys.',
+    'The interface only listens on this computer (127.0.0.1) and is useless without an access key. Each access only gets the rights you tick. Imports land in the app as a preview first. It can never reach the password vault, settings or keys.',
   connectors:
     'Connections only read; they change nothing at the service. Login details are kept in this device’s key store and are never synced or backed up. Emails are only analysed on your device and never sent to an AI.',
 };

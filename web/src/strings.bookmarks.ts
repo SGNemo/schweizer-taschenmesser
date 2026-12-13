@@ -118,7 +118,6 @@ export const deBookmarks = {
     letGoToast: (name: string) => `${name}: nicht gekauft`,
     longer: 'Länger überlegen',
     longerToast: (day: string) => `Weiter überlegen bis ${day}`,
-    notBought: 'nicht gekauft',
     price: 'Preis (optional)',
     time: 'Bedenkzeit',
     options: { day: '1 Tag', week: '1 Woche', month: '1 Monat', none: 'keine' },

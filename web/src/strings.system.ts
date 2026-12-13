@@ -51,7 +51,6 @@ export const deSystem = {
   bios: 'BIOS',
   ram: 'Arbeitsspeicher-Riegel',
   windowsBuild: 'Windows-Version',
-  lastBoot: 'Letzter Neustart',
   displays: 'Bildschirme',
   display: (w: number, h: number, hz: number, primary: boolean) =>
     `${w} × ${h}, ${hz} Hz${primary ? ' (Hauptbildschirm)' : ''}`,

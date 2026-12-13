@@ -89,7 +89,7 @@ export const tSecurity = defineBundle(
     en: {
       cat: {
         title: 'Security',
-        description: 'App lock, screen guard, backups, access, vault',
+        description: 'App lock, screen guard, backups, access, password vault',
         keywords: [
           'Password',
           'Lock',
@@ -107,7 +107,7 @@ export const tSecurity = defineBundle(
         screenKeywords: ['Screen guard', 'Screenshot', 'App switcher'],
         screen: 'Screen guard',
         screenHint: 'Blocks screenshots and hides Nemo in the list of open apps',
-        screenVault: 'Only in the vault',
+        screenVault: 'Only in the password vault',
         screenEverywhere: 'In the whole app',
         encryptedOnly: 'Encrypted backups only',
         encryptedOnlyHint: 'Backups leave this device only with a password',

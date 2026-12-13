@@ -155,8 +155,6 @@ export const deCalendar = {
     active: 'Aktiv',
     markDone: 'Erledigt',
     intake: 'Einnahme (Antwort „Genommen“)',
-    intakeHint:
-      'Für Medikamente und Vitamine: du bestätigst mit „Genommen“. Es wird nichts gezählt.',
     markedDone: 'Erinnerung erledigt.',
     pause: 'Pausieren',
     resume: 'Wieder einschalten',

@@ -84,7 +84,6 @@ export const deAccounts = {
     old: (n: number) => `Älter als ein Jahr (${n})`,
     unavailable:
       'Die Stärkeprüfung braucht einmal Internet, um ihre Wörterbücher zu laden. Wiederverwendung und Alter wurden trotzdem geprüft.',
-    openEntry: 'Öffnen',
     breached: (n: number) => `In einem bekannten Datenleck gefunden (${n})`,
     breachHint:
       'Diese Passwörter tauchen in öffentlich bekannten Datenlecks auf. Es lohnt sich, sie bei Gelegenheit zu ersetzen.',

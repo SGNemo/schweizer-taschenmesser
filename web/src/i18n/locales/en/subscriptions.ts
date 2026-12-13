@@ -40,7 +40,6 @@ export const subscriptions: Strings['subscriptions'] & SubscriptionsStrings = {
     },
     status: { ended: 'Ended' },
     payment: { label: 'Paid with', placeholder: 'e.g. direct debit checking account' },
-    monthlyShort: (amount: string) => `${amount} / month`,
     top: { title: 'Most expensive', perYear: (amount: string) => `${amount} a year` },
     head: {
       context: (n: number, soon: number) => {

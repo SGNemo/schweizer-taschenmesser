@@ -93,7 +93,6 @@ export const deTodos = {
   },
   startDate: 'Beginnt am',
   startHint: 'Bis dahin steht die Aufgabe unter „Demnächst“.',
-  startsOn: (date: string) => `ab ${date}`,
   moveTomorrow: 'Auf morgen',
   /** T7: the rows' swipes, said once on a touch screen. */
   swipeHint: {

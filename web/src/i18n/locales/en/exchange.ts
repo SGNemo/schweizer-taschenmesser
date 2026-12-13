@@ -138,7 +138,8 @@ export const exchange: Strings['exchange'] & ExchangeStrings = {
     notGranted:
       'Device drop is still off for this phone at the PC. At the PC: Device drop → Turn on.',
     paused: 'Device drop is paused at the PC. At the PC: Device drop → Resume.',
-    limit: (minutes: number) => `Too much at once. The rest goes on in ${minutes} minutes.`,
+    limit: (minutes: number) =>
+      `Too much at once. The rest follows in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`,
   },
   files: {
     kind: { image: 'Image', file: 'File' },

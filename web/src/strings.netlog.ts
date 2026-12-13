@@ -97,7 +97,7 @@ export const tNet = defineBundle(
         maps: 'Map and place search',
         currency: 'Currency converter',
         ip: 'Show public IP',
-        breach: 'Vault: known-leak check',
+        breach: 'Password vault: known-leak check',
         download: 'Model download',
         other: 'Other',
       } as Record<string, string>,
