@@ -15,6 +15,7 @@ import type { FieldOp } from '@/core/sync/types';
 import { now } from '@/core/time/now';
 import type { Backup, ImportMode, ImportSummary } from './backup';
 import { droppedModules, moduleOfTable, type DroppedModule } from './dropped';
+import { isFromNewerApp } from './origin';
 
 export { moduleOfTable };
 
@@ -152,6 +153,8 @@ export interface RestorePlan {
   skippedTables: number;
   /** Modules of the file this app version no longer has, with the entries left out. */
   dropped: DroppedModule[];
+  /** The file comes from a newer app version (`origin.ts`): restore stays possible, the preview warns. */
+  newerApp: boolean;
 }
 
 const stampsOf = (r: SyncRow): string =>
@@ -208,5 +211,6 @@ export async function planRestore(
     totals,
     skippedTables: skipped,
     dropped: droppedModules(backup, tableNames),
+    newerApp: isFromNewerApp(backup, database.verno),
   };
 }

@@ -31,6 +31,15 @@ function DroppedList({ title, dropped }: { title: string; dropped: DroppedModule
   );
 }
 
+/** A file from a newer app version: restore stays possible (`core/backup/origin.ts`). */
+function NewerAppNote() {
+  return (
+    <p role="status" className={styles.muted} data-testid="backup-newer-app">
+      {tBackup.newerApp}
+    </p>
+  );
+}
+
 export function VerifyReportView({ report }: { report: VerifyReport }) {
   return (
     <div data-testid="backup-verify">
@@ -39,6 +48,7 @@ export function VerifyReportView({ report }: { report: VerifyReport }) {
           ? tBackup.verifyOk
           : `${tBackup.verifyFailed} ${tBackup.errors[report.failure ?? 'invalid'] ?? ''}`}
       </p>
+      {report.ok && report.newerApp ? <NewerAppNote /> : null}
       {report.ok && report.unprotected ? (
         <p role="status" className={styles.muted} data-testid="backup-unprotected">
           {tBackup.noChecksum}
@@ -80,6 +90,7 @@ export function PlanView({ plan }: { plan: RestorePlan }) {
   return (
     <div data-testid="backup-plan">
       <p className={styles.legend}>{tBackup.previewTitle}</p>
+      {plan.newerApp ? <NewerAppNote /> : null}
       {changed.length === 0 ? (
         <p className={styles.muted}>{tBackup.previewNothing}</p>
       ) : (

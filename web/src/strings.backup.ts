@@ -94,6 +94,8 @@ export const deBackup = {
     'Nicht im Backup: Dokumentdateien (Dateien bei Unterlagen). Sie bleiben nur auf diesem Gerät.',
   noChecksum:
     'Diese Datei hat keine Prüfsumme (ältere Version). Ob sie verändert wurde, lässt sich nicht erkennen.',
+  newerApp:
+    'Diese Sicherung stammt aus einer neueren App-Version. Felder, die diese Version nicht kennt, bleiben erhalten; unbekannte Bereiche werden übersprungen.',
   restoring: 'Stelle wieder her …',
   autoTitle: 'Automatische Backups',
   autoIntro:

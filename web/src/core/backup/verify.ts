@@ -15,6 +15,7 @@ import { allManifests } from '@/core/modules/registry';
 import { applyBackup, moduleOfTable } from './apply';
 import { droppedModules, type DroppedModule } from './dropped';
 import type { Backup } from './backup';
+import { isFromNewerApp } from './origin';
 import {
   checksumMatches,
   isEncryptedBackupText,
@@ -53,6 +54,8 @@ export interface VerifyReport {
   dropped: DroppedModule[];
   /** Plain file without a checksum: a change cannot be detected. */
   unprotected?: boolean;
+  /** The file comes from a newer app version (`origin.ts`): it can still be restored. */
+  newerApp?: boolean;
 }
 
 export interface VerifyDeps {
@@ -155,6 +158,7 @@ export async function verifyBackup(
     skippedTables,
     dropped: droppedModules(backup, deps.tableNames),
     unprotected,
+    newerApp: isFromNewerApp(backup),
   };
 
   // 5 + 6: dry-run restore into a temporary database

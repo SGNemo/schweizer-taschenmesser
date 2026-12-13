@@ -2,6 +2,7 @@ import { runAppMigrations } from '@/core/db/appMigrations';
 import { copyTodoLinksAtStart } from '@/core/entitylinks/migrate';
 import { loadModuleStates } from '@/core/modules/activation';
 import { runMigrations } from '@/core/modules/migrate';
+import { recordDeviceVersions } from '@/core/modules/deviceVersions';
 import { availableManifests } from '@/core/modules/available';
 import { applyDefaultsEra } from '@/core/focus/defaults';
 import { holdDefaults, markFreshDefaults } from '@/core/modules/defaults';
@@ -71,6 +72,13 @@ export async function initCore(
     } catch (e) {
       console.error(`[migrate] ${m.id} failed:`, e instanceof Error ? e.name : 'Error');
     }
+  }
+  // This device's module versions, synced so other devices know which version wrote an arriving field
+  // (`deviceVersions.ts`). Written only when a version changed; a failure never blocks the start.
+  try {
+    await recordDeviceVersions(availableManifests());
+  } catch (e) {
+    console.warn('[device-versions] not recorded:', e instanceof Error ? e.name : 'Error');
   }
   // Forward copies between merged/retired modules (also run after every sync pull and restore).
   await runAppMigrations();

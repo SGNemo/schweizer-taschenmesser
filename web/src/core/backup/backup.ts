@@ -10,6 +10,8 @@ import { MAX_ID_LENGTH } from '@/core/sync/limits';
 import { applyBackup } from './apply';
 import type { DroppedModule } from './dropped';
 import { seededIdsOfTable } from '@/core/seed/guard';
+import { aboutInfoNow } from '@/core/about/info';
+import { readOrigin, type BackupOrigin } from './origin';
 
 export const BACKUP_FORMAT = 'taschenmesser-backup';
 export const BACKUP_VERSION = 1;
@@ -41,7 +43,7 @@ const backupSchema = z.object({
   tables: z.record(z.string(), z.array(z.unknown())),
 });
 
-export interface Backup {
+export interface Backup extends BackupOrigin {
   format: typeof BACKUP_FORMAT;
   version: number;
   exportedAt: string;
@@ -82,10 +84,14 @@ export async function createBackup(
     const seeded = await seededIdsOfTable(database, name);
     tables[name] = seeded.size > 0 ? rows.filter((r) => !seeded.has(r.id)) : rows;
   }
+  const appVersion = aboutInfoNow().version;
   return {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
     exportedAt: exportedAt.toISOString(),
+    ...(appVersion ? { appVersion } : {}),
+    schemaVersion: database.verno,
+    moduleVersions: Object.fromEntries(allManifests.map((m) => [m.id, m.version])),
     tables,
   };
 }
@@ -154,7 +160,7 @@ export function parseBackup(text: string): ParseResult {
   const { format, exportedAt } = parsed.data;
   return {
     ok: true,
-    backup: { format, version: parsed.data.version, exportedAt, tables },
+    backup: { format, version: parsed.data.version, exportedAt, ...readOrigin(json), tables },
     skippedRows,
   };
 }

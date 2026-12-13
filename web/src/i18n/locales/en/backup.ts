@@ -88,6 +88,8 @@ export const backup: BackupStrings = {
     'Not in the backup: document files (files in Documents). They stay on this device only.',
   noChecksum:
     'This file has no checksum (older version). There is no way to tell whether it was changed.',
+  newerApp:
+    'This backup comes from a newer app version. Fields this version does not know are kept; unknown areas are skipped.',
   restoring: 'Restoring …',
   autoTitle: 'Automatic backups',
   autoIntro:
