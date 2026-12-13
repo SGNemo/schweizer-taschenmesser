@@ -1,5 +1,5 @@
 {
-  "version": 44,
+  "version": 45,
   "stores": {
     "_aiCache": "key, createdAt",
     "_aiTraining": "id, updatedAt",
@@ -15,6 +15,7 @@
     "_secrets": "key",
     "_seeds": "id, batchId, table",
     "_settings": "id, updatedAt",
+    "_snoozes": "id, updatedAt",
     "accounts_entry": "id, updatedAt",
     "accounts_vault": "id, updatedAt",
     "bookmarks_item": "id, updatedAt, done, kind, *tags",

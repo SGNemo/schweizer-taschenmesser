@@ -6,6 +6,7 @@ import { getSnoozed, removeSnoozed, snoozeNotification } from './snooze';
 beforeEach(async () => {
   await db.table('_settings').clear();
   await db.table('_meta').clear();
+  await db.table('_snoozes').clear();
 });
 
 describe('answers (Erledigt / Später)', () => {
@@ -45,7 +46,7 @@ describe('answers (Erledigt / Später)', () => {
     await ackNotification('k3');
     const row = await db.table('_settings').get('reminders');
     expect(Object.keys(row).filter((f) => f.startsWith('ack:'))).toEqual(['ack:k1', 'ack:k3']);
-    expect(row.snoozed).toHaveLength(1);
+    expect(await getSnoozed()).toHaveLength(1);
   });
 
   it('keeps everything when answers and "Später" entries are written at the same time', async () => {

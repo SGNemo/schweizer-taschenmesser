@@ -13,7 +13,7 @@ import {
   pushNeedsPopup,
   type PushPayload,
 } from '@/core/notifications/pushPayload';
-import { notificationTag } from '@/core/notifications/policy';
+import { notificationTag } from '@/core/notifications/keys';
 import { decryptValue, isEncrypted } from '@/core/sync/crypto';
 import { cacheFirst, isLazyAsset } from '@/pwa/lazyCache';
 import { SHARE_FILE_PATH, SHARE_PATH, createShareTarget } from '@/pwa/shareTarget';

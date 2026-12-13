@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
+import { setSettings } from '@/core/settings/settings';
+import { DexieStorageAdapter } from '@/core/storage/dexie';
 import {
   getSnoozed,
+  REMINDERS_SCOPE,
+  SNOOZES_TABLE,
+  snoozeRowId,
   removeSnoozed,
   snoozedDue,
   snoozeNotification,
@@ -13,6 +18,7 @@ const at = (h: number, m = 0, day = 2) => new Date(2026, 9, day, h, m).getTime()
 
 beforeEach(async () => {
   await db.table('_settings').clear();
+  await db.table(SNOOZES_TABLE).clear();
 });
 
 describe('snooze options', () => {
@@ -50,13 +56,19 @@ describe('snoozed notifications', () => {
     expect(snoozedDue(entries, { from: at(13), to: at(14) }, 'web')).toEqual([]);
   });
 
-  it('are stored in synced settings and removed once shown', async () => {
+  it('are stored as synced rows and removed once shown', async () => {
     const e = await snoozeNotification(
       { key: 'event:1:x', title: 'Paket', url: '/calendar' },
       '1h',
       at(10),
     );
-    expect(e).toMatchObject({ id: `event:1:x@${at(11)}`, until: at(11), title: 'Paket' });
+    expect(e).toMatchObject({
+      id: await snoozeRowId(`event:1:x@${at(11)}`),
+      until: at(11),
+      title: 'Paket',
+    });
+    // a hash: the reminder key does not travel in clear
+    expect(e.id).toMatch(/^[0-9a-f]{32}$/);
     expect(await getSnoozed()).toHaveLength(1);
     await snoozeNotification({ key: 'event:1:x', title: 'Paket' }, '1h', at(10)); // same again: one entry
     expect(await getSnoozed()).toHaveLength(1);
@@ -67,6 +79,49 @@ describe('snoozed notifications', () => {
   it('drops entries that are more than a day old when something new is added', async () => {
     await snoozeNotification({ key: 'old', title: 'Alt' }, '10min', at(10, 0, 1));
     await snoozeNotification({ key: 'new', title: 'Neu' }, '10min', at(10, 0, 3));
-    expect((await getSnoozed()).map((e) => e.title)).toEqual(['Neu']);
+    expect((await getSnoozed(at(10, 0, 3))).map((e) => e.title)).toEqual(['Neu']);
+  });
+});
+
+describe('snooze rows across devices', () => {
+  it('keeps an entry another device wrote at the same time (rows, not one array field)', async () => {
+    await snoozeNotification({ key: 'a', title: 'Hier' }, '1h', at(10));
+    // The other device's row arrives by sync.
+    const id = await snoozeRowId(`b@${at(11)}`);
+    const hlc = '1790000000000-0000-other';
+    await new DexieStorageAdapter(db, [SNOOZES_TABLE]).applyRemote(
+      [
+        { collection: SNOOZES_TABLE, id, field: 'until', hlc, value: at(11) },
+        { collection: SNOOZES_TABLE, id, field: 'title', hlc, value: 'Dort' },
+        { collection: SNOOZES_TABLE, id, field: 'deletedAt', hlc, value: null },
+      ],
+      { markDirty: false },
+    );
+    expect((await getSnoozed(at(10))).map((e) => e.title).sort()).toEqual(['Dort', 'Hier']);
+  });
+
+  it('reads the array of older apps until an entry is removed; the removal syncs as a tombstone', async () => {
+    const legacy = { id: `event:9@${at(11)}`, until: at(11), title: 'Alt-App' };
+    await setSettings(REMINDERS_SCOPE, { snoozed: [legacy] });
+    const [entry] = await getSnoozed(at(10));
+    expect(entry).toMatchObject({ id: await snoozeRowId(legacy.id), title: 'Alt-App' });
+    // shown → removed by its key (the row id), as the scheduler does
+    await removeSnoozed(`snooze:${entry!.id}`, at(11));
+    expect(await getSnoozed(at(11))).toEqual([]);
+    const row = await db.table(SNOOZES_TABLE).get(entry!.id);
+    expect(row.deletedAt).not.toBeNull();
+    // older apps stop firing it too
+    const stored = await db.table('_settings').get(REMINDERS_SCOPE);
+    expect(stored.snoozed).toEqual([]);
+    // an older app writing the same entry back is still hidden by the tombstone
+    await setSettings(REMINDERS_SCOPE, { snoozed: [legacy] });
+    expect(await getSnoozed(at(11))).toEqual([]);
+  });
+
+  it('a removed entry comes back when it is snoozed again', async () => {
+    const e = await snoozeNotification({ key: 'k', title: 'Wieder' }, '1h', at(10));
+    await removeSnoozed(e.id);
+    await snoozeNotification({ key: 'k', title: 'Wieder' }, '1h', at(10));
+    expect((await getSnoozed(at(10))).map((x) => x.title)).toEqual(['Wieder']);
   });
 });

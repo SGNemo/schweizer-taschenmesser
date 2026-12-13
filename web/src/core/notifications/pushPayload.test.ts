@@ -49,7 +49,7 @@ describe('push while the app is open', () => {
 
 describe('push tag', () => {
   it('follows the same rule as the local scheduler', async () => {
-    const { notificationTag } = await import('./policy');
+    const { notificationTag } = await import('./keys');
     expect(notificationTag('event:1:r3')).toBe('event:1');
     expect(notificationTag('event:1')).toBe('event:1');
     // a staged lead keeps its own popup

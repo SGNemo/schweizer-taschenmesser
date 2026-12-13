@@ -31,6 +31,11 @@ export const SYSTEM_TABLES = {
    * own data, synced and in the backup, never shared, never in a data API, never sent to a cloud model.
    */
   _aiTraining: { stores: 'id, updatedAt', synced: true },
+  /**
+   * "Später" entries of notifications, one row per entry (`core/notifications/snooze.ts`, its only writer
+   * and reader). Rows, not an array: two devices that snooze at once both keep their entry.
+   */
+  _snoozes: { stores: 'id, updatedAt', synced: true },
 } as const;
 
 export type SystemTableName = keyof typeof SYSTEM_TABLES;

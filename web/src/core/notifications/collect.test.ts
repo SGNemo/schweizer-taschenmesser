@@ -11,6 +11,7 @@ const at = (h: number, m = 0, day = 2) => new Date(2026, 9, day, h, m).getTime()
 beforeEach(async () => {
   await db.table('_settings').clear();
   await db.table('_meta').clear();
+  await db.table('_snoozes').clear();
 });
 
 describe('collectDue', () => {
