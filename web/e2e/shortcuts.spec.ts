@@ -13,9 +13,8 @@ async function record(page: Page, testId: string, key: string) {
   await page.keyboard.press(key);
 }
 
-test.describe('desktop', () => {
-  test.skip(({ isMobile }) => isMobile, 'keys are a desktop feature');
-
+// @desktop: keys are a desktop feature
+test.describe('desktop', { tag: '@desktop' }, () => {
   test('T then T opens the timer, T then R the calculator', async ({ page }) => {
     await ready(page, '/');
     // Right after load the list of active tools is still being read: a chord that early finds no tool and

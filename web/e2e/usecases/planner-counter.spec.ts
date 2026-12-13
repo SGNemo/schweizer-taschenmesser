@@ -114,14 +114,8 @@ async function toWeek(page: Page, taps?: Taps) {
   await expect(page).toHaveURL(/[?&]week=/);
 }
 
-test.describe('planner rethink, counter-scenarios (CONCEPT §7)', () => {
-  test.beforeEach(({ isMobile }) => {
-    test.skip(
-      isMobile,
-      'the tap counts are taken on the desktop (the phone opens „Noch ohne Tag“ once more)',
-    );
-  });
-
+// @desktop: the tap counts are taken on the desktop (the phone opens „Noch ohne Tag“ once more)
+test.describe('planner rethink, counter-scenarios (CONCEPT §7)', { tag: '@desktop' }, () => {
   test('first morning: „Tage einteilen“ ends with the same proposal – what waited gets a day too; ≤ 7 taps', async ({
     page,
   }) => {
@@ -248,11 +242,8 @@ test.describe('planner rethink, counter-scenarios (CONCEPT §7)', () => {
   });
 });
 
-test.describe('planner rethink, counter-scenarios on the phone', () => {
-  test.beforeEach(({ isMobile }) => {
-    test.skip(!isMobile, 'phone');
-  });
-
+// @phone: phone
+test.describe('planner rethink, counter-scenarios on the phone', { tag: '@phone' }, () => {
   test('„Kopf leer“ on the phone: open „Noch ohne Tag“, „Woche vorschlagen“, „Übernehmen“ – three taps', async ({
     page,
   }) => {

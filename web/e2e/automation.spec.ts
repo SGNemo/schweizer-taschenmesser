@@ -1,8 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { enable, openFoldedGroup, ready, showPreview } from './helpers';
 
-const isPhone = (info: { project: { name: string } }) => info.project.name === 'pixel-7';
-
 test.describe('Automatisierungen', () => {
   test('are hidden until "In Arbeit anzeigen", off by default, and a template switches on', async ({
     page,
@@ -32,31 +30,33 @@ test.describe('Automatisierungen', () => {
     await expect(log.getByTestId('automation-log-empty')).toBeVisible();
   });
 
-  test('the palette lists the rules only once switched on, and opens the log', async ({
-    page,
-  }, info) => {
-    test.skip(isPhone(info), 'the palette is a desktop shortcut');
-    await ready(page, '/settings/notifications');
-    await showPreview(page);
-    const section = page.locator('section[aria-labelledby="automation"]');
-    await section.getByRole('switch', { name: 'Automatisierungen verwenden' }).click();
-    await openFoldedGroup(page, 'automation', 'templates');
-    const rule = section.getByRole('switch', { name: 'Wochenrückblick einschalten' });
-    await rule.click();
-    // The switch shows the stored value: wait for it, or `enable()` reloads the page before the rule is saved.
-    await expect(rule).toHaveAttribute('aria-checked', 'true');
-    await enable(page, 'todos');
+  // @desktop: the palette is a desktop shortcut
+  test(
+    'the palette lists the rules only once switched on, and opens the log',
+    { tag: '@desktop' },
+    async ({ page }) => {
+      await ready(page, '/settings/notifications');
+      await showPreview(page);
+      const section = page.locator('section[aria-labelledby="automation"]');
+      await section.getByRole('switch', { name: 'Automatisierungen verwenden' }).click();
+      await openFoldedGroup(page, 'automation', 'templates');
+      const rule = section.getByRole('switch', { name: 'Wochenrückblick einschalten' });
+      await rule.click();
+      // The switch shows the stored value: wait for it, or `enable()` reloads the page before the rule is saved.
+      await expect(rule).toHaveAttribute('aria-checked', 'true');
+      await enable(page, 'todos');
 
-    await page.keyboard.press('Control+k');
-    const box = page.getByRole('combobox', { name: /Suchen, springen/ });
-    await box.fill('regel');
-    await expect(
-      page.getByRole('option', { name: /Regel ausführen: Wochenrückblick/ }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole('option', { name: /Letzte Regel-Ausführung rückgängig/ }),
-    ).toBeVisible();
-    await page.getByRole('option', { name: /Regel-Protokoll öffnen/ }).click();
-    await expect(page).toHaveURL(/notifications#automation-log/);
-  });
+      await page.keyboard.press('Control+k');
+      const box = page.getByRole('combobox', { name: /Suchen, springen/ });
+      await box.fill('regel');
+      await expect(
+        page.getByRole('option', { name: /Regel ausführen: Wochenrückblick/ }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('option', { name: /Letzte Regel-Ausführung rückgängig/ }),
+      ).toBeVisible();
+      await page.getByRole('option', { name: /Regel-Protokoll öffnen/ }).click();
+      await expect(page).toHaveURL(/notifications#automation-log/);
+    },
+  );
 });

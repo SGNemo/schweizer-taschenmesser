@@ -98,9 +98,8 @@ async function addTodoPlain(page: Page, title: string) {
   await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
 }
 
-test.describe('ten paths', () => {
-  test.skip(({ isMobile }) => !isMobile, 'step counts are measured on the phone');
-
+// @phone: step counts are measured on the phone
+test.describe('ten paths', { tag: '@phone' }, () => {
   test('1 ToDo anlegen', async ({ page }, info) => {
     await ready(page, '/todos');
     const s = new Steps(page);
@@ -368,29 +367,30 @@ test.describe('Back gesture', () => {
     await expect(list.getByText('Halber Gedanke').first()).toBeVisible();
   });
 
-  test('the "Mehr" sheet: opening a page from it, one Back returns to where it was', async ({
-    page,
-  }, info) => {
-    test.skip(info.project.name !== 'pixel-7', 'the "Mehr" sheet is the phone navigation');
-    await ready(page, '/todos');
-    await page
-      .getByRole('navigation', { name: 'Hauptnavigation' })
-      .getByRole('button', { name: 'Mehr' })
-      .click();
-    await page
-      .getByRole('dialog', { name: 'Mehr' })
-      .getByRole('link', { name: 'Einstellungen' })
-      .click();
-    await expect(page).toHaveURL(/\/settings/);
-    await page.goBack();
-    await expect(page).toHaveURL(/\/todos$/);
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-  });
+  // @phone: the "Mehr" sheet is the phone navigation
+  test(
+    'the "Mehr" sheet: opening a page from it, one Back returns to where it was',
+    { tag: '@phone' },
+    async ({ page }) => {
+      await ready(page, '/todos');
+      await page
+        .getByRole('navigation', { name: 'Hauptnavigation' })
+        .getByRole('button', { name: 'Mehr' })
+        .click();
+      await page
+        .getByRole('dialog', { name: 'Mehr' })
+        .getByRole('link', { name: 'Einstellungen' })
+        .click();
+      await expect(page).toHaveURL(/\/settings/);
+      await page.goBack();
+      await expect(page).toHaveURL(/\/todos$/);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    },
+  );
 });
 
-test.describe('Keyboard', () => {
-  test.skip(({ isMobile }) => !isMobile, 'the on-screen keyboard is a phone matter');
-
+// @phone: the on-screen keyboard is a phone matter
+test.describe('Keyboard', { tag: '@phone' }, () => {
   test('the add field stays above a keyboard that only shrinks the visual viewport, and keeps the focus', async ({
     page,
   }) => {

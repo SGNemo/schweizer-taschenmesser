@@ -294,8 +294,8 @@ test.describe('Weather days and hours (round 2, package C)', () => {
     await expect(page.getByTestId('weather-scene-fade')).toHaveCount(0);
   });
 
-  test('swipe on the picture steps a day (phone)', async ({ page, isMobile }) => {
-    test.skip(!isMobile, 'touch profile only');
+  // @phone: touch profile only
+  test('swipe on the picture steps a day (phone)', { tag: '@phone' }, async ({ page }) => {
     await ready(page, '/weather');
     const box = (await page.getByTestId('module-frame').boundingBox())!;
     const swipe = (from: number, to: number) =>

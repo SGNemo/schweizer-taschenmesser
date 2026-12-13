@@ -14,8 +14,6 @@ import { expect, test, type Page } from '@playwright/test';
  * Counts, not times: the numbers do not depend on the machine.
  */
 test.use({ viewport: { width: 1280, height: 720 } });
-test.skip(({ browserName, isMobile }) => browserName !== 'chromium' || isMobile, 'desktop drag');
-
 const COMMITS_LIMIT = 50;
 const ADDED_PER_STEP_LIMIT = 30;
 

@@ -21,11 +21,6 @@ import { expect, test, type CDPSession, type Page } from '@playwright/test';
  * Counts, not times: the numbers do not depend on the machine.
  */
 test.use({ viewport: { width: 1920, height: 1080 } });
-test.skip(
-  ({ browserName, isMobile }) => browserName !== 'chromium' || isMobile,
-  'CDP metrics, desktop sidebar',
-);
-
 const COMMITS_LIMIT = 3;
 const LAYOUT_STYLE_LIMIT = 22;
 const RESTYLED_LIMIT = 300;

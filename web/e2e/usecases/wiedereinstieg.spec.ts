@@ -666,11 +666,8 @@ function reached(figures: Figures) {
   }
 }
 
-test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', () => {
-  test.skip(
-    ({ isMobile }) => isMobile,
-    'measured once, on the desktop project (both sizes inside)',
-  );
+// @desktop: measured once, on the desktop project (both sizes inside)
+test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', { tag: '@desktop' }, () => {
   test.beforeEach(() => {
     test.setTimeout(240_000);
   });

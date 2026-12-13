@@ -8,8 +8,7 @@ import { dismissNotices, showPreview } from './helpers';
  */
 const MODEL = { id: 'qwen3.5-2b', label: 'Qwen3.5 2B' };
 
-test.beforeEach(async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop-chrome', 'profiles are a PC feature');
+test.beforeEach(async ({ page }) => {
   await showPreview(page);
   await dismissNotices(page);
 });

@@ -11,11 +11,6 @@ import { expect, test, type Page } from '@playwright/test';
  * than with 31 cards, the counts still separate the fluid root (before) from the steps (after) clearly.
  */
 test.use({ viewport: { width: 2000, height: 1125 } });
-test.skip(
-  ({ browserName, isMobile }) => browserName !== 'chromium' || isMobile,
-  'CDP metrics, desktop drag',
-);
-
 const MODULES = [
   'calendar',
   'todos',

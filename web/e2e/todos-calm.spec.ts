@@ -112,49 +112,51 @@ test.describe('Calm ToDo page (focus audit 2, package 2b)', () => {
     await expect(row).toContainText('war am 1. Sep. fällig');
   });
 
-  test('T1: „Auf morgen“ is on the selected, hovered or focused row only; the keyboard reaches it', async ({
-    page,
-  }, info) => {
-    test.skip(info.project.name === 'pixel-7', 'the phone has no row button: „⋯“ holds it');
-    await addTodo(page, 'Alte Sache', '2026-09-01');
-    await addTodo(page, 'Zweite Sache', '2026-09-02');
-    await ready(page, '/todos?view=today');
-    const quick = (title: string) =>
-      page.getByRole('button', { name: `Auf morgen: ${title}`, exact: true });
-    // A screen reader always has both buttons, named with their task.
-    await expect(quick('Alte Sache')).toHaveCount(1);
-    await expect(quick('Zweite Sache')).toHaveCount(1);
-    await expect(page.locator('button[data-testid="move-today"]')).toHaveCount(0);
-    // At rest only the picked row (the panel's task) shows it.
-    await page.mouse.move(0, 0);
-    const buttons = page.locator('button[data-testid="move-tomorrow"]');
-    await expect
-      .poll(() =>
-        buttons.evaluateAll(
-          (els) => els.filter((el) => getComputedStyle(el).opacity === '1').length,
-        ),
-      )
-      .toBe(1);
-    const titleOf = (i: number) =>
-      buttons
-        .nth(i)
-        .evaluate((el) => (el.getAttribute('aria-label') ?? '').replace('Auf morgen: ', ''));
-    const opacities = await buttons.evaluateAll((els) =>
-      els.map((el) => getComputedStyle(el).opacity),
-    );
-    const idle = opacities.indexOf('0');
-    expect(idle).toBeGreaterThanOrEqual(0);
-    const idleTitle = await titleOf(idle);
-    const idleButton = quick(idleTitle);
-    const row = page.getByRole('listitem').filter({ hasText: idleTitle }).last();
-    await row.hover();
-    await expect(idleButton).toHaveCSS('opacity', '1');
-    // The keyboard: focus on the row's title shows it.
-    await page.mouse.move(0, 0);
-    await expect(idleButton).toHaveCSS('opacity', '0');
-    await row.getByRole('button', { name: new RegExp(`^${idleTitle}`) }).focus();
-    await expect(idleButton).toHaveCSS('opacity', '1');
-  });
+  // @desktop: the phone has no row button: „⋯“ holds it
+  test(
+    'T1: „Auf morgen“ is on the selected, hovered or focused row only; the keyboard reaches it',
+    { tag: '@desktop' },
+    async ({ page }) => {
+      await addTodo(page, 'Alte Sache', '2026-09-01');
+      await addTodo(page, 'Zweite Sache', '2026-09-02');
+      await ready(page, '/todos?view=today');
+      const quick = (title: string) =>
+        page.getByRole('button', { name: `Auf morgen: ${title}`, exact: true });
+      // A screen reader always has both buttons, named with their task.
+      await expect(quick('Alte Sache')).toHaveCount(1);
+      await expect(quick('Zweite Sache')).toHaveCount(1);
+      await expect(page.locator('button[data-testid="move-today"]')).toHaveCount(0);
+      // At rest only the picked row (the panel's task) shows it.
+      await page.mouse.move(0, 0);
+      const buttons = page.locator('button[data-testid="move-tomorrow"]');
+      await expect
+        .poll(() =>
+          buttons.evaluateAll(
+            (els) => els.filter((el) => getComputedStyle(el).opacity === '1').length,
+          ),
+        )
+        .toBe(1);
+      const titleOf = (i: number) =>
+        buttons
+          .nth(i)
+          .evaluate((el) => (el.getAttribute('aria-label') ?? '').replace('Auf morgen: ', ''));
+      const opacities = await buttons.evaluateAll((els) =>
+        els.map((el) => getComputedStyle(el).opacity),
+      );
+      const idle = opacities.indexOf('0');
+      expect(idle).toBeGreaterThanOrEqual(0);
+      const idleTitle = await titleOf(idle);
+      const idleButton = quick(idleTitle);
+      const row = page.getByRole('listitem').filter({ hasText: idleTitle }).last();
+      await row.hover();
+      await expect(idleButton).toHaveCSS('opacity', '1');
+      // The keyboard: focus on the row's title shows it.
+      await page.mouse.move(0, 0);
+      await expect(idleButton).toHaveCSS('opacity', '0');
+      await row.getByRole('button', { name: new RegExp(`^${idleTitle}`) }).focus();
+      await expect(idleButton).toHaveCSS('opacity', '1');
+    },
+  );
 
   test('touch targets on the page head, the add field and the overdue rows are at least 44 px', async ({
     page,

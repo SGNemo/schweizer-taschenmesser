@@ -187,8 +187,8 @@ test.describe('shell', () => {
     await expect(page).toHaveURL(/\/settings(\/general)?$/);
   });
 
-  test('Ctrl+K opens the palette on desktop', async ({ page }, info) => {
-    test.skip(info.project.name === 'pixel-7', 'keyboard shortcut is a desktop feature');
+  // @desktop: keyboard shortcut is a desktop feature
+  test('Ctrl+K opens the palette on desktop', { tag: '@desktop' }, async ({ page }) => {
     await page.goto('/');
     // The shortcut is registered once the shell has mounted.
     await expect(page.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeVisible();

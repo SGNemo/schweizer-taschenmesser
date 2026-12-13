@@ -68,31 +68,35 @@ test('U02: an open subtask under a done parent is not struck through', async ({ 
   expect((await titleLook(page, 'Schritt 2')).line).toBe('none');
 });
 
-test('U21: on the phone an overdue row (in „Heute“) gives its width to the title; "Auf heute" is in the menu', async ({
-  page,
-}, info) => {
-  test.skip(info.project.name !== 'pixel-7', 'phone layout');
-  await ready(page, '/todos');
-  await addTodo(page, 'Alte Sache mit einem langen Titel');
-  await editTodo(page, 'Alte Sache', (dialog) => dialog.getByLabel('Fällig am').fill('2026-09-01'));
-  // QA 8 H1: an overdue ToDo is today's matter – no „Wartet noch“ group, it stands in „Heute“.
-  await expect(page.locator('[data-group="overdue"]')).toHaveCount(0);
-  const group = page.locator('[data-group="today"]');
-  await expect(group).toHaveCount(1);
-  await expect(group.getByRole('button', { name: 'Auf heute', exact: true })).toBeHidden();
-  const width = await group
-    .getByRole('button', { name: /^Alte Sache/ })
-    .evaluate((el) => el.getBoundingClientRect().width);
-  // 256: the shared DoneTick is drawn at 26 px (the old ToDos tick at 24), so the title gives up those 2 px.
-  expect(width).toBeGreaterThanOrEqual(256);
+// @phone: phone layout
+test(
+  'U21: on the phone an overdue row (in „Heute“) gives its width to the title; "Auf heute" is in the menu',
+  { tag: '@phone' },
+  async ({ page }) => {
+    await ready(page, '/todos');
+    await addTodo(page, 'Alte Sache mit einem langen Titel');
+    await editTodo(page, 'Alte Sache', (dialog) =>
+      dialog.getByLabel('Fällig am').fill('2026-09-01'),
+    );
+    // QA 8 H1: an overdue ToDo is today's matter – no „Wartet noch“ group, it stands in „Heute“.
+    await expect(page.locator('[data-group="overdue"]')).toHaveCount(0);
+    const group = page.locator('[data-group="today"]');
+    await expect(group).toHaveCount(1);
+    await expect(group.getByRole('button', { name: 'Auf heute', exact: true })).toBeHidden();
+    const width = await group
+      .getByRole('button', { name: /^Alte Sache/ })
+      .evaluate((el) => el.getBoundingClientRect().width);
+    // 256: the shared DoneTick is drawn at 26 px (the old ToDos tick at 24), so the title gives up those 2 px.
+    expect(width).toBeGreaterThanOrEqual(256);
 
-  await group.getByRole('button', { name: 'Weitere Aktionen' }).click();
-  // „Auf heute“ without the planner; with it „Heute“ among the due dates (T9) – both set only the date.
-  await page.getByRole('menuitem', { name: /^(Auf heute|Heute)$/ }).click();
-  await expect(group.getByRole('listitem').filter({ hasText: 'Alte Sache' })).not.toContainText(
-    'fällig',
-  );
-});
+    await group.getByRole('button', { name: 'Weitere Aktionen' }).click();
+    // „Auf heute“ without the planner; with it „Heute“ among the due dates (T9) – both set only the date.
+    await page.getByRole('menuitem', { name: /^(Auf heute|Heute)$/ }).click();
+    await expect(group.getByRole('listitem').filter({ hasText: 'Alte Sache' })).not.toContainText(
+      'fällig',
+    );
+  },
+);
 
 test('U09: the habits page has one filled button', async ({ page }) => {
   await enable(page, 'habits');

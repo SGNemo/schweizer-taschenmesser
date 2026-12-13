@@ -1298,9 +1298,9 @@ test('C2 Quelle öffnen: Rechnung', async ({ page, isMobile }, info) => {
   await record(info, m, name);
 });
 
-test('C3 Quelle öffnen: Mail', async ({ page, isMobile }, info) => {
+// @desktop: mail is a desktop-only module
+test('C3 Quelle öffnen: Mail', { tag: '@desktop' }, async ({ page }, info) => {
   const name = 'C3 Quelle öffnen: Mail';
-  test.skip(isMobile, 'mail is a desktop-only module');
   // The e2e build lets the browser pose as the desktop app; the ToDo carries a mail link as „In den Plan“ writes it.
   await page.addInitScript(() => localStorage.setItem('__tmPlatformKind', 'desktop'));
   await showPreview(page);
@@ -1686,8 +1686,8 @@ test('N Designmaße: leere Seite', async ({ page, isMobile }, info) => {
   });
 });
 
-test('S Designmaße: Testdaten (Dev-Preview)', async ({ page, isMobile }, info) => {
-  test.skip(isMobile, 'the seeded tour is measured on the PC');
+// @desktop: the seeded tour is measured on the PC
+test('S Designmaße: Testdaten (Dev-Preview)', { tag: '@desktop' }, async ({ page }, info) => {
   const seed = process.env.USECASE_SEED_URL;
   test.skip(!seed, 'needs the test data of a Dev-Preview: USECASE_SEED_URL=http://localhost:4174');
   test.setTimeout(180_000);
@@ -1698,7 +1698,9 @@ test('S Designmaße: Testdaten (Dev-Preview)', async ({ page, isMobile }, info) 
   const section = page.locator('section[aria-labelledby="developer"]');
   await section.getByLabel('Umfang').selectOption('medium');
   await section.getByTestId('seed-load').click();
-  await expect(section.getByTestId('seed-status')).toContainText('2026-09-29', { timeout: 90_000 });
+  await expect(section.getByTestId('seed-status')).toContainText('2026-09-29', {
+    timeout: 90_000,
+  });
   await page.goto(`${seed}/planner`);
   await expect(page.getByTestId('planner-head')).toBeVisible();
   await expect(page.locator('main [data-testid^="day-"] li').first()).toBeVisible();

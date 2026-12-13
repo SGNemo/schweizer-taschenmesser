@@ -216,113 +216,121 @@ test.describe('Mit KI planen (cloud)', () => {
     await expect(page.getByTestId('chat-proposal')).toHaveCount(0);
   });
 
-  test('desktop: a shorter time for a known thing shows old and new in words and lands in the planner', async ({
-    page,
-  }, info) => {
-    test.skip(info.project.name !== 'desktop-chrome', 'one viewport is enough for the shrink case');
-    await mockClaude(page, `Gern, kürzer:\n\nMorgen:\n- ${THING} (20 Min)`);
-    await arrange(page);
-    // The thing already lies on tomorrow with 60 minutes.
-    await put(page, 'todos_task', {
-      id: 'e2e-thing',
-      listId: 'inbox',
-      title: THING,
-      done: false,
-      priority: 0,
-      order: 0,
-      estimateMin: 60,
-    });
-    await put(page, 'planner_assignment', {
-      id: 'todos:e2e-thing#0',
-      itemKey: 'todos:e2e-thing',
-      k: 0,
-      of: 1,
-      date: TOMORROW,
-      minutes: 60,
-      order: 0,
-      reason: 'new',
-    });
-    await addAnthropic(page);
-    await ready(page, '/planner');
-    await planWithAi(page);
-    const dialog = await sendPrefilled(page);
-    await dialog.getByRole('button', { name: 'Mit Daten senden' }).click();
+  // @desktop: one viewport is enough for the shrink case
+  test(
+    'desktop: a shorter time for a known thing shows old and new in words and lands in the planner',
+    { tag: '@desktop' },
+    async ({ page }) => {
+      await mockClaude(page, `Gern, kürzer:\n\nMorgen:\n- ${THING} (20 Min)`);
+      await arrange(page);
+      // The thing already lies on tomorrow with 60 minutes.
+      await put(page, 'todos_task', {
+        id: 'e2e-thing',
+        listId: 'inbox',
+        title: THING,
+        done: false,
+        priority: 0,
+        order: 0,
+        estimateMin: 60,
+      });
+      await put(page, 'planner_assignment', {
+        id: 'todos:e2e-thing#0',
+        itemKey: 'todos:e2e-thing',
+        k: 0,
+        of: 1,
+        date: TOMORROW,
+        minutes: 60,
+        order: 0,
+        reason: 'new',
+      });
+      await addAnthropic(page);
+      await ready(page, '/planner');
+      await planWithAi(page);
+      const dialog = await sendPrefilled(page);
+      await dialog.getByRole('button', { name: 'Mit Daten senden' }).click();
 
-    const card = page.getByTestId('chat-proposal');
-    await card.getByRole('button', { name: 'Vorschau ansehen' }).click();
-    const preview = page.getByRole('dialog', { name: 'Vorschlag ansehen' });
-    await expect(preview).toContainText('von 1 h auf 20 Min');
-    await preview.getByRole('button', { name: 'In den Planer übernehmen' }).click();
-    await expect(card).toContainText('In den Planer übernommen');
+      const card = page.getByTestId('chat-proposal');
+      await card.getByRole('button', { name: 'Vorschau ansehen' }).click();
+      const preview = page.getByRole('dialog', { name: 'Vorschlag ansehen' });
+      await expect(preview).toContainText('von 1 h auf 20 Min');
+      await preview.getByRole('button', { name: 'In den Planer übernehmen' }).click();
+      await expect(card).toContainText('In den Planer übernommen');
 
-    await card.getByRole('button', { name: /Planer öffnen/ }).click();
-    const toWeek = page.getByTestId('to-week');
-    await expect(page.locator('main h1')).toHaveText('Planer');
-    await expect(toWeek.or(page.getByTestId(`week-${TOMORROW}`))).toBeVisible();
-    if ((await toWeek.isVisible()) && (await toWeek.getAttribute('aria-pressed')) !== 'true')
-      await toWeek.click();
-    await page.getByTestId(`week-${TOMORROW}`).click();
-    await expect(page.getByTestId(`day-${TOMORROW}`)).toContainText(THING);
-    await expect(page.getByTestId(`day-${TOMORROW}`)).toContainText('20 Min');
-    await expect(page.getByTestId(`day-${TOMORROW}`)).not.toContainText('60 Min');
-  });
+      await card.getByRole('button', { name: /Planer öffnen/ }).click();
+      const toWeek = page.getByTestId('to-week');
+      await expect(page.locator('main h1')).toHaveText('Planer');
+      await expect(toWeek.or(page.getByTestId(`week-${TOMORROW}`))).toBeVisible();
+      if ((await toWeek.isVisible()) && (await toWeek.getAttribute('aria-pressed')) !== 'true')
+        await toWeek.click();
+      await page.getByTestId(`week-${TOMORROW}`).click();
+      await expect(page.getByTestId(`day-${TOMORROW}`)).toContainText(THING);
+      await expect(page.getByTestId(`day-${TOMORROW}`)).toContainText('20 Min');
+      await expect(page.getByTestId(`day-${TOMORROW}`)).not.toContainText('60 Min');
+    },
+  );
 
-  test('phone: the card button is a touch target of at least 44 px', async ({ page }, info) => {
-    test.skip(info.project.name !== 'pixel-7', 'the phone viewport only');
-    await page.addInitScript(() => localStorage.setItem('__tmPlatformKind', 'android'));
-    await mockClaude(page, `Vorschlag:\n\nMorgen:\n- ${THING} (30 Min)`);
-    await arrange(page);
-    await addAnthropic(page);
-    await ready(page, '/planner');
-    await planWithAi(page);
-    const dialog = await sendPrefilled(page);
-    await dialog.getByRole('button', { name: 'Mit Daten senden' }).click();
-    const open = page
-      .getByTestId('chat-proposal')
-      .getByRole('button', { name: 'Vorschau ansehen' });
-    await expect(open).toBeVisible();
-    const box = (await open.boundingBox())!;
-    expect(box.height).toBeGreaterThanOrEqual(44);
-    expect(box.width).toBeGreaterThanOrEqual(44);
-  });
+  // @phone: the phone viewport only
+  test(
+    'phone: the card button is a touch target of at least 44 px',
+    { tag: '@phone' },
+    async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem('__tmPlatformKind', 'android'));
+      await mockClaude(page, `Vorschlag:\n\nMorgen:\n- ${THING} (30 Min)`);
+      await arrange(page);
+      await addAnthropic(page);
+      await ready(page, '/planner');
+      await planWithAi(page);
+      const dialog = await sendPrefilled(page);
+      await dialog.getByRole('button', { name: 'Mit Daten senden' }).click();
+      const open = page
+        .getByTestId('chat-proposal')
+        .getByRole('button', { name: 'Vorschau ansehen' });
+      await expect(open).toBeVisible();
+      const box = (await open.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+    },
+  );
 });
 
 test.describe('Mit KI planen (local model)', () => {
-  test('desktop: nothing goes to the provider, the dialog says the text stays on the device', async ({
-    page,
-  }, info) => {
-    test.skip(info.project.name !== 'desktop-chrome', 'the local model is a desktop feature');
-    let cloudCalls = 0;
-    await page.route(API, (route) => {
-      cloudCalls += 1;
-      return route.abort();
-    });
-    await page.addInitScript(() => {
-      localStorage.setItem('__tmPlatformKind', 'desktop');
-      localStorage.setItem('__tmLocalModel', 'ready');
-    });
-    await arrange(page, { defaultEngine: 'local' });
-    // The fake shell keeps its downloaded model in memory: download it, then stay in the app (no reload).
-    await ready(page, '/settings/ai#ai-local');
-    const section = page.locator('section[aria-labelledby="ai-local"]');
-    await section.getByTestId('local-suggestions').getByRole('button').first().click();
-    await page.getByTestId('local-consent-confirm').click();
-    await expect(section.getByTestId('local-next-test')).toBeVisible();
-    await page.evaluate(() => {
-      history.pushState({}, '', '/planner');
-      window.dispatchEvent(new PopStateEvent('popstate'));
-    });
-    await expect(page.locator('main h1')).toBeVisible();
-    await planWithAi(page);
+  // @desktop: the local model is a desktop feature
+  test(
+    'desktop: nothing goes to the provider, the dialog says the text stays on the device',
+    { tag: '@desktop' },
+    async ({ page }) => {
+      let cloudCalls = 0;
+      await page.route(API, (route) => {
+        cloudCalls += 1;
+        return route.abort();
+      });
+      await page.addInitScript(() => {
+        localStorage.setItem('__tmPlatformKind', 'desktop');
+        localStorage.setItem('__tmLocalModel', 'ready');
+      });
+      await arrange(page, { defaultEngine: 'local' });
+      // The fake shell keeps its downloaded model in memory: download it, then stay in the app (no reload).
+      await ready(page, '/settings/ai#ai-local');
+      const section = page.locator('section[aria-labelledby="ai-local"]');
+      await section.getByTestId('local-suggestions').getByRole('button').first().click();
+      await page.getByTestId('local-consent-confirm').click();
+      await expect(section.getByTestId('local-next-test')).toBeVisible();
+      await page.evaluate(() => {
+        history.pushState({}, '', '/planner');
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      });
+      await expect(page.locator('main h1')).toBeVisible();
+      await planWithAi(page);
 
-    const dialog = await sendPrefilled(page);
-    await expect(dialog).toContainText('Dieser Text bleibt auf diesem Gerät.');
-    await expect(dialog.getByTestId('chat-context-preview')).toContainText(THING);
-    await expect(dialog.getByTestId('chat-context-estimate')).toContainText('kostet nichts');
-    await dialog.getByRole('button', { name: 'Mit Daten senden' }).click();
-    // The shell's fake model answers with a fixed JSON, no plan: an answer, but no proposal card.
-    await expect(page.getByTestId('msg-assistant')).toBeVisible();
-    await expect(page.getByTestId('chat-proposal')).toHaveCount(0);
-    expect(cloudCalls).toBe(0);
-  });
+      const dialog = await sendPrefilled(page);
+      await expect(dialog).toContainText('Dieser Text bleibt auf diesem Gerät.');
+      await expect(dialog.getByTestId('chat-context-preview')).toContainText(THING);
+      await expect(dialog.getByTestId('chat-context-estimate')).toContainText('kostet nichts');
+      await dialog.getByRole('button', { name: 'Mit Daten senden' }).click();
+      // The shell's fake model answers with a fixed JSON, no plan: an answer, but no proposal card.
+      await expect(page.getByTestId('msg-assistant')).toBeVisible();
+      await expect(page.getByTestId('chat-proposal')).toHaveCount(0);
+      expect(cloudCalls).toBe(0);
+    },
+  );
 });
