@@ -99,6 +99,12 @@ describe('handler: access', () => {
     );
     expect(res.status).toBe(503);
     expect(res.body).toMatchObject({ error: 'app-not-ready' });
+    // The token check comes first: no schema load (and no 503 hint) for an unknown caller.
+    const anon = await handleRequest(
+      { id: nextId++, tokenId: 'nope', method: 'GET', path: '/v1/modules', query: '' },
+      { manifests: broken },
+    );
+    expect(anon.status).toBe(401);
   });
 
   it('lists only granted, switched-on modules – never the password vault', async () => {

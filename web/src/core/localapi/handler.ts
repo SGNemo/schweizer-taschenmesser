@@ -145,6 +145,7 @@ export async function handleRequest(req: ApiRequest, ctx: HandlerContext): Promi
     if (!config.enabled) throw new ApiError(503, 'disabled');
     if (!token || isExpired(token, at)) throw new ApiError(401, 'token-invalid');
     log.token = token.name;
+
     const r = route(req.method, req.path);
     log.route = ROUTE_LOG[r.name] ?? '?';
     const states = await loadModuleStates(ctx.manifests, database);

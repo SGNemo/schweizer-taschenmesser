@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { allManifests, validateAiSchema } from '@/core/modules/registry';
 import type { ModuleAiSchema, ModuleManifest } from '@/core/modules/types';
-import { aiModules, aiSchemaOf, declaresAiSchema, hasAiSchema, loadAiSchemas } from './scope';
+import {
+  aiModules,
+  aiSchemaOf,
+  aiSchemasPending,
+  declaresAiSchema,
+  hasAiSchema,
+  loadAiSchemas,
+} from './scope';
 
 const files = import.meta.glob('/src/modules/*/ai.ts');
 const withFile = Object.keys(files).map((f) => f.split('/')[3]!);
@@ -71,8 +78,10 @@ describe('loading', () => {
     const m = fake('flaky', () =>
       fail ? Promise.reject(new Error('offline')) : Promise.resolve(schema),
     );
+    expect(aiSchemasPending([m])).toBe(true);
     await expect(loadAiSchemas([m])).resolves.toBeUndefined();
     expect(aiModules([m])).toEqual([]);
+    expect(aiSchemasPending([m])).toBe(false); // failed is settled, not "still loading"
     fail = false;
     await loadAiSchemas([m]);
     expect(aiModules([m])).toHaveLength(1);

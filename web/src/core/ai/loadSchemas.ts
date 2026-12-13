@@ -24,7 +24,7 @@ export function preloadAiSchemas(): void {
 /**
  * For components that read schemas while rendering; re-renders once the schemas arrived. By default it
  * only schedules the idle preload (shell parts mounted at start never compete with it); `eager` is for
- * pages that are useless without schemas (never the first screen): they load at mount, and a failed
+ * pages that are useless without schemas: they load at mount (also when restored as the start route; accepted, it is one small chunk), and a failed
  * load is tried again on the next visit.
  */
 export function useLoadedAiSchemas(eager = false): number {

@@ -18,6 +18,7 @@ export type AiModule = Omit<ModuleManifest, 'aiSchema'> & { aiSchema: ModuleAiSc
 const schemas = new WeakMap<ModuleManifest, ModuleAiSchema>();
 const resolved = new WeakMap<ModuleManifest, AiModule>();
 const pending = new WeakMap<ModuleManifest, Promise<void>>();
+const failed = new WeakSet<ModuleManifest>();
 const listeners = new Set<() => void>();
 let version = 0;
 let loaded = 0;
@@ -49,7 +50,7 @@ export const hasAiSchema = (m: ModuleManifest): boolean => aiSchemaOf(m) !== und
 
 /** Some of these manifests declare a schema that has not loaded yet (show no empty state meanwhile). */
 export const aiSchemasPending = (manifests: readonly ModuleManifest[]): boolean =>
-  manifests.some((m) => declaresAiSchema(m) && !hasAiSchema(m));
+  manifests.some((m) => declaresAiSchema(m) && !hasAiSchema(m) && !failed.has(m));
 
 /** The modules the assistant may see, with their schemas. */
 export const aiModules = (manifests: readonly ModuleManifest[]): AiModule[] =>
@@ -74,11 +75,14 @@ export async function loadAiSchemas(manifests: readonly ModuleManifest[]): Promi
       if (typeof m.aiSchema !== 'function' || schemas.has(m)) return undefined;
       let p = pending.get(m);
       if (!p) {
+        failed.delete(m);
         p = m
           .aiSchema()
           .then((schema) => remember(m, schema))
           // A chunk that fails to load leaves the module out of the AI (the safe side) until the next try.
-          .catch(() => undefined)
+          .catch(() => {
+            failed.add(m);
+          })
           .finally(() => pending.delete(m));
         pending.set(m, p);
       }
@@ -86,7 +90,7 @@ export async function loadAiSchemas(manifests: readonly ModuleManifest[]): Promi
     }),
   );
   // One re-render per load, not one per module (they share one chunk, `ai-schemas` in scripts/lib/chunkGroups.ts).
-  if (loaded !== before) notify();
+  if (loaded !== before || manifests.some((m) => failed.has(m))) notify();
 }
 
 /**

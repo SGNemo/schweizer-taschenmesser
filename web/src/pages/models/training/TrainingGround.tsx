@@ -8,7 +8,7 @@
 import { useLoadedAiSchemas } from '@/core/ai/loadSchemas';
 import { aiSchemasPending } from '@/core/ai/scope';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { localStageReady, useLocalModel } from '@/core/ai/local/state';
 import { writableModules } from '@/core/ai/prompt';
@@ -41,18 +41,16 @@ import styles from './TrainingGround.module.css';
 const blank = (): ExampleDraft => ({ input: '', today: today(), ops: [] });
 
 export function TrainingGround() {
-  const schemas = useLoadedAiSchemas(true); // lazy assistant schemas (core/ai/scope.ts): load now, re-render once loaded
+  useLoadedAiSchemas(true); // lazy assistant schemas (core/ai/scope.ts): load now, re-render once loaded
   const x = tAi.training;
   const toast = useUiStore((s) => s.toast);
   const states = useModuleStates();
   const [writeSettings] = useAiWriteSettings();
   const status = useLocalModel((s) => s.status);
-  const writable = useMemo(
-    () => (states ? writableModules(activeManifests(states), writeSettings?.modulesOff ?? []) : []),
-    // `schemas` changes when the lazy schemas arrive: writableModules sees only loaded ones.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [states, writeSettings?.modulesOff, schemas],
-  );
+  // Recomputed on every render: writableModules sees only loaded schemas, and they arrive later.
+  const writable = states
+    ? writableModules(activeManifests(states), writeSettings?.modulesOff ?? [])
+    : [];
   const rows = useLiveQuery(() => listTraining(), []);
   const [editing, setEditing] = useState<ExampleDraft>(blank);
   const [editorKey, setEditorKey] = useState(0);
