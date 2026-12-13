@@ -158,6 +158,7 @@ export async function verifyBackup(
     skippedTables,
     dropped: droppedModules(backup, deps.tableNames),
     unprotected,
+    // Against the app's own database: the temporary one is created later and has the same schema.
     newerApp: isFromNewerApp(backup),
   };
 

@@ -89,7 +89,7 @@ export const backup: BackupStrings = {
   noChecksum:
     'This file has no checksum (older version). There is no way to tell whether it was changed.',
   newerApp:
-    'This backup comes from a newer app version. Fields this version does not know are kept; areas it does not know are skipped. To bring in everything, update Nemo first.',
+    'This backup comes from a newer app version. Fields this app version does not know are kept; areas it does not know are skipped. To bring in everything, update Nemo first.',
   droppedNewer: 'This app version does not know these areas. Their entries won’t be restored:',
   droppedNewerVersion: (name: string) => `${name} (newer version)`,
   restoring: 'Restoring …',

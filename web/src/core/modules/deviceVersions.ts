@@ -97,23 +97,24 @@ export async function recordDeviceVersions(
 ): Promise<boolean> {
   const { deviceId, clock } = await getDeviceContext(database);
   const id = deviceRowId(deviceId);
-  // Raw read: a replace restore can leave this row deleted; it is brought back, never left gone.
+  // Raw read: a row found deleted (never on purpose) keeps its history and is brought back.
   const row = await database
     .table<{ id: string; deletedAt: number | null; _f: Record<string, string> }, string>(
       '_settings',
     )
     .get(id);
-  const history = row && row.deletedAt === null ? readHistory(row) : {};
+  const history = readHistory(row);
   const seen = maxHlc([
     ...Object.values(row?._f ?? {}),
     ...Object.values(history).flatMap((list) => list.map((e) => e[1])),
   ]);
   if (seen) clock.receive(seen);
   const next = nextHistory(history, manifests, () => clock.tick());
-  if (!next) return false;
+  const deleted = row !== undefined && row.deletedAt !== null;
+  if (!next && !deleted) return false;
   const repo = settings(database);
-  if (row && row.deletedAt !== null) await repo.restore(id);
-  await repo.upsert(id, { modules: next });
+  if (deleted) await repo.restore(id);
+  if (next) await repo.upsert(id, { modules: next });
   return true;
 }
 

@@ -136,7 +136,7 @@ describe('recordDeviceVersions', () => {
     expect(await recordDeviceVersions([{ id: 'notes', version: 3 }], db)).toBe(false);
   });
 
-  it('a row left deleted by a replace restore comes back with a fresh history', async () => {
+  it('a row found deleted comes back with its history', async () => {
     const { deviceId } = await getDeviceContext(db);
     const id = deviceRowId(deviceId);
     await recordDeviceVersions([{ id: 'notes', version: 2 }], db);
@@ -145,5 +145,8 @@ describe('recordDeviceVersions', () => {
     expect((await db.table('_settings').get(id)).deletedAt).toBeNull();
     expect((await loadDeviceVersions(db)).get(deviceId)!.notes).toHaveLength(1);
     expect(await recordDeviceVersions([{ id: 'notes', version: 2 }], db)).toBe(false);
+    await db.table('_settings').update(id, { deletedAt: 1 });
+    expect(await recordDeviceVersions([{ id: 'notes', version: 3 }], db)).toBe(true);
+    expect((await loadDeviceVersions(db)).get(deviceId)!.notes!.map((e) => e[0])).toEqual([2, 3]);
   });
 });

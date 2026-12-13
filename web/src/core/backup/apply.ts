@@ -16,6 +16,14 @@ import { now } from '@/core/time/now';
 import type { Backup, ImportMode, ImportSummary } from './backup';
 import { droppedModules, moduleOfTable, type DroppedModule } from './dropped';
 import { isFromNewerApp } from './origin';
+import { DEVICE_ROW_PREFIX } from '@/core/modules/deviceVersions';
+
+/**
+ * A device's version row (`deviceVersions.ts`) is history, not state: a replace restore must neither delete it nor
+ * reset it with winning stamps (that would rewrite every device's history on all devices). It always merges.
+ */
+const isDeviceRow = (table: string, id: string): boolean =>
+  table === '_settings' && id.startsWith(DEVICE_ROW_PREFIX);
 
 export { moduleOfTable };
 
@@ -82,7 +90,7 @@ export async function applyBackup(
 
         const inBackup = new Set(rows.map((r) => r.id));
         for (const r of existing) {
-          if (r.deletedAt !== null || inBackup.has(r.id)) continue;
+          if (r.deletedAt !== null || inBackup.has(r.id) || isDeviceRow(name, r.id)) continue;
           const ts = now();
           changed.set(r.id, {
             ...r,
@@ -96,6 +104,12 @@ export async function applyBackup(
 
         const byId = new Map(existing.map((r) => [r.id, r]));
         for (const row of rows) {
+          summary.records++;
+          if (isDeviceRow(name, row.id)) {
+            const merged = mergeOps(byId.get(row.id), row.id, recordToOps(name, row));
+            if (merged.changed) changed.set(row.id, merged.row);
+            continue;
+          }
           const stamp = clock.tick();
           const fields = new Set(Object.keys(row._f));
           fields.add('deletedAt');
@@ -109,7 +123,6 @@ export async function applyBackup(
             value: field === 'deletedAt' ? (row.deletedAt ?? null) : (row[field] ?? null),
           }));
           changed.set(row.id, mergeOps(byId.get(row.id), row.id, ops).row);
-          summary.records++;
         }
       }
 
@@ -184,7 +197,7 @@ export async function planRestore(
       const local = byId.get(row.id);
       if (!local) e.added++;
       else if (
-        mode === 'merge'
+        mode === 'merge' || isDeviceRow(name, row.id)
           ? mergeOps(local, row.id, recordToOps(name, row)).changed
           : stampsOf(local) !== stampsOf(row)
       )
@@ -193,7 +206,9 @@ export async function planRestore(
     }
     if (mode === 'replace') {
       const inBackup = new Set(rows.map((r) => r.id));
-      e.removed += existing.filter((r) => r.deletedAt === null && !inBackup.has(r.id)).length;
+      e.removed += existing.filter(
+        (r) => r.deletedAt === null && !inBackup.has(r.id) && !isDeviceRow(name, r.id),
+      ).length;
     }
   }
 

@@ -6,7 +6,7 @@ import { createTestDb } from '@/test-utils';
 import { createBackup, parseBackup, serializeBackup, BACKUP_VERSION } from './backup';
 import { serializeSealedBackup } from './encrypted';
 import { isFromNewerApp, readOrigin } from './origin';
-import { preview } from './restore';
+import { preview, restoreBackup } from './restore';
 import { verifyBackup } from './verify';
 
 const dbs: TaschenmesserDB[] = [];
@@ -100,5 +100,43 @@ describe('newer backup: warn and allow (decision 2)', () => {
     });
     expect(report.ok).toBe(true);
     expect(report.newerApp).toBe(true);
+  });
+});
+
+describe('device version rows in a replace restore', () => {
+  it('are neither deleted nor reset with winning stamps; they merge', async () => {
+    const db = newDb();
+    const old = {
+      id: 'device.other',
+      deletedAt: null,
+      modules: { notes: [[1, '1700000000000-0000-other']] },
+    };
+    const file = await createBackup(newDb());
+    file.tables._settings = [
+      {
+        ...old,
+        _f: { modules: '1700000000000-0000-other', deletedAt: '1700000000000-0000-other' },
+      },
+    ] as never;
+    const newer = { notes: [[2, '1800000000000-0000-other']] };
+    await db.table('_settings').bulkPut([
+      {
+        id: 'device.other',
+        deletedAt: null,
+        modules: newer,
+        _f: { modules: '1800000000000-0000-other' },
+      },
+      {
+        id: 'device.mine',
+        deletedAt: null,
+        modules: {},
+        _f: { modules: '1800000000000-0000-mine' },
+      },
+    ]);
+    const plan = await preview(file, 'replace', db);
+    expect(plan.totals.removed).toBe(0);
+    await restoreBackup(file, 'replace', { database: db, safety: async () => 'safety' });
+    expect((await db.table('_settings').get('device.other')).modules).toEqual(newer);
+    expect((await db.table('_settings').get('device.mine')).deletedAt).toBeNull();
   });
 });
