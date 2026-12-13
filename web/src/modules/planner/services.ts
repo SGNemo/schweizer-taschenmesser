@@ -8,7 +8,7 @@
  *  - user actions from the planner UI run inside one `undoable` together with their run and write-backs
  *    (`runUser`); every other run is background: serialised behind any open user action, not undoable.
  *  - `plan.requested` (a note's „In den Plan“) becomes a ToDo plus planner item and one undoable run
- *    (`actions.addRequested`, loaded on demand: `actions.ts` itself imports this file); `plan.unrequested`
+ *    (`actions.addRequested`, loaded on demand: `actions/` itself imports this file); `plan.unrequested`
  *    excludes the item row of a thing asked in by ref (`actions.unrequest`).
  *  - `module.disabling` for the planner stops the runs and hands every planner-own date back to its
  *    source (both policies), before the state is written and before any wipe.

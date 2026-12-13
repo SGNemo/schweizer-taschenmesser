@@ -640,7 +640,7 @@ export async function runPlanner(
 
 /**
  * The ops of a sentence (`core/plan/instructions.ts`) on the engine's inputs, in memory: what the plan
- * would look like after „Übernehmen“. Mirrors what `actions.ts applyOps` stores (a day's minutes and
+ * would look like after „Übernehmen“. Mirrors what `actions/days.ts applyOps` stores (a day's minutes and
  * blockers, the item flags, the thing's own date as earliest, its estimate, the buffer). Pure.
  */
 export function withOps(

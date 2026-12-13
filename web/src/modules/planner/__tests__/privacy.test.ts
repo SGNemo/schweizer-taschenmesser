@@ -6,7 +6,7 @@
  *   (2) the local stage and the planner's field never call `fetch` (a spy, and the sources).
  * The cloud pins (3) and (4) live in `core/ai/privacy.test.ts` next to the adapters.
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { findModel } from '@/core/ai/local/catalogue';
 import { writeLocalPrefs } from '@/core/ai/local/prefs';
@@ -25,6 +25,12 @@ import { assignmentRepo, dayRepo, itemRepo } from '../repo';
 import { previewPlanner, runPlanner, type RunDeps } from '../run';
 import { instructionItems, planLines } from '../say';
 import { DEFAULT_PLANNER_SETTINGS } from '../settings';
+
+/** Every source file of a planner folder, as paths relative to this test (split files stay pinned). */
+const filesIn = (dir: string): string[] =>
+  readdirSync(new URL(dir, import.meta.url))
+    .filter((f) => /\.tsx?$/.test(f))
+    .map((f) => `${dir}/${f}`);
 
 const TODAY = '2026-11-09'; // Monday
 const NOW = new Date(2026, 10, 9, 10, 0).getTime();
@@ -201,6 +207,7 @@ describe('pin (2): the local stage and the field never fetch', () => {
     for (const file of [
       '../localStage.ts',
       '../routes/PlannerPage.tsx',
+      ...filesIn('../actions'),
       '../say.ts',
       '../../../core/ai/local/prompts/plan.ts',
     ]) {
@@ -232,6 +239,7 @@ it('a planned mail’s content never reaches the planner: no mail import, no mai
   // mail text is never in the planner's strings, search, copy path, diagnostics or prompt: nothing here reads it.
   const files = [
     '../routes/PlannerPage.tsx',
+    ...filesIn('../actions'),
     '../components/ThingRow.tsx',
     '../components/RowLinks.tsx',
     '../components/RowCompartment.tsx',

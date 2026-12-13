@@ -156,7 +156,7 @@ export interface EventMap {
     link?: LegacyLink;
     /**
      * The thing is a plan item itself (an invoice, a list): the planner places `<module>:<id>` and creates no ToDo
-     * (CONCEPT-SOURCES §3.3); its item row is the request (`planner/actions.ts placeRequested`).
+     * (CONCEPT-SOURCES §3.3); its item row is the request (`planner/actions/requested.ts placeRequested`).
      */
     ref?: EntityRef;
     /**
