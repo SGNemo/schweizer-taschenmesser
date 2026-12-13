@@ -61,6 +61,8 @@ test.describe('Budgets: periods, carry-over, forecast, history, goal plan', () =
   });
 
   test('carry-over adds what was left last period to the limit', async ({ page }) => {
+    // Carry-over only comes from a period the budget already existed in: make it in August, then look in September.
+    await page.clock.setFixedTime(new Date('2026-08-31T10:00:00'));
     await enable(page, 'budgets');
     await spend(page, '20,00', 'Lebensmittel', '2026-08-10'); // 100 € limit: 80 € left in August
     await open(page, '/budgets');
@@ -74,6 +76,8 @@ test.describe('Budgets: periods, carry-over, forecast, history, goal plan', () =
     await moreFields(page);
     await editor.getByRole('switch', { name: /Rest in den nächsten Zeitraum/ }).click();
     await save(page);
+    await page.clock.setFixedTime(new Date('2026-09-29T10:00:00'));
+    await open(page, '/budgets');
     const card = page.getByRole('listitem').filter({ hasText: 'Lebensmittel' });
     await expect(card).toContainText(/80,00\s€ Übertrag/);
     await expect(card).toContainText(/180,00\s€/); // limit now 100 + 80
