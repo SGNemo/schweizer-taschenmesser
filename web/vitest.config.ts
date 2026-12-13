@@ -2,6 +2,10 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 
+// One wall clock for every run, with clock changes (29 March, 25 October) and a non-UTC offset, so date
+// tests behave the same on a laptop and in CI. Set before the workers start: they inherit it.
+process.env.TZ = 'Europe/Berlin';
+
 export default defineConfig({
   plugins: [react({ jsxImportSource: '@/core/text/readjsx' })],
   resolve: {
