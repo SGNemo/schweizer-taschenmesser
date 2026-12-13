@@ -1,3 +1,4 @@
+import { aiSchema } from '../ai';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
 import { addLink } from '@/core/entitylinks';
@@ -47,7 +48,7 @@ describe('L6: the reminder’s claims are fields', () => {
     const shape = invoiceSchema.shape;
     for (const field of ['dunnedDueDate', 'dunnedAmountMinor', 'dunningLevel', 'dunnedAt'] as const)
       expect((shape[field].meta() as { internal?: boolean } | undefined)?.internal).toBeUndefined();
-    const ai = Object.keys(manifest.aiSchema!.collections.invoice!.fields);
+    const ai = Object.keys(aiSchema.collections.invoice!.fields);
     expect(ai).not.toContain('dunnedDueDate');
     expect(ai).not.toContain('dunnedAmountMinor');
   });

@@ -9,6 +9,7 @@ import type { AiFieldType, ModuleManifest } from '@/core/modules/types';
 import { DATE_RE } from '@/core/time/dates';
 import { t } from '@/strings';
 import { tAi } from '@/strings.ai';
+import { aiSchemaOf } from '@/core/ai/scope';
 
 export interface EditField {
   field: string;
@@ -17,13 +18,13 @@ export interface EditField {
 }
 
 export const actionDef = (m: ModuleManifest | undefined, action: string) =>
-  m?.aiSchema?.actions?.[action];
+  aiSchemaOf(m)?.actions?.[action];
 
 /** The fields a create/update action may set, with their types. */
 export function actionFields(m: ModuleManifest | undefined, action: string): EditField[] {
   const def = actionDef(m, action);
-  if (!m?.aiSchema || !def || (def.kind !== 'create' && def.kind !== 'update')) return [];
-  const types = m.aiSchema.collections[def.collection]?.fields ?? {};
+  if (!aiSchemaOf(m) || !def || (def.kind !== 'create' && def.kind !== 'update')) return [];
+  const types = aiSchemaOf(m)!.collections[def.collection]?.fields ?? {};
   return (def.fields ?? [])
     .filter((f) => types[f] !== undefined)
     .map((f) => ({ field: f, type: types[f]!, label: fieldLabel(f) }));
@@ -73,7 +74,7 @@ export function summarizeOp(op: TrainingOp, manifests: readonly ModuleManifest[]
   const m = manifests.find((x) => x.id === op.module);
   if (!m) return `${op.module} · ${op.action}`;
   const def = actionDef(m, op.action);
-  const types = def ? (m.aiSchema?.collections[def.collection]?.fields ?? {}) : {};
+  const types = def ? (aiSchemaOf(m)?.collections[def.collection]?.fields ?? {}) : {};
   const values = Object.entries(op.data ?? {})
     .map(([k, v]) => {
       const shown = formatFieldValue(types[k] ?? 'text', v);

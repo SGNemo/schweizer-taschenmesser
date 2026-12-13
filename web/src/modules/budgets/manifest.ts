@@ -1,6 +1,5 @@
 import { noOnboarding } from '@/core/importer/types';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
 import { budgetSchema, depositSchema, goalSchema } from './schema';
 import { settings } from './settings';
@@ -37,9 +36,9 @@ const manifest: ModuleManifest = {
   ],
   dataSchema: {
     collections: {
-      budget: { schema: budgetSchema, indexes: ['categoryId'] },
-      goal: { schema: goalSchema, indexes: ['deadline'] },
-      deposit: { schema: depositSchema, indexes: ['goalId', 'date'] },
+      budget: { schema: budgetSchema, indexes: [] },
+      goal: { schema: goalSchema, indexes: [] },
+      deposit: { schema: depositSchema, indexes: ['goalId'] },
     },
   },
   migrations,
@@ -54,7 +53,7 @@ const manifest: ModuleManifest = {
       component: () => import('./widgets/OverviewWidget'),
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: false,
   maturity: 'stable',

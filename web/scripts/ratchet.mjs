@@ -38,7 +38,7 @@ export const REPO = 'SGNemo/schweizer-taschenmesser';
 export const RATCHET_PUBLIC_KEY = 'MCowBQYDK2VwAyEAY0kk4IV+hYV464o2tgrPyVps5jwszeQLq9IIuKvA/vI=';
 export const LABEL = 'stimulus-raise';
 /**
- * Proxy approval (Sven, 2026-11-14; permanent since 2026-11-22, docs/decisions/ci.md): besides the signature,
+ * Proxy approval (Sven, 2026-11-14; permanent since 2026-11-22, docs/decisions/meta-ci-docs.md): besides the signature,
  * an unedited PR comment by this account whose first line is exactly the approval message and whose second
  * line starts with `Reason:` approves the hits, also hits on this script. Agents that act with the
  * maintainer's token post as this account: that is the intended proxy, and they post only after the

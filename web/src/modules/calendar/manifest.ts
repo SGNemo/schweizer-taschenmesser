@@ -1,6 +1,5 @@
 import { onboarding } from './onboarding';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
 import { calendarSchema, eventSchema, externalEventSchema } from './schema';
 import { settings } from './settings';
@@ -37,8 +36,8 @@ const manifest: ModuleManifest = {
   dataSchema: {
     collections: {
       event: { schema: eventSchema, indexes: ['startDate'] },
-      calendar: { schema: calendarSchema, indexes: ['order'], dataApi: false },
-      external: { schema: externalEventSchema, indexes: ['startDate', 'source'], dataApi: false },
+      calendar: { schema: calendarSchema, indexes: [], dataApi: false },
+      external: { schema: externalEventSchema, indexes: ['startDate'], dataApi: false },
     },
   },
   migrations,
@@ -67,7 +66,7 @@ const manifest: ModuleManifest = {
       component: () => import('./widgets/NextWidget'),
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: true,
   maturity: 'stable',

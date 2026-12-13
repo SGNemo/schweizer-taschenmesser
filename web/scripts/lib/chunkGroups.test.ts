@@ -19,8 +19,20 @@ describe('chunk groups', () => {
     expect(chunkGroupOf(settings('AppearanceSection.tsx'))).toBe('settings-small');
   });
 
+  it('puts all module assistant schemas into one chunk', () => {
+    expect(chunkGroupOf('/repo/web/src/modules/todos/ai.ts')).toBe('ai-schemas');
+    expect(chunkGroupOf('/repo/web/src/modules/todos/aiActions.ts')).toBeUndefined();
+    expect(chunkGroupOf('/repo/web/src/core/ai/scope.ts')).toBeUndefined();
+  });
+
   it('puts the start libraries into the vendor group', () => {
     expect(chunkGroupOf('/repo/web/node_modules/react-dom/client.js')).toBe('vendor');
+    expect(chunkGroupOf('/repo/web/node_modules/date-fns/locale/_lib/buildMatchFn.js')).toBe(
+      'vendor',
+    );
+    expect(
+      chunkGroupOf('/repo/web/node_modules/date-fns/locale/en-GB/_lib/localize.js'),
+    ).toBeUndefined();
     expect(chunkGroupOf('/repo/web/src/pages/ModuleLibrary.tsx')).toBeUndefined();
   });
 });

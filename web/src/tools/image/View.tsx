@@ -211,7 +211,12 @@ export default function ImageTool() {
           </p>
           <p className={styles.muted}>{pct > 0 ? s.smaller(pct) : s.larger}</p>
           {result.url ? (
-            <img src={result.url} alt={s.preview} className={patternStyles.previewImage} />
+            <img
+              src={result.url}
+              alt={s.preview}
+              className={patternStyles.previewImage}
+              decoding="async"
+            />
           ) : null}
           <div className={styles.row}>
             <Button onClick={() => void save()}>{s.save}</Button>

@@ -16,7 +16,7 @@ import {
   type Intent,
 } from './query/schema';
 import type { ToolDef } from './providers/types';
-import { aiModules } from './scope';
+import { aiModules, aiSchemaOf } from './scope';
 
 function requiredFields(manifest: ModuleManifest, collection: string): Set<string> {
   const shape = manifest.dataSchema.collections[collection]?.schema.shape ?? {};
@@ -72,7 +72,7 @@ export function writableModules(
  */
 export function buildActionText(writable: readonly ModuleManifest[], withExample = true): string {
   const lines = writable.map((m) => {
-    const actions = Object.entries(m.aiSchema!.actions!).map(([id, a]) => {
+    const actions = Object.entries(aiSchemaOf(m)!.actions!).map(([id, a]) => {
       if (a.kind === 'delete') return `${id}[delete]`;
       if (a.kind === 'transition')
         return `${id}[sets ${Object.entries(a.set ?? {})
@@ -84,7 +84,7 @@ export function buildActionText(writable: readonly ModuleManifest[], withExample
     return `${m.id}: ${actions.join(' ')}`;
   });
   const sample = writable
-    .flatMap((m) => Object.entries(m.aiSchema!.actions!).map(([id, a]) => ({ m, id, a })))
+    .flatMap((m) => Object.entries(aiSchemaOf(m)!.actions!).map(([id, a]) => ({ m, id, a })))
     .find((x) => x.a.kind === 'create' && x.a.examples[0]);
   if (sample && withExample) {
     const e = sample.a.examples[0]!;

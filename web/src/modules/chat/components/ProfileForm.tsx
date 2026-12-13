@@ -1,3 +1,4 @@
+import { useLoadedAiSchemas } from '@/core/ai/loadSchemas';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { LOCAL_MODELS } from '@/core/ai/local/catalogue';
 import { useLocalModel } from '@/core/ai/local/state';
@@ -58,6 +59,7 @@ export function ProfileForm({
   onSave: () => Promise<void>;
   onUseInChat: () => void;
 }) {
+  useLoadedAiSchemas(true); // lazy assistant schemas (core/ai/scope.ts): load now, re-render once they arrived
   const p = tChat.playground;
   const status = useLocalModel((s) => s.status);
   const states = useLiveQuery(() => loadModuleStates(), []);

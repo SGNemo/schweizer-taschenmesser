@@ -1310,6 +1310,9 @@ export const de = {
   pwa: {
     updateAvailable: 'Eine neue Version ist verfügbar.',
     offlineReady: 'Bereit für die Offline-Nutzung.',
+    newVersionActive:
+      'Nemo wurde in einem anderen Fenster aktualisiert. Neu laden, damit alles zusammenpasst.',
+    staleChunk: 'Ein Teil der App konnte nicht geladen werden. Neu laden hilft meist.',
   },
   errors: {
     notFound: 'Seite nicht gefunden',
@@ -3689,6 +3692,7 @@ export const de = {
         'Zu viele Importe warten auf Bestätigung. Bitte zuerst in der App bestätigen oder ablehnen.',
       'idempotency-conflict':
         'Dieser Idempotency-Key wurde schon für einen anderen Inhalt verwendet.',
+      'app-not-ready': 'Die App ist noch nicht bereit. Bitte gleich noch einmal versuchen.',
       internal: 'Interner Fehler.',
     } as Record<string, string>,
     pendingText:

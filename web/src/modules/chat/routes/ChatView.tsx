@@ -1,3 +1,5 @@
+import { useLoadedAiSchemas } from '@/core/ai/loadSchemas';
+import { aiSchemasPending } from '@/core/ai/scope';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -34,6 +36,7 @@ import { tChat } from '@/strings.chat';
 import { tAi } from '@/strings.ai';
 
 export default function ChatPage() {
+  const schemas = useLoadedAiSchemas(true); // lazy assistant schemas (core/ai/scope.ts): load now, re-render once they arrived
   const [params, setParams] = useSearchParams();
   const [prefs] = useSettings('module.chat', settings.schema, settings.defaults);
   const aiOn = useAiOn();
@@ -132,6 +135,8 @@ export default function ChatPage() {
   useEffect(() => {
     if (!attachParam || !threads || !messages || !prefs || !states || !setup) return;
     if (creating.current) return;
+    // Not loaded yet is not "not allowed": wait for the schemas instead of dropping the param.
+    if (aiSchemasPending(activeManifests(states))) return;
     const allowed = contextModules(activeManifests(states)).some((m) => m.id === attachParam);
     if (!allowed || !aiOn || setup.needed) {
       setParams({}, { replace: true });
@@ -165,7 +170,7 @@ export default function ChatPage() {
         creating.current = false;
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per `?attach=` and when the data it needs has arrived (the Boolean flags); it reads that render's values
-  }, [attachParam, hasThreads, hasMessages, hasPrefs, hasStates, hasSetup, aiOn]);
+  }, [attachParam, hasThreads, hasMessages, hasPrefs, hasStates, hasSetup, aiOn, schemas]);
 
   // `?new=1` (quick add) starts a chat.
   useEffect(() => {

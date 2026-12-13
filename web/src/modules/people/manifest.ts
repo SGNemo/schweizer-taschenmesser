@@ -1,6 +1,5 @@
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
 import { t } from '@/strings';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
 import { onboarding } from './onboarding';
 import { giftSchema, personSchema } from './schema';
@@ -38,12 +37,12 @@ const manifest: ModuleManifest = {
     collections: {
       person: {
         schema: personSchema,
-        indexes: ['name'],
+        indexes: [],
         example: { name: 'Beispielperson', birthday: { month: 3, day: 15 } },
       },
       gift: {
         schema: giftSchema,
-        indexes: ['personId', 'status', 'date'],
+        indexes: ['personId', 'date'],
         example: { personId: 'Beispielperson', title: 'Beispielbuch', priceCents: 1990 },
       },
     },
@@ -61,7 +60,7 @@ const manifest: ModuleManifest = {
       // no picture (QA round 7): the lampions showed no state the list does not; the list carries it
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: false,
   maturity: 'stable',

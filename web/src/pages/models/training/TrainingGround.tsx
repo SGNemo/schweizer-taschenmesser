@@ -4,8 +4,11 @@
  * model gets the most similar ones with each sentence (`core/ai/local/stage.ts`). The test run asks every
  * active example without its own answer and shows how many come out right.
  */
+
+import { useLoadedAiSchemas } from '@/core/ai/loadSchemas';
+import { aiSchemasPending } from '@/core/ai/scope';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { localStageReady, useLocalModel } from '@/core/ai/local/state';
 import { writableModules } from '@/core/ai/prompt';
@@ -38,15 +41,16 @@ import styles from './TrainingGround.module.css';
 const blank = (): ExampleDraft => ({ input: '', today: today(), ops: [] });
 
 export function TrainingGround() {
+  useLoadedAiSchemas(true); // lazy assistant schemas (core/ai/scope.ts): load now, re-render once loaded
   const x = tAi.training;
   const toast = useUiStore((s) => s.toast);
   const states = useModuleStates();
   const [writeSettings] = useAiWriteSettings();
   const status = useLocalModel((s) => s.status);
-  const writable = useMemo(
-    () => (states ? writableModules(activeManifests(states), writeSettings?.modulesOff ?? []) : []),
-    [states, writeSettings?.modulesOff],
-  );
+  // Recomputed on every render: writableModules sees only loaded schemas, and they arrive later.
+  const writable = states
+    ? writableModules(activeManifests(states), writeSettings?.modulesOff ?? [])
+    : [];
   const rows = useLiveQuery(() => listTraining(), []);
   const [editing, setEditing] = useState<ExampleDraft>(blank);
   const [editorKey, setEditorKey] = useState(0);
@@ -121,7 +125,9 @@ export function TrainingGround() {
           <p className={styles.noticeText}>{x.noModel}</p>
         </Card>
       ) : null}
-      {states && writable.length === 0 ? <p className={styles.muted}>{x.noModules}</p> : null}
+      {states && writable.length === 0 && !aiSchemasPending(activeManifests(states)) ? (
+        <p className={styles.muted}>{x.noModules}</p>
+      ) : null}
 
       {writable.length > 0 ? (
         <ExampleEditor

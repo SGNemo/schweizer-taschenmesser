@@ -1,7 +1,6 @@
 import { noOnboarding } from '@/core/importer/types';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
 import { t } from '@/strings';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
 import { entrySchema, goalSchema } from './schema';
 import { settings } from './settings';
@@ -44,7 +43,7 @@ const manifest: ModuleManifest = {
   ],
   dataSchema: {
     collections: {
-      goal: { schema: goalSchema, indexes: ['order'] },
+      goal: { schema: goalSchema, indexes: [] },
       entry: { schema: entrySchema, indexes: ['goalId', 'date'] },
     },
   },
@@ -62,7 +61,7 @@ const manifest: ModuleManifest = {
       picture: { step: 2, spot: 'garden', sign: 'ring', vars: gardenVars },
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: false,
   maturity: 'stable',

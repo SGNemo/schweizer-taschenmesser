@@ -1,3 +1,4 @@
+import { aiSchemaOf } from '@/core/ai/scope';
 /**
  * Runs validated intents locally against the module tables. No result goes back to the model:
  * answers are rendered straight from the data, so a question costs at most one model call.
@@ -154,7 +155,7 @@ async function runAgenda(agenda: Agenda, ctx: ExecContext): Promise<AiResult> {
 
 async function runComputed(module: string, name: string, ctx: ExecContext): Promise<AiResult> {
   const manifest = findModule(module, ctx);
-  const known = Object.keys(manifest.aiSchema?.computed ?? {}).find(
+  const known = Object.keys(aiSchemaOf(manifest)?.computed ?? {}).find(
     (n) => n.toLowerCase() === name.trim().toLowerCase(),
   );
   const load = manifest.contributions?.aiComputed;

@@ -16,8 +16,8 @@ In der **Modul-Bibliothek** schaltest du Module ein und aus (beim Ausschalten: D
 |  | Gewohnheiten | Ziele zum Zählen, täglich oder wöchentlich | optional |
 |  | Zeiterfassung | Zeit mit einem Klick starten und stoppen, je Projekt und Kunde | optional |
 |  | Wetter | Eine eigene Seite für das Wetter deines Ortes | standardmäßig an |
-|  | Uhr | Orte eintragen und ihre Uhrzeit immer sehen | Vorschau |
-|  | Karten & Orte | Orte und Wege, die du oft brauchst | Vorschau |
+|  | Uhr | Orte eintragen und ihre Uhrzeit immer sehen | In Arbeit |
+|  | Karten & Orte | Orte und Wege, die du oft brauchst | In Arbeit |
 |  | Personen | Geburtstage nie mehr vergessen und Geschenke je Person sammeln | optional |
 | **Geld** | Finanzen | Konten, Einnahmen und Ausgaben mit Kategorien | standardmäßig an |
 |  | Rechnungen | Offene Rechnungen mit Betrag, Empfänger und Fälligkeit | standardmäßig an |
@@ -26,27 +26,27 @@ In der **Modul-Bibliothek** schaltest du Module ein und aus (beim Ausschalten: D
 | **Haushalt** | Listen | Einkauf, Packlisten und Checklisten | bei Neuinstallationen an |
 |  | Routinen | Wiederkehrende Abläufe zum Abhaken, für den Tag und den Haushalt, auch reihum | bei Neuinstallationen an |
 |  | Vorräte | Was ist im Kühlschrank, im Vorratsschrank und im Tiefkühler? | optional |
-|  | Fitness | Training und Essen grob festhalten | Vorschau |
+|  | Fitness | Training und Essen grob festhalten | In Arbeit |
 | **Wissen** | Merkliste | Was du dir noch anschauen, lesen, kaufen, ausprobieren oder besuchen willst | optional |
 |  | Notizen | Ein Notizblock mit Formatierung, dem Schmierzettel immer oben, Anheften und Suche | optional |
-|  | KI-Chat | Gespräche mit einer KI | Vorschau |
-|  | Browser | Einfacher Browser mit Tabs, Lesezeichen und privatem Modus | Vorschau, nur Windows- und Android-App |
+|  | KI-Chat | Gespräche mit einer KI | In Arbeit |
+|  | Browser | Einfacher Browser mit Tabs, Lesezeichen und privatem Modus | In Arbeit, nur Windows- und Android-App |
 |  | Feeds | Nachrichten, Blogs und Podcasts, die du verfolgst, an einem Ort | optional |
-|  | E-Mail | Posteingang, Suche und Mails lesen | Vorschau, nur Windows-App |
-|  | Musik | Spotify auf einer Seite | Vorschau |
-|  | Austausch | Notizen, Links, Bilder und Dateien zwischen Handy und PC hin- und herschicken | Vorschau, nur Windows- und Android-App |
+|  | E-Mail | Posteingang, Suche und Mails lesen | In Arbeit, nur Windows-App |
+|  | Musik | Spotify auf einer Seite | In Arbeit |
+|  | Austausch | Notizen, Links, Bilder und Dateien zwischen Handy und PC hin- und herschicken | In Arbeit, nur Windows- und Android-App |
 | **Tresor** | Unterlagen | Ausweise, Verträge, Versicherungen und Garantien mit Ende, Kündigungsfrist und angehängter Datei | optional |
 |  | Passwörter | Passwort-Tresor | optional |
 | **System** | Gerätestatus | Backup, Sync, Speicher und Updates dieses Geräts auf einer Seite, dazu ein Backup zum Herunterladen | bei Neuinstallationen an |
 |  | Dieser PC | Laufwerke mit Scan der größten Ordner, Aufräum-Vorschläge und Systeminfo | optional, nur Windows-App |
 |  | Downloads | Lädt Dateien herunter | bei Neuinstallationen an, nur Windows-App |
-|  | Fernbedienung | Steuere Medien, Lautstärke, Maus und Tastatur deines PCs vom Handy aus | Vorschau, nur Android-App |
+|  | Fernbedienung | Steuere Medien, Lautstärke, Maus und Tastatur deines PCs vom Handy aus | In Arbeit, nur Android-App |
 
 „Bei Neuinstallationen an“: eingeschaltet, wenn du Nemo neu installierst. Eine Installation, die es schon gab, bleibt, wie sie ist; dort schaltest du das Modul in der Modul-Bibliothek ein.
 
-**Werkzeuge:** Rechner · Währung · Timer & Stoppuhr · QR-Code · Einheiten · Datumsrechner · Zeitzonen · Würfel & Zufall · Text-Werkzeug · Bilder verkleinern · PDF-Werkzeug · Bildschirmfoto (Vorschau) · Anonyme Persona · Entwickler · Textvergleich (Vorschau) · Regex-Tester (Vorschau). Öffnen mit Strg+. oder dem Knopf „Werkzeuge“; weitere schaltest du unter „Werkzeuge verwalten“ ein.
+**Werkzeuge:** Rechner · Währung · Timer & Stoppuhr · QR-Code · Einheiten · Datumsrechner · Zeitzonen · Würfel & Zufall · Text-Werkzeug · Bilder verkleinern · PDF-Werkzeug · Bildschirmfoto (In Arbeit) · Anonyme Persona · Entwickler · Textvergleich (In Arbeit) · Regex-Tester (In Arbeit). Öffnen mit Strg+. oder dem Knopf „Werkzeuge“; weitere schaltest du unter „Werkzeuge verwalten“ ein.
 
-Vorschau-Module und -Werkzeuge bleiben versteckt, bis du „In Arbeit anzeigen“ einschaltest (Einstellungen → Darstellung).
+Module und Werkzeuge mit „In Arbeit“ bleiben versteckt, bis du „In Arbeit anzeigen“ einschaltest (Einstellungen → Darstellung).
 
 <!-- modules:end -->
 
@@ -58,8 +58,8 @@ Besonderheiten der Module, die oben nur eine kurze Zeile haben:
 - **Listen:** Einkauf mit „2 Milch“, Packlisten mit Fortschritt und Vorlagen, Checklisten.
 - **Personen:** Geburtstage jährlich im Kalender, mit Alter, Erinnerung und WhatsApp-Gruß; Geschenkideen je Person mit Preis, Link und Stand.
 - **Budgets:** Ausgabenlimits je Finanz-Kategorie (pro Monat, Quartal oder Jahr), Sparziele mit Einzahlungen.
-- **Planer** (Vorschau): Planänderungen wie „Donnerstag frei“ sagst du im Feld auf der Planer-Seite; eine Vorschau zeigt erst, was sich verschiebt. „Tage einteilen“ (Willkommenskarte, leerer Planer oder ⋯) nimmt in drei Schritten auf, was ansteht und wie viel Zeit du heute und an den zwei nächsten Tagen hast; nach der Vorschau trägt „Übernehmen“ alles mit einem Rückgängig ein. In Schritt 2 legt „Tagesende festlegen“ ein Tagesende für jeden Tag fest (auch in den Planer-Einstellungen); eine halbe Stunde vorher steht im Planer „Bald ist Tagesende.“, mit „Rest verteilen“, solange heute noch etwas offen ist – nur in der App, ohne Benachrichtigung, abschaltbar mit „Tag abschließen am Abend“. Wie viel auf einen Tag kommt, bestimmt weiter die Zeit des Tages; Uhrzeiten nach dem Ende eines Zeitfensters vergibt der Planer nie. Wer eine feste Schlafenszeit üben möchte, kann dazu die Gewohnheit „Ins Bett bis …“ anlegen.
-- **Karten & Orte** (Vorschau): gespeicherte Orte und Routen, Karte mit Ortssuche, Öffnen in deiner Karten-App; die Karte lädt nur, wenn du sie öffnest.
+- **Planer**: Planänderungen wie „Donnerstag frei“ sagst du im Feld auf der Planer-Seite; eine Vorschau zeigt erst, was sich verschiebt. „Tage einteilen“ (Willkommenskarte, leerer Planer oder ⋯) nimmt in drei Schritten auf, was ansteht und wie viel Zeit du heute und an den zwei nächsten Tagen hast; nach der Vorschau trägt „Übernehmen“ alles mit einem Rückgängig ein. In Schritt 2 legt „Tagesende festlegen“ ein Tagesende für jeden Tag fest (auch in den Planer-Einstellungen); eine halbe Stunde vorher steht im Planer „Bald ist Tagesende.“, mit „Rest verteilen“, solange heute noch etwas offen ist – nur in der App, ohne Benachrichtigung, abschaltbar mit „Tag abschließen am Abend“. Wie viel auf einen Tag kommt, bestimmt weiter die Zeit des Tages; Uhrzeiten nach dem Ende eines Zeitfensters vergibt der Planer nie. Wer eine feste Schlafenszeit üben möchte, kann dazu die Gewohnheit „Ins Bett bis …“ anlegen.
+- **Karten & Orte** (In Arbeit): gespeicherte Orte und Routen, Karte mit Ortssuche, Öffnen in deiner Karten-App; die Karte lädt nur, wenn du sie öffnest.
 - **Unterlagen:** Titel, Kategorie, Anbieter, Beginn, Ende, Kündigungsfrist und Notiz werden wie alles andere synchronisiert; die **Dateien bleiben nur auf dem
   Gerät**, auf dem sie hinzugefügt wurden (nicht synchronisiert, nicht im Backup, max. 10 MB je Datei).
 - **Teilen (Android, als PWA installiert):** „Nemo“ erscheint im Teilen-Menü; die Seite „Teilen“ fragt, wohin der Inhalt soll
@@ -69,7 +69,7 @@ Besonderheiten der Module, die oben nur eine kurze Zeile haben:
   weitere (Einheiten, Datumsrechner, Zeitzonen, Würfel, Anonyme Persona, Text, Bilder, PDF und **Entwickler** mit Base64/URL, JSON, UUID, Hash) schaltest du
   unter „Werkzeuge verwalten“ ein. In der Suche (Strg+K) wird eine Rechnung wie „240 + 19 %“ sofort gerechnet, „Werkzeug: …“ öffnet ein
   Werkzeug. Den früheren Notizzettel findest du jetzt als **Schmierzettel** oben in den Notizen (dein alter Text wird einmal übernommen).
-- **Import in Notizen:** „Importieren“ auf der Karte der Notizen (Modul-Bibliothek) liest Markdown-Dateien (z. B. aus einem Obsidian-Ordner, auch mehrere auf einmal, oder eingefügten Text) und Google-Keep-Exporte (die `.json`-Dateien aus dem Google-Takeout). Du siehst zuerst eine Vorschau und nimmst Häkchen weg, was du nicht willst; schon vorhandene Notizen sind markiert. Titel kommen aus dem Kopfbereich, der ersten Überschrift oder dem Dateinamen; Tags bleiben als `#Tags` im Text, Keep-Checklisten werden zu Aufgabenlisten, Keep-Notizen im Papierkorb oder Archiv bleiben draußen. Auch eine ZIP-Datei mit einem Notizordner geht. Markdown-Notizen behalten ihr Datum (`created:`/`date:` und `modified:` im Kopfbereich, sonst das Dateidatum), Notizen aus Keep oder einem Evernote-Export (`.enex`) ihres aus dem Export; auf anderen synchronisierten Geräten zeigen sie das Importdatum.
+- **Import in Notizen:** „Importieren“ auf der Karte der Notizen (Modul-Bibliothek), im „⋯“-Menü der Notizen-Seite oder unter Einstellungen → Module → Notizen liest Markdown-Dateien (z. B. aus einem Obsidian-Ordner, auch mehrere auf einmal, oder eingefügten Text) und Google-Keep-Exporte (die `.json`-Dateien aus dem Google-Takeout). Du siehst zuerst eine Vorschau und nimmst Häkchen weg, was du nicht willst; schon vorhandene Notizen sind markiert. Titel kommen aus dem Kopfbereich, der ersten Überschrift oder dem Dateinamen; Tags bleiben als `#Tags` im Text, Keep-Checklisten werden zu Aufgabenlisten, Keep-Notizen im Papierkorb oder Archiv bleiben draußen. Auch eine ZIP-Datei mit einem Notizordner geht. Markdown-Notizen behalten ihr Datum (`created:`/`date:` und `modified:` im Kopfbereich, sonst das Dateidatum), Notizen aus Keep oder einem Evernote-Export (`.enex`) ihres aus dem Export; auf anderen synchronisierten Geräten zeigen sie das Importdatum.
 - **Dieser PC** (nur Windows-App): Laufwerke analysieren und aufräumen, im Tab „System“ Prozessor, Speicher, Akku, Grafik und Netzwerk.
 - **Gewohnheiten** (Planen, standardmäßig aus): Ziele mit Ringen – ein Haken oder eine Zahl wie „8 Gläser“ –, Pausentage, die nie gegen dich zählen, ein Jahresraster und Erinnerungen im Zeitfenster, die aufhören, sobald das Tagesziel erreicht ist (Vorlage „Wasser trinken“). Das ist ein neues Modul; der alte Habit-Tracker von 0.3.x bleibt stillgelegt; seine alten Daten werden nicht ins neue Modul übernommen, bleiben aber in der Datenbank und in jedem Backup.
 - **Zeiterfassung** (Planen, standardmäßig aus): ein Klick auf ein Projekt startet die Uhr, Pause und Stopp, manuelle Einträge, Projekte mit Farbe, Kunde und Stundensatz, Wochen- und Monatsauswertung mit Betrag (je Eintrag auf ganze Cent gerundet) und CSV-Export. Warst du bei laufender Uhr weg, fragt die App nach – Zeit behalten, als Pause abziehen oder dort stoppen, wo du weg warst – und ändert nie etwas von selbst. Im Termin startet „Zeit erfassen“ die Uhr. Das ist ein neues Modul; die alte Zeiterfassung von 0.3.x bleibt stillgelegt; ihre alten Daten werden nicht ins neue Modul übernommen, bleiben aber in der Datenbank und in jedem Backup.
@@ -91,7 +91,7 @@ Neben den Ordnern zeigt **Wartet auf mich** die Mails, die etwas von dir wollen:
 
 ## Kontoauszug importieren
 
-In **Finanzen** (Einstellungen → Module → Finanzen → Startdaten einrichten → _Kontoauszug importieren_) wählst du die Datei, die du im Online-Banking exportiert hast: **OFX**, **QIF**, **CAMT** oder **CSV**. Es wird nichts hochgeladen und kein Login gebraucht; du siehst erst eine Vorschau und kannst den Import rückgängig machen. Bekannte Banken (Sparkasse, ING, DKB, N26, comdirect, Volksbank/GLS) und PayPal (CSV aus „Aktivitäten“ → Herunterladen) werden an der Datei erkannt und in der Vorschau genannt („Erkannt: DKB“). Bei einer CSV, die die App nicht kennt, ordnest du die Spalten Datum / Betrag / Empfänger / Verwendungszweck einmal zu; die App merkt es sich für den nächsten Export dieser Art. Hast du ein PayPal-Konto in Nemo, werden die PayPal-Lastschriften auf dem Girokonto als Umbuchung dorthin gebucht – die Ausgabe ist dann der Händler aus der PayPal-Datei, nichts zählt doppelt. Eine Datei, die du zweimal importierst, bringt nichts Neues, und eine Datei in einer anderen Währung wird nur auf ein Konto dieser Währung gebucht.
+In **Finanzen** (Finanzen-Seite → ⋯ → Importieren, oder Einstellungen → Module → Finanzen → Importieren → _Kontoauszug importieren_) wählst du die Datei, die du im Online-Banking exportiert hast: **OFX**, **QIF**, **CAMT** oder **CSV**. Es wird nichts hochgeladen und kein Login gebraucht; du siehst erst eine Vorschau und kannst den Import rückgängig machen. Bekannte Banken (Sparkasse, ING, DKB, N26, comdirect, Volksbank/GLS) und PayPal (CSV aus „Aktivitäten“ → Herunterladen) werden an der Datei erkannt und in der Vorschau genannt („Erkannt: DKB“). Bei einer CSV, die die App nicht kennt, ordnest du die Spalten Datum / Betrag / Empfänger / Verwendungszweck einmal zu; die App merkt es sich für den nächsten Export dieser Art. Hast du ein PayPal-Konto in Nemo, werden die PayPal-Lastschriften auf dem Girokonto als Umbuchung dorthin gebucht – die Ausgabe ist dann der Händler aus der PayPal-Datei, nichts zählt doppelt. Eine Datei, die du zweimal importierst, bringt nichts Neues, und eine Datei in einer anderen Währung wird nur auf ein Konto dieser Währung gebucht.
 
 **Schneller: Datei ablegen.** Auf der Finanzen-Seite die Bank-Datei irgendwo ablegen (am PC) oder unter _Buchungen_ neben der Suche **Datei einlesen** tippen. Oben erscheint eine Zeile („Sparkasse-Export erkannt · 14 neue Buchungen · 3 kannte ich schon · 2 mit eigenen Einträgen zusammengeführt“); gespeichert wird erst mit **Übernehmen**, und **Rückgängig** nimmt den ganzen Import zurück. Beim ersten Mal je Bank-Layout fragt sie nach dem Konto und merkt es sich auf diesem Gerät. Buchungen, die du schon von Hand eingetragen hast (gleicher Betrag, höchstens drei Tage auseinander, der Empfänger im Text der Bank), werden mit der Zeile der Bank zusammengeführt statt doppelt gebucht; das erwartete Gehalt wird als angekommen verbucht; eine passende offene Rechnung kann als bezahlt markiert werden. **Ansehen** zeigt jede Zeile und jede Zusammenführung, bevor etwas gespeichert wird. Dateien über 5 MB oder mit mehr als 2.000 Zeilen werden abgelehnt (einen kürzeren Zeitraum exportieren).
 
@@ -111,9 +111,9 @@ Warst du ein paar Tage weg, bietet der Tag einmal _Einmal durchgehen_ an: abhake
 
 ## Aufgaben aus Todoist oder Google Tasks mitnehmen
 
-Öffne **ToDos → Importieren → Aus Todoist oder Google Tasks** (sobald das Modul Aufgaben enthält: Einstellungen → Module → ToDos → Startdaten einrichten) und wähle eine Datei, die du selbst exportiert hast. Es wird nichts hochgeladen und kein Konto gebraucht; du siehst erst eine Vorschau und kannst den Import rückgängig machen.
+Öffne **ToDos → ⋯ → Importieren → Aus Todoist, TickTick, Google Tasks oder Microsoft To Do** (oder Einstellungen → Module → ToDos → Importieren) und wähle eine Datei, die du selbst exportiert hast. Mehrere Apps auf einmal holst du über Einstellungen → Sync & Backup → Umzug von einer anderen App ([Installation](installation.de.md)). Es wird nichts hochgeladen und kein Konto gebraucht; du siehst erst eine Vorschau und kannst den Import rückgängig machen.
 
 - **Todoist:** Projektmenü (⋯) → _Als CSV exportieren_. Eine Datei pro Projekt; daraus wird eine Liste mit dem Namen der Datei.
 - **Google Tasks:** [Google Takeout](https://takeout.google.com) → nur _Tasks_ → `Tasks.json`. Mit _Je Quell-Liste eine eigene Liste_ bleiben deine Listen getrennt.
 
-Titel, Notizen, Priorität (Todoist), Fälligkeitstage und Unteraufgaben kommen mit. Erledigte Aufgaben bleiben draußen, solange du sie nicht einschaltest. Wiederkehrende Aufgaben werden **nicht** zu wiederkehrenden Aufgaben: die Wiederholung steht nur als Zeile in der Notiz, damit nichts von selbst zurückkommt. Aufgaben, die du schon hast (gleiche Liste und gleicher Titel), sind als _Schon vorhanden_ markiert.
+Titel, Notizen, Priorität (Todoist), Fälligkeitstage und Unteraufgaben kommen mit. Erledigte Aufgaben bleiben draußen, solange du sie nicht einschaltest. Eine Todoist-Wiederholung, die Nemo lesen kann („jeden Tag“, „alle 2 Wochen“, „jeden Montag und Freitag“, „jeden 15.“, „jeden Monat“, auf Deutsch oder Englisch), und eine TickTick-Wiederholung werden zu einer echten Wiederholung; eine, die Nemo nicht lesen kann (etwa „jeden letzten Freitag“), und Wiederholungen aus Google Tasks oder Microsoft To Do stehen nur als Zeile in der Notiz, damit nichts von selbst zurückkommt; die Vorschau sagt, wie viele es jeweils sind. Aufgaben, die du schon hast (gleiche Liste und gleicher Titel), sind als _Schon vorhanden_ markiert.

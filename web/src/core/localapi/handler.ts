@@ -4,6 +4,7 @@
  * is unit-tested without Tauri. Error bodies are fixed codes plus fixed German texts – they never
  * echo input values, and blocked modules look exactly like unknown ones.
  */
+import { requireAiSchemas } from '@/core/ai/scope';
 import { db as defaultDb, type TaschenmesserDB } from '@/core/db/db';
 import { createCollectionRepo } from '@/core/db/repo';
 import { buildExample } from '@/core/dataapi/example';
@@ -151,6 +152,11 @@ export async function handleRequest(req: ApiRequest, ctx: HandlerContext): Promi
     const permitted = apiModules(ctx.manifests, states).filter((m) => {
       const g = grantOf(token, m.id);
       return g.read || g.write;
+    });
+    // Collection labels and title fields come from the lazy `aiSchema` (core/ai/scope.ts); a guessed title
+    // field would change matching, so no answer without them (same code as the native server's).
+    await requireAiSchemas(permitted).catch(() => {
+      throw new ApiError(503, 'app-not-ready');
     });
     const params = new URLSearchParams(req.query);
 

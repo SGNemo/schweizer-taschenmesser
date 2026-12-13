@@ -20,6 +20,10 @@ on:
     - cron: '39 2 * * 3'
   workflow_dispatch:
 
+# Read-only by default; a job that needs more names it in its own block.
+permissions:
+  contents: read
+
 # A newer push to the same pull request replaces the older scan. Every other event (push to develop, weekly,
 # manual) gets its own group per run, so nothing is cancelled and no pending run is replaced: every push to
 # develop gets its scope decision (job `scope`).
@@ -50,6 +54,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           fetch-depth: 0
       - id: diff
         env:
@@ -90,7 +95,7 @@ jobs:
             # Paths as `ignorable` in ci.yml, but only their text files: docs/ and site/ also hold JS and HTML
             # that the JS/TS analysis reads. --no-renames: a file moved out of analysed code shows its old path.
             # A path git still quotes (quote, backslash, control character in the name) counts as Rust.
-            ignorable='^(docs/|site/|scribble/|CLAUDE\.md$|CONTRIBUTING\.md$|SECURITY\.md$|CHANGELOG(\.de)?\.md$|LICENSE$|\.github/ISSUE_TEMPLATE/|\.github/PULL_REQUEST_TEMPLATE\.md$)'
+            ignorable='^(docs/|site/|CLAUDE\.md$|CONTRIBUTING\.md$|SECURITY\.md$|CHANGELOG(\.de)?\.md$|LICENSE$|\.github/ISSUE_TEMPLATE/|\.github/PULL_REQUEST_TEMPLATE\.md$)'
             text='(\.(md|txt)$|^LICENSE$)'
             if ! printf '%s\n' "$files" | grep -Evq "$ignorable" && ! printf '%s\n' "$files" | grep -Evq "$text"; then
               languages='[]'; why="only documentation text changed ($range)"
@@ -124,15 +129,10 @@ jobs:
     runs-on: ${{ (matrix.language == 'swift' && 'macos-latest') || 'ubuntu-latest' }}
     # Rust takes 13 min (p90 15.4, Nov 2026); without a limit a hang holds a runner for six hours.
     timeout-minutes: 40
+    # Least privilege: upload the results, read the code. Not `packages: read` (no private CodeQL packs) and not
+    # `actions: read` (needed in private repositories only; this one is public).
     permissions:
-      # required for all workflows
       security-events: write
-
-      # required to fetch internal or private CodeQL packs
-      packages: read
-
-      # only required for workflows in private repositories
-      actions: read
       contents: read
 
     strategy:
@@ -152,6 +152,8 @@ jobs:
     steps:
     - name: Checkout repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        persist-credentials: false
 
     # Add any setup steps before running the `github/codeql-action/init` action.
     # This includes steps like installing compilers or runtimes (`actions/setup-node`

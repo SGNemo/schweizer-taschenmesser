@@ -1,6 +1,5 @@
 import { onboarding } from './onboarding';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
 import { accountSchema, categorySchema, transactionSchema } from './schema';
 import { settings } from './settings';
@@ -40,9 +39,9 @@ const manifest: ModuleManifest = {
   ],
   dataSchema: {
     collections: {
-      account: { schema: accountSchema, indexes: ['order'] },
-      category: { schema: categorySchema, indexes: ['kind'] },
-      transaction: { schema: transactionSchema, indexes: ['accountId', 'date', 'categoryId'] },
+      account: { schema: accountSchema, indexes: [] },
+      category: { schema: categorySchema, indexes: [] },
+      transaction: { schema: transactionSchema, indexes: ['accountId', 'date'] },
     },
   },
   migrations,
@@ -70,7 +69,7 @@ const manifest: ModuleManifest = {
       headAction: hideValuesButton,
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: true,
   maturity: 'stable',

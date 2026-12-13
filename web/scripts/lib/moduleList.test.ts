@@ -131,9 +131,9 @@ describe('moduleBlock', () => {
     expect(md).toContain('| **Plan** | Calendar | Events in month view | on by default |');
     expect(md).toContain('|  | To-dos | Tasks in lists | optional |');
     expect(md).toContain(
-      '| **System** | This PC | Drives and system info | preview, Windows app only |',
+      '| **System** | This PC | Drives and system info | in progress, Windows app only |',
     );
-    expect(md).toContain('**Tools:** Calculator · Regex (preview).');
+    expect(md).toContain('**Tools:** Calculator · Regex (in progress).');
   });
 
   it('names a module of the fresh-installation set instead of "optional" and explains the words once', () => {
@@ -155,9 +155,9 @@ describe('moduleBlock', () => {
     const md = moduleBlock(data, 'de');
     expect(md).toContain('| Bereich | Modul | Was es tut | Status |');
     expect(md).toContain(
-      '| **Gerät** | Dieser PC | Laufwerke und Systeminfo | Vorschau, nur Windows-App |',
+      '| **Gerät** | Dieser PC | Laufwerke und Systeminfo | In Arbeit, nur Windows-App |',
     );
-    expect(md).toContain('**Werkzeuge:** Rechner · Regex (Vorschau).');
+    expect(md).toContain('**Werkzeuge:** Rechner · Regex (In Arbeit).');
   });
 });
 

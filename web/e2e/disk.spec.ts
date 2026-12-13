@@ -715,7 +715,7 @@ test('tab System shows CPU, memory, battery, graphics, network and the biggest p
   await expect(info).toContainText('Beispiel Mainboard B650');
   await expect(info).toContainText('2 × 8,0 GB DDR5 · 6000 MHz');
   await expect(info).toContainText('2560 × 1440, 144 Hz (Hauptbildschirm)');
-  await expect(info).toContainText('3 Tage, 5 Std.');
+  await expect(info).toContainText('3 Tagen, 5 Std');
   const procs = page.getByTestId('system-processes');
   await expect(procs.getByRole('row').nth(1)).toContainText('browser.exe');
   await expect(procs.getByRole('row').nth(1)).toContainText('14 Prozesse');

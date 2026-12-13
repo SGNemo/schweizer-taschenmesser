@@ -1,6 +1,5 @@
 import { noOnboarding } from '@/core/importer/types';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
 import { itemSchema } from './schema';
 import { settings } from './settings';
@@ -41,7 +40,7 @@ const manifest: ModuleManifest = {
     collections: {
       item: {
         schema: itemSchema,
-        indexes: ['expires'],
+        indexes: [],
         example: { name: 'Beispielmilch', place: 'fridge', count: 2 },
       },
     },
@@ -60,7 +59,7 @@ const manifest: ModuleManifest = {
       picture: { step: 1, sign: 'shelf', vars: signVars },
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: false,
   maturity: 'stable',

@@ -1,9 +1,9 @@
 {
   "version": 1,
   "tolerancePercent": 5,
-  "criticalGzip": 755349,
+  "criticalGzip": 741581,
   "criticalRequests": 107,
-  "precacheFiles": 784,
-  "precacheBytes": 8408892,
-  "reason": "Start of the blocking check: baseline reset to the production build at a5863e655 (107 files, 737.7 KB), 5 % tolerance; the old baseline had 2 files and 9 KB of room left"
+  "precacheFiles": 800,
+  "precacheBytes": 7940109,
+  "reason": "perf/manifest-lazy-parts: module aiSchemas lazy (own chunk, idle preload); gzip lowered to the measured 724.2 KB, other bases unchanged"
 }

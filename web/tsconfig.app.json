@@ -28,6 +28,12 @@
       "zod": ["./node_modules/zod"]
     }
   },
-  "include": ["src", "vitest.setup.ts"],
-  "exclude": ["src/sw.ts", "src/i18n/locales/es", "src/i18n/locales/fr", "src/i18n/locales/pt-BR"]
+  "include": ["src", "vitest.setup.ts", "vitest.shared.setup.ts"],
+  "exclude": [
+    "src/sw.ts",
+    "src/i18n/locales/es",
+    "src/i18n/locales/fr",
+    "src/i18n/locales/pt-BR",
+    "src/i18n/frozen"
+  ]
 }

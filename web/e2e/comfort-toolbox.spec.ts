@@ -10,7 +10,7 @@ test('palette: "timer 10m" starts a ten minute timer without opening the toolbox
   await ready(page, '/');
   await page.keyboard.press('Control+k');
   await page.getByRole('combobox', { name: /Suchen, springen/ }).fill('timer 10m');
-  await page.getByRole('option', { name: /Timer 10 Min\. starten/ }).waitFor();
+  await page.getByRole('option', { name: /Timer 10 Min starten/ }).waitFor();
   await page.keyboard.press('Enter');
   // Ctrl+. opens the toolbox; the timer is already running in the background.
   await page.keyboard.press('Control+.');

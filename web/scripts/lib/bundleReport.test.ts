@@ -168,9 +168,14 @@ describe('budgetGate', () => {
     },
   );
 
-  it('precache metrics over the limit are a warning only', () => {
-    const errors = gate({ measured: { ...measured, precacheFiles: 1000, precacheBytes: 999_999 } });
-    expect(errors).toEqual([]);
+  it('the precache file count over the limit is a warning only', () => {
+    expect(gate({ measured: { ...measured, precacheFiles: 1000 } })).toEqual([]);
+  });
+
+  it('the precache size over the limit blocks', () => {
+    const errors = gate({ measured: { ...measured, precacheBytes: 999_999 } });
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('precacheBytes');
   });
 
   it('over the limit still fails with the label', () => {
@@ -251,12 +256,14 @@ describe('budgetGate', () => {
     expect(gate({ budget: { ...base, tolerancePercent: 2 }, base })).toEqual([]);
   });
 
-  it('raising only a precache metric needs neither label nor reason', () => {
-    const errors = gate({
-      budget: { ...base, precacheFiles: 500, precacheBytes: 900_000 },
-      base,
-    });
-    expect(errors).toEqual([]);
+  it('raising only the precache file count needs neither label nor reason', () => {
+    expect(gate({ budget: { ...base, precacheFiles: 500 }, base })).toEqual([]);
+  });
+
+  it('raising the precache size needs the label and a new reason', () => {
+    const errors = gate({ budget: { ...base, precacheBytes: 900_000 }, base });
+    expect(errors.some((e) => e.includes('no label'))).toBe(true);
+    expect(errors.every((e) => e.includes('precacheBytes'))).toBe(true);
   });
 
   it('a budget with a non-finite blocking field is an error, not a pass', () => {

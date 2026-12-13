@@ -1,3 +1,4 @@
+import { loadAiSchemas } from '@/core/ai/scope';
 import { getPlatform } from '@/core/platform';
 import { writableModules } from '../prompt';
 import { activeTraining } from '../training/store';
@@ -48,6 +49,7 @@ export function createLocalStage(opts: LocalStageOptions = {}): LocalStage {
     },
     async propose(text, ctx) {
       const entry = findModelByFile(getLocalPrefs().file);
+      await loadAiSchemas(ctx.manifests);
       const writable = writableModules(ctx.manifests);
       if (!entry || writable.length === 0) return undefined;
       const picked = pickTraining(await readTraining(), text, writable, { exclude: opts.exclude });

@@ -82,7 +82,7 @@ function ArticleCard({
       {picture ? (
         <div className={styles.picture}>
           {/* The article's own picture: it shows what the story is about; the title beside it says it in words. */}
-          <img src={picture} alt="" />
+          <img src={picture} alt="" loading="lazy" decoding="async" />
           {media ? (
             <span className={styles.mediaMark} aria-hidden="true">
               <Icon name={media === 'audio' ? 'mic' : 'play'} size={20} />
@@ -206,7 +206,11 @@ export function FeedView({
         </Button>
         <div className={styles.stageMain}>
           <div className={styles.plate} data-picture={picture ? '' : undefined} aria-hidden="true">
-            {picture ? <img src={picture} alt="" /> : initialsOf(feed.title)}
+            {picture ? (
+              <img src={picture} alt="" loading="lazy" decoding="async" />
+            ) : (
+              initialsOf(feed.title)
+            )}
           </div>
           <div className={styles.stageText}>
             <h2 id="feeds-open-title" className={styles.title} tabIndex={-1} ref={heading}>
@@ -265,7 +269,7 @@ export function FeedView({
         ) : (
           <ol className={styles.cards} aria-label={h.label} data-tidy={tidy ? '' : undefined}>
             {fetched.items.map((item, i) => (
-              <li key={item.guid} className={i === 0 ? styles.leadItem : undefined}>
+              <li key={item.guid} className={i === 0 ? styles.leadItem : styles.item}>
                 <ArticleCard
                   item={item}
                   lead={i === 0}

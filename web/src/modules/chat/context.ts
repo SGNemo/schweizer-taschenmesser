@@ -11,7 +11,7 @@
  */
 import { ask } from '@/core/ai/assistant';
 import { LOCAL_CONTEXT_TOKENS } from '@/core/ai/local/state';
-import { aiModules } from '@/core/ai/scope';
+import { aiModules, loadAiSchemas } from '@/core/ai/scope';
 import type { AiResult } from '@/core/ai/query/types';
 import {
   CHAT_CONTEXT_NEVER,
@@ -90,6 +90,7 @@ export async function buildContext(
   allowed: readonly string[],
   deps: ContextDeps,
 ): Promise<string | undefined> {
+  await loadAiSchemas(deps.manifests);
   const manifests = aiModules(deps.manifests).filter(
     (m) => allowed.includes(m.id) && !CHAT_CONTEXT_NEVER.includes(m.id),
   );

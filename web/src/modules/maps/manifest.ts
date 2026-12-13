@@ -1,7 +1,6 @@
 import { t } from '@/strings';
 import { noOnboarding } from '@/core/importer/types';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
 import { nameSchema, placeSchema, regionSchema, routeSchema, tileSchema } from './schema';
 import { settings } from './settings';
@@ -40,11 +39,11 @@ const manifest: ModuleManifest = {
   ],
   dataSchema: {
     collections: {
-      place: { schema: placeSchema, indexes: ['createdAt'] },
-      route: { schema: routeSchema, indexes: ['createdAt'] },
+      place: { schema: placeSchema, indexes: [] },
+      route: { schema: routeSchema, indexes: [] },
       // The own map (docs/features/map-own.md): caches on this device only, never synced or backed up.
-      region: { schema: regionSchema, indexes: ['status'], local: true },
-      tile: { schema: tileSchema, indexes: ['regionId', 'z'], local: true },
+      region: { schema: regionSchema, indexes: [], local: true },
+      tile: { schema: tileSchema, indexes: ['regionId'], local: true },
       name: { schema: nameSchema, indexes: ['regionId', 'cell', '*tokens'], local: true },
     },
   },
@@ -60,7 +59,7 @@ const manifest: ModuleManifest = {
       component: () => import('./widgets/PlacesWidget'),
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: false,
   maturity: 'preview',

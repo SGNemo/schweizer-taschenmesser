@@ -1,5 +1,4 @@
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
 import { onboarding } from './onboarding';
 import { categorySchema, documentSchema } from './schema';
@@ -38,7 +37,7 @@ const manifest: ModuleManifest = {
     collections: {
       document: {
         schema: documentSchema,
-        indexes: ['category', 'expiresOn'],
+        indexes: [],
         // Since version 4 `category` is any id, so the import text no longer lists the built-in ones: the example
         // shows one. An unknown value is kept and shown under "Ohne Kategorie", never dropped.
         example: {
@@ -66,7 +65,7 @@ const manifest: ModuleManifest = {
       component: () => import('./widgets/ExpiringWidget'),
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: false,
   maturity: 'stable',

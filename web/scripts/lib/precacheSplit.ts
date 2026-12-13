@@ -8,8 +8,8 @@
  * What is reached that way stays precached, so the whole app keeps working offline. Everything else is
  * only reachable through an online root: it loads on first use and the runtime cache keeps it. A file that
  * a precached part also needs is always reached, so it can never go missing offline. The cloud model SDK
- * stays precached: `core/ai/providers/claude.ts` imports it outside its error mapping, so an offline
- * import would show another message than today.
+ * is an online root (it needs the network anyway): `core/ai/providers/claude.ts` maps a failed import to
+ * the same `network` error a failed request gives.
  */
 
 /** Source modules whose chunks load on first use (tested in precacheSplit.test.ts). */
@@ -21,6 +21,10 @@ export const ONLINE_ROOTS: readonly RegExp[] = [
   /node_modules[\\/]mathjs[\\/]/,
   // PDF.js for the mail PDF preview (desktop only, needs the network for the attachment anyway).
   /(^|[\\/])src[\\/]modules[\\/]mail[\\/]pdf[\\/]render\.ts$/,
+  // The cloud model SDK: a request needs the network anyway (claude.ts maps a failed import to `network`).
+  /node_modules[\\/]@anthropic-ai[\\/]sdk[\\/]/,
+  // The generated licence list: loaded when the section opens, shows its failed state offline.
+  /(^|[\\/])src[\\/]core[\\/]about[\\/]licenses\.json$/,
 ];
 
 export const isOnlineRoot = (moduleId: string | null | undefined): boolean =>

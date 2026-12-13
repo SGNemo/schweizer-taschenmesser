@@ -20,6 +20,7 @@ import { buildRegistry, isRunnable, type AutomationRegistry } from './registry';
 import { ruleSchema, type AutomationEvent } from './types';
 import { TEMPLATES, paramsOf } from './templates';
 import type { WriteSignal } from '@/core/db/writeHook';
+import { aiSchemaOf, loadAiSchemas } from '@/core/ai/scope';
 
 const TODAY = '2026-09-29';
 let registry: AutomationRegistry;
@@ -32,6 +33,7 @@ beforeEach(async () => {
 });
 afterAll(() => setNow());
 
+await loadAiSchemas(visibleManifests);
 describe('module contracts', () => {
   it('every module with an automation file agrees with its manifest', async () => {
     const withAutomation = visibleManifests.filter((m) => m.automation);
@@ -50,7 +52,7 @@ describe('module contracts', () => {
     for (const m of withAutomation) {
       const a = (await m.automation!()).default;
       expect(
-        validateAutomation(m.id, a, Object.keys(m.dataSchema.collections), m.aiSchema),
+        validateAutomation(m.id, a, Object.keys(m.dataSchema.collections), aiSchemaOf(m)),
         m.id,
       ).toEqual([]);
     }
@@ -85,7 +87,7 @@ describe('module contracts', () => {
   });
 
   it('validateAutomation finds mistakes', () => {
-    const ai = visibleManifests.find((m) => m.id === 'todos')!.aiSchema;
+    const ai = aiSchemaOf(visibleManifests.find((m) => m.id === 'todos'));
     expect(
       validateAutomation(
         'todos',

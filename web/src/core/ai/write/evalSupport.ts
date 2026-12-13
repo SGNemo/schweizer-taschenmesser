@@ -11,6 +11,7 @@ import { clearAll } from '../testing';
 import { fold } from '../text';
 import { prepareProposal } from './prepare';
 import type { WriteProposal } from './types';
+import { loadAiSchemas } from '../scope';
 
 export interface ExpectedOp {
   module: string;
@@ -29,6 +30,8 @@ export interface EvalCase {
 export type Outcome = 'exact' | 'partial' | 'wrong' | 'escalate' | 'negative-ok' | 'false-positive';
 
 export const evalCases = evalSet.cases as EvalCase[];
+// The manifests declare their assistant schemas as lazy chunks.
+await loadAiSchemas(visibleManifests);
 export const evalManifests = visibleManifests.filter((m) => m.id !== 'example');
 /** A Tuesday; the expected dates of the eval set are for this day. */
 export const EVAL_NOW = new Date(2026, 8, 29, 10, 0);

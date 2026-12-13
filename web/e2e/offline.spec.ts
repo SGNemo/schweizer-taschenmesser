@@ -111,3 +111,34 @@ test('vault offline before the strength dictionaries ever loaded: a calm note in
   await expect(page.getByTestId('strength')).toBeVisible({ timeout: 20_000 });
   await expect(note).toHaveCount(0);
 });
+
+test('PDF.js fonts and decoders fetched once online are served offline (mail PDF preview)', async ({
+  page,
+  context,
+}) => {
+  await install(page);
+  const fetchStatus = (path: string) =>
+    page.evaluate(async (p) => {
+      try {
+        return (await fetch(p)).status;
+      } catch {
+        return 0;
+      }
+    }, path);
+  const wasm = '/pdfjs/wasm/openjpeg.wasm';
+  expect(await fetchStatus(wasm)).toBe(200);
+  // The cache write runs after the answer (waitUntil): wait until it is there.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        async (p) => Boolean(await caches.match(p, { cacheName: 'nemo-lazy-v1' })),
+        wasm,
+      ),
+    )
+    .toBe(true);
+
+  await context.setOffline(true);
+  expect(await fetchStatus(wasm)).toBe(200);
+  // Never fetched: no cache entry, so offline it fails like any network request.
+  expect(await fetchStatus('/pdfjs/wasm/jbig2.wasm')).toBe(0);
+});

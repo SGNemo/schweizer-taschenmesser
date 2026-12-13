@@ -1,0 +1,96 @@
+/**
+ * Frozen texts (es, fr, pt-BR) of `web/src/strings.settingsV3.ts`, moved out of the bundle: kept for a re-activation, never
+ * imported or shipped (docs/i18n/FROZEN.md). Shape as at the freeze; not type-checked.
+ */
+export const tSettingsV3 = {
+  es: {
+    eyebrow: 'Ajustes',
+    modulesEyebrow: 'Ajustes · Módulos',
+    statusEyebrow: 'Estado',
+    statusLabel: 'Estados más importantes',
+    tiles: {
+      security: 'Seguridad',
+      sync: 'Sincronización',
+      backup: 'Copia de seguridad',
+      updates: 'Actualizaciones',
+      ai: 'IA',
+      storage: 'Almacenamiento',
+    },
+    backup: {
+      done: 'Copia hecha',
+      none: 'Sin copia',
+      failed: 'La última copia falló',
+      at: (when: string) => `Última copia: ${when}`,
+      tried: (when: string) => `Último intento: ${when}`,
+      noneContext: 'Aún no hay copia automática',
+    },
+    navGroups: {
+      you: 'Personal',
+      work: 'Trabajo',
+      data: 'Datos y protección',
+      connect: 'Conectar',
+      app: 'Aplicación',
+    },
+    differs: 'Distinto del valor predeterminado',
+  },
+  fr: {
+    eyebrow: 'Paramètres',
+    modulesEyebrow: 'Paramètres · Modules',
+    statusEyebrow: 'État',
+    statusLabel: 'États les plus importants',
+    tiles: {
+      security: 'Sécurité',
+      sync: 'Synchro',
+      backup: 'Sauvegarde',
+      updates: 'Mises à jour',
+      ai: 'IA',
+      storage: 'Stockage',
+    },
+    backup: {
+      done: 'Sauvegardé',
+      none: 'Aucune sauvegarde',
+      failed: 'Échec de la dernière sauvegarde',
+      at: (when: string) => `Dernière sauvegarde : ${when}`,
+      tried: (when: string) => `Dernière tentative : ${when}`,
+      noneContext: 'Pas encore de sauvegarde automatique',
+    },
+    navGroups: {
+      you: 'Personnel',
+      work: 'Travail',
+      data: 'Données et protection',
+      connect: 'Connecter',
+      app: 'Application',
+    },
+    differs: 'Différent de la valeur par défaut',
+  },
+  'pt-BR': {
+    eyebrow: 'Configurações',
+    modulesEyebrow: 'Configurações · Módulos',
+    statusEyebrow: 'Status',
+    statusLabel: 'Estados mais importantes',
+    tiles: {
+      security: 'Segurança',
+      sync: 'Sincronização',
+      backup: 'Backup',
+      updates: 'Atualizações',
+      ai: 'IA',
+      storage: 'Armazenamento',
+    },
+    backup: {
+      done: 'Backup feito',
+      none: 'Sem backup',
+      failed: 'Último backup falhou',
+      at: (when: string) => `Último backup: ${when}`,
+      tried: (when: string) => `Última tentativa: ${when}`,
+      noneContext: 'Ainda sem backup automático',
+    },
+    navGroups: {
+      you: 'Pessoal',
+      work: 'Trabalho',
+      data: 'Dados e proteção',
+      connect: 'Conectar',
+      app: 'Aplicativo',
+    },
+    differs: 'Diferente do padrão',
+  },
+};

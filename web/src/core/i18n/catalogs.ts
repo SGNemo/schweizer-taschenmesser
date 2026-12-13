@@ -1,3 +1,4 @@
+import { registerDateLocales } from '@/core/time/dateLocales';
 import { FALLBACK_LANG, SOURCE_LANG, getLang, setLangLoader, type Lang } from './lang';
 
 /**
@@ -36,7 +37,13 @@ function pseudoEnglish(): Loader | undefined {
 async function load(lang: Lang): Promise<void> {
   if (lang === 'de' || loaded.has(lang)) return;
   const loader = (lang === 'en' && pseudoEnglish()) || LOADERS[lang];
-  loaded.set(lang, await loader());
+  // English also brings its date-fns locales (month and weekday names), kept out of the start bundle.
+  const dates =
+    lang === 'en'
+      ? import('@/core/time/dateLocales.en').then((m) => registerDateLocales(m.enLocales))
+      : undefined;
+  const [catalog] = await Promise.all([loader(), dates]);
+  loaded.set(lang, catalog);
 }
 
 /** Loads a language and the English fallback. */

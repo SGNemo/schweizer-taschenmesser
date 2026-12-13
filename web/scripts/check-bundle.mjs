@@ -6,9 +6,9 @@
  * scripts/bundle-budget.json. Pure logic: scripts/lib/bundleReport.ts (gate: `budgetGate`).
  *
  * Locally a warning only (exit 0). On pull requests CI runs it with `--enforce` and then it blocks: the critical
- * path of the main entry (`criticalGzip`, `criticalRequests`) over its limit fails, and so does a raise of those
+ * path of the main entry (`criticalGzip`, `criticalRequests`) or the precache size (`precacheBytes`) over its limit fails, and so does a raise of those
  * limits over the base budget without the PR label `bundle-budget` and a new `reason`. Other CI events (push,
- * nightly, dispatch) only warn. Precache numbers stay warnings.
+ * nightly, dispatch) only warn. The precache file count stays a warning.
  * How to fix or accept: docs/HOW-TO.md.
  *
  *   npm run check:bundle                     build + report + budget (exit 0 even when over budget)
@@ -306,7 +306,9 @@ if (enforce) {
   }
   const errors = budgetGate({ budget, measured, base, accepted });
   if (leaked.length || lines.some((l) => l.over && !BLOCKING_METRICS.includes(l.metric))) {
-    console.warn('\nWARNING: precache over budget or lazy-online chunks in it (warning only).');
+    console.warn(
+      '\nWARNING: precache file count over budget or lazy-online chunks in it (warning only).',
+    );
   }
   if (errors.length) {
     const blockingOver = lines.some((l) => l.over && BLOCKING_METRICS.includes(l.metric));
@@ -320,15 +322,15 @@ if (enforce) {
     fail(errors, hints);
   }
   console.log(
-    `\nBundle budget: critical path within the limit${accepted ? ` (label \`${BUDGET_LABEL}\` set)` : ''}.`,
+    `\nBundle budget: critical path and precache size within the limit${accepted ? ` (label \`${BUDGET_LABEL}\` set)` : ''}.`,
   );
 } else if (lines.some((l) => l.over && BLOCKING_METRICS.includes(l.metric))) {
-  const message = `critical path over the limit: pull requests fail in CI. Make it smaller, or ${raiseHint}`;
+  const message = `critical path or precache size over the limit: pull requests fail in CI. Make it smaller, or ${raiseHint}`;
   console.warn(`\nWARNING: ${message}`);
   annotate('warning', message);
 } else if (lines.some((l) => l.over) || leaked.length) {
   const message =
-    'precache over budget (warning only, CI stays green). Intended? Run `npm run check:bundle -- --baseline --reason "<why>"` and commit and push scripts/bundle-budget.json (a raised critical path also needs the label).';
+    'precache file count over budget (warning only, CI stays green). Intended? Run `npm run check:bundle -- --baseline --reason "<why>"` and commit and push scripts/bundle-budget.json (a raised critical path or precache size also needs the label).';
   console.warn(`\nWARNING: ${message}`);
   annotate('warning', message);
 }

@@ -183,8 +183,15 @@ export function makeBudget(measured: Measured, tolerancePercent = 5): Budget {
 /** PR label that accepts a raise of the bundle budget (CI). Renaming it: here and in .github/workflows/ci.yml. */
 export const BUDGET_LABEL = 'bundle-budget';
 
-/** Metrics that fail CI (`--enforce`): the critical path only. Precache numbers stay warnings. */
-export const BLOCKING_METRICS: readonly (keyof Measured)[] = ['criticalGzip', 'criticalRequests'];
+/**
+ * Metrics that fail CI (`--enforce`): the critical path and the precache size (what an install downloads).
+ * The precache file count stays a warning.
+ */
+export const BLOCKING_METRICS: readonly (keyof Measured)[] = [
+  'criticalGzip',
+  'criticalRequests',
+  'precacheBytes',
+];
 
 /** Shortest accepted `reason` for a budget raise (trimmed). */
 export const MIN_REASON_LENGTH = 10;

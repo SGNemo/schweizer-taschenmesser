@@ -1,6 +1,5 @@
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
 import { t } from '@/strings';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
 import { onboarding } from './onboarding';
 import { itemSchema, listSchema } from './schema';
@@ -36,8 +35,8 @@ const manifest: ModuleManifest = {
   ],
   dataSchema: {
     collections: {
-      list: { schema: listSchema, indexes: ['kind'] },
-      item: { schema: itemSchema, indexes: ['listId', 'done'] },
+      list: { schema: listSchema, indexes: [] },
+      item: { schema: itemSchema, indexes: ['listId'] },
     },
   },
   migrations,
@@ -65,7 +64,7 @@ const manifest: ModuleManifest = {
       picture: { step: 2, spot: 'camp', vars: () => import('./picture') },
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: false,
   maturity: 'stable',

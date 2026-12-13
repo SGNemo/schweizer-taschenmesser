@@ -1,23 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { getPlatform } from '@/core/platform';
 import { TileGrid } from '@/ui';
-import { groupLinks, linkOf } from '../logic';
-import { itemRepo } from '../repo';
+import { linkOf } from '../logic';
+import { loadLinks } from './data';
 import styles from './LinksWidget.module.css';
 import { tBookmarks } from '@/strings.bookmarks';
 
 /** Lesezeichen as quick-launch tiles (one tap opens the address) and one context line: how many, in how many groups. */
 export default function LinksWidget() {
-  const data = useLiveQuery(async () => {
-    const items = (await itemRepo.active().toArray()).filter(
-      (i) => i.kind === 'link' && linkOf(i.url),
-    );
-    const groups = groupLinks(items);
-    return {
-      links: groups.flatMap(([, group]) => group),
-      groups: groups.filter(([g]) => g).length,
-    };
-  }, []);
+  const data = useLiveQuery(loadLinks, []);
   const links = data?.links;
   return (
     <>

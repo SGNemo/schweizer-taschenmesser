@@ -69,7 +69,7 @@ export function FilePreview({ id, fileName }: { id: string; fileName: string }) 
         </Button>
         {/* Always there, so a screen reader hears the text when it changes. */}
         <p role="status">{busy ? tVault.preview.loading : note}</p>
-        {url ? <img src={url} alt={tVault.preview.alt(fileName)} /> : null}
+        {url ? <img src={url} alt={tVault.preview.alt(fileName)} decoding="async" /> : null}
       </div>
     </NoReadAid>
   );
