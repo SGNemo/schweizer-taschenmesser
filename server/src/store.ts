@@ -23,8 +23,11 @@ export interface Vault {
   salt: string;
   /** Encrypted known plaintext, lets clients verify a passphrase without any user data. */
   check: string;
-  /** Key derivation of the passphrase. Absent = legacy PBKDF2 vault; 2 = Argon2id with `kdf`. */
-  v?: 2;
+  /**
+   * Key derivation of the passphrase. Absent = legacy PBKDF2 vault; 2 = Argon2id with `kdf`; 3 = the
+   * same, and pushes must carry `enc:v2:` values only (values bound to their HLC, see app.ts).
+   */
+  v?: 2 | 3;
   kdf?: { alg: 'argon2id'; m: number; t: number; p: number };
 }
 
@@ -240,6 +243,7 @@ export function openStore(path: string): Store {
     delMeta.run('vault.salt');
     delMeta.run('vault.check');
     delMeta.run('vault.kdf');
+    delMeta.run('vault.v');
     const epoch = newEpoch();
     setMeta.run('epoch', epoch);
     seq = 0;
@@ -388,7 +392,12 @@ export function openStore(path: string): Store {
       if (!salt || !check) return null;
       const kdf = meta('vault.kdf');
       return kdf
-        ? { salt, check, v: 2, kdf: JSON.parse(kdf) as NonNullable<Vault['kdf']> }
+        ? {
+            salt,
+            check,
+            v: meta('vault.v') === '3' ? 3 : 2,
+            kdf: JSON.parse(kdf) as NonNullable<Vault['kdf']>,
+          }
         : { salt, check };
     },
     setVault(v) {
@@ -397,6 +406,7 @@ export function openStore(path: string): Store {
         setMeta.run('vault.salt', v.salt);
         setMeta.run('vault.check', v.check);
         if (v.kdf) setMeta.run('vault.kdf', JSON.stringify(v.kdf));
+        if (v.v === 3) setMeta.run('vault.v', '3');
       })();
       return true;
     },

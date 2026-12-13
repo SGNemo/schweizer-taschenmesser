@@ -34,7 +34,7 @@ declare module 'fastify' {
 
 /** Protocol level of this server. 2 adds devices, `/v1/info`, `/v1/status` and Argon2id vaults. */
 export const PROTOCOL_VERSION = 2;
-export const FEATURES = ['devices', 'stats', 'vault-v2', 'device-restore'] as const;
+export const FEATURES = ['devices', 'stats', 'vault-v2', 'device-restore', 'enc-v2'] as const;
 
 /**
  * The served PWA's Content-Security-Policy: the desktop shell's (`web/src-tauri/tauri.conf.json`)
@@ -121,10 +121,13 @@ const HLC_PATTERN = '^\\d{13}-\\d{4}-[a-z0-9]{1,32}$';
  */
 export const MAX_HLC_DRIFT_MS = 60 * 60 * 1000;
 const hlcWall = (hlc: string): number => Number(hlc.slice(0, 13));
-/** Client-side ciphertext marker (`web/src/core/sync/crypto.ts`); the server never reads further. */
+/** Client-side ciphertext markers (`web/src/core/sync/crypto.ts`; v2 also binds the HLC); the server never reads further. */
 const ENC_PREFIX = 'enc:v1:';
+const ENC_V2_PREFIX = 'enc:v2:';
 const isEncrypted = (value: unknown): boolean =>
-  typeof value === 'string' && value.startsWith(ENC_PREFIX);
+  typeof value === 'string' && (value.startsWith(ENC_PREFIX) || value.startsWith(ENC_V2_PREFIX));
+const isEncryptedV2 = (value: unknown): boolean =>
+  typeof value === 'string' && value.startsWith(ENC_V2_PREFIX);
 
 const opSchema = {
   type: 'object',
@@ -236,7 +239,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
           properties: {
             salt: { type: 'string', minLength: 8, maxLength: 256 },
             check: { type: 'string', minLength: 8, maxLength: 1024 },
-            v: { const: 2 },
+            v: { enum: [2, 3] },
             kdf: {
               type: 'object',
               required: ['alg', 'm', 't', 'p'],
@@ -254,8 +257,10 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     },
     async (req, reply) => {
       const body = req.body as Vault;
-      // A v2 vault needs its KDF parameters and the other way round.
-      if ((body.v === 2) !== Boolean(body.kdf)) return reply.code(400).send({ error: 'bad-vault' });
+      // A v2/v3 vault needs its KDF parameters and the other way round.
+      if ((body.v !== undefined) !== Boolean(body.kdf)) {
+        return reply.code(400).send({ error: 'bad-vault' });
+      }
       // Encryption starts on an empty server only. The client asks first, but a push can land
       // between its question and this request; plain data beside a vault must not come to exist.
       if (!store.vault() && store.pull(0, 1).ops.length > 0) {
@@ -286,8 +291,15 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
       }
       // With a vault the server holds ciphertext only: a device without the key (or an old client)
       // must not add plain values. Whole batch, like the LAN hub (`missing-enc`).
-      if (store.vault() && !ops.every((op) => isEncrypted(op.value))) {
+      const vault = store.vault();
+      if (vault && !ops.every((op) => isEncrypted(op.value))) {
         return reply.code(400).send({ error: 'missing-enc' });
+      }
+      // A v3 vault holds values bound to their stamps only: an `enc:v1:` value (an app before
+      // enc:v2) is refused as a whole. 409, not 400: older clients treat it as a retryable server
+      // error and keep their data queued instead of setting records aside.
+      if (vault?.v === 3 && !ops.every((op) => isEncryptedV2(op.value))) {
+        return reply.code(409).send({ error: 'enc-v2-required' });
       }
       const latest = clock() + MAX_HLC_DRIFT_MS;
       if (ops.some((op) => hlcWall(op.hlc) > latest)) {
