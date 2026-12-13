@@ -44,6 +44,11 @@ describe('large numbers and rounding', () => {
     expect(await ev('round(1,2345; 2)')).toBe('1.23');
     expect(await ev('floor(-1,5)')).toBe('-2');
   });
+  it('";" separates arguments, also without spaces', async () => {
+    expect(await ev('max(1;2)')).toBe('2');
+    expect(await ev('min(3;1,5;2)')).toBe('1.5');
+    expect(await ev('round(1,2345;2)')).toBe('1.23');
+  });
 });
 
 describe('operator precedence', () => {
