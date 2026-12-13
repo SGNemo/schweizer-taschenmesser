@@ -32,7 +32,14 @@ import {
   type ServerStatus,
   type SyncAdapter,
 } from './types';
-import { deriveVaultKey, newVaultParams, toVaultInfo, vaultParams } from './vaultKey';
+import {
+  ENC_V2_FEATURE,
+  deriveVaultKey,
+  newVaultParams,
+  toVaultInfo,
+  vaultFormat,
+  vaultParams,
+} from './vaultKey';
 
 /** Connection settings of this device. Local only – lives in `_secrets`, is never synced or exported. */
 export type SyncConfig = ServerSyncConfig | LanHubSyncConfig | LanClientSyncConfig;
@@ -53,6 +60,12 @@ export interface ServerSyncConfig {
   /** Set when the server knows this device (protocol 2): `token` is then its own, revocable token. */
   deviceId?: string;
   deviceName?: string;
+  /**
+   * 2 once the server turned out to hold `enc:v2:` ops only (vault `v: 3`, `crypto.ts`): from then on
+   * this connection writes v2 and refuses every v1 op, even if the server later claims otherwise.
+   * Only a new `connect` sets it back. Absent = format 1.
+   */
+  encFormat?: 2;
 }
 
 /**
@@ -64,6 +77,8 @@ export interface LanHubSyncConfig {
   kind: 'lanHub';
   key: CryptoKey;
   keyVersion: number;
+  /** As `ServerSyncConfig.encFormat`, for this key version (a new data key starts without it). */
+  encFormat?: 2;
 }
 
 /**
@@ -77,6 +92,8 @@ export interface LanClientSyncConfig {
   keyVersion: number;
   /** The pinned hub (hex public key): every request names it, so no round reaches another PC. */
   hub: string;
+  /** As `ServerSyncConfig.encFormat`, for this key version (a new data key starts without it). */
+  encFormat?: 2;
 }
 
 /** The server API the service needs beyond the SyncAdapter contract. */
@@ -323,18 +340,22 @@ function statusLabel(config: SyncConfig): {
 async function adapterFor(
   config: SyncConfig,
   deps: SyncServiceDeps,
-): Promise<{ adapter: SyncAdapter; key: CryptoKey | undefined }> {
+): Promise<{ adapter: SyncAdapter; key: CryptoKey | undefined; config: SyncConfig }> {
   if (config.kind === 'selfHosted') {
     // The key store had no token (another PC, a reset Windows profile): say so instead of sending none.
     if (!config.token) throw new SyncError('token-missing');
-    return { adapter: deps.remote(config.url, config.token), key: config.key };
+    return { adapter: deps.remote(config.url, config.token), key: config.key, config };
   }
   if (config.kind === 'lanClient') {
     const client = deps.lanClient?.();
     if (!client?.supported) throw new SyncError('unsupported');
     const hub = config.hub;
     const transport = { request: (body: string) => client.request(body, hub) };
-    return { adapter: new LanClientAdapter(transport, config.keyVersion), key: config.key };
+    return {
+      adapter: new LanClientAdapter(transport, config.keyVersion),
+      key: config.key,
+      config,
+    };
   }
   const hub = deps.lanHub?.();
   if (!hub?.supported) throw new SyncError('unsupported');
@@ -348,7 +369,30 @@ async function adapterFor(
   if (started.dataKey.version !== config.keyVersion) {
     current = await adoptLanHubKey(deps, started.dataKey);
   }
-  return { adapter: new LanHubAdapter(hub, current.keyVersion), key: current.key };
+  return { adapter: new LanHubAdapter(hub, current.keyVersion), key: current.key, config: current };
+}
+
+/** The same connection: a record `connect`, a key renewal or `disconnect` replaced meanwhile is not. */
+function sameConnection(a: SyncConfig, b: SyncConfig): boolean {
+  // Keys are compared by presence only: every read of the record clones its CryptoKey.
+  if (a.kind === 'selfHosted' && b.kind === 'selfHosted')
+    return a.url === b.url && a.deviceId === b.deviceId && !a.key === !b.key;
+  if (a.kind === 'lanHub' && b.kind === 'lanHub') return a.keyVersion === b.keyVersion;
+  if (a.kind === 'lanClient' && b.kind === 'lanClient')
+    return a.keyVersion === b.keyVersion && a.hub === b.hub;
+  return false;
+}
+
+/**
+ * Notes on the stored record that the connection is of op format 2 (`encFormat`). Writes the record
+ * as stored (its token field untouched, see S5) and only while it is still the round's connection.
+ */
+function markFormat2(database: TaschenmesserDB, used: SyncConfig): Promise<void> {
+  return withTokenLock(async () => {
+    const stored = await readRecord(database);
+    if (!stored || !sameConnection(stored, used) || stored.encFormat === 2) return;
+    await database.table('_secrets').put({ key: CONFIG_KEY, value: { ...stored, encFormat: 2 } });
+  });
 }
 
 /** Imports the hub's data key as a non-extractable AES-GCM key. */
@@ -413,8 +457,14 @@ export function syncNow(deps: SyncServiceDeps = defaultDeps()): Promise<void> {
     }
     status.set({ phase: 'syncing', ...statusLabel(config) });
     try {
-      const { adapter, key } = await adapterFor(config, deps);
-      const result = await runSync({ storage: deps.storage, adapter, key });
+      const used = await adapterFor(config, deps);
+      const result = await runSync({
+        storage: deps.storage,
+        adapter: used.adapter,
+        key: used.key,
+        format: used.config.encFormat ?? 1,
+        onFormat2: () => markFormat2(deps.database, used.config),
+      });
       // Older devices keep writing the retired tables: copy what the pull brought into the new ones.
       if (result.applied > 0) await runAppMigrations(deps.database);
       // …and they keep writing links into the ToDo's own field: those become link rows here – after the
@@ -695,11 +745,14 @@ export async function connect(
   const remote = deps.remote(url, sharedToken);
 
   let key: CryptoKey | undefined;
+  let format: 1 | 2 = 1;
   let token = sharedToken;
   let deviceId: string | undefined;
   let deviceName: string | undefined;
   try {
     await remote.health();
+    // Protocol 2 (devices, `enc-v2`); an older server has no `/v1/info`.
+    const server = await remote.info?.();
     let info = await remote.getVault();
     for (let attempt = 0; attempt < 2; attempt++) {
       if (info.vault) {
@@ -708,6 +761,7 @@ export async function connect(
         if (!kdf) return failure('vault-outdated');
         key = await deriveVaultKey(params.passphrase, kdf);
         if (!(await verifyVaultCheck(key, info.vault.check))) return failure('wrong-passphrase');
+        format = vaultFormat(info.vault);
         break;
       }
       if (!params.encrypt) break;
@@ -716,15 +770,17 @@ export async function connect(
       if ((await remote.pull(0, 1)).ops.length > 0) return failure('server-has-plain-data');
       const kdf = newVaultParams(deps.kdf);
       key = await deriveVaultKey(params.passphrase, kdf);
-      if (await remote.putVault(toVaultInfo(kdf, await makeVaultCheck(key)))) break;
+      // A new vault is format 2 (values bound to their stamps) where the server knows it.
+      format = server?.features.includes(ENC_V2_FEATURE) ? 2 : 1;
+      if (await remote.putVault(toVaultInfo(kdf, await makeVaultCheck(key), format))) break;
       // Another device created the vault a moment earlier: join that one instead.
       info = await remote.getVault();
       key = undefined;
+      format = 1;
     }
 
     // Protocol 2: the device gets its own token, so it can be locked out without changing the shared
     // one. The shared token is not kept. Older servers keep working with the shared token.
-    const server = await remote.info?.();
     if (server?.features.includes('devices') && server.role === 'admin' && remote.registerDevice) {
       const id = (await getDeviceContext(deps.database)).deviceId;
       const name = (params.deviceName ?? '').trim().slice(0, 64) || t.sync.defaultDeviceName;
@@ -754,6 +810,7 @@ export async function connect(
     token,
     key,
     ...(deviceId ? { deviceId, deviceName } : {}),
+    ...(key && format === 2 ? { encFormat: 2 as const } : {}),
   });
   // Treat the server as new: cursor 0 and a full upload on the first cycle.
   await deps.storage.setEpoch(undefined);

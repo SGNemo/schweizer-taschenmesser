@@ -216,7 +216,8 @@ describe('vault v2 (Argon2id)', () => {
       ok: true,
       encrypted: true,
     });
-    expect(server.vault).toMatchObject({ v: 2, kdf: { alg: 'argon2id', m: 8, t: 1, p: 1 } });
+    // `v: 3`: the server knows `enc-v2`, so the new vault holds stamp-bound values only.
+    expect(server.vault).toMatchObject({ v: 3, kdf: { alg: 'argon2id', m: 8, t: 1, p: 1 } });
     expect(server.vault!.check.startsWith('enc:v1:')).toBe(true);
 
     await a.repo.create({ title: 'geheim', done: false });

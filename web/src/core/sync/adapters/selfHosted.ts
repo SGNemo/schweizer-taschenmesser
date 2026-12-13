@@ -4,6 +4,7 @@ import { getPlatform } from '@/core/platform';
 import { isBlocked } from '@/core/platform/blocked';
 import { COLLECTION_RE, MAX_FIELD_LENGTH, MAX_ID_LENGTH } from '../limits';
 import {
+  EncFormatRequired,
   SyncError,
   type DeviceInfo,
   type FieldOp,
@@ -16,8 +17,11 @@ import {
 export interface VaultInfo {
   salt: string;
   check: string;
-  /** 2 = Argon2id with `kdf`. Vaults without it are the legacy PBKDF2 kind and are not supported. */
-  v?: 2;
+  /**
+   * 2 = Argon2id with `kdf`; 3 = the same, and the server holds `enc:v2:` ops only (`crypto.ts`).
+   * Vaults without it are the legacy PBKDF2 kind and are not supported.
+   */
+  v?: 2 | 3;
   kdf?: { alg: 'argon2id'; m: number; t: number; p: number };
 }
 
@@ -51,7 +55,7 @@ const epochOnlySchema = z.object({ epoch: epochSchema });
 const vaultInfoSchema = z.object({
   salt: z.string().min(1).max(256),
   check: z.string().min(1).max(1024),
-  v: z.literal(2).optional(),
+  v: z.union([z.literal(2), z.literal(3)]).optional(),
   kdf: z
     .object({
       alg: z.literal('argon2id'),
@@ -187,9 +191,15 @@ export class SelfHostedAdapter implements SyncAdapter {
     const res = await this.request(
       '/v1/push',
       { method: 'POST', body: JSON.stringify({ ops }) },
-      [],
+      [409],
       true,
     );
+    if (res.status === 409) {
+      const body = (await res.json().catch(() => undefined)) as { error?: string } | undefined;
+      // A vault-v3 server refuses `enc:v1:` values (409, so older clients keep their data queued).
+      if (body?.error === 'enc-v2-required') throw new EncFormatRequired();
+      throw new SyncError('server', 'HTTP 409');
+    }
     return { epoch: (await parseBody(res, epochOnlySchema)).epoch };
   }
 

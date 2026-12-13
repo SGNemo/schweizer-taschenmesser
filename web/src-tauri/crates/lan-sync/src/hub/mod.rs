@@ -28,7 +28,7 @@ pub use validate::HubError;
 pub const MAX_OPS_PER_PUSH: usize = 5000;
 pub const MAX_PULL_LIMIT: usize = 5000;
 pub const DEFAULT_PULL_LIMIT: usize = 1000;
-/// Largest JSON-encoded value (the quoted `enc:v1:` string). LAN-only and far below the server's
+/// Largest JSON-encoded value (the quoted `enc:v1:`/`enc:v2:` string, both prefixes 7 bytes). LAN-only and far below the server's
 /// 1 MB: a pull answer with a single op of this size, plus the worst-case metadata (every id/field
 /// character escaped as `\u00XX`), still fits one frame, so a stored value can always be delivered
 /// (`one_max_value_is_always_deliverable`). Bigger values need fragmentation (not built).

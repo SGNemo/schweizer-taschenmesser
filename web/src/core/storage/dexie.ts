@@ -296,17 +296,25 @@ export class DexieStorageAdapter implements StorageAdapter {
       // told, so it restarts once – or a fresh one (cursor 0: nothing to restart, no loop).
       const known = new Set(stored);
       const grew = !stored || current.some((name) => !known.has(name));
-      const cursor = await this.getCursor();
-      const restart = grew && cursor > 0;
-      if (restart) {
-        const before = ((await this.meta().get(REPLAY_KEY))?.value as number | undefined) ?? 0;
-        await this.meta().put({ key: REPLAY_KEY, value: Math.max(before, cursor) });
-        await this.meta().put({ key: CURSOR_KEY, value: 0 });
-      }
+      const restart = grew && (await this.getCursor()) > 0;
+      if (restart) await this.restartCursor();
       // Always the exact current set: a table that leaves and returns later counts as new again.
       await this.meta().put({ key: TABLES_KEY, value: current });
       return restart;
     });
+  }
+
+  async restartPull(): Promise<void> {
+    await rwTransaction(this.database, [this.meta()], () => this.restartCursor());
+  }
+
+  /** Cursor → 0, the old one kept as replay mark. Call inside a transaction over `_meta`. */
+  private async restartCursor(): Promise<void> {
+    const cursor = await this.getCursor();
+    if (cursor === 0) return;
+    const before = ((await this.meta().get(REPLAY_KEY))?.value as number | undefined) ?? 0;
+    await this.meta().put({ key: REPLAY_KEY, value: Math.max(before, cursor) });
+    await this.meta().put({ key: CURSOR_KEY, value: 0 });
   }
 
   async getReplayUntil(): Promise<number> {

@@ -81,6 +81,12 @@ export interface StorageAdapter {
    */
   restartForNewTables?(): Promise<boolean>;
   /**
+   * Starts the pull at 0 again, the old cursor becoming the replay mark (see `getReplayUntil`). Used
+   * when the op format of the remote turned out to be 2: ops pulled under format 1 are read again.
+   * Optional: without it the engine sets the cursor to 0 (no replay mark).
+   */
+  restartPull?(): Promise<void>;
+  /**
    * The cursor the last restart replaced: a page that starts below it was pulled before and is a replay
    * (`applyRemote` `replay`). 0 when there was none; cleared when the remote data set changes.
    */

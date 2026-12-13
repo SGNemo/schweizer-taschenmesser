@@ -1,14 +1,22 @@
 import { isHlcTooFarAhead } from '@/core/db/hlc';
 import type { OutboxEntry, StorageAdapter } from '@/core/storage/types';
-import { decryptOps, encryptOps, isEncrypted } from './crypto';
+import { decryptOps, encryptOps, isEncrypted, type EncFormat } from './crypto';
 import { opWithinLimits } from './limits';
-import { SyncError, type FieldOp, type SyncAdapter } from './types';
+import { EncFormatRequired, SyncError, type FieldOp, type SyncAdapter } from './types';
 
 export interface EngineDeps {
   storage: StorageAdapter;
   adapter: SyncAdapter;
   /** Present when end-to-end encryption is on. */
   key?: CryptoKey;
+  /**
+   * Op format of the remote (`crypto.ts`): 1 (default) writes `enc:v1:` and reads both, 2 only v2.
+   * A run that learns the remote is format 2 – a decrypted v2 op in a pull, or a push refused with
+   * `enc-v2-required` – switches for the rest of the run, calls `onFormat2` (the service stores it,
+   * never to go back on this connection) and pulls again from 0.
+   */
+  format?: EncFormat;
+  onFormat2?: () => Promise<void>;
   /** Ops per pull request. */
   pullLimit?: number;
   /** Records per push request. */
@@ -33,10 +41,27 @@ export interface SyncResult {
   fullUpload: boolean;
   /** The pull started again at 0 because this app version syncs a table the last pull did not know. */
   restarted?: boolean;
+  /** This run found the remote to be of op format 2 and switched to it. */
+  format2?: boolean;
 }
 
 /** Raised internally when the remote epoch changed between pull and push. */
 class EpochChanged extends Error {}
+
+/** Raised internally after switching to format 2 in a push: the run starts over. */
+class FormatChanged extends Error {}
+
+/** The engine deps of one run, with the format that may change during it. */
+type RunDeps = EngineDeps & { format: EncFormat };
+
+async function switchToFormat2(deps: RunDeps, result: SyncResult): Promise<void> {
+  deps.format = 2;
+  result.format2 = true;
+  await deps.onFormat2?.();
+  // Pulled under format 1, v1 ops were applied that format 2 refuses: read everything again.
+  if (deps.storage.restartPull) await deps.storage.restartPull();
+  else await deps.storage.setCursor(0);
+}
 
 const MAX_ROUNDS = 1000;
 /**
@@ -103,13 +128,14 @@ export async function runSync(deps: EngineDeps): Promise<SyncResult> {
     fullUpload: false,
   };
   if (await deps.storage.restartForNewTables?.()) result.restarted = true;
+  const run: RunDeps = { ...deps, format: deps.format ?? 1 };
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      await pullAll(deps, result);
-      await pushAll(deps, result);
+      await pullAll(run, result);
+      await pushAll(run, result);
       return result;
     } catch (e) {
-      if (!(e instanceof EpochChanged)) throw e;
+      if (!(e instanceof EpochChanged) && !(e instanceof FormatChanged)) throw e;
     }
   }
   throw new SyncError('server', 'remote data set keeps changing');
@@ -122,7 +148,7 @@ async function adoptEpoch(deps: EngineDeps, epoch: string, result: SyncResult): 
   result.fullUpload = true;
 }
 
-async function pullAll(deps: EngineDeps, result: SyncResult): Promise<void> {
+async function pullAll(deps: RunDeps, result: SyncResult): Promise<void> {
   const { storage, adapter, key } = deps;
   const limit = deps.pullLimit ?? 1000;
   // Until the last page is applied, the field ops of one record may be split across pages.
@@ -150,12 +176,19 @@ async function pullAll(deps: EngineDeps, result: SyncResult): Promise<void> {
     let ops = page.ops.filter((op) => !isHlcTooFarAhead(op.hlc));
     result.rejected += page.ops.length - ops.length;
     if (key) {
-      const decrypted = await decryptOps(key, ops);
+      const decrypted = await decryptOps(key, ops, deps.format);
+      // A v2 op that decrypts was written by a key holder on a format-2 remote: switch and read the
+      // remote again from 0 under format 2. Nothing of this page is applied.
+      if (deps.format === 1 && decrypted.sawV2) {
+        await switchToFormat2(deps, result);
+        continue;
+      }
       result.rejected += decrypted.rejected;
-      // Ciphertext in the page and none of it decryptable: wrong key (or a server that is not
-      // ours). Plain ops (left by a keyless device before the server refused them) are never
-      // applied, but they do not stop the pull either: the cursor moves past them.
-      if (decrypted.ops.length === 0 && ops.some((op) => isEncrypted(op.value))) {
+      // Ciphertext of an accepted format in the page and none of it decryptable: wrong key (or a
+      // server that is not ours). Plain ops (left by a keyless device before the server refused
+      // them) and, in format 2, v1 ops are never applied, but they do not stop the pull either: the
+      // cursor moves past them.
+      if (decrypted.ops.length === 0 && decrypted.sawCipher) {
         throw new SyncError('decrypt');
       }
       ops = decrypted.ops;
@@ -235,7 +268,7 @@ const recordKey = (r: { collection: string; id: string }) => `${r.collection}\u0
  *    deleted record whose own tombstone breaks the limits (an id over 128, which neither
  *    `createRepo` nor a backup writes) keeps its outbox row, so trash and tombstone compaction wait.
  */
-async function pushAll(deps: EngineDeps, result: SyncResult): Promise<void> {
+async function pushAll(deps: RunDeps, result: SyncResult): Promise<void> {
   const { storage, adapter, key } = deps;
   const records = deps.pushRecords ?? 250;
   const run = { accepted: false };
@@ -248,7 +281,7 @@ async function pushAll(deps: EngineDeps, result: SyncResult): Promise<void> {
         .map(recordKey),
     );
     // Encrypted first: the limits and the request size apply to what is sent.
-    const ops = key ? await encryptOps(key, batch.ops) : batch.ops;
+    const ops = key ? await encryptOps(key, batch.ops, deps.format) : batch.ops;
     /** The tombstone op (as sent) of each deleted record that fits the limits. */
     const tombstones = new Map(
       ops
@@ -350,7 +383,7 @@ export function chunkRecords(records: PendingRecord[]): FieldOp[][] {
 
 /** Sends the records' ops; on `refused` halves the records until each refused one stands alone. */
 async function pushRecords(
-  deps: EngineDeps,
+  deps: RunDeps,
   result: SyncResult,
   records: PendingRecord[],
   refusals: Refusal[],
@@ -367,6 +400,11 @@ async function pushRecords(
       }
     }
   } catch (e) {
+    // The remote is format 2 and refused v1 ciphertext: nothing was stored, switch and start over.
+    if (e instanceof EncFormatRequired && deps.format === 1) {
+      await switchToFormat2(deps, result);
+      throw new FormatChanged();
+    }
     if (!(e instanceof SyncError) || e.code !== 'refused') throw e;
     if (records.length === 1) {
       refusals.push({

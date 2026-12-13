@@ -8,9 +8,15 @@
 use super::{MAX_HLC_DRIFT_MS, MAX_OPS_PER_PUSH, MAX_VALUE_BYTES};
 use crate::FieldOp;
 
-/// The value prefix of end-to-end encrypted values (`web/src/core/sync/crypto.ts`). Every value
-/// the hub stores must carry it, tombstones (`deletedAt`) included: the client encrypts all ops.
+/// The value prefixes of end-to-end encrypted values (`web/src/core/sync/crypto.ts`): `enc:v1:`, and
+/// `enc:v2:`, whose AAD also binds the op's HLC. Every value the hub stores must carry one,
+/// tombstones (`deletedAt`) included: the client encrypts all ops. The hub never looks further in.
 pub const ENC_PREFIX: &str = "enc:v1:";
+pub const ENC_V2_PREFIX: &str = "enc:v2:";
+
+fn is_encrypted(s: &str) -> bool {
+    s.starts_with(ENC_PREFIX) || s.starts_with(ENC_V2_PREFIX)
+}
 
 /// Why a request was refused. The names are the wire codes (kebab-case) and the abstract error
 /// names of `contract/sync-paging-cases.json`. Carries no data.
@@ -25,7 +31,7 @@ pub enum HubError {
     BadOp,
     BadHlc,
     HlcDrift,
-    /// The value is not an `enc:v1:` string.
+    /// The value is not an `enc:v1:` or `enc:v2:` string.
     MissingEnc,
     ValueTooLarge,
     LimitTooLarge,
@@ -85,7 +91,7 @@ fn within(s: &str, max: usize) -> bool {
     !s.is_empty() && s.encode_utf16().take(max + 1).count() <= max
 }
 
-/// Checks a whole batch against the rules of the server plus the LAN-only `enc:v1:` rule.
+/// Checks a whole batch against the rules of the server plus the LAN-only "encrypted values only" rule.
 /// `now_ms` is the hub's clock (unix ms).
 pub fn validate_push(ops: &[FieldOp], now_ms: u64) -> Result<(), HubError> {
     if ops.len() > MAX_OPS_PER_PUSH {
@@ -97,7 +103,7 @@ pub fn validate_push(ops: &[FieldOp], now_ms: u64) -> Result<(), HubError> {
             return Err(HubError::BadOp);
         }
         let wall = parse_hlc_wall(&op.hlc).ok_or(HubError::BadHlc)?;
-        let Some(text) = op.value.as_str().filter(|s| s.starts_with(ENC_PREFIX)) else {
+        let Some(text) = op.value.as_str().filter(|s| is_encrypted(s)) else {
             return Err(HubError::MissingEnc);
         };
         // exact length of the JSON the hub will send back

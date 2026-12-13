@@ -184,7 +184,8 @@ fn bad_ops() -> Vec<(HubError, FieldOp)> {
         json!("plain"),
         json!("ENC:v1:x"),
         json!(" enc:v1:x"),
-        json!("enc:v2:x"),
+        json!("enc:v3:x"),
+        json!("ENC:v2:x"),
         json!(true),
     ] {
         out.push((
@@ -315,6 +316,7 @@ fn tombstones_are_encrypted_like_every_other_value() {
         Err(HubError::MissingEnc)
     );
     assert!(push(&h, 1, vec![del(json!("enc:v1:iv:data"))]).is_ok());
+    assert!(push(&h, 1, vec![del(json!("enc:v2:iv:data"))]).is_ok());
 }
 
 // ---------- handler, JSON, contract ----------
