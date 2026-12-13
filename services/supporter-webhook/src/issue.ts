@@ -2,12 +2,13 @@ import { encodeCode, fromHex, sanitizeName } from '../../../packages/supporter-c
 import { hmacHex, normaliseEmail, safeEqual } from './hash.ts';
 import type { KofiPayload } from './kofi.ts';
 import { log } from './log.ts';
+import { sendOwnerNotice } from './mail.ts';
 import { tierOf } from './tier.ts';
 import { RECORD_TTL_SECONDS, type Deps, type Env, type TxRecord } from './types.ts';
 
 export type IssueResult =
   | { ok: true; duplicate: boolean; txKey: string }
-  | { ok: false; reason: 'amount' | 'misconfigured' };
+  | { ok: false; reason: 'amount' | 'amount-notify' | 'misconfigured' };
 
 export function parseRecord(raw: string | null): TxRecord | null {
   if (!raw) return null;
@@ -21,6 +22,38 @@ export function parseRecord(raw: string | null): TxRecord | null {
   } catch {
     return null;
   }
+}
+
+/** Keeps a made-up amount or currency from smuggling text into the notice. */
+const plain = (value: string, max: number) => value.replace(/[^\w.,' -]/g, '?').slice(0, max);
+
+/**
+ * Tells the maintainer that a donation could not be turned into a code. Carries only the short
+ * transaction prefix and the amount as received – never the donor's address or name.
+ */
+async function notifyBadAmount(
+  env: Env,
+  deps: Deps,
+  txKey: string,
+  amount: string,
+  currency: string,
+): Promise<boolean> {
+  const prefix = txKey.slice(0, 12);
+  const { result, status } = await sendOwnerNotice(
+    env,
+    deps,
+    'Nemo supporter donation without a code (amount not understood)',
+    [
+      'A Ko-fi donation arrived, but its amount could not be read, so no supporter code was sent.',
+      '',
+      `Transaction hash prefix: ${prefix}`,
+      `Amount as received: "${plain(amount, 24)}" ${plain(currency, 8)}`,
+      '',
+      'The donor address is in your Ko-fi dashboard. If the donation is real: send a code by hand, or extend the amount parser (services/supporter-webhook/src/tier.ts).',
+    ],
+  );
+  log('owner-notice', { result: result === 'ok' ? 'sent' : 'failed', status, reason: 'amount' });
+  return result === 'ok';
 }
 
 /**
@@ -52,7 +85,12 @@ export async function issueForDonation(env: Env, deps: Deps, p: KofiPayload): Pr
   }
 
   const tier = tierOf(p.amount, p.currency);
-  if (!tier) return { ok: false, reason: 'amount' };
+  if (!tier) {
+    // No code is issued, so the maintainer has to hear about it (a donor is waiting for a mail).
+    // If even the notice fails, answer 500: Ko-fi retries and nothing was stored meanwhile.
+    const notified = await notifyBadAmount(env, deps, txKey, p.amount, p.currency);
+    return { ok: false, reason: notified ? 'amount' : 'amount-notify' };
+  }
 
   const secretKey = fromHex(env.SUPPORTER_SIGNING_KEY);
   const keyId = Number(env.SIGNING_KEY_ID);
