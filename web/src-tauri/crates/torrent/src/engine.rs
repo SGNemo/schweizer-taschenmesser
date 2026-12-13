@@ -38,6 +38,12 @@ pub struct EngineConfig {
     pub upnp: bool,
     /// IPv4 only (no dual-stack sockets); for machines without IPv6 and for tests.
     pub ipv4_only: bool,
+    /// Free bytes on the volume of a folder (the shell asks the OS): an add whose selected files
+    /// do not fit is refused with `space` before its folder is made.
+    pub free_space: downloader::FreeSpace,
+    /// How long preview and add wait for a magnet link's metadata (`timeout` after that). Only that
+    /// wait is limited: once the metadata is there, an add runs to its end.
+    pub metadata_timeout: Duration,
 }
 
 pub struct Engine {
@@ -58,6 +64,24 @@ pub struct Engine {
     /// Info hashes whose files got the Mark-of-the-Web (kept in `marked.json`), so a file the user
     /// unblocked is not marked again after a restart.
     marked: Arc<Mutex<Marked>>,
+    free_space: downloader::FreeSpace,
+    metadata_timeout: Duration,
+}
+
+/// A folder [`Engine::add`] made: removed again (only while still empty) unless the add kept it,
+/// also when the add ends early or its future is dropped.
+struct NewFolder {
+    path: PathBuf,
+    keep: bool,
+}
+
+impl Drop for NewFolder {
+    fn drop(&mut self) {
+        if !self.keep {
+            // `remove_dir` takes an empty folder only: anything written into it stays
+            let _ = std::fs::remove_dir(&self.path);
+        }
+    }
 }
 
 /// The set behind [`Engine::marked`] and where it is kept.
@@ -165,6 +189,8 @@ impl Engine {
             previews: Arc::default(),
             uploaded: Arc::default(),
             marked: Arc::new(Mutex::new(Marked::open(&config.state_dir))),
+            free_space: config.free_space,
+            metadata_timeout: config.metadata_timeout,
         };
         engine.spawn_seed_watcher();
         Ok(engine)
@@ -186,18 +212,20 @@ impl Engine {
         self.session.listen_addr()
     }
 
+    /// The torrent's metadata without adding it, within [`EngineConfig::metadata_timeout`].
     async fn list_only(&self, source: Source, peers: Vec<SocketAddr>) -> Result<ListOnlyResponse> {
-        let res = self
-            .session
-            .add_torrent(
-                add_source(source)?,
-                Some(AddTorrentOptions {
-                    list_only: true,
-                    initial_peers: (!peers.is_empty()).then_some(peers),
-                    ..Default::default()
-                }),
-            )
-            .await?;
+        let fetch = self.session.add_torrent(
+            add_source(source)?,
+            Some(AddTorrentOptions {
+                list_only: true,
+                initial_peers: (!peers.is_empty()).then_some(peers),
+                ..Default::default()
+            }),
+        );
+        let res = match tokio::time::timeout(self.metadata_timeout, fetch).await {
+            Ok(res) => res?,
+            Err(_) => bail!("timeout"),
+        };
         match res {
             AddTorrentResponse::ListOnly(info) => {
                 // checked before anything is written: names librqbit would take as they are (DL1, DL8)
@@ -278,8 +306,15 @@ impl Engine {
         };
         let info = self.list_only(source.clone(), peers.clone()).await?;
         let raw = info.info.name().map(|n| n.into_owned()).unwrap_or_default();
-        let single = info.info.iter_file_details().count() == 1;
-        let target = new_folder(dir, &folder_name(&raw, single))?;
+        let sizes: Vec<u64> = info.info.iter_file_details().map(|d| d.len).collect();
+        let single = sizes.len() == 1;
+        if !downloader::has_room((self.free_space)(dir), selected_bytes(&sizes, files.as_deref())) {
+            bail!("space");
+        }
+        let mut target = NewFolder {
+            path: new_folder(dir, &folder_name(&raw, single))?,
+            keep: false,
+        };
         let add = match source {
             Source::File(b) => AddTorrent::TorrentFileBytes(b.into()),
             Source::Magnet(_) => AddTorrent::TorrentFileBytes(info.torrent_bytes.clone()),
@@ -289,7 +324,7 @@ impl Engine {
             .add_torrent(
                 add,
                 Some(AddTorrentOptions {
-                    output_folder: Some(target.to_string_lossy().into_owned()),
+                    output_folder: Some(target.path.to_string_lossy().into_owned()),
                     only_files: files,
                     overwrite: true,
                     initial_peers: (!peers.is_empty()).then_some(peers),
@@ -297,21 +332,14 @@ impl Engine {
                 }),
             )
             .await;
-        let res = match res {
-            Ok(r) => r,
-            Err(e) => {
-                // nothing was added: the new folder is still empty
-                let _ = std::fs::remove_dir(&target);
-                return Err(e);
-            }
-        };
-        match res {
-            AddTorrentResponse::Added(id, _) => Ok(id),
-            AddTorrentResponse::AlreadyManaged(id, _) => {
-                // it keeps its own folder: the new one is still empty
-                let _ = std::fs::remove_dir(&target);
+        // an error, an already managed torrent (it keeps its own folder) or a dropped future leaves
+        // the new folder empty: `target` removes it
+        match res? {
+            AddTorrentResponse::Added(id, _) => {
+                target.keep = true;
                 Ok(id)
             }
+            AddTorrentResponse::AlreadyManaged(id, _) => Ok(id),
             AddTorrentResponse::ListOnly(_) => bail!("internal"),
         }
     }
@@ -595,6 +623,17 @@ fn folder_name(name: &str, single: bool) -> String {
     }
 }
 
+/// Bytes the selected files need (`None` = every file; an index out of range counts nothing).
+fn selected_bytes(sizes: &[u64], only: Option<&[usize]>) -> u64 {
+    match only {
+        None => sizes.iter().sum(),
+        Some(only) => {
+            let picked: HashSet<usize> = only.iter().copied().collect();
+            picked.iter().filter_map(|&i| sizes.get(i)).sum()
+        }
+    }
+}
+
 /// Creates the first of `name`, `name (2)` … that does not exist yet in `dir` (create-new, so a
 /// race never reuses a folder) and returns it.
 fn new_folder(dir: &Path, name: &str) -> Result<PathBuf> {
@@ -750,6 +789,42 @@ mod tests {
         let plain = torrent_with(&["film.mkv", "info.txt"], None).await;
         let meta = librqbit::torrent_from_bytes(&plain).unwrap();
         assert!(!has_shortcut(&meta.info.data.validate().unwrap()));
+    }
+
+    #[test]
+    fn only_the_selected_files_count_for_the_space_check() {
+        assert_eq!(selected_bytes(&[10, 20, 30], None), 60);
+        assert_eq!(selected_bytes(&[10, 20, 30], Some(&[0, 2])), 40);
+        // twice the same index or one out of range never counts twice or panics
+        assert_eq!(selected_bytes(&[10, 20, 30], Some(&[1, 1, 9])), 20);
+    }
+
+    /// A dropped or failed add removes its new folder, but never one that holds a file.
+    #[test]
+    fn an_add_that_did_not_finish_leaves_no_empty_folder() {
+        let dir = std::env::temp_dir().join(format!("tt-guard-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let empty = new_folder(&dir, "a").unwrap();
+        drop(NewFolder {
+            path: empty.clone(),
+            keep: false,
+        });
+        assert!(!empty.exists());
+        let kept = new_folder(&dir, "b").unwrap();
+        drop(NewFolder {
+            path: kept.clone(),
+            keep: true,
+        });
+        assert!(kept.is_dir());
+        let used = new_folder(&dir, "c").unwrap();
+        std::fs::write(used.join("x"), b"1").unwrap();
+        drop(NewFolder {
+            path: used.clone(),
+            keep: false,
+        });
+        assert!(used.join("x").is_file());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

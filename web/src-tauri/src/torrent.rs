@@ -17,8 +17,9 @@ use serde::Deserialize;
 use tauri::{ipc::Channel, AppHandle, Emitter as _, Manager as _, State};
 use tokio::sync::Mutex;
 
-/// A magnet link needs peers to tell us what is inside; give up after this long.
-const PREVIEW_TIMEOUT: Duration = Duration::from_secs(90);
+/// A magnet link needs peers to tell us what is inside; give up after this long. Only that wait is
+/// limited (inside the engine): an add whose metadata is there runs to its end.
+const METADATA_TIMEOUT: Duration = Duration::from_secs(90);
 
 #[derive(Default)]
 pub struct Torrents {
@@ -84,27 +85,42 @@ pub enum SourceIn {
     File(String),
 }
 
-fn source(state: &Torrents, input: SourceIn) -> Result<Source, String> {
+/// A `.torrent` path the page may use: local (no UNC, no `\\?\`) and handed out by Rust. Nothing
+/// is opened here.
+fn allowed_file(state: &Torrents, path: &str) -> Result<PathBuf, String> {
+    if !::os_association::local_path(path) {
+        return Err("network-path".into());
+    }
+    if !state.holds(path) {
+        return Err("file".into());
+    }
+    Ok(PathBuf::from(path))
+}
+
+/// Reads an allowed `.torrent` file (size-capped). Blocking: async commands run it on a blocking
+/// thread ([`load`]).
+fn read_torrent(path: &Path) -> Result<Source, String> {
+    let is_torrent = path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("torrent"));
+    let meta = std::fs::metadata(path).map_err(|_| "file".to_string())?;
+    if !is_torrent || !meta.is_file() || meta.len() > ::torrent::MAX_TORRENT_FILE as u64 {
+        return Err("file".into());
+    }
+    std::fs::read(path)
+        .map(Source::File)
+        .map_err(|_| "file".to_string())
+}
+
+/// What the user handed over, as the engine takes it; file reads stay off the async workers.
+async fn load(state: &Torrents, input: SourceIn) -> Result<Source, String> {
     match input {
         SourceIn::Magnet(m) => Ok(Source::Magnet(m)),
         SourceIn::File(path) => {
-            if !::os_association::local_path(&path) {
-                return Err("network-path".into());
-            }
-            if !state.holds(&path) {
-                return Err("file".into());
-            }
-            let path = Path::new(&path);
-            let is_torrent = path
-                .extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("torrent"));
-            let meta = std::fs::metadata(path).map_err(|_| "file".to_string())?;
-            if !is_torrent || !meta.is_file() || meta.len() > ::torrent::MAX_TORRENT_FILE as u64 {
-                return Err("file".into());
-            }
-            std::fs::read(path)
-                .map(Source::File)
-                .map_err(|_| "file".to_string())
+            let path = allowed_file(state, &path)?;
+            tauri::async_runtime::spawn_blocking(move || read_torrent(&path))
+                .await
+                .map_err(|_| "file".to_string())?
         }
     }
 }
@@ -122,6 +138,8 @@ fn code(e: impl std::fmt::Display) -> String {
         "shortcut",
         "stopped",
         "tracker",
+        "timeout",
+        "space",
     ] {
         if msg == known {
             return msg;
@@ -176,6 +194,8 @@ pub async fn torrent_configure(
             listen: None,
             upnp: settings.upnp,
             ipv4_only: false,
+            free_space: Arc::new(|dir: &Path| crate::exchange_files::free_bytes(dir)),
+            metadata_timeout: METADATA_TIMEOUT,
         })
         .await
         .map_err(|_| "start".to_string())?;
@@ -280,11 +300,8 @@ pub async fn torrent_preview(
     input: SourceIn,
 ) -> Result<Preview, String> {
     let engine = state.engine().await?;
-    let src = source(&state, input)?;
-    match tokio::time::timeout(PREVIEW_TIMEOUT, engine.preview(src, vec![])).await {
-        Ok(r) => r.map_err(code),
-        Err(_) => Err("timeout".into()),
-    }
+    let src = load(&state, input).await?;
+    engine.preview(src, vec![]).await.map_err(code)
 }
 
 #[tauri::command]
@@ -300,11 +317,10 @@ pub async fn torrent_add(
         .state::<crate::downloads::Downloads>()
         .target(&app, &dir)?;
     let engine = state.engine().await?;
-    let src = source(&state, input)?;
-    match tokio::time::timeout(PREVIEW_TIMEOUT, engine.add(src, &dir, files, vec![])).await {
-        Ok(r) => r.map_err(code),
-        Err(_) => Err("timeout".into()),
-    }
+    let src = load(&state, input).await?;
+    // the timeout is inside: it covers the metadata wait only, so an add that went through is
+    // never reported as failed, and a new folder never stays behind empty
+    engine.add(src, &dir, files, vec![]).await.map_err(code)
 }
 
 /// "Datei öffnen": the shell's own file dialog; the picked `.torrent` file becomes readable for
@@ -397,9 +413,15 @@ pub async fn torrent_watch(
 
 #[cfg(test)]
 mod tests {
+    use super::{allowed_file, read_torrent, Torrents};
+    use ::torrent::Source;
+
+    fn source(state: &Torrents, path: String) -> Result<Source, String> {
+        read_torrent(&allowed_file(state, &path)?)
+    }
+
     #[test]
     fn only_held_local_paths_are_read() {
-        use super::{source, SourceIn, Torrents};
         let dir = std::env::temp_dir().join(format!("nemo-torrent-held-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("x.torrent");
@@ -407,22 +429,19 @@ mod tests {
         let path = file.to_str().unwrap().to_owned();
         let state = Torrents::default();
         // made up by the page: refused before anything is opened
-        assert!(source(&state, SourceIn::File(path.clone())).is_err());
+        assert!(source(&state, path.clone()).is_err());
         state.hold(path.clone());
-        assert!(source(&state, SourceIn::File(path)).is_ok());
+        assert!(source(&state, path).is_ok());
         // a network path is refused even when held
         let unc = r"\\host\share\x.torrent".to_owned();
         state.hold(unc.clone());
-        assert_eq!(
-            source(&state, SourceIn::File(unc)).err().as_deref(),
-            Some("network-path")
-        );
+        assert_eq!(source(&state, unc).err().as_deref(), Some("network-path"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn the_held_list_keeps_the_newest() {
-        let state = super::Torrents::default();
+        let state = Torrents::default();
         for i in 0..20 {
             state.hold(format!("/t/{i}.torrent"));
         }

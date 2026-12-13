@@ -13,7 +13,7 @@ use sha2::{Digest, Sha256, Sha512};
 
 use crate::{
     job::{HashCheck, State},
-    manager::{Inner, REMOVE_DELETE, RUN},
+    manager::{has_room, Inner, REMOVE_DELETE, RUN},
     name::{file_name_from_disposition, unique_name},
     net,
 };
@@ -59,9 +59,42 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// `total` from a `Content-Range: bytes a-b/total` header.
+/// `total` from a `Content-Range: bytes a-b/total` header (`None` for `*`).
 fn range_total(value: &str) -> Option<u64> {
     value.rsplit('/').next()?.trim().parse().ok()
+}
+
+/// `a` from a `Content-Range: bytes a-b/total` header: where the sent part starts.
+///
+/// ```text
+/// "bytes 100-199/200" → Some(100); "bytes */200" → None
+/// ```
+fn range_start(value: &str) -> Option<u64> {
+    let rest = value.trim().strip_prefix("bytes")?.trim_start();
+    rest.split('-').next()?.trim().parse().ok()
+}
+
+/// A write that failed because the volume is full (`ENOSPC`; Windows: disk full).
+fn disk_full(e: &std::io::Error) -> bool {
+    let code = e.raw_os_error();
+    if cfg!(windows) {
+        matches!(code, Some(39 | 112))
+    } else {
+        code == Some(28)
+    }
+}
+
+/// The bytes per second this job may use now: its own limit, else an equal share of the global one.
+fn rate_now(inner: &Inner, id: u64) -> u64 {
+    let own = inner.limit_bps(id);
+    let global = inner.global_bps.load(Ordering::Relaxed);
+    if own > 0 {
+        own
+    } else if global > 0 {
+        (global / inner.running().max(1) as u64).max(1)
+    } else {
+        0
+    }
 }
 
 /// Entry point of a job's thread: downloads, then records the outcome in the job list.
@@ -98,7 +131,8 @@ fn download(inner: &Arc<Inner>, id: u64, stop: &Arc<AtomicU8>) -> Outcome {
         return Outcome::Failed(why.code());
     }
 
-    // Two tries: a 416 (the partial file is longer than the file on the server) restarts from zero.
+    // Two tries: a 416 (the partial file is longer than the file on the server) or a 206 that does
+    // not start where the partial file ends restarts from zero.
     let mut attempt = 0;
     let (response, mut have, source) = loop {
         let part = inner.job(id).map(|j| j.part_path());
@@ -149,6 +183,22 @@ fn download(inner: &Arc<Inner>, id: u64, stop: &Arc<AtomicU8>) -> Outcome {
         if !(status == 200 || status == 206) {
             return Outcome::Failed("http");
         }
+        if status == 206 {
+            // appended at another offset the file would be corrupt and still pass the size check
+            let start = response
+                .headers()
+                .get("content-range")
+                .and_then(|v| v.to_str().ok())
+                .and_then(range_start);
+            if start != Some(have) {
+                if attempt == 0 {
+                    let _ = fs::remove_file(&part);
+                    attempt += 1;
+                    continue;
+                }
+                return Outcome::Failed("http");
+            }
+        }
         break (response, have, url);
     };
 
@@ -190,6 +240,12 @@ fn download(inner: &Arc<Inner>, id: u64, stop: &Arc<AtomicU8>) -> Outcome {
     let Some(part) = inner.job(id).map(|j| j.part_path()) else {
         return Outcome::Stopped;
     };
+    // Checked before the file is opened: a partial file stays as it is, to resume once there is room.
+    if let Some(t) = total {
+        if !has_room((inner.free_space)(&job.dir), t.saturating_sub(have)) {
+            return Outcome::Failed("space");
+        }
+    }
     let mut file = match OpenOptions::new()
         .create(true)
         .write(true)
@@ -209,6 +265,7 @@ fn download(inner: &Arc<Inner>, id: u64, stop: &Arc<AtomicU8>) -> Outcome {
     let mut last_report = Instant::now();
     let mut last_save = Instant::now();
     let mut last_report_bytes = done;
+    let mut rate = rate_now(inner, id);
 
     loop {
         if stop.load(Ordering::Relaxed) != RUN {
@@ -228,22 +285,18 @@ fn download(inner: &Arc<Inner>, id: u64, stop: &Arc<AtomicU8>) -> Outcome {
         if n == 0 {
             break;
         }
-        if file.write_all(&buf[..n]).is_err() {
-            return Outcome::Failed("io");
+        if let Err(e) = file.write_all(&buf[..n]) {
+            return Outcome::Failed(if disk_full(&e) { "space" } else { "io" });
         }
         done += n as u64;
         window_bytes += n as u64;
+        // a server that sends more than it announced never fills the disk
+        if total.is_some_and(|t| done > t) {
+            drop(file);
+            let _ = fs::remove_file(&part);
+            return Outcome::Failed("size");
+        }
 
-        // Speed limit: the job's own, else an equal share of the global one.
-        let own = inner.job(id).map(|j| j.limit_bps).unwrap_or(0);
-        let global = inner.global_bps.load(Ordering::Relaxed);
-        let rate = if own > 0 {
-            own
-        } else if global > 0 {
-            (global / inner.running().max(1) as u64).max(1)
-        } else {
-            0
-        };
         if rate > 0 {
             let need = Duration::from_secs_f64(window_bytes as f64 / rate as f64);
             while window.elapsed() < need {
@@ -268,9 +321,17 @@ fn download(inner: &Arc<Inner>, id: u64, stop: &Arc<AtomicU8>) -> Outcome {
             inner.notify();
             last_report = Instant::now();
             last_report_bytes = done;
+            // a changed limit counts from the next report on (not read for every chunk)
+            rate = rate_now(inner, id);
             if last_save.elapsed() >= SAVE_EVERY {
                 inner.persist();
                 last_save = Instant::now();
+                // a file of unknown size stops before the volume runs completely full
+                if total.is_none() && !has_room((inner.free_space)(&job.dir), 0) {
+                    let _ = file.flush();
+                    inner.update(id, |j| j.done = done);
+                    return Outcome::Failed("space");
+                }
             }
         }
     }
@@ -340,5 +401,20 @@ fn download(inner: &Arc<Inner>, id: u64, stop: &Arc<AtomicU8>) -> Outcome {
 fn cleanup_if_removed(stop: &AtomicU8, part: &std::path::Path) {
     if stop.load(Ordering::Relaxed) == REMOVE_DELETE {
         let _ = fs::remove_file(part);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{range_start, range_total};
+
+    #[test]
+    fn content_range_start_and_total() {
+        assert_eq!(range_start("bytes 100-199/200"), Some(100));
+        assert_eq!(range_start(" bytes  0-9/10"), Some(0));
+        assert_eq!(range_start("bytes */200"), None);
+        assert_eq!(range_start("items 1-2/3"), None);
+        assert_eq!(range_total("bytes 100-199/200"), Some(200));
+        assert_eq!(range_total("bytes 100-199/*"), None);
     }
 }

@@ -129,6 +129,8 @@ impl Downloads {
                     w.retain(|c| c.send(snapshot.clone()).is_ok());
                 }
             }),
+            // a job checks that its file fits before it writes
+            Arc::new(|dir: &Path| crate::exchange_files::free_bytes(dir)),
         );
         let _ = manager_cell.set(m.clone());
         Ok(f(self.manager.get_or_init(|| m)))

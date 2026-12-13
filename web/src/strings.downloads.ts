@@ -64,6 +64,8 @@ export const deDownloads = {
     io: 'Die Datei konnte nicht geschrieben werden.',
     checksum: 'Die Prüfsumme stimmt nicht. Die Datei wurde gelöscht.',
     size: 'Die Datei ist unvollständig angekommen.',
+    space:
+      'Auf dem Laufwerk ist nicht genug Platz. Mach Platz frei und setze den Download dann fort.',
     blocked:
       'Die Adresse führt ins Heimnetz oder auf diesen PC. Von dort lädt Nemo nichts. Prüfe die Adresse.',
     redirect:

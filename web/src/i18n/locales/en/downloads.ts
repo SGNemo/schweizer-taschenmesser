@@ -82,6 +82,7 @@ export const downloads: Strings['downloads'] & DownloadsStrings = {
     io: 'The file could not be written.',
     checksum: 'The checksum does not match. The file was deleted.',
     size: 'The file arrived incomplete.',
+    space: 'There is not enough room on the drive. Free up some space, then resume the download.',
     blocked:
       'The address leads into the home network or to this PC. Nemo does not download from there. Check the address.',
     redirect:
@@ -275,6 +276,8 @@ export const downloads: Strings['downloads'] & DownloadsStrings = {
         'The torrent contains files such as .url, .lnk or desktop.ini that Windows reads as soon as the folder is shown. Nemo does not load it.',
       tracker:
         'The torrent names a tracker in the home network or on this PC. Nemo does not load it.',
+      space:
+        'There is not enough room on the drive for the selected files. Pick fewer files or another folder.',
       other: 'That did not work.',
     },
     state: {

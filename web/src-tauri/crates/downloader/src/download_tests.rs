@@ -17,7 +17,8 @@ struct Server {
     ranges: Arc<Mutex<Vec<String>>>,
 }
 
-/// Serves `/data.bin` (honours `Range: bytes=N-`), `/cd` (same body, `Content-Disposition`), 404 else.
+/// Serves `/data.bin` (honours `Range: bytes=N-`), `/cd` (same body, `Content-Disposition`),
+/// `/off.bin` (a broken server: its 206 starts 1000 bytes before the asked offset), 404 else.
 fn serve(body: Vec<u8>) -> Server {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let base = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
@@ -59,7 +60,7 @@ fn serve(body: Vec<u8>) -> Server {
                     );
                     return;
                 }
-                if path != "/data.bin" && path != "/cd" {
+                if path != "/data.bin" && path != "/cd" && path != "/off.bin" {
                     let _ = stream.write_all(
                         b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
                     );
@@ -70,6 +71,9 @@ fn serve(body: Vec<u8>) -> Server {
                 } else {
                     ""
                 };
+                if path == "/off.bin" {
+                    start = start.saturating_sub(1000);
+                }
                 let head = if start > 0 {
                     format!(
                         "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes {}-{}/{}\r\nContent-Length: {}\r\n{extra}Connection: close\r\n\r\n",
@@ -122,7 +126,7 @@ fn env(name: &str) -> Env {
 }
 
 fn open(e: &Env) -> Manager {
-    Manager::open_allowing_loopback(e.state.clone(), Arc::new(|| {}))
+    Manager::open_allowing_loopback(e.state.clone(), Arc::new(|| {}), Arc::new(|_| None))
 }
 
 fn wait(m: &Manager, id: u64, what: &str, ok: impl Fn(&Job) -> bool) -> Job {
@@ -231,6 +235,62 @@ fn pause_then_resume_after_a_restart_uses_a_range_request() {
         "resumed with Range from {have}: {:?}",
         s.ranges.lock().unwrap()
     );
+    let _ = std::fs::remove_dir_all(e.root);
+}
+
+/// A 206 that does not start where the partial file ends would be appended at the wrong offset
+/// (a corrupt file of the right size): the job starts over from zero instead.
+#[test]
+fn a_partial_answer_from_the_wrong_offset_restarts_from_zero() {
+    let e = env("off-range");
+    let data = body(300_000);
+    let s = serve(data.clone());
+    let m = open(&e);
+    m.set_global_limit(100_000);
+    let job = m
+        .add(&format!("{}/off.bin", s.base), &e.dir, None)
+        .unwrap();
+    wait(&m, job.id, "some progress", |j| j.done >= 64 * 1024);
+    m.pause(job.id);
+    wait(&m, job.id, "paused", |j| j.state == State::Paused);
+    let have = std::fs::metadata(e.dir.join("off.bin.part")).unwrap().len();
+    assert!(have > 1000);
+    m.set_global_limit(0);
+    m.resume(job.id);
+    let j = done(&m, job.id);
+    assert_eq!(std::fs::read(e.dir.join("off.bin")).unwrap(), data);
+    assert_eq!(j.sha256.as_deref(), Some(sha(&data).as_str()));
+    assert!(
+        s.ranges
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|r| r.starts_with(&format!("{have}-"))),
+        "the resume asked from {have} first"
+    );
+    let _ = std::fs::remove_dir_all(e.root);
+}
+
+/// A file that does not fit (with the reserve) is not started; nothing is written.
+#[test]
+fn a_file_that_does_not_fit_fails_with_space() {
+    let e = env("space");
+    let data = body(50_000);
+    let s = serve(data.clone());
+    let free = downloader::SPACE_RESERVE + 49_999;
+    let m = Manager::open_allowing_loopback(
+        e.state.clone(),
+        Arc::new(|| {}),
+        Arc::new(move |_| Some(free)),
+    );
+    let job = m
+        .add(&format!("{}/data.bin", s.base), &e.dir, None)
+        .unwrap();
+    let j = wait(&m, job.id, "failure", |j| j.state == State::Failed);
+    assert_eq!(j.error.as_deref(), Some("space"));
+    assert!(files(&e.dir).is_empty(), "nothing was written");
+    assert!(downloader::has_room(Some(free + 1), 50_000));
+    assert!(downloader::has_room(None, u64::MAX), "unknown free space lets it go ahead");
     let _ = std::fs::remove_dir_all(e.root);
 }
 
@@ -358,7 +418,7 @@ fn only_http_and_existing_folders_and_a_missing_page_fails() {
 #[test]
 fn home_network_addresses_and_redirects_are_checked() {
     let e = env("hosts");
-    let internet_only = Manager::open(e.state.clone(), Arc::new(|| {}));
+    let internet_only = Manager::open(e.state.clone(), Arc::new(|| {}), Arc::new(|_| None));
     assert_eq!(
         internet_only
             .add("http://127.0.0.1:9/x.bin", &e.dir, None)
@@ -447,7 +507,7 @@ fn an_edited_job_list_is_checked_on_load() {
         ),
     );
     std::fs::write(&e.state, list).unwrap();
-    let m = Manager::open(e.state.clone(), Arc::new(|| {}));
+    let m = Manager::open(e.state.clone(), Arc::new(|| {}), Arc::new(|_| None));
     let ids: Vec<u64> = m.snapshot().iter().map(|j| j.id).collect();
     assert_eq!(ids, [3, 4]);
     m.remove(1, true);

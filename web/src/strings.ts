@@ -4689,6 +4689,8 @@ export const de = {
           'Der Torrent enthält Dateien wie .url, .lnk oder desktop.ini, die Windows schon beim Anzeigen des Ordners ausliest. Nemo lädt ihn nicht.',
         tracker:
           'Der Torrent nennt einen Tracker im Heimnetz oder auf diesem PC. Nemo lädt ihn nicht.',
+        space:
+          'Auf dem Laufwerk ist nicht genug Platz für die ausgewählten Dateien. Wähle weniger Dateien oder einen anderen Ordner.',
         other: 'Das hat nicht geklappt.',
       },
       state: {
