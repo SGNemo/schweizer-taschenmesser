@@ -22,7 +22,6 @@
     "e2e:smoke": "node scripts/e2e-smoke.mjs",
     "gen:module": "node scripts/gen-module.mjs",
     "gen:modules": "node scripts/gen-module-list.mjs",
-    "new:module": "node scripts/gen-module.mjs",
     "check:modules": "node scripts/check-modules.mjs",
     "check:tools": "node scripts/check-tools.mjs",
     "check:case": "node scripts/check-case-collisions.mjs",
