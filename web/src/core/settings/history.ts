@@ -125,9 +125,14 @@ export async function withoutHistory<T>(fn: () => Promise<T>): Promise<T> {
 let counter = 0;
 const nextId = () => `h-${now().toString(36)}-${(counter++).toString(36)}`;
 
-function push(label: string, undo: Undo): void {
-  if (suppressed > 0 || !isHistoryOn()) return;
-  write([{ id: nextId(), at: now(), label, undo }, ...readHistory()]);
+const recording = () => suppressed === 0 && isHistoryOn();
+
+/** `stamp`: the change was already let through (and dated) when it happened, its words came later. */
+function push(label: string, undo: Undo, stamp?: { id: string; at: number }): void {
+  if (!stamp && !recording()) return;
+  const entry = { id: stamp?.id ?? nextId(), at: stamp?.at ?? now(), label, undo };
+  // Newest first; a late entry (rows still loading) goes where its change happened.
+  write([entry, ...readHistory()].sort((a, b) => b.at - a.at));
 }
 
 /** One entry for several writes at once (a profile switch, an import). */
@@ -198,7 +203,9 @@ export function describeChange(
 /** Starts recording; returns the stop function. Called once at app start. */
 export function startHistory(): () => void {
   setChangeListener((scope, key, before, after) => {
-    if (!isRecorded(scope)) return;
+    if (!isRecorded(scope) || !recording()) return;
+    // Decided now: an undo or import running while the rows load must not be written down later.
+    const stamp = { id: nextId(), at: now() };
     const record = () => {
       const h = tSettings3.get().history;
       push(
@@ -210,6 +217,7 @@ export function startHistory(): () => void {
         {
           scopes: { [scope]: { [key]: before } },
         },
+        stamp,
       );
     };
     // The entry is stored with its words: a module's row labels are a lazy chunk, so wait for them first.

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useUiStore } from '@/stores/ui';
 import { DEFAULT_FOCUS, getFocusSettings, patchFocusSettings } from './focus';
 import {
@@ -15,6 +15,10 @@ import {
   undoEntry,
   withoutHistory,
 } from './history';
+import { applyUndo } from './history';
+import { loadSettingFields, settingFieldsPending } from './fields';
+import { setNow } from '@/core/time/now';
+import weather from '@/modules/weather/manifest';
 import { applyProfile, builtinProfiles } from './profiles';
 import { setSettings } from './settings';
 
@@ -31,6 +35,28 @@ beforeEach(async () => {
 });
 
 describe('change history', () => {
+  // First on purpose: the weather rows are not loaded yet in this file.
+  it('decides when a module change happens, not when its lazy rows arrive', async () => {
+    expect(settingFieldsPending([weather])).toBe(true);
+    let clock = 1_000;
+    setNow(() => clock++);
+    try {
+      // An undo while the rows load is not written down later.
+      await applyUndo({ scopes: { 'module.weather': { warnNotify: true } } });
+      // A change made before the theme switch stays below it, though its words come later.
+      await setSettings('module.weather', { warnNotify: false }, { warnNotify: false });
+      expect(settingFieldsPending([weather])).toBe(true);
+      useUiStore.getState().setTheme('dark');
+      await loadSettingFields([weather]);
+      await vi.waitFor(() => expect(readHistory()).toHaveLength(2));
+      const h = readHistory();
+      expect(h[0]!.undo.values).toEqual({ theme: 'system' });
+      expect(h[1]!.undo.scopes).toEqual({ 'module.weather': { warnNotify: true } });
+    } finally {
+      setNow();
+    }
+  });
+
   it('writes down a change of the look with what puts it back, newest first', () => {
     useUiStore.getState().setTheme('dark');
     useUiStore.getState().setDensity('compact');

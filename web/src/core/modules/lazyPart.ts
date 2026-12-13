@@ -66,8 +66,8 @@ export function lazyPart<T>(name: string, read: (m: ModuleManifest) => Declared<
         return p;
       }),
     );
-    // One re-render per load, not one per module (the parts of all modules share one chunk); a call that only
-    // waited for another call's load notifies too.
+    // At most one re-render per call, not one per module (the parts of all modules share one chunk). Each call
+    // that saw a load settle notifies, so concurrent callers may cause a few; `version` keeps that cheap.
     if (settled !== before) {
       version++;
       listeners.forEach((l) => l());

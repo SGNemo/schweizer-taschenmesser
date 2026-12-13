@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { CopySchemaButton } from '@/core/dataapi/CopySchemaButton';
 import { hasStartData, importersOf } from '@/core/dataapi/onboarding';
 import { JSON_IMPORTER_ID } from '@/core/dataapi/importer';
@@ -142,11 +143,27 @@ export function fieldsLine(fields: SettingField[], values: Record<string, unknow
 export function FieldsFailedRow({ manifest }: { manifest: ModuleManifest }) {
   const sectionId = `module-${manifest.id}`;
   const o = tSettings2.use().modulePage;
+  const [busy, setBusy] = useState(false);
+  // A retry that failed too is most likely a stale chunk after an update: then only a reload helps.
+  const [tried, setTried] = useState(false);
+  const retry = () => {
+    setBusy(true);
+    void loadSettingFields([manifest]).finally(() => {
+      setBusy(false);
+      setTried(true);
+    });
+  };
   return (
     <SettingRow id={`${sectionId}--fields-failed`} label={o.fieldsFailed}>
-      <Button variant="ghost" onClick={() => void loadSettingFields([manifest])}>
-        {t.ui.retry}
-      </Button>
+      {tried ? (
+        <Button variant="ghost" onClick={() => window.location.reload()}>
+          {t.actions.reload}
+        </Button>
+      ) : (
+        <Button variant="ghost" disabled={busy} aria-busy={busy} onClick={retry}>
+          {t.ui.retry}
+        </Button>
+      )}
     </SettingRow>
   );
 }

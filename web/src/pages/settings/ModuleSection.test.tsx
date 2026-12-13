@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import accounts from '@/modules/accounts/manifest';
@@ -69,5 +69,32 @@ describe('Module settings, rows that fail to load', () => {
     render(<ModuleSection manifest={broken} />);
     expect(await screen.findByText(tSettings2.get().modulePage.fieldsFailed)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.ui.retry })).toBeInTheDocument();
+  });
+
+  it('show the rows after a retry that works, and offer a reload after one that fails', async () => {
+    let tries = 0;
+    const flaky = {
+      ...example,
+      id: 'flakyrows',
+      settings: {
+        ...example.settings,
+        fields: () => (tries++ === 0 ? Promise.reject(new Error('offline')) : Promise.resolve([])),
+      },
+    };
+    const user = userEvent.setup();
+    render(<ModuleSection manifest={flaky} />);
+    await user.click(await screen.findByRole('button', { name: t.ui.retry }));
+    await waitFor(() =>
+      expect(screen.queryByText(tSettings2.get().modulePage.fieldsFailed)).toBeNull(),
+    );
+
+    const broken = {
+      ...example,
+      id: 'brokenrows2',
+      settings: { ...example.settings, fields: () => Promise.reject(new Error('stale chunk')) },
+    };
+    render(<ModuleSection manifest={broken} />);
+    await user.click(await screen.findByRole('button', { name: t.ui.retry }));
+    expect(await screen.findByRole('button', { name: t.actions.reload })).toBeInTheDocument();
   });
 });

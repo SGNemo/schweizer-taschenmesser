@@ -31,9 +31,12 @@ describe('settings rows are a lazy chunk (start bundle)', () => {
 
   it('a row file imports nothing at runtime but the texts (any other start module split the start chunk)', () => {
     for (const [file, src] of Object.entries(sources)) {
-      const runtime = [...src.matchAll(/^import (?!type\b)[^;]*?from '([^']+)';/gms)].map(
-        (m) => m[1],
-      );
+      // `import x from`, `import 'x'` and `export … from` all load at runtime; `import type` does not.
+      const runtime = [
+        ...src.matchAll(
+          /^(?:import (?!type\b)[^;]*?from |import |export (?!type\b)[^;]*?from )'([^']+)';/gms,
+        ),
+      ].map((m) => m[1]);
       expect(
         runtime.filter((from) => !/^@\/strings(\.[\w]+)?$/.test(from ?? '')),
         file,

@@ -51,6 +51,7 @@ function useChangedCounts(
     if (settingFieldsPending(manifests)) return undefined;
     const out: Record<string, number> = {};
     for (const m of manifests) {
+      if (settingFieldsFailed(m)) continue; // rows missing: no count rather than a false "unchanged"
       const v = await getSettings(`module.${m.id}`, m.settings.schema, m.settings.defaults);
       out[m.id] = changedKeys(
         settingFieldsOf(m),
