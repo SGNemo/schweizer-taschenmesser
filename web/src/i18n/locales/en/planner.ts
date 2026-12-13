@@ -625,7 +625,7 @@ export const planner: Strings['planner'] & PlannerStrings = {
     line: 'Nothing of it is gone. You decide where it goes.',
     next: (day: string) => `Tomorrow · ${day}`,
     nextDay: (day: string) => `The day after · ${day}`,
-    week: 'This week, no day',
+    week: 'This week, no day yet',
     later: 'The coming weeks',
     toNext: (day: string) => `The rest is on ${day}.`,
     toWeek: 'The rest is under “No day yet”.',

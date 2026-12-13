@@ -500,7 +500,7 @@ export const finance: Strings['finance'] & FinanceStrings = {
     focusLink: 'Money: "Does it fit?", cooling-off list and saving prompt',
     kept: 'Line "Recently not bought"',
     keptHint: 'Shows what you recently kept in Saved. Never a total.',
-    thinkReminder: 'Remind me when the cooling-off is over',
+    thinkReminder: 'Remind me when the cooling-off period ends',
     thinkReminderHint: 'One quiet notification, once. Otherwise the list just waits.',
     inBookmarks: 'In the settings of Saved',
     inBudgets: 'In the settings of Budgets',

@@ -13,8 +13,16 @@ import allow from './unused-allow.json';
  */
 it('reports texts no code reads', () => {
   const root = resolve(__dirname, '../..');
-  const files = execSync('git ls-files src', { cwd: root })
-    .toString()
+  let listed: string;
+  try {
+    listed = execSync('git ls-files src', {
+      cwd: root,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).toString();
+  } catch {
+    return; // no git checkout (source archive): nothing to report, never a failure
+  }
+  const files = listed
     .trim()
     .split('\n')
     .filter(

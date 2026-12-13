@@ -1,7 +1,7 @@
 /**
  * Unused-text report for `npm run check:i18n` (pure; the German source and the code are passed in).
  * A text is "unused" when the last part of its key (`pantry.countOf` → `countOf`) appears nowhere in
- * the app code as a whole word. Deliberately coarse: a common name (`title`) is always found, and names
+ * the app code as a whole word. Deliberately coarse (a name that survives in a comment counts as used): a common name (`title`) is always found, and names
  * that are no identifier (`de-by`, `10min`) are skipped, so only names that really are gone get reported; a warning, never a failure. Texts that are only picked by a
  * computed key can be listed in `src/i18n/unused-allow.json` (`area.group.*` allows a whole group).
  */
