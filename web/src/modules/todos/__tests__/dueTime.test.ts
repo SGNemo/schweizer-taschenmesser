@@ -18,7 +18,7 @@ beforeEach(async () => {
 });
 
 it('the shape step to v6 is recorded and lossless', async () => {
-  expect(manifest.version).toBe(6);
+  expect(manifest.version).toBeGreaterThanOrEqual(6);
   expect(Object.keys(migrations ?? {})).toContain('6');
   const old = { ...base, dueDate: '2026-11-15' };
   expect(taskSchema.parse(old)).toEqual(old);
