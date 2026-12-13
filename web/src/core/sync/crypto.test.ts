@@ -117,6 +117,25 @@ describe('op encryption', () => {
     expect(result.ops.map((o) => o.id)).toEqual(['r1']);
     expect(result.rejected).toBe(3);
   });
+
+  it('drops a plain device version row without reporting it; other plain settings still count', async () => {
+    const k = await key();
+    const deviceRow = op({
+      collection: '_settings',
+      id: 'device.abc',
+      field: 'modules',
+      value: {},
+    });
+    const otherSetting = op({
+      collection: '_settings',
+      id: 'theme',
+      field: 'value',
+      value: 'dark',
+    });
+    const result = await decryptOps(k, [deviceRow, otherSetting]);
+    expect(result.ops).toEqual([]);
+    expect(result.rejected).toBe(1);
+  });
 });
 
 describe('enc:v2 (value bound to its HLC)', () => {

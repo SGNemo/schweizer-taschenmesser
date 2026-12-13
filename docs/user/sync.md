@@ -117,6 +117,7 @@ changes and when it comes back online/visible; the status is shown in the settin
   a server error until it is updated.
   Encryption can only be turned on for an empty server; if the server already holds plain-text data,
   the app offers to reset it (this deletes all server data; the devices then upload their data again).
+  The app versions each device reports when it connects do not count as data here; they stay readable on the server.
 - **Credentials** (token, keys) stay local in the browser's database, are never synced and never
   written into a backup. One exception: when you pair a device for home-network sync, the data key goes
   once, encrypted, to that device.

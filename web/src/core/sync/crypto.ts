@@ -13,6 +13,7 @@
  * A remote of format 2 (vault `v: 3`) accepts v2 ops only; one of format 1 accepts both and is
  * written in v1, so older app versions on it keep reading everything.
  */
+import { isDeviceVersionRow } from '@/core/db/deviceRow';
 import type { FieldOp } from './types';
 import { SyncError } from './types';
 
@@ -172,7 +173,8 @@ export async function decryptOps(
   const out: FieldOp[] = [];
   for (const op of ops) {
     if (!isEncrypted(op.value)) {
-      rejected++;
+      // Dropped all the same; a device version row left plain from before the vault is not reported.
+      if (!isDeviceVersionRow(op.collection, op.id)) rejected++;
       continue;
     }
     sawCipher = true;

@@ -157,6 +157,25 @@ const VAULT_SCHEMA = {
 
 /** A v2/v3 vault needs its KDF parameters and the other way round. */
 const vaultShapeOk = (v: Vault): boolean => (v.v !== undefined) === Boolean(v.kdf);
+
+/**
+ * A device's module version row (`_settings/device.<id>`, web `core/db/schema.ts`): every device uploads
+ * its own on connect and it holds module versions only, so it does not keep a vault off the server.
+ */
+const isDeviceVersionRow = (op: Pick<FieldOp, 'collection' | 'id'>): boolean =>
+  op.collection === '_settings' && op.id.startsWith('device.');
+
+/** Whether the store holds plain data other than device version rows (read in pages, stops at the first). */
+function hasPlainData(store: Store): boolean {
+  let since = 0;
+  for (;;) {
+    const page = store.pull(since, 200);
+    if (page.ops.some((op) => !isDeviceVersionRow(op))) return true;
+    if (!page.more) return false;
+    if (page.cursor <= since) return true;
+    since = page.cursor;
+  }
+}
 const isEncrypted = (value: unknown): boolean =>
   typeof value === 'string' && (value.startsWith(ENC_PREFIX) || value.startsWith(ENC_V2_PREFIX));
 const isEncryptedV2 = (value: unknown): boolean =>
@@ -271,9 +290,10 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     async (req, reply) => {
       const body = req.body as Vault;
       if (!vaultShapeOk(body)) return reply.code(400).send({ error: 'bad-vault' });
-      // Encryption starts on an empty server only. The client asks first, but a push can land
-      // between its question and this request; plain data beside a vault must not come to exist.
-      if (!store.vault() && store.pull(0, 1).ops.length > 0) {
+      // Encryption starts on an empty server only (device version rows aside). The client asks first,
+      // but a push can land between its question and this request; plain data beside a vault must not
+      // come to exist.
+      if (!store.vault() && hasPlainData(store)) {
         return reply.code(409).send({ error: 'not-empty' });
       }
       const created = store.setVault(body);

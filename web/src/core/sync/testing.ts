@@ -4,6 +4,7 @@
  * (`server/src/app.ts`): a push with one op outside them is refused as a whole, like HTTP 400/413.
  */
 import { HLC_RE, MAX_HLC_DRIFT_MS } from '@/core/db/hlc';
+import { isDeviceVersionRow } from '@/core/db/deviceRow';
 import type { VaultInfo } from './adapters/selfHosted';
 import { isEncrypted } from './crypto';
 import { COLLECTION_RE, MAX_FIELD_LENGTH, MAX_ID_LENGTH, MAX_VALUE_LENGTH } from './limits';
@@ -105,8 +106,12 @@ export class MemoryServer {
       },
       putVault: async (vault) => {
         guard();
-        // Like the real server: first writer wins, and only an empty server takes a vault (409).
-        if (this.vault || this.fields.size > 0) return false;
+        // Like the real server: first writer wins, and only an empty server (device version rows aside)
+        // takes a vault (409).
+        const plain = [...this.fields.values()].some(
+          (f) => !isDeviceVersionRow(f.collection, f.id),
+        );
+        if (this.vault || plain) return false;
         this.vault = vault;
         return true;
       },
