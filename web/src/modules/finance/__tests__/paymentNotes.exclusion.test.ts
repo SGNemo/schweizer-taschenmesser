@@ -6,6 +6,7 @@
  */
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildSchemaText, buildSystemPrompt } from '@/core/ai/prompt';
+import { aiSchemaOf } from '@/core/ai/scope';
 import { searchEntries } from '@/core/ai/search/fulltext';
 import { clearAll, ctxFor, seed, useFixedClock } from '@/core/ai/testing';
 import { createBackup, serializeBackup } from '@/core/backup/backup';
@@ -61,7 +62,7 @@ describe('payment suggestions never leave the device-local store', () => {
   });
 
   it('have no aiSchema and no data-API collection', () => {
-    const schema = JSON.stringify(manifest.aiSchema ?? {});
+    const schema = JSON.stringify(aiSchemaOf(manifest) ?? {});
     expect(schema).not.toMatch(/suggest|Vorschl|paymentNote|notification|Benachrichtigung/i);
     expect(buildSchemaText([manifest])).not.toMatch(/suggest|Vorschl|paymentNote/i);
     expect(buildSystemPrompt([manifest])).not.toMatch(/paymentSuggestions|Schlehdorn/);
