@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
 import { getBlob } from '@/core/blobs';
+import { formatBytes } from '@/core/i18n/format';
 import { getPlatform } from '@/core/platform';
 import { Button, FileField } from '@/ui';
 import {
@@ -69,7 +70,7 @@ export function AttachmentSection({
     if (!file) return;
     if (!isAttachable(file.type)) return setError(e.wrongType);
     if (file.size > MAX_ATTACHMENT_BYTES)
-      return setError(e.tooBig(`${MAX_ATTACHMENT_BYTES / 1024 / 1024} MB`));
+      return setError(e.tooBig(formatBytes(MAX_ATTACHMENT_BYTES)));
     setError('');
     onChoice({ kind: 'new', file });
   }

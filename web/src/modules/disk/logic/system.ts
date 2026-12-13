@@ -1,18 +1,6 @@
-import { formatNumber, formatTimestamp } from '@/core/i18n/format';
+import { formatTimestamp } from '@/core/i18n/format';
 import type { GpuInfo, NetIface, RamModule } from '@/core/platform/system';
 import { formatCapacity } from './drives';
-
-const KB = 1024;
-const MB = KB ** 2;
-
-/** Transfer rate for display: "812 KB/s", "1,5 MB/s". */
-export function formatRate(bytesPerSec: number | null | undefined): string {
-  if (bytesPerSec == null || !Number.isFinite(bytesPerSec) || bytesPerSec < 0) return '–';
-  if (bytesPerSec >= MB)
-    return `${formatNumber(bytesPerSec / MB, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} MB/s`;
-  if (bytesPerSec >= KB) return `${formatNumber(Math.round(bytesPerSec / KB))} KB/s`;
-  return `${Math.round(bytesPerSec)} B/s`;
-}
 
 /** Sum of the rates of real adapters (virtual ones would count the same traffic twice). */
 export function totalRates(network: readonly NetIface[]): { down: number; up: number } | null {
