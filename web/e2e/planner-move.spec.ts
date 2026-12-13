@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { planEnter, ready, showPreview } from './helpers';
+import { planEnter, ready, settled, showPreview } from './helpers';
 
 /**
  * Planner rethink, package 5 – moving: drag a row onto a day of the band or the grid (mouse; touch after a long
@@ -101,14 +101,14 @@ const rowOf = (page: Page, title: string) =>
  * agree. On a busy machine a box read too early belongs to the row that slides into that place next.
  */
 async function settledBox(page: Page, target: Locator) {
-  let last = (await target.boundingBox())!;
-  for (let i = 0; i < 40; i++) {
-    await page.waitForTimeout(150);
-    const now = (await target.boundingBox())!;
-    if (now.x === last.x && now.y === last.y && now.height === last.height) return now;
-    last = now;
-  }
-  return last;
+  const box = await settled(
+    async () => {
+      const { x, y, width, height } = (await target.boundingBox())!;
+      return { x, y, width, height };
+    },
+    { times: 2, interval: 150 },
+  );
+  return box;
 }
 
 /** A mouse drag from the row's title onto a target, in small steps (as a hand moves). */
@@ -125,8 +125,7 @@ async function mouseDrag(page: Page, from: Locator, to: Locator) {
       (dy) => document.getElementById('main')?.scrollBy(0, dy) ?? window.scrollBy(0, dy),
       below,
     );
-  await page.waitForTimeout(300);
-  const a = (await from.boundingBox())!;
+  const a = await settledBox(page, from);
   const b = (await to.boundingBox())!;
   await page.mouse.move(a.x + 20, a.y + a.height / 2);
   await page.mouse.down();
@@ -186,6 +185,8 @@ test.describe('Planer: Bewegen (package 5)', () => {
       );
       await page.keyboard.press('Escape');
       await page.mouse.up();
+      // A drop that should not be: absence cannot be polled, so a short window for a stray write.
+      // eslint-disable-next-line no-restricted-syntax -- absence window
       await page.waitForTimeout(300);
       expect(await rowDays(page)).toEqual(now);
     });
@@ -304,6 +305,7 @@ test.describe('Planer: Bewegen (package 5)', () => {
         type: 'touchStart',
         ...point(start.x, start.y),
       });
+      // eslint-disable-next-line no-restricted-syntax -- a long press is held time (the drag arms after it)
       await page.waitForTimeout(700);
       for (let i = 1; i <= 8; i++)
         await cdp.send('Input.dispatchTouchEvent', {

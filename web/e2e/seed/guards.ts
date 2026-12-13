@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page } from '@playwright/test';
-import { bootDev, SEED_TODAY } from './helpers';
+import { bootDev, pageSettled, SEED_TODAY } from './helpers';
 
 /**
  * Shared set-up of the guard specs of UI audit 2026-11, package 0a-1b (`*.seed.spec.ts` in this folder): the seeded
@@ -93,5 +93,5 @@ export async function startSeeded(page: Page, opts: { phone?: boolean } = {}) {
 export async function openPage(page: Page, path: string) {
   await page.goto(path);
   await expect(page.locator('main h1').first(), path).toBeVisible();
-  await page.waitForTimeout(250);
+  await pageSettled(page);
 }

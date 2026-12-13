@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { enable, openMoreFocus, ready, openAppearanceGroup } from './helpers';
+import { enable, openAppearanceGroup, openMoreFocus, pageSettled, ready } from './helpers';
 
 /** Deterministic "today": Tuesday 2026-09-29, 10:00 local time. */
 test.beforeEach(async ({ page }) => {
@@ -108,7 +108,7 @@ test.describe('Calm display, capture and finding things again', () => {
     const more = page.getByTestId('home-calm-more');
     const toggle = more.getByTestId('home-calm-toggle');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await page.waitForTimeout(1000); // the page has built up
+    await pageSettled(page);
     const before = await toggle.boundingBox();
     await toggle.click();
     await expect(toggle).toHaveText('Weniger anzeigen');

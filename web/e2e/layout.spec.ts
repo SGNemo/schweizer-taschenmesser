@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { frames } from './helpers';
 
 /** Deterministic "today": Tuesday 2026-09-29, 10:00 local time. */
 test.beforeEach(async ({ page }) => {
@@ -418,7 +419,7 @@ test.describe('phone header', () => {
       await makeTall(page);
       await scrollTo(page, 200);
       await scrollTo(page, 500);
-      await page.waitForTimeout(300);
+      await frames(page); // the scroll events have run (the bar decides in its handler)
       await expect(header(page)).not.toHaveAttribute('data-collapsed', 'true');
     });
   });
@@ -436,7 +437,7 @@ test.describe('desktop header', () => {
       main.scrollTop = 200;
       main.scrollTop = 500;
     });
-    await page.waitForTimeout(300);
+    await frames(page); // the scroll events have run (the bar decides in its handler)
     await expect(page.locator('header').first()).not.toHaveAttribute('data-collapsed', 'true');
     await page.evaluate(() => {
       document.querySelector<HTMLElement>('main [data-testid="page"]')!.style.minHeight = '4000px';
@@ -494,6 +495,7 @@ test.describe('no layout shift on load', () => {
     await page.goto(path);
     await expect(page.locator('main h1')).toBeVisible();
     // Watch a window longer than the frame's hold (1 s): stability over time cannot be polled for.
+    // eslint-disable-next-line no-restricted-syntax -- stability window: every frame's top is recorded over time
     await page.waitForTimeout(1500);
     const { tops, cls } = await page.evaluate(
       () => (window as unknown as { __u01: { tops: number[]; cls: number } }).__u01,
@@ -542,6 +544,7 @@ test.describe('no layout shift on load', () => {
     await page.goto('/people');
     await expect(page.locator('main h1')).toBeVisible();
     // Identity 4.0: a standard head has one row height whatever is in it, so nothing is remembered between visits.
+    // eslint-disable-next-line no-restricted-syntax -- absence: nothing remembered after the head settled
     await page.waitForTimeout(1200);
     expect(await page.evaluate(() => localStorage.getItem('tm-head-room:/people@wide'))).toBeNull();
     await watchShifts(page);

@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { test } from './helpers';
+import { pageSettled, test } from './helpers';
 import { startSeeded } from './guards';
 
 /**
@@ -50,10 +50,10 @@ function oddFields(): string[] {
 
 async function cards(page: Page) {
   // every card mounted and its pictures settled
-  await page.waitForTimeout(1500);
+  await pageSettled(page); // every card mounted and its pictures in
   const list = page.locator('[data-testid^="widget-"][data-size]');
   for (const card of await list.all()) await card.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(500);
+  await pageSettled(page);
   return page.evaluate(oddFields);
 }
 

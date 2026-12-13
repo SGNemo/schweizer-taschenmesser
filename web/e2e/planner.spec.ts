@@ -356,6 +356,7 @@ test.describe('Planer (week board, package 1)', () => {
     // Nothing is planned: the board arrives with its empty state, the head stays without a figure.
     await expect(page.getByTestId('planner-empty')).toBeVisible();
     // the frame gives the figure's room back one second after the page arrived (`FIGURE_HOLD_MS`)
+    // eslint-disable-next-line no-restricted-syntax -- stability window: every frame's top is recorded over time
     await page.waitForTimeout(1200);
     const tops = await page.evaluate(
       () => (window as unknown as { __entryTops: number[] }).__entryTops,

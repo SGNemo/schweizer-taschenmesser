@@ -133,6 +133,7 @@ test('a switch in another window keeps the dialog open here until it is closed (
   await expect(other.locator('html')).toHaveAttribute('lang', 'en');
 
   // The first window keeps its dialog (and its language) while the dialog is open …
+  // eslint-disable-next-line no-restricted-syntax -- absence: the open dialog keeps its language
   await page.waitForTimeout(300);
   await expect(wizard.getByText('Frage 1 von 5')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { backSettled, enable, showAllWidgets, showPreview } from './helpers';
+import { backSettled, enable, frames, showAllWidgets, showPreview } from './helpers';
 
 /**
  * Living scenes, package 5 (docs/design/living-scenes/modules/clock.md): every place's tile on the overview is the sky
@@ -51,7 +51,7 @@ async function worstContrast(page: Page, width: number) {
     (ul as HTMLElement).style.gridTemplateColumns = `repeat(auto-fill, ${w}px)`;
   }, width);
   // the tiles redraw for their new box (ResizeObserver), then the text is measured and hidden
-  await page.waitForTimeout(150);
+  await frames(page);
   await card.scrollIntoViewIfNeeded();
   const boxes = await card.locator('li').evaluateAll((lis) => {
     // px inside the card's own screenshot

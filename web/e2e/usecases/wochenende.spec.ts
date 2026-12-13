@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { dismissNotices, ready, showPreview } from '../helpers';
+import { dismissNotices, ready, showPreview, settled } from '../helpers';
 import { suggestWeek } from '../suggestWeek';
 
 /**
@@ -508,8 +508,7 @@ test('B Kopf leeren: zwölf Dinge auf einmal', async ({ page, isMobile }, info) 
   await ready(page, `/planner?week=${SATURDAY}`);
   await expect(page.locator('[data-group="wait"] h2')).toContainText('Noch ohne Tag');
   await expect(page.getByTestId('planner-head')).toHaveCount(0);
-  await page.waitForTimeout(1500);
-  const plan = await planOf(page);
+  const plan = await settled(() => planOf(page));
   expect(plan.shown).toEqual([]);
   facts(info, 'B', {
     kinds,
@@ -801,7 +800,7 @@ test('E Mail: Persönlich, Suche, Rechnung, Antwort in den Plan', async ({
   if (hasPersonal) {
     m.taps += 1;
     await show.selectOption({ label: 'Persönlich' });
-    await page.waitForTimeout(500);
+    await settled(() => page.locator('main').innerText());
     m.taps += 1;
     await show.selectOption({ label: 'Alle Mails' }); // back to all mails for the search
   } else m.detour();
@@ -809,10 +808,9 @@ test('E Mail: Persönlich, Suche, Rechnung, Antwort in den Plan', async ({
   const search = page.getByRole('search').getByRole('combobox', { name: 'Suchen' });
   await m.type(search, 'Rechnung');
   await m.enter(search);
-  await page.waitForTimeout(800);
   // The demo account never searches (useMailbox: searches go to Gmail only), so the result is recorded, not
   // asserted; with a real account the search runs on Gmail's side.
-  const afterSearch = await page.locator('main').innerText();
+  const afterSearch = await settled(() => page.locator('main').innerText());
   // The invoice from the mail, one tap (kopf-leer 3b).
   await page.goto(`${seed}/mail`);
   const invoice = page.getByRole('button', { name: /^Rechnung anlegen: Stadtwerke Musterstadt/ });

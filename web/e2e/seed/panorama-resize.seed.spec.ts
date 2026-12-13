@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { test } from './helpers';
+import { animationsDone, frames, pageSettled, test } from './helpers';
 import { startSeeded } from './guards';
 
 /**
@@ -35,7 +35,7 @@ test('the panorama is drawn for its new box in the very frame it changes', async
   const pano = page.getByTestId('panorama');
   await expect(pano).toBeVisible();
   await expect(pano.locator(':scope > svg')).toHaveAttribute('viewBox', /.+/);
-  await page.waitForTimeout(500);
+  await pageSettled(page);
 
   await page.evaluate(() => {
     const el = document.querySelector('[data-testid="panorama"]')!;
@@ -51,7 +51,7 @@ test('the panorama is drawn for its new box in the very frame it changes', async
       samples.push({ box: r.width / r.height, view: vb[2] / vb[3] });
     }).observe(el);
   });
-  await page.waitForTimeout(100);
+  await frames(page); // the observer's first call
 
   const stale = async () =>
     (await page.evaluate(() => (window as unknown as { __pano: Sample[] }).__pano)).filter(
@@ -66,7 +66,9 @@ test('the panorama is drawn for its new box in the very frame it changes', async
     const before = await calls(page);
     await act();
     await expect.poll(() => calls(page), { message: name }).toBeGreaterThan(before);
-    await page.waitForTimeout(400);
+    // the box has stopped changing (the sidebar's width change is over)
+    await animationsDone(page);
+    await frames(page);
     expect(await stale(), `${name}: stale samples`).toEqual([]);
   }
 

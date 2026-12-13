@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect } from '@playwright/test';
-import { test } from './helpers';
+import { pageSettled, test } from './helpers';
 import { openPage, startSeeded } from './guards';
 
 /**
@@ -30,7 +30,7 @@ for (const size of SIZES) {
       await startSeeded(page, { phone });
       await openPage(page, '/finance?tab=transactions');
       await expect(page.locator('main li [data-row]').first()).toBeVisible();
-      await page.waitForTimeout(400);
+      await pageSettled(page);
       const sideways = () =>
         page.evaluate(
           () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -85,7 +85,7 @@ for (const size of SIZES) {
         if (SHOTS) await page.screenshot({ path: join(SHOTS, `finance-panel-${size.width}.png`) });
       }
       await openPage(page, '/finance?tab=overview');
-      await page.waitForTimeout(600);
+      await pageSettled(page);
       if (SHOTS) await page.screenshot({ path: join(SHOTS, `finance-month-${size.width}.png`) });
       // The way to Abos is a named entry of its own, at least 44 px high.
       const subs = page.getByTestId('finance-to-subscriptions');
@@ -107,7 +107,7 @@ for (const size of SIZES) {
       }
       const toggles = page.getByRole('button', { name: 'Als Tabelle anzeigen' });
       for (let i = 0; i < (await toggles.count()); i++) await toggles.nth(i).click();
-      await page.waitForTimeout(300);
+      await pageSettled(page);
       console.log(
         'wide',
         size.width,

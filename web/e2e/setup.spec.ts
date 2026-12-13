@@ -430,6 +430,7 @@ test('the AI step asks nothing until "nach Ollama suchen" is clicked; Spotify ha
     await expect(title).not.toHaveText(label ?? '');
   }
   await expect(dialog.getByRole('heading', { name: 'KI-Anbieter' })).toBeVisible();
+  // eslint-disable-next-line no-restricted-syntax -- absence: no external request
   await page.waitForTimeout(500);
   expect(external).toEqual([]);
   await dialog.getByTestId('setup-ollama-search').click();

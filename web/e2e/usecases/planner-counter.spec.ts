@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { ready, showPreview } from '../helpers';
+import { ready, settled, showPreview } from '../helpers';
 
 /**
  * The counter-scenarios of the planner rethink (CONCEPT §7), package 6: nothing is spread by itself any more, so
@@ -162,8 +162,8 @@ test.describe('planner rethink, counter-scenarios (CONCEPT §7)', () => {
     await prepare(page, pile);
     await ready(page, '/planner');
     // Nothing was spread unasked.
-    await page.waitForTimeout(800);
-    expect(await rowDays(page)).toEqual({});
+    await expect(page.locator('main li').first()).toBeVisible(); // booted, the plan has run once
+    expect(await settled(() => rowDays(page), { times: 2, interval: 300 })).toEqual({});
     const taps = new Taps(page);
     await toWeek(page, taps);
     await expect(page.getByRole('heading', { name: /Noch ohne Tag/ })).toBeVisible();

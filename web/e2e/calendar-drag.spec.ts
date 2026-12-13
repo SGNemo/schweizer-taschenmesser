@@ -105,6 +105,7 @@ test.describe('Calendar: the page while its head loads', () => {
     await ready(page, '/calendar?view=day&date=2026-11-03');
     await expect(page.getByTestId('calendar-free')).toBeVisible();
     // the frame gives the head row's room back one second after the page arrived (`FIGURE_HOLD_MS`)
+    // eslint-disable-next-line no-restricted-syntax -- stability window: every frame's top is recorded over time
     await page.waitForTimeout(1200);
     const tops = await page.evaluate(
       () => (window as unknown as { __gridTops: number[] }).__gridTops,

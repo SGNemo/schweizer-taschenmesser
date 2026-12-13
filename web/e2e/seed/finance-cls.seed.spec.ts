@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { test } from './helpers';
+import { settledShift, test } from './helpers';
 import { DESKTOP, PHONE, startSeeded } from './guards';
 
 /**
@@ -28,21 +28,6 @@ async function watchShifts(page: Page) {
   });
 }
 
-/** Waits until `main` has stopped changing, then reads the shift sum. */
-async function settledShift(page: Page): Promise<number> {
-  let last = '';
-  for (let same = 0, i = 0; i < 40 && same < 4; i++) {
-    await page.waitForTimeout(250);
-    const now = await page.evaluate(() => {
-      const main = document.querySelector('main')!;
-      return `${main.querySelectorAll('*').length}/${main.scrollHeight}/${(main.textContent ?? '').length}`;
-    });
-    same = now === last ? same + 1 : 0;
-    last = now;
-  }
-  return page.evaluate(() => (window as unknown as { __cls: number }).__cls);
-}
-
 for (const [device, viewport] of [
   ['desktop', DESKTOP],
   ['phone', PHONE],
@@ -61,7 +46,7 @@ for (const [device, viewport] of [
       await startSeeded(page, { phone });
       await page.goto('/finance');
       await expect(page.getByTestId('chart-trend')).toBeVisible();
-      const fresh = await settledShift(page);
+      const fresh = (await settledShift(page)).cls;
       console.log(`finance ${device}: CLS fresh load ${fresh.toFixed(4)}`);
       expect(fresh, 'layout shift, fresh load').toBeLessThanOrEqual(CLS_MAX);
 
@@ -74,7 +59,7 @@ for (const [device, viewport] of [
         dispatchEvent(new PopStateEvent('popstate'));
       });
       await expect(page.getByTestId('chart-categories')).toBeVisible();
-      const visit = await settledShift(page);
+      const visit = (await settledShift(page)).cls;
       console.log(`finance ${device}: CLS in-app visit ${visit.toFixed(4)}`);
       expect(visit, 'layout shift, in-app visit').toBeLessThanOrEqual(CLS_MAX);
       // visible only: the overview stays mounted, hidden, behind the module (`layout/KeptOverview.tsx`), and its

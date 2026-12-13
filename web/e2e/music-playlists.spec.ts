@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { ready, showPreview } from './helpers';
+import { frames, ready, showPreview } from './helpers';
 import { defaultBrowse, mockSpotify, seedConnected, type Mock } from './spotify-mock';
 
 // Preview modules are listed only with "In Arbeit anzeigen" (maturity).
@@ -202,7 +202,7 @@ test.describe('Music playlists tab', () => {
     await lib.getByRole('button', { name: 'Zuhause verschieben' }).focus();
     await page.keyboard.press('Space');
     await expect(live).toContainText('Position 2');
-    await page.waitForTimeout(250); // dnd-kit measures the drop targets after pick-up
+    await frames(page); // dnd-kit measures the drop targets after pick-up (next frames)
     await page.keyboard.press('ArrowUp');
     await expect(live).toContainText('Position 1');
     await page.keyboard.press('Space');

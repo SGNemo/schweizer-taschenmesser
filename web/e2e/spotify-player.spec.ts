@@ -187,6 +187,7 @@ test.describe('Music covers', () => {
     await seedConnected(page, []);
     await ready(page, '/music');
     await expect(page.getByTestId('music-empty')).toBeVisible();
+    // eslint-disable-next-line no-restricted-syntax -- absence: no picture or API request
     await page.waitForTimeout(500);
     expect(images).toEqual([]);
     expect(mock.api).toEqual([]);

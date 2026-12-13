@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { closePlanField, openPlanField, ready } from '../helpers';
+import { closePlanField, frames, openPlanField, ready, settled as settledRead } from '../helpers';
 import { suggestWeek } from '../suggestWeek';
 
 /**
@@ -356,18 +356,13 @@ class Hand {
       for (let i = 0; i < 100; i++) {
         if (await reachable()) break;
         await this.page.mouse.move(a.x + 30, 10);
-        await this.page.waitForTimeout(50);
+        await frames(this.page, 3);
       }
       // Out of the edge zone before aiming: near an edge the page scrolls on every frame while the pointer rests,
       // so the tile measured above may have moved by the time the pointer gets there.
       await this.page.mouse.move(a.x + 30, height / 2, { steps: 2 });
-      let b = (await tile.boundingBox())!;
-      for (let i = 0; i < 20; i++) {
-        await this.page.waitForTimeout(100);
-        const now = (await tile.boundingBox())!;
-        if (now.y === b.y) break;
-        b = now;
-      }
+      // … and the page has stopped scrolling under it.
+      const b = await settledRead(async () => (await tile.boundingBox())!, { times: 2 });
       const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
       await this.page.mouse.move(x, y, { steps: 6 });
       if ((await under(x, y)) === to) break;
@@ -552,7 +547,7 @@ test('U1 Woche legen, zwei Tage verpassen, zurücklegen', async ({ page }, info)
   await page.clock.setFixedTime(new Date(`${MI}T08:00:00`));
   await page.reload();
   await expect(page.locator('main h1')).toContainText('Planer');
-  await page.waitForTimeout(1500);
+  await expect(page.locator('main li').first()).toBeVisible(); // booted, the plan's reads are in
   const wednesday = await settled(page);
   const unasked = changed(laid, wednesday);
 
@@ -794,7 +789,6 @@ test('U5 Ding auf einen Tag in drei Wochen', async ({ page }, info) => {
       sentence = (await page.getByTestId('plan-preview').innerText()).replace(/\s+/g, ' ');
       await hand.tap(apply);
     } else await closePlanField(page);
-    await page.waitForTimeout(800);
   }
   const after = await settled(page);
   const bySentence = after['Angebot'] === IN_THREE_WEEKS;

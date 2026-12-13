@@ -38,6 +38,7 @@ async function saveTwiceQuickly(page: Page, dialog: Locator, table: string, befo
   await dialog.getByRole('button', { name: SAVE }).dblclick();
   await expect(dialog).toHaveCount(0);
   // Give a second save the time it would need to land.
+  // eslint-disable-next-line no-restricted-syntax -- absence: a second save must not land
   await page.waitForTimeout(500);
   expect(await liveRows(page, table)).toBe(before + 1);
 }

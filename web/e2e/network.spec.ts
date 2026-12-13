@@ -25,6 +25,7 @@ test('nothing leaves the app without a click: start, home, settings', async ({ p
     await page.goto(path);
     await expect(page.locator('main')).toBeVisible();
   }
+  // eslint-disable-next-line no-restricted-syntax -- absence: no external request
   await page.waitForTimeout(2500);
   expect(external).toEqual([]);
 });
@@ -56,6 +57,7 @@ test('the connection log lists host and reason, the block stops requests before 
   ).toBeVisible();
 
   await openCurrency(page);
+  // eslint-disable-next-line no-restricted-syntax -- absence: no rate request
   await page.waitForTimeout(800);
   expect(hits).toBe(0);
 

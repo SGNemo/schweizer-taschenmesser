@@ -1,4 +1,5 @@
 import { devices, expect, test, type Page } from '@playwright/test';
+import { animationsDone } from './helpers';
 
 /**
  * Settings → Sync on the phone: pairing with the hub PC by its QR. The native scanner and the Noise
@@ -28,7 +29,7 @@ test('pair with the PC by scanning, compare the code, then synced', async ({ pag
   await expect(dialog.getByTestId('lan-confirm-on-pc')).toHaveText(
     'Am PC bestätigen · Code 482 913',
   );
-  await page.waitForTimeout(400); // let the dialog finish fading in
+  await animationsDone(page); // the dialog has faded in
   await dialog.screenshot({ path: info.outputPath('phone-2-confirm.png') });
 
   // the user taps "Koppeln" on the PC

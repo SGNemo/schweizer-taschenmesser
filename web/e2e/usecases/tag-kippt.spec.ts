@@ -1,5 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { settled as settledRead } from '../helpers';
 
 /**
  * Use case „Tag kippt“ (docs/design/usecases/tag-kippt/ANALYSIS.md): a weekend plan of 20 invented things over
@@ -823,7 +824,7 @@ async function importOld(hand: Hand, page: Page, json: string) {
           hand.taps -= 1;
           hand.perThing -= 1;
         });
-      await page.waitForTimeout(300);
+      await settledRead(() => place.count(), { times: 2, interval: 150 });
     }
   }
 }

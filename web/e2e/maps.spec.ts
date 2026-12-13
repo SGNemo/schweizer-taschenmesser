@@ -559,6 +559,7 @@ test.describe('Karten & Orte', () => {
     await ready(page, '/maps?view=map');
     await expect(page.getByTestId('tile-map')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Verkleinern' })).toBeVisible();
+    // eslint-disable-next-line no-restricted-syntax -- absence: no tile request
     await page.waitForTimeout(400); // give a stray request the chance to show up
     expect(seen.slice(before).filter((u) => hostOf(u) === 'tile.openstreetmap.org')).toEqual([]);
     await expect(page.getByTestId('tile-map').locator('img')).toHaveCount(0);

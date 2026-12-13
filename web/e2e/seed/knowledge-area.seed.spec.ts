@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { measurePage, surfaceMetrics } from '../../scripts/lib/stimulusBudget';
 import { mockSpotify, seedConnected } from '../spotify-mock';
-import { test } from './helpers';
+import { pageSettled, test } from './helpers';
 import { DESKTOP, openPage, PHONE, startSeeded } from './guards';
 import { checkPlanPage, type PageRule } from './planArea';
 
@@ -132,7 +132,7 @@ test.describe('Musik with an account: tabs under the stage, covers and queue on 
         await seedConnected(page, ['show', 'control', 'playlists', 'library', 'history']);
         await openPage(page, '/music');
         await expect(page.getByTestId('music-main')).toBeVisible();
-        await page.waitForTimeout(800);
+        await pageSettled(page);
         const m = surfaceMetrics(await page.evaluate(measurePage));
         expect.soft(m.borders, 'framed elements in main').toBe(0);
         expect.soft(m.shadows, 'shadows in main').toBe(0);

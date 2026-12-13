@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { measurePage, surfaceMetrics } from '../../scripts/lib/stimulusBudget';
-import { test } from './helpers';
+import { pageSettled, test } from './helpers';
 import { DESKTOP, openPage, PHONE, startSeeded } from './guards';
 
 /**
@@ -177,7 +177,7 @@ async function check(page: Page, phone: boolean, theme: string) {
     const notice = page.getByRole('button', { name: 'Schließen', exact: true });
     if (await notice.count()) await notice.first().click();
     // Lazy sections and live queries settle.
-    await page.waitForTimeout(900);
+    await pageSettled(page);
     const r = await page.evaluate(read);
     const m = surfaceMetrics(await page.evaluate(measurePage));
     seen[path] = { head: r.headHeight, sectionY: r.sectionY, borders: m.borders, shift: r.shift };

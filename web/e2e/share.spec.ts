@@ -116,6 +116,7 @@ test('a connection can show its changes as QR pictures that run, pause and count
 
   await player.getByRole('button', { name: 'Anhalten' }).click();
   const paused = await frame.innerText();
+  // eslint-disable-next-line no-restricted-syntax -- absence: a paused frame does not change
   await page.waitForTimeout(1200);
   expect(await frame.innerText()).toBe(paused);
 

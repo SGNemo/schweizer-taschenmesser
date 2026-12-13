@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { dismissNotices, ready, showPreview } from '../helpers';
+import { dismissNotices, ready, settled, showPreview } from '../helpers';
 import { suggestWeek } from '../suggestWeek';
 
 /**
@@ -587,14 +587,7 @@ test('D Planer öffnen bei Überlast', async ({ page, isMobile }, info) => {
   await expect(page.getByTestId(`day-${TODAY}`)).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId('to-week')).toBeVisible();
   // Settled: the run may still add rows after the heading appears.
-  const rowCount = () => page.locator('main li').count();
-  let last = await rowCount();
-  for (let i = 0; i < 10; i += 1) {
-    await page.waitForTimeout(300);
-    const now = await rowCount();
-    if (now === last) break;
-    last = now;
-  }
+  await settled(() => page.locator('main li').count(), { times: 2, interval: 300 });
   const s = await stimulus(page);
   // QA 7 P15 (W1): „Noch ohne Tag“ also stands in the room (folded by default; the phone opened it above for the
   // proposal, and the group keeps that choice).

@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { test } from './helpers';
+import { settled, test } from './helpers';
 import { startSeeded } from './guards';
 
 /**
@@ -137,12 +137,8 @@ async function open(page: Page, size: { width: number; height: number }, reduced
   await expect(page.locator(GRID)).toBeVisible();
   await expect(page.locator('[data-settling]')).toHaveCount(0);
   await page.evaluate(install);
-  for (let quietFor = 0, steps = -1; quietFor < 700;) {
-    await page.waitForTimeout(100);
-    const now = (await read(page)).steps;
-    quietFor = now === steps ? quietFor + 100 : 0;
-    steps = now;
-  }
+  // No pack step for 700 ms: eight equal reads 100 ms apart.
+  await settled(async () => (await read(page)).steps, { times: 8, interval: 100 });
   expect((await read(page)).cards, 'cards in the grid').toBeGreaterThan(8);
 }
 
@@ -151,6 +147,7 @@ async function jump(page: Page, to: { width: number; height: number }) {
   await reset(page);
   const before = (await read(page)).sig;
   await page.setViewportSize(to);
+  // eslint-disable-next-line no-restricted-syntax -- measuring window: what happens within AFTER_MS of the jump
   await page.waitForTimeout(AFTER_MS);
   const after = await read(page);
   return { ...after, moved: after.sig !== before };

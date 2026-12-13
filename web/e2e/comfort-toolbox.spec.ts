@@ -83,7 +83,7 @@ test('settings: tool order by keyboard drag and by the row menu', async ({ page 
     .click();
   await page.getByRole('menuitem', { name: /weiter nach oben/ }).click();
   await expect(rows.first()).toHaveAttribute('id', first!);
-  await page.waitForTimeout(500); // let the write reach IndexedDB before reloading
+  // the order on screen comes from the stored settings (live query): it is written once it shows
   await page.reload();
   await expect(page.locator('[id^="tools--"]').first()).toHaveAttribute('id', first!);
 });
