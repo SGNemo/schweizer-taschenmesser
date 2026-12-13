@@ -39,7 +39,8 @@ export async function handleResend(request: Request, env: Env): Promise<Response
     log('resend', { txp: txKey.slice(0, 8), result: 'cooldown' });
     return html(200, NEUTRAL);
   }
-  await env.KV.put(`rs:${txKey}`, '1', { expirationTtl: LOCK_SECONDS });
+  // Queue first, lock second: if the queue refuses the job (the request then fails), the donor can
+  // simply try again instead of being locked out for an hour with no mail on its way.
   await env.MAIL_QUEUE.send({
     kind: 'resend',
     txKey,
@@ -47,6 +48,7 @@ export async function handleResend(request: Request, env: Env): Promise<Response
     code: record.code,
     tier: record.tier,
   });
+  await env.KV.put(`rs:${txKey}`, '1', { expirationTtl: LOCK_SECONDS });
   log('resend', { txp: txKey.slice(0, 8), result: 'queued' });
   return html(200, NEUTRAL);
 }

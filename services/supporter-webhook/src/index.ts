@@ -90,7 +90,8 @@ async function handleKofi(request: Request, env: Env, deps: Deps): Promise<Respo
   const issued = await issueForDonation(env, deps, payload);
   if (!issued.ok) {
     log('webhook', { result: issued.reason, status: issued.reason === 'amount' ? 200 : 500 });
-    // A bad amount is acknowledged (a retry would not help); a broken setup must be noticed.
+    // A bad amount is acknowledged once the maintainer has been told (a retry would not help);
+    // a broken setup or a failed notice must be noticed, so Ko-fi retries.
     return issued.reason === 'amount'
       ? json(200, { ok: true, ignored: true })
       : json(500, { ok: false });

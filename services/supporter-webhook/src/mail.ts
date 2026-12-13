@@ -113,3 +113,20 @@ export async function sendMail(
     return { result: 'retry' };
   }
 }
+
+/**
+ * Plain notice to the maintainer. Callers pass only hash prefixes, tiers and the like – never the
+ * donor's address, name or code.
+ */
+export function sendOwnerNotice(
+  env: Env,
+  deps: Deps,
+  subject: string,
+  lines: readonly string[],
+): Promise<SendOutcome> {
+  return sendMail(env, deps, env.OWNER_EMAIL, {
+    subject,
+    text: lines.join('\n'),
+    html: lines.map((l) => `<p>${esc(l)}</p>`).join(''),
+  });
+}

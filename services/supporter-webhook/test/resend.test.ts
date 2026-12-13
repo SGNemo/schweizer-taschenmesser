@@ -91,3 +91,24 @@ describe('"send my code again" page', () => {
     expect(jobs).toEqual([]);
   });
 });
+
+describe('"send my code again": queue before lock', () => {
+  it('a refused queue job leaves no lock, so the donor can try again', async () => {
+    const { env, kv, jobs, deps } = await withDonation();
+    let fail = true;
+    const send = env.MAIL_QUEUE.send;
+    env.MAIL_QUEUE.send = async (m) => {
+      if (fail) throw new Error('queue down');
+      return send(m);
+    };
+    await expect(
+      handleFetch(post({ email: 'ada.donor@example.invalid' }), env, deps),
+    ).rejects.toThrow('queue down');
+    expect([...kv.data.keys()].some((k) => k.startsWith('rs:'))).toBe(false);
+
+    fail = false;
+    await handleFetch(post({ email: 'ada.donor@example.invalid' }), env, deps);
+    expect(jobs).toHaveLength(1);
+    expect([...kv.data.keys()].some((k) => k.startsWith('rs:'))).toBe(true);
+  });
+});

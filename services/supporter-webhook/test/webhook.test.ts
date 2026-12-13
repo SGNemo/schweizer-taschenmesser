@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { verifyCode } from '../../../packages/supporter-codes/src/index.ts';
 import { handleFetch } from '../src/index.ts';
-import { donation, kofiRequest, makeDeps, makeEnv, PUBLIC_KEYS } from './helpers.ts';
+import { parseAmount, tierOf } from '../src/tier.ts';
+import { donation, kofiRequest, makeDeps, makeEnv, OWNER, PUBLIC_KEYS } from './helpers.ts';
 
 const call = (env: ReturnType<typeof makeEnv>['env'], req: Request) =>
   handleFetch(req, env, makeDeps().deps);
@@ -153,6 +154,57 @@ describe('Ko-fi webhook', () => {
     await run(6, 'abc');
     const tiers = jobs.map((j) => (verifyCode(j.code, PUBLIC_KEYS) as { tier: string }).tier);
     expect(tiers).toEqual(['kaffee', 'kuchen', 'kaffee', 'kaffee']);
+  });
+
+  it('reads thousands separators in either notation and keeps rejecting what is no amount', () => {
+    const ok: [string, number][] = [
+      ['5.00', 5],
+      ['9,99', 9.99],
+      ['1,234.50', 1234.5],
+      ['1.234,50', 1234.5],
+      ['1 234,50', 1234.5],
+      ['1,234', 1234],
+      ['1.234', 1234],
+      ['1,234,567', 1234567],
+      ['1.234.567,89', 1234567.89],
+      ['0,500', 0.5],
+      ['.50', 0.5],
+      ['12', 12],
+    ];
+    for (const [raw, value] of ok) expect(parseAmount(raw), raw).toBe(value);
+    for (const raw of ['', 'abc', '1,2,3', '1.23.4', '12,34.5,6', '-5', '1e3', '1,23,456'])
+      expect(parseAmount(raw), raw).toBeNull();
+    expect(tierOf('1.234,50', 'EUR')).toBe('kuchen');
+    expect(tierOf('1,234.50', 'USD')).toBe('kuchen');
+    expect(tierOf('0,00', 'EUR')).toBeNull();
+  });
+
+  it('tells the owner when an amount is not understood – without address or name', async () => {
+    const { env, jobs, kv } = makeEnv();
+    const { deps, calls } = makeDeps([200]);
+    const res = await handleFetch(
+      kofiRequest(donation({ amount: 'viel <b>Geld</b>', currency: 'EUR' })),
+      env,
+      deps,
+    );
+    expect(res.status).toBe(200);
+    expect(jobs).toEqual([]);
+    expect(kv.writes).toEqual([]);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.to).toEqual([OWNER]);
+    expect(calls[0]!.subject).toContain('amount not understood');
+    const text = calls[0]!.text;
+    expect(text).not.toContain('ada.donor');
+    expect(text).not.toContain('Ada');
+    expect(text).not.toContain('<b>');
+  });
+
+  it('answers 500 when the owner notice fails, so Ko-fi retries', async () => {
+    const { env, jobs } = makeEnv();
+    const { deps } = makeDeps([500]);
+    const res = await handleFetch(kofiRequest(donation({ amount: 'abc' })), env, deps);
+    expect(res.status).toBe(500);
+    expect(jobs).toEqual([]);
   });
 
   it('refuses everything but POST on the webhook path and nothing but GET on /health', async () => {

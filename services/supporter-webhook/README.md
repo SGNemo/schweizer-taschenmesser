@@ -66,7 +66,7 @@ Locally the mail step fails (dummy Resend key) – that is the expected "owner i
 4. **KV:** `npx wrangler kv namespace create KV` → copy the printed `id` into `wrangler.toml` (`[[kv_namespaces]]` → `id`; the repository holds the maintainer's id, replace it when you deploy to another account). That id is not a secret.
 5. **Queues:** `npx wrangler queues create supporter-mail` and `npx wrangler queues create supporter-mail-dlq`.
 6. **Variables:** in `wrangler.toml` set `SIGNING_KEY_ID` (the key id from step 2), `MAIL_FROM` and, if you want replies, `REPLY_TO`.
-7. **Check the bundle:** `npm run build` (dry run, uploads nothing).
+7. **Check the bundle:** `npm run build` (dry run, uploads nothing). Keep the `[[ratelimits]]` block (`RATE_LIMITER`) in `wrangler.toml`: the rate limiter is **mandatory**, not an option. Without the binding the Worker refuses every `/kofi` and `/resend` request with 500 `misconfigured`, on purpose, so an unprotected deployment cannot go live unnoticed. Only `wrangler dev --var DEV:1` may run without it.
 8. **Deploy:** `npx wrangler deploy`. Note the URL (`https://nemo-supporter-webhook.<subdomain>.workers.dev`). Until the secrets exist every request answers 500 `misconfigured` – that is intended. `curl https://…/health` → `{"ok":true}`.
 9. **Secrets** (set them one at a time; each prompts for the value, paste it there):
    ```bash
