@@ -18,7 +18,7 @@ import type { AssignmentRow } from './schema';
 import { tPlanner } from '@/strings.planner';
 
 export const PLAN_KIND = 'plan';
-/** Days the band shows (`routes/PlannerPage.tsx` SPAN): one week; the grid shows four (package 4). */
+/** Days the band shows (`routes/planner/constants.ts` SPAN): one week; the grid shows four (package 4). */
 export const BOARD_DAYS = 7;
 
 type ChipRow = Pick<AssignmentRow, 'date' | 'itemKey' | 'minutes'> &

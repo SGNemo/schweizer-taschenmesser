@@ -1,6 +1,6 @@
 /**
  * The planner's keys for the `?` sheet (QA 7 P17): texts only – the handlers live where they act (the page's room and
- * overview keys (Esc, W, H, [ ]) in `routes/PlannerPage.tsx`, `M` in `components/dragMove.ts`, J/K, Space and E in
+ * overview keys (Esc, W, H, [ ]) in `routes/planner/useBoardContext.tsx`, `M` in `components/dragMove.ts`, J/K, Space and E in
  * `core/keyboard/shortcuts.ts`). `e2e/planner-keys.spec.ts` presses them; `__tests__/keys.test.ts` pins the list.
  */
 import type { ModuleShortcut, ModuleShortcuts } from '@/core/modules/types';

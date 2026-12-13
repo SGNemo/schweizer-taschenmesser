@@ -207,6 +207,7 @@ describe('pin (2): the local stage and the field never fetch', () => {
     for (const file of [
       '../localStage.ts',
       '../routes/PlannerPage.tsx',
+      ...filesIn('../routes/planner'),
       ...filesIn('../actions'),
       '../say.ts',
       '../../../core/ai/local/prompts/plan.ts',
@@ -239,6 +240,7 @@ it('a planned mail’s content never reaches the planner: no mail import, no mai
   // mail text is never in the planner's strings, search, copy path, diagnostics or prompt: nothing here reads it.
   const files = [
     '../routes/PlannerPage.tsx',
+    ...filesIn('../routes/planner'),
     ...filesIn('../actions'),
     '../components/ThingRow.tsx',
     '../components/RowLinks.tsx',
