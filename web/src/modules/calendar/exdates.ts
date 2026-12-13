@@ -12,7 +12,7 @@ const isOccurrence = (s: Series, day: string): boolean =>
 
 /**
  * Skipped days of a series after its start or rule changed (X18). A skipped day that is still a day
- * of the new series stays (the start only moved within the series); otherwise it moves by as many
+ * of the new series stays; when the start left the old series' days, a skipped day moves by as many
  * days as the start did (Monday series now on Tuesday: the skipped Monday becomes that Tuesday). A
  * day that matches neither is dropped, so no stale exception waits for a day the series never has.
  * `undefined` when nothing is left or the event no longer repeats.
@@ -23,7 +23,11 @@ export function moveExdates(
   after: Series,
 ): string[] | undefined {
   if (!after.recurrence || !exdates?.length) return undefined;
-  const shift = daysBetween(before.startDate, after.startDate);
+  // A start moved along the old series' own days (later or earlier) stays in it: nothing shifts.
+  const sameDays =
+    isOccurrence(before, after.startDate) ||
+    isOccurrence({ startDate: after.startDate, recurrence: before.recurrence }, before.startDate);
+  const shift = sameDays ? 0 : daysBetween(before.startDate, after.startDate);
   const out = new Set<string>();
   for (const day of exdates) {
     if (isOccurrence(after, day)) out.add(day);

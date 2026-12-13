@@ -22,6 +22,20 @@ describe('moveExdates: skipped days follow a moved series (X18)', () => {
         recurrence: weekly,
       }),
     ).toEqual(['2026-10-19']);
+    // A skipped day before the new start is dropped, never shifted onto a later occurrence.
+    expect(
+      moveExdates({ startDate: '2026-10-05', recurrence: weekly }, ['2026-10-12'], {
+        startDate: '2026-10-19',
+        recurrence: weekly,
+      }),
+    ).toBeUndefined();
+    // The start moves a week earlier: the skipped day stays where it was.
+    expect(
+      moveExdates({ startDate: '2026-10-12', recurrence: weekly }, ['2026-10-19'], {
+        startDate: '2026-10-05',
+        recurrence: weekly,
+      }),
+    ).toEqual(['2026-10-19']);
   });
 
   it('drops days that fit neither and clears them when the event stops repeating', () => {
