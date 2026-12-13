@@ -26,11 +26,11 @@ function sourceFiles(dir: string): string[] {
 const WORD = ['eslint', 'disable'].join('-');
 // A comment that starts with the switch-off, not prose that mentions one (back-ticked, or after text in a block).
 const DIRECTIVE = new RegExp(
-  `(?:^|\\s)(?://|/\\*)\\s*${WORD}(?:-next-line|-line)?(?=\\s|\\*/|$)(.*)$`,
+  `(?<![\\w:'"\`])(?://|/\\*)\\s*${WORD}(?:-next-line|-line)?(?=\\s|\\*/|$)(.*)$`,
 );
 
 /** The switch-offs in a source text that have no reason (line number and text). */
-export function bareDirectives(text: string): { line: number; text: string }[] {
+function bareDirectives(text: string): { line: number; text: string }[] {
   const out: { line: number; text: string }[] = [];
   text.split('\n').forEach((raw, i) => {
     const m = DIRECTIVE.exec(raw);
@@ -49,6 +49,8 @@ describe('eslint switch-offs state their reason', () => {
       1,
     );
     expect(bareDirectives(`/* ${WORD} no-control-regex */`)).toHaveLength(1);
+    expect(bareDirectives(`{/* ${WORD}-next-line a */}`)).toHaveLength(1);
+    expect(bareDirectives(`foo();// ${WORD}-line a`)).toHaveLength(1);
     expect(bareDirectives(`// ${WORD}-next-line a -- x`)).toHaveLength(1); // too short to say anything
     expect(bareDirectives(`// ${WORD}-next-line a -- the id says what changed`)).toHaveLength(0);
     expect(bareDirectives(`/* ${WORD} a -- the hidden characters are the point */`)).toHaveLength(
