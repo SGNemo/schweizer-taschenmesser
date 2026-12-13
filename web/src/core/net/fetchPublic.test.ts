@@ -132,7 +132,7 @@ describe('fetchPublic limits', () => {
     const ctl = new AbortController();
     const pending = fetchPublic('https://cal.example.test/x.ics', { signal: ctl.signal }, 60_000);
     ctl.abort();
-    await expect(pending).rejects.toBeInstanceOf(Error);
+    await expect(pending).rejects.toMatchObject({ code: 'aborted' });
   });
 
   it('refuses local and private targets before any request is made', async () => {

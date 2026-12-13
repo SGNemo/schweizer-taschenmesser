@@ -45,6 +45,7 @@ export const deNotes = {
   saving: 'Speichert …',
   saveFailed:
     'Nicht gespeichert. Der Text bleibt als Entwurf auf diesem Gerät; beim nächsten Tippen versucht Nemo es noch einmal.',
+  emptyNew: 'Eine leere Seite wird nicht gespeichert.',
   emptyKept:
     'Eine leere Seite wird nicht gespeichert. Beim nächsten Öffnen steht der letzte Text wieder da.',
   words: (n: number) => (n === 1 ? '1 Wort' : `${n} Wörter`),

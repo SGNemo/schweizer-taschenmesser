@@ -64,4 +64,19 @@ describe('notes: the save line', () => {
     expect(update).not.toHaveBeenCalled();
     expect((await noteRepo.get(note.id))?.title).toBe('Einkauf');
   });
+
+  it('a new page typed and cleared before it was stored says so, and nothing is created', async () => {
+    render(
+      <MemoryRouter>
+        <NotePane {...props(null)} />
+      </MemoryRouter>,
+    );
+    const create = vi.spyOn(noteRepo, 'create');
+    const title = screen.getByLabelText(tNotes.titleLabel);
+    fireEvent.change(title, { target: { value: 'Einkauf' } });
+    fireEvent.change(title, { target: { value: '' } });
+    await waitFor(() => expect(footer()).toHaveTextContent(tNotes.emptyNew), { timeout: 3000 });
+    expect(footer()).not.toHaveTextContent(tNotes.saved);
+    expect(create).not.toHaveBeenCalled();
+  });
 });

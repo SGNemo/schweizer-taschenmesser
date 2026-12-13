@@ -104,8 +104,9 @@ export function NotePane(props: NotePaneProps) {
   });
 
   const persist = useCallback(
-    async ({ title: rawTitle, body }: Snapshot): Promise<'saved' | 'kept'> => {
+    async ({ title: rawTitle, body }: Snapshot): Promise<'saved' | 'kept' | 'empty'> => {
       const id = idRef.current;
+      setWords(wordCount(body));
       if (scratch) {
         const data = { title: tNotes.scratch, body, pinned: true, notebookId: null, order: 0 };
         if (id && (await noteRepo.table.get(id))) await noteRepo.update(id, data);
@@ -118,7 +119,9 @@ export function NotePane(props: NotePaneProps) {
         if (id) {
           if (!data.title && !data.body.trim()) return 'kept'; // never leave a page empty: keep the last text
           await noteRepo.update(id, data);
-        } else if (pendingId && (data.title || data.body.trim())) {
+        } else if (pendingId && !data.title && !data.body.trim()) {
+          return 'empty'; // a new page typed and cleared again: nothing was stored, nothing is
+        } else if (pendingId) {
           if (await noteRepo.table.get(pendingId)) await noteRepo.update(pendingId, data);
           else
             await noteRepo.create(
@@ -131,7 +134,6 @@ export function NotePane(props: NotePaneProps) {
           callbacks.current.onCreated(pendingId);
         }
       }
-      setWords(wordCount(body));
       const savedId = idRef.current;
       if (savedId) {
         const title = scratch ? tNotes.scratch : rawTitle.trim();
@@ -145,7 +147,7 @@ export function NotePane(props: NotePaneProps) {
   const [saver] = useState(() => createAutosaver<Snapshot>(() => Promise.resolve()));
   useEffect(() => {
     saver.setSave(async (v) => {
-      let outcome: 'saved' | 'kept';
+      let outcome: 'saved' | 'kept' | 'empty';
       try {
         outcome = await persist(v);
       } catch {

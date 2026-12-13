@@ -173,4 +173,28 @@ describe('fetchHeadlines', () => {
     forgetHeadlines('f1');
     expect(signals.every((sig) => sig.aborted)).toBe(true);
   });
+
+  it('a refresh answered „not modified“ fetches the pictures an ended fetch left out', async () => {
+    let round = 1;
+    const pictures: string[] = [];
+    const fn = vi.fn(async (url: string, _i?: RequestInit, _t?: unknown, kind?: string) => {
+      if (kind === 'feed')
+        return round === 1
+          ? new Response(rss(2), { headers: { etag: '"v1"' } })
+          : new Response(null, { status: 304 });
+      if (round === 1) return new Promise<Response>(() => undefined); // still loading when the refresh comes
+      pictures.push(url);
+      return new Response('x', { headers: { 'content-type': 'image/png' } });
+    });
+    void fetchHeadlines('f1', FEED_URL, { pictures: true }, fn as never);
+    await vi.waitFor(() => expect(state()?.status).toBe('ok'));
+    round = 2;
+    await fetchHeadlines('f1', FEED_URL, { pictures: true }, fn as never);
+    expect(pictures).toHaveLength(3); // the feed's own picture and both articles'
+    const s = state();
+    expect(s?.status).toBe('ok');
+    if (s?.status !== 'ok') return;
+    expect(s.picture).toBeDefined();
+    expect(s.items.every((i) => i.picture)).toBe(true);
+  });
 });
