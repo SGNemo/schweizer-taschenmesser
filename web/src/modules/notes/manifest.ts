@@ -37,7 +37,7 @@ const manifest: ModuleManifest = {
     collections: {
       note: {
         schema: noteSchema,
-        indexes: ['pinned'],
+        indexes: [],
         example: { title: 'Geschenkideen', body: 'Buch, Kerze, Tee' },
       },
       notebook: {

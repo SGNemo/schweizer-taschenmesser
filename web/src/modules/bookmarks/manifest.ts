@@ -43,7 +43,7 @@ const manifest: ModuleManifest = {
   ],
   dataSchema: {
     collections: {
-      item: { schema: itemSchema, indexes: ['done', 'kind', '*tags'] },
+      item: { schema: itemSchema, indexes: ['kind'] },
     },
   },
   migrations,

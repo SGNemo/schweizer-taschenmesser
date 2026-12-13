@@ -4,17 +4,13 @@ import { today } from '@/core/time/dates';
 import { dueState } from '@/core/time/due';
 import { t } from '@/strings';
 import { Amount, DueList, SensitiveValue } from '@/ui';
-import { openTotalText, remainingMinor, sortInvoices } from '../logic';
+import { openTotalText, remainingMinor } from '../logic';
 import { payWithUndo } from '../quickActions';
-import { invoiceRepo } from '../repo';
+import { loadOpenInvoices } from './data';
 import { tInvoices } from '@/strings.invoices';
 
 export default function DueInvoicesWidget() {
-  const open = useLiveQuery(
-    async () =>
-      sortInvoices(await invoiceRepo.active().toArray()).filter((i) => i.status === 'open'),
-    [],
-  );
+  const open = useLiveQuery(loadOpenInvoices, []);
   const day = today();
   const rows = (open ?? []).map((i) => ({ i, s: dueState(i.dueDate, day) }));
   const overdue = rows.filter((r) => r.s.tone === 'overdue').length;

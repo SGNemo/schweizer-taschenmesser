@@ -36,8 +36,8 @@ const manifest: ModuleManifest = {
   dataSchema: {
     collections: {
       event: { schema: eventSchema, indexes: ['startDate'] },
-      calendar: { schema: calendarSchema, indexes: ['order'], dataApi: false },
-      external: { schema: externalEventSchema, indexes: ['startDate', 'source'], dataApi: false },
+      calendar: { schema: calendarSchema, indexes: [], dataApi: false },
+      external: { schema: externalEventSchema, indexes: ['startDate'], dataApi: false },
     },
   },
   migrations,

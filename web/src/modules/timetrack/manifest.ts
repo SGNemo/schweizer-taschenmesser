@@ -41,9 +41,9 @@ const manifest: ModuleManifest = {
   ],
   dataSchema: {
     collections: {
-      client: { schema: clientSchema, indexes: ['order'] },
-      job: { schema: jobSchema, indexes: ['clientId', 'order'] },
-      session: { schema: sessionSchema, indexes: ['date', 'jobId'] },
+      client: { schema: clientSchema, indexes: [] },
+      job: { schema: jobSchema, indexes: [] },
+      session: { schema: sessionSchema, indexes: [] },
     },
   },
   migrations,

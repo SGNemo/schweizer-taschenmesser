@@ -39,11 +39,11 @@ const manifest: ModuleManifest = {
   ],
   dataSchema: {
     collections: {
-      place: { schema: placeSchema, indexes: ['createdAt'] },
-      route: { schema: routeSchema, indexes: ['createdAt'] },
+      place: { schema: placeSchema, indexes: [] },
+      route: { schema: routeSchema, indexes: [] },
       // The own map (docs/features/map-own.md): caches on this device only, never synced or backed up.
-      region: { schema: regionSchema, indexes: ['status'], local: true },
-      tile: { schema: tileSchema, indexes: ['regionId', 'z'], local: true },
+      region: { schema: regionSchema, indexes: [], local: true },
+      tile: { schema: tileSchema, indexes: ['regionId'], local: true },
       name: { schema: nameSchema, indexes: ['regionId', 'cell', '*tokens'], local: true },
     },
   },

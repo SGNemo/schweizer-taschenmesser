@@ -12,7 +12,7 @@ Commands run in `web/` unless stated. Background: [ARCHITECTURE-MAP](ARCHITECTUR
 | Licence check (lock files) | every code change | yes | every code change | yes | yes | – |
 | Unit tests (3 shards) | if `web/` or `.changes/` changed | yes | if `web/` or `.changes/` changed | yes | yes | – |
 | E2E app, smoke (35 spec files, desktop, 3 shards: critical paths plus the standing promises a11y, calm, hide-values, touch, layout, readability, identity) | if `web/` (not only `web/src-tauri/`) changed | yes | no | yes (**Dev-Preview gate**) | yes | – |
-| Seed project (5 jobs: the page walks in 2 shards, the other tests in 3) and **Stimulus budget** with its ratchet step (off by default, warning only: `STIMULUS_CHECK=warn`) | if `web/` (not only `web/src-tauri/`) or a shared input changed | yes | no | only with the switch on | yes | – |
+| Seed project (5 jobs: the page walks in 2 shards, the other tests in 3 split by measured time, `e2e/seed/timings.json`; refresh: `web/scripts/e2e-seed-shard.mjs`) and **Stimulus budget** with its ratchet step (off by default, warning only: `STIMULUS_CHECK=warn`) | if `web/` (not only `web/src-tauri/`) or a shared input changed | yes | no | only with the switch on | yes | – |
 | E2E app, rest (everything else: Pixel 7, the other specs on desktop; 8 shards) | no | yes | no | yes, rest run | yes | – |
 | Sync E2E | if `web/` (not only `src-tauri/`) or `server/` changed | yes | no | yes, rest run | yes | – |
 | Browser extension (its own E2E runs against the web app) | if `extension/` or `web/` (not only `src-tauri/`) changed | yes | no | yes, rest run | yes | – |
@@ -96,6 +96,7 @@ How to read it:
 
 - Definition of done: `lint`, `typecheck`, `test`, `e2e` green; for a UI-wide, layout or phone change also the specs you touched on `pixel-7` (or `e2e:full`, or the label `full-ci`); CLAUDE.md/docs updated.
 - **Unit-test environment:** test files run in `node` by default; a file that needs a DOM (React components, `document`, `localStorage`, `window`, `DOMParser`, code such as `stores/ui.ts` that reads them) starts with `// @vitest-environment jsdom`. A forgotten marker fails with "document is not defined" (or, where app code guards the access with try/catch, silently takes the fallback path – add the marker to any test whose subject touches a DOM global). Building a jsdom per file used to cost more than all test bodies together.
+- **Unit-test projects** (`web/vitest.config.ts`, sorted by file content): `node` (no DOM, no module mocks) shares workers and module cache (`isolate: false`) and empties the database before each file (`vitest.shared.setup.ts` → `resetDb()` from `src/test-utils.ts`); `isolated` holds node files with `vi.mock`/`vi.doMock`/`vi.resetModules`; `jsdom` holds the marked files, isolated. A `node` file must not rely on module state another file left (spies, timers and stubbed globals are restored after each file); one project only: `npx vitest run --project node`.
 - Sandbox: run e2e/vitest in the foreground (`timeout 115 …`, or `--shard`); background jobs only make progress while a foreground command runs. Never `pkill -f` a pattern that appears in your own command line.
 - Before `npm run e2e` stop any own `vite preview` on :4173 (`pkill -f "[v]ite preview"`). Chromium is at `/opt/pw-browsers/chromium`; never `playwright install`.
 

@@ -40,7 +40,7 @@ const manifest: ModuleManifest = {
     collections: {
       item: {
         schema: itemSchema,
-        indexes: ['expires'],
+        indexes: [],
         example: { name: 'Beispielmilch', place: 'fridge', count: 2 },
       },
     },

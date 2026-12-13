@@ -39,9 +39,9 @@ const manifest: ModuleManifest = {
   ],
   dataSchema: {
     collections: {
-      account: { schema: accountSchema, indexes: ['order'] },
-      category: { schema: categorySchema, indexes: ['kind'] },
-      transaction: { schema: transactionSchema, indexes: ['accountId', 'date', 'categoryId'] },
+      account: { schema: accountSchema, indexes: [] },
+      category: { schema: categorySchema, indexes: [] },
+      transaction: { schema: transactionSchema, indexes: ['accountId', 'date'] },
     },
   },
   migrations,

@@ -33,11 +33,12 @@ const leadAt = (date: string, time: string, minutes: number): number =>
 const source: NotificationSource = async ({ from, to }) => {
   const prefs = await getSettings('module.calendar', settingsSchema, settings.defaults as never);
   const focus = await getFocusSettings();
-  const events = (await eventRepo.table.filter(notDeleted).toArray()).filter(
-    (e) => e.notify?.enabled,
-  );
   const fromDate = toDateString(new Date(from));
   const toDate = addDaysStr(toDateString(new Date(to)), MAX_LEAD_DAYS);
+  // Through the `startDate` index: an event that starts after the window has no occurrence in it.
+  const events = (
+    await eventRepo.table.where('startDate').belowOrEqual(toDate).filter(notDeleted).toArray()
+  ).filter((e) => e.notify?.enabled);
   const acked = focus.followUp ? await loadAcked() : new Set<string>();
   const out: DueNotification[] = [];
   const inRange = (at: number) => at > from && at <= to;

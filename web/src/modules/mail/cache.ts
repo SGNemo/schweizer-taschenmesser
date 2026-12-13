@@ -3,6 +3,7 @@
  * with the device key, local to this device, bounded and deletable. Nothing here is synced or backed up.
  */
 import { openJson, sealJson } from '@/core/crypto/aead';
+import { notDeleted } from '@/core/db/repo';
 import type { Stored } from '@/core/db/types';
 import { getDeviceKey } from '@/core/secrets/deviceKey';
 import { now } from '@/core/time/now';
@@ -62,11 +63,11 @@ export async function saveThreads(
 
 /** Keeps the newest `MAX_THREADS` headers per account. */
 async function trim(accountKey: string): Promise<void> {
-  const rows = await threadRepo
-    .active()
-    .filter((r) => r.accountKey === accountKey)
-    .toArray();
-  if (rows.length <= MAX_THREADS) return;
+  // Through the account index, a key count first (cache rows are only ever purged, never left as tombstones, so the
+  // count is exact): the rows are only read when there are too many.
+  const ofAccount = threadRepo.table.where('accountKey').equals(accountKey);
+  if ((await ofAccount.count()) <= MAX_THREADS) return;
+  const rows = (await ofAccount.toArray()).filter(notDeleted);
   rows.sort((a, b) => b.sortKey - a.sortKey);
   await threadRepo.purge(rows.slice(MAX_THREADS).map((r) => r.id));
 }
@@ -205,10 +206,11 @@ export async function saveBody(accountKey: string, message: MailMessage): Promis
     sortKey: now(),
     sealed: await sealJson(key, id, message),
   });
-  const rows = await bodyRepo.active().toArray();
-  if (rows.length > MAX_BODIES) {
-    rows.sort((a, b) => b.sortKey - a.sortKey);
-    await bodyRepo.purge(rows.slice(MAX_BODIES).map((r) => r.id));
+  // A key count first (no row is read; cache rows are only ever purged, never left as tombstones); only past the cap
+  // the oldest keys, through the `sortKey` index.
+  if ((await bodyRepo.table.orderBy('sortKey').count()) > MAX_BODIES) {
+    const old = await bodyRepo.table.orderBy('sortKey').reverse().offset(MAX_BODIES).primaryKeys();
+    await bodyRepo.purge(old);
   }
   touchSearchIndex();
 }

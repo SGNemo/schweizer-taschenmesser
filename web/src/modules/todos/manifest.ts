@@ -44,8 +44,8 @@ const manifest: ModuleManifest = {
   ],
   dataSchema: {
     collections: {
-      list: { schema: listSchema, indexes: ['order'] },
-      task: { schema: taskSchema, indexes: ['listId', 'dueDate', 'parentId'] },
+      list: { schema: listSchema, indexes: [] },
+      task: { schema: taskSchema, indexes: ['listId', 'parentId'] },
     },
   },
   migrations,

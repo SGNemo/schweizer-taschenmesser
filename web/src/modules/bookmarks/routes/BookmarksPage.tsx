@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useBackToPlan } from '@/core/entitylinks/returnTo';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useModuleStates } from '@/core/modules/activation';
 import { getPlatform } from '@/core/platform';
@@ -242,18 +242,24 @@ export default function BookmarksPage() {
               ))}
             </Shelf>
           ) : (
-            <ItemList>
-              {g.items.map((i) => (
-                <BookmarkRow
-                  key={i.id}
-                  item={i}
-                  mark={marks?.get(i.id)}
-                  onEdit={setTarget}
-                  onFilterTag={filterTag}
-                  onRead={read}
-                />
-              ))}
-            </ItemList>
+            // A group off the screen is not laid out or painted (Z16, like the Listen blocks).
+            <div
+              className={styles.groupBlock}
+              style={{ '--block-rows': g.items.length } as CSSProperties}
+            >
+              <ItemList>
+                {g.items.map((i) => (
+                  <BookmarkRow
+                    key={i.id}
+                    item={i}
+                    mark={marks?.get(i.id)}
+                    onEdit={setTarget}
+                    onFilterTag={filterTag}
+                    onRead={read}
+                  />
+                ))}
+              </ItemList>
+            </div>
           ),
         };
       }),

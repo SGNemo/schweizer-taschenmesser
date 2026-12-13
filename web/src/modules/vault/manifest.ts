@@ -37,7 +37,7 @@ const manifest: ModuleManifest = {
     collections: {
       document: {
         schema: documentSchema,
-        indexes: ['category', 'expiresOn'],
+        indexes: [],
         // Since version 4 `category` is any id, so the import text no longer lists the built-in ones: the example
         // shows one. An unknown value is kept and shown under "Ohne Kategorie", never dropped.
         example: {
