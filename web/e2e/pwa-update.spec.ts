@@ -29,7 +29,7 @@ async function versions(context: BrowserContext) {
       w.e2eUpdates += 1;
       return update.call(this);
     };
-    // The app's registration (workbox-window, after `load`) has answered: from now on it hears a new worker.
+    // The app's registration (workbox-window) has answered: from now on it hears a new worker.
     const register = ServiceWorkerContainer.prototype.register;
     ServiceWorkerContainer.prototype.register = function (
       this: ServiceWorkerContainer,
@@ -93,6 +93,14 @@ const waiting = (page: Page) =>
 
 const toast = (page: Page, text: string) => page.getByRole('status').filter({ hasText: text });
 
+/** No new worker came by itself (e.g. the browser's own check on navigation): only the app's check may bring one. */
+async function noUpdateYet(page: Page) {
+  // eslint-disable-next-line no-restricted-syntax -- absence check: a self-started install would show within this window
+  await page.waitForTimeout(2_000);
+  expect(await waiting(page), 'no new worker before the app looks').toBe(false);
+  await expect(toast(page, 'Eine neue Version ist verfügbar.')).toHaveCount(0);
+}
+
 test.describe('with the service worker', { tag: '@desktop' }, () => {
   test.use({ serviceWorkers: 'allow' });
 
@@ -104,17 +112,22 @@ test.describe('with the service worker', { tag: '@desktop' }, () => {
     await page.clock.install();
     await install(page);
     sw.next();
+    await noUpdateYet(page);
     const before = await updates(page);
 
-    // Back within the interval: no check (the check is synchronous, so the count is final at once).
+    // Back after 29 min: still within the interval, no check (the check is synchronous: the count is final at once).
+    await page.clock.fastForward('29:00');
     await comeBack(page);
     expect(await updates(page), 'no update check within 30 min').toBe(before);
 
-    // Back after 31 min: one check, the new worker installs and waits, the page offers it.
-    await page.clock.fastForward('31:00');
+    // Back after 31 min: one check; the new worker installs and waits.
+    await page.clock.fastForward('02:00');
     await comeBack(page);
     expect(await updates(page), 'one update check after 30 min').toBe(before + 1);
     await expect.poll(() => waiting(page), { timeout: 30_000 }).toBe(true);
+    // The check has settled: back again at once, the interval has started anew.
+    await comeBack(page);
+    expect(await updates(page), 'the interval starts again after a check').toBe(before + 1);
     const offer = toast(page, 'Eine neue Version ist verfügbar.');
     await expect(offer).toBeVisible();
 
@@ -144,6 +157,7 @@ test.describe('with the service worker', { tag: '@desktop' }, () => {
     await registered(other);
 
     sw.next();
+    await noUpdateYet(page);
     await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update());
     await expect.poll(() => waiting(page), { timeout: 30_000 }).toBe(true);
     await mark(other);
