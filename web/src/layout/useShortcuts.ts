@@ -1,7 +1,12 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
-import { CHORD_LETTERS, createShortcutHandler } from '@/core/keyboard/shortcuts';
-import { keyToAction, toolOfAction, type FKeyAction } from '@/core/keyboard/map';
+import {
+  CHORD_LETTERS,
+  createShortcutHandler,
+  isReadAidKey,
+  readAidKeyActive,
+} from '@/core/keyboard/shortcuts';
+import { keyToAction, singleKeysOn, toolOfAction, type FKeyAction } from '@/core/keyboard/map';
 import { currentShortcutPrefs } from '@/core/keyboard/prefs';
 import { useTools } from '@/core/tools/state';
 import { undoLast } from '@/core/undo';
@@ -43,6 +48,7 @@ export function useShortcuts(): void {
         return keyToAction(currentShortcutPrefs(), voice.key);
       },
       runAction: (action) => runFKeyAction(action, latest.current),
+      singleKeys: () => singleKeysOn(currentShortcutPrefs()),
       undo: () => {
         void undoLast().then((label) =>
           useUiStore.getState().toast(label ? t.ui.undone : t.ui.nothingToUndo),
@@ -54,10 +60,12 @@ export function useShortcuts(): void {
     return () => window.removeEventListener('keydown', handler, true);
   }, []);
 
-  // Alt+L switches the reading aid (Einstellungen → Darstellung → Lesen). Layout-independent via `code`.
+  // Alt+L switches the reading aid (Einstellungen → Darstellung → Lesen): not in text fields and
+  // not on Apple keyboards, where Option+L types „@“ (`isReadAidKey` in `core/keyboard/shortcuts.ts`).
   useLayoutEffect(() => {
+    if (!readAidKeyActive()) return;
     const onKey = (e: KeyboardEvent) => {
-      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.code !== 'KeyL') return;
+      if (!isReadAidKey(e)) return;
       e.preventDefault();
       const ui = useUiStore.getState();
       ui.setReadAid(!ui.readAid);

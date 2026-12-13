@@ -618,20 +618,39 @@ export default function MailPage() {
   // `?open=<threadId>` (a link back from a ToDo or the planner) is untrusted: a plain id, and only a
   // thread this account has in its cache, is opened; anything else is dropped without a request.
   const openParam = params.get('open');
+  const openAccountKey = account?.key;
+  // The setter changes with every parameter change; the lookup must not restart for that.
+  const setParamsRef = useRef(setParams);
   useEffect(() => {
-    if (openParam === null || !account) return;
+    setParamsRef.current = setParams;
+  });
+  useEffect(() => {
+    if (openParam === null || !openAccountKey) return;
     const id = safeThreadId(openParam);
+    // A newer link or account wins: the answer of an older lookup is dropped (no second toast, no
+    // overwrite of parameters set in the meantime).
+    let alive = true;
     void (async () => {
-      const known = id ? await threadRepo.get(`${account.key}|${id}`) : undefined;
-      const p = new URLSearchParams(params);
-      p.delete('open');
-      if (known) p.set('thread', id!);
+      const known = id ? await threadRepo.get(`${openAccountKey}|${id}`) : undefined;
+      if (!alive) return;
       // Not on this device (another device's entry, an old cache): say so instead of a silent inbox.
       // A malformed value is dropped without a word: it names no mail.
-      else if (id) useUiStore.getState().toast(tMail.plan.notHere);
-      setParams(p, { replace: true });
+      if (!known && id) useUiStore.getState().toast(tMail.plan.notHere);
+      setParamsRef.current(
+        (prev) => {
+          const p = new URLSearchParams(prev);
+          if (p.get('open') !== openParam) return p;
+          p.delete('open');
+          if (known) p.set('thread', id!);
+          return p;
+        },
+        { replace: true },
+      );
     })();
-  }, [openParam, account, params, setParams]);
+    return () => {
+      alive = false;
+    };
+  }, [openParam, openAccountKey]);
 
   useEffect(() => {
     if (!account || account.key === DEMO_ACCOUNT) return;

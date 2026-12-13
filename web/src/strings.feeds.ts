@@ -71,6 +71,7 @@ export const deFeeds = {
     noProxy:
       'Schlagzeilen holt Nemo in der App oder mit eigenem Sync-Server. Die Website ist einen Tipp entfernt.',
     network: 'Der Feed antwortet gerade nicht. Später noch einmal „Aktualisieren“.',
+    offline: 'Dieses Gerät ist gerade offline. Mit Netz holt „Aktualisieren“ die Schlagzeilen.',
     notFeed:
       'Unter dieser Adresse steht gerade kein Feed. Ändern lässt sie sich unter „Bearbeiten“.',
     privacy:

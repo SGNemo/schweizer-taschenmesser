@@ -5,8 +5,8 @@ import type { NowPlayingHandle } from './useNowPlaying';
 /**
  * The sleep timer: pauses Spotify at a set time (15–60 min) or when the song that plays now ends. Device-local
  * (`tm-music-sleep`: the end time only, never a title), off by default, one tap ends it. It runs only while Nemo is
- * open: the page or the widget arms the one timer; an end that passed while Nemo was closed is dropped, never acted on
- * later.
+ * open: the module service arms the one timer (no page or widget needed); an end that passed while Nemo was closed is
+ * dropped, never acted on later.
  */
 export const SLEEP_KEY = 'tm-music-sleep';
 export const SLEEP_MINUTES = [15, 30, 45, 60] as const;
@@ -46,6 +46,7 @@ function write(next: SleepTimer | undefined): void {
   } catch {
     // Storage blocked: the timer lasts while the page is open.
   }
+  arm();
   listeners.forEach((l) => l());
 }
 
@@ -82,51 +83,91 @@ export function useSleep(): SleepTimer | undefined {
 }
 
 let armed: { at: number; timer: ReturnType<typeof setTimeout> } | undefined;
-let pause: (() => void) | undefined;
+/** The pause of a player on screen (it also updates what the player shows). */
+let pause: { run: () => void } | undefined;
+/** The module service's pause: works with no player on screen (reads, then pauses only what plays). */
+let headless: (() => Promise<void>) | undefined;
+/** Who keeps the timer armed: the module service and every player on screen. */
+let armers = 0;
+
+/** Arms the one timeout for the timer that is set (or clears it); there is only ever one. */
+function arm(): void {
+  const timer = armers > 0 ? currentSleep() : undefined;
+  if (!timer) {
+    if (armed) clearTimeout(armed.timer);
+    armed = undefined;
+    return;
+  }
+  if (armed?.at === timer.at) return;
+  if (armed) clearTimeout(armed.timer);
+  const at = timer.at;
+  armed = {
+    at,
+    timer: setTimeout(
+      () => {
+        armed = undefined;
+        if (state?.at !== at) return;
+        write(undefined);
+        // Fired far too late (the computer slept): no pause out of the blue.
+        if (now() - at > STALE_MS) return;
+        if (pause) pause.run();
+        else void headless?.().catch(() => undefined);
+      },
+      Math.max(0, at - now()),
+    ),
+  };
+}
+
+function hold(): () => void {
+  armers++;
+  arm();
+  return () => {
+    armers--;
+    arm();
+  };
+}
 
 /**
- * Arms the one timer while a player is shown (page and widget may both call it: there is only ever one timeout). At
- * the end the music pauses (only while it plays) and the timer is gone.
+ * The module service (runs while the module is on, `manifest.services`): keeps the timer armed with no page or
+ * widget open, and pauses through `pauseIfPlaying` when no player is on screen.
+ */
+export function startSleepService(pauseIfPlaying: () => Promise<void>): () => void {
+  headless = pauseIfPlaying;
+  const release = hold();
+  return () => {
+    release();
+    if (headless === pauseIfPlaying) headless = undefined;
+  };
+}
+
+/**
+ * A player on screen (page or widget; both may call it): its pause is used at the end, so what it shows follows.
+ * The music pauses only while it plays.
  */
 export function useSleepWatcher(np: NowPlayingHandle | undefined): void {
-  const timer = useSleep();
+  useSleep();
   const latest = useRef(np);
   useEffect(() => {
     latest.current = np;
   });
+  const shown = !!np;
   useEffect(() => {
-    if (!np) return;
-    pause = () => {
-      const player = latest.current;
-      if (player?.canControl && player.current?.playing) void player.control('pause');
+    if (!shown) return;
+    const mine = {
+      run: () => {
+        const player = latest.current;
+        // Nobody tapped: a failed pause stays quiet (the person may be asleep).
+        if (player?.canControl && player.current?.playing)
+          void player.control('pause', { quiet: true });
+      },
     };
-  }, [np]);
-  useEffect(() => {
-    if (!timer || !np) return;
-    if (armed?.at === timer.at) return;
-    if (armed) clearTimeout(armed.timer);
-    const at = timer.at;
-    armed = {
-      at,
-      timer: setTimeout(
-        () => {
-          armed = undefined;
-          if (state?.at !== at) return;
-          write(undefined);
-          // Fired far too late (the computer slept): no pause out of the blue.
-          if (now() - at > STALE_MS) return;
-          pause?.();
-        },
-        Math.max(0, at - now()),
-      ),
+    pause = mine;
+    const release = hold();
+    return () => {
+      if (pause === mine) pause = undefined;
+      release();
     };
-  }, [timer, np]);
-  useEffect(() => {
-    if (!timer && armed) {
-      clearTimeout(armed.timer);
-      armed = undefined;
-    }
-  }, [timer]);
+  }, [shown]);
 }
 
 /** For tests. */
@@ -134,5 +175,7 @@ export function forgetSleep(): void {
   if (armed) clearTimeout(armed.timer);
   armed = undefined;
   pause = undefined;
+  headless = undefined;
+  armers = 0;
   state = read();
 }

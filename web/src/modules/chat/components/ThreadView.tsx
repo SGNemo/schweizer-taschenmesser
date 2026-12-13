@@ -51,6 +51,7 @@ import {
   messagesOf,
   summarizeToNewChat,
   type ReplyFailure,
+  type ReplyResult,
 } from '../engine';
 import { engineOf, gateOf, hasLocalRuntime, listProfiles } from '../profile';
 import { CONTEXT_NOT_REPEATED, exportMarkdown } from '../logic';
@@ -89,6 +90,12 @@ const failureOf = (result: ReplyFailure): ChatFailure => ({
   retryAfterMs: result.retryAfterMs,
   model: result.model,
 });
+
+/** A throw outside the engine's own answer (config, router, local model) as a failure the chat shows. */
+const thrown = (e: unknown, signal: AbortSignal): ReplyFailure =>
+  signal.aborted
+    ? { ok: false, error: 'aborted' }
+    : { ok: false, error: 'unavailable', detail: e instanceof Error ? e.message : String(e) };
 
 export function ThreadView({
   threadId,
@@ -247,19 +254,26 @@ export function ThreadView({
     setError(undefined);
     setStreaming('');
     setStreamed(false);
-    await useLocalModel.getState().refresh();
-    const provider = await createRouterProvider(await loadAiConfig());
-    const result = await generateReply(threadId, {
-      provider,
-      signal: ctl.signal,
-      ...(model ? { model } : {}),
-      onToken: (piece) => {
-        setStreaming((s) => s + piece);
-        setStreamed(true);
-      },
-    });
-    setBusy(false);
-    setStreaming('');
+    // A throw before or around the engine (config, router, local model) must not leave the chat „busy“.
+    let result: ReplyResult;
+    try {
+      await useLocalModel.getState().refresh();
+      const provider = await createRouterProvider(await loadAiConfig());
+      result = await generateReply(threadId, {
+        provider,
+        signal: ctl.signal,
+        ...(model ? { model } : {}),
+        onToken: (piece) => {
+          setStreaming((s) => s + piece);
+          setStreamed(true);
+        },
+      });
+    } catch (e) {
+      result = thrown(e, ctl.signal);
+    } finally {
+      setBusy(false);
+      setStreaming('');
+    }
     if (!result.ok && result.error !== 'aborted') {
       setErrorFrom('reply');
       setError(failureOf(result));
@@ -272,11 +286,17 @@ export function ThreadView({
     summaryController.current = ctl;
     setSummary('working');
     setError(undefined);
-    await useLocalModel.getState().refresh();
-    const provider = await createRouterProvider(await loadAiConfig());
-    const result = await summarizeToNewChat(threadId, { provider, signal: ctl.signal });
-    summaryController.current = undefined;
-    setSummary(undefined);
+    let result: Awaited<ReturnType<typeof summarizeToNewChat>>;
+    try {
+      await useLocalModel.getState().refresh();
+      const provider = await createRouterProvider(await loadAiConfig());
+      result = await summarizeToNewChat(threadId, { provider, signal: ctl.signal });
+    } catch (e) {
+      result = thrown(e, ctl.signal);
+    } finally {
+      summaryController.current = undefined;
+      setSummary(undefined);
+    }
     if (result.ok) {
       onOpenThread?.(result.threadId);
       return;

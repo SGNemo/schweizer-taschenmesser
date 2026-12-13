@@ -6,11 +6,14 @@ import {
   DEFAULT_SHORTCUT_PREFS,
   FKEY_ACTIONS,
   holderOf,
+  isSingleCharKey,
   keyToAction,
   resetKey,
   resolveKeys,
   sanitizePrefs,
+  singleKeysOn,
   TOOL_CHORDS,
+  withSingleKeys,
   type ShortcutPrefs,
 } from './map';
 
@@ -51,8 +54,21 @@ describe('assignKey', () => {
     const freed: ShortcutPrefs = { keys: { 'tool:calc': '' } };
     const moved = assignKey(freed, 'today', 'F9');
     expect(moved.ok && moved.prefs.keys).toEqual({ today: 'F9', 'tool:calc': '' });
-    const back = assignKey({ keys: { today: 'F9', 'tool:calc': '' } }, 'today', 'F6');
+    const back = assignKey({ keys: { today: 'F9', 'tool:calc': '' } }, 'today', '');
     expect(back.ok && back.prefs.keys).toEqual({ 'tool:calc': '' });
+  });
+
+  it('leaves F6 and F7 free by default (browser keys), assignable on request', () => {
+    const keys = keyToAction(empty);
+    expect(keys.F6).toBeUndefined();
+    expect(keys.F7).toBeUndefined();
+    const set = assignKey(empty, 'focus', 'F7');
+    expect(set.ok && set.prefs.keys).toEqual({ focus: 'F7' });
+  });
+
+  it('keeps the single-key switch when a key changes', () => {
+    const set = assignKey({ keys: {}, singleKeys: false }, 'today', 'F6');
+    expect(set.ok && set.prefs).toEqual({ keys: { today: 'F6' }, singleKeys: false });
   });
 
   it('refuses a taken key with the holder, never moving it silently', () => {
@@ -115,5 +131,35 @@ describe('sanitizePrefs', () => {
     ).toEqual({ keys: { today: 'F9', 'tool:calc': '' } });
     expect(sanitizePrefs('x')).toEqual({ keys: {} });
     expect(sanitizePrefs(null)).toEqual({ keys: {} });
+  });
+});
+
+describe('single-key shortcuts', () => {
+  it('are on by default and stored only when off', () => {
+    expect(singleKeysOn(DEFAULT_SHORTCUT_PREFS)).toBe(true);
+    const off = withSingleKeys({ keys: { today: 'F6' } }, false);
+    expect(off).toEqual({ keys: { today: 'F6' }, singleKeys: false });
+    expect(singleKeysOn(off)).toBe(false);
+    expect(withSingleKeys(off, true)).toEqual({ keys: { today: 'F6' } });
+  });
+
+  it('survive sanitizing; anything but false means on', () => {
+    expect(sanitizePrefs({ keys: {}, singleKeys: false })).toEqual({ keys: {}, singleKeys: false });
+    expect(sanitizePrefs({ keys: {}, singleKeys: 'no' })).toEqual({ keys: {} });
+  });
+
+  it.each([
+    [{ key: 'n' }, true],
+    [{ key: '?' }, true],
+    [{ key: '/' }, true],
+    [{ key: ']' }, true],
+    [{ key: 'I' }, true],
+    [{ key: ' ' }, false],
+    [{ key: 'F2' }, false],
+    [{ key: 'ArrowDown' }, false],
+    [{ key: 'k', ctrlKey: true }, false],
+    [{ key: 'l', altKey: true }, false],
+  ])('isSingleCharKey(%o) = %s', (e, expected) => {
+    expect(isSingleCharKey({ ctrlKey: false, metaKey: false, altKey: false, ...e })).toBe(expected);
   });
 });

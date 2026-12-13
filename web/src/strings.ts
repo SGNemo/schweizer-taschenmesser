@@ -1358,6 +1358,24 @@ export const de = {
     count: 'Anzahl',
     /** Short weekday names, Monday first (used in rule descriptions). */
     weekdaysShort: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'],
+    /** Full weekday names, Monday first (n-th weekday rules). */
+    weekdaysLong: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'],
+    /** Choice in the day list: the n-th weekday of the month (pos -1 = the last). */
+    nthWeekday: (pos: number, weekday: string) =>
+      pos === -1 ? `Letzter ${weekday}` : `${pos}. ${weekday}`,
+    /** Several weekdays of which one counts ("Montag, Dienstag oder Mittwoch"). */
+    eitherOf: (items: string[]) =>
+      items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} oder ${items.at(-1)}`,
+    /** Groups of the day list of a monthly rule. */
+    weekdayGroup: 'Wochentag',
+    dateGroup: 'Datum',
+    /** Label of the day choice of a yearly rule. */
+    yearDay: 'Wiederholt am',
+    /** Yearly day choice: the start's date ("12. März"). */
+    yearlyDate: (day: number, month: string) => `${day}. ${month}`,
+    /** Yearly day choice after „Wiederholt am“ (dative): the n-th weekday in the start's month. */
+    nthWeekdayIn: (pos: number, weekday: string, month: string) =>
+      `${pos === -1 ? 'Letzten' : `${pos}.`} ${weekday} im ${month}`,
     months: [
       'Januar',
       'Februar',
@@ -1382,9 +1400,15 @@ export const de = {
         n === 1 ? `Jeden ${day}. des Monats` : `Jeden ${day}. alle ${n} Monate`,
       monthlyOnLastDay: (n: number) =>
         n === 1 ? 'Jeden letzten des Monats' : `Jeden letzten alle ${n} Monate`,
+      monthlyOnNth: (pos: number, weekday: string, n: number) => {
+        const which = `Jeden ${pos === -1 ? 'letzten' : `${pos}.`} ${weekday}`;
+        return n === 1 ? `${which} im Monat` : `${which} alle ${n} Monate`;
+      },
       yearly: (n: number) => (n === 1 ? 'Jährlich' : `Alle ${n} Jahre`),
       yearlyOnDay: (day: number, month: string) => ` am ${day}. ${month}`,
       yearlyOnMonthEnd: (month: string) => ` am Monatsende ${month}`,
+      yearlyOnNth: (pos: number, weekday: string, month: string) =>
+        ` am ${pos === -1 ? 'letzten' : `${pos}.`} ${weekday} im ${month}`,
       times: (count: number) => `, ${count}×`,
       until: (date: string) => `, bis ${date}`,
     },

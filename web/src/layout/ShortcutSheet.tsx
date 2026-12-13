@@ -1,3 +1,4 @@
+import { readAidKeyActive } from '@/core/keyboard/shortcuts';
 import { actionLabel, shortcutActions } from '@/core/keyboard/labels';
 import { chordLetterOf, resolveKeys } from '@/core/keyboard/map';
 import { useShortcutPrefs } from '@/core/keyboard/prefs';
@@ -88,7 +89,10 @@ export function ShortcutSheet() {
   const modules = shortcutModules(activeManifests(useModuleStates()));
   const tx = tKeys.get();
 
-  const fixed = t.shortcuts.items.map((i) => ({ id: i.text, keys: i.keys, text: i.text }));
+  // Alt+L does not exist on Apple keyboards (Option+L types „@“): its row goes with it.
+  const fixed = t.shortcuts.items
+    .filter((i) => readAidKeyActive() || i.keys.join('+') !== 'Alt+L')
+    .map((i) => ({ id: i.text, keys: i.keys, text: i.text }));
   const resolved = resolveKeys(prefs, voice.key);
   const fkeys: Item[] = shortcutActions()
     .filter((a) => resolved[a])
