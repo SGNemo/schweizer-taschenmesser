@@ -78,7 +78,8 @@ export function MailFrame({
     if (!document_) return;
     setHeight(Math.min(document_.documentElement.scrollHeight + 4, 6000));
     document_.addEventListener('click', (e) => {
-      const anchor = (e.target as Element | null)?.closest?.('a');
+      // `area` too: the sanitiser drops image maps, this is the second line should one slip through.
+      const anchor = (e.target as Element | null)?.closest?.('a,area');
       if (!anchor) return;
       e.preventDefault();
       const decision = linkDecision(anchor.textContent ?? '', anchor.getAttribute('href') ?? '');

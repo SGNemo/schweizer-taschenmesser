@@ -26,6 +26,7 @@ import { noOptimize } from './optimize';
 import { noLocalModel, type LocalModelService } from './localModel';
 import { createDeviceKeyStore } from '@/core/secrets/deviceKey';
 import { localNotificationService } from '@/core/notifications/service';
+import { isOpenableUrl, warnRefused } from './openUrl';
 import type {
   DisplayService,
   DesktopService,
@@ -366,7 +367,9 @@ export function createWebPlatform(): PlatformService {
     app: {
       version: async () => (typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.0.0'),
       async openUrl(url) {
-        window.open(url, '_blank', 'noopener,noreferrer');
+        // stored links decide the address: only web pages, mail and phone numbers (`isOpenableUrl`)
+        if (!isOpenableUrl(url, 'web')) return warnRefused(url);
+        window.open(url.trim(), '_blank', 'noopener,noreferrer');
       },
     },
     files: {

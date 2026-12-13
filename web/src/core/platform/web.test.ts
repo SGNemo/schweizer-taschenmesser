@@ -89,6 +89,25 @@ describe('web platform', () => {
     await createWebPlatform().app.openUrl('https://example.com');
     expect(open).toHaveBeenCalledWith('https://example.com', '_blank', 'noopener,noreferrer');
   });
+
+  it('opens only web, mail and phone addresses: a stored link with another scheme stays shut', async () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const p = createWebPlatform();
+    for (const url of [
+      'javascript:alert(1)',
+      ' data:text/html,<script>x()</script>',
+      'file:///etc/passwd',
+      'spotify:',
+      'ms-settings:network-status',
+    ])
+      await p.app.openUrl(url);
+    expect(open).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(5);
+    await p.app.openUrl('mailto:a@example.org');
+    await p.app.openUrl('tel:+491701234567');
+    expect(open).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('background lifecycle', () => {
