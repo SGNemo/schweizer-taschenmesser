@@ -329,3 +329,19 @@ describe('B10 (round 5): the preview names the skipped rows', () => {
     );
   });
 });
+
+describe('dedupe per account (backlog sweep §16)', () => {
+  it('the same 9,99 € line on a second account is a new booking there, on the first one it stays known', async () => {
+    const text = fixture('sample-de.qif');
+    await importAll(file(text), account);
+    const second = (
+      await accountRepo.create({ name: 'Haushalt', openingBalanceMinor: 0, order: 1 })
+    ).id;
+    const there = (await parse(file(text), second)).rows;
+    expect(there.length).toBeGreaterThan(0);
+    expect(there.filter((r) => r.duplicate)).toEqual([]);
+    expect(there.every((r) => r.selected)).toBe(true);
+    const again = (await parse(file(text), account)).rows;
+    expect(again.every((r) => r.duplicate || r.candidate.known)).toBe(true);
+  });
+});

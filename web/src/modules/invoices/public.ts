@@ -4,21 +4,40 @@
  */
 import { currencyOf, DEFAULT_CURRENCY, sumMinor } from '@/core/money';
 import { toDateString } from '@/core/time/now';
+import { addDaysStr } from '@/core/time/dates';
 import { getSettings } from '@/core/settings/settings';
-import { remainingMinor } from './logic';
+import { claimMinor, remainingMinor } from './logic';
+import { hardDue } from './plannable';
 import { invoiceRepo } from './repo';
 import { settings } from './settings';
 
 export interface OpenInvoice {
   id: string;
   payee: string;
-  /** The part still to pay. */
+  /** What is still claimed: the rest after part payments, or a noted reminder's amount with fees. */
   amountMinor: number;
+  /** The rest without the reminder's fees, set only when a reminder claims something else. */
+  plainMinor?: number;
   currency: string;
+  /** The deadline that holds: a noted reminder's own one, else the invoice's. */
   dueDate: string;
-  /** The day the invoice was entered ('YYYY-MM-DD'); the earliest day a booking can have paid it. */
+  /** The earliest day a booking can have paid it ('YYYY-MM-DD'): the invoice's own date, see `paymentFrom`. */
   date: string;
   reference?: string;
+}
+
+/** Without a date of its own, an invoice may have been issued up to this many days before its deadline. */
+export const ISSUE_LOOKBACK_DAYS = 30;
+
+/**
+ * The earliest day a payment of the invoice can lie on: the date printed on it; unknown, the earlier of the day it
+ * was entered and 30 days before its deadline (an invoice entered after it was paid still finds its booking).
+ */
+export function paymentFrom(i: { issueDate?: string; dueDate: string; createdAt: number }): string {
+  if (i.issueDate) return i.issueDate;
+  const entered = toDateString(new Date(i.createdAt));
+  const back = addDaysStr(i.dueDate, -ISSUE_LOOKBACK_DAYS);
+  return back < entered ? back : entered;
 }
 
 export async function listOpenInvoices(): Promise<OpenInvoice[]> {
@@ -27,15 +46,20 @@ export async function listOpenInvoices(): Promise<OpenInvoice[]> {
     all
       .filter((i) => i.status === 'open')
       // What is still to pay: part payments are booked already and must not count twice.
-      .map((i) => ({
-        id: i.id,
-        payee: i.payee,
-        amountMinor: remainingMinor(i),
-        currency: currencyOf(i.currency),
-        dueDate: i.dueDate,
-        date: toDateString(new Date(i.createdAt)),
-        ...(i.reference ? { reference: i.reference } : {}),
-      }))
+      .map((i) => {
+        const rest = remainingMinor(i);
+        const claim = claimMinor(i);
+        return {
+          id: i.id,
+          payee: i.payee,
+          amountMinor: claim,
+          ...(claim !== rest && rest > 0 ? { plainMinor: rest } : {}),
+          currency: currencyOf(i.currency),
+          dueDate: hardDue(i),
+          date: paymentFrom(i),
+          ...(i.reference ? { reference: i.reference } : {}),
+        };
+      })
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
   );
 }

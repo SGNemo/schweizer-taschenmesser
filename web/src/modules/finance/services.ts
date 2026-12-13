@@ -9,14 +9,15 @@ import { undoableWithToast } from '@/core/undo/withToast';
 import { t } from '@/strings';
 import { paidInvoiceBookingOn } from '@/modules/invoices/public';
 import { getSettings } from '@/core/settings/settings';
-import { addDaysStr } from '@/core/time/dates';
+import { addDaysStr, daysBetween } from '@/core/time/dates';
 import { listSubscriptionCharges } from '@/modules/subscriptions/public';
 import { chargeAlreadyBooked } from './subscriptionLink';
 import { settings } from './settings';
 import { accountRepo } from './repo';
-import { planRepeats, seriesAnchors } from './logic';
+import { nextRepeatDate, occurrenceDue, planRepeats, seriesAnchor, seriesAnchors } from './logic';
 import { mainIncomeRoot } from './income';
 import { normalizePayee } from './rules';
+import { invoiceTransactionId } from './free';
 import {
   categoryRepo,
   ensureDefaults,
@@ -31,8 +32,7 @@ import { startPaymentNotes } from './notes/suggestions';
 import { tFinance } from '@/strings.finance';
 
 /** Transaction ids derived from invoice ids make bookings idempotent and convergent across devices. */
-export const invoiceTransactionId = (invoiceId: string, paymentId?: string): string =>
-  paymentId ? `inv-${invoiceId}-${paymentId}` : `inv-${invoiceId}`;
+export { invoiceTransactionId };
 
 /** Books (or updates) the expense for a paid invoice. */
 export async function bookInvoiceExpense(p: {
@@ -77,23 +77,62 @@ export async function bookInvoiceExpense(p: {
   );
 }
 
+/** How many days a series' booking may lie from the payment day and still stand for it. */
+export const REPEAT_COVER_DAYS = 7;
+
+type CoverBooking = Pick<
+  Transaction,
+  'repeat' | 'repeatOf' | 'kind' | 'amountMinor' | 'payee' | 'date' | 'accountId' | 'transferId'
+> & { id: string };
+
 /**
- * A repeating booking (rent, insurance) with the same payee and amount already stands for this
- * payment: booking the paid invoice too would count it twice.
+ * A living repeating series (rent, insurance) with the same payee and amount, on an account of the invoice's
+ * currency, whose booking or next occurrence lies within ±7 days of the payment, already stands for this payment:
+ * booking the paid invoice too would count it twice. A series that ended (no booking carries `repeat` any more)
+ * and a booking months away stand for nothing.
  */
+export function repeatCovers(
+  p: { payee: string; amountMinor: number; paidAt: string; currency?: string },
+  txs: readonly CoverBooking[],
+  accounts: readonly { id: string; currency?: string }[],
+): boolean {
+  const payee = normalizePayee(p.payee);
+  if (!payee) return false;
+  const currency = currencyOf(p.currency);
+  const inCurrency = new Set(accounts.filter((a) => currencyOf(a) === currency).map((a) => a.id));
+  const same = (x: CoverBooking) =>
+    x.kind === 'expense' &&
+    !x.transferId &&
+    inCurrency.has(x.accountId) &&
+    x.amountMinor === p.amountMinor &&
+    normalizePayee(x.payee ?? '') === payee;
+  const near = (date: string) => Math.abs(daysBetween(date, p.paidAt)) <= REPEAT_COVER_DAYS;
+  const heads = txs.filter((x) => x.repeat && same(x));
+  const living = new Set(heads.map((x) => x.repeatOf ?? x.id));
+  if (txs.some((x) => x.repeatOf && living.has(x.repeatOf) && same(x) && near(x.date))) return true;
+  const anchors = seriesAnchors(txs);
+  const last = addDaysStr(p.paidAt, REPEAT_COVER_DAYS);
+  return heads.some((head) => {
+    let date = occurrenceDue(head);
+    for (let i = 0; i < 60 && date <= last; i++) {
+      if (near(date)) return true;
+      date = nextRepeatDate(date, head.repeat!, seriesAnchor(head, anchors));
+    }
+    return false;
+  });
+}
+
 export async function coveredByRepeatingBooking(p: {
   payee: string;
   amountMinor: number;
+  paidAt: string;
+  currency?: string;
 }): Promise<boolean> {
-  const payee = normalizePayee(p.payee);
-  if (!payee) return false;
-  return (await transactionRepo.active().toArray()).some(
-    (x) =>
-      (x.repeat || x.repeatOf) &&
-      x.kind === 'expense' &&
-      x.amountMinor === p.amountMinor &&
-      normalizePayee(x.payee ?? '') === payee,
-  );
+  const [txs, accounts] = await Promise.all([
+    transactionRepo.active().toArray(),
+    accountRepo.active().toArray(),
+  ]);
+  return repeatCovers(p, txs, accounts);
 }
 
 /** Removes the expense of a reopened invoice. */
