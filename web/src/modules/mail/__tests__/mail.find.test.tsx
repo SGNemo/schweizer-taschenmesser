@@ -44,6 +44,7 @@ vi.mock('@/core/mail/service', async (orig) => ({
 import MailPage from '../routes/MailPage';
 import { forgetSearch, hasFilter, readSaved, saveSearch, toggleFilter } from '../searchHistory';
 import { mailKeyOf, useMailKeys } from '../useMailKeys';
+import { writeShortcutPrefs } from '@/core/keyboard/prefs';
 import { createShortcutHandler } from '@/core/keyboard/shortcuts';
 
 const summary = (id: string, subject: string, labelIds = ['INBOX']): MailThreadSummary => ({
@@ -158,6 +159,14 @@ describe('keyboard shortcuts', () => {
     target: document.body,
     defaultPrevented: false,
   };
+
+  it('stays silent while single-key shortcuts are off app-wide', () => {
+    writeShortcutPrefs({ keys: {}, singleKeys: false });
+    expect(mailKeyOf({ ...base, key: 'e' })).toBeUndefined();
+    expect(mailKeyOf({ ...base, key: 'I', shiftKey: true })).toBeUndefined();
+    writeShortcutPrefs({ keys: {} });
+    expect(mailKeyOf({ ...base, key: 'e' })).toBe('archive');
+  });
 
   it('maps Gmail keys and ignores typing, modifiers and repeats', () => {
     expect(mailKeyOf({ ...base, key: 'e' })).toBe('archive');

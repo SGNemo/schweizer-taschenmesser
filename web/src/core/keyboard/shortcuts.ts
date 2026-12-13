@@ -1,6 +1,7 @@
 /**
  * Global keyboard shortcuts (DESIGN-SPEC § 8). Single letters never fire while typing, with a
- * modifier held, or while a dialog is open; `Ctrl+Z` leaves text fields to the browser.
+ * modifier held, or while a dialog is open, and not at all when single-character shortcuts are
+ * switched off (Einstellungen → Tastenkürzel, WCAG 2.1.4); `Ctrl+Z` leaves text fields to the browser.
  *
  *  N                quick capture            G then H/P/G/A/W/T   go to Heute/Planen/Geld/Haushalt/Wissen/Tresor
  *  J/K or ↓/↑       next / previous row      E                    edit the focused row (`data-row-edit`, else open it)
@@ -8,7 +9,9 @@
  *  ?                shortcut sheet           Ctrl+Z               undo the last action
  *  Delete           delete the focused row; handled by the row itself in `ui/Patterns.tsx` (ItemRow), not here
  *  T then letter    open a tool (`TOOL_CHORDS` in `map.ts`; only tools that are on)
- *  F2 F3 F6–F10     top actions, rebindable (`map.ts`); work inside text fields too (they type nothing).
+ *  F2 F3 F6–F10     top actions, rebindable (`map.ts`; defaults F2, F3, F8, F9, F10 – F6/F7 start free,
+ *                   the browser uses them). An assigned key works inside text fields too (it types
+ *                   nothing) and then replaces the browser's own meaning of that key in the app.
  *                   F2 on a focused row that can be renamed (`data-row-rename`) is left to the row: it edits the title
  *  F4 (settable)    voice input: hold to talk or tap, tap again to finish; Esc cancels. Works inside
  *                   text fields too and is wired in `layout/voice/useVoiceKey.ts` (it needs key up).
@@ -44,6 +47,8 @@ export interface ShortcutContext {
   /** Current F-key map: key (`F8`) → action. Read at key time, so a change applies at once. */
   fkeys(): Readonly<Record<string, FKeyAction>>;
   runAction(action: FKeyAction): void;
+  /** Whether single-character shortcuts are on. Read at key time. Absent = on. */
+  singleKeys?(): boolean;
 }
 
 type Key = Pick<
@@ -108,6 +113,10 @@ export function createShortcutHandler(ctx: ShortcutContext): (e: Key) => void {
     }
     if (e.ctrlKey || e.metaKey || e.altKey || typing) return;
     if (document.querySelector('dialog[open]')) return;
+    if (key.length === 1 && key !== ' ' && ctx.singleKeys?.() === false) {
+      chord = null;
+      return;
+    }
 
     if (chord !== null) {
       const { kind, at } = chord;
@@ -201,4 +210,33 @@ export function matchesVoiceKey(e: Parameters<typeof keyString>[0], key: string)
 /** Key up of the voice key's main key (modifiers may already be released). */
 export function releasesVoiceKey(e: Parameters<typeof keyOf>[0], key: string): boolean {
   return key !== '' && keyOf(e) === key.split('+').pop();
+}
+
+/**
+ * Apple keyboards (macOS, iPadOS): Option+letter types characters there (on a German Mac, Option+L
+ * is „@“), so Alt+letter shortcuts stay off.
+ */
+export const IS_APPLE =
+  typeof navigator !== 'undefined' &&
+  /Mac|iPhone|iPad/.test(
+    (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ??
+      navigator.platform,
+  );
+
+/** Whether Alt+L (reading aid on/off) exists on this device. */
+export const readAidKeyActive = (apple = IS_APPLE): boolean => !apple;
+
+type KeyLike = Pick<
+  KeyboardEvent,
+  'code' | 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'target' | 'defaultPrevented'
+>;
+
+/**
+ * Alt+L switches the reading aid: layout-independent via `code`, never in a text field (Alt+L may
+ * type a character there, e.g. on AltGr layouts) and never on Apple keyboards.
+ */
+export function isReadAidKey(e: KeyLike, apple = IS_APPLE): boolean {
+  if (apple || e.defaultPrevented) return false;
+  if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.code !== 'KeyL') return false;
+  return !isTypingTarget(e.target);
 }
