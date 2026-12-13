@@ -6,7 +6,7 @@
 import type { z } from 'zod';
 import { createRepo } from '@/core/db/repo';
 import { tableName } from '@/core/db/schema';
-import { recurrenceSchema } from '@/core/recurrence/types';
+import { recurrenceInputSchema } from '@/core/recurrence/types';
 import { collectionLabel, formatFieldValue, fieldLabel } from './format';
 import { AiQueryError, type ExecContext, type PreparedCreate } from './types';
 import { coerceValue, findField, resolveCollection } from './validate';
@@ -24,7 +24,7 @@ export async function prepareCreate(
     if (raw === undefined || raw === null || raw === '') continue;
     const { field, type } = findField(schema, key);
     if (type === 'recurrence') {
-      const rule = recurrenceSchema.safeParse(raw);
+      const rule = recurrenceInputSchema.safeParse(raw);
       if (!rule.success) throw new AiQueryError('bad-value', `${field}=${JSON.stringify(raw)}`);
       data[field] = rule.data;
     } else {

@@ -42,7 +42,7 @@ import {
 import { ScanDialog } from '../components/ScanDialog';
 import { LowBadge, RestockButton } from '../components/OnList';
 import { PantryHead, type ShelfCounts } from '../components/PantryHead';
-import { itemRepo } from '../repo';
+import { changeCount, itemRepo } from '../repo';
 import { PLACES } from '../schema';
 import { settings as moduleSettings, settingsSchema } from '../settings';
 import styles from '@/pages/Page.module.css';
@@ -91,14 +91,18 @@ export default function PantryPage() {
 
   /** One piece used: when that takes the stock down to its minimum the item goes on the shopping list by itself. */
   const consume = (i: NonNullable<typeof items>[number]) => {
-    const next = Math.max(0, i.count - 1);
-    void changeWithUndo(() => itemRepo.update(i.id, { count: next }));
-    if (autoRestock && moduleStates?.lists === true && crossedMinimum(i, next))
-      void whenServicesSettled()
-        .then(() =>
-          bus.emit('shopping.requested', { name: i.name, ref: { module: 'pantry', id: i.id } }),
-        )
-        .then(() => toast(tPantry.autoRestocked(i.name)));
+    void changeWithUndo(() => changeCount(i.id, -1)).then(({ before, after }) => {
+      if (
+        autoRestock &&
+        moduleStates?.lists === true &&
+        crossedMinimum({ ...i, count: before }, after)
+      )
+        void whenServicesSettled()
+          .then(() =>
+            bus.emit('shopping.requested', { name: i.name, ref: { module: 'pantry', id: i.id } }),
+          )
+          .then(() => toast(tPantry.autoRestocked(i.name)));
+    });
   };
 
   /** A scanned number: the item that has it gets one more, an unknown number starts a new item with it. */
@@ -106,10 +110,7 @@ export default function PantryPage() {
     setScanning(false);
     const known = findByEan(items ?? [], code);
     if (known) {
-      void changeWithUndo(
-        () => itemRepo.update(known.id, { count: Math.min(9999, known.count + 1) }),
-        tPantry.scan.added(known.name),
-      );
+      void changeWithUndo(() => changeCount(known.id, 1), tPantry.scan.added(known.name));
     } else setTarget({ draft: true, ean: code });
   };
 
@@ -270,11 +271,7 @@ export default function PantryPage() {
                             </span>
                             <IconButton
                               label={tPantry.plus(i.name)}
-                              onClick={() =>
-                                void changeWithUndo(() =>
-                                  itemRepo.update(i.id, { count: Math.min(9999, i.count + 1) }),
-                                )
-                              }
+                              onClick={() => void changeWithUndo(() => changeCount(i.id, 1))}
                             >
                               <Icon name="plus" size={16} />
                             </IconButton>

@@ -1,9 +1,14 @@
 import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
-import type { Recurrence } from './types';
+import { usableSetPos, type Recurrence } from './types';
 
 export const weekdayShort = (iso: number): string => t.recurrence.weekdaysShort[iso - 1] ?? '';
 export const monthName = (m: number): string => t.recurrence.months[m - 1] ?? '';
+export const weekdayLong = (iso: number): string => t.recurrence.weekdaysLong[iso - 1] ?? '';
+
+/** The weekdays of an n-th-weekday rule as words: one of them counts ("Freitag", "Montag oder Dienstag"). */
+export const weekdayWords = (days: readonly number[]): string =>
+  t.recurrence.eitherOf([...days].sort((a, b) => a - b).map(weekdayLong));
 
 /** Human-readable description in the UI language, e.g. "Jeden 1. des Monats". */
 export function describeRecurrence(rule: Recurrence | undefined): string {
@@ -11,6 +16,7 @@ export function describeRecurrence(rule: Recurrence | undefined): string {
   if (!rule) return d.once;
   const n = rule.interval ?? 1;
   let base: string;
+  const pos = usableSetPos(rule);
   switch (rule.freq) {
     case 'daily':
       base = d.daily(n);
@@ -21,14 +27,17 @@ export function describeRecurrence(rule: Recurrence | undefined): string {
       break;
     }
     case 'monthly': {
-      if (rule.byMonthDay === -1) base = d.monthlyOnLastDay(n);
+      if (pos !== undefined) base = d.monthlyOnNth(pos, weekdayWords(rule.byWeekday!), n);
+      else if (rule.byMonthDay === -1) base = d.monthlyOnLastDay(n);
       else if (rule.byMonthDay) base = d.monthlyOnDay(rule.byMonthDay, n);
       else base = d.monthly(n);
       break;
     }
     case 'yearly': {
       let when = '';
-      if (rule.byMonthDay && rule.monthOfYear) {
+      if (pos !== undefined && rule.monthOfYear) {
+        when = d.yearlyOnNth(pos, weekdayWords(rule.byWeekday!), monthName(rule.monthOfYear));
+      } else if (rule.byMonthDay && rule.monthOfYear) {
         const month = monthName(rule.monthOfYear);
         when =
           rule.byMonthDay === -1

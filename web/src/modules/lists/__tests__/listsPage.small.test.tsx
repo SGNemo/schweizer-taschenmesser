@@ -6,11 +6,14 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
+import { bus } from '@/core/events';
 import { LIST_NAME_MAX, TAB_NAME_MAX, tabLabel } from '../logic';
 import { itemRepo, listRepo } from '../repo';
 import ListsPage from '../routes/ListsPage';
+import { useUiStore } from '@/stores/ui';
+import { tLists } from '@/strings.lists';
 
 const LONG =
   'Alles was ich vor dem langen Sommerurlaub mit der ganzen Familie noch besorgen muss'.repeat(2);
@@ -89,8 +92,24 @@ describe('after shopping (X5)', () => {
     expect(take.parentElement).toBe(
       screen.getByRole('button', { name: 'Gekauftes entfernen (1)' }).parentElement,
     );
-    await userEvent.click(take);
-    await waitFor(async () => expect(await itemRepo.active().count()).toBe(0));
+    // The pantry acknowledges what it stored; only then the entry leaves the list.
+    const off = bus.on('pantry.restock', (req) => req.ack());
+    try {
+      await userEvent.click(take);
+      await waitFor(async () => expect(await itemRepo.active().count()).toBe(0));
+    } finally {
+      off();
+    }
+  });
+
+  it('keeps the bought entries when the pantry does not acknowledge them', async () => {
+    await shop(true);
+    draw('/lists?list=s');
+    await userEvent.click(await screen.findByTestId('lists-to-pantry'));
+    await waitFor(() =>
+      expect(useUiStore.getState().toasts.at(-1)?.message).toBe(tLists.toPantryKept(0, 1)),
+    );
+    expect(await itemRepo.active().count()).toBe(1);
   });
 
   it('without the pantry only the removing button shows', async () => {
@@ -98,5 +117,57 @@ describe('after shopping (X5)', () => {
     draw('/lists?list=s');
     await screen.findByRole('button', { name: 'Gekauftes entfernen (1)' });
     expect(screen.queryByTestId('lists-to-pantry')).toBeNull();
+  });
+});
+
+describe('sharing and duplicates', () => {
+  const lastToast = () => useUiStore.getState().toasts.at(-1)?.message;
+  const open = async () => {
+    await listRepo.create({ name: 'Einkauf', kind: 'shopping', order: 0 }, { id: 's' });
+    await itemRepo.create({ listId: 's', name: 'Milch', quantity: '2', done: false, order: 0 });
+    draw('/lists?list=s');
+    await screen.findByText('Milch');
+  };
+  const share = async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Weitere Aktionen' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Als Text teilen' }));
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('copies the list when the share sheet fails, and does nothing when it is closed', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    const shareFn = vi.fn().mockRejectedValue(new DOMException('no', 'NotAllowedError'));
+    vi.stubGlobal('navigator', { ...navigator, share: shareFn, clipboard: { writeText } });
+    await open();
+    await share();
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Milch')));
+    expect(lastToast()).toBe(tLists.shareCopied);
+
+    writeText.mockClear();
+    shareFn.mockRejectedValue(new DOMException('closed', 'AbortError'));
+    await share();
+    await waitFor(() => expect(shareFn).toHaveBeenCalledTimes(2));
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it('says so when neither the share sheet nor the clipboard works', async () => {
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      share: undefined,
+      clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+    });
+    await open();
+    await share();
+    await waitFor(() => expect(lastToast()).toBe(tLists.shareFailed));
+  });
+
+  it('typing an open entry again adds the amount and says so', async () => {
+    await open();
+    const field = screen.getByRole('textbox', { name: 'Eintrag hinzufügen' });
+    await userEvent.type(field, '3 milch{Enter}');
+    await waitFor(() => expect(lastToast()).toBe(tLists.mergedOnList('Milch', '5')));
+    expect((await itemRepo.active().toArray()).map((i) => i.quantity)).toEqual(['5']);
+    await userEvent.type(field, 'Milch{Enter}');
+    await waitFor(() => expect(lastToast()).toBe(tLists.alreadyOnList('Milch')));
   });
 });

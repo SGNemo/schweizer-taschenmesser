@@ -26,9 +26,42 @@ export function sortItems<T extends Item & { createdAt: number }>(items: readonl
 }
 
 /** Name already on the open items (ignoring case)? Used to avoid duplicates on a shopping list. */
-export function isDuplicate(items: readonly Pick<Item, 'name' | 'done'>[], name: string): boolean {
+/** The open (not ticked) entry of that name, ignoring case and spaces around it. */
+export function findOpen<T extends Pick<Item, 'name' | 'done'>>(
+  items: readonly T[],
+  name: string,
+): T | undefined {
   const key = name.trim().toLowerCase();
-  return items.some((i) => !i.done && i.name.trim().toLowerCase() === key);
+  return items.find((i) => !i.done && i.name.trim().toLowerCase() === key);
+}
+
+export function isDuplicate(items: readonly Pick<Item, 'name' | 'done'>[], name: string): boolean {
+  return findOpen(items, name) !== undefined;
+}
+
+/**
+ * The quantity of an open shopping entry after the same thing is typed again: amounts with the same unit add up
+ * ("2" + "3" = "5", "500 g" + "250 g" = "750 g"; an entry without amount counts as 1), different units stand side
+ * by side ("1 kg + 2"). Undefined when nothing changes (nothing new was typed).
+ */
+export function mergeQuantity(
+  existing: string | undefined,
+  added: string | undefined,
+): string | undefined {
+  if (!added) return undefined;
+  const parse = (q: string | undefined) => {
+    const m = /^\s*(\d+(?:[.,]\d+)?)\s*(.*?)\s*$/.exec(q ?? '1');
+    return m
+      ? { n: Number(m[1]!.replace(',', '.')), unit: m[2]!, comma: m[1]!.includes(',') }
+      : undefined;
+  };
+  const a = parse(existing);
+  const b = parse(added);
+  if (!a || !b || a.unit.toLowerCase() !== b.unit.toLowerCase())
+    return `${existing ?? '1'} + ${added}`;
+  const sum = Math.round((a.n + b.n) * 1000) / 1000;
+  const text = a.comma || b.comma ? String(sum).replace('.', ',') : String(sum);
+  return a.unit ? `${text} ${a.unit}` : text;
 }
 
 export function progress(items: readonly Pick<Item, 'done'>[]): {
