@@ -20,7 +20,7 @@ In der installierten App sichert Nemo auf Wunsch regelmäßig verschlüsselt in 
 - **Zusammenführen:** Es geht nichts verloren; bei Konflikten gewinnt die jeweils neuere Änderung.
 - **Ersetzen:** Das Backup wird zum Stand. Einträge, die nicht im Backup stehen, werden gelöscht, auch auf anderen Geräten, sobald sie synchronisieren.
 - Vorher zeigt die App, was sich je Modul ändert, und legt automatisch eine Sicherheitskopie deiner aktuellen Daten an. Bricht etwas ab, bleibt alles unverändert.
-- Tabellen alter, entfernter Module werden beim Wiederherstellen übersprungen; die App sagt dir, wie viele.
+- Tabellen alter, entfernter Module werden beim Wiederherstellen übersprungen; Vorschau und Backup-Prüfung nennen jeden entfernten Bereich mit der Zahl seiner Einträge.
 
 ## Dateiformat
 Der Download ohne Passwort ist lesbares JSON (eingerückt, öffnet sich in jedem Texteditor; ein sehr großes Backup bleibt kompakt, damit es wieder einlesbar ist):

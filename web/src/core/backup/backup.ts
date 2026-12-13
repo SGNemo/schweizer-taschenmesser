@@ -8,6 +8,7 @@ import type { StorageAdapter } from '@/core/storage/types';
 import type { SyncRow } from '@/core/sync/ops';
 import { MAX_ID_LENGTH } from '@/core/sync/limits';
 import { applyBackup } from './apply';
+import type { DroppedModule } from './dropped';
 import { seededIdsOfTable } from '@/core/seed/guard';
 
 export const BACKUP_FORMAT = 'taschenmesser-backup';
@@ -61,6 +62,8 @@ export interface ImportSummary {
   removed: number;
   /** Tables in the file that this app version does not know. */
   skippedTables: number;
+  /** Those tables by module, only modules with entries (`dropped.ts`). */
+  dropped: DroppedModule[];
 }
 
 /**
