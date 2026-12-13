@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
 import { restockAmount } from '../logic';
 import { changeCount, itemRepo } from '../repo';
-import { restock } from '../services';
+import start, { restock } from '../services';
+import { bus } from '@/core/events';
 
 beforeEach(async () => {
   await db.table('pantry_item').clear();
@@ -78,5 +79,20 @@ describe('changeCount: + and − are atomic', () => {
     expect(await changeCount(item.id, -10)).toEqual({ before: 4, after: 0 });
     await itemRepo.update(item.id, { count: 9999 });
     expect(await changeCount(item.id, 1)).toEqual({ before: 9999, after: 9999 });
+  });
+});
+
+describe('the pantry.restock handler', () => {
+  it('acknowledges once the goods are stored, never for a blank name', async () => {
+    const stop = start();
+    try {
+      const acked: string[] = [];
+      for (const name of ['Mehl', '  '])
+        await bus.emit('pantry.restock', { name, ack: () => acked.push(name) });
+      expect(acked).toEqual(['Mehl']);
+      expect((await itemRepo.active().toArray()).map((i) => i.name)).toEqual(['Mehl']);
+    } finally {
+      stop();
+    }
   });
 });

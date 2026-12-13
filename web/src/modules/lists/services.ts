@@ -1,7 +1,8 @@
 import { addLinkIfAbsent } from '@/core/entitylinks';
 import { bus } from '@/core/events';
 import type { EventMap } from '@/core/events/events';
-import { addItem, itemsOf, shoppingTargetId } from './repo';
+import { whenServicesSettled } from '@/core/modules/servicesReady';
+import { addItem, clearItems, itemsOf, shoppingTargetId } from './repo';
 import { parseEntry } from './logic';
 
 /**
@@ -27,6 +28,30 @@ export async function addRequested(req: EventMap['shopping.requested']): Promise
     rel: 'origin',
     label: req.name.trim(),
   }).catch(() => false);
+}
+
+/**
+ * Bought goods go to the pantry (`pantry.restock`); only the entries the pantry acknowledged are cleared (removed,
+ * recurring ones unticked). What was not acknowledged (pantry off, a failed write) stays on the list, ticked.
+ */
+export async function moveToPantry(
+  bought: readonly { id: string; name: string; quantity?: string; recurring?: boolean }[],
+): Promise<{ moved: number; kept: number }> {
+  await whenServicesSettled();
+  const stored: (typeof bought)[number][] = [];
+  for (const i of bought) {
+    let acked = false;
+    await bus.emit('pantry.restock', {
+      name: i.name,
+      ...(i.quantity ? { quantity: i.quantity } : {}),
+      ack: () => {
+        acked = true;
+      },
+    });
+    if (acked) stored.push(i);
+  }
+  await clearItems(stored);
+  return { moved: stored.length, kept: bought.length - stored.length };
 }
 
 /** Runs while the lists module is enabled: reacts to `shopping.requested` (e.g. from the pantry). */

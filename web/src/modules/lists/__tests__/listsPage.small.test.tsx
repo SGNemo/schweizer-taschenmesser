@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
+import { bus } from '@/core/events';
 import { LIST_NAME_MAX, TAB_NAME_MAX, tabLabel } from '../logic';
 import { itemRepo, listRepo } from '../repo';
 import ListsPage from '../routes/ListsPage';
@@ -91,8 +92,24 @@ describe('after shopping (X5)', () => {
     expect(take.parentElement).toBe(
       screen.getByRole('button', { name: 'Gekauftes entfernen (1)' }).parentElement,
     );
-    await userEvent.click(take);
-    await waitFor(async () => expect(await itemRepo.active().count()).toBe(0));
+    // The pantry acknowledges what it stored; only then the entry leaves the list.
+    const off = bus.on('pantry.restock', (req) => req.ack());
+    try {
+      await userEvent.click(take);
+      await waitFor(async () => expect(await itemRepo.active().count()).toBe(0));
+    } finally {
+      off();
+    }
+  });
+
+  it('keeps the bought entries when the pantry does not acknowledge them', async () => {
+    await shop(true);
+    draw('/lists?list=s');
+    await userEvent.click(await screen.findByTestId('lists-to-pantry'));
+    await waitFor(() =>
+      expect(useUiStore.getState().toasts.at(-1)?.message).toBe(tLists.toPantryKept(0, 1)),
+    );
+    expect(await itemRepo.active().count()).toBe(1);
   });
 
   it('without the pantry only the removing button shows', async () => {
