@@ -88,4 +88,23 @@ describe('collectDue', () => {
       at(23, 30),
     ]);
   });
+
+  it('finds a soft extra moved by quiet hours longer than 14 hours', async () => {
+    await patchFocusSettings({ quietHours: true, quietFrom: '18:00', quietTo: '12:00' });
+    // A source that answers only for the range it is asked about, like the real ones.
+    const ranged = [
+      {
+        contributions: {
+          notifications: async () => ({
+            default: async ({ from, to }: { from: number; to: number }) =>
+              [{ key: 'soft', at: at(19), soft: true, title: 'soft' }].filter(
+                (n) => n.at > from && n.at <= to,
+              ),
+          }),
+        },
+      },
+    ] as never;
+    const noon = await collectDue({ from: at(11, 0, 3), to: at(13, 0, 3) }, ranged);
+    expect(noon.map((n) => [n.key, n.at])).toEqual([['soft', at(12, 0, 3)]]);
+  });
 });

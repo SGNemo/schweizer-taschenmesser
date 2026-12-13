@@ -117,3 +117,21 @@ describe('pickUpcoming with repeats', () => {
     expect(pickUpcoming(due.slice(0, 5), 0)).toHaveLength(5);
   });
 });
+
+describe('alarm budget order', () => {
+  it('keeps appointments and single reminders ahead of a habit window that would fill the budget', () => {
+    const windowItems = Array.from({ length: MAX_SCHEDULED + 20 }, (_, i) => ({
+      ...due(`habit:g:${i}`, NOW + (i + 1) * 60_000),
+      series: true as const,
+    }));
+    const later = [due('event:1', NOW + 10 * 86_400_000), due('todo:1', NOW + 12 * 86_400_000)];
+    const repeat = due('event:2:r1', NOW + 11 * 86_400_000);
+    const out = pickUpcoming([...windowItems, ...later, repeat], NOW);
+    expect(out).toHaveLength(MAX_SCHEDULED);
+    const keys = out.map((n) => n.key);
+    expect(keys).toEqual(expect.arrayContaining(['event:1', 'todo:1', 'event:2:r1']));
+    expect(keys.filter((k) => k.startsWith('habit:'))).toHaveLength(MAX_SCHEDULED - 3);
+    // still earliest first
+    expect(out.map((n) => n.at)).toEqual([...out.map((n) => n.at)].sort((a, b) => a - b));
+  });
+});

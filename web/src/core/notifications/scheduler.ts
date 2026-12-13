@@ -9,7 +9,7 @@ import { collectDue } from './collect';
 import { useReminderPrompts } from './inapp';
 import { cardGivesWay, defaultGameDeps, withGameDelivery } from './gameDelivery';
 import type { NotificationService } from './service';
-import { baseKey, collapseRepeats, isRepeatKey } from './policy';
+import { collapseRepeats, notificationTag } from './policy';
 import { removeSnoozed } from './snooze';
 
 /** Never replay more than a day of missed notifications after the app was closed for a long time. */
@@ -31,24 +31,27 @@ export interface SchedulerDeps {
 /**
  * Fires every notification whose time lies in (cursor, now]. The cursor lives in the local `_meta`
  * table, so each occurrence fires once even across reloads. The first ever run only sets the cursor.
- * Returns the number of notifications shown.
+ * The cursor moves only once the due list was loaded: a failed load is retried at the next check
+ * instead of losing its notifications. Returns the number of notifications shown.
  */
 export async function checkDue(deps: SchedulerDeps): Promise<number> {
   const now = deps.now();
   const stored = await deps.getCursor();
-  await deps.setCursor(now);
-  if (stored === undefined) return 0;
   // The in-app card needs no OS permission; only the OS popup does.
   const canPopup = deps.service.permission() === 'granted';
-  if (!canPopup && !deps.present) return 0;
   // The OS fires scheduled notifications itself (see nativeSchedule.ts); firing here would duplicate them.
-  if (deps.service.scheduleUpcoming) return 0;
-
-  const from = Math.max(stored, now - MAX_CATCH_UP_MS);
-  if (from >= now) return 0;
+  const skip =
+    stored === undefined || (!canPopup && !deps.present) || !!deps.service.scheduleUpcoming;
+  const from = Math.max(stored ?? now, now - MAX_CATCH_UP_MS);
+  if (skip || from >= now) {
+    await deps.setCursor(now);
+    return 0;
+  }
+  const due = await deps.loadDue({ from, to: now });
+  await deps.setCursor(now);
   const seen = new Set<string>();
   let shown = 0;
-  for (const n of collapseRepeats(await deps.loadDue({ from, to: now }))) {
+  for (const n of collapseRepeats(due)) {
     if (seen.has(n.key)) continue;
     seen.add(n.key);
     try {
@@ -58,8 +61,7 @@ export async function checkDue(deps: SchedulerDeps): Promise<number> {
         await deps.service.show({
           title: n.title,
           body: n.body,
-          // A repeat replaces the earlier popup of the same reminder instead of piling up.
-          tag: isRepeatKey(n.key) ? baseKey(n.key) : n.key,
+          tag: notificationTag(n.key),
           url: n.url,
           ...(n.quiet ? { quiet: true } : {}),
         });

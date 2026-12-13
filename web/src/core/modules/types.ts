@@ -711,6 +711,11 @@ export interface DueNotification {
    * For notifications about third-party content such as new mail.
    */
   local?: true;
+  /**
+   * One of many of a dense series (a habit's reminder window every 30 min): where the OS holds only a
+   * few alarms (Android, `nativeSchedule.ts`), single reminders and appointments go first.
+   */
+  series?: true;
 }
 
 export type NotificationSource = (range: {

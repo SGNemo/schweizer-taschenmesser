@@ -21,6 +21,10 @@ describe('snooze options', () => {
     expect(snoozeUntil('1h', at(10, 30))).toBe(at(11, 30));
     expect(snoozeUntil('evening', at(10))).toBe(at(18));
     expect(snoozeUntil('tomorrow', at(22))).toBe(at(9, 0, 3));
+    // "Morgen" said after midnight (before 4:00) means this morning.
+    expect(snoozeUntil('tomorrow', at(0, 30, 3))).toBe(at(9, 0, 3));
+    expect(snoozeUntil('tomorrow', at(3, 59, 3))).toBe(at(9, 0, 3));
+    expect(snoozeUntil('tomorrow', at(4, 0, 3))).toBe(at(9, 0, 4));
     expect(snoozeUntil('pc', at(10))).toBe(at(10));
   });
 

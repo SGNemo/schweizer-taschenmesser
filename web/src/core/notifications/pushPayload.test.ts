@@ -35,3 +35,24 @@ describe('push payload link', () => {
       expect(asPayload({ title: 'x', url })?.url, url).toBeUndefined();
   });
 });
+
+describe('push while the app is open', () => {
+  it('shows no OS popup when a window is visible', async () => {
+    const { pushNeedsPopup } = await import('./pushPayload');
+    expect(pushNeedsPopup([])).toBe(true);
+    expect(pushNeedsPopup([{ visibilityState: 'hidden' }])).toBe(true);
+    expect(pushNeedsPopup([{ visibilityState: 'hidden' }, { visibilityState: 'visible' }])).toBe(
+      false,
+    );
+  });
+});
+
+describe('push tag', () => {
+  it('follows the same rule as the local scheduler', async () => {
+    const { notificationTag } = await import('./policy');
+    expect(notificationTag('event:1:r3')).toBe('event:1');
+    expect(notificationTag('event:1')).toBe('event:1');
+    // a staged lead keeps its own popup
+    expect(notificationTag('event:1:s60')).toBe('event:1:s60');
+  });
+});

@@ -72,3 +72,12 @@ export function asPayload(value: unknown): PushPayload | undefined {
     ...(v.quiet === true ? { quiet: true as const } : {}),
   };
 }
+
+/**
+ * Whether a pushed notification needs an OS popup: not while a window of the app is visible. The open
+ * app's own scheduler shows it then (in-app card or its own popup with the same tag), so the push
+ * would only show it a second time.
+ */
+export const pushNeedsPopup = (
+  windows: readonly { visibilityState: DocumentVisibilityState }[],
+): boolean => !windows.some((w) => w.visibilityState === 'visible');

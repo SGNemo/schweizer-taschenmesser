@@ -57,7 +57,7 @@ export function NextEventLine() {
           <HeroFigure
             value={next.time}
             detail={[
-              untilLabel(minutesUntil(hhmm, next.time)),
+              untilLabel(minutesUntil(day, hhmm, next.time)),
               label(next.title),
               kindLabel(next.kind),
             ].join(' · ')}

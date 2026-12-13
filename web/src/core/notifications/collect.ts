@@ -13,12 +13,9 @@ import { t } from '@/strings';
 import { getGameSettings, quietChannelWanted } from './gameMode';
 import { getMute } from './mute';
 import { manifestsForChannel, type Channel } from './channels';
-import { applyPolicy } from './policy';
+import { applyPolicy, quietSpan } from './policy';
 import { getSnoozed, snoozedDue } from './snooze';
 import { noteSource } from './source';
-
-/** Quiet hours may move automatic extras by up to this much, so the query starts that early. */
-const WIDEN_MS = 14 * 60 * 60 * 1000;
 
 /**
  * `channel` limits the module sources to those not switched off for it in Settings → Benachrichtigungen
@@ -29,8 +26,17 @@ export async function collectDue(
   manifests: readonly ModuleManifest[],
   channel?: Channel,
 ): Promise<DueNotification[]> {
-  const wide = { from: range.from - WIDEN_MS, to: range.to };
   const settings = await getFocusSettings();
+  const quiet = settings.quietHours
+    ? { from: settings.quietFrom, to: settings.quietTo }
+    : undefined;
+  // Quiet hours and a pause move automatic extras to their end: the query starts as far back as
+  // they reach, so an extra moved into the range is found however long the quiet time is.
+  const quietBack = quiet ? quietSpan(quiet) : 0;
+  // A pause that already ended still covers the repeats that fell inside it.
+  const mute = getMute(range.from - quietBack);
+  const back = Math.max(quietBack, mute ? range.from - mute.from : 0);
+  const wide = { from: range.from - back, to: range.to };
   const [fromModules, snoozed, focus, rules] = await Promise.all([
     collectNotifications(wide, manifestsForChannel(manifests, settings.notifyChannels, channel)),
     getSnoozed().catch(() => []),
@@ -44,10 +50,9 @@ export async function collectDue(
   const adjusted = applyPolicy(
     [...fromModules, ...own],
     {
-      quiet: settings.quietHours ? { from: settings.quietFrom, to: settings.quietTo } : undefined,
+      quiet,
       maxPerHour: settings.maxPerHour,
-      // A pause that already ended still covers the repeats that fell inside it.
-      mute: getMute(wide.from),
+      mute,
       quietAll: quietChannelWanted(getPlatform().kind, getGameSettings()),
     },
     t.notifications.summary,

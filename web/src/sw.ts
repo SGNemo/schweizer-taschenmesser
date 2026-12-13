@@ -10,8 +10,10 @@ import {
   fallbackPayload,
   parsePushMessage,
   pushAad,
+  pushNeedsPopup,
   type PushPayload,
 } from '@/core/notifications/pushPayload';
+import { notificationTag } from '@/core/notifications/policy';
 import { decryptValue, isEncrypted } from '@/core/sync/crypto';
 import { cacheFirst, isLazyAsset } from '@/pwa/lazyCache';
 import { SHARE_FILE_PATH, SHARE_PATH, createShareTarget } from '@/pwa/shareTarget';
@@ -118,11 +120,14 @@ async function payloadOf(text: string): Promise<{ key?: string; payload: PushPay
 self.addEventListener('push', (event) => {
   event.waitUntil(
     (async () => {
+      // An open, visible app shows the reminder itself (core/notifications/scheduler.ts).
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      if (!pushNeedsPopup(windows)) return;
       const { key, payload } = await payloadOf(event.data?.text() ?? '');
       await self.registration.showNotification(payload.title, {
         body: payload.body,
-        // Same tag as the local scheduler: a notification shown by both appears only once.
-        tag: key,
+        // Same tag rule as the local scheduler: a notification shown by both appears only once.
+        tag: key === undefined ? undefined : notificationTag(key),
         icon: '/pwa-192.png',
         badge: '/pwa-badge-96.png',
         data: { url: payload.url ?? '/' },

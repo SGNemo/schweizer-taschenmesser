@@ -8,7 +8,7 @@ import type { DueNotification } from '@/core/modules/types';
 import type { PlatformKind } from '@/core/platform/types';
 import { getSettings, updateSettings } from '@/core/settings/settings';
 import { now } from '@/core/time/now';
-import { baseKey } from './policy';
+import { baseKey, DAY_TURN_HOUR } from './policy';
 import { sourceOf } from './source';
 
 export const REMINDERS_SCOPE = 'reminders';
@@ -47,7 +47,7 @@ export function snoozeUntil(option: SnoozeOption, at: number): number {
       d.setHours(EVENING_HOUR, 0, 0, 0);
       return d.getTime();
     case 'tomorrow':
-      d.setDate(d.getDate() + 1);
+      if (d.getHours() >= DAY_TURN_HOUR) d.setDate(d.getDate() + 1);
       d.setHours(TOMORROW_HOUR, 0, 0, 0);
       return d.getTime();
     case 'pc':

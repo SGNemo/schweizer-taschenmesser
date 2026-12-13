@@ -31,7 +31,7 @@ export function untilNext(
     items.filter((i) => i.date === day && i.source !== 'todos' && i.kind !== PLAN_KIND),
     nowHhmm,
   );
-  return item ? { item, minutes: minutesUntil(nowHhmm, item.time!) } : undefined;
+  return item ? { item, minutes: minutesUntil(day, nowHhmm, item.time!) } : undefined;
 }
 
 /** Sort key: all-day and untimed items before every start time. */
