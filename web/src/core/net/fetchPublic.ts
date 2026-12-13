@@ -108,9 +108,14 @@ export async function limitPublicResponse(
 async function withTimeout<T>(
   run: (signal: AbortSignal) => Promise<T>,
   timeoutMs: number,
+  outer?: AbortSignal | null,
 ): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  // The caller's own signal (a newer fetch, a removed feed) ends the request as well.
+  const stop = () => controller.abort();
+  if (outer?.aborted) controller.abort();
+  else outer?.addEventListener('abort', stop, { once: true });
   try {
     return await Promise.race([
       run(controller.signal),
@@ -122,6 +127,7 @@ async function withTimeout<T>(
     ]);
   } finally {
     clearTimeout(timer);
+    outer?.removeEventListener('abort', stop);
   }
 }
 
@@ -165,25 +171,29 @@ export async function fetchPublic(
     // The desktop app asks the host itself, so the address rules the proxy would apply are checked here.
     // M2: redirects are followed here, not by the native fetch, so every hop is checked as well.
     try {
-      return await withTimeout(async (signal) => {
-        let current = url;
-        let hopInit: RequestInit = { ...init };
-        for (let hop = 0; ; hop++) {
-          if (!isPublicHttpsUrl(current)) {
-            throw new PublicFetchError('network', 'not a public https address');
+      return await withTimeout(
+        async (signal) => {
+          let current = url;
+          let hopInit: RequestInit = { ...init };
+          for (let hop = 0; ; hop++) {
+            if (!isPublicHttpsUrl(current)) {
+              throw new PublicFetchError('network', 'not a public https address');
+            }
+            const res = await platform.fetch(current, { ...hopInit, redirect: 'manual', signal });
+            const location = res.headers.get('location');
+            if (res.status < 300 || res.status >= 400 || !location) {
+              return limitPublicResponse(res, kind);
+            }
+            void res.body?.cancel().catch(() => undefined);
+            if (hop >= MAX_REDIRECTS) throw new PublicFetchError('network', 'too many redirects');
+            const next = new URL(location, current);
+            hopInit = nextHop(hopInit, res.status, new URL(current).origin !== next.origin);
+            current = next.toString();
           }
-          const res = await platform.fetch(current, { ...hopInit, redirect: 'manual', signal });
-          const location = res.headers.get('location');
-          if (res.status < 300 || res.status >= 400 || !location) {
-            return limitPublicResponse(res, kind);
-          }
-          void res.body?.cancel().catch(() => undefined);
-          if (hop >= MAX_REDIRECTS) throw new PublicFetchError('network', 'too many redirects');
-          const next = new URL(location, current);
-          hopInit = nextHop(hopInit, res.status, new URL(current).origin !== next.origin);
-          current = next.toString();
-        }
-      }, timeoutMs);
+        },
+        timeoutMs,
+        init?.signal,
+      );
     } catch (e) {
       throw asNetworkError(e);
     }
@@ -198,6 +208,7 @@ export async function fetchPublic(
     return await withTimeout(
       (signal) => platform.fetch(proxied, { ...init, headers, signal }),
       timeoutMs,
+      init?.signal,
     );
   } catch (e) {
     throw asNetworkError(e);

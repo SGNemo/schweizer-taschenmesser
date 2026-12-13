@@ -10,6 +10,8 @@ export const deDownloads = {
     title: 'Den Download-Manager gibt es nur in der Desktop-App',
     body: 'Auf diesem Gerät lädt der Browser deines Geräts Dateien herunter.',
   },
+  watchFailed:
+    'Die Liste der Downloads ließ sich gerade nicht lesen. Laufende Downloads gehen weiter.',
   hint: 'Dateien landen nur im gewählten Ordner. Nemo öffnet oder startet sie nie von selbst.',
   /** L1 „Eingang“: where a file came from, as the tile's top line and the filter. */
   source: {

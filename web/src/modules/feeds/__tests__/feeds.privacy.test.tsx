@@ -80,7 +80,7 @@ describe('feeds: headlines only on a click', () => {
     await waitFor(() => expect(fetchPublic).toHaveBeenCalledTimes(1));
     expect(fetchPublic).toHaveBeenCalledWith(
       'https://b.example.org/rss',
-      undefined,
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
       undefined,
       'feed',
     );

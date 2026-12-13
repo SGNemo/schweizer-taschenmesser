@@ -127,6 +127,14 @@ describe('fetchPublic limits', () => {
     ).rejects.toMatchObject({ code: 'timeout' });
   });
 
+  it("ends the request when the caller's own signal aborts", async () => {
+    nativeWith(() => new Promise<Response>(() => undefined));
+    const ctl = new AbortController();
+    const pending = fetchPublic('https://cal.example.test/x.ics', { signal: ctl.signal }, 60_000);
+    ctl.abort();
+    await expect(pending).rejects.toBeInstanceOf(Error);
+  });
+
   it('refuses local and private targets before any request is made', async () => {
     let called = false;
     nativeWith(() => {

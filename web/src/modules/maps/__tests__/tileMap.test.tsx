@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Icon } from '@/ui';
 import { TileMap, type MapMarker } from '../components/TileMap';
@@ -102,5 +102,39 @@ describe('TileMap pins', () => {
     draw({ markers: [marker()] });
     const expected = render(<Icon name="mapPin" size={16} />).container.innerHTML;
     expect(screen.getByTestId('map-marker').innerHTML).toContain(expected);
+  });
+});
+
+describe('TileMap failed tiles', () => {
+  it('drops the „failed“ note and asks the failed tiles again once the device is back online', async () => {
+    let online = false;
+    const asked: string[] = [];
+    const resolve = vi.fn(async (z: number, x: number, y: number) => {
+      asked.push(`${z}/${x}/${y}`);
+      return online ? { src: `blob:${z}/${x}/${y}` } : { error: 'failed' as const };
+    });
+    draw({ resolve });
+    expect(await screen.findByRole('status')).toHaveTextContent('fehlgeschlagen');
+    const first = asked.length;
+    expect(first).toBeGreaterThan(0);
+
+    online = true;
+    act(() => void window.dispatchEvent(new Event('online')));
+    await waitFor(() => expect(screen.queryByText('fehlgeschlagen')).toBeNull());
+    await waitFor(() => expect(asked.length).toBe(first * 2)); // every failed tile once more
+
+    // A tile that has its image does not ask again on the next „online“.
+    act(() => void window.dispatchEvent(new Event('online')));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(asked.length).toBe(first * 2);
+  });
+
+  it('drops the „failed“ note when a later tile loads', async () => {
+    let calls = 0;
+    const resolve = async () =>
+      calls++ === 0 ? { error: 'failed' as const } : { src: 'blob:tile' };
+    draw({ resolve });
+    await waitFor(() => expect(calls).toBeGreaterThan(1));
+    await waitFor(() => expect(screen.queryByText('fehlgeschlagen')).toBeNull());
   });
 });
