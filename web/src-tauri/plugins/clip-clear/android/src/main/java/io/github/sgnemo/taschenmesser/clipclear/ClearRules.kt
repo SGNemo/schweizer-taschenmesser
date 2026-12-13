@@ -5,8 +5,8 @@ package io.github.sgnemo.taschenmesser.clipclear
  *
  *  - more than [LATE_MS] after the due time: never (by then the clip may well be the user's own);
  *  - the clip is readable (Nemo in front, or Android 8/9 where reading needs no focus): only while
- *    it still carries the timestamp of Nemo's copy; an unknown stamp (0, e.g. after the process was
- *    ended) clears nothing;
+ *    it still carries the timestamp of Nemo's copy (which travels with the alarm); an unknown stamp
+ *    (0) clears nothing;
  *  - unreadable (Android 10+ in the background, where reading needs the focus and writing does
  *    not): clear without looking – on time only.
  */

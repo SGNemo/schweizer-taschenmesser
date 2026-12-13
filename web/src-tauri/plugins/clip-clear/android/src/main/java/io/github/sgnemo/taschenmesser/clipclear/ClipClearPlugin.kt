@@ -16,14 +16,8 @@ import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.Plugin
 
-/**
- * Only if exact alarms are refused after all (the manifest asks for `USE_EXACT_ALARM`, granted at install
- * on Android 13+, and `SCHEDULE_EXACT_ALARM` on 12): the system's minimum window on Android 12+. A clear
- * that lands more than [ClearRules.LATE_MS] late still does nothing.
- */
-private const val WINDOW_MS = 10 * 60 * 1000L
-
 private const val EXTRA_DUE = "due"
+private const val EXTRA_STAMP = "stamp"
 
 @InvokeArg
 class ScheduleArgs {
@@ -33,10 +27,13 @@ class ScheduleArgs {
 /**
  * Backstop for the web app's clipboard timer: Android 12+ freezes the timers of an app in the
  * background, so a password copied in Nemo could stay on the clipboard until Nemo is opened
- * again. `schedule` sets an alarm that clears the clipboard at the due time even then; `cancel`
- * drops it once the web app has decided by itself.
+ * again. `schedule` sets an exact alarm that clears the clipboard at the due time even then;
+ * `cancel` drops it once the web app has decided by itself.
  *
- * Only the due time travels with the alarm – never the secret or anything derived from it.
+ * The alarm carries two times – when it is due and when Nemo's clip landed on the clipboard –
+ * never the secret or anything derived from it. Exact alarms are granted without a prompt
+ * (`USE_EXACT_ALARM` on Android 13+, `SCHEDULE_EXACT_ALARM` on 12); where they are refused
+ * anyway, nothing is set: a late alarm would clear nothing ([ClearRules.LATE_MS]).
  */
 @TauriPlugin
 class ClipClearPlugin(private val activity: Activity) : Plugin(activity) {
@@ -50,20 +47,26 @@ class ClipClearPlugin(private val activity: Activity) : Plugin(activity) {
             return
         }
         val context = activity.applicationContext
-        // Called right after the copy, while Nemo has the focus: the clip's description is readable.
-        ownStamp = clipStamp(context)
-        val due = SystemClock.elapsedRealtime() + args.delayMs.coerceAtLeast(0)
         val alarms = context.getSystemService(AlarmManager::class.java)
-        val pending = pendingIntent(context, due)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarms.canScheduleExactAlarms()) {
+            invoke.resolve()
+            return
+        }
+        val due = SystemClock.elapsedRealtime() + args.delayMs.coerceAtLeast(0)
+        // Called right after the copy, while Nemo has the focus: the clip's description is readable.
+        val intent = Intent(context, ClipClearReceiver::class.java)
+            .putExtra(EXTRA_DUE, due)
+            .putExtra(EXTRA_STAMP, clipStamp(context))
+        val pending = PendingIntent.getBroadcast(
+            context,
+            0,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
         try {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()) {
-                alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, due, pending)
-            } else {
-                alarms.setWindow(AlarmManager.ELAPSED_REALTIME_WAKEUP, due, WINDOW_MS, pending)
-            }
+            alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, due, pending)
         } catch (_: SecurityException) {
-            // the permission went away between the check and the call
-            alarms.setWindow(AlarmManager.ELAPSED_REALTIME_WAKEUP, due, WINDOW_MS, pending)
+            // exact alarms were taken away between the check and the call: no alarm
         }
         invoke.resolve()
     }
@@ -71,43 +74,24 @@ class ClipClearPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun cancel(invoke: Invoke) {
         val context = activity.applicationContext
-        val intent = Intent(context, ClipClearReceiver::class.java)
         PendingIntent.getBroadcast(
             context,
             0,
-            intent,
+            Intent(context, ClipClearReceiver::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE,
         )?.let {
             context.getSystemService(AlarmManager::class.java).cancel(it)
             it.cancel()
         }
-        ownStamp = 0
         invoke.resolve()
     }
 
-    companion object {
-        /** When the copied secret landed on the clipboard (memory only: 0 after the process was ended). */
-        @Volatile
-        internal var ownStamp = 0L
-
-        internal fun clipStamp(context: Context): Long {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return 0
-            return try {
-                context.getSystemService(ClipboardManager::class.java)
-                    .primaryClipDescription?.timestamp ?: 0
-            } catch (_: Exception) {
-                0
-            }
-        }
-
-        private fun pendingIntent(context: Context, due: Long): PendingIntent {
-            val intent = Intent(context, ClipClearReceiver::class.java).putExtra(EXTRA_DUE, due)
-            return PendingIntent.getBroadcast(
-                context,
-                0,
-                intent,
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
+    private fun clipStamp(context: Context): Long {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return 0
+        return try {
+            context.getSystemService(ClipboardManager::class.java).primaryClipDescription?.timestamp ?: 0
+        } catch (_: Exception) {
+            0
         }
     }
 }
@@ -116,8 +100,7 @@ class ClipClearPlugin(private val activity: Activity) : Plugin(activity) {
 class ClipClearReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val due = intent.getLongExtra(EXTRA_DUE, 0)
-        val own = ClipClearPlugin.ownStamp
-        ClipClearPlugin.ownStamp = 0
+        val own = intent.getLongExtra(EXTRA_STAMP, 0)
         try {
             val clipboard = context.getSystemService(ClipboardManager::class.java)
             val description = clipboard.primaryClipDescription

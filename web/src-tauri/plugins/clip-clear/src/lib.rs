@@ -6,7 +6,8 @@
 //! In the background the app cannot read the clipboard, so the alarm clears blind – but only on time (at
 //! most two minutes late; later it leaves the clipboard alone: the user may have copied something of their
 //! own since). In front it first checks the clip's timestamp, never its content. Nothing is stored, nothing
-//! is logged, the alarm carries only a time. On other platforms the commands do nothing.
+//! is logged, the alarm carries only two times. Registered on Android only (`src/lib.rs` of the app); the
+//! desktop stub only lets the crate build and test on Linux.
 
 use tauri::{
     plugin::{Builder, TauriPlugin},

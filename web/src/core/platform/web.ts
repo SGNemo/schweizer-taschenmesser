@@ -106,6 +106,9 @@ function writeSecretMark(at: number | null): void {
 }
 
 const UNKNOWN = Symbol('unknown clipboard content');
+/** Where a native backstop clears on time, a late page timer (frozen in the background) never wipes blind either:
+ *  the same two minutes as the alarm's own limit (`plugins/clip-clear` `ClearRules.LATE_MS`). */
+const BACKSTOP_LATE_MS = 2 * 60 * 1000;
 
 /** Clipboard helper on top of any pair of read/write/clear primitives. */
 export function sensitiveClipboard(
@@ -124,23 +127,29 @@ export function sensitiveClipboard(
 ): SensitiveClipboard {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pending: string | undefined;
-  /** Until when a wipe may go ahead without seeing the clipboard: always for a fresh copy, only until its own due time
-   *  for a retry (by then the user may well have copied something of their own). */
+  /** Until when a wipe may go ahead without seeing the clipboard: for a fresh copy always (with a backstop until two
+   *  minutes past its due time), for a retry only until its own due time (by then the user may well have copied
+   *  something of their own). */
   let blindUntil = Infinity;
   let dueAt = 0;
+  /** Counts what Nemo put on the clipboard: a clear whose read was overtaken by a newer copy does not wipe. */
+  let copies = 0;
   const hasWindow = typeof window !== 'undefined';
   // A reload or closing the page kills the timer: wipe on the way out instead (best effort, the page may be gone
   // before the clipboard answers). A switch to another app does not wipe (the timer does; a vault lock in front wipes at once).
   const wipeNow = () => void clearIfUnchanged();
   // in order: a cancel never overtakes the schedule it is meant to drop
   let backstop: Promise<void> = Promise.resolve();
+  let armed = false;
   const toBackstop = (call: (b: NonNullable<typeof io.backstop>) => Promise<void>) => {
     const b = io.backstop;
     if (b) backstop = backstop.then(() => call(b)).catch(() => undefined);
   };
   // only while no newer copy took over (its own alarm must stay)
   const dropBackstop = () => {
-    if (pending === undefined) toBackstop((b) => b.cancel());
+    if (!armed || pending !== undefined) return;
+    armed = false;
+    toBackstop((b) => b.cancel());
   };
   const watch = (events: readonly ('pagehide' | 'focus')[]) => {
     if (!hasWindow) return;
@@ -161,8 +170,10 @@ export function sensitiveClipboard(
     blindUntil = Infinity;
     watch([]);
     if (text === undefined) return;
+    const copy = copies;
     try {
       const current = await io.read().catch(() => UNKNOWN);
+      if (copies !== copy) return; // Nemo copied something else meanwhile: that one decides
       // cannot tell (a refused read, or a shell that reports it as empty) and past the due time: leave it alone
       if (!blind && current !== text) {
         // something else readable is on it: ours is gone, the mark goes too
@@ -190,25 +201,29 @@ export function sensitiveClipboard(
   return {
     async writeSensitive(text, clearAfterMs) {
       await io.write(text); // a refused write keeps the previous secret's timer
+      copies++;
       clearTimeout(timer);
       pending = text;
-      blindUntil = Infinity;
       dueAt = now() + clearAfterMs;
+      blindUntil = io.backstop ? dueAt + BACKSTOP_LATE_MS : Infinity;
       if (opts.mark) writeSecretMark(now());
       timer = setTimeout(() => void clearIfUnchanged(), clearAfterMs);
+      armed = Boolean(io.backstop);
       toBackstop((b) => b.schedule(clearAfterMs));
       watch(['pagehide']);
     },
     clearSensitive: clearIfUnchanged,
     overwritten() {
-      if (pending === undefined) return;
-      clearTimeout(timer);
-      timer = undefined;
-      pending = undefined;
-      blindUntil = Infinity;
-      watch([]);
-      if (opts.mark) writeSecretMark(null);
-      dropBackstop();
+      copies++;
+      if (pending !== undefined) {
+        clearTimeout(timer);
+        timer = undefined;
+        pending = undefined;
+        blindUntil = Infinity;
+        watch([]);
+        if (opts.mark) writeSecretMark(null);
+      }
+      dropBackstop(); // also while a clear is still reading: it now leaves the clipboard alone
     },
     isOwnSensitive(text, marked) {
       if (pending !== undefined) return pending === text;

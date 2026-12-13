@@ -411,6 +411,44 @@ describe('sensitive clipboard', () => {
       expect(calls).toEqual(['schedule 30000', 'schedule 30000']);
     });
 
+    it('a page timer that fires late (frozen in the background) never wipes blind', async () => {
+      vi.useFakeTimers();
+      const { state, io, backstop } = withBackstop();
+      const clip = sensitiveClipboard({ ...io, backstop, read: async () => undefined });
+      await clip.writeSensitive('secret', 30_000);
+      state.text = 'copied in another app';
+      vi.setSystemTime(Date.now() + 30_000 + 3 * 60_000); // the frozen timer runs on return, minutes late
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(state.text).toBe('copied in another app');
+      expect(state.cleared).toBe(0);
+    });
+
+    it('a plain copy while a clear is still reading leaves that copy alone', async () => {
+      vi.useFakeTimers();
+      const { state, io, calls, backstop } = withBackstop();
+      let release = (): void => undefined;
+      const clip = clipboardService(
+        io.write,
+        sensitiveClipboard({
+          ...io,
+          backstop,
+          read: () => {
+            const seen = state.text; // the secret, read before the plain copy lands
+            return new Promise<string>((resolve) => (release = () => resolve(seen)));
+          },
+        }),
+      );
+      await clip.writeSensitive('secret', 30_000);
+      const clearing = clip.clearSensitive();
+      await clip.writeText('IBAN');
+      release();
+      await clearing;
+      await vi.advanceTimersByTimeAsync(0);
+      expect(state.text).toBe('IBAN');
+      expect(state.cleared).toBe(0);
+      expect(calls).toEqual(['schedule 30000', 'cancel']);
+    });
+
     it('keeps it when a late retry cannot read the clipboard', async () => {
       vi.useFakeTimers();
       const { io, calls, backstop } = withBackstop();

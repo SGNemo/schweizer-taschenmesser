@@ -25,7 +25,7 @@ class ClearRulesTest {
         assertTrue(ClearRules.shouldClear(due, due, readable = true, own = 42, stamp = 42))
         // the user copied something else meanwhile
         assertFalse(ClearRules.shouldClear(due, due, readable = true, own = 42, stamp = 43))
-        // the process was ended: Nemo's stamp is gone, so it cannot tell
+        // Nemo's stamp is unknown, so it cannot tell
         assertFalse(ClearRules.shouldClear(due, due, readable = true, own = 0, stamp = 42))
         assertFalse(ClearRules.shouldClear(due, due, readable = true, own = 0, stamp = 0))
     }
