@@ -10,32 +10,30 @@ beforeEach(async () => {
 
 describe('restockAmount: a bought quantity in the stock unit', () => {
   it('counts plain numbers and piece words as pieces', () => {
-    expect(restockAmount('3', undefined)).toEqual({ count: 3 });
-    expect(restockAmount('2 Packungen', undefined)).toEqual({ count: 2 });
-    expect(restockAmount('2x', 'Dose')).toEqual({ count: 2 });
-    expect(restockAmount(undefined, undefined)).toEqual({ count: 1 });
-    expect(restockAmount('0', undefined)).toEqual({ count: 1 });
-    expect(restockAmount('etwas', undefined)).toEqual({ count: 1 });
+    expect(restockAmount('3', undefined)).toBe(3);
+    expect(restockAmount('2 Packungen', undefined)).toBe(2);
+    expect(restockAmount('2x', 'Dose')).toBe(2);
+    expect(restockAmount(undefined, undefined)).toBe(1);
+    expect(restockAmount('0', undefined)).toBe(1);
+    expect(restockAmount('etwas', undefined)).toBe(1);
   });
 
   it('adds a weight or volume to a stock counted in that unit, converting g/kg and ml/l', () => {
-    expect(restockAmount('500 g', 'g')).toEqual({ count: 500 });
-    expect(restockAmount('500g', 'G')).toEqual({ count: 500 });
-    expect(restockAmount('1,5 kg', 'g')).toEqual({ count: 1500 });
-    expect(restockAmount('500 ml', 'l')).toEqual({ count: 1 });
-    expect(restockAmount('2 l', 'ml')).toEqual({ count: 2000 });
-    expect(restockAmount('20 kg', 'g')).toEqual({ count: 9999 });
+    expect(restockAmount('500 g', 'g')).toBe(500);
+    expect(restockAmount('500g', 'G')).toBe(500);
+    expect(restockAmount('1,5 kg', 'g')).toBe(1500);
+    expect(restockAmount('2 l', 'ml')).toBe(2000);
+    expect(restockAmount('20 kg', 'g')).toBe(9999);
+    // Counts are whole numbers: into a larger unit it rounds, to at least 1.
+    expect(restockAmount('250 g', 'kg')).toBe(1);
+    expect(restockAmount('1,5 kg', 'kg')).toBe(2);
   });
 
-  it('counts a weight for a stock in pieces (or another unit) as one pack', () => {
-    expect(restockAmount('500 g', undefined)).toEqual({ count: 1 });
-    expect(restockAmount('500 g', 'l')).toEqual({ count: 1 });
-  });
-
-  it('gives a new item the weight or volume as its unit', () => {
-    expect(restockAmount('500 g', undefined, true)).toEqual({ count: 500, unit: 'g' });
-    expect(restockAmount('3', undefined, true)).toEqual({ count: 3 });
-    expect(restockAmount('1 Packung', undefined, true)).toEqual({ count: 1 });
+  it('counts anything that does not fit the stock unit as one pack', () => {
+    expect(restockAmount('500 g', undefined)).toBe(1);
+    expect(restockAmount('500 g', 'l')).toBe(1);
+    expect(restockAmount('3', 'g')).toBe(1);
+    expect(restockAmount('2 Packungen', 'ml')).toBe(1);
   });
 });
 
@@ -60,9 +58,10 @@ describe('bought goods go to the pantry', () => {
     await restock({ name: 'Zucker', quantity: '500 g' });
     expect((await itemRepo.get(packs.id))?.count).toBe(2);
 
+    // An unknown name starts counting pieces: one pack.
     await restock({ name: 'Linsen', quantity: '250 g' });
     const lentils = (await itemRepo.active().toArray()).find((i) => i.name === 'Linsen');
-    expect([lentils?.count, lentils?.unit]).toEqual([250, 'g']);
+    expect([lentils?.count, lentils?.unit]).toEqual([1, undefined]);
   });
 });
 

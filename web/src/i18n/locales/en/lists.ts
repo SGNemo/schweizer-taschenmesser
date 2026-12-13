@@ -155,7 +155,7 @@ export const lists: Strings['lists'] & ListsStrings = {
   share: 'Share as text',
   asRoutine: 'Turn into a routine',
   shareCopied: 'List copied, ready to paste.',
-  shareFailed: 'Sharing did not work. Select the list and copy it by hand.',
+  shareFailed: 'Sharing and copying did not work just now.',
   alreadyOnList: (name: string) => `“${name}” is already on the list.`,
   mergedOnList: (name: string, quantity: string) => `“${name}” was already there, now ${quantity}.`,
   pantryOff: 'This needs the Pantry module, which is switched off right now.',

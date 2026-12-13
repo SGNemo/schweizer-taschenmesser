@@ -8,7 +8,7 @@ import { settings, settingsSchema } from './settings';
 
 /**
  * Adds bought goods to the stock: the item of that name gets more (in its own unit, see `restockAmount`), an
- * unknown name becomes a new item.
+ * unknown name becomes a new item counted in pieces.
  */
 export async function restock(req: { name: string; quantity?: string }): Promise<void> {
   const name = req.name.trim();
@@ -17,13 +17,9 @@ export async function restock(req: { name: string; quantity?: string }): Promise
   const existing = (await itemRepo.active().toArray()).find(
     (i) => i.name.trim().toLowerCase() === key,
   );
-  if (existing) {
-    const { count } = restockAmount(req.quantity, existing.unit);
-    await changeCount(existing.id, count);
-  } else {
-    const { count, unit } = restockAmount(req.quantity, undefined, true);
-    await itemRepo.create({ name, place: 'pantry', count, ...(unit ? { unit } : {}) });
-  }
+  if (existing) await changeCount(existing.id, restockAmount(req.quantity, existing.unit));
+  else
+    await itemRepo.create({ name, place: 'pantry', count: restockAmount(req.quantity, undefined) });
 }
 
 type Need = Parameters<EventMap['pantry.needsRequested']['answer']>[0][number];

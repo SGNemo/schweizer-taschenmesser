@@ -147,7 +147,7 @@ export const deLists = {
   share: 'Als Text teilen',
   asRoutine: 'Als Routine übernehmen',
   shareCopied: 'Liste kopiert, du kannst sie jetzt einfügen.',
-  shareFailed: 'Teilen hat nicht geklappt. Markiere die Liste und kopiere sie von Hand.',
+  shareFailed: 'Teilen und Kopieren haben gerade nicht geklappt.',
   alreadyOnList: (name: string) => `„${name}“ steht schon auf der Liste.`,
   mergedOnList: (name: string, quantity: string) => `„${name}“ steht schon da, jetzt ${quantity}.`,
   pantryOff: 'Dafür braucht es das Modul „Vorräte“, das gerade ausgeschaltet ist.',
