@@ -5,6 +5,7 @@ breaking: false
 de: In der Nacht der Zeitumstellung im März zeigt das Wetter die Stunde 02:00 wieder als „02:00“ statt doppelt „03:00“.
 en: On the night the clocks go forward in March, the weather shows the 02:00 hour as "02:00" again instead of "03:00" twice.
 ---
+---
 type: fixed
 area: people
 breaking: false
