@@ -53,12 +53,23 @@ export const deBackup = {
   verifyExported: (when: string) => `Erstellt am ${when}`,
   verifyTotals: (records: number, tombstones: number) =>
     `${records} Einträge, ${tombstones} gelöschte Markierungen`,
-  skippedOnRestore: (n: number) =>
-    n === 1
-      ? '1 Tabelle der Datei kennt diese App-Version nicht mehr (z. B. alte Module wie Einkauf, Packlisten oder Habits) und wird nicht wiederhergestellt.'
-      : `${n} Tabellen der Datei kennt diese App-Version nicht mehr (z. B. alte Module wie Einkauf, Packlisten oder Habits) und werden nicht wiederhergestellt.`,
-  verifySkipped: (n: number) =>
-    `${n} Tabellen stammen aus einer anderen App-Version und werden übersprungen.`,
+  droppedOnRestore:
+    'Diese Bereiche gibt es in dieser App-Version nicht mehr. Ihre Einträge werden nicht wiederhergestellt:',
+  droppedInCheck:
+    'Diese Bereiche gibt es in dieser App-Version nicht mehr und würden beim Wiederherstellen übersprungen:',
+  droppedRow: (name: string, n: number) => `${name}: ${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`,
+  droppedOlder: (name: string) => `${name} (frühere Version)`,
+  droppedUnknown: (id: string) => `Unbekannter Bereich „${id}“`,
+  retiredModules: {
+    birthdays: 'Geburtstage',
+    contracts: 'Verträge & Garantien',
+    gifts: 'Geschenke',
+    launcher: 'Apps & Links',
+    news: 'Nachrichten',
+    packing: 'Packlisten',
+    reminders: 'Erinnerungen',
+    shopping: 'Einkaufsliste',
+  },
   steps: {
     format: 'Dateiformat',
     checksum: 'Prüfsumme (SHA-256)',
