@@ -8,7 +8,10 @@ import { describe, expect, it, vi } from 'vitest';
  * that cancelled the previous page's preloads can hand that cancellation to the next start).
  */
 const html = readFileSync(resolve(__dirname, '../index.html'), 'utf8');
-const inline = /<script>([\s\S]*?)<\/script>/.exec(html)![1]!;
+// The first attribute-less script tag is the inline start script (plain string search: this reads our own file).
+const open = '<script>';
+const start = html.indexOf(open) + open.length;
+const inline = html.slice(start, html.indexOf('</script>', start));
 
 function run() {
   const listeners: ((e: { target: unknown }) => void)[] = [];
