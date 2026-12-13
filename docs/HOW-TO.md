@@ -6,7 +6,7 @@ Commands run in `web/` unless stated. Background: [ARCHITECTURE-MAP](ARCHITECTUR
 
 | Check | PR (plain) | PR with label `full-ci` | Draft PR | push `develop` | nightly | Release / dry run |
 |---|---|---|---|---|---|---|
-| gitleaks, docs pairs, docs budget | always | always | always | always | always | gitleaks always |
+| gitleaks (version: `.github/tools/gitleaks/go.mod`), docs pairs, docs budget, repo tooling (hook tests, `check:doclinks`, agent definitions) | always | always | always | always | always | gitleaks always |
 | Change note (`.changes/` or label `no-changelog`) | PR into `develop` only | same | same | – | – | – |
 | Static (format, lint, types, i18n, modules, case) | if `web/` or `.changes/` changed | yes | if `web/` or `.changes/` changed | yes | yes | – |
 | Licence check (lock files) | every code change | yes | every code change | yes | yes | – |
@@ -18,7 +18,7 @@ Commands run in `web/` unless stated. Background: [ARCHITECTURE-MAP](ARCHITECTUR
 | Browser extension (its own E2E runs against the web app) | if `extension/` or `web/` (not only `src-tauri/`) changed | yes | no | yes, rest run | yes | – |
 | server, MCP, supporter (+ CLI), supporter webhook (job "Small packages") | only for the package that changed | yes | no | yes, rest run | yes | – |
 | vault-core | only when a shared input changed | yes | no | yes, rest run | yes | – |
-| Native shell on Linux and Windows (fmt, clippy, tests), local model | if `web/src-tauri/` (model: `crates/local-llm/`) changed; Windows without the release build | yes (with the Windows release build and exe size) | no | Linux shell: yes (gate); Windows (with the release build) and local model: rest run | yes (with the Windows release build) | – |
+| Native shell on Linux and Windows (fmt, clippy, tests; Linux also the Kotlin plugin rules and the local model's download without llama.cpp), local model (Rust version: `web/src-tauri/rust-toolchain.toml`) | if `web/src-tauri/` (model: `crates/local-llm/`) changed; Windows without the release build | yes (with the Windows release build and exe size) | no | Linux shell: yes (gate); Windows (with the release build) and local model: rest run | yes (with the Windows release build) | – |
 | Shared inputs (`packages/`, `contract/`, workflows, root manifests) and any path the pre-check does not know (e.g. `README*.md`) | every package runs | yes | static + unit only | yes | yes | – |
 | CodeQL (job `CodeQL scope` picks the languages; its notice says which and why) | JS/TS + Actions; Rust only if the PR touches Rust or `codeql.yml`; only `.md`/`.txt`/`LICENSE` under the docs paths: nothing | same | same | like a PR, judged by the pushed commits; until a run of the UTC day is green (also docs-only pushes): all three | nightly: all three on `develop` (once `nightly.yml` is on `main`); weekly: all three on `main` | – |
 | Android APK build, unsigned, arm64, plus the merged-manifest allow-list of the release (job "Android APK builds", part of the check `Web`) | if a plugin's `android/` project, a Tauri config, a Cargo manifest, `icons/android/`, `web/scripts/android-*`, the allow-list (`apkManifest.ts`, `apk-manifest-check.mjs`) or the Tauri CLI version changed, or a shared input | yes | no | no (the Dev-Preview builds it) | yes | – |

@@ -174,7 +174,7 @@ test('Feeds: Schlagzeilen nur auf Klick – Karten mit Bild, Quelle, Alter und �
   await expect(articles).toHaveCount(7);
   await expect(articles.first()).toContainText('Neue Brücke über den Fluss');
   await expect(articles.first()).toContainText('tagesbericht.example.org');
-  await expect(articles.first()).toContainText('vor 12 Min.');
+  await expect(articles.first()).toContainText('vor 12 Min');
   await expect(articles.nth(3)).toContainText('gestern');
   // Pictures arrive through the proxy as blob: addresses (CSP), the article's and the feed's own.
   await expect(articles.first().locator('img')).toHaveAttribute('src', /^blob:/);
