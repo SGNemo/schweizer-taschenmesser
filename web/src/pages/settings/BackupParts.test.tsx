@@ -45,9 +45,17 @@ describe('PlanView: tables this version no longer has', () => {
 });
 
 describe('a backup from a newer app version', () => {
-  it('the preview warns, restore stays offered', () => {
-    render(<PlanView plan={plan([], true)} />);
+  it('the preview warns and names unknown areas as newer, not as removed', () => {
+    const notes = allManifests.find((m) => m.id === 'notes')!;
+    render(
+      <PlanView plan={plan([{ module: 'notes', rows: 3, tables: ['notes_future'] }], true)} />,
+    );
     expect(screen.getByTestId('backup-newer-app').textContent).toBe(tBackup.newerApp);
+    const list = within(screen.getByTestId('backup-dropped'));
+    expect(list.getByText(tBackup.droppedNewer)).toBeTruthy();
+    expect(list.getByRole('listitem').textContent).toBe(
+      tBackup.droppedRow(tBackup.droppedNewerVersion(notes.name), 3),
+    );
   });
 
   it('the backup check shows the same line', () => {

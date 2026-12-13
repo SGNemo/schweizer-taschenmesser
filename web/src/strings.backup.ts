@@ -95,7 +95,10 @@ export const deBackup = {
   noChecksum:
     'Diese Datei hat keine Prüfsumme (ältere Version). Ob sie verändert wurde, lässt sich nicht erkennen.',
   newerApp:
-    'Diese Sicherung stammt aus einer neueren App-Version. Felder, die diese Version nicht kennt, bleiben erhalten; unbekannte Bereiche werden übersprungen.',
+    'Dieses Backup stammt aus einer neueren App-Version. Felder, die diese Version nicht kennt, bleiben erhalten; Bereiche, die sie nicht kennt, werden übersprungen. Wer alles übernehmen möchte, aktualisiert Nemo zuerst.',
+  droppedNewer:
+    'Diese Bereiche kennt diese App-Version nicht. Ihre Einträge werden nicht wiederhergestellt:',
+  droppedNewerVersion: (name: string) => `${name} (neuere Version)`,
   restoring: 'Stelle wieder her …',
   autoTitle: 'Automatische Backups',
   autoIntro:

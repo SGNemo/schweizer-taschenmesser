@@ -3,6 +3,7 @@ import { db as defaultDb, type TaschenmesserDB } from '@/core/db/db';
 import { tableName } from '@/core/db/schema';
 import { readTransaction, rwTransaction } from '@/core/db/tx';
 import { allManifests } from '@/core/modules/registry';
+import { DEVICE_ROW_PREFIX } from '@/core/modules/deviceVersions';
 import type { ModuleManifest } from '@/core/modules/types';
 import { initialState, readSetupState, SETUP_STATE_KEY, type SetupState } from './state';
 
@@ -25,7 +26,15 @@ function dataTables(manifests: readonly ModuleManifest[]): string[] {
 /** Only Dexie reads: runs inside the caller's transaction over `_secrets` and `tables`. */
 async function holdsData(database: TaschenmesserDB, tables: string[]): Promise<boolean> {
   for (const name of tables) {
-    if ((await database.table(name).count()) > 0) return true;
+    // A device's version row (written by the app itself at every start) is no data of the person.
+    const count =
+      name === '_settings'
+        ? await database
+            .table<{ id: string }, string>(name)
+            .filter((r) => !r.id.startsWith(DEVICE_ROW_PREFIX))
+            .count()
+        : await database.table(name).count();
+    if (count > 0) return true;
   }
   for (const key of SECRET_KEYS) {
     if (await database.table('_secrets').get(key)) return true;

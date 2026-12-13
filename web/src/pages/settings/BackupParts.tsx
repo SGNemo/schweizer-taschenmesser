@@ -9,22 +9,35 @@ import { tBackup } from '@/strings.backup';
 const moduleLabel = (id: string): string =>
   id === 'core' ? tBackup.core : (allManifests.find((m) => m.id === id)?.name ?? id);
 
-/** A dropped module: a module that still exists in an older shape, its old name, or the raw id. */
-function droppedLabel(id: string): string {
+/**
+ * A dropped module: a module that still exists in another shape (older, or newer when the file comes from a newer
+ * app), its old name, or the raw id.
+ */
+function droppedLabel(id: string, newerApp: boolean): string {
   if (id === 'core' || allManifests.some((m) => m.id === id))
-    return tBackup.droppedOlder(moduleLabel(id));
+    return newerApp
+      ? tBackup.droppedNewerVersion(moduleLabel(id))
+      : tBackup.droppedOlder(moduleLabel(id));
   if (isRetiredModule(id)) return tBackup.retiredModules[id];
   return tBackup.droppedUnknown(id);
 }
 
-function DroppedList({ title, dropped }: { title: string; dropped: DroppedModule[] }) {
+function DroppedList({
+  title,
+  dropped,
+  newerApp = false,
+}: {
+  title: string;
+  dropped: DroppedModule[];
+  newerApp?: boolean;
+}) {
   if (dropped.length === 0) return null;
   return (
     <div className={styles.muted} data-testid="backup-dropped">
       <p>{title}</p>
       <ul>
         {dropped.map((d) => (
-          <li key={d.module}>{tBackup.droppedRow(droppedLabel(d.module), d.rows)}</li>
+          <li key={d.module}>{tBackup.droppedRow(droppedLabel(d.module, newerApp), d.rows)}</li>
         ))}
       </ul>
     </div>
@@ -34,7 +47,7 @@ function DroppedList({ title, dropped }: { title: string; dropped: DroppedModule
 /** A file from a newer app version: restore stays possible (`core/backup/origin.ts`). */
 function NewerAppNote() {
   return (
-    <p role="status" className={styles.muted} data-testid="backup-newer-app">
+    <p className={styles.muted} data-testid="backup-newer-app">
       {tBackup.newerApp}
     </p>
   );
@@ -77,7 +90,11 @@ export function VerifyReportView({ report }: { report: VerifyReport }) {
               </li>
             ))}
           </ul>
-          <DroppedList title={tBackup.droppedInCheck} dropped={report.dropped} />
+          <DroppedList
+            title={report.newerApp ? tBackup.droppedNewer : tBackup.droppedInCheck}
+            dropped={report.dropped}
+            newerApp={report.newerApp}
+          />
         </>
       ) : null}
     </div>
@@ -105,7 +122,11 @@ export function PlanView({ plan }: { plan: RestorePlan }) {
           <p>{tBackup.previewTotals(added, replaced, removed)}</p>
         </>
       )}
-      <DroppedList title={tBackup.droppedOnRestore} dropped={plan.dropped} />
+      <DroppedList
+        title={plan.newerApp ? tBackup.droppedNewer : tBackup.droppedOnRestore}
+        dropped={plan.dropped}
+        newerApp={plan.newerApp}
+      />
       <p className={styles.muted}>{tBackup.safetyNote}</p>
     </div>
   );

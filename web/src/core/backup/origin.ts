@@ -15,10 +15,15 @@ export interface BackupOrigin {
   moduleVersions?: Record<string, number>;
 }
 
+/** More modules than any app has: a larger record is left out (the header is outside the checksum). */
+const MAX_MODULE_VERSIONS = 500;
+
 const originFields = {
   appVersion: z.string().min(1).max(64),
   schemaVersion: z.number().int().min(1),
-  moduleVersions: z.record(z.string().max(64), z.number().int().min(0)),
+  moduleVersions: z
+    .record(z.string().max(64), z.number().int().min(0))
+    .refine((o) => Object.keys(o).length <= MAX_MODULE_VERSIONS),
 };
 
 /** The origin fields of a parsed file, read leniently: a field that does not fit is left out, never refuses the file. */

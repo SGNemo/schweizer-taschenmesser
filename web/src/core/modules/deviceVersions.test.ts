@@ -83,6 +83,13 @@ describe('readHistory', () => {
       ],
     });
     expect(readHistory(undefined)).toEqual({});
+    const hostile = JSON.parse(
+      `{"modules":{"__proto__":[[1,"${h(1)}"]],"constructor":[[1,"${h(1)}"]]}}`,
+    );
+    const read = readHistory(hostile);
+    expect(Object.getPrototypeOf(read)).toBe(Object.prototype);
+    expect(Object.keys(read)).not.toContain('__proto__');
+    expect(writerVersion(read, 'toString', h(5))).toBeUndefined();
     expect(readHistory({ modules: [1, 2] })).toEqual({});
   });
 });
@@ -116,5 +123,27 @@ describe('recordDeviceVersions', () => {
 
     const all = await loadDeviceVersions(db);
     expect(writerVersion(all.get(deviceId)!, 'notes', row._f.modules)).toBe(3);
+  });
+
+  it('a new entry sorts after the stored ones even when the wall clock went back', async () => {
+    const { deviceId } = await getDeviceContext(db);
+    await recordDeviceVersions([{ id: 'notes', version: 2 }], db);
+    clock -= 60_000; // the device clock was set back
+    await recordDeviceVersions([{ id: 'notes', version: 3 }], db);
+    const row = await db.table('_settings').get(deviceRowId(deviceId));
+    expect(readHistory(row).notes!.map((e) => e[0])).toEqual([2, 3]);
+    // ...so the next start sees version 3 as the last entry and writes nothing.
+    expect(await recordDeviceVersions([{ id: 'notes', version: 3 }], db)).toBe(false);
+  });
+
+  it('a row left deleted by a replace restore comes back with a fresh history', async () => {
+    const { deviceId } = await getDeviceContext(db);
+    const id = deviceRowId(deviceId);
+    await recordDeviceVersions([{ id: 'notes', version: 2 }], db);
+    await db.table('_settings').update(id, { deletedAt: 1 });
+    expect(await recordDeviceVersions([{ id: 'notes', version: 2 }], db)).toBe(true);
+    expect((await db.table('_settings').get(id)).deletedAt).toBeNull();
+    expect((await loadDeviceVersions(db)).get(deviceId)!.notes).toHaveLength(1);
+    expect(await recordDeviceVersions([{ id: 'notes', version: 2 }], db)).toBe(false);
   });
 });
