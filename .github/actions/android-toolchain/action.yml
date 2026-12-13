@@ -1,0 +1,25 @@
+name: Android SDK and NDK
+description: >
+  The Android platforms, build tools and the pinned NDK for `tauri android` builds, in one place for the
+  unsigned PR build (ci.yml), the Dev-Preview (dev-preview.yml) and the release (release.yml). Sets NDK_HOME and
+  ANDROID_NDK for the rest of the job. Needs the runner's preinstalled SDK (`ANDROID_HOME`); Java comes from
+  `actions/setup-java` in the calling job (its Gradle cache differs between a release and a dry run).
+inputs:
+  ndk-version:
+    description: NDK the APKs are built with (llama.cpp of the feature local-llm needs this one, not the newest).
+    default: '27.2.12479018'
+runs:
+  using: composite
+  steps:
+    - name: Android SDK and NDK
+      shell: bash
+      env:
+        NDK_VERSION: ${{ inputs.ndk-version }}
+      run: |
+        set -euo pipefail
+        SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+        yes | "$SDKMANAGER" --licenses > /dev/null || true
+        "$SDKMANAGER" "platforms;android-34" "platforms;android-35" "platforms;android-36" "build-tools;35.0.0" "ndk;$NDK_VERSION"
+        echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+        # llama.cpp (feature local-llm) builds with this NDK, not the newest one the runner has.
+        echo "ANDROID_NDK=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
