@@ -7,12 +7,15 @@
 //!   does not match is deleted.
 //!
 //! Nothing here talks to the network except `download_verified`, and nothing is logged.
+//! The engine sits behind the default feature `engine`; without it only the download is built.
 
 mod download;
+#[cfg(feature = "engine")]
 mod engine;
 mod memory;
 
 pub use download::{download_verified, DownloadError, Progress};
+#[cfg(feature = "engine")]
 pub use engine::{
     backend_devices, cpu_supported, Backend, BackendDevice, Engine, EngineError, GenerateRequest,
     GenerateResult, LoadParams, ModelInfo, Sampling, StopReason, Worker,

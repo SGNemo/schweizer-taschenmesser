@@ -86,6 +86,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: What does the change touch?
         id: diff
@@ -179,7 +180,8 @@ jobs:
             if [ "$full" = "false" ] && [ "$code" = "true" ]; then
               has() { printf '%s\n' "$relevant" | grep -Eq "$1"; }
               # Known areas; any other path is "unknown" and turns everything on.
-              known='^(web/|server/|mcp/|extension/|services/supporter-webhook/|tools/supporter-cli/|\.changes/|docs/)'
+              # .github/tools/gitleaks/: the secret scan's pin; that job runs on every change anyway.
+              known='^(web/|server/|mcp/|extension/|services/supporter-webhook/|tools/supporter-cli/|\.changes/|docs/|\.github/tools/gitleaks/)'
               shared=false
               if printf '%s\n' "$relevant" | grep -Evq "$known"; then shared=true; fi
               # Shared inputs of several packages (packages/, contract/, workflows, root manifests).
@@ -198,12 +200,12 @@ jobs:
                 has '^tools/supporter-cli/' && supporter=true
                 has '^services/supporter-webhook/' && webhook=true
                 has '^web/src-tauri/' && tauri=true
-                has '^web/src-tauri/crates/local-llm/' && llm=true
+                has '^web/src-tauri/(crates/local-llm/|rust-toolchain\.toml$)' && llm=true
                 # What goes into the APK beyond the Rust code: the plugins' Android projects (Gradle, Kotlin,
                 # manifests), the Tauri configs, the Cargo manifests, the Android scripts of the build, and the
                 # Tauri CLI that generates the Gradle project. Dev-Preview and release build it after the merge only,
                 # so a broken Gradle dependency (biometric 1.4.0, PR #1333) turned develop red: built on the PR now.
-                has '^web/src-tauri/(plugins/[^/]+/android/|tauri[^/]*\.conf\.json$|Cargo\.(toml|lock)$|icons/android/|crates/local-llm/|src/(local_llm|device_wipe)\.rs$)|^web/scripts/(android-|apk-manifest-check\.mjs$|lib/(apkManifest|androidManifest|androidShortcuts|android)\.ts$)' && android=true
+                has '^web/src-tauri/(plugins/[^/]+/android/|tauri[^/]*\.conf\.json$|Cargo\.(toml|lock)$|rust-toolchain\.toml$|icons/android/|crates/local-llm/|src/(local_llm|device_wipe)\.rs$)|^web/scripts/(android-|apk-manifest-check\.mjs$|lib/(apkManifest|androidManifest|androidShortcuts|android)\.ts$)' && android=true
                 git diff "$range" -- web/package.json 2>/dev/null | grep -Eq '^[-+].*"@tauri-apps/(cli|api)"' && android=true
               fi
             fi
@@ -258,6 +260,8 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - run: |
           if [ -e scribble ]; then
             echo "::error::scribble/ is develop-only. Remove it in the release merge (docs/howto/release-deps.md)."
@@ -272,21 +276,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version: stable
-      # Built from source through the Go module proxy (checksum-verified): no binary download to trust.
-      # The compiled binary is cached per version so later runs skip the build (a miss rebuilds it).
-      # Reviewed false positives live in .gitleaksignore; new test fixtures use a `gitleaks:allow` comment.
-      # Built fresh on every run (Go module proxy + checksum database); a cached binary could be
-      # replaced from any branch that shares the cache.
-      - name: Build gitleaks from source
-        run: go install github.com/zricethezav/gitleaks/v8@v8.21.2
-      - name: Scan the history for secrets
-        run: |
-          set -euo pipefail
-          "$(go env GOPATH)/bin/gitleaks" detect --source . --redact --no-banner --verbose --exit-code 1
+      # Version pinned in .github/tools/gitleaks/go.mod; built from source (details in the action).
+      - uses: ./.github/actions/gitleaks
 
   # Docs budget check (start context, file sizes, dead links; needs only Node, no install).
   # Budget and link warnings never fail the run; an image under docs/ outside the allowed paths or over
@@ -297,10 +290,36 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
       - run: node web/scripts/check-docs.mjs
+
+  # Checks of the repository's own tooling that no other job runs: the Claude Code hooks (bash/read guards, gate
+  # filter), the links of README, community files and user docs (check:doclinks; external addresses are not asked)
+  # and the Managed Agents definitions (scripts/agents/validate.mjs, offline). Node only, no install, seconds;
+  # runs on every change, like the docs checks, because none of these paths has a flag of its own.
+  repo-tooling:
+    name: Repo tooling (hooks, doc links, agent definitions)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Claude Code hook tests
+        run: node --test .claude/hooks/*.test.mjs
+      - name: Doc links (README, community files, user docs)
+        if: ${{ !cancelled() }}
+        run: node web/scripts/check-doc-links.mjs
+      - name: Managed Agents definitions
+        if: ${{ !cancelled() }}
+        run: node scripts/agents/validate.mjs
 
   # Stimulus budget (focus audit, UI audit 2026-11): measures buttons, links, icons, frames, shadows, colour above
   # the fold, signature blocks and the page height per page and viewport on the seeded build and compares them,
@@ -330,6 +349,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0 # the ratchet needs the merge base
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -355,6 +375,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
@@ -378,6 +400,8 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
@@ -453,6 +477,8 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
@@ -477,6 +503,8 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
@@ -502,6 +530,8 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
@@ -539,6 +569,8 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
@@ -564,7 +596,7 @@ jobs:
     # In the rest part the check has another name: `Web (lint, types, unit, E2E)` is the required context of a
     # merge and must only ever come from a run that holds static, unit and smoke E2E.
     name: ${{ inputs.part == 'rest' && github.ref == 'refs/heads/develop' && 'Web outside the Dev-Preview gate (rest E2E, seed, stimulus)' || 'Web (lint, types, unit, E2E)' }}
-    needs: [changes, licences, web-static, web-unit, web-e2e, web-e2e-rest, e2e-seed, android]
+    needs: [changes, licences, web-static, web-unit, web-e2e, web-e2e-rest, e2e-seed, android, repo-tooling]
     # Always, so that a failed or cancelled part can never read as "skipped = passed" on a pull request. The one
     # exception is a cancelled rest run: a newer one waits in its group until every job here is done, and this
     # job would hold it up for as long as it waits for a runner.
@@ -588,6 +620,7 @@ jobs:
           SEED_RESULT: ${{ needs.e2e-seed.result }}
           ANDROID: ${{ needs.changes.outputs.android }}
           ANDROID_RESULT: ${{ needs.android.result }}
+          TOOLING_RESULT: ${{ needs.repo-tooling.result }}
         run: |
           echo "pre-check=$CHANGES web=$WEB e2e=$E2E static=$STATIC unit=$UNIT e2e-result=$E2E_RESULT"
           [ "$CHANGES" = "success" ] || echo "::notice::The pre-check did not finish; every part was asked to run."
@@ -599,6 +632,8 @@ jobs:
             fi
           }
           check "Licence list" "$LICENCES" "$CODE"
+          # Runs on every change (no flag): hook tests, doc links, agent definitions.
+          check "Repo tooling (hooks, doc links, agent definitions)" "$TOOLING_RESULT" true
           check "Web static (format, lint, types)" "$STATIC" "$WEB"
           check "Web unit tests (shards)" "$UNIT" "$WEB"
           check "E2E app (smoke shards)" "$E2E_RESULT" "$E2E"
@@ -618,6 +653,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
@@ -680,6 +717,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
@@ -732,6 +771,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
@@ -773,6 +814,8 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
@@ -810,18 +853,21 @@ jobs:
         working-directory: web/src-tauri
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: System libraries for Tauri on Linux
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
-      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable branch, toolchain: stable
+      - uses: ./.github/actions/rust-toolchain # version: web/src-tauri/rust-toolchain.toml
         with:
-          toolchain: stable
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
-          workspaces: web/src-tauri
+          workspaces: |
+            web/src-tauri
+            web/src-tauri/crates/local-llm
       # tauri::generate_context! needs the frontend directory to exist; its content does not matter here.
       - name: Placeholder frontend
         run: mkdir -p ../dist && echo '<!doctype html><title>ci</title>' > ../dist/index.html
@@ -842,6 +888,28 @@ jobs:
       - name: Clipboard clear plugin rules (Kotlin, JVM)
         working-directory: web/src-tauri/plugins/clip-clear/android/rules-test
         run: gradle test --no-daemon
+      # Gradle passes a test task that found no test class: each project must report at least one executed test.
+      - name: Kotlin rules ran tests
+        # Only after the gradle steps ran: a red Rust step skips them and would read as "no test" here.
+        working-directory: web/src-tauri/plugins
+        run: |
+          set -euo pipefail
+          for p in share-intent payment-notes clip-clear; do
+            n="$( { cat "$p"/android/rules-test/build/test-results/test/*.xml 2>/dev/null || true; } \
+              | sed -n 's/.*<testsuite [^>]*tests="\([0-9]*\)" skipped="\([0-9]*\)".*/\1 \2/p' \
+              | awk '{ s += $1 - $2 } END { print s + 0 }')"
+            echo "$p: ${n:-0} executed tests"
+            [ "${n:-0}" -gt 0 ] || { echo "::error::$p: the Kotlin rules ran no test (rules-test/build.gradle.kts)."; exit 1; }
+          done
+      # The local model's verified download (resume, size and checksum, cancel, loopback-only http) without
+      # llama.cpp (`--no-default-features` leaves the engine out): seconds instead of the llama.cpp build, so it runs
+      # with every change to the shell, not only in the job `local-llm`.
+      - name: Local model download (no llama.cpp)
+        if: ${{ !cancelled() }}
+        working-directory: web/src-tauri/crates/local-llm
+        run: |
+          cargo clippy --locked --no-default-features --all-targets -- -D warnings
+          cargo test --locked --no-default-features
       # Windows-only code (named pipe, registry; the snip overlay) of these crates compiles without a Windows box.
       - run: rustup target add x86_64-pc-windows-msvc && cargo check --locked -p taschenmesser-vault-bridge --target x86_64-pc-windows-msvc -p taschenmesser-screen-snip
 
@@ -866,9 +934,10 @@ jobs:
         working-directory: web/src-tauri
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable branch, toolchain: stable
         with:
-          toolchain: stable
+          persist-credentials: false
+      - uses: ./.github/actions/rust-toolchain # version: web/src-tauri/rust-toolchain.toml
+        with:
           components: clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
@@ -905,9 +974,10 @@ jobs:
         working-directory: web/src-tauri/crates/local-llm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable branch, toolchain: stable
         with:
-          toolchain: stable
+          persist-credentials: false
+      - uses: ./.github/actions/rust-toolchain # version: web/src-tauri/rust-toolchain.toml
+        with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
@@ -938,6 +1008,8 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
         with:
           distribution: temurin
@@ -947,9 +1019,8 @@ jobs:
         with:
           node-version-file: .nvmrc
       - uses: ./.github/actions/web-install
-      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable branch, toolchain: stable
+      - uses: ./.github/actions/rust-toolchain # version: web/src-tauri/rust-toolchain.toml
         with:
-          toolchain: stable
           targets: aarch64-linux-android
       # Reads the Dev-Preview's cache (same key); a pull request never writes over it.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
@@ -1100,7 +1171,7 @@ jobs:
   # (a pending run is replaced, a rest run is cancelled by a newer one). Only starts when a job above failed.
   culprits:
     name: Red on develop – merges that could have broken it
-    needs: [changes, dev-preview-build, dev-preview-fresh, dev-preview, secret-scan, docs-budget, docs-pairs, licences, web-static, web-unit, web-e2e, web-e2e-rest, web, packages, extension, e2e-sync, e2e-seed, rust, rust-windows, local-llm]
+    needs: [changes, dev-preview-build, dev-preview-fresh, dev-preview, secret-scan, docs-budget, repo-tooling, docs-pairs, licences, web-static, web-unit, web-e2e, web-e2e-rest, web, packages, extension, e2e-sync, e2e-seed, rust, rust-windows, local-llm]
     # Not in a cancelled run: it would wait for a runner and hold the next rest run in its group.
     if: ${{ failure() && !cancelled() && github.ref == 'refs/heads/develop' }}
     runs-on: ubuntu-latest
@@ -1108,6 +1179,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: List the merges since the last green run
         env:

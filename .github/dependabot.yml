@@ -269,8 +269,9 @@ updates:
       - docker-compose
     commit-message:
       prefix: "chore(deps)"
+  # "/" covers .github/workflows only; the composite actions under .github/actions/ need their own directories.
   - package-ecosystem: github-actions
-    directory: "/"
+    directories: ["/", "/.github/actions/*"]
     target-branch: develop
     schedule:
       interval: weekly
@@ -628,3 +629,37 @@ updates:
     groups:
       gradle-minor-patch:
         update-types: [minor, patch]
+  # The gitleaks version every secret scan builds (.github/actions/gitleaks): pinned here and nowhere else.
+  - package-ecosystem: gomod
+    directory: "/.github/tools/gitleaks"
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 5
+    # Only the gitleaks pin moves; go.sum keeps the dependency set gitleaks itself resolved.
+    allow:
+      - dependency-name: github.com/zricethezav/gitleaks/v8
+    labels:
+      - dependencies
+    commit-message:
+      prefix: "chore(deps)"
+  # The pinned Rust version (web/src-tauri/rust-toolchain.toml) of local, CI and release builds.
+  - package-ecosystem: rust-toolchain
+    directory: "/web/src-tauri"
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: tuesday
+      time: "05:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 2
+    # full-ci: the bump PR runs everything (Windows release build); clippy lints can change with the version.
+    labels:
+      - dependencies
+      - cargo
+      - full-ci
+    commit-message:
+      prefix: "chore(deps)"

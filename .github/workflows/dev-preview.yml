@@ -98,19 +98,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0 # the whole history is scanned, not just the last commit
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version: stable
-      # Same build-from-source, cached binary as in ci.yml / release.yml.
-      # Built fresh on every run (Go module proxy + checksum database); a cached binary could be
-      # replaced from any branch that shares the cache.
-      - name: Build gitleaks from source
-        run: go install github.com/zricethezav/gitleaks/v8@v8.21.2
-      - name: Scan the history for secrets
-        run: |
-          set -euo pipefail
-          "$(go env GOPATH)/bin/gitleaks" detect --source . --redact --no-banner --verbose --exit-code 1
+      # Version pinned in .github/tools/gitleaks/go.mod; built from source (details in the action).
+      - uses: ./.github/actions/gitleaks
 
   # The gitleaks scan runs next to `prepare` and the builds instead of before them (it took 50 s of the critical
   # path); the `publish` job below still needs it in a dispatch. Called from ci.yml, ci.yml's own `secret-scan` gates
@@ -130,6 +121,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0 # the build number is the commit count, the base version comes from the tags
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -251,15 +243,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0 # the app build maps each change note to the build it came with (git history)
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable branch, toolchain: stable
-        with:
-          toolchain: stable
+      - uses: ./.github/actions/rust-toolchain # version: web/src-tauri/rust-toolchain.toml
       # The runner image moves to a new MSVC toolset now and then; llama.cpp's CMake build cached under C:/t
       # keeps the old cl.exe path and fails ("is not a full path to an existing compiler tool"). The toolset
       # version is part of the cache key, so an image update starts a fresh cache instead.
@@ -382,6 +373,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0 # the app build maps each change note to the build it came with (git history)
       - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
         with:
@@ -393,9 +385,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable branch, toolchain: stable
+      - uses: ./.github/actions/rust-toolchain # version: web/src-tauri/rust-toolchain.toml
         with:
-          toolchain: stable
           targets: aarch64-linux-android,armv7-linux-androideabi
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
@@ -502,6 +493,8 @@ jobs:
       TAG: ${{ needs.prepare.outputs.tag || inputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
