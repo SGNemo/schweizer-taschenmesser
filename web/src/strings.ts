@@ -2830,7 +2830,12 @@ export const de = {
         nothing: 'Im Zeitraum ist nichts Geplantes eingetragen.',
         note: 'Nur was eingetragen ist: wiederkehrende Buchungen, Abos und offene Rechnungen.',
         chartLabel: 'Kontostand bis zum Ende des Zeitraums',
-        sources: { repeat: 'Wiederkehrend', subscription: 'Abo', invoice: 'Rechnung' },
+        sources: {
+          repeat: 'Wiederkehrend',
+          scheduled: 'Geplant',
+          subscription: 'Abo',
+          invoice: 'Rechnung',
+        },
       },
       export: {
         button: 'Als CSV exportieren',

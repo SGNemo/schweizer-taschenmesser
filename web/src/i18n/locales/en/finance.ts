@@ -99,7 +99,12 @@ export const finance: Strings['finance'] & FinanceStrings = {
       nothing: 'Nothing planned in this period.',
       note: 'Only what is entered: repeating transactions, subscriptions and open invoices.',
       chartLabel: 'Balance until the end of the period',
-      sources: { repeat: 'Repeating', subscription: 'Subscription', invoice: 'Invoice' },
+      sources: {
+        repeat: 'Repeating',
+        scheduled: 'Scheduled',
+        subscription: 'Subscription',
+        invoice: 'Invoice',
+      },
     },
     export: {
       button: 'Export as CSV',
@@ -455,6 +460,7 @@ export const finance: Strings['finance'] & FinanceStrings = {
     subscriptions: (list: string) => `Subscriptions: ${list}`,
     invoices: (list: string) => `Invoices: ${list}`,
     repeating: (list: string) => `Repeating: ${list}`,
+    scheduled: (list: string) => `Scheduled: ${list}`,
     deadlinePassed: (date: string) => `Deadline was ${date}`,
     setAside: 'Set aside',
     goalOn: (goal: string, account: string) => `${goal} (in ${account})`,

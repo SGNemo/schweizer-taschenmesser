@@ -161,6 +161,8 @@ export const deInvoices = {
   payee: 'Empfänger',
   reference: 'Verwendungszweck / Rechnungsnummer',
   dueDate: 'Fällig am',
+  issueDate: 'Rechnungsdatum',
+  issueDateHint: 'Damit eine schon vorher bezahlte Rechnung ihre Buchung findet.',
   paidAt: 'Bezahlt am',
   open: 'Offen',
   paid: 'Bezahlt',
