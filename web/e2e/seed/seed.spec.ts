@@ -114,16 +114,19 @@ test.describe('Dev-Preview test data', () => {
     await seedApp(page, 'small');
     const outbox = await page.evaluate(
       () =>
-        new Promise<number>((resolve, reject) => {
+        new Promise<{ collection: string; id: string }[]>((resolve, reject) => {
           const open = indexedDB.open('taschenmesser');
           open.onerror = () => reject(open.error);
           open.onsuccess = () => {
-            const req = open.result.transaction('_outbox').objectStore('_outbox').count();
-            req.onsuccess = () => resolve(req.result);
+            const req = open.result.transaction('_outbox').objectStore('_outbox').getAll();
+            req.onsuccess = () => resolve(req.result as { collection: string; id: string }[]);
           };
         }),
     );
-    expect(outbox).toBe(0);
+    // The device's own version row (`_settings/device.<id>`, written at start) is meant to sync; nothing else may.
+    expect(
+      outbox.filter((e) => !(e.collection === '_settings' && e.id.startsWith('device.'))),
+    ).toEqual([]);
   });
 
   test('first start of an empty dev app asks first; "Mit Testdaten ansehen" fills it and shows the banner', async ({
