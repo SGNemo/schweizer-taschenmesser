@@ -274,7 +274,13 @@ export default function ListsPage() {
     movingRef.current = true;
     setMoving(true);
     try {
-      const { moved, kept } = await moveToPantry(bought);
+      // Read again: the page's copy can still hold entries a run that just ended has cleared or unticked.
+      const ids = new Set(bought.map((i) => i.id));
+      const listIds = new Set(bought.map((i) => i.listId));
+      const still: Stored<Item>[] = [];
+      for (const listId of listIds)
+        for (const i of await itemsOf(listId)) if (i.done && ids.has(i.id)) still.push(i);
+      const { moved, kept } = await moveToPantry(still);
       void toast(kept === 0 ? tLists.toPantryDone(moved) : tLists.toPantryKept(moved, kept));
     } finally {
       movingRef.current = false;
