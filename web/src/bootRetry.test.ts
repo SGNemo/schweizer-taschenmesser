@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 /**
  * The inline start script of index.html reloads once when the start module fails to load (a reload
@@ -17,6 +17,7 @@ function run() {
   const session = {
     getItem: (k: string) => store.get(k) ?? null,
     setItem: (k: string, v: string) => void store.set(k, v),
+    removeItem: (k: string) => void store.delete(k),
   };
   new Function('addEventListener', 'location', 'sessionStorage', inline)(
     (type: string, fn: (e: { target: unknown }) => void, capture: boolean) => {
@@ -26,25 +27,19 @@ function run() {
     session,
   );
   const fire = (target: unknown) => listeners.forEach((fn) => fn({ target }));
-  return { reload, fire };
+  return { reload, fire, session };
 }
 
 const moduleScript = { tagName: 'SCRIPT', type: 'module' };
 
-afterEach(() => {
-  vi.useRealTimers();
-});
-
 describe('index.html start retry', () => {
-  it('reloads once when the start module fails, again only after 10 s', () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-12-13T10:00:00'));
-    const { reload, fire } = run();
+  it('reloads once when the start module fails, not again until a start went through', () => {
+    const { reload, fire, session } = run();
     fire(moduleScript);
     expect(reload).toHaveBeenCalledTimes(1);
-    fire(moduleScript);
+    fire(moduleScript); // the reloaded start failed as well: no loop
     expect(reload).toHaveBeenCalledTimes(1);
-    vi.setSystemTime(new Date('2026-12-13T10:00:11'));
+    session.removeItem('tm-boot-retry'); // what main.tsx does once its module runs
     fire(moduleScript);
     expect(reload).toHaveBeenCalledTimes(2);
   });

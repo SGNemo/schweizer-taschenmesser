@@ -91,17 +91,16 @@
         document.documentElement.dataset.pictures = 'playful';
       // The start script can fail to load although every file is there: a reload while the page still
       // preloads code cancels those requests, and Chromium hands the cancellation to the next page's
-      // preload of the same file. The splash would then stay for good: reload once instead (at most
-      // once in 10 s, so a start that really cannot load does not loop).
+      // preload of the same file. The splash would then stay for good: reload once instead (once per
+      // tab, so a start that really cannot load does not loop, however slowly it fails).
       addEventListener(
         'error',
         function (e) {
           var s = e.target;
           if (!s || s.tagName !== 'SCRIPT' || s.type !== 'module') return;
           try {
-            var last = Number(sessionStorage.getItem('tm-boot-retry') || 0);
-            if (Date.now() - last < 10000) return;
-            sessionStorage.setItem('tm-boot-retry', String(Date.now()));
+            if (sessionStorage.getItem('tm-boot-retry') === '1') return;
+            sessionStorage.setItem('tm-boot-retry', '1');
           } catch (x) {
             return;
           }
