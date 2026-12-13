@@ -33,6 +33,12 @@ describe('formatRate (one rate text for drives and the device page)', () => {
     expect(formatRate(undefined)).toBe('–');
     expect(formatRate(-5)).toBe('–');
   });
+
+  it('English uses the point', async () => {
+    await loadCatalog('en');
+    setLang('en');
+    expect(formatRate(1.5 * 1024 ** 2)).toBe('1.5 MB/s');
+  });
 });
 
 describe('formatUptime (one text for system tab and device page)', () => {
