@@ -103,8 +103,12 @@ export interface EventMap {
     /** The thing that asked (the pantry entry), so the list item can link back. No handler reads it yet: planner hub S3. */
     ref?: EntityRef;
   };
-  /** Something was bought (shopping list). The pantry adds the amount to the item of that name or creates it. */
-  'pantry.restock': { name: string; quantity?: string };
+  /**
+   * Something was bought (shopping list). The pantry adds the amount to the item of that name or creates it, then
+   * calls `ack` once it is stored. The list clears only acknowledged entries: without an ack (pantry off, a failed
+   * write) the entry stays on the list.
+   */
+  'pantry.restock': { name: string; quantity?: string; ack: () => void };
   /**
    * The shopping list asks what the pantry needs ("Aus Vorräten auffüllen"). The pantry answers once with the names
    * of stock that is used up, at its minimum, expired or expiring soon; nothing is written by the pantry. No answer
