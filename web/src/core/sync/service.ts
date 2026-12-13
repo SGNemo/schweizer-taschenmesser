@@ -50,10 +50,10 @@ export interface ServerSyncConfig {
   kind: 'selfHosted';
   url: string;
   /**
-   * The server token. In the apps the stored record holds `''` and the token lives in the OS keystore
-   * (`sync.token`, S5): read it only through `loadSyncConfig`, never from `_secrets.syncConfig`. The
-   * record keeps the token itself only when the keystore refused it or this start's keystore probe
-   * failed; the next healthy start moves it.
+   * The server token. The stored record holds `''` and the token lives in the secret store
+   * (`sync.token`: OS keystore in the apps – S5 –, the encrypted device-key store in the browser –
+   * package B): read it only through `loadSyncConfig`, never from `_secrets.syncConfig`. The record
+   * keeps the token itself only when the store refused it; the next start moves it.
    */
   token: string;
   /** Non-extractable AES-GCM key when end-to-end encryption is on. */
@@ -157,7 +157,11 @@ export const MIN_PASSPHRASE_LENGTH = 12;
 
 /* ------------------------------ config persistence ------------------------------ */
 
-const tokenInKeystore = (): boolean => getPlatform().secrets.protection === 'os-keystore';
+/**
+ * A token missing from the secret store can come back by itself only where the OS keystore was
+ * briefly locked; the device-key store (browser, or an app whose keystore probe failed) cannot heal.
+ */
+const keystoreMayHeal = (): boolean => getPlatform().secrets.protection === 'os-keystore';
 
 /**
  * Save, clear and the S5 move of the server token run one at a time, so a move that started from an
@@ -190,8 +194,9 @@ export async function syncConfigKind(
 }
 
 /**
- * The full connection, with the server token. In the apps the token comes from the OS keystore, so
- * this never runs inside a Dexie transaction, and callers that only need to know whether (or which)
+ * The full connection, with the server token. The token comes from the secret store (OS keystore in
+ * the apps, the encrypted device-key store in the browser), so this never runs inside a Dexie
+ * transaction, and callers that only need to know whether (or which)
  * connection exists use `hasSyncConfig` / `syncConfigKind`. A token the store cannot give is `''`:
  * the next sync round then reports `token-missing` instead of sending an empty token.
  */
@@ -201,7 +206,7 @@ export async function loadSyncConfig(
   const config = await readRecord(database);
   if (config?.kind !== 'selfHosted') return config;
   if (config.token) {
-    if (tokenInKeystore()) await moveToken(database, config.token);
+    await moveToken(database, config.token);
     return config;
   }
   // Record and token are read together under the lock, so a save in between cannot pair the old
@@ -218,9 +223,10 @@ export async function loadSyncConfig(
 }
 
 /**
- * A record from before S5: read the old place, write the new one, then delete the old – only while
- * the record still holds that token. A refusing keystore leaves the record as it is (sync keeps
- * working; the next start tries again).
+ * A record that still holds its token (before S5, or a browser before package B, or a store that
+ * refused it once): read the old place, write the new one, then delete the old – only while the
+ * record still holds that token. A refusing store leaves the record as it is (sync keeps working;
+ * the next start tries again).
  */
 function moveToken(database: TaschenmesserDB, token: string): Promise<void> {
   return withTokenLock(async () => {
@@ -248,9 +254,9 @@ export async function loadServerConfig(
 
 function saveSyncConfig(database: TaschenmesserDB, config: SyncConfig): Promise<void> {
   return withTokenLock(async () => {
-    if (config.kind === 'selfHosted' && tokenInKeystore()) {
-      // The keystore first: the record without a token is only written once the token is safe.
-      // If the keystore refuses, the token stays in the record (as before S5) rather than being lost.
+    if (config.kind === 'selfHosted') {
+      // The secret store first: the record without a token is only written once the token is safe.
+      // If the store refuses, the token stays in the record (as before S5) rather than being lost.
       const stored = await getPlatform()
         .secrets.set(SYNC_TOKEN_SECRET, config.token)
         .then(() => true)
@@ -263,7 +269,7 @@ function saveSyncConfig(database: TaschenmesserDB, config: SyncConfig): Promise<
     const before = await readRecord(database);
     await database.table('_secrets').put({ key: CONFIG_KEY, value: config });
     // The token of a server connection this one replaces is not needed any more.
-    if (before?.kind === 'selfHosted' && config.kind !== 'selfHosted')
+    if (before?.kind === 'selfHosted')
       await getPlatform()
         .secrets.delete(SYNC_TOKEN_SECRET)
         .catch(() => undefined);
@@ -540,7 +546,7 @@ async function syncRound(deps: SyncServiceDeps): Promise<SyncResult | undefined>
     const at = now();
     const failures = useSyncStatus.getState().failures + 1;
     // A missing token heals only where the OS keystore answers; on a start without it, it cannot.
-    const retry = RETRYABLE.has(code) && (code !== 'token-missing' || tokenInKeystore());
+    const retry = RETRYABLE.has(code) && (code !== 'token-missing' || keystoreMayHeal());
     // The counts are a nicety: a failing read (database closed meanwhile) must not leave the
     // status at "syncing" with the error unreported.
     const counts = await Promise.all([
