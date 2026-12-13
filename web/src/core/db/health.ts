@@ -68,7 +68,9 @@ export async function repairDb(
 type RawRows = Record<string, unknown[]>;
 
 /** Reads every object store of the stored database with plain IndexedDB, independent of the app's schema. */
-async function readRaw(name: string): Promise<{ version: number; stores: RawRows }> {
+async function readRaw(
+  name: string,
+): Promise<{ version: number; stores: RawRows; unreadable: string[] }> {
   const idb = await new Promise<IDBDatabase>((resolve, reject) => {
     const req = indexedDB.open(name);
     req.onsuccess = () => resolve(req.result);
@@ -77,6 +79,7 @@ async function readRaw(name: string): Promise<{ version: number; stores: RawRows
   });
   try {
     const stores: RawRows = {};
+    const unreadable: string[] = [];
     for (const store of Array.from(idb.objectStoreNames)) {
       if (DUMP_EXCLUDED.has(store)) continue;
       try {
@@ -86,10 +89,10 @@ async function readRaw(name: string): Promise<{ version: number; stores: RawRows
           req.onerror = () => reject(req.error);
         });
       } catch {
-        stores[store] = []; // unreadable store: the dump says so through `unreadable`
+        unreadable.push(store); // the dump says so, it never counts as an empty table
       }
     }
-    return { version: idb.version, stores };
+    return { version: idb.version, stores, unreadable };
   } finally {
     idb.close();
   }
@@ -97,28 +100,46 @@ async function readRaw(name: string): Promise<{ version: number; stores: RawRows
 
 export interface DumpResult {
   text: string;
-  /** Rows saved / tables that had to be skipped. */
+  /** Rows saved. */
   rows: number;
+  /** Tables saved. */
   tables: number;
+  /** Tables that exist but could not be read: their rows are not in the copy. */
+  unreadable: string[];
+  /** The stored database could not be opened at all: the copy holds nothing, and nothing may be deleted. */
+  readFailed: boolean;
 }
 
-/** JSON copy of what is still readable in the stored database (for the user to keep). Contains user data: never part of diagnostics. */
+/**
+ * JSON copy of what is still readable in the stored database (for the user to keep). Contains user data: never
+ * part of diagnostics. Read errors are reported (`readFailed`, `unreadable`), never turned into "no rows".
+ */
 export async function dumpDb(name: string = defaultDb.name): Promise<DumpResult> {
-  let raw: { version: number; stores: RawRows };
+  let raw: { version: number; stores: RawRows; unreadable: string[] };
+  let readFailed = false;
   try {
     raw = await readRaw(name);
   } catch {
-    raw = { version: 0, stores: {} };
+    raw = { version: 0, stores: {}, unreadable: [] };
+    readFailed = true;
   }
   const rows = Object.values(raw.stores).reduce((n, r) => n + r.length, 0);
   return {
     text: JSON.stringify(
-      { format: 'nemo-broken-db-copy', version: 1, idbVersion: raw.version, tables: raw.stores },
+      {
+        format: 'nemo-broken-db-copy',
+        version: 1,
+        idbVersion: raw.version,
+        tables: raw.stores,
+        unreadable: raw.unreadable,
+      },
       null,
       1,
     ),
     rows,
     tables: Object.keys(raw.stores).length,
+    unreadable: raw.unreadable,
+    readFailed,
   };
 }
 

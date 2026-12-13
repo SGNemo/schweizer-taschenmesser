@@ -24,7 +24,15 @@ export interface RestoreResult {
   summary: ImportSummary;
   /** Where the safety copy went. */
   safetyBackup: string;
+  /**
+   * Follow-up steps that failed after the restore was committed (the data is in, so the restore succeeded):
+   * `app-migrations` (copies between merged modules), `todo-links` (link rows from ToDo fields). Both run again
+   * at the next start.
+   */
+  warnings: RestoreWarning[];
 }
+
+export type RestoreWarning = 'app-migrations' | 'todo-links';
 
 export class RestoreAborted extends Error {
   constructor() {
@@ -53,12 +61,26 @@ export async function restoreBackup(
   const safetyBackup = await opts.safety();
   if (opts.signal?.aborted) throw new RestoreAborted();
   const summary = await applyBackup(backup, mode, database, tableNames, opts.hooks);
+  // From here on the restore is committed: a failing follow-up step is a warning, never "restore failed".
+  const warnings: RestoreWarning[] = [];
+  const followUp = async (name: RestoreWarning, step: () => Promise<unknown>) => {
+    try {
+      await step();
+    } catch (e) {
+      warnings.push(name);
+      console.warn(`[restore] ${name} failed after commit:`, e instanceof Error ? e.name : 'Error');
+    }
+  };
   // A backup from before a merge only has the old tables: copy them forward.
-  await runAppMigrations(database, { tableNames, restamp: mode === 'replace' });
+  await followUp('app-migrations', () =>
+    runAppMigrations(database, { tableNames, restamp: mode === 'replace' }),
+  );
   // A backup from before the link table carries ToDo links only in the task's own field.
   if (tableNames.includes(LINKS_TABLE))
-    await copyTodoLinksAfterRestore(database, {
-      revive: mode === 'replace' && !(LINKS_TABLE in backup.tables),
-    });
-  return { summary, safetyBackup };
+    await followUp('todo-links', () =>
+      copyTodoLinksAfterRestore(database, {
+        revive: mode === 'replace' && !(LINKS_TABLE in backup.tables),
+      }),
+    );
+  return { summary, safetyBackup, warnings };
 }

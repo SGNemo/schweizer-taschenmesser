@@ -20,6 +20,8 @@ afterEach(async () => {
   }
 });
 
+const dump = { text: '{}', rows: 0, tables: 0, unreadable: [], readFailed: false };
+
 const platform = (save: 'saved' | 'cancelled', kind: 'web' | 'desktop' = 'web') => {
   const saveFile = vi.fn(async (_req: { data: string | Uint8Array }) => save);
   const write = vi.fn(async (_path: string, _data: string | Uint8Array) => undefined);
@@ -60,6 +62,26 @@ describe('recovery: restore a backup into a fresh database', () => {
     expect(await broken.table('todos_list').count()).toBe(1);
   });
 
+  it('checks the whole backup before anything is copied or deleted', async () => {
+    const text = await backupText();
+    const broken = mk();
+    await broken.table('todos_list').add({ id: 'old', name: 'Alt' });
+    const p = platform('saved');
+    // The trial restore cannot run: the backup counts as not verified.
+    const verify = {
+      tableNames: ['todos_list'],
+      createTempDb: () => {
+        throw new Error('no temp db');
+      },
+    };
+    expect(await restoreIntoFreshDb(text, undefined, broken, p.fake, verify)).toEqual({
+      ok: false,
+      reason: 'unverified',
+    });
+    expect(p.saveFile).not.toHaveBeenCalled();
+    expect(await broken.table('todos_list').count()).toBe(1);
+  });
+
   it('rejects a file that is not a backup before anything happens', async () => {
     const broken = mk();
     await broken.table('todos_list').add({ id: 'old', name: 'Alt' });
@@ -76,12 +98,27 @@ describe('recovery: restore a backup into a fresh database', () => {
 describe('keepBrokenCopy', () => {
   it('writes to the data folder on native platforms', async () => {
     const p = platform('cancelled', 'desktop');
-    expect(await keepBrokenCopy({ text: '{}', rows: 3, tables: 1 }, p.fake)).toBe(true);
+    expect(await keepBrokenCopy({ ...dump, rows: 3, tables: 1 }, p.fake)).toBe('kept');
     expect(p.files.write).toHaveBeenCalledOnce();
     expect(p.saveFile).not.toHaveBeenCalled();
   });
   it('needs nothing when nothing was readable', async () => {
     const p = platform('cancelled');
-    expect(await keepBrokenCopy({ text: '{}', rows: 0, tables: 0 }, p.fake)).toBe(true);
+    expect(await keepBrokenCopy(dump, p.fake)).toBe('kept');
+  });
+  it('never counts a read error as "nothing to save"', async () => {
+    const p = platform('saved');
+    expect(await keepBrokenCopy({ ...dump, readFailed: true }, p.fake)).toBe('read-failed');
+    expect(p.saveFile).not.toHaveBeenCalled();
+  });
+  it('still saves a copy when only unreadable tables are left (it names them)', async () => {
+    const p = platform('saved');
+    expect(await keepBrokenCopy({ ...dump, unreadable: ['todos_task'] }, p.fake)).toBe('kept');
+    expect(p.saveFile).toHaveBeenCalledOnce();
+  });
+  it('reports a cancelled save', async () => {
+    expect(await keepBrokenCopy({ ...dump, rows: 1 }, platform('cancelled').fake)).toBe(
+      'cancelled',
+    );
   });
 });

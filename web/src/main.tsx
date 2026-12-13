@@ -23,13 +23,28 @@ import { initSafeMode, isSafeMode } from '@/core/safemode/safeMode';
 import { FatalErrorScreen, RootErrorBoundary } from '@/layout/FatalErrorScreen';
 import { RecoveryScreen } from '@/layout/RecoveryScreen';
 import { initLang } from '@/core/i18n/lang';
-import { DB_NAME } from '@/core/db/db';
+import { db, DB_NAME } from '@/core/db/db';
+import { installStorageAlerts } from '@/core/db/storageAlerts';
+import { tDiag } from '@/strings.diagnostics';
+import { useUiStore } from '@/stores/ui';
 import { installFileDropGuard } from '@/core/shell/fileDropGuard';
 import { App } from './App';
 import './ui/global.css';
 
 installErrorLog();
 installFileDropGuard();
+// Another tab upgraded the database, an upgrade waits for other tabs, or the disk is full: say so and what to do.
+installStorageAlerts({
+  database: db,
+  target: window,
+  notify: (alert) => {
+    const s = tDiag.get().storage;
+    const { toast } = useUiStore.getState();
+    if (alert === 'versionchange')
+      toast(s.versionChange, { label: s.reload, run: () => location.reload() });
+    else toast(alert === 'blocked' ? s.blocked : s.quota);
+  },
+});
 
 /** An installation from before the language choice already has its database. */
 async function hasExistingData(): Promise<boolean> {

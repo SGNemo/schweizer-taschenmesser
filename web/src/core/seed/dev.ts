@@ -386,11 +386,9 @@ async function deleteSeed(
     }
     await registry(database).clear();
     const at = now();
-    for (const b of await imports(database)
-      .where('importerId')
-      .equals('seed')
-      .toArray()
-      .catch(() => [])) {
+    // `moduleId` is the indexed field (`_imports: id, createdAt, moduleId`); a query on the unindexed
+    // `importerId` threw, and the swallowed error left every seed batch "committed".
+    for (const b of await imports(database).where('moduleId').equals('seed').toArray()) {
       await imports(database).put({ ...b, status: 'undone', undoneAt: at });
     }
     await meta(database).delete(SEED_STATE_KEY);

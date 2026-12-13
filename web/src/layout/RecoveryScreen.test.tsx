@@ -6,10 +6,16 @@ import { FatalErrorScreen } from './FatalErrorScreen';
 import { RecoveryScreen } from './RecoveryScreen';
 
 const h = vi.hoisted(() => ({
-  dumpDb: vi.fn(async () => ({ text: '{}', rows: 2, tables: 1 })),
+  dumpDb: vi.fn(async () => ({
+    text: '{}',
+    rows: 2,
+    tables: 1,
+    unreadable: [],
+    readFailed: false,
+  })),
   repairDb: vi.fn(async (): Promise<unknown> => undefined),
   replaceWithEmptyDb: vi.fn(async () => undefined),
-  keepBrokenCopy: vi.fn(async () => true),
+  keepBrokenCopy: vi.fn(async (): Promise<string> => 'kept'),
   restoreIntoFreshDb: vi.fn(),
 }));
 vi.mock('@/core/db/health', () => ({
@@ -30,7 +36,7 @@ const problem = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  h.keepBrokenCopy.mockResolvedValue(true);
+  h.keepBrokenCopy.mockResolvedValue('kept');
   h.repairDb.mockResolvedValue(undefined);
   vi.stubGlobal('location', { ...window.location, reload: vi.fn(), search: '' });
 });
@@ -57,11 +63,21 @@ describe('RecoveryScreen', () => {
   });
 
   it('changes nothing when the copy is cancelled', async () => {
-    h.keepBrokenCopy.mockResolvedValue(false);
+    h.keepBrokenCopy.mockResolvedValue('cancelled');
     render(<RecoveryScreen problem={problem} />);
     fireEvent.click(screen.getAllByRole('button', { name: 'Datenbank reparieren' })[0]!);
     expect(await screen.findByTestId('recovery-message')).toHaveTextContent(
       'Ohne gesicherte Kopie',
+    );
+    expect(h.repairDb).not.toHaveBeenCalled();
+  });
+
+  it('changes nothing and says why when the database could not be read for the copy', async () => {
+    h.keepBrokenCopy.mockResolvedValue('read-failed');
+    render(<RecoveryScreen problem={problem} />);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Datenbank reparieren' })[0]!);
+    expect(await screen.findByTestId('recovery-message')).toHaveTextContent(
+      'Kopie ließ sich nicht lesen',
     );
     expect(h.repairDb).not.toHaveBeenCalled();
   });

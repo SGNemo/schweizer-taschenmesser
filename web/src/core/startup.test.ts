@@ -8,6 +8,9 @@ import type * as Detect from '@/core/setup/detect';
 import { decideFreshStart, ensureSetupState, FRESH_START_KEY } from '@/core/setup/detect';
 import { SETUP_STATE_KEY } from '@/core/setup/state';
 import { useUiStore } from '@/stores/ui';
+import { loadModuleStates } from '@/core/modules/activation';
+import type * as Migrate from '@/core/modules/migrate';
+import { runMigrations } from '@/core/modules/migrate';
 import { initCore } from './startup';
 
 // The background services are not what this file checks: they stay off.
@@ -17,6 +20,11 @@ vi.mock('@/core/automation/start', () => ({ startAutomation: () => () => {} }));
 vi.mock('@/core/setup/detect', async (importOriginal) => {
   const actual = await importOriginal<typeof Detect>();
   return { ...actual, ensureSetupState: vi.fn(actual.ensureSetupState) };
+});
+
+vi.mock('@/core/modules/migrate', async (importOriginal) => {
+  const actual = await importOriginal<typeof Migrate>();
+  return { ...actual, runMigrations: vi.fn(actual.runMigrations) };
 });
 
 const meta = () => db.table<{ key: string; value: unknown }, string>('_meta');
@@ -125,5 +133,26 @@ describe('decideFreshStart', () => {
     expect(await decideFreshStart()).toBe(false);
     await db.table('_settings').clear();
     expect(await decideFreshStart()).toBe(false);
+  });
+});
+
+describe('a failing module migration never blocks the start', () => {
+  it('logs the module, runs the others and finishes the start', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await initCore(); // settles the default module set first
+    const enabled = Object.entries(await loadModuleStates()).filter(([, on]) => on);
+    expect(enabled.length).toBeGreaterThan(1);
+    const broken = enabled[0]![0];
+    vi.mocked(runMigrations).mockClear();
+    vi.mocked(runMigrations).mockImplementation(async (m) => {
+      if (m.id === broken) throw new Error('bad row');
+      return { skipped: 0 };
+    });
+    await expect(initCore()).resolves.toBeUndefined();
+    const ran = vi.mocked(runMigrations).mock.calls.map(([m]) => m.id);
+    expect(ran).toEqual(expect.arrayContaining(enabled.map(([id]) => id)));
+    expect(error).toHaveBeenCalledWith(`[migrate] ${broken} failed:`, 'Error');
+    vi.mocked(runMigrations).mockReset();
+    error.mockRestore();
   });
 });

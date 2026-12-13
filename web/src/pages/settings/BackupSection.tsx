@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { reportStorageError } from '@/core/db/storageAlerts';
 import { BackupExportForm } from '@/core/backup/BackupExport';
 import { backupCounts, type Backup, type ImportMode } from '@/core/backup/backup';
 import { readBackupText } from '@/core/backup/encrypted';
@@ -101,6 +102,7 @@ export function BackupSection() {
       setText(undefined);
       toast(tBackup.done(summary.records, summary.removed));
     } catch (e) {
+      reportStorageError(e);
       setError(
         e instanceof SafetyBackupError
           ? tBackup.errors[e.reason === 'cancelled' ? 'safety-cancelled' : 'safety-failed']

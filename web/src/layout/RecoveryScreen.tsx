@@ -29,6 +29,9 @@ export function RecoveryScreen({ problem }: { problem: DbProblem }) {
   const [confirm, setConfirm] = useState(false);
   const pending = useRef<string | undefined>(undefined);
 
+  const copyMessage = (copy: 'cancelled' | 'read-failed') =>
+    copy === 'read-failed' ? r.errors['read-failed'] : r.copyCancelled;
+
   const restart = () => void setTimeout(() => location.reload(), 600);
 
   async function safely(step: () => Promise<void>) {
@@ -43,7 +46,8 @@ export function RecoveryScreen({ problem }: { problem: DbProblem }) {
 
   const repair = () =>
     safely(async () => {
-      if (!(await keepBrokenCopy(await dumpDb()))) return setMessage(r.copyCancelled);
+      const copy = await keepBrokenCopy(await dumpDb());
+      if (copy !== 'kept') return setMessage(copyMessage(copy));
       if (await repairDb()) return setMessage(r.repairFailed);
       setMessage(r.repairDone);
       restart();
@@ -68,8 +72,9 @@ export function RecoveryScreen({ problem }: { problem: DbProblem }) {
   }
 
   async function resetEmpty() {
-    if (!(await keepBrokenCopy(await dumpDb()))) {
-      setMessage(r.copyCancelled);
+    const copy = await keepBrokenCopy(await dumpDb());
+    if (copy !== 'kept') {
+      setMessage(copyMessage(copy));
       return;
     }
     await replaceWithEmptyDb();
