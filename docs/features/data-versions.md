@@ -97,11 +97,9 @@ string keys in de/en. Preview and backup check list each dropped table: module n
 Every package: unit tests in the touched `*.test.ts`, `check`, `test:changed`, e2e `backup`/`sync` spec
 where the flow changes, change note (user view) for 1, 2, 3 and 5.
 
-## Open questions (to Sven)
+## Decisions (Sven, 2026-12-13)
 
-1. Unknown writer version (backup v1 without versions, device on an app before package 2): run all steps
-   (recommended; steps are idempotent and shape-guarded) or none.
-2. Newer backup: warn and allow (recommended) or refuse.
-3. Invalid synced value: park and retry after an update, with a count in the sync status (recommended),
-   or apply it anyway and only report it.
-4. Removed tables: name them with counts (recommended) or also offer saving their raw rows as a JSON file.
+1. Unknown writer version (backup without versions, device on an app before package 2): **run all steps**.
+2. Newer backup: **warn and allow**; format `version` stays 1.
+3. Invalid synced value: **park and retry** after a module version change, count in the sync status.
+4. Removed tables: **name with row count**, no JSON export.
