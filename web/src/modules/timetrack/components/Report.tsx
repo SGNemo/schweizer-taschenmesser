@@ -159,7 +159,7 @@ export function Report({
           minutes,
           project: job?.name ?? '',
           client: job?.clientId ? (clientMap.get(job.clientId)?.name ?? '') : '',
-          billable: job?.billable !== false,
+          billable: !!job && job.billable !== false,
           ratePerHour: job?.rateCents,
           cents: job?.billable && job.rateCents ? Math.round((minutes * job.rateCents) / 60) : 0,
           note: s.note ?? '',
