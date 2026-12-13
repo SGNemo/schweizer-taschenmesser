@@ -42,6 +42,23 @@ describe('series day (seriesAnchor)', () => {
     expect(nextInstanceId({ ...moved, seriesAnchor: '2026-10-05' })).toBe('abc:2026-10-19');
   });
 
+  it('a series day set before the id’s day skips no day (only the own id)', () => {
+    const reset = {
+      id: 'abc:2026-10-26',
+      dueDate: '2026-10-05',
+      seriesAnchor: '2026-10-05',
+      recurrence: weekly,
+    };
+    expect(nextDueDate(reset)).toBe('2026-10-12');
+    expect(nextInstanceId({ ...reset, id: 'abc:2026-10-12' })).toBe('abc:2026-10-19');
+  });
+
+  it('clearing the date pins nothing', () => {
+    expect(anchorPin({ id: 'abc', dueDate: '2026-10-05', recurrence: weekly }, undefined)).toEqual(
+      {},
+    );
+  });
+
   it('a date moved past the next day skips the days it already covers', () => {
     expect(nextDueDate({ id: 'abc:2026-10-12', dueDate: '2026-10-20', recurrence: weekly })).toBe(
       '2026-10-26',

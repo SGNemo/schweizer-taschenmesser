@@ -82,6 +82,8 @@ export async function createNextInstance(task: Stored<Task>): Promise<void> {
         dueTime: task.dueTime,
         dueRemind: task.dueRemind,
         recurrence: nextRecurrence(task, nextDue),
+        // Its id carries its series day; an anchor left on a copy brought back must go.
+        seriesAnchor: undefined,
         estimateMin: task.estimateMin,
         note: task.note,
         order: task.order,

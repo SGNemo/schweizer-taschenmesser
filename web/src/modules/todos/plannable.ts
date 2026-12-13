@@ -150,6 +150,7 @@ const source: PlannableSource = {
     const task = await taskRepo.get(id);
     const title = todayTitle.trim();
     if (!task || task.done || !title || title === task.title) return undefined;
+    const anchor = seriesAnchorOf(task);
     const rest = await taskRepo.create({
       listId: task.listId,
       title: task.title,
@@ -161,8 +162,8 @@ const source: PlannableSource = {
       ...(task.dueDate && task.dueTime ? { dueTime: task.dueTime } : {}),
       ...(task.dueDate && task.dueTime && task.dueRemind ? { dueRemind: true } : {}),
       ...(task.recurrence ? { recurrence: task.recurrence } : {}),
-      // The new id has no series day of its own: carry the old one, so the series stays where it was.
-      ...(task.recurrence && seriesAnchorOf(task) ? { seriesAnchor: seriesAnchorOf(task) } : {}),
+      // The new id has no series day of its own: carry a moved one, so the series stays where it was.
+      ...(anchor && anchor !== task.dueDate ? { seriesAnchor: anchor } : {}),
       ...(task.tags?.length ? { tags: [...task.tags] } : {}),
       ...(task.links?.length ? { links: task.links.map((l) => ({ ...l })) } : {}),
       ...(task.personId ? { personId: task.personId } : {}),
