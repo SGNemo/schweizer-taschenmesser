@@ -99,6 +99,7 @@ export const localApi: Strings['localApi'] & LocalApiStrings = {
     'too-many-pending':
       'Too many imports are waiting for confirmation. Please confirm or reject them in the app first.',
     'idempotency-conflict': 'This Idempotency-Key was already used for different content.',
+    'not-ready': 'The app isn’t ready yet. Please try again in a moment.',
     internal: 'Internal error.',
   } as Record<string, string>,
   pendingText:

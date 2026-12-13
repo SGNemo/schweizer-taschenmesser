@@ -6,6 +6,7 @@
  */
 
 import { useLoadedAiSchemas } from '@/core/ai/loadSchemas';
+import { hasAiSchema } from '@/core/ai/scope';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
@@ -40,7 +41,7 @@ import styles from './TrainingGround.module.css';
 const blank = (): ExampleDraft => ({ input: '', today: today(), ops: [] });
 
 export function TrainingGround() {
-  useLoadedAiSchemas(); // lazy assistant schemas (core/ai/scope.ts): load, re-render once they arrived
+  const schemas = useLoadedAiSchemas(); // lazy assistant schemas (core/ai/scope.ts): re-render once loaded
   const x = tAi.training;
   const toast = useUiStore((s) => s.toast);
   const states = useModuleStates();
@@ -50,6 +51,8 @@ export function TrainingGround() {
     () => (states ? writableModules(activeManifests(states), writeSettings?.modulesOff ?? []) : []),
     [states, writeSettings?.modulesOff],
   );
+  // The editor builds its drafts from the schemas: offer only modules whose schema has arrived.
+  const editable = useMemo(() => writable.filter(hasAiSchema), [writable, schemas]);
   const rows = useLiveQuery(() => listTraining(), []);
   const [editing, setEditing] = useState<ExampleDraft>(blank);
   const [editorKey, setEditorKey] = useState(0);
@@ -126,11 +129,11 @@ export function TrainingGround() {
       ) : null}
       {states && writable.length === 0 ? <p className={styles.muted}>{x.noModules}</p> : null}
 
-      {writable.length > 0 ? (
+      {editable.length > 0 ? (
         <ExampleEditor
           key={editorKey}
           initial={editing}
-          writable={writable}
+          writable={editable}
           canSuggest
           onSuggest={(input, day) =>
             suggestOps(input, {

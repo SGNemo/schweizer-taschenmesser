@@ -1,4 +1,3 @@
-import { aiSchemaOf } from '@/core/ai/scope';
 /**
  * "Second reading" of a sentence for the two-suggestions idea (measured by
  * `npm run ai:eval -- --top2`; not used by the app yet). Instead of asking the model for two answers
@@ -9,6 +8,7 @@ import { aiSchemaOf } from '@/core/ai/scope';
 import type { ModuleManifest } from '@/core/modules/types';
 import type { WriteProposal } from '../write/types';
 import { buildGrammar } from './grammar';
+import { aiSchemaOf } from '@/core/ai/scope';
 
 /** The writable modules without the actions used by `first` (modules left without any action vanish). */
 export function withoutActions(

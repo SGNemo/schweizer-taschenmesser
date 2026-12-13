@@ -1,6 +1,3 @@
-import { useLoadedAiSchemas } from '@/core/ai/loadSchemas';
-import { aiSchemaOf } from '@/core/ai/scope';
-
 import { useState } from 'react';
 import type { TrainingOp } from '@/core/ai/training/schema';
 import { MAX_TRAINING_INPUT, MAX_TRAINING_OPS } from '@/core/ai/training/schema';
@@ -29,6 +26,8 @@ import {
   toInput,
 } from './fields';
 import styles from './TrainingGround.module.css';
+import { useLoadedAiSchemas } from '@/core/ai/loadSchemas';
+import { aiSchemaOf } from '@/core/ai/scope';
 
 /** One op while it is edited: inputs as typed; values no input can show (a repetition) are kept as they are. */
 interface DraftOp {

@@ -1,11 +1,10 @@
-import { useLoadedAiSchemas } from '@/core/ai/loadSchemas';
-import { aiSchemaOf } from '@/core/ai/scope';
-
 import { isAiConfigured, useAiConfig } from '@/core/ai/config';
 import { useAiOn } from '@/core/ai/switch';
 import { useAiWriteSettings } from '@/core/ai/write/settings';
 import { availableManifests } from '@/core/modules/available';
 import { t } from '@/strings';
+import { useLoadedAiSchemas } from '@/core/ai/loadSchemas';
+import { aiSchemaOf } from '@/core/ai/scope';
 
 /** True when "Mit KI eintragen" is offered for the module: AI on, the module declares actions, the user has not switched it off. */
 export function useWriteAvailable(moduleId: string | undefined): boolean {

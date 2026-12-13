@@ -11,7 +11,7 @@
 import { z } from 'zod';
 import type { ModuleManifest } from '@/core/modules/types';
 import { recurrenceInputSchema, recurrenceSchema } from '@/core/recurrence/types';
-import { aiSchemaOf } from '@/core/ai/scope';
+import { aiSchemaOf, declaresAiSchema } from '@/core/ai/scope';
 import { apiCollections } from './scope';
 
 export type FieldKind = 'plain' | 'money' | 'ref';
@@ -177,7 +177,8 @@ export function describeCollection(manifest: ModuleManifest, collection: string)
     fields,
     internal,
   };
-  perModule.set(collection, format);
+  // A schema that is not loaded yet gives the fallback title field and label: never keep those.
+  if (!declaresAiSchema(manifest) || aiSchemaOf(manifest)) perModule.set(collection, format);
   return format;
 }
 

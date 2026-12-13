@@ -1,5 +1,4 @@
 import { StrictMode } from 'react';
-import { preloadAiSchemas } from '@/core/ai/loadSchemas';
 import { createRoot } from 'react-dom/client';
 import { startAutoBackup } from '@/core/backup/auto';
 import { startRemoteBusyReport } from '@/core/remote/busy';
@@ -34,6 +33,7 @@ import { StorageNotice } from '@/layout/StorageNotice';
 import { installFileDropGuard } from '@/core/shell/fileDropGuard';
 import { App } from './App';
 import './ui/global.css';
+import { preloadAiSchemas } from '@/core/ai/loadSchemas';
 
 installErrorLog();
 installFileDropGuard();

@@ -1,6 +1,3 @@
-import { useLoadedAiSchemas } from '@/core/ai/loadSchemas';
-import { aiSchemaOf } from '@/core/ai/scope';
-
 import { useLocalPrefs } from '@/core/ai/local/prefs';
 import { localModelActive } from '@/core/ai/local/state';
 import { cloudAllowed, useAiWriteSettings } from '@/core/ai/write/settings';
@@ -10,6 +7,8 @@ import { tAi } from '@/strings.ai';
 import { tHelp } from '@/strings.help';
 import { SettingRow, SettingsGroup, Switch } from '@/ui';
 import { ToggleChips } from './ServiceTiles';
+import { useLoadedAiSchemas } from '@/core/ai/loadSchemas';
+import { aiSchemaOf } from '@/core/ai/scope';
 
 /**
  * Settings → KI → "Eintragen per KI": global switch, cloud fallback, asking, and the modules the assistant may change

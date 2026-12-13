@@ -1,5 +1,4 @@
 import type { PlatformKind } from '@/core/platform/types';
-import { aiSchemaOf } from '@/core/ai/scope';
 import { validateAiActions } from './aiActions';
 import {
   ALL_WIDGET_SIZES,
@@ -83,7 +82,6 @@ function validateRetired(m: ModuleManifest): string[] {
   return errors;
 }
 
-/** Structural checks shared by the registry unit test and the generator docs. */
 /** Checks a loaded `aiSchema` against its manifest (collections, title fields, personal data, actions). */
 export function validateAiSchema(m: ModuleManifest, schema: ModuleAiSchema): string[] {
   const errors: string[] = [];
@@ -98,6 +96,7 @@ export function validateAiSchema(m: ModuleManifest, schema: ModuleAiSchema): str
   return errors;
 }
 
+/** Structural checks shared by the registry unit test and the generator docs. */
 export function validateManifest(m: ModuleManifest): string[] {
   const errors: string[] = [];
   if (!/^[a-z][a-z0-9]*$/.test(m.id)) errors.push(`id "${m.id}" must be lowercase alphanumeric`);
@@ -170,8 +169,7 @@ export function validateManifest(m: ModuleManifest): string[] {
     if (!m.settings.fields.some((f) => f.key === after))
       errors.push(`settings.extra.after "${after}" is not a settings field`);
   // A literal schema (tests) is checked here; a module's loader in `core/ai/aiSchemaLoad.test.ts`.
-  const schema = aiSchemaOf(m);
-  if (schema) errors.push(...validateAiSchema(m, schema));
+  if (typeof m.aiSchema === 'object') errors.push(...validateAiSchema(m, m.aiSchema));
   const onboarding = m.contributions?.onboarding;
   if (m.retired) return errors;
   if (!onboarding) {

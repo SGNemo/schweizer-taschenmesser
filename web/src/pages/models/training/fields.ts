@@ -1,4 +1,3 @@
-import { aiSchemaOf } from '@/core/ai/scope';
 /**
  * Field editing of the training ground: which fields an action takes, how a stored value shows in an
  * input and how the input becomes a value again (money in cents, tags as a list), and a one-line summary.
@@ -10,6 +9,7 @@ import type { AiFieldType, ModuleManifest } from '@/core/modules/types';
 import { DATE_RE } from '@/core/time/dates';
 import { t } from '@/strings';
 import { tAi } from '@/strings.ai';
+import { aiSchemaOf } from '@/core/ai/scope';
 
 export interface EditField {
   field: string;

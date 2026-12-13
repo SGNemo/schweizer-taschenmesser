@@ -10,18 +10,22 @@ import { loadAiSchemas, useAiSchemas } from './scope';
 
 export const ensureAiSchemas = (): Promise<void> => loadAiSchemas(allManifests);
 
-/** After the first render: idle callback where there is one, else a short timeout. */
+let scheduled = false;
+
+/** After the first render: idle callback where there is one, else a short timeout (scheduled once). */
 export function preloadAiSchemas(): void {
+  if (scheduled) return;
+  scheduled = true;
   const run = () => void ensureAiSchemas();
   if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 2000 });
   else setTimeout(run, 200);
 }
 
 /**
- * For components that read schemas while rendering: starts the load (if the preload has not run yet)
- * and re-renders once the schemas arrived.
+ * For components that read schemas while rendering: makes sure the idle preload is scheduled (it does not
+ * fetch at mount, so it never competes with the start) and re-renders once the schemas arrived.
  */
 export function useLoadedAiSchemas(): number {
-  useEffect(() => void ensureAiSchemas(), []);
+  useEffect(preloadAiSchemas, []);
   return useAiSchemas();
 }

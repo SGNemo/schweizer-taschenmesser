@@ -3692,6 +3692,7 @@ export const de = {
         'Zu viele Importe warten auf Bestätigung. Bitte zuerst in der App bestätigen oder ablehnen.',
       'idempotency-conflict':
         'Dieser Idempotency-Key wurde schon für einen anderen Inhalt verwendet.',
+      'not-ready': 'Die App ist noch nicht bereit. Bitte gleich noch einmal versuchen.',
       internal: 'Interner Fehler.',
     } as Record<string, string>,
     pendingText:
