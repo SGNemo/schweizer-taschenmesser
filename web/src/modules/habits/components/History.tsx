@@ -11,6 +11,7 @@ import {
   longestRun,
   perWeekday,
   rate,
+  trackedSince,
 } from '../logic';
 import type { Entry, Goal } from '../schema';
 import { DayDots, Icon, IconButton, LeadPlate } from '@/ui';
@@ -156,9 +157,15 @@ export function GoalHistory({
     if (el) el.scrollLeft = el.scrollWidth;
   }, [goalId]);
   const grid = heatmap(goal, map, day, 53, weekStart);
-  const last30 = rate(goal, map, addDaysStr(day, -29), day);
-  const per = perWeekday(goal, map, addDaysStr(day, -180), day);
-  const run = longestRun(goal, map, addDaysStr(day, -365), day);
+  // Days before the goal existed are no misses: every number starts on its first day.
+  const since = trackedSince(goal.createdAt, map);
+  const from = (back: number): string => {
+    const d = addDaysStr(day, -back);
+    return d < since ? since : d;
+  };
+  const last30 = rate(goal, map, from(29), day, weekStart);
+  const per = perWeekday(goal, map, from(180), day);
+  const run = longestRun(goal, map, from(365), day);
   // In the detail panel the goal's name is the h2; the sections lie one level below it.
   const Heading = compact ? 'h3' : 'h2';
   // The first week shows no numbers: they would only count the days before the habit existed.
