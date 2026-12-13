@@ -294,6 +294,11 @@ describe('measurePage: colour above the fold', () => {
     );
     expect([m.colouredText, m.colouredSurfaces]).toEqual([1, 1]);
     expect(surfaceMetrics(m).colouredAboveFold).toBe(2);
+    // The hit list (sorted by the calm-colour guard) names exactly what was counted.
+    expect(m.colourHits.map((h) => [h.kind, h.colour, h.el, h.width])).toEqual([
+      ['text', 'rgb(200, 30, 30)', 'p.', 200],
+      ['surface', 'rgb(210, 230, 255)', 'div.', 200],
+    ]);
   });
   it.each([
     ['neutral ink', `<p ${box(200, 20, 10)} style="color: rgb(90, 90, 90);">a</p>`],

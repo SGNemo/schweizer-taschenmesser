@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { measurePage } from '../../scripts/lib/stimulusBudget';
+import { type ColourHit, measurePage } from '../../scripts/lib/stimulusBudget';
 import { test } from './helpers';
 import { DESKTOP, moduleRoutes, openPage, PHONE, startSeeded } from './guards';
 
@@ -52,10 +52,8 @@ interface Kept {
   others: string[];
 }
 
-/** Runs in the page. The hit conditions are those of `measurePage` (kept in step by the sum check below). */
-function keptColour({ band, markMax }: { band: number; markMax: number }): Kept {
-  const scope = document.getElementById('main') ?? document.querySelector('main') ?? document.body;
-  const fold = window.innerHeight;
+/** Runs in the page: the computed values of the tokens the guard sorts by. */
+function tokenColours() {
   const rootStyle = getComputedStyle(document.documentElement);
   const probe = document.createElement('span');
   document.body.appendChild(probe);
@@ -64,81 +62,54 @@ function keptColour({ band, markMax }: { band: number; markMax: number }): Kept 
     probe.style.color = rootStyle.getPropertyValue(name).trim();
     return getComputedStyle(probe).color;
   };
-  // As in `measurePage`: the page, its surfaces and their tone steps are plain (only tokens that are set).
-  const plain = new Set([
-    ...['--bg', '--surface', '--surface-2', '--surface-raised', '--surface-sunken']
-      .filter((name) => rootStyle.getPropertyValue(name).trim() !== '')
-      .map(rgb),
-    'rgba(0, 0, 0, 0)',
-    'transparent',
-  ]);
-  const neutralInk = new Set(['--text', '--text-muted', '--text-3', '--text-on-tint'].map(rgb));
-  const inkFills = new Set([rgb('--text-3'), rgb('--text-muted')]);
-  const keptTokens = [rgb('--danger'), rgb('--accent')];
+  const out = {
+    inkFills: [rgb('--text-3'), rgb('--text-muted')],
+    keptTokens: [rgb('--danger'), rgb('--accent')],
+  };
   probe.remove();
-  const parse = (c: string) => {
-    const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(c);
-    if (m) return { r: +m[1]!, g: +m[2]!, b: +m[3]!, a: m[4] === undefined ? 1 : +m[4] };
-    const k = /color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\)/.exec(c);
-    return k
-      ? {
-          r: Math.round(+k[1]! * 255),
-          g: Math.round(+k[2]! * 255),
-          b: Math.round(+k[3]! * 255),
-          a: k[4] === undefined ? 1 : +k[4],
-        }
-      : null;
-  };
-  // Chroma and its thresholds as in `measurePage` (text > 0.10, surface > 0.06; #854).
-  const chroma = (c: string) => {
-    const p = parse(c);
-    if (!p || p.a < 0.05) return 0;
-    return (Math.max(p.r, p.g, p.b) - Math.min(p.r, p.g, p.b)) / 255;
-  };
-  const hue = (c: string): number | null => {
-    const p = parse(c);
-    if (!p) return null;
-    const max = Math.max(p.r, p.g, p.b);
-    const d = max - Math.min(p.r, p.g, p.b);
-    if (d === 0) return null;
-    const h =
-      max === p.r ? ((p.g - p.b) / d) % 6 : max === p.g ? (p.b - p.r) / d + 2 : (p.r - p.g) / d + 4;
-    return (h * 60 + 360) % 360;
-  };
-  const keptHues = keptTokens.map(hue).filter((h): h is number => h !== null);
+  return out;
+}
+
+const rgbOf = (c: string) => {
+  const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c);
+  if (m) return [+m[1]!, +m[2]!, +m[3]!] as const;
+  const k = /color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/.exec(c);
+  return k ? ([+k[1]! * 255, +k[2]! * 255, +k[3]! * 255] as const) : null;
+};
+const hue = (c: string): number | null => {
+  const p = rgbOf(c);
+  if (!p) return null;
+  const [r, g, b] = p;
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  if (d === 0) return null;
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+};
+
+/** Sorts the hits of the measurement: on the danger or accent hue, a small mark in a text grey, or other. */
+function sortHits(hits: ColourHit[], tokens: ReturnType<typeof tokenColours>): Kept {
+  const keptHues = tokens.keptTokens.map(hue).filter((h): h is number => h !== null);
   const isKept = (c: string) => {
     const h = hue(c);
     return (
-      h !== null && keptHues.some((k) => Math.min(Math.abs(h - k), 360 - Math.abs(h - k)) <= band)
+      h !== null &&
+      keptHues.some((k) => Math.min(Math.abs(h - k), 360 - Math.abs(h - k)) <= HUE_BAND)
     );
   };
-  const name = (el: Element) =>
-    `${el.tagName.toLowerCase()}.${(el.getAttribute('class') ?? '').split(' ')[0]?.replace(/_[a-z0-9]{5}_\d+$/, '')}`;
   let kept = 0;
   let inkMarks = 0;
   const others: string[] = [];
-  for (const el of Array.from(scope.querySelectorAll('*'))) {
-    if (el instanceof SVGElement) continue;
-    const r = el.getBoundingClientRect();
-    if (r.width < 1 || r.height < 1) continue;
-    const s = getComputedStyle(el);
-    if (s.visibility === 'hidden' || s.display === 'none' || Number(s.opacity || 1) <= 0.05)
-      continue;
-    if (!(r.top < fold && r.bottom > 0)) continue;
-    const ownText = Array.from(el.childNodes).some(
-      (n) => n.nodeType === 3 && (n.textContent ?? '').trim() !== '',
-    );
-    if (ownText && chroma(s.color) > 0.1 && !neutralInk.has(s.color)) {
-      if (isKept(s.color)) kept++;
-      else others.push(`text ${name(el)} ${s.color}`);
-    }
-    const bg = parse(s.backgroundColor);
-    if (!plain.has(s.backgroundColor) && bg && bg.a > 0.05 && chroma(s.backgroundColor) > 0.06) {
-      if (isKept(s.backgroundColor)) kept++;
-      else if (inkFills.has(s.backgroundColor) && r.width <= markMax && r.height <= markMax)
-        inkMarks++;
-      else others.push(`surface ${name(el)} ${s.backgroundColor}`);
-    }
+  for (const h of hits) {
+    if (isKept(h.colour)) kept++;
+    else if (
+      h.kind === 'surface' &&
+      tokens.inkFills.includes(h.colour) &&
+      h.width <= MARK_MAX &&
+      h.height <= MARK_MAX
+    )
+      inkMarks++;
+    else others.push(`${h.kind} ${h.el} ${h.colour}`);
   }
   return { kept, inkMarks, others };
 }
@@ -151,13 +122,12 @@ function keptColour({ band, markMax }: { band: number; markMax: number }): Kept 
 async function count(page: Page) {
   const read = async () => {
     const before = await page.evaluate(measurePage);
-    const found = await page.evaluate(keptColour, { band: HUE_BAND, markMax: MARK_MAX });
     const after = await page.evaluate(measurePage);
     const coloured = (m: typeof before) => m.colouredText + m.colouredSurfaces;
     return {
       settled: coloured(before) === coloured(after),
       colouredAboveFold: coloured(after),
-      ...found,
+      ...sortHits(after.colourHits, await page.evaluate(tokenColours)),
     };
   };
   const key = (r: Awaited<ReturnType<typeof read>>) =>
@@ -188,10 +158,6 @@ async function check(page: Page, phone: boolean) {
     await openPage(page, path);
     expect(await page.evaluate(() => document.documentElement.dataset.color), path).toBe('calm');
     const now = await count(page);
-    // The copy of the hit conditions above still counts what the measurement counts.
-    expect
-      .soft(now.kept + now.inkMarks + now.others.length, `${path}: hits of the guard`)
-      .toBe(now.colouredAboveFold);
     const excused = path in INK_MARKS ? now.inkMarks : 0;
     const left = [
       ...now.others,

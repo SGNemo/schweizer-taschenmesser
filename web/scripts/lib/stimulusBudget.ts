@@ -312,6 +312,8 @@ export function measurePage(): {
   shadows: number;
   colouredText: number;
   colouredSurfaces: number;
+  /** One entry per counted colour (text or surface), for guards that sort them (calm-colour.seed.spec.ts). */
+  colourHits: ColourHit[];
   signatureBlockList: SignatureBlock[];
 } {
   const scope = document.getElementById('main') ?? document.querySelector('main') ?? document.body;
@@ -498,6 +500,18 @@ export function measurePage(): {
   let shadows = 0;
   let colouredText = 0;
   let colouredSurfaces = 0;
+  const colourHits: ColourHit[] = [];
+  const hit = (kind: ColourHit['kind'], colour: string, el: Element) => {
+    const r = el.getBoundingClientRect();
+    const cls = (el.getAttribute('class') ?? '').split(' ')[0]?.replace(/_[a-z0-9]{5}_\d+$/, '');
+    colourHits.push({
+      kind,
+      colour,
+      el: `${el.tagName.toLowerCase()}.${cls}`,
+      width: r.width,
+      height: r.height,
+    });
+  };
   for (const el of Array.from(scope.querySelectorAll('*'))) {
     if (el instanceof SVGElement || !visible(el)) continue;
     if (!el.hasAttribute('data-signature-block') && framed(el)) borders++;
@@ -511,15 +525,19 @@ export function measurePage(): {
     // Text shows over the element's own background, which shows over what is behind the element.
     const behindText = () =>
       bg && bg.a > 0 ? (bg.a < 1 ? over(bg, backdrop(el)) : bg) : backdrop(el);
-    if (ownText && !neutralInk.has(s.color) && chromaOf(parse(s.color), behindText) > CHROMA_TEXT)
+    if (ownText && !neutralInk.has(s.color) && chromaOf(parse(s.color), behindText) > CHROMA_TEXT) {
       colouredText++;
+      hit('text', s.color, el);
+    }
     if (
       !plain.has(s.backgroundColor) &&
       bg &&
       bg.a > 0.05 &&
       chromaOf(bg, () => backdrop(el)) > CHROMA_SURFACE
-    )
+    ) {
       colouredSurfaces++;
+      hit('surface', s.backgroundColor, el);
+    }
   }
   const signatureBlockList = Array.from(document.querySelectorAll('[data-signature-block]'))
     .filter(visible)
@@ -534,7 +552,16 @@ export function measurePage(): {
         ).length,
       };
     });
-  return { borders, shadows, colouredText, colouredSurfaces, signatureBlockList };
+  return { borders, shadows, colouredText, colouredSurfaces, colourHits, signatureBlockList };
+}
+
+/** A colour `measurePage` counted: the computed value as the page gives it and the element (tag.class, box). */
+export interface ColourHit {
+  kind: 'text' | 'surface';
+  colour: string;
+  el: string;
+  width: number;
+  height: number;
 }
 
 /** The metric values a row gets from `measurePage()`. */
