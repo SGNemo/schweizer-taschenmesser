@@ -2,7 +2,8 @@ import { createRepo } from '@/core/db/repo';
 import { tableName } from '@/core/db/schema';
 import {
   copyName,
-  isDuplicate,
+  findOpen,
+  mergeQuantity,
   moveOrders,
   nextOrder,
   parseEntry,
@@ -69,21 +70,32 @@ export async function setArchived(listId: string, archived: boolean): Promise<vo
   await listRepo.update(listId, { archived: undefined, order: nextOrder(lists) });
 }
 
+/** What `addItem` did: a new entry, more of an open entry of that name, nothing (already there), nothing (blank). */
+export type AddResult = 'added' | 'merged' | 'exists' | 'blank';
+
 /**
- * Adds an entry typed by the user. On a shopping list "2 Milch" becomes quantity + name and an
- * open entry of the same name is not added twice. Returns false for blank input and duplicates.
+ * Adds an entry typed by the user. On a shopping list "2 Milch" becomes quantity + name, and an open entry of the
+ * same name is not added twice: a new amount is added to its quantity (`mergeQuantity`) instead.
  */
 export async function addItem(
   listId: string,
   text: string,
   kind: ListKind,
   extra: { category?: string } = {},
-): Promise<boolean> {
+): Promise<AddResult> {
   const { name, quantity } =
     kind === 'shopping' ? parseEntry(text) : { name: text.trim(), quantity: undefined };
-  if (!name) return false;
+  if (!name) return 'blank';
   const items = await itemsOf(listId);
-  if (kind === 'shopping' && isDuplicate(items, name)) return false;
+  if (kind === 'shopping') {
+    const open = findOpen(items, name);
+    if (open) {
+      const merged = mergeQuantity(open.quantity, quantity);
+      if (!merged) return 'exists';
+      await itemRepo.update(open.id, { quantity: merged });
+      return 'merged';
+    }
+  }
   // On a shopping list the entry lands in the section (and price) it had last time.
   const remembered = kind === 'shopping' ? recall(await historyOf(listId), name) : {};
   await itemRepo.create({
@@ -95,7 +107,7 @@ export async function addItem(
     done: false,
     order: nextOrder(items),
   });
-  return true;
+  return 'added';
 }
 
 /** Every row ever written to the list, removed ones included: the source for suggestions and recall. */

@@ -88,6 +88,44 @@ export const countLabel = (
   fallback: (n: number) => string,
 ): string => (item.unit ? `${item.count} ${item.unit}` : fallback(item.count));
 
+/** Words that name a piece (pack, bottle, can …): "2 Packungen" is two pieces. */
+const PIECE_UNIT =
+  /^(x|×|stk\.?|st\.?|stück|pkg\.?|pack|packung(en)?|flasche(n)?|dose(n)?|glas|gläser)$/i;
+/** Weights and volumes that convert into each other, as a factor of the base unit (g, ml). */
+const MEASURE: Record<string, { base: string; factor: number }> = {
+  g: { base: 'g', factor: 1 },
+  kg: { base: 'g', factor: 1000 },
+  ml: { base: 'ml', factor: 1 },
+  l: { base: 'ml', factor: 1000 },
+};
+
+/**
+ * How much a bought quantity adds to a stock counted in `unit` (the item's unit, none = pieces).
+ * "3" or "2 Packungen" are pieces; "500 g" adds 500 to an item counted in g and 1 (one pack) to an item counted
+ * in pieces; "1,5 kg" adds 1500 to an item in g. For a new item (`unit` undefined, `isNew`) a weight or volume
+ * becomes its unit. Always at least 1, at most 9999.
+ */
+export function restockAmount(
+  quantity: string | undefined,
+  unit: string | undefined,
+  isNew = false,
+): { count: number; unit?: string } {
+  const clamp = (n: number) => Math.min(9999, Math.max(1, Math.round(n)));
+  const m = /^\s*(\d{1,6}(?:[.,]\d+)?)\s*([^\d\s][^\s]*)?\s*$/.exec(quantity ?? '');
+  if (!m) return { count: 1 };
+  const amount = Number(m[1]!.replace(',', '.'));
+  const given = m[2]?.trim();
+  if (!given || PIECE_UNIT.test(given)) return { count: clamp(amount) };
+  const from = MEASURE[given.toLowerCase()];
+  const to = unit ? MEASURE[unit.trim().toLowerCase()] : undefined;
+  if (isNew) return from ? { count: clamp(amount), unit: given } : { count: 1 };
+  if (unit && given.toLowerCase() === unit.trim().toLowerCase()) return { count: clamp(amount) };
+  if (from && to && from.base === to.base)
+    return { count: clamp((amount * from.factor) / to.factor) };
+  // A weight or volume for a stock counted in pieces (or an unknown word): one pack was bought.
+  return { count: 1 };
+}
+
 /** True when taking one away moved the stock from above the minimum down to it (or below). */
 export const crossedMinimum = (item: PantryItem, next: number): boolean =>
   item.minCount !== undefined && item.count > item.minCount && next <= item.minCount;
