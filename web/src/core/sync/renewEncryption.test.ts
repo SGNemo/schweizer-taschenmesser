@@ -164,4 +164,64 @@ describe('Verschlüsselung erneuern', () => {
     expect(await titles(b)).toEqual(['von a', 'von b']);
     expect(prefixes()).toEqual(new Set(['enc:v2:']));
   });
+
+  it('finishes a renewal whose answer was lost: the button stays, and the next try latches', async () => {
+    const [a] = await twoOnV2();
+    await a.repo.create({ title: 'von a', done: false });
+    await syncNow(a.deps);
+    // The server applies the wipe, but the answer never arrives – and the app is closed then.
+    const vault = server.vault!;
+    server.reset({ ...vault, v: 3 });
+    expect(await format(a)).toBe(1);
+    await a.repo.update((await a.repo.active().toArray())[0]!.id, { done: true });
+    await syncNow(a.deps);
+    expect(useSyncStatus.getState().error).toBe('server');
+    expect(await encryptionRenewable(a.deps)).toBe(true);
+
+    expect(await renewEncryption('right-token', a.deps)).toBe('ok');
+    expect(server.vault).toEqual({ ...vault, v: 3 });
+    expect(await format(a)).toBe(2);
+    expect(prefixes()).toEqual(new Set(['enc:v2:']));
+  });
+
+  it('treats a lost answer of the wipe as done when the server shows the new vault', async () => {
+    const [a] = await twoOnV2();
+    await a.repo.create({ title: 'von a', done: false });
+    const remote = a.deps.remote;
+    a.deps.remote = (u, t) => {
+      const r = remote(u, t);
+      return {
+        ...r,
+        reset: async (v) => {
+          await r.reset(v);
+          throw new Error('answer lost');
+        },
+      };
+    };
+    expect(await renewEncryption('right-token', a.deps)).toBe('ok');
+    expect(server.vault?.v).toBe(3);
+    expect(await format(a)).toBe(2);
+    expect(prefixes()).toEqual(new Set(['enc:v2:']));
+  });
+
+  it('says so when the upload after the wipe did not get through yet', async () => {
+    const [a] = await twoOnV2();
+    await a.repo.create({ title: 'von a', done: false });
+    const remote = a.deps.remote;
+    a.deps.remote = (u, t) => {
+      const r = remote(u, t);
+      return {
+        ...r,
+        reset: async (v) => {
+          await r.reset(v);
+          server.online = false;
+        },
+      };
+    };
+    expect(await renewEncryption('right-token', a.deps)).toBe('ok-upload-pending');
+    expect(await format(a)).toBe(2);
+    server.online = true;
+    await syncNow(a.deps);
+    expect(prefixes()).toEqual(new Set(['enc:v2:']));
+  });
 });

@@ -23,7 +23,9 @@ export function SyncRenewEncryption() {
   const [open, setOpen] = useState(false);
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<Exclude<RenewEncryptionResult, 'ok'> | undefined>();
+  const [failure, setFailure] = useState<
+    Exclude<RenewEncryptionResult, 'ok' | 'ok-upload-pending'> | undefined
+  >();
 
   useEffect(() => {
     let live = true;
@@ -35,10 +37,15 @@ export function SyncRenewEncryption() {
     };
   }, [lastSyncAt]);
 
-  function close() {
+  function reset() {
     setOpen(false);
     setToken('');
     setFailure(undefined);
+  }
+
+  /** The run does not stop with the dialog: it stays open until the run has ended. */
+  function close() {
+    if (!busy) reset();
   }
 
   async function confirm() {
@@ -46,10 +53,10 @@ export function SyncRenewEncryption() {
     setBusy(true);
     const result = await renewEncryption(token).catch(() => 'failed' as const);
     setBusy(false);
-    if (result !== 'ok') return setFailure(result);
-    close();
+    if (result !== 'ok' && result !== 'ok-upload-pending') return setFailure(result);
+    reset();
     setRenewable(false);
-    toast(tSync.renewDone);
+    toast(result === 'ok' ? tSync.renewDone : tSync.renewDoneLater);
   }
 
   if (!renewable) return null;
@@ -66,7 +73,9 @@ export function SyncRenewEncryption() {
         title={tSync.renewDialogTitle}
         footer={
           <>
-            <Button onClick={close}>{t.actions.cancel}</Button>
+            <Button onClick={close} disabled={busy}>
+              {t.actions.cancel}
+            </Button>
             <Button
               variant="primary"
               disabled={!token.trim() || busy}
@@ -78,7 +87,6 @@ export function SyncRenewEncryption() {
         }
       >
         <p>{tSync.renewDialogText}</p>
-        <p>{tSync.renewDialogVersions}</p>
         <NoReadAid>
           <TextField
             label={tSync.renewToken}
@@ -92,6 +100,11 @@ export function SyncRenewEncryption() {
             }}
           />
         </NoReadAid>
+        {busy ? (
+          <p role="status" className={styles.muted}>
+            {tSync.renewBusy}
+          </p>
+        ) : null}
         {failure ? (
           <p role="alert" className={styles.error}>
             {tSync.renewFailed[failure]}

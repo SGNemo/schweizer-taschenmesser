@@ -200,6 +200,24 @@ describe('this PC as the home-network hub', () => {
     expect(fake.hooks.prefixes()).toEqual(new Set(['enc:v2:']));
   });
 
+  it('a renewal with nothing to upload keeps format 1 (no v2 op a phone could switch on)', async () => {
+    const a = pc();
+    await enableLanHub(a.deps);
+    expect(await renewLanHubKey(a.deps)).toBe(true);
+    if (fake.hooks.opsCount() === 0)
+      expect((await loadSyncConfig(a.db))?.encFormat).toBeUndefined();
+    else expect((await loadSyncConfig(a.db))?.encFormat).toBe(2);
+  });
+
+  it('turning the hub on again keeps the format of the same key version', async () => {
+    const a = pc();
+    await a.repo.create({ title: 'Eins', done: false });
+    await enableLanHub(a.deps);
+    expect(await renewLanHubKey(a.deps)).toBe(true);
+    expect(await enableLanHub(a.deps)).toEqual({ ok: true });
+    expect((await loadSyncConfig(a.db))?.encFormat).toBe(2);
+  });
+
   it('a key renewed elsewhere starts in format 1 again (the latch is per key version)', async () => {
     const a = pc();
     await enableLanHub(a.deps);

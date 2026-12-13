@@ -93,25 +93,27 @@ export const deSync = {
   rotated: 'Token erneuert.',
   renewTitle: 'Verschlüsselung erneuern',
   renewIntro:
-    'Dein Server kann eine stärkere Verschlüsselung: Jeder Wert wird zusätzlich an seine Änderungszeit gebunden, so kann der Server keine alten Werte unterschieben. Dein Passwortsatz bleibt gleich.',
+    'Dein Server kann eine stärkere Verschlüsselung: Jeder Wert wird zusätzlich an seine Änderungszeit gebunden, so lassen sich ältere Werte nicht unbemerkt wieder einspielen. Dein Passwortsatz bleibt gleich.',
   renew: 'Verschlüsselung erneuern',
   renewDialogTitle: 'Verschlüsselung erneuern?',
   renewDialogText:
-    'Die App gleicht einmal ab, leert dann den Server und lädt alles neu verschlüsselt hoch. Die anderen Geräte bleiben verbunden und laden ihre Daten danach von selbst neu hoch.',
-  renewDialogVersions:
-    'Alle Geräte brauchen dafür die aktuelle App-Version. Ältere Versionen melden einen Serverfehler, bis sie aktualisiert sind.',
+    'Die App gleicht einmal ab, leert dann den Server und lädt alles neu verschlüsselt hoch. Die anderen Geräte bleiben verbunden und folgen von selbst, sobald sie die aktuelle App-Version haben – ältere Versionen melden bis dahin einen Serverfehler.',
   renewToken: 'Server-Token',
-  renewTokenHint: 'Nur das Server-Token darf den Server leeren. Es wird nicht gespeichert.',
+  renewTokenHint:
+    'Das Token aus der Einrichtung deines Sync-Servers. Nur damit lässt sich der Server leeren; es wird nicht gespeichert.',
   renewConfirm: 'Erneuern',
+  renewBusy: 'Wird erneuert … das kann etwas dauern.',
   renewDone: 'Verschlüsselung erneuert.',
+  renewDoneLater:
+    'Verschlüsselung erneuert. Das Hochladen geht weiter, sobald der Server erreichbar ist.',
   renewFailed: {
     'wrong-token': 'Das ist nicht das Server-Token. Nur das Server-Token kann den Server leeren.',
     unsupported: 'Dieser Server kann das noch nicht. Aktualisiere den Server.',
     'sync-failed':
-      'Der Abgleich vorher hat nicht geklappt. Es wurde nichts geändert – versuch es später noch einmal.',
+      'Der Abgleich vorher hat nicht ganz geklappt. Es wurde nichts geändert – versuch es später noch einmal.',
     'wrong-key':
       'Der Schlüssel dieses Geräts passt nicht zum Server. Es wurde nichts geändert – verbinde dieses Gerät neu.',
-    failed: 'Das hat nicht geklappt. Es wurde nichts geändert.',
+    failed: 'Das hat nicht geklappt. Versuch es noch einmal.',
   } as Record<string, string>,
   conflictsTitle: 'Konflikte',
   conflictsIntro:

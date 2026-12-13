@@ -2,8 +2,8 @@
 type: added
 area: sync
 breaking: false
-de: „Verschlüsselung erneuern“ in den Sync-Einstellungen bindet Werte an ihre Änderungszeit; der Passwortsatz bleibt, alle Geräte brauchen die aktuelle Version.
-en: "Renew encryption" in the sync settings binds values to their change time; the passphrase stays, and all devices need the current version.
+de: „Verschlüsselung erneuern“ in den Sync-Einstellungen stellt deinen Server auf die stärkere Verschlüsselung um (Server-Token nötig, Passwortsatz bleibt). Alle Geräte brauchen die aktuelle Version.
+en: "Renew encryption" in the sync settings moves your server to the stronger encryption (server token needed, passphrase stays). All devices need the current version.
 ---
 ---
 type: changed

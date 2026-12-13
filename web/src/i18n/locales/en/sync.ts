@@ -95,24 +95,25 @@ export const sync: Strings['sync'] & SyncStrings = {
   rotated: 'Token renewed.',
   renewTitle: 'Renew encryption',
   renewIntro:
-    'Your server supports stronger encryption: each value is also bound to the time it was changed, so the server can’t slip in old values. Your passphrase stays the same.',
+    'Your server supports stronger encryption: each value is also bound to the time it was changed, so older values can’t be put back unnoticed. Your passphrase stays the same.',
   renew: 'Renew encryption',
   renewDialogTitle: 'Renew encryption?',
   renewDialogText:
-    'The app syncs once, then empties the server and uploads everything again, newly encrypted. Your other devices stay connected and upload their data again on their own.',
-  renewDialogVersions:
-    'All devices need the current app version for this. Older versions report a server error until they are updated.',
+    'The app syncs once, then empties the server and uploads everything again, newly encrypted. Your other devices stay connected and follow on their own once they have the current app version – older versions report a server error until then.',
   renewToken: 'Server token',
-  renewTokenHint: 'Only the server token may empty the server. It isn’t stored.',
+  renewTokenHint:
+    'The token from your sync server’s setup. Only it can empty the server; it isn’t stored.',
   renewConfirm: 'Renew',
+  renewBusy: 'Renewing … this can take a while.',
   renewDone: 'Encryption renewed.',
+  renewDoneLater: 'Encryption renewed. The upload continues once the server can be reached.',
   renewFailed: {
     'wrong-token': 'That isn’t the server token. Only the server token can empty the server.',
     unsupported: 'This server can’t do this yet. Update the server.',
-    'sync-failed': 'Syncing first didn’t work. Nothing was changed – please try again later.',
+    'sync-failed': 'Syncing first didn’t fully work. Nothing was changed – please try again later.',
     'wrong-key':
       'This device’s key doesn’t match the server. Nothing was changed – connect this device again.',
-    failed: 'That didn’t work. Nothing was changed.',
+    failed: 'That didn’t work. Please try again.',
   } as Record<string, string>,
   conflictsTitle: 'Conflicts',
   conflictsIntro:
