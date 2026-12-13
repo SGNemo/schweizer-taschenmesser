@@ -3,6 +3,7 @@
  * The SDK is imported lazily so it never weighs on the main bundle.
  */
 import type Anthropic from '@anthropic-ai/sdk';
+import { now } from '@/core/time/now';
 import { AiError, type AiProvider, type CompletionRequest, type CompletionResult } from './types';
 
 export const DEFAULT_CLAUDE_MODEL = 'claude-sonnet-5-5';
@@ -209,5 +210,5 @@ export function retryAfterMs(
   const seconds = Number(raw);
   if (Number.isFinite(seconds)) return Math.max(0, seconds) * 1000;
   const at = Date.parse(raw);
-  return Number.isNaN(at) ? undefined : Math.max(0, at - Date.now());
+  return Number.isNaN(at) ? undefined : Math.max(0, at - now());
 }

@@ -536,6 +536,11 @@
   --ink-theme: var(--text);
   --ink-theme-muted: var(--text-muted);
   --overlay: rgb(0 0 0 / 0.45);
+  /* Canvas overlays that lighten or darken a coloured tile (disk treemap, legend swatch); the canvas code adds the alpha. */
+  --tile-light: #ffffff;
+  --tile-dark: #000000;
+  /* Colour of `filter: drop-shadow()` under small marks (the map pin); boxes use `--shadow-1`/`--shadow-2`. */
+  --shadow-mark: rgb(0 0 0 / 0.4);
   /* Floating things only (Identity 4.0): level 1 = a small lift (selection bar, drag handle), level 2 = menus,
      dialogs, sheets, toast. Cards, widgets and panels are tone steps (`--surface-raised`), not shadows. */
   --shadow-1: 0 1px 2px rgb(23 31 36 / 0.06), 0 8px 24px rgb(23 31 36 / 0.07);

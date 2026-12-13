@@ -13,7 +13,7 @@ import { loadModuleStates } from '@/core/modules/activation';
 import { availableManifests } from '@/core/modules/available';
 import { getPlatform } from '@/core/platform';
 import { useSyncStatus } from '@/core/sync/status';
-import { toDateString } from '@/core/time/now';
+import { today } from '@/core/time/now';
 import {
   DEFAULT_TOOLS,
   activeTools,
@@ -209,7 +209,7 @@ export async function diagnosticsText(): Promise<string> {
 
 export async function saveDiagnostics(text: string): Promise<'saved' | 'cancelled'> {
   return getPlatform().saveFile({
-    fileName: `nemo-diagnose-${toDateString(new Date())}.txt`,
+    fileName: `nemo-diagnose-${today()}.txt`,
     data: text,
     mime: 'text/plain',
   });

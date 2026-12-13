@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FILE_KINDS } from '@/core/platform/disk';
 import { AGE_VAR } from '../logic/age';
-import { KIND_VAR, textOn, toHex } from '../logic/colors';
+import { KIND_VAR, textOn, toHex, withAlpha } from '../logic/colors';
 
 /**
  * Identity v3.1 (G01): the treemap palette is made of tokens only, and every file-type and age colour stays
@@ -103,6 +103,17 @@ describe('treemap palette (tokens only)', () => {
       const ages = new Set(AGE_VAR.map((v) => resolveValue(`var(${v})`, theme)));
       expect(ages.size).toBe(AGE_VAR.length);
     });
+});
+
+describe('withAlpha', () => {
+  it('adds the alpha to a resolved token colour', () => {
+    expect(withAlpha('#ffffff', 0.18)).toBe('rgba(255, 255, 255, 0.18)');
+    expect(withAlpha('#000000', 0.12)).toBe('rgba(0, 0, 0, 0.12)');
+  });
+  it('paints nothing for a token that did not resolve', () => {
+    expect(withAlpha('', 0.5)).toBe('transparent');
+    expect(withAlpha('color-mix(in srgb, red, blue)', 0.5)).toBe('transparent');
+  });
 });
 
 describe('toHex', () => {

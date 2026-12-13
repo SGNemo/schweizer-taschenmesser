@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CryptoError } from '@/core/crypto';
 import { getPlatform } from '@/core/platform';
+import { today } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
 import { Button, Dialog, Form, Switch, TextField } from '@/ui';
 import {
@@ -39,8 +40,6 @@ async function importEntries(
   for (const entry of fresh) await saveEntry(entry);
   toast(tAccounts.tools.importDone(fresh.length, duplicates, skipped));
 }
-
-const stamp = () => new Date().toISOString().slice(0, 10);
 
 export function ToolsDialog({
   open,
@@ -113,7 +112,7 @@ function Body({ entries, onClose }: { entries: readonly DecryptedEntry[]; onClos
         disabled={busy || !csvConfirmed || entries.length === 0}
         onClick={() =>
           void saveText(
-            `nemo-accounts-${stamp()}.csv`,
+            `nemo-accounts-${today()}.csv`,
             exportBitwardenCsv(entries.map((e) => e.data)),
             'text/csv',
           )
@@ -132,7 +131,7 @@ function Body({ entries, onClose }: { entries: readonly DecryptedEntry[]; onClos
               backupPw,
             );
             setBackupPw('');
-            await saveText(`nemo-accounts-${stamp()}.json`, json, 'application/json');
+            await saveText(`nemo-accounts-${today()}.json`, json, 'application/json');
           })
         }
       >
