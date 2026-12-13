@@ -2,8 +2,20 @@
 type: fixed
 area: finance
 breaking: false
-de: „Noch frei“ rechnet genauer – eine Teilzahlung gilt nicht mehr als bezahlte Rechnung, und geplante einmalige Ausgaben zählen mit. Eine Buchung bezahlt nur noch eine Rechnung und erst an ihrem Tag. Mahnbeträge und Mahnfristen zählen jetzt mit, und alte oder weit entfernte Daueraufträge verdecken keine Rechnung mehr.
-en: "Free to spend" is more accurate: a part payment no longer counts as a paid invoice, and planned one-off expenses now count. A transaction now pays just one invoice, and only on its own day. Reminder amounts and deadlines now count, and old or distant standing orders no longer hide an invoice.
+de: „Noch frei“ zählt Teilzahlungen nicht mehr als bezahlte Rechnung und rechnet geplante einmalige Ausgaben mit ein.
+en: "Free to spend" no longer treats a part payment as a paid invoice and now includes planned one-off expenses.
+---
+type: fixed
+area: finance
+breaking: false
+de: Eine Buchung bezahlt in „Noch frei“ nur noch eine Rechnung, erst an ihrem Tag, und Mahnbeträge und -fristen zählen.
+en: In "Free to spend" a transaction pays just one invoice, only on its own day, and reminder amounts and deadlines count.
+---
+type: fixed
+area: finance
+breaking: false
+de: Alte oder weit entfernte Daueraufträge verdecken in „Noch frei“ keine Rechnung mehr.
+en: Old or distant standing orders no longer hide an invoice in "Free to spend".
 ---
 type: added
 area: invoices
