@@ -80,7 +80,7 @@ export function createContext(
     } catch (e) {
       if (e instanceof PublicFetchError)
         throw new ConnectorError(
-          e.code === 'timeout' ? 'network' : e.code,
+          e.code === 'timeout' || e.code === 'aborted' ? 'network' : e.code,
           e.code === 'no-proxy' ? 'no sync server' : redact(e.message),
         );
       throw e;

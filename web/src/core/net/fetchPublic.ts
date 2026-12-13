@@ -13,7 +13,7 @@ import { loadServerConfig } from '@/core/sync/service';
 
 export class PublicFetchError extends Error {
   constructor(
-    readonly code: 'no-proxy' | 'network' | 'timeout',
+    readonly code: 'no-proxy' | 'network' | 'timeout' | 'aborted',
     message: string = code,
   ) {
     super(message);
@@ -110,18 +110,24 @@ async function withTimeout<T>(
   timeoutMs: number,
   outer?: AbortSignal | null,
 ): Promise<T> {
+  // Ended before the request started (e.g. while the server address was read).
+  if (outer?.aborted) throw new PublicFetchError('aborted', 'aborted');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   // The caller's own signal (a newer fetch, a removed feed) ends the request as well.
   const stop = () => controller.abort();
-  if (outer?.aborted) controller.abort();
-  else outer?.addEventListener('abort', stop, { once: true });
+  outer?.addEventListener('abort', stop, { once: true });
   try {
     return await Promise.race([
       run(controller.signal),
       new Promise<never>((_, reject) =>
         controller.signal.addEventListener('abort', () =>
-          reject(new PublicFetchError('timeout', 'timeout')),
+          // The caller ended it (a newer fetch, a removed feed): no timeout, nobody waits for an answer.
+          reject(
+            outer?.aborted
+              ? new PublicFetchError('aborted', 'aborted')
+              : new PublicFetchError('timeout', 'timeout'),
+          ),
         ),
       ),
     ]);

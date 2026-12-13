@@ -32,6 +32,8 @@ export interface Fetched {
   items: Headline[];
   /** Object URL of the feed's own picture (`<image>`, `itunes:image`, Atom `logo`). */
   picture?: string;
+  /** Address of the feed's own picture: a refresh answered „not modified“ fetches it again if it is missing. */
+  image?: string;
   /** What the enclosures say the feed brings, when most entries agree. */
   media?: 'audio' | 'video';
   /** The address read and the host's validators: the next „Aktualisieren“ asks „changed since?“. */
@@ -155,8 +157,10 @@ export async function fetchHeadlines(
       return;
     }
     if (read === 'not-modified') {
-      // Nothing new: the same articles and pictures, fetched now.
-      if (previous) put(feedId, { ...previous, fetchedAt: now() });
+      // Nothing new: the same articles and pictures, fetched now. Pictures an ended fetch left out follow.
+      if (!previous) return;
+      put(feedId, { ...previous, fetchedAt: now() });
+      if (pictures) await loadPictures(previous);
       return;
     }
     const fetched: Fetched = {
@@ -166,19 +170,34 @@ export async function fetchHeadlines(
       items: read.items,
       media: mediaOf(read.items),
       url: address,
+      ...(read.image ? { image: read.image } : {}),
       ...(read.etag ? { etag: read.etag } : {}),
       ...(read.lastModified ? { lastModified: read.lastModified } : {}),
     };
     revoke(previous);
     put(feedId, fetched);
-    if (!pictures) return;
+    if (pictures) await loadPictures(fetched);
+  } catch (e) {
+    if (!current()) return;
+    // Offline is said as such: nothing is wrong with the feed.
+    const reason: ErrorReason =
+      e instanceof PublicFetchError && e.code === 'no-proxy'
+        ? 'no-proxy'
+        : typeof navigator !== 'undefined' && navigator.onLine === false
+          ? 'offline'
+          : 'network';
+    put(feedId, { status: 'error', reason, previous });
+  } finally {
+    if (controllers.get(feedId) === controller) controllers.delete(feedId);
+  }
 
-    // Pictures after the text: the feed's own first, then the articles' in order, a few at a time.
+  /** Pictures after the text: the feed's own first, then the articles' in order, a few at a time; only missing ones. */
+  async function loadPictures(shown: Fetched): Promise<void> {
     const jobs: { guid?: string; url: string }[] = [
-      ...(read.image ? [{ url: read.image }] : []),
-      ...read.items
+      ...(shown.image && !shown.picture ? [{ url: shown.image }] : []),
+      ...shown.items
         .slice(0, PICTURED_ITEMS)
-        .flatMap((i) => (i.image ? [{ guid: i.guid, url: i.image }] : [])),
+        .flatMap((i) => (i.image && !i.picture ? [{ guid: i.guid, url: i.image }] : [])),
     ];
     const queue = [...jobs];
     const worker = async () => {
@@ -203,18 +222,6 @@ export async function fetchHeadlines(
       }
     };
     await Promise.all(Array.from({ length: PICTURES_AT_ONCE }, worker));
-  } catch (e) {
-    if (!current()) return;
-    // Offline is said as such: nothing is wrong with the feed.
-    const reason: ErrorReason =
-      e instanceof PublicFetchError && e.code === 'no-proxy'
-        ? 'no-proxy'
-        : typeof navigator !== 'undefined' && navigator.onLine === false
-          ? 'offline'
-          : 'network';
-    put(feedId, { status: 'error', reason, previous });
-  } finally {
-    if (controllers.get(feedId) === controller) controllers.delete(feedId);
   }
 }
 
