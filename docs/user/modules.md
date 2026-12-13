@@ -111,9 +111,9 @@ After a few days away, the day offers _Go through once_: tick what is already do
 
 ## Bringing tasks from Todoist or Google Tasks
 
-Open **ToDos → ⋯ → Import → From Todoist, TickTick, Google Tasks or Microsoft To Do** (or Settings → Modules → ToDos → Import) and choose a file you exported yourself. To bring over several apps at once, use Settings → Sync & backup → Move from another app ([Installation](installation.md)). Nothing is uploaded and no account is needed; you see a preview first and can undo the import.
+Open **To-dos → ⋯ → Import → From Todoist, TickTick, Google Tasks or Microsoft To Do** (or Settings → Modules → To-dos → Import) and choose a file you exported yourself. To bring over several apps at once, use Settings → Sync & backup → Move from another app ([Installation](installation.md)). Nothing is uploaded and no account is needed; you see a preview first and can undo the import.
 
 - **Todoist:** project menu (⋯) → _Export as CSV_. One file per project; it becomes one list named like the file.
 - **Google Tasks:** [Google Takeout](https://takeout.google.com) → only _Tasks_ → `Tasks.json`. Choose _a separate list for each source list_ to keep your lists apart.
 
-Titles, notes, priority (Todoist), due days and subtasks come along. Completed tasks stay out unless you switch them on. A Todoist repeat Nemo can read ("every day", "every 2 weeks", "every Monday and Friday", "every 15th", "every month", in English or German) becomes a real repeat; one it cannot read (such as "every last Friday") and repeats from other sources only appear as a line in the note, so nothing comes back by itself, and the preview says how many of each there are. Tasks you already have (same list and title) are marked _already there_.
+Titles, notes, priority (Todoist), due days and subtasks come along. Completed tasks stay out unless you switch them on. A Todoist repeat Nemo can read ("every day", "every 2 weeks", "every Monday and Friday", "every 15th", "every month", in English or German) and a TickTick repeat become a real repeat; one Nemo cannot read (such as "every last Friday") and repeats from Google Tasks or Microsoft To Do only appear as a line in the note, so nothing comes back by itself, and the preview says how many of each there are. Tasks you already have (same list and title) are marked _already there_.
