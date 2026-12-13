@@ -62,8 +62,7 @@ export function NoticeLine({
     announcedNotices.add(notice.id);
     announce(words);
     acts.current?.querySelector('button')?.focus();
-    // Once per confirmation (its id), not on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per confirmation (its id); `words` and `announce` are read at that render
   }, [notice.id]);
   return (
     <div className={styles.payNote} data-testid="free-notice" data-notice={notice.id}>

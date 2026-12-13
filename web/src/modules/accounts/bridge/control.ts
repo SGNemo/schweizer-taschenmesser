@@ -77,12 +77,6 @@ const defaultDeps: BridgeDeps = {
 let handler: BridgeHandler | undefined;
 export const getBridge = (): BridgeHandler => (handler ??= createBridgeHandler(defaultDeps));
 
-/** For tests: a fresh handler (and, with `deps`, other dependencies). */
-export function resetBridge(deps?: Partial<BridgeDeps>): BridgeHandler {
-  handler = createBridgeHandler({ ...defaultDeps, ...deps });
-  return handler;
-}
-
 const bridgeService = () => getPlatform().vaultBridge;
 
 /**

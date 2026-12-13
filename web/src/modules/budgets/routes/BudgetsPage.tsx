@@ -123,7 +123,7 @@ export default function BudgetsPage() {
     void Promise.resolve()
       .then(() => setReachedHere((r) => [...r, ...fresh]))
       .then(() => setMeta(REACHED_SHOWN_KEY, [...(shownReached ?? []), ...fresh]));
-  }, [freshReached.join(','), shownReached, goals === undefined, deposits === undefined]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [freshReached.join(','), shownReached, goals === undefined, deposits === undefined]); // eslint-disable-line react-hooks/exhaustive-deps -- runs when the lists arrive or the fresh set or the stored list changes; goals and deposits are read at that render
 
   // `?deposit=<goalId>&amount=<cents>` (the proposal's "Anderer Betrag"): the deposit dialog with that amount. A
   // `deposit` that names no goal (the Merkliste's line, `deposit=1`) offers the open goals, the nearest preselected.

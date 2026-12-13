@@ -1,5 +1,5 @@
 import { memo, useEffect, useState } from 'react';
-import { formatUptime } from '@/core/i18n/format';
+import { formatRate, formatUptime } from '@/core/i18n/format';
 import { getPlatform } from '@/core/platform';
 import type { GpuInfo, NetIface, SystemInfo } from '@/core/platform/system';
 import { useUiStore } from '@/stores/ui';
@@ -9,7 +9,6 @@ import { useSystemLive } from '../live';
 import { formatCapacity } from '../logic/drives';
 import {
   formatBoot,
-  formatRate,
   gpuMemory,
   ramSummary,
   signalLabel,

@@ -215,9 +215,6 @@ export interface BoardInput {
   piles?: { folded: ReadonlySet<string>; idle: ReadonlySet<string> };
 }
 
-export const unitTitle = (titles: Record<string, string>, unitId: string): string =>
-  titles[unitId.slice(0, unitId.lastIndexOf('#'))] ?? unitId;
-
 /**
  * A row's hard deadline and its hour: for the same day the source is the authority (the ToDo editor may have
  * changed or cleared the hour since); for another day the plan row's own hour.

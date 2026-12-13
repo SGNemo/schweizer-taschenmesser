@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
+import { formatBytes } from '@/core/i18n/format';
 import { ConnectorError } from '@/core/connectors/types';
 import { mailAttachment, mailThread, mailWebUrl } from '@/core/mail/service';
 import type { MailLinkType } from '@/core/mail/prefill';
@@ -49,9 +50,6 @@ function dataUrl(bytes: Uint8Array, mime: string): string {
     binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return `data:${mime};base64,${btoa(binary)}`;
 }
-
-const size = (n: number) =>
-  n >= 1_048_576 ? `${(n / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
 
 function Attachments({ account, message }: { account: MailAccountRef; message: MailMessage }) {
   const toast = useUiStore((st) => st.toast);
@@ -114,7 +112,7 @@ function Attachments({ account, message }: { account: MailAccountRef; message: M
           return (
             <li key={a.id} className={styles.attachment}>
               <span>
-                {name} <span className={styles.meta}>({size(a.size)})</span>
+                {name} <span className={styles.meta}>({formatBytes(a.size)})</span>
               </span>
               <span className={styles.row}>
                 {canPreview(a) ? (

@@ -2960,6 +2960,18 @@
       ]
     },
     {
+      "id": "hab-t02",
+      "input": "Gewohnheit Spazieren gehen beenden",
+      "tags": ["transition", "slang"],
+      "expect": [
+        {
+          "module": "habits",
+          "action": "archive",
+          "target": "Spazieren gehen"
+        }
+      ]
+    },
+    {
       "id": "hab-d01",
       "input": "Lösche die Gewohnheit Spazieren gehen",
       "tags": ["delete"],
@@ -3017,6 +3029,37 @@
           "data": {
             "text": "Haferflocken mit Obst",
             "kcal": 350
+          }
+        }
+      ]
+    },
+    {
+      "id": "fit-c04",
+      "input": "Mahlzeit Linsensuppe 420 kcal",
+      "tags": ["create"],
+      "expect": [
+        {
+          "module": "fitness",
+          "action": "createMeal",
+          "data": {
+            "text": "Linsensuppe",
+            "kcal": 420
+          }
+        }
+      ]
+    },
+    {
+      "id": "fit-c05",
+      "input": "Training Yoga 45 Minuten gestern",
+      "tags": ["create"],
+      "expect": [
+        {
+          "module": "fitness",
+          "action": "createSession",
+          "data": {
+            "title": "Yoga",
+            "durationMin": 45,
+            "date": "2026-09-28"
           }
         }
       ]
@@ -3149,6 +3192,20 @@
           "action": "create",
           "data": {
             "label": "Sydney"
+          }
+        }
+      ]
+    },
+    {
+      "id": "clk-c05",
+      "input": "Zeitzone Dubai hinzufügen",
+      "tags": ["create"],
+      "expect": [
+        {
+          "module": "clock",
+          "action": "create",
+          "data": {
+            "label": "Dubai"
           }
         }
       ]

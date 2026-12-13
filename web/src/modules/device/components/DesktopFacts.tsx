@@ -2,13 +2,12 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { getPlatform } from '@/core/platform';
 import type { DriveInfo } from '@/core/platform/disk';
 import type { SystemInfo } from '@/core/platform/system';
-import { formatBytes, formatUptime } from '@/core/i18n/format';
+import { formatBytes, formatRate, formatUptime } from '@/core/i18n/format';
 import { Button, Icon, Progress, Ring, Segmented, type IconName } from '@/ui';
 import {
   connection,
   driveViews,
   formatPercent,
-  formatRate,
   loadLevel as level,
   passport,
   percentOf,

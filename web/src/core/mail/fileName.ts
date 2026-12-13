@@ -11,7 +11,7 @@ const FALLBACK = 'attachment';
  * Control characters, soft hyphen, direction marks, line and paragraph separators, annotation marks. The
  * joiners U+200C/U+200D stay: emoji sequences and several scripts need them, and they hide no ending.
  */
-/* eslint-disable no-control-regex */
+/* eslint-disable no-control-regex -- the hidden characters to strip are the point of this pattern */
 const HIDDEN =
   /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff\ufff9-\ufffb]/g;
 /* eslint-enable no-control-regex */

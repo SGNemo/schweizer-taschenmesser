@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadCatalog } from './catalogs';
 import { setLang } from './lang';
-import { formatBytes, formatUptime } from './format';
+import { formatBytes, formatRate, formatUptime } from './format';
 
 afterEach(() => setLang('de'));
 
@@ -20,6 +20,24 @@ describe('formatBytes (the one size helper)', () => {
     await loadCatalog('en');
     setLang('en');
     expect(formatBytes(1536)).toBe('1.5 KB');
+  });
+});
+
+describe('formatRate (one rate text for drives and the device page)', () => {
+  it('scales and survives missing values', () => {
+    expect(formatRate(512)).toBe('512 B/s');
+    expect(formatRate(2048)).toBe('2 KB/s');
+    expect(formatRate(1.5 * 1024 ** 2)).toBe('1,5 MB/s');
+    expect(formatRate(2 * 1024 ** 2)).toBe('2,0 MB/s');
+    expect(formatRate(null)).toBe('–');
+    expect(formatRate(undefined)).toBe('–');
+    expect(formatRate(-5)).toBe('–');
+  });
+
+  it('English uses the point', async () => {
+    await loadCatalog('en');
+    setLang('en');
+    expect(formatRate(1.5 * 1024 ** 2)).toBe('1.5 MB/s');
   });
 });
 

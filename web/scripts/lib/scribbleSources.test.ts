@@ -122,7 +122,7 @@ describe('scribble sources', () => {
       const printed = [source.open[0]!.text, source.notes[0]!.file, source.notes[0]!.text].join(
         '|',
       );
-      // eslint-disable-next-line no-control-regex
+      // eslint-disable-next-line no-control-regex -- the test looks for control characters on purpose
       expect(printed).not.toMatch(/[\u0000-\u001f\u007f-\u009f\u202e]/);
       expect(clean('a\nb\tc')).toBe('a b c');
     });

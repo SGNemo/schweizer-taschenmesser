@@ -1,3 +1,4 @@
+import { formatRate } from '@/core/i18n/format';
 import type { DriveInfo } from '@/core/platform/disk';
 import type { DiskIo } from '@/core/platform/system';
 import { Badge, Button, Card, HelpHint, Icon, Ring, Sparkline } from '@/ui';
@@ -12,7 +13,6 @@ import {
   scanWhen,
 } from '../logic/drives';
 import { tidyHelps } from '../logic/advice';
-import { formatRate } from '../logic/system';
 import { growthSinceScan, useDriveHistory } from '../history';
 import { useDiskStore } from '../store';
 import { ScanStatusLine, soFarOf } from './ScanStatusLine';

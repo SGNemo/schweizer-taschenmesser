@@ -31,18 +31,6 @@ export const loadLevel = (pct: number): 'ok' | 'tight' | 'full' =>
 export const percentOf = (used: number, total: number): number =>
   total > 0 ? Math.min(100, Math.max(0, Math.round((used / total) * 100))) : 0;
 
-const KB = 1024;
-const MB = KB ** 2;
-
-/** "812 KB/s", "1,5 MB/s". */
-export function formatRate(bytesPerSec: number | null | undefined): string {
-  if (bytesPerSec == null || !Number.isFinite(bytesPerSec) || bytesPerSec < 0) return '–';
-  if (bytesPerSec >= MB)
-    return `${formatNumber(bytesPerSec / MB, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} MB/s`;
-  if (bytesPerSec >= KB) return `${formatNumber(Math.round(bytesPerSec / KB))} KB/s`;
-  return `${formatNumber(Math.round(bytesPerSec))} B/s`;
-}
-
 const realUp = (network: readonly NetIface[]) =>
   network.filter((n) => (n.kind === 'wifi' || n.kind === 'ethernet') && n.up);
 

@@ -17,7 +17,7 @@ import {
   subscribeLastBackup,
   type LastBackup,
 } from '@/core/backup/lastBackup';
-import { formatNumber, formatTimestamp } from '@/core/i18n/format';
+import { formatBytes, formatTimestamp } from '@/core/i18n/format';
 import { getPlatform } from '@/core/platform';
 import { categoryDef } from '@/core/settings/registry/categories';
 import { settingsPath } from '@/core/settings/registry/paths';
@@ -94,8 +94,7 @@ export function useRead<T>(
     return () => {
       live = false;
     };
-    // The readers are stable per platform; only "exists here" and the caller's key can differ.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the readers are stable per platform; only "exists here" and the caller's key can differ
   }, [on, key]);
   return state;
 }
@@ -202,9 +201,7 @@ export function useStorageLine(): StatusLine {
   const { value, done } = useRead(estimate);
   const used = value?.usage;
   const quota = value?.quota;
-  const mb = used ? used / (1024 * 1024) : 0;
-  const size = `${formatNumber(mb, { maximumFractionDigits: mb < 10 ? 1 : 0 })} MB`;
-  const status = used ? o.storage.used(size) : o.storage.unknown;
+  const status = used ? o.storage.used(formatBytes(used)) : o.storage.unknown;
   return {
     id: 'storage',
     to: settingsPath('allgemein', 'recently-deleted'),

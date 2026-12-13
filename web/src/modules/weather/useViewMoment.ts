@@ -30,6 +30,8 @@ export function useViewMoment(
   const navigate = useNavigate();
   const day = params.get('day');
   const hour = params.get('hour');
+  // The caller rebuilds `offered` every render; what it holds is what the callbacks below depend on.
+  const offeredKey = offered.join('|');
   const ready = !!today && offered.length > 0;
   const parsed = ready
     ? parseMoment(day, hour, offered, today)
@@ -67,8 +69,7 @@ export function useViewMoment(
   const cleanKey = parsed.clean ? '' : `${day}|${hour}`;
   useEffect(() => {
     if (cleanKey) write(parsed.moment, { push: false });
-    // Only a new broken address is cleaned; `parsed.moment` follows from it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new broken address is cleaned (`cleanKey`); `parsed.moment` and `write` follow from it in that render
   }, [cleanKey]);
 
   const isNow = !today || isNowMoment(parsed.moment, today);
@@ -88,9 +89,8 @@ export function useViewMoment(
       pending.current = { moment: m, pushed: curNow || cur.pushed };
       write(m, { push: curNow, pushed: cur.pushed });
     },
-    // `parsed.moment` follows `day` and `hour`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [today, day, hour, pushed, navigate, write],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `parsed.moment` is a pure function of `day`, `hour`, `today` and the offered days (`offeredKey`)
+    [today, day, hour, offeredKey, pushed, navigate, write],
   );
   const step = useCallback(
     (dir: -1 | 1) => {
@@ -98,8 +98,8 @@ export function useViewMoment(
       const to = offered[offered.indexOf(from) + dir];
       if (to) show({ date: to, hour: null });
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [offered, show, day, hour],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `offered` is rebuilt by the caller every render; its content (`offeredKey`) and `day`/`hour` decide `parsed.moment`
+    [offeredKey, show, day, hour],
   );
 
   return { moment: parsed.moment, isNow, show, step };

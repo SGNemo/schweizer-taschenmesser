@@ -56,6 +56,8 @@ const manifest: ModuleManifest = {
       component: () => import('./widgets/SummaryWidget'),
     },
   ],
+  // No aiSchema on purpose: what someone reads is personal (docs/decisions/modules-household-knowledge.md
+  // 2026-11-04; confirmed in modules-ui-ideas.md 2026-12-07). Pinned in accounts/__tests__/exclusion.test.ts.
   defaultEnabled: false,
   maturity: 'stable',
   seed: { version: 1, dependsOn: [] },

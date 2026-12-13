@@ -68,7 +68,7 @@ export function useStepsFoot(
             })),
           }
         : undefined,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `menu` is rebuilt every render and reached through `latest`; its ids (`menuKey`) say when the set changed
     [open, unitId, navigate, menuKey, title, noStart],
   );
 }

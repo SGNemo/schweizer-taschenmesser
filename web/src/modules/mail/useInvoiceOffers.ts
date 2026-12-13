@@ -38,8 +38,7 @@ export function useInvoiceOffers(
     return () => {
       alive = false;
     };
-    // `threads` is captured with its key.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `threads` is captured with its `key`
   }, [key]);
   const ready = on && ids?.key === key ? ids.ids : undefined;
   // The result carries the key it was read for: a result of the previous rows is never handed out.

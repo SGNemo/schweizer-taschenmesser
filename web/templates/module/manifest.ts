@@ -21,7 +21,6 @@ const manifest: ModuleManifest = {
   // yours from SIGNATURES before you ship: 'none' only passes while no other module has your hue).
   identity: {
     hue: 'slate',
-    widgetType: 'kpi',
     widget: 'kennzahl',
     head: 'standard',
     signature: 'none',

@@ -226,8 +226,7 @@ export function CaptureForm({
   const readType = resolved.type;
   useEffect(() => {
     if (!multi && readType) onRead?.(readType);
-    // `onRead` is the page's callback; the read kind is what changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `onRead` is the page's callback; the read kind is what changes
   }, [readType, multi]);
   // The single sheet treats a payment reminder the same way as a line of a batch.
   // Lookups are keyed by the line and whether invoices are on (switching the module looks again).
@@ -298,8 +297,7 @@ export function CaptureForm({
             };
           })
         : [],
-    // resolveOpts is rebuilt every render from the values listed here.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `resolveOpts`, `available`, `lookupKey` and `fitness` are rebuilt every render from the values listed here
     [
       multi,
       parts,

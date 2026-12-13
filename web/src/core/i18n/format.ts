@@ -298,6 +298,18 @@ export function formatBytes(bytes: number): string {
 }
 
 /**
+ * A transfer rate (network, drive) in the UI language's number format: „512 B/s“, „812 KB/s“, „1,5 MB/s“ – always one
+ * decimal from a megabyte on, so a live figure does not jump in width; `–` when not reported. Powers of 1024.
+ */
+export function formatRate(bytesPerSec: number | null | undefined): string {
+  if (bytesPerSec == null || !Number.isFinite(bytesPerSec) || bytesPerSec < 0) return '–';
+  if (bytesPerSec >= 1024 ** 2)
+    return `${numberFormat({ minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(bytesPerSec / 1024 ** 2)} MB/s`;
+  const [v, unit] = bytesPerSec >= 1024 ? [bytesPerSec / 1024, 'KB/s'] : [bytesPerSec, 'B/s'];
+  return `${numberFormat({ maximumFractionDigits: 0 }).format(v)} ${unit}`;
+}
+
+/**
  * How long a computer has been running, in the UI language: „3 Tagen, 4 Std“ with days (dative, it follows „seit“),
  * else the long duration of `formatMinutes` („4 Std 5 Min“, „45 Min“). One text for the system tab and the device page.
  */
