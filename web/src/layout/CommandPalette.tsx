@@ -380,6 +380,14 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
         run: () =>
           void getPlatform().app.openUrl(`${HELP_URL}/faq${getLang() === 'de' ? '.de' : ''}.md`),
       },
+      {
+        // The way to the overview that does not need "?" (single-key shortcuts can be off, WCAG 2.1.4).
+        id: 'shortcuts',
+        label: t.palette.shortcutsCommand,
+        icon: 'keyboard',
+        keywords: ['tastenkurzel', 'kurzel', 'tastatur', 'shortcuts', 'keyboard', 'hotkeys'],
+        run: () => useUiStore.getState().setShortcutsOpen(true),
+      },
       { id: 'setup', label: t.setup.paletteCommand, icon: 'check', run: () => openSetup() },
       {
         id: 'import-app',
