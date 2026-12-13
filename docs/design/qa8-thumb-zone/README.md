@@ -1,6 +1,6 @@
 # QA 8 · D5 – thumb zone on the phone (design round, no product code)
 
-Brief: [qa/round-8/PLAN.md](../../qa/round-8/PLAN.md) M9, the half that package 28 (`fix/qa8-to-top`, „Nach oben“) left open: T7-17 „Daumenreichweite“ (report T7 in the notes repo, `qa-round-8/`; idea 4 there: „Monats-‹ › und ‚Heute' als schwebende Leiste über der Navigation, ⋯ des Modulkopfs ins Mehr-Blatt“). Three directions, measured on today's `develop`; recommendation **C**; the package prompt is in [PLAN.md](PLAN.md). Pictures (412 × 915, light, de, medium seed, Tuesday 2026-09-29; the mockups are the live page with the change injected) are in the PR text only (notes repo, branch `claude/project-thread-8jpgx7`, `notes/assets/qa8-thumb-zone/`). The PC (≥ 900 px) does not change in any direction. **State: waits for the maintainer (questions at the end) and hand test Q8-H27.**
+Brief: [qa/round-8/PLAN.md](../../qa/round-8/PLAN.md) M9, the half that package 28 (`fix/qa8-to-top`, „Nach oben“) left open: T7-17 „Daumenreichweite“ (report T7 in the notes repo, `qa-round-8/`; idea 4 there: „Monats-‹ › und ‚Heute' als schwebende Leiste über der Navigation, ⋯ des Modulkopfs ins Mehr-Blatt“). Three directions, measured on today's `develop`; recommendation **C**; the package prompt is in [PLAN.md](PLAN.md). Pictures (412 × 915, light, de, medium seed, Tuesday 2026-09-29; the mockups are the live page with the change injected) are in the PR text only (notes repo, branch `claude/project-thread-8jpgx7`, `notes/assets/qa8-thumb-zone/`). The PC (≥ 900 px) does not change in any direction. **State: direction C chosen 2026-12-13; questions 2–4 and hand test Q8-H27 open.**
 
 ## Today, measured (seeded build `develop` @ `3c7925f`, medium seed, touch emulation)
 
@@ -81,3 +81,7 @@ Q8-H27 in [manual-tests/android/bedienung.md](../../manual-tests/android/bedienu
 2. **„Mehr“ with page actions:** a group „Auf dieser Seite · <Modul>“ on top, above Suchen? (yes; below the areas would be out of reach in a long sheet)
 3. **⋯ on the phone head:** gone entirely, or kept for a while beside the new group? (gone; two places for one thing is noise)
 4. **Planer „Heute“** stays in the view row at the top (the day swipe gets there too)? (yes)
+
+## Answers (maintainer)
+
+1. **Direction (2026-12-13):** C. B is decided only after Q8-H27.
