@@ -13,6 +13,7 @@ import {
   settingsExtras,
   type ModuleAiSchema,
   type ModuleManifest,
+  type SettingField,
 } from './types';
 
 // Manifests are eager (small); heavy parts (routes, widgets) are lazy inside each manifest.
@@ -96,6 +97,16 @@ export function validateAiSchema(m: ModuleManifest, schema: ModuleAiSchema): str
   return errors;
 }
 
+/** Checks loaded settings rows against their manifest (`settings.extra.after` names a row). */
+export function validateSettingFields(
+  m: ModuleManifest,
+  fields: readonly SettingField[],
+): string[] {
+  return settingsExtras(m.settings)
+    .filter(({ after }) => !fields.some((f) => f.key === after))
+    .map(({ after }) => `settings.extra.after "${after}" is not a settings field`);
+}
+
 /** Structural checks shared by the registry unit test and the generator docs. */
 export function validateManifest(m: ModuleManifest): string[] {
   const errors: string[] = [];
@@ -165,9 +176,8 @@ export function validateManifest(m: ModuleManifest): string[] {
   for (const v of Object.keys(m.migrations).map(Number)) {
     if (v > m.version) errors.push(`migration ${v} is newer than manifest version ${m.version}`);
   }
-  for (const { after } of settingsExtras(m.settings))
-    if (!m.settings.fields.some((f) => f.key === after))
-      errors.push(`settings.extra.after "${after}" is not a settings field`);
+  // Literal rows (tests, `[]`) are checked here; a module's loader in `core/settings/fields.test.ts`.
+  if (Array.isArray(m.settings.fields)) errors.push(...validateSettingFields(m, m.settings.fields));
   // A literal schema (tests) is checked here; a module's loader in `core/ai/aiSchemaLoad.test.ts`.
   if (typeof m.aiSchema === 'object') errors.push(...validateAiSchema(m, m.aiSchema));
   const onboarding = m.contributions?.onboarding;

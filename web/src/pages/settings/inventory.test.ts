@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { allManifests } from '@/core/modules/registry';
+import { settingFieldsOf } from '@/core/settings/fields';
+import { ensureSettingFields } from '@/core/settings/loadFields';
+
+await ensureSettingFields();
 
 /**
  * Pins every persisted setting key and default as of the settings overhaul. Restructuring the settings page is
@@ -142,7 +146,8 @@ const CORE_KEYS = {
 function moduleSettings() {
   const out: Record<string, { scope: string; fields: Record<string, unknown> }> = {};
   for (const m of [...allManifests].sort((a, b) => a.id.localeCompare(b.id))) {
-    const { fields, defaults } = m.settings;
+    const { defaults } = m.settings;
+    const fields = settingFieldsOf(m);
     if (fields.length === 0) continue;
     out[m.id] = {
       scope: `module.${m.id}`,

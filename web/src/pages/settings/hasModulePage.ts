@@ -1,4 +1,5 @@
 import { hasStartData } from '@/core/dataapi/onboarding';
+import { hasSettingFields } from '@/core/settings/fields';
 import type { ModuleManifest } from '@/core/modules/types';
 
 /**
@@ -14,4 +15,4 @@ export const hasKitPicture = (m: ModuleManifest): boolean =>
  */
 export const hasModulePage = (m: ModuleManifest): boolean =>
   (m.settings.category ?? 'module') === 'module' &&
-  (m.settings.fields.length > 0 || hasKitPicture(m) || hasStartData(m));
+  (hasSettingFields(m) || hasKitPicture(m) || hasStartData(m));

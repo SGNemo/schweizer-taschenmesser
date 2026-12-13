@@ -6,6 +6,9 @@ import accounts from '@/modules/accounts/manifest';
 import example from '@/modules/example/manifest';
 import { t } from '@/strings';
 import { ModuleSection } from './ModuleSection';
+import { loadSettingFields, settingFieldsOf } from '@/core/settings/fields';
+
+await loadSettingFields([accounts, example]);
 
 const g = t.settings.appearanceGroups;
 const m = t.settings.moduleGroups;
@@ -16,7 +19,7 @@ describe('Module settings, folded', () => {
   it('shows one closed line with at most three current values, then "+ n"', async () => {
     render(<ModuleSection manifest={accounts} />);
     const fields = await group('accounts');
-    const labels = accounts.settings.fields;
+    const labels = settingFieldsOf(accounts);
     const value = (key: string, v: string) => {
       const f = labels.find((x) => x.key === key);
       return `${f?.label}: ${f?.options?.find((o) => o.value === v)?.label}`;
@@ -35,7 +38,7 @@ describe('Module settings, folded', () => {
     render(<ModuleSection manifest={accounts} />);
     const fields = await group('accounts');
     await within(fields).findByText(/^Felder/);
-    for (const f of accounts.settings.fields)
+    for (const f of settingFieldsOf(accounts))
       expect(document.getElementById(`module-accounts--${f.key}`)?.closest('details'), f.key).toBe(
         fields,
       );
@@ -45,7 +48,7 @@ describe('Module settings, folded', () => {
     const user = userEvent.setup();
     render(<ModuleSection manifest={example} />);
     const fields = await group('example');
-    const label = example.settings.fields[0]!.label;
+    const label = settingFieldsOf(example)[0]!.label;
     expect(await within(fields).findByText(g.line(m.fields, label))).toBeInTheDocument();
     await user.click(within(fields).getByText(g.change).closest('summary')!);
     expect(fields).toHaveAttribute('open');

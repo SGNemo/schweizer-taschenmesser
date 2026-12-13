@@ -15,6 +15,8 @@ import { isDevBuild } from '@/core/update/buildInfo';
 import { useVoicePrefs } from '@/core/voice/settings';
 import { useUiStore } from '@/stores/ui';
 import { createElement } from 'react';
+import { settingFieldsOf } from '@/core/settings/fields';
+import { useSettingFields } from '@/core/settings/loadFields';
 import { blockOf } from '@/core/settings/moduleBlocks';
 import { ModuleSection } from './sectionChunks';
 import { CORE_SECTIONS } from './sections';
@@ -35,7 +37,7 @@ export function moduleSections(
     title: m.name,
     description: m.description,
     keywords: m.settings.keywords,
-    fields: m.settings.fields.map((f) => ({
+    fields: settingFieldsOf(m).map((f) => ({
       key: f.key,
       label: f.label,
       description: f.help,
@@ -112,6 +114,8 @@ export function useSettingsSections(): SettingsSectionDef[] {
     if (read) lastStates = read;
   }, [read]);
   const states = read ?? lastStates;
+  // The rows are a lazy chunk (core/settings/fields.ts): the section search learns their labels once loaded.
+  const fields = useSettingFields();
   return useMemo(() => {
     if (!states) return [];
     const ctx: SettingsContext = {
@@ -123,5 +127,6 @@ export function useSettingsSections(): SettingsSectionDef[] {
       inUse,
     };
     return visibleSections(allSettingsSections(), ctx);
-  }, [states, aiOn, showPreview, inUse]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `fields`: the lazy rows arrived
+  }, [states, aiOn, showPreview, inUse, fields]);
 }

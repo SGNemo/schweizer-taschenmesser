@@ -9,6 +9,8 @@ import { useModuleStates } from '@/core/modules/activation';
 import { lazyComponent, preloadComponent } from '@/core/modules/lazy';
 import { availableManifests } from '@/core/modules/available';
 import { settingsExtras, type ModuleManifest } from '@/core/modules/types';
+import { loadSettingFields, settingFieldsOf, settingFieldsPending } from '@/core/settings/fields';
+import { useSettingFields } from '@/core/settings/loadFields';
 import { changedKeys, fieldBlocks } from '@/core/settings/moduleBlocks';
 import { settingsPath } from '@/core/settings/registry/paths';
 import { getSettings, useSettings } from '@/core/settings/settings';
@@ -43,11 +45,12 @@ function useChangedCounts(
 ): Record<string, number> | undefined {
   const ids = manifests.map((m) => m.id).join(',');
   return useLiveQuery(async () => {
+    await loadSettingFields(manifests); // lazy rows (core/settings/fields.ts)
     const out: Record<string, number> = {};
     for (const m of manifests) {
       const v = await getSettings(`module.${m.id}`, m.settings.schema, m.settings.defaults);
       out[m.id] = changedKeys(
-        m.settings.fields,
+        settingFieldsOf(m),
         v as Record<string, unknown>,
         m.settings.defaults,
       ).length;
@@ -139,7 +142,9 @@ export function ModuleSettingsPage() {
 function ModuleSettingsBody({ manifest }: { manifest: ModuleManifest }) {
   const o = tSettings2.use().modulePage;
   const c = tSettings2.use().changed;
-  const { schema, defaults, fields } = manifest.settings;
+  const { schema, defaults } = manifest.settings;
+  useSettingFields(true); // lazy rows (core/settings/fields.ts): load now, re-render once they arrived
+  const fields = settingFieldsOf(manifest);
   const [values, patch] = useSettings(`module.${manifest.id}`, schema, defaults);
   const toast = useUiStore((st) => st.toast);
   const wide = useMediaQuery(WIDE_QUERY);
@@ -153,7 +158,8 @@ function ModuleSettingsBody({ manifest }: { manifest: ModuleManifest }) {
         setExtraReady(true),
       );
   }, [manifest.settings]);
-  if (!values || !extraReady) return null;
+  // Rows that pop in later would shift the page: wait for them like for the extras.
+  if (!values || !extraReady || settingFieldsPending([manifest])) return null;
   const v = values as Record<string, unknown>;
   const sectionId = `module-${manifest.id}`;
   const startData = hasStartData(manifest);

@@ -3,6 +3,8 @@ import { hasStartData, importersOf } from '@/core/dataapi/onboarding';
 import { JSON_IMPORTER_ID } from '@/core/dataapi/importer';
 import { StartDataButton } from '@/core/importer/StartDataButton';
 import type { ModuleManifest, SettingField } from '@/core/modules/types';
+import { settingFieldsOf, settingFieldsPending } from '@/core/settings/fields';
+import { useSettingFields } from '@/core/settings/loadFields';
 import { sameValue } from '@/core/settings/changed';
 import { warningFor } from '@/core/settings/warnings';
 import { useSettings } from '@/core/settings/settings';
@@ -133,9 +135,11 @@ export function fieldsLine(fields: SettingField[], values: Record<string, unknow
 
 /** One module's settings (declared in `manifest.settings.fields`, stored in scope `module.<id>`) plus its start-data actions. */
 export function ModuleSection({ manifest }: { manifest: ModuleManifest }) {
-  const { schema, defaults, fields } = manifest.settings;
+  const { schema, defaults } = manifest.settings;
+  useSettingFields(true); // lazy rows (core/settings/fields.ts): load now, re-render once they arrived
+  const fields = settingFieldsOf(manifest);
   const [values, patch] = useSettings(`module.${manifest.id}`, schema, defaults);
-  if (!values) return null;
+  if (!values || settingFieldsPending([manifest])) return null;
   const v = values as Record<string, unknown>;
   const sectionId = `module-${manifest.id}`;
   const startData = hasStartData(manifest);

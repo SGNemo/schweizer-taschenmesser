@@ -11,6 +11,7 @@ import { now } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { tSettings3 } from '@/strings.settings3';
+import { settingFieldsOf } from './fields';
 import { setChangeListener, setSettings } from './settings';
 import { UI_KEYS, writeValues, type Values } from './values';
 
@@ -160,7 +161,7 @@ function labelOf(scope: string, key: string): string {
   const moduleId = scope.startsWith('module.') ? scope.slice('module.'.length) : undefined;
   if (moduleId) {
     const m = availableManifests().find((x) => x.id === moduleId);
-    const f = m?.settings.fields.find((x) => x.key === key);
+    const f = settingFieldsOf(m).find((x) => x.key === key);
     if (m && f) return `${m.name}: ${f.label}`;
   }
   return keys[key] ?? key;
@@ -169,9 +170,9 @@ function labelOf(scope: string, key: string): string {
 function moduleValueText(scope: string, key: string, v: unknown): string {
   const moduleId = scope.startsWith('module.') ? scope.slice('module.'.length) : undefined;
   const f = moduleId
-    ? availableManifests()
-        .find((x) => x.id === moduleId)
-        ?.settings.fields.find((x) => x.key === key)
+    ? settingFieldsOf(availableManifests().find((x) => x.id === moduleId)).find(
+        (x) => x.key === key,
+      )
     : undefined;
   return f?.options?.find((o) => o.value === String(v))?.label ?? valueText(key, v);
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { downloadTextFile } from '@/core/backup/download';
 import { pickTextFile } from '@/core/io/pickFile';
+import { useSettingFields } from '@/core/settings/loadFields';
 import { describeChange } from '@/core/settings/history';
 import {
   applyImport,
@@ -18,6 +19,7 @@ const SHOWN = 8;
 
 /** Settings → Allgemein → Verwalten → "Einstellungen sichern": a file out, a file in with a preview first. */
 export function TransferSection() {
+  useSettingFields(true); // module row labels in the change list (lazy chunk, core/settings/fields.ts)
   const x = tSettings3.use().transfer;
   const toast = useUiStore((s) => s.toast);
   const [lines, setLines] = useState<ChangeLine[]>();

@@ -34,6 +34,7 @@ import { installFileDropGuard } from '@/core/shell/fileDropGuard';
 import { App } from './App';
 import './ui/global.css';
 import { preloadAiSchemas } from '@/core/ai/loadSchemas';
+import { preloadSettingFields } from '@/core/settings/loadFields';
 
 installErrorLog();
 installFileDropGuard();
@@ -81,7 +82,10 @@ void Promise.all([initPlatform(), initLang(hasExistingData)]).then(async () => {
     </StrictMode>,
   );
   // The modules' assistant schemas are lazy chunks: fetch them once the first screen is up (not in a tool window).
-  if (!isToolWindow()) preloadAiSchemas();
+  if (!isToolWindow()) {
+    preloadAiSchemas();
+    preloadSettingFields();
+  }
   void initCore(start)
     .then(() => {
       // A detached tool window (`/tool/:id`) needs the database, not a second set of background services.
