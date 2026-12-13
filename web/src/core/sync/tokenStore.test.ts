@@ -17,6 +17,7 @@ import { createMigratingStore } from '@/core/secrets/migrating';
 import {
   connect,
   disconnect,
+  loadServerConfig,
   loadSyncConfig,
   rotateThisDeviceToken,
   syncNow,
@@ -135,15 +136,29 @@ describe('sync token in the apps (OS keystore)', () => {
   });
 });
 
-describe('sync token in the PWA (device-key store = the same IndexedDB)', () => {
-  it('stays in the record; the secret store is not used', async () => {
+describe('sync token in the PWA (device-key store: encrypted, not plain in IndexedDB)', () => {
+  it('connect keeps the token out of the record and in the secret store', async () => {
     const secrets = store('device-key');
     setPlatform({ ...getPlatform(), secrets });
     server = new MemoryServer();
     server.token = TOKEN;
     await connect({ url: 'https://sync.example', token: TOKEN, encrypt: false }, deps);
-    expect((await record())?.token).toBe(TOKEN);
-    expect(secrets.map.size).toBe(0);
+    expect((await record())?.token).toBe('');
+    expect(secrets.map.get(SYNC_TOKEN_SECRET)).toBe(TOKEN);
+    expect(useSyncStatus.getState().phase).toBe('idle');
+  });
+
+  it('a record from before keeps working and is moved on the first load', async () => {
+    const secrets = store('device-key');
+    setPlatform({ ...getPlatform(), secrets });
+    await db.table('_secrets').put({
+      key: 'syncConfig',
+      value: { kind: 'selfHosted', url: 'https://sync.example', token: TOKEN },
+    });
+    expect((await loadServerConfig(db))?.token).toBe(TOKEN);
+    await expect.poll(async () => (await record())?.token).toBe('');
+    expect(secrets.map.get(SYNC_TOKEN_SECRET)).toBe(TOKEN);
+    expect((await loadServerConfig(db))?.token).toBe(TOKEN);
   });
 });
 
