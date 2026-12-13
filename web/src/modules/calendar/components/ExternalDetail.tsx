@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { mapsUrl } from '@/core/links';
+import { safeHttpUrl } from '@/core/net/safeUrl';
 import { getPlatform } from '@/core/platform';
 import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
@@ -8,12 +9,10 @@ import { externalRepo } from '../repo';
 import styles from '../routes/calendar.module.css';
 import { tCalendar } from '@/strings.calendar';
 
-const safeUrl = (url: string | undefined) => (url && /^https?:\/\//i.test(url) ? url : undefined);
-
 /** Read-only view of an event that a connector copied into the calendar. */
 export function ExternalDetail({ id, onClose }: { id: string | null; onClose: () => void }) {
   const event = useLiveQuery(() => (id ? externalRepo.get(id) : undefined), [id]);
-  const link = safeUrl(event?.url);
+  const link = safeHttpUrl(event?.url);
   const when = event
     ? [
         formatDay(event.startDate, 'EEEE, d. MMMM yyyy'),

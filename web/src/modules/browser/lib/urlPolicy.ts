@@ -1,3 +1,4 @@
+import { hostOf as coreHostOf } from '@/core/net/safeUrl';
 export type UrlKind = 'https' | 'http' | 'other';
 
 export function urlKind(url: string): UrlKind {
@@ -9,13 +10,8 @@ export function urlKind(url: string): UrlKind {
   }
 }
 
-export function hostOf(url: string): string {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return '';
-  }
-}
+/** The exact host (with „www.“: the blocker matches hosts as they are), or ''. */
+export const hostOf = (url: string): string => coreHostOf(url, { keepWww: true }) ?? '';
 
 /** Short form for lists and the tab strip: host + path without scheme, `www.` and trailing slash. */
 export function displayUrl(url: string): string {

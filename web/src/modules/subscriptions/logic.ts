@@ -241,17 +241,6 @@ export function trialDaysLeft(s: { trialEndsOn?: string }, today: string): numbe
   return s.trialEndsOn && s.trialEndsOn >= today ? daysBetween(today, s.trialEndsOn) : undefined;
 }
 
-/** One or two capital letters for a service tile: "Streaming Plus" → "SP", "Spotify" → "S". */
-export function monogram(name: string): string {
-  const words = name
-    .trim()
-    .split(/[\s\-_.]+/)
-    .filter((w) => /\p{L}|\p{N}/u.test(w));
-  const letters = words.map((w) => [...w].find((c) => /\p{L}|\p{N}/u.test(c)) ?? '');
-  const out = letters.length > 1 ? letters[0]! + letters[1]! : (letters[0] ?? '');
-  return (out || '?').toLocaleUpperCase();
-}
-
 /** The same name always gets the same entry of `palette` (a small string hash, no randomness). */
 export function paletteIndex(name: string, size: number): number {
   let h = 0;

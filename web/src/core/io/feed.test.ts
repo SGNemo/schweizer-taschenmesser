@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { FeedFormatError, MAX_ITEMS, parseFeed, plainText, safeHttpUrl } from './feed';
+import { FeedFormatError, MAX_ITEMS, parseFeed, plainText } from './feed';
 
 const NOW = Date.UTC(2026, 8, 29, 12, 0);
 
@@ -64,22 +64,6 @@ describe('plainText', () => {
     const out = plainText('wort '.repeat(100), 50);
     expect(out.length).toBeLessThanOrEqual(52);
     expect(out.endsWith('…')).toBe(true);
-  });
-});
-
-describe('safeHttpUrl', () => {
-  it('keeps http(s), resolves relative links and refuses everything else', () => {
-    expect(safeHttpUrl('https://a.example.test/x')).toBe('https://a.example.test/x');
-    expect(safeHttpUrl('/x', 'https://a.example.test/feed')).toBe('https://a.example.test/x');
-    for (const bad of [
-      'javascript:alert(1)',
-      'data:text/html,x',
-      'file:///etc/passwd',
-      'https://u:p@a.example.test/',
-      '',
-      undefined,
-    ])
-      expect(safeHttpUrl(bad)).toBeUndefined();
   });
 });
 
