@@ -118,7 +118,7 @@ export function ExampleEditor({
   onSave: (draft: ExampleDraft) => Promise<void>;
   onCancel?: () => void;
 }) {
-  useLoadedAiSchemas(); // lazy assistant schemas (core/ai/scope.ts): load, re-render once they arrived
+  useLoadedAiSchemas(true); // lazy assistant schemas (core/ai/scope.ts): load now, re-render once they arrived
   const x = tAi.training;
   const [input, setInput] = useState(initial.input);
   const [day, setDay] = useState(initial.today);

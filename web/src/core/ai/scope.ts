@@ -47,6 +47,10 @@ function asAiModule(m: ModuleManifest): AiModule | undefined {
 /** The module has a loaded schema. */
 export const hasAiSchema = (m: ModuleManifest): boolean => aiSchemaOf(m) !== undefined;
 
+/** Some of these manifests declare a schema that has not loaded yet (show no empty state meanwhile). */
+export const aiSchemasPending = (manifests: readonly ModuleManifest[]): boolean =>
+  manifests.some((m) => declaresAiSchema(m) && !hasAiSchema(m));
+
 /** The modules the assistant may see, with their schemas. */
 export const aiModules = (manifests: readonly ModuleManifest[]): AiModule[] =>
   manifests.flatMap((m) => asAiModule(m) ?? []);
@@ -81,7 +85,7 @@ export async function loadAiSchemas(manifests: readonly ModuleManifest[]): Promi
       return p;
     }),
   );
-  // One re-render per load, not one per module (they share one chunk).
+  // One re-render per load, not one per module (they share one chunk, `ai-schemas` in scripts/lib/chunkGroups.ts).
   if (loaded !== before) notify();
 }
 

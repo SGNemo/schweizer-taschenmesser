@@ -6,7 +6,7 @@
  */
 
 import { useLoadedAiSchemas } from '@/core/ai/loadSchemas';
-import { hasAiSchema } from '@/core/ai/scope';
+import { aiSchemasPending } from '@/core/ai/scope';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
@@ -41,7 +41,7 @@ import styles from './TrainingGround.module.css';
 const blank = (): ExampleDraft => ({ input: '', today: today(), ops: [] });
 
 export function TrainingGround() {
-  const schemas = useLoadedAiSchemas(); // lazy assistant schemas (core/ai/scope.ts): re-render once loaded
+  const schemas = useLoadedAiSchemas(true); // lazy assistant schemas (core/ai/scope.ts): load now, re-render once loaded
   const x = tAi.training;
   const toast = useUiStore((s) => s.toast);
   const states = useModuleStates();
@@ -49,10 +49,10 @@ export function TrainingGround() {
   const status = useLocalModel((s) => s.status);
   const writable = useMemo(
     () => (states ? writableModules(activeManifests(states), writeSettings?.modulesOff ?? []) : []),
-    [states, writeSettings?.modulesOff],
+    // `schemas` changes when the lazy schemas arrive: writableModules sees only loaded ones.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [states, writeSettings?.modulesOff, schemas],
   );
-  // The editor builds its drafts from the schemas: offer only modules whose schema has arrived.
-  const editable = useMemo(() => writable.filter(hasAiSchema), [writable, schemas]);
   const rows = useLiveQuery(() => listTraining(), []);
   const [editing, setEditing] = useState<ExampleDraft>(blank);
   const [editorKey, setEditorKey] = useState(0);
@@ -127,13 +127,15 @@ export function TrainingGround() {
           <p className={styles.noticeText}>{x.noModel}</p>
         </Card>
       ) : null}
-      {states && writable.length === 0 ? <p className={styles.muted}>{x.noModules}</p> : null}
+      {states && writable.length === 0 && !aiSchemasPending(activeManifests(states)) ? (
+        <p className={styles.muted}>{x.noModules}</p>
+      ) : null}
 
-      {editable.length > 0 ? (
+      {writable.length > 0 ? (
         <ExampleEditor
           key={editorKey}
           initial={editing}
-          writable={editable}
+          writable={writable}
           canSuggest
           onSuggest={(input, day) =>
             suggestOps(input, {

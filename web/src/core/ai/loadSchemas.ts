@@ -1,8 +1,8 @@
 /**
  * Loads every module's `aiSchema` (lazy chunks, `core/ai/scope.ts`). `preloadAiSchemas` runs once after the
  * first render, when the browser is idle, so the schemas are there long before anyone asks; entry points
- * that read them (assistant, search, data API, local API, local model, training) still await
- * `ensureAiSchemas` (or `loadAiSchemas` with their own manifests) first.
+ * that read them still await `loadAiSchemas` (assistant, search, local model, training) or
+ * `requireAiSchemas` (data API, JSON import, local API: no answer without them) first.
  */
 import { useEffect } from 'react';
 import { allManifests } from '@/core/modules/registry';
@@ -22,10 +22,12 @@ export function preloadAiSchemas(): void {
 }
 
 /**
- * For components that read schemas while rendering: makes sure the idle preload is scheduled (it does not
- * fetch at mount, so it never competes with the start) and re-renders once the schemas arrived.
+ * For components that read schemas while rendering; re-renders once the schemas arrived. By default it
+ * only schedules the idle preload (shell parts mounted at start never compete with it); `eager` is for
+ * pages that are useless without schemas (never the first screen): they load at mount, and a failed
+ * load is tried again on the next visit.
  */
-export function useLoadedAiSchemas(): number {
-  useEffect(preloadAiSchemas, []);
+export function useLoadedAiSchemas(eager = false): number {
+  useEffect(() => (eager ? void ensureAiSchemas() : preloadAiSchemas()), [eager]);
   return useAiSchemas();
 }

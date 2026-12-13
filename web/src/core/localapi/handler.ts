@@ -145,18 +145,17 @@ export async function handleRequest(req: ApiRequest, ctx: HandlerContext): Promi
     if (!config.enabled) throw new ApiError(503, 'disabled');
     if (!token || isExpired(token, at)) throw new ApiError(401, 'token-invalid');
     log.token = token.name;
-    // Collection labels and title fields come from the lazy `aiSchema` (core/ai/scope.ts); a guessed title
-    // field would change matching, so no answer without them.
-    await requireAiSchemas(ctx.manifests).catch(() => {
-      throw new ApiError(503, 'not-ready');
-    });
-
     const r = route(req.method, req.path);
     log.route = ROUTE_LOG[r.name] ?? '?';
     const states = await loadModuleStates(ctx.manifests, database);
     const permitted = apiModules(ctx.manifests, states).filter((m) => {
       const g = grantOf(token, m.id);
       return g.read || g.write;
+    });
+    // Collection labels and title fields come from the lazy `aiSchema` (core/ai/scope.ts); a guessed title
+    // field would change matching, so no answer without them (same code as the native server's).
+    await requireAiSchemas(permitted).catch(() => {
+      throw new ApiError(503, 'app-not-ready');
     });
     const params = new URLSearchParams(req.query);
 
