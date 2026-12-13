@@ -26,8 +26,9 @@ French and Brazilian Portuguese under `/en`, `/es`, `/fr`, `/pt-br`; code and co
   so the build never breaks. Buttons link to `releases/latest/download/<asset>`, which GitHub
   always resolves to the newest stable release even if the page is stale.
 - **Security headers and caching:** `public/_headers` (Cloudflare Pages): strict CSP
-  (`script-src 'self'`, `style-src 'self'`), `_astro/*` and fonts immutable for a year, HTML
-  5 minutes.
+  (`script-src 'self'`, `style-src 'self'`), HSTS (`max-age=31536000`, deliberately without
+  `includeSubDomains` and `preload` until all subdomains are confirmed HTTPS-only), `_astro/*` and fonts immutable for a year,
+  HTML 5 minutes.
 - **Focus guidelines** (`docs/design/FOCUS-GUIDELINES.md`): nothing on the site moves; hover/focus change colour
   only (150 ms), one accent colour, calm wording, no countdowns or pop-ups. One honest sentence about ADHD, further
   down the start page, never a headline.
