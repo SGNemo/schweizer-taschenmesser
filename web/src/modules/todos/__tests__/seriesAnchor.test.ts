@@ -42,15 +42,23 @@ describe('series day (seriesAnchor)', () => {
     expect(nextInstanceId({ ...moved, seriesAnchor: '2026-10-05' })).toBe('abc:2026-10-19');
   });
 
-  it('a series day set before the id’s day skips no day (only the own id)', () => {
-    const reset = {
-      id: 'abc:2026-10-26',
-      dueDate: '2026-10-05',
-      seriesAnchor: '2026-10-05',
-      recurrence: weekly,
-    };
-    expect(nextDueDate(reset)).toBe('2026-10-12');
-    expect(nextInstanceId({ ...reset, id: 'abc:2026-10-12' })).toBe('abc:2026-10-19');
+  it('a series day set before the id’s day never reaches an existing id (ids only grow)', async () => {
+    const daily = { freq: 'daily', interval: 1 } as const;
+    const t = await taskRepo.create({
+      ...base,
+      title: 'Gießen',
+      dueDate: '2026-12-14',
+      recurrence: daily,
+    });
+    await setDone(t, true);
+    // the editor moves `:12-15` three days back and so sets the series day there
+    const moved = (await taskRepo.get(`${t.id}:2026-12-15`))!;
+    await taskRepo.update(moved.id, { dueDate: '2026-12-12', seriesAnchor: '2026-12-12' });
+    await setDone((await taskRepo.get(moved.id))!, true);
+    const next = await taskRepo.get(`${t.id}:2026-12-16`);
+    expect(next).toMatchObject({ done: false, dueDate: '2026-12-16' });
+    await setDone(next!, true);
+    expect((await taskRepo.get(`${t.id}:2026-12-17`))?.done).toBe(false);
   });
 
   it('the editor sets the series day only when its date or rule was changed, never on a done task', () => {
@@ -64,6 +72,13 @@ describe('series day (seriesAnchor)', () => {
       seriesAnchor: '2027-02-01',
     });
     expect(editorAnchor({ ...opened, done: true }, '2027-02-03', opened.recurrence)).toEqual({});
+    // only how it ends: the days stay
+    expect(editorAnchor(opened, '2027-02-01', { ...monthly, until: '2027-12-31' })).toEqual({});
+    expect(
+      editorAnchor({ ...opened, seriesAnchor: '2027-01-31' }, '2027-02-01', undefined),
+    ).toEqual({
+      seriesAnchor: undefined,
+    });
   });
 
   it('clearing the date pins nothing', () => {

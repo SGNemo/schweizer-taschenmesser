@@ -62,16 +62,16 @@ export function seriesAnchorOf(task: SeriesTask): string | undefined {
 }
 
 /**
- * The due date of the next instance: the series' next day after this one's scheduled day (and after
- * a due date moved past it, so no day is covered twice). A day equal to the date in this task's own
- * id is stepped over: the next instance's id never equals its own.
+ * The due date of the next instance: the series' next day after this one's scheduled day, after a
+ * due date moved past it (no day is covered twice) and after the date in its own id. Ids in a chain
+ * then only ever grow, so the next id never meets an earlier instance (not even after the editor set
+ * a series day before the id's day) and a series cannot end on an id that already exists.
  */
 export function nextDueDate(task: SeriesTask): string | undefined {
   const anchor = seriesAnchorOf(task);
   if (!anchor) return undefined;
-  const after = anchor > task.dueDate! ? anchor : task.dueDate!;
-  const next = nextOccurrence(task.recurrence!, anchor, after);
-  return next && next === idDate(task.id) ? nextOccurrence(task.recurrence!, anchor, next) : next;
+  const after = [anchor, task.dueDate!, idDate(task.id) ?? anchor].sort().at(-1)!;
+  return nextOccurrence(task.recurrence!, anchor, after);
 }
 
 /**
@@ -121,20 +121,35 @@ export function anchorPin(
 }
 
 /**
- * The editor's series day: a date typed there (or a rule changed there) on an open repeating task is
- * the new series day. A save that touched neither leaves it alone (a quick-moved task keeps its
+ * The editor's series day: a date typed there (or a rule whose days changed) on an open repeating
+ * task is the new series day. A save that touched neither leaves it alone (a quick-moved task keeps its
  * series), and so does a done task (its reopen must find the instance its tick created).
  */
 export function editorAnchor(
-  opened: Pick<Task, 'done' | 'dueDate' | 'recurrence'>,
+  opened: Pick<Task, 'done' | 'dueDate' | 'recurrence' | 'seriesAnchor'>,
   dueDate: string | undefined,
   recurrence: Recurrence | undefined,
-): Pick<Task, 'seriesAnchor'> | Record<string, never> {
-  if (opened.done || !dueDate || !recurrence) return {};
-  // The editor holds the stored rule object until its rule editor changes it.
-  const touched = dueDate !== opened.dueDate || recurrence !== opened.recurrence;
+): Partial<Pick<Task, 'seriesAnchor'>> {
+  if (opened.done) return {};
+  // No date or no rule: no series, and no pin left behind for a series brought back later.
+  if (!dueDate || !recurrence) return opened.seriesAnchor ? { seriesAnchor: undefined } : {};
+  // How the series ends (`until`, `count`) does not move its days.
+  const touched =
+    dueDate !== opened.dueDate || ruleDays(recurrence) !== ruleDays(opened.recurrence);
   return touched ? { seriesAnchor: dueDate } : {};
 }
+
+/** The part of a rule that decides its days. */
+const ruleDays = (r: Recurrence | undefined): string =>
+  r
+    ? JSON.stringify([
+        r.freq,
+        r.interval ?? 1,
+        [...(r.byWeekday ?? [])].sort(),
+        r.byMonthDay,
+        r.monthOfYear,
+      ])
+    : '';
 
 /** Tasks that belong in the open views (not "Irgendwann"). */
 export const isActionable = (t: Pick<Task, 'someday'>): boolean => !t.someday;
