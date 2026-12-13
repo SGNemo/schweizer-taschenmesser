@@ -183,6 +183,7 @@ export const quickCapture: Strings['quickCapture'] = {
     hotkeyOff: 'Off',
     hotkeyClear: 'Remove shortcut',
     hotkeyNeedsModifier: 'Please also press at least Ctrl, Alt or Shift.',
+    hotkeyKeys: { ctrl: 'Ctrl', shift: 'Shift', space: 'Space' },
     hotkeyErrors: {
       invalid: 'This key combination isn’t supported.',
       taken: 'This key combination is already used by another program. Choose a different one.',

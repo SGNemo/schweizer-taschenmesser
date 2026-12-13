@@ -72,6 +72,7 @@ export async function convert(
     if (!ctx) throw new Error('no-canvas');
     if (o.type === 'image/jpeg') {
       // JPG has no transparency: paint white first instead of black.
+      // eslint-disable-next-line no-restricted-syntax -- the exported file's own background, not interface colour
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, out.w, out.h);
     }

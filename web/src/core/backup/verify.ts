@@ -14,6 +14,7 @@ import { syncedTableNames } from '@/core/db/schema';
 import { allManifests } from '@/core/modules/registry';
 import { applyBackup, moduleOfTable } from './apply';
 import { droppedModules, type DroppedModule } from './dropped';
+import { now } from '@/core/time/now';
 import type { Backup } from './backup';
 import { isFromNewerApp } from './origin';
 import {
@@ -68,7 +69,7 @@ let counter = 0;
 
 export const defaultVerifyDeps = (): VerifyDeps => ({
   tableNames: syncedTableNames(allManifests),
-  createTempDb: () => new TaschenmesserDB(`taschenmesser-verify-${Date.now()}-${counter++}`),
+  createTempDb: () => new TaschenmesserDB(`taschenmesser-verify-${now()}-${counter++}`),
 });
 
 const STEPS: VerifyStepId[] = ['format', 'checksum', 'decrypt', 'structure', 'restore', 'counts'];

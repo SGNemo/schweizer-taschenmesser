@@ -9,6 +9,8 @@ import {
   fixedLocaleSelectors,
 } from './eslint-rules/no-fixed-locale.js';
 import { autoFocusSelectors } from './eslint-rules/no-autofocus.js';
+import { canvasColorSelectors } from './eslint-rules/no-canvas-color.js';
+import clock, { WALL_CLOCK_IGNORES } from './eslint-rules/no-wall-clock.js';
 
 // Module isolation: feature modules must not import each other.
 // Exception (see CLAUDE.md): finance may read subscriptions/invoices via their public.ts.
@@ -74,6 +76,13 @@ export default tseslint.config(
     rules: { 'no-irregular-whitespace': ['error', { skipStrings: true, skipTemplates: true }] },
   },
   {
+    // Time comes from now() / today() (eslint-rules/no-wall-clock.js); the paths that may read the real clock are listed there.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: WALL_CLOCK_IGNORES,
+    plugins: { clock },
+    rules: { 'clock/no-wall-clock': 'error' },
+  },
+  {
     files: ['scripts/**/*.mjs', 'eslint-rules/*.js', '*.config.{js,ts}'],
     languageOptions: { globals: { ...globals.node } },
   },
@@ -81,11 +90,16 @@ export default tseslint.config(
     // Platform isolation: only `core/platform` may know that a native shell exists, and only
     // `core/platform/tauri` may import Tauri packages. Everything else uses `getPlatform()`.
     // No `autoFocus` anywhere in src/ (eslint-rules/no-autofocus.js): it shares the core rule, so every
-    // block below that sets `no-restricted-syntax` repeats it.
+    // block below that sets `no-restricted-syntax` repeats it (and the canvas colour selectors of no-canvas-color.js).
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/core/platform/**'],
     rules: {
-      'no-restricted-syntax': ['error', ...platformSelectors, ...autoFocusSelectors],
+      'no-restricted-syntax': [
+        'error',
+        ...platformSelectors,
+        ...autoFocusSelectors,
+        ...canvasColorSelectors,
+      ],
     },
   },
   {
@@ -100,13 +114,21 @@ export default tseslint.config(
         ...platformSelectors,
         ...fixedLocaleSelectors,
         ...autoFocusSelectors,
+        ...canvasColorSelectors,
       ],
     },
   },
   {
     files: ['src/core/platform/**/*.{ts,tsx}'],
     ignores: FIXED_LOCALE_IGNORES,
-    rules: { 'no-restricted-syntax': ['error', ...fixedLocaleSelectors, ...autoFocusSelectors] },
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...fixedLocaleSelectors,
+        ...autoFocusSelectors,
+        ...canvasColorSelectors,
+      ],
+    },
   },
   {
     // The tests of core/platform are in none of the blocks above.

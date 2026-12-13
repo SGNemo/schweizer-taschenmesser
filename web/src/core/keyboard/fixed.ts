@@ -4,6 +4,8 @@
  * F-keys live in `map.ts`.
  */
 
+import { READ_AID_COMBO } from './shortcuts';
+
 export type FixedShortcutId = 'palette' | 'tools' | 'readAid' | 'home' | 'undo';
 
 export interface FixedShortcut {
@@ -15,7 +17,7 @@ export interface FixedShortcut {
 export const FIXED_SHORTCUTS: readonly FixedShortcut[] = [
   { id: 'palette', keys: 'Ctrl+K' },
   { id: 'tools', keys: 'Ctrl+.' },
-  { id: 'readAid', keys: 'Alt+L' },
+  { id: 'readAid', keys: READ_AID_COMBO },
   { id: 'home', keys: 'Alt+Home' },
   { id: 'undo', keys: 'Ctrl+Z' },
 ];

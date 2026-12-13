@@ -91,6 +91,30 @@ export function splitSeries<T extends Series>(
   return { head, tail };
 }
 
+/** Where a link of the old series goes (`relinkTo`): `null` stays, `{ on }` moves to the new entry with that day. */
+export type LinkDayPick = (on: string | undefined) => { on?: string } | null;
+
+/**
+ * "Diesen und folgende": the links made for an occurrence from `day` on follow it to the new series, their day moved
+ * along with the occurrences (`tailStart` is where the occurrence `day` landed). A link without a day is the whole
+ * series' and stays with the old one.
+ */
+export function followingLinkDay(day: string, tailStart: string): LinkDayPick {
+  const shift = daysBetween(day, tailStart);
+  return (on) => (on && on >= day ? { on: addDaysStr(on, shift) } : null);
+}
+
+/**
+ * "Nur diesen": the links made for the occurrence `day` (any of its days, a multi-day entry) follow it to the single
+ * entry, without a day – it is the whole of that entry now. Every other link stays with the series.
+ */
+export function onlyLinkDay(series: Series, day: string): LinkDayPick {
+  const last = series.endDate
+    ? addDaysStr(day, daysBetween(series.startDate, series.endDate))
+    : day;
+  return (on) => (on && on >= day && on <= last ? {} : null);
+}
+
 /**
  * "Nur diesen": the occurrence `day` leaves the series (a skipped day) and becomes a single entry with
  * the changes. Pure: no I/O.

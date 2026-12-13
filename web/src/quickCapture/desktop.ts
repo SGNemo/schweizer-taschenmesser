@@ -60,17 +60,17 @@ export function refreshTrayToday(): void {
   void import('@/core/platform/tauri/traySnapshot').then((tray) => tray.refreshTraySnapshot());
 }
 
-/** Human-readable accelerator for messages: `Ctrl+Shift+Space` → `Strg+Umschalt+Leertaste` (German UI only). */
+/** Human-readable accelerator for messages: `Ctrl+Shift+Space` → `Strg+Umschalt+Leertaste` (key names follow the language). */
 export function hotkeyLabel(accelerator: string): string {
-  const de = getLang() === 'de';
+  const { ctrl, shift, space } = t.quickCapture.settings.hotkeyKeys;
   const names: Record<string, string> = {
-    ctrl: de ? 'Strg' : 'Ctrl',
-    control: de ? 'Strg' : 'Ctrl',
-    commandorcontrol: de ? 'Strg' : 'Ctrl',
-    cmdorctrl: de ? 'Strg' : 'Ctrl',
-    shift: de ? 'Umschalt' : 'Shift',
+    ctrl,
+    control: ctrl,
+    commandorcontrol: ctrl,
+    cmdorctrl: ctrl,
+    shift,
     alt: 'Alt',
-    space: de ? 'Leertaste' : 'Space',
+    space,
     super: 'Win',
     meta: 'Win',
   };

@@ -5,6 +5,7 @@ import {
   chordLetterOf,
   FKEY_ACTIONS,
   resolveKeys,
+  singleKeysOn,
   toolOfAction,
   type FKeyAction,
   type ShortcutPrefs,
@@ -56,5 +57,7 @@ export function paletteKeys(
     const id = commandOf(action);
     if (id && keys[action]) out[id] = [...(out[id] ?? []), keys[action]];
   }
+  // "?" opens the overview only while single-key shortcuts are on; off, the palette row is the way.
+  if (singleKeysOn(prefs)) out.shortcuts = ['?'];
   return out;
 }

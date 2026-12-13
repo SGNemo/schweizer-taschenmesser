@@ -75,7 +75,7 @@ export interface ImportSummary {
 export async function createBackup(
   database: TaschenmesserDB = defaultDb,
   tableNames: string[] = syncedTableNames(allManifests),
-  exportedAt: Date = new Date(),
+  exportedAt: Date = new Date(now()),
 ): Promise<Backup> {
   const tables: Record<string, SyncRow[]> = {};
   for (const name of tableNames) {
@@ -115,7 +115,7 @@ export function backupCounts(backup: Pick<Backup, 'tables'>): { records: number;
   return { records: filled.reduce((n, rows) => n + rows.length, 0), tables: filled.length };
 }
 
-export function backupFileName(date: Date = new Date()): string {
+export function backupFileName(date: Date = new Date(now())): string {
   return `nemo-backup-${date.toISOString().slice(0, 10)}.json`;
 }
 
