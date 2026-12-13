@@ -1,0 +1,38 @@
+name: Rust toolchain (pinned)
+description: >-
+  Installs the Rust version pinned in web/src-tauri/rust-toolchain.toml, the one place it lives (no moving `stable`
+  for the signed release builds), and makes it the default. Uses the runner's preinstalled rustup; no third-party action.
+inputs:
+  components:
+    description: Comma-separated extra components (e.g. "rustfmt, clippy").
+    default: ''
+  targets:
+    description: Comma-separated extra targets (e.g. "aarch64-linux-android").
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: Install the pinned Rust toolchain
+      shell: bash
+      env:
+        COMPONENTS: ${{ inputs.components }}
+        TARGETS: ${{ inputs.targets }}
+      run: |
+        set -euo pipefail
+        file=web/src-tauri/rust-toolchain.toml
+        channel="$(sed -n 's/^channel *= *"\([^"]*\)".*$/\1/p' "$file")"
+        if [ -z "$channel" ]; then echo "::error file=$file::no channel found"; exit 1; fi
+        args=(--profile minimal --no-self-update)
+        IFS=',' read -ra list <<< "$COMPONENTS"
+        for c in "${list[@]}"; do c="${c// /}"; [ -z "$c" ] || args+=(--component "$c"); done
+        IFS=',' read -ra list <<< "$TARGETS"
+        for t in "${list[@]}"; do t="${t// /}"; [ -z "$t" ] || args+=(--target "$t"); done
+        rustup toolchain install "$channel" "${args[@]}"
+        rustup default "$channel"
+        # Same defaults the previous toolchain action set (Swatinem/rust-cache expects non-incremental builds).
+        {
+          [ -n "${CARGO_INCREMENTAL:-}" ] || echo "CARGO_INCREMENTAL=0"
+          [ -n "${CARGO_TERM_COLOR:-}" ] || echo "CARGO_TERM_COLOR=always"
+        } >> "$GITHUB_ENV"
+        rustc --version
+        cargo --version

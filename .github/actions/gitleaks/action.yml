@@ -1,0 +1,22 @@
+name: Secret scan (gitleaks)
+description: >-
+  Builds gitleaks from source and scans the whole history (checkout with fetch-depth 0 first). The version is pinned in
+  one place, .github/tools/gitleaks/go.mod (Dependabot gomod updates it); go.sum and the Go checksum database verify the
+  source, so no binary download is trusted. Built fresh on every run: a cached binary could be replaced from any branch
+  that shares the cache. Reviewed false positives live in .gitleaksignore; new test fixtures use a `gitleaks:allow` comment.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      with:
+        go-version-file: .github/tools/gitleaks/go.mod
+        cache: false
+    - name: Build gitleaks from source
+      shell: bash
+      working-directory: .github/tools/gitleaks
+      run: go build -mod=readonly -o "$RUNNER_TEMP/gitleaks-bin/gitleaks" github.com/zricethezav/gitleaks/v8
+    - name: Scan the history for secrets
+      shell: bash
+      run: |
+        set -euo pipefail
+        "$RUNNER_TEMP/gitleaks-bin/gitleaks" detect --source . --redact --no-banner --verbose --exit-code 1
