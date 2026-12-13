@@ -57,6 +57,12 @@ export const budgets: Strings['budgets'] & BudgetsStrings = {
       showForecast: 'Show the forecast to the end of the period',
       showForecastHelp:
         'One line per limit: where the spending ends up at the pace so far, including planned repeating bookings. From the 10th day on; before that the pace says nothing yet.',
+      periodStart: 'Budget period',
+      periodStartHelp:
+        'From payday, limits, carry-over and forecast run from payday to payday – up to the same day as “Left to spend”. Without a monthly main income the calendar month applies.',
+      periodStartMonth: 'Calendar month',
+      periodStartPayday: 'From payday',
+      range: (from: string, to: string) => `${from} to ${to}`,
     },
     charts: {
       more: 'Trend and breakdown',

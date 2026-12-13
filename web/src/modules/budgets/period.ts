@@ -1,10 +1,25 @@
-/** Budget periods (pure): which months belong to a period, the periods before it, how far into it we are. */
-import { addMonthsToMonth, daysBetween, endOfMonthStr } from '@/core/time/dates';
+/**
+ * Budget periods (pure): which months belong to a period, the periods before it, how far into it we are.
+ *
+ * A budget month is either the calendar month (`payday` null) or runs from payday to payday (`payday` = the main
+ * income's day of the month, 1–31, the same day "Noch frei" counts to). A payday past a month's end falls on its
+ * last day (31 → 28/29 Feb, 30 Apr). A payday month carries the name of the calendar month most of its days are in:
+ * up to the 15th the month it starts in (10 Dec – 9 Jan = December), after it the month it ends in
+ * (25 Nov – 24 Dec = December). Payday 1 is the calendar month.
+ */
+import {
+  addDaysStr,
+  addMonthsToMonth,
+  daysBetween,
+  endOfMonthStr,
+  monthOf,
+  pad2,
+} from '@/core/time/dates';
 import type { BudgetPeriod } from './schema';
 
 export interface PeriodInfo {
   period: BudgetPeriod;
-  /** 'YYYY-MM' of every month in the period, in order. */
+  /** 'YYYY-MM' of every (budget) month in the period, in order. */
   months: string[];
   /** First and last day, 'YYYY-MM-DD'. */
   from: string;
@@ -14,8 +29,38 @@ export interface PeriodInfo {
   index: number;
 }
 
-/** The period that contains `month` ('YYYY-MM'): the month itself, its calendar quarter or its calendar year. */
-export function periodOf(month: string, period: BudgetPeriod): PeriodInfo {
+/** The main income's day of the month (1–31) budget months run from, or null for calendar months. */
+export type Payday = number | null;
+
+/** The payday in `month` ('YYYY-MM'): its day, or the month's last day when the month is shorter. */
+export function paydayIn(month: string, payday: number): string {
+  const last = endOfMonthStr(`${month}-01`);
+  return Number(last.slice(8, 10)) <= payday ? last : `${month}-${pad2(payday)}`;
+}
+
+/** First and last day of the budget month `month`. */
+export function monthRange(month: string, payday: Payday): { from: string; to: string } {
+  if (payday === null || payday <= 1)
+    return { from: `${month}-01`, to: endOfMonthStr(`${month}-01`) };
+  const start = payday <= 15 ? month : addMonthsToMonth(month, -1);
+  return {
+    from: paydayIn(start, payday),
+    to: addDaysStr(paydayIn(addMonthsToMonth(start, 1), payday), -1),
+  };
+}
+
+/** The budget month ('YYYY-MM') that contains `day`. */
+export function budgetMonthOf(day: string, payday: Payday): string {
+  const month = monthOf(day);
+  if (payday === null || payday <= 1) return month;
+  const { from, to } = monthRange(month, payday);
+  if (day < from) return addMonthsToMonth(month, -1);
+  if (day > to) return addMonthsToMonth(month, 1);
+  return month;
+}
+
+/** The period that contains `month` ('YYYY-MM'): the month itself, its quarter or its year (of budget months). */
+export function periodOf(month: string, period: BudgetPeriod, payday: Payday = null): PeriodInfo {
   const year = Number(month.slice(0, 4));
   const m = Number(month.slice(5, 7));
   const first = period === 'month' ? m : period === 'quarter' ? Math.floor((m - 1) / 3) * 3 + 1 : 1;
@@ -27,8 +72,8 @@ export function periodOf(month: string, period: BudgetPeriod): PeriodInfo {
   return {
     period,
     months,
-    from: `${months[0]}-01`,
-    to: endOfMonthStr(`${months[count - 1]}-01`),
+    from: monthRange(months[0]!, payday).from,
+    to: monthRange(months[count - 1]!, payday).to,
     year,
     index: period === 'month' ? m : period === 'quarter' ? (first - 1) / 3 + 1 : 1,
   };

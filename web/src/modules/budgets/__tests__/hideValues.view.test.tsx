@@ -62,6 +62,9 @@ const DATA: BudgetData = {
   budgets: [BUDGET],
   categories: [{ id: 'food', name: 'Lebensmittel' }] as BudgetData['categories'],
   rows: [ROW],
+  month: MONTH,
+  current: MONTH,
+  payday: null,
 };
 const INSIGHTS: BudgetInsights = {
   month: MONTH,
