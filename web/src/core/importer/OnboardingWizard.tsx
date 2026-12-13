@@ -351,7 +351,7 @@ function Wizard({
         ...(preset.binary ? { binary: preset.binary } : {}),
       });
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the preset file is read once, when the wizard opens with it
   }, []);
 
   async function chooseFile() {

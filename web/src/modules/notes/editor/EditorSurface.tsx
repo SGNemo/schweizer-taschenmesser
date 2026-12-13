@@ -172,8 +172,7 @@ export default function EditorSurface({
       timers.forEach(clearTimeout);
       if (apiRef) apiRef.current = null;
     };
-    // `onReady` is a fresh function each render; the editor appearing is the only trigger.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `onReady` is a fresh function each render; the editor appearing is the only trigger
   }, [editor, apiRef]);
 
   if (!editor) return null;

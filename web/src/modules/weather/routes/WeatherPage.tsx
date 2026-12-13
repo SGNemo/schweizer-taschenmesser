@@ -108,8 +108,7 @@ export default function WeatherPage() {
   const isToday = moment.date === today;
   const shown = useMemo(
     () => (forecast && !isNow ? momentHour(forecast, moment) : undefined),
-    // `moment` is rebuilt every render; its two fields decide.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `moment` is rebuilt every render; its two fields decide
     [forecast, isNow, moment.date, moment.hour],
   );
   const tz = forecast?.tz;
@@ -122,8 +121,7 @@ export default function WeatherPage() {
   const heroView = useMemo<HeroView | undefined>(
     () =>
       shown ? { row: shown.row, chosen: shown.chosen, day: shownDay, moon: viewMoon } : undefined,
-    // `shownDay` follows the forecast and the date.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `shownDay` is the forecast's day row for `moment.date`, so both follow from these
     [shown, viewMoon, forecast, moment.date],
   );
   const sunLine = useSunLine(
@@ -151,8 +149,7 @@ export default function WeatherPage() {
     if (lastKey.current === momentKey) return;
     lastKey.current = momentKey;
     if (!first) setLive(sentence);
-    // Only a new moment is announced; the sentence is read at that render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new moment is announced; the sentence is read at that render
   }, [momentKey, !!forecast]);
 
   if (!settings) return null;

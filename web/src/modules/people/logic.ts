@@ -133,10 +133,6 @@ export function totals(gifts: readonly Gift[]): Totals {
   return t;
 }
 
-/** Gifts that still need action (idea or bought, not yet given). */
-export const openGifts = <T extends Gift>(gifts: readonly T[]): T[] =>
-  gifts.filter((g) => g.status !== 'given');
-
 /** Gifts that are not given yet (idea or bought) across all people, in the usual gift order, each with its person. Gifts of a missing person are left out. */
 export function openGiftsWithPerson<G extends Gift, P extends { id: string }>(
   gifts: readonly G[],

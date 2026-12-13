@@ -249,8 +249,7 @@ export default function FinancePage() {
       for (const token of (intakeTokens ?? '').split(',').slice(0, 5))
         if (token) await takePwaShare(token).catch(() => undefined);
     })();
-    // Only the values matter; `params` changes with every navigation.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the intake values matter; `params` changes with every navigation
   }, [intakeTokens, intakeRefused]);
 
   // `?new=1` (Quick-Add) opens the booking dialog; derived from the URL.

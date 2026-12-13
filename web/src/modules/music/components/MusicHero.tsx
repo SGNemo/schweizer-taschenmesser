@@ -67,8 +67,7 @@ export function MusicHero({
   const phone = useMediaQuery('(max-width: 899px)');
   const tint = useMemo(
     () => (tone && !calm() ? safeTint(tone, token('--surface'), token('--text')) : 0),
-    // themeKey: the tokens change with the theme, so the tint is re-computed on a switch.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `themeKey` on purpose: the tokens change with the theme, so the tint is computed again on a switch
     [tone, themeKey],
   );
   const style =

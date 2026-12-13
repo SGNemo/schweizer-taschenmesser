@@ -44,10 +44,6 @@ export async function saveBankMapping(signature: string, mapping: StoredMapping)
   await setMeta(BANK_MAPPINGS_KEY, next);
 }
 
-export async function forgetBankMappings(): Promise<void> {
-  await setMeta(BANK_MAPPINGS_KEY, {});
-}
-
 /* ---- The account per bank layout (CONCEPT-INTAKE §1), written only on "Übernehmen" ---- */
 
 export const BANK_ACCOUNTS_KEY = 'finance.bankAccounts';

@@ -40,8 +40,7 @@ export function useFormDraft<T extends Record<string, unknown>>(key: string, ini
     drafts.delete(key);
     setValues(initial);
     setRestored(false);
-    // `initial` is the form's own starting point and does not change while it is open.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `initial` is the form's own starting point and does not change while it is open
   }, [key]);
   return { values, set, clear, discard, restored } as const;
 }

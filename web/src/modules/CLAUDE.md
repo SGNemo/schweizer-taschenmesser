@@ -9,7 +9,7 @@ Recipes: `docs/HOW-TO.md`; example module `notes/`; scaffold `web/templates/modu
 - **Identity (every module):** `identity` (hue, widget, head, signature); the page uses `PageHeader`/`PageTitle`, no own head: `docs/design/MODULE-IDENTITY.md`.
 - Collection/index change → `npm run db:bump` + add previous stores to `core/db/schema-history.json`. Stored shape change → bump `manifest.version` + `manifest.migrations`.
 - `ai.ts`: tiny `aiSchema` (none for private/third-party data); optional `actions` (`docs/howto/ai-actions.md`) + **5 inputs in `web/tests/ai/eval-set.json`**. Secret/connector collections: `dataApi: false`.
-- **`accounts/` (password vault): never add `aiSchema`, `searchable`, widget, calendar item or data-API exposure** (`accounts/__tests__/exclusion.test.ts`). Decrypted data stays in memory only.
+- **`accounts/` (password vault): never add `aiSchema`, `searchable`, a widget with entries, calendar item or data-API exposure; its one widget is the status widget (no entry data)** (`accounts/__tests__/exclusion.test.ts`). Decrypted data stays in memory only.
 - UI: root rule "UI" + `docs/howto/design-rules.md`; `data-autofocus` in dialogs. Add new pages to `e2e/a11y.spec.ts`.
 
 ## Module: Pflichtbestandteile

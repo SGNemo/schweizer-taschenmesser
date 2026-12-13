@@ -40,8 +40,7 @@ export function useCoreFacts(): string | null {
       alive = false;
       document.removeEventListener('visibilitychange', read);
     };
-    // One platform per session.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one platform per session (`pc`)
   }, [pc]);
   if (phone)
     return battery

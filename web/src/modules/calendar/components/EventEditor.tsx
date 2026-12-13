@@ -211,8 +211,7 @@ function Form({
     return () => {
       alive = false;
     };
-    // Once, when the form opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the form opens
   }, []);
   // Shifts and other fixed slots from earlier entries: one tap fills title, start and end.
   const slots = useLiveQuery(

@@ -32,8 +32,7 @@ export function SettingsToc({ entries }: { entries: readonly TocEntry[] }) {
       if (el) observer.observe(el);
     }
     return () => observer.disconnect();
-    // `key` stands for `entries`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `entries`
   }, [key]);
   if (entries.length < 3) return null;
   return (

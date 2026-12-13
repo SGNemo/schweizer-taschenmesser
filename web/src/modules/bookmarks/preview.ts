@@ -6,7 +6,7 @@
  * at most 512 KB kept on this device only (`_blobs`, never synced or exported).
  */
 import { useEffect, useState } from 'react';
-import { deleteBlob, getBlob, putBlob } from '@/core/blobs';
+import { getBlob, putBlob } from '@/core/blobs';
 import { parsePageMeta } from '@/core/io/pageMeta';
 import { fetchPublic, PublicFetchError } from '@/core/net/fetchPublic';
 import { getPlatform } from '@/core/platform';
@@ -80,8 +80,6 @@ export async function fetchPreviewNow(id: string, url: string): Promise<PreviewR
 export async function fetchPreviewFor(id: string, url: string): Promise<void> {
   await fetchPreviewNow(id, url);
 }
-
-export const removePreviewImage = (id: string): Promise<void> => deleteBlob(previewKey(id));
 
 /** An object URL for the stored picture of an item (released when the row goes away). */
 export function usePreviewImage(id: string, has: boolean | undefined): string | undefined {

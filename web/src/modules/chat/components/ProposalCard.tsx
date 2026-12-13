@@ -49,8 +49,7 @@ export function useProposalSources(attached: readonly string[]): ProposalSource[
     return () => {
       live = false;
     };
-    // `states` changes identity on every read; the ids say all that matters.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `states` changes identity on every read; the ids say all that matters
   }, [key, ids]);
   return found?.key === `${key}|${ids}` ? found.list : [];
 }

@@ -499,8 +499,7 @@ export default function MapsPage() {
     return () => {
       alive = false;
     };
-    // The rounded view key stands for the view: one check per settled position.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the rounded view key stands for the view: one check per settled position
   }, [viewKey, regionsKey, extendable]);
 
   // The online tiles start once the notice is read: at once when it was read on an earlier visit; with `view=map`

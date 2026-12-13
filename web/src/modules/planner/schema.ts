@@ -37,8 +37,6 @@ export const DAY_PARTS_ENUM = [
   'evening',
 ] as const satisfies readonly DayPart[];
 
-export const PLAN_PRIORITIES = [0, 1, 2, 3] as const;
-
 /**
  * One planned thing: only what the source does not have (pin, split, exclusion, a hard due marked in
  * the plan, the user's own date before the planner overwrote it). `title` stays empty in v1.
