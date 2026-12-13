@@ -1070,6 +1070,7 @@ export const de = {
     newEntry: (what: string) => `Neu: ${what}`,
     nextReminder: 'Nächste Erinnerung zeigen',
     helpCommand: 'Hilfe und Anleitung öffnen',
+    shortcutsCommand: 'Tastenkürzel anzeigen',
     randomReminder: 'Eine Erinnerung zeigen',
     /** Free text that is no question: Enter hands it to quick capture. */
     capture: 'Neu eintragen',

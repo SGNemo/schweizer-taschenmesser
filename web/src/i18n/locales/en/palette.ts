@@ -11,6 +11,7 @@ export const palette: Strings['palette'] = {
   hint: 'Ctrl+K',
   newEntry: (what: string) => `New: ${what}`,
   helpCommand: 'Open help and guide',
+  shortcutsCommand: 'Show keyboard shortcuts',
   nextReminder: 'Show next reminder',
   randomReminder: 'Show a reminder',
   capture: 'New entry',

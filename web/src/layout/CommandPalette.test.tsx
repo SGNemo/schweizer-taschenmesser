@@ -113,7 +113,7 @@ describe('command palette', () => {
         <CommandPalette />
       </MemoryRouter>,
     );
-    await user.type(await screen.findByRole('combobox'), 'Tastenk');
+    await user.type(await screen.findByRole('combobox'), 'Eingabefenst');
     await waitFor(() =>
       expect(screen.getAllByRole('option').map((o) => o.textContent)).toContainEqual(
         expect.stringContaining(t.palette.capture),
@@ -139,6 +139,23 @@ describe('command palette', () => {
     );
     await user.type(await screen.findByRole('combobox'), 'einst{Enter}');
     expect(screen.getByTestId('where')).toHaveTextContent('/settings');
+    expect(useUiStore.getState().paletteOpen).toBe(false);
+  });
+
+  it('opens the shortcut overview, the way that works with single-key shortcuts off too', async () => {
+    const user = userEvent.setup();
+    useUiStore.setState({ shortcutsOpen: false });
+    render(
+      <MemoryRouter>
+        <CommandPalette />
+      </MemoryRouter>,
+    );
+    await user.type(await screen.findByRole('combobox'), 'tastenkürzel');
+    await waitFor(() =>
+      expect(screen.getAllByRole('option')[0]).toHaveTextContent(t.palette.shortcutsCommand),
+    );
+    await user.keyboard('{Enter}');
+    expect(useUiStore.getState().shortcutsOpen).toBe(true);
     expect(useUiStore.getState().paletteOpen).toBe(false);
   });
 

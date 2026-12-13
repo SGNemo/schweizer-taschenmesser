@@ -1,5 +1,6 @@
 import {
   Folder,
+  Keyboard,
   Info,
   Mail,
   Phone,
@@ -144,6 +145,7 @@ import {
 
 const ICONS = {
   help: CircleHelp,
+  keyboard: Keyboard,
   disk: HardDrive,
   globe: Globe,
   image: ImageIcon,
