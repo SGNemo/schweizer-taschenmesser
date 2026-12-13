@@ -20,6 +20,8 @@ on:
       - 'web/scripts/lib/**'
       - 'web/scripts/version.mjs'
       - 'web/scripts/check-legal.mjs'
+      - 'web/scripts/gen-licenses.mjs' # npm run build (beforeBuildCommand) → check:licenses
+      - 'web/scripts/licenses.manual.json'
       - 'web/scripts/changelog-notes.mjs'
       - 'web/scripts/audit-release.mjs'
       - 'web/scripts/android-*.mjs'
@@ -138,7 +140,7 @@ jobs:
             node scripts/check-legal.mjs
           fi
 
-      # Dry runs never pass a signing secret to a step (SC3): code merged to develop runs in them.
+      # Dry runs never pass a signing secret to a step (SC3): code pushed to main and manual runs from any branch run in them.
       # Residual: a job that references a secret may still receive its value on the runner even when the
       # step is skipped; only separate signing jobs/environments close that (parked PR #542).
       - name: Which signing keys are configured
@@ -275,7 +277,7 @@ jobs:
           cp C:/t/release/taschenmesser.exe src-tauri/target/release/taschenmesser.exe
 
       # Only a published release is signed, and only its steps see the key (SC3): dry-run artifacts
-      # (every develop push touching the shell) never carry a valid release signature.
+      # (pushes to main, manual runs without `version`) never carry a valid release signature.
       - name: Sign with the updater key
         if: needs.prepare.outputs.publish == 'true'
         env:

@@ -113,8 +113,8 @@ jobs:
           "$(go env GOPATH)/bin/gitleaks" detect --source . --redact --no-banner --verbose --exit-code 1
 
   # The gitleaks scan runs next to `prepare` and the builds instead of before them (it took 50 s of the critical
-  # path); the `publish` job below still needs it, so nothing is published from a run whose scan failed or was
-  # skipped. Built artifacts of a run with a failed scan are never attached to a release.
+  # path); the `publish` job below still needs it in a dispatch. Called from ci.yml, ci.yml's own `secret-scan` gates
+  # the publish stage instead. Built artifacts of a run with a failed scan are never attached to a release.
   prepare:
     if: ${{ inputs.stage != 'publish' }}
     name: Version, notes, signing check

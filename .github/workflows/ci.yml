@@ -203,7 +203,7 @@ jobs:
                 # manifests), the Tauri configs, the Cargo manifests, the Android scripts of the build, and the
                 # Tauri CLI that generates the Gradle project. Dev-Preview and release build it after the merge only,
                 # so a broken Gradle dependency (biometric 1.4.0, PR #1333) turned develop red: built on the PR now.
-                has '^web/src-tauri/(plugins/[^/]+/android/|tauri[^/]*\.conf\.json$|Cargo\.(toml|lock)$|icons/android/|crates/local-llm/|src/(local_llm|device_wipe)\.rs$)|^web/scripts/android-' && android=true
+                has '^web/src-tauri/(plugins/[^/]+/android/|tauri[^/]*\.conf\.json$|Cargo\.(toml|lock)$|icons/android/|crates/local-llm/|src/(local_llm|device_wipe)\.rs$)|^web/scripts/(android-|apk-manifest-check\.mjs$|lib/apkManifest\.ts$)' && android=true
                 git diff "$range" -- web/package.json 2>/dev/null | grep -Eq '^[-+].*"@tauri-apps/(cli|api)"' && android=true
               fi
             fi
@@ -972,6 +972,17 @@ jobs:
           # minSdkVersion, so older phones never meet a symbol they lack.
           ANDROID_API_LEVEL: '24'
         run: npx tauri android build --apk --target aarch64 --config src-tauri/tauri.dev.conf.json --features local-llm
+      # The merged-manifest allow-list of release.yml (NS4), here on the pull request: release.yml no longer dry-runs
+      # on develop, so this is where a new permission or exported component shows first. The dev application id is
+      # mapped to the release one, the only difference the allow-list in scripts/lib/apkManifest.ts would see.
+      - name: Merged manifest of the APK (allow-list, as in release.yml)
+        run: |
+          set -euo pipefail
+          APK="$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -n1)"
+          test -n "$APK"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$APK" \
+            | sed 's/io\.github\.sgnemo\.taschenmesser\.dev\b/io.github.sgnemo.taschenmesser/g' > "$RUNNER_TEMP/merged-manifest.xml"
+          node scripts/apk-manifest-check.mjs "$RUNNER_TEMP/merged-manifest.xml"
 
   # Signed Dev-Preview (portable exe + APK) as the rolling pre-release `dev-preview`, only after a green
   # push to develop that changed more than documentation. Never on pull requests, never a stable release.
