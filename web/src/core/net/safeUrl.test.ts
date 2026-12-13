@@ -40,6 +40,7 @@ describe('safeHttpUrl', () => {
     expect(safeHttpUrl('example.com/a b', typed)).toBe('https://example.com/a%20b');
     expect(safeHttpUrl('localhost:3000/x', typed)).toBe('https://localhost:3000/x');
     for (const bad of [
+      'tel:12345',
       'javascript:alert(1)',
       'data:text/html,x',
       'mailto:a@b.de',

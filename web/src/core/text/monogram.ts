@@ -8,6 +8,8 @@ export interface MonogramOptions {
   letters?: 1 | 2;
   /** The second letter from the last word („Anna Maria Beispiel“ → „AB“, people) instead of the second (default). */
   lastWord?: boolean;
+  /** Words split at spaces only („Anna-Lena“ → „A“, people); default also at `-`, `_` and `.`. */
+  spacesOnly?: boolean;
   /** Shown when nothing is left (default „?“). */
   empty?: string;
 }
@@ -15,10 +17,10 @@ export interface MonogramOptions {
 const LETTER = /[\p{L}\p{N}]/u;
 
 export function monogram(name: string, options: MonogramOptions = {}): string {
-  const { letters = 2, lastWord = false, empty = '?' } = options;
+  const { letters = 2, lastWord = false, spacesOnly = false, empty = '?' } = options;
   const firsts = name
     .trim()
-    .split(/[\s\-_.]+/)
+    .split(spacesOnly ? /\s+/ : /[\s\-_.]+/)
     .map((w) => [...w].find((c) => LETTER.test(c)))
     .filter((c): c is string => c !== undefined);
   if (firsts.length === 0) return empty;

@@ -19,7 +19,7 @@ export interface SafeUrlOptions {
 
 /** A scheme in front („javascript:“, „https:“) – but „host:3000“ is a host with a port, not a scheme. */
 const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
-const HOST_PORT = /^[^:/?#\s]+:\d+(?:[/?#]|$)/;
+const HOST_PORT = /^(?:localhost|[^:/?#\s]+\.[^:/?#\s]+):\d+(?:[/?#]|$)/i;
 
 /** The link in the form `URL` reads it (what is shown is what opens), or `undefined` when it is not a safe one. */
 export function safeHttpUrl(

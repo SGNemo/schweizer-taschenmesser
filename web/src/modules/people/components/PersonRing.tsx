@@ -38,7 +38,7 @@ export function PersonRing({
       data-confetti={days === 0 && !tidy ? 'true' : undefined}
       aria-hidden="true"
     >
-      <span className={styles.face}>{monogram(name, { lastWord: true })}</span>
+      <span className={styles.face}>{monogram(name, { lastWord: true, spacesOnly: true })}</span>
     </span>
   );
 }
