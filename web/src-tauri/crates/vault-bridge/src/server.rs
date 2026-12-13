@@ -19,7 +19,9 @@ pub const RESPONSE_TIMEOUT: Duration = Duration::from_secs(30);
 /// More simultaneous hosts than this get `busy` (a browser runs one per profile and extension).
 pub const MAX_CONNECTIONS: usize = 8;
 /// A connection that sends nothing for this long is closed and gives its slot back. The host
-/// reconnects on its next request, so a quiet browser profile notices nothing.
+/// reconnects on its next request, so a quiet browser profile notices nothing. It bounds each
+/// wait for a read, not writes: a client that never reads its replies is not covered (only a
+/// process of the same user can reach the channel).
 pub const IDLE_TIMEOUT: Duration = Duration::from_secs(120);
 /// How long one read of a connection beyond the limit may wait (the request it gets `busy` for).
 const BUSY_WAIT: Duration = Duration::from_secs(2);

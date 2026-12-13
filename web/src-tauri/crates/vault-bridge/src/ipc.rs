@@ -169,20 +169,34 @@ mod imp {
         /// Binds inside a private 0700 directory (created or tightened here) that must belong to
         /// the same user as the socket it creates.
         pub fn bind(ep: &Endpoint) -> io::Result<Listener> {
-            use std::os::unix::fs::MetadataExt;
-            // A refused directory is not "taken by someone else": InvalidInput, so Settings shows
-            // "failed" and not "belegt".
-            let dir = private_dir(std::path::Path::new(&ep.0))
-                .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
-            if std::fs::symlink_metadata(&ep.0).is_ok() {
-                // A live server answers; a leftover file from a crashed run does not.
-                if UnixStream::connect(&ep.0).is_ok() {
-                    return Err(io::Error::new(
-                        io::ErrorKind::AddrInUse,
-                        "another instance owns the channel",
-                    ));
+            // Inside the private directory nobody else can hold the name, so a refusal is a setup
+            // problem, not "taken": InvalidInput, so Settings shows "failed" and not "belegt".
+            Self::bind_private(ep).map_err(|e| {
+                if e.kind() == io::ErrorKind::PermissionDenied {
+                    io::Error::new(io::ErrorKind::InvalidInput, e)
+                } else {
+                    e
                 }
-                let _ = std::fs::remove_file(&ep.0);
+            })
+        }
+
+        fn bind_private(ep: &Endpoint) -> io::Result<Listener> {
+            use std::os::unix::fs::MetadataExt;
+            let dir = private_dir(std::path::Path::new(&ep.0))?;
+            if std::fs::symlink_metadata(&ep.0).is_ok() {
+                // Only a refused connection marks a leftover file from a crashed run; any other
+                // answer may be a live server, which is never removed.
+                match UnixStream::connect(&ep.0) {
+                    Err(e) if e.kind() == io::ErrorKind::ConnectionRefused => {
+                        let _ = std::fs::remove_file(&ep.0);
+                    }
+                    _ => {
+                        return Err(io::Error::new(
+                            io::ErrorKind::AddrInUse,
+                            "another instance owns the channel",
+                        ))
+                    }
+                }
             }
             let inner = UnixListener::bind(&ep.0)?;
             let listener = Listener {
@@ -195,7 +209,7 @@ mod imp {
             // the socket again).
             if std::fs::symlink_metadata(&dir)?.uid() != std::fs::symlink_metadata(&ep.0)?.uid() {
                 return Err(io::Error::new(
-                    io::ErrorKind::InvalidInput,
+                    io::ErrorKind::PermissionDenied,
                     "the socket directory belongs to someone else",
                 ));
             }

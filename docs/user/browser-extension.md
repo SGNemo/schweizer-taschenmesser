@@ -18,6 +18,6 @@ It is built for Brave. The Windows app registers its connection for Brave, Chrom
 - Nothing is filled in or saved automatically, always only after your click. Entries are only offered for the matching website (adjustable: same domain or exactly the same host).
 
 ## Troubleshooting
-- "Nemo was not found": start the app and check in **Passwords → Browser extension** that the connection is on.
+- "Nemo was not found": start the app and check in **Passwords → Browser extension** that the connection is on. Do not start Nemo "as administrator": the extension then refuses the connection on purpose.
 - Portable folder moved: Nemo registers the new path itself on start; otherwise use **Register again** in the same dialog.
 - Brave Shields: they do not block the extension. If a page shows nothing, briefly turn Shields off and check.
