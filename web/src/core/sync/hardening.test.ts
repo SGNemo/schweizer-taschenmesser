@@ -4,6 +4,8 @@ import { createRepo, type Repo } from '@/core/db/repo';
 import { syncedTableNames } from '@/core/db/schema';
 import { allManifests } from '@/core/modules/registry';
 import { MAX_HLC_DRIFT_MS, formatHlc, parseHlc } from '@/core/db/hlc';
+import { getPlatform, setPlatform } from '@/core/platform';
+import type { SecretStore } from '@/core/secrets/types';
 import { DexieStorageAdapter } from '@/core/storage/dexie';
 import { setNow } from '@/core/time/now';
 import { createTestDb } from '@/test-utils';
@@ -66,7 +68,22 @@ const params = { url: 'https://sync.example', token: 'right-token', encrypt: fal
 const sync = (d: Dev) => runSync({ storage: d.storage, adapter: server.adapter() });
 const titles = async (d: Dev) => (await d.repo.active().toArray()).map((e) => e.title).sort();
 
+/**
+ * Several devices share this process and so one secret store, where each real device has its own:
+ * a store that refuses keeps every device's token in its own record (the fallback the service has
+ * for a refusing store), so device A's token is never overwritten by device B's.
+ */
+const refusingSecrets: SecretStore = {
+  protection: 'device-key',
+  get: async () => undefined,
+  has: async () => false,
+  set: () => Promise.reject(new Error('refused')),
+  delete: async () => undefined,
+};
+const platform = getPlatform();
+
 beforeEach(() => {
+  setPlatform({ ...platform, secrets: refusingSecrets });
   clock = 1_800_000_000_000;
   setNow(() => (clock += 10));
   server = new MemoryServer();
@@ -83,6 +100,7 @@ beforeEach(() => {
   });
 });
 afterEach(async () => {
+  setPlatform(platform);
   setNow();
   for (const d of dbs.splice(0)) {
     d.close();
