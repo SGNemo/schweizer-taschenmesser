@@ -1,7 +1,7 @@
 import type { CalendarItem, CalendarSource } from '@/core/modules/types';
 import { notDeleted } from '@/core/db/repo';
 import { datesInRange } from '@/core/recurrence/expand';
-import { nextDueDate, seriesAnchorOf } from './logic';
+import { nextDueDate, nextRecurrence } from './logic';
 import { today } from '@/core/time/now';
 import { taskRepo } from './repo';
 import type { Task } from './schema';
@@ -46,12 +46,11 @@ const source: CalendarSource = async (range) => {
   }));
   const recurring = all.filter((t) => !t.done && t.dueDate && t.recurrence);
   for (const t of recurring) {
-    // The series runs from its scheduled day (a moved due date shifts only this occurrence), from
-    // the day a tick would create on: preview and created instances agree.
+    // The chain from the instance a tick would create, with the rule it would carry: preview and
+    // created instances agree (a moved due date shifts only this occurrence).
     const first = nextDueDate(t);
     if (!first) continue;
-    for (const date of datesInRange(seriesAnchorOf(t)!, t.recurrence, range.from, range.to)) {
-      if (date < first) continue; // the task itself (listed above) and days it already covers
+    for (const date of datesInRange(first, nextRecurrence(t, first), range.from, range.to)) {
       items.push({
         id: `${t.id}:${date}`,
         source: 'todos',

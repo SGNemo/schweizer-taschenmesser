@@ -81,6 +81,20 @@ describe('series day (seriesAnchor)', () => {
     });
   });
 
+  it('a quick move does not use up „ends after n times“', () => {
+    const daily2 = { freq: 'daily', interval: 1, count: 2 } as const;
+    expect(nextDueDate({ id: 'abc:2026-12-10', dueDate: '2026-12-11', recurrence: daily2 })).toBe(
+      '2026-12-12',
+    );
+    expect(
+      nextDueDate({
+        id: 'abc:2026-12-10',
+        dueDate: '2026-12-11',
+        recurrence: { ...daily2, count: 1 },
+      }),
+    ).toBeUndefined();
+  });
+
   it('clearing the date pins nothing', () => {
     expect(anchorPin({ id: 'abc', dueDate: '2026-10-05', recurrence: weekly }, undefined)).toEqual(
       {},

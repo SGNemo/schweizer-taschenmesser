@@ -61,6 +61,13 @@ export function seriesAnchorOf(task: SeriesTask): string | undefined {
   return task.seriesAnchor ?? idDate(task.id) ?? task.dueDate;
 }
 
+/** The later of the series day and the date in the id: where this instance sits in its chain. */
+export function seriesBase(task: SeriesTask): string | undefined {
+  const anchor = seriesAnchorOf(task);
+  const fromId = idDate(task.id);
+  return anchor && fromId && fromId > anchor ? fromId : anchor;
+}
+
 /**
  * The due date of the next instance: the series' next day after this one's scheduled day, after a
  * due date moved past it (no day is covered twice) and after the date in its own id. Ids in a chain
@@ -70,8 +77,11 @@ export function seriesAnchorOf(task: SeriesTask): string | undefined {
 export function nextDueDate(task: SeriesTask): string | undefined {
   const anchor = seriesAnchorOf(task);
   if (!anchor) return undefined;
-  const after = [anchor, task.dueDate!, idDate(task.id) ?? anchor].sort().at(-1)!;
-  return nextOccurrence(task.recurrence!, anchor, after);
+  const base = seriesBase(task)!;
+  const after = base > task.dueDate! ? base : task.dueDate!;
+  // `count` counts instances (down by one per tick, `nextRecurrence`), not the days walked here.
+  const { count, ...rule } = task.recurrence!;
+  return count === 1 ? undefined : nextOccurrence(rule, anchor, after);
 }
 
 /**
