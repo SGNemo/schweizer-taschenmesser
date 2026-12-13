@@ -30,6 +30,7 @@ export const downloads: Strings['downloads'] & DownloadsStrings = {
     title: 'The download manager is only available in the desktop app',
     body: 'On this device your device’s browser downloads files.',
   },
+  watchFailed: 'The list of downloads could not be read just now. Running downloads carry on.',
   hint: 'Files only go to the chosen folder. Nemo never opens or starts them by itself.',
   source: {
     label: 'Source',
