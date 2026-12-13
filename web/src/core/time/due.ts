@@ -1,6 +1,6 @@
 import { capitalize, relativeDays } from '@/core/i18n/format';
 import { t } from '@/strings';
-import { daysBetween, formatDay, pastDay } from './dates';
+import { daysBetween, formatDay } from './dates';
 
 export type DueTone = 'overdue' | 'today' | 'soon' | 'later' | 'none';
 
@@ -38,9 +38,6 @@ export function dueState(
   else tone = days <= soonDays ? 'soon' : 'later';
   return { tone, days, label: dueLabel(tone, days, dueDate) };
 }
-
-/** The day a past date was (N08); lives in `dates` so the start path needs no extra chunk. */
-export { pastDay };
 
 const dayOf = (date: string, days: number) => formatDay(date, days >= -6 ? 'EEE' : 'd. MMM');
 

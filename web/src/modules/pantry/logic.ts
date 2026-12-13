@@ -1,6 +1,6 @@
 import { capitalize, compareText } from '@/core/i18n/format';
 import { daysBetween, formatDay } from '@/core/time/dates';
-import { pastDay } from '@/core/time/due';
+import { pastDay } from '@/core/time/dates';
 import type { PantryItem } from './schema';
 import { tPantry } from '@/strings.pantry';
 

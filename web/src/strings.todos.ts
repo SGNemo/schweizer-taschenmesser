@@ -189,8 +189,6 @@ export const deTodos = {
   addSubtask: 'Unteraufgabe hinzufügen',
   editTask: 'Aufgabe bearbeiten',
   showDone: 'Erledigte anzeigen',
-  /** A passed deadline in calm words (FOCUS-GUIDELINES: „Wartet noch“ instead of „Überfällig“). */
-  overdue: 'Wartet noch',
   openCount: (n: number) => (n === 1 ? '1 offene Aufgabe' : `${n} offene Aufgaben`),
   progress: (done: number, total: number) => `${done}/${total}`,
 } as const;

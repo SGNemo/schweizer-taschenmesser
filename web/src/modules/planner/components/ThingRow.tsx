@@ -6,7 +6,7 @@ import type { PileArea } from '@/core/modules/types';
 import { PlanPanelHost } from '@/core/modules/PlanPanelHost';
 import { getManifest } from '@/core/modules/registry';
 import { dayName, partWord } from '@/core/plan/explain';
-import { pastDay } from '@/core/time/due';
+import { pastDay } from '@/core/time/dates';
 import { now, toDateString } from '@/core/time/now';
 import { t } from '@/strings';
 import { DoneTick, Icon, type IconName, ItemRow, type RowMenuItem, SensitiveValue } from '@/ui';
