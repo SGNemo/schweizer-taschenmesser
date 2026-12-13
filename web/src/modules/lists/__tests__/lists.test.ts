@@ -9,7 +9,9 @@ import {
   recall,
   suggestNames,
   totals,
+  findOpen,
   isDuplicate,
+  mergeQuantity,
   nextOrder,
   parseEntry,
   progress,
@@ -94,6 +96,7 @@ describe('lists module', () => {
     ];
     expect(isDuplicate(items, ' milch ')).toBe(true);
     expect(isDuplicate(items, 'Brot')).toBe(false);
+    expect(findOpen(items, 'MILCH')?.name).toBe('Milch');
     expect(progress(items)).toEqual({ done: 1, total: 2, complete: false });
     expect(progress([{ done: true }]).complete).toBe(true);
     expect(progress([]).complete).toBe(false);
@@ -101,6 +104,19 @@ describe('lists module', () => {
     expect(nextOrder([{ order: 4 }, { order: 1 }])).toBe(5);
     expect(copyName('Camping', ['Camping'])).toBe('Kopie von Camping');
     expect(copyName('Camping', ['Kopie von Camping'])).toBe('Kopie von Camping (2)');
+  });
+});
+
+describe('mergeQuantity', () => {
+  it('adds amounts of the same unit, keeps different units side by side', () => {
+    expect(mergeQuantity('2', '3')).toBe('5');
+    expect(mergeQuantity(undefined, '2')).toBe('3');
+    expect(mergeQuantity('500 g', '250 G')).toBe('750 g');
+    expect(mergeQuantity('1,5 l', '1 l')).toBe('2,5 l');
+    expect(mergeQuantity('1 kg', '2')).toBe('1 kg + 2');
+    expect(mergeQuantity(undefined, '500 g')).toBe('1 + 500 g');
+    expect(mergeQuantity('2', undefined)).toBeUndefined();
+    expect(mergeQuantity(undefined, undefined)).toBeUndefined();
   });
 });
 
@@ -115,17 +131,19 @@ describe('lists repo', () => {
     expect(await listRepo.active().count()).toBe(0);
   });
 
-  it('adds entries: shopping parses the quantity and ignores open duplicates, others keep the text', async () => {
+  it('adds entries: shopping parses the quantity and merges open duplicates, others keep the text', async () => {
     await ensureShoppingList();
-    expect(await addItem(SHOPPING_LIST_ID, '2 Milch', 'shopping')).toBe(true);
-    expect(await addItem(SHOPPING_LIST_ID, 'milch', 'shopping')).toBe(false);
-    expect(await addItem(SHOPPING_LIST_ID, '  ', 'shopping')).toBe(false);
-    const [milk] = await itemsOf(SHOPPING_LIST_ID);
-    expect(milk).toMatchObject({ name: 'Milch', quantity: '2', done: false, order: 0 });
+    expect(await addItem(SHOPPING_LIST_ID, '2 Milch', 'shopping')).toBe('added');
+    expect(await addItem(SHOPPING_LIST_ID, 'milch', 'shopping')).toBe('exists');
+    expect(await addItem(SHOPPING_LIST_ID, '  ', 'shopping')).toBe('blank');
+    expect(await addItem(SHOPPING_LIST_ID, '3 milch', 'shopping')).toBe('merged');
+    const [milk, ...rest] = await itemsOf(SHOPPING_LIST_ID);
+    expect(rest).toEqual([]);
+    expect(milk).toMatchObject({ name: 'Milch', quantity: '5', done: false, order: 0 });
     await itemRepo.update(milk!.id, { done: true });
-    expect(await addItem(SHOPPING_LIST_ID, 'Milch', 'shopping')).toBe(true); // bought: may be added again
+    expect(await addItem(SHOPPING_LIST_ID, 'Milch', 'shopping')).toBe('added'); // bought: may be added again
     await listRepo.create({ name: 'Camping', kind: 'packing', order: 1 }, { id: 'camp' });
-    expect(await addItem('camp', '2 Zelte', 'packing')).toBe(true);
+    expect(await addItem('camp', '2 Zelte', 'packing')).toBe('added');
     expect((await itemsOf('camp'))[0]).toMatchObject({ name: '2 Zelte' });
     expect((await itemsOf('camp'))[0]!.quantity).toBeUndefined();
   });

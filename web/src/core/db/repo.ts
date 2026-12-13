@@ -39,6 +39,12 @@ export interface Repo<T> {
    */
   createMany(items: { data: T; id?: string; at?: ImportDates }[]): Promise<Stored<T>[]>;
   update(id: string, patch: Partial<T>): Promise<Stored<T>>;
+  /**
+   * Like `update`, but the patch is computed from the record as stored inside the write transaction
+   * (`fn` is pure, no awaits): read-modify-write such as counters, so two quick taps never both start
+   * from the same stale value.
+   */
+  updateWith(id: string, fn: (current: Stored<T>) => Partial<T>): Promise<Stored<T>>;
   /** Create with a fixed id, or replace all data fields of the existing record. */
   upsert(id: string, data: T): Promise<Stored<T>>;
   /** Soft delete (tombstone). */
@@ -274,6 +280,41 @@ export function createRepo<T extends Record<string, unknown>>(
     return Object.keys(prev).length > 0 ? prev : undefined;
   }
 
+  /** `update` and `updateWith`: the patch is computed inside the write transaction. */
+  async function patchRecord(
+    id: string,
+    fn: (current: Stored<T>) => Partial<T>,
+  ): Promise<Stored<T>> {
+    let undo: UndoStep | undefined;
+    let changedBefore: Record<string, unknown> | undefined;
+    const row = await write(async (ctx) => {
+      const existing = await table().get(id);
+      if (!existing || !notDeleted(existing)) throw new Error(`${name}: record "${id}" not found`);
+      const changes = fn(existing as unknown as Stored<T>);
+      const next = parse({
+        ...dataOf(existing as unknown as Record<string, unknown>),
+        ...changes,
+      });
+      const updated = buildUpdated(ctx, existing, next);
+      if (!updated) return existing;
+      const prev = previousValues(existing, next);
+      if (prev) undo = () => repo.update(id, prev as Partial<T>).then(() => undefined);
+      changedBefore = prev;
+      await saveAll([updated]);
+      return updated;
+    });
+    if (undo) recordWrite(undo);
+    if (changedBefore)
+      notify(() => ({
+        table: name,
+        kind: 'updated',
+        id,
+        data: dataOf(row),
+        before: changedBefore,
+      }));
+    return row;
+  }
+
   const repo: Repo<T> = {
     name,
     get table() {
@@ -317,32 +358,11 @@ export function createRepo<T extends Record<string, unknown>>(
         notify(() => ({ table: name, kind: 'created', id: r.id, data: dataOf(r) }));
       return rows;
     },
-    async update(id, patch) {
-      let undo: UndoStep | undefined;
-      let changedBefore: Record<string, unknown> | undefined;
-      const row = await write(async (ctx) => {
-        const existing = await table().get(id);
-        if (!existing || !notDeleted(existing))
-          throw new Error(`${name}: record "${id}" not found`);
-        const next = parse({ ...dataOf(existing as unknown as Record<string, unknown>), ...patch });
-        const updated = buildUpdated(ctx, existing, next);
-        if (!updated) return existing;
-        const prev = previousValues(existing, next);
-        if (prev) undo = () => repo.update(id, prev as Partial<T>).then(() => undefined);
-        changedBefore = prev;
-        await saveAll([updated]);
-        return updated;
-      });
-      if (undo) recordWrite(undo);
-      if (changedBefore)
-        notify(() => ({
-          table: name,
-          kind: 'updated',
-          id,
-          data: dataOf(row),
-          before: changedBefore,
-        }));
-      return row;
+    update(id, patch) {
+      return patchRecord(id, () => patch);
+    },
+    updateWith(id, fn) {
+      return patchRecord(id, fn);
     },
     async upsert(id, data) {
       let undo: UndoStep | undefined;
