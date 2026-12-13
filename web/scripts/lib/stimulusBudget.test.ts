@@ -315,6 +315,38 @@ describe('measurePage: colour above the fold', () => {
     const m = mount(html);
     expect([m.colouredText, m.colouredSurfaces]).toEqual([0, 0]);
   });
+  it.each([
+    ['oklch()', 'oklch(0.6 0.2 25)', 'oklch(0.95 0 0)'],
+    ['oklab()', 'oklab(0.6 0.18 0.08)', 'oklab(0.95 0 0)'],
+    ['lab()', 'lab(50 60 40)', 'lab(97 0 0)'],
+    ['lch()', 'lch(50 70 30)', 'lch(97 0 0)'],
+  ])('reads %s: a strong colour counts, a grey does not', (_name, strong, grey) => {
+    const m = mount(
+      `<p ${box(200, 20, 10)} style="color: ${strong};">a</p>
+       <div ${box(200, 80, 40)} style="background-color: ${strong};"></div>
+       <div ${box(200, 80, 140)} style="background-color: ${grey};"></div>`,
+    );
+    expect([m.colouredText, m.colouredSurfaces]).toEqual([1, 1]);
+  });
+  it('scores a semi-transparent colour as it shows over what is behind it', () => {
+    // 15 % of a strong blue over white: chroma ≈ 0.12 blended (counts), 0.78 unblended (counted either way) …
+    expect(
+      mount(`<div ${box(200, 80, 10)} style="background-color: rgba(0, 90, 200, 0.15);"></div>`)
+        .colouredSurfaces,
+    ).toBe(1);
+    // … 6 % shows as chroma ≈ 0.05 over white: no colour, though unblended it scored 0.78.
+    expect(
+      mount(`<div ${box(200, 80, 10)} style="background-color: rgba(0, 90, 200, 0.06);"></div>`)
+        .colouredSurfaces,
+    ).toBe(0);
+    // Half-transparent dark ink over a white card is grey; over a strong red surface it is colour.
+    const ink = `<p ${box(200, 20, 20)} style="color: rgba(0, 0, 0, 0.5);">a</p>`;
+    expect(mount(`<div ${box(200, 80, 10)}>${ink}</div>`).colouredText).toBe(0);
+    expect(
+      mount(`<div ${box(200, 80, 10)} style="background-color: rgb(220, 30, 30);">${ink}</div>`)
+        .colouredText,
+    ).toBe(1);
+  });
 });
 
 describe('surface languages and signature blocks', () => {
