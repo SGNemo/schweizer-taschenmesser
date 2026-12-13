@@ -154,6 +154,7 @@ describe('„Wie oft“ in plain words', () => {
       { freq: 'weekly', interval: 2, byWeekday: [1] },
       { freq: 'monthly', interval: 1, byMonthDay: 15 },
       { freq: 'monthly', interval: 3 },
+      { freq: 'monthly', interval: 1, byWeekday: [5], bySetPos: -1 }, // last Friday
       { freq: 'yearly', interval: 1 },
     ];
     for (const rule of others) expect(rhythmOf(rule)).toBe('custom');

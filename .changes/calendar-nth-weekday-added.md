@@ -2,8 +2,8 @@
 type: added
 area: calendar
 breaking: false
-de: Termine wiederholen sich auf Wunsch am n-ten oder letzten Wochentag, etwa „jeden letzten Freitag im Monat“, auch aus iCalendar-Dateien.
-en: Events can repeat on the n-th or last weekday, such as "the last Friday of every month", also from iCalendar files.
+de: Termine wiederholen sich auf Wunsch etwa „jeden 2. Dienstag“ oder „jeden letzten Freitag im Monat“ (unter „Tag des Monats“), auch aus iCalendar-Dateien.
+en: Events can repeat on, say, "every 2nd Tuesday" or "the last Friday of every month" (under "Day of the month"), also from iCalendar files.
 ---
 
 ---

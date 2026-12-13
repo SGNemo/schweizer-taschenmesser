@@ -16,11 +16,7 @@ const fields = {
    * BYSETPOS), 1–5 from the front, -1 the last one. "Last Friday" = `byWeekday: [5], bySetPos: -1`.
    * A month without that day (no 5th Tuesday) is skipped.
    */
-  bySetPos: z
-    .number()
-    .int()
-    .refine((n) => n === -1 || (n >= 1 && n <= 5), 'must be 1–5 or -1')
-    .optional(),
+  bySetPos: z.number().int().optional(),
   until: z.string().regex(DATE_RE).optional(),
   count: z.number().int().min(1).max(9999).optional(),
   /**
@@ -53,13 +49,24 @@ const setPosIssue = {
  *
  * Unknown keys are kept, not stripped: a rule written by a newer app version keeps the parts this
  * version does not know when it is edited here and synced back (an older version stripped `bySetPos`).
+ * The combination rule of `bySetPos` is checked on input only: a newer version may widen it, and the
+ * engine ignores a `bySetPos` it cannot use.
  */
-export const recurrenceSchema = z.looseObject(fields).refine(setPosValid, setPosIssue);
+export const recurrenceSchema = z.looseObject(fields);
 
 /**
  * The same rule for input from outside the app (assistant answers, imports): unknown keys are dropped,
  * so nothing invented ends up in the stored record.
  */
-export const recurrenceInputSchema = z.object(fields).refine(setPosValid, setPosIssue);
+export const recurrenceInputSchema = z
+  .object({
+    ...fields,
+    bySetPos: z
+      .number()
+      .int()
+      .refine((n) => n === -1 || (n >= 1 && n <= 5), 'must be 1–5 or -1')
+      .optional(),
+  })
+  .refine(setPosValid, setPosIssue);
 
 export type Recurrence = z.output<typeof recurrenceInputSchema>;

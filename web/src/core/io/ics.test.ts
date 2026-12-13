@@ -303,6 +303,7 @@ describe('parseRrule / durationMinutes', () => {
   it('rejects n-th weekday forms the model cannot express', () => {
     expect(parseRrule('FREQ=YEARLY;BYDAY=20MO')).toBeUndefined(); // 20th Monday of the year
     expect(parseRrule('FREQ=MONTHLY;BYDAY=1MO,-1FR')).toBeUndefined(); // mixed positions
+    expect(parseRrule('FREQ=MONTHLY;BYDAY=1MO,1TU')).toBeUndefined(); // two days a month
     expect(parseRrule('FREQ=WEEKLY;BYDAY=1MO')).toBeUndefined();
     expect(parseRrule('FREQ=MONTHLY;BYDAY=-2FR')).toBeUndefined();
     expect(parseRrule('FREQ=MONTHLY;BYDAY=2TU;BYSETPOS=1')).toBeUndefined();

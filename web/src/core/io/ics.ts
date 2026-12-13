@@ -239,7 +239,7 @@ const FREQ: Record<string, Recurrence['freq']> = {
 };
 
 /**
- * BYDAY as ISO weekdays. A position ("2TU", "-1FR") is allowed only as one shared by every day of the list;
+ * BYDAY as ISO weekdays. A position ("2TU", "-1FR") is allowed only with a single weekday;
  * `undefined` when the value is malformed or mixes positions.
  */
 function parseByDay(value: string): { days: number[]; pos?: number } | undefined {
@@ -254,6 +254,8 @@ function parseByDay(value: string): { days: number[]; pos?: number } | undefined
   }
   if (positions.size !== 1) return undefined;
   const [pos] = positions;
+  // "1MO,1TU" is the first Monday and the first Tuesday (two days); the model picks one day.
+  if (pos !== undefined && days.size !== 1) return undefined;
   return { days: [...days].sort((a, b) => a - b), ...(pos === undefined ? {} : { pos }) };
 }
 

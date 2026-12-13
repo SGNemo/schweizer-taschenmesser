@@ -165,7 +165,7 @@ describe('series day (seriesAnchor)', () => {
   });
 
   it('the shape step to v7 is recorded and old records stay valid', () => {
-    expect(manifest.version).toBe(7);
+    expect(manifest.version).toBeGreaterThanOrEqual(7);
     expect(Object.keys(migrations ?? {})).toContain('7');
     expect(taskSchema.safeParse({ ...base, title: 'x', dueDate: '2026-10-05' }).success).toBe(true);
   });

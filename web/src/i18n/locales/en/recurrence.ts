@@ -31,7 +31,11 @@ export const recurrence: Strings['recurrence'] = {
   /** Full weekday names, Monday first (n-th weekday rules). */
   weekdaysLong: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
   nthWeekday: (pos: number, weekday: string) => `${pos === -1 ? 'Last' : ordinal(pos)} ${weekday}`,
-  yearDay: 'Day of the year',
+  eitherOf: (items: string[]) =>
+    items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} or ${items.at(-1)}`,
+  weekdayGroup: 'Weekday',
+  dateGroup: 'Date',
+  yearDay: 'Repeats on',
   yearlyDate: (day: number, month: string) => `${day} ${month}`,
   nthWeekdayIn: (pos: number, weekday: string, month: string) =>
     `${pos === -1 ? 'Last' : ordinal(pos)} ${weekday} of ${month}`,

@@ -6,12 +6,9 @@ export const weekdayShort = (iso: number): string => t.recurrence.weekdaysShort[
 export const monthName = (m: number): string => t.recurrence.months[m - 1] ?? '';
 export const weekdayLong = (iso: number): string => t.recurrence.weekdaysLong[iso - 1] ?? '';
 
-/** The weekdays of an n-th-weekday rule as words ("Freitag", "Montag, Dienstag"). */
-const weekdayWords = (days: readonly number[]): string =>
-  [...days]
-    .sort((a, b) => a - b)
-    .map(weekdayLong)
-    .join(', ');
+/** The weekdays of an n-th-weekday rule as words: one of them counts ("Freitag", "Montag oder Dienstag"). */
+export const weekdayWords = (days: readonly number[]): string =>
+  t.recurrence.eitherOf([...days].sort((a, b) => a - b).map(weekdayLong));
 
 /** Human-readable description in the UI language, e.g. "Jeden 1. des Monats". */
 export function describeRecurrence(rule: Recurrence | undefined): string {

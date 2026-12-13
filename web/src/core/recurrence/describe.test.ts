@@ -71,6 +71,10 @@ describe('describeRecurrence: n-th weekday', () => {
     expect(
       describeRecurrence(rule({ freq: 'yearly', monthOfYear: 11, byWeekday: [4], bySetPos: 4 })),
     ).toBe('Jährlich am 4. Donnerstag im November');
+    // Several weekdays (imports): one of them counts.
+    expect(describeRecurrence(rule({ freq: 'monthly', byWeekday: [3, 1, 2], bySetPos: -1 }))).toBe(
+      'Jeden letzten Montag, Dienstag oder Mittwoch im Monat',
+    );
   });
 });
 

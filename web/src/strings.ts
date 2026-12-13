@@ -1361,6 +1361,12 @@ export const de = {
     /** Choice in the day list: the n-th weekday of the month (pos -1 = the last). */
     nthWeekday: (pos: number, weekday: string) =>
       pos === -1 ? `Letzter ${weekday}` : `${pos}. ${weekday}`,
+    /** Several weekdays of which one counts ("Montag, Dienstag oder Mittwoch"). */
+    eitherOf: (items: string[]) =>
+      items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} oder ${items.at(-1)}`,
+    /** Groups of the day list of a monthly rule. */
+    weekdayGroup: 'Wochentag',
+    dateGroup: 'Datum',
     /** Label of the day choice of a yearly rule. */
     yearDay: 'Tag im Jahr',
     /** Yearly day choice: the start's date ("12. März"). */

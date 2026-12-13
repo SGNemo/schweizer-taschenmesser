@@ -179,7 +179,12 @@ export const WORKDAYS = [1, 2, 3, 4, 5];
 export function rhythmOf(rule: Recurrence): Rhythm {
   const n = rule.interval ?? 1;
   const days = rule.byWeekday ?? [];
-  if (rule.byMonthDay !== undefined || rule.monthOfYear !== undefined) return 'custom';
+  if (
+    rule.byMonthDay !== undefined ||
+    rule.monthOfYear !== undefined ||
+    rule.bySetPos !== undefined
+  )
+    return 'custom';
   if (rule.freq === 'daily' && n === 1) return 'daily';
   if (rule.freq === 'weekly' && n === 1 && days.length > 0) return 'weekdays';
   if (rule.freq === 'weekly' && days.length === 0)
@@ -244,6 +249,7 @@ const ruleKey = (r: Recurrence): string =>
     [...(r.byWeekday ?? [])].sort((a, b) => a - b).join(','),
     r.byMonthDay ?? '',
     r.monthOfYear ?? '',
+    r.bySetPos ?? '',
   ].join('|');
 
 const sameRule = (a: Recurrence, b: Recurrence): boolean => ruleKey(a) === ruleKey(b);

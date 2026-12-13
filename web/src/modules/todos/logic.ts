@@ -97,6 +97,7 @@ export function nextRecurrence(task: SeriesTask, nextDue: string): Recurrence | 
   const clamped =
     (rule.freq === 'monthly' || rule.freq === 'yearly') &&
     rule.byMonthDay === undefined &&
+    rule.bySetPos === undefined && // "last Friday" lands on another day number every month
     Number(nextDue.slice(8, 10)) !== day;
   return {
     ...rule,
@@ -158,6 +159,7 @@ const ruleDays = (r: Recurrence | undefined): string =>
         [...(r.byWeekday ?? [])].sort(),
         r.byMonthDay,
         r.monthOfYear,
+        r.bySetPos,
       ])
     : '';
 

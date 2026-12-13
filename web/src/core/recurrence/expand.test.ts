@@ -284,14 +284,28 @@ describe('recurrence: n-th weekday (bySetPos)', () => {
 });
 
 describe('recurrence schema', () => {
-  it('bySetPos needs a weekday on a monthly or yearly rule without a month day', () => {
+  it('input: bySetPos needs a weekday on a monthly or yearly rule without a month day', () => {
     const ok = { freq: 'monthly', byWeekday: [5], bySetPos: -1 };
-    expect(recurrenceSchema.safeParse(ok).success).toBe(true);
-    expect(recurrenceSchema.safeParse({ freq: 'monthly', bySetPos: 1 }).success).toBe(false);
-    expect(recurrenceSchema.safeParse({ ...ok, freq: 'weekly' }).success).toBe(false);
-    expect(recurrenceSchema.safeParse({ ...ok, byMonthDay: 3 }).success).toBe(false);
-    expect(recurrenceSchema.safeParse({ ...ok, bySetPos: -2 }).success).toBe(false);
-    expect(recurrenceSchema.safeParse({ ...ok, bySetPos: 6 }).success).toBe(false);
+    const input = (r: object) => recurrenceInputSchema.safeParse(r).success;
+    expect(input(ok)).toBe(true);
+    expect(input({ freq: 'monthly', bySetPos: 1 })).toBe(false);
+    expect(input({ ...ok, freq: 'weekly' })).toBe(false);
+    expect(input({ ...ok, byMonthDay: 3 })).toBe(false);
+    expect(input({ ...ok, bySetPos: -2 })).toBe(false);
+    expect(input({ ...ok, bySetPos: 6 })).toBe(false);
+  });
+
+  it('stored: a wider rule of a newer version still parses; the engine skips what it cannot use', () => {
+    const wider = { freq: 'weekly', interval: 1, byWeekday: [1], bySetPos: -2 };
+    expect(recurrenceSchema.safeParse(wider).success).toBe(true);
+    expect(
+      occurrencesBetween(
+        rule({ freq: 'monthly', bySetPos: 9, byWeekday: [5] }),
+        '2026-12-25',
+        '2026-12-01',
+        '2027-03-31',
+      ),
+    ).toEqual([]);
   });
 
   it('the stored rule keeps keys a newer version wrote; input from outside drops them', () => {
