@@ -1,0 +1,18 @@
+[package]
+name = "taschenmesser-net-guard"
+version = "0.1.0"
+authors = ["SGNemo"]
+description = "Where the app's own HTTP requests may go: public internet addresses only, checked after the name lookup and on every redirect; addresses of this device or the home network only for endpoints the user allowed. No Tauri, so it is unit-tested on any machine."
+edition = "2021"
+rust-version = "1.77"
+publish = false
+
+[lib]
+name = "net_guard"
+
+[dependencies]
+# The same reqwest the Tauri http plugin used (rustls, HTTP/2; no cookies, no system proxy).
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "http2"] }
+# `rt`: only the tests run a runtime (a crate outside a workspace takes no dev-dependencies).
+tokio = { version = "1", features = ["net", "rt"] }
+url = "2"

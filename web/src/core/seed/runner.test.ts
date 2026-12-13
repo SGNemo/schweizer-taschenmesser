@@ -102,6 +102,15 @@ describe('seed runner', () => {
     expect(await readSeedState()).toBeUndefined();
   });
 
+  it('marks the seed batch in the import history as undone after removal', async () => {
+    await applySeed(opts);
+    expect((await db.table('_imports').toArray()).map((b) => b.status)).toEqual(['committed']);
+    await removeSeed();
+    const batches = await db.table('_imports').toArray();
+    expect(batches.map((b) => b.status)).toEqual(['undone']);
+    expect(typeof batches[0].undoneAt).toBe('number');
+  });
+
   it('keeps seed rows out of the sync outbox and out of "upload everything"', async () => {
     await applySeed(opts);
     const storage = new DexieStorageAdapter(db);

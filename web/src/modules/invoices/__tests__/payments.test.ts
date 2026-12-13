@@ -6,7 +6,6 @@ import { formatIban, ibanValid, normalizeIban } from '../iban';
 import {
   fullyCovered,
   invoiceState,
-  openTotal,
   openTotalText,
   paidSum,
   paymentBlock,
@@ -81,7 +80,6 @@ describe('rest and state of an invoice (expectation table)', () => {
       inv({ status: 'paid' }),
       inv({ amountMinor: 700, currency: 'USD' }),
     ];
-    expect(openTotal(list.filter((i) => i.currency === undefined))).toBe(7500 + 5000);
     expect(openTotalText(list)).toContain('125,00');
     expect(openTotalText(list)).toContain('7,00');
   });

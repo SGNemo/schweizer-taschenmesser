@@ -28,6 +28,16 @@ export const deCalendar = {
     tick: (title: string) => `„${title}“ abhaken`,
   },
   skipOccurrence: (date: string) => `Nur den Termin am ${date} entfernen`,
+  /** Saving or deleting a series opened from a later day: which days the change is for. */
+  seriesScope: {
+    saveQuestion: (date: string) =>
+      `Der Termin am ${date} gehört zu einer Serie. Was soll sich ändern?`,
+    deleteQuestion: (date: string) =>
+      `Der Termin am ${date} gehört zu einer Serie. Was soll gelöscht werden?`,
+    only: 'Nur diesen',
+    following: 'Diesen und folgende',
+    all: 'Alle',
+  },
   movedToast: 'Termin verschoben.',
   dragRecurring: 'Wiederkehrende Termine änderst du im Editor.',
   calendars: {
@@ -145,8 +155,6 @@ export const deCalendar = {
     active: 'Aktiv',
     markDone: 'Erledigt',
     intake: 'Einnahme (Antwort „Genommen“)',
-    intakeHint:
-      'Für Medikamente und Vitamine: du bestätigst mit „Genommen“. Es wird nichts gezählt.',
     markedDone: 'Erinnerung erledigt.',
     pause: 'Pausieren',
     resume: 'Wieder einschalten',

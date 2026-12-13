@@ -634,6 +634,8 @@ export interface CalendarItem {
   endDate?: string;
   /** True on the days after the first of a multi-day entry. */
   continued?: boolean;
+  /** On a `continued` day of an entry with a clock time (a trip from 20:00 to Thursday 08:00): the day is taken whole. */
+  timedSpan?: true;
   allDay: boolean;
   done?: boolean;
   /** Route to open when the item is activated. */
@@ -711,6 +713,11 @@ export interface DueNotification {
    * For notifications about third-party content such as new mail.
    */
   local?: true;
+  /**
+   * One of many of a dense series (a habit's reminder window every 30 min): where the OS holds only a
+   * few alarms (Android, `nativeSchedule.ts`), single reminders and appointments go first.
+   */
+  series?: true;
 }
 
 export type NotificationSource = (range: {
@@ -730,8 +737,8 @@ export interface DueName {
   /** The thing's id in its module (a ToDo's id). */
   id: string;
   title: string;
-  /** Days since the deadline passed; absent = due today. */
-  sinceDays?: number;
+  /** The passed deadline (`YYYY-MM-DD`); absent = due today. Shown as a day, never as a growing count of days. */
+  dueDate?: string;
   /** The source's own pick for „Jetzt dran“ (`todos/next.ts` `pickNext`). */
   next?: true;
 }
@@ -1371,7 +1378,11 @@ export interface ModuleManifest {
   description: string;
   routes: ModuleRoute[];
   dataSchema: { collections: Record<string, CollectionDef> };
-  /** Key = target version; runs once when the stored version is lower. */
+  /**
+   * Key = target version; runs once when the stored version is lower. A record a step cannot patch is skipped and
+   * keeps its old shape for good (`core/modules/migrate.ts`): readers must tolerate pre-migration rows. A storage
+   * failure stops the run and it starts again later, so steps must be idempotent.
+   */
   migrations: Record<number, (ctx: ModuleContext) => Promise<void>>;
   widgets: WidgetDef[];
   /** A panorama-only picture (`ModuleScene`): the module's things in „Mein Tag“, without a card. */

@@ -239,3 +239,11 @@ export function nowTime(): string {
 }
 
 export { pad2, today, toDateString };
+
+/**
+ * The day a past date was (N08): the short weekday within the last week ("Di."), the date before that
+ * ("17. Sep."). Never a count of days, which would grow every day (FOCUS-GUIDELINES text rules).
+ */
+export function pastDay(date: string, today: string): string {
+  return formatDay(date, daysBetween(today, date) >= -6 ? 'EEE' : 'd. MMM');
+}

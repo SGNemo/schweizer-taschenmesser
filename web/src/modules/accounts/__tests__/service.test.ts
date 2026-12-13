@@ -4,7 +4,8 @@ import type { KeychainHeader } from '@/core/crypto';
 import { setPlatform } from '@/core/platform';
 import { createWebPlatform } from '@/core/platform/web';
 import startAccountsService, { openVaultSearch } from '../service';
-import { setSession } from '../session';
+import { getSession, setSession } from '../session';
+import { lockVault } from '../vault';
 
 beforeEach(() => {
   setSession({ status: 'locked' });
@@ -60,20 +61,67 @@ describe('vault search key', () => {
 });
 
 describe('lock', () => {
-  it('wipes a copied secret from the clipboard when the vault locks', async () => {
+  it('disabling the module locks and wipes a copied secret from the clipboard', async () => {
     const base = createWebPlatform();
     const clearSensitive = vi.fn(async () => {});
     setPlatform({ ...base, clipboard: { ...base.clipboard, clearSensitive } });
     const stop = startAccountsService();
+    setSession({
+      status: 'unlocked',
+      vaultId: 'v',
+      header: {} as KeychainHeader,
+      dek: {} as CryptoKey,
+    });
+    expect(clearSensitive).not.toHaveBeenCalled();
+    stop();
+    expect(getSession().status).toBe('locked');
+    expect(clearSensitive).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('locking in the background', () => {
+  const setVisibility = (state: DocumentVisibilityState) =>
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+  const unlock = () =>
+    setSession({
+      status: 'unlocked',
+      vaultId: 'v',
+      header: {} as KeychainHeader,
+      dek: {} as CryptoKey,
+    });
+  let clearSensitive: ReturnType<typeof vi.fn<() => Promise<void>>>;
+
+  beforeEach(() => {
+    const base = createWebPlatform();
+    clearSensitive = vi.fn(async () => {});
+    setPlatform({ ...base, clipboard: { ...base.clipboard, clearSensitive } });
+  });
+  afterEach(() => {
+    setVisibility('visible');
+    setSession({ status: 'locked' });
+  });
+
+  it('keeps a copied password on the clipboard: it is being pasted in another app', () => {
+    unlock();
+    setVisibility('hidden');
+    lockVault(); // the vault's background lock, or its idle lock firing while away
+    expect(getSession().status).toBe('locked');
+    expect(clearSensitive).not.toHaveBeenCalled();
+  });
+
+  it('the same for the app lock in the background; in front it still wipes', async () => {
+    const { bus } = await import('@/core/events');
+    const stop = startAccountsService();
     try {
-      setSession({
-        status: 'unlocked',
-        vaultId: 'v',
-        header: {} as KeychainHeader,
-        dek: {} as CryptoKey,
-      });
+      unlock();
+      setVisibility('hidden');
+      await bus.emit('app.locked', {});
+      expect(getSession().status).toBe('locked');
       expect(clearSensitive).not.toHaveBeenCalled();
-      setSession({ status: 'locked' });
+
+      unlock();
+      setVisibility('visible');
+      await bus.emit('app.locked', {});
       expect(clearSensitive).toHaveBeenCalledTimes(1);
     } finally {
       stop();

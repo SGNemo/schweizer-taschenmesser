@@ -3,7 +3,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { getBlob } from '@/core/blobs';
 import { getPlatform } from '@/core/platform';
 import { Button, FileField } from '@/ui';
-import { ATTACHMENT_ACCEPT, attachmentKey, isAttachable, MAX_ATTACHMENT_BYTES } from '../pay';
+import {
+  asPdf,
+  ATTACHMENT_ACCEPT,
+  attachmentKey,
+  isAttachable,
+  isInlineImage,
+  MAX_ATTACHMENT_BYTES,
+} from '../pay';
 import type { Invoice } from '../schema';
 import styles from '../routes/invoices.module.css';
 import { tInvoices } from '@/strings.invoices';
@@ -36,21 +43,26 @@ export function AttachmentSection({
     [choice.kind, meta, invoiceId],
   );
   const blob = choice.kind === 'new' ? choice.file : choice.kind === 'keep' ? stored : undefined;
-  // An object URL lives as long as its file is shown.
-  const url = useMemo(() => (blob ? URL.createObjectURL(blob) : undefined), [blob]);
-  useEffect(
-    () => () => {
-      if (url) URL.revokeObjectURL(url);
-    },
-    [url],
-  );
-
   const shown =
     choice.kind === 'new'
       ? { name: choice.file.name, mime: choice.file.type }
       : choice.kind === 'keep' && meta
         ? meta
         : undefined;
+  // the synced note and the stored bytes must both say "photo"
+  const isImage = isInlineImage(shown?.mime ?? '') && (!blob?.type || isInlineImage(blob.type));
+  // An object URL lives as long as its file is shown. A photo (never SVG) goes only into an <img>; a PDF
+  // only to „Öffnen“, and there always as `asPdf`, whatever the stored bytes really are.
+  const url = useMemo(
+    () => (blob ? URL.createObjectURL(isImage ? blob : asPdf(blob)) : undefined),
+    [blob, isImage],
+  );
+  useEffect(
+    () => () => {
+      if (url) URL.revokeObjectURL(url);
+    },
+    [url],
+  );
 
   function pick(files: FileList) {
     const file = files[0];
@@ -68,7 +80,7 @@ export function AttachmentSection({
       {shown ? (
         <>
           <p>{e.previewOf(shown.name)}</p>
-          {url && shown.mime.startsWith('image/') ? (
+          {url && isImage ? (
             <img className={styles.attachImage} src={url} alt={e.previewOf(shown.name)} />
           ) : null}
           {url ? (

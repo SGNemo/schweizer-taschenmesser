@@ -7,6 +7,7 @@ import { getPlatform } from '@/core/platform';
 import type { SetupStepProps } from '@/core/setup/types';
 import { t } from '@/strings';
 import { patternStyles } from '@/ui';
+import styles from './steps.module.css';
 
 const s = t.setup.steps.aiimport;
 
@@ -27,15 +28,7 @@ export default function AiImportStep(_props: SetupStepProps) {
       {getPlatform().kind === 'desktop' ? <p>{s.desktop}</p> : null}
       <ul className={patternStyles.gridList}>
         {modules.map((m) => (
-          <li
-            key={m.id}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              minHeight: 44,
-            }}
-          >
+          <li key={m.id} className={styles.rowBetween}>
             <span>{m.name}</span>
             <CopySchemaButton manifest={m} />
           </li>

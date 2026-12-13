@@ -9,7 +9,8 @@ import { useSearchParams } from 'react-router';
 import type { Stored } from '@/core/db/types';
 import { useAmountMask } from '@/core/focus/maskAmounts';
 import { currencyOf, formatMoney } from '@/core/money';
-import { addMonthsToMonth, formatMonth, monthOf, today } from '@/core/time/dates';
+import { addMonthsToMonth, formatMonth, monthOf, parseDate, today } from '@/core/time/dates';
+import { compareText, dateTimeFormat } from '@/core/i18n/format';
 import { useSettings } from '@/core/settings/settings';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { t } from '@/strings';
@@ -35,6 +36,7 @@ import { BudgetCharts, CardBar, ExampleBars, ForecastLine } from '../components/
 import { DEFAULTS, settingsSchema } from '../settings';
 import { HeroFigure, HeroSlot, SignatureMark } from '@/ui/identity';
 import styles from './budgets.module.css';
+import { monthRange } from '../period';
 import {
   BudgetEditor,
   DepositDialog,
@@ -52,13 +54,22 @@ import type { Goal } from '../schema';
 // comfort-custom-row: budgets and goals are progress cards (bar, deposit buttons), not one-line rows.
 type Tab = 'budgets' | 'goals';
 
+/** "25. Nov. bis 24. Dez." for a budget month from payday to payday. */
+function rangeText(month: string, payday: number): string {
+  const { from, to } = monthRange(month, payday);
+  const f = dateTimeFormat({ day: 'numeric', month: 'short' });
+  return t.budgets.ext.settings.range(f.format(parseDate(from)), f.format(parseDate(to)));
+}
+
 export default function BudgetsPage() {
   const [params, setParams] = useSearchParams();
   const [tab, setTab] = useState<Tab>(params.get('tab') === 'goals' ? 'goals' : 'budgets');
   // `?view=over` (the jump from the planner's pile): the budgets tab, where an exceeded budget says so; read once.
   useViewParam(['over'] as const, () => setTab('budgets'));
-  const [month, setMonth] = useState(monthOf(today()));
-  const { data, financeOn, loading } = useBudgetData(month);
+  // Unset: the running budget month (with "ab Zahltag" it can differ from today's calendar month).
+  const [picked, setMonth] = useState<string>();
+  const { data, financeOn, loading } = useBudgetData(picked);
+  const month = picked ?? data?.current ?? monthOf(today());
   const goals = useLiveQuery(
     async () => (await goalRepo.active().toArray()).sort((a, b) => a.createdAt - b.createdAt),
     [],
@@ -127,7 +138,7 @@ export default function BudgetsPage() {
       ? {
           goal: pickedGoal,
           mode: 'in',
-          amount: Number.isInteger(amountParam) && amountParam > 0 ? amountParam : undefined,
+          amount: Number.isSafeInteger(amountParam) && amountParam > 0 ? amountParam : undefined,
           ...(choices && choices.length > 1 ? { choices } : {}),
         }
       : null);
@@ -158,7 +169,8 @@ export default function BudgetsPage() {
       ? {
           draft: true as const,
           name: params.get('name')?.slice(0, 200) || undefined,
-          targetMinor: Number.isInteger(targetParam) && targetParam > 0 ? targetParam : undefined,
+          targetMinor:
+            Number.isSafeInteger(targetParam) && targetParam > 0 ? targetParam : undefined,
         }
       : null);
   const openBudget =
@@ -170,7 +182,7 @@ export default function BudgetsPage() {
     categories.find((c) => c.id === id)?.name ?? tBudgets.unknownCategory;
   const taken = new Set((data?.budgets ?? []).map((b) => b.categoryId));
   const rows = [...(data?.rows ?? [])].sort((a, b) =>
-    categoryName(a.budget.categoryId).localeCompare(categoryName(b.budget.categoryId), 'de'),
+    compareText(categoryName(a.budget.categoryId), categoryName(b.budget.categoryId)),
   );
   const budgets = rows.map((r) => r.budget);
   // The head: what is still free in the main currency and where the spending went (decoration; the cards carry every number).
@@ -274,6 +286,12 @@ export default function BudgetsPage() {
                 >
                   <span aria-hidden="true">›</span>
                 </IconButton>
+                {/* "Ab Zahltag": which days the budget month holds (25 Nov – 24 Dec is "Dezember"). */}
+                {data && data.payday !== null && data.month === month ? (
+                  <span className={styles.note} data-testid="budget-month-range">
+                    {rangeText(data.month, data.payday)}
+                  </span>
+                ) : null}
               </div>
               {/* The month-end forecast: one calm line above the cards (each card carries its own bar). */}
               {data && mainCurrency ? <ForecastLine rows={rows} currency={mainCurrency} /> : null}

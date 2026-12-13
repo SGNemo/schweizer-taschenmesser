@@ -27,7 +27,7 @@ export const localApi: Strings['localApi'] & LocalApiStrings = {
   } as Record<string, string>,
   copyPrompt: 'Copy instructions for AI',
   copyPromptHint:
-    'Ready-made text for your AI tool (address, steps, rules) – without the key and without your data. More in docs/AI-IMPORT.md.',
+    'Ready-made text for your AI tool (address, steps, rules) – without the key and without your data.',
   promptCopied: 'Instructions copied. Give the key to the AI separately.',
   tokens: 'Access',
   noTokens: 'No access created yet. Without access, nothing can be reached.',

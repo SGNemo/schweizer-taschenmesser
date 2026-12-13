@@ -25,7 +25,6 @@ export const feeds: Strings['feeds'] & FeedsStrings = {
   allFeeds: 'All feeds',
   lead: 'Added last',
   groupsCount: (g: number) => (g === 0 ? '' : g === 1 ? '1 group' : `${g} groups`),
-  importOpml: 'Import',
   exportOpml: 'Export as OPML',
   exported: 'OPML saved.',
   opmlTitle: 'My feeds',
@@ -77,6 +76,7 @@ export const feeds: Strings['feeds'] & FeedsStrings = {
     noProxy:
       'Nemo fetches headlines in the app or with your own sync server. The website is one tap away.',
     network: 'The feed is not answering right now. Try “Refresh” again later.',
+    offline: 'This device is offline right now. Once online, “Refresh” brings the headlines.',
     notFeed: 'There is no feed at this address right now. You can change it under “Edit”.',
     privacy:
       'Nemo fetches headlines only when you open a feed or tap “Refresh”, and keeps them only until the next fetch. Nothing is saved.',

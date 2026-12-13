@@ -47,12 +47,12 @@ export function createDeps(onLoaded?: (enabled: boolean) => void): LiveDeps {
     registry = enabled ? await buildRegistry(manifests) : undefined;
     rules = registry ? resolveRules(settings).filter((r) => isRunnable(r, registry!)) : [];
     types = new Set(rules.flatMap((r) => (r.trigger.kind === 'event' ? [r.trigger.type] : [])));
-    loadedAt = Date.now();
+    loadedAt = now();
     onLoaded?.(enabled);
   };
   const refresh = (): Promise<void> => (loading ??= load().finally(() => (loading = undefined)));
   const fresh = async () => {
-    if (Date.now() - loadedAt > CACHE_MS) await refresh();
+    if (now() - loadedAt > CACHE_MS) await refresh();
   };
   return {
     refresh,

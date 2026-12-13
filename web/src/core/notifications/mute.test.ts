@@ -64,6 +64,9 @@ describe('the pause itself', () => {
   it('"bis morgen" ends the next morning at 08:00', () => {
     expect(muteUntil('tomorrow', at(22))).toBe(at(8, 0, 3));
     expect(muteUntil('tomorrow', at(6))).toBe(at(8, 0, 3));
+    // After midnight, before 4:00, "bis morgen" ends this morning, not a day later.
+    expect(muteUntil('tomorrow', at(1, 30, 3))).toBe(at(8, 0, 3));
+    expect(muteUntil('tomorrow', at(4, 0, 3))).toBe(at(8, 0, 4));
   });
 
   it('is device-local and survives broken storage content', () => {

@@ -13,7 +13,7 @@ test('the sleep timer shows when it pauses, survives a reload and ends with one 
   await seedConnected(page, ['show', 'control']);
   await ready(page, '/music');
   await page.getByRole('button', { name: 'Mehr zum Titel' }).click();
-  await page.getByRole('menuitem', { name: 'In 30 Min. pausieren' }).click();
+  await page.getByRole('menuitem', { name: 'In 30 Min pausieren' }).click();
   const line = page.getByTestId('music-sleep');
   await expect(line).toContainText('Pausiert um');
   await page.reload();

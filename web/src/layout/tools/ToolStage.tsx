@@ -3,7 +3,7 @@ import type { ToolManifest } from '@/core/tools/types';
 import { getPlatform } from '@/core/platform';
 import { toolWindowPath } from '@/core/tools/window';
 import { t } from '@/strings';
-import { Button, HeadSurface, Icon } from '@/ui';
+import { Button, HeadSurface, Icon, SkeletonRows } from '@/ui';
 import { SignatureMark } from '@/ui/identity';
 import { ToolBody } from './lazyTools';
 import { ToolPlate } from './ToolPlate';
@@ -82,7 +82,7 @@ export const ToolStage = ({ tool, heading = false, onDetach, pin }: StageProps) 
       ) : null}
     </header>
     <div className={styles.body}>
-      <Suspense fallback={<p role="status">…</p>}>
+      <Suspense fallback={<SkeletonRows />}>
         <ToolBody tool={tool} />
       </Suspense>
     </div>

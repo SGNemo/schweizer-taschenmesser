@@ -162,7 +162,7 @@ export function createFakeLanHubParts() {
       if (req.type === 'info') return JSON.stringify({ epoch, keyVersion: dataKey.version });
       if (req.type === 'push') {
         const ops = req.ops ?? [];
-        if (ops.some((o) => o.value !== null && !String(o.value).startsWith('enc:v1:')))
+        if (ops.some((o) => o.value !== null && !/^enc:v[12]:/.test(String(o.value))))
           return JSON.stringify({ error: 'missing-enc' });
         log.push(...ops);
         return JSON.stringify({ epoch, accepted: ops.length, cursor: log.length });
@@ -186,9 +186,11 @@ export function createFakeLanHubParts() {
         return true;
       },
       /** Every stored value is ciphertext (what the hub may hold). */
-      allEncrypted: () =>
-        log.every((o) => o.value === null || String(o.value).startsWith('enc:v1:')),
+      allEncrypted: () => log.every((o) => o.value === null || /^enc:v[12]:/.test(String(o.value))),
       opsCount: () => log.length,
+      /** The ciphertext prefixes in the store (`enc:v1:`, `enc:v2:`). */
+      prefixes: () =>
+        new Set(log.filter((o) => o.value !== null).map((o) => String(o.value).slice(0, 7))),
     };
   }
 }

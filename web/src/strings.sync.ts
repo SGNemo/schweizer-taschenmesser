@@ -49,13 +49,19 @@ export const deSync = {
   lastResult: (applied: number, pushed: number) =>
     applied === 0 && pushed === 0
       ? 'Zuletzt: alles aktuell, nichts Neues'
-      : `Zuletzt: ${applied} Änderungen übernommen, ${pushed} gesendet`,
+      : `Zuletzt: ${applied === 1 ? '1 Änderung' : `${applied} Änderungen`} übernommen, ${pushed} gesendet`,
   rejected: (n: number) =>
-    `${n} empfangene Änderungen konnten nicht entschlüsselt werden und wurden übersprungen.`,
+    n === 1
+      ? '1 empfangene Änderung konnte nicht entschlüsselt werden und wurde übersprungen.'
+      : `${n} empfangene Änderungen konnten nicht entschlüsselt werden und wurden übersprungen.`,
+  quarantined: (n: number) =>
+    n === 1
+      ? '1 Eintrag bleibt vorerst nur auf diesem Gerät, meist weil er zu groß ist; alles andere wird synchronisiert. Wird er kleiner (z. B. ohne großes Bild), wird er gesendet.'
+      : `${n} Einträge bleiben vorerst nur auf diesem Gerät, meist weil sie zu groß sind; alles andere wird synchronisiert. Wird einer kleiner (z. B. ohne großes Bild), wird er gesendet.`,
   failuresInRow: (n: number) => (n === 1 ? '1 Fehlversuch' : `${n} Fehlversuche in Folge`),
   serverSize: 'Daten auf dem Server',
-  serverSizeValue: (records: number, kb: number) =>
-    `${records} Einträge, ${kb < 1024 ? `${kb} KB` : `${(kb / 1024).toFixed(1)} MB`}`,
+  serverSizeValue: (records: number, size: string) =>
+    `${records === 1 ? '1 Eintrag' : `${records} Einträge`}, ${size}`,
   devicesTitle: 'Geräte',
   devicesIntro:
     'Alle Geräte, die mit diesem Server synchronisieren. Ein gesperrtes Gerät kann nicht mehr synchronisieren; seine bereits gesendeten Daten bleiben erhalten.',
@@ -73,9 +79,44 @@ export const deSync = {
     'Das Gerät kann danach nicht mehr synchronisieren. Bereits gesendete Daten bleiben auf dem Server. Zum erneuten Verbinden braucht das Gerät das Server-Token.',
   deviceLocked: 'Gerät gesperrt.',
   deviceLockFailed: 'Das Gerät konnte nicht gesperrt werden.',
+  deviceRestore: 'Wieder zulassen',
+  deviceRestoreTitle: (name: string) => `„${name}“ wieder zulassen?`,
+  deviceRestoreText:
+    'Das Gerät kann danach wieder synchronisieren, mit seinem bisherigen Zugang. Lass es nur wieder zu, wenn du es selbst in der Hand hast. Dafür brauchst du das Server-Token; es wird nicht gespeichert.',
+  deviceRestoreToken: 'Server-Token',
+  deviceRestored: 'Gerät wieder zugelassen.',
+  deviceRestoreWrongToken:
+    'Das ist nicht das Server-Token. Nur das Server-Token kann ein Gerät wieder zulassen.',
+  deviceRestoreUnsupported:
+    'Dieser Server kann gesperrte Geräte nicht wieder zulassen. Aktualisiere den Server.',
+  deviceRestoreFailed: 'Das Gerät konnte nicht wieder zugelassen werden.',
   deviceId: (id: string) => `Geräte-ID: ${id}`,
   rotateToken: 'Token dieses Geräts erneuern',
   rotated: 'Token erneuert.',
+  renewTitle: 'Verschlüsselung erneuern',
+  renewIntro:
+    'Dein Server kann eine stärkere Verschlüsselung: Jeder Wert wird zusätzlich an seine Änderungszeit gebunden, so lassen sich ältere Werte nicht unbemerkt wieder einspielen. Dein Passwortsatz bleibt gleich.',
+  renew: 'Verschlüsselung erneuern',
+  renewDialogTitle: 'Verschlüsselung erneuern?',
+  renewDialogText:
+    'Die App gleicht einmal ab, leert dann den Server und lädt alles neu verschlüsselt hoch – deine Daten auf diesem Gerät bleiben erhalten. Die anderen Geräte bleiben verbunden und folgen von selbst, sobald sie die aktuelle App-Version haben – ältere Versionen melden bis dahin einen Serverfehler.',
+  renewToken: 'Server-Token',
+  renewTokenHint:
+    'Das Token aus der Einrichtung deines Sync-Servers. Nur damit lässt sich der Server leeren; es wird nicht gespeichert.',
+  renewConfirm: 'Erneuern',
+  renewBusy: 'Wird erneuert … das kann etwas dauern.',
+  renewDone: 'Verschlüsselung erneuert.',
+  renewDoneLater:
+    'Verschlüsselung erneuert. Das Hochladen geht weiter, sobald der Server erreichbar ist.',
+  renewFailed: {
+    'wrong-token': 'Das ist nicht das Server-Token. Nur das Server-Token kann den Server leeren.',
+    unsupported: 'Dieser Server kann das noch nicht. Aktualisiere den Server.',
+    'sync-failed':
+      'Der Abgleich vorher hat nicht ganz geklappt. Es wurde nichts geändert – versuch es später noch einmal.',
+    'wrong-key':
+      'Der Schlüssel dieses Geräts passt nicht zum Server. Es wurde nichts geändert – verbinde dieses Gerät neu.',
+    failed: 'Das hat nicht geklappt. Versuch es noch einmal.',
+  } as Record<string, string>,
   conflictsTitle: 'Konflikte',
   conflictsIntro:
     'Wenn zwei Geräte dasselbe Feld gleichzeitig geändert haben, gewinnt die neuere Änderung. Der überschriebene Wert steht hier und lässt sich wiederherstellen.',
@@ -100,6 +141,8 @@ export const deSync = {
   } as Record<string, string>,
   errors: {
     network: 'Server nicht erreichbar.',
+    blocked:
+      'Nemo darf diese Adresse nicht erreichen, weil du die Frage dazu abgelehnt hast. Beim nächsten Start fragt Nemo noch einmal.',
     revoked:
       'Dieses Gerät wurde gesperrt. Trenne es und verbinde es neu, wenn du es wieder zulassen willst.',
     'rate-limited': 'Zu viele Anfragen oder Fehlversuche – es wird automatisch erneut versucht.',
@@ -109,7 +152,10 @@ export const deSync = {
       'Das Server-Token ist auf diesem Gerät gerade nicht verfügbar. Falls das so bleibt, trenne die Verbindung und verbinde das Gerät neu mit dem Server-Token (Feld „Zugangstoken“).',
     server: 'Der Server hat einen Fehler gemeldet.',
     clock: 'Die Uhr dieses Geräts geht mehr als eine Stunde vor. Bitte Datum und Uhrzeit prüfen.',
-    decrypt: 'Entschlüsselung fehlgeschlagen – stimmt der Passwortsatz?',
+    refused:
+      'Die Änderungen dieses Geräts werden nicht angenommen. Bring Nemo auf allen Geräten und einen eigenen Sync-Server auf den neuesten Stand.',
+    decrypt:
+      'Entschlüsselung fehlgeschlagen – stimmt der Passwortsatz? Wenn ja, verbinde dieses Gerät neu.',
     'no-key':
       'Die Daten auf dem Server sind verschlüsselt. Bitte trennen und neu mit dem Passwortsatz verbinden.',
     unsupported: 'Nicht unterstützt.',
@@ -119,6 +165,8 @@ export const deSync = {
     'invalid-url': 'Bitte eine gültige Adresse mit http:// oder https:// eingeben.',
     unreachable:
       'Server nicht erreichbar. Wird die App per HTTPS geöffnet, muss auch der Server per HTTPS erreichbar sein (z. B. mit „tailscale serve“).',
+    blocked:
+      'Nemo darf diese Adresse nicht erreichen, weil du die Frage dazu abgelehnt hast. Beim nächsten Start fragt Nemo noch einmal.',
     unauthorized: 'Das Token wurde abgelehnt.',
     'passphrase-required': 'Dieser Server ist verschlüsselt. Bitte den Passwortsatz eingeben.',
     'passphrase-too-short': 'Der Passwortsatz braucht mindestens 12 Zeichen.',

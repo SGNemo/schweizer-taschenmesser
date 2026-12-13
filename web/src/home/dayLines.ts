@@ -119,7 +119,7 @@ export function buildHeadLines(input: HeadLinesInput): HeadLines {
       const next = today
         .filter((i) => rank(i) === 0 && !!i.time && i.time > nowHhmm)
         .sort((a, b) => a.time!.localeCompare(b.time!))[0];
-      const minutes = next ? minutesUntil(nowHhmm, next.time!) : undefined;
+      const minutes = next ? minutesUntil(day, nowHhmm, next.time!) : undefined;
       out.today = {
         ...(input.timeToNext && minutes !== undefined && minutes <= NEAR_MIN
           ? { until: minutes }

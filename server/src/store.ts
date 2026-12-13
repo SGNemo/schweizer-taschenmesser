@@ -23,8 +23,11 @@ export interface Vault {
   salt: string;
   /** Encrypted known plaintext, lets clients verify a passphrase without any user data. */
   check: string;
-  /** Key derivation of the passphrase. Absent = legacy PBKDF2 vault; 2 = Argon2id with `kdf`. */
-  v?: 2;
+  /**
+   * Key derivation of the passphrase. Absent = legacy PBKDF2 vault; 2 = Argon2id with `kdf`; 3 = the
+   * same, and pushes must carry `enc:v2:` values only (values bound to their HLC, see app.ts).
+   */
+  v?: 2 | 3;
   kdf?: { alg: 'argon2id'; m: number; t: number; p: number };
 }
 
@@ -72,8 +75,12 @@ export interface Store {
   /** Accepts an op only if its HLC is greater than the stored one (field-level last-write-wins). */
   push(ops: FieldOp[]): { accepted: number; cursor: number };
   pull(since: number, limit: number): PullResult;
-  /** Wipes all data and the vault; returns the new epoch. Push subscriptions and devices survive. */
-  reset(): string;
+  /**
+   * Wipes all data and the vault; returns the new epoch. Push subscriptions and devices survive.
+   * With `vault`, the new data set starts with that vault in the same transaction, so no push can
+   * land between the wipe and the vault ("Verschlüsselung erneuern": same key, `v: 3`).
+   */
+  reset(vault?: Vault): string;
   stats(): StoreStats;
 
   /* ---- Devices (per-device tokens; only SHA-256 hashes are stored) ---- */
@@ -86,12 +93,21 @@ export interface Store {
   listDevices(): DeviceRecord[];
   /** False when unknown; revoking twice keeps the first timestamp. */
   revokeDevice(id: string, at: number): boolean;
+  /** Lifts a revocation (the device's token works again); false when unknown. */
+  restoreDevice(id: string): boolean;
   touchDevice(id: string, at: number, kind: 'seen' | 'push' | 'pull'): void;
 
   /* ---- Web Push ---- */
   vapid(): { publicKey: string; privateKey: string } | null;
   setVapid(keys: { publicKey: string; privateKey: string }): void;
-  upsertSubscription(sub: PushSubscriptionRecord): void;
+  /**
+   * Stores a subscription for `owner`. When the owner then holds more than `keep`, the ones unused
+   * the longest are dropped with their schedules.
+   */
+  upsertSubscription(
+    sub: PushSubscriptionRecord,
+    owner: { id: string; at: number; keep: number },
+  ): void;
   getSubscription(endpoint: string): PushSubscriptionRecord | undefined;
   /** Also drops the subscription's schedule. */
   removeSubscription(endpoint: string): void;
@@ -99,10 +115,14 @@ export interface Store {
    * Replaces the schedule of a subscription. Items that were already sent (recently) are not
    * re-added, so a late upload of a stale list cannot cause a second notification.
    */
-  replaceSchedule(endpoint: string, items: { key: string; at: number; payload: string }[]): number;
+  replaceSchedule(
+    endpoint: string,
+    items: { key: string; at: number; payload: string }[],
+    at?: number,
+  ): number;
   dueItems(now: number, limit: number): ScheduledPush[];
   markSent(endpoint: string, key: string, now: number): void;
-  /** Counts a failed attempt; the item is dropped once it reached `maxAttempts`. */
+  /** Counts a failed attempt; this item (and only this one) is dropped once it reached `maxAttempts`. */
   markFailed(endpoint: string, key: string, maxAttempts: number): void;
   /** Drops items that are too old to be worth sending and old "sent" markers. */
   purgePush(now: number, staleBefore: number, sentBefore: number): void;
@@ -134,7 +154,9 @@ CREATE TABLE IF NOT EXISTS device (
 CREATE TABLE IF NOT EXISTS push_subscription (
   endpoint TEXT PRIMARY KEY,
   p256dh   TEXT NOT NULL,
-  auth     TEXT NOT NULL
+  auth     TEXT NOT NULL,
+  owner    TEXT,
+  used_at  INTEGER
 ) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS push_item (
   endpoint TEXT NOT NULL,
@@ -160,11 +182,25 @@ export function openStore(path: string): Store {
   db.pragma('journal_mode = WAL');
   db.pragma('synchronous = NORMAL');
   db.exec(SCHEMA);
+  // Databases from before the per-token subscription cap: add its columns (old rows: no owner).
+  const subCols = new Set(
+    (db.pragma('table_info(push_subscription)') as { name: string }[]).map((c) => c.name),
+  );
+  if (!subCols.has('owner')) db.exec('ALTER TABLE push_subscription ADD COLUMN owner TEXT');
+  if (!subCols.has('used_at')) db.exec('ALTER TABLE push_subscription ADD COLUMN used_at INTEGER');
+  db.exec('CREATE INDEX IF NOT EXISTS push_subscription_owner ON push_subscription (owner)');
 
   const getMeta = db.prepare<[string], { value: string }>('SELECT value FROM meta WHERE key = ?');
   const setMeta = db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)');
   const delMeta = db.prepare('DELETE FROM meta WHERE key = ?');
   const meta = (key: string) => getMeta.get(key)?.value;
+  /** Writes a vault's meta rows; callers run it inside a transaction. */
+  const writeVault = (v: Vault) => {
+    setMeta.run('vault.salt', v.salt);
+    setMeta.run('vault.check', v.check);
+    if (v.kdf) setMeta.run('vault.kdf', JSON.stringify(v.kdf));
+    if (v.v === 3) setMeta.run('vault.v', '3');
+  };
 
   if (!meta('epoch')) setMeta.run('epoch', newEpoch());
 
@@ -188,6 +224,8 @@ export function openStore(path: string): Store {
   );
 
   let seq = maxSeq.get()!.seq;
+  /** Stats of the data at `seq`; every change of `field_state` moves `seq`, a reset clears it. */
+  let statsCache: { seq: number; stats: StoreStats } | undefined;
 
   const pushTx = db.transaction((ops: FieldOp[]) => {
     let accepted = 0;
@@ -209,16 +247,19 @@ export function openStore(path: string): Store {
     return accepted;
   });
 
-  const resetTx = db.transaction(() => {
+  const resetTx = db.transaction((vault?: Vault) => {
     db.exec('DELETE FROM field_state');
     db.exec('DELETE FROM push_item');
     db.exec('DELETE FROM push_sent');
     delMeta.run('vault.salt');
     delMeta.run('vault.check');
     delMeta.run('vault.kdf');
+    delMeta.run('vault.v');
+    if (vault) writeVault(vault);
     const epoch = newEpoch();
     setMeta.run('epoch', epoch);
     seq = 0;
+    statsCache = undefined;
     return epoch;
   });
 
@@ -240,21 +281,30 @@ export function openStore(path: string): Store {
     `SELECT ${deviceCols} FROM device ORDER BY created_at, id`,
   );
   const revoke = db.prepare('UPDATE device SET revoked_at = COALESCE(revoked_at, ?) WHERE id = ?');
+  const restore = db.prepare('UPDATE device SET revoked_at = NULL WHERE id = ?');
   const touchCols = {
     seen: db.prepare('UPDATE device SET last_seen_at = ? WHERE id = ?'),
     push: db.prepare('UPDATE device SET last_seen_at = ?, last_push_at = ? WHERE id = ?'),
     pull: db.prepare('UPDATE device SET last_seen_at = ?, last_pull_at = ? WHERE id = ?'),
   };
+  // LENGTH of a BLOB counts bytes; of TEXT it would count characters.
   const statsRow = db.prepare<[], StoreStats>(
     `SELECT COUNT(*) AS fields,
-            COALESCE(SUM(LENGTH(value)), 0) AS bytes,
+            COALESCE(SUM(LENGTH(CAST(value AS BLOB))), 0) AS bytes,
             (SELECT COUNT(*) FROM (SELECT 1 FROM field_state GROUP BY collection, id)) AS records
      FROM field_state`,
   );
 
   const upsertSub = db.prepare(
-    `INSERT INTO push_subscription (endpoint, p256dh, auth) VALUES (@endpoint, @p256dh, @auth)
-     ON CONFLICT (endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth`,
+    `INSERT INTO push_subscription (endpoint, p256dh, auth, owner, used_at)
+     VALUES (@endpoint, @p256dh, @auth, @owner, @at)
+     ON CONFLICT (endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth,
+       owner = excluded.owner, used_at = excluded.used_at`,
+  );
+  const touchSub = db.prepare('UPDATE push_subscription SET used_at = ? WHERE endpoint = ?');
+  const surplusSubs = db.prepare<[string, number], { endpoint: string }>(
+    `SELECT endpoint FROM push_subscription WHERE owner = ?
+     ORDER BY used_at DESC, endpoint LIMIT -1 OFFSET ?`,
   );
   const getSub = db.prepare<[string], PushSubscriptionRecord>(
     'SELECT endpoint, p256dh, auth FROM push_subscription WHERE endpoint = ?',
@@ -282,12 +332,27 @@ export function openStore(path: string): Store {
   const bumpAttempts = db.prepare(
     'UPDATE push_item SET attempts = attempts + 1 WHERE endpoint = ? AND key = ?',
   );
-  const dropExhausted = db.prepare('DELETE FROM push_item WHERE attempts >= ?');
+  const dropExhausted = db.prepare(
+    'DELETE FROM push_item WHERE endpoint = ? AND key = ? AND attempts >= ?',
+  );
   const purgeStale = db.prepare('DELETE FROM push_item WHERE at < ?');
   const purgeSent = db.prepare('DELETE FROM push_sent WHERE sent_at < ?');
 
+  const removeSubTx = db.transaction((endpoint: string) => {
+    delItems.run(endpoint);
+    delSentFor.run(endpoint);
+    delSub.run(endpoint);
+  });
+  const upsertSubTx = db.transaction(
+    (sub: PushSubscriptionRecord, owner: { id: string; at: number; keep: number }) => {
+      upsertSub.run({ ...sub, owner: owner.id, at: owner.at });
+      for (const { endpoint } of surplusSubs.all(owner.id, owner.keep)) removeSubTx(endpoint);
+    },
+  );
+
   const replaceTx = db.transaction(
-    (endpoint: string, items: { key: string; at: number; payload: string }[]) => {
+    (endpoint: string, items: { key: string; at: number; payload: string }[], at?: number) => {
+      if (at !== undefined) touchSub.run(at, endpoint);
       const keep = new Set<string>();
       let stored = 0;
       for (const item of items) {
@@ -315,15 +380,10 @@ export function openStore(path: string): Store {
         setMeta.run('vapid.private', keys.privateKey);
       })();
     },
-    upsertSubscription: (sub) => void upsertSub.run(sub),
+    upsertSubscription: (sub, owner) => void upsertSubTx(sub, owner),
     getSubscription: (endpoint) => getSub.get(endpoint),
-    removeSubscription: (endpoint) =>
-      void db.transaction(() => {
-        delItems.run(endpoint);
-        delSentFor.run(endpoint);
-        delSub.run(endpoint);
-      })(),
-    replaceSchedule: (endpoint, items) => replaceTx(endpoint, items),
+    removeSubscription: (endpoint) => void removeSubTx(endpoint),
+    replaceSchedule: (endpoint, items, at) => replaceTx(endpoint, items, at),
     dueItems: (now, limit) => selectDue.all(now, limit),
     markSent: (endpoint, key, now) =>
       void db.transaction(() => {
@@ -332,7 +392,7 @@ export function openStore(path: string): Store {
       })(),
     markFailed(endpoint, key, maxAttempts) {
       bumpAttempts.run(endpoint, key);
-      dropExhausted.run(maxAttempts);
+      dropExhausted.run(endpoint, key, maxAttempts);
     },
     purgePush(_now, staleBefore, sentBefore) {
       purgeStale.run(staleBefore);
@@ -344,19 +404,24 @@ export function openStore(path: string): Store {
       if (!salt || !check) return null;
       const kdf = meta('vault.kdf');
       return kdf
-        ? { salt, check, v: 2, kdf: JSON.parse(kdf) as NonNullable<Vault['kdf']> }
+        ? {
+            salt,
+            check,
+            v: meta('vault.v') === '3' ? 3 : 2,
+            kdf: JSON.parse(kdf) as NonNullable<Vault['kdf']>,
+          }
         : { salt, check };
     },
     setVault(v) {
       if (meta('vault.salt')) return false;
-      db.transaction(() => {
-        setMeta.run('vault.salt', v.salt);
-        setMeta.run('vault.check', v.check);
-        if (v.kdf) setMeta.run('vault.kdf', JSON.stringify(v.kdf));
-      })();
+      db.transaction(() => writeVault(v))();
       return true;
     },
-    stats: () => statsRow.get()!,
+    stats() {
+      // `/v1/status` may be polled often; the full scan only runs again after the data changed.
+      if (statsCache?.seq !== seq) statsCache = { seq, stats: statsRow.get()! };
+      return { ...statsCache.stats };
+    },
     createDevice: (d) => insertDevice.run(d).changes > 0,
     rotateDeviceToken: (id, tokenHash) => rotateDevice.run(tokenHash, id).changes > 0,
     deviceByTokenHash(tokenHash) {
@@ -366,6 +431,7 @@ export function openStore(path: string): Store {
     getDevice: (id) => deviceById.get(id),
     listDevices: () => allDevices.all(),
     revokeDevice: (id, at) => revoke.run(at, id).changes > 0,
+    restoreDevice: (id) => restore.run(id).changes > 0,
     touchDevice(id, at, kind) {
       if (kind === 'seen') touchCols.seen.run(at, id);
       else touchCols[kind].run(at, at, id);
@@ -390,7 +456,7 @@ export function openStore(path: string): Store {
         more,
       };
     },
-    reset: () => resetTx(),
+    reset: (vault) => resetTx(vault),
     close: () => db.close(),
   };
 }

@@ -22,6 +22,12 @@ export interface Policy {
   quietAll?: boolean;
 }
 
+/**
+ * Before this hour the night still belongs to the day before: "Morgen" (Später, Stumm bis morgen)
+ * said at 1:00 means this morning, not the morning after.
+ */
+export const DAY_TURN_HOUR = 4;
+
 const minutes = (hhmm: string): number => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
 function minuteOfDay(at: number): number {
@@ -29,12 +35,8 @@ function minuteOfDay(at: number): number {
   return d.getHours() * 60 + d.getMinutes();
 }
 
-/** `…:r3` = third repeat of an unanswered reminder ("Ruhige Erinnerungen"). */
-const REPEAT_RE = /:r\d+$/;
-export const isRepeatKey = (key: string): boolean => REPEAT_RE.test(key);
-
-/** The reminder an extra notification (`…:s60` stage, `…:f` old follow-up, `…:r2` repeat) belongs to. */
-export const baseKey = (key: string): string => key.replace(/:(s\d+|f|r\d+)$/, '');
+export { baseKey, isRepeatKey, notificationTag } from './keys';
+import { baseKey, isRepeatKey } from './keys';
 
 /**
  * After a long pause (app closed, device off) a whole series may be overdue at once. Only the latest
@@ -99,6 +101,12 @@ export function inQuiet(at: number, quiet: { from: string; to: string }): boolea
   const to = minutes(quiet.to);
   if (from === to) return false;
   return from < to ? m >= from && m < to : m >= from || m < to;
+}
+
+/** How long the quiet hours last (ms, under a day); 0 when they start and end at the same time. */
+export function quietSpan(quiet: { from: string; to: string }): number {
+  const span = (minutes(quiet.to) - minutes(quiet.from) + 24 * 60) % (24 * 60);
+  return span * 60_000;
 }
 
 /** The next moment the quiet hours end at or after `at` (epoch ms). */

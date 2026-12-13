@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ConnectorContext, ConnectorError } from '@/core/connectors/types';
 import { normalizeIcsUrl, saveSubscriptions } from './subscriptions';
-import { contentTag, syncIcs } from './sync';
+import { contentTag, feedIds, syncIcs } from './sync';
 import connector from './index';
 
 // Invented calendar feed.
@@ -128,6 +128,48 @@ describe('syncIcs', () => {
     const base = { title: 'A', allDay: false, startDate: '2026-09-30', startTime: '18:00' };
     expect(contentTag(base)).toBe(contentTag({ ...base }));
     expect(contentTag(base)).not.toBe(contentTag({ ...base, startTime: '19:00' }));
+  });
+
+  it('gives events without UID ids that survive other events coming and going (X13)', () => {
+    const e = (title: string, startDate = '2026-10-12') => ({ title, allDay: true, startDate });
+    const first = feedIds([e('A'), e('B'), e('B'), { ...e('C'), uid: 'u-c' }]);
+    expect(first[3]).toBe('u-c');
+    expect(first[2]).toBe(`${first[1]}-2`);
+    // A new event in front and a removed one change nothing for the others.
+    const second = feedIds([e('Neu'), e('B'), e('B'), e('A')]);
+    expect(second.slice(1)).toEqual([first[1], first[2], first[0]]);
+    expect(feedIds([e('A', '2026-10-13')])[0]).not.toBe(first[0]);
+  });
+
+  it('carries skipped days and moved occurrences of a series into the synced events', async () => {
+    const feed = [
+      'BEGIN:VCALENDAR',
+      'BEGIN:VEVENT',
+      'UID:s@example.test',
+      'SUMMARY:Probe',
+      'DTSTART:20261005T190000',
+      'RRULE:FREQ=WEEKLY',
+      'EXDATE:20261012T190000',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:s@example.test',
+      'SUMMARY:Probe',
+      'RECURRENCE-ID:20261019T190000',
+      'DTSTART:20261020T190000',
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n');
+    const ctx = ctxWith(async () => new Response(feed, { status: 200 }));
+    await saveSubscriptions(ctx, [{ id: 'c1', name: 'V', url: 'https://cal.example.test/x.ics' }]);
+    const r = await syncIcs(ctx, window);
+    expect(r.events.map((e) => [e.extId, e.startDate, e.exdates])).toEqual([
+      ['s@example.test', '2026-10-05', ['2026-10-12', '2026-10-19']],
+      ['s@example.test#20261019T190000', '2026-10-20', undefined],
+    ]);
+    const tag = contentTag({ title: 'A', allDay: true, startDate: '2026-10-05' });
+    expect(
+      contentTag({ title: 'A', allDay: true, startDate: '2026-10-05', exdates: ['x'] }),
+    ).not.toBe(tag);
   });
 
   it('reports the failure kinds distinctly', async () => {

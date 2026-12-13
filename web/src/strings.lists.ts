@@ -82,12 +82,10 @@ export const deLists = {
   quantity: 'Menge (optional)',
   markedDone: 'Abgehakt.',
   markedOpen: 'Wieder offen.',
-  itemDeleted: 'Eintrag gelöscht.',
   // Single-item notices name the entry (one notice at a time, so it must say what changed).
   tickedItem: (name: string) => `„${name}“ abgehakt.`,
   reopenedItem: (name: string) => `„${name}“ wieder offen.`,
   removedItem: (name: string) => `„${name}“ gelöscht.`,
-  itemsDeleted: (n: number) => (n === 1 ? '1 Eintrag gelöscht.' : `${n} Einträge gelöscht.`),
   listDeleted: 'Liste gelöscht.',
   deleteList: 'Liste löschen',
   clearBought: (n: number) => `Gekauftes entfernen (${n})`,
@@ -98,10 +96,8 @@ export const deLists = {
   duplicated: 'Liste kopiert.',
   progress: (done: number, total: number) => `${done} von ${total} erledigt`,
   progressPacked: (done: number, total: number) => `${done} von ${total} gepackt`,
-  complete: 'Alles geschafft!',
-  completePacked: 'Alles gepackt!',
-  selectedDone: 'Abhaken',
-  selectedDelete: 'Löschen',
+  complete: 'Alles geschafft.',
+  completePacked: 'Alles gepackt.',
   swipeDone: 'Abhaken',
   widgetEmpty: 'Nichts einzukaufen.',
   widgetAction: 'Eintrag hinzufügen',
@@ -126,6 +122,10 @@ export const deLists = {
   recurringHint: 'Bleibt nach „Gekauftes entfernen“ auf der Liste, nur abgehakt zurückgesetzt.',
   toPantry: (n: number) => `In Vorräte übernehmen (${n})`,
   toPantryDone: (n: number) => `${n} in die Vorräte übernommen.`,
+  toPantryKept: (moved: number, kept: number) =>
+    moved === 0
+      ? 'Die Vorräte haben gerade nichts angenommen. Alles bleibt auf der Liste.'
+      : `${moved} in die Vorräte übernommen, ${kept} ${kept === 1 ? 'bleibt' : 'bleiben'} auf der Liste.`,
   tripWeather: {
     check: 'Wetter am Ziel prüfen',
     loading: 'Wird geladen …',
@@ -147,6 +147,10 @@ export const deLists = {
   share: 'Als Text teilen',
   asRoutine: 'Als Routine übernehmen',
   shareCopied: 'Liste kopiert, du kannst sie jetzt einfügen.',
+  shareFailed: 'Teilen und Kopieren haben gerade nicht geklappt.',
+  alreadyOnList: (name: string) => `„${name}“ steht schon auf der Liste.`,
+  mergedOnList: (name: string, quantity: string) => `„${name}“ steht schon da, jetzt ${quantity}.`,
+  pantryOff: 'Dafür braucht es das Modul „Vorräte“, das gerade ausgeschaltet ist.',
   tripDate: 'Reisedatum (optional)',
   tripPlace: 'Ziel (optional)',
   tripToday: 'Es geht heute los',

@@ -330,7 +330,6 @@ export const ai: Strings['ai'] & AiStrings = {
     card: {
       size: (gb: string) => `${gb} GB`,
       ram: (gb: string) => `needs about ${gb} GB of memory`,
-      speedLabel: 'Speed',
       speed: { fast: 'fast', medium: 'medium', slow: 'slow' } as Record<string, string>,
       speedEstimated: (level: string) => `Speed: ${level} (estimated)`,
       speedMeasured: (tps: string) => `Speed: about ${tps} tokens per second (measured here)`,
@@ -339,7 +338,6 @@ export const ai: Strings['ai'] & AiStrings = {
       installed: 'Installed',
       paused: (percent: string) => `Paused at ${percent}%`,
       downloading: (done: string, total: string) => `${done} of ${total} GB`,
-      notMeasured: 'Not measured in the Nemo test yet.',
     },
     strength: {
       'qwen3.5-4b':
@@ -668,6 +666,10 @@ export const ai: Strings['ai'] & AiStrings = {
       title: 'No connection to the provider.',
       body: 'Check your internet connection. If “Block network” is on under Settings → Connections, no request goes out.',
     },
+    blocked: {
+      title: 'Nemo isn’t allowed to reach this address.',
+      body: 'You declined the question whether Nemo may reach this address on your local network or on this device. Nemo will ask again at the next start. Or choose another provider for this chat.',
+    },
     timeout: {
       title: 'The provider took too long to answer.',
       body: 'Try again. With high effort an answer can take a long time.',
@@ -736,7 +738,6 @@ export const ai: Strings['ai'] & AiStrings = {
     privacy:
       'Privacy: providers only get your question, today’s date and the short description of active modules – never your data (and never the password vault). The answer is worked out locally.',
     providers: 'Providers (order = priority)',
-    noProviders: 'No provider set up yet – the app answers questions without AI.',
     addProvider: 'Add provider',
     addPlaceholder: 'Choose provider …',
     tiers: { local: 'On this computer', free: 'Free', paid: 'Paid' } as Record<string, string>,
@@ -796,6 +797,7 @@ export const ai: Strings['ai'] & AiStrings = {
       auth: 'Key rejected',
       'rate-limit': 'Too many requests',
       network: 'Unreachable',
+      blocked: 'Address not allowed',
       'bad-request': 'Request rejected (does the model support tool calls?)',
       server: 'Provider server error',
       refusal: 'Answer refused',
@@ -818,8 +820,9 @@ export const ai: Strings['ai'] & AiStrings = {
     ollamaHelpNoLocal:
       'Ollama isn’t running or isn’t installed. Install Ollama and start it (port 11434), then use “Test connection”.',
     ollamaDownload: 'Download Ollama',
-    statusRunning: 'Running',
     statusDown: 'Not reachable',
+    blockedNote:
+      'You declined the question whether Nemo may reach this address. Nemo will ask again at the next start.',
     statusModelMissing: (m: string) =>
       `Running, but model “${m}” is missing. In a terminal: ollama pull ${m}`,
     baseUrlInsecure:

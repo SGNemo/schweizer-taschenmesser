@@ -6,6 +6,7 @@ import {
   TouchSensor,
   useSensor,
   useSensors,
+  type Announcements,
   type DragEndEvent,
 } from '@dnd-kit/core';
 import { arrayMove, rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable';
@@ -96,7 +97,18 @@ export function PinnedTools() {
       // A new order is shown at once and stored after it: set until the stored one is the shown one.
       data-saving={held ? '' : undefined}
     >
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragEnd={onDragEnd}
+        // Without these, dnd-kit speaks its English defaults on a mouse or touch drag. The new place is
+        // said by our own status below (`said`), so the end of a drag adds nothing here.
+        accessibility={{
+          announcements: pinAnnouncements(byId),
+          screenReaderInstructions: { draggable: t.tools.pin.moveHint },
+          container: document.body,
+        }}
+      >
         <SortableContext items={ids} strategy={rectSortingStrategy}>
           <ul className={styles.list} aria-describedby={hintId}>
             {shown.map((tool) => (
@@ -125,6 +137,16 @@ export function PinnedTools() {
 }
 
 const hintId = 'pinned-tools-hint';
+
+function pinAnnouncements(byId: Map<string, ToolManifest>): Announcements {
+  const name = (id: string | number) => byId.get(String(id))?.name ?? String(id);
+  return {
+    onDragStart: ({ active }) => t.homeEdit.picked(name(active.id)),
+    onDragOver: () => undefined,
+    onDragEnd: () => undefined,
+    onDragCancel: () => t.homeEdit.cancelled,
+  };
+}
 
 function Chip({
   tool,

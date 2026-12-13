@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getPlatform } from '@/core/platform';
-import { percentOf, uptimeParts } from '../system';
+import { formatUptime } from '@/core/i18n/format';
+import { percentOf } from '../system';
 import { usePhoneBattery } from '../useLive';
 import { tDevice } from '@/strings.device';
 
@@ -23,11 +24,10 @@ export function useCoreFacts(): string | null {
       platform.system.info().then(
         (info) => {
           if (!alive) return;
-          const up = uptimeParts(info.uptimeSecs);
           setLine(
             [
               tDevice.widget.memory(percentOf(info.memory.usedBytes, info.memory.totalBytes)),
-              tDevice.widget.uptime(tDevice.live.uptimeValue(up.days, up.hours, up.minutes)),
+              tDevice.widget.uptime(formatUptime(info.uptimeSecs)),
             ].join(' · '),
           );
         },

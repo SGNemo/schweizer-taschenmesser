@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useBackClose } from '@/core/shell/useBackClose';
 import { availableManifests } from '@/core/modules/available';
@@ -14,10 +14,48 @@ function moduleTitle(pathname: string): string | undefined {
   )?.name;
 }
 
+/** Left alone when the panel makes the page behind it inert: sheets, toasts and announcements. */
+const KEEP_LIVE =
+  'dialog, [aria-live], [role="status"], [role="alert"], [role="log"], [data-keep-live]';
+
+/**
+ * Makes everything beside `el` inert, walking up to <body>: the dimmed overview, the top bar and
+ * the cockpit bar. Native dialogs and live regions stay as they are (sheets float above the panel,
+ * toasts and announcements only speak): a branch that holds one is walked into instead of being
+ * made inert whole. Returns the undo.
+ */
+function inertAround(el: HTMLElement): () => void {
+  const touched: HTMLElement[] = [];
+  const inertBranch = (branch: Element) => {
+    if (!(branch instanceof HTMLElement) || branch.hasAttribute('inert')) return;
+    if (branch.matches('script, style, template') || branch.matches(KEEP_LIVE)) return;
+    if (branch.querySelector(KEEP_LIVE)) {
+      for (const child of Array.from<Element>(branch.children)) inertBranch(child);
+      return;
+    }
+    branch.setAttribute('inert', '');
+    touched.push(branch);
+  };
+  for (
+    let node: HTMLElement | null = el;
+    node && node !== document.body;
+    node = node.parentElement
+  ) {
+    const parent: HTMLElement | null = node.parentElement;
+    if (!parent) break;
+    for (const sib of Array.from<Element>(parent.children)) if (sib !== node) inertBranch(sib);
+  }
+  return () => {
+    for (const branch of touched) branch.removeAttribute('inert');
+  };
+}
+
 /**
  * Any route other than the overview, shown on top of the cockpit instead of replacing it. The
  * router stays the single source of truth: a widget link, a deep link or quick capture lands here,
  * closing is `navigate('/')`. Esc (useCockpit) and the Android back gesture close it too.
+ * It is modal like a dialog (WCAG 2.4.3, 4.1.2): `role="dialog"` with `aria-modal`, the page
+ * behind is inert (so Tab stays in the panel and the kept toasts and reminders), and closing gives the focus back to what opened it.
  */
 export function CockpitPanel({ open, children }: { open: boolean; children: ReactNode }) {
   const navigate = useNavigate();
@@ -26,6 +64,18 @@ export function CockpitPanel({ open, children }: { open: boolean; children: Reac
   const tx = tCockpit.use();
   const close = () => void navigate(COCKPIT_HOME);
   useBackClose(open, close);
+  // Before paint: the opener is still the focused element, and the page goes inert at once.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!open || !el) return;
+    const active = document.activeElement;
+    const opener = active instanceof HTMLElement && active !== document.body ? active : null;
+    const undo = inertAround(el);
+    return () => {
+      undo();
+      if (opener?.isConnected && !opener.closest('[inert]')) opener.focus({ preventScroll: true });
+    };
+  }, [open]);
   useEffect(() => {
     if (open) ref.current?.focus({ preventScroll: true });
   }, [open, pathname]);
@@ -37,6 +87,8 @@ export function CockpitPanel({ open, children }: { open: boolean; children: Reac
         ref={ref}
         tabIndex={-1}
         className={styles.panel}
+        role="dialog"
+        aria-modal="true"
         aria-label={title ? tx.panel(title) : tx.panelClose}
       >
         <div className={styles.head}>

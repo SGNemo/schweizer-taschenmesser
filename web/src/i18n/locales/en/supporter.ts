@@ -18,7 +18,7 @@ export const supporter: Strings['supporter'] = {
     pasteFailed: 'Pasting didn’t work. Paste the code straight into the field.',
     save: 'Apply code',
     invalid: 'This code doesn’t match. Please check it was copied in full.',
-    accepted: 'Thank you! The code has been applied.',
+    accepted: 'Thank you. The code has been applied.',
     statusTitle: 'Your status',
     tierLabel: 'Tier',
     nameLabel: 'Name',
@@ -33,7 +33,6 @@ export const supporter: Strings['supporter'] = {
     noMail: 'Nothing arrived? Check your spam folder too.',
     resend: 'Resend code',
     contact: 'Get in touch',
-    linkOpen: 'Open',
   },
   aboutRow: {
     label: 'Support Nemo',

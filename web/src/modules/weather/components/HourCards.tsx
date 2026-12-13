@@ -9,7 +9,7 @@ import { tWeatherPage } from '@/strings.weatherPage';
 import { Icon } from '@/ui';
 import styles from '../routes/weather.module.css';
 import { hourLineParts } from './hourLine';
-import { dec, localDate, tone } from './parts';
+import { clockDate, dec, tone } from './parts';
 import { weatherIcon } from '@/core/weather/icon';
 
 /** An amount of precipitation (mm, or cm of snow) from which a card names it. */
@@ -58,7 +58,7 @@ export function HourCards({
   const tp = tWeatherPage.use();
   const name = useId();
   const fmt = dateTimeFormat({ hour: '2-digit', minute: '2-digit' });
-  const timeOf = (h: HourRow) => fmt.format(localDate(h.time, Number(h.time.slice(11, 13))));
+  const timeOf = (h: HourRow) => fmt.format(clockDate(h.time));
   const line = lineHour ? hourLineParts(tp, lineHour, now) : [];
   // The checked card stays in sight (a link to 14:00 opens on the row's start otherwise): the row scrolls sideways
   // only, so the page itself never jumps.

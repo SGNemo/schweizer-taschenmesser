@@ -87,7 +87,7 @@ describe('"Dieser Computer" as tiles (D1)', () => {
     expect(text).toContain('Mainboard: Beispiel Mainboard B650 · Beispiel BIOS F31');
     expect(text).toContain('2 × 8,0 GB DDR5 · 6000 MHz');
     expect(text).toContain('2560 × 1440, 144 Hz (Hauptbildschirm)');
-    expect(text).toContain('3 Tage, 5 Std.');
+    expect(text).toContain('Läuft seit 3 Tagen, 5 Std');
     expect(text.split('\n')).toHaveLength(tiles.length);
   });
 

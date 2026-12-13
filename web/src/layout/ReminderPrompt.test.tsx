@@ -29,9 +29,26 @@ afterEach(() => {
 });
 
 describe('ReminderPrompt', () => {
-  it('renders nothing without a reminder', () => {
-    const { container } = draw();
-    expect(container.firstChild).toBeNull();
+  it('shows no card without a reminder; its status is mounted already, empty', () => {
+    draw();
+    expect(screen.queryByTestId('reminder-prompt')).toBeNull();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('announces a new reminder through the status that was there before it', async () => {
+    draw();
+    const status = screen.getByRole('status');
+    useReminderPrompts.getState().push({ key: 'event:1:x', title: 'Paket abholen' });
+    await waitFor(() => expect(status).toHaveTextContent('Paket abholen'));
+    expect(screen.getByRole('status')).toBe(status);
+  });
+
+  it('"Später" moves the focus onto the first option instead of losing it', async () => {
+    useReminderPrompts.getState().push({ key: 'event:1:x', title: 'Paket abholen' });
+    draw();
+    fireEvent.click(await screen.findByRole('button', { name: 'Später' }));
+    const list = screen.getByRole('list', { name: 'Später' });
+    expect(document.activeElement).toBe(list.querySelector('button'));
   });
 
   it('"Erledigt" closes the card, remembers the answer and shows the next one', async () => {

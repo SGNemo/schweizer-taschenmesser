@@ -46,7 +46,7 @@
   /* The tip of the pin sits on the position. */
   transform: translate(-50%, -100%);
   cursor: pointer;
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.4));
+  filter: drop-shadow(0 1px 1px var(--shadow-mark));
 }
 /*
  * K1b: the pin is a round head in the category's hue with its icon, and a tip that points at the place. The hue is

@@ -28,9 +28,14 @@ const flush = () => act(async () => new Promise((r) => setTimeout(r, 0)));
 
 beforeEach(() => {
   mocks.pairWithPc.mockReset();
-  useSyncStatus
-    .getState()
-    .set({ phase: 'off', via: undefined, error: undefined, pending: 0, wifi: undefined });
+  useSyncStatus.getState().set({
+    phase: 'off',
+    via: undefined,
+    error: undefined,
+    pending: 0,
+    quarantined: 0,
+    wifi: undefined,
+  });
 });
 
 describe('LanClientSection (phone)', () => {
@@ -109,6 +114,30 @@ describe('LanClientSection (phone)', () => {
     expect(screen.queryByTestId('lan-tried')).toBeNull();
     fireEvent.click(screen.getByText('Jetzt abgleichen'));
     expect(screen.getByTestId('lan-tried').textContent).toContain('der PC hat nicht geantwortet');
+  });
+
+  it('entries set aside are one calm line (singular and plural), none without them', () => {
+    useSyncStatus.getState().set({ phase: 'idle', via: 'lanClient', lastSyncAt: Date.now() });
+    const { unmount } = render(<LanClientSection />);
+    expect(screen.queryByTestId('sync-quarantined')).toBeNull();
+    unmount();
+    useSyncStatus.getState().set({ quarantined: 1 });
+    const one = render(<LanClientSection />);
+    const line = screen.getByTestId('sync-quarantined');
+    expect(line.textContent).toMatch(/^1 Eintrag bleibt vorerst nur auf diesem Gerät/);
+    expect(line.getAttribute('role')).toBeNull(); // no alert: nothing is broken
+    one.unmount();
+    useSyncStatus.getState().set({ quarantined: 3 });
+    render(<LanClientSection />);
+    expect(screen.getByTestId('sync-quarantined').textContent).toMatch(/^3 Einträge bleiben/);
+  });
+
+  it('a PC that takes none of the changes says so with the next step', () => {
+    useSyncStatus.getState().set({ phase: 'error', via: 'lanClient', error: 'refused' });
+    render(<LanClientSection />);
+    expect(screen.getByTestId('lan-client-state').textContent).toBe(
+      'Der PC hat unerwartet geantwortet.',
+    );
   });
 
   it('after 7 days without the PC one calm line says what to do; before that it does not', () => {

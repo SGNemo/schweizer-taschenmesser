@@ -27,6 +27,8 @@ mod lan_sync;
 mod lan_sync_net;
 #[cfg(desktop)]
 mod local_api;
+// The page's fetch: public addresses only, the home network only where the user allowed.
+mod net;
 // Built-in local model: the desktop app, and the phone for the chat ("Leicht" models, 64-bit only;
 // any other build gets the stub that answers `build` / `platform`).
 mod local_llm;
@@ -201,7 +203,7 @@ pub fn run() {
 
     let builder = builder
         .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_http::init())
+        .manage(net::Net::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_clipboard_manager::init())
@@ -220,6 +222,10 @@ pub fn run() {
     // default: an empty allow-list; rules in docs/rules/payment-notifications.md).
     #[cfg(target_os = "android")]
     let builder = builder.plugin(tauri_plugin_payment_notes::init());
+    // Vault: a native alarm clears a copied secret on time while the page's timer is frozen in the
+    // background (granted in capabilities/mobile.json only).
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(tauri_plugin_clip_clear::init());
     // Device exchange (package 2c): the picker, share sheet and „Speichern unter“ – reached from Rust
     // only (src/exchange_client.rs), the plugin has no command.
     #[cfg(target_os = "android")]
@@ -268,6 +274,12 @@ pub fn run() {
         .manage(vault_bridge::VaultBridge::default())
         .invoke_handler(tauri::generate_handler![
             downloads::downloads_watch,
+            net::net_fetch,
+            net::net_fetch_send,
+            net::net_fetch_read_body,
+            net::net_fetch_cancel,
+            net::net_fetch_cancel_body,
+            net::net_allow,
             association::launch_take_pending,
             association::association_status,
             association::association_set,
@@ -279,6 +291,7 @@ pub fn run() {
             torrent::torrent_resume,
             torrent::torrent_remove,
             torrent::torrent_watch,
+            torrent::torrent_pick_file,
             downloads::downloads_default_dir,
             downloads::downloads_add,
             downloads::downloads_pick_dir,
@@ -450,6 +463,12 @@ pub fn run() {
     #[cfg(mobile)]
     let builder = builder.invoke_handler(tauri::generate_handler![
         lan_client::lan_client_pair,
+        net::net_fetch,
+        net::net_fetch_send,
+        net::net_fetch_read_body,
+        net::net_fetch_cancel,
+        net::net_fetch_cancel_body,
+        net::net_allow,
         lan_client::lan_client_pair_cancel,
         lan_client::lan_client_request,
         lan_client::lan_client_unpair,

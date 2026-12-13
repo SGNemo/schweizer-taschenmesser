@@ -1,9 +1,10 @@
+import { formatBytes } from '@/core/i18n/format';
 import { Link, Navigate } from 'react-router';
 import { Card, HelpHint, PageHeader, Stat } from '@/ui';
 import { LiveView } from '../components/LiveView';
 import { ScanStatusLine, soFarOf } from '../components/ScanStatusLine';
 import { ScanView } from '../components/ScanView';
-import { formatBytes, formatCount, formatDuration } from '../format';
+import { formatCount, formatDuration } from '../format';
 import { useDiskStore } from '../store';
 import styles from './ScanPage.module.css';
 import { tDisk } from '@/strings.disk';

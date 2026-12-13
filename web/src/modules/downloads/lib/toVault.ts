@@ -1,3 +1,4 @@
+import { formatBytes } from '@/core/i18n/format';
 /**
  * „Zu Unterlagen …“ (L1b): a file that arrived goes into the documents module as a copy, in two clicks. The bytes are
  * read here only after the click (from Rust, by job id or token: never a path), handed over by `document.requested`
@@ -19,7 +20,6 @@ import { offerEnableModule } from '@/core/modules/offerEnable';
 import { whenServicesSettled } from '@/core/modules/servicesReady';
 import { useUiStore } from '@/stores/ui';
 import { tDownloads } from '@/strings.downloads';
-import { formatBytes } from './format';
 
 /** Why a finished download may not go into the documents; `null` when it may (and while it is not done: no entry). */
 export function jobRefusal(job: DownloadJob): DocumentRefusal | null {

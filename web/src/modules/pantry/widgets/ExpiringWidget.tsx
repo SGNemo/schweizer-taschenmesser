@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useSettings } from '@/core/settings/settings';
 import { today } from '@/core/time/dates';
-import { dueState, pastDay } from '@/core/time/due';
+import { pastDay } from '@/core/time/dates';
+import { dueState } from '@/core/time/due';
 import { t } from '@/strings';
 import { KachelnBody, WidgetBody, useWidgetSize, type Kachel } from '@/ui';
 import { expiryState, needsRestock, sortItems } from '../logic';

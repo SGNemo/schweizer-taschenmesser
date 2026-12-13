@@ -84,7 +84,6 @@ export const deAccounts = {
     old: (n: number) => `Älter als ein Jahr (${n})`,
     unavailable:
       'Die Stärkeprüfung braucht einmal Internet, um ihre Wörterbücher zu laden. Wiederverwendung und Alter wurden trotzdem geprüft.',
-    openEntry: 'Öffnen',
     breached: (n: number) => `In einem bekannten Datenleck gefunden (${n})`,
     breachHint:
       'Diese Passwörter tauchen in öffentlich bekannten Datenlecks auf. Es lohnt sich, sie bei Gelegenheit zu ersetzen.',
@@ -241,6 +240,8 @@ export const deAccounts = {
     oldPassword: 'Aktuelles Master-Passwort',
     newPassword: 'Neues Master-Passwort',
     passwordChanged: 'Master-Passwort geändert.',
+    passwordNotChanged:
+      'Der Tresor wurde gesperrt, bevor das neue Passwort gespeichert war. Es gilt weiter dein bisheriges Passwort.',
     working: 'Wird berechnet …',
   },
   bridge: {

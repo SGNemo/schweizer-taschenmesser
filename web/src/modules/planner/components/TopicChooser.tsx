@@ -12,8 +12,9 @@ import { topicRepo } from '../repo';
 import { topicTitle, type TopicChoice } from '../topic';
 import styles from '../routes/planner.module.css';
 import { tPlanner } from '@/strings.planner';
+import { compareText } from '@/core/i18n/format';
 
-const fold = (s: string) => s.toLocaleLowerCase('de').normalize('NFKC');
+const fold = (s: string) => s.toLowerCase().normalize('NFKC');
 
 export function TopicChooser({
   open,
@@ -40,7 +41,7 @@ export function TopicChooser({
   const topics = useLiveQuery(
     async () =>
       (await topicRepo.active().toArray()).sort((a, b) =>
-        a.title.localeCompare(b.title, 'de', { sensitivity: 'base' }),
+        compareText(a.title, b.title, { sensitivity: 'base' }),
       ),
     [],
   );

@@ -1,11 +1,13 @@
 /**
  * iCalendar (RFC 5545) reader for calendar imports: the events of an `.ics` file or subscription feed.
  * Supported: all-day and timed events, UTC and `TZID` times (converted to the device's wall clock),
- * DURATION, folded lines, escaped text and the common RRULE forms. Anything the calendar cannot
- * represent is reported as an issue and the event is still imported as far as possible.
+ * DURATION, folded lines, escaped text, the common RRULE forms, EXDATE (skipped occurrences) and
+ * RECURRENCE-ID (a changed or cancelled single occurrence of a series: the series skips that day,
+ * the changed one becomes an event of its own). Anything the calendar cannot represent is reported
+ * as an issue and the event is still imported as far as possible.
  */
 import { addDaysStr, daysBetween, pad2, toDateString } from '@/core/time/dates';
-import { recurrenceSchema, type Recurrence } from '@/core/recurrence/types';
+import { recurrenceInputSchema, type Recurrence } from '@/core/recurrence/types';
 
 export interface IcsEvent {
   uid?: string;
@@ -18,12 +20,15 @@ export interface IcsEvent {
   location?: string;
   note?: string;
   recurrence?: Recurrence;
+  /** Skipped occurrence days of a series (local dates), from EXDATE and RECURRENCE-ID. */
+  exdates?: string[];
 }
 
 export type IcsIssueCode =
-  | 'exdate' // excluded occurrences cannot be kept
+  | 'exdate' // an EXDATE value could not be read; that occurrence stays
   | 'rrule-unsupported' // imported as a single event
-  | 'override' // a modified single occurrence of a series is skipped
+  | 'override' // a modified single occurrence of a series became an event of its own
+  | 'tzid' // a series in a zone that changes to summer time on other days: off by an hour in between
   | 'cancelled'
   | 'invalid';
 
@@ -81,18 +86,30 @@ function parseProp(line: string): Prop | undefined {
 export const unescapeText = (v: string): string =>
   v.replace(/\\([nN,;\\])/g, (_, c: string) => (c === 'n' || c === 'N' ? '\n' : c));
 
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+/** One formatter per zone (building one is far slower than using it); throws for an unknown zone. */
+function formatterFor(zone: string): Intl.DateTimeFormat {
+  let f = formatters.get(zone);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-US', {
+      timeZone: zone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+    formatters.set(zone, f);
+  }
+  return f;
+}
+
 /** Offset (ms) of `zone` at the given instant, via Intl (works for any IANA zone the runtime knows). */
 function zoneOffsetMs(zone: string, at: Date): number {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: zone,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  }).formatToParts(at);
+  const parts = formatterFor(zone).formatToParts(at);
   const get = (t: string) => Number(parts.find((p) => p.type === t)!.value);
   const asUtc = Date.UTC(
     get('year'),
@@ -119,6 +136,33 @@ function instantIn(
   let instant = guess - zoneOffsetMs(zone, new Date(guess));
   instant = guess - zoneOffsetMs(zone, new Date(instant));
   return new Date(instant);
+}
+
+const driftCache = new Map<string, boolean>();
+
+/**
+ * True when the gap between `zone` and the device's zone changes during `year` (one of them has
+ * summer time, or both change on different days): a series kept at one local time is then an hour
+ * off on the days in between. Checked once a day at noon UTC; cached per zone and year.
+ */
+export function zoneDrifts(zone: string, year: number): boolean {
+  const key = `${zone}|${year}`;
+  const cached = driftCache.get(key);
+  if (cached !== undefined) return cached;
+  let drifts = false;
+  try {
+    let first: number | undefined;
+    for (let day = 0; day < 366 && !drifts; day++) {
+      const at = new Date(Date.UTC(year, 0, 1 + day, 12));
+      const gap = zoneOffsetMs(zone, at) + at.getTimezoneOffset() * 60_000;
+      if (first === undefined) first = gap;
+      else drifts = gap !== first;
+    }
+  } catch {
+    drifts = false; // unknown zone: its times are read as floating, nothing drifts
+  }
+  driftCache.set(key, drifts);
+  return drifts;
 }
 
 interface When {
@@ -194,6 +238,27 @@ const FREQ: Record<string, Recurrence['freq']> = {
   YEARLY: 'yearly',
 };
 
+/**
+ * BYDAY as ISO weekdays. A position ("2TU", "-1FR") is allowed only with a single weekday;
+ * `undefined` when the value is malformed or mixes positions.
+ */
+function parseByDay(value: string): { days: number[]; pos?: number } | undefined {
+  const days = new Set<number>();
+  const positions = new Set<number | undefined>();
+  for (const part of value.split(',')) {
+    const m = /^([+-]?\d{1,2})?([A-Z]{2})$/.exec(part.trim().toUpperCase());
+    const day = m ? WEEKDAYS[m[2]!] : undefined;
+    if (!m || day === undefined) return undefined;
+    days.add(day);
+    positions.add(m[1] === undefined ? undefined : Number(m[1]));
+  }
+  if (positions.size !== 1) return undefined;
+  const [pos] = positions;
+  // "1MO,1TU" is the first Monday and the first Tuesday (two days); the model picks one day.
+  if (pos !== undefined && days.size !== 1) return undefined;
+  return { days: [...days].sort((a, b) => a - b), ...(pos === undefined ? {} : { pos }) };
+}
+
 /** Maps the RRULE forms our recurrence model knows; `undefined` = cannot be represented. */
 export function parseRrule(value: string): Recurrence | undefined {
   const rule: Record<string, string> = {};
@@ -203,15 +268,7 @@ export function parseRrule(value: string): Recurrence | undefined {
   }
   const freq = FREQ[rule.FREQ ?? ''];
   if (!freq) return undefined;
-  const unsupported = [
-    'BYSETPOS',
-    'BYWEEKNO',
-    'BYYEARDAY',
-    'BYHOUR',
-    'BYMINUTE',
-    'BYSECOND',
-    'RSCALE',
-  ];
+  const unsupported = ['BYWEEKNO', 'BYYEARDAY', 'BYHOUR', 'BYMINUTE', 'BYSECOND', 'RSCALE'];
   if (unsupported.some((k) => k in rule)) return undefined;
 
   const out: Record<string, unknown> = {
@@ -219,11 +276,20 @@ export function parseRrule(value: string): Recurrence | undefined {
     interval: rule.INTERVAL ? Number(rule.INTERVAL) : 1,
   };
   if (rule.BYDAY) {
-    const days = rule.BYDAY.split(',').map((d) => WEEKDAYS[d.trim().toUpperCase()]);
-    if (days.some((d) => d === undefined)) return undefined; // "1MO", "-1FR" …
-    if (freq !== 'weekly') return undefined;
-    out.byWeekday = [...new Set(days as number[])].sort();
-  }
+    const byDay = parseByDay(rule.BYDAY);
+    if (!byDay) return undefined;
+    const monthly = freq === 'monthly' || freq === 'yearly';
+    if (byDay.pos !== undefined) {
+      // "2TU", "-1FR": the n-th weekday of the month; with BYSETPOS as well it cannot be represented.
+      if (!monthly || rule.BYSETPOS) return undefined;
+      out.bySetPos = byDay.pos;
+    } else if (rule.BYSETPOS) {
+      // "BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1": one position among the listed weekdays.
+      if (!monthly || !/^-?\d+$/.test(rule.BYSETPOS)) return undefined;
+      out.bySetPos = Number(rule.BYSETPOS);
+    } else if (freq !== 'weekly') return undefined;
+    out.byWeekday = byDay.days;
+  } else if (rule.BYSETPOS) return undefined;
   if (rule.BYMONTHDAY) {
     const days = rule.BYMONTHDAY.split(',');
     if (days.length !== 1 || freq !== 'monthly') return undefined;
@@ -233,24 +299,31 @@ export function parseRrule(value: string): Recurrence | undefined {
     if (rule.BYMONTH.includes(',') || freq !== 'yearly') return undefined;
     out.monthOfYear = Number(rule.BYMONTH);
   }
+  // A yearly "2TU" without a month counts Tuesdays of the whole year; the model counts within one month.
+  if (freq === 'yearly' && out.bySetPos !== undefined && out.monthOfYear === undefined)
+    return undefined;
   if (rule.COUNT) out.count = Number(rule.COUNT);
+  // RFC 5545: a month day the month lacks (Feb 29, the 31st) is skipped, not moved (X18).
+  if (freq === 'monthly' || freq === 'yearly') out.skipMissingDays = true;
   if (rule.UNTIL) {
     const until = parseWhen(rule.UNTIL, {});
     if (!until) return undefined;
     out.until = until.date;
   }
-  const parsed = recurrenceSchema.safeParse(out);
+  const parsed = recurrenceInputSchema.safeParse(out);
   return parsed.success ? parsed.data : undefined;
 }
 
 /**
  * The rule for a start that moved from day `from` (its own zone) to `to` (local wall clock): BYDAY
  * and BYMONTHDAY move by the same days. `undefined` when the moved rule cannot be expressed (the
- * 31st one day later, a month day past the 28th).
+ * 31st one day later, a month day past the 28th, an n-th weekday).
  */
 function shiftRule(rec: Recurrence, from: string, to: string): Recurrence | undefined {
   const days = daysBetween(from, to);
   if (days === 0) return rec;
+  // The last Friday one day later is not the last Saturday (the month may end in between).
+  if (rec.bySetPos !== undefined) return undefined;
   const out: Recurrence = { ...rec };
   if (out.byWeekday)
     out.byWeekday = [
@@ -293,6 +366,7 @@ function addMinutes(when: When, minutes: number): When {
 export function parseIcs(text: string): IcsResult {
   const events: IcsEvent[] = [];
   const issues: IcsIssue[] = [];
+  const blocks: Prop[][] = [];
   let current: Prop[] | undefined;
   let depth = 0; // nested components inside a VEVENT (VALARM …)
 
@@ -303,7 +377,7 @@ export function parseIcs(text: string): IcsResult {
       current = [];
       depth = 0;
     } else if (current && upper === 'END:VEVENT') {
-      if (events.length < MAX_ICS_EVENTS) convert(current, events, issues);
+      blocks.push(current);
       current = undefined;
     } else if (current && upper.startsWith('BEGIN:')) depth++;
     else if (current && upper.startsWith('END:')) depth--;
@@ -312,7 +386,57 @@ export function parseIcs(text: string): IcsResult {
       if (prop) current.push(prop);
     }
   }
+  // Series first: a changed occurrence (RECURRENCE-ID) may come before its series in the file.
+  const isOverride = (b: Prop[]) => b.some((p) => p.name === 'RECURRENCE-ID');
+  const series = new Map<string, IcsEvent>();
+  for (const block of blocks.filter((b) => !isOverride(b))) {
+    if (events.length >= MAX_ICS_EVENTS) break;
+    const event = convert(block, issues);
+    if (!event) continue;
+    events.push(event);
+    if (event.uid && event.recurrence) series.set(event.uid, event);
+  }
+  for (const block of blocks.filter(isOverride)) {
+    if (events.length >= MAX_ICS_EVENTS) break;
+    const event = convertOverride(block, series, issues);
+    if (event) events.push(event);
+  }
   return { events, issues };
+}
+
+/** Adds skipped days to a series, sorted and without repeats. */
+function addExdates(event: IcsEvent, dates: string[]): void {
+  const kept = dates.filter((d) => d >= event.startDate);
+  if (!kept.length) return;
+  event.exdates = [...new Set([...(event.exdates ?? []), ...kept])].sort();
+}
+
+/**
+ * A changed or cancelled single occurrence: its series skips the original day; a changed one is
+ * kept as an event of its own (uid `<series uid>#<RECURRENCE-ID>`, unique and stable per feed).
+ */
+function convertOverride(
+  props: Prop[],
+  series: Map<string, IcsEvent>,
+  issues: IcsIssue[],
+): IcsEvent | undefined {
+  const first = (name: string) => props.find((p) => p.name === name);
+  const rid = first('RECURRENCE-ID')!;
+  const original = parseWhen(rid.value, rid.params);
+  const uid = cut(first('UID')?.value.trim() ?? '', ICS_TEXT_LIMIT);
+  const master = uid ? series.get(uid) : undefined;
+  if (master && original) addExdates(master, [original.date]);
+  const cancelled = first('STATUS')?.value.toUpperCase() === 'CANCELLED';
+  if (cancelled && master && original) return undefined; // the series skipping the day is all
+  // The occurrence itself never repeats; without a parsable series day it still shows once.
+  const event = convert(
+    props.filter((p) => p.name !== 'RRULE' && p.name !== 'EXDATE'),
+    issues,
+  );
+  if (!event) return undefined;
+  event.uid = cut(`${uid || event.title}#${rid.value.trim()}`, ICS_TEXT_LIMIT);
+  issues.push({ code: 'override', title: event.title });
+  return event;
 }
 
 /** At most `max` UTF-16 units, never half an emoji: a cut pair is dropped whole (X37). */
@@ -322,24 +446,20 @@ function cut(text: string, max: number): string {
   return text.slice(0, last >= 0xd800 && last <= 0xdbff ? max - 1 : max);
 }
 
-function convert(props: Prop[], events: IcsEvent[], issues: IcsIssue[]): void {
+function convert(props: Prop[], issues: IcsIssue[]): IcsEvent | undefined {
   const first = (name: string) => props.find((p) => p.name === name);
   const summary = cut(unescapeText(first('SUMMARY')?.value ?? '').trim(), ICS_TEXT_LIMIT);
   const title = summary || '(ohne Titel)';
 
   if (first('STATUS')?.value.toUpperCase() === 'CANCELLED') {
     issues.push({ code: 'cancelled', title });
-    return;
-  }
-  if (first('RECURRENCE-ID')) {
-    issues.push({ code: 'override', title });
-    return;
+    return undefined;
   }
   const dtstart = first('DTSTART');
   const start = dtstart && parseWhen(dtstart.value, dtstart.params);
   if (!start) {
     issues.push({ code: 'invalid', title });
-    return;
+    return undefined;
   }
   const allDay = start.time === undefined;
   const event: IcsEvent = { title, allDay, startDate: start.date };
@@ -390,8 +510,25 @@ function convert(props: Prop[], events: IcsEvent[], issues: IcsIssue[]): void {
         : parsedRule;
     if (recurrence) event.recurrence = recurrence;
     else issues.push({ code: 'rrule-unsupported', title });
+    // A zone (or UTC) series keeps its time there; stored at one local time, it is an hour off
+    // between two summer-time changes (X18). Said once at import rather than shown wrong silently.
+    const zone = own?.[7] === 'Z' ? 'UTC' : dtstart.params.TZID;
+    if (recurrence && !allDay && zone && zoneDrifts(zone, Number(start.date.slice(0, 4))))
+      issues.push({ code: 'tzid', title });
   }
-  if (props.some((p) => p.name === 'EXDATE')) issues.push({ code: 'exdate', title });
-
-  events.push(event);
+  if (event.recurrence) {
+    // EXDATE: one or more values per line, DATE or DATE-TIME (UTC / TZID), to local days.
+    const skipped: string[] = [];
+    let unreadable = false;
+    for (const p of props.filter((q) => q.name === 'EXDATE')) {
+      for (const value of p.value.split(',')) {
+        const when = parseWhen(value, p.params);
+        if (when) skipped.push(when.date);
+        else unreadable = true;
+      }
+    }
+    addExdates(event, skipped);
+    if (unreadable) issues.push({ code: 'exdate', title });
+  }
+  return event;
 }

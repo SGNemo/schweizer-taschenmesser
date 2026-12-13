@@ -28,6 +28,13 @@
 
 .tile[aria-checked='true'] {
   border-color: var(--accent);
+  font-weight: var(--weight-semibold);
+}
+
+/* The tick of the checked tile: the choice is never told by the border colour alone. */
+.tick {
+  display: inline-flex;
+  color: var(--accent);
 }
 
 .tile:focus-visible {

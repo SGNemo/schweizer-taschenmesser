@@ -60,6 +60,10 @@ export const notes: Strings['notes'] & NotesStrings = {
   saved: 'Saved',
   savedWhere: 'Saved. The page is under Notes → All pages.',
   saving: 'Saving …',
+  saveFailed:
+    'Not saved. The text stays as a draft on this device; Nemo tries again with your next edit.',
+  emptyNew: 'An empty page is not saved.',
+  emptyKept: 'An empty page is not saved. The last text is back the next time you open it.',
   words: (n: number) => (n === 1 ? '1 word' : `${n} words`),
   writingMode: 'Writing mode',
   fullscreen: 'Full screen',
@@ -144,7 +148,6 @@ export const notes: Strings['notes'] & NotesStrings = {
   trashRestore: 'Restore',
   moveSelection: 'Move to a new page',
   shortcutNew: 'New page (Alt+N)',
-  shortcutScratch: 'Scratchpad (Alt+Z)',
   pageCount: (n: number) => (n === 1 ? '1 page' : `${n} pages`),
   trashDays: (n: number) => (n === 1 ? '1 day left' : `${n} days left`),
   colourN: (n: number) => `Colour ${n}`,
@@ -170,7 +173,6 @@ export const notes: Strings['notes'] & NotesStrings = {
     toTodo: 'Add as to-do',
     todoOff: 'This needs the “To-dos” module to be switched on.',
     todoAdded: 'Added as a to-do.',
-    unlinked: 'This page does not exist yet – it is created when you open it.',
     newPage: (title: string) => `New page “${title}”`,
   },
   exportMenu: {

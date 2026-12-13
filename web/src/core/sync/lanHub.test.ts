@@ -87,6 +87,13 @@ describe('LanHubAdapter', () => {
       1,
     );
     await expect(drift.push([])).rejects.toMatchObject({ code: 'clock' });
+
+    // refusals a retry cannot heal: the engine narrows them down to the record and sets it aside
+    for (const error of ['value-too-large', 'bad-op', 'bad-hlc', 'too-many-ops']) {
+      const refusing = new LanHubAdapter({ request: async () => JSON.stringify({ error }) }, 1);
+      await expect(refusing.push([])).rejects.toMatchObject({ code: 'refused' });
+    }
+    expect(new LanHubAdapter({ request: async () => '{}' }, 1).maxValueLength).toBe(60_000);
   });
 
   it('treats a hub that is not running as "not reachable", and a malformed page as a server problem', async () => {
@@ -161,6 +168,109 @@ describe('this PC as the home-network hub', () => {
     expect(after.keyVersion).toBe(before.keyVersion + 1);
     expect(fake.hooks.opsCount()).toBeGreaterThan(0);
     expect(fake.hooks.allEncrypted()).toBe(true);
+  });
+
+  it('a new hub store starts in format 2 at once', async () => {
+    const a = pc();
+    await a.repo.create({ title: 'Eins', done: false });
+    expect(await enableLanHub(a.deps)).toEqual({ ok: true });
+    expect((await loadSyncConfig(a.db))?.encFormat).toBe(2);
+    expect(fake.hooks.prefixes()).toEqual(new Set(['enc:v2:']));
+  });
+
+  it('a new hub with nothing to upload stays in format 1 until there is a v2 op', async () => {
+    const a = pc();
+    expect(await enableLanHub(a.deps)).toEqual({ ok: true });
+    expect(fake.hooks.opsCount()).toBe(0);
+    expect((await loadSyncConfig(a.db))?.encFormat).toBeUndefined();
+  });
+
+  it('a store that already holds data keeps its format; v2 ops in it latch format 2', async () => {
+    const a = pc();
+    await a.repo.create({ title: 'Eins', done: false });
+    await enableLanHub(a.deps);
+    await disableLanHub(a.deps);
+    const b = pc();
+    await b.repo.create({ title: 'Zwei', done: false });
+    expect(await enableLanHub(b.deps)).toEqual({ ok: true });
+    expect((await loadSyncConfig(b.db))?.encFormat).toBe(2);
+    expect((await b.repo.active().toArray()).map((e) => e.title).sort()).toEqual(['Eins', 'Zwei']);
+    expect(fake.hooks.prefixes()).toEqual(new Set(['enc:v2:']));
+  });
+
+  it('the renewal moves the home network to format 2: v2 only, and a newly paired phone follows', async () => {
+    const a = pc();
+    await a.repo.create({ title: 'Eins', done: false });
+    // A hub from before format 2: its store check fails here, so it starts (and stays) in v1.
+    let checked = false;
+    a.deps.lanHub = () => ({
+      ...fake.hub,
+      request: (body: string) =>
+        checked ? fake.hub.request(body) : ((checked = true), Promise.reject(new Error('down'))),
+    });
+    await enableLanHub(a.deps);
+    expect(fake.hooks.prefixes()).toEqual(new Set(['enc:v1:']));
+    expect((await loadSyncConfig(a.db))?.encFormat).toBeUndefined();
+
+    expect(await renewLanHubKey(a.deps)).toBe(true);
+    expect((await loadSyncConfig(a.db))?.encFormat).toBe(2);
+    expect(fake.hooks.prefixes()).toEqual(new Set(['enc:v2:']));
+
+    // A phone pairs anew (the old key is gone): its first pull meets v2 and latches for this key.
+    const client = createFakeLanClientForTest();
+    const p = pc();
+    p.deps.lanClient = () => client.client;
+    await p.repo.create({ title: 'Vom Handy', done: false });
+    expect(await pairWithPc('NEMO1:qr', 'Android-Handy', () => client.confirm(), p.deps)).toEqual({
+      ok: true,
+    });
+    await vi.waitFor(() =>
+      expect(useSyncStatus.getState()).toMatchObject({ phase: 'idle', via: 'lanClient' }),
+    );
+    expect((await p.repo.active().toArray()).map((e) => e.title).sort()).toEqual([
+      'Eins',
+      'Vom Handy',
+    ]);
+    expect((await loadSyncConfig(p.db))?.encFormat).toBe(2);
+    expect(fake.hooks.prefixes()).toEqual(new Set(['enc:v2:']));
+  });
+
+  it('a renewal with nothing to upload keeps format 1 (no v2 op a phone could switch on)', async () => {
+    const a = pc();
+    await enableLanHub(a.deps);
+    expect(await renewLanHubKey(a.deps)).toBe(true);
+    expect(fake.hooks.opsCount()).toBe(0);
+    expect((await loadSyncConfig(a.db))?.encFormat).toBeUndefined();
+  });
+
+  it('a renewal whose first round failed keeps format 1 as well', async () => {
+    const a = pc();
+    await a.repo.create({ title: 'Eins', done: false });
+    await enableLanHub(a.deps);
+    const hub = fake.hub;
+    a.deps.lanHub = () => ({ ...hub, request: () => Promise.reject(new Error('down')) });
+    expect(await renewLanHubKey(a.deps)).toBe(true);
+    expect((await loadSyncConfig(a.db))?.encFormat).toBeUndefined();
+  });
+
+  it('turning the hub on again keeps the format of the same key version', async () => {
+    const a = pc();
+    await a.repo.create({ title: 'Eins', done: false });
+    await enableLanHub(a.deps);
+    expect(await renewLanHubKey(a.deps)).toBe(true);
+    expect(await enableLanHub(a.deps)).toEqual({ ok: true });
+    expect((await loadSyncConfig(a.db))?.encFormat).toBe(2);
+  });
+
+  it('a key renewed elsewhere starts in format 1 again (the latch is per key version)', async () => {
+    const a = pc();
+    await enableLanHub(a.deps);
+    expect(await renewLanHubKey(a.deps)).toBe(true);
+    await fake.hub.rotate();
+    await syncNow(a.deps);
+    const config = await loadSyncConfig(a.db);
+    expect(config).toMatchObject({ keyVersion: 3 });
+    expect(config?.encFormat).toBeUndefined();
   });
 
   it('picks up a key renewed elsewhere before the next round instead of failing', async () => {

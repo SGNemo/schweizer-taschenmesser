@@ -1,5 +1,6 @@
 import { db as defaultDb, type TaschenmesserDB } from '@/core/db/db';
 import { getDeviceContext } from '@/core/db/device';
+import { HLC_RE } from '@/core/db/hlc';
 import { rwTransaction } from '@/core/db/tx';
 import { syncedTableNames } from '@/core/db/schema';
 import { allManifests } from '@/core/modules/registry';
@@ -27,6 +28,18 @@ interface OutboxRow extends OutboxEntry {
   queuedAt: number;
 }
 
+/**
+ * `queuedAt` of a row set aside by `quarantine`: past every real time, so the indexed ranges below
+ * tell queued from set-aside rows without a schema change. Every writer of the outbox puts a fresh row
+ * with `queuedAt = now()`, so the next local write releases the record.
+ */
+const QUARANTINED_AT = Number.MAX_SAFE_INTEGER;
+/**
+ * `queuedAt` of a set-aside row released for one more try (`releaseQuarantine`): read last by
+ * `readOutbox` (marked `retry`), but still counted as set aside, not as pending.
+ */
+const RELEASED_AT = QUARANTINED_AT - 1;
+
 export class DexieStorageAdapter implements StorageAdapter {
   private readonly tables: Set<string>;
 
@@ -46,7 +59,11 @@ export class DexieStorageAdapter implements StorageAdapter {
   }
 
   async readOutbox(maxRecords: number): Promise<OutboxBatch> {
-    let rows = await this.outbox().orderBy('queuedAt').limit(maxRecords).toArray();
+    let rows = await this.outbox()
+      .where('queuedAt')
+      .below(QUARANTINED_AT)
+      .limit(maxRecords)
+      .toArray();
     // Generated test data stays on the device unless the dev switch allows it.
     if (!(await seedSyncAllowed(this.database))) {
       const seeded = await seededOf(
@@ -86,7 +103,12 @@ export class DexieStorageAdapter implements StorageAdapter {
         continue;
       }
       ops.push(...recordToOps(row.collection, record));
-      entries.push({ collection: row.collection, id: row.id, rev: row.rev ?? 0 });
+      entries.push({
+        collection: row.collection,
+        id: row.id,
+        rev: row.rev ?? 0,
+        ...(row.queuedAt === RELEASED_AT ? { retry: true as const } : {}),
+      });
     }
     if (orphans.length) await this.outbox().bulkDelete(orphans);
     return { ops, entries };
@@ -102,6 +124,25 @@ export class DexieStorageAdapter implements StorageAdapter {
       });
       await this.outbox().bulkDelete(done);
     });
+  }
+
+  async quarantine(entries: OutboxEntry[]): Promise<void> {
+    await rwTransaction(this.database, [this.outbox()], async () => {
+      const current = await this.outbox().bulkGet(entries.map((e) => [e.collection, e.id]));
+      const refused = current.filter(
+        (row, i): row is OutboxRow => row !== undefined && (row.rev ?? 0) === entries[i]!.rev,
+      );
+      if (refused.length > 0)
+        await this.outbox().bulkPut(refused.map((row) => ({ ...row, queuedAt: QUARANTINED_AT })));
+    });
+  }
+
+  async releaseQuarantine(): Promise<void> {
+    await this.outbox().where('queuedAt').equals(QUARANTINED_AT).modify({ queuedAt: RELEASED_AT });
+  }
+
+  quarantinedCount(): Promise<number> {
+    return this.outbox().where('queuedAt').aboveOrEqual(RELEASED_AT).count();
   }
 
   async applyRemote(
@@ -120,7 +161,7 @@ export class DexieStorageAdapter implements StorageAdapter {
       const group = groups.get(key) ?? { collection: op.collection, id: op.id, ops: [] };
       group.ops.push(op);
       groups.set(key, group);
-      if (op.hlc > newest && /^\d{13}-\d{4}-/.test(op.hlc)) newest = op.hlc;
+      if (op.hlc > newest && HLC_RE.test(op.hlc)) newest = op.hlc;
     }
     if (groups.size === 0) return result;
 
@@ -218,7 +259,7 @@ export class DexieStorageAdapter implements StorageAdapter {
   }
 
   pendingCount(): Promise<number> {
-    return this.outbox().count();
+    return this.outbox().where('queuedAt').below(RELEASED_AT).count();
   }
 
   async getCursor(): Promise<number> {
@@ -255,17 +296,25 @@ export class DexieStorageAdapter implements StorageAdapter {
       // told, so it restarts once – or a fresh one (cursor 0: nothing to restart, no loop).
       const known = new Set(stored);
       const grew = !stored || current.some((name) => !known.has(name));
-      const cursor = await this.getCursor();
-      const restart = grew && cursor > 0;
-      if (restart) {
-        const before = ((await this.meta().get(REPLAY_KEY))?.value as number | undefined) ?? 0;
-        await this.meta().put({ key: REPLAY_KEY, value: Math.max(before, cursor) });
-        await this.meta().put({ key: CURSOR_KEY, value: 0 });
-      }
+      const restart = grew && (await this.getCursor()) > 0;
+      if (restart) await this.restartCursor();
       // Always the exact current set: a table that leaves and returns later counts as new again.
       await this.meta().put({ key: TABLES_KEY, value: current });
       return restart;
     });
+  }
+
+  async restartPull(): Promise<void> {
+    await rwTransaction(this.database, [this.meta()], () => this.restartCursor());
+  }
+
+  /** Cursor → 0, the old one kept as replay mark. Call inside a transaction over `_meta`. */
+  private async restartCursor(): Promise<void> {
+    const cursor = await this.getCursor();
+    if (cursor === 0) return;
+    const before = ((await this.meta().get(REPLAY_KEY))?.value as number | undefined) ?? 0;
+    await this.meta().put({ key: REPLAY_KEY, value: Math.max(before, cursor) });
+    await this.meta().put({ key: CURSOR_KEY, value: 0 });
   }
 
   async getReplayUntil(): Promise<number> {

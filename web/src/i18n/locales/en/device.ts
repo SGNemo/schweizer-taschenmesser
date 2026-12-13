@@ -100,12 +100,6 @@ export const device: Strings['device'] & DeviceStrings = {
     noSignal: 'Signal strength not reported',
     cableContext: 'Through a network cable',
     uptime: 'Running for',
-    uptimeValue: (days: number, hours: number, minutes: number) =>
-      days > 0
-        ? `${days} ${days === 1 ? 'day' : 'days'}, ${hours} h`
-        : hours > 0
-          ? `${hours} h, ${minutes} min`
-          : `${minutes} min`,
     uptimeContext: 'Since the last restart',
   },
   programs: {

@@ -180,7 +180,7 @@ export const settings: Strings['settings'] = {
     },
     sicherheit: {
       title: 'Security',
-      description: 'Vault, auto-lock, browser extension',
+      description: 'Password vault, auto-lock, browser extension',
       keywords: ['Password', 'Lock', 'Biometrics', 'Auto-lock'],
     },
     sync: {
@@ -254,7 +254,7 @@ export const settings: Strings['settings'] = {
     keywords: ['Reading aid', 'Bionic', 'Word start', 'bold', 'Readability', 'Focus reading'],
     aid: 'Reading aid',
     aidHint:
-      'Highlights the start of each word and slightly dims the rest. Never in numbers, input fields or the vault. On this device only.',
+      'Highlights the start of each word and slightly dims the rest. Never in numbers, input fields or the password vault. On this device only.',
     share: 'Part of the word',
     shareOptions: { '30': '30 %', '40': '40 %', '50': '50 %' },
     style: 'Strength',
@@ -264,21 +264,15 @@ export const settings: Strings['settings'] = {
     cover: 'Coverage',
     coverOptions: { '25': '25 %', '50': '50 %', '75': '75 %', '100': '100 %' },
     coverHint:
-      '25 %: body text only. 50 %: plus headings and lists. 75 %: plus labels and tables. 100 %: all text, including buttons and navigation (not in the vault or input fields).',
+      '25 %: body text only. 50 %: plus headings and lists. 75 %: plus labels and tables. 100 %: all text, including buttons and navigation (not in the password vault or input fields).',
     shortcut: 'Keyboard shortcut: Alt + L turns the reading aid on and off.',
     on: 'On',
     off: 'Off',
     preview: 'Preview',
     previewText:
       'This is how a longer sentence looks with the reading aid: word starts guide the eye.',
-    hintTitle: 'Finding reading hard?',
-    hintText:
-      'The reading aid highlights the start of words. You can turn it off in Settings at any time.',
-    hintOn: 'Turn on',
-    hintLater: 'Not now',
     toastOn: 'Reading aid is on',
     toastOff: 'Reading aid is off',
-    focusRead: 'Focus reading',
     focusReadExit: 'Exit focus reading',
   },
   motion: 'Motion',

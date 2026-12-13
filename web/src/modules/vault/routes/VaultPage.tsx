@@ -1,3 +1,4 @@
+import { formatBytes } from '@/core/i18n/format';
 import { tDeadline } from '@/strings.deadline';
 import { useBackToPlan } from '@/core/entitylinks/returnTo';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -39,7 +40,6 @@ import {
   dateKind,
   endOf,
   filterDocuments,
-  formatSize,
   nextRelevantDate,
   safeFileName,
   sortDocuments,
@@ -419,7 +419,7 @@ export default function VaultPage() {
                               )
                             : undefined,
                         d.fileName
-                          ? `${d.fileName}${d.fileSize !== undefined ? ` (${formatSize(d.fileSize)})` : ''}${hasFile ? '' : ` · ${tVault.fileElsewhere}`}`
+                          ? `${d.fileName}${d.fileSize !== undefined ? ` (${formatBytes(d.fileSize)})` : ''}${hasFile ? '' : ` · ${tVault.fileElsewhere}`}`
                           : undefined,
                       ])}
                       end={

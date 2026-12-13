@@ -3,11 +3,12 @@ import type { Stored } from '@/core/db/types';
 import { currencyOf, DEFAULT_CURRENCY } from '@/core/money';
 import { useModuleStates } from '@/core/modules/activation';
 import { getSettings } from '@/core/settings/settings';
-import { addMonthsToMonth, today as todayStr } from '@/core/time/dates';
+import { addMonthsToMonth, monthOf, today as todayStr, toDateString } from '@/core/time/dates';
 // Sanctioned cross-module read access (see CLAUDE.md): finance/public only.
 import {
-  expensesByCategory,
+  expensesBetween,
   listExpenseCategories,
+  paydayOfMonth,
   plannedExpensesByCategory,
   type ExpenseCategory,
 } from '@/modules/finance/public';
@@ -22,10 +23,13 @@ import {
   type BudgetStatus,
 } from './compute';
 import {
+  budgetMonthOf,
   elapsedIn,
+  monthRange,
   pastPeriodMonths,
   periodOf,
   previousPeriodMonth,
+  type Payday,
   type PeriodInfo,
 } from './period';
 import { monthlyShare, rollUp } from './insights';
@@ -61,17 +65,39 @@ export interface BudgetData {
   budgets: Stored<Budget>[];
   categories: ExpenseCategory[];
   rows: BudgetRow[];
+  /** The budget month ('YYYY-MM') the rows belong to. */
+  month: string;
+  /** The budget month that contains today. */
+  current: string;
+  /** The day budget months start on (setting "ab Zahltag" and a monthly main income), else null. */
+  payday: Payday;
 }
 
-/** Spending per category of one month and currency, fetched once per (currency, month). */
-function monthCache() {
+/**
+ * The payday budget months run from: the main income's day when the setting says "ab Zahltag", else null (calendar
+ * months; also without a monthly main income).
+ */
+export async function budgetPayday(day: string): Promise<Payday> {
+  const prefs = await getSettings('module.budgets', settingsSchema, settings.defaults as never);
+  return prefs.periodStart === 'payday' ? paydayOfMonth(day) : null;
+}
+
+/** Spending per category of one budget month and currency, fetched once per (currency, month). */
+function monthCache(payday: Payday) {
   const cache = new Map<string, Promise<Map<string, number>>>();
-  return (month: string, currency: string) => {
-    const key = `${currency}|${month}`;
-    if (!cache.has(key)) cache.set(key, expensesByCategory(month, currency));
+  return (month: string, currency: string, until?: string) => {
+    const key = `${currency}|${month}|${until ?? ''}`;
+    if (!cache.has(key)) {
+      const { from, to } = monthRange(month, payday);
+      cache.set(key, expensesBetween(from, to, currency, until));
+    }
     return cache.get(key)!;
   };
 }
+
+/** The local day a budget was made ('YYYY-MM-DD'): no carry-over comes from a period that ended before it. */
+const createdOn = (budget: Pick<Stored<Budget>, 'createdAt'>): string =>
+  toDateString(new Date(budget.createdAt));
 
 /** Planned (not yet booked) repeating expenses, fetched once per (currency, range): one scan, not one per budget. */
 function plannedCache() {
@@ -85,31 +111,40 @@ function plannedCache() {
 
 /**
  * Budgets with what their period spent, the carry-over, the status against the warning threshold and
- * the forecast. `financeOn` false (the finance module is off) leaves the rows empty: there is no spending to show.
+ * the forecast. `month` undefined: the budget month that contains `day` (with "ab Zahltag" not always `day`'s
+ * calendar month). `financeOn` false (the finance module is off) leaves the rows empty: there is no spending to show.
  */
 export async function loadBudgetRows(
-  month: string,
+  month: string | undefined,
   day: string,
   financeOn: boolean,
 ): Promise<BudgetData> {
   const budgets = await budgetRepo.active().toArray();
-  if (!financeOn) return { budgets, categories: [], rows: [] };
+  if (!financeOn) {
+    const current = monthOf(day);
+    return { budgets, categories: [], rows: [], month: month ?? current, current, payday: null };
+  }
+  const payday = await budgetPayday(day);
+  const current = budgetMonthOf(day, payday);
+  const viewed = month ?? current;
   // The categories are listed even without a budget: they are what a first budget is made for.
   const categories = await listExpenseCategories();
-  if (budgets.length === 0) return { budgets, categories, rows: [] };
+  const base = { budgets, categories, month: viewed, current, payday };
+  if (budgets.length === 0) return { ...base, rows: [] };
   const prefs = await getSettings('module.budgets', settingsSchema, settings.defaults as never);
-  const spentIn = monthCache();
+  const spentIn = monthCache(payday);
   const plannedIn = plannedCache();
   const rows: BudgetRow[] = [];
   for (const budget of budgets) {
     const currency = currencyOf(budget);
     const period = budget.period ?? 'month';
-    const info = periodOf(month, period);
+    const info = periodOf(viewed, period, payday);
     const maps = await Promise.all(info.months.map((m) => spentIn(m, currency)));
     const spent = spentInMonths(maps, categories, budget.categoryId);
     let carry = 0;
-    if (budget.carryOver) {
-      const prev = periodOf(previousPeriodMonth(month, period), period);
+    const prev = periodOf(previousPeriodMonth(viewed, period), period, payday);
+    // A period that was over before the budget existed carries nothing over (a 300 € budget made today is not 600 €).
+    if (budget.carryOver && prev.to >= createdOn(budget)) {
       const prevMaps = await Promise.all(prev.months.map((m) => spentIn(m, currency)));
       carry = carryIn(
         budget.monthlyLimitMinor,
@@ -121,12 +156,15 @@ export async function loadBudgetRows(
     const { total, elapsed, running } = elapsedIn(info, day);
     let projected: number | undefined;
     if (running && prefs.showForecast && forecastReady(elapsed)) {
-      const planned = spentInMonths(
-        [await plannedIn(day, info.to, currency)],
-        categories,
-        budget.categoryId,
-      );
-      projected = projectedSpend({ spent, planned, elapsed, total });
+      // The run rate uses only bookings up to today; bookings dated later in the period count as planned, beside the
+      // repeating ones not booked yet – otherwise a rent entered ahead was spread over the days gone and doubled.
+      const toDate = await Promise.all(info.months.map((m) => spentIn(m, currency, day)));
+      const spentToDate = spentInMonths(toDate, categories, budget.categoryId);
+      const planned =
+        spent -
+        spentToDate +
+        spentInMonths([await plannedIn(day, info.to, currency)], categories, budget.categoryId);
+      projected = projectedSpend({ spent: spentToDate, planned, elapsed, total });
     }
     rows.push({
       budget,
@@ -141,11 +179,11 @@ export async function loadBudgetRows(
       running,
     });
   }
-  return { budgets, categories, rows };
+  return { ...base, rows };
 }
 
-/** Budgets with the spending of the period that contains `month` (live). */
-export function useBudgetData(month: string) {
+/** Budgets with the spending of the period that contains `month` (live); undefined: the running one. */
+export function useBudgetData(month?: string) {
   const states = useModuleStates();
   const financeOn = states?.finance;
   const day = todayStr();
@@ -172,10 +210,11 @@ export async function loadHistory(
 ): Promise<HistoryRow[]> {
   const period = budget.period ?? 'month';
   const currency = currencyOf(budget);
-  const spentIn = monthCache();
+  const payday = await budgetPayday(todayStr());
+  const spentIn = monthCache(payday);
   return Promise.all(
     pastPeriodMonths(month, period, count).map(async (m) => {
-      const info = periodOf(m, period);
+      const info = periodOf(m, period, payday);
       const maps = await Promise.all(info.months.map((x) => spentIn(x, currency)));
       return { month: m, info, spent: spentInMonths(maps, categories, budget.categoryId) };
     }),
@@ -217,10 +256,12 @@ export async function loadInsights(
   categories: readonly ExpenseCategory[],
   currency: string,
   count = 6,
+  payday: Payday = null,
 ): Promise<BudgetInsights> {
   const own = budgets.filter((b) => currencyOf(b) === currency);
   const months = Array.from({ length: count }, (_, i) => addMonthsToMonth(month, i - count + 1));
-  const maps = await Promise.all(months.map((m) => expensesByCategory(m, currency)));
+  const spentIn = monthCache(payday);
+  const maps = await Promise.all(months.map((m) => spentIn(m, currency)));
   // One set over every budget's category family: a child with its own limit under a parent with one is counted once.
   const budgeted = new Set(own.flatMap((b) => [...familyOf(categories, b.categoryId)]));
   const spentPerMonth = maps.map((map) => {
@@ -263,12 +304,13 @@ export function useBudgetInsights(month: string, data: BudgetData | undefined, e
         data.budgets.map((b) => [b.id, b.categoryId, b.currency, b.period, b.monthlyLimitMinor]),
         data.categories.map((c) => [c.id, c.parentId]),
         data.rows.length,
+        data.payday,
       ])
     : '';
   return useLiveQuery(async () => {
     const currency = data && mainCurrencyOf(data.budgets);
     if (!enabled || !data || !currency || data.rows.length === 0) return null;
-    return loadInsights(month, data.budgets, data.categories, currency);
+    return loadInsights(month, data.budgets, data.categories, currency, 6, data.payday);
     // `data` is read through `key` (same key = same figures).
   }, [month, key, enabled]);
 }

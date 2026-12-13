@@ -46,10 +46,26 @@ function Body({ onCode, onClose }: { onCode: (code: string) => void; onClose: ()
   const [typedError, setTypedError] = useState('');
   const supported = detectorCtor() !== undefined && !!navigator.mediaDevices?.getUserMedia;
 
-  const stop = () => {
+  // A code counts once: detect() calls can resolve together, and "Übernehmen" can be pressed twice.
+  const handled = useRef(false);
+  // A camera that only answers after the dialog closed is stopped at once.
+  const mounted = useRef(false);
+
+  const stopTracks = () => {
     stream.current?.getTracks().forEach((track) => track.stop());
     stream.current = null;
+  };
+
+  const stop = () => {
+    stopTracks();
     setActive(false);
+  };
+
+  const finish = (code: string) => {
+    if (handled.current) return;
+    handled.current = true;
+    stop();
+    onCode(code);
   };
 
   useEffect(() => {
@@ -58,19 +74,26 @@ function Body({ onCode, onClose }: { onCode: (code: string) => void; onClose: ()
     if (!Detector) return;
     const detector = new Detector({ formats: FORMATS });
     let alive = true;
+    let busy = false;
     const timer = setInterval(() => {
       const el = video.current;
-      if (!el || el.readyState < 2) return;
+      if (busy || !el || el.readyState < 2) return;
+      busy = true;
       void detector
         .detect(el)
         .then((codes) => {
           const value = codes.map((c) => c.rawValue).find(isEan);
-          if (alive && value) {
-            stop();
-            onCode(value);
-          }
+          if (!alive || !value || handled.current) return;
+          handled.current = true;
+          stream.current?.getTracks().forEach((track) => track.stop());
+          stream.current = null;
+          setActive(false);
+          onCode(value);
         })
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .finally(() => {
+          busy = false;
+        });
     }, 250);
     return () => {
       alive = false;
@@ -79,12 +102,13 @@ function Body({ onCode, onClose }: { onCode: (code: string) => void; onClose: ()
   }, [active, onCode]);
 
   // The camera is never left on when the dialog closes.
-  useEffect(
-    () => () => {
-      stream.current?.getTracks().forEach((track) => track.stop());
-    },
-    [],
-  );
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      stopTracks();
+    };
+  }, []);
 
   async function start() {
     setError('');
@@ -92,6 +116,11 @@ function Body({ onCode, onClose }: { onCode: (code: string) => void; onClose: ()
       const media = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment' },
       });
+      if (!mounted.current || handled.current) {
+        media.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      stopTracks();
       stream.current = media;
       setActive(true);
       requestAnimationFrame(() => {
@@ -127,7 +156,7 @@ function Body({ onCode, onClose }: { onCode: (code: string) => void; onClose: ()
         onSubmit={() => {
           const code = typed.replace(/\s+/g, '');
           if (!isEan(code)) return setTypedError(s.badCode);
-          onCode(code);
+          finish(code);
         }}
       >
         <TextField

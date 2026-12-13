@@ -16,6 +16,7 @@ import {
   type Values,
 } from '../chartSeries';
 import styles from './WeatherChart.module.css';
+import { clockDate } from './parts';
 
 /** The two bands of the mockup (`page.js` `drawChart`): lines on top, bars and arrows under them. */
 const L = 40;
@@ -136,13 +137,6 @@ function Plot({
   const label = (v: number) => (temp ? tx.temp(v) : String(v));
   const bw = Math.max(3, slot * 0.56);
   const every = width < 480 ? 6 : 3;
-  const dateOf = (h: HourRow) =>
-    new Date(
-      Number(h.time.slice(0, 4)),
-      Number(h.time.slice(5, 7)) - 1,
-      Number(h.time.slice(8, 10)),
-      Number(h.time.slice(11, 13)),
-    );
   const mark = marker ? hours.findIndex((h) => h.time === marker) : -1;
   // Night shading across both bands, one rectangle per run of night hours.
   const nights: [number, number][] = [];
@@ -272,7 +266,7 @@ function Plot({
       {hours.map((h, i) =>
         i % every === 0 ? (
           <text key={`l${h.time}`} className={styles.axis} x={X(i)} y={LY} textAnchor="middle">
-            {hourFmt.format(dateOf(h))}
+            {hourFmt.format(clockDate(h.time))}
           </text>
         ) : null,
       )}

@@ -23,6 +23,7 @@ import { t } from '@/strings';
 import { tAi } from '@/strings.ai';
 import { tHelp } from '@/strings.help';
 import { Button, Card, HelpHint, patternStyles, SelectField, TextField } from '@/ui';
+import styles from './steps.module.css';
 
 const s = t.setup.steps.ai;
 
@@ -54,15 +55,7 @@ function AiQuestion({ registerCommit }: SetupStepProps) {
           ['later', s.quickLater, s.quickLaterHint],
         ] as const
       ).map(([id, label, hint]) => (
-        <label
-          key={id}
-          style={{
-            display: 'flex',
-            gap: 'var(--space-2)',
-            minHeight: 44,
-            alignItems: 'flex-start',
-          }}
-        >
+        <label key={id} className={styles.choiceTop}>
           <input
             type="radio"
             name="setup-ai-choice"
@@ -221,10 +214,7 @@ function AiProviders({ registerCommit }: SetupStepProps) {
       {existing.length === 0 ? <p>{s.none}</p> : null}
       <ul className={patternStyles.gridList}>
         {existing.map((p, i) => (
-          <li
-            key={p.id}
-            style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center', minHeight: 44 }}
-          >
+          <li key={p.id} className={styles.choice}>
             <span className={patternStyles.grow}>
               {p.label} – {isEntryUsable(p) ? s.usable : s.incomplete}
             </span>

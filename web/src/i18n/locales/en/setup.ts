@@ -213,7 +213,8 @@ export const setup: Strings['setup'] = {
       noScopes: 'no sign-in needed',
       testingNote:
         'If your Google project is in “Testing” status, the sign-in expires after 7 days. Set it to “In production”.',
-      stepsNote: 'Steps: docs/MANUAL-TESTS.md → “Google-Verbindung einrichten”.',
+      stepsNote:
+        'Steps: in the Google Cloud Console, create a project, enable the Google Calendar API and the Gmail API, create an OAuth client ID (type Desktop app) and enter it under Settings → Connections → Google.',
       none: 'There are no connections in this version.',
     },
     migrate: {
@@ -309,7 +310,7 @@ export const setup: Strings['setup'] = {
       description:
         'Let an AI of your choice prepare data: you copy the schema, it returns JSON, you see a preview.',
       none: 'No active module supports JSON import.',
-      hint: 'Only the schema is copied, never your data. The vault (Passwords) is never available here.',
+      hint: 'Only the schema is copied, never your data. The password vault is never available here.',
       desktop: 'On a computer there is also the local interface (Settings → Local interface).',
     },
     notifications: {
@@ -373,7 +374,7 @@ export const setup: Strings['setup'] = {
     minimal: { name: 'Minimal', description: 'Only calendar and tasks.' },
     family: { name: 'Family', description: 'Calendar, tasks, shopping, pantry, birthdays.' },
     papers: {
-      name: 'Papers & dates',
+      name: 'Documents & events',
       description: 'Documents with deadlines, subscriptions, invoices and calendar.',
     },
     study: { name: 'Study', description: 'Tasks, notes, calendar, bookmarks and timer.' },

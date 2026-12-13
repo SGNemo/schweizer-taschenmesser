@@ -160,7 +160,9 @@ export function ModelCard(p: ModelCardProps) {
       ) : null}
 
       {p.readOnly ? null : p.state === 'downloading' && p.progress ? (
-        <div className={styles.state} role="status">
+        // No live region: a status around a changing number reads every step aloud. The progress
+        // bar carries the value for whoever asks for it.
+        <div className={styles.state}>
           <Progress
             value={p.progress.done}
             max={p.progress.total}

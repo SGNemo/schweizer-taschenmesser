@@ -73,7 +73,7 @@ export const tSecurity = defineBundle(
     },
     clipboard: {
       label: 'Kopiertes aus der Zwischenablage löschen',
-      help: 'So lange bleibt ein kopiertes Passwort oder ein Code in der Zwischenablage. Hast du inzwischen etwas anderes kopiert, bleibt das unberührt.',
+      help: 'So lange bleibt ein kopiertes Passwort oder ein Code in der Zwischenablage. Hast du inzwischen etwas anderes kopiert, bleibt das unberührt. In der Android-App kann auch das nach Ablauf der Zeit gelöscht werden, wenn Nemo im Hintergrund ist.',
       s10: 'Nach 10 Sekunden',
       s30: 'Nach 30 Sekunden',
       s60: 'Nach 1 Minute',
@@ -82,13 +82,14 @@ export const tSecurity = defineBundle(
         seconds < 60
           ? `${what} kopiert – wird nach ${seconds} s aus der Zwischenablage gelöscht.`
           : `${what} kopiert – wird nach ${seconds / 60} min aus der Zwischenablage gelöscht.`,
+      failed: (what: string) => `${what} ließ sich nicht kopieren – bitte noch einmal versuchen.`,
     },
   },
   {
     en: {
       cat: {
         title: 'Security',
-        description: 'App lock, screen guard, backups, access, vault',
+        description: 'App lock, screen guard, backups, access, password vault',
         keywords: [
           'Password',
           'Lock',
@@ -106,7 +107,7 @@ export const tSecurity = defineBundle(
         screenKeywords: ['Screen guard', 'Screenshot', 'App switcher'],
         screen: 'Screen guard',
         screenHint: 'Blocks screenshots and hides Nemo in the list of open apps',
-        screenVault: 'Only in the vault',
+        screenVault: 'Only in the password vault',
         screenEverywhere: 'In the whole app',
         encryptedOnly: 'Encrypted backups only',
         encryptedOnlyHint: 'Backups leave this device only with a password',
@@ -150,7 +151,7 @@ export const tSecurity = defineBundle(
       },
       clipboard: {
         label: 'Clear copied items from the clipboard',
-        help: 'How long a copied password or code stays on the clipboard. If you copied something else meanwhile, that stays untouched.',
+        help: 'How long a copied password or code stays on the clipboard. If you copied something else meanwhile, that stays untouched. In the Android app, while Nemo is in the background, that may be cleared too when the time is up.',
         s10: 'After 10 seconds',
         s30: 'After 30 seconds',
         s60: 'After 1 minute',
@@ -159,6 +160,7 @@ export const tSecurity = defineBundle(
           seconds < 60
             ? `${what} copied – cleared from the clipboard after ${seconds} s.`
             : `${what} copied – cleared from the clipboard after ${seconds / 60} min.`,
+        failed: (what: string) => `${what} couldn’t be copied – please try again.`,
       },
     },
   },

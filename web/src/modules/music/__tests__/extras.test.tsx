@@ -153,7 +153,7 @@ describe('sleep timer', () => {
     await connect();
     await renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Mehr zum Titel' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'In 30 Min. pausieren' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'In 30 Min pausieren' }));
     const line = await screen.findByTestId('music-sleep');
     expect(line).toHaveTextContent(/Pausiert um \d{1,2}[:.]\d{2}/);
     expect(line).toHaveTextContent('Nur solange Nemo offen ist.');
@@ -183,7 +183,7 @@ describe('sleep timer', () => {
     await renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Mehr zum Titel' }));
     await screen.findByRole('menuitem', { name: /Liedtext suchen/ });
-    expect(screen.queryByRole('menuitem', { name: 'In 30 Min. pausieren' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'In 30 Min pausieren' })).toBeNull();
   });
 });
 

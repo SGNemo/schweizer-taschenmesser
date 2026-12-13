@@ -225,7 +225,6 @@ export const deAi = {
     card: {
       size: (gb: string) => `${gb} GB`,
       ram: (gb: string) => `braucht etwa ${gb} GB Arbeitsspeicher`,
-      speedLabel: 'Tempo',
       speed: { fast: 'schnell', medium: 'mittel', slow: 'langsam' } as Record<string, string>,
       speedEstimated: (level: string) => `Tempo: ${level} (geschätzt)`,
       speedMeasured: (tps: string) => `Tempo: etwa ${tps} Tokens pro Sekunde (hier gemessen)`,
@@ -234,7 +233,6 @@ export const deAi = {
       installed: 'Installiert',
       paused: (percent: string) => `Pausiert bei ${percent} %`,
       downloading: (done: string, total: string) => `${done} von ${total} GB`,
-      notMeasured: 'Im Nemo-Test noch nicht gemessen.',
     },
     strength: {
       'qwen3.5-4b':
@@ -570,6 +568,10 @@ export const deAi = {
     network: {
       title: 'Keine Verbindung zum Anbieter.',
       body: 'Prüfe deine Internetverbindung. Ist unter Einstellungen → Verbindungen „Netzwerk sperren“ eingeschaltet, geht keine Anfrage hinaus.',
+    },
+    blocked: {
+      title: 'Nemo darf diese Adresse nicht erreichen.',
+      body: 'Du hast die Frage, ob Nemo diese Adresse in deinem lokalen Netzwerk oder auf diesem Gerät erreichen darf, abgelehnt. Beim nächsten Start fragt Nemo noch einmal. Oder wähle für diesen Chat einen anderen Anbieter.',
     },
     timeout: {
       title: 'Der Anbieter hat zu lange nicht geantwortet.',

@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { getPlatform } from '@/core/platform';
 import type { DriveInfo } from '@/core/platform/disk';
 import type { SystemInfo } from '@/core/platform/system';
-import { formatBytes } from '@/core/settings/storageInfo';
+import { formatBytes, formatUptime } from '@/core/i18n/format';
 import { Button, Icon, Progress, Ring, Segmented, type IconName } from '@/ui';
 import {
   connection,
@@ -14,7 +14,6 @@ import {
   percentOf,
   topPrograms,
   totalRates,
-  uptimeParts,
   type DriveView,
 } from '../system';
 import { driveTone } from '../lines';
@@ -91,7 +90,6 @@ function LiveTiles({ live }: { live: LiveState }) {
   const ram = percentOf(info.memory.usedBytes, info.memory.totalBytes);
   const rates = totalRates(info.network);
   const link = connection(info.network);
-  const up = uptimeParts(info.uptimeSecs);
   const battery = info.battery;
   const batteryState = battery
     ? battery.charging
@@ -184,7 +182,7 @@ function LiveTiles({ live }: { live: LiveState }) {
         id="uptime"
         title={l.uptime}
         icon="clock"
-        value={l.uptimeValue(up.days, up.hours, up.minutes)}
+        value={formatUptime(info.uptimeSecs)}
         sub={l.uptimeContext}
       />
     </ul>

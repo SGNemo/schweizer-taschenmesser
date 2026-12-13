@@ -518,7 +518,7 @@
       ]
     },
     {
-      "name": "an encrypted store refuses a batch with a plain value as a whole",
+      "name": "an encrypted store refuses a batch with a plain value as a whole and takes enc:v1 and enc:v2",
       "level": "server",
       "steps": [
         {
@@ -584,6 +584,21 @@
           "expect": {
             "accepted": 1,
             "cursor": 1
+          }
+        },
+        {
+          "push": [
+            {
+              "collection": "todos_task",
+              "id": "r2",
+              "field": "title",
+              "hlc": "0000000001000-0000-aaaa0001",
+              "value": "enc:v2:aXZpdml2aXZpdml2:Y2lwaGVy"
+            }
+          ],
+          "expect": {
+            "accepted": 1,
+            "cursor": 2
           }
         }
       ]

@@ -1,5 +1,6 @@
+import { formatBytes } from '@/core/i18n/format';
 import { Button, Card, IconButton, Icon } from '@/ui';
-import { formatBytes } from '../format';
+
 import { useDiskStore } from '../store';
 import styles from './Basket.module.css';
 import { tDisk } from '@/strings.disk';

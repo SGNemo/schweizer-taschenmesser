@@ -2,27 +2,25 @@ import { bus } from '@/core/events';
 import type { EventMap } from '@/core/events';
 import { getSettings } from '@/core/settings/settings';
 import { today } from '@/core/time/now';
-import { expiryState, needsRestock } from './logic';
-import { itemRepo } from './repo';
+import { expiryState, needsRestock, restockAmount } from './logic';
+import { changeCount, itemRepo } from './repo';
 import { settings, settingsSchema } from './settings';
 
-/** "2" counts as two, anything else ("500 g", "1 Packung") as one piece: the pantry counts pieces. */
-export const piecesOf = (quantity?: string): number => {
-  const m = /^\s*(\d{1,4})\s*$/.exec(quantity ?? '');
-  return m ? Math.max(1, Number(m[1])) : 1;
-};
-
-/** Adds bought goods to the stock: the item of that name gets more, an unknown name becomes a new item. */
-export async function restock(req: { name: string; quantity?: string }): Promise<void> {
+/**
+ * Adds bought goods to the stock: the item of that name gets more (in its own unit, see `restockAmount`), an
+ * unknown name becomes a new item counted in pieces. False when nothing was stored (blank name).
+ */
+export async function restock(req: { name: string; quantity?: string }): Promise<boolean> {
   const name = req.name.trim();
-  if (!name) return;
-  const n = piecesOf(req.quantity);
+  if (!name) return false;
   const key = name.toLowerCase();
   const existing = (await itemRepo.active().toArray()).find(
     (i) => i.name.trim().toLowerCase() === key,
   );
-  if (existing) await itemRepo.update(existing.id, { count: Math.min(9999, existing.count + n) });
-  else await itemRepo.create({ name, place: 'pantry', count: n });
+  if (existing) await changeCount(existing.id, restockAmount(req.quantity, existing.unit));
+  else
+    await itemRepo.create({ name, place: 'pantry', count: restockAmount(req.quantity, undefined) });
+  return true;
 }
 
 type Need = Parameters<EventMap['pantry.needsRequested']['answer']>[0][number];
@@ -52,7 +50,9 @@ export async function currentNeeds(day = today()): Promise<Need[]> {
  * `pantry.needsRequested` ("Aus Vorräten auffüllen" on a shopping list).
  */
 export default function start(): () => void {
-  const offRestock = bus.on('pantry.restock', (req) => restock(req));
+  const offRestock = bus.on('pantry.restock', async (req) => {
+    if (await restock(req)) req.ack();
+  });
   const offNeeds = bus.on('pantry.needsRequested', async (req) => req.answer(await currentNeeds()));
   return () => {
     offRestock();

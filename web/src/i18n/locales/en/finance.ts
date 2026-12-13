@@ -2,7 +2,6 @@ import type { Strings } from '@/strings';
 import type { FinanceStrings } from '@/strings.finance';
 
 export const finance: Strings['finance'] & FinanceStrings = {
-  chartLegend: 'Legend',
   emptyAction: 'Add your first transaction',
   emptyFirst: 'With your first transaction you will see how much is left to spend.',
   ext: {
@@ -54,7 +53,6 @@ export const finance: Strings['finance'] & FinanceStrings = {
       noParent: 'None (top level)',
       icon: 'Icon',
       iconAuto: 'Automatic',
-      subOf: (parent: string) => `in ${parent}`,
       addSub: 'Sub-category',
     },
     filter: {
@@ -90,8 +88,6 @@ export const finance: Strings['finance'] & FinanceStrings = {
     forecast: {
       title: 'Outlook',
       horizon: 'Outlook period',
-      showDetails: 'Details',
-      hideDetails: 'Less',
       month: 'Until month end',
       d30: '30 days',
       d90: '90 days',
@@ -99,7 +95,12 @@ export const finance: Strings['finance'] & FinanceStrings = {
       nothing: 'Nothing planned in this period.',
       note: 'Only what is entered: repeating transactions, subscriptions and open invoices.',
       chartLabel: 'Balance until the end of the period',
-      sources: { repeat: 'Repeating', subscription: 'Subscription', invoice: 'Invoice' },
+      sources: {
+        repeat: 'Repeating',
+        scheduled: 'Scheduled',
+        subscription: 'Subscription',
+        invoice: 'Invoice',
+      },
     },
     export: {
       button: 'Export as CSV',
@@ -249,7 +250,6 @@ export const finance: Strings['finance'] & FinanceStrings = {
     manageTitle: 'Rules for the import',
     manageHint:
       'The bank statement import applies these rules. Removing one does not change any existing transaction.',
-    manageEmpty: 'No rules yet. Suggestions appear after an import.',
     remove: (match: string) => `Remove rule for “${match}”`,
   },
   bankMap: {
@@ -415,8 +415,6 @@ export const finance: Strings['finance'] & FinanceStrings = {
     srPeriodUntil: (date: string) => `until ${date}`,
     srWaiting: (amount: string, income: string) =>
       `On hand: ${amount}. ${income} isn't booked yet.`,
-    srHidden: 'Hidden. Tap to show',
-    maskHint: 'Tap to show',
     periodGroup: 'Period for Left to spend',
     srSwitched: (period: string, amount: string) => `${period}: ${amount} left`,
     defaultIncome: 'salary',
@@ -427,17 +425,11 @@ export const finance: Strings['finance'] & FinanceStrings = {
   card: {
     title: 'Finances',
     titleLink: 'Open Finances',
-    showValues: 'Show amounts',
     periodGroup: 'Left to spend',
     howLink: 'How this is worked out',
     left: (amount: string) => `${amount} left`,
     over: (amount: string) => `${amount} over budget`,
     goal: (saved: string, target: string) => `${saved} of ${target}`,
-    srBudget: (name: string, amount: string, limit: string) =>
-      `${name}: ${amount} left of ${limit}`,
-    srBudgetOver: (name: string, amount: string) => `${name}: ${amount} over budget`,
-    srGoal: (name: string, saved: string, target: string) => `${name}: ${saved} of ${target} saved`,
-    srHiddenRow: (name: string) => `${name}: hidden`,
     empty: 'No account yet. One balance is enough for the first number.',
     emptyAction: 'Add account',
     noBalance: 'No balance entered yet. With it, Nemo works out what you have left to spend.',
@@ -455,6 +447,7 @@ export const finance: Strings['finance'] & FinanceStrings = {
     subscriptions: (list: string) => `Subscriptions: ${list}`,
     invoices: (list: string) => `Invoices: ${list}`,
     repeating: (list: string) => `Repeating: ${list}`,
+    scheduled: (list: string) => `Scheduled: ${list}`,
     deadlinePassed: (date: string) => `Deadline was ${date}`,
     setAside: 'Set aside',
     goalOn: (goal: string, account: string) => `${goal} (in ${account})`,
@@ -467,11 +460,7 @@ export const finance: Strings['finance'] & FinanceStrings = {
     footIncome: (income: string, date: string) => `${income} on ${date} only counts once it's in.`,
     footNoIncome: 'No regular income entered: worked out to the end of the month.',
     adjustBalance: 'Adjust balance',
-    srOpen: 'expanded',
-    srClosed: 'collapsed',
     srMinus: 'minus',
-    srArrowToday: 'today',
-    srArrowWeek: 'this week',
   },
   capture: {
     placeholder: 'Amount',
@@ -508,10 +497,10 @@ export const finance: Strings['finance'] & FinanceStrings = {
     check: '"Does it fit?" on the card',
     checkHint: 'A button beside "Add" to check quickly before buying.',
     group: 'Help before spending',
-    focusLink: 'Money: "Does it fit?", thinking list and saving prompt',
+    focusLink: 'Money: "Does it fit?", cooling-off list and saving prompt',
     kept: 'Line "Recently not bought"',
     keptHint: 'Shows what you recently kept in Saved. Never a total.',
-    thinkReminder: 'Remind me when thinking time is over',
+    thinkReminder: 'Remind me when the cooling-off period ends',
     thinkReminderHint: 'One quiet notification, once. Otherwise the list just waits.',
     inBookmarks: 'In the settings of Saved',
     inBudgets: 'In the settings of Budgets',
@@ -539,7 +528,7 @@ export const finance: Strings['finance'] & FinanceStrings = {
     rowBudgetOver: (amount: string) => `${amount} over`,
     rowWaiting: 'On hand afterwards',
     spend: 'Spend and record',
-    think: 'Add to thinking list',
+    think: 'Add to cooling-off list',
     asGoal: 'Or make it a savings goal',
     srMinus: 'minus',
   },

@@ -30,6 +30,8 @@ export const invoiceSchema = z.object({
     .optional()
     .meta({ description: 'ISO 4217, z. B. EUR, USD, MXN; ohne Angabe EUR' }),
   dueDate: z.string().regex(DATE_RE),
+  /** The date printed on the invoice (since version 6); the earliest day a payment of it can lie on. */
+  issueDate: z.string().regex(DATE_RE).optional(),
   status: z.enum(['open', 'paid']).default('open'),
   /** Set while status is "paid", 'YYYY-MM-DD'. */
   paidAt: z.string().regex(DATE_RE).optional(),

@@ -190,7 +190,9 @@ export function FeedView({
         ? h.noProxy
         : state.reason === 'not-feed'
           ? h.notFeed
-          : h.network
+          : state.reason === 'offline'
+            ? h.offline
+            : h.network
       : !state
         ? h.notFetched
         : undefined;

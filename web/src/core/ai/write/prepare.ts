@@ -7,7 +7,7 @@
  */
 import { tableName } from '@/core/db/schema';
 import type { AiActionDef, ModuleManifest } from '@/core/modules/types';
-import { recurrenceSchema } from '@/core/recurrence/types';
+import { recurrenceInputSchema } from '@/core/recurrence/types';
 import { formatFieldValue, fieldLabel } from '../query/format';
 import { AiQueryError, type ExecContext } from '../query/types';
 import { coerceValue, findField, findModule } from '../query/validate';
@@ -42,7 +42,7 @@ function coerceData(
     if (!def.fields?.includes(field))
       throw new AiQueryError('unknown-field', `${def.label}: ${key}`);
     if (type === 'recurrence') {
-      const rule = recurrenceSchema.safeParse(value);
+      const rule = recurrenceInputSchema.safeParse(value);
       if (!rule.success) throw new AiQueryError('bad-value', `${field}=${JSON.stringify(value)}`);
       data[field] = rule.data;
     } else if (type === 'tags') {

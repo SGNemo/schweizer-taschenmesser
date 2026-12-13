@@ -173,7 +173,6 @@ export const deFocus = {
     inMinutes: (n: number) => `in ${n} Min`,
     inHours: (h: number, m: number) => (m === 0 ? `in ${h} Std` : `in ${h} Std ${m} Min`),
     appointments: 'Termine',
-    allAppointments: 'Alle Termine',
   },
   plan: {
     planned: 'Für heute eingeplant.',
@@ -206,8 +205,8 @@ export const deFocus = {
     wrapRest: 'Tag abschließen',
     /** With the planner on: no count of what is left, one calm line. */
     wrapRestLine: 'Ansehen, was geschafft ist, und das Offene ablegen.',
-    wrapDone: 'Auf morgen geschoben. Schönen Abend!',
-    wrapClear: 'Alles für heute erledigt. Schönen Abend!',
+    wrapDone: 'Auf morgen geschoben. Schönen Abend.',
+    wrapClear: 'Alles für heute erledigt. Schönen Abend.',
   },
 } as const;
 

@@ -26,7 +26,7 @@ async function run(moduleId: string, json: unknown, batchId = 'b1') {
     { today: '2026-09-29', options: {}, batchId },
   );
   const rows = await buildPreview(manifest, runtime, parsed.candidates);
-  return { manifest, rows };
+  return { manifest, rows, parsed };
 }
 
 beforeEach(async () => {
@@ -164,6 +164,35 @@ describe('parsing', () => {
       accountId: rows[0]!.candidate.id,
     });
     expect(rows[3]!.invalid).toContain('accountId');
+  });
+
+  it('advertises the strict input format for recurrence fields', () => {
+    const field = describeCollection(getManifest('calendar')!, 'event').fields.find(
+      (f) => f.name === 'recurrence',
+    )!;
+    expect(field.recurrence).toBe(true);
+    const props = field.schema.properties as Record<string, Record<string, unknown>>;
+    expect(props.bySetPos).toBeDefined();
+  });
+
+  it('a recurrence rule from outside keeps only known keys (the stored schema keeps unknown ones)', async () => {
+    const { rows, parsed } = await run('calendar', [
+      {
+        collection: 'event',
+        title: 'Letzter Freitag',
+        startDate: '2026-12-25',
+        recurrence: { freq: 'monthly', byWeekday: [5], bySetPos: -1, invented: 'x' },
+      },
+      {
+        collection: 'event',
+        title: 'Falsch',
+        startDate: '2026-12-25',
+        recurrence: { freq: 'weekly', bySetPos: 1 },
+      },
+    ]);
+    const data = parsed.candidates[0]!.data as { recurrence: Record<string, unknown> };
+    expect(data.recurrence).toEqual({ freq: 'monthly', interval: 1, byWeekday: [5], bySetPos: -1 });
+    expect(rows[1]!.invalid).toContain(`recurrence: ${t.dataApi.badFormat}`);
   });
 
   it('rejects impossible calendar dates as entry errors (X19)', async () => {

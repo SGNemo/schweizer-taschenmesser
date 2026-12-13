@@ -153,9 +153,9 @@ export const tSettings2 = defineBundle(
           context: 'Colour scheme and spacing, on this device only',
         },
         security: {
-          locked: 'Vault locked',
-          unlocked: 'Vault open',
-          noVault: 'Vault not switched on',
+          locked: 'Password vault locked',
+          unlocked: 'Password vault open',
+          noVault: 'Password vault not switched on',
           autoLock: (min: string) => `Locks after ${min} min`,
           backupAt: (when: string) => `Last backup: ${when}`,
           noBackup: 'No automatic backup yet',
@@ -257,9 +257,10 @@ export const tSettings2 = defineBundle(
         },
       },
       notes: {
-        autoLockLong: 'The vault stays open for up to 30 minutes without input. Shorter is safer.',
+        autoLockLong:
+          'The password vault stays open for up to 30 minutes without input. Shorter is safer.',
         backgroundDelay:
-          'If you switch to another app, the vault stays open for another 30 seconds.',
+          'If you switch to another app, the password vault stays open for another 30 seconds.',
       },
       modulePage: {
         all: 'All modules',

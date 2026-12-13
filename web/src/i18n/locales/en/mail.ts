@@ -44,9 +44,9 @@ export const mail: Strings['mail'] & MailStrings = {
     offerPlanAll: 'Offer “Add all to plan…”',
     offerPlanAllHelp:
       'A button above the list adds the ticked mails to the plan as to-dos, with a preview.',
-    offerInvoices: 'Recognise invoices and appointments in the list',
+    offerInvoices: 'Recognise invoices and events in the list',
     offerInvoicesHelp:
-      'Under an invoice mail you see payee, amount and due date with “Add”; for a payment reminder on an open invoice, “Note the reminder”; under a mail with an appointment its day, time and place. It is read on this device only.',
+      'Under an invoice mail you see payee, amount and due date with “Add”; for a payment reminder on an open invoice, “Note the reminder”; under a mail with an event its day, time and place. It is read on this device only.',
     showAnswered: 'Show “Answered?”',
     showAnsweredHelp:
       'Under a mail in the plan whose last message is yours you see “Answered? · Done”. Nothing is ticked off by itself; this is checked on this device only.',
@@ -284,7 +284,6 @@ export const mail: Strings['mail'] & MailStrings = {
     stores: 'Saved along with it: a link to this mail.',
     storesNothing: 'Sample mail: no link is saved.',
     excerpt: 'Copy the start of the mail into the note',
-    excerptHint: 'Copies the first lines of the mail text into your note.',
     created: 'Created from this mail',
     open: (what: string, title: string) => `Open ${what} “${title}”`,
   },
@@ -538,7 +537,7 @@ export const mail: Strings['mail'] & MailStrings = {
     link: 'Open mail',
   },
   finds: {
-    event: 'Appointment in this mail',
+    event: 'Event in this mail',
     at: (time: string) => `at ${time}`,
     attachment: 'Attachment',
     unread: 'Unread',

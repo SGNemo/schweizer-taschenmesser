@@ -4,6 +4,7 @@
  * `readLine`, so a line says the same here as in a many-lines capture), the in-memory plan items of the
  * preview, the time chips and the device-local draft of the dump. Nothing here writes to the database.
  */
+import { capacity } from '@/core/plan/capacity';
 import type { PlanOp } from '@/core/plan/instructions';
 import type { PlanItem } from '@/core/plan/types';
 import { now } from '@/core/time/now';
@@ -138,10 +139,12 @@ export const gainsTime = (
  * stay as they are: time with appointments counted, as on the board).
  */
 export const eventsFill = (
-  day: { blockers: readonly { min: number; calendar: boolean }[] },
+  day: { blockers: readonly { min: number; calendar: boolean; from?: string; to?: string }[] },
   min: number,
 ): boolean => {
-  const events = day.blockers.filter((b) => b.calendar).reduce((sum, b) => sum + b.min, 0);
+  // Overlapping appointments count their common time once, as `capacity` does.
+  const blockers = day.blockers.filter((b) => b.calendar).map((b) => ({ ...b, label: '' }));
+  const events = capacity({ date: '', availableMin: 0, blockers }, { bufferShare: 0 }).blocked;
   return min > 0 && events >= min;
 };
 

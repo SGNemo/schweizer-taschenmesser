@@ -80,11 +80,13 @@ export const onboarding: Strings['onboarding'] & OnboardingStrings = {
   },
   ics: {
     exdate: (n: number) =>
-      `${n} recurring ${n === 1 ? 'event had' : 'events had'} exception dates (single skipped days); these exceptions are not carried over.`,
+      `${n} recurring ${n === 1 ? 'event has' : 'events have'} an exception date that could not be read; ${n === 1 ? 'that day still shows' : 'those days still show'}.`,
     rruleUnsupported: (n: number) =>
       `${n} ${n === 1 ? 'event has' : 'events have'} a repeat rule this app doesn’t know; ${n === 1 ? 'it is' : 'they are'} imported as a single event.`,
     override: (n: number) =>
-      `${n} changed single ${n === 1 ? 'occurrence' : 'occurrences'} of a series ${n === 1 ? 'was' : 'were'} skipped.`,
+      `${n} changed single ${n === 1 ? 'occurrence' : 'occurrences'} of a series ${n === 1 ? 'is' : 'are'} imported as ${n === 1 ? 'an event' : 'events'} of ${n === 1 ? 'its' : 'their'} own.`,
+    tzid: (n: number) =>
+      `${n} ${n === 1 ? 'series comes' : 'series come'} from a time zone that changes clocks on other days; in the weeks between, ${n === 1 ? 'its' : 'their'} time may be off by an hour.`,
     cancelled: (n: number) => `${n} cancelled ${n === 1 ? 'event was' : 'events were'} skipped.`,
     invalid: (n: number) =>
       `${n} ${n === 1 ? 'event' : 'events'} without a valid date ${n === 1 ? 'was' : 'were'} skipped.`,
@@ -180,7 +182,6 @@ export const onboarding: Strings['onboarding'] & OnboardingStrings = {
       zero: 'amount 0',
       pending: 'still pending, not booked',
     },
-    bankTruncated: (n: number) => `Only the first ${n} transactions are shown.`,
     bankDetected: (name: string) => `Recognised: ${name}`,
     bankRemembered: 'Recognised: your saved column assignment',
     bankNeedsMapping:
@@ -414,10 +415,10 @@ export const onboarding: Strings['onboarding'] & OnboardingStrings = {
     },
   },
   papers: {
-    label: 'Important papers',
+    label: 'Important documents',
     hint: 'Documents you want to find fast',
     templatesHint: 'Add the expiry date later: it then shows up under “Deadlines & expiry”.',
-    kind: 'Papers',
+    kind: 'Documents',
     items: {
       passport: { name: 'Passport', category: 'identity' },
       idCard: { name: 'ID card', category: 'identity' },

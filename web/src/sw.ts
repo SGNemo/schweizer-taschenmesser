@@ -10,8 +10,10 @@ import {
   fallbackPayload,
   parsePushMessage,
   pushAad,
+  pushPresentation,
   type PushPayload,
 } from '@/core/notifications/pushPayload';
+import { notificationTag } from '@/core/notifications/keys';
 import { decryptValue, isEncrypted } from '@/core/sync/crypto';
 import { cacheFirst, isLazyAsset } from '@/pwa/lazyCache';
 import { SHARE_FILE_PATH, SHARE_PATH, createShareTarget } from '@/pwa/shareTarget';
@@ -118,17 +120,32 @@ async function payloadOf(text: string): Promise<{ key?: string; payload: PushPay
 self.addEventListener('push', (event) => {
   event.waitUntil(
     (async () => {
+      // An open, visible app shows the reminder itself (core/notifications/scheduler.ts).
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      // `userAgentData` exists only in Chromium-based browsers.
+      const how = pushPresentation(windows, 'userAgentData' in self.navigator);
+      if (how === 'skip') return;
       const { key, payload } = await payloadOf(event.data?.text() ?? '');
+      const tag = key === undefined ? undefined : notificationTag(key);
+      // `quiet`: the push must show something, but the open app already has the card. A popup the app
+      // showed itself (same tag) stays; otherwise the push's own is closed again at once.
+      const shownByApp =
+        how === 'quiet' && tag !== undefined
+          ? (await self.registration.getNotifications({ tag })).length > 0
+          : false;
       await self.registration.showNotification(payload.title, {
         body: payload.body,
-        // Same tag as the local scheduler: a notification shown by both appears only once.
-        tag: key,
+        // Same tag rule as the local scheduler: a notification shown by both appears only once.
+        tag,
         icon: '/pwa-192.png',
         badge: '/pwa-badge-96.png',
         data: { url: payload.url ?? '/' },
         // "Stumm" (core/notifications/mute.ts): shown, but without sound or vibration.
-        ...(payload.quiet ? { silent: true } : {}),
+        ...(payload.quiet || how === 'quiet' ? { silent: true } : {}),
       });
+      if (how === 'quiet' && !shownByApp)
+        for (const n of await self.registration.getNotifications(tag ? { tag } : undefined))
+          if (n.title === payload.title) n.close();
     })(),
   );
 });

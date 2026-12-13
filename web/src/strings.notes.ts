@@ -43,6 +43,11 @@ export const deNotes = {
   saved: 'Gespeichert',
   savedWhere: 'Gespeichert. Die Seite steht unter Notizen → Alle Seiten.',
   saving: 'Speichert …',
+  saveFailed:
+    'Nicht gespeichert. Der Text bleibt als Entwurf auf diesem Gerät; beim nächsten Tippen versucht Nemo es noch einmal.',
+  emptyNew: 'Eine leere Seite wird nicht gespeichert.',
+  emptyKept:
+    'Eine leere Seite wird nicht gespeichert. Beim nächsten Öffnen steht der letzte Text wieder da.',
   words: (n: number) => (n === 1 ? '1 Wort' : `${n} Wörter`),
   writingMode: 'Schreibmodus',
   fullscreen: 'Vollbild',
@@ -127,7 +132,6 @@ export const deNotes = {
   trashRestore: 'Wiederherstellen',
   moveSelection: 'In neue Seite verschieben',
   shortcutNew: 'Neue Seite (Alt+N)',
-  shortcutScratch: 'Schmierzettel (Alt+Z)',
   pageCount: (n: number) => (n === 1 ? '1 Seite' : `${n} Seiten`),
   trashDays: (n: number) => (n === 1 ? 'noch 1 Tag' : `noch ${n} Tage`),
   colourN: (n: number) => `Farbe ${n}`,
@@ -153,7 +157,6 @@ export const deNotes = {
     toTodo: 'Als ToDo übernehmen',
     todoOff: 'Dafür muss das Modul „ToDos“ eingeschaltet sein.',
     todoAdded: 'Als ToDo übernommen.',
-    unlinked: 'Diese Seite gibt es noch nicht – sie wird beim Öffnen angelegt.',
     newPage: (title: string) => `Neue Seite „${title}“`,
   },
   exportMenu: {

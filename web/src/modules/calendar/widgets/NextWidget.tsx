@@ -38,7 +38,7 @@ export default function NextWidget() {
       <KpiWidget
         loading={!items}
         label={t.widgets.next}
-        value={next ? untilLabel(minutesUntil(hhmm, next.time!)) : undefined}
+        value={next ? untilLabel(minutesUntil(day, hhmm, next.time!)) : undefined}
         context={next ? `${next.time} ${label(next.title)} · ${kindLabel(next.kind)}` : undefined}
         empty={tCalendar.untilNext.empty}
         emptyAction={{ label: t.homeEmpty.calendar, to: '/calendar?new=1' }}

@@ -380,6 +380,14 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
         run: () =>
           void getPlatform().app.openUrl(`${HELP_URL}/faq${getLang() === 'de' ? '.de' : ''}.md`),
       },
+      {
+        // The way to the overview that does not need "?" (single-key shortcuts can be off, WCAG 2.1.4).
+        id: 'shortcuts',
+        label: t.palette.shortcutsCommand,
+        icon: 'keyboard',
+        keywords: ['tastenkurzel', 'kurzel', 'tastatur', 'shortcuts', 'keyboard', 'hotkeys'],
+        run: () => useUiStore.getState().setShortcutsOpen(true),
+      },
       { id: 'setup', label: t.setup.paletteCommand, icon: 'check', run: () => openSetup() },
       {
         id: 'import-app',
@@ -787,8 +795,9 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
       <input
         data-autofocus
         role="combobox"
-        aria-expanded="true"
-        aria-controls={listId}
+        // Expanded only while there is a list to move through (no options = nothing expanded).
+        aria-expanded={options.length > 0}
+        aria-controls={options.length > 0 ? listId : undefined}
         aria-activedescendant={options[active] ? `${listId}-${active}` : undefined}
         aria-label={t.palette.placeholder}
         placeholder={writeMode ? t.ai.palette.writePlaceholder : t.palette.placeholder}
@@ -829,7 +838,11 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
               role="option"
               aria-selected={i === active}
               className={styles.option}
-              onMouseEnter={() => setActive(i)}
+              // Only a pointer that moves picks: a list drawn under a resting pointer (a tap just
+              // before) must not move the choice away from the first option.
+              onMouseMove={() => {
+                if (i !== active) setActive(i);
+              }}
               onClick={() => run(o)}
             >
               <Icon name={o.icon} />
@@ -861,11 +874,14 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
           ))}
         </ul>
       )}
-      {nothingFound || confirming ? (
-        <p className={styles.empty} role="status">
-          {confirming ? t.palette.captureArmed(quoted(question)) : t.palette.nothingFound}
-        </p>
-      ) : null}
+      {/* Mounted before its message: the "press Enter again" question is read when it appears. */}
+      <div role="status">
+        {nothingFound || confirming ? (
+          <p className={styles.empty}>
+            {confirming ? t.palette.captureArmed(quoted(question)) : t.palette.nothingFound}
+          </p>
+        ) : null}
+      </div>
       {aiOn && options[0]?.kind === 'capture' ? (
         <p className={styles.hint}>{t.palette.questionHint}</p>
       ) : null}

@@ -20,7 +20,9 @@ export interface SubscriptionCharge {
 
 /**
  * Expected charges of active subscriptions within [from, to], ordered by date. Only those in
- * `currency` (default euro) are listed: amounts of other currencies are never mixed in.
+ * `currency` (default euro) are listed: amounts of other currencies are never mixed in. A trial is
+ * free up to and including its last day (`trialEndsOn`): no charge falls on or before it, so
+ * „Noch frei“ does not count one and „Abo-Abbuchungen buchen“ books none.
  */
 export async function listSubscriptionCharges(
   from: string,
@@ -32,13 +34,15 @@ export async function listSubscriptionCharges(
   );
   return subs
     .flatMap((s) =>
-      chargesInRange(s, from, to).map((date) => ({
-        subscriptionId: s.id,
-        name: s.name,
-        amountMinor: s.amountMinor,
-        currency,
-        date,
-      })),
+      chargesInRange(s, from, to)
+        .filter((date) => !s.trialEndsOn || date > s.trialEndsOn)
+        .map((date) => ({
+          subscriptionId: s.id,
+          name: s.name,
+          amountMinor: s.amountMinor,
+          currency,
+          date,
+        })),
     )
     .sort((a, b) => a.date.localeCompare(b.date) || compareText(a.name, b.name));
 }

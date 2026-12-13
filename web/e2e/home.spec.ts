@@ -200,7 +200,7 @@ test.describe('Home screen', () => {
     // the one ToDo card: „Jetzt dran“ takes the one due today, „Danach“ lists the rest with the open list's summary
     const widget = page.getByTestId('widget-todos:next');
     await expect(widget.getByTestId('next-card')).toContainText('Müll rausbringen');
-    await expect(widget).toContainText('2 offen · 1 überfällig');
+    await expect(widget).toContainText('2 offen · 1 wartet noch');
     // a phone shows the narrow card: the line and „Jetzt dran“, no rows to tick (pictures round 2)
     if ((page.viewportSize()?.width ?? 0) < 900) {
       await expect(widget.getByTestId('todos-after')).toHaveCount(0);
@@ -215,7 +215,7 @@ test.describe('Home screen', () => {
     await expect(toast).toBeVisible();
     await toast.getByRole('button', { name: 'Rückgängig' }).click();
     await expect(widget).toContainText('Steuer abgeben');
-    await expect(widget).toContainText('2 offen · 1 überfällig');
+    await expect(widget).toContainText('2 offen · 1 wartet noch');
   });
 
   test('the strip can be hidden in edit mode and the header links to the module', async ({

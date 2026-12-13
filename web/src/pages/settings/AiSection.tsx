@@ -82,9 +82,14 @@ function providerState(
   down: boolean,
   paused: boolean,
   modelMissing: boolean,
+  refused = false,
 ): { word: string; tone: TileTone; icon?: IconName } {
   if (!entry.enabled) return { word: c.stateOff, tone: 'neutral' };
-  if (down) return { word: t.ai.settings.statusDown, tone: 'attention' };
+  if (down)
+    return {
+      word: refused ? (t.ai.settings.errors.blocked ?? '') : t.ai.settings.statusDown,
+      tone: 'attention',
+    };
   if (paused) return { word: c.statePaused, tone: 'attention', icon: 'pause' };
   if (entry.kind !== 'ollama' && entry.keyRequired && !entry.keySet)
     return { word: c.stateNoKey, tone: 'attention' };
@@ -198,8 +203,9 @@ function ProviderTile({
 
   const name = entry.label || preset.label;
   const down = reach !== undefined && !reach.found;
+  const refused = reach !== undefined && !reach.found && reach.refused === true;
   const modelMissing = reach?.found === true && !reach.models.includes(entry.model);
-  const state = providerState(entry, c, down, cooling !== undefined, modelMissing);
+  const state = providerState(entry, c, down, cooling !== undefined, modelMissing, refused);
   const used = stats !== undefined && stats.requests + stats.errors + stats.fallbacks > 0;
 
   return (
@@ -227,7 +233,11 @@ function ProviderTile({
           ) : null}
           {entry.mayTrainOnInputs ? <TileNote>{s.trainingNotice}</TileNote> : null}
           {modelMissing ? <TileNote>{s.statusModelMissing(entry.model)}</TileNote> : null}
-          {down ? <TileNote>{ollamaHelp(entry, 'unavailable', localOffered)}</TileNote> : null}
+          {down ? (
+            <TileNote>
+              {refused ? s.blockedNote : ollamaHelp(entry, 'unavailable', localOffered)}
+            </TileNote>
+          ) : null}
           {cooling && !down ? (
             <TileNote>
               {s.coolingDown(Math.max(1, Math.ceil((cooling.until - now()) / 60_000)))}{' '}
@@ -386,45 +396,44 @@ function ProviderTile({
             <Button onClick={() => void runTest()} disabled={test === 'running'}>
               {test === 'running' ? s.testing : s.test}
             </Button>
-            {saved ? <span role="status">{s.saved}</span> : null}
+            {/* Mounted before the message: a status that appears together with it is not read. */}
+            <span role="status">{saved ? s.saved : null}</span>
           </div>
-          {test && test !== 'running' ? (
-            <div
-              role="status"
-              data-testid={`test-${entry.id}`}
-              className={failure ? styles.error : undefined}
-            >
-              {test.ok ? (
-                test.unreported ? (
-                  s.testOkDetail(test.ms, test.model)
-                ) : (
-                  s.testOkDetail(
-                    test.ms,
-                    test.model,
-                    numberFormat().format(test.inputTokens),
-                    numberFormat().format(test.outputTokens),
+          <div role="status">
+            {test && test !== 'running' ? (
+              <div data-testid={`test-${entry.id}`} className={failure ? styles.error : undefined}>
+                {test.ok ? (
+                  test.unreported ? (
+                    s.testOkDetail(test.ms, test.model)
+                  ) : (
+                    s.testOkDetail(
+                      test.ms,
+                      test.model,
+                      numberFormat().format(test.inputTokens),
+                      numberFormat().format(test.outputTokens),
+                    )
                   )
-                )
-              ) : (
-                <>
-                  <p>
-                    <strong>{failed!.title}</strong>
-                    {failed!.body ? ` ${failed!.body}` : ''}
-                  </p>
-                  {test.detail && test.detail !== test.code ? (
-                    <details className={styles.testDetails}>
-                      <summary>{s.testDetails}</summary>
-                      <p>
-                        {test.status !== undefined ? `HTTP ${test.status} · ` : ''}
-                        {test.detail}
-                        {test.requestId ? ` · ${test.requestId}` : ''}
-                      </p>
-                    </details>
-                  ) : null}
-                </>
-              )}
-            </div>
-          ) : null}
+                ) : (
+                  <>
+                    <p>
+                      <strong>{failed!.title}</strong>
+                      {failed!.body ? ` ${failed!.body}` : ''}
+                    </p>
+                    {test.detail && test.detail !== test.code ? (
+                      <details className={styles.testDetails}>
+                        <summary>{s.testDetails}</summary>
+                        <p>
+                          {test.status !== undefined ? `HTTP ${test.status} · ` : ''}
+                          {test.detail}
+                          {test.requestId ? ` · ${test.requestId}` : ''}
+                        </p>
+                      </details>
+                    ) : null}
+                  </>
+                )}
+              </div>
+            ) : null}
+          </div>
           <div className={styles.row}>
             {confirmRemove ? (
               <Button
@@ -476,7 +485,7 @@ function UsageBlock({ rows }: { rows: UsageRow[] }) {
         >
           {t.ai.settings.clearCache}
         </Button>
-        {cleared ? <span role="status">{t.ai.settings.cacheCleared}</span> : null}
+        <span role="status">{cleared ? t.ai.settings.cacheCleared : null}</span>
       </Actions>
     </Step>
   );

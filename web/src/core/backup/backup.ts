@@ -1,18 +1,20 @@
 import { z } from 'zod';
 import { db as defaultDb, type TaschenmesserDB } from '@/core/db/db';
-import { formatHlc, isHlcTooFarAhead } from '@/core/db/hlc';
+import { formatHlc, HLC_RE, isHlcTooFarAhead } from '@/core/db/hlc';
 import { now } from '@/core/time/now';
 import { syncedTableNames } from '@/core/db/schema';
 import { allManifests } from '@/core/modules/registry';
 import type { StorageAdapter } from '@/core/storage/types';
 import type { SyncRow } from '@/core/sync/ops';
+import { MAX_ID_LENGTH } from '@/core/sync/limits';
 import { applyBackup } from './apply';
+import type { DroppedModule } from './dropped';
 import { seededIdsOfTable } from '@/core/seed/guard';
+import { aboutInfoNow } from '@/core/about/info';
+import { readOrigin, type BackupOrigin } from './origin';
 
 export const BACKUP_FORMAT = 'taschenmesser-backup';
 export const BACKUP_VERSION = 1;
-
-const HLC_RE = /^\d{13}-\d{4}-[a-z0-9]{1,32}$/;
 
 /** A backup file larger than this (as text) is refused before it is parsed. A real backup is a few MB. */
 export const MAX_BACKUP_CHARS = 64 * 1024 * 1024;
@@ -25,8 +27,10 @@ const coreRowSchema = z.looseObject({
 });
 
 /** Further envelope checks: a row that fails them is skipped and counted, the rest is still restored. */
+// The id within the sync store's bound (`core/sync/limits.ts`): a record id is never edited, so a
+// restored row beyond it could never be uploaded.
 const extraRowSchema = z.looseObject({
-  id: z.string().max(200),
+  id: z.string().max(MAX_ID_LENGTH),
   createdAt: z.number().finite().optional(),
   updatedAt: z.number().finite().optional(),
   deviceId: z.string().max(200).optional(),
@@ -39,7 +43,7 @@ const backupSchema = z.object({
   tables: z.record(z.string(), z.array(z.unknown())),
 });
 
-export interface Backup {
+export interface Backup extends BackupOrigin {
   format: typeof BACKUP_FORMAT;
   version: number;
   exportedAt: string;
@@ -60,6 +64,8 @@ export interface ImportSummary {
   removed: number;
   /** Tables in the file that this app version does not know. */
   skippedTables: number;
+  /** Those tables by module, only modules with entries (`dropped.ts`). */
+  dropped: DroppedModule[];
 }
 
 /**
@@ -69,7 +75,7 @@ export interface ImportSummary {
 export async function createBackup(
   database: TaschenmesserDB = defaultDb,
   tableNames: string[] = syncedTableNames(allManifests),
-  exportedAt: Date = new Date(),
+  exportedAt: Date = new Date(now()),
 ): Promise<Backup> {
   const tables: Record<string, SyncRow[]> = {};
   for (const name of tableNames) {
@@ -78,10 +84,14 @@ export async function createBackup(
     const seeded = await seededIdsOfTable(database, name);
     tables[name] = seeded.size > 0 ? rows.filter((r) => !seeded.has(r.id)) : rows;
   }
+  const appVersion = aboutInfoNow().version;
   return {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
     exportedAt: exportedAt.toISOString(),
+    ...(appVersion ? { appVersion } : {}),
+    schemaVersion: database.verno,
+    moduleVersions: Object.fromEntries(allManifests.map((m) => [m.id, m.version])),
     tables,
   };
 }
@@ -105,7 +115,7 @@ export function backupCounts(backup: Pick<Backup, 'tables'>): { records: number;
   return { records: filled.reduce((n, rows) => n + rows.length, 0), tables: filled.length };
 }
 
-export function backupFileName(date: Date = new Date()): string {
+export function backupFileName(date: Date = new Date(now())): string {
   return `nemo-backup-${date.toISOString().slice(0, 10)}.json`;
 }
 
@@ -150,7 +160,7 @@ export function parseBackup(text: string): ParseResult {
   const { format, exportedAt } = parsed.data;
   return {
     ok: true,
-    backup: { format, version: parsed.data.version, exportedAt, tables },
+    backup: { format, version: parsed.data.version, exportedAt, ...readOrigin(json), tables },
     skippedRows,
   };
 }

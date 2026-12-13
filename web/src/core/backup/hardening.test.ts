@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TaschenmesserDB } from '@/core/db/db';
 import { createRepo, type Repo } from '@/core/db/repo';
 import { allManifests } from '@/core/modules/registry';
@@ -395,6 +395,38 @@ describe('automatic backups', () => {
   }
   const day = 24 * 3600_000;
 
+  it('never throws: a failing secret store or settings read becomes a "failed" outcome', async () => {
+    const a = deps();
+    await saveAutoConfig({ enabled: true, interval: 'daily', keep: 3 }, a.d.database);
+    a.d.secrets.get = async () => {
+      throw new Error('keystore locked');
+    };
+    await expect(runAutoBackup({}, a.d)).resolves.toEqual({
+      status: 'failed',
+      error: 'unexpected',
+    });
+    // and it is not left "running"
+    a.d.secrets.get = async () => undefined;
+    expect(await runAutoBackup({}, a.d)).toEqual({ status: 'skipped', reason: 'no-passphrase' });
+    const b = deps();
+    b.d.database.close(); // settings cannot be read
+    await expect(runAutoBackup({ force: true }, b.d)).resolves.toMatchObject({ status: 'failed' });
+  });
+
+  it('a file that was written still counts as created when noting the run fails', async () => {
+    const { d, store } = deps();
+    await saveAutoConfig({ enabled: true, interval: 'daily', keep: 3 }, d.database);
+    const meta = d.database.table('_meta');
+    const put = meta.put.bind(meta);
+    vi.spyOn(meta, 'put').mockImplementation((...args: Parameters<typeof put>) =>
+      (args[0] as { key?: string }).key?.includes('last')
+        ? (Promise.reject(new Error('quota')) as ReturnType<typeof put>)
+        : put(...args),
+    );
+    expect((await runAutoBackup({ force: true }, d)).status).toBe('created');
+    expect(store.size).toBe(1);
+  });
+
   it('does nothing when disabled, unsupported or without passphrase', async () => {
     const a = deps();
     expect(await runAutoBackup({}, a.d)).toEqual({ status: 'skipped', reason: 'disabled' });
@@ -501,14 +533,17 @@ describe('parseBackup: size cap and damaged rows', () => {
         good,
         { ...good, id: 'b', updatedAt: 'yesterday' },
         { ...good, id: 'c', deviceId: 5 },
-        { ...good, id: 'x'.repeat(201) },
+        // beyond the sync store's id bound (128): could never be uploaded
+        { ...good, id: 'x'.repeat(129) },
         { ...good, id: 'd', createdAt: Number.NaN },
+        // exactly at the bound: kept
+        { ...good, id: 'y'.repeat(128) },
       ]),
     );
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.skippedRows).toBe(4);
-    expect(result.backup.tables.example_entry!.map((r) => r.id)).toEqual(['a']);
+    expect(result.backup.tables.example_entry!.map((r) => r.id)).toEqual(['a', 'y'.repeat(128)]);
   });
 
   it('still refuses the whole file when a row has no usable id, tombstone or stamps', () => {

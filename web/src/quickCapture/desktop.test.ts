@@ -9,6 +9,8 @@ import { DEFAULT_HOTKEY, DEFAULT_PREFS, readPrefs, writePrefs } from './device';
 import { clearAll } from '@/core/ai/testing';
 import { TRAY_ITEM_EVENT } from '@/core/platform/tauri/traySnapshot';
 import { setNow } from '@/core/time/now';
+import { loadCatalog } from '@/core/i18n/catalogs';
+import { setLang } from '@/core/i18n/lang';
 import { useTimer } from '@/tools/timer/engine';
 import { isRunning } from '@/tools/timer/logic';
 import { saveCapture } from './targets';
@@ -51,6 +53,16 @@ describe('hotkeyLabel', () => {
   it('shows German key names', () => {
     expect(hotkeyLabel('Ctrl+Shift+Space')).toBe('Strg+Umschalt+Leertaste');
     expect(hotkeyLabel('Alt+K')).toBe('Alt+K');
+  });
+  it('follows the chosen language', async () => {
+    await loadCatalog('en');
+    setLang('en');
+    try {
+      expect(hotkeyLabel('Ctrl+Shift+Space')).toBe('Ctrl+Shift+Space');
+      expect(hotkeyLabel('CmdOrCtrl+K')).toBe('Ctrl+K');
+    } finally {
+      setLang('de');
+    }
   });
 });
 

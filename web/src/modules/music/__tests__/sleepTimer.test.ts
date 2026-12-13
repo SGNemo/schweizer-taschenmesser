@@ -68,7 +68,7 @@ describe('the timer', () => {
     expect(control).not.toHaveBeenCalled();
     clock += 1;
     act(() => void vi.advanceTimersByTime(1));
-    expect(control).toHaveBeenCalledExactlyOnceWith('pause');
+    expect(control).toHaveBeenCalledExactlyOnceWith('pause', { quiet: true });
     expect(currentSleep()).toBeUndefined();
     expect(localStorage.getItem(SLEEP_KEY)).toBeNull();
   });
@@ -136,6 +136,6 @@ describe('the timer', () => {
     const { np, control } = handle();
     renderHook(() => useSleepWatcher(np));
     act(() => void vi.advanceTimersByTime(60_000));
-    expect(control).toHaveBeenCalledWith('pause');
+    expect(control).toHaveBeenCalledWith('pause', { quiet: true });
   });
 });

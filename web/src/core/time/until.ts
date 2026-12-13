@@ -1,11 +1,12 @@
 /** Time until the next appointment: pure helpers for the "Als Nächstes" widget. */
+import { toEpoch } from './dates';
 
-const toMinutes = (hhmm: string): number =>
-  Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
-
-/** Minutes from `nowHhmm` to `timeHhmm` (both local 'HH:mm', same day); negative = already past. */
-export const minutesUntil = (nowHhmm: string, timeHhmm: string): number =>
-  toMinutes(timeHhmm) - toMinutes(nowHhmm);
+/**
+ * Minutes from `nowHhmm` to `timeHhmm` on the local day `date`; negative = already past. Measured
+ * between real instants (`toEpoch`), so the day the clocks change counts the hour it gains or loses.
+ */
+export const minutesUntil = (date: string, nowHhmm: string, timeHhmm: string): number =>
+  Math.round((toEpoch(date, timeHhmm) - toEpoch(date, nowHhmm)) / 60_000);
 
 /** "in 20 Min", "in 1 Std", "in 1 Std 20", "jetzt" (under a minute). */
 export function untilLabel(minutes: number): string {

@@ -138,9 +138,20 @@ export function unlockWithDek(header: KeychainHeader, dek: CryptoKey): void {
   start(header, dek);
 }
 
-/** Drops the key and every reference to decrypted data. */
+/**
+ * Drops the key and every reference to decrypted data, and wipes a copied secret that is still on the
+ * clipboard (the user, idle auto-lock, the app lock, disabling the module).
+ *
+ * Not while the app is in the background: that is where a copied password gets pasted into another app.
+ * Every background lock (the vault's or the app lock's, at once or after the grace period, idle while
+ * away) leaves the clipboard to its own timer, as the copy toast promised.
+ */
 export function lockVault(): void {
   setSession({ status: 'locked' });
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+  void getPlatform()
+    .clipboard.clearSensitive()
+    .catch(() => undefined);
 }
 
 function requireSession(): UnlockedSession {
@@ -149,7 +160,13 @@ function requireSession(): UnlockedSession {
   return s;
 }
 
-/** Re-wraps the same data key with a key from the new password; entries are not touched. */
+/**
+ * Re-wraps the same data key with a key from the new password; entries are not touched.
+ *
+ * The rewrap takes a while (Argon2id). If the vault locks meanwhile (auto-lock, app lock, a reset on
+ * another device), nothing is saved and `locked` is thrown; if it locks after the save, the change
+ * stands but the vault stays locked. The session captured at the start is never put back.
+ */
 export async function changeMasterPassword(
   oldPassword: string,
   newPassword: string,
@@ -164,8 +181,9 @@ export async function changeMasterPassword(
     if (e instanceof CryptoError && e.code === 'wrong-key') throw new VaultError('wrong-password');
     throw e;
   }
+  if (getSession() !== session) throw new VaultError('locked');
   await vaultRepo.upsert(VAULT_RECORD_ID, { header: serializeHeader(header) });
-  setSession({ ...session, header });
+  if (getSession() === session) setSession({ ...session, header });
 }
 
 const aad = (vaultId: string, entryId: string) => `${vaultId}/${entryId}/${ENTRY_VERSION}`;

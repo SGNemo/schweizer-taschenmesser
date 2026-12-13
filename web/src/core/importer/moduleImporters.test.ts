@@ -248,7 +248,7 @@ describe('calendar', () => {
     'BEGIN:VEVENT',
     'SUMMARY:Komisch',
     'DTSTART:20261201T100000',
-    'RRULE:FREQ=MONTHLY;BYDAY=1MO',
+    'RRULE:FREQ=MONTHLY;BYDAY=MO', // every Monday of the month: not representable
     'END:VEVENT',
     'END:VCALENDAR',
   ].join('\r\n');

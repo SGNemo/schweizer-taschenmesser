@@ -50,14 +50,27 @@ SYNC_TOKEN=<dein-token> WEB_DIR=../web/dist npm start
 
 ## Konfiguration (Umgebungsvariablen)
 
-| Variable                     | Bedeutung                                                             | Standard                                   |
-| ---------------------------- | --------------------------------------------------------------------- | ------------------------------------------ |
-| `SYNC_TOKEN` / `SYNC_TOKENS` | Zugangstoken(s), mind. 16 Zeichen, mehrere kommagetrennt. **Pflicht** | –                                          |
-| `PORT`, `HOST`               | Adresse des Servers                                                   | `8787`, `0.0.0.0`                          |
-| `DB_PATH`                    | SQLite-Datei                                                          | `./data/sync.db` (Docker: `/data/sync.db`) |
-| `WEB_DIR`                    | gebaute PWA (`web/dist`), wird mit SPA-Fallback ausgeliefert          | aus                                        |
-| `CORS_ORIGINS`               | erlaubte Origins, kommagetrennt (`*` = alle)                          | `*`                                        |
-| `RATE_LIMIT`                 | Anfragen pro Minute und Adresse                                       | `600`                                      |
+| Variable                     | Bedeutung                                                                                                                                                                                          | Standard                                   |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `SYNC_TOKEN` / `SYNC_TOKENS` | Zugangstoken(s), mind. 16 Zeichen, mehrere kommagetrennt. **Pflicht**                                                                                                                              | –                                          |
+| `PORT`, `HOST`               | Adresse des Servers                                                                                                                                                                                | `8787`, `0.0.0.0`                          |
+| `DB_PATH`                    | SQLite-Datei                                                                                                                                                                                       | `./data/sync.db` (Docker: `/data/sync.db`) |
+| `WEB_DIR`                    | gebaute PWA (`web/dist`), wird mit SPA-Fallback ausgeliefert                                                                                                                                       | aus                                        |
+| `CORS_ORIGINS`               | erlaubte Origins, kommagetrennt (`*` = alle). Nur nötig, wenn die PWA von einer anderen Adresse als der Server geöffnet wird; die mitgelieferte PWA und die Windows-/Android-App brauchen es nicht | aus                                        |
+| `RATE_LIMIT`                 | Anfragen pro Minute und Adresse (ganze Zahl ≥ 1, sonst startet der Server nicht)                                                                                                                   | `600`                                      |
+| `AUTH_FAILURE_LIMIT`         | fehlgeschlagene Anmeldungen pro Adresse und Minute, bevor sie gesperrt wird (ganze Zahl ≥ 1)                                                                                                       | `20`                                       |
+| `TRUST_PROXY`                | `true` nur hinter deinem eigenen Reverse Proxy: Limits zählen dann die echte Adresse aus `X-Forwarded-For`                                                                                         | `false`                                    |
+| `BIND_ADDRESS`               | nur Docker: Adresse, auf der der Port freigegeben wird (`127.0.0.1` = nur dieser Rechner)                                                                                                          | alle Adressen                              |
+| `BACKUP_DIR`                 | nur Backup (`node dist/backup-cli.js`): Ordner für die Kopien                                                                                                                                      | `./data/backups`                           |
+| `BACKUP_KEEP`                | nur Backup: wie viele Kopien bleiben                                                                                                                                                               | `7`                                        |
+
+`PORT` muss eine ganze Zahl von 1 bis 65535 sein. Eine falsche Zahl (z. B. `RATE_LIMIT=6OO`) bricht den Start
+mit einer Meldung ab, die die Variable nennt.
+
+Hinter deinem eigenen Reverse Proxy (nginx, Caddy …) erlaube Anfragen bis mindestens 8 MB (nginx:
+`client_max_body_size 8m;`, Standard ist 1 MB). Mit einer kleineren Grenze bleibt ein großer Eintrag nur auf
+seinem Gerät, und in der Browser-App kann eine abgelehnte Anfrage wie ein Netzwerkfehler aussehen, der den
+Abgleich aufhält.
 
 ## Von unterwegs: Tailscale und HTTPS
 
@@ -100,12 +113,21 @@ vorausgewählt. Danach synchronisiert die App beim Start, jede Minute, nach loka
 - **Verschlüsselung:** Werte werden auf dem Gerät mit AES-256-GCM verschlüsselt (Schlüssel aus dem Passwortsatz mit
   Argon2id, 64 MiB Speicher, 3 Durchgänge; die Parameter stehen mit dem Salt auf dem Server). Der Server sieht Sammlung, Datensatz-ID, Feldname und Zeitstempel – **nicht** die Inhalte.
   Weitere Geräte treten mit demselben Passwortsatz bei. Ohne Passwortsatz sind die Daten **nicht** wiederherstellbar.
+  Wird die Verschlüsselung auf einem aktuellen Server eingerichtet, bindet sie außerdem jeden Wert an seinen
+  Zeitstempel, damit der Server keine alten Werte zurückspielen kann; dann braucht jedes Gerät die aktuelle
+  App-Version – eine ältere meldet nur einen Serverfehler, bis sie aktualisiert ist.
   Verschlüsselung lässt sich nur auf einem leeren Server einschalten; enthält der Server schon Klartext-Daten, bietet
   die App an, ihn zurückzusetzen (das löscht alle Serverdaten; die Geräte laden ihre Daten danach erneut hoch).
+  Die App-Versionen, die jedes Gerät beim Verbinden meldet, zählen dabei nicht als Daten; sie bleiben auf dem Server lesbar.
 - **Zugangsdaten** (Token, Schlüssel) bleiben lokal in der Datenbank des Browsers, werden nie synchronisiert und nie
   in ein Backup geschrieben. Eine Ausnahme: Beim Koppeln eines Geräts für den Abgleich im Heimnetz geht der
   Datenschlüssel einmal, verschlüsselt, an dieses Gerät.
 - **Neuer oder zurückgesetzter Server:** die App erkennt das und lädt alle lokalen Daten hoch.
 - **Trennen** beendet nur den Sync auf diesem Gerät, lokale Daten bleiben.
+- **Geräte:** Jedes Gerät bekommt ein eigenes Token. Unter _Geräte_ kann jedes verbundene Gerät ein anderes
+  **sperren** (z. B. ein verlorenes Handy). **Wieder zulassen** hebt die Sperre auf und braucht das Server-Token
+  (`SYNC_TOKEN`), das einmal genutzt und nicht gespeichert wird; ein gesperrtes Gerät, das sich mit dem
+  Server-Token neu verbindet, ist ebenfalls wieder zugelassen. Das zugelassene Gerät synchronisiert beim
+  nächsten Start oder mit _Jetzt synchronisieren_ wieder.
 
 Backups (Datei, verschlüsselt, automatisch): [Backup](backup.de.md).

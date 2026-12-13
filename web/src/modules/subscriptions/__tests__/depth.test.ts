@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  monogram,
-  monthlyEquivalent,
-  paletteIndex,
-  subscriptionStatus,
-  trialDaysLeft,
-} from '../logic';
+import { monthlyEquivalent, paletteIndex, subscriptionStatus, trialDaysLeft } from '../logic';
 import { subscriptionSchema } from '../schema';
 
 const sub = (over: Record<string, unknown> = {}) =>
@@ -24,13 +18,13 @@ describe('monthly equivalent (expectation table)', () => {
     ['yearly rounds half up (166.58)', 1999, { freq: 'yearly', interval: 1 }, 167],
     ['quarterly (999.67)', 2999, { freq: 'monthly', interval: 3 }, 1000],
     ['every 2 months', 1000, { freq: 'monthly', interval: 2 }, 500],
-    ['weekly (2166.67)', 500, { freq: 'weekly', interval: 1 }, 2167],
-    ['every 3 weeks (1300)', 900, { freq: 'weekly', interval: 3 }, 1300],
+    ['weekly (2174.11)', 500, { freq: 'weekly', interval: 1 }, 2174],
+    ['every 3 weeks (1304.46)', 900, { freq: 'weekly', interval: 3 }, 1304],
     [
-      'two weekdays a week (104 charges)',
+      'two weekdays a week (104.36 charges)',
       300,
       { freq: 'weekly', interval: 1, byWeekday: [1, 4] },
-      2600,
+      2609,
     ],
     ['daily (3041.67)', 100, { freq: 'daily', interval: 1 }, 3042],
     ['every two years', 24000, { freq: 'yearly', interval: 2 }, 1000],
@@ -77,17 +71,6 @@ describe('status (expectation table)', () => {
 });
 
 describe('service tile helpers', () => {
-  it.each([
-    ['Streaming Plus', 'SP'],
-    ['Spotify', 'S'],
-    ['  netflix  ', 'N'],
-    ['Disney+ Family Plan', 'DF'],
-    ['Éclair-Abo', 'ÉA'],
-    ['123 Fitness', '1F'],
-    ['+++', '?'],
-    ['', '?'],
-  ])('monogram(%j) = %s', (name, expected) => expect(monogram(name)).toBe(expected));
-
   it('the same name always picks the same palette entry, inside the palette', () => {
     expect(paletteIndex('Netflix', 10)).toBe(paletteIndex(' netflix ', 10));
     for (const n of ['a', 'Spotify', 'Streaming Plus', 'Ünïcödé', '']) {

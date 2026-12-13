@@ -60,6 +60,8 @@ export function cooldownFor(error: AiError): number {
       return Math.min(error.retryAfterMs ?? MINUTE, MAX_COOLDOWN);
     case 'auth':
       return 30 * MINUTE; // a rejected key does not fix itself; saving the settings clears it
+    case 'blocked':
+      return 30 * MINUTE; // the native app asks again only at the next start
     case 'bad-request': // e.g. a model without tool support
     case 'billing':
     case 'permission':

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ConnectorContext, ConnectorError } from '@/core/connectors/types';
 import { googleCalendar, listGoogleCalendars, toExternalEvent } from './calendar';
 
@@ -168,7 +168,9 @@ describe('googleCalendar.sync', () => {
     expect(r.events).toHaveLength(1);
     const q = calls[0]!.url.searchParams;
     expect(q.get('singleEvents')).toBe('true');
-    expect(q.get('timeMin')).toBe('2026-08-01T00:00:00Z');
+    // Local days, not UTC days: midnight in Berlin (summer time) up to local midnight after `to`.
+    expect(q.get('timeMin')).toBe('2026-08-01T00:00:00+02:00');
+    expect(q.get('timeMax')).toBe('2027-10-02T00:00:00+02:00');
     expect(q.get('syncToken')).toBeNull();
     expect(calls[0]!.url.pathname).toBe('/calendar/v3/calendars/me%40example.test/events');
   });
@@ -200,6 +202,69 @@ describe('googleCalendar.sync', () => {
     const r = await googleCalendar.sync(ctx, { ...req, syncToken: 'OLD' });
     expect(r).toMatchObject({ full: true, nextSyncToken: 'ST9' });
     expect(calls).toHaveLength(2);
+  });
+
+  it('does not report a full sync cut off at the page limit as full', async () => {
+    let n = 0;
+    const { ctx, calls } = ctxWith(() =>
+      json(200, {
+        items: [{ id: `e${n}`, summary: 'A', start: { date: '2026-09-30' } }],
+        nextPageToken: `p${++n}`,
+      }),
+    );
+    const r = await googleCalendar.sync(ctx, req);
+    expect(calls).toHaveLength(40);
+    expect(r.full).toBe(false); // events beyond the cut must not be deleted locally
+    expect(r.nextSyncToken).toBeUndefined();
+    expect(r.events).toHaveLength(40);
+  });
+
+  it('keeps a complete multi-page full sync full', async () => {
+    const { ctx } = ctxWith(({ url }) =>
+      url.searchParams.get('pageToken')
+        ? json(200, { items: [], nextSyncToken: 'ST3' })
+        : json(200, { items: [], nextPageToken: 'p2' }),
+    );
+    expect(await googleCalendar.sync(ctx, req)).toMatchObject({ full: true, nextSyncToken: 'ST3' });
+  });
+
+  it('refreshes the token once after a 401 and retries', async () => {
+    const tokens = ['AT-old', 'AT-new'];
+    const refreshes: unknown[] = [];
+    const { ctx, calls } = ctxWith(({ auth }) =>
+      auth === 'Bearer AT-old'
+        ? json(401, { error: { errors: [{ reason: 'authError' }] } })
+        : json(200, { items: [], nextSyncToken: 'ST1' }),
+    );
+    let current = tokens[0]!;
+    ctx.accessToken = async (opts) => {
+      if (opts?.refresh) {
+        refreshes.push(opts);
+        current = tokens[1]!;
+      }
+      return current;
+    };
+    expect(await googleCalendar.sync(ctx, req)).toMatchObject({ nextSyncToken: 'ST1' });
+    expect(refreshes).toHaveLength(1);
+    expect(calls.map((c) => c.auth)).toEqual(['Bearer AT-old', 'Bearer AT-new']);
+    // The calendar list retries the same way.
+    current = tokens[0]!;
+    calls.length = 0;
+    await listGoogleCalendars(ctx);
+    expect(calls.map((c) => c.auth)).toEqual(['Bearer AT-old', 'Bearer AT-new']);
+  });
+
+  it('times out a hanging request after 20 s as a network error', async () => {
+    vi.useFakeTimers();
+    try {
+      const { ctx } = ctxWith(() => json(200, {}));
+      ctx.fetch = (() => new Promise<Response>(() => {})) as unknown as typeof fetch;
+      const result = googleCalendar.sync(ctx, req).catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(await result).toMatchObject({ code: 'network', message: 'timeout' });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('maps errors: 401 expired, quota rate-limited, other 403 denied, 5xx network', async () => {

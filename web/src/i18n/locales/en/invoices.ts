@@ -171,6 +171,8 @@ export const invoices: Strings['invoices'] & InvoicesStrings = {
   payee: 'Payee',
   reference: 'Reference / invoice number',
   dueDate: 'Due on',
+  issueDate: 'Invoice date',
+  issueDateHint: 'So an invoice you paid before entering it finds its booking.',
   paidAt: 'Paid on',
   open: 'Open',
   paid: 'Paid',

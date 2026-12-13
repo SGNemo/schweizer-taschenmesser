@@ -114,7 +114,7 @@ export const focus: Strings['focus'] & FocusStrings = {
           : `${m} min`,
     leadHintTitle: 'Note when notifications are off',
     leadHintHint:
-      'Shows one calm sentence in the appointment form and after saving a reminder when notifications are not allowed.',
+      'Shows one calm sentence in the event form and after saving a reminder when notifications are not allowed.',
     followUp: 'Remind again',
     followUpHint:
       'A reminder you set yourself comes back at intervals until you choose “Done” or “Later”. Nothing at night. Reminders from quick capture (“once”) come only once.',
@@ -230,7 +230,6 @@ export const focus: Strings['focus'] & FocusStrings = {
     inMinutes: (n: number) => `in ${n} min`,
     inHours: (h: number, m: number) => (m === 0 ? `in ${h} h` : `in ${h} h ${m} min`),
     appointments: 'Events',
-    allAppointments: 'All events',
   },
   todayCard: {
     title: 'Today',
@@ -271,7 +270,7 @@ export const focus: Strings['focus'] & FocusStrings = {
     wrapAction: 'Move to tomorrow',
     wrapRest: 'Close the day',
     wrapRestLine: 'See what is done and put away what is open.',
-    wrapDone: 'Moved to tomorrow. Have a nice evening!',
-    wrapClear: 'Everything for today is done. Have a nice evening!',
+    wrapDone: 'Moved to tomorrow. Have a nice evening.',
+    wrapClear: 'Everything for today is done. Have a nice evening.',
   },
 };

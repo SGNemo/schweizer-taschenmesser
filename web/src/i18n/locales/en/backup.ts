@@ -47,14 +47,23 @@ export const backup: BackupStrings = {
   verifyExported: (when: string) => `Created on ${when}`,
   verifyTotals: (records: number, tombstones: number) =>
     `${records} ${records === 1 ? 'entry' : 'entries'}, ${tombstones} deletion ${tombstones === 1 ? 'marker' : 'markers'}`,
-  skippedOnRestore: (n: number) =>
-    n === 1
-      ? '1 table in the file is no longer known to this app version (e.g. old modules like shopping, packing lists or habits) and won’t be restored.'
-      : `${n} tables in the file are no longer known to this app version (e.g. old modules like shopping, packing lists or habits) and won’t be restored.`,
-  verifySkipped: (n: number) =>
-    n === 1
-      ? '1 table comes from a different app version and is skipped.'
-      : `${n} tables come from a different app version and are skipped.`,
+  droppedOnRestore:
+    'These areas no longer exist in this app version. Their entries won’t be restored:',
+  droppedInCheck:
+    'These areas no longer exist in this app version and would be skipped on restore:',
+  droppedRow: (name: string, n: number) => `${name}: ${n} ${n === 1 ? 'entry' : 'entries'}`,
+  droppedOlder: (name: string) => `${name} (earlier version)`,
+  droppedUnknown: (id: string) => `Unknown area “${id}”`,
+  retiredModules: {
+    birthdays: 'Birthdays',
+    contracts: 'Contracts & warranties',
+    gifts: 'Gifts',
+    launcher: 'Apps & links',
+    news: 'News',
+    packing: 'Packing lists',
+    reminders: 'Reminders',
+    shopping: 'Shopping list',
+  },
   steps: {
     format: 'File format',
     checksum: 'Checksum (SHA-256)',
@@ -79,6 +88,10 @@ export const backup: BackupStrings = {
     'Not in the backup: document files (files in Documents). They stay on this device only.',
   noChecksum:
     'This file has no checksum (older version). There is no way to tell whether it was changed.',
+  newerApp:
+    'This backup comes from a newer app version. Fields this app version does not know are kept; areas it does not know are skipped. To bring in everything, update Nemo first.',
+  droppedNewer: 'This app version does not know these areas. Their entries won’t be restored:',
+  droppedNewerVersion: (name: string) => `${name} (newer version)`,
   restoring: 'Restoring …',
   autoTitle: 'Automatic backups',
   autoIntro:
@@ -114,6 +127,8 @@ export const backup: BackupStrings = {
     'checksum-mismatch':
       'The checksum doesn’t match: the file is damaged, incomplete or was changed.',
     'restore-failed': 'The trial restore failed.',
+    'storage-full':
+      'The device storage is full, so the trial could not run. The file is not at fault. Free up space and check again.',
     'count-mismatch': 'Entries are missing after the trial restore.',
     'safety-failed': 'The safety copy couldn’t be created. Nothing was changed.',
     'safety-cancelled': 'No restore without a safety copy. Nothing was changed.',

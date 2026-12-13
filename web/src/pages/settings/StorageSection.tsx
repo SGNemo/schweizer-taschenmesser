@@ -1,3 +1,4 @@
+import { formatBytes } from '@/core/i18n/format';
 import { useEffect, useState } from 'react';
 import { useModuleStates } from '@/core/modules/activation';
 import { availableManifests } from '@/core/modules/available';
@@ -5,7 +6,6 @@ import {
   attachmentStats,
   cacheEntries,
   clearRuntimeCache,
-  formatBytes,
   moduleEntryCounts,
   readUsage,
   type ModuleCount,

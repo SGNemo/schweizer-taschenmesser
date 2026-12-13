@@ -37,12 +37,6 @@ export const requestSchema = z.discriminatedUnion('type', [
   }),
   z.strictObject({ type: z.literal('generate'), settings: genSettings.optional() }),
   z.strictObject({
-    type: z.literal('create'),
-    title: z.string().min(1).max(200),
-    username: short(500),
-    password,
-  }),
-  z.strictObject({
     type: z.literal('pending-set'),
     title: short(200),
     username: short(500),
@@ -77,6 +71,9 @@ export type Failure =
   | 'unknown-entry'
   | 'bad-request'
   | 'no-tab'
+  | 'page-changed'
+  | 'not-ready'
+  | 'no-form'
   | 'failed';
 export type Reply<T = unknown> = { ok: true; data: T } | { ok: false; error: Failure };
 
@@ -84,11 +81,15 @@ export type Reply<T = unknown> = { ok: true; data: T } | { ok: false; error: Fai
 export const contentCommandSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('do-fill'),
-    username: short(500),
-    password: short(1024),
+    /** The origin the service worker checked; the content script fills only on that origin. */
+    origin: short(2048),
+    /** No secret: the content script fetches user name and password itself (`match`, `secret`). */
+    entryId,
   }),
 ]);
 export type ContentCommand = z.infer<typeof contentCommandSchema>;
+/** What the content script answers to `do-fill`: done, why not, or the service worker's failure. */
+export type FillAnswer = 'filled' | 'other-page' | 'no-entry' | 'no-form' | Failure;
 
 /** Service worker → offscreen document. */
 export const offscreenCommandSchema = z.strictObject({

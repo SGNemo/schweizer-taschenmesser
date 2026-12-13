@@ -32,11 +32,17 @@ export interface Fetched {
   items: Headline[];
   /** Object URL of the feed's own picture (`<image>`, `itunes:image`, Atom `logo`). */
   picture?: string;
+  /** Address of the feed's own picture: a refresh answered „not modified“ fetches it again if it is missing. */
+  image?: string;
   /** What the enclosures say the feed brings, when most entries agree. */
   media?: 'audio' | 'video';
+  /** The address read and the host's validators: the next „Aktualisieren“ asks „changed since?“. */
+  url?: string;
+  etag?: string;
+  lastModified?: string;
 }
 
-export type ErrorReason = 'no-proxy' | 'network' | 'not-feed';
+export type ErrorReason = 'no-proxy' | 'network' | 'not-feed' | 'offline';
 
 export type HeadlinesState =
   | { status: 'loading'; previous?: Fetched }
@@ -65,6 +71,8 @@ export const useFeedPicture = (feedId: string): string | undefined =>
 const newest = new Map<string, symbol>();
 /** Feeds whose text is being read: a second click meanwhile does nothing. */
 const reading = new Set<string>();
+/** The requests of a feed's newest fetch: a newer fetch or a removed feed ends them. */
+const controllers = new Map<string, AbortController>();
 
 function revoke(fetched: Fetched | undefined): void {
   if (!fetched || typeof URL.revokeObjectURL !== 'function') return;
@@ -91,12 +99,18 @@ export function mediaOf(items: readonly FeedItem[]): 'audio' | 'video' | undefin
   return video > audio ? 'video' : 'audio';
 }
 
-async function loadPicture(url: string, fetcher: Fetcher): Promise<string | undefined> {
+async function loadPicture(
+  url: string,
+  fetcher: Fetcher,
+  signal: AbortSignal,
+): Promise<string | undefined> {
   if (typeof URL.createObjectURL !== 'function') return undefined;
   try {
-    const res = await fetcher(https(url), undefined, undefined, 'image');
+    const res = await fetcher(https(url), { signal }, undefined, 'image');
     if (!res.ok) return undefined;
     const blob = await res.blob();
+    // Ended meanwhile: no object URL that nobody would revoke.
+    if (signal.aborted) return undefined;
     return /^image\//.test(blob.type) ? URL.createObjectURL(blob) : undefined;
   } catch {
     return undefined; // no picture is fine: the card shows its text
@@ -120,15 +134,33 @@ export async function fetchHeadlines(
   const token = Symbol(feedId);
   newest.set(feedId, token);
   const current = () => newest.get(feedId) === token;
+  controllers.get(feedId)?.abort();
+  const controller = new AbortController();
+  controllers.set(feedId, controller);
+  const { signal } = controller;
   const previous = lastFetch(useHeadlines.getState().byFeed[feedId]);
   put(feedId, { status: 'loading', previous });
+  const address = https(url);
+  // „Changed since the last fetch?“ – only with articles to keep showing when the host says no.
+  const headers: Record<string, string> = {};
+  if (previous?.url === address) {
+    if (previous.etag) headers['if-none-match'] = previous.etag;
+    if (previous.lastModified) headers['if-modified-since'] = previous.lastModified;
+  }
   try {
-    const read = await readFeed(https(url), fetcher, HEADLINE_ITEMS).finally(() =>
+    const read = await readFeed(address, fetcher, HEADLINE_ITEMS, { headers, signal }).finally(() =>
       reading.delete(feedId),
     );
     if (!current()) return;
     if (read === 'not-feed') {
       put(feedId, { status: 'error', reason: 'not-feed', previous });
+      return;
+    }
+    if (read === 'not-modified') {
+      // Nothing new: the same articles and pictures, fetched now. Pictures an ended fetch left out follow.
+      if (!previous) return;
+      put(feedId, { ...previous, fetchedAt: now() });
+      if (pictures) await loadPictures(previous);
       return;
     }
     const fetched: Fetched = {
@@ -137,22 +169,40 @@ export async function fetchHeadlines(
       title: read.title,
       items: read.items,
       media: mediaOf(read.items),
+      url: address,
+      ...(read.image ? { image: read.image } : {}),
+      ...(read.etag ? { etag: read.etag } : {}),
+      ...(read.lastModified ? { lastModified: read.lastModified } : {}),
     };
     revoke(previous);
     put(feedId, fetched);
-    if (!pictures) return;
+    if (pictures) await loadPictures(fetched);
+  } catch (e) {
+    if (!current()) return;
+    // Offline is said as such: nothing is wrong with the feed.
+    const reason: ErrorReason =
+      e instanceof PublicFetchError && e.code === 'no-proxy'
+        ? 'no-proxy'
+        : typeof navigator !== 'undefined' && navigator.onLine === false
+          ? 'offline'
+          : 'network';
+    put(feedId, { status: 'error', reason, previous });
+  } finally {
+    if (controllers.get(feedId) === controller) controllers.delete(feedId);
+  }
 
-    // Pictures after the text: the feed's own first, then the articles' in order, a few at a time.
+  /** Pictures after the text: the feed's own first, then the articles' in order, a few at a time; only missing ones. */
+  async function loadPictures(shown: Fetched): Promise<void> {
     const jobs: { guid?: string; url: string }[] = [
-      ...(read.image ? [{ url: read.image }] : []),
-      ...read.items
+      ...(shown.image && !shown.picture ? [{ url: shown.image }] : []),
+      ...shown.items
         .slice(0, PICTURED_ITEMS)
-        .flatMap((i) => (i.image ? [{ guid: i.guid, url: i.image }] : [])),
+        .flatMap((i) => (i.image && !i.picture ? [{ guid: i.guid, url: i.image }] : [])),
     ];
     const queue = [...jobs];
     const worker = async () => {
       for (let job = queue.shift(); job; job = queue.shift()) {
-        const picture = await loadPicture(job.url, fetcher);
+        const picture = await loadPicture(job.url, fetcher, signal);
         if (!picture) continue;
         const state = useHeadlines.getState().byFeed[feedId];
         if (!current() || state?.status !== 'ok') {
@@ -172,16 +222,13 @@ export async function fetchHeadlines(
       }
     };
     await Promise.all(Array.from({ length: PICTURES_AT_ONCE }, worker));
-  } catch (e) {
-    if (!current()) return;
-    const reason: ErrorReason =
-      e instanceof PublicFetchError && e.code === 'no-proxy' ? 'no-proxy' : 'network';
-    put(feedId, { status: 'error', reason, previous });
   }
 }
 
 /** A removed feed takes its last fetch with it. */
 export function forgetHeadlines(feedId: string): void {
+  controllers.get(feedId)?.abort();
+  controllers.delete(feedId);
   newest.delete(feedId);
   reading.delete(feedId);
   revoke(lastFetch(useHeadlines.getState().byFeed[feedId]));

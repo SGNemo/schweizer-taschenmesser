@@ -12,9 +12,9 @@ export function dateInYear(b: Pick<Birthday, 'month' | 'day'>, year: number): st
   return `${year}-${pad2(b.month)}-${pad2(day)}`;
 }
 
-/** First birthday on or after `from` ('YYYY-MM-DD'). */
+/** First birthday on or after `from` ('YYYY-MM-DD'), never before the birth year (as `birthdaysInRange`). */
 export function nextBirthday(b: Birthday, from: string): string {
-  const year = Number(from.slice(0, 4));
+  const year = Math.max(Number(from.slice(0, 4)), b.year ?? 0);
   const thisYear = dateInYear(b, year);
   return thisYear >= from ? thisYear : dateInYear(b, year + 1);
 }
@@ -86,19 +86,6 @@ export function metaLine(parts: readonly (string | undefined)[]): string {
 }
 
 export const dayBefore = (date: string, n: number): string => addDaysStr(date, -n);
-
-/** Only http(s) links are kept (a "javascript:" link in a shared backup must never be clickable). */
-export function safeUrl(input: string): string | undefined {
-  const v = input.trim();
-  if (!v) return undefined;
-  const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : `https://${v}`;
-  try {
-    const u = new URL(withScheme);
-    return u.protocol === 'https:' || u.protocol === 'http:' ? u.toString() : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 const RANK: Record<GiftStatus, number> = { idea: 0, bought: 1, given: 2 };
 
@@ -187,15 +174,6 @@ export function congratsLinks(
         ]
       : []),
   ];
-}
-
-/** One or two capital letters for the avatar: first letters of the first and the last word. */
-export function monogram(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return '?';
-  const first = [...words[0]!][0]!;
-  const last = words.length > 1 ? [...words[words.length - 1]!][0]! : '';
-  return (first + last).toLocaleUpperCase();
 }
 
 /** How close the birthday is as 0..1 for the ring (1 = today, 0 = a month or more away). */

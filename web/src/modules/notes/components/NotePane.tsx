@@ -4,7 +4,7 @@ import type { Stored } from '@/core/db/types';
 import { now } from '@/core/time/now';
 import { deleteWithUndo } from '@/core/undo/withToast';
 import { t } from '@/strings';
-import { saveStatusText } from '../saveStatus';
+import { saveStatusText, type SaveStatus } from '../saveStatus';
 import { Icon, IconButton, Skeleton } from '@/ui';
 import { randomId } from '@/core/db/util';
 import { useUiStore } from '@/stores/ui';
@@ -89,7 +89,7 @@ export function NotePane(props: NotePaneProps) {
     return newer ? { ...draft, restored: true } : { ...stored, restored: false };
   });
   const [title, setTitle] = useState(initial.title);
-  const [status, setStatus] = useState<'saved' | 'saving'>(initial.restored ? 'saving' : 'saved');
+  const [status, setStatus] = useState<SaveStatus>(initial.restored ? 'saving' : 'saved');
   const [words, setWords] = useState(() => wordCount(initial.body));
   const [pinned, setPinned] = useState(existing?.pinned ?? false);
   const [error, setError] = useState('');
@@ -104,8 +104,9 @@ export function NotePane(props: NotePaneProps) {
   });
 
   const persist = useCallback(
-    async ({ title: rawTitle, body }: Snapshot) => {
+    async ({ title: rawTitle, body }: Snapshot): Promise<'saved' | 'kept' | 'empty'> => {
       const id = idRef.current;
+      setWords(wordCount(body));
       if (scratch) {
         const data = { title: tNotes.scratch, body, pinned: true, notebookId: null, order: 0 };
         if (id && (await noteRepo.table.get(id))) await noteRepo.update(id, data);
@@ -116,9 +117,11 @@ export function NotePane(props: NotePaneProps) {
       } else {
         const data = { title: rawTitle.trim(), body };
         if (id) {
-          if (!data.title && !data.body.trim()) return; // never leave a page empty: keep the last text
+          if (!data.title && !data.body.trim()) return 'kept'; // never leave a page empty: keep the last text
           await noteRepo.update(id, data);
-        } else if (pendingId && (data.title || data.body.trim())) {
+        } else if (pendingId && !data.title && !data.body.trim()) {
+          return 'empty'; // a new page typed and cleared again: nothing was stored, nothing is
+        } else if (pendingId) {
           if (await noteRepo.table.get(pendingId)) await noteRepo.update(pendingId, data);
           else
             await noteRepo.create(
@@ -131,12 +134,12 @@ export function NotePane(props: NotePaneProps) {
           callbacks.current.onCreated(pendingId);
         }
       }
-      setWords(wordCount(body));
       const savedId = idRef.current;
       if (savedId) {
         const title = scratch ? tNotes.scratch : rawTitle.trim();
         void recordVersion(savedId, { title, body, at: now() });
       }
+      return 'saved';
     },
     [scratch, pendingId],
   );
@@ -144,10 +147,17 @@ export function NotePane(props: NotePaneProps) {
   const [saver] = useState(() => createAutosaver<Snapshot>(() => Promise.resolve()));
   useEffect(() => {
     saver.setSave(async (v) => {
-      await persist(v);
+      let outcome: 'saved' | 'kept' | 'empty';
+      try {
+        outcome = await persist(v);
+      } catch {
+        // The draft stays (it is cleared only after a write): the text survives a reload.
+        if (!saver.pending()) setStatus('failed');
+        return;
+      }
       if (!saver.pending()) {
         clearDraft(draftKey);
-        setStatus('saved');
+        setStatus(outcome);
       }
     });
   }, [saver, persist, draftKey]);

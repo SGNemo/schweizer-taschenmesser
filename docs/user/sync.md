@@ -50,14 +50,26 @@ SYNC_TOKEN=<your-token> WEB_DIR=../web/dist npm start
 
 ## Configuration (environment variables)
 
-| Variable                     | Meaning                                                                        | Default                                    |
-| ---------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------ |
-| `SYNC_TOKEN` / `SYNC_TOKENS` | access token(s), at least 16 characters, several comma-separated. **Required** | –                                          |
-| `PORT`, `HOST`               | server address                                                                 | `8787`, `0.0.0.0`                          |
-| `DB_PATH`                    | SQLite file                                                                    | `./data/sync.db` (Docker: `/data/sync.db`) |
-| `WEB_DIR`                    | built PWA (`web/dist`), served with SPA fallback                               | off                                        |
-| `CORS_ORIGINS`               | allowed origins, comma-separated (`*` = all)                                   | `*`                                        |
-| `RATE_LIMIT`                 | requests per minute and address                                                | `600`                                      |
+| Variable                     | Meaning                                                                                                                                                                      | Default                                    |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `SYNC_TOKEN` / `SYNC_TOKENS` | access token(s), at least 16 characters, several comma-separated. **Required**                                                                                               | –                                          |
+| `PORT`, `HOST`               | server address                                                                                                                                                               | `8787`, `0.0.0.0`                          |
+| `DB_PATH`                    | SQLite file                                                                                                                                                                  | `./data/sync.db` (Docker: `/data/sync.db`) |
+| `WEB_DIR`                    | built PWA (`web/dist`), served with SPA fallback                                                                                                                             | off                                        |
+| `CORS_ORIGINS`               | allowed origins, comma-separated (`*` = all). Needed only when the PWA is opened from another address than the server; the bundled PWA and the Windows/Android app need none | off                                        |
+| `RATE_LIMIT`                 | requests per minute and address (whole number ≥ 1, else the server does not start)                                                                                           | `600`                                      |
+| `AUTH_FAILURE_LIMIT`         | failed logins per address and minute before it is blocked (whole number ≥ 1)                                                                                                 | `20`                                       |
+| `TRUST_PROXY`                | `true` only behind your own reverse proxy: limits then count the real client address from `X-Forwarded-For`                                                                  | `false`                                    |
+| `BIND_ADDRESS`               | Docker only: address the port is published on (`127.0.0.1` = only this machine)                                                                                              | all addresses                              |
+| `BACKUP_DIR`                 | backup only (`node dist/backup-cli.js`): folder for the copies                                                                                                               | `./data/backups`                           |
+| `BACKUP_KEEP`                | backup only: how many copies are kept                                                                                                                                        | `7`                                        |
+
+`PORT` must be a whole number from 1 to 65535. A wrong number (for example `RATE_LIMIT=6OO`) stops the
+start with a message that names the variable.
+
+Behind your own reverse proxy (nginx, Caddy …), allow request bodies of at least 8 MB (nginx:
+`client_max_body_size 8m;`, its default is 1 MB). With a lower limit, a large entry stays only on its
+device, and in the browser app a refused request can look like a network error that holds up syncing.
 
 ## On the go: Tailscale and HTTPS
 
@@ -100,12 +112,20 @@ changes and when it comes back online/visible; the status is shown in the settin
 - **Encryption:** values are encrypted on the device with AES-256-GCM (key derived from the passphrase with
   Argon2id, 64 MiB memory, 3 passes; the parameters are stored with the salt on the server). The server sees collection, record ID, field name and timestamp, **not** the content.
   Further devices join with the same passphrase. Without the passphrase the data **cannot** be recovered.
+  When encryption is set up on a current server, it also binds each value to its timestamp, so the server
+  cannot play back old values; every device then needs the current app version – an older one only reports
+  a server error until it is updated.
   Encryption can only be turned on for an empty server; if the server already holds plain-text data,
   the app offers to reset it (this deletes all server data; the devices then upload their data again).
+  The app versions each device reports when it connects do not count as data here; they stay readable on the server.
 - **Credentials** (token, keys) stay local in the browser's database, are never synced and never
   written into a backup. One exception: when you pair a device for home-network sync, the data key goes
   once, encrypted, to that device.
 - **New or reset server:** the app detects this and uploads all local data.
 - **Disconnect** only stops sync on this device; local data stays.
+- **Devices:** every device gets its own token. Under _Devices_ any connected device can **block** another one
+  (for example a lost phone). **Allow again** undoes it and needs the server token (`SYNC_TOKEN`), which is
+  used once and not stored; a blocked device that connects again with the server token is allowed again too.
+  The allowed device syncs again at its next start or with _Sync now_.
 
 Backups (file, encrypted, automatic): [Backup](backup.md).

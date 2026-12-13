@@ -6,7 +6,6 @@ import type { Shape } from '@/core/i18n/shape';
  * English stays in the catalog part `i18n/locales/en/finance.ts`.
  */
 export const deFinance = {
-  chartLegend: 'Legende',
   emptyAction: 'Erste Buchung eintragen',
   /** Account, nothing booked yet: the one sentence of the empty page says what the first booking gives (QA 7 E4). */
   emptyFirst: 'Mit der ersten Buchung siehst du, wie viel dir noch frei bleibt.',
@@ -141,7 +140,6 @@ export const deFinance = {
     manageTitle: 'Regeln für den Import',
     manageHint:
       'Diese Regeln wendet der Kontoauszug-Import an. Entfernen ändert keine vorhandene Buchung.',
-    manageEmpty: 'Noch keine Regeln. Vorschläge erscheinen nach einem Import.',
     remove: (match: string) => `Regel für „${match}“ entfernen`,
   },
   bankMap: {
@@ -294,6 +292,7 @@ export const deFinance = {
     subscriptions: (list: string) => `Abos: ${list}`,
     invoices: (list: string) => `Rechnungen: ${list}`,
     repeating: (list: string) => `Wiederkehrend: ${list}`,
+    scheduled: (list: string) => `Geplant: ${list}`,
     deadlinePassed: (date: string) => `Frist war am ${date}`,
     setAside: 'Zurückgelegt',
     goalOn: (goal: string, account: string) => `${goal} (liegt auf: ${account})`,
@@ -308,11 +307,7 @@ export const deFinance = {
       `${income} am ${date} zählt erst, wenn es da ist.`,
     footNoIncome: 'Kein regelmäßiger Geldeingang eingetragen: gerechnet wird bis Monatsende.',
     adjustBalance: 'Kontostand anpassen',
-    srOpen: 'aufgeklappt',
-    srClosed: 'zugeklappt',
     srMinus: 'abzüglich',
-    srArrowToday: 'heute',
-    srArrowWeek: 'diese Woche',
   },
   capture: {
     placeholder: 'Betrag',

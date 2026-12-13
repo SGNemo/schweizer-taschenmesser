@@ -129,4 +129,72 @@ describe('fetchHeadlines', () => {
     expect(state()).toBeUndefined();
     expect(URL.revokeObjectURL).toHaveBeenCalled();
   });
+
+  it('asks „changed since?“ with the last validators and keeps the articles on a 304', async () => {
+    const seen: Headers[] = [];
+    let unchanged = false;
+    const fn = vi.fn(async (_url: string, init?: RequestInit, _t?: unknown, kind?: string) => {
+      if (kind !== 'feed') return new Response('x', { headers: { 'content-type': 'image/png' } });
+      seen.push(new Headers(init?.headers));
+      return unchanged
+        ? new Response(null, { status: 304 })
+        : new Response(rss(3), { headers: { etag: '"v1"', 'last-modified': 'Mon, 28 Sep 2026' } });
+    });
+    await fetchHeadlines('f1', FEED_URL, { pictures: false }, fn as never);
+    expect(seen[0]!.get('if-none-match')).toBeNull(); // nothing to keep yet: a plain request
+    unchanged = true;
+    await fetchHeadlines('f1', FEED_URL, { pictures: false }, fn as never);
+    expect(seen[1]!.get('if-none-match')).toBe('"v1"');
+    expect(seen[1]!.get('if-modified-since')).toBe('Mon, 28 Sep 2026');
+    const s = state();
+    expect(s?.status).toBe('ok');
+    if (s?.status === 'ok') expect(s.items).toHaveLength(3);
+  });
+
+  it('says offline when the device has no network', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const fn = vi.fn(async () => {
+      throw new PublicFetchError('network', 'failed to fetch');
+    });
+    await fetchHeadlines('f1', FEED_URL, { pictures: false }, fn as never);
+    expect(state()).toMatchObject({ status: 'error', reason: 'offline' });
+    online.mockRestore();
+  });
+
+  it('ends the picture requests of a fetch once the feed is removed', async () => {
+    const signals: AbortSignal[] = [];
+    const fn = vi.fn(async (_url: string, init?: RequestInit, _t?: unknown, kind?: string) => {
+      if (kind === 'feed') return new Response(rss(3));
+      signals.push(init!.signal!);
+      return new Promise<Response>(() => undefined); // a picture that never arrives
+    });
+    void fetchHeadlines('f1', FEED_URL, { pictures: true }, fn as never);
+    await vi.waitFor(() => expect(signals.length).toBeGreaterThan(0));
+    forgetHeadlines('f1');
+    expect(signals.every((sig) => sig.aborted)).toBe(true);
+  });
+
+  it('a refresh answered „not modified“ fetches the pictures an ended fetch left out', async () => {
+    let round = 1;
+    const pictures: string[] = [];
+    const fn = vi.fn(async (url: string, _i?: RequestInit, _t?: unknown, kind?: string) => {
+      if (kind === 'feed')
+        return round === 1
+          ? new Response(rss(2), { headers: { etag: '"v1"' } })
+          : new Response(null, { status: 304 });
+      if (round === 1) return new Promise<Response>(() => undefined); // still loading when the refresh comes
+      pictures.push(url);
+      return new Response('x', { headers: { 'content-type': 'image/png' } });
+    });
+    void fetchHeadlines('f1', FEED_URL, { pictures: true }, fn as never);
+    await vi.waitFor(() => expect(state()?.status).toBe('ok'));
+    round = 2;
+    await fetchHeadlines('f1', FEED_URL, { pictures: true }, fn as never);
+    expect(pictures).toHaveLength(3); // the feed's own picture and both articles'
+    const s = state();
+    expect(s?.status).toBe('ok');
+    if (s?.status !== 'ok') return;
+    expect(s.picture).toBeDefined();
+    expect(s.items.every((i) => i.picture)).toBe(true);
+  });
 });

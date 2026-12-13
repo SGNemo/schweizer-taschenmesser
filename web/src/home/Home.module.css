@@ -658,18 +658,6 @@ span.areaToggle {
   cursor: pointer;
 }
 
-/* Phone: the "Cockpit" button of the head shows its icon only; the word stays its name. */
-@media (max-width: 40rem) {
-  .toolLabel {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
 /* „Noch einzurichten“ under the cards (QA round 7 H1); it waits for the grid like the row above. */
 .after {
   display: contents;

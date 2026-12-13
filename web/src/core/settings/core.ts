@@ -1,6 +1,6 @@
 /** App-wide preferences (synced scope `core`): display name and first day of the week. */
 import { z } from 'zod';
-import { useSettings } from './settings';
+import { getSettings, useSettings } from './settings';
 
 export const CORE_SCOPE = 'core';
 
@@ -19,4 +19,10 @@ export type WeekStart = 1 | 7;
 export function useWeekStart(): WeekStart {
   const [values] = useSettings(CORE_SCOPE, coreSettingsSchema, DEFAULT_CORE);
   return values?.weekStart === 'sun' ? 7 : 1;
+}
+
+/** `useWeekStart` outside React (notification and plan sources). */
+export async function getWeekStart(): Promise<WeekStart> {
+  const values = await getSettings(CORE_SCOPE, coreSettingsSchema, DEFAULT_CORE);
+  return values.weekStart === 'sun' ? 7 : 1;
 }

@@ -1,3 +1,4 @@
+import { readAidKeyActive } from '@/core/keyboard/shortcuts';
 import { t } from '@/strings';
 import {
   READ_COVERS,
@@ -29,7 +30,7 @@ export function ReadingSection() {
     ? [r.on, r.shareOptions[share], r.styleOptions[style], r.coverOptions[cover]]
     : [r.off];
   return (
-    <SettingsGroup id="reading" title={r.title} hint={r.shortcut}>
+    <SettingsGroup id="reading" title={r.title} hint={readAidKeyActive() ? r.shortcut : undefined}>
       <FoldedGroup section="reading" id="aid" title={r.aid} current={current}>
         <SettingRow id="reading--aid" label={r.aid} description={r.aidHint}>
           <Switch label={r.aid} labelHidden checked={aid} onChange={setAid} />

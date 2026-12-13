@@ -146,46 +146,53 @@ export async function runAutoBackup(
   if (running) return { status: 'skipped', reason: 'busy' };
   running = true;
   try {
-    const config = await loadAutoConfig(deps.database);
-    if (!opts.force && !config.enabled) return { status: 'skipped', reason: 'disabled' };
-    const last = await loadAutoLast(deps.database);
-    const at = now();
-    if (!opts.force && !isDue(config, last, at)) return { status: 'skipped', reason: 'not-due' };
-    const passphrase = await deps.secrets.get(AUTO_PASSPHRASE_SECRET);
-    if (!passphrase) return { status: 'skipped', reason: 'no-passphrase' };
-
-    const record = (value: AutoBackupLast) => meta(deps.database).put({ key: LAST_KEY, value });
-    try {
-      const date = new Date(at);
-      const backup = await createBackup(deps.database, deps.tableNames, date);
-      const file = await encryptBackup(backup, passphrase, deps.kdf, date);
-      const text = serializeEncryptedBackup(file);
-      // Read back what we are about to write: never rotate away good copies for a bad one.
-      const check = parseEncryptedBackup(text);
-      if (!check.ok || !(await checksumMatches(check.file))) throw new Error('self-check');
-      const path = `${AUTO_DIR}/${AUTO_PREFIX}${stampOf(date)}.enc.json`;
-      await deps.files.write(path, text);
-      let pruned = 0;
-      try {
-        for (const name of namesToPrune(
-          await deps.files.list(AUTO_DIR),
-          AUTO_PREFIX,
-          config.keep,
-        )) {
-          await deps.files.remove(`${AUTO_DIR}/${name}`);
-          pruned++;
-        }
-      } catch {
-        // rotation is best effort
-      }
-      await record({ at, ok: true, file: path });
-      return { status: 'created', file: path, pruned };
-    } catch {
-      await record({ at, ok: false, error: 'write-failed' });
-      return { status: 'failed', error: 'write-failed' };
-    }
+    return await attemptAutoBackup(opts, deps);
+  } catch {
+    // Settings, the secret store or the "last run" record failed: report it, never throw (timers call this).
+    return { status: 'failed', error: 'unexpected' };
   } finally {
     running = false;
+  }
+}
+
+async function attemptAutoBackup(
+  opts: { force?: boolean },
+  deps: AutoBackupDeps,
+): Promise<AutoBackupOutcome> {
+  const config = await loadAutoConfig(deps.database);
+  if (!opts.force && !config.enabled) return { status: 'skipped', reason: 'disabled' };
+  const last = await loadAutoLast(deps.database);
+  const at = now();
+  if (!opts.force && !isDue(config, last, at)) return { status: 'skipped', reason: 'not-due' };
+  const passphrase = await deps.secrets.get(AUTO_PASSPHRASE_SECRET);
+  if (!passphrase) return { status: 'skipped', reason: 'no-passphrase' };
+
+  const record = (value: AutoBackupLast) => meta(deps.database).put({ key: LAST_KEY, value });
+  try {
+    const date = new Date(at);
+    const backup = await createBackup(deps.database, deps.tableNames, date);
+    const file = await encryptBackup(backup, passphrase, deps.kdf, date);
+    const text = serializeEncryptedBackup(file);
+    // Read back what we are about to write: never rotate away good copies for a bad one.
+    const check = parseEncryptedBackup(text);
+    if (!check.ok || !(await checksumMatches(check.file))) throw new Error('self-check');
+    const path = `${AUTO_DIR}/${AUTO_PREFIX}${stampOf(date)}.enc.json`;
+    await deps.files.write(path, text);
+    let pruned = 0;
+    try {
+      for (const name of namesToPrune(await deps.files.list(AUTO_DIR), AUTO_PREFIX, config.keep)) {
+        await deps.files.remove(`${AUTO_DIR}/${name}`);
+        pruned++;
+      }
+    } catch {
+      // rotation is best effort
+    }
+    // The file is written: a failing note of it must not turn the run into "failed".
+    await record({ at, ok: true, file: path }).catch(() => undefined);
+    return { status: 'created', file: path, pruned };
+  } catch {
+    await record({ at, ok: false, error: 'write-failed' }).catch(() => undefined);
+    return { status: 'failed', error: 'write-failed' };
   }
 }
 

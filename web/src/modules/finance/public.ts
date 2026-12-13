@@ -4,7 +4,7 @@
  */
 import { notDeleted } from '@/core/db/repo';
 import { compareText } from '@/core/i18n/format';
-import { monthOf } from '@/core/time/dates';
+import { endOfMonthStr } from '@/core/time/dates';
 import { currencyOf, DEFAULT_CURRENCY } from '@/core/money';
 import { accountRepo, categoryRepo, transactionRepo } from './repo';
 import { today as todayStr } from '@/core/time/dates';
@@ -24,6 +24,8 @@ import {
   seriesAnchors,
   sortAccounts,
 } from './logic';
+import type { Stored } from '@/core/db/types';
+import type { Transaction } from './schema';
 
 export type { FreeResult };
 
@@ -86,11 +88,23 @@ export async function listExpenseCategories(): Promise<ExpenseCategory[]> {
 
 /**
  * Expenses (cents) of a month ('YYYY-MM') per category id; uncategorised bookings use the key ''.
- * Only accounts in `currency` (default euro) count: nothing is converted.
+ * Only accounts in `currency` (default euro) count: nothing is converted. With `until`
+ * ('YYYY-MM-DD'), only bookings dated on or before that day count (the budget forecast's run rate
+ * leaves bookings entered ahead of time out and counts them as planned).
  */
-export async function expensesByCategory(
+export const expensesByCategory = (
   month: string,
   currency: string = DEFAULT_CURRENCY,
+  until?: string,
+): Promise<Map<string, number>> =>
+  expensesBetween(`${month}-01`, endOfMonthStr(`${month}-01`), currency, until);
+
+/** The same for the days `from` to `to` ('YYYY-MM-DD', inclusive): a budget month from payday to payday. */
+export async function expensesBetween(
+  from: string,
+  to: string,
+  currency: string = DEFAULT_CURRENCY,
+  until?: string,
 ): Promise<Map<string, number>> {
   const sums = new Map<string, number>();
   const accountIds = new Set(
@@ -98,20 +112,14 @@ export async function expensesByCategory(
       .filter((a) => currencyOf(a) === currency)
       .map((a) => a.id),
   );
-  // Only the month's bookings are read (index `date`), not the whole table.
-  const inMonth = await transactionRepo.table
+  // Only the range's bookings are read (index `date`), not the whole table.
+  const inRange = await transactionRepo.table
     .where('date')
-    .between(`${month}-01`, `${month}-31`, true, true)
+    .between(from, until !== undefined && until < to ? until : to, true, true)
     .filter(notDeleted)
     .toArray();
-  for (const tx of inMonth) {
-    if (
-      tx.kind !== 'expense' ||
-      isTransfer(tx) ||
-      monthOf(tx.date) !== month ||
-      !accountIds.has(tx.accountId)
-    )
-      continue;
+  for (const tx of inRange) {
+    if (tx.kind !== 'expense' || isTransfer(tx) || !accountIds.has(tx.accountId)) continue;
     // A split booking counts per part; transfers between own accounts are no expense.
     for (const part of categoryParts(tx)) {
       const key = part.categoryId ?? '';
@@ -119,6 +127,32 @@ export async function expensesByCategory(
     }
   }
   return sums;
+}
+
+/**
+ * The main income's day of the month (1–31), the day "Noch frei" counts to: budgets can run from payday to payday.
+ * Null without a main income or when it comes weekly (no day of the month). A month-end income cut short in a short
+ * month (31 → 30 Nov) keeps its series day.
+ */
+export async function paydayOfMonth(today?: string): Promise<number | null> {
+  const [accounts, txs] = await Promise.all([
+    accountRepo.active().toArray(),
+    transactionRepo.active().toArray(),
+  ]);
+  return paydayFrom(accounts, txs, today ?? todayStr());
+}
+
+/** `paydayOfMonth` on rows already read (pure). */
+export function paydayFrom(
+  accounts: Parameters<typeof mainIncomeOf>[0],
+  txs: readonly Stored<Transaction>[],
+  today: string,
+): number | null {
+  const main = mainIncomeOf(accounts, txs, currenciesOf(sortAccounts([...accounts]))[0], today);
+  if (!main || main.head.repeat !== 'monthly') return null;
+  const day = Number(main.due.slice(8, 10));
+  const anchorDay = Number(seriesAnchor(main.head, seriesAnchors(txs)).slice(8, 10));
+  return main.due === endOfMonthStr(main.due) && anchorDay > day ? anchorDay : day;
 }
 
 /**

@@ -9,6 +9,7 @@
  * additionally proves that nobody modified the content.
  */
 import { z } from 'zod';
+import { now } from '@/core/time/now';
 import {
   CryptoError,
   decryptWithPassword,
@@ -86,7 +87,7 @@ export type PlainChecksumStatus = 'ok' | 'mismatch' | 'missing';
 
 /** Read by people who open the file in a text editor; the app ignores it when reading. */
 export const PLAIN_BACKUP_ABOUT =
-  'Nemo backup, readable JSON. tables: one list per collection (<module>_<collection>); each entry has id, createdAt, updatedAt, deviceId, deletedAt (deleted entries stay for merging) and _f (a time stamp per field). checksum: SHA-256 of the compact JSON of tables. Format: https://github.com/SGNemo/schweizer-taschenmesser/blob/main/docs/user/backup.md';
+  'Nemo backup, readable JSON. appVersion, schemaVersion, moduleVersions: the app and data versions that wrote it. tables: one list per collection (<module>_<collection>); each entry has id, createdAt, updatedAt, deviceId, deletedAt (deleted entries stay for merging) and _f (a time stamp per field). checksum: SHA-256 of the compact JSON of tables. Format: https://github.com/SGNemo/schweizer-taschenmesser/blob/main/docs/user/backup.md';
 
 /**
  * The plain backup as text, sealed with its checksum. `readable` (the download a person opens)
@@ -128,7 +129,7 @@ export async function encryptBackup(
   backup: Backup,
   passphrase: string,
   kdf: { m?: number; t?: number; p?: number } = {},
-  createdAt: Date = new Date(),
+  createdAt: Date = new Date(now()),
 ): Promise<EncryptedBackupFile> {
   const blob = await encryptWithPassword(PAYLOAD_FORMAT, passphrase, serializeBackup(backup), kdf);
   return {
@@ -142,7 +143,7 @@ export async function encryptBackup(
 
 export const serializeEncryptedBackup = (file: EncryptedBackupFile): string => JSON.stringify(file);
 
-export function encryptedBackupFileName(date: Date = new Date()): string {
+export function encryptedBackupFileName(date: Date = new Date(now())): string {
   return `nemo-backup-${date.toISOString().slice(0, 10)}.enc.json`;
 }
 

@@ -8,12 +8,6 @@ import type { BuiltinCategory, DocCategory, VaultDocument } from './schema';
 /** One file's limit: the same as „Zu Unterlagen …“ in Downloads and the shell's read (`core/io/documentFile.ts`). */
 export const MAX_FILE_BYTES = DOCUMENT_MAX_BYTES;
 
-export function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
-}
-
 type D = Pick<VaultDocument, 'endDate' | 'expiresOn' | 'noticeDays' | 'noticeMonths'>;
 
 /** End date of a document; `expiresOn` is what documents carried before 0.6.0. */

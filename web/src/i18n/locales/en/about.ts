@@ -39,7 +39,6 @@ export const about: Strings['about'] & AboutStrings = {
     build: (n: number) => `Build ${n}`,
     installed: 'installed',
     noChanges: 'no changes for you',
-    olderBuilds: (n: number) => `Older builds (${n})`,
     showMore: 'Show older builds',
     unreleased: 'Unreleased',
     unreleasedNote: 'Not released yet, only in this preview.',

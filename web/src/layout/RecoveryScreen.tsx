@@ -4,10 +4,16 @@ import { scrub } from '@/core/diagnostics/errorLog';
 import { reportBug } from '@/core/diagnostics/report';
 import { dumpDb, repairDb, replaceWithEmptyDb, type DbProblem } from '@/core/db/health';
 import { keepBrokenCopy, restoreIntoFreshDb } from '@/core/db/recovery';
+import { formatList } from '@/core/i18n/format';
+import { allManifests } from '@/core/modules/registry';
 import { NoReadAid } from '@/core/text/ReadableText';
 import { tDiag } from '@/strings.diagnostics';
 import { Button, Card, DoubleConfirmDialog, FileField, Logo, TextField } from '@/ui';
 import styles from './RecoveryScreen.module.css';
+
+/** `finance_entry` → the module's name ("Finanzen"); a table of no module → "Weitere Daten". */
+const areaName = (table: string, core: string): string =>
+  allManifests.find((m) => table.startsWith(`${m.id}_`))?.name ?? core;
 
 /** Dexie repeats the error name inside its message; show the text after the last "<name>:" only. */
 const shortMessage = (p: DbProblem): string => {
@@ -27,6 +33,11 @@ export function RecoveryScreen({ problem }: { problem: DbProblem }) {
   const [pass, setPass] = useState('');
   const [needPass, setNeedPass] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  // The copy lacks tables (`partial`) or could not be made (`read-failed`): the step goes on only after a
+  // confirmation that says so.
+  const [incomplete, setIncomplete] = useState<
+    { kind: 'partial' | 'read-failed'; tables: string[]; go: () => Promise<void> } | undefined
+  >();
   const pending = useRef<string | undefined>(undefined);
 
   const restart = () => void setTimeout(() => location.reload(), 600);
@@ -41,20 +52,40 @@ export function RecoveryScreen({ problem }: { problem: DbProblem }) {
     }
   }
 
+  /** Copies first; `true` = go on now. Otherwise the message or the confirmation is already set. */
+  async function copied(go: () => Promise<void>): Promise<boolean> {
+    const dump = await dumpDb();
+    const copy = await keepBrokenCopy(dump);
+    if (copy === 'kept') return true;
+    if (copy === 'cancelled') setMessage(r.copyCancelled);
+    else setIncomplete({ kind: copy, tables: dump.unreadable, go });
+    return false;
+  }
+
+  const doRepair = async () => {
+    if (await repairDb()) return setMessage(r.repairFailed);
+    setMessage(r.repairDone);
+    restart();
+  };
   const repair = () =>
     safely(async () => {
-      if (!(await keepBrokenCopy(await dumpDb()))) return setMessage(r.copyCancelled);
-      if (await repairDb()) return setMessage(r.repairFailed);
-      setMessage(r.repairDone);
-      restart();
+      if (await copied(() => safely(doRepair))) await doRepair();
     });
 
-  const restore = (text: string, passphrase?: string) =>
+  const restore = (text: string, passphrase?: string, withoutFullCopy = false) =>
     safely(async () => {
-      const out = await restoreIntoFreshDb(text, passphrase);
+      const out = await restoreIntoFreshDb(text, passphrase, { withoutFullCopy });
       if (out.ok) {
         setMessage(r.repairDone);
         return restart();
+      }
+      if (out.reason === 'partial' || out.reason === 'read-failed') {
+        setIncomplete({
+          kind: out.reason,
+          tables: out.tables,
+          go: () => restore(text, passphrase, true),
+        });
+        return;
       }
       if (out.reason === 'passphrase-required') setNeedPass(true);
       setMessage(r.errors[out.reason]);
@@ -67,14 +98,18 @@ export function RecoveryScreen({ problem }: { problem: DbProblem }) {
     await restore(pending.current, pass || undefined);
   }
 
-  async function resetEmpty() {
-    if (!(await keepBrokenCopy(await dumpDb()))) {
-      setMessage(r.copyCancelled);
-      return;
+  const doReset = async () => {
+    try {
+      await replaceWithEmptyDb();
+    } catch {
+      return setMessage(r.resetFailed);
     }
-    await replaceWithEmptyDb();
     location.reload();
-  }
+  };
+  const resetEmpty = () =>
+    safely(async () => {
+      if (await copied(() => safely(doReset))) await doReset();
+    });
 
   return (
     <main className={styles.page}>
@@ -148,6 +183,25 @@ export function RecoveryScreen({ problem }: { problem: DbProblem }) {
           onConfirm={resetEmpty}
         >
           <p>{r.resetWarning}</p>
+        </DoubleConfirmDialog>
+        <DoubleConfirmDialog
+          open={incomplete !== undefined}
+          onClose={() => setIncomplete(undefined)}
+          title={r.incompleteTitle}
+          confirmLabel={r.incompleteConfirm}
+          onConfirm={() => {
+            const go = incomplete?.go;
+            setIncomplete(undefined);
+            void go?.();
+          }}
+        >
+          <p data-testid="recovery-incomplete">
+            {incomplete?.kind === 'partial'
+              ? r.incompletePartial(
+                  formatList([...new Set(incomplete.tables.map((n) => areaName(n, r.coreData)))]),
+                )
+              : r.incompleteReadFailed}
+          </p>
         </DoubleConfirmDialog>
       </div>
     </main>

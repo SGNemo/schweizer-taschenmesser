@@ -53,6 +53,7 @@ const sink: ExternalCalendarSink = {
         location: ev.location,
         note: ev.note,
         recurrence: ev.recurrence,
+        exdates: ev.recurrence ? ev.exdates : undefined,
         color: ev.color ?? color,
         url: ev.url,
         kind: ev.kind,

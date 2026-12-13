@@ -149,6 +149,14 @@ describe('push and pull', () => {
     expect((await push(app, [huge])).status).toBe(413);
   });
 
+  it('counts the value limit in UTF-8 bytes, not characters', async () => {
+    // 600 000 characters, 1.2 MB as stored: over the 1 MB limit although .length is not.
+    const umlauts = op('blob', hlc(1), 'ä'.repeat(600_000));
+    expect((await push(app, [umlauts])).status).toBe(413);
+    const fits = op('blob', hlc(1), 'ä'.repeat(400_000));
+    expect((await push(app, [fits])).status).toBe(200);
+  });
+
   it('refuses ops stamped further ahead of the server clock than the drift bound', async () => {
     const t = 1_800_000_000_000;
     const fixed = await setup({ clock: () => t });
@@ -212,6 +220,70 @@ describe('vault (end-to-end encryption metadata)', () => {
     });
     expect(res.statusCode).toBe(400);
   });
+  const kdf = { alg: 'argon2id', m: 65536, t: 3, p: 1 };
+  const putVault = (payload: object) =>
+    app.inject({ method: 'PUT', url: '/v1/vault', headers: auth, payload });
+
+  it('stores a v3 vault (enc:v2); a reset clears the mark', async () => {
+    expect((await putVault({ ...vault, v: 3, kdf })).statusCode).toBe(201);
+    expect(store.vault()).toEqual({ ...vault, v: 3, kdf });
+    store.reset();
+    expect((await putVault({ ...vault, v: 2, kdf })).statusCode).toBe(201);
+    expect(store.vault()).toEqual({ ...vault, v: 2, kdf });
+  });
+
+  it('refuses v2/v3 without KDF parameters and unknown versions', async () => {
+    expect((await putVault({ ...vault, v: 3 })).statusCode).toBe(400);
+    expect((await putVault({ ...vault, v: 4, kdf })).statusCode).toBe(400);
+  });
+
+  it('a v2 vault takes enc:v1 and enc:v2 values', async () => {
+    await putVault({ ...vault, v: 2, kdf });
+    const res = await push(app, [
+      op('title', hlc(1000), 'enc:v1:aaaa:bbbb'),
+      op('note', hlc(1001), 'enc:v2:aaaa:bbbb'),
+    ]);
+    expect(res.status).toBe(200);
+  });
+
+  it('a v3 vault refuses any enc:v1 value with 409 enc-v2-required, the whole batch', async () => {
+    await putVault({ ...vault, v: 3, kdf });
+    const mixed = await push(app, [
+      op('title', hlc(1000), 'enc:v2:aaaa:bbbb'),
+      op('note', hlc(1001), 'enc:v1:aaaa:bbbb'),
+    ]);
+    expect(mixed.status).toBe(409);
+    expect(mixed.body).toEqual({ error: 'enc-v2-required' });
+    expect((await pull(app)).body.ops).toHaveLength(0);
+    expect((await push(app, [op('title', hlc(1000), 'plain')])).body).toEqual({
+      error: 'missing-enc',
+    });
+    expect((await push(app, [op('title', hlc(1000), 'enc:v2:aaaa:bbbb')])).status).toBe(200);
+  });
+
+  it('takes a vault beside device version rows only; any other plain op keeps it off (409 not-empty)', async () => {
+    const deviceRow = op(
+      'modules',
+      hlc(1000),
+      { todos: [[1, hlc(1000)]] },
+      'device.abc',
+      '_settings',
+    );
+    expect((await push(app, [deviceRow])).status).toBe(200);
+    expect((await putVault({ ...vault, v: 3, kdf })).statusCode).toBe(201);
+
+    store.reset();
+    const setting = op('value', hlc(1001), 'dark', 'theme', '_settings');
+    expect((await push(app, [deviceRow, setting])).status).toBe(200);
+    const refused = await putVault({ ...vault, v: 3, kdf });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toEqual({ error: 'not-empty' });
+  });
+
+  it('announces enc-v2 in /v1/info', async () => {
+    const res = await app.inject({ method: 'GET', url: '/v1/info', headers: auth });
+    expect(res.json().features).toContain('enc-v2');
+  });
 });
 
 describe('reset', () => {
@@ -255,11 +327,67 @@ describe('reset', () => {
     // Sequence numbers start over.
     expect((await push(app, [op('title', hlc(1), 'again')])).body.cursor).toBe(1);
   });
+
+  it('starts the new data set with the given vault (reset-vault), so v1 values never land', async () => {
+    await push(app, [op('title', hlc(1000), 'enc:v1:aaaa:bbbb')]);
+    const kdf = { alg: 'argon2id', m: 8, t: 1, p: 1 };
+    await app.inject({
+      method: 'PUT',
+      url: '/v1/vault',
+      headers: auth,
+      payload: { salt: 'c2FsdHNhbHRz', check: 'checkcheck', v: 2, kdf },
+    });
+    const info = await app.inject({ method: 'GET', url: '/v1/info', headers: auth });
+    expect(info.json().features).toContain('reset-vault');
+
+    const vault = { salt: 'c2FsdHNhbHRz', check: 'checkcheck', v: 3, kdf };
+    const res = await app.inject({
+      method: 'POST',
+      url: '/v1/reset',
+      headers: auth,
+      payload: { confirm: 'RESET', vault },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(store.vault()).toEqual(vault);
+    expect((await pull(app)).body.ops).toEqual([]);
+    expect((await push(app, [op('title', hlc(2000), 'enc:v1:aaaa:bbbb')])).status).toBe(409);
+    expect((await push(app, [op('title', hlc(2000), 'enc:v2:aaaa:bbbb')])).status).toBe(200);
+
+    // A v3 vault without KDF parameters is refused, and nothing is wiped.
+    const bad = await app.inject({
+      method: 'POST',
+      url: '/v1/reset',
+      headers: auth,
+      payload: { confirm: 'RESET', vault: { salt: 'c2FsdHNhbHRz', check: 'checkcheck', v: 3 } },
+    });
+    expect(bad.statusCode).toBe(400);
+    expect((await pull(app)).body.ops).toHaveLength(1);
+  });
 });
 
 describe('CORS', () => {
-  it('answers preflight requests for the API', async () => {
+  it('is off unless origins are configured', async () => {
     const res = await app.inject({
+      method: 'OPTIONS',
+      url: '/v1/push',
+      headers: {
+        origin: 'http://localhost:5173',
+        'access-control-request-method': 'POST',
+        'access-control-request-headers': 'authorization,content-type',
+      },
+    });
+    expect(res.headers['access-control-allow-origin']).toBeUndefined();
+    const get = await app.inject({
+      method: 'GET',
+      url: '/v1/health',
+      headers: { origin: 'https://evil.example' },
+    });
+    expect(get.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  it('answers preflight requests for the API when allowed', async () => {
+    const open = await setup({ corsOrigins: '*' });
+    const res = await open.app.inject({
       method: 'OPTIONS',
       url: '/v1/push',
       headers: {
@@ -273,6 +401,8 @@ describe('CORS', () => {
     expect(String(res.headers['access-control-allow-headers']).toLowerCase()).toContain(
       'authorization',
     );
+    await open.app.close();
+    open.store.close();
   });
 
   it('can be restricted to an allow-list of origins', async () => {

@@ -1,3 +1,4 @@
+import { formatBytes } from '@/core/i18n/format';
 import { useEffect, useRef, useState } from 'react';
 import { getPlatform } from '@/core/platform';
 import { mayOpenPicker, useDirectStart, useToolLaunch } from '@/core/tools/launch';
@@ -6,16 +7,8 @@ import { t } from '@/strings';
 import { Button, FileField, patternStyles, SelectField, TextField } from '@/ui';
 import { num } from '../shared';
 import styles from '../tools.module.css';
-import { convert, decode, type Converted } from './convert';
-import {
-  CROP_RATIOS,
-  FORMATS,
-  formatOf,
-  humanSize,
-  outName,
-  type CropRatio,
-  type OutType,
-} from './logic';
+import { convert, readSize, type Converted } from './convert';
+import { CROP_RATIOS, FORMATS, formatOf, outName, type CropRatio, type OutType } from './logic';
 
 const s = t.tools.image;
 const INPUT_ID = 'image-input';
@@ -27,7 +20,8 @@ const INPUT_ID = 'image-input';
 export default function ImageTool() {
   const [file, setFile] = useState<File | null>(null);
   const [dims, setDims] = useState<{ w: number; h: number } | null>(null);
-  const bitmap = useRef<ImageBitmap | null>(null);
+  /** Bumped on every pick: a slow read or conversion of an earlier picture must not land on a newer one. */
+  const seq = useRef(0);
   const [type, setType] = useState<OutType>('image/webp');
   const [quality, setQuality] = useState(85);
   const [maxSide, setMaxSide] = useState('1920');
@@ -52,8 +46,6 @@ export default function ImageTool() {
     [],
   );
 
-  useEffect(() => () => bitmap.current?.close(), []);
-
   useDirectStart(() => {
     const input = document.getElementById(INPUT_ID);
     if (!(input instanceof HTMLInputElement) || !mayOpenPicker()) return;
@@ -72,40 +64,41 @@ export default function ImageTool() {
   });
 
   async function pick(f: File | undefined) {
+    const mine = ++seq.current;
     setResultWithUrl(null);
     setError(null);
-    bitmap.current?.close();
-    bitmap.current = null;
+    setBusy(false);
     setFile(f ?? null);
     setDims(null);
     if (!f) return;
     try {
-      const bmp = await decode(f);
-      bitmap.current = bmp;
-      setDims({ w: bmp.width, h: bmp.height });
+      const size = await readSize(f);
+      if (mine === seq.current) setDims(size);
     } catch {
-      setError(s.failed);
+      if (mine === seq.current) setError(s.failed);
     }
   }
 
   async function run() {
-    if (!bitmap.current) return;
+    if (!file || !dims) return;
+    const mine = seq.current;
     setBusy(true);
     setError(null);
     try {
-      setResultWithUrl(
-        await convert(bitmap.current, {
-          type,
-          quality: quality / 100,
-          maxSide: num(maxSide),
-          crop,
-        }),
-      );
+      const r = await convert(file, dims, {
+        type,
+        quality: quality / 100,
+        maxSide: num(maxSide),
+        crop,
+      });
+      if (mine === seq.current) setResultWithUrl(r);
     } catch {
-      setResultWithUrl(null);
-      setError(s.encodeFailed);
+      if (mine === seq.current) {
+        setResultWithUrl(null);
+        setError(s.encodeFailed);
+      }
     } finally {
-      setBusy(false);
+      if (mine === seq.current) setBusy(false);
     }
   }
 
@@ -142,7 +135,7 @@ export default function ImageTool() {
       {file && dims ? (
         <>
           <p className={styles.muted} data-testid="image-source">
-            {s.source(dims.w, dims.h, humanSize(file.size))}
+            {s.source(dims.w, dims.h, formatBytes(file.size))}
           </p>
           <div className={styles.row}>
             <div className={styles.grow}>
@@ -212,7 +205,7 @@ export default function ImageTool() {
             {s.result(
               result.width,
               result.height,
-              humanSize(result.blob.size),
+              formatBytes(result.blob.size),
               formatOf(type).label,
             )}
           </p>

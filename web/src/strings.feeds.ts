@@ -19,7 +19,6 @@ export const deFeeds = {
   allFeeds: 'Alle Feeds',
   lead: 'Zuletzt hinzugefügt',
   groupsCount: (g: number) => (g === 0 ? '' : g === 1 ? '1 Gruppe' : `${g} Gruppen`),
-  importOpml: 'Importieren',
   exportOpml: 'Als OPML exportieren',
   exported: 'OPML gespeichert.',
   opmlTitle: 'Meine Feeds',
@@ -71,6 +70,7 @@ export const deFeeds = {
     noProxy:
       'Schlagzeilen holt Nemo in der App oder mit eigenem Sync-Server. Die Website ist einen Tipp entfernt.',
     network: 'Der Feed antwortet gerade nicht. Später noch einmal „Aktualisieren“.',
+    offline: 'Dieses Gerät ist gerade offline. Mit Netz holt „Aktualisieren“ die Schlagzeilen.',
     notFeed:
       'Unter dieser Adresse steht gerade kein Feed. Ändern lässt sie sich unter „Bearbeiten“.',
     privacy:
@@ -81,8 +81,8 @@ export const deFeeds = {
     media: { audio: 'Folge', video: 'Video' },
     age: {
       now: 'gerade eben',
-      minutes: (n: number) => `vor ${n} Min.`,
-      hours: (n: number) => `vor ${n} Std.`,
+      minutes: (n: number) => `vor ${n} Min`,
+      hours: (n: number) => `vor ${n} Std`,
     },
   },
   catalog: {

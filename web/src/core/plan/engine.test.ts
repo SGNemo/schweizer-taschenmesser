@@ -478,6 +478,120 @@ describe('blockers (rule 1)', () => {
     ).toHaveLength(1);
   });
 
+  it('a night appointment with an end date blocks up to midnight and the next morning (backlog 18)', () => {
+    const TUE = '2026-11-10';
+    const items = [
+      cal({ id: 'n:' + MON, entityId: 'n', time: '21:30', endTime: '06:30', endDate: TUE }),
+      // The calendar's own item for the second day („bis 06:30“) adds nothing on top.
+      cal({
+        id: 'n:' + TUE,
+        entityId: 'n',
+        date: TUE,
+        allDay: true,
+        time: undefined,
+        endTime: '06:30',
+        continued: true,
+      }),
+    ];
+    const out = calendarBlockers(items, { allDayBlocks: true });
+    expect(out.map((b) => [b.date, b.from, b.to, b.min])).toEqual([
+      [MON, '21:30', '23:59', 150],
+      [TUE, '00:00', '06:30', 390],
+    ]);
+    expect(new Set(out.map((b) => b.id)).size).toBe(2);
+  });
+
+  it('an end before the start without an end date blocks up to midnight, as the calendar draws it', () => {
+    const out = calendarBlockers([cal({ time: '22:00', endTime: '01:00' })]);
+    expect(out.map((b) => [b.date, b.from, b.min])).toEqual([[MON, '22:00', 120]]);
+  });
+
+  it('a timed appointment over three days blocks the middle day whole, even with allDayBlocks', () => {
+    const [d1, d2, d3] = [MON, '2026-11-10', '2026-11-11'];
+    const out = calendarBlockers(
+      [
+        cal({ id: `m:${d1}`, entityId: 'm', time: '18:00', endTime: '12:00', endDate: d3 }),
+        cal({
+          id: `m:${d2}`,
+          entityId: 'm',
+          date: d2,
+          allDay: true,
+          time: undefined,
+          endTime: undefined,
+          continued: true,
+        }),
+        cal({
+          id: `m:${d3}`,
+          entityId: 'm',
+          date: d3,
+          allDay: true,
+          time: undefined,
+          endTime: '12:00',
+          continued: true,
+        }),
+      ],
+      { allDayBlocks: true },
+    );
+    expect(out.map((b) => [b.date, b.min])).toEqual([
+      [d1, 360],
+      [d2, 1440],
+      [d3, 720],
+    ]);
+  });
+
+  it('the last day of a night appointment that started before the range still blocks its morning', () => {
+    const out = calendarBlockers([
+      cal({
+        id: 'x:' + MON,
+        entityId: 'x',
+        allDay: true,
+        time: undefined,
+        endTime: '06:00',
+        continued: true,
+      }),
+    ]);
+    expect(out.map((b) => [b.date, b.from, b.to, b.min])).toEqual([[MON, '00:00', '06:00', 360]]);
+  });
+
+  it('a middle day of a timed trip that began before the range is taken whole', () => {
+    const out = calendarBlockers([
+      cal({
+        id: 'y:' + MON,
+        entityId: 'y',
+        allDay: true,
+        time: undefined,
+        endTime: undefined,
+        continued: true,
+        timedSpan: true,
+      }),
+    ]);
+    expect(out.map((b) => [b.date, b.from, b.min])).toEqual([[MON, '00:00', 1440]]);
+  });
+
+  it('overlapping appointments count their common time once (backlog 18)', () => {
+    const day = {
+      date: MON,
+      availableMin: 600,
+      blockers: [
+        { label: 'a', min: 120, from: '09:00', to: '11:00' },
+        { label: 'b', min: 120, from: '10:00', to: '12:00' },
+        { label: 'c', min: 30 }, // no time: always counts whole
+      ],
+    };
+    expect(capacity(day, { bufferShare: 0 })).toEqual({ raw: 390, usable: 390, blocked: 210 });
+    // A stretch cut at 23:59 keeps its full minutes.
+    expect(
+      capacity(
+        {
+          date: MON,
+          availableMin: 600,
+          blockers: [{ label: 'n', min: 150, from: '21:30', to: '23:59' }],
+        },
+        { bufferShare: 0 },
+      ).blocked,
+    ).toBe(150);
+  });
+
   it('a reminder at a planned hour changes nothing in the plan', () => {
     const x = input(s1);
     const withReminder = {

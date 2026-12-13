@@ -58,7 +58,8 @@ export interface NowPlayingHandle {
   canControl: boolean;
   /** Runs a player action; handles "needs Premium" and "sign-in expired" like the line always did. */
   run(action: () => Promise<void>): Promise<boolean>;
-  control(command: NowPlayingCommand): Promise<void>;
+  /** `quiet`: no toast when it fails (the sleep timer: nobody tapped). */
+  control(command: NowPlayingCommand, opts?: { quiet?: boolean }): Promise<void>;
   refresh(delayMs?: number): void;
 }
 
@@ -158,16 +159,32 @@ export function useNowPlayingStatus(): { np: NowPlayingHandle | undefined; known
       } else if (e instanceof ConnectorError && e.code === 'expired') {
         void saveStatus(def.id, { state: 'expired', message: describeError(e) });
       }
-      // Anything else (no active device, offline): nothing changes, no message here.
+      // Anything else (no active device, offline): nothing changes; callers with their own note say so.
       return false;
     }
   }
 
-  async function control(command: NowPlayingCommand) {
+  async function control(command: NowPlayingCommand, opts?: { quiet?: boolean }) {
     const source = def?.nowPlaying;
     if (!source || !ctx) return;
-    const ok = await run(() => source.control(ctx, command));
-    if (!ok) return;
+    let quietFail = false;
+    const ok = await run(async () => {
+      try {
+        await source.control(ctx, command);
+      } catch (e) {
+        // Premium and an expired sign-in say so in `run`; anything else (no active device, offline) here:
+        // a tap on pause / next is never silently lost.
+        quietFail = !(
+          e instanceof ConnectorError &&
+          (e.code === 'premium-required' || e.code === 'expired')
+        );
+        throw e;
+      }
+    });
+    if (!ok) {
+      if (quietFail && !opts?.quiet) toast(tx.controlFailed);
+      return;
+    }
     if ((command === 'pause' || command === 'play') && reading.value) {
       const next = { ...reading.value, playing: command === 'play' };
       writeStoredNow(next, now());

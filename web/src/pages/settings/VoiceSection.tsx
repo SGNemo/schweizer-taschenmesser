@@ -9,7 +9,7 @@ import { DEFAULT_VOICE_KEY, useVoicePrefs, writeVoicePrefs } from '@/core/voice/
 import { voiceSupport } from '@/core/voice/support';
 import { t } from '@/strings';
 import { tKeys } from '@/strings.keys';
-import { Button, Card, Dialog, KeyRecorder, Switch } from '@/ui';
+import { Button, Card, Dialog, Icon, KeyRecorder, Switch } from '@/ui';
 import { HotkeyField } from './QuickCaptureSection';
 import styles from './settings.module.css';
 
@@ -61,7 +61,8 @@ function KeyField({
       </div>
       <span className={styles.muted}>{t.voice.keyHint}</span>
       {error ? (
-        <p role="alert" className={styles.muted}>
+        <p role="alert" className={styles.errorLine}>
+          <Icon name="alert" size={16} />
           {error}
         </p>
       ) : null}

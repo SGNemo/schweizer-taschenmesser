@@ -10,7 +10,7 @@
 //!   whole-body timeouts, so each wait for input is capped in the transport).
 //! * User name and password in an address are never written to the job list ([`without_credentials`]).
 
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::net::IpAddr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
@@ -29,56 +29,8 @@ pub const MAX_REDIRECTS: usize = 3;
 /// Longest wait for the next byte from the server.
 pub const IDLE: Duration = Duration::from_secs(60);
 
-/// Whether a download may connect to `ip`.
-pub fn is_public_ip(ip: IpAddr) -> bool {
-    match ip {
-        IpAddr::V4(v4) => public_v4(v4),
-        IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
-            Some(v4) => public_v4(v4),
-            None => public_v6(v6),
-        },
-    }
-}
-
-fn public_v4(ip: Ipv4Addr) -> bool {
-    let [a, b, ..] = ip.octets();
-    !(ip.is_unspecified()
-        || ip.is_loopback()
-        || ip.is_private()
-        || ip.is_link_local()
-        || ip.is_broadcast()
-        || ip.is_multicast()
-        || a == 0
-        // shared address space (carrier-grade NAT, also many home routers' WAN side)
-        || (a == 100 && (64..128).contains(&b))
-        // 198.18.0.0/15 benchmarking, 240.0.0.0/4 reserved
-        || (a == 198 && (b == 18 || b == 19))
-        || a >= 240)
-}
-
-fn public_v6(ip: Ipv6Addr) -> bool {
-    let seg = ip.segments();
-    let first = seg[0];
-    let v4 = |hi: u16, lo: u16| Ipv4Addr::new((hi >> 8) as u8, hi as u8, (lo >> 8) as u8, lo as u8);
-    // NAT64 64:ff9b::/96 and 6to4 2002::/16 carry an IPv4 address: that one decides
-    if seg[..6] == [0x64, 0xff9b, 0, 0, 0, 0] {
-        return public_v4(v4(seg[6], seg[7]));
-    }
-    if first == 0x2002 {
-        return public_v4(v4(seg[1], seg[2]));
-    }
-    // ::/96 (IPv4-compatible, deprecated), fec0::/10 (site-local, deprecated) and the NAT64
-    // local-use prefix 64:ff9b:1::/48 (RFC 8215)
-    if seg[..6] == [0; 6] || (first & 0xffc0) == 0xfec0 || seg[..3] == [0x64, 0xff9b, 1] {
-        return false;
-    }
-    !(ip.is_unspecified()
-        || ip.is_loopback()
-        || ip.is_multicast()
-        // fc00::/7 unique local, fe80::/10 link-local
-        || (first & 0xfe00) == 0xfc00
-        || (first & 0xffc0) == 0xfe80)
-}
+/// Whether a download may connect to `ip` (the same rule as the page's fetch).
+pub use net_guard::is_public_ip;
 
 /// Why an address is refused (short codes for the page).
 #[derive(Debug, PartialEq, Eq)]

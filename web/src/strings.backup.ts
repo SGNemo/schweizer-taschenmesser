@@ -29,8 +29,8 @@ export const deBackup = {
     'Alle Einträge, die nicht im Backup stehen, werden gelöscht – auch auf anderen Geräten, sobald sie synchronisieren.',
   done: (records: number, removed: number) =>
     removed > 0
-      ? `${records} Einträge wiederhergestellt, ${removed} entfernt.`
-      : `${records} Einträge wiederhergestellt.`,
+      ? `${records === 1 ? '1 Eintrag' : `${records} Einträge`} wiederhergestellt, ${removed} entfernt.`
+      : `${records === 1 ? '1 Eintrag' : `${records} Einträge`} wiederhergestellt.`,
   encryptedExport: 'Verschlüsselt exportieren',
   encryptedExported: 'Verschlüsseltes Backup heruntergeladen.',
   exporting: 'Wird gesichert …',
@@ -52,13 +52,24 @@ export const deBackup = {
   verifyFailed: 'Das Backup ist nicht in Ordnung.',
   verifyExported: (when: string) => `Erstellt am ${when}`,
   verifyTotals: (records: number, tombstones: number) =>
-    `${records} Einträge, ${tombstones} gelöschte Markierungen`,
-  skippedOnRestore: (n: number) =>
-    n === 1
-      ? '1 Tabelle der Datei kennt diese App-Version nicht mehr (z. B. alte Module wie Einkauf, Packlisten oder Habits) und wird nicht wiederhergestellt.'
-      : `${n} Tabellen der Datei kennt diese App-Version nicht mehr (z. B. alte Module wie Einkauf, Packlisten oder Habits) und werden nicht wiederhergestellt.`,
-  verifySkipped: (n: number) =>
-    `${n} Tabellen stammen aus einer anderen App-Version und werden übersprungen.`,
+    `${records === 1 ? '1 Eintrag' : `${records} Einträge`}, ${tombstones === 1 ? '1 gelöschte Markierung' : `${tombstones} gelöschte Markierungen`}`,
+  droppedOnRestore:
+    'Diese Bereiche gibt es in dieser App-Version nicht mehr. Ihre Einträge werden nicht wiederhergestellt:',
+  droppedInCheck:
+    'Diese Bereiche gibt es in dieser App-Version nicht mehr und würden beim Wiederherstellen übersprungen:',
+  droppedRow: (name: string, n: number) => `${name}: ${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`,
+  droppedOlder: (name: string) => `${name} (frühere Version)`,
+  droppedUnknown: (id: string) => `Unbekannter Bereich „${id}“`,
+  retiredModules: {
+    birthdays: 'Geburtstage',
+    contracts: 'Verträge & Garantien',
+    gifts: 'Geschenke',
+    launcher: 'Apps & Links',
+    news: 'Nachrichten',
+    packing: 'Packlisten',
+    reminders: 'Erinnerungen',
+    shopping: 'Einkaufsliste',
+  },
   steps: {
     format: 'Dateiformat',
     checksum: 'Prüfsumme (SHA-256)',
@@ -83,6 +94,11 @@ export const deBackup = {
     'Nicht im Backup: Dokumentdateien (Dateien bei Unterlagen). Sie bleiben nur auf diesem Gerät.',
   noChecksum:
     'Diese Datei hat keine Prüfsumme (ältere Version). Ob sie verändert wurde, lässt sich nicht erkennen.',
+  newerApp:
+    'Dieses Backup stammt aus einer neueren App-Version. Felder, die diese App-Version nicht kennt, bleiben erhalten; Bereiche, die sie nicht kennt, werden übersprungen. Wer alles übernehmen möchte, aktualisiert Nemo zuerst.',
+  droppedNewer:
+    'Diese Bereiche kennt diese App-Version nicht. Ihre Einträge werden nicht wiederhergestellt:',
+  droppedNewerVersion: (name: string) => `${name} (neuere Version)`,
   restoring: 'Stelle wieder her …',
   autoTitle: 'Automatische Backups',
   autoIntro:
@@ -118,6 +134,8 @@ export const deBackup = {
     'checksum-mismatch':
       'Die Prüfsumme stimmt nicht: Die Datei ist beschädigt, unvollständig oder wurde verändert.',
     'restore-failed': 'Die Probe-Wiederherstellung ist fehlgeschlagen.',
+    'storage-full':
+      'Der Speicher des Geräts ist voll, darum ließ sich die Probe nicht durchführen. Die Datei ist nicht schuld. Schaffe Platz und prüfe erneut.',
     'count-mismatch': 'Nach der Probe-Wiederherstellung fehlen Einträge.',
     'safety-failed': 'Die Sicherheitskopie konnte nicht angelegt werden. Es wurde nichts geändert.',
     'safety-cancelled':

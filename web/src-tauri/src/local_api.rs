@@ -14,6 +14,13 @@ use tauri::{ipc::Channel, State};
 #[derive(Default)]
 pub struct LocalApi(Mutex<Option<Server>>);
 
+impl LocalApi {
+    /// The port it listens on while it runs (the page's fetch never gets it: `net.rs`).
+    pub fn running_port(&self) -> Option<u16> {
+        self.0.lock().ok()?.as_ref().map(|s| s.local_addr().port())
+    }
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TokenArg {

@@ -15,4 +15,8 @@ export const migrations: ModuleManifest['migrations'] = {
   5: async () => {},
   // 6: tasks gained the optional `dueTime` (the deadline's hour) and `dueRemind` („1 Std vorher“, opt-in). Nothing to rewrite.
   6: async () => {},
+  // 7: tasks gained the optional `seriesAnchor` (the series day, pinned when a repeating task's date moves). Nothing to rewrite.
+  7: async () => {},
+  // 8: recurrence gained the optional `bySetPos` (n-th weekday) and keeps unknown keys. Nothing to rewrite.
+  8: async () => {},
 };

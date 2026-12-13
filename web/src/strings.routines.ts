@@ -14,7 +14,6 @@ export const deRoutines = {
   widgetEmpty: 'Noch keine Routinen.',
   nothingDue: 'Heute ist nichts dran.',
   due: 'dran',
-  dueGroup: 'Heute dran',
   done: 'Erledigt',
   doneFor: (name: string) => `Erledigt: ${name}`,
   doneToast: (name: string, next?: string) =>

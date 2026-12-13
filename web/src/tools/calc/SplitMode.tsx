@@ -68,6 +68,14 @@ export default function SplitMode() {
               <strong>{fmt2(result.perPerson)}</strong>
             </dd>
           </div>
+          {result.extraCents > 0 ? (
+            <div className={styles.item}>
+              <dt>{s.extraCents}</dt>
+              <dd data-testid="split-extra">
+                {s.extraNote(result.extraCents, fmt2(result.perPerson + 0.01))}
+              </dd>
+            </div>
+          ) : null}
         </dl>
       ) : (
         <p className={styles.muted}>{s.invalid}</p>

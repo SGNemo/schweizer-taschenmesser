@@ -44,7 +44,6 @@ export const budgets: Strings['budgets'] & BudgetsStrings = {
       pace: (avg: string) => `So far you put aside ${avg} a month on average.`,
       paceReach: (date: string) => `At the pace so far you reach the goal in ${date}.`,
       plan: (rate: string, date: string) => `At ${rate} a month you reach the goal in ${date}.`,
-      inTime: 'That fits the target date.',
       late: (months: number) =>
         months === 1
           ? 'That is 1 month after the target date.'
@@ -57,6 +56,12 @@ export const budgets: Strings['budgets'] & BudgetsStrings = {
       showForecast: 'Show the forecast to the end of the period',
       showForecastHelp:
         'One line per limit: where the spending ends up at the pace so far, including planned repeating bookings. From the 10th day on; before that the pace says nothing yet.',
+      periodStart: 'Budget period',
+      periodStartHelp:
+        'From payday, limits, carry-over and forecast run from payday to payday – up to the same day as “Left to spend”. Without a monthly main income the calendar month applies.',
+      periodStartMonth: 'Calendar month',
+      periodStartPayday: 'From payday',
+      range: (from: string, to: string) => `${from} to ${to}`,
     },
     charts: {
       more: 'Trend and breakdown',
@@ -180,7 +185,6 @@ export const budgets: Strings['budgets'] & BudgetsStrings = {
   emptyBudgets: 'No limits yet. Set how much you want to spend in a category.',
   emptyGoals: 'No savings goals yet.',
   emptyBudgetAction: 'Add your first limit',
-  emptyGoalAction: 'Add your first savings goal',
   spentOf: (spent: string, limit: string) => `${spent} of ${limit}`,
   left: (amount: string) => `${amount} left`,
   over: (amount: string) => `${amount} over`,
@@ -192,9 +196,6 @@ export const budgets: Strings['budgets'] & BudgetsStrings = {
   reached: 'Reached',
   perMonth: (amount: string) => `Until the deadline: put aside ${amount} per month`,
   deposit: 'Deposit',
-  depositTitle: (name: string) => `Deposit: ${name}`,
-  depositIn: 'Deposit',
-  depositOut: 'Withdrawal',
   kind: 'Type',
   history: 'History',
   historyTitle: (name: string) => `History: ${name}`,

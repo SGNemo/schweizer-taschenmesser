@@ -15,6 +15,7 @@ import { planFacts, requestManyIntoPlan } from '@/core/entitylinks/planRow';
 import { useFocusSettings } from '@/core/settings/focus';
 import { useSettings } from '@/core/settings/settings';
 import { relativeDayLabel, today } from '@/core/time/dates';
+import { pastDay } from '@/core/time/dates';
 import { now } from '@/core/time/now';
 import { usePageWidthAtLeastPx } from '@/ui/pageWidth';
 import { groupByTime } from '@/core/time/groups';
@@ -66,7 +67,7 @@ import {
 } from '../planState';
 import { ListEditor } from '../components/ListEditor';
 import { TaskEditor } from '../components/TaskEditor';
-import { dueTone, groupTasks, isActionable } from '../logic';
+import { anchorPin, dueTone, groupTasks, isActionable } from '../logic';
 import { replan, waitingTasks, type PickTask } from '../next';
 import { beginFocus, focusPath } from '../focus';
 import { postponePatch } from '../postpone';
@@ -75,15 +76,7 @@ import { PersonFilter, usePersonFilter } from '@/core/people/PersonFilter';
 import { personName, usePeople } from '@/core/people/people';
 import { readQuickAdd } from '../quickAdd';
 import { tagCounts } from '../tags';
-import {
-  dueMark,
-  listDate,
-  movePatch,
-  TODO_VIEWS,
-  userPlannedFor,
-  viewOf,
-  type TodoView,
-} from '../views';
+import { listDate, movePatch, TODO_VIEWS, userPlannedFor, viewOf, type TodoView } from '../views';
 import { deleteTask, ensureInbox, INBOX_ID, listRepo, setDone, taskRepo } from '../repo';
 import type { Task, TodoList } from '../schema';
 import { settings } from '../settings';
@@ -176,7 +169,7 @@ function TaskRow({
   onEdit,
 }: RowProps) {
   const tone = dueTone(task.dueDate, task.done, day);
-  // calm: a passed deadline stands in „Heute“ and is said in words („seit 2 Tagen fällig“, QA 8 H1), never red
+  // calm: a passed deadline stands in „Heute“ and is said in words („war am Di. fällig“, QA 8 H1), never red
   const since = calm && tone === 'overdue';
   const streak = !task.done && task.recurrence ? streaks?.get(seriesKey(task.id)) : undefined;
   const prioId = useId();
@@ -225,21 +218,20 @@ function TaskRow({
       onSelect: () =>
         void changeWithUndo(() => taskRepo.update(task.id, { priority: p }), tTodos.changed),
     }));
-  // The due date is the row's one icon chip: „Überfällig: Mo“ in words, the tone itself is the row's `tone`.
-  const sinceMark = since ? dueMark(task, day) : undefined;
-  const dueLabel = task.dueDate
-    ? sinceMark?.kind === 'since'
-      ? t.time.dueSince(sinceMark.days)
-      : (relativeDayLabel(task.dueDate, day) as string)
-    : '';
+  // The due date is the row's one icon chip; a passed one names its day („war am Mo. fällig“, never a count of
+  // days), the tone itself is the row's `tone`.
+  const passed = tone === 'overdue';
+  const dueLabel = !task.dueDate
+    ? ''
+    : passed
+      ? t.time.overdueOn(pastDay(task.dueDate, day))
+      : (relativeDayLabel(task.dueDate, day) as string);
   const chips: MetaChip[] = task.dueDate
     ? [
         {
           icon: 'calendar',
-          label: `${tone === 'overdue' && !since ? `${tTodos.overdue}: ` : ''}${
-            // a passed deadline says how long ago, its time adds nothing
-            task.dueTime && !since ? tTodos.dueAt(dueLabel, task.dueTime) : dueLabel
-          }`,
+          // a passed deadline names its day, its time adds nothing
+          label: task.dueTime && !passed ? tTodos.dueAt(dueLabel, task.dueTime) : dueLabel,
         },
       ]
     : [];
@@ -408,7 +400,10 @@ function TaskRow({
 
 /** Moves the due date ("Morgen", "Nächste Woche", none) as one undoable change. */
 function moveDue(task: StoredTask, dueDate: string | undefined) {
-  void changeWithUndo(() => taskRepo.update(task.id, { dueDate }), tTodos.changed);
+  void changeWithUndo(
+    () => taskRepo.update(task.id, { dueDate, ...anchorPin(task, dueDate) }),
+    tTodos.changed,
+  );
 }
 
 /** "Später": out of today in one step, with the same toast and undo as the card. */
@@ -779,10 +774,9 @@ export default function TodosPage() {
       ...byTime.filter((g) => g.id !== 'today'),
     ].map((g) => ({
       id: g.id,
+      // „Wartet noch“, never „Überfällig“ (FOCUS-GUIDELINES); the red tone stays the switch's
       label:
-        g.id === 'overdue' && focus.calmAttention
-          ? t.groups.waiting
-          : (t.groups[g.id as keyof typeof t.groups] as string),
+        g.id === 'overdue' ? t.groups.waiting : (t.groups[g.id as keyof typeof t.groups] as string),
       count: g.items.length,
       tone: g.id === 'overdue' && !focus.calmAttention ? ('overdue' as const) : undefined,
       // folded only below a „Heute“ that leads the page: alone it is the work at hand, never hidden
@@ -876,7 +870,13 @@ export default function TodosPage() {
   function replanNow() {
     const moves = replan((tasks ?? []) as unknown as PickTask[], day, focus.planLimit);
     void undoableWithToast(tFocus.waiting.replanned, tFocus.waiting.replanned, async () => {
-      for (const m of moves) await taskRepo.update(m.id, { dueDate: m.dueDate });
+      for (const m of moves) {
+        const task = tasks?.find((x) => x.id === m.id);
+        await taskRepo.update(m.id, {
+          dueDate: m.dueDate,
+          ...(task ? anchorPin(task, m.dueDate) : {}),
+        });
+      }
     });
   }
 

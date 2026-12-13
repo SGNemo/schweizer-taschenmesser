@@ -1,4 +1,5 @@
 import { now } from '@/core/time/now';
+import { hostOf as coreHostOf } from '@/core/net/safeUrl';
 
 /**
  * When this run first saw a download (L1 „Eingang“). The shell's jobs carry no time (`crates/downloader` stays
@@ -47,11 +48,4 @@ export function sendableAddress(url: string): string | null {
 }
 
 /** The host of a web address for the tile's source line („example.org“), or `null`. */
-export function hostOf(url: string): string | null {
-  try {
-    const host = new URL(url).hostname;
-    return host ? host.replace(/^www\./, '') : null;
-  } catch {
-    return null;
-  }
-}
+export const hostOf = (url: string): string | null => coreHostOf(url) ?? null;

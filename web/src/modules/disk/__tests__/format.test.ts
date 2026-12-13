@@ -1,5 +1,6 @@
+import { formatBytes } from '@/core/i18n/format';
 import { describe, expect, it } from 'vitest';
-import { driveLevel, formatBytes, formatDuration, percent } from '../format';
+import { driveLevel, formatDuration, percent } from '../format';
 
 describe('formatBytes', () => {
   it('uses powers of 1024 and German decimals', () => {

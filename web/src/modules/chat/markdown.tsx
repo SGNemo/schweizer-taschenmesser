@@ -5,17 +5,11 @@
  * links, rules. Everything else stays plain text.
  */
 import { Fragment, type ReactNode } from 'react';
+import { safeHttpUrl } from '@/core/net/safeUrl';
 
-const SAFE_PROTOCOLS = ['http:', 'https:', 'mailto:'];
-
-export function safeHref(raw: string): string | undefined {
-  try {
-    const url = new URL(raw.trim());
-    return SAFE_PROTOCOLS.includes(url.protocol) ? url.href : undefined;
-  } catch {
-    return undefined;
-  }
-}
+/** Links in answers: http(s) and mailto only (the core gate). */
+export const safeHref = (raw: string): string | undefined =>
+  safeHttpUrl(raw, { allowMailto: true });
 
 const INLINE = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\*[^*\s][^*\n]*\*)|(\[[^\]\n]+\]\([^)\s]+\))/g;
 

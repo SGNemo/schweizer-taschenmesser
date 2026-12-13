@@ -62,7 +62,22 @@ const PRINT_CSS = `
   .page + .page { break-before: page; }
 `;
 
-/** Opens the print dialog for the pages (each on its own sheet); "Save as PDF" there gives the PDF. */
+/**
+ * The print document carries its own CSP: like the mail frame, nothing in it may load or run – only its
+ * inline style and the pictures already inlined as `data:` addresses.
+ */
+const PRINT_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'";
+
+/** The complete document of the print frame (exported for tests). */
+export function printDocument(sectionsHtml: string, title: string): string {
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${PRINT_CSP}"><title>${escapeHtml(title)}</title><style>${PRINT_CSS}</style></head><body>${sectionsHtml}</body></html>`;
+}
+
+/**
+ * Opens the print dialog for the pages (each on its own sheet); "Save as PDF" there gives the PDF.
+ * The frame is sandboxed: no scripts run in it (no `allow-scripts`); `allow-same-origin` lets the app call
+ * its `print()`, `allow-modals` lets that call open the dialog.
+ */
 export async function printPages(
   pages: readonly Page[],
   scratchName: string,
@@ -71,21 +86,31 @@ export async function printPages(
   const parts: string[] = [];
   for (const p of pages)
     parts.push(`<section class="page">${await pageToHtml(p, scratchName)}</section>`);
-  const html = `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>${PRINT_CSS}</style></head><body>${parts.join('')}</body></html>`;
   const frame = document.createElement('iframe');
   frame.setAttribute('aria-hidden', 'true');
+  frame.setAttribute('sandbox', 'allow-same-origin allow-modals');
   frame.tabIndex = -1;
   frame.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
+  // a frame that never reports its load is taken away instead of printing an empty page
+  const loaded = new Promise<boolean>((resolve) => {
+    const timer = setTimeout(() => resolve(false), 10_000);
+    frame.addEventListener(
+      'load',
+      () => {
+        clearTimeout(timer);
+        resolve(true);
+      },
+      { once: true },
+    );
+  });
+  frame.srcdoc = printDocument(parts.join(''), title);
   document.body.append(frame);
-  const doc = frame.contentDocument;
-  const win = frame.contentWindow;
-  if (!doc || !win) {
+  const win = (await loaded) ? frame.contentWindow : null;
+  if (!win) {
     frame.remove();
     return;
   }
-  doc.open();
-  doc.write(html);
-  doc.close();
+  // pictures are inlined `data:` addresses: give them a moment to decode before the dialog takes its snapshot
   await new Promise((r) => setTimeout(r, 150));
   win.focus();
   win.print();

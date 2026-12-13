@@ -18,7 +18,6 @@ export const de = {
     overdueOn: (day: string) => `war am ${day} fällig`,
     /** A ToDo's deadline that is today's matter, said beside its name (QA 8 H1, decision 2026-12-09; no red). */
     dueToday: 'heute fällig',
-    dueSince: (days: number) => (days === 1 ? 'seit 1 Tag fällig' : `seit ${days} Tagen fällig`),
     /** A clock time inside a sentence; only German adds "Uhr". */
     atClock: (time: string) => `${time} Uhr`,
     /** "ab 29. Sep. 2026, 08:00 Uhr" */
@@ -28,6 +27,8 @@ export const de = {
     /** The compact form for boards, bars and widget rows ("1 h 30", "3 h 02", "4 h", "45 Min"); minutes after hours always have two digits. */
     durationCompact: (h: number, m: number) =>
       h > 0 ? (m > 0 ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`) : `${m} Min`,
+    /** An uptime of a day or more, after „Läuft seit“ ("1 Tag, 4 Std", "3 Tagen, 0 Std"); see `formatUptime`. */
+    uptimeDays: (d: number, h: number) => `${d} ${d === 1 ? 'Tag' : 'Tagen'}, ${h} Std`,
   },
   about: {
     changes: {
@@ -35,7 +36,6 @@ export const de = {
       build: (n: number) => `Build ${n}`,
       installed: 'installiert',
       noChanges: 'keine Änderungen für dich',
-      olderBuilds: (n: number) => `Ältere Builds (${n})`,
       showMore: 'Ältere Builds anzeigen',
       unreleased: 'Unveröffentlicht',
       unreleasedNote: 'Noch nicht veröffentlicht, nur in dieser Vorschau.',
@@ -75,7 +75,6 @@ export const de = {
     homeAria: 'Zur Übersicht',
     modules: 'Module',
     library: 'Modul-Bibliothek',
-    libraryShort: 'Bibliothek',
     settings: 'Einstellungen',
     more: 'Mehr',
     main: 'Hauptnavigation',
@@ -90,7 +89,6 @@ export const de = {
       vault: 'Tresor',
       system: 'System',
     },
-    areasHeading: 'Bereiche',
     favourites: 'Favoriten',
     areaTabs: (area: string) => `${area}: Module`,
     /** Phone (QA 7 HD4): the title is the module switch; its name says both what is open and what it does. */
@@ -108,7 +106,6 @@ export const de = {
     createAria: 'Neu: etwas eintragen',
     /** Plus in the phone's bottom bar: the name always contains the visible label (WCAG 2.5.3). */
     plusCapture: 'Neu eintragen',
-    plusThing: (thing: string) => `${thing} eintragen`,
     plusModule: (module: string) => `Neu: ${module}`,
     /** The thing a page's action adds, where the module has no such noun yet (the text under the plus). */
     plusThings: {
@@ -336,8 +333,8 @@ export const de = {
       due: 'Fällig',
       tomorrow: 'Morgen',
       inMinutes: (n: number) => `in ${n} Min`,
-      /** A passed deadline, after the name: „Recherche (seit 2 Tagen)“ – the line's label says „fällig“. */
-      since: (days: number) => (days === 1 ? '(seit 1 Tag)' : `(seit ${days} Tagen)`),
+      /** A passed deadline, after the name: „Recherche (seit Di.)“ – the line's label says „fällig“; a day, never a growing count. */
+      since: (day: string) => `(seit ${day})`,
       more: (n: number) => `${n} weitere`,
     },
   },
@@ -645,14 +642,8 @@ export const de = {
       off: 'Aus',
       preview: 'Vorschau',
       previewText: 'So sieht ein längerer Satz mit Lesehilfe aus: Wortanfänge tragen den Blick.',
-      hintTitle: 'Lesen fällt schwer?',
-      hintText:
-        'Die Lesehilfe hebt Wortanfänge hervor. Du kannst sie jederzeit in den Einstellungen abschalten.',
-      hintOn: 'Einschalten',
-      hintLater: 'Nicht jetzt',
       toastOn: 'Lesehilfe ist an',
       toastOff: 'Lesehilfe ist aus',
-      focusRead: 'Fokus-Lesen',
       focusReadExit: 'Fokus-Lesen beenden',
     },
     motion: 'Bewegung',
@@ -881,7 +872,8 @@ export const de = {
         noScopes: 'keine Anmeldung nötig',
         testingNote:
           'Ist dein Google-Projekt im Status „Testing“, läuft die Anmeldung nach 7 Tagen ab. Stelle es auf „In Produktion“.',
-        stepsNote: 'Schritte: docs/MANUAL-TESTS.md → „Google-Verbindung einrichten“.',
+        stepsNote:
+          'Schritte: In der Google Cloud Console ein Projekt anlegen, Google Calendar API und Gmail API aktivieren, eine OAuth-Client-ID (Typ Desktop-App) erstellen und unter Einstellungen → Verbindungen → Google eintragen.',
         none: 'In dieser Version gibt es keine Verbindungen.',
       },
       migrate: {
@@ -1068,6 +1060,7 @@ export const de = {
     newEntry: (what: string) => `Neu: ${what}`,
     nextReminder: 'Nächste Erinnerung zeigen',
     helpCommand: 'Hilfe und Anleitung öffnen',
+    shortcutsCommand: 'Tastenkürzel anzeigen',
     randomReminder: 'Eine Erinnerung zeigen',
     /** Free text that is no question: Enter hands it to quick capture. */
     capture: 'Neu eintragen',
@@ -1226,14 +1219,12 @@ export const de = {
     noTargets: 'Es ist kein Zielmodul eingeschaltet.',
     multi: {
       lineHint: 'Eine Zeile = ein Eintrag',
-      shiftEnter: 'Umschalt+Enter: neue Zeile. Eine Zeile = ein Eintrag.',
       listLabel: (n: number) => `Vorschau: ${n} Einträge`,
       /** The type chips with several lines: a pick holds for every line (QA round 8 N1). */
       allLabel: 'Typ für alle Zeilen',
       rowTarget: (text: string) => `Ziel für „${text}“`,
       choose: 'Bitte wählen',
       inbox: 'Eingang',
-      financeDraft: 'Buchung (Entwurf)',
       saveAll: (n: number) => `Alle speichern (${n})`,
       saved: (n: number) => `${n} Dinge gespeichert. Sortiert wird später.`,
       change: 'Ändern',
@@ -1286,6 +1277,8 @@ export const de = {
       hotkeyOff: 'Aus',
       hotkeyClear: 'Tastenkürzel entfernen',
       hotkeyNeedsModifier: 'Bitte mindestens Strg, Alt oder Umschalt zusätzlich drücken.',
+      /** Key names inside a shown accelerator (`Ctrl+Shift+Space`); `Alt`, `Win` and letters stay as they are. */
+      hotkeyKeys: { ctrl: 'Strg', shift: 'Umschalt', space: 'Leertaste' },
       hotkeyErrors: {
         invalid: 'Diese Tastenkombination wird nicht unterstützt.',
         taken:
@@ -1356,6 +1349,24 @@ export const de = {
     count: 'Anzahl',
     /** Short weekday names, Monday first (used in rule descriptions). */
     weekdaysShort: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'],
+    /** Full weekday names, Monday first (n-th weekday rules). */
+    weekdaysLong: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'],
+    /** Choice in the day list: the n-th weekday of the month (pos -1 = the last). */
+    nthWeekday: (pos: number, weekday: string) =>
+      pos === -1 ? `Letzter ${weekday}` : `${pos}. ${weekday}`,
+    /** Several weekdays of which one counts ("Montag, Dienstag oder Mittwoch"). */
+    eitherOf: (items: string[]) =>
+      items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} oder ${items.at(-1)}`,
+    /** Groups of the day list of a monthly rule. */
+    weekdayGroup: 'Wochentag',
+    dateGroup: 'Datum',
+    /** Label of the day choice of a yearly rule. */
+    yearDay: 'Wiederholt am',
+    /** Yearly day choice: the start's date ("12. März"). */
+    yearlyDate: (day: number, month: string) => `${day}. ${month}`,
+    /** Yearly day choice after „Wiederholt am“ (dative): the n-th weekday in the start's month. */
+    nthWeekdayIn: (pos: number, weekday: string, month: string) =>
+      `${pos === -1 ? 'Letzten' : `${pos}.`} ${weekday} im ${month}`,
     months: [
       'Januar',
       'Februar',
@@ -1380,9 +1391,15 @@ export const de = {
         n === 1 ? `Jeden ${day}. des Monats` : `Jeden ${day}. alle ${n} Monate`,
       monthlyOnLastDay: (n: number) =>
         n === 1 ? 'Jeden letzten des Monats' : `Jeden letzten alle ${n} Monate`,
+      monthlyOnNth: (pos: number, weekday: string, n: number) => {
+        const which = `Jeden ${pos === -1 ? 'letzten' : `${pos}.`} ${weekday}`;
+        return n === 1 ? `${which} im Monat` : `${which} alle ${n} Monate`;
+      },
       yearly: (n: number) => (n === 1 ? 'Jährlich' : `Alle ${n} Jahre`),
       yearlyOnDay: (day: number, month: string) => ` am ${day}. ${month}`,
       yearlyOnMonthEnd: (month: string) => ` am Monatsende ${month}`,
+      yearlyOnNth: (pos: number, weekday: string, month: string) =>
+        ` am ${pos === -1 ? 'letzten' : `${pos}.`} ${weekday} im ${month}`,
       times: (count: number) => `, ${count}×`,
       until: (date: string) => `, bis ${date}`,
     },
@@ -1797,6 +1814,9 @@ export const de = {
         perPerson: 'Pro Person',
         tipAmount: 'Trinkgeld',
         sum: 'Gesamt',
+        extraCents: 'Rest-Cent',
+        extraNote: (n: number, amount: string) =>
+          n === 1 ? `1 Person zahlt ${amount}` : `${n} Personen zahlen ${amount}`,
         invalid: 'Bitte Betrag und Personen prüfen.',
       },
     },
@@ -1820,7 +1840,7 @@ export const de = {
     timer: {
       name: 'Timer & Stoppuhr',
       keywords: 'Countdown, Stoppuhr, Pomodoro, Wecker',
-      description: 'Countdown, Stoppuhr und Pomodoro (25 Min. Arbeit, 5 Min. Pause).',
+      description: 'Countdown, Stoppuhr und Pomodoro (25 Min Arbeit, 5 Min Pause).',
       modes: { timer: 'Timer', stopwatch: 'Stoppuhr', pomodoro: 'Pomodoro' } as Record<
         string,
         string
@@ -2129,7 +2149,7 @@ export const de = {
       sentences: 'Sätze',
       paragraphs: 'Absätze',
       reading: 'Lesezeit',
-      minutes: (n: number) => (n === 0 ? '–' : `ca. ${n} Min.`),
+      minutes: (n: number) => (n === 0 ? '–' : `ca. ${n} Min`),
       caseTitle: 'Groß-/Kleinschreibung',
       upper: 'GROSS',
       lower: 'klein',
@@ -2409,13 +2429,12 @@ export const de = {
     more: (n: number) => `+ ${n} weitere`,
     invoicesSummary: (sum: string, overdue: number) =>
       overdue > 0 ? `${sum} offen · ${overdue} überfällig` : `${sum} offen`,
-    subsSummary: (monthly: string, next?: string) =>
-      next ? `${monthly} pro Monat · nächste ${next}` : `${monthly} pro Monat`,
     /** Calm: what is due today or earlier is counted as „fällig“, never as „warten“ (QA 8 H1). */
     todosSummaryCalm: (open: number, due: number) =>
       (open === 1 ? '1 offen' : `${open} offen`) + (due > 0 ? ` · ${due} fällig` : ''),
     todosSummary: (open: number, overdue: number) =>
-      (open === 1 ? '1 offen' : `${open} offen`) + (overdue > 0 ? ` · ${overdue} überfällig` : ''),
+      (open === 1 ? '1 offen' : `${open} offen`) +
+      (overdue > 0 ? ` · ${overdue} ${overdue === 1 ? 'wartet' : 'warten'} noch` : ''),
     /** The third part of the ToDos summary while its picture shows (living scenes, COPY §2); only for n ≥ 1. */
     todosDoneToday: (n: number) => `${n} heute erledigt`,
     /** The ToDo card (pictures round 2, COPY §1): the label over the open list, the count after „Heute“, the narrow card's link. */
@@ -2430,8 +2449,6 @@ export const de = {
           ? '1 Budget überschritten'
           : `${over} Budgets überschritten`,
     packingSummary: (packed: number, total: number) => `${packed} von ${total} gepackt`,
-    contractsSummary: (n: number) =>
-      n === 1 ? '1 Kündigungsfrist in Sicht' : `${n} Kündigungsfristen in Sicht`,
     expirySummary: (expired: number, soon: number, low = 0) =>
       [
         expired ? `${expired} abgelaufen` : '',
@@ -2629,7 +2646,6 @@ export const de = {
       },
       status: { ended: 'Beendet' },
       payment: { label: 'Bezahlt mit', placeholder: 'z. B. Lastschrift Girokonto' },
-      monthlyShort: (amount: string) => `${amount} / Monat`,
       top: { title: 'Teuerste Abos', perYear: (amount: string) => `${amount} pro Jahr` },
       head: {
         /** The important part first: a line cut short on the phone still says the right thing. */
@@ -2784,7 +2800,6 @@ export const de = {
         noParent: 'Keine (Hauptkategorie)',
         icon: 'Symbol',
         iconAuto: 'Automatisch',
-        subOf: (parent: string) => `in ${parent}`,
         addSub: 'Unterkategorie',
       },
       filter: {
@@ -2821,8 +2836,6 @@ export const de = {
       forecast: {
         title: 'Ausblick',
         horizon: 'Zeitraum des Ausblicks',
-        showDetails: 'Details',
-        hideDetails: 'Weniger',
         month: 'Bis Monatsende',
         d30: '30 Tage',
         d90: '90 Tage',
@@ -2830,7 +2843,12 @@ export const de = {
         nothing: 'Im Zeitraum ist nichts Geplantes eingetragen.',
         note: 'Nur was eingetragen ist: wiederkehrende Buchungen, Abos und offene Rechnungen.',
         chartLabel: 'Kontostand bis zum Ende des Zeitraums',
-        sources: { repeat: 'Wiederkehrend', subscription: 'Abo', invoice: 'Rechnung' },
+        sources: {
+          repeat: 'Wiederkehrend',
+          scheduled: 'Geplant',
+          subscription: 'Abo',
+          invoice: 'Rechnung',
+        },
       },
       export: {
         button: 'Als CSV exportieren',
@@ -2905,8 +2923,6 @@ export const de = {
       srPeriodUntil: (date: string) => `bis zum ${date}`,
       srWaiting: (amount: string, income: string) =>
         `Noch da: ${amount}. ${income} ist noch nicht gebucht.`,
-      srHidden: 'Ausgeblendet. Zum Einblenden tippen',
-      maskHint: 'Zum Einblenden tippen',
       periodGroup: 'Zeitraum für Noch frei',
       srSwitched: (period: string, amount: string) => `${period}: ${amount} frei`,
       defaultIncome: 'Gehalt',
@@ -2917,18 +2933,11 @@ export const de = {
     card: {
       title: 'Finanzen',
       titleLink: 'Zu den Finanzen',
-      showValues: 'Werte einblenden',
       periodGroup: 'Noch frei',
       howLink: 'So entsteht die Zahl',
       left: (amount: string) => `noch ${amount}`,
       over: (amount: string) => `${amount} über dem Budget`,
       goal: (saved: string, target: string) => `${saved} von ${target}`,
-      srBudget: (name: string, amount: string, limit: string) =>
-        `${name}: noch ${amount} von ${limit}`,
-      srBudgetOver: (name: string, amount: string) => `${name}: ${amount} über dem Budget`,
-      srGoal: (name: string, saved: string, target: string) =>
-        `${name}: ${saved} von ${target} gespart`,
-      srHiddenRow: (name: string) => `${name}: ausgeblendet`,
       empty: 'Noch kein Konto. Ein Kontostand reicht für die erste Zahl.',
       emptyAction: 'Konto anlegen',
       /** QA 8 G1: bookings, but no balance ever entered: one sentence and one button instead of the figure. */
@@ -3108,7 +3117,6 @@ export const de = {
       privacy:
         'Datenschutz: An die Anbieter gehen nur deine Frage, das heutige Datum und die kurze Beschreibung der aktiven Module – niemals deine Daten (und nie der Passwort-Tresor). Die Antwort wird lokal berechnet.',
       providers: 'Anbieter (Reihenfolge = Priorität)',
-      noProviders: 'Noch kein Anbieter eingerichtet – die App beantwortet Fragen ohne KI.',
       addProvider: 'Anbieter hinzufügen',
       addPlaceholder: 'Anbieter wählen …',
       tiers: { local: 'Auf diesem Rechner', free: 'Kostenlos', paid: 'Bezahlt' } as Record<
@@ -3175,6 +3183,7 @@ export const de = {
         auth: 'Schlüssel abgelehnt',
         'rate-limit': 'Zu viele Anfragen',
         network: 'Nicht erreichbar',
+        blocked: 'Adresse nicht erlaubt',
         'bad-request': 'Anfrage abgelehnt (unterstützt das Modell Tool-Aufrufe?)',
         server: 'Serverfehler beim Anbieter',
         refusal: 'Antwort verweigert',
@@ -3197,8 +3206,9 @@ export const de = {
       ollamaHelpNoLocal:
         'Ollama läuft nicht oder ist nicht installiert. Installiere Ollama und starte es (Port 11434), dann „Verbindung testen“.',
       ollamaDownload: 'Ollama herunterladen',
-      statusRunning: 'Läuft',
       statusDown: 'Nicht erreichbar',
+      blockedNote:
+        'Du hast die Frage, ob Nemo diese Adresse erreichen darf, abgelehnt. Beim nächsten Start fragt Nemo noch einmal.',
       statusModelMissing: (m: string) =>
         `Läuft, aber das Modell „${m}“ fehlt. Im Terminal: ollama pull ${m}`,
       baseUrlInsecure:
@@ -3368,7 +3378,6 @@ export const de = {
         pace: (avg: string) => `Bisher legst du im Schnitt ${avg} pro Monat zurück.`,
         paceReach: (date: string) => `Im bisherigen Tempo bist du im ${date} am Ziel.`,
         plan: (rate: string, date: string) => `Mit ${rate} im Monat bist du im ${date} am Ziel.`,
-        inTime: 'Das passt zum Zieldatum.',
         late: (months: number) =>
           months === 1
             ? 'Das ist 1 Monat nach dem Zieldatum.'
@@ -3381,6 +3390,13 @@ export const de = {
         showForecast: 'Prognose bis Zeitraumende zeigen',
         showForecastHelp:
           'Eine Zeile je Limit: wo die Ausgaben im bisherigen Tempo landen, inklusive geplanter wiederkehrender Buchungen. Erst ab dem 10. Tag, vorher sagt das Tempo noch nichts.',
+        periodStart: 'Budget-Zeitraum',
+        periodStartHelp:
+          'Ab Zahltag laufen Limits, Übertrag und Prognose von Zahltag zu Zahltag – bis zum selben Tag wie „Noch frei“. Ohne monatliches Haupteinkommen gilt der Kalendermonat.',
+        periodStartMonth: 'Kalendermonat',
+        periodStartPayday: 'Ab Zahltag',
+        /** The days of a budget month from payday to payday, under the month switch. */
+        range: (from: string, to: string) => `${from} bis ${to}`,
       },
       charts: {
         more: 'Verlauf und Verteilung',
@@ -3849,7 +3865,6 @@ export const de = {
         zero: 'Betrag 0',
         pending: 'noch vorgemerkt, nicht gebucht',
       },
-      bankTruncated: (n: number) => `Es werden nur die ersten ${n} Buchungen angezeigt.`,
       bankDetected: (name: string) => `Erkannt: ${name}`,
       bankRemembered: 'Erkannt: deine gemerkte Spaltenzuordnung',
       bankNeedsMapping:
@@ -4251,7 +4266,7 @@ export const de = {
       pasteFailed: 'Einfügen war nicht möglich. Füge den Code direkt ins Feld ein.',
       save: 'Code übernehmen',
       invalid: 'Dieser Code passt leider nicht. Bitte prüfe, ob er vollständig kopiert wurde.',
-      accepted: 'Danke! Der Code wurde übernommen.',
+      accepted: 'Danke. Der Code wurde übernommen.',
       statusTitle: 'Dein Status',
       tierLabel: 'Stufe',
       nameLabel: 'Name',
@@ -4266,7 +4281,6 @@ export const de = {
       noMail: 'Nichts erhalten? Schau auch im Spam-Ordner nach.',
       resend: 'Code erneut senden',
       contact: 'Kontakt aufnehmen',
-      linkOpen: 'Öffnen',
     },
     aboutRow: {
       label: 'Nemo unterstützen',
@@ -4665,6 +4679,8 @@ export const de = {
         dir: 'Nemo speichert nur in Ordnern, die du mit „Ordner wählen“ ausgesucht hast. Wähle den Ordner dort aus.',
         badPath:
           'Der Torrent enthält Dateinamen, die auf Windows an einer anderen Stelle landen könnten. Nemo lädt ihn nicht.',
+        networkPath:
+          'Nemo öffnet keine .torrent-Dateien über eine Netzwerkadresse (\\\\Server\\…). Kopiere die Datei zuerst auf diesen PC.',
         shortcut:
           'Der Torrent enthält Dateien wie .url, .lnk oder desktop.ini, die Windows schon beim Anzeigen des Ordners ausliest. Nemo lädt ihn nicht.',
         tracker:
@@ -4785,7 +4801,6 @@ export const de = {
         minSessionMin: 'Kürzeste Sitzung (Minuten)',
         minSessionMinHelp: 'Ein Teil ist nie kürzer als das.',
         autoReplan: 'Plan von selbst aktuell halten',
-        autoReplanHelp: 'Aus: der Plan ändert sich nur, wenn du im Planer etwas tust.',
         calendarBlocks: 'Termine blocken Zeit',
         calendarBlocksHelp: 'Termine mit Uhrzeit nehmen dem Tag ihre Dauer weg; Erinnerungen nie.',
         suggestNew: 'Neues automatisch vorschlagen',

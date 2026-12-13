@@ -190,6 +190,59 @@ export async function removeLink(id: string, database: TaschenmesserDB = default
     await tasks.update(link.from.id, { links: rest.length ? rest : undefined });
 }
 
+/**
+ * Moves links from one thing to another (a series split in two: an occurrence's links follow it to the new entry).
+ * Every live link that leads to `from` or leaves it is offered to `pick` with its day: `null` keeps it where it is,
+ * `{ on }` moves it to `to` with that day (`on` missing: the whole thing). A moved link is the old one removed and the
+ * new one added (`removeLink` + `addLink`), so the writes report to the undo journal of the calling action: run it
+ * inside the same `undoable` as the change that needs it. Returns how many links moved.
+ */
+export async function relinkTo(
+  from: EntityRef,
+  to: EntityRef,
+  pick: (on: string | undefined) => { on?: string } | null,
+  database: TaschenmesserDB = defaultDb,
+): Promise<number> {
+  const key = refKey(from);
+  const swap = (ref: EntityRef): EntityRef => (refKey(ref) === key ? to : ref);
+  let moved = 0;
+  for (const entry of await linkEntries(from, database)) {
+    const target = pick(entry.link.on);
+    if (!target) continue;
+    const next: EntityLink = {
+      ...entry.link,
+      from: swap(entry.link.from),
+      to: swap(entry.link.to),
+    };
+    if (target.on) next.on = target.on;
+    else delete next.on;
+    await removeLink(entry.id, database);
+    await addLink(next, database);
+    moved++;
+  }
+  return moved;
+}
+
+/**
+ * Removes the links of a thing whose day `match` names (days of a series that were deleted: the things made for them
+ * have nothing to stand before or after any more). Links without a day are offered with `undefined`. Each goes through
+ * `removeLink`, so run it inside the `undoable` of the deletion: one undo brings the links back with it. Returns how
+ * many links were removed.
+ */
+export async function unlinkDays(
+  ref: EntityRef,
+  match: (on: string | undefined) => boolean,
+  database: TaschenmesserDB = defaultDb,
+): Promise<number> {
+  let removed = 0;
+  for (const entry of await linkEntries(ref, database)) {
+    if (!match(entry.link.on)) continue;
+    await removeLink(entry.id, database);
+    removed++;
+  }
+  return removed;
+}
+
 function entries(rows: readonly StoredLink[], key: string): LinkEntry[] {
   const out: LinkEntry[] = [];
   for (const row of rows) {

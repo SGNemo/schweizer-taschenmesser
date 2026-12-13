@@ -7,6 +7,7 @@ import { loggedFetch } from '@/core/net/netlog';
 import { now } from '@/core/time/now';
 import { checkRedirect, nativeInit } from './redirect';
 import { nativeHeaders } from './nativeHeaders';
+import { netFetch as nativeFetch } from './netFetch';
 import { getVersion } from '@tauri-apps/api/app';
 import { invoke } from '@tauri-apps/api/core';
 import { clear, readText, writeSecret, writeText } from '@tauri-apps/plugin-clipboard-manager';
@@ -19,7 +20,6 @@ import {
   remove,
   writeFile,
 } from '@tauri-apps/plugin-fs';
-import { fetch as nativeFetch } from '@tauri-apps/plugin-http';
 import {
   cancel,
   createChannel,
@@ -64,6 +64,7 @@ import { createDownloads } from './downloads';
 import { createTorrent } from './torrent';
 import { createSystem } from './system';
 import { createSecureParts } from './secureStore';
+import { isOpenableUrl, warnRefused } from '../openUrl';
 import { createUpdater } from './updater';
 
 const FILTER_NAMES: Record<string, string> = {
@@ -280,6 +281,18 @@ export async function createTauriPlatform(): Promise<PlatformService> {
           write: (text) => writeSecret(text),
           read: () => readText().catch(() => undefined),
           clear: () => clear(),
+          // Android freezes the page's timer in the background: a native alarm clears on time there too
+          ...(kind === 'android'
+            ? {
+                backstop: {
+                  schedule: (delayMs: number) =>
+                    invoke<{ set?: boolean } | null>('plugin:clip-clear|schedule', {
+                      request: { delayMs },
+                    }).then((r) => r?.set === true),
+                  cancel: () => invoke<void>('plugin:clip-clear|cancel'),
+                },
+              }
+            : {}),
         },
         // the phone keeps the time of its last secret copy for „Zwischenablage senden“ (package 4)
         { mark: phoneReadsClip },
@@ -292,7 +305,11 @@ export async function createTauriPlatform(): Promise<PlatformService> {
     ),
     app: {
       version: () => getVersion(),
-      openUrl: (url) => openUrl(url),
+      // the scheme allowlist in front of the opener capability: app schemes on the desktop only
+      openUrl: async (url) => {
+        if (isOpenableUrl(url, kind)) await openUrl(url.trim());
+        else warnRefused(url);
+      },
     },
     files: {
       async write(path, data) {

@@ -1,3 +1,4 @@
+import { formatBytes } from '@/core/i18n/format';
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   connect,
@@ -30,6 +31,7 @@ import {
 import parts from './ConnectParts.module.css';
 import { SyncConflicts } from './SyncConflicts';
 import { SyncDevices } from './SyncDevices';
+import { SyncRenewEncryption } from './SyncRenewEncryption';
 import { FoldedGroup } from './FoldedGroup';
 import { tLanSync } from '@/strings.lanSync';
 import styles from './settings.module.css';
@@ -211,7 +213,7 @@ export function SyncSection() {
                       label: tSync.serverSize,
                       value: tSync.serverSizeValue(
                         status.serverStats.records,
-                        Math.max(1, Math.round(status.serverStats.bytes / 1024)),
+                        formatBytes(status.serverStats.bytes),
                       ),
                       testId: 'sync-server-size',
                     },
@@ -222,6 +224,11 @@ export function SyncSection() {
           {status.rejected > 0 ? (
             <p role="alert" className={styles.error}>
               {tSync.rejected(status.rejected)}
+            </p>
+          ) : null}
+          {status.quarantined > 0 ? (
+            <p className={styles.muted} data-testid="sync-quarantined">
+              {tSync.quarantined(status.quarantined)}
             </p>
           ) : null}
           {status.phase === 'error' ? (
@@ -264,6 +271,7 @@ export function SyncSection() {
             <p className={styles.muted}>{tSync.signOutHint}</p>
           </Step>
           <SyncDevices />
+          <SyncRenewEncryption />
           <SyncConflicts />
         </>
       ) : (

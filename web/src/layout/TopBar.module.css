@@ -70,7 +70,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Visually hidden, not display:none: the button keeps its visible-text name (axe label-content-name). */
+/* Visually hidden, not display:none: the button keeps its visible-text name (axe label-content-name). The rules of
+   the global `.sr-only`, here because a container query cannot apply a global class. */
 @container search (max-width: 7rem) {
   .searchLabel {
     position: absolute;

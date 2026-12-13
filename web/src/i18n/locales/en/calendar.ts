@@ -41,6 +41,14 @@ export const calendar: Strings['calendar'] & CalendarStrings = {
     tick: (title: string) => `Tick off “${title}”`,
   },
   skipOccurrence: (date: string) => `Remove only the one on ${date}`,
+  seriesScope: {
+    saveQuestion: (date: string) => `The event on ${date} is part of a series. What should change?`,
+    deleteQuestion: (date: string) =>
+      `The event on ${date} is part of a series. What should be deleted?`,
+    only: 'Only this one',
+    following: 'This and following',
+    all: 'All',
+  },
   movedToast: 'Event moved.',
   dragRecurring: 'Change repeating events in the editor.',
   calendars: {
@@ -120,7 +128,7 @@ export const calendar: Strings['calendar'] & CalendarStrings = {
   next: 'Next',
   newEvent: 'Add event',
   headFree: {
-    today: 'appointments today',
+    today: 'events today',
     rest: 'more today',
     next: (when: string, title: string) => `Next: ${when} · ${title}`,
     nextDay: (when: string) => `Next: ${when}`,
@@ -172,7 +180,6 @@ export const calendar: Strings['calendar'] & CalendarStrings = {
     active: 'Active',
     markDone: 'Done',
     intake: 'Intake (answer “Taken”)',
-    intakeHint: 'For medication and vitamins: you confirm with “Taken”. Nothing is counted.',
     markedDone: 'Reminder done.',
     pause: 'Pause',
     resume: 'Turn back on',

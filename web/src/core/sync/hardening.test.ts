@@ -4,6 +4,8 @@ import { createRepo, type Repo } from '@/core/db/repo';
 import { syncedTableNames } from '@/core/db/schema';
 import { allManifests } from '@/core/modules/registry';
 import { MAX_HLC_DRIFT_MS, formatHlc, parseHlc } from '@/core/db/hlc';
+import { getPlatform, setPlatform } from '@/core/platform';
+import type { SecretStore } from '@/core/secrets/types';
 import { DexieStorageAdapter } from '@/core/storage/dexie';
 import { setNow } from '@/core/time/now';
 import { createTestDb } from '@/test-utils';
@@ -23,6 +25,7 @@ import {
   fetchDevices,
   loadServerConfig,
   lockDevice,
+  restoreDevice,
   rotateThisDeviceToken,
   runMaintenance,
   signOutThisDevice,
@@ -65,7 +68,22 @@ const params = { url: 'https://sync.example', token: 'right-token', encrypt: fal
 const sync = (d: Dev) => runSync({ storage: d.storage, adapter: server.adapter() });
 const titles = async (d: Dev) => (await d.repo.active().toArray()).map((e) => e.title).sort();
 
+/**
+ * Several devices share this process and so one secret store, where each real device has its own:
+ * a store that refuses keeps every device's token in its own record (the fallback the service has
+ * for a refusing store), so device A's token is never overwritten by device B's.
+ */
+const refusingSecrets: SecretStore = {
+  protection: 'device-key',
+  get: async () => undefined,
+  has: async () => false,
+  set: () => Promise.reject(new Error('refused')),
+  delete: async () => undefined,
+};
+const platform = getPlatform();
+
 beforeEach(() => {
+  setPlatform({ ...platform, secrets: refusingSecrets });
   clock = 1_800_000_000_000;
   setNow(() => (clock += 10));
   server = new MemoryServer();
@@ -82,6 +100,7 @@ beforeEach(() => {
   });
 });
 afterEach(async () => {
+  setPlatform(platform);
   setNow();
   for (const d of dbs.splice(0)) {
     d.close();
@@ -144,7 +163,42 @@ describe('devices', () => {
     // the laptop is unaffected and sees the lock
     const list = await fetchDevices(b.deps);
     expect(list!.find((d) => d.id === phone)!.revokedAt).not.toBeNull();
+    // Connecting again with the shared token allows the device again, with a fresh own token.
     expect((await connect({ ...params, deviceName: 'Handy neu' }, a.deps)).ok).toBe(true);
+    expect(JSON.stringify((await loadServerConfig(a.db))!.token)).toMatch(/^"device-token-/);
+    expect((await fetchDevices(b.deps))!.find((d) => d.id === phone)!.revokedAt).toBeNull();
+  });
+
+  it('a lock-out is undone with the shared token only; the device syncs again as it was', async () => {
+    const a = dev();
+    const b = dev();
+    await connect({ ...params, deviceName: 'Handy' }, a.deps);
+    await connect({ ...params, deviceName: 'Laptop' }, b.deps);
+    const phone = (await loadServerConfig(a.db))!.deviceId!;
+    const phoneToken = (await loadServerConfig(a.db))!.token;
+    await lockDevice(phone, b.deps);
+    await syncNow(a.deps);
+    expect(useSyncStatus.getState().error).toBe('revoked');
+
+    expect(await restoreDevice(phone, 'wrong-token', b.deps)).toBe('wrong-token');
+    const laptopToken = (await loadServerConfig(b.db))!.token!;
+    expect(await restoreDevice(phone, laptopToken, b.deps)).toBe('wrong-token');
+    expect(await restoreDevice(phone, ' right-token ', b.deps)).toBe('ok');
+
+    expect((await loadServerConfig(a.db))!.token).toBe(phoneToken); // nothing to do on the phone
+    await syncNow(a.deps);
+    expect(useSyncStatus.getState()).toMatchObject({ phase: 'idle', error: undefined });
+    expect(await restoreDevice('nobody', 'right-token', b.deps)).toBe('failed');
+  });
+
+  it('says when the server cannot undo a lock-out', async () => {
+    const a = dev();
+    await connect(params, a.deps);
+    server.supportsDevices = false;
+    expect(await restoreDevice('phone', 'right-token', a.deps)).toBe('unsupported');
+    server.online = false;
+    server.supportsDevices = true;
+    expect(await restoreDevice('phone', 'right-token', a.deps)).toBe('failed');
   });
 
   it('signing out revokes the token on the server and disconnects', async () => {
@@ -180,7 +234,8 @@ describe('vault v2 (Argon2id)', () => {
       ok: true,
       encrypted: true,
     });
-    expect(server.vault).toMatchObject({ v: 2, kdf: { alg: 'argon2id', m: 8, t: 1, p: 1 } });
+    // `v: 3`: the server knows `enc-v2`, so the new vault holds stamp-bound values only.
+    expect(server.vault).toMatchObject({ v: 3, kdf: { alg: 'argon2id', m: 8, t: 1, p: 1 } });
     expect(server.vault!.check.startsWith('enc:v1:')).toBe(true);
 
     await a.repo.create({ title: 'geheim', done: false });

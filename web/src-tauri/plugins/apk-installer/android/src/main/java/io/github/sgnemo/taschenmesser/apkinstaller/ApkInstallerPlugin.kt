@@ -67,8 +67,9 @@ class ApkInstallerPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun download(invoke: Invoke) {
         val args = invoke.parseArgs(DownloadArgs::class.java)
-        if (!args.url.startsWith("https://")) {
-            invoke.reject("only https downloads are allowed")
+        // checked in Rust already (`validate.rs`); again here, where the request is made
+        if (!ReleaseHosts.isReleaseAsset(args.url)) {
+            invoke.reject("url-not-a-release-asset")
             return
         }
         downloaded.set(0)
@@ -89,12 +90,7 @@ class ApkInstallerPlugin(private val activity: Activity) : Plugin(activity) {
         val target = File(updatesDir, "Taschenmesser-update.apk")
         val partial = File(updatesDir, "Taschenmesser-update.apk.part")
 
-        val connection = URL(args.url).openConnection() as HttpURLConnection
-        connection.instanceFollowRedirects = true
-        connection.connectTimeout = 15_000
-        connection.readTimeout = 30_000
-        connection.setRequestProperty("User-Agent", "Taschenmesser-Updater")
-        connection.setRequestProperty("Accept", "application/octet-stream")
+        val connection = open(args.url)
         try {
             if (connection.responseCode !in 200..299) {
                 throw IllegalStateException("download failed: HTTP ${connection.responseCode}")
@@ -131,6 +127,28 @@ class ApkInstallerPlugin(private val activity: Activity) : Plugin(activity) {
         } finally {
             connection.disconnect()
         }
+    }
+
+    /**
+     * Connects to the release asset and follows GitHub's redirect by hand: each hop must be https
+     * to one of GitHub's release download hosts ([ReleaseHosts]), at most [ReleaseHosts.MAX_REDIRECTS].
+     */
+    private fun open(start: String): HttpURLConnection {
+        var url = start
+        repeat(ReleaseHosts.MAX_REDIRECTS + 1) {
+            val connection = URL(url).openConnection() as HttpURLConnection
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = 15_000
+            connection.readTimeout = 30_000
+            connection.setRequestProperty("User-Agent", "Taschenmesser-Updater")
+            connection.setRequestProperty("Accept", "application/octet-stream")
+            val code = connection.responseCode
+            if (code !in 300..399) return connection
+            val next = ReleaseHosts.nextHop(url, connection.getHeaderField("Location"))
+            connection.disconnect()
+            url = next ?: throw IllegalStateException("redirect-not-allowed")
+        }
+        throw IllegalStateException("too-many-redirects")
     }
 
     @Command

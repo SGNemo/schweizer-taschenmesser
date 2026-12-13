@@ -1,5 +1,5 @@
 import { isPlannerOwned } from '@/core/modules/types';
-import { addDaysStr, daysBetween } from '@/core/time/dates';
+import { addDaysStr } from '@/core/time/dates';
 import { postponePatch } from './postpone';
 import type { Task } from './schema';
 
@@ -60,17 +60,17 @@ export function isToday(task: V, day: string, planner = false): boolean {
   return viewOf(task, day, planner) === 'today';
 }
 
-/** How a due date of today or earlier is said beside the name: `today`, or `since` with the days it is past. */
-export type DueMark = { kind: 'today' } | { kind: 'since'; days: number };
+/** How a due date of today or earlier is said beside the name: `today`, or `since` with the passed date. */
+export type DueMark = { kind: 'today' } | { kind: 'since'; date: string };
 
 /**
- * The calm mark of a deadline that is today's matter (QA 8 H1): „heute fällig“ or „seit n Tagen fällig“ – words, no
- * red. Nothing for a done task, a later date or none.
+ * The calm mark of a deadline that is today's matter (QA 8 H1): „heute fällig“ or „war am Di. fällig“ – words, no
+ * red, and never a count of days that grows every day (FOCUS-GUIDELINES text rules). Nothing for a done task, a later date or none.
  */
 export function dueMark(task: Pick<Task, 'done' | 'dueDate'>, day: string): DueMark | undefined {
   if (task.done || !task.dueDate || task.dueDate > day) return undefined;
   if (task.dueDate === day) return { kind: 'today' };
-  return { kind: 'since', days: daysBetween(task.dueDate, day) };
+  return { kind: 'since', date: task.dueDate };
 }
 
 /**
@@ -100,7 +100,14 @@ export const inView = (task: V, view: TodoView, day: string): boolean => viewOf(
 export type MovePatch = Partial<
   Pick<
     Task,
-    'someday' | 'plannedFor' | 'planMark' | 'dueDate' | 'done' | 'completedAt' | 'startDate'
+    | 'someday'
+    | 'plannedFor'
+    | 'planMark'
+    | 'dueDate'
+    | 'seriesAnchor'
+    | 'done'
+    | 'completedAt'
+    | 'startDate'
   >
 >;
 
@@ -108,7 +115,11 @@ export type MovePatch = Partial<
  * The change that moves a task into a board column. "Erledigt" is not here: ticking off goes
  * through `setDone` (it creates the next instance of a repeating task).
  */
-export function movePatch(task: V, to: Exclude<TodoView, 'done'>, day: string): MovePatch {
+export function movePatch(
+  task: V & Parameters<typeof postponePatch>[0],
+  to: Exclude<TodoView, 'done'>,
+  day: string,
+): MovePatch {
   const open = { done: false, completedAt: undefined };
   if (to === 'someday')
     return { ...open, someday: true, plannedFor: undefined, ...userPlannedFor(task, undefined) };

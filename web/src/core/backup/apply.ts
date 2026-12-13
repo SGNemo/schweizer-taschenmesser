@@ -14,6 +14,18 @@ import { mergeOps, recordToOps, type SyncRow } from '@/core/sync/ops';
 import type { FieldOp } from '@/core/sync/types';
 import { now } from '@/core/time/now';
 import type { Backup, ImportMode, ImportSummary } from './backup';
+import { droppedModules, moduleOfTable, type DroppedModule } from './dropped';
+import { isFromNewerApp } from './origin';
+import { isDeviceVersionRow } from '@/core/db/schema';
+
+/**
+ * A device's version row (`deviceVersions.ts`) is history, not state: a replace restore must neither delete it nor
+ * reset it with winning stamps (that would rewrite every device's history on all devices). It always merges. Accepted:
+ * a file holding a newer tombstone of another device's row deletes it until that device writes its row again.
+ */
+const isDeviceRow = isDeviceVersionRow;
+
+export { moduleOfTable };
 
 export interface ApplyHooks {
   /** Called synchronously after each table was written, still inside the transaction. Tests only. */
@@ -25,11 +37,6 @@ interface OutboxRow {
   id: string;
   rev: number;
   queuedAt: number;
-}
-
-/** "todos_task" → "todos"; system tables (`_settings`, `_modules`) → "core". */
-export function moduleOfTable(name: string): string {
-  return name.startsWith('_') ? 'core' : name.split('_')[0]!;
 }
 
 function knownTables(backup: Backup, tableNames: string[]) {
@@ -51,7 +58,12 @@ export async function applyBackup(
   hooks: ApplyHooks = {},
 ): Promise<ImportSummary> {
   const { tables, skipped } = knownTables(backup, tableNames);
-  const summary: ImportSummary = { records: 0, removed: 0, skippedTables: skipped };
+  const summary: ImportSummary = {
+    records: 0,
+    removed: 0,
+    skippedTables: skipped,
+    dropped: droppedModules(backup, tableNames),
+  };
   if (tables.length === 0) return summary;
 
   const { deviceId, clock } = await getDeviceContext(database);
@@ -78,7 +90,7 @@ export async function applyBackup(
 
         const inBackup = new Set(rows.map((r) => r.id));
         for (const r of existing) {
-          if (r.deletedAt !== null || inBackup.has(r.id)) continue;
+          if (r.deletedAt !== null || inBackup.has(r.id) || isDeviceRow(name, r.id)) continue;
           const ts = now();
           changed.set(r.id, {
             ...r,
@@ -92,6 +104,12 @@ export async function applyBackup(
 
         const byId = new Map(existing.map((r) => [r.id, r]));
         for (const row of rows) {
+          summary.records++;
+          if (isDeviceRow(name, row.id)) {
+            const merged = mergeOps(byId.get(row.id), row.id, recordToOps(name, row));
+            if (merged.changed) changed.set(row.id, merged.row);
+            continue;
+          }
           const stamp = clock.tick();
           const fields = new Set(Object.keys(row._f));
           fields.add('deletedAt');
@@ -105,7 +123,6 @@ export async function applyBackup(
             value: field === 'deletedAt' ? (row.deletedAt ?? null) : (row[field] ?? null),
           }));
           changed.set(row.id, mergeOps(byId.get(row.id), row.id, ops).row);
-          summary.records++;
         }
       }
 
@@ -147,6 +164,10 @@ export interface RestorePlan {
   modules: ModuleChange[];
   totals: Omit<ModuleChange, 'module'>;
   skippedTables: number;
+  /** Modules of the file this app version no longer has, with the entries left out. */
+  dropped: DroppedModule[];
+  /** The file comes from a newer app version (`origin.ts`): restore stays possible, the preview warns. */
+  newerApp: boolean;
 }
 
 const stampsOf = (r: SyncRow): string =>
@@ -176,7 +197,7 @@ export async function planRestore(
       const local = byId.get(row.id);
       if (!local) e.added++;
       else if (
-        mode === 'merge'
+        mode === 'merge' || isDeviceRow(name, row.id)
           ? mergeOps(local, row.id, recordToOps(name, row)).changed
           : stampsOf(local) !== stampsOf(row)
       )
@@ -185,7 +206,9 @@ export async function planRestore(
     }
     if (mode === 'replace') {
       const inBackup = new Set(rows.map((r) => r.id));
-      e.removed += existing.filter((r) => r.deletedAt === null && !inBackup.has(r.id)).length;
+      e.removed += existing.filter(
+        (r) => r.deletedAt === null && !inBackup.has(r.id) && !isDeviceRow(name, r.id),
+      ).length;
     }
   }
 
@@ -197,5 +220,12 @@ export async function planRestore(
     totals.removed += m.removed;
     totals.unchanged += m.unchanged;
   }
-  return { mode, modules, totals, skippedTables: skipped };
+  return {
+    mode,
+    modules,
+    totals,
+    skippedTables: skipped,
+    dropped: droppedModules(backup, tableNames),
+    newerApp: isFromNewerApp(backup, database.verno),
+  };
 }

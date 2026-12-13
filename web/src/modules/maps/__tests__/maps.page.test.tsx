@@ -238,7 +238,7 @@ describe('Karten & Orte page', () => {
     expect(await screen.findByText('Wohnung → Büro')).toBeTruthy();
     expect(screen.getByTestId('route-row-figures')).toHaveAttribute(
       'aria-label',
-      expect.stringMatching(/^Fahrrad · Luftlinie etwa 3[.,]\d km · ca\. \d+ Min\.$/),
+      expect.stringMatching(/^Fahrrad · Luftlinie etwa 3[.,]\d km · ca\. \d+ Min$/),
     );
     expect(requests).toEqual([]);
   });
@@ -511,7 +511,7 @@ describe('Karten & Orte page', () => {
       const card = await screen.findByTestId('map-plan');
       await within(card).findByTestId('map-plan-summary');
       expect(card).toHaveTextContent(/3[.,]4 km/);
-      expect(card).toHaveTextContent('21 Min.');
+      expect(card).toHaveTextContent('21 Min');
       const steps = within(card).getByTestId('map-plan-steps');
       expect(steps).toHaveTextContent('Los geht’s auf Hauptstraße');
       expect(steps).toHaveTextContent('Links abbiegen auf Ringweg');
@@ -583,7 +583,7 @@ describe('Karten & Orte page', () => {
       const card = await screen.findByTestId('map-transit');
       const options = await within(card).findByTestId('map-transit-options');
       expect(options).toHaveTextContent('Direkt');
-      expect(options).toHaveTextContent('30 Min.');
+      expect(options).toHaveTextContent('30 Min');
       expect(within(card).getByTestId('map-transit-steps')).toHaveTextContent(
         'Erlangen Hbf · Bahn RE 1 → Nürnberg · ',
       );

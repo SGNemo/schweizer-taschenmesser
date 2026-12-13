@@ -1,6 +1,7 @@
+import { formatBytes } from '@/core/i18n/format';
 import { describe, expect, it } from 'vitest';
 import { createFakeSystem } from '@/core/platform/fakeSystem';
-import { formatBytes, formatUptime, percent } from '../format';
+import { percent } from '../format';
 import { BLOCKED_MODULES } from '@/core/dataapi/scope';
 import { allManifests } from '@/core/modules/registry';
 
@@ -12,12 +13,6 @@ describe('system formatting', () => {
     expect(percent(9.5, 16)).toBe(59);
     expect(percent(1, 0)).toBe(0);
     expect(percent(5, 2)).toBe(100);
-    expect(formatUptime(3 * 86_400 + 5 * 3600 + 7 * 60 + 9)).toEqual({
-      days: 3,
-      hours: 5,
-      minutes: 7,
-    });
-    expect(formatUptime(-4)).toEqual({ days: 0, hours: 0, minutes: 0 });
   });
 });
 

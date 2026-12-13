@@ -26,6 +26,7 @@ import { noOptimize } from './optimize';
 import { noLocalModel, type LocalModelService } from './localModel';
 import { createDeviceKeyStore } from '@/core/secrets/deviceKey';
 import { localNotificationService } from '@/core/notifications/service';
+import { isOpenableUrl, warnRefused } from './openUrl';
 import type {
   DisplayService,
   DesktopService,
@@ -77,6 +78,8 @@ export interface SensitiveClipboard {
    * last secret copy (`marked`: the source's `EXTRA_IS_SENSITIVE`; Android 13+ clears the clipboard after an hour).
    */
   isOwnSensitive(text: string, marked: boolean): boolean;
+  /** Nemo put plain text on the clipboard via this service's `writeText`: the secret is gone, nothing is left to clear. */
+  overwritten(): void;
 }
 
 /** When Nemo last copied a secret – the time only, never the text or a hash of it (device-local). */
@@ -102,45 +105,152 @@ function writeSecretMark(at: number | null): void {
   }
 }
 
+const UNKNOWN = Symbol('unknown clipboard content');
+/** Where a native backstop clears on time, a late page timer (frozen in the background) never wipes blind either:
+ *  the same two minutes as the alarm's own limit (`plugins/clip-clear` `ClearRules.LATE_MS`). */
+const BACKSTOP_LATE_MS = 2 * 60 * 1000;
+
 /** Clipboard helper on top of any pair of read/write/clear primitives. */
 export function sensitiveClipboard(
   io: {
     write(text: string): Promise<void>;
     read(): Promise<string | undefined>;
     clear(): Promise<void>;
+    /**
+     * Native clear at the due time that also runs while the app's own timer is frozen in the background (Android:
+     * `plugins/clip-clear`). Dropped once this side has decided; kept when a clear was refused.
+     */
+    backstop?: {
+      /** Resolves whether an alarm was really set (not below Android 8, nor where exact alarms are refused). */
+      schedule(delayMs: number): Promise<boolean>;
+      cancel(): Promise<void>;
+    };
   },
   /** Keep the time mark of the last secret copy (only where the phone reads the clipboard on a tap, package 4). */
   opts: { mark?: boolean } = {},
 ): SensitiveClipboard {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pending: string | undefined;
+  /** Until when a wipe may go ahead without seeing the clipboard: for a fresh copy always (with a backstop until two
+   *  minutes past its due time), for a retry only until its own due time (by then the user may well have copied
+   *  something of their own). */
+  let blindUntil = Infinity;
+  let dueAt = 0;
+  /** Counts what Nemo put on the clipboard: a clear whose read was overtaken by a newer copy does not wipe. */
+  let copies = 0;
+  const hasWindow = typeof window !== 'undefined';
+  // A reload or closing the page kills the timer: wipe on the way out instead (best effort, the page may be gone
+  // before the clipboard answers). A switch to another app does not wipe (the timer does; a vault lock in front wipes at once).
+  const wipeNow = () => void clearIfUnchanged();
+  // in order: a cancel never overtakes the schedule it is meant to drop
+  let backstop: Promise<void> = Promise.resolve();
+  /** A schedule was asked for since the last cancel (the native side may have set nothing; its cancel is a no-op). */
+  let armed = false;
+  const toBackstop = (call: (b: NonNullable<typeof io.backstop>) => Promise<unknown>) => {
+    const b = io.backstop;
+    if (b)
+      backstop = backstop
+        .then(() => call(b))
+        .then(
+          () => undefined,
+          () => undefined,
+        );
+  };
+  // only while no newer copy took over (its own alarm must stay)
+  const dropBackstop = () => {
+    if (!armed || pending !== undefined) return;
+    armed = false;
+    toBackstop((b) => b.cancel());
+  };
+  const watch = (events: readonly ('pagehide' | 'focus')[]) => {
+    if (!hasWindow) return;
+    for (const type of ['pagehide', 'focus'] as const) window.removeEventListener(type, wipeNow);
+    for (const type of events) window.addEventListener(type, wipeNow);
+  };
 
-  /** Wipes only our own value: never something the user copied in the meantime; if we cannot tell, wipe. */
+  /**
+   * Wipes only our own value: never something the user copied in the meantime. If we cannot tell, wipe – unless this
+   * is a retry after the secret's own time ran out: by then the user may well have copied something of their own.
+   */
   async function clearIfUnchanged(): Promise<void> {
     const text = pending;
+    const blind = now() < blindUntil;
     clearTimeout(timer);
     timer = undefined;
     pending = undefined;
+    blindUntil = Infinity;
+    watch([]);
     if (text === undefined) return;
+    const copy = copies;
     try {
-      const current = await io.read().catch(() => text);
-      if (current === undefined || current === text) await io.clear();
+      const current = await io.read().catch(() => UNKNOWN);
+      if (copies !== copy) return; // Nemo copied something else meanwhile: that one decides
+      // cannot tell (a refused read, or a shell that reports it as empty) and past the due time: leave it alone
+      if (!blind && current !== text) {
+        // something else readable is on it: ours is gone, the mark goes too
+        if (typeof current === 'string') {
+          if (opts.mark) writeSecretMark(null);
+          dropBackstop();
+        }
+        return;
+      }
+      if (current === UNKNOWN || current === undefined || current === text) await io.clear();
       // cleared, or replaced by the user: Nemo's secret is no longer on the clipboard
       if (opts.mark) writeSecretMark(null);
+      dropBackstop();
     } catch {
-      // Clipboard access can be denied (page not focused); nothing more we can do.
+      // Clipboard access denied (a hidden or unfocused page, e.g. a lock in the background): keep it as ours and try
+      // again when the page has the focus back – unless a newer copy took over meanwhile.
+      if (pending === undefined && copies === copy) {
+        pending = text;
+        blindUntil = dueAt;
+        watch(['pagehide', 'focus']);
+      }
     }
   }
 
   return {
     async writeSensitive(text, clearAfterMs) {
+      await io.write(text); // a refused write keeps the previous secret's timer
+      copies++;
       clearTimeout(timer);
-      await io.write(text);
       pending = text;
+      dueAt = now() + clearAfterMs;
+      blindUntil = Infinity;
       if (opts.mark) writeSecretMark(now());
       timer = setTimeout(() => void clearIfUnchanged(), clearAfterMs);
+      armed = Boolean(io.backstop);
+      const copy = copies;
+      const due = dueAt;
+      toBackstop(async (b) => {
+        if (copies !== copy) return; // a newer copy took over before this call ran: its own schedule decides
+        // only an alarm that is really set narrows the page's own blind wipe (fail closed otherwise); the time left
+        // is taken when the queued call runs. The page counts on the wall clock, the alarm on the phone's uptime: a
+        // clock change shifts the two windows apart by that much, accepted (they are minutes long).
+        if (
+          (await b.schedule(Math.max(0, due - now()))) &&
+          copies === copy &&
+          pending !== undefined &&
+          blindUntil === Infinity
+        ) {
+          blindUntil = due + BACKSTOP_LATE_MS;
+        }
+      });
+      watch(['pagehide']);
     },
     clearSensitive: clearIfUnchanged,
+    overwritten() {
+      copies++;
+      if (pending !== undefined) {
+        clearTimeout(timer);
+        timer = undefined;
+        pending = undefined;
+        blindUntil = Infinity;
+        watch([]);
+        if (opts.mark) writeSecretMark(null);
+      }
+      dropBackstop(); // also while a clear is still reading: it now leaves the clipboard alone
+    },
     isOwnSensitive(text, marked) {
       if (pending !== undefined) return pending === text;
       const at = opts.mark ? readSecretMark() : null;
@@ -158,8 +268,15 @@ export function clipboardService(
   sensitive: SensitiveClipboard,
   readRaw?: () => Promise<{ text: string; sensitive: boolean } | null>,
 ): PlatformService['clipboard'] {
-  const { isOwnSensitive, writeSensitive, clearSensitive } = sensitive;
-  const base: PlatformService['clipboard'] = { writeText, writeSensitive, clearSensitive };
+  const { isOwnSensitive, writeSensitive, clearSensitive, overwritten } = sensitive;
+  const base: PlatformService['clipboard'] = {
+    async writeText(text) {
+      await writeText(text);
+      overwritten();
+    },
+    writeSensitive,
+    clearSensitive,
+  };
   if (!readRaw) return base;
   return {
     ...base,
@@ -330,7 +447,9 @@ export function createWebPlatform(): PlatformService {
     app: {
       version: async () => (typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.0.0'),
       async openUrl(url) {
-        window.open(url, '_blank', 'noopener,noreferrer');
+        // stored links decide the address: only web pages, mail and phone numbers (`isOpenableUrl`)
+        if (!isOpenableUrl(url, 'web')) return warnRefused(url);
+        window.open(url.trim(), '_blank', 'noopener,noreferrer');
       },
     },
     files: {

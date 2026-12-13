@@ -140,27 +140,31 @@ fn browser_commands_check_the_caller() {
     assert_eq!(commands, src.matches("ensure_main(&webview)?;").count());
 }
 
-/// The music page opens the Spotify app with a `spotify:` link, and home-network sync opens Windows' network page (to set
-/// the network to "Private"): the opener may open exactly these besides the default ones (http, https, mailto, tel) –
-/// the one `ms-settings:` page, not the scheme.
-#[test]
-fn opener_scope_adds_only_spotify_and_the_network_settings_page() {
-    let value: serde_json::Value =
-        serde_json::from_str(&read("capabilities/default.json")).unwrap();
-    let scoped: Vec<&serde_json::Value> = value["permissions"]
+/// The URLs a capability file's scoped `opener:allow-open-url` grants add to the default ones.
+fn opener_scope(file: &str) -> Vec<String> {
+    let value: serde_json::Value = serde_json::from_str(&read(file)).unwrap();
+    value["permissions"]
         .as_array()
         .unwrap()
         .iter()
         .filter(|p| p["identifier"] == "opener:allow-open-url")
-        .collect();
-    assert_eq!(scoped.len(), 1, "one scoped opener grant");
-    let urls: Vec<&str> = scoped[0]["allow"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|a| a["url"].as_str().unwrap())
-        .collect();
-    assert_eq!(urls, ["spotify:*", "ms-settings:network-status"]);
+        .flat_map(|p| p["allow"].as_array().unwrap().iter())
+        .map(|a| a["url"].as_str().unwrap().to_string())
+        .collect()
+}
+
+/// Besides the default ones (http, https, mailto, tel) the opener may open, per platform, exactly what
+/// `isOpenableUrl` (web/src/core/platform/openUrl.ts) lets through: on the desktop the Spotify app (music) and
+/// Windows' network page (home-network sync, the one `ms-settings:` page, not the scheme); on the phone `geo:`
+/// (maps: "open in the map app"). The shared default.json adds none.
+#[test]
+fn opener_scope_matches_the_platform() {
+    assert!(opener_scope("capabilities/default.json").is_empty());
+    assert_eq!(
+        opener_scope("capabilities/desktop.json"),
+        ["spotify:*", "ms-settings:network-status"]
+    );
+    assert_eq!(opener_scope("capabilities/mobile.json"), ["geo:*"]);
 }
 
 /// Creating (or closing) a webview from a synchronous command deadlocks WebView2 on Windows: the
@@ -244,6 +248,9 @@ fn blocking_commands_never_run_on_the_main_thread() {
         ],
     );
     assert_async(&source("system.rs"), &["system_open_task_manager"]);
+    // native dialogs: the network allowance question and the .torrent file picker
+    assert_async(&source("net.rs"), &["net_allow"]);
+    assert_async(&source("torrent.rs"), &["torrent_pick_file"]);
     // Every command that reaches the download manager (file access, one at a time under the gate).
     let downloads = source("downloads.rs");
     assert_eq!(

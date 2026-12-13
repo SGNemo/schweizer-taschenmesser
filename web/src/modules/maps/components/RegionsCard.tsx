@@ -1,7 +1,8 @@
+import { formatBytes } from '@/core/i18n/format';
 import { useState } from 'react';
 import type { Stored } from '@/core/db/types';
 import { Button } from '@/ui';
-import { formatBuiltAt, formatBytes } from '../own/format';
+import { formatBuiltAt } from '../own/format';
 import type { Region } from '../schema';
 import styles from './RegionsCard.module.css';
 import { tMaps } from '@/strings.maps';

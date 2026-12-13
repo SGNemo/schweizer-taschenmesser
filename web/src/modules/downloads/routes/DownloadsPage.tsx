@@ -12,6 +12,7 @@ import { t } from '@/strings';
 import type { TorrentInfo } from '@/core/platform/torrent';
 import {
   Button,
+  ErrorState,
   Dialog,
   Form,
   FormActions,
@@ -24,7 +25,7 @@ import {
   useSplitView,
   type MetaChip,
 } from '@/ui';
-import { formatNumber } from '@/core/i18n/format';
+import { formatBytes, formatNumber } from '@/core/i18n/format';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
 import { DownloadsEmpty } from '../components/DownloadsEmpty';
 import { SourcesEmpty } from '../components/SourcesEmpty';
@@ -32,7 +33,7 @@ import { FileDetail, type FileDetailContent } from '../components/FileDetail';
 import { FileTile, type TileTone } from '../components/FileTile';
 import tileStyles from '../components/FileTile.module.css';
 import { extensionOf, kindOf } from '../components/fileKind';
-import { bandSummary, etaSeconds, formatBytes, formatEta, percent } from '../lib/format';
+import { bandSummary, etaSeconds, formatEta, percent } from '../lib/format';
 import { hostOf, markNew, sendableAddress, seenAt } from '../lib/arrivals';
 import { fileToVault, jobCanFile, refusalWords } from '../lib/toVault';
 import { ARRIVAL_TONE, ArrivalTile, arrivalDetail } from './ArrivalTile';
@@ -71,6 +72,7 @@ export default function DownloadsPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const jobs = useJobs((s) => s.jobs);
+  const watchFailed = useJobs((s) => s.failed);
   const torrents = useTorrents((s) => s.torrents);
   const arrivals = useArrivals();
   const [stored] = useSettings('module.downloads', settings.schema, settings.defaults);
@@ -139,7 +141,8 @@ export default function DownloadsPage() {
   // Each source shows as soon as it is known; the empty state waits for both, so it never flashes before the exchange
   // answers (and a source that never answers does not hide the other). Torrents in the list are not „nothing“ either.
   const any = web.length + received.length > 0;
-  const nothing = !any && !torrents?.length && jobs !== undefined && arrivals !== undefined;
+  const nothing =
+    !watchFailed && !any && !torrents?.length && jobs !== undefined && arrivals !== undefined;
   // One source left: the filter goes back to „Alle“, so an old choice does not come back by itself with the second.
   if (sources <= 1 && filter !== 'all') setFilter('all');
   // The most recently started job (highest id) opens its folder: the quick way to the target folder.
@@ -283,6 +286,9 @@ export default function DownloadsPage() {
         asideLabel={tDownloads.detail.label}
         aside={<FileDetail wide content={detail} label={tDownloads.detail.label} onClose={close} />}
       >
+        {watchFailed ? (
+          <ErrorState title={tDownloads.watchFailed} onRetry={ensureWatching} />
+        ) : null}
         {nothing ? (
           <SourcesEmpty onPaste={() => setAdding('')} torrentTile={TORRENT_TILE_ID} />
         ) : null}

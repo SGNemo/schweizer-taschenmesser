@@ -3,10 +3,23 @@ import { minutesUntil, nextToday, untilLabel } from './until';
 
 describe('time until the next appointment', () => {
   it('computes minutes between two local times', () => {
-    expect(minutesUntil('10:00', '13:00')).toBe(180);
-    expect(minutesUntil('10:40', '13:00')).toBe(140);
-    expect(minutesUntil('13:00', '13:00')).toBe(0);
-    expect(minutesUntil('14:00', '13:00')).toBe(-60);
+    expect(minutesUntil('2026-10-02', '10:00', '13:00')).toBe(180);
+    expect(minutesUntil('2026-10-02', '10:40', '13:00')).toBe(140);
+    expect(minutesUntil('2026-10-02', '13:00', '13:00')).toBe(0);
+    expect(minutesUntil('2026-10-02', '14:00', '13:00')).toBe(-60);
+  });
+
+  it('counts the hour the clocks change (Europe/Berlin)', () => {
+    const before = process.env.TZ;
+    process.env.TZ = 'Europe/Berlin';
+    try {
+      // 29 March 2026: 02:00 → 03:00, one hour less; 25 October 2026: 03:00 → 02:00, one hour more.
+      expect(minutesUntil('2026-03-29', '01:30', '04:00')).toBe(90);
+      expect(minutesUntil('2026-10-25', '01:30', '04:00')).toBe(210);
+    } finally {
+      if (before === undefined) delete process.env.TZ;
+      else process.env.TZ = before;
+    }
   });
 
   it('labels it for people', () => {
