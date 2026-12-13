@@ -221,12 +221,11 @@ export function paidByBooking(
   if (today !== undefined && booking.date > today) return false;
   if (booking.amountMinor !== invoice.amountMinor && booking.amountMinor !== invoice.plainMinor)
     return false;
-  if (booking.sourceRef?.startsWith('invoice:')) {
-    if (booking.sourceRef !== `invoice:${invoice.id}`) return false;
-    // A part payment's booking carries the link too, and pays only its part (even when it equals the rest).
-    return booking.id === undefined || booking.id === invoiceTransactionId(invoice.id);
-  }
+  if (booking.sourceRef?.startsWith('invoice:') && booking.sourceRef !== `invoice:${invoice.id}`)
+    return false;
+  // A part payment's booking (`inv-<invoice>-<payment>`) pays only its part, even when it equals the rest.
   if (booking.id?.startsWith(`${invoiceTransactionId(invoice.id)}-`)) return false;
+  if (booking.sourceRef === `invoice:${invoice.id}`) return true;
   if (!inInvoiceWindow(invoice, booking.date)) return false;
   const ref = fold(invoice.reference ?? '');
   const text = `${booking.payee ?? ''} ${booking.note ?? ''}`;

@@ -190,6 +190,30 @@ describe('5 – a paid invoice is covered by a series only when it lives, is nea
     ).toBe(true);
   });
 
+  it('the root booking of a living series, 2 days from the payment, covers it', () => {
+    const series = [
+      b({ id: 'm', date: '2026-11-02' }),
+      b({ id: 'rep-m-2026-12-02', date: '2026-12-02', repeatOf: 'm', repeat: 'monthly' }),
+    ];
+    expect(repeatCovers({ ...paid, paidAt: '2026-11-04' }, series, accounts)).toBe(true);
+  });
+
+  it('an imported booking linked to the invoice (`imp-…`) pays it', () => {
+    const inv = invoice('i9', 'Zahnarzt Dr. Beispiel', 50, '2026-12-20', '2026-12-01');
+    expect(
+      paidByBooking(
+        inv,
+        tx({
+          id: 'imp-b-1',
+          accountId: 'giro',
+          amountMinor: 5000,
+          date: '2026-12-05',
+          sourceRef: 'invoice:i9',
+        }),
+      ),
+    ).toBe(true);
+  });
+
   it('an ended series (no booking repeats any more) covers nothing', () => {
     const ended = [
       b({ id: 'm', date: '2026-11-02' }),

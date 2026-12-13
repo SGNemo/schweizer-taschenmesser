@@ -109,7 +109,7 @@ export function repeatCovers(
   const near = (date: string) => Math.abs(daysBetween(date, p.paidAt)) <= REPEAT_COVER_DAYS;
   const heads = txs.filter((x) => x.repeat && same(x));
   const living = new Set(heads.map((x) => x.repeatOf ?? x.id));
-  if (txs.some((x) => x.repeatOf && living.has(x.repeatOf) && same(x) && near(x.date))) return true;
+  if (txs.some((x) => living.has(x.repeatOf ?? x.id) && same(x) && near(x.date))) return true;
   const anchors = seriesAnchors(txs);
   const last = addDaysStr(p.paidAt, REPEAT_COVER_DAYS);
   return heads.some((head) => {
