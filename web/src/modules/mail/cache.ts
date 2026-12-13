@@ -208,7 +208,7 @@ export async function saveBody(accountKey: string, message: MailMessage): Promis
   });
   // A key count first (no row is read; cache rows are only ever purged, never left as tombstones); only past the cap
   // the oldest keys, through the `sortKey` index.
-  if ((await bodyRepo.table.count()) > MAX_BODIES) {
+  if ((await bodyRepo.table.orderBy('sortKey').count()) > MAX_BODIES) {
     const old = await bodyRepo.table.orderBy('sortKey').reverse().offset(MAX_BODIES).primaryKeys();
     await bodyRepo.purge(old);
   }

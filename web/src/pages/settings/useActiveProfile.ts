@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useFocusSettings } from '@/core/settings/focus';
 import { activeProfile, lastAppliedProfileId, type Profile } from '@/core/settings/profiles';
-import { ALL_VALUE_KEYS, isUiKey, readValues } from '@/core/settings/values';
+import { ALL_VALUE_KEYS, readValues, UI_KEYS } from '@/core/settings/values';
 import { useUiStore } from '@/stores/ui';
-
-const UI_KEYS = ALL_VALUE_KEYS.filter(isUiKey);
 
 /** The look values a profile can set, as one string: a toast or an open dialog leaves it unchanged (no re-read). */
 const lookOf = (s: object): string =>
