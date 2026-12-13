@@ -38,7 +38,8 @@ dead_letter_queue = "supporter-mail-dlq"
 queue = "supporter-mail-dlq"
 max_batch_size = 1
 
-# Rate limit per IP and route (needs wrangler >= 4.36). The service also works without it.
+# Rate limit per IP and route (needs wrangler >= 4.36). Required: without the `RATE_LIMITER` binding every
+# `/kofi` and `/resend` request answers 500 `misconfigured` (reason `RATE_LIMITER`); only `wrangler dev --var DEV:1` may run without it.
 [[ratelimits]]
 name = "RATE_LIMITER"
 namespace_id = "1001"
