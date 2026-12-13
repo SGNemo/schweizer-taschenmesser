@@ -21,6 +21,7 @@ describe('invoice attachment: open as PDF', () => {
   it('never shows an SVG inline nor takes a new one: opened on its own it would run scripts', () => {
     expect(isInlineImage('image/jpeg')).toBe(true);
     expect(isInlineImage('image/svg+xml')).toBe(false);
+    expect(isInlineImage('Image/SVG+XML; charset=utf-8')).toBe(false);
     expect(isAttachable('image/svg+xml')).toBe(false);
     expect(isAttachable('image/png')).toBe(true);
     expect(isAttachable('application/pdf')).toBe(true);

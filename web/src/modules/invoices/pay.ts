@@ -35,8 +35,10 @@ export const MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024;
 export const attachmentKey = (invoiceId: string): string => `invoices:${invoiceId}`;
 export const ATTACHMENT_ACCEPT = 'application/pdf,image/*';
 /** A photo the dialog shows in an <img>. Not SVG: opened on its own (“open image in new tab”) it is a document that runs scripts. */
-export const isInlineImage = (mime: string): boolean =>
-  mime.startsWith('image/') && mime !== 'image/svg+xml';
+export const isInlineImage = (mime: string): boolean => {
+  const type = mime.split(';')[0]!.trim().toLowerCase();
+  return type.startsWith('image/') && type !== 'image/svg+xml';
+};
 export const isAttachable = (mime: string): boolean =>
   mime === 'application/pdf' || isInlineImage(mime);
 

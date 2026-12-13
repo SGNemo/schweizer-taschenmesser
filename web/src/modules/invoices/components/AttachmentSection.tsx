@@ -49,7 +49,8 @@ export function AttachmentSection({
       : choice.kind === 'keep' && meta
         ? meta
         : undefined;
-  const isImage = isInlineImage(shown?.mime ?? '');
+  // the synced note and the stored bytes must both say "photo"
+  const isImage = isInlineImage(shown?.mime ?? '') && (!blob?.type || isInlineImage(blob.type));
   // An object URL lives as long as its file is shown. A photo (never SVG) goes only into an <img>; a PDF
   // only to „Öffnen“, and there always as `asPdf`, whatever the stored bytes really are.
   const url = useMemo(

@@ -81,6 +81,7 @@ describe('sanitizeMailHtml', () => {
     expect(html).toContain('color: red');
     expect(html).not.toMatch(/url\(|expression|t\.example/);
     expect(cleanStyle('a:b;@import url(x);c:d')).toBe('a:b; c:d');
+    expect(cleanStyle('a:b; background: src("https://t.example/c.png")')).toBe('a:b');
   });
 
   it('removes svg, srcset, background attributes and ids', () => {

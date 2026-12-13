@@ -77,9 +77,10 @@ const FORBID_ATTR = [
   'usemap',
 ];
 
+// the same schemes `isOpenableUrl` (core/platform/openUrl.ts) opens on the web: keep both in step
 const SAFE_LINK = /^(https?:\/\/|mailto:|tel:)/i;
 const BAD_DECLARATION =
-  /url\s*\(|image-set\s*\(|expression\s*\(|@import|behavior\s*:|-moz-binding|javascript:/i;
+  /url\s*\(|src\s*\(|image-set\s*\(|expression\s*\(|@import|behavior\s*:|-moz-binding|javascript:/i;
 
 /**
  * Removes every CSS declaration that could load something or run code. A declaration with a backslash is

@@ -93,8 +93,15 @@ export async function printPages(
   frame.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
   // a frame that never reports its load is taken away instead of printing an empty page
   const loaded = new Promise<boolean>((resolve) => {
-    frame.addEventListener('load', () => resolve(true), { once: true });
-    setTimeout(() => resolve(false), 10_000);
+    const timer = setTimeout(() => resolve(false), 10_000);
+    frame.addEventListener(
+      'load',
+      () => {
+        clearTimeout(timer);
+        resolve(true);
+      },
+      { once: true },
+    );
   });
   frame.srcdoc = printDocument(parts.join(''), title);
   document.body.append(frame);
