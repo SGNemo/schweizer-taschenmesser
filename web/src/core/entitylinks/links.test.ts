@@ -16,6 +16,7 @@ import {
   linkId,
   linksOf,
   plannedDay,
+  relinkTo,
   removeLink,
   removeLinkOf,
 } from './index';
@@ -276,6 +277,72 @@ describe('removeLink and the ToDo’s own field', () => {
     await removeLink(await linkId(link('no-such-task', 'e1')));
     await removeLink('no-such-row');
     expect((await tasks.get(t.id))!.links).toEqual(legacy);
+  });
+});
+
+describe('relinkTo (a series split)', () => {
+  const series = { module: 'calendar', id: 'e1' };
+  const tail = { module: 'calendar', id: 'e2' };
+  const toKeys = async () =>
+    (await rows())
+      .filter((r) => r.deletedAt === null)
+      .map((r) => `${r.from.id}>${r.to.id}@${r.on ?? '-'}`)
+      .sort();
+
+  it('moves the links the pick names, with their new day; a link without a day stays; one undo restores all', async () => {
+    await addLink(link('t1', 'e1', { rel: 'before', on: '2026-11-10' }));
+    await addLink(link('t2', 'e1', { rel: 'after', on: '2026-11-17' }));
+    await addLink(link('t3', 'e1', { rel: 'before', on: '2026-11-24' }));
+    await addLink(link('t4', 'e1')); // the whole series
+    const { result: moved } = await undoable('split', () =>
+      relinkTo(series, tail, (on) =>
+        on && on >= '2026-11-17' ? { on: on.replace('-11-', '-12-') } : null,
+      ),
+    );
+    expect(moved).toBe(2);
+    expect(await toKeys()).toEqual([
+      't1>e1@2026-11-10',
+      't2>e2@2026-12-17',
+      't3>e2@2026-12-24',
+      't4>e1@-',
+    ]);
+    // Relation and label travel along.
+    const atTail = await linkEntries(tail);
+    expect(atTail.map((e) => `${e.link.rel}:${e.link.label}`).sort()).toEqual([
+      'after:Zahnarzt',
+      'before:Zahnarzt',
+    ]);
+    await undoLast();
+    expect(await toKeys()).toEqual([
+      't1>e1@2026-11-10',
+      't2>e1@2026-11-17',
+      't3>e1@2026-11-24',
+      't4>e1@-',
+    ]);
+  });
+
+  it('`{}` moves a link without a day (the single entry of "Nur diesen"); links leaving the thing move too', async () => {
+    await addLink(link('t1', 'e1', { rel: 'before', on: '2026-11-17' }));
+    await addLink({
+      from: series,
+      to: { module: 'todos', id: 't9' },
+      rel: 'about',
+      label: 'x',
+      on: '2026-11-17',
+    });
+    expect(await relinkTo(series, tail, (on) => (on === '2026-11-17' ? {} : null))).toBe(2);
+    expect(await toKeys()).toEqual(['e2>t9@-', 't1>e2@-']);
+  });
+
+  it('a failed action rolls the moves back with the rest of it', async () => {
+    await addLink(link('t1', 'e1', { rel: 'before', on: '2026-11-17' }));
+    await expect(
+      undoable('split', async () => {
+        await relinkTo(series, tail, () => ({}));
+        throw new Error('boom');
+      }),
+    ).rejects.toThrow('boom');
+    expect(await toKeys()).toEqual(['t1>e1@2026-11-17']);
   });
 });
 
