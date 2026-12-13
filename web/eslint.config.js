@@ -83,7 +83,7 @@ export default tseslint.config(
     rules: { 'clock/no-wall-clock': 'error' },
   },
   {
-    files: ['scripts/**/*.mjs', 'eslint-rules/*.js', '*.config.{js,ts}'],
+    files: ['scripts/**/*.mjs', 'deploy/**/*.mjs', 'eslint-rules/*.js', '*.config.{js,ts}'],
     languageOptions: { globals: { ...globals.node } },
   },
   {
