@@ -12,9 +12,9 @@ export function dateInYear(b: Pick<Birthday, 'month' | 'day'>, year: number): st
   return `${year}-${pad2(b.month)}-${pad2(day)}`;
 }
 
-/** First birthday on or after `from` ('YYYY-MM-DD'). */
+/** First birthday on or after `from` ('YYYY-MM-DD'), never before the birth year (as `birthdaysInRange`). */
 export function nextBirthday(b: Birthday, from: string): string {
-  const year = Number(from.slice(0, 4));
+  const year = Math.max(Number(from.slice(0, 4)), b.year ?? 0);
   const thisYear = dateInYear(b, year);
   return thisYear >= from ? thisYear : dateInYear(b, year + 1);
 }
