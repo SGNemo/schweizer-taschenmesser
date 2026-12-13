@@ -135,7 +135,7 @@ export function FeedTile({
         <div className={styles.mast} aria-hidden="true">
           {picture ? (
             <span className={styles.picture} data-testid="feeds-tile-picture">
-              <img src={picture} alt="" />
+              <img src={picture} alt="" loading="lazy" decoding="async" />
             </span>
           ) : (
             <span className={styles.letters}>{initialsOf(feed.title)}</span>
