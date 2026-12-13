@@ -47,7 +47,7 @@ describe('drives widget', () => {
     expect(await screen.findByText(t.diskWidget.unavailable)).toBeVisible();
   });
 
-  it('shows one ring per drive with the drive root and the free space, sizes only', async () => {
+  it('shows one ring per drive with the drive root and the free space', async () => {
     listDrives.mockResolvedValue([drive('D:\\', 2000, 1300), drive('C:\\', 500, 250, true)]);
     render(<DrivesWidget />);
     expect(await screen.findByText('C:\\')).toBeVisible();

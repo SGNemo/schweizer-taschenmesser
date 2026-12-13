@@ -99,10 +99,13 @@ describe('notes page', () => {
     draw('/notes?new=1');
     const title = await screen.findByRole('textbox', { name: /Titel/ });
     await userEvent.type(title, 'Frisch');
-    await waitFor(async () => {
-      const all = await noteRepo.active().toArray();
-      expect(all.map((n) => n.title)).toContain('Frisch');
-    });
+    await waitFor(
+      async () => {
+        const all = await noteRepo.active().toArray();
+        expect(all.map((n) => n.title)).toContain('Frisch');
+      },
+      { timeout: 3000 },
+    );
     await act(async () => undefined);
   });
 

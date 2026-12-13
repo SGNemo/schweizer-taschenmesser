@@ -20,7 +20,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('system widget', () => {
-  it('shows a placeholder while loading, then the CPU and memory rings with their names', async () => {
+  it('shows the CPU and memory rings with their names', async () => {
     info.mockImplementation(base);
     render(<SystemWidget />);
     expect(await screen.findByText(t.systemWidget.cpu)).toBeVisible();

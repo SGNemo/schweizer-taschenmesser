@@ -29,6 +29,12 @@ const draw = () =>
     </MemoryRouter>,
   );
 
+// The real store actions, so a test that swaps them for spies cannot leak into the next one.
+const realActions = {
+  togglePause: useDiskStore.getState().togglePause,
+  cancel: useDiskStore.getState().cancel,
+};
+
 beforeEach(() => {
   disk = createFakeDisk();
   Element.prototype.scrollIntoView = () => undefined;
@@ -42,6 +48,7 @@ beforeEach(() => {
     paused: false,
     live: [],
     basket: [],
+    ...realActions,
   });
 });
 afterEach(cleanup);
