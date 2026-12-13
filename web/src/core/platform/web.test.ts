@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getPlatform, initPlatform, setPlatform } from './index';
-import { browserDownload, createWebPlatform, onPageHidden, sensitiveClipboard } from './web';
+import {
+  browserDownload,
+  clipboardService,
+  createWebPlatform,
+  onPageHidden,
+  sensitiveClipboard,
+} from './web';
 
 afterEach(() => {
   setPlatform(undefined);
@@ -316,5 +322,220 @@ describe('sensitive clipboard', () => {
     window.dispatchEvent(new Event('focus'));
     await vi.advanceTimersByTimeAsync(0);
     expect(state.cleared).toBe(0);
+  });
+
+  describe('native backstop (Android: the page timer freezes in the background)', () => {
+    function withBackstop(initial = '', set = true) {
+      const fake = fakeClipboard(initial);
+      const calls: string[] = [];
+      const backstop = {
+        schedule: async (ms: number) => {
+          calls.push(`schedule ${ms}`);
+          return set;
+        },
+        cancel: async () => void calls.push('cancel'),
+      };
+      return { ...fake, calls, backstop };
+    }
+
+    it('schedules the clear with the copy and drops it once the page cleared by itself', async () => {
+      vi.useFakeTimers();
+      const { state, io, calls, backstop } = withBackstop();
+      await sensitiveClipboard({ ...io, backstop }).writeSensitive('secret', 30_000);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(calls).toEqual(['schedule 30000']);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(state.text).toBe('');
+      expect(calls).toEqual(['schedule 30000', 'cancel']);
+    });
+
+    it('drops it when the user copied something else meanwhile', async () => {
+      vi.useFakeTimers();
+      const { state, io, calls, backstop } = withBackstop();
+      const clip = sensitiveClipboard({ ...io, backstop });
+      await clip.writeSensitive('secret', 30_000);
+      state.text = 'mine';
+      await clip.clearSensitive();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(state.text).toBe('mine');
+      expect(calls).toEqual(['schedule 30000', 'cancel']);
+    });
+
+    it('keeps it when the page’s clear is refused, and schedules nothing for a refused copy', async () => {
+      vi.useFakeTimers();
+      const { io, calls, backstop } = withBackstop();
+      const clip = sensitiveClipboard({
+        ...io,
+        backstop,
+        clear: async () => Promise.reject(new Error('refused')),
+      });
+      await clip.writeSensitive('secret', 30_000);
+      await clip.clearSensitive();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(calls).toEqual(['schedule 30000']);
+
+      const refusing = sensitiveClipboard({
+        ...io,
+        backstop,
+        write: async () => Promise.reject(new Error('refused')),
+      });
+      await expect(refusing.writeSensitive('other', 30_000)).rejects.toThrow('refused');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(calls).toEqual(['schedule 30000']);
+    });
+
+    it('drops it when Nemo itself copies plain text over the secret', async () => {
+      vi.useFakeTimers();
+      const { state, io, calls, backstop } = withBackstop();
+      const clip = clipboardService(io.write, sensitiveClipboard({ ...io, backstop }));
+      await clip.writeSensitive('secret', 30_000);
+      await clip.writeText('IBAN');
+      await vi.advanceTimersByTimeAsync(31_000);
+      expect(state.text).toBe('IBAN');
+      expect(state.cleared).toBe(0);
+      expect(calls).toEqual(['schedule 30000', 'cancel']);
+    });
+
+    it('a newer copy during a slow read keeps its own alarm', async () => {
+      vi.useFakeTimers();
+      const { state, io, calls, backstop } = withBackstop();
+      let release = (): void => undefined;
+      const clip = sensitiveClipboard({
+        ...io,
+        backstop,
+        read: () => new Promise<string>((resolve) => (release = () => resolve(state.text))),
+      });
+      await clip.writeSensitive('one', 30_000);
+      const clearing = clip.clearSensitive();
+      await clip.writeSensitive('two', 30_000);
+      release();
+      await clearing;
+      await vi.advanceTimersByTimeAsync(0);
+      expect(calls).toEqual(['schedule 30000', 'schedule 30000']);
+    });
+
+    it('a page timer that fires late (frozen in the background) never wipes blind', async () => {
+      vi.useFakeTimers();
+      const { state, io, backstop } = withBackstop();
+      const clip = sensitiveClipboard({ ...io, backstop, read: async () => undefined });
+      await clip.writeSensitive('secret', 30_000);
+      state.text = 'copied in another app';
+      vi.setSystemTime(Date.now() + 30_000 + 3 * 60_000); // the frozen timer runs on return, minutes late
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(state.text).toBe('copied in another app');
+      expect(state.cleared).toBe(0);
+    });
+
+    it('where no alarm could be set, a late page timer still wipes blind (fail closed)', async () => {
+      vi.useFakeTimers();
+      for (const backstop of [
+        withBackstop('', false).backstop,
+        {
+          schedule: async () => Promise.reject(new Error('no plugin')),
+          cancel: async () => undefined,
+        },
+      ]) {
+        const { state, io } = fakeClipboard();
+        const clip = sensitiveClipboard({ ...io, backstop, read: async () => undefined });
+        await clip.writeSensitive('secret', 30_000);
+        vi.setSystemTime(Date.now() + 30_000 + 3 * 60_000);
+        await vi.advanceTimersByTimeAsync(30_000);
+        expect(state.cleared).toBe(1);
+      }
+    });
+
+    it('a stale "set" from an earlier copy never narrows a newer copy whose alarm was not set', async () => {
+      vi.useFakeTimers();
+      const { state, io } = fakeClipboard();
+      let first = true;
+      const backstop = {
+        schedule: (_ms: number) =>
+          new Promise<boolean>((resolve) => {
+            const set = first;
+            first = false;
+            setTimeout(() => resolve(set), 100); // the first (set) answers after the second copy
+          }),
+        cancel: async () => undefined,
+      };
+      const clip = sensitiveClipboard({ ...io, backstop, read: async () => undefined });
+      await clip.writeSensitive('one', 30_000);
+      await clip.writeSensitive('two', 30_000);
+      await vi.advanceTimersByTimeAsync(300);
+      vi.setSystemTime(Date.now() + 30_000 + 3 * 60_000);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(state.cleared).toBe(1);
+    });
+
+    it('a plain copy while a clear is still reading leaves that copy alone', async () => {
+      vi.useFakeTimers();
+      const { state, io, calls, backstop } = withBackstop();
+      let release = (): void => undefined;
+      const clip = clipboardService(
+        io.write,
+        sensitiveClipboard({
+          ...io,
+          backstop,
+          read: () => {
+            const seen = state.text; // the secret, read before the plain copy lands
+            return new Promise<string>((resolve) => (release = () => resolve(seen)));
+          },
+        }),
+      );
+      await clip.writeSensitive('secret', 30_000);
+      const clearing = clip.clearSensitive();
+      await clip.writeText('IBAN');
+      release();
+      await clearing;
+      await vi.advanceTimersByTimeAsync(0);
+      expect(state.text).toBe('IBAN');
+      expect(state.cleared).toBe(0);
+      expect(calls).toEqual(['schedule 30000', 'cancel']);
+    });
+
+    it('keeps it when a late retry cannot read the clipboard', async () => {
+      vi.useFakeTimers();
+      const { io, calls, backstop } = withBackstop();
+      let refuse = true;
+      const clip = sensitiveClipboard({
+        ...io,
+        backstop,
+        read: async () => undefined,
+        clear: async () => (refuse ? Promise.reject(new Error('refused')) : io.clear()),
+      });
+      await clip.writeSensitive('secret', 30_000);
+      await clip.clearSensitive(); // refused: retried on focus
+      refuse = false;
+      vi.setSystemTime(Date.now() + 60_000);
+      window.dispatchEvent(new Event('focus'));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(calls).toEqual(['schedule 30000']);
+    });
+
+    it('a cancel never overtakes a slow schedule, and a failing call does not block the next', async () => {
+      vi.useFakeTimers();
+      const { io, calls } = withBackstop();
+      let first = true;
+      const backstop = {
+        schedule: (ms: number) =>
+          new Promise<boolean>((resolve, reject) =>
+            setTimeout(() => {
+              calls.push(`schedule ${ms}`);
+              if (first) {
+                first = false;
+                reject(new Error('no plugin'));
+              } else resolve(true);
+            }, 100),
+          ),
+        cancel: async () => void calls.push('cancel'),
+      };
+      const clip = sensitiveClipboard({ ...io, backstop });
+      await clip.writeSensitive('secret', 30_000);
+      await clip.clearSensitive();
+      await clip.writeSensitive('again', 30_000);
+      await clip.clearSensitive();
+      await vi.advanceTimersByTimeAsync(300);
+      // the second schedule ran 100 ms later, behind the first: it asks for the time left then
+      expect(calls).toEqual(['schedule 30000', 'cancel', 'schedule 29900', 'cancel']);
+    });
   });
 });

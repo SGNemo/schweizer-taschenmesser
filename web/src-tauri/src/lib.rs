@@ -222,6 +222,10 @@ pub fn run() {
     // default: an empty allow-list; rules in docs/rules/payment-notifications.md).
     #[cfg(target_os = "android")]
     let builder = builder.plugin(tauri_plugin_payment_notes::init());
+    // Vault: a native alarm clears a copied secret on time while the page's timer is frozen in the
+    // background (granted in capabilities/mobile.json only).
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(tauri_plugin_clip_clear::init());
     // Device exchange (package 2c): the picker, share sheet and „Speichern unter“ – reached from Rust
     // only (src/exchange_client.rs), the plugin has no command.
     #[cfg(target_os = "android")]
