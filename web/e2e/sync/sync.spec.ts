@@ -201,6 +201,25 @@ test.describe('connecting', () => {
   }) => {
     const { page, context } = await newDevice(browser);
     await connect(page);
+    // The server token is never plain text in IndexedDB: the record keeps '', the encrypted secret
+    // store holds it.
+    const recordToken = await page.evaluate(
+      () =>
+        new Promise<unknown>((resolve, reject) => {
+          const open = indexedDB.open('taschenmesser');
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const db = open.result;
+            const req = db.transaction('_secrets').objectStore('_secrets').get('syncConfig');
+            req.onsuccess = () => {
+              db.close();
+              resolve((req.result as { value?: { token?: unknown } } | undefined)?.value?.token);
+            };
+            req.onerror = () => reject(req.error);
+          };
+        }),
+    );
+    expect(recordToken).toBe('');
     await page.reload();
     await expect(page.getByTestId('sync-status')).toContainText('Verbunden mit 127.0.0.1:8787');
     await addTask(page, 'automatisch');
