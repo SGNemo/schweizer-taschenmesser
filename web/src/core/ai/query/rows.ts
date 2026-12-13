@@ -1,4 +1,5 @@
-import type { ModuleManifest } from '@/core/modules/types';
+import { aiSchemaOf } from '@/core/ai/scope';
+import type { ModuleAiSchema, ModuleManifest } from '@/core/modules/types';
 import { tAi } from '@/strings.ai';
 import { collectionLabel, fieldLabel, formatFieldValue } from './format';
 import type { ResultRow } from './types';
@@ -14,7 +15,7 @@ const FALLBACK_TITLE = 80;
  * booking by its booking text; only when there is no text at all does it stay „(ohne Titel)“.
  */
 function fallbackTitle(
-  schema: NonNullable<ModuleManifest['aiSchema']>['collections'][string],
+  schema: ModuleAiSchema['collections'][string],
   row: Record<string, unknown>,
 ): string | undefined {
   // Only the fields the search reads: what was found is what names the row.
@@ -40,7 +41,7 @@ export function toResultRow(
   row: Record<string, unknown> & { id: string },
   opts: { withSubtitle?: boolean } = {},
 ): ResultRow {
-  const schema = manifest.aiSchema!.collections[collection]!;
+  const schema = aiSchemaOf(manifest)!.collections[collection]!;
   const fields: ResultRow['fields'] = [];
   const ordered = Object.entries(schema.fields).sort(([a], [b]) =>
     a === schema.dateField ? -1 : b === schema.dateField ? 1 : 0,

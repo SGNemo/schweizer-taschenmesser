@@ -1,3 +1,4 @@
+import { aiSchema } from '../ai';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
 import { validateManifest } from '@/core/modules/registry';
@@ -30,7 +31,7 @@ describe('pantry module', () => {
   it('has a valid manifest, is off by default and offers the assistant only names and dates', () => {
     expect(validateManifest(manifest)).toEqual([]);
     expect(manifest.defaultEnabled).toBe(false);
-    expect(manifest.aiSchema?.collections.item?.fields).not.toHaveProperty('note');
+    expect(aiSchema.collections.item?.fields).not.toHaveProperty('note');
   });
 
   it('validates items and fills defaults', () => {

@@ -1,6 +1,5 @@
 import { t } from '@/strings';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
 import { onboarding } from './onboarding';
 import { routineSchema } from './schema';
@@ -55,7 +54,7 @@ const manifest: ModuleManifest = {
       component: () => import('./widgets/RoutinesWidget'),
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: false,
   maturity: 'stable',

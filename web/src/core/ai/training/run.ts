@@ -3,6 +3,7 @@
  * similar sentence would be – with the other examples, never with its own answer – and compared with
  * what the user taught. Nothing is written; nothing leaves the device.
  */
+import { loadAiSchemas } from '@/core/ai/scope';
 import type { TaschenmesserDB } from '@/core/db/db';
 import type { ModuleManifest } from '@/core/modules/types';
 import { createLocalStage } from '../local/stage';
@@ -26,6 +27,7 @@ export async function runTraining(
     onResult?: (r: TrainingResult, done: number, total: number) => void;
   },
 ): Promise<TrainingResult[]> {
+  await loadAiSchemas(ctx.manifests);
   const writable = writableModules(ctx.manifests);
   const todo = examples.filter((e) => e.active && fitsModules(e, writable));
   const results: TrainingResult[] = [];

@@ -1,3 +1,4 @@
+import { aiSchemaOf } from '@/core/ai/scope';
 /**
  * Prompt of the built-in local model, version 1. Versioned on purpose: the evaluation
  * (`npm run ai:eval`) measures exactly this text, and a change here means a new version and a new
@@ -27,7 +28,7 @@ interface Example {
 /** A few examples across modules and action kinds, taken from the manifests' own `examples`. */
 export function pickExamples(writable: readonly ModuleManifest[]): Example[] {
   const all = writable.flatMap((m) =>
-    Object.entries(m.aiSchema!.actions ?? {}).flatMap(([id, a]) =>
+    Object.entries(aiSchemaOf(m)!.actions ?? {}).flatMap(([id, a]) =>
       a.examples.slice(0, 1).map((e) => ({ m, id, a, e })),
     ),
   );

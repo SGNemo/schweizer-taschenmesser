@@ -11,7 +11,7 @@ import { enumValues } from '@/core/ai/query/validate';
 import { commitOps, undoGroup } from '@/core/ai/write/commit';
 import { prepareOp } from '@/core/ai/write/prepare';
 import type { PreparedOp, ProposedOp } from '@/core/ai/write/types';
-import { aiModules } from '@/core/ai/scope';
+import { aiSchemaOf } from '@/core/ai/scope';
 import { db } from '@/core/db/db';
 import { formatMoney, parseMoney } from '@/core/money';
 import { activeManifests } from '@/core/modules/contributions';
@@ -176,8 +176,8 @@ function OpCard({
   onTarget: (id: string) => void;
 }) {
   const manifest = availableManifests().find((m) => m.id === op.module);
-  const def = manifest?.aiSchema?.actions?.[op.action];
-  const collection = manifest?.aiSchema?.collections[op.collection];
+  const def = aiSchemaOf(manifest)?.actions?.[op.action];
+  const collection = aiSchemaOf(manifest)?.collections[op.collection];
   const typeOf = (f: string): AiFieldType => collection?.fields[f] ?? 'text';
   const fields = def?.fields ?? [];
   const askFields = editing
@@ -313,7 +313,7 @@ export function WritePreview({ result, onDone }: { result: WriteResult; onDone: 
   async function prepareAll(next: ProposedOp[]): Promise<PreparedOp[]> {
     const states = await loadModuleStates();
     const ctx = {
-      manifests: aiModules(activeManifests(states)),
+      manifests: activeManifests(states),
       known: availableManifests(),
       database: db,
       today: today(),

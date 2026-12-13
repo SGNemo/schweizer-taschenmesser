@@ -8,6 +8,7 @@
 import type { ModuleManifest } from '@/core/modules/types';
 import type { WriteProposal } from '../write/types';
 import { buildGrammar } from './grammar';
+import { aiSchemaOf } from '@/core/ai/scope';
 
 /** The writable modules without the actions used by `first` (modules left without any action vanish). */
 export function withoutActions(
@@ -18,11 +19,11 @@ export function withoutActions(
   return writable
     .map((m) => {
       const actions = Object.fromEntries(
-        Object.entries(m.aiSchema!.actions ?? {}).filter(([id]) => !used.has(`${m.id}.${id}`)),
+        Object.entries(aiSchemaOf(m)!.actions ?? {}).filter(([id]) => !used.has(`${m.id}.${id}`)),
       );
-      return { ...m, aiSchema: { ...m.aiSchema!, actions } } as ModuleManifest;
+      return { ...m, aiSchema: { ...aiSchemaOf(m)!, actions } } as ModuleManifest;
     })
-    .filter((m) => Object.keys(m.aiSchema!.actions ?? {}).length > 0);
+    .filter((m) => Object.keys(aiSchemaOf(m)!.actions ?? {}).length > 0);
 }
 
 /** Grammar for the second reading, or `undefined` when nothing else is left to choose. */

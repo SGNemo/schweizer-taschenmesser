@@ -5,6 +5,7 @@
  * user typed plus data they explicitly attached (`context.ts`, shown before sending). The chat
  * never sees the password vault; modules without `aiSchema` do not exist for it.
  */
+import { loadAiSchemas } from '@/core/ai/scope';
 import { recordAttempts } from '@/core/ai/assistant';
 import { findModelByFile } from '@/core/ai/local/catalogue';
 import { chatModelOf, type LocalChatModel } from '@/core/ai/local/own';
@@ -157,6 +158,7 @@ async function systemOf(
   profile?: Profile,
 ): Promise<ChatSystem> {
   const manifests = activeManifests(await loadModuleStates().catch(() => undefined));
+  await loadAiSchemas(manifests);
   // How to attach data only while nothing is attached to this chat.
   const parts = [
     BASE_SYSTEM,

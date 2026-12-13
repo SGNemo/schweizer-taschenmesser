@@ -1,3 +1,4 @@
+import { aiSchema } from '../ai';
 import { describe, expect, it } from 'vitest';
 import { validateManifest } from '@/core/modules/registry';
 import manifest from '../manifest';
@@ -17,13 +18,11 @@ describe('maps module', () => {
   });
 
   it('tells the assistant field names only: no coordinates, no actions', () => {
-    const fields = Object.values(manifest.aiSchema!.collections).flatMap((c) =>
-      Object.keys(c.fields),
-    );
+    const fields = Object.values(aiSchema.collections).flatMap((c) => Object.keys(c.fields));
     expect(fields).not.toContain('lat');
     expect(fields).not.toContain('lon');
     expect(fields).not.toContain('from');
-    expect(manifest.aiSchema!.actions).toBeUndefined();
+    expect(aiSchema.actions).toBeUndefined();
   });
 
   it('validates places and routes', () => {

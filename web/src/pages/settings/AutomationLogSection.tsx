@@ -1,6 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { aiModules } from '@/core/ai/scope';
 import { prepareProposal } from '@/core/ai/write/prepare';
 import type { PreparedOp } from '@/core/ai/write/types';
 import {
@@ -58,7 +57,7 @@ export function AutomationLogSection() {
     if (!notice.suggestion) return;
     const states = await loadModuleStates();
     const ops = await prepareProposal([notice.suggestion], {
-      manifests: aiModules(activeManifests(states)),
+      manifests: activeManifests(states),
       known: availableManifests(),
       database: db,
       today: today(),

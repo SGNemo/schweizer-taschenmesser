@@ -11,7 +11,7 @@ import { recurrenceInputSchema } from '@/core/recurrence/types';
 import { formatFieldValue, fieldLabel } from '../query/format';
 import { AiQueryError, type ExecContext } from '../query/types';
 import { coerceValue, findField, findModule } from '../query/validate';
-import { aiModules } from '../scope';
+import { aiModules, aiSchemaOf, loadAiSchemas } from '../scope';
 import { applyAppend } from './append';
 import { findTarget } from './targets';
 import type { DiffLine, PreparedOp, ProposedOp } from './types';
@@ -21,7 +21,7 @@ export function findAction(
   manifest: ModuleManifest,
   action: string,
 ): { id: string; def: AiActionDef } {
-  const actions = manifest.aiSchema?.actions ?? {};
+  const actions = aiSchemaOf(manifest)?.actions ?? {};
   const squash = (s: string) => s.replace(/[_\s-]/g, '').toLowerCase();
   const id = Object.keys(actions).find((k) => squash(k) === squash(action));
   if (!id) throw new AiQueryError('unknown-action', `${manifest.id}.${action}`);
@@ -34,7 +34,7 @@ function coerceData(
   def: AiActionDef,
   raw: Record<string, unknown>,
 ): Record<string, unknown> {
-  const schema = manifest.aiSchema!.collections[def.collection]!;
+  const schema = aiSchemaOf(manifest)!.collections[def.collection]!;
   const data: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(raw)) {
     if (value === undefined || value === null || value === '') continue;
@@ -68,7 +68,7 @@ function diff(
   patch: Record<string, unknown>,
   before?: Record<string, unknown>,
 ): DiffLine[] {
-  const fields = manifest.aiSchema!.collections[collection]!.fields;
+  const fields = aiSchemaOf(manifest)!.collections[collection]!.fields;
   return Object.keys(patch).flatMap((field) => {
     const type = fields[field];
     if (!type) return [];
@@ -95,10 +95,11 @@ export async function prepareOp(
   index: number,
   ctx: ExecContext,
 ): Promise<PreparedOp> {
+  await loadAiSchemas([...ctx.manifests, ...ctx.known]);
   const manifests = aiModules(ctx.manifests);
   const manifest = findModule(op.module, { manifests, known: aiModules(ctx.known) });
   const { id: actionId, def } = findAction(manifest, op.action);
-  const schema = manifest.aiSchema!.collections[def.collection]!;
+  const schema = aiSchemaOf(manifest)!.collections[def.collection]!;
   const collectionDef = manifest.dataSchema.collections[def.collection];
   if (!collectionDef)
     throw new AiQueryError('unknown-collection', `${manifest.id}.${def.collection}`);

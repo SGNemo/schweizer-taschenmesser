@@ -1,3 +1,4 @@
+import { aiSchemaOf } from '@/core/ai/scope';
 /**
  * Which of the user's training examples the local model sees for one sentence, and how a proposal is
  * compared with an example (the training ground's test run). Pure: no I/O, no model.
@@ -33,7 +34,7 @@ export function similarity(a: string, b: string): number {
 export function fitsModules(example: Training, writable: readonly ModuleManifest[]): boolean {
   return example.ops.every((op) => {
     const m = writable.find((w) => w.id === op.module);
-    return Boolean(m?.aiSchema?.actions?.[op.action]);
+    return Boolean(aiSchemaOf(m)?.actions?.[op.action]);
   });
 }
 

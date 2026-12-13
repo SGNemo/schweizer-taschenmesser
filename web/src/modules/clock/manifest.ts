@@ -1,7 +1,6 @@
 import { noOnboarding } from '@/core/importer/types';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
 import { t } from '@/strings';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
 import { placeSchema } from './schema';
 import { settings } from './settings';
@@ -65,7 +64,7 @@ const manifest: ModuleManifest = {
       picture: { step: 1 },
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: false,
   maturity: 'preview',

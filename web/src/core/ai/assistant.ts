@@ -28,7 +28,7 @@ import type { Stage, WriteProposal } from './write/types';
 import { AiError, type AiErrorCode, type AiProvider, type Attempt } from './providers/types';
 import { searchText } from './search/fulltext';
 import type { Intent } from './query/schema';
-import { aiModules } from './scope';
+import { aiModules, loadAiSchemas } from './scope';
 import { recordUsage } from './usage';
 
 export type AskErrorCode = AiErrorCode | AiQueryErrorCode | 'invalid-answer' | 'no-answer';
@@ -75,6 +75,7 @@ const fail = (e: unknown): AskResponse => {
 
 export async function ask(question: string, deps: AskDeps): Promise<AskResponse> {
   const database = deps.database ?? defaultDb;
+  await loadAiSchemas([...deps.manifests, ...deps.known]);
   // Modules without an aiSchema (the password vault) do not exist for the assistant.
   const manifests = aiModules(deps.manifests);
   const known = aiModules(deps.known);

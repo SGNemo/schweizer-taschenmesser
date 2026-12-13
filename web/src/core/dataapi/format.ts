@@ -11,6 +11,7 @@
 import { z } from 'zod';
 import type { ModuleManifest } from '@/core/modules/types';
 import { recurrenceInputSchema, recurrenceSchema } from '@/core/recurrence/types';
+import { aiSchemaOf, declaresAiSchema } from '@/core/ai/scope';
 import { apiCollections } from './scope';
 
 export type FieldKind = 'plain' | 'money' | 'ref';
@@ -87,7 +88,7 @@ export function refTarget(
 }
 
 export function titleFieldOf(manifest: ModuleManifest, collection: string): string | undefined {
-  const declared = manifest.aiSchema?.collections[collection]?.titleField;
+  const declared = aiSchemaOf(manifest)?.collections[collection]?.titleField;
   if (declared) return declared;
   const shape = manifest.dataSchema.collections[collection]?.schema.shape ?? {};
   return ['title', 'name', 'payee'].find((k) => k in shape);
@@ -172,11 +173,12 @@ export function describeCollection(manifest: ModuleManifest, collection: string)
     moduleId: manifest.id,
     collection,
     titleField: titleFieldOf(manifest, collection),
-    label: manifest.aiSchema?.collections[collection]?.label ?? collection,
+    label: aiSchemaOf(manifest)?.collections[collection]?.label ?? collection,
     fields,
     internal,
   };
-  perModule.set(collection, format);
+  // A schema that is not loaded yet gives the fallback title field and label: never keep those.
+  if (!declaresAiSchema(manifest) || aiSchemaOf(manifest)) perModule.set(collection, format);
   return format;
 }
 

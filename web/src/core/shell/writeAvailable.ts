@@ -3,13 +3,16 @@ import { useAiOn } from '@/core/ai/switch';
 import { useAiWriteSettings } from '@/core/ai/write/settings';
 import { availableManifests } from '@/core/modules/available';
 import { t } from '@/strings';
+import { useLoadedAiSchemas } from '@/core/ai/loadSchemas';
+import { aiSchemaOf } from '@/core/ai/scope';
 
 /** True when "Mit KI eintragen" is offered for the module: AI on, the module declares actions, the user has not switched it off. */
 export function useWriteAvailable(moduleId: string | undefined): boolean {
   const [settings] = useAiWriteSettings();
   const aiOn = useAiOn();
+  useLoadedAiSchemas(); // the schema is a lazy chunk: load, re-render once it arrived
   const manifest = availableManifests().find((m) => m.id === moduleId);
-  const hasActions = Object.keys(manifest?.aiSchema?.actions ?? {}).length > 0;
+  const hasActions = Object.keys(aiSchemaOf(manifest)?.actions ?? {}).length > 0;
   return !!(
     aiOn &&
     manifest &&

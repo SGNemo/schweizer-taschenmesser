@@ -1,7 +1,6 @@
 import { noOnboarding } from '@/core/importer/types';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
 import { t } from '@/strings';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
 import { clientSchema, jobSchema, sessionSchema } from './schema';
 import { settings } from './settings';
@@ -59,7 +58,7 @@ const manifest: ModuleManifest = {
       component: () => import('./widgets/TimerWidget'),
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: false,
   maturity: 'stable',

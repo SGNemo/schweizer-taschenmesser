@@ -1,3 +1,4 @@
+import { aiSchema } from '../ai';
 import { describe, expect, it } from 'vitest';
 import { validateManifest } from '@/core/modules/registry';
 import { estimateKcal } from '../goal';
@@ -26,8 +27,7 @@ describe('fitness module', () => {
   });
 
   it('never makes entries searchable for the assistant', () => {
-    for (const c of Object.values(manifest.aiSchema!.collections))
-      expect(c.searchable).toBeUndefined();
+    for (const c of Object.values(aiSchema.collections)) expect(c.searchable).toBeUndefined();
   });
 
   it('validates sessions and meals', () => {

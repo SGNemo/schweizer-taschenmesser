@@ -1,6 +1,5 @@
 import { onboarding } from './onboarding';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
 import { invoiceSchema } from './schema';
 import { settings } from './settings';
@@ -52,7 +51,7 @@ const manifest: ModuleManifest = {
       component: () => import('./widgets/DueInvoicesWidget'),
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: true,
   maturity: 'stable',

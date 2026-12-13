@@ -88,6 +88,25 @@ describe('handler: access', () => {
     expect((await call(other.id, 'GET', '/v1/modules')).status).toBe(503);
   });
 
+  it('answers 503 app-not-ready when a schema cannot load – no guessed title fields', async () => {
+    const entry = await token({ todos: { read: true, write: true } });
+    const broken = manifests.map((m) =>
+      m.id === 'todos' ? { ...m, aiSchema: () => Promise.reject(new Error('chunk')) } : m,
+    );
+    const res = await handleRequest(
+      { id: nextId++, tokenId: entry.id, method: 'GET', path: '/v1/modules', query: '' },
+      { manifests: broken },
+    );
+    expect(res.status).toBe(503);
+    expect(res.body).toMatchObject({ error: 'app-not-ready' });
+    // The token check comes first: no schema load (and no 503 hint) for an unknown caller.
+    const anon = await handleRequest(
+      { id: nextId++, tokenId: 'nope', method: 'GET', path: '/v1/modules', query: '' },
+      { manifests: broken },
+    );
+    expect(anon.status).toBe(401);
+  });
+
   it('lists only granted, switched-on modules – never the password vault', async () => {
     await enableModule(getManifest('accounts')!);
     await enableModule(getManifest('notes')!);

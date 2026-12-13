@@ -26,6 +26,13 @@ export const CHUNK_GROUPS: ChunkGroup[] = [
   // small shared modules become one file each. The section components stay chunks of their own.
   // Every file of `pages/settings` that router.tsx or the shell imports statically (today `modulePath.ts`
   // and `legacyRoutes.tsx`) must be excluded here, or the whole settings chunk lands on the start path.
+  // The modules' assistant schemas (`aiSchema` loaders, core/ai/scope.ts): plain data, loaded together after
+  // the first render, so one request instead of one per module.
+  {
+    name: 'ai-schemas',
+    test: /[\\/]src[\\/]modules[\\/][^\\/]+[\\/]ai\.ts$/,
+    includeDependenciesRecursively: false,
+  },
   {
     name: 'settings',
     test: /[\\/]src[\\/]pages[\\/]settings[\\/](?!modulePath\.ts$|legacyRoutes\.tsx$|[^\\/]*Section\.tsx$)/,

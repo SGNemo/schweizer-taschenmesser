@@ -1,3 +1,4 @@
+import { aiSchemaOf } from '@/core/ai/scope';
 /**
  * GBNF grammar for the answer of the local model: the model can only produce
  * `{"ops":[{module, action, [target], [data]}…],"confidence":0.9,"question":""}` with the modules,
@@ -59,7 +60,7 @@ export function buildGrammar(writable: readonly ModuleManifest[]): string {
   const ops: string[] = [];
   const rules: string[] = [];
   for (const m of writable) {
-    const schema = m.aiSchema!;
+    const schema = aiSchemaOf(m)!;
     for (const [id, a] of Object.entries(schema.actions ?? {})) {
       const name = ruleName(m.id, id);
       ops.push(name);

@@ -8,7 +8,7 @@ Recipes: `docs/HOW-TO.md`; example module `notes/`; scaffold `web/templates/modu
 - **Widget (every module ships one):** built from a base type of the widget catalogue (`@/ui`: KPI, due list, progress, checklist, timeline, tiles, status, gauge); red only for overdue/exceeded, a context line for every number; urgent things via `contributions.attention` → "Jetzt wichtig". Spec: `docs/design/DESIGN-SPEC.md` §4a, full text `docs/RULES.md` "Home screen & widgets".
 - **Identity (every module):** `identity` (hue, widget, head, signature); the page uses `PageHeader`/`PageTitle`, no own head: `docs/design/MODULE-IDENTITY.md`.
 - Collection/index change → `npm run db:bump` + add previous stores to `core/db/schema-history.json`. Stored shape change → bump `manifest.version` + `manifest.migrations`.
-- `ai.ts`: tiny `aiSchema` (none for private/third-party data); optional `actions` (`docs/howto/ai-actions.md`) + **5 inputs in `web/tests/ai/eval-set.json`**. Secret/connector collections: `dataApi: false`.
+- `ai.ts`: tiny `aiSchema` (none for private/third-party data), in the manifest only as a loader `aiSchema: () => import('./ai').then((m) => m.aiSchema)` (read it through `core/ai/scope.ts`, never `manifest.aiSchema.…`); optional `actions` (`docs/howto/ai-actions.md`) + **5 inputs in `web/tests/ai/eval-set.json`**. Secret/connector collections: `dataApi: false`.
 - **`accounts/` (password vault): never add `aiSchema`, `searchable`, a widget with entries, calendar item or data-API exposure; its one widget is the status widget (no entry data)** (`accounts/__tests__/exclusion.test.ts`). Decrypted data stays in memory only.
 - UI: root rule "UI" + `docs/howto/design-rules.md`; `data-autofocus` in dialogs. Add new pages to `e2e/a11y.spec.ts`.
 

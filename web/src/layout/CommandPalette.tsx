@@ -1,3 +1,4 @@
+import { useLoadedAiSchemas } from '@/core/ai/loadSchemas';
 import { useDeferredValue, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { isAiConfigured, useAiConfig } from '@/core/ai/config';
@@ -161,6 +162,7 @@ export function readQuery(
 }
 
 function PaletteBody({ onDone }: { onDone: () => void }) {
+  const schemas = useLoadedAiSchemas(); // re-render (and re-detect write intent) once the schemas arrived
   const navigate = useNavigate();
   const moduleItems = useModuleNavItems();
   const tree = useNavTree();
@@ -664,7 +666,9 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
     const at = shown.findIndex((o) => o.kind === 'setting');
     shown.splice(at >= 0 ? at : shown.length, 0, ...found);
     return [...shown, ...offers];
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `schemas`: the lazy schemas arrived
   }, [
+    schemas, // write-intent detection reads the lazy schemas
     commands,
     hits,
     settingHits,

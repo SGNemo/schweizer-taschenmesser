@@ -7,8 +7,8 @@ import { setNow } from '@/core/time/now';
 import { t } from '@/strings';
 import { buildExample } from './example';
 import { describeCollection, itemJsonSchema } from './format';
-import { createJsonRuntime } from './importer';
-import { importersOf } from './onboarding';
+import { createJsonRuntime, JSON_IMPORTER_ID } from './importer';
+import { importersOf, runtimeFor } from './onboarding';
 import { buildOpenApi } from './openapi';
 import { ImportJsonError } from './parse';
 import { apiCollections, apiModules, isDataApiModule } from './scope';
@@ -61,6 +61,18 @@ describe('scope', () => {
       (m) => m.id,
     );
     expect(names).toEqual(['todos']);
+  });
+});
+
+describe('strict schema loading', () => {
+  it('the JSON import refuses when the schema cannot load – no guessed title fields', async () => {
+    const broken = {
+      ...getManifest('notes')!,
+      aiSchema: () => Promise.reject(new Error('chunk')),
+    };
+    await expect(runtimeFor(broken, JSON_IMPORTER_ID)).rejects.toThrow(
+      /aiSchema not loaded: notes/,
+    );
   });
 });
 

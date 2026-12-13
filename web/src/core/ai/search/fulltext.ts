@@ -5,7 +5,7 @@
  */
 import { tableName } from '@/core/db/schema';
 import { tAi } from '@/strings.ai';
-import { aiModules } from '../scope';
+import { aiModules, loadAiSchemas } from '../scope';
 import { toResultRow } from '../query/rows';
 import type { AiResult, ExecContext, ResultRow } from '../query/types';
 import { searchIndexFor, tokenize } from './index';
@@ -20,6 +20,7 @@ export async function searchEntries(
   loose = true,
 ): Promise<ResultRow[]> {
   if (tokenize(text).length === 0) return [];
+  await loadAiSchemas(ctx.manifests);
   const modules = aiModules(ctx.manifests);
   const index = searchIndexFor(ctx.database, modules);
   await index.ready();

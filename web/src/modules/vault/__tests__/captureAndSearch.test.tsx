@@ -4,6 +4,7 @@
  * names a document and is therefore shown without the reading aid, and nothing typed into the quick capture lands in
  * the vault by itself – a document is added only through the module's own entry.
  */
+import { aiSchema } from '../ai';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -45,7 +46,7 @@ afterEach(() => {
 
 describe('documents in the search', () => {
   it('stay searchable: the module declares searchable fields and the full-text search finds a document by title and provider', async () => {
-    expect(manifest.aiSchema?.collections.document?.searchable).toEqual(
+    expect(aiSchema.collections.document?.searchable).toEqual(
       expect.arrayContaining(['title', 'provider']),
     );
     for (const q of ['Mietvertrag', 'Ahorn']) {

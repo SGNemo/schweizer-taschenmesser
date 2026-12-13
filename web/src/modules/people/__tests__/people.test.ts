@@ -1,3 +1,4 @@
+import { aiSchema } from '../ai';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
 import { collectCalendarItems, collectNotifications } from '@/core/modules/contributions';
@@ -148,7 +149,7 @@ describe('people module', () => {
   it('has a valid manifest, is off by default and offers the assistant persons only', () => {
     expect(validateManifest(manifest)).toEqual([]);
     expect(manifest.defaultEnabled).toBe(false);
-    expect(Object.keys(manifest.aiSchema!.collections)).toEqual(['person']);
+    expect(Object.keys(aiSchema.collections)).toEqual(['person']);
   });
 
   it('shows birthdays every year and gift occasions until the gift is given', async () => {
