@@ -9,9 +9,8 @@ import {
   planEnter,
 } from './helpers';
 
-test.describe('shell: sidebar, areas, favourites (desktop)', () => {
-  test.skip(({ isMobile }) => isMobile, 'sidebar is a desktop feature');
-
+// @desktop: sidebar is a desktop feature
+test.describe('shell: sidebar, areas, favourites (desktop)', { tag: '@desktop' }, () => {
   test('favourites above the areas; the pin adds one, keeps it after a reload, and stops at five', async ({
     page,
   }) => {
@@ -151,9 +150,8 @@ test.describe('shell: sidebar, areas, favourites (desktop)', () => {
   });
 });
 
-test.describe('shell: phone', () => {
-  test.skip(({ isMobile }) => !isMobile, 'bottom navigation is a phone feature');
-
+// @phone: bottom navigation is a phone feature
+test.describe('shell: phone', { tag: '@phone' }, () => {
   test('bottom navigation: Übersicht · area 1 · plus · area 2 · Mehr; the plus captures, no FAB, no "Neu" in the top bar', async ({
     page,
   }) => {

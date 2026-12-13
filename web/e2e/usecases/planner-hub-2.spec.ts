@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { closePlanField, dismissNotices, planEnter } from '../helpers';
+import { closePlanField, dismissNotices, planEnter, settled as settledRead } from '../helpers';
 
 /**
  * Use case „Planer als Ablage, kurze Wege“ (planner hub, round 2): one person dumps everything into the planner and
@@ -646,8 +646,7 @@ async function unfold(page: Page) {
 /** The planner's text with every group open. */
 async function plannerText(page: Page): Promise<string> {
   await unfold(page);
-  await page.waitForTimeout(300);
-  return (await page.locator('main').innerText()).replace(/[ \t]+/g, ' ');
+  return (await settledRead(() => page.locator('main').innerText())).replace(/[ \t]+/g, ' ');
 }
 
 function record(info: TestInfo, name: string, figures: Figures, facts: unknown) {
@@ -1584,10 +1583,10 @@ async function roomDay(hand: Hand, page: Page, date: string) {
 
 /** What the open page (and its dialogs) says about the plan: every „im Plan“ with a little of its context. */
 async function planMarks(page: Page): Promise<string[]> {
-  // The plan's rows load a moment after the page: read again (up to ~6 s) until a mark names a day.
+  // The plan's rows load a moment after the page: read again (up to ~6 s) until a mark names a day; what is there
+  // then is the answer (a page without a day mark is a finding, not a failure).
   let marks: string[] = [];
-  for (let i = 0; i < 8; i++) {
-    await page.waitForTimeout(800);
+  const read = async () => {
     const text = [
       await page.locator('main').innerText(),
       ...(await page.getByRole('dialog').allInnerTexts()),
@@ -1595,8 +1594,12 @@ async function planMarks(page: Page): Promise<string[]> {
       .join(' ')
       .replace(/\s+/g, ' ');
     marks = [...new Set(text.match(/.{0,30}\b(im|Im) Plan\b.{0,30}/g) ?? [])];
-    if (marks.some((l) => DAY_MARK.test(l))) break;
-  }
+    return marks.some((l) => DAY_MARK.test(l));
+  };
+  await expect
+    .poll(read, { timeout: 6_000 })
+    .toBe(true)
+    .catch(() => undefined);
   return marks;
 }
 

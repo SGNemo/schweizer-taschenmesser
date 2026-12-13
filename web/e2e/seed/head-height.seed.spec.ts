@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page } from '@playwright/test';
-import { test } from './helpers';
+import { pageSettled, test } from './helpers';
 import { DESKTOP, MODULE_IDS, moduleRoutes, openPage, PHONE, startSeeded } from './guards';
 
 /**
@@ -305,7 +305,7 @@ test.describe('weather stage with weather data (K3)', () => {
         expect(await pickWeatherPlace(page), 'a place was picked').toBe(true);
         await openPage(page, '/weather');
         await expect(page.getByTestId('weather-temp')).toBeVisible();
-        await page.waitForTimeout(600);
+        await pageSettled(page);
         const head = await page.evaluate(readHead);
         expect(head?.variant).toBe('stage');
         expect(head?.height, `stage height with data (limit ${STAGE} px)`).toBeLessThanOrEqual(

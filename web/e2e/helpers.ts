@@ -49,6 +49,87 @@ export async function backSettled(page: Page) {
     .catch(() => undefined);
 }
 
+/**
+ * Reads `read` until it returns the same value `times` times in a row (JSON compared) and returns that value: for
+ * live queries, lazy chunks and layout that settle a moment after the page arrived. Fails after `timeout`.
+ */
+export async function settled<T>(
+  read: () => Promise<T>,
+  { times = 3, interval = 100, timeout = 15_000, message }: SettleOptions = {},
+): Promise<T> {
+  let last: string | undefined;
+  let same = 0;
+  let value!: T;
+  await expect
+    .poll(
+      async () => {
+        value = await read();
+        const key = JSON.stringify(value);
+        same = key === last ? same + 1 : 0;
+        last = key;
+        return same >= times - 1;
+      },
+      { intervals: [interval], timeout, message },
+    )
+    .toBe(true);
+  return value;
+}
+
+export interface SettleOptions {
+  /** Equal reads in a row (default 3). */
+  times?: number;
+  /** Pause between reads in ms (default 100). */
+  interval?: number;
+  timeout?: number;
+  message?: string;
+}
+
+/**
+ * Waits until every finite CSS animation and transition on the page has finished (a dialog fading in, a header
+ * collapsing, a card moving), e.g. before a screenshot or a measurement. Endless and paused ones are left out;
+ * bounded at 5 s.
+ */
+export async function animationsDone(page: Page) {
+  await page.evaluate(() =>
+    Promise.race([
+      Promise.all(
+        document
+          .getAnimations()
+          // a paused one (an off-screen scene) never finishes
+          .filter((a) => a.playState === 'running')
+          .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+          .map((a) => a.finished.catch(() => undefined)),
+      ),
+      new Promise((done) => setTimeout(done, 5_000)),
+    ]),
+  );
+}
+
+/**
+ * The page has built up: the text and the scroll height of `main` read the same three times in a row (live queries,
+ * lazy parts and pictures are in) and no animation is running any more. Before a screenshot or a layout reading.
+ */
+export async function pageSettled(page: Page, options?: SettleOptions) {
+  await settled(
+    () => page.locator('main').evaluate((m) => [(m as HTMLElement).innerText, m.scrollHeight]),
+    options,
+  );
+  await animationsDone(page);
+}
+
+/** Waits `n` animation frames: what was scheduled for the next paint (a ResizeObserver, a re-layout) has run. */
+export async function frames(page: Page, n = 2) {
+  await page.evaluate(
+    (count) =>
+      new Promise<void>((done) => {
+        const step = (left: number) =>
+          left <= 0 ? done() : requestAnimationFrame(() => step(left - 1));
+        step(count);
+      }),
+    n,
+  );
+}
+
 /** Opens `url` and waits for the page title, i.e. the app has booted and the route rendered. */
 export async function ready(page: Page, url: string) {
   await dismissNotices(page);

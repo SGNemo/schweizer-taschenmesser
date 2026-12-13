@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
-import { test } from './helpers';
+import { pageSettled, test } from './helpers';
 import { startSeeded } from './guards';
 
 /**
@@ -21,7 +21,7 @@ async function settle(page: Page) {
   const grid = page.getByTestId('home-grid');
   await expect(grid).not.toHaveAttribute('data-settling', { timeout: 15_000 });
   await expect(grid.locator('[class*="skeleton"]')).toHaveCount(0, { timeout: 15_000 });
-  await page.waitForTimeout(300);
+  await pageSettled(page);
 }
 
 /** The page's whole height: the scrolling `main` or the document, whichever scrolls. */

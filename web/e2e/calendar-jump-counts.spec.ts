@@ -17,11 +17,6 @@ import { expect, test, type Page } from '@playwright/test';
  * Counts, not times: the numbers do not depend on the machine.
  */
 test.use({ viewport: { width: 1600, height: 900 } });
-test.skip(
-  ({ browserName, isMobile }) => browserName !== 'chromium' || isMobile,
-  'desktop month lines',
-);
-
 const COMMITS_LIMIT = 3;
 const TODAY = '2026-09-29';
 

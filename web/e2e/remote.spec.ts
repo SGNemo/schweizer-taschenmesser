@@ -104,6 +104,7 @@ test('pause, louder and quieter on the PC, one-handed', async ({ page }, info) =
   await expect
     .poll(() => page.evaluate(() => window.__tmRemote.sent().length))
     .toBeGreaterThan(before);
+  // eslint-disable-next-line no-restricted-syntax -- a held press is held time (the steps repeat while it lasts)
   await page.waitForTimeout(900);
   await page.mouse.up();
   const steps = (await page.evaluate(() => window.__tmRemote.sent().length)) - before;
@@ -639,6 +640,7 @@ test('the card on the overview without a paired PC: no button, the way to pairin
   await expect(card.getByRole('link', { name: 'PC koppeln' })).toBeVisible();
   await expect(card.getByRole('button')).toHaveCount(0);
   // being shown is not a touch: no session, however long the card stands there
+  // eslint-disable-next-line no-restricted-syntax -- absence: being shown opens no session
   await page.waitForTimeout(1500);
   expect(await page.evaluate(() => window.__tmRemote.isOpen())).toBe(false);
   await card.scrollIntoViewIfNeeded();

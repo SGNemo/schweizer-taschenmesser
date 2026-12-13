@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { dismissNotices } from '../helpers';
+import { animationsDone, dismissNotices, pageSettled } from '../helpers';
 
 /**
  * Use case „Wiedereinstieg – zehn Tage nicht geöffnet“ (design round „planner day room“,
@@ -666,11 +666,8 @@ function reached(figures: Figures) {
   }
 }
 
-test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', () => {
-  test.skip(
-    ({ isMobile }) => isMobile,
-    'measured once, on the desktop project (both sizes inside)',
-  );
+// @desktop: measured once, on the desktop project (both sizes inside)
+test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', { tag: '@desktop' }, () => {
   test.beforeEach(() => {
     test.setTimeout(240_000);
   });
@@ -872,17 +869,17 @@ test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', () => {
       for (const size of sizes) {
         await page.setViewportSize(size);
         await planner(page);
-        await page.waitForTimeout(500);
+        await pageSettled(page);
         const at = `${dir}/wiedereinstieg-${size.name}-${scheme}`;
         await page.screenshot({ path: `${at}-planner-day.png` });
         if (scheme === 'light') {
           await page.screenshot({ path: `${at}-planner-day-full.png`, fullPage: true });
           await page.getByTestId('to-week').click();
           await overviewReady(page);
-          await page.waitForTimeout(500);
+          await pageSettled(page);
           await page.screenshot({ path: `${at}-planner-week.png`, fullPage: true });
           await page.getByTestId('grid-switch').getByRole('button', { name: '4 Wochen' }).click();
-          await page.waitForTimeout(500);
+          await pageSettled(page);
           await page.screenshot({ path: `${at}-planner-weeks.png` });
         }
       }
@@ -914,7 +911,7 @@ test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', () => {
           }
         }
         await expect(page.getByRole('timer')).toBeVisible();
-        await page.waitForTimeout(300);
+        await animationsDone(page); // the running timer never settles its text
         await page.screenshot({ path: `${dir}/wiedereinstieg-${size.name}-${scheme}-focus.png` });
       }
     }

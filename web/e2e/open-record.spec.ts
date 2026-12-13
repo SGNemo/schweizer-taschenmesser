@@ -13,31 +13,33 @@ async function openHit(page: Page, text: string, hit: string) {
   await page.getByRole('option').filter({ hasText: hit }).click();
 }
 
-test('searching for a to-do opens its edit dialog: Ctrl+K, text, click the hit', async ({
-  page,
-}, info) => {
-  test.skip(info.project.name === 'pixel-7', 'the palette shortcut is a desktop feature');
-  await ready(page, '/todos');
-  await page.locator('[data-page-action]:visible, [data-testid="bottom-plus"]:visible').click();
-  await page.getByRole('dialog').getByLabel('Titel').fill('Garantie Waschmaschine');
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Aufgabe eintragen', exact: true })
-    .click();
-  await expect(
-    page.getByRole('listitem').filter({ hasText: 'Garantie Waschmaschine' }),
-  ).toBeVisible();
+// @desktop: the palette shortcut is a desktop feature
+test(
+  'searching for a to-do opens its edit dialog: Ctrl+K, text, click the hit',
+  { tag: '@desktop' },
+  async ({ page }) => {
+    await ready(page, '/todos');
+    await page.locator('[data-page-action]:visible, [data-testid="bottom-plus"]:visible').click();
+    await page.getByRole('dialog').getByLabel('Titel').fill('Garantie Waschmaschine');
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Aufgabe eintragen', exact: true })
+      .click();
+    await expect(
+      page.getByRole('listitem').filter({ hasText: 'Garantie Waschmaschine' }),
+    ).toBeVisible();
 
-  await ready(page, '/');
-  await openHit(page, 'Waschmaschine', 'Garantie Waschmaschine');
-  const dialog = page.getByRole('dialog');
-  await expect(dialog.getByLabel('Titel')).toHaveValue('Garantie Waschmaschine');
-  // the parameter is consumed: a reload does not open it again
-  await expect(page).not.toHaveURL(/open=/);
-});
+    await ready(page, '/');
+    await openHit(page, 'Waschmaschine', 'Garantie Waschmaschine');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByLabel('Titel')).toHaveValue('Garantie Waschmaschine');
+    // the parameter is consumed: a reload does not open it again
+    await expect(page).not.toHaveURL(/open=/);
+  },
+);
 
-test('a deep link to a booking opens its dialog', async ({ page }, info) => {
-  test.skip(info.project.name === 'pixel-7', 'the palette shortcut is a desktop feature');
+// @desktop: the palette shortcut is a desktop feature
+test('a deep link to a booking opens its dialog', { tag: '@desktop' }, async ({ page }) => {
   await ready(page, '/finance?new=1');
   const dialog = page.getByRole('dialog', { name: 'Buchung eintragen' });
   await dialog.getByLabel('Betrag').fill('33,00');
@@ -51,8 +53,8 @@ test('a deep link to a booking opens its dialog', async ({ page }, info) => {
   await expect(page.getByRole('dialog').getByLabel('Betrag')).toHaveValue('33,00');
 });
 
-test('a person from the search opens its detail page', async ({ page }, info) => {
-  test.skip(info.project.name === 'pixel-7', 'the palette shortcut is a desktop feature');
+// @desktop: the palette shortcut is a desktop feature
+test('a person from the search opens its detail page', { tag: '@desktop' }, async ({ page }) => {
   await enable(page, 'people');
   await ready(page, '/people?new=1');
   const dialog = page.getByRole('dialog', { name: 'Person eintragen' });

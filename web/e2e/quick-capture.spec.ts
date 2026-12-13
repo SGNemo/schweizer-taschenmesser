@@ -170,16 +170,20 @@ test('without the question a doubtful text lands in the ToDo inbox as typed, and
   expect(await rows(page, 'calendar_event')).toHaveLength(0);
 });
 
-test('Ctrl+Enter opens the full ToDo form with the typed text', async ({ page }, info) => {
-  test.skip(info.project.name === 'pixel-7', 'keyboard shortcut is a desktop feature');
-  await page.goto('/?capture=1');
-  await input(page).fill('Blumen gießen');
-  await expect(page.getByText('Strg+Enter öffnet das ganze Formular.')).toBeVisible();
-  await input(page).press('Control+Enter');
-  await expect(page).toHaveURL(/\/todos/);
-  // The ToDo page has no add field of its own (Identity 4.0): the typed text waits in its add dialog.
-  await expect(
-    page.getByRole('dialog', { name: 'Aufgabe eintragen' }).getByLabel('Titel'),
-  ).toHaveValue('Blumen gießen');
-  expect(await rows(page, 'todos_task')).toHaveLength(0);
-});
+// @desktop: keyboard shortcut is a desktop feature
+test(
+  'Ctrl+Enter opens the full ToDo form with the typed text',
+  { tag: '@desktop' },
+  async ({ page }) => {
+    await page.goto('/?capture=1');
+    await input(page).fill('Blumen gießen');
+    await expect(page.getByText('Strg+Enter öffnet das ganze Formular.')).toBeVisible();
+    await input(page).press('Control+Enter');
+    await expect(page).toHaveURL(/\/todos/);
+    // The ToDo page has no add field of its own (Identity 4.0): the typed text waits in its add dialog.
+    await expect(
+      page.getByRole('dialog', { name: 'Aufgabe eintragen' }).getByLabel('Titel'),
+    ).toHaveValue('Blumen gießen');
+    expect(await rows(page, 'todos_task')).toHaveLength(0);
+  },
+);

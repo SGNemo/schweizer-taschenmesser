@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mainNav, ready } from './helpers';
+import { mainNav, ready, frames } from './helpers';
 
 /**
  * The topbar keeps its box: no change of height or position on navigation and scroll on the desktop, and on the
@@ -65,7 +65,14 @@ test.describe('phone', () => {
     await mainNav(page).getByRole('link', { name: 'Übersicht' }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.locator('main h1').first()).toBeVisible();
-    await page.waitForTimeout(400);
+    // A dozen frames of the new page recorded (a late shift would show among them).
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window as unknown as { __bar: Sample[] }).__bar.filter((s) => s.fresh).length,
+        ),
+      )
+      .toBeGreaterThanOrEqual(12);
     const onNewPage = (await samples(page)).filter((s) => s.fresh);
     expect(onNewPage.length).toBeGreaterThan(3);
     // Every frame of the new page: the bar at the top, fully visible, same box as before reading.
@@ -110,7 +117,7 @@ test.describe('desktop', () => {
         await link.first().click();
         await expect(page.locator('main h1').first()).toBeVisible();
         await page.locator('#main').evaluate((m) => m.scrollBy(0, 600));
-        await page.waitForTimeout(150);
+        await frames(page, 4);
       }
       const all = await samples(page);
       expect(all.length).toBeGreaterThan(10);

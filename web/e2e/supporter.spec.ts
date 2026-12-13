@@ -2,7 +2,6 @@ import { expect, test, type Page } from '@playwright/test';
 import { E2E_CODE_KAFFEE, E2E_CODE_KUCHEN_ADA } from './supporterCodes';
 import { ready, openAppearanceGroup } from './helpers';
 
-const isPhone = (info: { project: { name: string } }) => info.project.name === 'pixel-7';
 const html = (page: Page) => page.locator('html');
 
 async function enter(page: Page, code: string) {
@@ -56,14 +55,18 @@ test('a wrong code is turned down kindly and changes nothing', async ({ page }) 
   await expect(html(page)).not.toHaveAttribute('data-palette', /.+/);
 });
 
-test('the sidebar badge is off by default and can be switched on', async ({ page }, info) => {
-  test.skip(isPhone(info), 'the sidebar head is desktop only');
-  await enter(page, E2E_CODE_KAFFEE);
-  await expect(page.getByTestId('supporter-status')).toContainText('Kaffee');
-  await expect(page.getByTestId('supporter-badge-sidebar')).toHaveCount(0);
-  await page.getByRole('switch', { name: 'Danke-Abzeichen in der Seitenleiste' }).click();
-  await expect(page.getByTestId('supporter-badge-sidebar')).toContainText('Kaffee');
-});
+// @desktop: the sidebar head is desktop only
+test(
+  'the sidebar badge is off by default and can be switched on',
+  { tag: '@desktop' },
+  async ({ page }) => {
+    await enter(page, E2E_CODE_KAFFEE);
+    await expect(page.getByTestId('supporter-status')).toContainText('Kaffee');
+    await expect(page.getByTestId('supporter-badge-sidebar')).toHaveCount(0);
+    await page.getByRole('switch', { name: 'Danke-Abzeichen in der Seitenleiste' }).click();
+    await expect(page.getByTestId('supporter-badge-sidebar')).toContainText('Kaffee');
+  },
+);
 
 test('the code is checked on the device: no request leaves the app while entering it', async ({
   page,

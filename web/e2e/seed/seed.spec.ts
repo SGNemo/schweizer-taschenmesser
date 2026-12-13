@@ -160,6 +160,7 @@ test.describe('Dev-Preview test data', () => {
     // QA 8 R4: the overview runs every "Jetzt wichtig" source without an error (the subscriptions one wrote in a
     // liveQuery and failed).
     await expect(page.getByTestId('seed-banner')).toBeVisible();
+    // eslint-disable-next-line no-restricted-syntax -- absence: no error may follow
     await page.waitForTimeout(1_000);
     expect(errors).toEqual([]);
     await page.getByRole('button', { name: 'Verstanden' }).click();

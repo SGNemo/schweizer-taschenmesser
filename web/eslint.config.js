@@ -306,6 +306,24 @@ export default tseslint.config(
     },
   },
   {
+    // E2E waits on conditions (expect, expect.poll, toPass, `settled`/`animationsDone` in e2e/helpers.ts), never on
+    // the clock: a fixed wait is too short on a slow runner and wasted on a fast one. Measuring windows that cannot be
+    // polled (absence, stability over time, held touches) disable the rule on that line with the reason.
+    // perf/ and screenshots/ are measuring tools, not tests.
+    files: ['e2e/**/*.ts'],
+    ignores: ['e2e/perf/**', 'e2e/screenshots/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.property.name='waitForTimeout']",
+          message:
+            'No fixed waits in e2e: wait for a condition (expect, expect.poll, settled/animationsDone in e2e/helpers.ts).',
+        },
+      ],
+    },
+  },
+  {
     // Tools are self-contained helpers: no modules, no database. (They may use settings and UI.)
     files: ['src/tools/**/*.{ts,tsx}'],
     rules: {

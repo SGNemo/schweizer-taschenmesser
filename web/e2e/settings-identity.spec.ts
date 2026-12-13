@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ready } from './helpers';
 
-const isPhone = (info: { project: { name: string } }) => info.project.name === 'pixel-7';
 const categoryNav = (page: Page) =>
   page.getByRole('navigation', { name: 'Einstellungs-Kategorien' });
 
@@ -50,90 +49,101 @@ test.describe('settings in identity v3', () => {
     }
   });
 
-  test('the head sits in the same place on a category and on a module page', async ({
-    page,
-  }, info) => {
-    test.skip(isPhone(info), 'desktop layout');
-    await ready(page, '/settings/appearance');
-    const category = await page.getByTestId('settings-head-darstellung').boundingBox();
-    await ready(page, '/settings/modules/todos');
-    const module = await page.getByTestId('module-settings-head').boundingBox();
-    expect(Math.abs((module?.y ?? -1) - (category?.y ?? -2))).toBeLessThanOrEqual(1);
-  });
+  // @desktop: desktop layout
+  test(
+    'the head sits in the same place on a category and on a module page',
+    { tag: '@desktop' },
+    async ({ page }) => {
+      await ready(page, '/settings/appearance');
+      const category = await page.getByTestId('settings-head-darstellung').boundingBox();
+      await ready(page, '/settings/modules/todos');
+      const module = await page.getByTestId('module-settings-head').boundingBox();
+      expect(Math.abs((module?.y ?? -1) - (category?.y ?? -2))).toBeLessThanOrEqual(1);
+    },
+  );
 
-  test('desktop: the navigation stays where it is while you click through the categories', async ({
-    page,
-  }, info) => {
-    test.skip(isPhone(info), 'desktop layout');
-    await ready(page, '/settings');
-    const nav = categoryNav(page);
-    // measured at the top of the page: the sticky column follows the scroll, its place in the layout is what counts
-    const top = async () => {
-      // the app scrolls inside a container: bring every scrolling ancestor of the column back to the top
-      await page.getByTestId('settings-nav').evaluate((el) => {
-        for (let n: HTMLElement | null = el.parentElement; n; n = n.parentElement) n.scrollTop = 0;
-        window.scrollTo(0, 0);
-      });
-      return (await page.getByTestId('settings-nav').boundingBox())?.y ?? -1;
-    };
-    const first = await top();
-    for (const name of ['Allgemein', 'KI', 'Sync & Backup', 'Darstellung']) {
-      await nav.getByRole('link', { name: new RegExp(name) }).click();
-      await expect(nav.getByRole('link', { name: new RegExp(name) })).toHaveAttribute(
-        'aria-current',
-        'page',
-      );
-      expect(Math.abs((await top()) - first), `${name}: the column moved`).toBeLessThanOrEqual(1);
-    }
-    // the second level never grows the column: its groups are pills in the content
-    await nav.getByRole('link', { name: 'Allgemein' }).click();
-    await expect(page.getByTestId('subnav-allgemein')).toBeVisible();
-    await expect(nav.getByTestId('subnav-allgemein')).toHaveCount(0);
-  });
+  // @desktop: desktop layout
+  test(
+    'desktop: the navigation stays where it is while you click through the categories',
+    { tag: '@desktop' },
+    async ({ page }) => {
+      await ready(page, '/settings');
+      const nav = categoryNav(page);
+      // measured at the top of the page: the sticky column follows the scroll, its place in the layout is what counts
+      const top = async () => {
+        // the app scrolls inside a container: bring every scrolling ancestor of the column back to the top
+        await page.getByTestId('settings-nav').evaluate((el) => {
+          for (let n: HTMLElement | null = el.parentElement; n; n = n.parentElement)
+            n.scrollTop = 0;
+          window.scrollTo(0, 0);
+        });
+        return (await page.getByTestId('settings-nav').boundingBox())?.y ?? -1;
+      };
+      const first = await top();
+      for (const name of ['Allgemein', 'KI', 'Sync & Backup', 'Darstellung']) {
+        await nav.getByRole('link', { name: new RegExp(name) }).click();
+        await expect(nav.getByRole('link', { name: new RegExp(name) })).toHaveAttribute(
+          'aria-current',
+          'page',
+        );
+        expect(Math.abs((await top()) - first), `${name}: the column moved`).toBeLessThanOrEqual(1);
+      }
+      // the second level never grows the column: its groups are pills in the content
+      await nav.getByRole('link', { name: 'Allgemein' }).click();
+      await expect(page.getByTestId('subnav-allgemein')).toBeVisible();
+      await expect(nav.getByTestId('subnav-allgemein')).toHaveCount(0);
+    },
+  );
 
-  test('desktop: the category list is grouped, keyboard reachable and marks the open page', async ({
-    page,
-  }, info) => {
-    test.skip(isPhone(info), 'the grouped column is the desktop navigation');
-    await ready(page, '/settings/sync');
-    const nav = categoryNav(page);
-    await expect(nav.getByText('Daten und Schutz')).toBeVisible();
-    await expect(nav.getByRole('link', { name: /Sync/ })).toHaveAttribute('aria-current', 'page');
-    await nav.getByRole('link', { name: 'Allgemein' }).focus();
-    await page.keyboard.press('Tab');
-    await expect(nav.getByRole('link', { name: 'Darstellung' })).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/settings\/appearance$/);
-  });
+  // @desktop: the grouped column is the desktop navigation
+  test(
+    'desktop: the category list is grouped, keyboard reachable and marks the open page',
+    { tag: '@desktop' },
+    async ({ page }) => {
+      await ready(page, '/settings/sync');
+      const nav = categoryNav(page);
+      await expect(nav.getByText('Daten und Schutz')).toBeVisible();
+      await expect(nav.getByRole('link', { name: /Sync/ })).toHaveAttribute('aria-current', 'page');
+      await nav.getByRole('link', { name: 'Allgemein' }).focus();
+      await page.keyboard.press('Tab');
+      await expect(nav.getByRole('link', { name: 'Darstellung' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL(/\/settings\/appearance$/);
+    },
+  );
 
-  test('a changed setting says so in a quiet word in the list (QA 7, E2)', async ({
-    page,
-  }, info) => {
-    test.skip(isPhone(info), 'desktop navigation');
-    await ready(page, '/settings/appearance');
-    await expect(page.getByTestId('differs-darstellung')).toHaveCount(0);
-    await page.evaluate(() => localStorage.setItem('tm-density', 'compact'));
-    await page.reload();
-    const word = page.getByTestId('differs-darstellung');
-    await expect(word).toBeVisible();
-    await expect(word).toHaveText('geändert');
-    await expect(word).toHaveAttribute('title', 'Weicht vom Standard ab');
-  });
+  // @desktop: desktop navigation
+  test(
+    'a changed setting says so in a quiet word in the list (QA 7, E2)',
+    { tag: '@desktop' },
+    async ({ page }) => {
+      await ready(page, '/settings/appearance');
+      await expect(page.getByTestId('differs-darstellung')).toHaveCount(0);
+      await page.evaluate(() => localStorage.setItem('tm-density', 'compact'));
+      await page.reload();
+      const word = page.getByTestId('differs-darstellung');
+      await expect(word).toBeVisible();
+      await expect(word).toHaveText('geändert');
+      await expect(word).toHaveAttribute('title', 'Weicht vom Standard ab');
+    },
+  );
 
-  test('phone: two levels, the list first and the category with its head and a way back', async ({
-    page,
-  }, info) => {
-    test.skip(!isPhone(info), 'phone only');
-    await ready(page, '/settings');
-    await expect(categoryNav(page).getByText('Daten und Schutz')).toBeVisible();
-    await categoryNav(page)
-      .getByRole('link', { name: /^Darstellung/ })
-      .click();
-    await expect(page).toHaveURL(/\/settings\/appearance$/);
-    await expect(page.locator('main h1')).toHaveText('Darstellung');
-    await page.getByRole('link', { name: 'Einstellungen' }).first().click();
-    await expect(page).toHaveURL(/\/settings$/);
-  });
+  // @phone: phone only
+  test(
+    'phone: two levels, the list first and the category with its head and a way back',
+    { tag: '@phone' },
+    async ({ page }) => {
+      await ready(page, '/settings');
+      await expect(categoryNav(page).getByText('Daten und Schutz')).toBeVisible();
+      await categoryNav(page)
+        .getByRole('link', { name: /^Darstellung/ })
+        .click();
+      await expect(page).toHaveURL(/\/settings\/appearance$/);
+      await expect(page.locator('main h1')).toHaveText('Darstellung');
+      await page.getByRole('link', { name: 'Einstellungen' }).first().click();
+      await expect(page).toHaveURL(/\/settings$/);
+    },
+  );
 
   test('no horizontal overflow at the phone width', async ({ page }) => {
     for (const path of ['/settings', '/settings/appearance', '/settings/modules/todos']) {

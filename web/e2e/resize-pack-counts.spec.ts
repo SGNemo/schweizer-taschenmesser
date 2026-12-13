@@ -14,11 +14,6 @@ import { expect, test, type Page } from '@playwright/test';
  * Counts, not times: the numbers do not depend on the machine.
  */
 test.use({ viewport: { width: 1280, height: 720 } });
-test.skip(
-  ({ browserName, isMobile }) => browserName !== 'chromium' || isMobile,
-  'CDP metrics, desktop drag',
-);
-
 const LAYOUT_STYLE_LIMIT = 14;
 const WRITES_LIMIT = 120;
 

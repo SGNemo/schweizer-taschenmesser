@@ -1,4 +1,5 @@
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
+import { animationsDone, pageSettled } from './helpers';
 
 /**
  * Regression test for the sidebar toggle's cost (`layout/Sidebar.tsx`, resize phase 2 package 4): the rail and the
@@ -21,11 +22,6 @@ import { expect, test, type CDPSession, type Page } from '@playwright/test';
  * Counts, not times: the numbers do not depend on the machine.
  */
 test.use({ viewport: { width: 1920, height: 1080 } });
-test.skip(
-  ({ browserName, isMobile }) => browserName !== 'chromium' || isMobile,
-  'CDP metrics, desktop sidebar',
-);
-
 const COMMITS_LIMIT = 3;
 const LAYOUT_STYLE_LIMIT = 22;
 const RESTYLED_LIMIT = 300;
@@ -170,7 +166,7 @@ async function clicks(page: Page, cdp: CDPSession) {
     const styled = await restyled(cdp, async () => {
       await toggle.click();
       await twoFrames(page);
-      await page.waitForTimeout(300);
+      await animationsDone(page); // the sidebar has finished its width change
     });
     const counts = (await cdpCounts(cdp)) - before;
     const { commits, nodes } = await page.evaluate(() => {
@@ -189,7 +185,7 @@ async function clicks(page: Page, cdp: CDPSession) {
       () => document.activeElement?.closest('[data-testid="sidebar"] button') != null,
     );
     rows.push({ commits, counts, restyled: styled, nodes, focused });
-    await page.waitForTimeout(300);
+    await animationsDone(page);
   }
   return {
     focusKept: rows.filter((r) => r.focused).length,
@@ -222,7 +218,7 @@ test('folding and unfolding the sidebar swaps no DOM and restyles little of the 
     dispatchEvent(new PopStateEvent('popstate'));
   });
   await expect(page.locator('main h1')).toHaveText(/Finanzen/);
-  await page.waitForTimeout(1000);
+  await pageSettled(page);
   const finance = await clicks(page, cdp);
   console.log(`sidebar-toggle-counts: overview ${JSON.stringify(overview)}`);
   console.log(`sidebar-toggle-counts: finance ${JSON.stringify(finance)}`);

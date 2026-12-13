@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { test } from './helpers';
+import { pageSettled, test } from './helpers';
 import { startSeeded } from './guards';
 
 /**
@@ -150,7 +150,7 @@ async function openView(page: Page, phone: boolean, view: View = 'all') {
   await expect(grid).not.toHaveAttribute('data-settling', { timeout: 15_000 });
   await expect(grid.locator('[class*="skeleton"]')).toHaveCount(0, { timeout: 15_000 });
   // every card mounted, its content and pictures in place
-  await page.waitForTimeout(1500);
+  await pageSettled(page);
   return grid;
 }
 

@@ -3,9 +3,8 @@ import { enable, ready } from './helpers';
 
 const editor = (page: Page) => page.getByRole('textbox', { name: 'Text der Seite' });
 
-test.describe('desktop layout', () => {
-  test.skip(({ isMobile }) => isMobile, 'list and page side by side');
-
+// @desktop: list and page side by side
+test.describe('desktop layout', { tag: '@desktop' }, () => {
   test('the scratch pad is ready to type into, saves by itself and survives a reload', async ({
     page,
   }) => {
@@ -116,9 +115,8 @@ test.describe('desktop layout', () => {
   });
 });
 
-test.describe('notebook (pages, notebooks, tabs, history, trash)', () => {
-  test.skip(({ isMobile }) => isMobile, 'list and page side by side');
-
+// @desktop: list and page side by side
+test.describe('notebook (pages, notebooks, tabs, history, trash)', { tag: '@desktop' }, () => {
   /** Creates a page with a title and text and waits until autosave has stored it (the list shows the text). */
   async function addPage(page: Page, title: string, text: string) {
     await page.locator('[data-page-action]').click();
@@ -252,8 +250,8 @@ test.describe('notebook (pages, notebooks, tabs, history, trash)', () => {
   });
 });
 
-test.describe('notebook (links, search, export, import, to-do)', () => {
-  test.skip(({ isMobile }) => isMobile, 'list and page side by side');
+// @desktop: list and page side by side
+test.describe('notebook (links, search, export, import, to-do)', { tag: '@desktop' }, () => {
   const rows = (page: Page) => page.getByTestId('note-row');
   async function addPage(page: Page, title: string, text: string) {
     await page.locator('[data-page-action]').click();

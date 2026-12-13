@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type Page } from '@playwright/test';
-import { test } from './helpers';
+import { pageSettled, test } from './helpers';
 import { openPage, startSeeded } from './guards';
 
 /**
@@ -75,7 +75,7 @@ async function settle(page: Page) {
   const notice = page.getByRole('button', { name: 'Schließen', exact: true });
   if (await notice.count()) await notice.first().click();
   await expect(page.locator('main li [data-row]').first()).toBeVisible();
-  await page.waitForTimeout(400);
+  await pageSettled(page);
 }
 
 test.describe('money lists beside the detail panel', () => {
@@ -242,7 +242,7 @@ test.describe('Planer: the week band above its day sheet', () => {
       const notice = page.getByRole('button', { name: 'Schließen', exact: true });
       if (await notice.count()) await notice.first().click();
       await expect(page.locator('main [data-testid^="day-"][aria-labelledby]')).toBeVisible();
-      await page.waitForTimeout(400);
+      await pageSettled(page);
       const r = await page.evaluate(readBand);
       if (SHOTS) {
         mkdirSync(SHOTS, { recursive: true });

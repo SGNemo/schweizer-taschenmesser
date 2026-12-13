@@ -83,6 +83,7 @@ test.describe('Spotify music in the focus round', () => {
     await expect
       .poll(() => player(mock.api))
       .toEqual(['PUT /play {"context_uri":"spotify:playlist:pl1ABC"}']);
+    // eslint-disable-next-line no-restricted-syntax -- absence: no second play call
     await page.waitForTimeout(1500);
     expect(player(mock.api)).toHaveLength(1);
     await page.getByRole('button', { name: 'Fertig' }).click();
@@ -103,6 +104,7 @@ test.describe('Spotify music in the focus round', () => {
     await expect.poll(() => player(mock.api)).toEqual(['PUT /play']);
     await page.getByRole('button', { name: 'Runde beenden' }).click();
     await expect(page.getByText('Fokus beendet. Dein Stand ist gespeichert.')).toBeVisible();
+    // eslint-disable-next-line no-restricted-syntax -- absence: no further player call
     await page.waitForTimeout(500);
     expect(player(mock.api)).toEqual(['PUT /play']);
   });

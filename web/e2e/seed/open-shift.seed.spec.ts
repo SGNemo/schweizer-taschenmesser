@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { test } from './helpers';
+import { settledShift, type Shift, test } from './helpers';
 import { DESKTOP, PHONE, startSeeded } from './guards';
 
 /**
@@ -10,12 +10,6 @@ import { DESKTOP, PHONE, startSeeded } from './guards';
  * of the measurement.
  */
 const CLS_MAX = 0.05;
-
-interface Shift {
-  at: number;
-  value: number;
-  sources: string[];
-}
 
 async function watchShifts(page: Page) {
   await page.addInitScript(() => {
@@ -50,24 +44,6 @@ async function watchShifts(page: Page) {
     } catch {
       // no layout-shift entries in this browser: the value stays 0
     }
-  });
-}
-
-/** Waits until `main` has stopped changing, then reads the shift sum and its entries. */
-async function settledShift(page: Page): Promise<{ cls: number; shifts: Shift[] }> {
-  let last = '';
-  for (let same = 0, i = 0; i < 40 && same < 4; i++) {
-    await page.waitForTimeout(250);
-    const now = await page.evaluate(() => {
-      const main = document.querySelector('main')!;
-      return `${main.querySelectorAll('*').length}/${main.scrollHeight}/${(main.textContent ?? '').length}`;
-    });
-    same = now === last ? same + 1 : 0;
-    last = now;
-  }
-  return page.evaluate(() => {
-    const w = window as unknown as { __cls: number; __shifts: Shift[] };
-    return { cls: w.__cls, shifts: w.__shifts };
   });
 }
 

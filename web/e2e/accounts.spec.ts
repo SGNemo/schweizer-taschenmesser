@@ -349,7 +349,7 @@ test('a forgotten master password: reset the vault with a double confirmation, t
   await expect(dialog).toContainText('Dein Eintrag wird gelöscht');
   await dialog.getByRole('button', { name: 'Tresor löschen' }).click();
   await expect(dialog.getByTestId('confirm-again')).toBeVisible();
-  await page.waitForTimeout(800); // the second click only counts after a short pause
+  // the second click is armed after a short pause: the button stays disabled until then (click waits for it)
   await dialog.getByRole('button', { name: 'Tresor löschen' }).click();
 
   // back at the setup: a new vault with a new password, the old entry is gone

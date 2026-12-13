@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { enable, ready } from './helpers';
+import { enable, frames, ready, settled } from './helpers';
 import { settingsSearch } from './settingsSearch';
 
 /** QA package P2: nothing is cut off or covered on a phone; one tick area per list row; one notice at a time. */
@@ -267,9 +267,12 @@ test.describe('Settings on a phone', () => {
     await ready(page, '/settings/appearance');
     await settingsSearch(page);
     await page.mouse.wheel(0, 600);
-    await page.waitForTimeout(300);
-    const bar = (await page.locator('header').first().boundingBox())!;
-    const search = (await page.getByRole('search').boundingBox())!;
+    await frames(page);
+    // the page has stopped scrolling
+    const [bar, search] = await settled(async () => [
+      (await page.locator('header').first().boundingBox())!,
+      (await page.getByRole('search').boundingBox())!,
+    ]);
     expect(search.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
     await noSideScroll(page);
   });

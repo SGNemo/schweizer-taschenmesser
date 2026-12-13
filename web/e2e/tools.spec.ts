@@ -95,8 +95,8 @@ test('dice and the developer tool compute', async ({ page }) => {
   await expect(dev.getByRole('status', { name: 'Prüfsumme' })).toHaveText(/^2cf24dba/);
 });
 
-test('the palette calculates on the spot', async ({ page }, info) => {
-  test.skip(info.project.name === 'pixel-7', 'keyboard shortcut is a desktop feature');
+// @desktop: keyboard shortcut is a desktop feature
+test('the palette calculates on the spot', { tag: '@desktop' }, async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeVisible();
   await page.keyboard.press('Control+k');
@@ -116,21 +116,25 @@ test('/tools/:id opens the sheet on that tool', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Würfel & Zufall' })).toHaveCount(0);
 });
 
-test('the palette lists tools and Ctrl+. toggles the sheet', async ({ page }, info) => {
-  test.skip(info.project.name === 'pixel-7', 'keyboard shortcuts are a desktop feature');
-  await page.goto('/');
-  await expect(page.locator('main h1')).toBeVisible();
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox').fill('Werkzeug: Rechner');
-  // The option also names its keys ("… F9 T R"), so match the start of the name.
-  await page.getByRole('option', { name: /^Werkzeug: Rechner/ }).click();
-  await expect(page.getByRole('dialog', { name: 'Rechner' })).toBeVisible();
-  await page.keyboard.press('Control+.');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.keyboard.press('Control+.');
-  // It opens on the tool used last.
-  await expect(page.getByRole('dialog', { name: 'Rechner' })).toBeVisible();
-});
+// @desktop: keyboard shortcuts are a desktop feature
+test(
+  'the palette lists tools and Ctrl+. toggles the sheet',
+  { tag: '@desktop' },
+  async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('main h1')).toBeVisible();
+    await page.keyboard.press('Control+k');
+    await page.getByRole('combobox').fill('Werkzeug: Rechner');
+    // The option also names its keys ("… F9 T R"), so match the start of the name.
+    await page.getByRole('option', { name: /^Werkzeug: Rechner/ }).click();
+    await expect(page.getByRole('dialog', { name: 'Rechner' })).toBeVisible();
+    await page.keyboard.press('Control+.');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.keyboard.press('Control+.');
+    // It opens on the tool used last.
+    await expect(page.getByRole('dialog', { name: 'Rechner' })).toBeVisible();
+  },
+);
 
 test('the calculator has scientific, programmer and date modes and remembers the tab', async ({
   page,
@@ -170,23 +174,25 @@ test('the calculator has scientific, programmer and date modes and remembers the
   );
 });
 
-test('the palette evaluates "=" expressions, base conversions and date phrases', async ({
-  page,
-}, info) => {
-  test.skip(info.project.name === 'pixel-7', 'keyboard shortcut is a desktop feature');
-  await page.goto('/');
-  await expect(page.locator('main h1')).toBeVisible();
-  await page.keyboard.press('Control+k');
-  const box = page.getByRole('combobox');
-  await box.fill('=sqrt(2)*3');
-  await expect(page.getByRole('option').first()).toHaveText('sqrt(2)*3 = 4,24264068711929', {
-    timeout: 20_000,
-  });
-  await box.fill('0x1F in dez');
-  await expect(page.getByRole('option').first()).toHaveText('0x1F = 31');
-  await box.fill('15.03.2027 + 45 Tage');
-  await expect(page.getByRole('option').first()).toContainText('29. April 2027');
-});
+// @desktop: keyboard shortcut is a desktop feature
+test(
+  'the palette evaluates "=" expressions, base conversions and date phrases',
+  { tag: '@desktop' },
+  async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('main h1')).toBeVisible();
+    await page.keyboard.press('Control+k');
+    const box = page.getByRole('combobox');
+    await box.fill('=sqrt(2)*3');
+    await expect(page.getByRole('option').first()).toHaveText('sqrt(2)*3 = 4,24264068711929', {
+      timeout: 20_000,
+    });
+    await box.fill('0x1F in dez');
+    await expect(page.getByRole('option').first()).toHaveText('0x1F = 31');
+    await box.fill('15.03.2027 + 45 Tage');
+    await expect(page.getByRole('option').first()).toContainText('29. April 2027');
+  },
+);
 
 test('the calculator plots functions, zooms with the keyboard and says what is wrong', async ({
   page,

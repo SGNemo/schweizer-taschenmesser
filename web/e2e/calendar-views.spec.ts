@@ -119,9 +119,9 @@ const thursdayCell = (page: Page) =>
   page.locator('main td', { has: page.getByRole('button', { name: /^Donnerstag, 5\. November/ }) });
 
 test.describe('Calendar: month lines, all-day pane, phone toolbar (UI round 6: S03, S04, U25)', () => {
-  test.describe('desktop', () => {
+  // @desktop: month lines and the hour grid are desktop layouts
+  test.describe('desktop', { tag: '@desktop' }, () => {
     test.use({ viewport: { width: 1600, height: 1000 } });
-    test.skip(({ isMobile }) => isMobile, 'month lines and the hour grid are desktop layouts');
 
     test('a month cell names three entries as lines, the rest as "+n weitere" that opens the day', async ({
       page,
@@ -193,9 +193,9 @@ test.describe('Calendar: month lines, all-day pane, phone toolbar (UI round 6: S
     });
   });
 
-  test.describe('narrow day columns (UI audit 2026-11, AE4)', () => {
+  // @desktop: the hour grid is a desktop layout
+  test.describe('narrow day columns (UI audit 2026-11, AE4)', { tag: '@desktop' }, () => {
     test.use({ viewport: { width: 1440, height: 900 } });
-    test.skip(({ isMobile }) => isMobile, 'the hour grid is a desktop layout');
 
     test('overlapping entries fold into a stack with "+n" that opens the day', async ({ page }) => {
       await page.clock.install({ time: new Date('2026-11-03T10:00:00') });

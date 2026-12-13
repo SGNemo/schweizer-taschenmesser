@@ -2,8 +2,6 @@ import { expect, test } from '@playwright/test';
 import { enableExample, ready, showAllWidgets, openAppearanceGroup } from './helpers';
 import { settingsSearch } from './settingsSearch';
 
-const isPhone = (info: { project: { name: string } }) => info.project.name === 'pixel-7';
-
 test('quick bar: theme in one click from the settings start, no category needed', async ({
   page,
 }, info) => {
@@ -19,27 +17,35 @@ test('quick bar: theme in one click from the settings start, no category needed'
   void info;
 });
 
-test('palette: "dunkel" switches the theme without leaving the page', async ({ page }, info) => {
-  test.skip(isPhone(info), 'keyboard shortcut');
-  await ready(page, '/settings/appearance');
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: /Suchen, springen/ }).fill('dunkel');
-  await page.keyboard.press('Enter');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page).toHaveURL(/\/settings\/appearance$/);
-});
+// @desktop: keyboard shortcut
+test(
+  'palette: "dunkel" switches the theme without leaving the page',
+  { tag: '@desktop' },
+  async ({ page }) => {
+    await ready(page, '/settings/appearance');
+    await page.keyboard.press('Control+k');
+    await page.getByRole('combobox', { name: /Suchen, springen/ }).fill('dunkel');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page).toHaveURL(/\/settings\/appearance$/);
+  },
+);
 
-test('palette finds a setting by an everyday word and opens its row', async ({ page }, info) => {
-  test.skip(isPhone(info), 'keyboard shortcut');
-  await ready(page, '/');
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: /Suchen, springen/ }).fill('nicht stören');
-  await page
-    .getByRole('option', { name: /Ruhige Erinnerungen/ })
-    .first()
-    .click();
-  await expect(page).toHaveURL(/\/settings\/notifications#calm-reminders/);
-});
+// @desktop: keyboard shortcut
+test(
+  'palette finds a setting by an everyday word and opens its row',
+  { tag: '@desktop' },
+  async ({ page }) => {
+    await ready(page, '/');
+    await page.keyboard.press('Control+k');
+    await page.getByRole('combobox', { name: /Suchen, springen/ }).fill('nicht stören');
+    await page
+      .getByRole('option', { name: /Ruhige Erinnerungen/ })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/settings\/notifications#calm-reminders/);
+  },
+);
 
 test('context gear: from a widget straight to the module settings, section highlighted', async ({
   page,
@@ -72,15 +78,19 @@ test('reset a section: back to the default, undo brings the value back', async (
   await expect(page.locator('html')).toHaveAttribute('data-density', 'compact');
 });
 
-test('phone: the search stays within reach inside a category', async ({ page }, info) => {
-  test.skip(!isPhone(info), 'phone layout');
-  await ready(page, '/settings/appearance');
-  // An icon in the title line opens it (0b-E).
-  const search = await settingsSearch(page);
-  await expect(search).toBeVisible();
-  await page.mouse.wheel(0, 1500);
-  await expect(search).toBeInViewport();
-});
+// @phone: phone layout
+test(
+  'phone: the search stays within reach inside a category',
+  { tag: '@phone' },
+  async ({ page }) => {
+    await ready(page, '/settings/appearance');
+    // An icon in the title line opens it (0b-E).
+    const search = await settingsSearch(page);
+    await expect(search).toBeVisible();
+    await page.mouse.wheel(0, 1500);
+    await expect(search).toBeInViewport();
+  },
+);
 
 test('frequently used: a section opened twice is offered at the top of the list', async ({
   page,
@@ -114,8 +124,8 @@ test('mute: one tap starts a pause, it shows when it ends, one tap ends it', asy
   await expect.poll(() => page.evaluate(() => localStorage.getItem('tm-mute'))).toBeNull();
 });
 
-test('mute: reachable from the palette', async ({ page }, info) => {
-  test.skip(isPhone(info), 'keyboard shortcut');
+// @desktop: keyboard shortcut
+test('mute: reachable from the palette', { tag: '@desktop' }, async ({ page }) => {
   await ready(page, '/');
   await page.keyboard.press('Control+k');
   await page.getByRole('combobox', { name: /Suchen, springen/ }).fill('pausieren: bis morgen');
@@ -145,8 +155,8 @@ test('appearance: a group shows the current choice, "Ändern" opens the picker, 
   await expect(group.locator('summary')).toContainText('Fertig');
 });
 
-test('appearance: the group opens from the keyboard', async ({ page }, info) => {
-  test.skip(isPhone(info), 'keyboard');
+// @desktop: keyboard
+test('appearance: the group opens from the keyboard', { tag: '@desktop' }, async ({ page }) => {
   await ready(page, '/settings/appearance');
   const group = page.getByTestId('appearance-group-motion');
   // The tab shows its sections in one piece; a hidden summary takes no focus.

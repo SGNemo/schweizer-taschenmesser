@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { measurePage, surfaceMetrics } from '../../scripts/lib/stimulusBudget';
-import { test } from './helpers';
+import { mainSettled, test } from './helpers';
 import { DESKTOP, PHONE, startSeeded } from './guards';
 
 /**
@@ -38,16 +38,7 @@ async function openOverview(page: Page, view: View, phone: boolean) {
   await expect(page.locator('main h1')).toBeVisible();
   // Lazy widgets and their data arrive at their own pace: wait until the page has stopped changing.
   await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
-  let last = '';
-  for (let same = 0, i = 0; i < 40 && same < 4; i++) {
-    await page.waitForTimeout(250);
-    const now = await page.evaluate(() => {
-      const main = document.querySelector('main')!;
-      return `${main.querySelectorAll('*').length}/${main.scrollHeight}/${(main.textContent ?? '').length}`;
-    });
-    same = now === last ? same + 1 : 0;
-    last = now;
-  }
+  await mainSettled(page);
 }
 
 for (const [device, viewport] of [

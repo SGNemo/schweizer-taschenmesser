@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { animationsDone } from './helpers';
 
 /**
  * Settings → Sync on a second PC: "Mit einem anderen PC koppeln" pairs this PC as a client with the
@@ -38,7 +39,7 @@ test('a second PC pairs with the hub PC by webcam and then shows the device side
   await expect(dialog.getByTestId('lan-confirm-on-pc')).toHaveText(
     'Am PC bestätigen · Code 482 913',
   );
-  await page.waitForTimeout(400); // let the dialog finish fading in
+  await animationsDone(page); // the dialog has faded in
   await dialog.screenshot({ path: info.outputPath('second-pc-2-confirm.png') });
 
   await (await hooks(page)).evaluate((h) => h.confirm());

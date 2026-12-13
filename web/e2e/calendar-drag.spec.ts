@@ -18,8 +18,8 @@ async function createEvent(page: Page) {
   await page.goto('/calendar?view=day&date=2026-11-03');
 }
 
-test.describe('Calendar: dragging in the hour grid (plan group)', () => {
-  test.skip(({ isMobile }) => isMobile, 'mouse interaction on the desktop grid');
+// @desktop: mouse interaction on the desktop grid
+test.describe('Calendar: dragging in the hour grid (plan group)', { tag: '@desktop' }, () => {
   test.beforeEach(({ page }) => page.clock.install({ time: new Date('2026-11-03T08:00:00') }));
 
   test('dragging an event down by one hour moves it, undo is offered', async ({ page }) => {
@@ -81,9 +81,8 @@ test.describe('Calendar: dragging in the hour grid (plan group)', () => {
   });
 });
 
-test.describe('Calendar: the page while its head loads', () => {
-  test.skip(({ isMobile }) => isMobile, 'the hour grid is the desktop view');
-
+// @desktop: the hour grid is the desktop view
+test.describe('Calendar: the page while its head loads', { tag: '@desktop' }, () => {
   test('the hour grid stays where it is while the head line loads (U01)', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-11-03T08:00:00'));
     // Every frame from the first one: a jump between two frames is what a person sees, and what moved the grid
@@ -105,6 +104,7 @@ test.describe('Calendar: the page while its head loads', () => {
     await ready(page, '/calendar?view=day&date=2026-11-03');
     await expect(page.getByTestId('calendar-free')).toBeVisible();
     // the frame gives the head row's room back one second after the page arrived (`FIGURE_HOLD_MS`)
+    // eslint-disable-next-line no-restricted-syntax -- stability window: every frame's top is recorded over time
     await page.waitForTimeout(1200);
     const tops = await page.evaluate(
       () => (window as unknown as { __gridTops: number[] }).__gridTops,

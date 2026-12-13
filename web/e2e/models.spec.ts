@@ -11,8 +11,7 @@ const FIRST = { id: 'qwen3.5-2b', label: 'Qwen3.5 2B' };
 const SECOND = { id: 'qwen3.5-0.8b', label: 'Qwen3.5 0.8B' };
 const THREAD = 'e2e-models-thread';
 
-test.beforeEach(async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop-chrome', 'the local model is a desktop feature');
+test.beforeEach(async ({ page }) => {
   await showPreview(page);
   await dismissNotices(page);
 });

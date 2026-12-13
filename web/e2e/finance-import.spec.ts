@@ -112,60 +112,61 @@ async function setUp(page: Page) {
   await ready(page, '/finance?tab=transactions');
 }
 
-test('desktop: drop a bank file → one line → "Übernehmen" joins the typed bookings → "Rückgängig" takes it back', async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(isMobile, 'dropping a file is the desktop way');
-  await setUp(page);
-  const transfer = await page.evaluateHandle((csv) => {
-    const dt = new DataTransfer();
-    dt.items.add(new File([csv], 'umsaetze.csv', { type: 'text/csv' }));
-    return dt;
-  }, CSV);
-  await page.dispatchEvent('main', 'dragenter', { dataTransfer: transfer });
-  await expect(page.getByTestId('finance-drop')).toContainText('Zum Einlesen loslassen');
-  await page.dispatchEvent('main', 'dragover', { dataTransfer: transfer });
-  await page.dispatchEvent('main', 'drop', { dataTransfer: transfer });
-  await expect(page.getByTestId('finance-drop')).toHaveCount(0);
+// @desktop: dropping a file is the desktop way
+test(
+  'desktop: drop a bank file → one line → "Übernehmen" joins the typed bookings → "Rückgängig" takes it back',
+  { tag: '@desktop' },
+  async ({ page }) => {
+    await setUp(page);
+    const transfer = await page.evaluateHandle((csv) => {
+      const dt = new DataTransfer();
+      dt.items.add(new File([csv], 'umsaetze.csv', { type: 'text/csv' }));
+      return dt;
+    }, CSV);
+    await page.dispatchEvent('main', 'dragenter', { dataTransfer: transfer });
+    await expect(page.getByTestId('finance-drop')).toContainText('Zum Einlesen loslassen');
+    await page.dispatchEvent('main', 'dragover', { dataTransfer: transfer });
+    await page.dispatchEvent('main', 'drop', { dataTransfer: transfer });
+    await expect(page.getByTestId('finance-drop')).toHaveCount(0);
 
-  const line = page.getByTestId('import-line');
-  await expect(line).toContainText('Sparkasse-Export erkannt');
-  // First file of this layout: which account; nothing is written yet.
-  await line
-    .getByRole('group', { name: 'Auf welches Konto?' })
-    .getByRole('button', { name: 'Girokonto' })
-    .click();
-  await expect(line).toContainText('4 neue Buchungen');
-  await expect(line).toContainText('2 mit eigenen Einträgen zusammengeführt');
-  expect(await live(page)).toHaveLength(2);
+    const line = page.getByTestId('import-line');
+    await expect(line).toContainText('Sparkasse-Export erkannt');
+    // First file of this layout: which account; nothing is written yet.
+    await line
+      .getByRole('group', { name: 'Auf welches Konto?' })
+      .getByRole('button', { name: 'Girokonto' })
+      .click();
+    await expect(line).toContainText('4 neue Buchungen');
+    await expect(line).toContainText('2 mit eigenen Einträgen zusammengeführt');
+    expect(await live(page)).toHaveLength(2);
 
-  // "Ansehen": the joins are named and ticked.
-  await line.getByRole('button', { name: 'Ansehen' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Sparkasse-Export erkannt' });
-  await expect(
-    dialog.getByRole('checkbox', { name: /mit Eintrag vom 11\. Nov\. zusammengeführt/ }),
-  ).toBeChecked();
-  await dialog.getByRole('button', { name: 'Schließen' }).last().click();
+    // "Ansehen": the joins are named and ticked.
+    await line.getByRole('button', { name: 'Ansehen' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Sparkasse-Export erkannt' });
+    await expect(
+      dialog.getByRole('checkbox', { name: /mit Eintrag vom 11\. Nov\. zusammengeführt/ }),
+    ).toBeChecked();
+    await dialog.getByRole('button', { name: 'Schließen' }).last().click();
 
-  await line.getByRole('button', { name: 'Übernehmen', exact: true }).click();
-  await expect(line).toContainText('6 Buchungen übernommen.');
-  await expect(line.getByRole('button', { name: 'Rückgängig' })).toBeFocused();
-  const after = await live(page);
-  expect(after).toHaveLength(6);
-  // The typed bakery keeps its id and note and now carries the bank's reference.
-  expect(after.find((x) => x.id === 'own-1')).toMatchObject({ note: 'Brötchen' });
-  expect(after.find((x) => x.id === 'own-1')?.bankRef).toMatch(/^key:/);
+    await line.getByRole('button', { name: 'Übernehmen', exact: true }).click();
+    await expect(line).toContainText('6 Buchungen übernommen.');
+    await expect(line.getByRole('button', { name: 'Rückgängig' })).toBeFocused();
+    const after = await live(page);
+    expect(after).toHaveLength(6);
+    // The typed bakery keeps its id and note and now carries the bank's reference.
+    expect(after.find((x) => x.id === 'own-1')).toMatchObject({ note: 'Brötchen' });
+    expect(after.find((x) => x.id === 'own-1')?.bankRef).toMatch(/^key:/);
 
-  await line.getByRole('button', { name: 'Rückgängig' }).click();
-  await expect(line).toContainText('Import zurückgenommen.');
-  const back = await live(page);
-  expect(back.map((x) => x.id).sort()).toEqual(['own-1', 'own-2']);
-  expect(back.find((x) => x.id === 'own-1')?.bankRef).toBeUndefined();
-});
+    await line.getByRole('button', { name: 'Rückgängig' }).click();
+    await expect(line).toContainText('Import zurückgenommen.');
+    const back = await live(page);
+    expect(back.map((x) => x.id).sort()).toEqual(['own-1', 'own-2']);
+    expect(back.find((x) => x.id === 'own-1')?.bankRef).toBeUndefined();
+  },
+);
 
-test('phone: "Datei einlesen" → the file → "Übernehmen"', async ({ page, isMobile }) => {
-  test.skip(!isMobile, 'the phone picks the file');
+// @phone: the phone picks the file
+test('phone: "Datei einlesen" → the file → "Übernehmen"', { tag: '@phone' }, async ({ page }) => {
   await setUp(page);
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Datei einlesen' }).tap();

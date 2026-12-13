@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { test } from './helpers';
+import { settledShift, test } from './helpers';
 import { DESKTOP, PHONE, startSeeded } from './guards';
 
 /**
@@ -34,21 +34,6 @@ const resetShifts = (page: Page) =>
     (window as unknown as { __cls: number }).__cls = 0;
   });
 
-/** Waits until `main` has stopped changing, then reads the shift sum. */
-async function settledShift(page: Page): Promise<number> {
-  let last = '';
-  for (let same = 0, i = 0; i < 40 && same < 4; i++) {
-    await page.waitForTimeout(250);
-    const now = await page.evaluate(() => {
-      const main = document.querySelector('main')!;
-      return `${main.querySelectorAll('*').length}/${main.scrollHeight}/${(main.textContent ?? '').length}`;
-    });
-    same = now === last ? same + 1 : 0;
-    last = now;
-  }
-  return page.evaluate(() => (window as unknown as { __cls: number }).__cls);
-}
-
 /** Every count of status lines the settings head showed, from the first paint on. */
 async function watchSettingsCounts(page: Page) {
   await page.evaluate(() => {
@@ -81,7 +66,7 @@ for (const [device, viewport] of [
       // Fresh load.
       await page.goto('/settings');
       await expect(page.getByTestId('overview-device')).toBeVisible();
-      const fresh = await settledShift(page);
+      const fresh = (await settledShift(page)).cls;
       console.log(`settings ${device}: CLS fresh load ${fresh.toFixed(4)}`);
       expect(fresh, 'layout shift, fresh load').toBeLessThanOrEqual(CLS_MAX);
       await expect(page.getByTestId('settings-status').locator('a')).toHaveCount(3);
@@ -96,7 +81,7 @@ for (const [device, viewport] of [
         dispatchEvent(new PopStateEvent('popstate'));
       });
       await expect(page.getByTestId('overview-device')).toBeVisible();
-      const visit = await settledShift(page);
+      const visit = (await settledShift(page)).cls;
       console.log(`settings ${device}: CLS in-app visit ${visit.toFixed(4)}`);
       expect(visit, 'layout shift, in-app visit').toBeLessThanOrEqual(CLS_MAX);
       const counts = await page.evaluate(
@@ -130,7 +115,7 @@ for (const [device, viewport] of [
       );
       await page.goto('/device');
       await expect(page.getByTestId('device-summary')).toBeVisible();
-      const fresh = await settledShift(page);
+      const fresh = (await settledShift(page)).cls;
       console.log(`/device ${device}: CLS fresh load ${fresh.toFixed(4)}`);
       expect(fresh, 'layout shift, fresh load').toBeLessThanOrEqual(CLS_MAX);
       // In-app visit, watching what the page shows from the first change on.
@@ -158,7 +143,7 @@ for (const [device, viewport] of [
         dispatchEvent(new PopStateEvent('popstate'));
       });
       await expect(page.getByTestId('device-summary')).toBeVisible();
-      const visit = await settledShift(page);
+      const visit = (await settledShift(page)).cls;
       console.log(`/device ${device}: CLS in-app visit ${visit.toFixed(4)}`);
       expect(visit, 'layout shift, in-app visit').toBeLessThanOrEqual(CLS_MAX);
       const seen = await page.evaluate(

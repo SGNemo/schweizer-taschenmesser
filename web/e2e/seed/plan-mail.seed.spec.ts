@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { dismissNotices } from '../helpers';
-import { test } from './helpers';
+import { put, test } from './helpers';
 import { DESKTOP, PHONE } from './guards';
 
 /**
@@ -11,7 +11,6 @@ import { DESKTOP, PHONE } from './guards';
  * left. Plus the open compartment in an axe pass. The demo mailbox, invented rows only.
  */
 const TODAY = '2026-11-30'; // Monday
-const base = { createdAt: 1, updatedAt: 1, deviceId: 'e2e', deletedAt: null, _f: {} };
 
 const laid = (itemKey: string, order: number) => ({
   id: `${itemKey}#0`,
@@ -23,28 +22,6 @@ const laid = (itemKey: string, order: number) => ({
   order,
   reason: 'new',
 });
-
-async function put(page: Page, rowsByStore: Record<string, Record<string, unknown>[]>) {
-  await page.evaluate(
-    ({ rowsByStore, base }) =>
-      new Promise<void>((resolve, reject) => {
-        const open = indexedDB.open('taschenmesser');
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const db = open.result;
-          const tx = db.transaction(Object.keys(rowsByStore), 'readwrite');
-          for (const [store, rows] of Object.entries(rowsByStore))
-            for (const r of rows) tx.objectStore(store).put({ ...base, ...r });
-          tx.oncomplete = () => {
-            db.close();
-            resolve();
-          };
-          tx.onerror = () => reject(tx.error);
-        };
-      }),
-    { rowsByStore, base },
-  );
-}
 
 /** `desktop`: the faked desktop app (mail exists only there); `web`: a device without mail, as the phone. */
 async function prepare(page: Page, kind: 'desktop' | 'web' = 'desktop') {
