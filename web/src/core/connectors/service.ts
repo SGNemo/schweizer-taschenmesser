@@ -308,8 +308,23 @@ export interface SyncOutcome {
   removed: number;
 }
 
-/** Syncs every selected calendar of a connector into the calendar module. */
-export async function syncCalendars(def: ConnectorDef): Promise<SyncOutcome> {
+/** Calendar syncs in flight, per connector: a second request joins the running one. */
+const syncing = new Map<string, Promise<SyncOutcome>>();
+
+/**
+ * Syncs every selected calendar of a connector into the calendar module. Only one run per connector at a time: the
+ * background loop (timer, return to the app) and a manual sync would otherwise
+ * fetch twice and apply the same results twice.
+ */
+export function syncCalendars(def: ConnectorDef): Promise<SyncOutcome> {
+  const running = syncing.get(def.id);
+  if (running) return running;
+  const pending = runCalendarSync(def).finally(() => syncing.delete(def.id));
+  syncing.set(def.id, pending);
+  return pending;
+}
+
+async function runCalendarSync(def: ConnectorDef): Promise<SyncOutcome> {
   const total: SyncOutcome = { added: 0, updated: 0, removed: 0 };
   const capability = def.calendar;
   if (!capability) return total;

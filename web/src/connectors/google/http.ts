@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from '@/core/connectors/timeout';
 import { ConnectorError, type ConnectorContext } from '@/core/connectors/types';
 
 const RATE_REASONS = new Set([
@@ -38,7 +39,7 @@ export async function googleRequest(
   const token = await ctx.accessToken();
   let res: Response;
   try {
-    res = await ctx.fetch(target.toString(), {
+    res = await fetchWithTimeout(ctx.fetch, target.toString(), {
       method,
       headers: {
         authorization: `Bearer ${token}`,
@@ -47,6 +48,7 @@ export async function googleRequest(
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
   } catch (e) {
+    if (e instanceof ConnectorError) throw e;
     throw new ConnectorError('network', ctx.redact(String(e)));
   }
   let json: unknown = null;
@@ -71,6 +73,23 @@ export async function googleRequest(
   if (res.status === 403) throw new ConnectorError('denied', ctx.redact(detail));
   if (res.status >= 500) throw new ConnectorError('network', `http ${res.status}`);
   throw new ConnectorError('bad-response', ctx.redact(detail));
+}
+
+/**
+ * `googleRequest` with one token refresh after a 401: an access token can expire between two calls,
+ * and a 401 means nothing was done, so one retry is safe.
+ */
+export async function googleRequestWithRefresh(
+  ctx: ConnectorContext,
+  req: Parameters<typeof googleRequest>[1],
+): Promise<GoogleResponse> {
+  try {
+    return await googleRequest(ctx, req);
+  } catch (e) {
+    if (!(e instanceof ConnectorError) || e.code !== 'expired') throw e;
+    await ctx.accessToken({ refresh: true });
+    return await googleRequest(ctx, req);
+  }
 }
 
 /** GET against a Google API (see `googleRequest`). */
