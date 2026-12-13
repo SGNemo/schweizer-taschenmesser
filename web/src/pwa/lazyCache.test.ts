@@ -71,7 +71,11 @@ describe('cacheFirst', () => {
     const { storage } = fakeStorage();
     const url = `${ORIGIN}/assets/View-abc.js`;
     const preload = new Request(url, { headers: { origin: ORIGIN } });
-    await cacheFirst(preload, storage, vi.fn(async () => ok('tool code', { vary: 'Origin' })));
+    await cacheFirst(
+      preload,
+      storage,
+      vi.fn(async () => ok('tool code', { vary: 'Origin' })),
+    );
     const offline = vi.fn(async (): Promise<Response> => {
       throw new TypeError('Failed to fetch');
     });
