@@ -137,6 +137,9 @@ export default function ListsPage() {
   const sorted = current?.archived ? [...inUse, current] : inUse;
   const [manage, setManage] = useState(false);
   const [fill, setFill] = useState(false);
+  // „In Vorräte übernehmen“ is running: the ref stops a second tap in the same moment, the state greys the button.
+  const movingRef = useRef(false);
+  const [moving, setMoving] = useState(false);
   // `?share=<text>` (the share sheet's "Auf eine Liste"): each line becomes an entry of the list the reader picks.
   const shared = useMemo(() => sharedEntries(params.get('share') ?? ''), [params]);
   const closeShare = () => {
@@ -262,10 +265,27 @@ export default function ListsPage() {
     }
   }
 
-  /** Bought goods go to the pantry; only what it took leaves the list (`moveToPantry`). */
+  /**
+   * Bought goods go to the pantry; only what it took leaves the list (`moveToPantry`). One run at a time: a second
+   * tap while it runs would hand the same entries over again and the pantry would count them twice.
+   */
   async function takeToPantry(bought: readonly Stored<Item>[]) {
-    const { moved, kept } = await moveToPantry(bought);
-    void toast(kept === 0 ? tLists.toPantryDone(moved) : tLists.toPantryKept(moved, kept));
+    if (movingRef.current) return;
+    movingRef.current = true;
+    setMoving(true);
+    try {
+      // Read again: the page's copy can still hold entries a run that just ended has cleared or unticked.
+      const ids = new Set(bought.map((i) => i.id));
+      const listIds = new Set(bought.map((i) => i.listId));
+      const still: Stored<Item>[] = [];
+      for (const listId of listIds)
+        for (const i of await itemsOf(listId)) if (i.done && ids.has(i.id)) still.push(i);
+      const { moved, kept } = await moveToPantry(still);
+      void toast(kept === 0 ? tLists.toPantryDone(moved) : tLists.toPantryKept(moved, kept));
+    } finally {
+      movingRef.current = false;
+      setMoving(false);
+    }
   }
 
   /** Without the pantry module nobody takes the goods: nothing is cleared, the module is offered instead. */
@@ -501,6 +521,7 @@ export default function ListsPage() {
                 id: 'to-pantry',
                 label: tLists.toPantry(doneCount),
                 onSelect: toPantry,
+                disabled: moving,
               },
             ]
           : []),
@@ -773,7 +794,12 @@ export default function ListsPage() {
             <div className={styles.suggest}>
               {/* QA 8 X5: after ticking, "In Vorräte übernehmen" stands beside the one that only removes. */}
               {moduleStates?.pantry === true ? (
-                <Button variant="secondary" onClick={toPantry} data-testid="lists-to-pantry">
+                <Button
+                  variant="secondary"
+                  onClick={toPantry}
+                  disabled={moving}
+                  data-testid="lists-to-pantry"
+                >
                   {tLists.toPantry(doneCount)}
                 </Button>
               ) : null}
