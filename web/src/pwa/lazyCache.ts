@@ -52,7 +52,8 @@ const keepable = (response: Response): boolean => response.ok && response.type =
 
 /** Stores a good answer and drops the least recently used entries beyond LAZY_MAX. */
 async function store(cache: Cache, request: Request, response: Response): Promise<void> {
-  // `put` re-appends an existing key, so the insertion order is the recency order.
+  // `put` re-appends an existing key (spec; Chromium, Firefox), so the order is the recency order. Where an
+  // engine updates in place, eviction falls back to oldest-first: harmless.
   await cache.put(request, response);
   for (const old of overflow(await cache.keys())) await cache.delete(old);
 }

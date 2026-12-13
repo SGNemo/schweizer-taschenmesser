@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createUpdateCheck, installReloadOffers, UPDATE_CHECK_MS } from './updateFlow';
+import {
+  createNeedReload,
+  createUpdateCheck,
+  installChunkReloadOffer,
+  UPDATE_CHECK_MS,
+} from './updateFlow';
 
 describe('createUpdateCheck', () => {
   function setup(update: () => Promise<unknown> = vi.fn(async () => undefined)) {
@@ -66,66 +71,54 @@ describe('createUpdateCheck', () => {
   });
 });
 
-describe('installReloadOffers', () => {
-  function setup(opts: { controller?: boolean; online?: boolean; selfUpdating?: boolean } = {}) {
-    const sw = Object.assign(new EventTarget(), {
-      controller: opts.controller === false ? null : ({} as ServiceWorker),
-    });
-    const target = new EventTarget();
+describe('createNeedReload', () => {
+  it('another tab activated a new version: offers a reload once instead of reloading', () => {
+    const reload = vi.fn();
     const offer = vi.fn();
-    const cleanup = installReloadOffers({
-      serviceWorker: sw as unknown as ServiceWorkerContainer,
-      target: target as unknown as Window,
-      isOnline: () => opts.online ?? true,
-      isSelfUpdating: () => opts.selfUpdating ?? false,
-      offer,
-    });
-    return { sw, target, offer, cleanup };
-  }
-
-  it('another tab activated a new version: offers a reload once', () => {
-    const { sw, offer } = setup();
-    sw.dispatchEvent(new Event('controllerchange'));
-    sw.dispatchEvent(new Event('controllerchange'));
+    const onNeedReload = createNeedReload({ isSelfUpdating: () => false, reload, offer });
+    onNeedReload();
+    onNeedReload();
     expect(offer).toHaveBeenCalledTimes(1);
     expect(offer).toHaveBeenCalledWith('newVersion');
+    expect(reload).not.toHaveBeenCalled();
   });
 
-  it('first install (no controller before) or own update: no offer', () => {
-    const first = setup({ controller: false });
-    first.sw.dispatchEvent(new Event('controllerchange'));
-    expect(first.offer).not.toHaveBeenCalled();
-    const own = setup({ selfUpdating: true });
-    own.sw.dispatchEvent(new Event('controllerchange'));
-    expect(own.offer).not.toHaveBeenCalled();
+  it('this tab accepted the update: reloads at once, no offer', () => {
+    const reload = vi.fn();
+    const offer = vi.fn();
+    createNeedReload({ isSelfUpdating: () => true, reload, offer })();
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(offer).not.toHaveBeenCalled();
   });
+});
 
-  it('a lazy part failed to load: offers a reload once, but not offline', () => {
+describe('installChunkReloadOffer', () => {
+  function setup(online = true) {
+    const target = new EventTarget();
+    const offer = vi.fn();
+    const cleanup = installChunkReloadOffer({
+      target: target as unknown as Window,
+      isOnline: () => online,
+      offer,
+    });
+    return { target, offer, cleanup };
+  }
+
+  it('a lazy part failed to load: offers a reload once', () => {
     const { target, offer } = setup();
     target.dispatchEvent(new Event('vite:preloadError'));
     target.dispatchEvent(new Event('vite:preloadError'));
     expect(offer).toHaveBeenCalledTimes(1);
     expect(offer).toHaveBeenCalledWith('staleChunk');
-    const offline = setup({ online: false });
-    offline.target.dispatchEvent(new Event('vite:preloadError'));
-    expect(offline.offer).not.toHaveBeenCalled();
   });
 
-  it('without service worker support only the chunk offer is wired; cleanup removes both', () => {
-    const target = new EventTarget();
-    const offer = vi.fn();
-    const cleanup = installReloadOffers({
-      target: target as unknown as Window,
-      isOnline: () => true,
-      isSelfUpdating: () => false,
-      offer,
-    });
-    cleanup();
-    target.dispatchEvent(new Event('vite:preloadError'));
-    expect(offer).not.toHaveBeenCalled();
+  it('offline: no offer (a reload would not help); cleanup removes the listener', () => {
+    const offline = setup(false);
+    offline.target.dispatchEvent(new Event('vite:preloadError'));
+    expect(offline.offer).not.toHaveBeenCalled();
     const wired = setup();
     wired.cleanup();
-    wired.sw.dispatchEvent(new Event('controllerchange'));
+    wired.target.dispatchEvent(new Event('vite:preloadError'));
     expect(wired.offer).not.toHaveBeenCalled();
   });
 });

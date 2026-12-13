@@ -2,8 +2,9 @@
  * Keeps an open PWA tab from going stale (used by pwa/UpdatePrompt):
  * - looks for a new service worker when the tab becomes visible again, at most every UPDATE_CHECK_MS,
  *   so a long-lived tab finds updates without a reload;
- * - offers a reload when another tab activated a new version under this one (`controllerchange`), because
- *   this tab's code no longer matches the files the new worker serves;
+ * - offers a reload when another tab activated a new version under this one, because this tab's code no
+ *   longer matches the files the new worker serves (vite-plugin-pwa's `onNeedReload`, which would otherwise
+ *   reload this tab unasked);
  * - offers a reload when a lazy part of the app fails to load (`vite:preloadError`, usually a file of an
  *   older build that is gone after an update). Offline, no offer: reloading would not help there.
  */
@@ -38,40 +39,39 @@ export function createUpdateCheck(deps: UpdateCheckDeps): () => void {
 
 export type ReloadReason = 'newVersion' | 'staleChunk';
 
-export interface ReloadOfferDeps {
-  /** `navigator.serviceWorker`, absent in native builds and old browsers. */
-  serviceWorker?: Pick<
-    ServiceWorkerContainer,
-    'controller' | 'addEventListener' | 'removeEventListener'
-  >;
-  target: Pick<Window, 'addEventListener' | 'removeEventListener'>;
-  isOnline: () => boolean;
-  /** True while this tab is applying the update itself (it reloads on its own then). */
+export interface NeedReloadDeps {
+  /** True once this tab accepted the update itself: it reloads at once, as before. */
   isSelfUpdating: () => boolean;
+  reload: () => void;
   offer: (reason: ReloadReason) => void;
 }
 
-/** Wires the two reload offers; returns the cleanup. Each reason is offered at most once per page. */
-export function installReloadOffers(deps: ReloadOfferDeps): () => void {
-  const { serviceWorker, target, isOnline, isSelfUpdating, offer } = deps;
-  const offered = new Set<ReloadReason>();
-  const once = (reason: ReloadReason) => {
-    if (offered.has(reason)) return;
-    offered.add(reason);
-    offer(reason);
-  };
-  // No controller at start = first install: the worker taking over changes nothing for this page.
-  const hadController = Boolean(serviceWorker?.controller);
-  const onControllerChange = () => {
-    if (hadController && !isSelfUpdating()) once('newVersion');
-  };
-  const onPreloadError = () => {
-    if (isOnline()) once('staleChunk');
-  };
-  serviceWorker?.addEventListener('controllerchange', onControllerChange);
-  target.addEventListener('vite:preloadError', onPreloadError);
+/** `onNeedReload` for useRegisterSW: reloads the tab that applied the update, offers it once elsewhere. */
+export function createNeedReload(deps: NeedReloadDeps): () => void {
+  let offered = false;
   return () => {
-    serviceWorker?.removeEventListener('controllerchange', onControllerChange);
-    target.removeEventListener('vite:preloadError', onPreloadError);
+    if (deps.isSelfUpdating()) return deps.reload();
+    if (offered) return;
+    offered = true;
+    deps.offer('newVersion');
   };
+}
+
+export interface ChunkReloadDeps {
+  target: Pick<Window, 'addEventListener' | 'removeEventListener'>;
+  isOnline: () => boolean;
+  offer: (reason: ReloadReason) => void;
+}
+
+/** Offers a reload once per page when a lazy part fails to load online; returns the cleanup. */
+export function installChunkReloadOffer(deps: ChunkReloadDeps): () => void {
+  const { target, isOnline, offer } = deps;
+  let offered = false;
+  const onPreloadError = () => {
+    if (offered || !isOnline()) return;
+    offered = true;
+    offer('staleChunk');
+  };
+  target.addEventListener('vite:preloadError', onPreloadError);
+  return () => target.removeEventListener('vite:preloadError', onPreloadError);
 }
