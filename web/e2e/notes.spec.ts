@@ -326,6 +326,50 @@ test.describe('notebook (links, search, export, import, to-do)', () => {
     expect(readFileSync(path, 'utf8')).toContain('# Exportseite\n\nInhalt zum Mitnehmen');
   });
 
+  test('the PDF view prints from a sandboxed frame that runs no script', async ({ page }) => {
+    const logs: string[] = [];
+    page.on('console', (m) => logs.push(m.text()));
+    await enable(page, 'notes');
+    await ready(page, '/notes');
+    await addPage(page, 'Druckseite', 'Inhalt zum Drucken');
+    // count the frame's print() calls from the app side; the real print() still runs (and the browser
+    // would say so if the sandbox swallowed it)
+    await page.evaluate(() => {
+      const own = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow')!;
+      Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', {
+        configurable: true,
+        get(this: HTMLIFrameElement) {
+          const win = own.get!.call(this) as (Window & { counted?: true }) | null;
+          if (win && !win.counted) {
+            const print = win.print.bind(win);
+            win.counted = true;
+            win.print = () => {
+              (window as Window & { printed?: number }).printed =
+                ((window as Window & { printed?: number }).printed ?? 0) + 1;
+              print();
+            };
+          }
+          return win;
+        },
+      });
+    });
+    await page.getByTestId('notes-export').click();
+    await page
+      .getByRole('dialog', { name: 'Exportieren' })
+      .getByRole('button', { name: 'PDF (Druckansicht)' })
+      .click();
+    const frame = page.locator('iframe[aria-hidden="true"][sandbox]');
+    await expect(frame).toHaveAttribute('sandbox', 'allow-same-origin allow-modals');
+    await expect(frame).toHaveAttribute('srcdoc', /Content-Security-Policy/);
+    await expect(
+      page.frameLocator('iframe[sandbox]').getByText('Inhalt zum Drucken'),
+    ).toBeAttached();
+    await expect
+      .poll(() => page.evaluate(() => (window as Window & { printed?: number }).printed))
+      .toBe(1);
+    expect(logs.join('\n')).not.toMatch(/Ignored call to 'print\(\)'/);
+  });
+
   test('import takes several files and a folder (folder = notebook), duplicates are skipped', async ({
     page,
   }, info) => {

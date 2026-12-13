@@ -34,14 +34,10 @@ async function lockOnOtherVault(): Promise<void> {
 export default function startAccountsService(): () => void {
   const stop = startAutoLock();
   const stopSearchKey = getPlatform().desktop.onVaultSearch(openVaultSearch);
-  // A lock ends the extension bridge sessions (desktop, off unless the user switched it on) and
-  // wipes a copied secret that is still on the clipboard.
+  // A lock ends the extension bridge sessions (desktop, off unless the user switched it on); the
+  // clipboard is wiped by `lockVault` itself, so it also happens while this service is not running.
   const stopLockWatch = useSession.subscribe((s) => {
-    if (s.session.status !== 'locked') return;
-    getBridge().endSessions();
-    void getPlatform()
-      .clipboard.clearSensitive()
-      .catch(() => undefined);
+    if (s.session.status === 'locked') getBridge().endSessions();
   });
   // The app lock (Einstellungen → Sicherheit) closes the vault too: the app's PIN never opens it.
   const stopAppLock = bus.on('app.locked', () => lockVault());

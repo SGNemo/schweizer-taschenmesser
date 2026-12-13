@@ -64,6 +64,7 @@ import { createDownloads } from './downloads';
 import { createTorrent } from './torrent';
 import { createSystem } from './system';
 import { createSecureParts } from './secureStore';
+import { isOpenableUrl, warnRefused } from '../openUrl';
 import { createUpdater } from './updater';
 
 const FILTER_NAMES: Record<string, string> = {
@@ -292,7 +293,11 @@ export async function createTauriPlatform(): Promise<PlatformService> {
     ),
     app: {
       version: () => getVersion(),
-      openUrl: (url) => openUrl(url),
+      // the scheme allowlist in front of the opener capability: app schemes on the desktop only
+      openUrl: async (url) => {
+        if (isOpenableUrl(url, kind)) await openUrl(url.trim());
+        else warnRefused(url);
+      },
     },
     files: {
       async write(path, data) {

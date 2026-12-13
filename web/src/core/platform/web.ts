@@ -26,6 +26,7 @@ import { noOptimize } from './optimize';
 import { noLocalModel, type LocalModelService } from './localModel';
 import { createDeviceKeyStore } from '@/core/secrets/deviceKey';
 import { localNotificationService } from '@/core/notifications/service';
+import { isOpenableUrl, warnRefused } from './openUrl';
 import type {
   DisplayService,
   DesktopService,
@@ -102,6 +103,8 @@ function writeSecretMark(at: number | null): void {
   }
 }
 
+const UNKNOWN = Symbol('unknown clipboard content');
+
 /** Clipboard helper on top of any pair of read/write/clear primitives. */
 export function sensitiveClipboard(
   io: {
@@ -114,31 +117,65 @@ export function sensitiveClipboard(
 ): SensitiveClipboard {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pending: string | undefined;
+  /** Until when a wipe may go ahead without seeing the clipboard: always for a fresh copy, only until its own due time
+   *  for a retry (by then the user may well have copied something of their own). */
+  let blindUntil = Infinity;
+  let dueAt = 0;
+  const hasWindow = typeof window !== 'undefined';
+  // A reload or closing the page kills the timer: wipe on the way out instead (best effort, the page may be gone
+  // before the clipboard answers). A switch to another app does not wipe here (a background lock of the vault does).
+  const wipeNow = () => void clearIfUnchanged();
+  const watch = (events: readonly ('pagehide' | 'focus')[]) => {
+    if (!hasWindow) return;
+    for (const type of ['pagehide', 'focus'] as const) window.removeEventListener(type, wipeNow);
+    for (const type of events) window.addEventListener(type, wipeNow);
+  };
 
-  /** Wipes only our own value: never something the user copied in the meantime; if we cannot tell, wipe. */
+  /**
+   * Wipes only our own value: never something the user copied in the meantime. If we cannot tell, wipe – unless this
+   * is a retry after the secret's own time ran out: by then the user may well have copied something of their own.
+   */
   async function clearIfUnchanged(): Promise<void> {
     const text = pending;
+    const blind = now() < blindUntil;
     clearTimeout(timer);
     timer = undefined;
     pending = undefined;
+    blindUntil = Infinity;
+    watch([]);
     if (text === undefined) return;
     try {
-      const current = await io.read().catch(() => text);
-      if (current === undefined || current === text) await io.clear();
+      const current = await io.read().catch(() => UNKNOWN);
+      // cannot tell (a refused read, or a shell that reports it as empty) and past the due time: leave it alone
+      if (!blind && current !== text) {
+        // something else readable is on it: ours is gone, the mark goes too
+        if (opts.mark && typeof current === 'string') writeSecretMark(null);
+        return;
+      }
+      if (current === UNKNOWN || current === undefined || current === text) await io.clear();
       // cleared, or replaced by the user: Nemo's secret is no longer on the clipboard
       if (opts.mark) writeSecretMark(null);
     } catch {
-      // Clipboard access can be denied (page not focused); nothing more we can do.
+      // Clipboard access denied (a hidden or unfocused page, e.g. a lock in the background): keep it as ours and try
+      // again when the page has the focus back – unless a newer copy took over meanwhile.
+      if (pending === undefined) {
+        pending = text;
+        blindUntil = dueAt;
+        watch(['pagehide', 'focus']);
+      }
     }
   }
 
   return {
     async writeSensitive(text, clearAfterMs) {
+      await io.write(text); // a refused write keeps the previous secret's timer
       clearTimeout(timer);
-      await io.write(text);
       pending = text;
+      blindUntil = Infinity;
+      dueAt = now() + clearAfterMs;
       if (opts.mark) writeSecretMark(now());
       timer = setTimeout(() => void clearIfUnchanged(), clearAfterMs);
+      watch(['pagehide']);
     },
     clearSensitive: clearIfUnchanged,
     isOwnSensitive(text, marked) {
@@ -330,7 +367,9 @@ export function createWebPlatform(): PlatformService {
     app: {
       version: async () => (typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.0.0'),
       async openUrl(url) {
-        window.open(url, '_blank', 'noopener,noreferrer');
+        // stored links decide the address: only web pages, mail and phone numbers (`isOpenableUrl`)
+        if (!isOpenableUrl(url, 'web')) return warnRefused(url);
+        window.open(url.trim(), '_blank', 'noopener,noreferrer');
       },
     },
     files: {

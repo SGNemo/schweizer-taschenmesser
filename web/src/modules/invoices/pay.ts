@@ -34,5 +34,18 @@ export async function copyIban(iban: string): Promise<void> {
 export const MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024;
 export const attachmentKey = (invoiceId: string): string => `invoices:${invoiceId}`;
 export const ATTACHMENT_ACCEPT = 'application/pdf,image/*';
+/** A photo the dialog shows in an <img>. Not SVG: opened on its own (“open image in new tab”) it is a document that runs scripts. */
+export const isInlineImage = (mime: string): boolean => {
+  const type = mime.split(';')[0]!.trim().toLowerCase();
+  return type.startsWith('image/') && type !== 'image/svg+xml';
+};
 export const isAttachable = (mime: string): boolean =>
-  mime === 'application/pdf' || mime.startsWith('image/');
+  mime === 'application/pdf' || isInlineImage(mime);
+
+/**
+ * The file as the browser will open it: always a PDF. The stored note's type says "PDF", but the bytes in the
+ * blob store are what opens in the app's origin; packed as `application/pdf` they go to the PDF viewer, never
+ * to the HTML or SVG renderer, whatever they really are.
+ */
+export const asPdf = (blob: Blob): Blob =>
+  blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });

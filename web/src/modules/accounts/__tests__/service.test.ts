@@ -4,7 +4,7 @@ import type { KeychainHeader } from '@/core/crypto';
 import { setPlatform } from '@/core/platform';
 import { createWebPlatform } from '@/core/platform/web';
 import startAccountsService, { openVaultSearch } from '../service';
-import { setSession } from '../session';
+import { getSession, setSession } from '../session';
 
 beforeEach(() => {
   setSession({ status: 'locked' });
@@ -60,24 +60,21 @@ describe('vault search key', () => {
 });
 
 describe('lock', () => {
-  it('wipes a copied secret from the clipboard when the vault locks', async () => {
+  it('disabling the module locks and wipes a copied secret from the clipboard', async () => {
     const base = createWebPlatform();
     const clearSensitive = vi.fn(async () => {});
     setPlatform({ ...base, clipboard: { ...base.clipboard, clearSensitive } });
     const stop = startAccountsService();
-    try {
-      setSession({
-        status: 'unlocked',
-        vaultId: 'v',
-        header: {} as KeychainHeader,
-        dek: {} as CryptoKey,
-      });
-      expect(clearSensitive).not.toHaveBeenCalled();
-      setSession({ status: 'locked' });
-      expect(clearSensitive).toHaveBeenCalledTimes(1);
-    } finally {
-      stop();
-    }
+    setSession({
+      status: 'unlocked',
+      vaultId: 'v',
+      header: {} as KeychainHeader,
+      dek: {} as CryptoKey,
+    });
+    expect(clearSensitive).not.toHaveBeenCalled();
+    stop();
+    expect(getSession().status).toBe('locked');
+    expect(clearSensitive).toHaveBeenCalledTimes(1);
   });
 });
 

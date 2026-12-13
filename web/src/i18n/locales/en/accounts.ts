@@ -276,6 +276,8 @@ export const accounts: Strings['accounts'] & AccountsStrings = {
     oldPassword: 'Current master password',
     newPassword: 'New master password',
     passwordChanged: 'Master password changed.',
+    passwordNotChanged:
+      'The vault locked before the new password was saved. Your previous password still works.',
     working: 'Calculating …',
   },
   bridge: {
