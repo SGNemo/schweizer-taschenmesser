@@ -23,7 +23,7 @@ import {
   TextArea,
   TextField,
 } from '@/ui';
-import { safeUrl } from '../logic';
+import { safeHttpUrl } from '@/core/net/safeUrl';
 import { giftRepo } from '../repo';
 import { GIFT_STATUSES, type Gift, type GiftStatus } from '../schema';
 import { changeWithUndo, deleteWithUndo } from '@/core/undo/withToast';
@@ -181,7 +181,7 @@ function Fields({
       occasion: occasion.trim() || undefined,
       date: date || undefined,
       priceCents: cents ?? undefined,
-      url: safeUrl(url),
+      url: safeHttpUrl(url, { guessScheme: true }),
       status,
       note: note.trim() || undefined,
     };

@@ -1,6 +1,7 @@
 import { now } from '@/core/time/now';
 import type { ExchangeKind } from '@/core/platform/types';
 import type { ExchangeRow } from './schema';
+import { hostOf as coreHostOf } from '@/core/net/safeUrl';
 
 /** Cards are kept this long (fixed in v1); files on disk are never touched by it. */
 export const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
@@ -63,13 +64,8 @@ export function openable(row: Pick<ExchangeRow, 'kind' | 'body'>): boolean {
 }
 
 /** The host of a link, shown on its card (parsed here, nothing is fetched). */
-export function hostOf(link: string): string {
-  try {
-    return new URL(link).host;
-  } catch {
-    return link;
-  }
-}
+export const hostOf = (link: string): string =>
+  coreHostOf(link, { keepWww: true, keepPort: true }) ?? link;
 
 /** A removed card can be brought back this long (the undo toast); then it is really deleted. */
 export const UNDO_KEEP_MS = 24 * 60 * 60 * 1000;

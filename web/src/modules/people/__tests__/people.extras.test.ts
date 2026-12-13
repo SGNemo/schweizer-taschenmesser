@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseDateValue, parseIcs, parseVcf } from '../contactsImport';
-import { budgetLeft, closeness, congratsLinks, monogram } from '../logic';
+import { budgetLeft, closeness, congratsLinks } from '../logic';
 import { giftSchema } from '../schema';
 
 describe('congratulating', () => {
@@ -20,11 +20,6 @@ describe('congratulating', () => {
 });
 
 describe('avatar and budget helpers', () => {
-  it('takes initials from the first and the last word', () => {
-    expect(monogram('anna maria beispiel')).toBe('AB');
-    expect(monogram('Oma')).toBe('O');
-    expect(monogram('  ')).toBe('?');
-  });
   it('fills the ring towards the birthday', () => {
     expect(closeness(0)).toBe(1);
     expect(closeness(30)).toBe(0);

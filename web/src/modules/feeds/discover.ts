@@ -1,4 +1,5 @@
-import { FeedFormatError, parseFeed, safeHttpUrl, type FeedItem } from '@/core/io/feed';
+import { FeedFormatError, parseFeed, type FeedItem } from '@/core/io/feed';
+import { safeHttpUrl } from '@/core/net/safeUrl';
 import { fetchPublic, PublicFetchError } from '@/core/net/fetchPublic';
 import { now } from '@/core/time/now';
 

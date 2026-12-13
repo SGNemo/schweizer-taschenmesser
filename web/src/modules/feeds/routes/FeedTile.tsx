@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react';
 import { MODULE_HUES, type ModuleHue } from '@/core/modules/types';
-import { safeHttpUrl } from '@/core/io/feed';
+import { safeHttpUrl } from '@/core/net/safeUrl';
 import { getPlatform } from '@/core/platform';
 import { useUiStore } from '@/stores/ui';
 import { Icon, LeadPlate, RowMenu, initialsOf, type IconName, type RowMenuItem } from '@/ui';

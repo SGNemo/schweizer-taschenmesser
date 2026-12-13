@@ -3,7 +3,8 @@
  * image address. Used by the link preview of the bookmarks and the tab cards of the browser; the page
  * is parsed in an inert document (nothing runs, nothing loads) and every text is reduced to plain text.
  */
-import { plainText, safeHttpUrl } from './feed';
+import { safeHttpUrl } from '@/core/net/safeUrl';
+import { plainText } from './feed';
 
 export interface PageMeta {
   title?: string;

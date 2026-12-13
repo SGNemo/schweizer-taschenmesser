@@ -5,13 +5,9 @@ import { detectSubscriptions, type DetectedSubscription } from '@/core/io/subscr
 import { formatMoney, parseMoney, formatMoneyInput } from '@/core/money';
 import { describeRecurrence } from '@/core/recurrence/describe';
 import type { Recurrence } from '@/core/recurrence/types';
-import type {
-  ImportCandidate,
-  ImportInput,
-  ImporterRuntime,
-  ImportParseResult,
-} from '@/core/importer/types';
+import type { ImportInput, ImporterRuntime, ImportParseResult } from '@/core/importer/types';
 import { formatDay } from '@/core/time/dates';
+import { mailCandidates } from '@/core/importer/mail';
 import { t } from '@/strings';
 import { tOnboarding } from '@/strings.onboarding';
 import { subscriptionRepo } from './repo';
@@ -33,14 +29,11 @@ const DETECTED_RHYTHMS: Record<DetectedSubscription['freq'], Recurrence> = {
 };
 
 function fromMail(input: ImportInput): ImportParseResult {
-  if (input.kind !== 'connector') return { candidates: [], notes: [] };
-  const m = t.onboarding.mail;
-  const candidates: ImportCandidate[] = [];
-  for (const f of input.findings) {
-    if (f.kind !== 'subscription' || f.amountMinor === undefined) continue;
+  const { candidates } = mailCandidates(input, 'subscription', (f, note) => {
+    if (f.amountMinor === undefined) return null;
     const recurrence = DETECTED_RHYTHMS[f.freq ?? 'monthly'];
     const start = f.date ?? f.mailDate;
-    candidates.push({
+    return {
       collection: 'subscription',
       data: {
         name: f.title,
@@ -48,15 +41,14 @@ function fromMail(input: ImportInput): ImportParseResult {
         recurrence,
         startDate: start,
         active: true,
-        note: f.url ? m.source(f.url) : undefined,
+        note,
       },
       label: f.title,
       detail: `${formatMoney(f.amountMinor)} · ${describeRecurrence(recurrence)} · ${formatDay(start, 'd. MMM yyyy')}`,
       dedupeKey: nameKey(f.title),
-      ref: f.ref,
-      ...(f.date ? {} : { warning: m.startUnclear }),
-    });
-  }
+      ...(f.date ? {} : { warning: t.onboarding.mail.startUnclear }),
+    };
+  });
   return { candidates, notes: [] };
 }
 
