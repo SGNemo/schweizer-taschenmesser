@@ -216,7 +216,9 @@ fn turn_away(stream: Stream, shared: &Arc<Shared>) {
 fn answer_busy(mut stream: Stream, wait: Duration) -> io::Result<()> {
     stream.set_idle_timeout(wait)?;
     if let Some(frame) = read_frame(&mut stream, MAX_MESSAGE)? {
-        let request = std::str::from_utf8(&frame).map(request_id).unwrap_or_default();
+        let request = std::str::from_utf8(&frame)
+            .map(request_id)
+            .unwrap_or_default();
         write_frame(&mut stream, &error_reply(&request, "busy"), MAX_MESSAGE)?;
     }
     Ok(())

@@ -68,8 +68,10 @@ fn start_with(dir: &TempDir, limits: Limits) -> (Server, Endpoint, mpsc::Receive
     );
     let (seen_tx, seen_rx) = mpsc::channel::<String>();
     let (job_tx, job_rx) = mpsc::channel::<Forwarded>();
-    let server =
-        Server::start_with(endpoint.clone(), limits, move |req| job_tx.send(req).is_ok()).unwrap();
+    let server = Server::start_with(endpoint.clone(), limits, move |req| {
+        job_tx.send(req).is_ok()
+    })
+    .unwrap();
     let responder = server.responder();
     std::thread::spawn(move || {
         while let Ok(req) = job_rx.recv() {
@@ -234,8 +236,11 @@ fn an_idle_connection_gives_its_slot_back() {
     let (_server, endpoint, _seen) = start_with(&dir, one_slot(Duration::from_millis(200)));
     let mut idle = connect(&endpoint).unwrap();
     std::thread::sleep(Duration::from_millis(600)); // longer than the idle timeout
-    // The idle connection was closed by the server ...
-    assert!(matches!(read_frame(&mut idle, MAX_MESSAGE), Ok(None) | Err(_)));
+                                                    // The idle connection was closed by the server ...
+    assert!(matches!(
+        read_frame(&mut idle, MAX_MESSAGE),
+        Ok(None) | Err(_)
+    ));
     // ... and its slot serves the next host.
     let mut input = Cursor::new(frames(&[json!({"v":1,"id":"n","op":"status","body":{}})]));
     let mut output = Vec::new();

@@ -19,7 +19,13 @@ pub struct Endpoint(pub String);
 pub fn pipe_name(sid: &str) -> String {
     let sid: String = sid
         .chars()
-        .map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' })
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
         .collect();
     format!(r"\\.\pipe\nemo-vault-{sid}")
 }
@@ -120,8 +126,12 @@ fn private_dir(socket: &std::path::Path) -> io::Result<PathBuf> {
         .filter(|d| !d.as_os_str().is_empty())
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "socket without a directory"))?
         .to_path_buf();
-    let not_private =
-        || io::Error::new(io::ErrorKind::PermissionDenied, "the socket directory is not private");
+    let not_private = || {
+        io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "the socket directory is not private",
+        )
+    };
     match std::fs::symlink_metadata(&dir) {
         // Not recursive: the runtime directory above it must exist already.
         Err(e) if e.kind() == io::ErrorKind::NotFound => {
@@ -771,7 +781,10 @@ mod tests {
 
     #[test]
     fn without_a_runtime_dir_there_is_no_socket() {
-        assert_eq!(socket_path(None).unwrap_err().kind(), io::ErrorKind::NotFound);
+        assert_eq!(
+            socket_path(None).unwrap_err().kind(),
+            io::ErrorKind::NotFound
+        );
         assert!(socket_path(Some("".into())).is_err());
         assert!(socket_path(Some("relative/dir".into())).is_err());
     }
