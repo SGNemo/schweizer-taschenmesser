@@ -228,6 +228,47 @@ describe('master password change', () => {
     await unlockVault('Neues-Passwort-123');
     expect(await decryptAll()).toHaveLength(1);
   });
+
+  it('a lock during the re-wrap wins: nothing is saved and the vault stays locked', async () => {
+    await createVault(MASTER, FAST);
+    const change = changeMasterPassword(MASTER, 'Neues-Passwort-123', FAST);
+    lockVault(); // e.g. auto-lock fires while Argon2id runs
+    expect(await codeOf(change)).toBe('locked');
+    expect(getSession().status).toBe('locked');
+    expect(await codeOf(unlockVault('Neues-Passwort-123'))).toBe('wrong-password');
+    await unlockVault(MASTER); // the old password still opens it
+  });
+
+  it('a lock right after saving keeps the new password but never reopens the vault', async () => {
+    await createVault(MASTER, FAST);
+    const upsert = vaultRepo.upsert.bind(vaultRepo);
+    const spy = vi.spyOn(vaultRepo, 'upsert').mockImplementationOnce(async (...args) => {
+      const saved = await upsert(...args);
+      lockVault();
+      return saved;
+    });
+    try {
+      await changeMasterPassword(MASTER, 'Neues-Passwort-123', FAST);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(getSession().status).toBe('locked');
+    await unlockVault('Neues-Passwort-123');
+  });
+});
+
+describe('locking wipes the clipboard', () => {
+  it('lockVault clears a copied secret, also without the module service', async () => {
+    const base = createWebPlatform();
+    const clearSensitive = vi.fn(async () => {});
+    setPlatform({ ...base, clipboard: { ...base.clipboard, clearSensitive } });
+    try {
+      lockVault();
+      expect(clearSensitive).toHaveBeenCalledTimes(1);
+    } finally {
+      setPlatform(undefined);
+    }
+  });
 });
 
 describe('what leaves the vault', () => {

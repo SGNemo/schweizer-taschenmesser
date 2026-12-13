@@ -241,6 +241,8 @@ export const deAccounts = {
     oldPassword: 'Aktuelles Master-Passwort',
     newPassword: 'Neues Master-Passwort',
     passwordChanged: 'Master-Passwort geändert.',
+    passwordNotChanged:
+      'Der Tresor wurde gesperrt, bevor das neue Passwort gespeichert war. Es gilt weiter dein bisheriges Passwort.',
     working: 'Wird berechnet …',
   },
   bridge: {
