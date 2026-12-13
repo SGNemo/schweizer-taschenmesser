@@ -472,7 +472,7 @@ test.describe('Karten & Orte', () => {
     await page.getByRole('button', { name: 'Karten & Orte', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Route auf der Karte berechnen' }).click();
     const plan = page.getByTestId('map-plan');
-    await expect(plan).toContainText('21 Min.');
+    await expect(plan).toContainText('21 Min');
     await expect(plan.getByTestId('map-plan-steps')).toContainText('Los geht’s auf Hauptstraße');
     await expect(page.getByTestId('map-line')).toBeAttached();
     expect(seen.filter((u) => hostOf(u) === 'routing.openstreetmap.de')).toHaveLength(1);
@@ -510,7 +510,7 @@ test.describe('Karten & Orte', () => {
     await page.getByRole('button', { name: 'Karten & Orte', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Verbindungen suchen' }).click();
     const card = page.getByTestId('map-transit');
-    await expect(card.getByTestId('map-transit-options')).toContainText('30 Min.');
+    await expect(card.getByTestId('map-transit-options')).toContainText('30 Min');
     await expect(card.getByTestId('map-transit-steps')).toContainText('RE 1 → Nürnberg');
     await expect(page.getByTestId('map-line')).toBeAttached();
     expect(seen.filter((u) => hostOf(u) === 'api.transitous.org')).toHaveLength(1);

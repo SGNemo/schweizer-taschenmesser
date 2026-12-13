@@ -17,12 +17,6 @@ export const deSystem = {
   system: 'System',
   os: 'Betriebssystem',
   uptime: 'Läuft seit',
-  uptimeValue: (d: number, h: number, m: number) =>
-    d > 0
-      ? `${d} ${d === 1 ? 'Tag' : 'Tage'}, ${h} Std.`
-      : h > 0
-        ? `${h} Std., ${m} Min.`
-        : `${m} Min.`,
   cpu: 'Prozessor',
   cores: (physical: number | null, threads: number) =>
     physical ? `${physical} Kerne, ${threads} Threads` : `${threads} Threads`,
@@ -100,7 +94,7 @@ export const deSystem = {
   displayTile: 'Bildschirm',
   boardValue: (board: string | null, bios: string | null) =>
     [board, bios && !/bios/i.test(bios) ? `BIOS ${bios}` : bios].filter(Boolean).join(' · '),
-  uptimeLine: (up: string, boot: string) => `${up} · seit ${boot}`,
+  uptimeLine: (up: string, boot: string) => `Läuft seit ${up} · Start ${boot}`,
 } as const;
 
 /** Shape of these texts in every language. */

@@ -50,7 +50,7 @@ export const sync: Strings['sync'] & SyncStrings = {
   lastResult: (applied: number, pushed: number) =>
     applied === 0 && pushed === 0
       ? 'Last time: all up to date, nothing new'
-      : `Last time: ${applied} changes applied, ${pushed} sent`,
+      : `Last time: ${applied === 1 ? '1 change' : `${applied} changes`} applied, ${pushed} sent`,
   rejected: (n: number) =>
     n === 1
       ? '1 received change couldn’t be decrypted and was skipped.'
@@ -61,8 +61,8 @@ export const sync: Strings['sync'] & SyncStrings = {
       : `${n} entries stay only on this device for now, usually because they are too large; everything else syncs. Once one gets smaller (e.g. without a large image), it will be sent.`,
   failuresInRow: (n: number) => (n === 1 ? '1 failed attempt' : `${n} failed attempts in a row`),
   serverSize: 'Data on the server',
-  serverSizeValue: (records: number, kb: number) =>
-    `${records} ${records === 1 ? 'entry' : 'entries'}, ${kb < 1024 ? `${kb} KB` : `${(kb / 1024).toFixed(1)} MB`}`,
+  serverSizeValue: (records: number, size: string) =>
+    `${records} ${records === 1 ? 'entry' : 'entries'}, ${size}`,
   devicesTitle: 'Devices',
   devicesIntro:
     'All devices that sync with this server. A blocked device can no longer sync; data it already sent stays.',

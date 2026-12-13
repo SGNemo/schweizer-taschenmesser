@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadCatalog } from '@/core/i18n/catalogs';
 import { setLang, type Lang } from '@/core/i18n/lang';
-import { dueState, dueTone, pastDay } from './due';
+import { pastDay } from './dates';
+import { dueState, dueTone } from './due';
 import { tPantry } from '@/strings.pantry';
 
 afterEach(() => setLang('de'));

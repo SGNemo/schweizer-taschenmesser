@@ -94,7 +94,7 @@ describe('ToDos row diet', () => {
     const button = await screen.findByRole('button', { name: 'Auf morgen: Alte Sache' });
     expect(button.className).toMatch(/rowQuick/);
     expect(button.closest('[data-group]')).toHaveAttribute('data-group', 'today');
-    expect(button.closest('li')).toHaveTextContent('seit 2 Tagen fällig');
+    expect(button.closest('li')).toHaveTextContent('war am So. fällig');
   });
 });
 

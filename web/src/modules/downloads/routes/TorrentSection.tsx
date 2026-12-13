@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { formatNumber } from '@/core/i18n/format';
+import { formatBytes, formatNumber } from '@/core/i18n/format';
 import { requireNotice } from '@/core/legal/notices';
 import { getPlatform } from '@/core/platform';
 import type { TorrentInfo } from '@/core/platform/torrent';
@@ -8,7 +8,7 @@ import { t } from '@/strings';
 import { Button, HelpHint, Icon, IconButton, LeadPlate, Switch, type MetaChip } from '@/ui';
 import type { IconName } from '@/ui/icons';
 import { useDevicePrefs } from '../devicePrefs';
-import { formatBytes, percent } from '../lib/format';
+import { percent } from '../lib/format';
 import { FileTile, type TileTone } from '../components/FileTile';
 import type { FileDetailContent } from '../components/FileDetail';
 import tileStyles from '../components/FileTile.module.css';

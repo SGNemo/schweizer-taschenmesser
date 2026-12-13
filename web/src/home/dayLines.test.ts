@@ -112,7 +112,11 @@ describe("the head's line „Heute“ (QA 8 T2)", () => {
 
 describe("the head's line „Fällig“ (QA 8 T2)", () => {
   const names = (n: number): DueName[] =>
-    Array.from({ length: n }, (_, i) => ({ id: `f${i}`, title: `f${i}`, sinceDays: n - i }));
+    Array.from({ length: n }, (_, i) => ({
+      id: `f${i}`,
+      title: `f${i}`,
+      dueDate: `2026-11-${String(10 + i).padStart(2, '0')}`,
+    }));
 
   it('0 deadlines: no line (also when the ToDos have an entry without names)', () => {
     expect(lines().due).toBeUndefined();
@@ -121,7 +125,7 @@ describe("the head's line „Fällig“ (QA 8 T2)", () => {
 
   it('1 deadline: named', () => {
     expect(lines({ attention: [todos(names(1))] }).due).toEqual({
-      names: [{ id: 'f0', title: 'f0', sinceDays: 1 }],
+      names: [{ id: 'f0', title: 'f0', dueDate: '2026-11-10' }],
       more: 0,
     });
   });

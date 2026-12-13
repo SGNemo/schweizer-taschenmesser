@@ -25,7 +25,7 @@ export const home: Strings['home'] = {
     due: 'Due',
     tomorrow: 'Tomorrow',
     inMinutes: (n: number) => `in ${n} min`,
-    since: (days: number) => (days === 1 ? '(1 day ago)' : `(${days} days ago)`),
+    since: (day: string) => `(since ${day})`,
     more: (n: number) => `${n} more`,
   },
 };

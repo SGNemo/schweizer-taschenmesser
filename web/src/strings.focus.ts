@@ -206,8 +206,8 @@ export const deFocus = {
     wrapRest: 'Tag abschließen',
     /** With the planner on: no count of what is left, one calm line. */
     wrapRestLine: 'Ansehen, was geschafft ist, und das Offene ablegen.',
-    wrapDone: 'Auf morgen geschoben. Schönen Abend!',
-    wrapClear: 'Alles für heute erledigt. Schönen Abend!',
+    wrapDone: 'Auf morgen geschoben. Schönen Abend.',
+    wrapClear: 'Alles für heute erledigt. Schönen Abend.',
   },
 } as const;
 

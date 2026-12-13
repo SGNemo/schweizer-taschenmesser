@@ -6,7 +6,6 @@
  */
 import { db } from '@/core/db/db';
 import { tableName } from '@/core/db/schema';
-import { numberFormat } from '@/core/i18n/format';
 import type { ModuleManifest } from '@/core/modules/types';
 import { LAZY_CACHE } from '@/pwa/lazyCache';
 
@@ -107,16 +106,4 @@ export async function clearRuntimeCache(
   const n = (await cacheEntries(storage)) ?? 0;
   if (storage && n > 0) await storage.delete(LAZY_CACHE);
   return n;
-}
-
-/** "1,5 MB" in the current format. */
-export function formatBytes(bytes: number): string {
-  const units = ['B', 'KB', 'MB', 'GB'];
-  let v = bytes;
-  let i = 0;
-  while (v >= 1024 && i < units.length - 1) {
-    v /= 1024;
-    i++;
-  }
-  return `${numberFormat({ maximumFractionDigits: v < 10 && i > 0 ? 1 : 0 }).format(v)} ${units[i]}`;
 }

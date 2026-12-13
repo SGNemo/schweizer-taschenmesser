@@ -102,12 +102,6 @@ export const deDevice = {
     noSignal: 'Signalstärke nicht gemeldet',
     cableContext: 'Über Netzwerkkabel',
     uptime: 'Läuft seit',
-    uptimeValue: (days: number, hours: number, minutes: number) =>
-      days > 0
-        ? `${days} ${days === 1 ? 'Tag' : 'Tagen'}, ${hours} Std.`
-        : hours > 0
-          ? `${hours} Std., ${minutes} Min.`
-          : `${minutes} Min.`,
     uptimeContext: 'Seit dem letzten Neustart',
   },
   programs: {

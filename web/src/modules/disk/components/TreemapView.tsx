@@ -1,3 +1,4 @@
+import { formatBytes } from '@/core/i18n/format';
 import {
   useEffect,
   useMemo,
@@ -12,7 +13,7 @@ import type { DiskNode } from '@/core/platform/disk';
 import { now } from '@/core/time/now';
 import { AGE_VAR, ageDays, ageIndex, lastUse } from '../logic/age';
 import { KIND_PATTERN, KIND_VAR, drawPattern, resolveColors, textOn } from '../logic/colors';
-import { formatBytes } from '../format';
+
 import { groupByParent, toLayoutNodes } from '../logic/tree';
 import { DEFAULT_LAYOUT, hitTest, layoutTree, type LaidOut } from '../logic/treemap';
 import { useThemeKey } from './useThemeKey';

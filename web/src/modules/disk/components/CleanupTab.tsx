@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { formatTimestamp } from '@/core/i18n/format';
+import { formatBytes, formatTimestamp } from '@/core/i18n/format';
 import { getPlatform } from '@/core/platform';
 import type { CleanupPlace } from '@/core/platform/optimize';
 import { Button, Card, Checkbox, EmptyState } from '@/ui';
 import { useCleanupStore } from '../cleanupStore';
-import { formatBytes } from '../format';
+
 import {
   restBytes,
   restIds,

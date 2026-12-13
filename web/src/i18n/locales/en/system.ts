@@ -11,8 +11,6 @@ export const system: SystemStrings = {
   system: 'System',
   os: 'Operating system',
   uptime: 'Running for',
-  uptimeValue: (d: number, h: number, m: number) =>
-    d > 0 ? `${d} ${d === 1 ? 'day' : 'days'}, ${h} h` : h > 0 ? `${h} h, ${m} min` : `${m} min`,
   cpu: 'Processor',
   cores: (physical: number | null, threads: number) =>
     physical ? `${physical} cores, ${threads} threads` : `${threads} threads`,
@@ -89,5 +87,5 @@ export const system: SystemStrings = {
   displayTile: 'Display',
   boardValue: (board: string | null, bios: string | null) =>
     [board, bios && !/bios/i.test(bios) ? `BIOS ${bios}` : bios].filter(Boolean).join(' · '),
-  uptimeLine: (up: string, boot: string) => `${up} · since ${boot}`,
+  uptimeLine: (up: string, boot: string) => `Running for ${up} · started ${boot}`,
 };

@@ -1,7 +1,8 @@
+import { formatBytes } from '@/core/i18n/format';
 import type { DenyReason, DiskNode, SteamGame } from '@/core/platform/disk';
 import { now } from '@/core/time/now';
 import { Button } from '@/ui';
-import { formatBytes, formatCount, percent } from '../format';
+import { formatCount, percent } from '../format';
 import { AGE_VAR, ageDays, ageShares, oldBytes } from '../logic/age';
 import { kindShares } from '../logic/tree';
 import { formatDate } from './NodeList';

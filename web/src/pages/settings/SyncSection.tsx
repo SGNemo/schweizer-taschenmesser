@@ -1,3 +1,4 @@
+import { formatBytes } from '@/core/i18n/format';
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   connect,
@@ -212,7 +213,7 @@ export function SyncSection() {
                       label: tSync.serverSize,
                       value: tSync.serverSizeValue(
                         status.serverStats.records,
-                        Math.max(1, Math.round(status.serverStats.bytes / 1024)),
+                        formatBytes(status.serverStats.bytes),
                       ),
                       testId: 'sync-server-size',
                     },

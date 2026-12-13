@@ -1,10 +1,11 @@
+import { formatBytes } from '@/core/i18n/format';
 import type { Stored } from '@/core/db/types';
 import { formatDay, relativeDayLabel } from '@/core/time/dates';
 import { t } from '@/strings';
 import { tDeadline } from '@/strings.deadline';
 import { PlanMark } from '@/core/entitylinks/PlanMark';
 import { Button, DetailPanel } from '@/ui';
-import { cancelDeadline, endOf, formatSize, statusOf } from '../logic';
+import { cancelDeadline, endOf, statusOf } from '../logic';
 import type { VaultDocument } from '../schema';
 import { canPreview, FilePreview } from './FilePreview';
 import { tVault } from '@/strings.vault';
@@ -57,7 +58,7 @@ export function DocumentDetail({
             label: tVault.file,
             value: [
               d.fileName,
-              d.fileSize !== undefined ? formatSize(d.fileSize) : '',
+              d.fileSize !== undefined ? formatBytes(d.fileSize) : '',
               hasFile ? '' : tVault.fileElsewhere,
             ]
               .filter(Boolean)

@@ -1,3 +1,4 @@
+import { formatBytes } from '@/core/i18n/format';
 import { useEffect, useRef, useState } from 'react';
 import { getPlatform } from '@/core/platform';
 import { mayOpenPicker, useDirectStart, useToolLaunch } from '@/core/tools/launch';
@@ -7,15 +8,7 @@ import { Button, FileField, patternStyles, SelectField, TextField } from '@/ui';
 import { num } from '../shared';
 import styles from '../tools.module.css';
 import { convert, readSize, type Converted } from './convert';
-import {
-  CROP_RATIOS,
-  FORMATS,
-  formatOf,
-  humanSize,
-  outName,
-  type CropRatio,
-  type OutType,
-} from './logic';
+import { CROP_RATIOS, FORMATS, formatOf, outName, type CropRatio, type OutType } from './logic';
 
 const s = t.tools.image;
 const INPUT_ID = 'image-input';
@@ -142,7 +135,7 @@ export default function ImageTool() {
       {file && dims ? (
         <>
           <p className={styles.muted} data-testid="image-source">
-            {s.source(dims.w, dims.h, humanSize(file.size))}
+            {s.source(dims.w, dims.h, formatBytes(file.size))}
           </p>
           <div className={styles.row}>
             <div className={styles.grow}>
@@ -212,7 +205,7 @@ export default function ImageTool() {
             {s.result(
               result.width,
               result.height,
-              humanSize(result.blob.size),
+              formatBytes(result.blob.size),
               formatOf(type).label,
             )}
           </p>

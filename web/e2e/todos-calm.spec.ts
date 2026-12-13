@@ -101,15 +101,15 @@ test.describe('Calm ToDo page (focus audit 2, package 2b)', () => {
     await expect(page.getByTestId('all-today')).toHaveCount(0);
     const today = page.locator('[data-group="today"]');
     const row = today.getByRole('listitem').filter({ hasText: 'Alte Sache' });
-    // Calm mode: days, no date, no „Überfällig“.
-    await expect(row).toContainText('seit 28 Tagen fällig');
+    // Calm mode: the passed day, never a count of days, no „Überfällig“.
+    await expect(row).toContainText('war am 1. Sep. fällig');
     await expect(row).not.toContainText('Überfällig');
     await row.getByRole('button', { name: 'Weitere Aktionen' }).click();
     await page.getByRole('menuitem', { name: 'Auf heute', exact: true }).click();
     await expect(row).not.toContainText('fällig');
     // Undo is one tap away.
     await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
-    await expect(row).toContainText('seit 28 Tagen fällig');
+    await expect(row).toContainText('war am 1. Sep. fällig');
   });
 
   test('T1: „Auf morgen“ is on the selected, hovered or focused row only; the keyboard reaches it', async ({

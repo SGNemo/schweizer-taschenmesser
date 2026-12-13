@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router';
-import { dateTimeFormat } from '@/core/i18n/format';
+import { dateTimeFormat, formatBytes } from '@/core/i18n/format';
 import type { ArrivalGroup } from '@/core/modules/arrivals';
 import type { Arrival } from '@/core/modules/types';
 import { Button, Icon, IconButton, type MetaChip } from '@/ui';
@@ -9,7 +9,7 @@ import { tDownloads } from '@/strings.downloads';
 import type { FileDetailContent } from '../components/FileDetail';
 import { FileTile, type TileTone } from '../components/FileTile';
 import { extensionOf, kindOf } from '../components/fileKind';
-import { formatBytes, percent } from '../lib/format';
+import { percent } from '../lib/format';
 import { fileToVault, refusalWords } from '../lib/toVault';
 
 /** An arrival's tone is its state: the tile reads the same as a download's. */

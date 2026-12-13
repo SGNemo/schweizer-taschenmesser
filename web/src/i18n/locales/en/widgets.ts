@@ -15,7 +15,7 @@ export const widgets: Strings['widgets'] = {
   todosSummaryCalm: (open: number, due: number) =>
     (open === 1 ? '1 open' : `${open} open`) + (due > 0 ? ` · ${due} due` : ''),
   todosSummary: (open: number, overdue: number) =>
-    (open === 1 ? '1 open' : `${open} open`) + (overdue > 0 ? ` · ${overdue} overdue` : ''),
+    (open === 1 ? '1 open' : `${open} open`) + (overdue > 0 ? ` · ${overdue} still waiting` : ''),
   todosDoneToday: (n: number) => `${n} done today`,
   todosAfter: 'After that',
   todosDoneShort: (n: number) => `${n} done`,

@@ -326,7 +326,7 @@ describe('„Der Tag im Kopf“: the morning lines of „Kurz“ (QA 8 T2)', () 
       /^Heutein 30 Min · 08:00 Zahnarzt$/,
     );
     expect(screen.getByTestId('head-line-due')).toHaveTextContent(
-      /^FälligRecherche \(seit 2 Tagen\) · Lesen \(seit 1 Tag\)$/,
+      /^FälligRecherche \(seit So\.\) · Lesen \(seit Mo\.\)$/,
     );
     // the appointment before the medication reminder
     expect(screen.getByTestId('head-line-tomorrow')).toHaveTextContent(

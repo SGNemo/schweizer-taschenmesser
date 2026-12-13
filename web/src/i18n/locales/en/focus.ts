@@ -271,7 +271,7 @@ export const focus: Strings['focus'] & FocusStrings = {
     wrapAction: 'Move to tomorrow',
     wrapRest: 'Close the day',
     wrapRestLine: 'See what is done and put away what is open.',
-    wrapDone: 'Moved to tomorrow. Have a nice evening!',
-    wrapClear: 'Everything for today is done. Have a nice evening!',
+    wrapDone: 'Moved to tomorrow. Have a nice evening.',
+    wrapClear: 'Everything for today is done. Have a nice evening.',
   },
 };

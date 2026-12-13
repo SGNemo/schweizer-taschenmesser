@@ -13,7 +13,7 @@ import { formatTimestamp } from '@/core/i18n/format';
 import { useNetLog } from '@/core/net/netlog';
 import { getPlatform } from '@/core/platform';
 import { settingsPath } from '@/core/settings/registry/paths';
-import { formatBytes } from '@/core/settings/storageInfo';
+import { formatBytes } from '@/core/i18n/format';
 import { useRead, type StatusLine } from '@/core/status/lines';
 import { now } from '@/core/time/now';
 import { tLanSync } from '@/strings.lanSync';

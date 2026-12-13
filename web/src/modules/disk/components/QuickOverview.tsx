@@ -1,3 +1,4 @@
+import { formatBytes } from '@/core/i18n/format';
 import { useEffect, useState, type ReactNode, type Ref } from 'react';
 import { getPlatform } from '@/core/platform';
 import type { DiskNode, DriveInfo } from '@/core/platform/disk';
@@ -7,7 +8,7 @@ import { useUiStore } from '@/stores/ui';
 import { Card, HelpHint, Icon, LeadPlate, patternStyles, type IconName } from '@/ui';
 import { useCleanupStore, type CleanupPhase } from '../cleanupStore';
 import { useDiskStore } from '../store';
-import { formatBytes, percent, type DriveLevel } from '../format';
+import { percent, type DriveLevel } from '../format';
 import { fillLevel } from '../logic/drives';
 import { totalBytes } from '../logic/cleanup';
 import styles from './QuickOverview.module.css';

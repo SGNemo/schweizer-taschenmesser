@@ -1,9 +1,10 @@
 import { memo, useEffect, useState } from 'react';
+import { formatUptime } from '@/core/i18n/format';
 import { getPlatform } from '@/core/platform';
 import type { GpuInfo, NetIface, SystemInfo } from '@/core/platform/system';
 import { useUiStore } from '@/stores/ui';
 import { Badge, Button, Card, Icon, LeadPlate, patternStyles, type IconName } from '@/ui';
-import { formatUptime, percent } from '../format';
+import { percent } from '../format';
 import { useSystemLive } from '../live';
 import { formatCapacity } from '../logic/drives';
 import {
@@ -191,7 +192,6 @@ export interface SpecTile {
  */
 export function specTiles(info: SystemInfo): SpecTile[] {
   const hw = info.hardware;
-  const up = formatUptime(info.uptimeSecs);
   const ram = ramSummary(hw.ram) ?? formatCapacity(info.memory.totalBytes);
   const board = tSystem.boardValue(hw.board, hw.bios);
   const tiles: SpecTile[] = [
@@ -224,10 +224,7 @@ export function specTiles(info: SystemInfo): SpecTile[] {
       title: tSystem.osTile,
       lines: [
         hw.windowsBuild ? `${info.os} · ${hw.windowsBuild}` : info.os,
-        tSystem.uptimeLine(
-          tSystem.uptimeValue(up.days, up.hours, up.minutes),
-          formatBoot(info.bootTimeSecs),
-        ),
+        tSystem.uptimeLine(formatUptime(info.uptimeSecs), formatBoot(info.bootTimeSecs)),
       ],
     },
   ];

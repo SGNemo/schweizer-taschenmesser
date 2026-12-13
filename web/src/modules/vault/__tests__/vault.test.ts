@@ -1,3 +1,4 @@
+import { formatBytes } from '@/core/i18n/format';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { blobKeys, getBlob, pruneBlobs, putBlob } from '@/core/blobs';
 import { db } from '@/core/db/db';
@@ -10,7 +11,6 @@ import {
   cancelDeadline,
   endOf,
   filterDocuments,
-  formatSize,
   nextRelevantDate,
   safeFileName,
   sortDocuments,
@@ -34,9 +34,9 @@ const doc = (over: Record<string, unknown> = {}) =>
 
 describe('vault logic', () => {
   it('formats sizes', () => {
-    expect(formatSize(512)).toBe('512 B');
-    expect(formatSize(2048)).toBe('2 KB');
-    expect(formatSize(3.5 * 1024 * 1024)).toBe('3,5 MB');
+    expect(formatBytes(512)).toBe('512 B');
+    expect(formatBytes(2048)).toBe('2 KB');
+    expect(formatBytes(3.5 * 1024 * 1024)).toBe('3,5 MB');
   });
 
   it('validates dates and keeps the legacy end date readable', () => {

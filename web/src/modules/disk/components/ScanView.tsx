@@ -1,3 +1,4 @@
+import { formatBytes } from '@/core/i18n/format';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getPlatform } from '@/core/platform';
 import {
@@ -25,7 +26,7 @@ import {
   Toolbar,
   useSplitView,
 } from '@/ui';
-import { formatBytes, formatCount, percent } from '../format';
+import { formatCount, percent } from '../format';
 import { ageDays, disjointBytes } from '../logic/age';
 import {
   joinPath,

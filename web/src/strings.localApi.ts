@@ -31,7 +31,7 @@ export const deLocalApi = {
   } as Record<string, string>,
   copyPrompt: 'Anleitung für KI kopieren',
   copyPromptHint:
-    'Fertiger Text für dein KI-Werkzeug (Adresse, Ablauf, Regeln) – ohne Schlüssel und ohne deine Daten. Mehr in docs/AI-IMPORT.md.',
+    'Fertiger Text für dein KI-Werkzeug (Adresse, Ablauf, Regeln) – ohne Schlüssel und ohne deine Daten.',
   promptCopied: 'Anleitung kopiert. Den Schlüssel gibst du der KI getrennt.',
   tokens: 'Zugänge',
   noTokens: 'Noch kein Zugang angelegt. Ohne Zugang ist nichts erreichbar.',

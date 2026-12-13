@@ -50,7 +50,7 @@ export const deConnectors = {
   client: {
     title: 'Eigene Google-Anwendung',
     intro:
-      'Für die Anmeldung brauchst du eine eigene „OAuth-Client-ID“ (Typ Desktop-App) aus der Google Cloud Console. Die Anleitung steht in der docs/MANUAL-TESTS.md unter „Anleitungen für Sven“.',
+      'Für die Anmeldung brauchst du eine eigene „OAuth-Client-ID“ (Typ Desktop-App) aus der Google Cloud Console. So geht es: in der Console ein Projekt anlegen, Google Calendar API und Gmail API aktivieren, dann unter „Anmeldedaten“ eine OAuth-Client-ID erstellen und Client-ID und Client-Secret hier eintragen.',
     id: 'Client-ID',
     secret: 'Client-Secret',
     secretHint: 'Google verlangt es auch bei Desktop-Apps; es gilt dort nicht als vertraulich.',

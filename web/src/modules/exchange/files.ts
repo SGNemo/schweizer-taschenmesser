@@ -1,4 +1,3 @@
-import { numberFormat } from '@/core/i18n/format';
 import type { ExchangeFile } from '@/core/platform/types';
 import { tExchange } from '@/strings.exchange';
 
@@ -52,21 +51,6 @@ export function splitName(name: string): { start: string; end: string } {
  */
 export function hasGuard(name: string): boolean {
   return /\.[^.]+_$/.test(name);
-}
-
-const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
-
-/** Sizes in powers of 1024, labelled like the system does. */
-export function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes < 0) return '–';
-  let v = bytes;
-  let i = 0;
-  while (v >= 1024 && i < UNITS.length - 1) {
-    v /= 1024;
-    i++;
-  }
-  const digits = i === 0 || v >= 100 ? 0 : 1;
-  return `${numberFormat({ maximumFractionDigits: digits }).format(v)} ${UNITS[i]}`;
 }
 
 /**

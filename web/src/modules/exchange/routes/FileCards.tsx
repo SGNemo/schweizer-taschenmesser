@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { dateTimeFormat } from '@/core/i18n/format';
+import { dateTimeFormat, formatBytes } from '@/core/i18n/format';
 import type { ExchangeFile, ExchangeFolder, ExchangeService } from '@/core/platform/types';
 import { now } from '@/core/time/now';
 import { queuedLines } from '@/core/exchange/lines';
@@ -7,7 +7,6 @@ import { Button, Icon, IconButton, LeadPlate, type IconName } from '@/ui';
 import {
   fileLine,
   finished,
-  formatBytes,
   hasGuard,
   isImage,
   percentOf,

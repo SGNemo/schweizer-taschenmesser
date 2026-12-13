@@ -213,7 +213,8 @@ export const setup: Strings['setup'] = {
       noScopes: 'no sign-in needed',
       testingNote:
         'If your Google project is in “Testing” status, the sign-in expires after 7 days. Set it to “In production”.',
-      stepsNote: 'Steps: docs/MANUAL-TESTS.md → “Google-Verbindung einrichten”.',
+      stepsNote:
+        'Steps: in the Google Cloud Console, create a project, enable the Google Calendar API and the Gmail API, create an OAuth client ID (type Desktop app) and enter it under Settings → Connections → Google.',
       none: 'There are no connections in this version.',
     },
     migrate: {

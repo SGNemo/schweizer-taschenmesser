@@ -60,15 +60,15 @@ describe('one „heute“ (QA 7 Ü6/T3, QA 8 H1)', () => {
 });
 
 describe('dueMark: the calm words of a deadline (QA 8 H1)', () => {
-  it('„heute fällig“, „seit n Tagen“; nothing for later, none or done', () => {
+  it('„heute fällig“, the passed date (never a count of days); nothing for later, none or done', () => {
     expect(dueMark({ done: false, dueDate: DAY }, DAY)).toEqual({ kind: 'today' });
     expect(dueMark({ done: false, dueDate: '2026-12-01' }, DAY)).toEqual({
       kind: 'since',
-      days: 1,
+      date: '2026-12-01',
     });
     expect(dueMark({ done: false, dueDate: '2026-11-28' }, DAY)).toEqual({
       kind: 'since',
-      days: 4,
+      date: '2026-11-28',
     });
     expect(dueMark({ done: false, dueDate: '2026-12-03' }, DAY)).toBeUndefined();
     expect(dueMark({ done: false }, DAY)).toBeUndefined();

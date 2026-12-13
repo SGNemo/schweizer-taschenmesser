@@ -189,7 +189,6 @@ export const deTodos = {
   addSubtask: 'Unteraufgabe hinzufügen',
   editTask: 'Aufgabe bearbeiten',
   showDone: 'Erledigte anzeigen',
-  overdue: 'Überfällig',
   openCount: (n: number) => (n === 1 ? '1 offene Aufgabe' : `${n} offene Aufgaben`),
   progress: (done: number, total: number) => `${done}/${total}`,
 } as const;

@@ -18,7 +18,6 @@ export const de = {
     overdueOn: (day: string) => `war am ${day} fällig`,
     /** A ToDo's deadline that is today's matter, said beside its name (QA 8 H1, decision 2026-12-09; no red). */
     dueToday: 'heute fällig',
-    dueSince: (days: number) => (days === 1 ? 'seit 1 Tag fällig' : `seit ${days} Tagen fällig`),
     /** A clock time inside a sentence; only German adds "Uhr". */
     atClock: (time: string) => `${time} Uhr`,
     /** "ab 29. Sep. 2026, 08:00 Uhr" */
@@ -28,6 +27,8 @@ export const de = {
     /** The compact form for boards, bars and widget rows ("1 h 30", "3 h 02", "4 h", "45 Min"); minutes after hours always have two digits. */
     durationCompact: (h: number, m: number) =>
       h > 0 ? (m > 0 ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`) : `${m} Min`,
+    /** An uptime of a day or more, after „Läuft seit“ ("1 Tag, 4 Std", "3 Tagen, 0 Std"); see `formatUptime`. */
+    uptimeDays: (d: number, h: number) => `${d} ${d === 1 ? 'Tag' : 'Tagen'}, ${h} Std`,
   },
   about: {
     changes: {
@@ -336,8 +337,8 @@ export const de = {
       due: 'Fällig',
       tomorrow: 'Morgen',
       inMinutes: (n: number) => `in ${n} Min`,
-      /** A passed deadline, after the name: „Recherche (seit 2 Tagen)“ – the line's label says „fällig“. */
-      since: (days: number) => (days === 1 ? '(seit 1 Tag)' : `(seit ${days} Tagen)`),
+      /** A passed deadline, after the name: „Recherche (seit Di.)“ – the line's label says „fällig“; a day, never a growing count. */
+      since: (day: string) => `(seit ${day})`,
       more: (n: number) => `${n} weitere`,
     },
   },
@@ -881,7 +882,8 @@ export const de = {
         noScopes: 'keine Anmeldung nötig',
         testingNote:
           'Ist dein Google-Projekt im Status „Testing“, läuft die Anmeldung nach 7 Tagen ab. Stelle es auf „In Produktion“.',
-        stepsNote: 'Schritte: docs/MANUAL-TESTS.md → „Google-Verbindung einrichten“.',
+        stepsNote:
+          'Schritte: In der Google Cloud Console ein Projekt anlegen, Google Calendar API und Gmail API aktivieren, eine OAuth-Client-ID (Typ Desktop-App) erstellen und unter Einstellungen → Verbindungen → Google eintragen.',
         none: 'In dieser Version gibt es keine Verbindungen.',
       },
       migrate: {
@@ -1847,7 +1849,7 @@ export const de = {
     timer: {
       name: 'Timer & Stoppuhr',
       keywords: 'Countdown, Stoppuhr, Pomodoro, Wecker',
-      description: 'Countdown, Stoppuhr und Pomodoro (25 Min. Arbeit, 5 Min. Pause).',
+      description: 'Countdown, Stoppuhr und Pomodoro (25 Min Arbeit, 5 Min Pause).',
       modes: { timer: 'Timer', stopwatch: 'Stoppuhr', pomodoro: 'Pomodoro' } as Record<
         string,
         string
@@ -2156,7 +2158,7 @@ export const de = {
       sentences: 'Sätze',
       paragraphs: 'Absätze',
       reading: 'Lesezeit',
-      minutes: (n: number) => (n === 0 ? '–' : `ca. ${n} Min.`),
+      minutes: (n: number) => (n === 0 ? '–' : `ca. ${n} Min`),
       caseTitle: 'Groß-/Kleinschreibung',
       upper: 'GROSS',
       lower: 'klein',
@@ -2442,7 +2444,8 @@ export const de = {
     todosSummaryCalm: (open: number, due: number) =>
       (open === 1 ? '1 offen' : `${open} offen`) + (due > 0 ? ` · ${due} fällig` : ''),
     todosSummary: (open: number, overdue: number) =>
-      (open === 1 ? '1 offen' : `${open} offen`) + (overdue > 0 ? ` · ${overdue} überfällig` : ''),
+      (open === 1 ? '1 offen' : `${open} offen`) +
+      (overdue > 0 ? ` · ${overdue} ${overdue === 1 ? 'wartet' : 'warten'} noch` : ''),
     /** The third part of the ToDos summary while its picture shows (living scenes, COPY §2); only for n ≥ 1. */
     todosDoneToday: (n: number) => `${n} heute erledigt`,
     /** The ToDo card (pictures round 2, COPY §1): the label over the open list, the count after „Heute“, the narrow card's link. */
@@ -4293,7 +4296,7 @@ export const de = {
       pasteFailed: 'Einfügen war nicht möglich. Füge den Code direkt ins Feld ein.',
       save: 'Code übernehmen',
       invalid: 'Dieser Code passt leider nicht. Bitte prüfe, ob er vollständig kopiert wurde.',
-      accepted: 'Danke! Der Code wurde übernommen.',
+      accepted: 'Danke. Der Code wurde übernommen.',
       statusTitle: 'Dein Status',
       tierLabel: 'Stufe',
       nameLabel: 'Name',

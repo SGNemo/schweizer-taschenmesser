@@ -7,7 +7,7 @@
 import { formatNumber } from '@/core/i18n/format';
 import type { DriveInfo } from '@/core/platform/disk';
 import type { NetIface, ProcInfo, RamModule, SystemInfo } from '@/core/platform/system';
-import { formatBytes } from '@/core/settings/storageInfo';
+import { formatBytes } from '@/core/i18n/format';
 
 /** Two minutes at one reading every three seconds. */
 export const LIVE_POINTS = 40;
@@ -78,15 +78,6 @@ export function topPrograms(procs: readonly ProcInfo[], by: 'cpu' | 'memory', n 
     .filter((p) => key(p) > 0)
     .sort((a, b) => key(b) - key(a) || a.name.localeCompare(b.name))
     .slice(0, n);
-}
-
-export function uptimeParts(secs: number): { days: number; hours: number; minutes: number } {
-  const s = Math.max(0, Math.floor(secs));
-  return {
-    days: Math.floor(s / 86_400),
-    hours: Math.floor((s % 86_400) / 3600),
-    minutes: Math.floor((s % 3600) / 60),
-  };
 }
 
 /** "2 × 8 GB DDR5 · 6000 MHz"; equal modules are grouped. */

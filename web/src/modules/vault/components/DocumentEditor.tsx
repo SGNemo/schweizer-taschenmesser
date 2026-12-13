@@ -1,3 +1,4 @@
+import { formatBytes } from '@/core/i18n/format';
 import { NoticeField } from '@/core/deadline/NoticeField';
 import { useState } from 'react';
 import type { Stored } from '@/core/db/types';
@@ -18,7 +19,7 @@ import {
   TextField,
   useFormDraft,
 } from '@/ui';
-import { endOf, formatSize, MAX_FILE_BYTES } from '../logic';
+import { endOf, MAX_FILE_BYTES } from '../logic';
 import { deleteDocument, saveDocument } from '../repo';
 import { canPreview, FilePreview } from './FilePreview';
 import type { Incoming } from '../incoming';
@@ -152,10 +153,10 @@ function Fields({
   const noticeInBasis = category === 'contract' || category === 'insurance';
   const shownFile =
     file instanceof File
-      ? `${file.name} (${formatSize(file.size)})`
+      ? `${file.name} (${formatBytes(file.size)})`
       : file === 'remove' || !existing?.fileName
         ? undefined
-        : `${existing.fileName}${existing.fileSize !== undefined ? ` (${formatSize(existing.fileSize)})` : ''}`;
+        : `${existing.fileName}${existing.fileSize !== undefined ? ` (${formatBytes(existing.fileSize)})` : ''}`;
 
   return (
     <Form onSubmit={save}>
@@ -212,7 +213,7 @@ function Fields({
           const picked = files[0];
           if (!picked) return;
           if (picked.size > MAX_FILE_BYTES)
-            return setError(tVault.tooLarge(formatSize(MAX_FILE_BYTES)));
+            return setError(tVault.tooLarge(formatBytes(MAX_FILE_BYTES)));
           setError('');
           setFile(picked);
         }}

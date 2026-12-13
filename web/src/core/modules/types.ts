@@ -737,8 +737,8 @@ export interface DueName {
   /** The thing's id in its module (a ToDo's id). */
   id: string;
   title: string;
-  /** Days since the deadline passed; absent = due today. */
-  sinceDays?: number;
+  /** The passed deadline (`YYYY-MM-DD`); absent = due today. Shown as a day, never as a growing count of days. */
+  dueDate?: string;
   /** The source's own pick for „Jetzt dran“ (`todos/next.ts` `pickNext`). */
   next?: true;
 }
