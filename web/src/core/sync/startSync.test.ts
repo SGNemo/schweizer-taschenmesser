@@ -133,10 +133,12 @@ describe('startSync', () => {
 
   it('the set-aside count follows the outbox at once, without waiting for a round', async () => {
     expect((await connect(params, deps)).ok).toBe(true);
+    const afterConnect = pulls;
     const stop = startSync(deps);
     try {
-      await vi.waitFor(async () => expect(await deps.storage.pendingCount()).toBe(0));
-      await new Promise((resolve) => setTimeout(resolve, 1800)); // the start round and its debounce are over
+      // the start round has pulled and ended
+      await vi.waitFor(() => expect(pulls).toBeGreaterThan(afterConnect));
+      await vi.waitFor(() => expect(useSyncStatus.getState().phase).toBe('idle'));
       const before = pulls;
       await repo.create({ title: 'Großes Bild', done: false });
       const { entries } = await deps.storage.readOutbox(10);

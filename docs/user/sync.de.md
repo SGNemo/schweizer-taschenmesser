@@ -67,6 +67,11 @@ SYNC_TOKEN=<dein-token> WEB_DIR=../web/dist npm start
 `PORT` muss eine ganze Zahl von 1 bis 65535 sein. Eine falsche Zahl (z. B. `RATE_LIMIT=6OO`) bricht den Start
 mit einer Meldung ab, die die Variable nennt.
 
+Hinter deinem eigenen Reverse Proxy (nginx, Caddy …) erlaube Anfragen bis mindestens 8 MB (nginx:
+`client_max_body_size 8m;`, Standard ist 1 MB). Mit einer kleineren Grenze bleibt ein großer Eintrag nur auf
+seinem Gerät, und in der Browser-App kann eine abgelehnte Anfrage wie ein Netzwerkfehler aussehen, der den
+Abgleich aufhält.
+
 ## Von unterwegs: Tailscale und HTTPS
 
 Eine über **HTTPS** geöffnete PWA darf einen reinen `http://`-Server nicht ansprechen (Mixed Content), und Service

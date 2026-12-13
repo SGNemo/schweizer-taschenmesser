@@ -230,7 +230,9 @@ const recordKey = (r: { collection: string; id: string }) => `${r.collection}\u0
  *  - Known gaps, kept on purpose: a record too large for one request alone is split (`chunkOps`); if
  *    an early part goes through and a later one is refused, the store keeps the fields it got. A
  *    record over a proxy's lower body limit is not split further, so it stays aside until it is
- *    smaller. A deleted record whose own tombstone breaks the limits (an id over 128, which neither
+ *    smaller. In the browser app a proxy's own 413 usually lacks CORS headers, so it arrives as
+ *    `network`, not `refused`: nothing is narrowed down (docs/user/sync.md asks for an 8 MB limit). A
+ *    deleted record whose own tombstone breaks the limits (an id over 128, which neither
  *    `createRepo` nor a backup writes) keeps its outbox row, so trash and tombstone compaction wait.
  */
 async function pushAll(deps: EngineDeps, result: SyncResult): Promise<void> {
