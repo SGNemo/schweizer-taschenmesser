@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { occurrencesBetween } from '@/core/recurrence/expand';
-import { detachOccurrence, occurrenceStart, splitSeries } from '../split';
+import {
+  detachOccurrence,
+  followingLinkDay,
+  occurrenceStart,
+  onlyLinkDay,
+  splitSeries,
+} from '../split';
 import type { CalendarEvent } from '../schema';
 
 const weekly = (over: Partial<CalendarEvent> = {}): CalendarEvent => ({
@@ -120,5 +126,29 @@ describe('occurrenceStart', () => {
     expect(occurrenceStart(series, '2026-01-19')).toBe('2026-01-19');
     expect(occurrenceStart(series, '2026-01-06')).toBe('2026-01-05');
     expect(occurrenceStart(series, '2026-01-23')).toBeUndefined();
+  });
+});
+
+describe('where the links of a split go', () => {
+  it('"Diesen und folgende": a link from the day on follows, its day moved along; earlier and day-less links stay', () => {
+    const pick = followingLinkDay('2026-01-26', '2026-01-27'); // the occurrence moved to Tuesday
+    expect(pick('2026-01-19')).toBeNull();
+    expect(pick('2026-01-26')).toEqual({ on: '2026-01-27' });
+    expect(pick('2026-02-09')).toEqual({ on: '2026-02-10' });
+    expect(pick(undefined)).toBeNull();
+    expect(followingLinkDay('2026-01-26', '2026-01-26')('2026-02-02')).toEqual({
+      on: '2026-02-02',
+    });
+  });
+
+  it('"Nur diesen": only the occurrence\'s own links follow (any of its days), without a day', () => {
+    const pick = onlyLinkDay(weekly(), '2026-01-26');
+    expect(pick('2026-01-26')).toEqual({});
+    expect(pick('2026-01-19')).toBeNull();
+    expect(pick('2026-02-02')).toBeNull();
+    expect(pick(undefined)).toBeNull();
+    const long = onlyLinkDay(weekly({ endDate: '2026-01-07' }), '2026-01-26');
+    expect(long('2026-01-28')).toEqual({});
+    expect(long('2026-01-29')).toBeNull();
   });
 });

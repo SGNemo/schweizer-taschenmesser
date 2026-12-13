@@ -190,6 +190,39 @@ export async function removeLink(id: string, database: TaschenmesserDB = default
     await tasks.update(link.from.id, { links: rest.length ? rest : undefined });
 }
 
+/**
+ * Moves links from one thing to another (a series split in two: an occurrence's links follow it to the new entry).
+ * Every live link that leads to `from` or leaves it is offered to `pick` with its day: `null` keeps it where it is,
+ * `{ on }` moves it to `to` with that day (`on` missing: the whole thing). A moved link is the old one removed and the
+ * new one added (`removeLink` + `addLink`), so the writes report to the undo journal of the calling action: run it
+ * inside the same `undoable` as the change that needs it. Returns how many links moved.
+ */
+export async function relinkTo(
+  from: EntityRef,
+  to: EntityRef,
+  pick: (on: string | undefined) => { on?: string } | null,
+  database: TaschenmesserDB = defaultDb,
+): Promise<number> {
+  const key = refKey(from);
+  const swap = (ref: EntityRef): EntityRef => (refKey(ref) === key ? to : ref);
+  let moved = 0;
+  for (const entry of await linkEntries(from, database)) {
+    const target = pick(entry.link.on);
+    if (!target) continue;
+    const next: EntityLink = {
+      ...entry.link,
+      from: swap(entry.link.from),
+      to: swap(entry.link.to),
+    };
+    if (target.on) next.on = target.on;
+    else delete next.on;
+    await removeLink(entry.id, database);
+    await addLink(next, database);
+    moved++;
+  }
+  return moved;
+}
+
 function entries(rows: readonly StoredLink[], key: string): LinkEntry[] {
   const out: LinkEntry[] = [];
   for (const row of rows) {

@@ -35,12 +35,19 @@ import {
   useFormDraft,
 } from '@/ui';
 import { moveExdates } from '../exdates';
-import { detachOccurrence, occurrenceStart, splitSeries } from '../split';
+import {
+  detachOccurrence,
+  followingLinkDay,
+  occurrenceStart,
+  onlyLinkDay,
+  splitSeries,
+} from '../split';
 import { recentSlots } from '../recentSlots';
 import { endsNextDay, newStartTime } from '../startTime';
 import { eventRepo } from '../repo';
 import { useCalendars } from './CalendarsBar';
 import { EventTodos } from './EventTodos';
+import { relinkTo, type EntityRef } from '@/core/entitylinks';
 import { PlanMark } from '@/core/entitylinks/PlanMark';
 import { LeadRow, NOTIFY_LEADS, leadLabel } from './LeadRow';
 import { eventSchema, type CalendarEvent, type EventKind } from '../schema';
@@ -283,6 +290,8 @@ function Form({
     onClose();
   }
 
+  const ref = (id: string): EntityRef => ({ module: 'calendar', id });
+
   async function writeScope(
     scope: 'only' | 'following' | 'all',
     existing: Stored<CalendarEvent>,
@@ -298,14 +307,17 @@ function Form({
         const { exdates, single } = detachOccurrence(existing, laterDay, data);
         await changeWithUndo(async () => {
           await eventRepo.update(id, { exdates });
-          await eventRepo.create(single);
+          const created = await eventRepo.create(single);
+          // The occurrence's ToDos (before / after, `on` = its day) follow it to the single entry.
+          await relinkTo(ref(id), ref(created.id), onlyLinkDay(existing, laterDay));
         });
       } else {
         const { head, tail } = splitSeries(existing, laterDay, data);
         await changeWithUndo(async () => {
           if (!head) return eventRepo.update(id, changedFields(opened ?? existing, tail));
           await eventRepo.update(id, head);
-          await eventRepo.create(tail);
+          const created = await eventRepo.create(tail);
+          await relinkTo(ref(id), ref(created.id), followingLinkDay(laterDay, tail.startDate));
         });
       }
     } else if (scope === 'only') {
