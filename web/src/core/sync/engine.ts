@@ -11,9 +11,9 @@ export interface EngineDeps {
   key?: CryptoKey;
   /**
    * Op format of the remote (`crypto.ts`): 1 (default) writes `enc:v1:` and reads both, 2 only v2.
-   * Only a decrypted v2 op in a pull (which only a key holder can write) switches a run to format 2:
-   * it calls `onFormat2` (the service stores it, never to go back on this connection) and pulls again
-   * from 0. A push refused with `enc-v2-required` (unauthenticated: the server says so) does not
+   * Only a decrypted v2 op in a pull (which only a key holder can write) switches a run to format 2,
+   * and only with `onFormat2` given (the service stores the latch, never to go back on this
+   * connection; server connections only): it pulls again from 0, then calls `onFormat2`. A push refused with `enc-v2-required` (unauthenticated: the server says so) does not
    * switch; it only makes the run pull again from 0 once, to find such an op.
    */
   format?: EncFormat;
@@ -63,10 +63,11 @@ async function restartPull(deps: RunDeps): Promise<void> {
   else await deps.storage.setCursor(0);
 }
 
-async function switchToFormat2(deps: RunDeps): Promise<void> {
+/** The cursor first: a crash before `onFormat2` leaves format 1, which re-reads and latches again. */
+async function switchToFormat2(deps: RunDeps, onFormat2: () => Promise<void>): Promise<void> {
   deps.format = 2;
-  await deps.onFormat2?.();
   await restartPull(deps);
+  await onFormat2();
 }
 
 const MAX_ROUNDS = 1000;
@@ -141,7 +142,9 @@ export async function runSync(deps: EngineDeps): Promise<SyncResult> {
       await pushAll(run, result);
       return result;
     } catch (e) {
-      if (!(e instanceof EpochChanged) && !(e instanceof FormatChanged)) throw e;
+      // The 409 probe runs once per run (`probed`) and does not use up an attempt.
+      if (e instanceof FormatChanged) attempt--;
+      else if (!(e instanceof EpochChanged)) throw e;
     }
   }
   throw new SyncError('server', 'remote data set keeps changing');
@@ -185,15 +188,16 @@ async function pullAll(deps: RunDeps, result: SyncResult): Promise<void> {
       const decrypted = await decryptOps(key, ops, deps.format);
       // A v2 op that decrypts was written by a key holder on a format-2 remote: switch and read the
       // remote again from 0 under format 2. Nothing of this page is applied.
-      if (deps.format === 1 && decrypted.sawV2) {
-        await switchToFormat2(deps);
+      // Only where the caller keeps the latch (`onFormat2`; the service gives it to server runs).
+      if (deps.format === 1 && decrypted.sawV2 && deps.onFormat2) {
+        await switchToFormat2(deps, deps.onFormat2);
         continue;
       }
       result.rejected += decrypted.rejected;
-      // Ciphertext of an accepted format in the page and none of it decryptable: wrong key (or a
-      // server that is not ours). Plain ops (left by a keyless device before the server refused
-      // them) and, in format 2, v1 ops are never applied, but they do not stop the pull either: the
-      // cursor moves past them.
+      // Ciphertext in the page and none of it decryptable: wrong key, or a server that is not ours –
+      // in format 2 also a page of v1 ciphertext only (stale key or foreign store). Plain ops (left by
+      // a keyless device before the server refused them) and, beside v2 ops that decrypt, v1 ops in
+      // format 2 are never applied, but they do not stop the pull: the cursor moves past them.
       if (decrypted.ops.length === 0 && decrypted.sawCipher) {
         throw new SyncError('decrypt');
       }

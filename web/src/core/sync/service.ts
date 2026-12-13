@@ -452,8 +452,12 @@ export function syncNow(deps: SyncServiceDeps = defaultDeps()): Promise<void> {
         storage: deps.storage,
         adapter: used.adapter,
         key: used.key,
-        format: used.config.kind === 'selfHosted' ? (used.config.encFormat ?? 1) : 1,
-        onFormat2: () => markFormat2(deps.database, used.config),
+        ...(used.config.kind === 'selfHosted'
+          ? {
+              format: used.config.encFormat ?? 1,
+              onFormat2: () => markFormat2(deps.database, used.config),
+            }
+          : {}),
       });
       // Older devices keep writing the retired tables: copy what the pull brought into the new ones.
       if (result.applied > 0) await runAppMigrations(deps.database);
