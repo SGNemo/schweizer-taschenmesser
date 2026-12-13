@@ -51,9 +51,9 @@ export const tCockpit = defineBundle(
       dense: 'Dense grid',
       denseHint: 'Smaller gaps, more columns on large screens.',
       stats: 'Large display',
-      statsHint: 'Time, next appointment and "Needs attention" large above the widgets.',
+      statsHint: 'Time, next event and "Needs attention" large above the widgets.',
       clock: 'Time',
-      next: 'Next appointment',
+      next: 'Next event',
       nextNone: 'Nothing more today',
       nextAt: (time: string) => `at ${time}`,
       nextIn: (minutes: number) =>

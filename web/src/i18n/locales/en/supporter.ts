@@ -33,7 +33,6 @@ export const supporter: Strings['supporter'] = {
     noMail: 'Nothing arrived? Check your spam folder too.',
     resend: 'Resend code',
     contact: 'Get in touch',
-    linkOpen: 'Open',
   },
   aboutRow: {
     label: 'Support Nemo',

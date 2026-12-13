@@ -151,7 +151,6 @@ export const deMail = {
     stores: 'Wird mit gespeichert: ein Link zu dieser Mail.',
     storesNothing: 'Beispiel-Mail: es wird kein Link gespeichert.',
     excerpt: 'Anfang der Mail in die Notiz übernehmen',
-    excerptHint: 'Kopiert die ersten Zeilen des Mailtexts in deine Notiz.',
     created: 'Aus dieser Mail angelegt',
     open: (what: string, title: string) => `${what} „${title}“ öffnen`,
   },

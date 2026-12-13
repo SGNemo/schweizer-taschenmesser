@@ -45,7 +45,6 @@ export const system: SystemStrings = {
   bios: 'BIOS',
   ram: 'Memory modules',
   windowsBuild: 'Windows version',
-  lastBoot: 'Last restart',
   displays: 'Displays',
   display: (w: number, h: number, hz: number, primary: boolean) =>
     `${w} × ${h}, ${hz} Hz${primary ? ' (main display)' : ''}`,

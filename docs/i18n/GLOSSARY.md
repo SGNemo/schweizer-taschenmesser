@@ -32,7 +32,7 @@ Examples of what a person types into **Schnell erfassen**, the **AI bar** ("Eint
 | Geld | Money | Dinero | Argent | Dinheiro |
 | Haushalt | Household | Hogar | Maison | Casa |
 | Wissen | Knowledge | Conocimiento | Savoir | Conhecimento |
-| Tresor (area; the password store is Passwort-Tresor) | Vault (Password vault) | Bóveda | Coffre-fort | Cofre |
+| Tresor (area: Unterlagen + Passwörter; the password store itself is Passwort-Tresor) | Vault (area name only; the store is always the password vault, see English wording) | Bóveda | Coffre-fort | Cofre |
 | System | System | Sistema | Système | Sistema |
 | Kalender | Calendar | Calendario | Calendrier | Calendário |
 | ToDos | To-dos | Tareas | Tâches | Tarefas |
@@ -56,7 +56,7 @@ Examples of what a person types into **Schnell erfassen**, the **AI bar** ("Eint
 | Einkauf / Packliste / Checkliste | Shopping / Packing list / Checklist | Compra / Lista de equipaje / Lista de control | Courses / Liste de bagages / Liste de contrôle | Compras / Lista de bagagem / Checklist |
 | Vorräte | Pantry | Despensa | Provisions | Despensa |
 | Personen | People | Personas | Personnes | Pessoas |
-| Unterlagen | Documents | Documentos | Documents | Documentos |
+| Unterlagen (module, items, onboarding set; also Papiere, never "papers") | Documents | Documentos | Documents | Documentos |
 | Accounts → Passwörter (password vault; module id stays `accounts`) | Passwords | Contraseñas | Mots de passe | Senhas |
 | Dieser PC | This PC | Este PC | Ce PC | Este PC |
 | Chat → KI-Chat | AI chat | Chat | Chat | Chat |
@@ -83,7 +83,7 @@ Examples of what a person types into **Schnell erfassen**, the **AI bar** ("Eint
 | Eingang (to-do inbox) | Inbox | Bandeja de entrada | Boîte de réception | Caixa de entrada |
 | Irgendwann | Someday | Algún día | Un jour | Algum dia |
 | Erinnerung (what Nemo tells you; entry and bell item) | Reminder | Recordatorio | Rappel | Lembrete |
-| Termin | Event | Evento | Événement | Evento |
+| Termin (never "appointment"; Arzttermin etc. stay an event) | Event | Evento | Événement | Evento |
 | Benachrichtigung (how the device shows it; settings page, push) | Notification | Notificación | Notification | Notificação |
 | Ruhezeit | Quiet hours | Horas de silencio | Heures calmes | Horário de silêncio |
 | Sync / Synchronisation | Sync | Sincronización | Synchronisation | Sincronização |
@@ -136,3 +136,22 @@ Examples of what a person types into **Schnell erfassen**, the **AI bar** ("Eint
 | Farbpalette (Supporter; früher Farbthema) | Colour palette | – | – | – |
 | Master-Passwort (Passwort-Tresor) | Master password | – | – | – |
 | Limit (one monthly cap in Budgets) | Limit | – | – | – |
+
+## English wording (one word per thing)
+
+Decided 2026-12-13 (`fix/en-wording-glossary`); the English catalog follows. Check a new text against this list before it ships.
+
+| German | Say | Do not say |
+|---|---|---|
+| Termin | event | appointment (only a typed example the parser matches, e.g. "book an appointment") |
+| Tresor (area) | Vault: the area name in the navigation and the keyboard help, nothing else | "vault" for Documents |
+| Passwort-Tresor, Tresor in Passwörter | password vault; inside the Passwords screens "the vault" is clear | a bare "vault" in settings, import, shortcuts or tools (it could mean the area) |
+| Unterlagen, Papiere | documents | papers, important papers |
+| Bedenkzeit (cooling-off list, Merkzettel) | cooling-off, cooling-off list, cooling-off period | thinking time, thinking list |
+| Eintrag, N Einträge (a counted list entry) | entry, entries | item(s), unless the thing is named "item" here (Merkzettel = saved item, Vorrat = pantry item, list items) |
+| Noch ohne Tag | no day yet, with no day | without a day |
+| N von M Wochen geschafft | weeks achieved | weeks met |
+| Vorrat (Anzahl) | quantity in stock | stock (count) |
+| Der Rest geht weiter | the rest follows | the rest goes on |
+
+Unused texts: `npm run check:i18n` lists German texts whose key name no code reads (warning only). Delete them in German and English. A text picked by a computed key (`t.x[`${name}Hint`]`) goes into `web/src/i18n/unused-allow.json`.

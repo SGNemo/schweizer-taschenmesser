@@ -128,7 +128,7 @@ export const calendar: Strings['calendar'] & CalendarStrings = {
   next: 'Next',
   newEvent: 'Add event',
   headFree: {
-    today: 'appointments today',
+    today: 'events today',
     rest: 'more today',
     next: (when: string, title: string) => `Next: ${when} · ${title}`,
     nextDay: (when: string) => `Next: ${when}`,
@@ -180,7 +180,6 @@ export const calendar: Strings['calendar'] & CalendarStrings = {
     active: 'Active',
     markDone: 'Done',
     intake: 'Intake (answer “Taken”)',
-    intakeHint: 'For medication and vitamins: you confirm with “Taken”. Nothing is counted.',
     markedDone: 'Reminder done.',
     pause: 'Pause',
     resume: 'Turn back on',

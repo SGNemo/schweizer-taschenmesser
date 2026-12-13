@@ -132,7 +132,6 @@ export const deNotes = {
   trashRestore: 'Wiederherstellen',
   moveSelection: 'In neue Seite verschieben',
   shortcutNew: 'Neue Seite (Alt+N)',
-  shortcutScratch: 'Schmierzettel (Alt+Z)',
   pageCount: (n: number) => (n === 1 ? '1 Seite' : `${n} Seiten`),
   trashDays: (n: number) => (n === 1 ? 'noch 1 Tag' : `noch ${n} Tage`),
   colourN: (n: number) => `Farbe ${n}`,
@@ -158,7 +157,6 @@ export const deNotes = {
     toTodo: 'Als ToDo übernehmen',
     todoOff: 'Dafür muss das Modul „ToDos“ eingeschaltet sein.',
     todoAdded: 'Als ToDo übernommen.',
-    unlinked: 'Diese Seite gibt es noch nicht – sie wird beim Öffnen angelegt.',
     newPage: (title: string) => `Neue Seite „${title}“`,
   },
   exportMenu: {

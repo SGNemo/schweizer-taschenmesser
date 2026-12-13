@@ -9,10 +9,10 @@ export const homeEdit: Strings['homeEdit'] = {
   pinned: 'Added',
   pinNote: 'Added cards stay visible in the brief view.',
   agendaCalm: '“Today · Tomorrow · this week” in “Brief” too',
-  agendaCalmHint: 'Otherwise “Brief” shows the appointments in the header or in the Today card.',
+  agendaCalmHint: 'Otherwise “Brief” shows the events in the header or in the Today card.',
   dayLines: 'The day in the header',
   dayLinesHint:
-    'In “Brief”, today’s appointments, what is due and tomorrow’s first appointment stand under the date.',
+    'In “Brief”, today’s events, what is due and tomorrow’s first event stand under the date.',
   customize: 'Customise',
   done: 'Done',
   hide: 'Hide',

@@ -16,7 +16,6 @@ export const chat: Strings['chat'] & ChatStrings = {
   chats: 'Chats',
   search: 'Search chats',
   empty: 'No chat yet. Ask a question – nothing is saved before you send.',
-  noThread: 'Pick a chat on the left or start a new one.',
   back: 'Back to chat list',
   placeholder: 'Write a message …',
   send: 'Send',
@@ -424,7 +423,7 @@ export const chat: Strings['chat'] & ChatStrings = {
   },
   seed: {
     title: 'Example: tips for the weekly plan',
-    question: 'How do I plan a week with three appointments and a shopping trip?',
+    question: 'How do I plan a week with three events and a shopping trip?',
     answer:
       'A simple approach:\n\n1. First add the fixed **events**.\n2. Put the **shopping** on a day without events.\n3. Plan in a free evening.\n\nThat leaves room for the unexpected.',
   },

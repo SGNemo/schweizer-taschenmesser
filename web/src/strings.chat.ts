@@ -11,7 +11,6 @@ export const deChat = {
   chats: 'Chats',
   search: 'Chats durchsuchen',
   empty: 'Noch kein Chat. Stell eine Frage – nichts wird gespeichert, bevor du sendest.',
-  noThread: 'Wähle links einen Chat oder starte einen neuen.',
   back: 'Zur Chat-Liste',
   placeholder: 'Nachricht schreiben …',
   send: 'Senden',

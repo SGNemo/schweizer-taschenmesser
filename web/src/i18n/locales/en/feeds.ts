@@ -25,7 +25,6 @@ export const feeds: Strings['feeds'] & FeedsStrings = {
   allFeeds: 'All feeds',
   lead: 'Added last',
   groupsCount: (g: number) => (g === 0 ? '' : g === 1 ? '1 group' : `${g} groups`),
-  importOpml: 'Import',
   exportOpml: 'Export as OPML',
   exported: 'OPML saved.',
   opmlTitle: 'My feeds',

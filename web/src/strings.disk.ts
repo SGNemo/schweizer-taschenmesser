@@ -357,7 +357,6 @@ export const deDisk = {
     empty: 'Leere Ordner',
     dupes: 'Doppelte Dateien',
     inFolder: (name: string) => `Innerhalb von ${name}`,
-    none_found: 'Keine Treffer.',
     results: (n: number) => `${n} Treffer`,
   },
   games: {
@@ -574,7 +573,6 @@ export const deDisk = {
   tweaks: {
     lead: 'Das sind Einstellungen von Windows. Hier kannst du sie umstellen, ohne sie in Windows zu suchen. Jede Änderung lässt sich zurücknehmen.',
     onlyWindows: 'Diese Einstellungen gibt es nur unter Windows.',
-    onlyWindowsHint: 'Auf diesem Gerät ändert Nemo hier nichts.',
     loading: 'Einstellungen werden gelesen …',
     failed: 'Die Einstellungen konnten nicht gelesen werden.',
     again: 'Noch einmal lesen',
@@ -941,7 +939,6 @@ export const deDisk = {
     power: {
       allAccounts: 'Gilt für alle Konten dieses PCs.',
     },
-    viewInWindows: 'In Windows ansehen',
     profile: {
       eyebrow: 'Voreinstellungen',
       title: 'Zum Spielen vorbereiten',
