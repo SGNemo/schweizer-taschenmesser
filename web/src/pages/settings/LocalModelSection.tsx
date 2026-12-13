@@ -22,12 +22,11 @@ import { tAi } from '@/strings.ai';
 import { tHelp } from '@/strings.help';
 import { Badge, Button, SettingRow, SettingsGroup, Switch } from '@/ui';
 import { ConsentDialog } from '../models/ConsentDialog';
+import { gib } from '../models/format';
 import { PendingSection } from './SettingsLayout';
 import styles from './settings.module.css';
 
 const l = tAi.local;
-const gb = (bytes: number): string => (bytes / 1024 ** 3).toFixed(2).replace('.', ',');
-const gbShort = (bytes: number): string => (bytes / 1024 ** 3).toFixed(1).replace('.', ',');
 
 /** The model's own words about this device: which profile fits the RAM. */
 function useRecommendedProfile(): 'standard' | 'light' | undefined {
@@ -169,9 +168,9 @@ export function LocalModelSection({
               value={progress.done}
               max={progress.total}
               aria-label={l.next.downloading}
-              aria-valuetext={l.progress(gb(progress.done), gb(progress.total))}
+              aria-valuetext={l.progress(gib(progress.done, 2), gib(progress.total, 2))}
             />{' '}
-            {l.progress(gb(progress.done), gb(progress.total))}{' '}
+            {l.progress(gib(progress.done, 2), gib(progress.total, 2))}{' '}
             <Button variant="ghost" onClick={cancelDownload}>
               {l.cancel}
             </Button>
@@ -201,7 +200,7 @@ export function LocalModelSection({
                     ) : null}
                   </div>
                   <p className={styles.modelMeta}>
-                    {l.size(gb(m.bytes))} · {l.license(m.license.name)}
+                    {l.size(gib(m.bytes, 2))} · {l.license(m.license.name)}
                   </p>
                   <div className={styles.modelActions}>
                     <Button
@@ -236,7 +235,7 @@ export function LocalModelSection({
             ? l.loaded(
                 loadedModel?.label ?? loaded.file,
                 loaded.info.backend === 'gpu' ? l.backendGpu : l.backendCpu,
-                `${gbShort(loaded.info.fileBytes)} GB`,
+                `${gib(loaded.info.fileBytes)} GB`,
               )
             : busy === 'load'
               ? l.loading

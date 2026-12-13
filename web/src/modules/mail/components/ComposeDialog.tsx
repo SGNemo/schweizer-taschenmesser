@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { formatBytes } from '@/core/i18n/format';
 import { settingsPath } from '@/core/settings/registry/paths';
 import { hasFeature, mailSaveDraft } from '@/core/mail/service';
 import type { MailAccountRef } from '@/core/mail/types';
@@ -22,9 +23,6 @@ import {
 import { MailError } from './MailError';
 import styles from './mail.module.css';
 import { tMail } from '@/strings.mail';
-
-const size = (n: number) =>
-  n >= 1_048_576 ? `${(n / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
 
 function problemText(p: ComposeProblem): string {
   if (p.code === 'bad-address') return tMail.write.compose.invalidAddress(p.invalid.join(', '));
@@ -263,7 +261,8 @@ export function ComposeDialog({
                 {s.attachments.map((a, i) => (
                   <li key={`${a.filename}-${i}`} className={styles.attachment}>
                     <span>
-                      {a.filename} <span className={styles.meta}>({size(a.data.length)})</span>
+                      {a.filename}{' '}
+                      <span className={styles.meta}>({formatBytes(a.data.length)})</span>
                     </span>
                     <Button
                       aria-label={tMail.write.compose.removeAttachment(a.filename)}

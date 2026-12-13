@@ -2,14 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GpuInfo, NetIface, RamModule } from '@/core/platform/system';
 import { useSystemLive, LIVE_POINTS } from '../live';
 import { createFakeSystem } from '@/core/platform/fakeSystem';
-import {
-  formatRate,
-  gpuMemory,
-  ramSummary,
-  signalLabel,
-  splitAdapters,
-  totalRates,
-} from '../logic/system';
+import { gpuMemory, ramSummary, signalLabel, splitAdapters, totalRates } from '../logic/system';
 
 const GB = 1024 ** 3;
 const iface = (p: Partial<NetIface>): NetIface => ({
@@ -24,16 +17,6 @@ const iface = (p: Partial<NetIface>): NetIface => ({
   downBytesPerSec: null,
   upBytesPerSec: null,
   ...p,
-});
-
-describe('formatRate', () => {
-  it('scales and survives missing values', () => {
-    expect(formatRate(512)).toBe('512 B/s');
-    expect(formatRate(2048)).toBe('2 KB/s');
-    expect(formatRate(1.5 * 1024 ** 2)).toBe('1,5 MB/s');
-    expect(formatRate(null)).toBe('–');
-    expect(formatRate(-5)).toBe('–');
-  });
 });
 
 describe('totalRates', () => {
