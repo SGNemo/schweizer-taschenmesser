@@ -33,6 +33,11 @@ describe('logs', () => {
     await handleFetch(kofiRequest(donation({ verification_token: 'bad-token-xyz' })), env, deps);
     await handleFetch(kofiRequest(donation({ type: 'Shop Order' })), env, deps);
     await handleFetch(
+      kofiRequest(donation({ kofi_transaction_id: 'tx-bad-amount', amount: 'abc' })),
+      env,
+      deps,
+    ); // owner notice
+    await handleFetch(
       new Request('https://h.example.invalid/resend', {
         method: 'POST',
         body: 'email=ada.donor%40example.invalid',

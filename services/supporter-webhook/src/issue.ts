@@ -42,9 +42,9 @@ async function notifyBadAmount(
   const { result, status } = await sendOwnerNotice(
     env,
     deps,
-    'Nemo supporter donation without a code (amount not understood)',
+    'Nemo supporter donation without a code (amount not understood or not positive)',
     [
-      'A Ko-fi donation arrived, but its amount could not be read, so no supporter code was sent.',
+      'A Ko-fi donation arrived, but its amount could not be read or is not positive, so no supporter code was sent.',
       '',
       `Transaction hash prefix: ${prefix}`,
       `Amount as received: "${plain(amount, 24)}" ${plain(currency, 8)}`,
