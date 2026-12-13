@@ -46,7 +46,7 @@ const manifest: ModuleManifest = {
     collections: {
       place: {
         schema: placeSchema,
-        indexes: ['order'],
+        indexes: [],
         example: { label: 'Tokyo', zone: 'Asia/Tokyo' },
       },
     },

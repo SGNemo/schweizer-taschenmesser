@@ -6,9 +6,10 @@ import { expandEvent } from './views';
 
 /** Own events, expanded for recurrence and multi-day spans, plus events synced from outside. */
 const source: CalendarSource = async (range) => {
+  // Through the `startDate` index: an event (and every repeat of it) that starts after the range never reaches it.
   const [events, external, calendars] = await Promise.all([
-    eventRepo.table.filter(notDeleted).toArray(),
-    externalRepo.table.filter(notDeleted).toArray(),
+    eventRepo.table.where('startDate').belowOrEqual(range.to).filter(notDeleted).toArray(),
+    externalRepo.table.where('startDate').belowOrEqual(range.to).filter(notDeleted).toArray(),
     calendarRepo.table.filter(notDeleted).toArray(),
   ]);
   const byId = new Map(calendars.map((c) => [c.id, c]));

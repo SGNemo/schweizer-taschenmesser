@@ -59,10 +59,10 @@ const manifest: ModuleManifest = {
   ],
   dataSchema: {
     collections: {
-      thread: { schema: threadSchema, indexes: ['pinned', 'archived'] },
+      thread: { schema: threadSchema, indexes: [] },
       message: { schema: messageSchema, indexes: ['threadId'] },
       // Personal profiles of the built-in model: this device only (no sync, no backup).
-      profile: { schema: profileSchema, indexes: ['createdAt'], local: true },
+      profile: { schema: profileSchema, indexes: [], local: true },
     },
   },
   migrations,

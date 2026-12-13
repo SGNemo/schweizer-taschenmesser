@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
+import { setNow } from '@/core/time/now';
 import type { MailMessage, MailThreadSummary } from '@/core/mail/types';
 import {
   cacheStats,
@@ -148,6 +149,23 @@ describe('mail cache', () => {
     expect(kept.at(-1)!.id).toBe('t5');
     for (let i = 0; i < 62; i++) await saveBody('google', { ...message, id: `m${i}` });
     expect((await bodyRepo.active().toArray()).length).toBe(60);
+  });
+
+  it('trims bodies by sortKey: the newest 60 stay, the oldest two go', async () => {
+    try {
+      for (let i = 0; i < 62; i++) {
+        setNow(() => 1_000_000 + i);
+        await saveBody('google', { ...message, id: `m${i}` });
+      }
+    } finally {
+      setNow();
+    }
+    const ids = (await bodyRepo.active().toArray()).map((r) => r.messageId);
+    expect(ids).toHaveLength(60);
+    expect(ids).not.toContain('m0');
+    expect(ids).not.toContain('m1');
+    expect(ids).toContain('m2');
+    expect(ids).toContain('m61');
   });
 
   it('clears one account or everything, but leaves the seed rows', async () => {

@@ -44,7 +44,7 @@ const manifest: ModuleManifest = {
   ],
   dataSchema: {
     collections: {
-      goal: { schema: goalSchema, indexes: ['order'] },
+      goal: { schema: goalSchema, indexes: [] },
       entry: { schema: entrySchema, indexes: ['goalId', 'date'] },
     },
   },

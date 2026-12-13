@@ -110,6 +110,16 @@ export function collator(options?: Intl.CollatorOptions): Intl.Collator {
 export const compareText = (a: string, b: string, options?: Intl.CollatorOptions): number =>
   collator(options).compare(a, b);
 
+/** One `Intl` object per key (locale and options): building them is slow, using them is fast. */
+function cached<T>(cache: Map<string, T>, id: string, make: () => T): T {
+  let v = cache.get(id);
+  if (v === undefined) {
+    v = make();
+    cache.set(id, v);
+  }
+  return v;
+}
+
 const plurals = new Map<string, Intl.PluralRules>();
 /** CLDR plural category of `n` in the current language (`one`, `few`, `many`, `other`, …). */
 export function pluralCategory(n: number, lang: Lang = getLang()): Intl.LDMLPluralRule {
@@ -121,6 +131,8 @@ export function pluralCategory(n: number, lang: Lang = getLang()): Intl.LDMLPlur
   return p.select(n);
 }
 
+const pluralNumbers = new Map<string, Intl.NumberFormat>();
+
 /**
  * Picks the form for `n` (ICU plural categories; `other` is required, the rest optional).
  * `#` in the chosen form is replaced by `n` formatted for the current locale.
@@ -131,16 +143,21 @@ export function plural(
   lang: Lang = getLang(),
 ): string {
   const form = (n === 0 && forms.zero) || forms[pluralCategory(n, lang)] || forms.other;
-  return form.replace(/#/g, new Intl.NumberFormat(formatLocale(lang)).format(n));
+  if (!form.includes('#')) return form;
+  const locale = formatLocale(lang);
+  const f = cached(pluralNumbers, locale, () => new Intl.NumberFormat(locale));
+  return form.replace(/#/g, f.format(n));
 }
 
+const displayNames = new Map<string, Intl.DisplayNames>();
 /** Region names in the UI language (Intl, nothing to translate). */
 export function regionLabel(region: FormatRegion, lang: Lang = getLang()): string {
   const [language = region, country = region] = region.split('-');
   try {
-    const regionName = new Intl.DisplayNames([lang], { type: 'region' }).of(country) ?? country;
-    const languageName =
-      new Intl.DisplayNames([lang], { type: 'language' }).of(language) ?? language;
+    const names = (type: 'region' | 'language') =>
+      cached(displayNames, `${lang}|${type}`, () => new Intl.DisplayNames([lang], { type }));
+    const regionName = names('region').of(country) ?? country;
+    const languageName = names('language').of(language) ?? language;
     return `${regionName} (${languageName})`;
   } catch {
     return region;
@@ -202,10 +219,15 @@ export function formatClock(hhmm: string): string {
   );
 }
 
+const listFormats = new Map<string, Intl.ListFormat>();
 /** A list in the UI language with its "and": ["a", "b", "c"] → "a, b und c" / "a, b, and c". */
 export function formatList(items: readonly string[], lang: Lang = getLang()): string {
   try {
-    return new Intl.ListFormat(lang, { type: 'conjunction' }).format(items);
+    return cached(
+      listFormats,
+      lang,
+      () => new Intl.ListFormat(lang, { type: 'conjunction' }),
+    ).format(items);
   } catch {
     return items.join(', ');
   }

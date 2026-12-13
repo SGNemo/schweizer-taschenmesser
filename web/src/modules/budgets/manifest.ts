@@ -37,9 +37,9 @@ const manifest: ModuleManifest = {
   ],
   dataSchema: {
     collections: {
-      budget: { schema: budgetSchema, indexes: ['categoryId'] },
-      goal: { schema: goalSchema, indexes: ['deadline'] },
-      deposit: { schema: depositSchema, indexes: ['goalId', 'date'] },
+      budget: { schema: budgetSchema, indexes: [] },
+      goal: { schema: goalSchema, indexes: [] },
+      deposit: { schema: depositSchema, indexes: ['goalId'] },
     },
   },
   migrations,
