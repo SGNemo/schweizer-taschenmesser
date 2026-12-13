@@ -13,7 +13,7 @@ The PWA of the latest **stable** release, served by Cloudflare Pages at a public
 1. Cloudflare → Workers & Pages → Create → Pages → **Direct Upload** (not "Connect to Git": the site project uses that, this one is filled by the workflow) → project name `nemo-app` (*assumption*; another name → repo variable `PAGES_PROJECT`), production branch `main`. Upload any placeholder folder once if the dashboard insists.
 2. API token: My Profile → API Tokens → Create → custom token, permission **Account · Cloudflare Pages · Edit**, only this account. Account ID: dashboard sidebar.
 3. GitHub → Settings → Environments → `web-app` (created by the first run, or create it) → secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`. Optional: required reviewer on the environment = a click before each deploy.
-4. Pages project → Custom domains → `app.nemo-adhd-helper.online` (*assumption*: a subdomain of the site; DNS at Cloudflare creates the CNAME, otherwise `CNAME app → nemo-app.pages.dev`).
+4. Pages project → Custom domains → `app.nemo-adhd-helper.online` (chosen by the maintainer 2026-12-13; DNS at Cloudflare creates the CNAME, otherwise `CNAME app → <project>.pages.dev` as the dashboard shows it, which may carry a suffix).
 5. Deploy: until the workflow is on `main`, re-run its last `develop` run (Actions → run → "Re-run all jobs"; secrets are read at re-run time), later the Run button. Open the address, check that "Installieren" works and the About page shows the release version.
 6. Afterwards (own PR): "Im Browser öffnen" on the website (`site/`) and the address in `docs/user/installation*.md`; the site's link check fails on an address that does not answer yet.
 
