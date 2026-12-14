@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
@@ -41,15 +41,15 @@ describe('notes widget (scratch pad and last pages)', () => {
     );
   });
 
-  it('shows the scratch pad as a sheet that links to the notes page', async () => {
+  it('shows the scratch pad as a sheet, no inner link (the card’s title leads to the notes)', async () => {
     await noteRepo.create(
       { title: '', body: 'Milch und Brot', pinned: false, notebookId: null, order: 0 },
       { id: SCRATCH_ID },
     );
     draw();
-    const link = await screen.findByRole('link', { name: new RegExp(tNotes.scratch) });
-    expect(link).toHaveAttribute('href', '/notes');
-    expect(within(link).getByText('Milch und Brot')).toBeVisible();
+    expect(await screen.findByText('Milch und Brot')).toBeVisible();
+    expect(screen.getByText(tNotes.scratch)).toBeVisible();
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
     expect(screen.queryByText(tNotes.widgetEmpty)).toBeNull();
   });
 

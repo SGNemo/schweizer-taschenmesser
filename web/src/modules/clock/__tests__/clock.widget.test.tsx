@@ -82,12 +82,8 @@ describe('clock widget', () => {
       ['day', expect.stringContaining('Tag · ')],
       ['night', expect.stringContaining('Nacht · ')],
     ]);
-    // the tile stays one link to the page
-    expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([
-      '/clock',
-      '/clock',
-      '/clock',
-    ]);
+    // no inner link: the card's title leads to the clock (DESIGN-SPEC §4a)
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
   });
 
   for (const [name, off] of [
@@ -115,7 +111,6 @@ describe('clock widget', () => {
                   value: line.shown,
                   label: p.label,
                   state: `${line.dayPart} · ${line.context}`,
-                  to: '/clock',
                   quiet: line.night,
                 };
               })}

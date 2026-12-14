@@ -80,7 +80,7 @@ async function worstContrast(page: Page, width: number) {
     });
   });
   await page.addStyleTag({
-    content: '[data-testid="sky-tile"] a { color: transparent !important; }',
+    content: '[data-testid="sky-tile"] > :not(svg) { color: transparent !important; }',
   });
   const shot = (await card.screenshot({ scale: 'css' })).toString('base64');
   const worst = await page.evaluate(
@@ -207,27 +207,16 @@ test('the page: the sky as a flush panel in each row, the text beside it', async
   }
 });
 
-test('a sky tile is one link, 44 px high at least, its focus ring inside the tile; the sky is hidden from readers', async ({
+test('a sky tile is no link (the title leads to the clock), 44 px high at least; the sky is hidden from readers', async ({
   page,
 }) => {
   await setUp(page, '2026-11-29T01:00:00Z');
   await page.goto('/');
-  const link = page.getByTestId('widget-clock:places').getByRole('link', { name: /Dhaka/ });
-  await link.focus();
-  await expect(link).toBeFocused();
-  const ring = await link.evaluate((a) => {
-    const s = getComputedStyle(a);
-    return {
-      style: s.outlineStyle,
-      width: s.outlineWidth,
-      offset: parseFloat(s.outlineOffset),
-      h: a.getBoundingClientRect().height,
-    };
-  });
-  expect(ring.style).toBe('solid');
-  // drawn inside the link: the tile's overflow would cut a ring outside it
-  expect(ring.offset + parseFloat(ring.width)).toBeLessThanOrEqual(0);
-  expect(ring.h).toBeGreaterThanOrEqual(44);
+  const card = page.getByTestId('widget-clock:places');
+  const tile = card.getByTestId('sky-tile').filter({ hasText: 'Dhaka' });
+  await expect(tile).toHaveCount(1);
+  await expect(tile.getByRole('link')).toHaveCount(0);
+  expect((await tile.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await expect(
     page.getByTestId('widget-clock:places').locator('[data-testid="sky-tile"] > svg').first(),
   ).toHaveAttribute('aria-hidden', 'true');

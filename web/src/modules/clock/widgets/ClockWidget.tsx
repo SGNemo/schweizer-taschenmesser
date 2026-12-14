@@ -4,7 +4,6 @@ import { localZone } from '@/core/time/placeSearch';
 import { useMinuteNow } from '@/core/time/useMinuteNow';
 import { t } from '@/strings';
 import { KachelnBody, WidgetBody, useWidgetSize } from '@/ui';
-import { Link } from 'react-router';
 import { SkyKachel, useClockSkies, usePlaceScene } from '../components/PlaceSky';
 import { listPlaces } from '../repo';
 import { placeLine } from '../view';
@@ -13,6 +12,7 @@ import styles from '../clock.module.css';
 /**
  * The places as tiles: the time large, the name, and "Nacht · morgen · +8 h" as the context line (the day part in
  * words, never colour alone). 2 / 4 / 6 places by size; the minute turns once, nothing ticks in between.
+ * The tiles carry no link: the card's title leads to the clock (DESIGN-SPEC §4a).
  * Living scenes (package 5): each tile is the sky of its place's hour over a horizon; "Bilder: Aufgeräumt" or the
  * clock's "Bild zeigen" off keep today's plain tiles (`KachelnBody`), the night places quieter (QA round 7).
  */
@@ -41,11 +41,12 @@ export default function ClockWidget() {
               <li key={p.id} className={styles.skyKachel} data-band={line.band}>
                 <SkyKachel sky={sceneOf(at, p.zone)} textKey={`${line.shown}|${p.label}|${state}`}>
                   {(ref) => (
-                    <Link to="/clock" className={styles.skyLink} ref={ref}>
+                    // no inner link: the card's title leads to the clock (DESIGN-SPEC §4a)
+                    <div className={styles.skyFace} ref={ref}>
                       <span className={styles.skyValue}>{line.shown}</span>
                       <span className={styles.skyLabel}>{p.label}</span>
                       <span className={styles.skyState}>{state}</span>
-                    </Link>
+                    </div>
                   )}
                 </SkyKachel>
               </li>
@@ -61,7 +62,6 @@ export default function ClockWidget() {
               value: line.shown,
               label: p.label,
               state: `${line.dayPart} · ${line.context}`,
-              to: '/clock',
               // without a sky the night places are quieter (QA round 7): Tag/Nacht not by the icon alone
               quiet: line.night,
             };
