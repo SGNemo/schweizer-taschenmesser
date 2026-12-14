@@ -2,7 +2,6 @@
 type: fixed
 area: app
 breaking: false
-highlight: true
 de: Ein offener Bearbeiten-Dialog setzt Änderungen aus einem zweiten Tab oder vom Sync beim Speichern nicht mehr zurück.
 en: An open edit dialog no longer undoes changes made in a second tab or by sync when you save.
 ---

@@ -2,7 +2,6 @@
 type: added
 area: mail
 breaking: false
-highlight: true
 de: Neu in E-Mail: „Wartet auf mich“ sammelt Mails, die noch eine Antwort brauchen; mit „Erledigt“ oder „Morgen wieder“ gehst du sie nacheinander durch.
 en: New in Mail: “Waiting for me” collects mails that still need an answer; go through them one by one with “Done” or “Tomorrow again”.
 ---

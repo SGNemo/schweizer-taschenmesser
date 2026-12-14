@@ -2,7 +2,6 @@
 type: added
 area: planner
 breaking: false
-highlight: true
 de: Planer: Ein Tipp aufs Schloss macht ein Ding fest an seinem Tag (Handy: im ⋯-Menü); „Zahnarzt Do fest“ oder „Zahnarzt Do!“ im Feld legt es gleich fest dorthin.
 en: Planner: one tap on the lock keeps a thing on its day (phone: in the ⋯ menu); with German input, “Zahnarzt Do fest” or “Zahnarzt Do!” lays it there fixed.
 ---

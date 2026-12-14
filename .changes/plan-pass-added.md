@@ -2,7 +2,6 @@
 type: added
 area: planner
 breaking: false
-highlight: true
 de: Wartet einiges von vorher, bietet der Planer „Einmal durchgehen“ an: abhaken, was erledigt ist, auswählen, was heute dran ist, den Rest auf die nächsten Tage verteilen.
 en: When a few things from before are waiting, the planner offers “Go through once”: tick what is done, pick what is on today, spread the rest over the coming days.
 ---

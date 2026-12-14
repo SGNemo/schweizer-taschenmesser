@@ -2,7 +2,6 @@
 type: added
 area: disk
 breaking: false
-highlight: true
 de: „Optimieren“ hat jetzt das Profil „Spielen“ (am Laptop auch „Akku“) mit Vorschau und „Profil zurücknehmen“, dazu die Gruppe „Spielen“ mit den passenden Stellen in Windows.
 en: "Optimise" now has the profile "Gaming" (on a laptop also "Battery") with a preview and "Take back profile", plus the group "Gaming" with the right places in Windows.
 ---

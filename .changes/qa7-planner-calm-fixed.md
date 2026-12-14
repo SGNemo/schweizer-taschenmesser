@@ -2,7 +2,6 @@
 type: fixed
 area: planner
 breaking: false
-highlight: true
 de: Was du ohne Tag einträgst, liegt nur noch auf heute, solange Platz ist – sonst auf dem nächsten freien Tag („Liegt auf Mi – heute ist voll“).
 en: What you enter without a day lies on today only while there is room – otherwise on the next free day ("On Wed – today is full").
 ---

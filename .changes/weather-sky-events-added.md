@@ -2,7 +2,6 @@
 type: added
 area: weather
 breaking: false
-highlight: true
 de: Das Wetter zeigt Sonnen- und Mondfinsternisse, Sternschnuppen-Nächte, Regenbogen-Wetter, Saharastaub und Sonnenwenden – nur was an deinem Ort zu sehen ist, auf dem Gerät berechnet.
 en: The weather shows solar and lunar eclipses, meteor nights, rainbow weather, Saharan dust and solstices – only what can be seen at your place, worked out on the device.
 ---
