@@ -308,7 +308,10 @@ impl Engine {
         let raw = info.info.name().map(|n| n.into_owned()).unwrap_or_default();
         let sizes: Vec<u64> = info.info.iter_file_details().map(|d| d.len).collect();
         let single = sizes.len() == 1;
-        if !downloader::has_room((self.free_space)(dir), selected_bytes(&sizes, files.as_deref())) {
+        if !downloader::has_room(
+            (self.free_space)(dir),
+            selected_bytes(&sizes, files.as_deref()),
+        ) {
             bail!("space");
         }
         let mut target = NewFolder {

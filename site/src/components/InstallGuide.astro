@@ -1,11 +1,11 @@
 ---
-import { DEV_PREVIEW, RELEASES_URL, REPO_URL } from '../config.js';
+import { DEV_PREVIEW, RELEASES_URL, REPO_URL, WEB_APP_URL } from '../config.js';
 import { routes, t, type Locale } from '../i18n';
 import { assetUrl } from '../lib/release';
 import Icon from './Icon.astro';
 
 /**
- * The /install page: downloads, why Windows and Android warn, the exact clicks per platform, how to check
+ * The /install page: downloads and the web app, why Windows and Android warn, the exact clicks per platform, how to check
  * the SHA-256 and what the first start looks like. The content is unchanged by the rethink round; the form follows
  * the site (heavy headings, ruled sections). Text only, no script, no inline style.
  */
@@ -18,6 +18,7 @@ const STABLE_RELEASE_URL = `${RELEASES_URL}/latest`;
 const platforms = [
   { id: 'windows', icon: 'windows' as const, title: p.windows.title, steps: p.windows.steps, notes: [p.windows.sac, p.windows.webview] },
   { id: 'android', icon: 'android' as const, title: p.android.title, steps: p.android.steps, notes: [p.android.autoBlocker, p.android.after] },
+  { id: 'web', icon: 'globe' as const, title: p.web.title, steps: p.web.steps, notes: [p.web.storage, p.web.backup] },
 ];
 ---
 <article class="wrap narrow guide">
@@ -30,6 +31,7 @@ const platforms = [
       <p class="label">{p.downloads.stable}</p>
       <a class="btn btn-primary" href={assetUrl('windows')} rel="noopener" download><Icon name="windows" size={22} />{s.download.windows}</a>
       <a class="btn btn-primary" href={assetUrl('android')} rel="noopener" download><Icon name="android" size={22} />{s.download.android}</a>
+      <a class="btn btn-secondary" href={WEB_APP_URL} rel="noopener"><Icon name="globe" size={22} />{s.download.web}</a>
     </div>
     <div class="dl">
       <p class="label">{p.downloads.dev}</p>

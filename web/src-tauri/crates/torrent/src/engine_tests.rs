@@ -209,7 +209,10 @@ async fn an_add_that_does_not_fit_is_refused_without_a_folder() {
         .await
         .unwrap_err();
     assert_eq!(err.to_string(), "space");
-    assert!(std::fs::read_dir(&out).unwrap().next().is_none(), "no folder was made");
+    assert!(
+        std::fs::read_dir(&out).unwrap().next().is_none(),
+        "no folder was made"
+    );
     assert!(tight.list().is_empty());
 }
 

@@ -201,8 +201,9 @@ export default defineConfig({
       registerType: 'prompt',
       injectRegister: false,
       manifest: {
-        name: 'Nemo',
-        short_name: 'Nemo',
+        // The dev web app (web-app-dev.yml) installs next to the stable one, so it carries its own name.
+        name: process.env.VITE_RELEASE_CHANNEL === 'dev' ? 'Nemo Dev' : 'Nemo',
+        short_name: process.env.VITE_RELEASE_CHANNEL === 'dev' ? 'Nemo Dev' : 'Nemo',
         // One manifest per build: English as the international default (the app itself follows the
         // device language); the shortcuts below are the only other texts the OS shows.
         description: 'Modular, local-first everyday app',

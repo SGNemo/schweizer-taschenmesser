@@ -6,7 +6,7 @@ export const en = {
   meta: {
     title: "Nemo – the calm everyday app for PC and Android",
     description:
-      "Calendar, tasks, finances and passwords in one app for Windows and Android. Your data stays with you: no account, no cloud. Open source, free.",
+      "Calendar, tasks, finances and passwords in one app for Windows, Android and the browser. Your data stays with you: no account, no cloud. Open source, free.",
   },
   nav: {
     modules: "Modules",
@@ -37,6 +37,8 @@ export const en = {
     android: "Download for Android",
     windowsSub: "Portable",
     androidSub: "APK",
+    web: "Open in the browser",
+    webSub: "iPhone, Mac, Linux",
     version: (v: string, d: string) => `Version ${v}, ${d}`,
     warn: "Windows and Android ask before the first start. For now that is normal.",
     guide: "Install step by step",
@@ -47,7 +49,7 @@ export const en = {
   home: {
     h1: "One thing first.",
     lead: "Nemo is a calm app for what everyday life brings: appointments, tasks, money, lists, passwords. It shows you what to do now. The rest waits.",
-    sub: "For Windows and Android. No account. Your data lives on your device; only what you set up goes online.",
+    sub: "For Windows, Android and the browser, iPhone included. No account. Your data lives on your device; only what you set up goes online.",
     now: {
       alt: "Sketch of the “Up now” card: one task, below it the button “Start, 5 min” and the ways out “Later” and “Something else”. Behind it two folded rows saying “Still waiting”. Drawn, not a picture of the app.",
       label: "Up now",
@@ -234,7 +236,7 @@ export const en = {
   installPage: {
     title: "Install, step by step",
     description:
-      "Installing Nemo on Windows and Android: what the Windows SmartScreen and Android warnings mean, which buttons to press and how to check the file.",
+      "Installing Nemo on Windows, Android and iPhone: what the Windows SmartScreen and Android warnings mean, which buttons to press and how to check the file.",
     lead: "Windows and Android warn you the first time. For Nemo that is normal at the moment. Here is why, and exactly which buttons to press.",
     downloads: {
       title: "Download",
@@ -312,6 +314,19 @@ export const en = {
         "If it says “Blocked by Auto Blocker”: on newer Samsung phones this feature stops apps from outside the stores. Settings → Security and privacy → Auto Blocker → off, install Nemo, then turn it back on. While it is on, Nemo cannot install its own updates either.",
       after:
         "Afterwards you can turn “Allow from this source” off again for the browser. At the first update from inside the app, Android asks once whether Nemo may install updates.",
+    },
+    web: {
+      title: "iPhone, iPad and browser",
+      steps: [
+        { text: "Open the web app in Safari (link above). It runs right away, with no download and no warning.", ui: [] },
+        { text: "Tap Share at the bottom (square with an arrow), then", ui: ["Add to Home Screen"] },
+        { text: "Keep “Open as Web App” switched on, then", ui: ["Add"] },
+        { text: "From now on start Nemo from the Home Screen icon. On Mac, Linux and Chromebook: in Chrome or Edge, in the address bar", ui: ["Install app"] },
+      ],
+      storage:
+        "The Home Screen app keeps its data apart from Safari. Set Nemo up there, not in a Safari tab: Safari may delete data of sites you have not opened for a few days, Home Screen apps are exempt. On the iPhone only the Home Screen app can show notifications.",
+      backup:
+        "The browser version makes no automatic backups. Use Settings → Backup now and then, or sync with your own server.",
     },
     firstStart: {
       title: "The first start",

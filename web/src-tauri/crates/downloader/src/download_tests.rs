@@ -247,9 +247,7 @@ fn a_partial_answer_from_the_wrong_offset_restarts_from_zero() {
     let s = serve(data.clone());
     let m = open(&e);
     m.set_global_limit(100_000);
-    let job = m
-        .add(&format!("{}/off.bin", s.base), &e.dir, None)
-        .unwrap();
+    let job = m.add(&format!("{}/off.bin", s.base), &e.dir, None).unwrap();
     wait(&m, job.id, "some progress", |j| j.done >= 64 * 1024);
     m.pause(job.id);
     wait(&m, job.id, "paused", |j| j.state == State::Paused);
@@ -290,7 +288,10 @@ fn a_file_that_does_not_fit_fails_with_space() {
     assert_eq!(j.error.as_deref(), Some("space"));
     assert!(files(&e.dir).is_empty(), "nothing was written");
     assert!(downloader::has_room(Some(free + 1), 50_000));
-    assert!(downloader::has_room(None, u64::MAX), "unknown free space lets it go ahead");
+    assert!(
+        downloader::has_room(None, u64::MAX),
+        "unknown free space lets it go ahead"
+    );
     let _ = std::fs::remove_dir_all(e.root);
 }
 

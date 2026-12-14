@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-// @ts-expect-error plain ESM script without types (run by the deploy workflow with node)
-import { inlineScripts, scriptHashes, withHashes } from '../../deploy/pages/add-headers.mjs';
+import {
+  inlineScripts,
+  scriptHashes,
+  withHashes,
+  withNoindex,
+} from '../../deploy/pages/add-headers.mjs';
 
 // Pins the headers of the hosted PWA (web/deploy/pages/_headers) to the desktop shell's CSP, so the
 // public web app never runs with a looser policy than the installed app, and keeps the cache rules
@@ -67,16 +71,22 @@ describe('hosted PWA headers', () => {
 describe('add-headers.mjs (inline script hashes)', () => {
   it('hashes only inline scripts of the real index.html, like the browser does', () => {
     const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
-    const bodies = inlineScripts(html) as string[];
+    const bodies = inlineScripts(html);
     expect(bodies.length).toBeGreaterThan(0);
     expect(bodies.every((b) => !b.includes('import '))).toBe(true);
     expect(scriptHashes(['x'])).toEqual(["'sha256-LXEWQrcmsEQBYnyp+6wy9chTD7GQPMTbAiWHF5IaSIE='"]);
   });
 
   it('appends hashes to script-src once and keeps the rest of the file', () => {
-    const out = withHashes(headers, ["'sha256-a'", "'sha256-b'"]) as string;
+    const out = withHashes(headers, ["'sha256-a'", "'sha256-b'"]);
     expect(out).toContain("script-src 'self' 'wasm-unsafe-eval' 'sha256-a' 'sha256-b';");
     expect(out.replace(" 'sha256-a' 'sha256-b'", '')).toBe(headers);
     expect(() => withHashes('nothing here', [])).toThrow();
+  });
+
+  it('marks the dev web app noindex for every path, once', () => {
+    const out = withNoindex(headers);
+    expect(out.match(/X-Robots-Tag: noindex/g)).toHaveLength(1);
+    expect(out).toContain('\n/*\n  X-Robots-Tag: noindex\n');
   });
 });
