@@ -72,6 +72,7 @@ How to read it:
 | [howto/supporter.md](howto/supporter.md)                     | supporter codes: key setup, create a code by hand, rotate, add a colour theme                                                                                 |
 | [howto/bug-reports.md](howto/bug-reports.md)                 | read bug reports/diagnostics, recovery screen, safe mode, backup fixtures, update-path test                                                                   |
 | [howto/release-deps.md](howto/release-deps.md)               | release procedure (maintainer), Dependabot, CodeQL                                                                                                            |
+| [howto/web-app-hosting.md](howto/web-app-hosting.md)         | public web app (PWA of the latest release on Cloudflare Pages): setup, headers, rollback                                                                      |
 
 ## Set up & run locally
 
