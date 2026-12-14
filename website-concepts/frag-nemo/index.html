@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<!--
+  Frag Nemo - throwaway website concept (one file, no external requests).
+  Swapping a drawing for a real screenshot: every module picture sits in
+  <figure class="shot" data-shot="<id>"> with a fixed 4:3 aspect-ratio. Replace the
+  inline <svg> inside that figure with <img src="shots/<id>.png" alt="…"> (and put the
+  alt text in both languages into the dictionary, using data-i18n-alt if you add it);
+  .shot img already fills the frame (object-fit: cover). Remove the figure's
+  "Nochmal zeigen" button next to it if the picture has no animation.
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Frag Nemo</title>
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%2267%2088%20406%20325%22%3E%3Cdefs%3E%3CclipPath%20id%3D%22m-b%22%3E%3Cpath%20d%3D%22M176%20206C220.5%20165%20256.7%20124%20315.2%20124C426.8%20124%20466%20158.3%20466%20256C466%20353.7%20426.8%20388%20315.2%20388C256.7%20388%20220.5%20347%20176%20306Z%22%2F%3E%3C%2FclipPath%3E%3Cmask%20id%3D%22m%22%20maskUnits%3D%22userSpaceOnUse%22%20x%3D%22-512%22%20y%3D%22-512%22%20width%3D%221536%22%20height%3D%221536%22%3E%3Crect%20x%3D%22-512%22%20y%3D%22-512%22%20width%3D%221536%22%20height%3D%221536%22%20fill%3D%22%23fff%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23000%22%20clip-path%3D%22url(%23m-b)%22%3E%3Cpath%20d%3D%22M379%2064Q331%20256%20379%20448%22%20stroke-width%3D%2234%22%2F%3E%3Cpath%20d%3D%22M279.3%2064Q247.3%20256%20279.3%20448M287.3%2064Q255.3%20256%20287.3%20448%22%20stroke-width%3D%2234%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M176%20206C220.5%20165%20256.7%20124%20315.2%20124C426.8%20124%20466%20158.3%20466%20256C466%20353.7%20426.8%20388%20315.2%20388C256.7%20388%20220.5%20347%20176%20306Z%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%2218%22%20stroke-linejoin%3D%22round%22%2F%3E%3Ccircle%20cx%3D%22419.6%22%20cy%3D%22227%22%20r%3D%2226%22%20fill%3D%22%23000%22%2F%3E%3C%2Fmask%3E%3C%2Fdefs%3E%3Cg%20fill%3D%22%23ff9a57%22%20stroke%3D%22%23ff9a57%22%20stroke-width%3D%2212%22%20stroke-linejoin%3D%22round%22%20mask%3D%22url(%23m)%22%3E%3Cpath%20d%3D%22M176%20206C220.5%20165%20256.7%20124%20315.2%20124C426.8%20124%20466%20158.3%20466%20256C466%20353.7%20426.8%20388%20315.2%20388C256.7%20388%20220.5%20347%20176%20306Z%22%2F%3E%3Cpath%20d%3D%22M206%20206L176%20206C140.8%20206%20114.4%20160%2088%20160C68%20217.6%2068%20294.4%2088%20352C114.4%20352%20140.8%20306%20176%20306L206%20306ZM263%20183.4C268.8%2094%20297.8%2094%20315.2%2094C355.8%2094%20379%20134.6%20379%20183.4ZM280.4%20328.6C283.9%20406%20301.3%20406%20311.7%20406C336.1%20406%20350%20377.4%20350%20328.6Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+<script>document.documentElement.classList.add('js');</script>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --bg:#0d0d10;--fg:#f4efe6;--ac:#ff9a57;--mu:#aaa49a;--hair:#3a3a40;--bd:#8a857c;
+  --dim:#7a756d;--onac:#1b0f06;--field:#16161b;--ink:var(--fg);
+  --mono:ui-monospace,"Cascadia Code","SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  color-scheme:dark;
+}
+html[data-calm="on"]{--ink:var(--mu)}
+html{background:var(--bg);color:var(--fg);font-family:var(--mono);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;line-height:1.5}
+[hidden]{display:none!important}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+.vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+a{color:var(--ac)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+html:not(.js) .js-only{display:none!important}
+
+/* buttons */
+.btn{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:.5em;padding:0 16px;
+  border:1px solid var(--bd);border-radius:10px;background:transparent;color:var(--fg);text-decoration:none;cursor:pointer;
+  font-size:.9375rem;line-height:1.2;white-space:nowrap}
+.btn:hover{border-color:var(--fg)}
+.btn-pri{background:var(--ac);border-color:var(--ac);color:var(--onac);font-weight:700}
+.btn-pri:hover{border-color:var(--fg)}
+.btn-sec{border-color:var(--ac);color:var(--ac)}
+
+/* header */
+.top{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:6px max(16px,env(safe-area-inset-right)) 6px max(16px,env(safe-area-inset-left));border-bottom:1px solid var(--hair)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.125rem;letter-spacing:-.01em}
+.bfish{width:34px;height:28px;color:var(--ac);flex:none}
+.tools{display:flex;gap:8px}
+.lang{gap:.4em;padding:0 12px}
+.lang .bar{color:var(--mu)}
+.lang [data-i18n]{color:var(--mu)}
+html[lang="de"] .lang .l-de,html[lang="en"] .lang .l-en{color:var(--fg);font-weight:700;text-decoration:underline;text-decoration-color:var(--ac);text-decoration-thickness:2px;text-underline-offset:4px}
+.calm{padding:0 14px}
+.calm::before{content:"";width:12px;height:12px;border-radius:50%;border:2px solid currentColor;flex:none}
+.calm[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:var(--onac);font-weight:700}
+.calm[aria-pressed="true"]::before{background:currentColor}
+
+/* answers */
+.answer{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center}
+.echo{display:flex;align-items:center;gap:10px;color:var(--mu);font-size:.9375rem;margin:0 0 14px;line-height:1.35}
+.pfish{width:24px;height:20px;color:var(--ac);flex:none}
+h2{font-size:clamp(2rem,6vw,5rem);line-height:1.04;letter-spacing:-.02em;font-weight:700;margin:0 0 22px;text-wrap:balance}
+.say{font-size:clamp(1rem,.85rem + .45vw,1.25rem);line-height:1.55;max-width:40ch;margin:0}
+.acts{margin:26px 0 0;display:flex;gap:12px;flex-wrap:wrap}
+.demo{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0}
+.shot{margin:0;aspect-ratio:4/3;width:min(100%,560px);border:1px solid var(--hair);border-radius:14px;overflow:hidden;background:var(--bg)}
+.shot svg,.shot img{display:block;width:100%;height:100%}
+.shot img{object-fit:cover}
+.replay{font-size:.875rem}
+.replay [aria-hidden]{font-size:1.1rem}
+
+/* drawing vocabulary */
+.shot svg{font-family:var(--mono)}
+.s{fill:none;stroke:var(--ink);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.sa{stroke:var(--ac)}.sd{stroke:var(--dim)}.sm{stroke:var(--mu)}.sbg{stroke:var(--bg)}
+.fb{fill:var(--bg)}.fa{fill:var(--ac)}.fi{fill:var(--ink)}
+.gd{stroke:var(--dim)}.ga{stroke:var(--ac)}
+.tx{fill:var(--fg)}.txa{fill:var(--ac)}.txm{fill:var(--mu)}.txo{fill:var(--onac)}
+.cfish{color:var(--ac)}
+.quiet{fill:none;stroke:var(--dim);stroke-width:8;stroke-linecap:butt}
+
+/* final states (what calm mode and the end of every animation show) */
+.a-fold{opacity:0;transform:translateY(var(--dy))}
+.a-out{opacity:0}
+/* the one explaining animation per demo, only while .play is set */
+.play .a-in{animation:aIn .3s ease-out var(--dl,0ms) both}
+.play .a-drop{animation:aDrop .5s cubic-bezier(.2,.7,.3,1) var(--dl,0ms) both}
+.play .a-fold{animation:aFold .6s ease-in-out var(--dl,0ms) both}
+.play .a-out{animation:aOut .4s ease var(--dl,0ms) both}
+.play .a-slip{animation:aSlip .45s ease-out var(--dl,0ms) both}
+.play .a-trip{animation:aTrip 1.2s ease-in-out .2s both}
+@keyframes aIn{from{opacity:0}}
+@keyframes aDrop{from{opacity:0;transform:translateY(-44px)}}
+@keyframes aFold{from{opacity:1;transform:none}60%{opacity:1}}
+@keyframes aOut{from{opacity:1}}
+@keyframes aSlip{from{opacity:0;transform:translate(var(--fx),var(--fy))}}
+@keyframes aTrip{0%{transform:none}42%,58%{transform:translateX(60px)}100%{transform:none}}
+.fade{animation:aIn .15s ease-out both}
+html[data-calm="on"] .play *,html[data-calm="on"] .fade{animation:none!important}
+html[data-calm="on"] .replay{display:none}
+@media (prefers-reduced-motion:reduce){
+  html:not([data-calm="off"]) *{animation:none!important;transition:none!important}
+  html:not([data-calm="off"]) .replay{display:none}
+}
+
+/* ---------- stage mode (JS) ---------- */
+html.js,html.js body{height:100%;overflow:hidden}
+html.js body{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.js main{flex:1;min-height:0;display:flex;flex-direction:column}
+.js .stage{order:1;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;padding:24px clamp(16px,4vw,64px)}
+.js .answer{display:none}
+.js .answer.on{display:grid;margin:auto;width:100%;max-width:1280px}
+.js .shot{width:min(100%,max(200px,calc((100dvh - 340px) * 4 / 3)),600px)}
+.answer.nm .txt>:not(.nmb){display:none}
+.answer.nm .shot{opacity:.45}
+.answer.nm .replay{display:none}
+
+.ask{order:2;flex:none;display:flex;gap:8px;width:min(720px,100% - 32px);margin:0 auto;padding:10px 0 6px}
+.field{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 14px;
+  border:1px solid var(--bd);border-radius:12px;background:var(--field)}
+.field:focus-within{border-color:var(--ac);outline:3px solid var(--ac);outline-offset:2px}
+.field input{flex:1;min-width:0;min-height:48px;border:0;background:transparent;outline:none;font-size:1rem}
+.field input::placeholder{color:var(--mu);opacity:1}
+.ifish{width:24px;height:20px;color:var(--ac);flex:none}
+.ask .btn{min-height:52px}
+
+.chips{order:3;flex:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%;max-width:1240px;margin:0 auto;padding:6px 16px}
+.chip{min-height:44px;padding:0 16px;border:1px solid var(--bd);border-radius:22px;background:transparent;font-size:.875rem;
+  line-height:1.2;white-space:nowrap;cursor:pointer}
+.chip:hover{border-color:var(--fg)}
+.chip[aria-current="true"]{border:2px solid var(--ac);padding:0 15px;font-weight:700}
+
+.tour{order:4;flex:none;display:flex;align-items:center;justify-content:center;gap:16px;padding:6px 16px 10px}
+.step{color:var(--mu);min-width:6ch;text-align:center;font-variant-numeric:tabular-nums;font-size:.9375rem}
+
+.foot{flex:none;display:flex;align-items:center;gap:0 .6em;padding:0 16px;border-top:1px solid var(--hair);
+  font-size:.75rem;color:var(--mu);line-height:1.35}
+.foot p{margin:0}
+.foot .mb{flex:1}
+.src{display:inline-flex;align-items:center;min-height:44px;padding:0 6px}
+
+/* ---------- small screens ---------- */
+@media (max-width:760px){
+  .top{padding-top:4px;padding-bottom:4px}
+  .answer{grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+  h2{margin-bottom:12px}
+  .echo{margin-bottom:10px;font-size:.875rem}
+  .say{font-size:.9375rem;line-height:1.5}
+  .acts{margin-top:14px}
+  .js .stage{flex-direction:column;padding:14px 16px 10px}
+  .js .answer.on{display:flex;flex-direction:column;align-items:stretch;flex:1 0 auto;margin:0}
+  .js .txt{flex:none}
+  .js .demo{flex:1 1 0;min-height:150px;container-type:size;flex-direction:row;align-items:center;justify-content:center;gap:8px}
+  .js .shot{width:min(100cqw - 52px,100cqh * 4 / 3,38vh * 4 / 3);flex:none}
+  .replay{padding:0;width:44px;align-self:flex-end}
+  .replay .rl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .ask{order:4;padding:6px 0 8px;width:calc(100% - 32px)}
+  .ask .btn{padding:0 14px}
+  .chips{order:3;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:6px 16px}
+  .chips::-webkit-scrollbar{display:none}
+  .chips::after{content:"";flex:0 0 4px}
+  .chip{flex:none}
+  .tour{order:2;justify-content:space-between;padding:4px 16px}
+  .foot{display:grid;grid-template-columns:1fr auto;padding:0 12px 0 16px}
+  .foot .ma{grid-column:1;grid-row:1}
+  .foot .src{grid-column:2;grid-row:1}
+  .foot .mb{grid-column:1 / -1;grid-row:2;padding-bottom:6px}
+  .foot .sep{display:none}
+}
+
+/* ---------- no JS: a normal scrolling page ---------- */
+html:not(.js) .stage{padding:0 16px}
+html:not(.js) .answer{max-width:1280px;margin:0 auto;padding:56px 0;border-bottom:1px solid var(--hair)}
+html:not(.js) .foot{flex-wrap:wrap;padding:8px 16px}
+@media (max-width:760px){html:not(.js) .answer{padding:36px 0}}
+
+</style>
+</head>
+<body>
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><clipPath id="nemo-mark-cut-b"><path d="M176 206C220.5 165 256.7 124 315.2 124C426.8 124 466 158.3 466 256C466 353.7 426.8 388 315.2 388C256.7 388 220.5 347 176 306Z"/></clipPath><mask id="nemo-mark-cut" maskUnits="userSpaceOnUse" x="-512" y="-512" width="1536" height="1536"><rect x="-512" y="-512" width="1536" height="1536" fill="#fff"/><g fill="none" stroke="#000" clip-path="url(#nemo-mark-cut-b)"><path d="M379 64Q331 256 379 448" stroke-width="34"/><path d="M279.3 64Q247.3 256 279.3 448M287.3 64Q255.3 256 287.3 448" stroke-width="34"/></g><path d="M176 206C220.5 165 256.7 124 315.2 124C426.8 124 466 158.3 466 256C466 353.7 426.8 388 315.2 388C256.7 388 220.5 347 176 306Z" fill="none" stroke="#fff" stroke-width="18" stroke-linejoin="round"/><circle cx="419.6" cy="227" r="26" fill="#000"/></mask><symbol id="g-cal" viewBox="0 0 44 44"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect vector-effect="non-scaling-stroke" x="12" y="14" width="20" height="17" rx="2"/><path vector-effect="non-scaling-stroke" d="M12 20h20M17 11v5M27 11v5"/></g></symbol><symbol id="g-list" viewBox="0 0 44 44"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path vector-effect="non-scaling-stroke" d="M18 15h13M18 22h13M18 29h13M12 15h2M12 22h2M12 29h2"/></g></symbol><symbol id="g-coin" viewBox="0 0 44 44"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle vector-effect="non-scaling-stroke" cx="22" cy="22" r="9"/><path vector-effect="non-scaling-stroke" d="M22 17v10"/></g></symbol><symbol id="g-key" viewBox="0 0 44 44"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle vector-effect="non-scaling-stroke" cx="16" cy="22" r="5"/><path vector-effect="non-scaling-stroke" d="M21 22h12M29 22v4M32 22v3"/></g></symbol><symbol id="g-cloud" viewBox="0 0 44 44"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path vector-effect="non-scaling-stroke" d="M15 29h14a5 5 0 0 0 0-10a7 7 0 0 0-13 1a4.5 4.5 0 0 0-1 9z"/></g></symbol><symbol id="g-note" viewBox="0 0 44 44"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path vector-effect="non-scaling-stroke" d="M14 12h11l6 6v14H14zM25 12v6h6M18 23h9M18 27h7"/></g></symbol><symbol id="g-clock" viewBox="0 0 44 44"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle vector-effect="non-scaling-stroke" cx="22" cy="22" r="9"/><path vector-effect="non-scaling-stroke" d="M22 16v6l4 3"/></g></symbol><symbol id="g-check" viewBox="0 0 44 44"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect vector-effect="non-scaling-stroke" x="13" y="13" width="18" height="18" rx="3"/><path vector-effect="non-scaling-stroke" d="M17 22l4 4l7-8"/></g></symbol><symbol id="g-heart" viewBox="0 0 44 44"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path vector-effect="non-scaling-stroke" d="M22 31s-9-5.5-9-11a4.5 4.5 0 0 1 9-1a4.5 4.5 0 0 1 9 1c0 5.5-9 11-9 11z"/></g></symbol><symbol id="g-sun" viewBox="0 0 44 44"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle vector-effect="non-scaling-stroke" cx="22" cy="22" r="5"/><path vector-effect="non-scaling-stroke" d="M22 11v4M22 29v4M11 22h4M29 22h4"/></g></symbol><symbol id="fish" viewBox="67 88 406 325"><g fill="currentColor" stroke="currentColor" stroke-width="12" stroke-linejoin="round" mask="url(#nemo-mark-cut)"><path d="M176 206C220.5 165 256.7 124 315.2 124C426.8 124 466 158.3 466 256C466 353.7 426.8 388 315.2 388C256.7 388 220.5 347 176 306Z"/><path d="M206 206L176 206C140.8 206 114.4 160 88 160C68 217.6 68 294.4 88 352C114.4 352 140.8 306 176 306L206 306ZM263 183.4C268.8 94 297.8 94 315.2 94C355.8 94 379 134.6 379 183.4ZM280.4 328.6C283.9 406 301.3 406 311.7 406C336.1 406 350 377.4 350 328.6Z"/></g></symbol></defs></svg>
+<header class="top">
+<div class="brand"><svg class="bfish" aria-hidden="true" focusable="false"><use href="#fish"/></svg><span data-i18n="brand">Nemo</span></div>
+<div class="tools">
+<button type="button" class="btn lang js-only" id="lang" aria-label="Sprache: Deutsch. Zu Englisch wechseln" data-i18n-aria="langAria"><span class="l-de" data-i18n="de">DE</span><span class="bar" aria-hidden="true">|</span><span class="l-en" data-i18n="en">EN</span></button>
+<button type="button" class="btn calm js-only" id="calm" aria-pressed="false"><span data-i18n="calm">Ruhe</span></button>
+</div>
+</header>
+<main id="main">
+<h1 class="vh" data-i18n="h1">Nemo</h1>
+<div class="stage" id="stage" role="region" aria-live="polite" aria-label="Antwort" data-i18n-aria="stage">
+<section class="answer" id="was" aria-labelledby="h-was">
+<div class="txt">
+<p class="echo"><svg class="pfish" aria-hidden="true" focusable="false"><use href="#fish"/></svg><span class="q" data-i18n="was.q">Was ist Nemo?</span></p>
+<h2 id="h-was" data-i18n="was.h">Dein Alltag, an einem Ort.</h2>
+<p class="say" data-i18n="was.s">Nemo ist eine ruhige Alltags-App für Windows und Android mit über 30 Modulen, die du einzeln an- und ausschaltest.</p>
+</div>
+<div class="demo">
+<figure class="shot" data-shot="modules"><svg viewBox="0 0 400 300" role="img" aria-label="Raster aus 30 Modulen, sieben davon eingeschaltet" data-i18n-aria="was.img"><g transform="translate(38 16)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-cal" class="gd" width="44" height="44"/></g><g transform="translate(94 16)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-key" class="gd" width="44" height="44"/></g><g transform="translate(150 16)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-clock" class="gd" width="44" height="44"/></g><g transform="translate(206 16)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-sun" class="gd" width="44" height="44"/></g><g transform="translate(262 16)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-coin" class="gd" width="44" height="44"/></g><g transform="translate(318 16)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-note" class="gd" width="44" height="44"/></g><g transform="translate(38 72)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-sun" class="gd" width="44" height="44"/></g><g transform="translate(94 72)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-coin" class="gd" width="44" height="44"/></g><g transform="translate(150 72)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-note" class="gd" width="44" height="44"/></g><g transform="translate(206 72)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-heart" class="gd" width="44" height="44"/></g><g transform="translate(262 72)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-list" class="gd" width="44" height="44"/></g><g transform="translate(318 72)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-cloud" class="gd" width="44" height="44"/></g><g transform="translate(38 128)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-heart" class="gd" width="44" height="44"/></g><g transform="translate(94 128)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-list" class="gd" width="44" height="44"/></g><g transform="translate(150 128)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-cloud" class="gd" width="44" height="44"/></g><g transform="translate(206 128)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-check" class="gd" width="44" height="44"/></g><g transform="translate(262 128)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-cal" class="gd" width="44" height="44"/></g><g transform="translate(318 128)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-key" class="gd" width="44" height="44"/></g><g transform="translate(38 184)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-check" class="gd" width="44" height="44"/></g><g transform="translate(94 184)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-cal" class="gd" width="44" height="44"/></g><g transform="translate(150 184)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-key" class="gd" width="44" height="44"/></g><g transform="translate(206 184)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-clock" class="gd" width="44" height="44"/></g><g transform="translate(262 184)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-sun" class="gd" width="44" height="44"/></g><g transform="translate(318 184)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-coin" class="gd" width="44" height="44"/></g><g transform="translate(38 240)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-clock" class="gd" width="44" height="44"/></g><g transform="translate(94 240)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-sun" class="gd" width="44" height="44"/></g><g transform="translate(150 240)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-coin" class="gd" width="44" height="44"/></g><g transform="translate(206 240)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-note" class="gd" width="44" height="44"/></g><g transform="translate(262 240)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-heart" class="gd" width="44" height="44"/></g><g transform="translate(318 240)"><rect class="s sd" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-list" class="gd" width="44" height="44"/></g><g transform="translate(38 16)"><g class="a-in" style="--dl:150ms"><rect class="s sa fb" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-cal" class="ga" width="44" height="44"/></g></g><g transform="translate(262 16)"><g class="a-in" style="--dl:230ms"><rect class="s sa fb" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-coin" class="ga" width="44" height="44"/></g></g><g transform="translate(150 72)"><g class="a-in" style="--dl:310ms"><rect class="s sa fb" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-note" class="ga" width="44" height="44"/></g></g><g transform="translate(94 128)"><g class="a-in" style="--dl:390ms"><rect class="s sa fb" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-list" class="ga" width="44" height="44"/></g></g><g transform="translate(318 128)"><g class="a-in" style="--dl:470ms"><rect class="s sa fb" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-key" class="ga" width="44" height="44"/></g></g><g transform="translate(206 184)"><g class="a-in" style="--dl:550ms"><rect class="s sa fb" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-clock" class="ga" width="44" height="44"/></g></g><g transform="translate(150 240)"><g class="a-in" style="--dl:630ms"><rect class="s sa fb" x="1" y="1" width="42" height="42" rx="9"/><use href="#g-coin" class="ga" width="44" height="44"/></g></g></svg></figure>
+<button type="button" class="btn replay js-only"><span aria-hidden="true">↻</span><span class="rl" data-i18n="replay">Nochmal zeigen</span></button></div>
+</section>
+<section class="answer" id="planer" aria-labelledby="h-planer">
+<div class="txt">
+<p class="echo"><svg class="pfish" aria-hidden="true" focusable="false"><use href="#fish"/></svg><span class="q" data-i18n="planer.q">Was mache ich zuerst?</span></p>
+<h2 id="h-planer" data-i18n="planer.h">Eins zuerst.</h2>
+<p class="say" data-i18n="planer.s">Der Planer verteilt deine ToDos auf die kommenden Tage und zeigt dir nur den nächsten Schritt.</p>
+</div>
+<div class="demo">
+<figure class="shot" data-shot="planner"><svg viewBox="0 0 400 300" role="img" aria-label="Eine große Aufgabe oben, sechs weitere sind zu „Später heute · 6“ zusammengefaltet" data-i18n-aria="planer.img"><rect class="s sa" x="16" y="16" width="368" height="98" rx="12"/>
+<text data-i18n="planer.task" class="txa" x="36" y="54" font-size="21" font-weight="700">Steuer: Belege sortieren</text>
+<rect class="fa" x="36" y="70" width="80" height="30" rx="15"/><text data-i18n="planer.start" class="txo" x="76" y="90" font-size="15" font-weight="700" text-anchor="middle">Start</text>
+<text data-i18n="planer.min" class="tx" x="130" y="90" font-size="16">5 min</text>
+<g class="a-fold" style="--dl:250ms;--dy:144px"><rect class="s" x="36" y="126" width="14" height="14" rx="3"/><text data-i18n="planer.l1" class="tx" x="62" y="138" font-size="16">Wäsche aufhängen</text></g><g class="a-fold" style="--dl:320ms;--dy:120px"><rect class="s" x="36" y="150" width="14" height="14" rx="3"/><text data-i18n="planer.l2" class="tx" x="62" y="162" font-size="16">Mail an Vermieter</text></g><g class="a-fold" style="--dl:390ms;--dy:96px"><rect class="s" x="36" y="174" width="14" height="14" rx="3"/><text data-i18n="planer.l3" class="tx" x="62" y="186" font-size="16">Zahnarzt anrufen</text></g><g class="a-fold" style="--dl:460ms;--dy:72px"><rect class="s" x="36" y="198" width="14" height="14" rx="3"/><text data-i18n="planer.l4" class="tx" x="62" y="210" font-size="16">Pflanzen gießen</text></g><g class="a-fold" style="--dl:530ms;--dy:48px"><rect class="s" x="36" y="222" width="14" height="14" rx="3"/><text data-i18n="planer.l5" class="tx" x="62" y="234" font-size="16">Rechnung prüfen</text></g><g class="a-fold" style="--dl:600ms;--dy:24px"><rect class="s" x="36" y="246" width="14" height="14" rx="3"/><text data-i18n="planer.l6" class="tx" x="62" y="258" font-size="16">Fahrrad flicken</text></g>
+<g class="a-in" style="--dl:900ms"><path class="s sm" d="M38 276l6 6l6-6"/><text data-i18n="planer.later" class="txm" x="62" y="287" font-size="16">Später heute · 6</text></g></svg></figure>
+<button type="button" class="btn replay js-only"><span aria-hidden="true">↻</span><span class="rl" data-i18n="replay">Nochmal zeigen</span></button></div>
+</section>
+<section class="answer" id="daten" aria-labelledby="h-daten">
+<div class="txt">
+<p class="echo"><svg class="pfish" aria-hidden="true" focusable="false"><use href="#fish"/></svg><span class="q" data-i18n="daten.q">Wo liegen meine Daten?</span></p>
+<h2 id="h-daten" data-i18n="daten.h">Auf deinem Gerät.</h2>
+<p class="say" data-i18n="daten.s">Alles liegt lokal und offline bei dir, und ins Netz geht nur, was du selbst einrichtest.</p>
+</div>
+<div class="demo">
+<figure class="shot" data-shot="data"><svg viewBox="0 0 400 300" role="img" aria-label="Laptop und Handy mit den Daten darin, darüber eine leere, gestrichelte Wolke: keine Nemo-Cloud" data-i18n-aria="daten.img"><path class="s sm" stroke-dasharray="6 6" d="M170 74h62a16 16 0 0 0 1-32a23 23 0 0 0-43-6a17 17 0 0 0-20 38z"/>
+<text data-i18n="daten.cloud" class="txm" x="200" y="100" font-size="15" text-anchor="middle">keine Nemo-Cloud</text>
+<rect class="s" x="42" y="128" width="168" height="108" rx="6"/><path class="s" d="M26 252h200l-12-16H38z"/>
+<g class="a-drop" style="--dl:200ms"><rect class="fa" x="96" y="160" width="60" height="44" rx="4"/><path class="s sbg" d="M104 172h44M104 182h36M104 192h40"/></g>
+<rect class="s" x="268" y="112" width="84" height="150" rx="12"/><path class="s" d="M298 125h24"/>
+<g class="a-drop" style="--dl:380ms"><rect class="fa" x="284" y="166" width="52" height="44" rx="4"/><path class="s sbg" d="M292 178h36M292 188h28M292 198h32"/></g></svg></figure>
+<button type="button" class="btn replay js-only"><span aria-hidden="true">↻</span><span class="rl" data-i18n="replay">Nochmal zeigen</span></button></div>
+</section>
+<section class="answer" id="sync" aria-labelledby="h-sync">
+<div class="txt">
+<p class="echo"><svg class="pfish" aria-hidden="true" focusable="false"><use href="#fish"/></svg><span class="q" data-i18n="sync.q">Wie kommt es aufs Handy?</span></p>
+<h2 id="h-sync" data-i18n="sync.h">Über dein WLAN. Sonst nichts.</h2>
+<p class="say" data-i18n="sync.s">PC und Handy koppeln sich per QR-Code und gleichen sich verschlüsselt im Heimnetz ab, ohne fremden Server.</p>
+</div>
+<div class="demo">
+<figure class="shot" data-shot="sync"><svg viewBox="0 0 400 300" role="img" aria-label="PC und Handy in einem Haus zeigen denselben Code 418 207; ein verschlossenes Paket wandert zwischen ihnen hin und zurück" data-i18n-aria="sync.img"><path class="s" stroke-dasharray="8 7" d="M24 130L200 32L376 130V286H24Z"/>
+<rect class="s" x="52" y="150" width="134" height="86" rx="6"/><path class="s" d="M119 236v16M96 252h46"/><rect class="s" x="64" y="168" width="9" height="9"/><rect class="s" x="83" y="168" width="9" height="9"/><rect class="s" x="64" y="187" width="9" height="9"/><rect class="fi" x="84" y="188" width="4" height="4"/><rect class="fi" x="90" y="192" width="3" height="3"/><rect class="fi" x="78" y="180" width="3" height="3"/>
+<text data-i18n="sync.code" class="tx" x="104" y="197" font-size="17">418 207</text>
+<rect class="s" x="276" y="142" width="72" height="118" rx="11"/><path class="s" d="M302 154h20"/>
+<text data-i18n="sync.code" class="tx" x="312" y="206" font-size="13" text-anchor="middle">418 207</text>
+<path class="s sd" d="M186 200H276"/>
+<g class="a-trip"><rect class="fa" x="190" y="189" width="22" height="22" rx="4"/><path class="s sbg" d="M197 199v-3a4 4 0 0 1 8 0v3M195.5 199h11v7h-11z"/></g></svg></figure>
+<button type="button" class="btn replay js-only"><span aria-hidden="true">↻</span><span class="rl" data-i18n="replay">Nochmal zeigen</span></button></div>
+</section>
+<section class="answer" id="ki" aria-labelledby="h-ki">
+<div class="txt">
+<p class="echo"><svg class="pfish" aria-hidden="true" focusable="false"><use href="#fish"/></svg><span class="q" data-i18n="ki.q">Was kostet die KI?</span></p>
+<h2 id="h-ki" data-i18n="ki.h">Meistens null Tokens.</h2>
+<p class="say" data-i18n="ki.s">Der Assistent schickt nur Frage, Datum und Feldnamen, nie deine Daten, und Regeln und Cache antworten gratis.</p>
+</div>
+<div class="demo">
+<figure class="shot" data-shot="assistant"><svg viewBox="0 0 400 300" role="img" aria-label="Links bleiben deine Daten mit Schloss im Kasten, rechts gehen nur Frage, Datum und Feldnamen durch einen Schlitz hinaus" data-i18n-aria="ki.img"><path class="s" d="M220 140V36H20V264H220V172"/>
+<text data-i18n="ki.stays" class="tx" x="40" y="68" font-size="16">bleibt hier</text>
+<rect class="fi" x="40" y="90" width="150" height="12" rx="3"/><rect class="fi" x="40" y="112" width="118" height="12" rx="3"/><rect class="fi" x="40" y="134" width="138" height="12" rx="3"/><rect class="fi" x="40" y="156" width="100" height="12" rx="3"/><rect class="fi" x="40" y="178" width="128" height="12" rx="3"/>
+<path class="s" d="M150 222v-7a9 9 0 0 1 18 0v7"/><rect class="s" x="144" y="222" width="30" height="24" rx="3"/>
+<g class="a-slip" style="--dl:200ms;--fx:-44px;--fy:41px"><rect class="s sa fb" x="244" y="98" width="142" height="32" rx="5"/><text data-i18n="ki.f1" class="txa" x="258" y="119" font-size="16">Frage</text></g><g class="a-slip" style="--dl:420ms;--fx:-44px;--fy:0px"><rect class="s sa fb" x="244" y="141" width="142" height="32" rx="5"/><text data-i18n="ki.f2" class="txa" x="258" y="162" font-size="16">Datum</text></g><g class="a-slip" style="--dl:640ms;--fx:-44px;--fy:-41px"><rect class="s sa fb" x="244" y="184" width="142" height="32" rx="5"/><text data-i18n="ki.f3" class="txa" x="258" y="205" font-size="16">Feldnamen</text></g></svg></figure>
+<button type="button" class="btn replay js-only"><span aria-hidden="true">↻</span><span class="rl" data-i18n="replay">Nochmal zeigen</span></button></div>
+</section>
+<section class="answer" id="wetter" aria-labelledby="h-wetter">
+<div class="txt">
+<p class="echo"><svg class="pfish" aria-hidden="true" focusable="false"><use href="#fish"/></svg><span class="q" data-i18n="wetter.q">Was zeigt das Wetter?</span></p>
+<h2 id="h-wetter" data-i18n="wetter.h">Ein Bild, das mitlebt.</h2>
+<p class="say" data-i18n="wetter.s">Die Wetter-Landschaft reagiert auf deine Module: Erledigtes wird ein Steinmännchen, ein Geburtstag hängt Lampions auf.</p>
+</div>
+<div class="demo">
+<figure class="shot" data-shot="weather"><svg viewBox="0 0 400 300" role="img" aria-label="Berglandschaft mit Hütte; zwei erledigte Punkte werden zu Steinmännchen am Weg, an der Hütte hängen drei Lampions" data-i18n-aria="wetter.img"><circle class="s" cx="42" cy="46" r="14"/><path class="s" d="M42 22v-6M42 76v-6M18 46h-6M72 46h-6"/>
+<path class="s" d="M10 200L60 130L96 168L146 100L198 172L230 148L280 196L330 156L390 204"/>
+<path class="s" d="M10 214H196"/><path class="s sd" d="M32 228h44M112 228h56"/>
+<rect class="s" x="230" y="232" width="40" height="30" rx="2"/><path class="s" d="M224 234L250 212L276 234"/><rect class="s" x="244" y="244" width="12" height="18"/>
+<path class="s" d="M250 212Q315 238 380 214"/><path class="s" d="M380 214V262"/>
+<path class="s" d="M250 262C210 272 140 272 40 296"/>
+<rect class="s" x="250" y="30" width="20" height="20" rx="4"/><text data-i18n="wetter.c1" class="tx" x="280" y="46" font-size="16">Einkaufen</text>
+<rect class="s" x="250" y="66" width="20" height="20" rx="4"/><text data-i18n="wetter.c2" class="tx" x="280" y="82" font-size="16">Geburtstag</text>
+<path class="s sa a-in" style="--dl:150ms" d="M254 40l4 4l8-9"/><path class="s sa a-in" style="--dl:350ms" d="M254 76l4 4l8-9"/>
+<g class="a-in" style="--dl:650ms"><ellipse class="s sa fb" cx="176" cy="266" rx="11" ry="4.5"/><ellipse class="s sa fb" cx="176" cy="258" rx="8" ry="4"/><ellipse class="s sa fb" cx="176" cy="251" rx="5" ry="3.5"/></g><g class="a-in" style="--dl:800ms"><ellipse class="s sa fb" cx="112" cy="278" rx="11" ry="4.5"/><ellipse class="s sa fb" cx="112" cy="270" rx="8" ry="4"/><ellipse class="s sa fb" cx="112" cy="263" rx="5" ry="3.5"/></g>
+<g class="a-in" style="--dl:1000ms"><path class="s sa" d="M289 223v6"/><ellipse class="fa" cx="289" cy="236" rx="6" ry="8"/></g><g class="a-in" style="--dl:1120ms"><path class="s sa" d="M321 225v6"/><ellipse class="fa" cx="321" cy="238" rx="6" ry="8"/></g><g class="a-in" style="--dl:1240ms"><path class="s sa" d="M354 222v6"/><ellipse class="fa" cx="354" cy="235" rx="6" ry="8"/></g></svg></figure>
+<button type="button" class="btn replay js-only"><span aria-hidden="true">↻</span><span class="rl" data-i18n="replay">Nochmal zeigen</span></button></div>
+</section>
+<section class="answer" id="adhs" aria-labelledby="h-adhs">
+<div class="txt">
+<p class="echo"><svg class="pfish" aria-hidden="true" focusable="false"><use href="#fish"/></svg><span class="q" data-i18n="adhs.q">Ich habe ADHS. Hilft das?</span></p>
+<h2 id="h-adhs" data-i18n="adhs.h">Mit ADHS im Blick gebaut.</h2>
+<p class="say" data-i18n="adhs.s">Wenig Reize, keine Streaks, kein Rot, und jede Hilfe lässt sich ausschalten; eine Behandlung ist es nicht.</p>
+</div>
+<div class="demo">
+<figure class="shot" data-shot="focus"><svg viewBox="0 0 400 300" role="img" aria-label="Neun Benachrichtigungen, sechs davon gedimmt: höchstens 3 pro Stunde; darunter eine Ruhezeit von 22 bis 7 Uhr" data-i18n-aria="adhs.img"><rect class="s sd" x="30" y="16" width="220" height="18" rx="5"/><rect class="s sd" x="30" y="40" width="220" height="18" rx="5"/><rect class="s sd" x="30" y="64" width="220" height="18" rx="5"/><rect class="s sd" x="30" y="88" width="220" height="18" rx="5"/><rect class="s sd" x="30" y="112" width="220" height="18" rx="5"/><rect class="s sd" x="30" y="136" width="220" height="18" rx="5"/><rect class="s sd" x="30" y="160" width="220" height="18" rx="5"/><rect class="s sd" x="30" y="184" width="220" height="18" rx="5"/><rect class="s sd" x="30" y="208" width="220" height="18" rx="5"/><g><rect class="s sa" x="30" y="16" width="220" height="18" rx="5"/><circle class="fa" cx="44" cy="25" r="4"/><rect class="fi" x="56" y="22" width="120" height="6" rx="3"/></g><g><rect class="s sa" x="30" y="40" width="220" height="18" rx="5"/><circle class="fa" cx="44" cy="49" r="4"/><rect class="fi" x="56" y="46" width="157" height="6" rx="3"/></g><g><rect class="s sa" x="30" y="64" width="220" height="18" rx="5"/><circle class="fa" cx="44" cy="73" r="4"/><rect class="fi" x="56" y="70" width="134" height="6" rx="3"/></g><g class="a-out" style="--dl:200ms"><rect class="s " x="30" y="88" width="220" height="18" rx="5"/><circle class="fi" cx="44" cy="97" r="4"/><rect class="fi" x="56" y="94" width="171" height="6" rx="3"/></g><g class="a-out" style="--dl:260ms"><rect class="s " x="30" y="112" width="220" height="18" rx="5"/><circle class="fi" cx="44" cy="121" r="4"/><rect class="fi" x="56" y="118" width="148" height="6" rx="3"/></g><g class="a-out" style="--dl:320ms"><rect class="s " x="30" y="136" width="220" height="18" rx="5"/><circle class="fi" cx="44" cy="145" r="4"/><rect class="fi" x="56" y="142" width="125" height="6" rx="3"/></g><g class="a-out" style="--dl:380ms"><rect class="s " x="30" y="160" width="220" height="18" rx="5"/><circle class="fi" cx="44" cy="169" r="4"/><rect class="fi" x="56" y="166" width="162" height="6" rx="3"/></g><g class="a-out" style="--dl:440ms"><rect class="s " x="30" y="184" width="220" height="18" rx="5"/><circle class="fi" cx="44" cy="193" r="4"/><rect class="fi" x="56" y="190" width="139" height="6" rx="3"/></g><g class="a-out" style="--dl:500ms"><rect class="s " x="30" y="208" width="220" height="18" rx="5"/><circle class="fi" cx="44" cy="217" r="4"/><rect class="fi" x="56" y="214" width="176" height="6" rx="3"/></g>
+<g class="a-in" style="--dl:780ms"><text data-i18n="adhs.l1" class="txa" x="270" y="56" font-size="16">höchstens 3</text><text data-i18n="adhs.l2" class="txa" x="270" y="78" font-size="16">pro Stunde</text></g>
+<path class="s" d="M30 256H370M30 250v12M200 250v12M370 250v12"/>
+<path class="quiet" d="M30 256H129.2M341.7 256H370"/>
+<text data-i18n="adhs.t0" class="txm" x="30" y="284" font-size="13" text-anchor="middle">0</text><text data-i18n="adhs.t12" class="txm" x="200" y="284" font-size="13" text-anchor="middle">12</text><text data-i18n="adhs.t24" class="txm" x="370" y="284" font-size="13" text-anchor="middle">24</text>
+<text data-i18n="adhs.quiet" class="tx" x="92" y="284" font-size="15" text-anchor="middle">22–07</text></svg></figure>
+<button type="button" class="btn replay js-only"><span aria-hidden="true">↻</span><span class="rl" data-i18n="replay">Nochmal zeigen</span></button></div>
+</section>
+<section class="answer" id="preis" aria-labelledby="h-preis">
+<div class="txt">
+<p class="echo"><svg class="pfish" aria-hidden="true" focusable="false"><use href="#fish"/></svg><span class="q" data-i18n="preis.q">Was kostet es?</span></p>
+<h2 id="h-preis" data-i18n="preis.h">Nichts. Alles ist frei.</h2>
+<p class="say" data-i18n="preis.s">Nemo ist kostenlos und quelloffen, und wer mag, sagt auf Ko-fi freiwillig Danke.</p>
+<p class="acts"><a class="btn btn-sec" href="https://ko-fi.com/nemojr" data-i18n="kofi">Ko-fi</a></p></div>
+<div class="demo">
+<figure class="shot" data-shot="supporter"><svg viewBox="0 0 400 300" role="img" aria-label="Preisschild mit 0 € und ein Danke-Abzeichen mit dem Nemo-Fisch" data-i18n-aria="preis.img"><path class="s" d="M44 82H230L292 148L230 214H44Z"/><circle class="s" cx="254" cy="148" r="8"/>
+<path class="s" d="M262 148C300 132 318 108 330 72"/>
+<text data-i18n="preis.price" class="txa" x="142" y="170" font-size="62" font-weight="700" text-anchor="middle">0 €</text>
+<rect class="s sa" x="226" y="226" width="150" height="52" rx="26"/>
+<use href="#fish" class="cfish" x="240" y="237" width="38" height="30"/>
+<text data-i18n="preis.thanks" class="tx" x="286" y="258" font-size="17">Danke</text></svg></figure>
+</div>
+</section>
+<section class="answer" id="laden" aria-labelledby="h-laden">
+<div class="txt">
+<p class="echo"><svg class="pfish" aria-hidden="true" focusable="false"><use href="#fish"/></svg><span class="q" data-i18n="laden.q">Wie bekomme ich es?</span></p>
+<h2 id="h-laden" data-i18n="laden.h">Laden. Starten. Fertig.</h2>
+<p class="say" data-i18n="laden.s">Für Windows als portable Datei ohne Installation, für Android als APK und im Browser als Web-App.</p>
+<p class="acts"><a class="btn btn-pri" href="https://github.com/SGNemo/schweizer-taschenmesser/releases/latest" data-i18n="get">Nemo laden</a></p></div>
+<div class="demo">
+<figure class="shot" data-shot="install"><svg viewBox="0 0 400 300" role="img" aria-label="PC, Handy und Browserfenster, jedes mit dem Nemo-Fisch" data-i18n-aria="laden.img"><rect class="s" x="18" y="68" width="132" height="92" rx="6"/><path class="s" d="M84 160v18M62 178h44"/>
+<use href="#fish" class="cfish" x="60" y="95" width="48" height="38"/>
+<rect class="s" x="176" y="58" width="62" height="120" rx="10"/><path class="s" d="M197 70h20"/>
+<use href="#fish" class="cfish" x="189" y="104" width="36" height="29"/>
+<rect class="s" x="262" y="68" width="122" height="98" rx="6"/><path class="s" d="M262 88H384"/>
+<circle class="fi" cx="274" cy="78" r="3"/><circle class="fi" cx="284" cy="78" r="3"/><circle class="fi" cx="294" cy="78" r="3"/>
+<use href="#fish" class="cfish" x="299" y="108" width="48" height="38"/>
+<text data-i18n="laden.win" class="tx" x="84" y="214" font-size="16" text-anchor="middle">Windows</text><text data-i18n="laden.and" class="tx" x="207" y="214" font-size="16" text-anchor="middle">Android</text><text data-i18n="laden.web" class="tx" x="323" y="214" font-size="16" text-anchor="middle">Browser</text></svg></figure>
+</div>
+</section>
+</div>
+<form class="ask js-only" id="ask" role="search" autocomplete="off">
+<label class="vh" for="q" data-i18n="askLabel">Frage an Nemo</label>
+<div class="field"><svg class="ifish" aria-hidden="true" focusable="false"><use href="#fish"/></svg><input id="q" name="q" type="text" enterkeyhint="send" placeholder="Frag etwas, z. B. „Was kostet es?“" data-i18n-ph="ph"></div>
+<button type="submit" class="btn btn-sec" data-i18n="ask">Fragen</button>
+</form>
+<div class="chips js-only" id="chips" role="group" aria-label="Neun Fragen" data-i18n-aria="chips"><button type="button" class="chip" data-i="0" data-i18n="was.q">Was ist Nemo?</button><button type="button" class="chip" data-i="1" data-i18n="planer.q">Was mache ich zuerst?</button><button type="button" class="chip" data-i="2" data-i18n="daten.q">Wo liegen meine Daten?</button><button type="button" class="chip" data-i="3" data-i18n="sync.q">Wie kommt es aufs Handy?</button><button type="button" class="chip" data-i="4" data-i18n="ki.q">Was kostet die KI?</button><button type="button" class="chip" data-i="5" data-i18n="wetter.q">Was zeigt das Wetter?</button><button type="button" class="chip" data-i="6" data-i18n="adhs.q">Ich habe ADHS. Hilft das?</button><button type="button" class="chip" data-i="7" data-i18n="preis.q">Was kostet es?</button><button type="button" class="chip" data-i="8" data-i18n="laden.q">Wie bekomme ich es?</button></div>
+<nav class="tour js-only" aria-label="Tour" data-i18n-aria="tour">
+<button type="button" class="btn" id="prev"><span aria-hidden="true">←</span><span data-i18n="prev">Zurück</span></button>
+<span class="step" id="step">1 / 9</span>
+<button type="button" class="btn btn-pri" id="next"><span data-i18n="next">Weiter</span><span aria-hidden="true">→</span></button>
+</nav>
+</main>
+<footer class="foot">
+<p class="ma"><span data-i18n="m.tok">Tokens: 0</span> · <span data-i18n="m.sent">Gesendet: nichts</span></p>
+<p class="mb"><span class="sep" aria-hidden="true">· </span><span data-i18n="m.expl">Diese Seite antwortet mit lokalen Regeln, wie Nemo.</span> <span aria-hidden="true">·</span> <span data-i18n="lic">MIT-Lizenz</span><span class="sep" aria-hidden="true"> ·</span></p>
+<a class="src" href="https://github.com/SGNemo/schweizer-taschenmesser" data-i18n="src">Quellcode</a>
+</footer>
+<script>
+(function () {
+  'use strict';
+  var D = {"de":{"title":"Frag Nemo","brand":"Nemo","h1":"Nemo","de":"DE","en":"EN","langAria":"Sprache: Deutsch. Zu Englisch wechseln","calm":"Ruhe","stage":"Antwort","askLabel":"Frage an Nemo","ph":"Frag etwas, z. B. „Was kostet es?“","ask":"Fragen","chips":"Neun Fragen","tour":"Tour","prev":"Zurück","next":"Weiter","replay":"Nochmal zeigen","m.tok":"Tokens: 0","m.sent":"Gesendet: nichts","m.expl":"Diese Seite antwortet mit lokalen Regeln, wie Nemo.","lic":"MIT-Lizenz","src":"Quellcode","nm.h":"Dazu weiß ich hier nichts.","nm.s":"Diese Seite kennt nur neun Antworten, tippe unten auf eine davon.","was.q":"Was ist Nemo?","was.h":"Dein Alltag, an einem Ort.","was.s":"Nemo ist eine ruhige Alltags-App für Windows und Android mit über 30 Modulen, die du einzeln an- und ausschaltest.","was.img":"Raster aus 30 Modulen, sieben davon eingeschaltet","planer.q":"Was mache ich zuerst?","planer.h":"Eins zuerst.","planer.s":"Der Planer verteilt deine ToDos auf die kommenden Tage und zeigt dir nur den nächsten Schritt.","planer.img":"Eine große Aufgabe oben, sechs weitere sind zu „Später heute · 6“ zusammengefaltet","planer.task":"Steuer: Belege sortieren","planer.start":"Start","planer.min":"5 min","planer.l1":"Wäsche aufhängen","planer.l2":"Mail an Vermieter","planer.l3":"Zahnarzt anrufen","planer.l4":"Pflanzen gießen","planer.l5":"Rechnung prüfen","planer.l6":"Fahrrad flicken","planer.later":"Später heute · 6","daten.q":"Wo liegen meine Daten?","daten.h":"Auf deinem Gerät.","daten.s":"Alles liegt lokal und offline bei dir, und ins Netz geht nur, was du selbst einrichtest.","daten.img":"Laptop und Handy mit den Daten darin, darüber eine leere, gestrichelte Wolke: keine Nemo-Cloud","daten.cloud":"keine Nemo-Cloud","sync.q":"Wie kommt es aufs Handy?","sync.h":"Über dein WLAN. Sonst nichts.","sync.s":"PC und Handy koppeln sich per QR-Code und gleichen sich verschlüsselt im Heimnetz ab, ohne fremden Server.","sync.img":"PC und Handy in einem Haus zeigen denselben Code 418 207; ein verschlossenes Paket wandert zwischen ihnen hin und zurück","sync.code":"418 207","ki.q":"Was kostet die KI?","ki.h":"Meistens null Tokens.","ki.s":"Der Assistent schickt nur Frage, Datum und Feldnamen, nie deine Daten, und Regeln und Cache antworten gratis.","ki.img":"Links bleiben deine Daten mit Schloss im Kasten, rechts gehen nur Frage, Datum und Feldnamen durch einen Schlitz hinaus","ki.stays":"bleibt hier","ki.f1":"Frage","ki.f2":"Datum","ki.f3":"Feldnamen","wetter.q":"Was zeigt das Wetter?","wetter.h":"Ein Bild, das mitlebt.","wetter.s":"Die Wetter-Landschaft reagiert auf deine Module: Erledigtes wird ein Steinmännchen, ein Geburtstag hängt Lampions auf.","wetter.img":"Berglandschaft mit Hütte; zwei erledigte Punkte werden zu Steinmännchen am Weg, an der Hütte hängen drei Lampions","wetter.c1":"Einkaufen","wetter.c2":"Geburtstag","adhs.q":"Ich habe ADHS. Hilft das?","adhs.h":"Mit ADHS im Blick gebaut.","adhs.s":"Wenig Reize, keine Streaks, kein Rot, und jede Hilfe lässt sich ausschalten; eine Behandlung ist es nicht.","adhs.img":"Neun Benachrichtigungen, sechs davon gedimmt: höchstens 3 pro Stunde; darunter eine Ruhezeit von 22 bis 7 Uhr","adhs.l1":"höchstens 3","adhs.l2":"pro Stunde","adhs.quiet":"22–07","adhs.t0":"0","adhs.t12":"12","adhs.t24":"24","preis.q":"Was kostet es?","preis.h":"Nichts. Alles ist frei.","preis.s":"Nemo ist kostenlos und quelloffen, und wer mag, sagt auf Ko-fi freiwillig Danke.","preis.img":"Preisschild mit 0 € und ein Danke-Abzeichen mit dem Nemo-Fisch","preis.price":"0 €","preis.thanks":"Danke","kofi":"Ko-fi","laden.q":"Wie bekomme ich es?","laden.h":"Laden. Starten. Fertig.","laden.s":"Für Windows als portable Datei ohne Installation, für Android als APK und im Browser als Web-App.","laden.img":"PC, Handy und Browserfenster, jedes mit dem Nemo-Fisch","laden.win":"Windows","laden.and":"Android","laden.web":"Browser","get":"Nemo laden"},"en":{"title":"Ask Nemo","brand":"Nemo","h1":"Nemo","de":"DE","en":"EN","langAria":"Language: English. Switch to German","calm":"Calm","stage":"Answer","askLabel":"Question for Nemo","ph":"Ask something, e.g. “What does it cost?”","ask":"Ask","chips":"Nine questions","tour":"Tour","prev":"Back","next":"Next","replay":"Show again","m.tok":"Tokens: 0","m.sent":"Sent: nothing","m.expl":"This page answers with local rules, like Nemo does.","lic":"MIT licence","src":"Source","nm.h":"I know nothing about that here.","nm.s":"This page knows only nine answers, tap one of them below.","was.q":"What is Nemo?","was.h":"Your everyday, in one place.","was.s":"Nemo is a calm everyday app for Windows and Android with more than 30 modules that you switch on and off one by one.","was.img":"Grid of 30 modules, seven of them switched on","planer.q":"What do I do first?","planer.h":"One thing first.","planer.s":"The planner spreads your to-dos over the coming days and shows you only the next step.","planer.img":"One big task on top, six others are folded into “Later today · 6”","planer.task":"Taxes: sort receipts","planer.start":"Start","planer.min":"5 min","planer.l1":"Hang up laundry","planer.l2":"Email the landlord","planer.l3":"Call the dentist","planer.l4":"Water the plants","planer.l5":"Check the bill","planer.l6":"Fix the bike","planer.later":"Later today · 6","daten.q":"Where is my data?","daten.h":"On your device.","daten.s":"Everything is stored locally and offline with you, and only what you set up yourself goes online.","daten.img":"Laptop and phone with the data inside, above them an empty dashed cloud: no Nemo cloud","daten.cloud":"no Nemo cloud","sync.q":"How does it get to my phone?","sync.h":"Over your Wi-Fi. Nothing else.","sync.s":"PC and phone pair by QR code and sync encrypted on your home network, with no outside server.","sync.img":"PC and phone inside a house show the same code 418 207; a locked packet travels between them and back","sync.code":"418 207","ki.q":"What does the AI cost?","ki.h":"Mostly zero tokens.","ki.s":"The assistant sends only the question, the date and field names, never your data, and rules and cache answer for free.","ki.img":"On the left your data stays in a locked box, on the right only question, date and field names leave through a slot","ki.stays":"stays here","ki.f1":"question","ki.f2":"date","ki.f3":"field names","wetter.q":"What does the weather show?","wetter.h":"A picture that lives along.","wetter.s":"The weather landscape reacts to your modules: finished things become a cairn, a birthday hangs up lanterns.","wetter.img":"Mountain landscape with a cabin; two finished items become cairns on the path, three lanterns hang at the cabin","wetter.c1":"Groceries","wetter.c2":"Birthday","adhs.q":"I have ADHD. Does it help?","adhs.h":"Built with ADHD in mind.","adhs.s":"Few stimuli, no streaks, no red, and every aid can be switched off; it is not a treatment.","adhs.img":"Nine notifications, six of them dimmed: at most 3 per hour; below, quiet hours from 22:00 to 07:00","adhs.l1":"at most 3","adhs.l2":"per hour","adhs.quiet":"22–07","adhs.t0":"0","adhs.t12":"12","adhs.t24":"24","preis.q":"What does it cost?","preis.h":"Nothing. Everything is open.","preis.s":"Nemo is free and open source, and if you like, you say thanks on Ko-fi by choice.","preis.img":"Price tag reading 0 € and a thanks badge with the Nemo fish","preis.price":"0 €","preis.thanks":"Thanks","kofi":"Ko-fi","laden.q":"How do I get it?","laden.h":"Download. Start. Done.","laden.s":"For Windows as a portable file with no install, for Android as an APK and in the browser as a web app.","laden.img":"PC, phone and browser window, each with the Nemo fish","laden.win":"Windows","laden.and":"Android","laden.web":"Browser","get":"Get Nemo"}};
+  var IDS = ["was","planer","daten","sync","ki","wetter","adhs","preis","laden"];
+  var GENERIC = { was: 1, what: 1, nemo: 1 };
+  var KW = {
+    was: ['was', 'what', 'nemo', 'app', 'modul', 'module'],
+    planer: ['plan', 'zuerst', 'first', 'todo', 'todos', 'aufgab', 'task', 'mache', 'erledig', 'schritt', 'step'],
+    daten: ['daten', 'data', 'lokal', 'local', 'offline', 'cloud', 'privat', 'privacy', 'speicher', 'stored'],
+    sync: ['sync', 'synchron', 'handy', 'phone', 'wlan', 'wifi', 'qr', 'koppel', 'pair', 'heimnetz', 'lan'],
+    ki: ['ki', 'ai', 'token', 'tokens', 'assistent', 'assistant', 'gpt', 'chatgpt', 'llm', 'kuenstlich', 'artificial'],
+    wetter: ['wetter', 'weather', 'szene', 'scene', 'landschaft', 'landscape', 'bild', 'picture'],
+    adhs: ['adhs', 'adhd', 'fokus', 'focus', 'ruhe', 'calm', 'reiz', 'stimul', 'konzentr', 'streak'],
+    preis: ['kost', 'preis', 'price', 'cost', 'free', 'gratis', 'kofi', 'spende', 'donat', 'geld', 'money', 'bezahl', 'pay'],
+    laden: ['laden', 'download', 'herunterlad', 'install', 'android', 'windows', 'apk', 'exe', 'browser', 'pwa', 'bekomm', 'get', 'web', 'webapp'],
+  };
+
+  var root = document.documentElement;
+  var stage = document.getElementById('stage');
+  var secs = IDS.map(function (id) { return document.getElementById(id); });
+  var chipBox = document.getElementById('chips');
+  var chips = Array.prototype.slice.call(chipBox.querySelectorAll('.chip'));
+  var form = document.getElementById('ask');
+  var input = document.getElementById('q');
+  var stepEl = document.getElementById('step');
+  var nextBtn = document.getElementById('next');
+  var calmBtn = document.getElementById('calm');
+
+  var qs = null;
+  try { qs = new URLSearchParams(location.search).get('lang'); } catch (e) { qs = null; }
+  var lang = qs === 'de' || qs === 'en' ? qs
+    : String(navigator.language || 'en').toLowerCase().indexOf('de') === 0 ? 'de' : 'en';
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var calm = !!(mq && mq.matches);
+  var cur = 0, typed = null, nm = false, pending = null;
+
+  // no-match block, lives in the DOM so the dictionary reaches it
+  var nmb = document.createElement('div');
+  nmb.className = 'nmb';
+  nmb.hidden = true;
+  nmb.innerHTML = '<p class="echo"><svg class="pfish" aria-hidden="true" focusable="false"><use href="#fish"/></svg><span class="q"></span></p>' +
+    '<h2 data-i18n="nm.h"></h2><p class="say" data-i18n="nm.s"></p>';
+  stage.appendChild(nmb);
+
+  function t(k) { return D[lang][k] !== undefined ? D[lang][k] : D.de[k]; }
+
+  function applyLang() {
+    root.lang = lang;
+    document.title = t('title');
+    document.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = t(el.getAttribute('data-i18n')); });
+    document.querySelectorAll('[data-i18n-aria]').forEach(function (el) { el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria'))); });
+    document.querySelectorAll('[data-i18n-ph]').forEach(function (el) { el.setAttribute('placeholder', t(el.getAttribute('data-i18n-ph'))); });
+    render(false);
+  }
+
+  function setCalm(on) {
+    calm = on;
+    root.setAttribute('data-calm', on ? 'on' : 'off');
+    calmBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (on) document.querySelectorAll('.play,.fade').forEach(function (el) { el.classList.remove('play', 'fade'); });
+  }
+
+  function restart(el, cls) {
+    el.classList.remove(cls);
+    void el.getBoundingClientRect();
+    el.classList.add(cls);
+  }
+
+  function play(sec) {
+    var fig = sec.querySelector('.shot');
+    if (fig) restart(fig, 'play');
+  }
+
+  function render(animate) {
+    secs.forEach(function (s, i) {
+      s.classList.toggle('on', i === cur);
+      s.classList.toggle('nm', i === cur && nm);
+      if (i !== cur) { s.classList.remove('fade'); var f = s.querySelector('.shot'); if (f) f.classList.remove('play'); }
+    });
+    var sec = secs[cur];
+    sec.querySelector('.q').textContent = !nm && typed ? typed : t(IDS[cur] + '.q');
+    if (nm) {
+      sec.querySelector('.txt').insertBefore(nmb, sec.querySelector('.txt').firstChild);
+      nmb.querySelector('.q').textContent = typed;
+      nmb.hidden = false;
+    } else {
+      nmb.hidden = true;
+    }
+    chips.forEach(function (c, i) {
+      if (i === cur) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current');
+    });
+    stepEl.textContent = (cur + 1) + ' / ' + IDS.length;
+    if (animate && !calm) {
+      restart(sec, 'fade');
+      if (!nm) play(sec);
+    }
+  }
+
+  function chipIntoView() {
+    var c = chips[cur];
+    if (chipBox.scrollWidth <= chipBox.clientWidth) return;
+    var l = c.offsetLeft - chipBox.offsetLeft, r = l + c.offsetWidth;
+    if (l < chipBox.scrollLeft + 8 || r > chipBox.scrollLeft + chipBox.clientWidth - 8) {
+      chipBox.scrollLeft = Math.max(0, l - 16);
+    }
+  }
+
+  function show(i, opts) {
+    var hadFocus = secs[cur].contains(document.activeElement) && cur !== i;
+    cur = i;
+    typed = opts && opts.typed ? opts.typed : null;
+    nm = false;
+    render(true);
+    stage.scrollTop = 0;
+    chipIntoView();
+    if (hadFocus) nextBtn.focus();
+  }
+
+  function go(i, opts) {
+    i = (i + IDS.length) % IDS.length;
+    if (location.hash === '#' + IDS[i]) { show(i, opts); return; }
+    pending = opts || null;
+    location.hash = IDS[i];
+  }
+
+  function noMatch(text) {
+    var hadFocus = secs[cur].contains(document.activeElement);
+    typed = text;
+    nm = true;
+    render(true);
+    stage.scrollTop = 0;
+    if (hadFocus) nextBtn.focus();
+  }
+
+  function norm(s) {
+    return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/ß/g, 'ss').replace(/[-‐‑'’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+
+  function match(text) {
+    var toks = norm(text).split(' ').filter(Boolean);
+    var best = -1, bestScore = 0;
+    IDS.forEach(function (id, i) {
+      var score = 0;
+      KW[id].forEach(function (k) {
+        var hit = toks.some(function (tok) { return k.length <= 3 ? tok === k : tok.indexOf(k) === 0; });
+        if (hit) score += GENERIC[k] ? 1 : 3;
+      });
+      if (score > bestScore) { bestScore = score; best = i; }
+    });
+    return best;
+  }
+
+  window.addEventListener('hashchange', function () {
+    var i = IDS.indexOf(location.hash.slice(1));
+    var opts = pending; pending = null;
+    if (i >= 0) show(i, opts);
+  });
+
+  chips.forEach(function (c) {
+    c.addEventListener('click', function () { go(+c.getAttribute('data-i')); });
+  });
+  document.getElementById('prev').addEventListener('click', function () { go(cur - 1); });
+  nextBtn.addEventListener('click', function () { go(cur + 1); });
+  secs.forEach(function (s) {
+    var b = s.querySelector('.replay');
+    if (b) b.addEventListener('click', function () { if (!calm) play(s); });
+  });
+  document.getElementById('lang').addEventListener('click', function () {
+    lang = lang === 'de' ? 'en' : 'de';
+    applyLang();
+  });
+  calmBtn.addEventListener('click', function () { setCalm(!calm); });
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = input.value.trim();
+    if (!v) { go(cur + 1); return; }
+    input.value = '';
+    var i = match(v);
+    if (i < 0) noMatch(v); else go(i, { typed: v });
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
+    var a = document.activeElement;
+    if (a === input || (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable))) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); }
+  });
+
+  setCalm(calm);
+  var start = IDS.indexOf(location.hash.slice(1));
+  cur = start >= 0 ? start : 0;
+  applyLang();
+  render(true);
+  requestAnimationFrame(function () { stage.scrollTop = 0; window.scrollTo(0, 0); chipIntoView(); });
+})();
+
+</script>
+</body>
+</html>
