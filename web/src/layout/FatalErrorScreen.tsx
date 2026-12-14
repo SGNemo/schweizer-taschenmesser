@@ -16,23 +16,25 @@ const MAX_DETAIL_LINES = 60;
  * The error with its whole stack, for „Details kopieren“: the frames keep the app's own file, line and column (no
  * origin, no query), so a report can name the code; everything else goes through `scrub` like the diagnostics.
  */
-export function errorDetails(error: Error, build: string): string {
-  const stack = (typeof error.stack === 'string' ? error.stack : '')
+const frames = (stack: string): string[] =>
+  stack
     .split('\n')
     .map((l) => l.trimEnd())
     .filter((l) => l.trim() !== '')
     .slice(0, MAX_DETAIL_LINES)
-    .map((l) => scrub(l.replace(/(?:https?|chrome-extension|moz-extension):\/\/[^/\s)]+/g, '')))
-    .join('\n');
+    .map((l) => scrub(l.replace(/(?:https?|chrome-extension|moz-extension):\/\/[^/\s)]+/g, '')));
+
+export function errorDetails(error: Error, build: string): string {
   const head = `${error.name}: ${scrub(error.message).slice(0, 300)}`;
-  return [
-    head,
-    `Build: ${build}`,
-    '',
-    stack.startsWith(head) ? stack.slice(head.length).trim() : stack,
-  ]
-    .join('\n')
-    .trim();
+  const stack = frames(typeof error.stack === 'string' ? error.stack : '').join('\n');
+  // Dev-Preview: where the failed database transaction was opened (`traceTransactions` in core/db/db.ts).
+  const opened = (error as { txStack?: unknown }).txStack;
+  const own = stack.startsWith(head) ? stack.slice(head.length).trim() : stack;
+  const parts = [`${head}\nBuild: ${build}`];
+  if (own) parts.push(own);
+  if (typeof opened === 'string')
+    parts.push(['Transaction opened:', ...frames(opened).slice(1)].join('\n'));
+  return parts.join('\n\n');
 }
 
 /**
