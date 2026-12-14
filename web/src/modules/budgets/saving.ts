@@ -6,7 +6,7 @@
 import { getMeta, setMeta } from '@/core/db/metaKv';
 import type { Stored } from '@/core/db/types';
 import { bus } from '@/core/events';
-import { currencyOf, DEFAULT_CURRENCY, formatMoney } from '@/core/money';
+import { currencyOf, formatMoney, mainCurrency } from '@/core/money';
 import { getSettings, updateSettings } from '@/core/settings/settings';
 import { undoableWithToast } from '@/core/undo/withToast';
 import { getHideValues } from '@/core/focus/hideValues';
@@ -126,7 +126,7 @@ export async function loadSaving(today: string): Promise<SavingState | undefined
     currency: currencyOf(g),
   }));
   // The main currency: the accounts' (listAccounts() lists that one only); euro without an account.
-  const currency = accounts[0]?.currency ?? DEFAULT_CURRENCY;
+  const currency = accounts[0] ? currencyOf(accounts[0]) : mainCurrency();
   return {
     income,
     incomeName,

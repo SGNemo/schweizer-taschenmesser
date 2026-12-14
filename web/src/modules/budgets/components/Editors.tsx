@@ -3,10 +3,13 @@ import { useState } from 'react';
 import type { Stored } from '@/core/db/types';
 import {
   currencyOf,
+  editCurrency,
   formatMoney,
   formatMoneyInput,
   isCurrencyCode,
+  mainCurrency,
   parseMoney,
+  storedCurrency,
 } from '@/core/money';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router';
@@ -114,7 +117,7 @@ function BudgetFields({
   // The record as the editor opened it: only fields that differ from it are saved (QA X01).
   const [opened] = useState(existing);
   const [categoryId, setCategoryId] = useState(existing?.categoryId ?? categories[0]?.id ?? '');
-  const [currency, setCurrency] = useState(currencyOf(existing));
+  const [currency, setCurrency] = useState(editCurrency(existing));
   const [limit, setLimit] = useState(existing ? formatMoneyInput(existing.monthlyLimitMinor) : '');
   const [period, setPeriod] = useState<BudgetPeriod>(existing?.period ?? 'month');
   const [carryOver, setCarryOver] = useState(existing?.carryOver ?? false);
@@ -136,7 +139,7 @@ function BudgetFields({
     const data = {
       categoryId,
       monthlyLimitMinor,
-      currency: currency === 'EUR' ? undefined : currency,
+      currency: storedCurrency(currency),
       period: period === 'month' ? undefined : period,
       carryOver: carryOver || undefined,
       warnAtPercent:
@@ -176,7 +179,12 @@ function BudgetFields({
       />
       <AdvancedFields
         moduleId="budgets"
-        hasData={period !== 'month' || carryOver || warnAt !== '' || currencyOf(existing) !== 'EUR'}
+        hasData={
+          period !== 'month' ||
+          carryOver ||
+          warnAt !== '' ||
+          editCurrency(existing) !== mainCurrency()
+        }
       >
         <SelectField
           label={t.budgets.ext.period.label}
@@ -319,7 +327,7 @@ function GoalFields({
   // The record as the editor opened it: only fields that differ from it are saved (QA X01).
   const [opened] = useState(existing);
   const [name, setName] = useState(existing?.name ?? prefill?.name ?? '');
-  const [currency, setCurrency] = useState(currencyOf(existing));
+  const [currency, setCurrency] = useState(editCurrency(existing));
   const [target, setTarget] = useState(
     existing
       ? formatMoneyInput(existing.targetMinor)
@@ -351,7 +359,7 @@ function GoalFields({
     const data = {
       name: name.trim(),
       targetMinor,
-      currency: currency === 'EUR' ? undefined : currency,
+      currency: storedCurrency(currency),
       deadline: deadline || undefined,
       monthlyRateMinor: parseMoney(rate) || undefined,
       startDate: startDate || undefined,
@@ -410,7 +418,7 @@ function GoalFields({
       )}
       <AdvancedFields
         moduleId="budgets"
-        hasData={rate !== '' || startDate !== '' || currencyOf(existing) !== 'EUR'}
+        hasData={rate !== '' || startDate !== '' || editCurrency(existing) !== mainCurrency()}
       >
         <TextField
           label={t.budgets.ext.goal.rate}

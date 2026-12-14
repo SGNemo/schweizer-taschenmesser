@@ -4,10 +4,13 @@ import { useState, type FormEvent } from 'react';
 import type { Stored } from '@/core/db/types';
 import {
   currencyOf,
+  editCurrency,
   formatMoney,
   formatMoneyInput,
   isCurrencyCode,
+  mainCurrency,
   parseMoney,
+  storedCurrency,
 } from '@/core/money';
 import { formatDay } from '@/core/time/dates';
 import { NoticeField } from '@/core/deadline/NoticeField';
@@ -106,7 +109,7 @@ function Form({
   const draft = useFormDraft(`subscriptions:subscription:${existing?.id ?? 'new'}`, {
     name: existing?.name ?? '',
     amount: existing ? formatMoneyInput(existing.amountMinor) : '',
-    currency: currencyOf(existing),
+    currency: editCurrency(existing),
     startDate: existing?.startDate ?? today(),
     recurrence: (existing?.recurrence ?? { freq: 'monthly', interval: 1 }) as Recurrence,
     notice: existing?.cancelNoticeDays as number | undefined,
@@ -182,7 +185,7 @@ function Form({
     const data = {
       name: name.trim(),
       amountMinor,
-      currency: currency === 'EUR' ? undefined : currency,
+      currency: storedCurrency(currency),
       recurrence,
       startDate,
       cancelNoticeDays: notice,
@@ -316,7 +319,7 @@ function Form({
           (!existing && !!recurrence.until) ||
           notice !== undefined ||
           !!note ||
-          currencyOf(existing) !== 'EUR' ||
+          editCurrency(existing) !== mainCurrency() ||
           !!trialEndsOn ||
           !!category ||
           !!paymentMethod

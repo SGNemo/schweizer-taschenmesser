@@ -5,7 +5,7 @@
 import { notDeleted } from '@/core/db/repo';
 import { compareText } from '@/core/i18n/format';
 import { endOfMonthStr } from '@/core/time/dates';
-import { currencyOf, DEFAULT_CURRENCY } from '@/core/money';
+import { currencyOf, mainCurrency } from '@/core/money';
 import { accountRepo, categoryRepo, transactionRepo } from './repo';
 import { today as todayStr } from '@/core/time/dates';
 import { getMeta } from '@/core/db/metaKv';
@@ -94,7 +94,7 @@ export async function listExpenseCategories(): Promise<ExpenseCategory[]> {
  */
 export const expensesByCategory = (
   month: string,
-  currency: string = DEFAULT_CURRENCY,
+  currency: string = mainCurrency(),
   until?: string,
 ): Promise<Map<string, number>> =>
   expensesBetween(`${month}-01`, endOfMonthStr(`${month}-01`), currency, until);
@@ -103,7 +103,7 @@ export const expensesByCategory = (
 export async function expensesBetween(
   from: string,
   to: string,
-  currency: string = DEFAULT_CURRENCY,
+  currency: string = mainCurrency(),
   until?: string,
 ): Promise<Map<string, number>> {
   const sums = new Map<string, number>();
@@ -163,7 +163,7 @@ export function paydayFrom(
 export async function plannedExpensesByCategory(
   from: string,
   to: string,
-  currency: string = DEFAULT_CURRENCY,
+  currency: string = mainCurrency(),
 ): Promise<Map<string, number>> {
   const sums = new Map<string, number>();
   const accountIds = new Set(

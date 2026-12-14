@@ -203,8 +203,12 @@ export function sourceOf(entry: Pick<PlannableEntry, 'kind' | 'moduleId'>): {
   };
 }
 
-/** A detail line that names money („Mahnung · 92,40 € bis 20.11.“) follows „Werte ausblenden“. */
-export const MONEY = /\d\s?(€|\$|£|CHF)|(€|\$|£|CHF)\s?\d/;
+/**
+ * A detail line that names money („Mahnung · 92,40 € bis 20.11.“, „CHF 92.40“, „R$ 92,40“) follows „Werte ausblenden“,
+ * in every currency the currency field offers.
+ */
+export const MONEY =
+  /\d\s?(€|\$|£|¥|CHF|USD|GBP|MXN|BRL|EUR)|(€|\$|£|¥|CHF|USD|GBP|MXN|BRL|EUR)\s?\d/;
 
 /**
  * One planned thing – the same form for every source and every place (a day, „Frist vorbei“; planner hub R1,

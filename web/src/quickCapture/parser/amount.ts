@@ -50,7 +50,10 @@ export function toCents(num: string): number | undefined {
 export interface AmountMatch {
   amountMinor: number;
   kind: 'expense' | 'income';
-  /** ISO 4217 code of an amount in another currency; absent for the euro. */
+  /**
+   * ISO 4217 code of the marked currency ("12 €" → EUR, "12 USD" → USD); absent for an amount without a marker, which
+   * is in the main currency. The callers compare it with the main currency (`core/money` `mainCurrency()`).
+   */
   currency?: string;
 }
 
@@ -68,7 +71,7 @@ export function extractAmount(s: Scan, allowBare: boolean | 'decimal'): AmountMa
     m = take(s, BEFORE);
     num = m?.[1];
   }
-  let currency: string | undefined;
+  let currency: string | undefined = m ? 'EUR' : undefined;
   if (!m) {
     m = take(s, FOREIGN_AFTER);
     sign = m?.[1];

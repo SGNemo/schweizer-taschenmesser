@@ -1,5 +1,5 @@
 import { dateTimeFormat } from '@/core/i18n/format';
-import { currencyOf, DEFAULT_CURRENCY, formatMoney, sumMinor } from '@/core/money';
+import { currencyOf, formatMoney, mainCurrency, sumMinor } from '@/core/money';
 import { endOfMonthStr, monthOf, parseDate, today } from '@/core/time/dates';
 import { t } from '@/strings';
 import { KpiWidget, SensitiveValue, useWidgetSize } from '@/ui';
@@ -17,9 +17,9 @@ import { tFinance } from '@/strings.finance';
 
 export default function BalanceWidget() {
   const all = useFinanceData();
-  // The widget shows the first currency (the euro if there is a euro account); the others are named below.
-  const currencies = all ? currenciesOf(all.accounts) : [DEFAULT_CURRENCY];
-  const currency = currencies[0] ?? DEFAULT_CURRENCY;
+  // The widget shows the first currency (the main currency if an account is in it); the others are named below.
+  const currencies = all ? currenciesOf(all.accounts) : [mainCurrency()];
+  const currency = currencies[0] ?? mainCurrency();
   const data = all && currencies.length > 1 ? filterByCurrency(all, currency) : all;
   const others = all
     ? currencies
