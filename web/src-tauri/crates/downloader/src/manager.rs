@@ -235,7 +235,12 @@ impl Manager {
         notify: Arc<dyn Fn() + Send + Sync>,
         free_space: FreeSpace,
     ) -> Manager {
-        Self::open_with(state_file, notify, free_space, net::Reach::InternetAndLoopback)
+        Self::open_with(
+            state_file,
+            notify,
+            free_space,
+            net::Reach::InternetAndLoopback,
+        )
     }
 
     fn open_with(
