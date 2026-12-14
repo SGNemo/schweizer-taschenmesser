@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitStep, leaveClock, leaveLead, leaveState, pickFitting } from '../leave';
+import { fitStep, leaveClock, leaveLead, leaveState, pickFitting } from '@/core/time/leave';
 
 describe('„Losgehen“: when to leave', () => {
   it('is the start minus travel time and buffer', () => {

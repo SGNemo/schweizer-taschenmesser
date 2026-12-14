@@ -2,6 +2,7 @@ import { extractAmount, toCents } from './amount';
 import { extractDateTime } from './dates';
 import { extractEndTime } from './endtime';
 import { extractEstimate } from './estimate';
+import { extractTravel } from './travel';
 import { parseFitness } from './fitness';
 import { parsePlace } from './place';
 import { extractRecurrence } from './recurrence';
@@ -312,8 +313,11 @@ export function parseCapture(input: string, opts: ParseOptions): CaptureResult {
   }
   dt.notes.forEach((n) => notes.add(n));
   if (endTime && dt.time !== undefined) fields.endTime = endTime;
+  // „20 Min Weg“: a travel time, only kept for a timed appointment (decided below); never read as an estimate.
+  const travelScan: Scan = { t: scan.t };
+  const travel = extractTravel(travelScan);
   // The estimate is only taken for ToDos (decided below); everything else keeps the text as typed.
-  const estimateScan: Scan = { t: scan.t };
+  const estimateScan: Scan = { t: travelScan.t };
   const estimate = extractEstimate(estimateScan);
 
   const hasDate = !!dt.date;
@@ -402,6 +406,10 @@ export function parseCapture(input: string, opts: ParseOptions): CaptureResult {
   if (dt.time !== undefined) fields.time = dt.time;
   if (primaryType === 'event' && date && !hasTime) fields.allDay = true;
 
+  if (travel !== undefined && primaryType === 'event' && hasTime) {
+    fields.travelMin = travel;
+    scan.t = travelScan.t;
+  }
   if (
     estimate !== undefined &&
     (primaryType === 'todo' || primaryType === 'plan' || primaryType === 'break')

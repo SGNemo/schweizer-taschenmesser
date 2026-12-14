@@ -179,6 +179,9 @@ export const deFocus = {
     inMinutes: (n: number) => `in ${n} Min`,
     inHours: (h: number, m: number) => (m === 0 ? `in ${h} Std` : `in ${h} Std ${m} Min`),
     appointments: 'Termine',
+    /** „Losgehen“: the next appointment has a travel time; the figure counts down to leaving. */
+    leaveAt: (at: string) => `Losgehen ${at}`,
+    leaveNow: 'Zeit zum Losgehen',
   },
   plan: {
     planned: 'Für heute eingeplant.',

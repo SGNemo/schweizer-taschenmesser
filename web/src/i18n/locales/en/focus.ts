@@ -236,6 +236,8 @@ export const focus: Strings['focus'] & FocusStrings = {
     inMinutes: (n: number) => `in ${n} min`,
     inHours: (h: number, m: number) => (m === 0 ? `in ${h} h` : `in ${h} h ${m} min`),
     appointments: 'Events',
+    leaveAt: (at: string) => `Leave ${at}`,
+    leaveNow: 'Time to leave',
   },
   todayCard: {
     title: 'Today',

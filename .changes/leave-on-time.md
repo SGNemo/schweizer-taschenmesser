@@ -2,6 +2,6 @@
 type: added
 area: calendar
 breaking: false
-de: Termine haben jetzt eine Wegzeit. Nemo sagt rechtzeitig „Zeit zum Losgehen“ und zeigt bis dahin, was noch reinpasst.
-en: Events now have a travel time. Nemo says “Time to leave” in time and shows what still fits in until then.
+de: Termine haben eine Wegzeit, auch per Schnellerfassung. Nemo sagt rechtzeitig „Zeit zum Losgehen“ und zeigt bis dahin, was noch reinpasst.
+en: Events have a travel time, also through quick capture. Nemo says “Time to leave” in time and shows what still fits in until then.
 ---
