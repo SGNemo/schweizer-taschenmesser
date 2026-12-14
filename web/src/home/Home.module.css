@@ -70,15 +70,36 @@
   align-self: stretch;
   outline-offset: var(--probe-step, 0px);
 }
-/* Build-up (`masonry.ts`): a card that mounts is laid out but not painted until every card of its step has its
-   content, so they appear together at their own heights; nothing inside may set `visibility: visible`. The row
-   of „Mehr anzeigen“ is a child of the grid and waits like the cards. Cards that mount before the blocks above stand
-   hold the whole grid (`data-hold`): its own box would count as shifted when the blocks push it. No motion: they are
+/* Build-up (`masonry.ts`, P5 A): every card paints at once – its shell (surface, chip, title) and, while its content
+   is not shown yet, a few still lines. A card of the next step that is not mounted yet stands as a placeholder of the
+   same shell (`data-placeholder`), so the page has its full length from the start. Until its step is released
+   (`data-wait`) or it mounts, and after a release by the cap until its content is there (`data-loading`), a card holds
+   its reserve: the height it stood at last time on this device, view and width (`--reserve`, `sizeMemory.ts`), else
+   the default of its size class below (the median settled height of the seed's cards, 2026-12: s 229 px, m 315 px,
+   l 450 px). Only a minimum: content that is taller grows. The packer measures with it (its own inline `min-height`,
+   the stretch, is off while it measures), and a released step drops its reserves in one go and re-packs once. While
+   its step waits, a card's content is laid out under its lines and painted with the step (below at `.waitCover`): the
+   shell always shows, content that comes in parts never moves on screen. Only the row under the grid waits unpainted
+   while a step settles, and the whole grid while a block above has no known height (below). No motion: things are
    simply there. */
-.grid > [data-wait],
-.grid[data-hold],
-.grid[data-settling] ~ .after {
+/* A block above whose height is not known yet (a first start, a new width): the grid waits unpainted until the blocks
+   stand (`data-hold="unknown"`, `Home.tsx`), else the block would push every card down when it comes. */
+.grid[data-settling] ~ .after,
+.grid[data-hold='unknown'] {
   visibility: hidden;
+}
+.grid > .widget:is([data-wait], [data-loading], [data-placeholder]) {
+  min-height: var(--reserve, 14rem);
+}
+.grid > .m:is([data-wait], [data-loading], [data-placeholder]) {
+  min-height: var(--reserve, 19.5rem);
+}
+.grid > .l:is([data-wait], [data-loading], [data-placeholder]) {
+  min-height: var(--reserve, 28rem);
+}
+/* The card's surface fills its reserve (also unpacked, on one column). */
+.grid > .widget:is([data-wait], [data-loading], [data-placeholder]) > section {
+  flex-grow: 1;
 }
 /* Size classes are widths only, by the frame's step: `m` spans `--span-m` columns, `l` takes `--span-l` (the fluid rows);
    the stepped rows set the spans on the classes themselves (table below). */
@@ -529,6 +550,51 @@ span.areaToggle {
 }
 .hidden {
   opacity: 0.55;
+}
+/* A card's body while it loads (`WidgetFallback`, `Home.tsx`): a few skeleton lines, the reserve keeps the height. */
+.fallback {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+/* A card's body while it is not shown yet (`WaitBody`): a placeholder's, and over the content of a card whose step
+   waits. Still lines in the skeleton's tone, no motion. */
+.waitBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.waitLine {
+  display: block;
+  height: 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.waitLine[data-w='1'] {
+  width: 60%;
+  height: 1.25rem;
+}
+.waitLine[data-w='2'] {
+  width: 90%;
+}
+.waitLine[data-w='3'] {
+  width: 75%;
+}
+/* The content of a mounted card (a wrapper without a box) and the lines over it: the lines take no space of their own
+   (zero high, drawn over the hidden content below them) and stand only while the card's step waits. */
+.body {
+  display: contents;
+}
+.waitCover {
+  display: none;
+  height: 0;
+  overflow: visible;
+}
+.grid > .widget:is([data-wait], [data-loading]) .waitCover {
+  display: block;
+}
+.grid > .widget:is([data-wait], [data-loading]) .body {
+  visibility: hidden;
 }
 .dragging {
   z-index: var(--z-raised);

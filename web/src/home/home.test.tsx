@@ -383,6 +383,18 @@ describe('„Der Tag im Kopf“: the morning lines of „Kurz“ (QA 8 T2)', () 
     expect(screen.queryByTestId('head-line-tomorrow')).toBeNull();
   });
 
+  it('with the height noted last time, a quiet reserve stands for the lines until they are read (P5 A)', async () => {
+    const { rememberSizes } = await import('./sizeMemory');
+    rememberSizes('calm', window.innerWidth, { blocks: { lines: 96 } });
+    await drawHome();
+    // before the layout and the lines' data are read: the reserve of the noted height, decoration only
+    const reserve = screen.getByTestId('head-lines-reserve');
+    expect(reserve).toHaveAttribute('aria-hidden', 'true');
+    expect(reserve.style.getPropertyValue('--block-reserve')).toBe('96px');
+    await head();
+    expect(screen.queryByTestId('head-lines-reserve')).toBeNull();
+  });
+
   it('the switch sits under „Anpassen“ → „Karten“, on by default, and writes the synced layout', async () => {
     const user = (await import('@testing-library/user-event')).default.setup();
     const { useUiStore } = await import('@/stores/ui');
@@ -395,5 +407,87 @@ describe('„Der Tag im Kopf“: the morning lines of „Kurz“ (QA 8 T2)', () 
     await user.click(toggle);
     await vi.waitFor(async () => expect((await loadLayout()).dayLines).toBe(false));
     expect(await settingsRepo.get(HOME_SCOPE)).toMatchObject({ dayLines: false });
+  });
+});
+
+describe('placeholders in final size instead of hidden cards (P5 A)', () => {
+  const mod = (id: string) => ({
+    id,
+    enabled: true,
+    dataPolicy: null,
+    createdAt: 1,
+    updatedAt: 1,
+    deviceId: 't',
+    deletedAt: null,
+    _f: {},
+  });
+
+  beforeEach(async () => {
+    await db.table('_modules').clear();
+    await db.table('_modules').bulkPut(['todos', 'calendar', 'notes', 'habits'].map(mod));
+    // the build-up holds steps only with a ResizeObserver (jsdom has none)
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.removeItem('tm-overview-sizes');
+  });
+
+  it('cards of the next step stand as their shell, out of the tab order, then mount in their places', async () => {
+    const { rememberSizes } = await import('./sizeMemory');
+    const { Home } = await import('./Home');
+    const { useUiStore } = await import('@/stores/ui');
+    useUiStore.setState({ homeView: 'all', homeEditing: false });
+    rememberSizes('all', window.innerWidth, { cards: { 'todos:next': 321 } });
+    // every state the grid's cards pass through, in DOM order
+    const seen: { key: string; placeholder: boolean }[][] = [];
+    const watch = new MutationObserver(() => {
+      const grid = document.querySelector('[data-testid="home-grid"]');
+      if (!grid) return;
+      seen.push(
+        Array.from(grid.querySelectorAll(':scope > [data-testid^="widget-"]')).map((el) => ({
+          key: el.getAttribute('data-testid')!,
+          placeholder: el.hasAttribute('data-placeholder'),
+        })),
+      );
+    });
+    watch.observe(document.body, { childList: true, subtree: true, attributes: true });
+    render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>,
+    );
+    const grid = await screen.findByTestId('home-grid', {}, { timeout: 8000 });
+    // a placeholder: the card's title, no widget body, not focusable, its noted height as its reserve
+    await vi.waitFor(() => expect(grid.querySelector('[data-placeholder]')).not.toBeNull(), {
+      timeout: 8000,
+    });
+    const placeholder = grid.querySelector<HTMLElement>('[data-placeholder]')!;
+    expect(placeholder).toHaveAttribute('inert');
+    expect(placeholder.querySelector('h2')?.textContent).toBeTruthy();
+    expect(placeholder.querySelector('[aria-busy]')).toBeNull();
+    expect(
+      grid.querySelector('[data-testid="widget-todos:next"]')!.getAttribute('style'),
+    ).toContain('--reserve: 321px');
+    // then every card is mounted, none is a placeholder any more
+    await vi.waitFor(() => expect(grid.querySelector('[data-placeholder]')).toBeNull(), {
+      timeout: 8000,
+    });
+    watch.disconnect();
+    const final = Array.from(grid.querySelectorAll(':scope > [data-testid^="widget-"]')).map((el) =>
+      el.getAttribute('data-testid'),
+    );
+    expect(final.length).toBeGreaterThan(2);
+    // the page had its full length while it built up: the same cards in the same order at every step
+    const withPlaceholders = seen.filter((s) => s.some((c) => c.placeholder));
+    expect(withPlaceholders.length).toBeGreaterThan(0);
+    for (const s of withPlaceholders) expect(s.map((c) => c.key)).toEqual(final);
   });
 });

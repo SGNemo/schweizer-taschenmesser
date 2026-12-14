@@ -59,9 +59,12 @@ describe('build-up: cards of a step show together, once', () => {
     ready?: boolean;
     onShown?: () => void;
     holdNew?: boolean;
+    /** Cards of the next step, not mounted yet (`data-placeholder`, `Home.tsx`). */
+    placeholders?: string[];
   }): ReactNode {
+    // the build-up is keyed by the mounted cards (`Home.tsx`): a placeholder is not one
     const ref = useGridBuildUp<HTMLDivElement>(
-      props.keys.join('|'),
+      props.keys.filter((k) => !props.placeholders?.includes(k)).join('|'),
       true,
       props.ready ?? true,
       props.onShown,
@@ -74,6 +77,7 @@ describe('build-up: cards of a step show together, once', () => {
         createElement('div', {
           key: k,
           'data-k': k,
+          'data-placeholder': props.placeholders?.includes(k) ? '' : undefined,
           dangerouslySetInnerHTML: {
             __html: props.loading.includes(k)
               ? skeleton
@@ -159,6 +163,37 @@ describe('build-up: cards of a step show together, once', () => {
     expect(waits(getByTestId('grid'))).toEqual(['a', 'b']);
     act(() => vi.advanceTimersByTime(20));
     expect(waits(getByTestId('grid'))).toEqual([]);
+  });
+
+  it('never takes in a placeholder; its card waits with the step it mounts in, in the same element', async () => {
+    const { getByTestId, rerender } = render(
+      createElement(Grid, { keys: ['a', 'b'], loading: ['b'], placeholders: ['b'] }),
+    );
+    const grid = getByTestId('grid');
+    const b = grid.querySelector('[data-k="b"]');
+    // the placeholder's skeleton never holds the step
+    expect(waits(grid)).toEqual([]);
+    rerender(createElement(Grid, { keys: ['a', 'b'], loading: ['b'] }));
+    expect(grid.querySelector('[data-k="b"]')).toBe(b);
+    expect(waits(grid)).toEqual(['b']);
+    rerender(createElement(Grid, { keys: ['a', 'b'], loading: [] }));
+    await frame();
+    expect(waits(grid)).toEqual([]);
+  });
+
+  it('a card released by the cap while it loads keeps its reserve (`data-loading`) until it has its content', async () => {
+    const { getByTestId, rerender } = render(
+      createElement(Grid, { keys: ['a', 'b'], loading: ['b'] }),
+    );
+    const grid = getByTestId('grid');
+    const b = () => grid.querySelector('[data-k="b"]')!;
+    act(() => vi.advanceTimersByTime(SETTLE_CAP_MS + 10));
+    expect(waits(grid)).toEqual([]);
+    expect(b()).toHaveAttribute('data-loading');
+    expect(grid.querySelector('[data-k="a"]')).not.toHaveAttribute('data-loading');
+    rerender(createElement(Grid, { keys: ['a', 'b'], loading: [] }));
+    await frame();
+    expect(b()).not.toHaveAttribute('data-loading');
   });
 
   it('marks a card whose body is an empty state, by its data attribute, not a style class', () => {

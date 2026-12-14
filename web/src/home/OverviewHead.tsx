@@ -93,7 +93,8 @@ export function OverviewHead({
     return (
       <header className={styles.head} {...mark} data-panorama="phone">
         {lead}
-        <Suspense fallback={null}>
+        {/* its box stands while the picture's code loads: the tools below never move for it */}
+        <Suspense fallback={<div className={styles.panoramaPhone} aria-hidden="true" />}>
           <Panorama phone className={styles.panoramaPhone} />
         </Suspense>
         {toolRow}

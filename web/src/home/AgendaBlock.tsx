@@ -8,6 +8,8 @@ import { addDaysStr, formatDay, today } from '@/core/time/dates';
 import { t } from '@/strings';
 import { useUiStore } from '@/stores/ui';
 import { agendaRange, buildAgenda, LIMITS } from './agenda';
+import { BlockReserve } from './BlockReserve';
+import { useNoteHeight } from './sizeMemory';
 import styles from './AgendaBlock.module.css';
 
 const hueOf = (source: string) => allManifests.find((m) => m.id === source)?.identity.hue;
@@ -62,17 +64,30 @@ function Day({
  * Renders nothing before the data is there; days without entries are not shown, an empty week says so in one line and names
  * the one next step.
  */
-export function AgendaBlock({ items: given }: { items?: readonly CalendarItem[] } = {}) {
+export function AgendaBlock({
+  items: given,
+  onHeight,
+}: {
+  items?: readonly CalendarItem[];
+  /** Notes the block's height: the overview reserves it at the next start (`sizeMemory.ts`). */
+  onHeight?: (height: number) => void;
+} = {}) {
   const day = today();
   // The page hands the days over when it has read them (same shared query), so the block is in its first paint.
   const own = useCalendarItems(agendaRange(day));
   const items = given ?? own;
   const homeView = useUiStore((s) => s.homeView);
+  const ref = useNoteHeight<HTMLElement>(onHeight);
   if (!items) return null;
   const agenda = buildAgenda(items, day, LIMITS[homeView]);
   const short = 'EEE, d. MMM';
   return (
-    <section className={styles.block} aria-label={t.home.agenda.title} data-testid="agenda">
+    <section
+      ref={ref}
+      className={styles.block}
+      aria-label={t.home.agenda.title}
+      data-testid="agenda"
+    >
       <h2 className={styles.heading}>{t.home.agenda.title}</h2>
       {agenda.empty ? (
         <p className={styles.empty}>
@@ -126,4 +141,9 @@ export function AgendaBlock({ items: given }: { items?: readonly CalendarItem[] 
       )}
     </section>
   );
+}
+
+/** The agenda's space while its days are read: its height last time (`sizeMemory.ts`). */
+export function AgendaReserve({ height }: { height: number }) {
+  return <BlockReserve height={height} className={styles.block} testId="agenda-reserve" />;
 }

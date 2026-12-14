@@ -16,6 +16,13 @@ async function openDetailed(page: Page, phone: boolean) {
   await expect(page.locator('main h1')).toBeVisible();
   const grid = page.getByTestId('home-grid');
   await expect(grid).not.toHaveAttribute('data-settling', { timeout: 15_000 });
+  // every card mounted and showing its content: a placeholder or a card that waits paints its shell already (P5 A)
+  await expect(grid.locator('> [data-placeholder], > [data-wait], > [data-loading]')).toHaveCount(
+    0,
+    {
+      timeout: 15_000,
+    },
+  );
   await expect(grid.locator('[class*="skeleton"]')).toHaveCount(0, { timeout: 15_000 });
   return grid;
 }

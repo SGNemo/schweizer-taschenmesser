@@ -1,0 +1,25 @@
+/* A block's space while its data is read (`BlockReserve.tsx`): the height it stood at last time, with a few quiet
+   still lines at its top in the skeleton's tone (no motion: a moving skeleton is a layer of its own, and the page has
+   enough to do while it starts). The caller's class gives the block's own margins, so the reserve stands exactly
+   where the block will. */
+.reserve {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  overflow: hidden;
+  box-sizing: border-box;
+  height: var(--block-reserve);
+}
+.line {
+  display: block;
+  height: 1rem;
+  width: 40%;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.line[data-w='1'] {
+  width: 85%;
+}
+.line[data-w='2'] {
+  width: 65%;
+}

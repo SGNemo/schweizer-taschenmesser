@@ -7,7 +7,9 @@ import type { CalendarItem } from '@/core/modules/types';
 import { addDaysStr, pastDay } from '@/core/time/dates';
 import { t } from '@/strings';
 import styles from './OverviewHead.module.css';
+import { BlockReserve } from './BlockReserve';
 import { buildHeadLines, clockOf, type HeadLinesInput } from './dayLines';
+import { useNoteHeight } from './sizeMemory';
 
 const dayPath = (date: string) => `/calendar?view=day&date=${date}`;
 
@@ -17,8 +19,16 @@ const dayPath = (date: string) => `/calendar?view=day&date=${date}`;
  * through the format region. The selection is `dayLines.ts`; this part keeps its own clock (30 s, as the card's „in
  * n Min“), so the overview itself does not render again for it.
  */
-export function HeadLines({ input }: { input: Omit<HeadLinesInput, 'nowHhmm'> }) {
+export function HeadLines({
+  input,
+  onHeight,
+}: {
+  input: Omit<HeadLinesInput, 'nowHhmm'>;
+  /** Notes the lines' height: the overview reserves it at the next start (`sizeMemory.ts`). */
+  onHeight?: (height: number) => void;
+}) {
   const mask = useAmountMask();
+  const ref = useNoteHeight<HTMLUListElement>(onHeight);
   const tick = useNow(30_000);
   const day = input.day;
   const lines = buildHeadLines({ ...input, nowHhmm: clockOf(tick) });
@@ -73,7 +83,7 @@ export function HeadLines({ input }: { input: Omit<HeadLinesInput, 'nowHhmm'> })
     });
   if (rows.length === 0) return null;
   return (
-    <ul className={styles.lines} aria-label={tl.label} data-testid="head-lines">
+    <ul ref={ref} className={styles.lines} aria-label={tl.label} data-testid="head-lines">
       {rows.map((r) => (
         <li key={r.key}>
           <Link to={r.to} className={styles.line} data-testid={`head-line-${r.key}`}>
@@ -91,4 +101,9 @@ export function HeadLines({ input }: { input: Omit<HeadLinesInput, 'nowHhmm'> })
       ))}
     </ul>
   );
+}
+
+/** The lines' space while the strip's and the agenda's data are read: their height last time (`sizeMemory.ts`). */
+export function HeadLinesReserve({ height }: { height: number }) {
+  return <BlockReserve height={height} className={styles.lines} testId="head-lines-reserve" />;
 }
