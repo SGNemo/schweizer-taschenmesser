@@ -8,7 +8,7 @@ Aus den Änderungsnotizen (`.changes/`) beim Release erzeugt; englische Fassung:
 - **App:** Daten der alten Module (Einkauf, Packlisten, Apps & Links, Geburtstage, Geschenke, Verträge, Erinnerungen, Gewohnheiten, Zeiterfassung, News) aus 0.3.x werden nicht übernommen.
 - **App:** Die Datenbank wird auf eine neue Version umgestellt; danach läuft keine ältere App mehr mit diesen Daten. Alle per Sync verbundenen Geräte auf dieselbe Version bringen.
 - **Downloads:** Nach dem Update ist der Torrent-Teil aus: Schalte ihn auf jedem PC einmal neu ein und ebenso UPnP; deinen Download-Ordner wählst du dort neu. Ein ausgeschaltetes DHT bleibt aus.
-- **Installation:** Installationen bis 0.2.x können sich nicht mehr selbst aktualisieren und müssen neu installiert werden.
+- **Installation:** Installationen bis 0.3.x können sich nicht mehr selbst aktualisieren und müssen neu installiert werden.
 - **Installation:** Android: Die App aus 0.3.x lässt sich nicht aktualisieren. Vorher ein Backup in der App sichern, deinstallieren, neu installieren und das Backup einspielen.
 - **Planer:** Bitte erst alle Geräte aktualisieren, dann planen – ein Gerät auf dem alten Stand verteilt weiter um. Dinge mit Frist und in ToDos datierte Dinge liegen vorerst unter „Noch ohne Tag“.
 - **Sync:** Eigener Sync-Server – Zugriff von fremden Adressen (CORS) ist jetzt standardmäßig aus; wer die PWA nicht vom Server lädt, setzt CORS_ORIGINS.

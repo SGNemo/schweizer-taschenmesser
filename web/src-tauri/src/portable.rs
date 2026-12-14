@@ -379,7 +379,7 @@ mod tests {
     const SIGNATURE: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTZ3RxYVI0RkNPY3U1VjZONFlZdzJEVVU4N2ZyYm41ZkIrV25XQU1iaDFGNUhVNExIL2VvR2NPUFFUN2w1RzhwVWhQa0krM2RuNWpvNmFQSFR4M1RVVkVWeFdlTXg5TWdFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkwNzIwMTY0CWZpbGU6cGF5bG9hZC5iaW4KWTR6MW5XVnlWUTByN3NCanpjZmRoaGZNczl0TzZ3QWliZVRLdllnL1owYUNUVzZ0NjdZMlYzY3NnendPdTVYYzY5b3BHMDBEU3BOenVmMTZyNjFTRHc9PQo=";
     const PAYLOAD: &[u8] = b"MZ-portable-fixture-payload";
     // The key of the real releases must never verify the fixture.
-    const OTHER_PUBKEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDNDREU2NEMxNEY0OTI3N0UKUldSK0owbFB3V1RlUEVQL2lDS28rdk1ud3BTdEU1bElzQjlOQWVCTUpINVZaL24yMWpuV2lDREIK";
+    const OTHER_PUBKEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEMyRDM5QjZBRjBCMTg4MUEKUldRYWlMSHdhcHZUd24xRmhSZHYxMHdJb1V0NSsySGtZQm80aHl3c1Jrclp3RUtxRWZaWThDUHQK";
 
     #[test]
     fn accepts_a_valid_signature() {
