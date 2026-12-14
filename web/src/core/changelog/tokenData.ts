@@ -2,9 +2,9 @@
  * Build time: the data of `virtual:changelog-token` (vite.config.ts imports this file, so relative imports only).
  * Mirrors `selectChangelog` + `newToken`; `token.test.ts` pins that both give the same token.
  */
-import { parseSemver } from '../update/semver';
-import { unreleasedToken, type ChangelogTokenData } from './token';
-import { UNRELEASED, type ChangelogData } from './types';
+import { parseSemver } from '../update/semver.ts';
+import { unreleasedToken, type ChangelogTokenData } from './token.ts';
+import { UNRELEASED, type ChangelogData } from './types.ts';
 
 /** The token data of the full changelog (mirrors `selectChangelog` + `newToken`). */
 export function changelogTokenData(data: ChangelogData): ChangelogTokenData {
