@@ -247,8 +247,9 @@ test.describe('mail (demo mails)', () => {
     const inbox = page.getByTestId('widget-mail:inbox');
     await expect(inbox).toContainText('ungelesen');
     await expect(inbox).toContainText('Ihre Rechnung für Oktober');
-    // „Kopf leer“ 3b: the count got a verb and is the way to the list.
-    await expect(inbox.getByRole('link', { name: /Rechnung(en)? zum Anlegen/ })).toBeVisible();
+    // „Kopf leer“ 3b: the count got a verb; context only, the card's title leads to the mail (DESIGN-SPEC §4a).
+    await expect(inbox.getByText(/Rechnung(en)? zum Anlegen/)).toBeVisible();
+    await expect(inbox.getByRole('link', { name: /zum Anlegen/ })).toHaveCount(0);
   });
 
   test('new-mail notifications are off by default and their switch is in the module settings', async ({

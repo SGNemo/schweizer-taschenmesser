@@ -9,7 +9,6 @@
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--module-color) 8%, var(--surface));
   color: var(--text);
-  text-decoration: none;
 }
 .title {
   font-family: var(--font-serif);
