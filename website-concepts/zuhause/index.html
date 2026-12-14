@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<!--
+  Swapping a drawing for a real screenshot: every module picture sits in
+  <figure class="shot" data-shot="<id>"> with a fixed aspect-ratio. Replace the
+  <svg class="draw" ...>...</svg> inside that figure with
+  <img src="shots/<id>.png" alt="..."> (same id as data-shot, e.g. shots/planner.png).
+  The rule .shot img{width:100%;height:100%;object-fit:cover} keeps the frame size.
+  Add the alt text to the dictionary and give the img a data-i18n-alt key if you want it translated.
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nemo – Dein Alltag wohnt hier</title>
+<meta name="description" content="Nemo ist eine Alltags-App für Windows und Android, in der alles an einem Ort liegt und nur leuchtet, was du anschaltest.">
+<style>
+:root{
+  --blue:#123a7a;--line:#eaf2ff;--lamp:#ffdf9a;--ink:#10254d;--orange:#ff9a57;--orange-ink:#1b0f06;--grey:#dfe5ee;
+  --wall:10px;--hdr:60px;
+  --font:Bahnschrift,"DIN Alternate","DIN Condensed","Avenir Next Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:Bahnschrift,"DIN Alternate","Avenir Next","Segoe UI",Roboto,system-ui,sans-serif;
+}
+@media (min-width:700px){:root{--wall:14px}}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:calc(var(--hdr) + 8px);-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--line);font-family:var(--body);font-size:1.125rem;line-height:1.5;font-weight:400;overflow-x:hidden}
+.paper,body{background-color:var(--blue);
+  background-image:linear-gradient(rgba(234,242,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(234,242,255,.07) 1px,transparent 1px),linear-gradient(rgba(234,242,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(234,242,255,.035) 1px,transparent 1px);
+  background-size:120px 120px,120px 120px,24px 24px,24px 24px;background-attachment:fixed}
+a{color:inherit}
+h1,h2{font-family:var(--font);text-transform:uppercase;letter-spacing:.04em;font-weight:700;line-height:1.08;margin:0 0 .5em;font-size:clamp(1.75rem,4.5vw,3.5rem);text-wrap:balance}
+p{margin:0}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+.zone.lit :focus-visible{outline-color:var(--ink)}
+.sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+html:not(.js) .needs-js{display:none!important}
+.skip{position:absolute;left:8px;top:-80px;z-index:60;background:var(--lamp);color:var(--ink);padding:0 16px;min-height:44px;display:inline-flex;align-items:center;font-weight:700;text-decoration:none}
+.skip:focus{top:8px;outline-color:var(--line)}
+
+.top{position:fixed;inset:0 0 auto 0;z-index:50;background:var(--blue);border-bottom:1px solid rgba(234,242,255,.55)}
+.bar{max-width:1240px;margin:0 auto;height:var(--hdr);display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 8px}
+.brand{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;text-decoration:none;font-family:var(--font);font-weight:700;letter-spacing:.04em;font-size:1.125rem;color:var(--line)}
+.fish{width:34px;height:28px;color:var(--orange);flex:none}
+.tools{display:flex;align-items:center;gap:6px}
+.hbtn{font:inherit;font-family:var(--font);font-size:.95rem;font-weight:600;letter-spacing:.02em;min-height:44px;min-width:44px;padding:0 9px;border-radius:6px;border:2px solid var(--line);background:transparent;color:var(--line);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.langbtn .on{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.langbtn .off{opacity:.78}
+.calmbtn .ind{width:12px;height:12px;border-radius:50%;border:2px solid currentColor;flex:none}
+.calmbtn[aria-pressed="true"]{background:var(--line);color:var(--blue)}
+.calmbtn[aria-pressed="true"] .ind{background:currentColor}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:44px;padding:0 22px;border-radius:8px;font-family:var(--font);font-weight:700;letter-spacing:.03em;font-size:1.0625rem;text-decoration:none;white-space:nowrap}
+.btn.primary{background:var(--orange);color:var(--orange-ink);border:2px solid var(--orange)}
+.btn.ghost{border:2px solid var(--line);color:var(--line);background:transparent}
+.btn.small{min-height:44px;padding:0 10px;font-size:.95rem;border-radius:6px}
+@media (min-width:700px){.bar{padding:0 20px;gap:12px}.tools{gap:10px}.hbtn{padding:0 12px}.btn.small{padding:0 14px}}
+
+.hero{min-height:calc(100svh - 150px);padding:calc(var(--hdr) + 24px) 16px 24px;display:grid;place-items:center;text-align:center}
+.hero-in{max-width:760px}
+.hero p{max-width:38ch;margin:0 auto 1.5rem;font-size:1.1875rem}
+.dims{list-style:none;padding:0;margin:2rem auto 0;display:flex;max-width:520px;font-family:var(--font);font-size:.8125rem;font-weight:600;letter-spacing:.06em}
+.dims li{flex:1;position:relative;padding:14px 4px 0;border-left:2px solid var(--line);text-align:center}
+.dims li:last-child{border-right:2px solid var(--line)}
+.dims li::before{content:"";position:absolute;left:0;right:0;top:6px;border-top:2px solid var(--line)}
+.dims li span{display:inline-block;padding:0 4px}
+
+.house{position:relative;z-index:1;width:min(1040px,calc(100% - 12px));margin:0 auto;border-left:var(--wall) solid var(--line);border-right:var(--wall) solid var(--line)}
+.roof{position:relative;width:min(1040px,calc(100% - 12px));margin:0 auto;height:calc(clamp(110px,17vw,200px) + 78px)}
+.gable{position:absolute;left:0;bottom:0;width:100%;height:clamp(110px,17vw,200px);overflow:visible}
+.gable polygon{fill:var(--blue);stroke:var(--line);stroke-width:var(--wall);vector-effect:non-scaling-stroke;stroke-linejoin:miter}
+.chimney{position:absolute;left:70%;width:clamp(20px,4%,40px);bottom:calc(clamp(110px,17vw,200px) * .5);height:calc(clamp(110px,17vw,200px) * .5);border:3px solid var(--line);border-bottom:0}
+.vane{position:absolute;left:50%;bottom:calc(clamp(110px,17vw,200px) - 4px);width:70px;height:82px;transform:translateX(-50%)}
+.vane .rod{position:absolute;left:34px;bottom:0;width:2px;height:66px;background:var(--line)}
+.vane .arm{position:absolute;left:20px;bottom:30px;width:30px;height:2px;background:var(--line)}
+.vane .fish{position:absolute;left:12px;top:0;width:46px;height:37px}
+.slab{height:14px;background:var(--line);border-top:2px solid var(--blue);border-bottom:2px solid var(--blue);position:relative;z-index:2}
+
+.above{position:relative}
+.above::after{content:"";position:absolute;left:0;right:0;bottom:0;height:9px;background:repeating-linear-gradient(90deg,var(--line) 0 2px,transparent 2px 16px);opacity:.7}
+.below{border-top:3px solid var(--line);background:repeating-linear-gradient(135deg,rgba(234,242,255,.11) 0 2px,transparent 2px 13px),var(--blue);padding-bottom:0}
+.footing{width:min(1088px,100%);margin:0 auto;height:28px;border:3px solid var(--line);background:repeating-linear-gradient(45deg,rgba(234,242,255,.35) 0 2px,var(--blue) 2px 8px)}
+
+.zone{position:relative;color:var(--line);padding:24px 12px 32px;display:flex;flex-direction:column;justify-content:center}
+.fill{position:absolute;inset:0;background:var(--lamp);opacity:0;transition:opacity .3s ease;box-shadow:inset 2px 0 0 var(--ink),inset -2px 0 0 var(--ink)}
+html[data-colors="off"] .fill{background:var(--grey)}
+.zone.lit .fill{opacity:1}
+.zone.lit{color:var(--ink)}
+.zin{position:relative;display:grid;gap:20px}
+.shot{margin:0;aspect-ratio:4/3;position:relative;width:100%}
+.shot img{width:100%;height:100%;object-fit:cover}
+.note{max-width:34rem}
+.coderow{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.code{width:2.75rem;height:2.75rem;border-radius:50%;border:2px solid currentColor;display:inline-grid;place-items:center;font-family:var(--font);font-weight:700;font-size:1.125rem;flex:none}
+.rlabel{font-family:var(--font);font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:.875rem}
+.leader{display:none}
+.note p{max-width:36ch}
+.tags{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.tags li{font-family:var(--font);font-size:.8125rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;border:1.5px solid currentColor;border-radius:4px;padding:2px 8px}
+.lightbtn,.sw{font:inherit;font-family:var(--font);font-weight:600;letter-spacing:.03em;font-size:1rem;min-height:44px;min-width:44px;padding:0 14px;margin-top:18px;border-radius:22px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:10px}
+.bulb{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;flex:none}
+.lightbtn[aria-pressed="true"] .bulb{background:currentColor}
+.track{width:40px;height:22px;border-radius:11px;border:2px solid currentColor;position:relative;flex:none}
+.track::after{content:"";position:absolute;left:3px;top:3px;width:12px;height:12px;border-radius:50%;background:currentColor;transition:transform .2s}
+.sw[aria-checked="true"] .track::after{transform:translateX(18px)}
+.doorctl{display:flex;justify-content:flex-end;margin-top:4px}
+.doorctl .sw{margin-top:0}
+
+@media (min-width:900px){
+  .zone{min-height:88vh;padding:56px clamp(28px,4vw,56px)}
+  .zone.big{min-height:100vh}
+  .zin{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(36px,4.5vw,72px);align-items:center}
+  .zone.big .zin{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+  .zone.flip .zin{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+  .zone.flip .media{order:2}
+  .leader{display:block;flex:1;height:2px;background:currentColor;position:relative;min-width:24px;margin-left:calc(-1 * clamp(28px,3vw,56px))}
+  .leader::before{content:"";position:absolute;left:-4px;top:-4px;width:10px;height:10px;border-radius:50%;background:currentColor}
+  .zone:not(.flip) .leader{order:-1}
+  .zone.flip .leader{margin-left:0;margin-right:calc(-1 * clamp(28px,3vw,56px))}
+  .zone.flip .leader::before{left:auto;right:-4px}
+  .zone.flip .coderow{flex-direction:row}
+}
+
+.draw{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.draw :is(path,rect,circle,ellipse,line,polygon,polyline){vector-effect:non-scaling-stroke}
+.draw text{fill:currentColor;stroke:none;font-family:var(--font);font-weight:600}
+.draw .fl{stroke-width:3}
+.draw .dot{fill:currentColor;stroke:none}
+.draw .dash{stroke-dasharray:5 5}
+.draw .thick{stroke-width:3}
+.draw .cab-b{stroke:var(--blue);stroke-width:7}
+.draw .cab{stroke:var(--orange);stroke-width:2.5;stroke-dasharray:6 4}
+.draw .acc{stroke:var(--orange);stroke-width:3}
+.draw .packet{fill:var(--orange);stroke:var(--ink);stroke-width:2}
+.draw .slip rect{fill:none}
+.draw .hatch{fill:url(#hatchF2)}
+.cable,.stub{position:absolute;z-index:3;display:none;pointer-events:none}
+html.js .cable,html.js .stub{display:block}
+.cable{width:6px;background:repeating-linear-gradient(180deg,var(--orange) 0 6px,transparent 6px 10px) center/2px 100% no-repeat,var(--blue)}
+.stub{height:6px;background:repeating-linear-gradient(90deg,var(--orange) 0 6px,transparent 6px 10px) center/100% 2px no-repeat,var(--blue)}
+
+.leaf{transform-box:fill-box;transform-origin:left center;transition:transform .5s ease}
+[data-door="open"] .leaf{transform:scaleX(.16)}
+.outside{opacity:0;transition:opacity .4s ease .2s}
+[data-door="open"] .outside{opacity:1}
+
+.fusegrid{position:absolute;left:13%;right:13%;top:20%;bottom:15%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:6% 6%}
+.fuse{font:inherit;font-family:var(--font);font-weight:600;font-size:.8125rem;letter-spacing:.02em;color:inherit;background:transparent;border:2px solid currentColor;border-radius:6px;min-height:44px;min-width:44px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:2px}
+.lever{width:22px;height:36px;border:2px solid currentColor;border-radius:4px;position:relative;flex:none}
+.lever::after{content:"";position:absolute;left:3px;top:3px;width:12px;height:12px;background:currentColor;border-radius:2px;transition:transform .2s;transform:translateY(14px)}
+.fuse[aria-checked="true"] .lever::after{transform:none}
+@media (min-width:900px){.fuse{font-size:1rem;gap:8px}.lever{width:26px;height:44px}.lever::after{width:16px;height:16px;transform:translateY(20px)}}
+
+html.js:not([data-calm="on"]) .zone:not(.played) :is(.a-stone,.a-bar,.a-packet,.a-slip){opacity:0}
+html:not([data-calm="on"]) .zone.played:not(.done) .a-stone{animation:stone .55s cubic-bezier(.3,.7,.4,1) both;animation-delay:var(--d)}
+html:not([data-calm="on"]) .zone.played:not(.done) .a-bar{animation:bar 1.3s cubic-bezier(.4,0,.2,1) both;animation-delay:var(--d)}
+html:not([data-calm="on"]) .zone.played:not(.done) .a-packet{animation:packet 2.6s linear .3s both}
+html:not([data-calm="on"]) .zone.played:not(.done) .a-slip{animation:slip 1.4s ease-out both;animation-delay:var(--d);transform-box:fill-box;transform-origin:center}
+@keyframes stone{from{opacity:0;transform:translateY(-40px)}to{opacity:1;transform:none}}
+@keyframes bar{0%{opacity:0;transform:translate(var(--dx),var(--dy))}18%{opacity:1;transform:translate(var(--dx),var(--dy))}100%{opacity:1;transform:none}}
+@keyframes packet{0%{opacity:0;transform:translate(-4px,-136px)}6%{opacity:1;transform:translate(-4px,-136px)}14%{transform:translate(-18px,-136px)}44%{transform:translate(-18px,-78px)}54%{transform:translate(-18px,-78px)}90%{transform:translate(-18px,0)}100%{opacity:1;transform:none}}
+@keyframes slip{0%{opacity:0;transform:translate(-182px,var(--dy))}14%{opacity:1;transform:translate(-182px,var(--dy))}52%{transform:translate(-80px,var(--dy)) scaleY(.45)}70%{transform:translate(-40px,var(--dy))}100%{opacity:1;transform:none}}
+html[data-calm="on"] *,html[data-calm="on"] *::before,html[data-calm="on"] *::after{transition:none!important;animation:none!important}
+@media (prefers-reduced-motion:reduce){
+  html:not([data-calm="off"]) *,html:not([data-calm="off"]) *::before,html:not([data-calm="off"]) *::after{transition:none!important;animation:none!important}
+}
+
+.closing{padding:56px 16px 24px}
+.closing-in{max-width:1040px;margin:0 auto}
+.closing p{max-width:40ch;margin-bottom:24px}
+.ctas{display:flex;flex-wrap:wrap;gap:16px 20px;align-items:flex-start}
+.cta1{display:flex;flex-direction:column;gap:6px}
+.plat{font-family:var(--font);font-size:.9375rem;letter-spacing:.04em}
+.tblock{margin:48px 0 0 auto;border-collapse:collapse;font-family:var(--font);font-size:.9375rem;min-width:min(100%,300px)}
+.tblock caption{text-align:left;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.8125rem;padding-bottom:6px}
+.tblock th,.tblock td{border:2px solid var(--line);padding:6px 12px;text-align:left}
+.tblock th{font-weight:600;width:45%}
+.foot{padding:20px 16px 28px;text-align:center;font-family:var(--font);font-size:.9375rem;border-top:1px solid rgba(234,242,255,.55)}
+.foot a{display:inline-flex;align-items:center;min-height:44px;padding:0 6px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<symbol id="nemo" viewBox="67 88 406 325"><defs><clipPath id="nemo-mark-cut-b"><path d="M176 206C220.5 165 256.7 124 315.2 124C426.8 124 466 158.3 466 256C466 353.7 426.8 388 315.2 388C256.7 388 220.5 347 176 306Z"/></clipPath><mask id="nemo-mark-cut" maskUnits="userSpaceOnUse" x="-512" y="-512" width="1536" height="1536"><rect x="-512" y="-512" width="1536" height="1536" fill="#fff"/><g fill="none" stroke="#000" clip-path="url(#nemo-mark-cut-b)"><path d="M379 64Q331 256 379 448" stroke-width="34"/><path d="M279.3 64Q247.3 256 279.3 448M287.3 64Q255.3 256 287.3 448" stroke-width="34"/></g><path d="M176 206C220.5 165 256.7 124 315.2 124C426.8 124 466 158.3 466 256C466 353.7 426.8 388 315.2 388C256.7 388 220.5 347 176 306Z" fill="none" stroke="#fff" stroke-width="18" stroke-linejoin="round"/><circle cx="419.6" cy="227" r="26" fill="#000"/></mask></defs><g fill="currentColor" stroke="currentColor" stroke-width="12" stroke-linejoin="round" mask="url(#nemo-mark-cut)"><path d="M176 206C220.5 165 256.7 124 315.2 124C426.8 124 466 158.3 466 256C466 353.7 426.8 388 315.2 388C256.7 388 220.5 347 176 306Z"/><path d="M206 206L176 206C140.8 206 114.4 160 88 160C68 217.6 68 294.4 88 352C114.4 352 140.8 306 176 306L206 306ZM263 183.4C268.8 94 297.8 94 315.2 94C355.8 94 379 134.6 379 183.4ZM280.4 328.6C283.9 406 301.3 406 311.7 406C336.1 406 350 377.4 350 328.6Z"/></g></symbol>
+</defs></svg>
+
+<a class="skip" href="#main" data-i18n="skip">Zum Inhalt</a>
+<header class="top" id="top">
+  <div class="bar">
+    <a class="brand" href="#main"><svg class="fish" aria-hidden="true" focusable="false"><use href="#nemo"/></svg><span data-i18n="home">Nemo</span></a>
+    <div class="tools">
+      <button class="hbtn langbtn needs-js" type="button" id="langBtn" data-i18n-aria="lang_aria" aria-label="DE | EN – Sprache wechseln, aktuell Deutsch"><span data-l="de" class="on">DE</span><span aria-hidden="true">|</span><span data-l="en" class="off">EN</span></button>
+      <button class="hbtn calmbtn needs-js" type="button" id="calmBtn" aria-pressed="false"><span class="ind" aria-hidden="true"></span><span data-i18n="calm">Ruhe</span></button>
+      <a class="btn primary small" href="https://github.com/SGNemo/schweizer-taschenmesser/releases/latest" data-i18n="get">Nemo laden</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+<div class="above">
+  <section class="hero" aria-labelledby="h1">
+    <div class="hero-in">
+      <h1 id="h1" data-i18n="h1">Dein Alltag wohnt hier.</h1>
+      <p data-i18n="hero_s">Nemo ist eine Alltags-App für Windows und Android, in der alles an einem Ort liegt und nur leuchtet, was du anschaltest.</p>
+      <a class="btn primary" href="https://github.com/SGNemo/schweizer-taschenmesser/releases/latest" data-i18n="get">Nemo laden</a>
+      <ul class="dims" aria-label="Maßkette" data-i18n-aria="dims_aria">
+        <li><span data-i18n="dim_m">31 MODULE</span></li>
+        <li><span data-i18n="dim_s">0 SERVER</span></li>
+        <li><span data-i18n="dim_a">0 KONTEN</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="roof" aria-hidden="true">
+    <div class="chimney"></div>
+    <svg class="gable" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false"><polygon points="0,100 50,0 100,100"/></svg>
+    <div class="vane"><span class="rod"></span><span class="arm"></span><svg class="fish" focusable="false"><use href="#nemo"/></svg></div>
+  </div>
+
+  <div class="house paper" id="houseUp">
+    <div class="slab" aria-hidden="true"></div>
+    <div class="cable" id="cable" aria-hidden="true"></div>
+
+    <section class="zone" id="room-a" data-room="rA" aria-labelledby="hA">
+      <div class="fill" aria-hidden="true"></div>
+      <div class="zin">
+        <div class="media">
+        <figure class="shot" data-shot="weather">
+          <svg class="draw" viewBox="0 0 400 300" role="img" aria-label="Dachfenster mit Landschaft" data-i18n-aria="fig_weather" focusable="false">
+            <defs><clipPath id="clipSky"><rect x="62" y="44" width="276" height="182"/></clipPath></defs>
+            <path d="M0 44 L40 0 M400 44 L360 0"/>
+            <rect x="50" y="32" width="300" height="206" rx="3"/>
+            <rect x="62" y="44" width="276" height="182"/>
+            <g clip-path="url(#clipSky)">
+              <circle cx="282" cy="80" r="15"/>
+              <path d="M303 80H310M296.8 94.8L301.8 99.8M282 101V108M267.2 94.8L262.2 99.8M261 80H254M267.2 65.2L262.2 60.2M282 59V52M296.8 65.2L301.8 60.2"/>
+              <path d="M62 186 L118 108 L142 134 L196 72 L246 142 L274 120 L338 186"/>
+              <path d="M184 86 L190 92 L196 84 L202 92 L208 86 M110 119 L118 108 L126 119"/>
+              <path d="M62 186 H338"/>
+              <path d="M72 202 Q110 195 148 202 Q110 209 72 202Z"/>
+              <path d="M96 202h10M118 201h12"/>
+              <rect x="236" y="172" width="40" height="26"/>
+              <path d="M230 174 L256 154 L282 174"/>
+              <rect x="250" y="184" width="10" height="14"/>
+              <path class="dash" d="M255 198 C250 210 214 208 196 226"/>
+              <path d="M62 52 Q120 84 178 56"/>
+              <path d="M91 64v5M88 69h6M88 85h6M91 85v5M120 69v5M117 74h6M117 90h6M120 90v5M149 66v5M146 71h6M146 87h6M149 87v5"/>
+              <ellipse cx="91" cy="77" rx="6" ry="8"/><ellipse cx="120" cy="82" rx="6" ry="8"/><ellipse cx="149" cy="79" rx="6" ry="8"/>
+              <ellipse class="a-stone" style="--d:0s" cx="300" cy="210" rx="12" ry="5"/>
+              <ellipse class="a-stone" style="--d:.18s" cx="300" cy="201" rx="9" ry="4"/>
+              <ellipse class="a-stone" style="--d:.36s" cx="300" cy="194" rx="6" ry="3"/>
+              <ellipse class="a-stone" style="--d:.54s" cx="300" cy="188.5" rx="3.5" ry="2.5"/>
+              <ellipse class="a-stone" style="--d:.2s" cx="172" cy="216" rx="10" ry="4.5"/>
+              <ellipse class="a-stone" style="--d:.4s" cx="172" cy="207.5" rx="7" ry="3.5"/>
+              <ellipse class="a-stone" style="--d:.6s" cx="172" cy="201" rx="4.5" ry="3"/>
+            </g>
+            <rect x="40" y="238" width="320" height="8"/>
+            <path d="M120 28 V62"/>
+            <text x="126" y="22" font-size="15" data-i18n="an_bday">Geburtstag</text>
+            <path d="M300 218 V250"/>
+            <text x="300" y="266" font-size="15" text-anchor="middle" data-i18n="an_done">Erledigt</text>
+            <path class="fl" d="M0 272 H400"/>
+          </svg>
+        </figure>
+        </div>
+        <div class="note">
+          <div class="coderow"><span class="code" aria-hidden="true">A</span><span class="rlabel" data-i18n="rA">Dachboden</span><span class="leader" aria-hidden="true"></span></div>
+          <h2 id="hA" data-i18n="hA">Das Fenster zeigt deinen Tag.</h2>
+          <p data-i18n="sA">Die Wetter-Landschaft reagiert auf deine Module: Erledigtes wird ein Steinmännchen, ein Geburtstag hängt Lampions auf.</p>
+          <ul class="tags" aria-label="Module" data-i18n-aria="tags_aria"><li data-i18n="tWeather">Wetter</li></ul>
+          <button class="lightbtn needs-js" type="button" aria-pressed="false"><span class="bulb" aria-hidden="true"></span><span data-i18n="light">Licht</span></button>
+        </div>
+      </div>
+    </section>
+    <div class="slab" aria-hidden="true"></div>
+
+    <section class="zone big flip" id="room-b" data-room="rB" aria-labelledby="hB">
+      <div class="fill" aria-hidden="true"></div>
+      <div class="zin">
+        <div class="media">
+        <figure class="shot" data-shot="planner">
+          <svg class="draw" viewBox="0 0 400 300" role="img" aria-label="Planertafel über einem Sofa" data-i18n-aria="fig_planner" focusable="false">
+            <rect x="40" y="16" width="320" height="158" rx="4"/>
+            <rect class="thick" x="56" y="34" width="128" height="106" rx="6"/>
+            <text x="68" y="60" font-size="15" data-i18n="nx_lbl">Als Nächstes</text>
+            <text x="68" y="100" font-size="30" font-weight="700" style="font-weight:700" data-i18n="nx_t">Start</text>
+            <text x="68" y="127" font-size="16" data-i18n="nx_m">5 min</text>
+            <path d="M206 40 H342 M206 34 V46 M342 34 V46"/>
+            <text x="274" y="31" font-size="13" text-anchor="middle" data-i18n="days">7 TAGE</text>
+            <path d="M206 50h16v108h-16z M226 50h16v108h-16z M246 50h16v108h-16z M266 50h16v108h-16z M286 50h16v108h-16z M306 50h16v108h-16z M326 50h16v108h-16z"/>
+            <g class="dot">
+              <rect class="a-bar" style="--dx:-112px;--dy:10px;--d:0s" x="208" y="146" width="12" height="10"/>
+              <rect class="a-bar" style="--dx:-98px;--dy:23px;--d:.09s" x="208" y="133" width="12" height="10"/>
+              <rect class="a-bar" style="--dx:-104px;--dy:10px;--d:.18s" x="228" y="146" width="12" height="10"/>
+              <rect class="a-bar" style="--dx:-152px;--dy:-1px;--d:.27s" x="248" y="146" width="12" height="10"/>
+              <rect class="a-bar" style="--dx:-138px;--dy:12px;--d:.36s" x="248" y="133" width="12" height="10"/>
+              <rect class="a-bar" style="--dx:-124px;--dy:25px;--d:.45s" x="248" y="120" width="12" height="10"/>
+              <rect class="a-bar" style="--dx:-172px;--dy:-12px;--d:.54s" x="268" y="146" width="12" height="10"/>
+              <rect class="a-bar" style="--dx:-158px;--dy:1px;--d:.63s" x="268" y="133" width="12" height="10"/>
+              <rect class="a-bar" style="--dx:-164px;--dy:-12px;--d:.72s" x="288" y="146" width="12" height="10"/>
+              <rect class="a-bar" style="--dx:-218px;--dy:-23px;--d:.81s" x="328" y="146" width="12" height="10"/>
+            </g>
+            <path d="M20 206 L27 184 H41 L48 206 Z M34 206 V268 M22 272 Q34 264 46 272"/>
+            <rect x="102" y="190" width="196" height="34" rx="10"/>
+            <path d="M200 190 V224 M200 224 V254"/>
+            <rect x="102" y="224" width="196" height="30" rx="4"/>
+            <rect x="74" y="206" width="28" height="52" rx="8"/>
+            <rect x="298" y="206" width="28" height="52" rx="8"/>
+            <path d="M102 256 H298 M86 258 V272 M314 258 V272"/>
+            <rect x="338" y="228" width="48" height="5"/>
+            <path d="M344 233 V272 M380 233 V272 M350 228 L354 212 H370 L374 228 M362 212 C356 198 352 192 347 188 M362 212 C366 199 372 193 378 189 M362 212 V190"/>
+            <path class="fl" d="M0 272 H400"/>
+          </svg>
+        </figure>
+        </div>
+        <div class="note">
+          <div class="coderow"><span class="code" aria-hidden="true">B</span><span class="rlabel"><span data-i18n="rB">Wohnzimmer</span> · <span data-i18n="arPlan">Plan</span></span><span class="leader" aria-hidden="true"></span></div>
+          <h2 id="hB" data-i18n="hB">Der Planer ist das Herz.</h2>
+          <p data-i18n="sB">Er verteilt deine ToDos auf die kommenden Tage und zeigt dir nur den nächsten Schritt.</p>
+          <ul class="tags" aria-label="Module" data-i18n-aria="tags_aria"><li data-i18n="tPlanner">Planer</li><li data-i18n="tCal">Kalender</li><li data-i18n="tTodo">ToDos</li><li data-i18n="tHabit">Gewohnheiten</li><li data-i18n="tTime">Zeiterfassung</li><li data-i18n="tPeople">Personen</li></ul>
+          <button class="lightbtn needs-js" type="button" aria-pressed="false"><span class="bulb" aria-hidden="true"></span><span data-i18n="light">Licht</span></button>
+        </div>
+      </div>
+    </section>
+    <div class="slab" aria-hidden="true"></div>
+
+    <section class="zone" id="room-c" data-room="rC" aria-labelledby="hC">
+      <div class="fill" aria-hidden="true"></div>
+      <div class="stub" data-for="pc" aria-hidden="true"></div>
+      <div class="zin">
+        <div class="media">
+        <figure class="shot" data-shot="finance">
+          <svg class="draw" viewBox="0 0 400 300" role="img" aria-label="Schreibtisch mit PC" data-i18n-aria="fig_finance" focusable="false">
+            <path class="cab-b" d="M250 264 H0"/><path class="cab" d="M250 264 H0"/>
+            <circle data-anchor="pc" cx="0" cy="264" r="1" fill="transparent" stroke="none"/>
+            <rect x="112" y="58" width="176" height="116" rx="6"/>
+            <rect x="122" y="68" width="156" height="96"/>
+            <path d="M122 80 H278"/>
+            <circle class="dot" cx="130" cy="74" r="2"/><circle class="dot" cx="138" cy="74" r="2"/><circle class="dot" cx="146" cy="74" r="2"/>
+            <path d="M132 152 H198"/>
+            <rect x="138" y="122" width="14" height="30"/><rect x="158" y="104" width="14" height="48"/><rect x="178" y="130" width="14" height="22"/>
+            <path d="M206 110h11l5 5v23h-16z M209 122h10M209 128h10M209 134h6 M228 110h11l5 5v23h-16z M231 122h10M231 128h10M231 134h6 M250 110h11l5 5v23h-16z M253 122h10M253 128h10M253 134h6"/>
+            <path d="M192 174 V190 M208 174 V190"/>
+            <rect x="172" y="190" width="56" height="6"/>
+            <rect x="40" y="196" width="300" height="10"/>
+            <rect x="54" y="206" width="76" height="52"/>
+            <path d="M54 232 H130 M86 219 H98 M86 245 H98 M60 258 V272 M124 258 V272 M330 206 V272"/>
+            <rect x="250" y="214" width="40" height="58"/>
+            <circle cx="270" cy="228" r="4"/>
+            <path d="M258 246 H282"/>
+            <path d="M60 196 H86 M73 196 L66 164 L90 148 M86 140 L106 152 L96 164 Z"/>
+            <rect x="344" y="216" width="44" height="6"/>
+            <rect x="380" y="150" width="8" height="66"/>
+            <path d="M366 222 V256 M346 258 H386"/>
+            <circle cx="350" cy="267" r="4"/><circle cx="382" cy="267" r="4"/>
+            <path d="M288 62 L318 40"/>
+            <text x="322" y="40" font-size="15" data-i18n="pc">PC</text>
+            <path class="fl" d="M0 272 H400"/>
+          </svg>
+        </figure>
+        </div>
+        <div class="note">
+          <div class="coderow"><span class="code" aria-hidden="true">C</span><span class="rlabel"><span data-i18n="rC">Arbeitszimmer</span> · <span data-i18n="arMoney">Geld</span></span><span class="leader" aria-hidden="true"></span></div>
+          <h2 id="hC" data-i18n="hC">Geld, sortiert.</h2>
+          <p data-i18n="sC">Konten, Rechnungen, Abos und Budgets liegen beieinander, und Bankdaten kommen als Datei statt per Login.</p>
+          <ul class="tags" aria-label="Module" data-i18n-aria="tags_aria"><li data-i18n="tFin">Finanzen</li><li data-i18n="tInv">Rechnungen</li><li data-i18n="tSub">Abos</li><li data-i18n="tBud">Budgets</li></ul>
+          <button class="lightbtn needs-js" type="button" aria-pressed="false"><span class="bulb" aria-hidden="true"></span><span data-i18n="light">Licht</span></button>
+        </div>
+      </div>
+    </section>
+    <div class="slab" aria-hidden="true"></div>
+
+    <section class="zone" id="room-d" data-room="rD" aria-labelledby="hD">
+      <div class="fill" aria-hidden="true"></div>
+      <div class="stub" data-for="phone" aria-hidden="true"></div>
+      <div class="zin">
+        <div class="media">
+        <figure class="shot" data-shot="lists">
+          <svg class="draw" viewBox="0 0 400 300" role="img" aria-label="Küche mit Handy und Einkaufsliste" data-i18n-aria="fig_lists" focusable="false">
+            <circle data-anchor="phone" cx="0" cy="128" r="1" fill="transparent" stroke="none"/>
+            <path class="cab-b" d="M12.3 117.7A16 16 0 0 1 12.3 138.3M23 108.7A30 30 0 0 1 23 147.3M33.7 99.7A44 44 0 0 1 33.7 156.3"/>
+            <path class="acc" d="M12.3 117.7A16 16 0 0 1 12.3 138.3M23 108.7A30 30 0 0 1 23 147.3M33.7 99.7A44 44 0 0 1 33.7 156.3"/>
+            <rect x="24" y="58" width="210" height="6"/>
+            <path d="M48 64 V82 L66 64 M192 64 V82 L210 64"/>
+            <rect x="34" y="26" width="30" height="32" rx="4"/><rect x="32" y="20" width="34" height="6" rx="2"/><path d="M40 42 H58"/>
+            <rect x="80" y="16" width="26" height="42" rx="4"/><rect x="78" y="10" width="30" height="6" rx="2"/><path d="M86 36 H100"/>
+            <rect x="122" y="30" width="36" height="28" rx="4"/><rect x="120" y="24" width="40" height="6" rx="2"/><path d="M128 44 H152"/>
+            <rect x="176" y="22" width="28" height="36" rx="4"/><rect x="174" y="16" width="32" height="6" rx="2"/><path d="M182 40 H198"/>
+            <rect x="112" y="70" width="110" height="124" rx="10"/>
+            <rect x="120" y="82" width="94" height="100" rx="2"/>
+            <path d="M157 76 H177"/>
+            <text x="128" y="102" font-size="15" style="font-weight:700" data-i18n="shop">Einkauf</text>
+            <path d="M128 110 H206"/>
+            <rect x="128" y="119" width="12" height="12" rx="2"/><path d="M130.5 125 l3 3 l5.5 -6.5"/>
+            <text x="148" y="130" font-size="14" data-i18n="milk">Milch</text>
+            <rect x="128" y="141" width="12" height="12" rx="2"/><path d="M130.5 147 l3 3 l5.5 -6.5"/>
+            <text x="148" y="152" font-size="14" data-i18n="bread">Brot</text>
+            <rect x="128" y="163" width="12" height="12" rx="2"/>
+            <text x="148" y="174" font-size="14" data-i18n="apples">Äpfel</text>
+            <rect x="16" y="194" width="252" height="10"/>
+            <rect x="24" y="204" width="236" height="68"/>
+            <path d="M102 204 V272 M182 204 V272"/>
+            <circle cx="94" cy="226" r="2.5"/><circle cx="110" cy="226" r="2.5"/><circle cx="190" cy="226" r="2.5"/>
+            <rect x="288" y="36" width="94" height="236" rx="8"/>
+            <path d="M288 108 H382 M298 62 V96 M298 124 V176"/>
+            <rect x="340" y="140" width="26" height="32"/><path d="M345 150 H361 M345 158 H357"/>
+            <path class="fl" d="M0 272 H400"/>
+          </svg>
+        </figure>
+        </div>
+        <div class="note">
+          <div class="coderow"><span class="code" aria-hidden="true">D</span><span class="rlabel"><span data-i18n="rD">Küche</span> · <span data-i18n="arHouse">Haushalt</span></span><span class="leader" aria-hidden="true"></span></div>
+          <h2 id="hD" data-i18n="hD">Der Haushalt läuft mit.</h2>
+          <p data-i18n="sD">Listen, Routinen und Vorräte wissen, was fehlt und wer heute dran ist.</p>
+          <ul class="tags" aria-label="Module" data-i18n-aria="tags_aria"><li data-i18n="tLists">Listen</li><li data-i18n="tRout">Routinen</li><li data-i18n="tPantry">Vorräte</li></ul>
+          <button class="lightbtn needs-js" type="button" aria-pressed="false"><span class="bulb" aria-hidden="true"></span><span data-i18n="light">Licht</span></button>
+        </div>
+      </div>
+    </section>
+    <div class="slab" aria-hidden="true"></div>
+
+    <section class="zone flip" id="room-e" data-room="rE" aria-labelledby="hE">
+      <div class="fill" aria-hidden="true"></div>
+      <div class="zin">
+        <div class="media">
+        <figure class="shot" data-shot="notes">
+          <svg class="draw" viewBox="0 0 400 300" role="img" aria-label="Leseecke" data-i18n-aria="fig_notes" focusable="false">
+            <defs><g id="bk"><rect x="252" y="40" width="10" height="48"/><rect x="264" y="46" width="14" height="42"/><rect x="280" y="36" width="8" height="52"/><rect x="290" y="50" width="12" height="38"/><path d="M304 88 L316 88 L330 50 L318 46 Z"/><rect x="334" y="42" width="16" height="46"/><rect x="352" y="48" width="10" height="40"/><rect x="364" y="38" width="12" height="50"/></g></defs>
+            <path d="M14 272 Q30 264 46 272 M30 266 V100 Q30 66 76 66"/>
+            <path d="M62 66 H90 L100 88 H52 Z"/>
+            <path class="dash" d="M56 94 L42 150 M96 94 L110 150"/>
+            <rect x="116" y="20" width="80" height="96" rx="2"/>
+            <circle cx="128" cy="28" r="3"/><circle cx="142" cy="28" r="3"/><circle cx="156" cy="28" r="3"/><circle cx="170" cy="28" r="3"/><circle cx="184" cy="28" r="3"/>
+            <path d="M124 48 H188 M124 60 H188 M124 72 H188 M124 84 H176 M124 96 H164"/>
+            <rect x="82" y="138" width="116" height="68" rx="16"/>
+            <rect x="82" y="206" width="116" height="30" rx="4"/>
+            <rect x="82" y="236" width="116" height="10"/>
+            <rect x="52" y="176" width="30" height="72" rx="10"/>
+            <rect x="198" y="176" width="30" height="72" rx="10"/>
+            <path d="M60 248 L58 272 M220 248 L222 272"/>
+            <rect x="244" y="28" width="140" height="244"/>
+            <path d="M244 88 H384 M244 148 H384 M244 208 H384"/>
+            <use href="#bk"/>
+            <use href="#bk" transform="translate(0 60)"/>
+            <rect x="252" y="196" width="56" height="12"/><rect x="256" y="184" width="48" height="12"/><rect x="250" y="172" width="60" height="12"/>
+            <rect x="330" y="172" width="44" height="36"/><path d="M340 184 H364"/>
+            <path d="M314 208 V272"/><circle cx="306" cy="240" r="2.5"/><circle cx="322" cy="240" r="2.5"/>
+            <path class="fl" d="M0 272 H400"/>
+          </svg>
+        </figure>
+        </div>
+        <div class="note">
+          <div class="coderow"><span class="code" aria-hidden="true">E</span><span class="rlabel"><span data-i18n="rE">Leseecke</span> · <span data-i18n="arKnow">Wissen</span></span><span class="leader" aria-hidden="true"></span></div>
+          <h2 id="hE" data-i18n="hE">Merken statt suchen.</h2>
+          <p data-i18n="sE">Notizen, Merkliste, Feeds und Mail liegen durchsuchbar auf deinem Gerät.</p>
+          <ul class="tags" aria-label="Module" data-i18n-aria="tags_aria"><li data-i18n="tNotes">Notizen</li><li data-i18n="tSaved">Merkliste</li><li data-i18n="tFeeds">Feeds</li><li data-i18n="tMail">E-Mail</li></ul>
+          <button class="lightbtn needs-js" type="button" aria-pressed="false"><span class="bulb" aria-hidden="true"></span><span data-i18n="light">Licht</span></button>
+        </div>
+      </div>
+    </section>
+    <div class="slab" aria-hidden="true"></div>
+
+    <section class="zone" id="room-f1" data-room="rF1" data-door="shut" aria-labelledby="hF1">
+      <div class="fill" aria-hidden="true"></div>
+      <div class="stub" data-for="router" aria-hidden="true"></div>
+      <div class="zin">
+        <div class="media">
+        <figure class="shot" data-shot="sync">
+          <svg class="draw" viewBox="0 0 400 300" role="img" aria-label="Router, PC und Handy mit Code 418 207, Haustür" data-i18n-aria="fig_sync" focusable="false">
+            <circle data-anchor="router" cx="0" cy="118" r="1" fill="transparent" stroke="none"/>
+            <path class="cab-b" d="M0 118 H44 M110 118 V60 H130 M110 118 V196 H138"/>
+            <path class="cab" d="M0 118 H44 M110 118 V60 H130 M110 118 V196 H138"/>
+            <rect x="44" y="104" width="66" height="28" rx="4"/>
+            <path d="M54 104 L48 84 M100 104 L106 84"/>
+            <circle class="dot" cx="62" cy="118" r="2.5"/><circle class="dot" cx="74" cy="118" r="2.5"/><circle class="dot" cx="86" cy="118" r="2.5"/>
+            <text x="77" y="152" font-size="14" text-anchor="middle" data-i18n="router">Router</text>
+            <rect x="130" y="30" width="88" height="60" rx="4"/>
+            <path d="M174 90 V100 M156 100 H192"/>
+            <text x="174" y="66" font-size="16" text-anchor="middle" style="font-weight:700" data-i18n="code">418 207</text>
+            <rect x="138" y="148" width="64" height="96" rx="9"/>
+            <path d="M160 156 H180"/>
+            <text x="170" y="201" font-size="13" text-anchor="middle" style="font-weight:700" data-i18n="code">418 207</text>
+            <g class="a-packet"><rect class="packet" x="122" y="190" width="12" height="12" transform="rotate(45 128 196)"/></g>
+            <rect class="thick" x="234" y="92" width="76" height="180"/>
+            <g class="outside">
+              <path class="dash" d="M110 118 H254"/>
+              <path d="M236 240 H308 M244 240 l-2 -5 M256 240 l2 -5 M290 240 l-2 -5 M272 132 V240"/>
+              <rect x="254" y="106" width="36" height="26" rx="2"/>
+              <path d="M260 114 H278 M260 122 H278"/>
+              <circle class="dot" cx="284" cy="114" r="1.8"/>
+              <text x="396" y="54" font-size="14" text-anchor="end" data-i18n="srv1">dein eigener Server</text>
+              <text x="396" y="73" font-size="13" text-anchor="end" data-i18n="srv2">(optional)</text>
+            </g>
+            <g class="leaf">
+              <rect x="240" y="98" width="64" height="174"/>
+              <rect x="248" y="110" width="48" height="60"/>
+              <rect x="248" y="190" width="48" height="68"/>
+              <rect x="258" y="176" width="28" height="6" rx="1"/>
+              <circle cx="297" cy="179" r="3"/>
+            </g>
+            <path class="fl" d="M0 272 H400"/>
+          </svg>
+        </figure>
+        <div class="doorctl needs-js"><button class="sw" type="button" role="switch" aria-checked="false" id="doorSw"><span class="track" aria-hidden="true"></span><span id="doorLbl" data-i18n="door_shut">Tür: zu</span></button></div>
+        <p class="sr" aria-live="polite" id="doorLive"></p>
+        </div>
+        <div class="note">
+          <div class="coderow"><span class="code" aria-hidden="true">F1</span><span class="rlabel" data-i18n="rF1">Flur</span><span class="leader" aria-hidden="true"></span></div>
+          <h2 id="hF1" data-i18n="hF1">Nichts verlässt das Haus.</h2>
+          <p data-i18n="sF1">PC und Handy gleichen sich verschlüsselt im Heim-WLAN ab, und ins Netz geht nur, was du selbst einrichtest.</p>
+          <button class="lightbtn needs-js" type="button" aria-pressed="false"><span class="bulb" aria-hidden="true"></span><span data-i18n="light">Licht</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="zone flip" id="room-f2" data-room="rF2" aria-labelledby="hF2">
+      <div class="fill" aria-hidden="true"></div>
+      <div class="zin">
+        <div class="media">
+        <figure class="shot" data-shot="assistant">
+          <svg class="draw" viewBox="0 0 400 300" role="img" aria-label="Briefschlitz im Schnitt" data-i18n-aria="fig_assistant" focusable="false">
+            <defs><pattern id="hatchF2" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="currentColor" stroke-width="1.5"/></pattern></defs>
+            <text x="110" y="26" font-size="15" text-anchor="middle" data-i18n="inside">drinnen</text>
+            <text x="330" y="26" font-size="15" text-anchor="middle" data-i18n="outside">draußen</text>
+            <rect class="hatch" x="238" y="40" width="22" height="92"/>
+            <rect class="hatch" x="238" y="146" width="22" height="126"/>
+            <path d="M260 132 L272 146"/>
+            <rect x="16" y="204" width="196" height="8"/>
+            <path d="M24 212 V272 M204 212 V272"/>
+            <rect x="24" y="108" width="26" height="96" rx="3"/><rect x="54" y="108" width="26" height="96" rx="3"/><rect x="84" y="108" width="26" height="96" rx="3"/><rect x="114" y="108" width="26" height="96" rx="3"/><rect x="144" y="108" width="26" height="96" rx="3"/><rect x="174" y="108" width="26" height="96" rx="3"/>
+            <path d="M29 124h16v30h-16z M59 124h16v30h-16z M89 124h16v30h-16z M119 124h16v30h-16z M149 124h16v30h-16z M179 124h16v30h-16z"/>
+            <circle cx="37" cy="186" r="4"/><circle cx="67" cy="186" r="4"/><circle cx="97" cy="186" r="4"/><circle cx="127" cy="186" r="4"/><circle cx="157" cy="186" r="4"/><circle cx="187" cy="186" r="4"/>
+            <rect class="thick" x="78" y="220" width="72" height="28" rx="3"/>
+            <text x="114" y="239" font-size="15" text-anchor="middle" style="font-weight:700" data-i18n="data">Daten</text>
+            <g class="a-slip" style="--dy:43px;--d:0s"><rect x="286" y="84" width="96" height="24" rx="2"/><text x="334" y="101" font-size="14" text-anchor="middle" data-i18n="slipQ">Frage</text></g>
+            <g class="a-slip" style="--dy:7px;--d:.3s"><rect x="286" y="120" width="96" height="24" rx="2"/><text x="334" y="137" font-size="14" text-anchor="middle" data-i18n="slipD">Datum</text></g>
+            <g class="a-slip" style="--dy:-29px;--d:.6s"><rect x="286" y="156" width="96" height="24" rx="2"/><text x="334" y="173" font-size="14" text-anchor="middle" data-i18n="slipF">Feldnamen</text></g>
+            <path class="fl" d="M0 272 H238 M260 272 H400"/>
+          </svg>
+        </figure>
+        </div>
+        <div class="note">
+          <div class="coderow"><span class="code" aria-hidden="true">F2</span><span class="rlabel" data-i18n="rF2">Briefschlitz</span><span class="leader" aria-hidden="true"></span></div>
+          <h2 id="hF2" data-i18n="hF2">Die KI bleibt vor der Tür.</h2>
+          <p data-i18n="sF2">Der Assistent bekommt nur Frage, Datum und Feldnamen durch den Briefschlitz, nie deine Daten, und vieles beantwortet Nemo ganz ohne Tokens.</p>
+          <button class="lightbtn needs-js" type="button" aria-pressed="false"><span class="bulb" aria-hidden="true"></span><span data-i18n="light">Licht</span></button>
+        </div>
+      </div>
+    </section>
+    <div class="slab" aria-hidden="true"></div>
+  </div>
+</div>
+
+<div class="below">
+  <div class="house paper" id="houseDown">
+    <section class="zone" id="room-g" data-room="rG" aria-labelledby="hG">
+      <div class="fill" aria-hidden="true"></div>
+      <div class="zin">
+        <div class="media">
+        <figure class="shot" data-shot="accounts">
+          <svg class="draw" viewBox="0 0 400 300" role="img" aria-label="Kellertreppe, Tresor und Ordner" data-i18n-aria="fig_accounts" focusable="false">
+            <path d="M0 56 H20 V83 H40 V110 H60 V137 H80 V164 H100 V191 H120 V218 H140 V245 H160 V272"/>
+            <path d="M0 88 L120 272"/>
+            <path d="M0 0 L150 231 M30 46 V83 M90 139 V164 M140 216 V245"/>
+            <path d="M170 22 H400 M170 30 H400 M200 22 V14 M330 22 V14"/>
+            <rect class="thick" x="196" y="84" width="152" height="180" rx="6"/>
+            <rect x="204" y="264" width="16" height="8"/><rect x="324" y="264" width="16" height="8"/>
+            <rect x="208" y="96" width="128" height="156" rx="4"/>
+            <circle cx="272" cy="166" r="30"/><circle cx="272" cy="166" r="8"/>
+            <path d="M272 136V130M293.2 144.8L297.5 140.5M302 166H308M293.2 187.2L297.5 191.5M272 196V202M250.8 187.2L246.5 191.5M242 166H236M250.8 144.8L246.5 140.5M272 166V150"/>
+            <path d="M320 150 V182"/><circle cx="320" cy="148" r="4"/><circle cx="320" cy="184" r="4"/>
+            <rect x="202" y="112" width="6" height="20"/><rect x="202" y="216" width="6" height="20"/>
+            <path d="M354 272 V196 H368 L372 190 H388 V272 Z M362 214 H380"/>
+            <path class="fl" d="M0 272 H400"/>
+          </svg>
+        </figure>
+        </div>
+        <div class="note">
+          <div class="coderow"><span class="code" aria-hidden="true">G</span><span class="rlabel"><span data-i18n="rG">Keller</span> · <span data-i18n="arVault">Tresor</span></span><span class="leader" aria-hidden="true"></span></div>
+          <h2 id="hG" data-i18n="hG">Im Keller steht ein Tresor.</h2>
+          <p data-i18n="sG">Passwörter und Unterlagen sind stark verschlüsselt und für KI und Suche unsichtbar.</p>
+          <ul class="tags" aria-label="Module" data-i18n-aria="tags_aria"><li data-i18n="tPw">Passwörter</li><li data-i18n="tDocs">Unterlagen</li></ul>
+          <button class="lightbtn needs-js" type="button" aria-pressed="false"><span class="bulb" aria-hidden="true"></span><span data-i18n="light">Licht</span></button>
+        </div>
+      </div>
+    </section>
+    <div class="slab" aria-hidden="true"></div>
+
+    <section class="zone flip" id="room-h" data-room="rH" aria-labelledby="hH">
+      <div class="fill" aria-hidden="true"></div>
+      <div class="zin">
+        <div class="media">
+        <figure class="shot" data-shot="focus" role="group" aria-label="Sicherungskasten" data-i18n-aria="fuse_aria">
+          <svg class="draw" viewBox="0 0 400 300" aria-hidden="true" focusable="false">
+            <path d="M190 0 V18 M210 0 V18"/>
+            <rect class="thick" x="30" y="18" width="340" height="256" rx="8"/>
+            <path d="M30 52 H370"/>
+            <text x="46" y="42" font-size="15" data-i18n="fuses">SICHERUNGEN</text>
+            <rect x="46" y="60" width="308" height="200" rx="4"/>
+            <path d="M40 272 V274 M360 272 V274"/>
+          </svg>
+          <div class="fusegrid">
+            <button class="fuse" type="button" role="switch" aria-checked="true" data-fuse="colors"><span class="lever" aria-hidden="true"></span><span data-i18n="fCol">Farben</span></button>
+            <button class="fuse" type="button" role="switch" aria-checked="true" data-fuse="motion"><span class="lever" aria-hidden="true"></span><span data-i18n="fMot">Bewegung</span></button>
+            <button class="fuse" type="button" role="switch" aria-checked="true" data-fuse="rem"><span class="lever" aria-hidden="true"></span><span data-i18n="fRem">Erinnerungen</span></button>
+            <button class="fuse" type="button" role="switch" aria-checked="true" data-fuse="pic"><span class="lever" aria-hidden="true"></span><span data-i18n="fPic">Bilder</span></button>
+          </div>
+        </figure>
+        </div>
+        <div class="note">
+          <div class="coderow"><span class="code" aria-hidden="true">H</span><span class="rlabel" data-i18n="rH">Sicherungskasten</span><span class="leader" aria-hidden="true"></span></div>
+          <h2 id="hH" data-i18n="hH">Jedes Licht hat einen Schalter.</h2>
+          <p data-i18n="sH">Mit ADHS im Blick gebaut: Module, Farben, Bewegung und Erinnerungen schaltest du einzeln aus.</p>
+          <button class="lightbtn needs-js" type="button" aria-pressed="false"><span class="bulb" aria-hidden="true"></span><span data-i18n="light">Licht</span></button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="footing" aria-hidden="true"></div>
+</div>
+
+<section class="closing" aria-labelledby="hEnd">
+  <div class="closing-in">
+    <h2 id="hEnd" data-i18n="hEnd">Kostenlos. Der Schlüssel gehört dir.</h2>
+    <p data-i18n="sEnd">Nemo ist frei und quelloffen, und auf Ko-fi kannst du freiwillig Danke sagen.</p>
+    <div class="ctas">
+      <div class="cta1"><a class="btn primary" href="https://github.com/SGNemo/schweizer-taschenmesser/releases/latest" data-i18n="get">Nemo laden</a><span class="plat" data-i18n="platforms">Windows · Android · Browser</span></div>
+      <a class="btn ghost" href="https://ko-fi.com/nemojr" data-i18n="kofi">Ko-fi</a>
+    </div>
+    <table class="tblock">
+      <caption data-i18n="tb_cap">Schriftfeld</caption>
+      <tbody>
+        <tr><th scope="row" data-i18n="tb_p">Projekt</th><td>Nemo</td></tr>
+        <tr><th scope="row" data-i18n="tb_s">Maßstab</th><td>1:1</td></tr>
+        <tr><th scope="row" data-i18n="tb_b">Blatt</th><td>1/1</td></tr>
+        <tr><th scope="row" data-i18n="tb_l">Lizenz</th><td>MIT</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <span data-i18n="foot_lic">MIT-Lizenz</span> · <a href="https://github.com/SGNemo/schweizer-taschenmesser" data-i18n="foot_src">Quellcode</a>
+</footer>
+
+<script>
+(function(){
+  var D={
+    de:{
+      title:"Nemo – Dein Alltag wohnt hier",skip:"Zum Inhalt",home:"Nemo",lang_aria:"DE | EN – Sprache wechseln, aktuell Deutsch",calm:"Ruhe",get:"Nemo laden",
+      h1:"Dein Alltag wohnt hier.",hero_s:"Nemo ist eine Alltags-App für Windows und Android, in der alles an einem Ort liegt und nur leuchtet, was du anschaltest.",
+      dims_aria:"Maßkette",dim_m:"31 MODULE",dim_s:"0 SERVER",dim_a:"0 KONTEN",
+      light:"Licht",tags_aria:"Module",
+      rA:"Dachboden",rB:"Wohnzimmer",rC:"Arbeitszimmer",rD:"Küche",rE:"Leseecke",rF1:"Flur",rF2:"Briefschlitz",rG:"Keller",rH:"Sicherungskasten",
+      arPlan:"Plan",arMoney:"Geld",arHouse:"Haushalt",arKnow:"Wissen",arVault:"Tresor",
+      hA:"Das Fenster zeigt deinen Tag.",sA:"Die Wetter-Landschaft reagiert auf deine Module: Erledigtes wird ein Steinmännchen, ein Geburtstag hängt Lampions auf.",
+      hB:"Der Planer ist das Herz.",sB:"Er verteilt deine ToDos auf die kommenden Tage und zeigt dir nur den nächsten Schritt.",
+      hC:"Geld, sortiert.",sC:"Konten, Rechnungen, Abos und Budgets liegen beieinander, und Bankdaten kommen als Datei statt per Login.",
+      hD:"Der Haushalt läuft mit.",sD:"Listen, Routinen und Vorräte wissen, was fehlt und wer heute dran ist.",
+      hE:"Merken statt suchen.",sE:"Notizen, Merkliste, Feeds und Mail liegen durchsuchbar auf deinem Gerät.",
+      hF1:"Nichts verlässt das Haus.",sF1:"PC und Handy gleichen sich verschlüsselt im Heim-WLAN ab, und ins Netz geht nur, was du selbst einrichtest.",
+      hF2:"Die KI bleibt vor der Tür.",sF2:"Der Assistent bekommt nur Frage, Datum und Feldnamen durch den Briefschlitz, nie deine Daten, und vieles beantwortet Nemo ganz ohne Tokens.",
+      hG:"Im Keller steht ein Tresor.",sG:"Passwörter und Unterlagen sind stark verschlüsselt und für KI und Suche unsichtbar.",
+      hH:"Jedes Licht hat einen Schalter.",sH:"Mit ADHS im Blick gebaut: Module, Farben, Bewegung und Erinnerungen schaltest du einzeln aus.",
+      hEnd:"Kostenlos. Der Schlüssel gehört dir.",sEnd:"Nemo ist frei und quelloffen, und auf Ko-fi kannst du freiwillig Danke sagen.",
+      tWeather:"Wetter",tPlanner:"Planer",tCal:"Kalender",tTodo:"ToDos",tHabit:"Gewohnheiten",tTime:"Zeiterfassung",tPeople:"Personen",
+      tFin:"Finanzen",tInv:"Rechnungen",tSub:"Abos",tBud:"Budgets",tLists:"Listen",tRout:"Routinen",tPantry:"Vorräte",
+      tNotes:"Notizen",tSaved:"Merkliste",tFeeds:"Feeds",tMail:"E-Mail",tPw:"Passwörter",tDocs:"Unterlagen",
+      an_bday:"Geburtstag",an_done:"Erledigt",nx_lbl:"Als Nächstes",nx_t:"Start",nx_m:"5 min",days:"7 TAGE",pc:"PC",
+      shop:"Einkauf",milk:"Milch",bread:"Brot",apples:"Äpfel",router:"Router",code:"418 207",
+      srv1:"dein eigener Server",srv2:"(optional)",door_shut:"Tür: zu",door_open:"Tür: offen",
+      live_open:"Tür offen: eine Linie führt zu deinem eigenen Server.",live_shut:"Tür zu: nichts geht hinaus.",
+      inside:"drinnen",outside:"draußen",slipQ:"Frage",slipD:"Datum",slipF:"Feldnamen",data:"Daten",
+      fuses:"SICHERUNGEN",fuse_aria:"Sicherungskasten",fCol:"Farben",fMot:"Bewegung",fRem:"Erinnerungen",fPic:"Bilder",
+      platforms:"Windows · Android · Browser",kofi:"Ko-fi",tb_cap:"Schriftfeld",tb_p:"Projekt",tb_s:"Maßstab",tb_b:"Blatt",tb_l:"Lizenz",
+      foot_lic:"MIT-Lizenz",foot_src:"Quellcode",
+      fig_weather:"Dachfenster mit Landschaft: Berge, Sonne, See, Hütte, zwei Steinmännchen und Lampions",
+      fig_planner:"Planertafel über einem Sofa: Karte Als Nächstes, Start, 5 min, und eine Woche mit sieben Spalten",
+      fig_finance:"Schreibtisch mit PC, der drei Balken und eine Reihe Rechnungen zeigt; ein Kabel führt in die Wand",
+      fig_lists:"Küche mit Kühlschrank, Regal mit Gläsern und Handy mit Einkaufsliste; das WLAN kommt aus der Wand",
+      fig_notes:"Leseecke mit Sessel, Bücherregal, Lampe und einer linierten Notizseite",
+      fig_sync:"Router an der Wand, Kabel zu PC und Handy, beide zeigen den Code 418 207; daneben die Haustür",
+      fig_assistant:"Briefschlitz im Schnitt: Frage, Datum und Feldnamen gehen nach draußen, das Regal mit Daten bleibt drinnen",
+      fig_accounts:"Kellertreppe, ein Tresor mit Zahlenschloss und ein Ordner"
+    },
+    en:{
+      title:"Nemo – Your everyday lives here",skip:"Skip to content",home:"Nemo",lang_aria:"DE | EN – switch language, currently English",calm:"Calm",get:"Get Nemo",
+      h1:"Your everyday lives here.",hero_s:"Nemo is an everyday app for Windows and Android where everything is in one place and only what you switch on lights up.",
+      dims_aria:"Dimension line",dim_m:"31 MODULES",dim_s:"0 SERVERS",dim_a:"0 ACCOUNTS",
+      light:"Light",tags_aria:"Modules",
+      rA:"Attic",rB:"Living room",rC:"Study",rD:"Kitchen",rE:"Reading corner",rF1:"Hallway",rF2:"Letterbox",rG:"Basement",rH:"Fuse box",
+      arPlan:"Plan",arMoney:"Money",arHouse:"Household",arKnow:"Knowledge",arVault:"Vault",
+      hA:"The window shows your day.",sA:"The weather landscape reacts to your modules: finished things become a cairn, a birthday hangs up lanterns.",
+      hB:"The planner is the heart.",sB:"It spreads your to-dos over the coming days and shows you only the next step.",
+      hC:"Money, sorted.",sC:"Accounts, invoices, subscriptions and budgets sit together, and bank data arrives as a file instead of a login.",
+      hD:"The household runs along.",sD:"Lists, routines and pantry know what is missing and whose turn it is today.",
+      hE:"Keep it, don't hunt for it.",sE:"Notes, saved items, feeds and mail are searchable on your own device.",
+      hF1:"Nothing leaves the house.",sF1:"PC and phone sync encrypted over your home Wi-Fi, and only what you set up yourself goes online.",
+      hF2:"The AI stays outside the door.",sF2:"The assistant gets only the question, the date and field names through the letterbox, never your data, and Nemo answers a lot with no tokens at all.",
+      hG:"A vault sits in the basement.",sG:"Passwords and documents are strongly encrypted and invisible to AI and search.",
+      hH:"Every light has a switch.",sH:"Built with ADHD in mind: you switch modules, colours, motion and reminders off one by one.",
+      hEnd:"Free. The key is yours.",sEnd:"Nemo is free and open source, and on Ko-fi you can say thanks by choice.",
+      tWeather:"Weather",tPlanner:"Planner",tCal:"Calendar",tTodo:"To-dos",tHabit:"Habits",tTime:"Time tracking",tPeople:"People",
+      tFin:"Finances",tInv:"Invoices",tSub:"Subscriptions",tBud:"Budgets",tLists:"Lists",tRout:"Routines",tPantry:"Pantry",
+      tNotes:"Notes",tSaved:"Saved",tFeeds:"Feeds",tMail:"Mail",tPw:"Passwords",tDocs:"Documents",
+      an_bday:"Birthday",an_done:"Done",nx_lbl:"Up next",nx_t:"Start",nx_m:"5 min",days:"7 DAYS",pc:"PC",
+      shop:"Shopping",milk:"Milk",bread:"Bread",apples:"Apples",router:"Router",code:"418 207",
+      srv1:"your own server",srv2:"(optional)",door_shut:"Door: shut",door_open:"Door: open",
+      live_open:"Door open: a line leads to your own server.",live_shut:"Door shut: nothing goes out.",
+      inside:"inside",outside:"outside",slipQ:"question",slipD:"date",slipF:"field names",data:"data",
+      fuses:"FUSES",fuse_aria:"Fuse box",fCol:"Colours",fMot:"Motion",fRem:"Reminders",fPic:"Pictures",
+      platforms:"Windows · Android · Browser",kofi:"Ko-fi",tb_cap:"Title block",tb_p:"Project",tb_s:"Scale",tb_b:"Sheet",tb_l:"Licence",
+      foot_lic:"MIT licence",foot_src:"Source",
+      fig_weather:"Skylight with a landscape: mountains, sun, lake, cabin, two cairns and lanterns",
+      fig_planner:"Planner board over a sofa: card Up next, Start, 5 min, and a week of seven columns",
+      fig_finance:"Desk with a PC showing three bars and a row of invoices; a cable runs into the wall",
+      fig_lists:"Kitchen with fridge, shelf of jars and a phone showing a shopping list; Wi-Fi comes from the wall",
+      fig_notes:"Reading corner with armchair, bookshelf, lamp and a lined notebook page",
+      fig_sync:"Router on the wall, cable to PC and phone, both showing the code 418 207; next to it the front door",
+      fig_assistant:"Letterbox in section: question, date and field names go outside, the shelf of data stays inside",
+      fig_accounts:"Basement stairs, a safe with a dial and a folder"
+    }
+  };
+  var root=document.documentElement;
+  root.classList.add('js');
+  var q=new URLSearchParams(location.search).get('lang');
+  var lang=(q==='de'||q==='en')?q:(((navigator.language||'en').toLowerCase().indexOf('de')===0)?'de':'en');
+  var calm=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var zones=[].slice.call(document.querySelectorAll('.zone'));
+  var pins=new Map();
+  var doorOpen=false;
+  var calmBtn=document.getElementById('calmBtn');
+  var doorSw=document.getElementById('doorSw');
+  var doorLbl=document.getElementById('doorLbl');
+  var doorLive=document.getElementById('doorLive');
+  var f1=document.getElementById('room-f1');
+  var motionFuse=document.querySelector('[data-fuse="motion"]');
+  function t(k){return D[lang][k];}
+  function applyLang(){
+    root.lang=lang;
+    document.querySelectorAll('[data-i18n]').forEach(function(el){el.textContent=t(el.getAttribute('data-i18n'));});
+    document.querySelectorAll('[data-i18n-aria]').forEach(function(el){el.setAttribute('aria-label',t(el.getAttribute('data-i18n-aria')));});
+    document.title=t('title');
+    document.querySelector('meta[name="description"]').setAttribute('content',t('hero_s'));
+    document.querySelectorAll('#langBtn [data-l]').forEach(function(s){var on=s.getAttribute('data-l')===lang;s.className=on?'on':'off';});
+    zones.forEach(function(z){z.querySelector('.lightbtn').setAttribute('aria-label',t('light')+': '+t(z.getAttribute('data-room')));});
+    doorLbl.textContent=t(doorOpen?'door_open':'door_shut');
+    layoutCable();
+  }
+  function pick(){
+    var vh=window.innerHeight,c=vh/2,best=null,bd=Infinity;
+    zones.forEach(function(z){var r=z.getBoundingClientRect();var d=c<r.top?r.top-c:(c>r.bottom?c-r.bottom:0);if(d<bd){bd=d;best=z;}});
+    return bd>vh*0.5?null:best;
+  }
+  function render(){
+    var auto=pick();
+    zones.forEach(function(z){
+      var on=pins.has(z)?pins.get(z):(calm?true:z===auto);
+      z.classList.toggle('lit',on);
+      z.querySelector('.lightbtn').setAttribute('aria-pressed',on?'true':'false');
+      if(on&&!calm&&!z.classList.contains('played')){
+        z.classList.add('played');
+        setTimeout(function(){z.classList.add('done');},3200);
+      }
+    });
+  }
+  function setCalm(v){
+    calm=v;
+    root.setAttribute('data-calm',v?'on':'off');
+    calmBtn.setAttribute('aria-pressed',v?'true':'false');
+    motionFuse.setAttribute('aria-checked',v?'false':'true');
+    render();
+  }
+  function layoutCable(){
+    var up=document.getElementById('houseUp');
+    var H=up.getBoundingClientRect(),wall=up.clientLeft,ox=H.left+wall,oy=H.top;
+    function pt(name){var r=document.querySelector('[data-anchor="'+name+'"]').getBoundingClientRect();return {x:r.left+r.width/2-ox,y:r.top+r.height/2-oy};}
+    var pc=pt('pc'),router=pt('router');
+    var cab=document.getElementById('cable');
+    var cx=-wall/2-3;
+    cab.style.left=cx+'px';cab.style.top=(pc.y-3)+'px';cab.style.height=(router.y-pc.y+6)+'px';
+    document.querySelectorAll('.stub').forEach(function(s){
+      var p=pt(s.getAttribute('data-for'));
+      var zr=s.parentNode.getBoundingClientRect();
+      var top=p.y-(zr.top-oy)-3;
+      s.style.left=(-wall/2)+'px';s.style.width=Math.max(0,p.x+wall/2)+'px';s.style.top=top+'px';
+    });
+  }
+  var raf=0;
+  function onScroll(){if(!raf){raf=requestAnimationFrame(function(){raf=0;render();});}}
+  window.addEventListener('scroll',onScroll,{passive:true});
+  window.addEventListener('resize',function(){layoutCable();onScroll();});
+  if(window.ResizeObserver){new ResizeObserver(function(){layoutCable();}).observe(document.getElementById('houseUp'));}
+  document.getElementById('langBtn').addEventListener('click',function(){lang=lang==='de'?'en':'de';applyLang();});
+  calmBtn.addEventListener('click',function(){setCalm(!calm);});
+  zones.forEach(function(z){
+    z.querySelector('.lightbtn').addEventListener('click',function(){pins.set(z,!z.classList.contains('lit'));render();});
+  });
+  doorSw.addEventListener('click',function(){
+    doorOpen=!doorOpen;
+    f1.setAttribute('data-door',doorOpen?'open':'shut');
+    doorSw.setAttribute('aria-checked',doorOpen?'true':'false');
+    doorLbl.textContent=t(doorOpen?'door_open':'door_shut');
+    doorLive.textContent=t(doorOpen?'live_open':'live_shut');
+  });
+  document.querySelectorAll('.fuse').forEach(function(b){
+    b.addEventListener('click',function(){
+      var on=b.getAttribute('aria-checked')!=='true';
+      var k=b.getAttribute('data-fuse');
+      if(k==='motion'){setCalm(!on);return;}
+      b.setAttribute('aria-checked',on?'true':'false');
+      if(k==='colors'){root.setAttribute('data-colors',on?'on':'off');}
+    });
+  });
+  applyLang();
+  setCalm(calm);
+  window.addEventListener('load',layoutCable);
+})();
+</script>
+</body>
+</html>

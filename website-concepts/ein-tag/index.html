@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <!--
   Swapping a drawing for a real screenshot:
-  every module picture is a <figure class="shot" data-shot="<module-id>"> with a fixed aspect-ratio.
-  Replace the figure's inner markup with <img src="shots/<id>.png" alt="…"> (alt text from the same
-  dictionary key the figure's aria-label uses); the rule .shot img below makes it fill the frame.
+  every module picture is a <figure class="shot" data-shot="<module-id>"> with its own fixed aspect-ratio,
+  set per card as style="--ar:W/H; --ar-m:W/H" (--ar desktop, --ar-m below 820 px). Replace the figure's
+  inner markup with <img src="shots/<id>.png" alt="…"> (alt text from the same dictionary key the figure's
+  aria-label uses), export the screenshot at that ratio; the rule .shot img below makes it fill the frame.
 -->
 <html lang="de" data-calm="off">
 <head>
@@ -18,7 +19,7 @@
   --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--hh) + 12px)}
 body{margin:0;font-family:var(--serif);color:var(--ink);background:var(--paper);font-size:1.15rem;line-height:1.55}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
@@ -59,13 +60,14 @@ h1,h2{font-size:clamp(2rem,1.1rem + 3.2vw,3.75rem);line-height:1.04;margin:.12em
 
 /* drawn module cards */
 .shot{margin:20px 0 0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;overflow:hidden;font-size:1rem;line-height:1.35;display:flex;flex-direction:column}
+.shot{aspect-ratio:var(--ar,4/3)}
 .shot img{width:100%;height:100%;object-fit:cover}
-.shot[data-shot="planner"]{aspect-ratio:3/2;justify-content:center;gap:10px}
-.shot[data-shot="todos"]{aspect-ratio:4/3;justify-content:center;padding:8px 10px}
-.shot[data-shot="modules"]{aspect-ratio:4/3;justify-content:center;padding:8px}
-.shot[data-shot="sync"]{aspect-ratio:16/10;padding:10px 12px 8px}
-.shot[data-shot="assistant"]{aspect-ratio:3/2;justify-content:center;gap:10px}
-.shot[data-shot="focus"]{aspect-ratio:3/2;justify-content:center;padding:8px}
+.shot[data-shot="planner"]{justify-content:center;gap:10px}
+.shot[data-shot="todos"]{justify-content:center;padding:8px 10px}
+.shot[data-shot="modules"]{justify-content:center;padding:8px}
+.shot[data-shot="sync"]{padding:10px 12px 8px}
+.shot[data-shot="assistant"]{justify-content:center;gap:10px}
+.shot[data-shot="focus"]{justify-content:center;padding:8px}
 .kicker{margin:0;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
 .task{margin:0;font-size:1.3rem;font-weight:700;line-height:1.2}
 .pill{align-self:flex-start;display:inline-flex;align-items:center;min-height:36px;padding:0 16px;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
@@ -102,6 +104,7 @@ h1,h2{font-size:clamp(2rem,1.1rem + 3.2vw,3.75rem);line-height:1.04;margin:.12em
 .ring{opacity:0;transform-box:fill-box;transform-origin:center}
 .ring.go{animation:ring .7s ease-out 1}
 @keyframes ring{from{opacity:.95;transform:scale(.5)}to{opacity:0;transform:scale(1.6)}}
+.wl{stroke:var(--wl,#1d1a16)}
 .board{opacity:0;transform:translateX(-18px);transition:transform .3s ease,opacity .3s ease}
 .board.on{opacity:1;transform:none}
 .rain-rect.falling{animation:rain .8s linear 6}
@@ -127,12 +130,14 @@ html[data-calm="on"] .scene *,html[data-calm="on"] .track::after,html[data-calm=
 @media (max-width:819px){
   :root{--hh:56px}
   .site-header{padding:0 10px}
+  html{scroll-padding-top:calc(var(--hh) + 42vh + 12px)}
+  .end,.end *,.site-footer a{scroll-margin-top:calc(var(--hh) + 12px)}
   main{padding-top:var(--hh)}
   .stage{top:var(--hh);height:42vh;z-index:2;box-shadow:0 2px 0 var(--line)}
   .clock{top:10px;right:10px;font-size:1.55rem;padding:0 10px 2px;border-radius:10px}
   .outro{display:none}
   .stations{margin-top:0;background:#f1e8da}
-  .shot{font-size:.95rem}
+  .shot{font-size:.95rem;aspect-ratio:var(--ar-m,var(--ar,4/3))}
   .a{font-size:1.4rem}
   .station{min-height:calc(58vh - var(--hh));align-items:flex-start;padding:20px 16px}
   .panel{max-width:none;padding:20px 18px 22px;box-shadow:0 1px 3px rgba(29,26,22,.15)}
@@ -184,11 +189,6 @@ html[data-calm="on"] .scene *,html[data-calm="on"] .track::after,html[data-calm=
         <polygon points="0,790 380,782 700,800 1000,792 1300,776 1600,786 1600,900 0,900" fill="#84a06b"/>
         <polyline points="-20,900 300,888 560,872 700,858 860,846 1000,828 1150,814 1290,800" fill="none" stroke="#d8c79c" stroke-width="30" stroke-linejoin="bevel"/>
         <polyline id="plan" opacity="0" clip-path="url(#planClip)" points="-20,900 300,888 560,872 700,858 860,846 1000,828 1150,814 1290,800" fill="none" stroke="#fffaf2" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 15"/>
-        <g class="cairn" id="cairn0" transform="translate(760 840.5) scale(1.3)"><circle class="ring" id="ring0" cx="0" cy="-14" r="22" fill="none" stroke="#fffaf2" stroke-width="3"/><g class="stone" style="--d:0ms"><polygon points="-14,0 14,0 11,-10 -12,-11" fill="#3a4047"/></g><g class="stone" style="--d:120ms"><polygon points="-10,-11 10,-10 8,-19 -8,-20" fill="#4a525b"/></g><g class="stone" style="--d:240ms"><polygon points="-6,-20 7,-19 4,-27 -4,-28" fill="#3a4047"/></g></g><g class="cairn" id="cairn1" transform="translate(805 837.1) scale(1.3)"><circle class="ring" id="ring1" cx="0" cy="-14" r="22" fill="none" stroke="#fffaf2" stroke-width="3"/><g class="stone" style="--d:0ms"><polygon points="-14,0 14,0 11,-10 -12,-11" fill="#3a4047"/></g><g class="stone" style="--d:120ms"><polygon points="-10,-11 10,-10 8,-19 -8,-20" fill="#4a525b"/></g><g class="stone" style="--d:240ms"><polygon points="-6,-20 7,-19 4,-27 -4,-28" fill="#3a4047"/></g></g><g class="cairn" id="cairn2" transform="translate(850 833.8) scale(1.3)"><circle class="ring" id="ring2" cx="0" cy="-14" r="22" fill="none" stroke="#fffaf2" stroke-width="3"/><g class="stone" style="--d:0ms"><polygon points="-14,0 14,0 11,-10 -12,-11" fill="#3a4047"/></g><g class="stone" style="--d:120ms"><polygon points="-10,-11 10,-10 8,-19 -8,-20" fill="#4a525b"/></g><g class="stone" style="--d:240ms"><polygon points="-6,-20 7,-19 4,-27 -4,-28" fill="#3a4047"/></g></g>
-        <g id="signpost">
-          <polygon points="986,686 994,686 995,812 985,812" fill="#4a3a2c"/>
-          <polygon class="board on" id="board0" points="982,692 1046,692 1055,699.5 1046,707 982,707" fill="#733b8f" stroke="#fffaf2" stroke-width="2" stroke-linejoin="round"/><polygon class="board on" id="board1" points="982,711 1046,711 1055,718.5 1046,726 982,726" fill="#01665f" stroke="#fffaf2" stroke-width="2" stroke-linejoin="round"/><polygon class="board" id="board2" points="982,730 1046,730 1055,737.5 1046,745 982,745" fill="#902d5b" stroke="#fffaf2" stroke-width="2" stroke-linejoin="round"/><polygon class="board" id="board3" points="982,749 1046,749 1055,756.5 1046,764 982,764" fill="#3a4fa5" stroke="#fffaf2" stroke-width="2" stroke-linejoin="round"/><polygon class="board" id="board4" points="982,768 1046,768 1055,775.5 1046,783 982,783" fill="#55636b" stroke="#fffaf2" stroke-width="2" stroke-linejoin="round"/><polygon class="board" id="board5" points="982,787 1046,787 1055,794.5 1046,802 982,802" fill="#2f6800" stroke="#fffaf2" stroke-width="2" stroke-linejoin="round"/>
-        </g>
         <g id="cabin">
           <polygon points="1300,742 1395,742 1395,790 1300,790" fill="#8a5f43"/>
           <polygon points="1300,742 1330,742 1330,790 1300,790" fill="#76503a"/>
@@ -200,6 +200,11 @@ html[data-calm="on"] .scene *,html[data-calm="on"] .track::after,html[data-calm=
         <g id="fireBase"><polygon points="1258,814 1266,808 1272,815" fill="#8c8f93"/><polygon points="1286,815 1293,808 1300,814" fill="#8c8f93"/><polygon points="1262,812 1296,804 1298,809 1264,817" fill="#5a4030"/><polygon points="1264,804 1298,812 1296,817 1262,809" fill="#6a4a36"/></g>
       </g>
       <rect id="dark" clip-path="url(#landClip)" x="0" y="0" width="1600" height="900" fill="#0b1428" opacity=".12"/>
+      <g id="marks"><g class="cairn" id="cairn0" transform="translate(760 840.5) scale(1.3)"><circle class="ring" id="ring0" cx="0" cy="-14" r="22" fill="none" stroke="#fffaf2" stroke-width="3"/><g class="stone" style="--d:0ms"><polygon points="-14,0 14,0 11,-10 -12,-11" fill="#23272c"/><polygon points="-12,-11 11,-10 10,-7 -11,-8" fill="#ece7dc"/></g><g class="stone" style="--d:120ms"><polygon points="-10,-11 10,-10 8,-19 -8,-20" fill="#2c3138"/><polygon points="-8,-20 8,-19 7,-16 -7,-17" fill="#ece7dc"/></g><g class="stone" style="--d:240ms"><polygon points="-6,-20 7,-19 4,-27 -4,-28" fill="#23272c"/><polygon points="-4,-28 4,-27 5,-24 -5,-25" fill="#ece7dc"/></g></g><g class="cairn" id="cairn1" transform="translate(805 837.1) scale(1.3)"><circle class="ring" id="ring1" cx="0" cy="-14" r="22" fill="none" stroke="#fffaf2" stroke-width="3"/><g class="stone" style="--d:0ms"><polygon points="-14,0 14,0 11,-10 -12,-11" fill="#23272c"/><polygon points="-12,-11 11,-10 10,-7 -11,-8" fill="#ece7dc"/></g><g class="stone" style="--d:120ms"><polygon points="-10,-11 10,-10 8,-19 -8,-20" fill="#2c3138"/><polygon points="-8,-20 8,-19 7,-16 -7,-17" fill="#ece7dc"/></g><g class="stone" style="--d:240ms"><polygon points="-6,-20 7,-19 4,-27 -4,-28" fill="#23272c"/><polygon points="-4,-28 4,-27 5,-24 -5,-25" fill="#ece7dc"/></g></g><g class="cairn" id="cairn2" transform="translate(850 833.8) scale(1.3)"><circle class="ring" id="ring2" cx="0" cy="-14" r="22" fill="none" stroke="#fffaf2" stroke-width="3"/><g class="stone" style="--d:0ms"><polygon points="-14,0 14,0 11,-10 -12,-11" fill="#23272c"/><polygon points="-12,-11 11,-10 10,-7 -11,-8" fill="#ece7dc"/></g><g class="stone" style="--d:120ms"><polygon points="-10,-11 10,-10 8,-19 -8,-20" fill="#2c3138"/><polygon points="-8,-20 8,-19 7,-16 -7,-17" fill="#ece7dc"/></g><g class="stone" style="--d:240ms"><polygon points="-6,-20 7,-19 4,-27 -4,-28" fill="#23272c"/><polygon points="-4,-28 4,-27 5,-24 -5,-25" fill="#ece7dc"/></g></g>
+        <g id="signpost">
+          <polygon points="986,686 994,686 995,812 985,812" fill="#4a3a2c"/>
+          <polygon class="board on" id="board0" points="982,692 1046,692 1055,699.5 1046,707 982,707" fill="#733b8f" stroke="#fffaf2" stroke-width="2" stroke-linejoin="round"/><polygon class="board on" id="board1" points="982,711 1046,711 1055,718.5 1046,726 982,726" fill="#01665f" stroke="#fffaf2" stroke-width="2" stroke-linejoin="round"/><polygon class="board" id="board2" points="982,730 1046,730 1055,737.5 1046,745 982,745" fill="#902d5b" stroke="#fffaf2" stroke-width="2" stroke-linejoin="round"/><polygon class="board" id="board3" points="982,749 1046,749 1055,756.5 1046,764 982,764" fill="#3a4fa5" stroke="#fffaf2" stroke-width="2" stroke-linejoin="round"/><polygon class="board" id="board4" points="982,768 1046,768 1055,775.5 1046,783 982,783" fill="#55636b" stroke="#fffaf2" stroke-width="2" stroke-linejoin="round"/><polygon class="board" id="board5" points="982,787 1046,787 1055,794.5 1046,802 982,802" fill="#2f6800" stroke="#fffaf2" stroke-width="2" stroke-linejoin="round"/>
+        </g></g>
       <circle id="winGlow" cx="1330" cy="764" r="46" fill="url(#glow)" opacity="0"/>
       <polygon points="1316,754 1342,754 1342,774 1316,774" fill="#ffb561"/>
       <polygon points="1328,754 1330,754 1330,774 1328,774" fill="#76503a"/>
@@ -211,9 +216,9 @@ html[data-calm="on"] .scene *,html[data-calm="on"] .track::after,html[data-calm=
       </g>
       <g id="rainWrap" opacity="0"><rect class="rain-rect" id="rainRect" x="0" y="-240" width="1720" height="1200" fill="url(#rainPat)" opacity=".7"/></g>
       <g id="walker" transform="translate(650 873) scale(1.25)">
-        <g id="wStand"><circle id="lglow" cx="13" cy="-27" r="16" fill="url(#glow)" opacity="0"/><polygon points="-7,0 -2,0 0,-24 -6,-24" fill="#2d3e50"/><polygon points="3,0 9,0 5,-24 -1,-24" fill="#24323f"/><polygon points="-15,-25 -6,-28 -6,-49 -14,-46" fill="#4b5b3a"/><polygon points="-7,-24 7,-24 6,-47 -6,-47" fill="#b5430c"/><polygon points="7,-55 3.5,-48.9 -3.5,-48.9 -7,-55 -3.5,-61.1 3.5,-61.1" fill="#e8c3a0"/><polygon points="-7,-57 7,-57 5,-62 -5,-62" fill="#24323f"/><polygon points="4,-44 8,-44 14,-31 11,-29" fill="#8f3509"/><polygon points="10,-31 16,-31 16,-22 10,-22" fill="#ffb561"/><polygon points="10,-33 16,-33 16,-31 10,-31" fill="#24323f"/></g>
+        <g id="wStand"><circle id="lglow" cx="13" cy="-27" r="16" fill="url(#glow)" opacity="0"/><g class="wl" stroke="#1d1a16" stroke-width="1.2" stroke-linejoin="round"><polygon points="-7,0 -2,0 0,-24 -6,-24" fill="#2d3e50"/><polygon points="3,0 9,0 5,-24 -1,-24" fill="#24323f"/><polygon points="-15,-25 -6,-28 -6,-49 -14,-46" fill="#4b5b3a"/><polygon points="-7,-24 7,-24 6,-47 -6,-47" fill="#b5430c"/><polygon points="7,-55 3.5,-48.9 -3.5,-48.9 -7,-55 -3.5,-61.1 3.5,-61.1" fill="#e8c3a0"/><polygon points="-7,-57 7,-57 5,-62 -5,-62" fill="#24323f"/><polygon points="4,-44 8,-44 14,-31 11,-29" fill="#8f3509"/><polygon points="10,-31 16,-31 16,-22 10,-22" fill="#ffb561"/><polygon points="10,-33 16,-33 16,-31 10,-31" fill="#24323f"/></g></g>
       </g>
-      <g id="wSit" opacity="0" transform="translate(1238 812) scale(1.25)"><polygon points="-30,0 -19,0 -20,-16 -29,-15" fill="#4b5b3a"/><polygon points="-16,0 12,0 12,-7 -16,-7" fill="#5a4030"/><polygon points="2,-13 17,-13 17,-7 2,-7" fill="#2d3e50"/><polygon points="12,-13 17,-13 19,0 13,0" fill="#24323f"/><polygon points="-6,-8 6,-8 5,-31 -6,-31" fill="#b5430c"/><polygon points="7,-39 3.5,-32.9 -3.5,-32.9 -7,-39 -3.5,-45.1 3.5,-45.1" fill="#e8c3a0"/><polygon points="-7,-41 7,-41 5,-46 -5,-46" fill="#24323f"/><polygon points="3,-27 15,-20 13,-17 2,-23" fill="#8f3509"/></g>
+      <g id="wSit" opacity="0" transform="translate(1238 812) scale(1.25)"><g class="wl" stroke="#1d1a16" stroke-width="1.2" stroke-linejoin="round"><polygon points="-30,0 -19,0 -20,-16 -29,-15" fill="#4b5b3a"/><polygon points="-16,0 12,0 12,-7 -16,-7" fill="#5a4030"/><polygon points="2,-13 17,-13 17,-7 2,-7" fill="#2d3e50"/><polygon points="12,-13 17,-13 19,0 13,0" fill="#24323f"/><polygon points="-6,-8 6,-8 5,-31 -6,-31" fill="#b5430c"/><polygon points="7,-39 3.5,-32.9 -3.5,-32.9 -7,-39 -3.5,-45.1 3.5,-45.1" fill="#e8c3a0"/><polygon points="-7,-41 7,-41 5,-46 -5,-46" fill="#24323f"/><polygon points="3,-27 15,-20 13,-17 2,-23" fill="#8f3509"/></g></g>
     </svg>
     <p class="clock" id="clock" aria-hidden="true">06:30</p>
   </div>
@@ -233,7 +238,7 @@ html[data-calm="on"] .scene *,html[data-calm="on"] .track::after,html[data-calm=
       <p class="time"><time>07:40</time></p>
       <h2 id="h1x" data-i18n="h1">Eins zuerst.</h2>
       <p class="lead" data-i18n="p1">Der Planer verteilt deine ToDos auf die kommenden Tage und zeigt dir nur den nächsten Schritt.</p>
-      <figure class="shot" data-shot="planner" data-i18n-aria="shotPlanner" aria-label="Planer: als Nächstes">
+      <figure class="shot" data-shot="planner" style="--ar:21/10; --ar-m:5/3" data-i18n-aria="shotPlanner" aria-label="Planer: als Nächstes">
         <p class="kicker" data-i18n="upNext">Als Nächstes</p>
         <p class="task" data-i18n="task">Steuer: Belege sortieren</p>
         <span class="pill" data-i18n="start">Start · 5 min</span>
@@ -245,7 +250,7 @@ html[data-calm="on"] .scene *,html[data-calm="on"] .track::after,html[data-calm=
       <p class="time"><time>10:15</time></p>
       <h2 id="h2x" data-i18n="h2">Die Landschaft lebt mit.</h2>
       <p class="lead" data-i18n="p2">Jedes erledigte ToDo wird ein Steinmännchen am Weg, jeder Termin ein Vogel am Himmel.</p>
-      <figure class="shot" data-shot="todos" data-i18n-aria="shotTodos" aria-label="ToDo-Liste">
+      <figure class="shot" data-shot="todos" style="--ar:15/8; --ar-m:7/5" data-i18n-aria="shotTodos" aria-label="ToDo-Liste">
         <ul class="todo">
           <li><label><input type="checkbox" data-cairn="0"><span data-i18n="t1">Müll rausbringen</span></label></li>
           <li><label><input type="checkbox" data-cairn="1"><span data-i18n="t2">Zahnarzt anrufen</span></label></li>
@@ -260,7 +265,7 @@ html[data-calm="on"] .scene *,html[data-calm="on"] .track::after,html[data-calm=
       <p class="time"><time>13:05</time></p>
       <h2 id="h3x" data-i18n="h3">Nur an, was du brauchst.</h2>
       <p class="lead" data-i18n="p3">Über 30 Module von Geld bis Vorräte schaltest du einzeln an oder aus.</p>
-      <figure class="shot" data-shot="modules" data-i18n-aria="shotModules" aria-label="Module">
+      <figure class="shot" data-shot="modules" style="--ar:2/1; --ar-m:8/5" data-i18n-aria="shotModules" aria-label="Module">
         <div class="grid6">
           <button class="sw" type="button" role="switch" aria-checked="true" data-board="0" style="--c:#733b8f"><span class="nm"><span class="sq" aria-hidden="true"></span><span data-i18n="m0">Plan</span></span><span class="track" aria-hidden="true"></span></button>
           <button class="sw" type="button" role="switch" aria-checked="true" data-board="1" style="--c:#01665f"><span class="nm"><span class="sq" aria-hidden="true"></span><span data-i18n="m1">Geld</span></span><span class="track" aria-hidden="true"></span></button>
@@ -276,7 +281,7 @@ html[data-calm="on"] .scene *,html[data-calm="on"] .track::after,html[data-calm=
       <p class="time"><time>16:30</time></p>
       <h2 id="h4x" data-i18n="h4">Deine Daten bleiben zuhause.</h2>
       <p class="lead" data-i18n="p4">Handy und PC gleichen sich im Heim-WLAN ab, verschlüsselt und ohne fremden Server.</p>
-      <figure class="shot" data-shot="sync">
+      <figure class="shot" data-shot="sync" style="--ar:16/10; --ar-m:16/10">
         <svg class="sync-fig" viewBox="0 0 320 160" role="img" data-i18n-aria="syncAria" aria-label="PC und Handy zeigen denselben Code: 418 207">
           <polygon points="8,8 206,8 206,124 8,124" fill="#2b2f36"/>
           <polygon points="16,16 198,16 198,116 16,116" fill="#fffaf2"/>
@@ -297,7 +302,7 @@ html[data-calm="on"] .scene *,html[data-calm="on"] .track::after,html[data-calm=
       <p class="time"><time>19:30</time></p>
       <h2 id="h5x" data-i18n="h5">KI, die fast nichts kostet.</h2>
       <p class="lead" data-i18n="p5">Der Assistent schickt nur deine Frage, nie deine Daten, und beantwortet vieles ganz ohne Tokens.</p>
-      <figure class="shot" data-shot="assistant" data-i18n-aria="shotAssistant" aria-label="Assistent">
+      <figure class="shot" data-shot="assistant" style="--ar:2/1; --ar-m:8/5" data-i18n-aria="shotAssistant" aria-label="Assistent">
         <p class="q" data-i18n="q">Was kosten meine Abos im Monat?</p>
         <p class="a" data-i18n="ans">47,96 €</p>
         <p class="meter" data-i18n="meter">Gesendet: nur die Frage · Tokens: 0</p>
@@ -308,7 +313,7 @@ html[data-calm="on"] .scene *,html[data-calm="on"] .track::after,html[data-calm=
       <p class="time"><time>22:00</time></p>
       <h2 id="h6x" data-i18n="h6">Auch ein leerer Tag zählt.</h2>
       <p class="lead" data-i18n="p6">Mit ADHS im Blick gebaut: keine Streaks, kein Rot, und abends brennt das Feuer auch, wenn nichts erledigt ist.</p>
-      <figure class="shot" data-shot="focus" data-i18n-aria="shotFocus" aria-label="Ruhige Einstellungen">
+      <figure class="shot" data-shot="focus" style="--ar:21/10; --ar-m:8/5" data-i18n-aria="shotFocus" aria-label="Ruhige Einstellungen">
         <div class="focus-list">
           <button class="sw" type="button" role="switch" aria-checked="true"><span data-i18n="f1">Ruhezeiten 22–07</span><span class="track" aria-hidden="true"></span></button>
           <button class="sw" type="button" role="switch" aria-checked="true"><span data-i18n="f2">Höchstens 3 Erinnerungen pro Stunde</span><span class="track" aria-hidden="true"></span></button>
@@ -493,6 +498,7 @@ function update(){
   el.endB.setAttribute('cx',lantern[0].toFixed(1));el.endB.setAttribute('cy',lantern[1].toFixed(1));
   el.beam.setAttribute('opacity',clamp(1-Math.abs(f-4)*1.6,0,1).toFixed(3));
   el.clock.textContent=hhmm(calm?ST[idx]:tm);
+  scene.style.setProperty('--wl',mix('#1d1a16','#ece4d4',clamp(tm-20.5,0,1)));
 }
 function schedule(){if(!raf)raf=requestAnimationFrame(update)}
 window.addEventListener('scroll',schedule,{passive:true});

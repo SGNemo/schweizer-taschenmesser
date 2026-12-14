@@ -5,7 +5,8 @@
   with <img src="shots/<id>.png" alt="…">. Module bands are drawn by script: add the module
   id to SHOT_IMAGES below (e.g. SHOT_IMAGES.todos = 'shots/todos.png') and the band renders
   <img src="shots/todos.png" alt="…"> instead of the drawing. The figure keeps its aspect-ratio
-  and `.shot img` covers it.
+  and `.shot img` covers it. Exception: the Planner card (data-shot="planner") is a live figure
+  with auto height (it grows row by row); give a replacement image an aspect-ratio of its own.
 -->
 <html lang="de" class="no-js">
 <head>
@@ -91,7 +92,9 @@ a{color:inherit}
 .pbtn{appearance:none;font:inherit;font-size:.8125rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;min-height:44px;min-width:44px;padding:0 12px;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:2px;cursor:pointer}
 .pbtn[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 .area{display:block}
-.mod .tags{display:block;margin-top:2px}
+.mod .tags{display:flex;flex-wrap:nowrap;gap:4px;margin-top:2px;white-space:nowrap}
+.mod .tags .tag{margin-right:0}
+.tabs{display:none}
 .no-js .side,.no-js .counter,.no-js .hdr-r{display:none}
 .wall-off{padding:16px;font-weight:700}
 
@@ -112,12 +115,19 @@ a{color:inherit}
 @media (max-width:959.98px){
   .side{display:contents}
   .presets{padding:0 12px 16px}
-  .wall{position:sticky;top:var(--hh);z-index:10;background:var(--paper);display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;padding:8px 12px;border-top:3px solid var(--ink);border-bottom:3px solid var(--ink);scrollbar-width:thin}
-  .grp{display:flex;gap:8px;align-items:stretch;flex:none}
-  .area{display:flex;align-items:center;background:var(--ink);color:var(--paper);padding:0 8px;flex:none}
-  .mod{flex:none;border:2px solid var(--ink);padding:4px 8px 4px 10px;white-space:nowrap;min-height:48px;gap:8px}
-  .mod .tags{display:none}
-  .mod .tags.keep{display:block}
+  .wall{position:sticky;top:var(--hh);z-index:10;background:var(--paper);display:flex;flex-direction:column;gap:4px;padding:4px 0;border-top:3px solid var(--ink);border-bottom:3px solid var(--ink)}
+  .tabs{display:flex;gap:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 12px;border-bottom:2px solid var(--ink)}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{appearance:none;font:inherit;flex:none;display:inline-flex;align-items:center;gap:5px;min-height:44px;min-width:44px;padding:0 11px;background:var(--paper);color:var(--ink);border:0;border-radius:0;font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+  .tab .n{font-size:.6875rem;font-weight:800;min-width:1.5em;padding:1px 4px;border:1.5px solid currentColor;line-height:1.2;text-align:center;letter-spacing:0}
+  .tab[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+  .panel{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;padding:0 12px;scrollbar-width:none}
+  .panel::-webkit-scrollbar{display:none}
+  .panel:focus-visible{outline-offset:-3px}
+  .mod{flex:none;border:2px solid var(--ink);padding:2px 6px 2px 9px;white-space:nowrap;min-height:44px;gap:6px}
+  .mod .sw-label{font-size:.9375rem}
+  .tsup{font-size:.5625rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;vertical-align:super;margin-left:3px;line-height:0}
+  .mod .st{font-size:.6875rem}
   .mod .st-w{display:none}
   .mod .track{width:38px;height:24px;border-radius:12px}
   .mod .knob{width:14px;height:14px}
@@ -127,9 +137,8 @@ a{color:inherit}
 }
 
 /* ---------- planner card ---------- */
-.shot.planner{margin:0 0 32px;border:3px solid var(--ink);background:var(--paper);display:flex;flex-direction:column;aspect-ratio:5/8;width:100%;overflow:visible;--hue:var(--indigo)}
-@media (min-width:600px){.shot.planner{aspect-ratio:1/1}}
-@media (min-width:960px){.shot.planner{aspect-ratio:4/3;max-width:760px}}
+.shot.planner{margin:0 0 20px;border:3px solid var(--ink);background:var(--paper);display:flex;flex-direction:column;aspect-ratio:auto;width:100%;overflow:visible;--hue:var(--indigo)}
+@media (min-width:960px){.shot.planner{max-width:760px;margin-bottom:32px}}
 .p-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:3px solid var(--ink)}
 .p-head h2{font-size:2rem;font-weight:900;letter-spacing:-.04em;line-height:1}
 .p-head .lbl{display:flex;align-items:center;gap:6px}
@@ -140,8 +149,8 @@ a{color:inherit}
 .wx-t{position:absolute;left:12px;top:8px;background:var(--paper);padding:2px 6px;font-weight:700;font-size:.9375rem;border-left:4px solid var(--cobalt)}
 .p-next{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--ink)}
 .pill{border:2px solid var(--ink);border-radius:999px;padding:4px 12px;font-weight:700;font-size:.875rem;white-space:nowrap}
-.rows{list-style:none;margin:0;padding:0;flex:1;background-image:repeating-linear-gradient(to bottom,transparent 0 45px,rgba(17,17,17,.18) 45px 46px)}
-.prow{display:flex;gap:12px;align-items:stretch;border-bottom:1px solid var(--ink);min-height:46px}
+.rows{list-style:none;margin:0;padding:0;min-height:138px;background:repeating-linear-gradient(to bottom,transparent 0 45px,rgba(17,17,17,.18) 45px 46px) top/100% 138px no-repeat}
+.prow{display:flex;gap:12px;align-items:stretch;border-bottom:1px solid var(--ink);min-height:46px;background:var(--paper)}
 .prow::before{content:"";width:4px;flex:none;background:var(--hue)}
 .prow .c{display:flex;flex-direction:column;justify-content:center;padding:5px 12px 5px 0;min-width:0}
 .prow .tx{font-weight:600;font-size:.9375rem;line-height:1.25}
@@ -204,9 +213,21 @@ a{color:inherit}
 .sw--opt{padding:4px 0}
 .optc .reveal{font-size:1.0625rem;max-width:34rem;min-height:0}
 .optc .shot{border:3px solid var(--ink);max-width:480px}
-.no-js .sw--opt .track{display:none}
+.optc .shot svg{transition:opacity 250ms ease-out}
+.hatch{display:none}
+.js .optc[data-on="false"] .shot svg{opacity:.3}
+.js .optc[data-on="false"] .hatch{display:flex;position:absolute;inset:0;align-items:center;justify-content:center;background:repeating-linear-gradient(135deg,transparent 0 9px,rgba(17,17,17,.45) 9px 11px)}
+.hatch span{background:var(--paper);border:2px solid var(--ink);padding:2px 10px;font-weight:800;font-size:1rem;letter-spacing:.04em}
+.no-js .sw--opt{display:none}
 .no-js .optc .reveal[hidden]{display:block}
 .adhd{border-top:3px solid var(--ink)}
+.sw--big{margin-top:28px;gap:16px;padding:6px 4px}
+.sw--big .sw-label{font-size:clamp(1.5rem,3vw,2rem);font-weight:900;letter-spacing:-.03em}
+.sw--big .track{width:104px;height:60px;border-width:3px;border-radius:30px}
+.sw--big .knob{top:5px;left:5px;width:44px;height:44px}
+.sw--big[aria-checked="true"] .track{background:var(--ink)}
+.sw--big[aria-checked="true"] .knob{background:var(--paper);transform:translateX(44px)}
+.no-js .sw--big{display:none}
 .free{border-top:3px solid var(--ink)}
 .cta{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px 24px;margin-top:28px}
 .cta .dl{display:flex;flex-direction:column;gap:8px}
@@ -290,10 +311,11 @@ a{color:inherit}
   <section class="sec opt" aria-labelledby="opt-h">
     <h2 id="opt-h" data-i18n="optH">Zwei, die du entscheidest.</h2>
     <div class="opts">
-      <div class="optc">
+      <div class="optc" data-on="false">
         <button type="button" class="sw sw--opt" role="switch" aria-checked="false" aria-controls="sync-p" data-opt="sync-p"><span class="track" aria-hidden="true"><span class="knob"></span></span><span class="sw-label">Sync</span></button>
         <p class="reveal" id="sync-p" aria-live="polite" hidden data-i18n="syncP">Handy und PC gleichen sich im Heim-WLAN ab, per QR-Code gekoppelt, verschlüsselt und ohne fremden Server.</p>
         <figure class="shot" data-shot="sync">
+          <span class="hatch" aria-hidden="true"><span data-i18n="offSmall">aus</span></span>
           <svg viewBox="0 0 320 200" role="img" data-i18n-aria="syncAria" aria-label="Zeichnung: PC und Handy zeigen im Heimnetz denselben Code 418 207">
             <path d="M18 190V92L160 20L302 92V190Z" fill="none" stroke="#111" stroke-width="2.5" stroke-dasharray="9 7" stroke-linejoin="round"/>
             <rect x="42" y="96" width="112" height="66" fill="#f3f0e8" stroke="#111" stroke-width="3"/>
@@ -306,10 +328,11 @@ a{color:inherit}
           </svg>
         </figure>
       </div>
-      <div class="optc">
+      <div class="optc" data-on="false">
         <button type="button" class="sw sw--opt" role="switch" aria-checked="false" aria-controls="ai-p" data-opt="ai-p"><span class="track" aria-hidden="true"><span class="knob"></span></span><span class="sw-label" data-i18n="ai">KI</span></button>
         <p class="reveal" id="ai-p" aria-live="polite" hidden data-i18n="aiP">Der Assistent schickt nur Frage, Datum und Feldnamen, nie deine Daten, und vieles beantwortet Nemo ganz ohne Tokens.</p>
         <figure class="shot" data-shot="assistant">
+          <span class="hatch" aria-hidden="true"><span data-i18n="offSmall">aus</span></span>
           <svg viewBox="0 0 320 200" role="img" data-i18n-aria="aiAria" aria-label="Zeichnung: Frage, Datum und Feldnamen gehen hinaus, deine Daten bleiben verschlossen">
             <rect x="20" y="24" width="88" height="80" fill="#f3f0e8" stroke="#111" stroke-width="3"/>
             <text x="64" y="78" font-size="40" font-weight="900" text-anchor="middle" fill="#111">?</text>
@@ -332,6 +355,7 @@ a{color:inherit}
   <section class="sec adhd" aria-labelledby="adhd-h">
     <h2 id="adhd-h" data-i18n="adhdH">Mit ADHS im Blick gebaut.</h2>
     <p class="one" data-i18n="adhdP">Keine Streaks, kein Rot, und jede Hilfe hat einen Aus-Schalter.</p>
+    <button type="button" class="sw sw--big" id="calm2" role="switch" aria-checked="false"><span class="track" aria-hidden="true"><span class="knob"></span></span><span class="sw-label" data-i18n="calm">Ruhe</span></button>
   </section>
 
   <section class="sec free" aria-labelledby="free-h">
@@ -374,6 +398,7 @@ a{color:inherit}
       presets: 'Voreinstellungen',
       pCalm: 'Ruhig', pWork: 'Arbeit', pEvening: 'Abend', pOff: 'Alles aus',
       area_plan: 'Planen', area_money: 'Geld', area_household: 'Haushalt', area_knowledge: 'Wissen', area_vault: 'Tresor', area_system: 'System',
+      tab_plan: 'Plan', tab_money: 'Geld', tab_household: 'Haushalt', tab_knowledge: 'Wissen', tab_vault: 'Tresor', tab_system: 'System', offSmall: 'aus',
       tag_wip: 'in Arbeit', tag_win: 'nur Windows', tag_android: 'nur Android', tag_heart: 'Herzstück',
       today: 'Heute', upNext: 'Als Nächstes', pill: 'Start · 5 min', later: 'Später heute · {n}', rain: 'Regen ab 16 Uhr',
       liveRow: '{m} an: 1 Zeile im Planer', liveSec: '{m} an: eigener Abschnitt', liveWx: '{m} an: Landschaft im Planer',
@@ -407,6 +432,7 @@ a{color:inherit}
       presets: 'Presets',
       pCalm: 'Calm day', pWork: 'Work', pEvening: 'Evening', pOff: 'All off',
       area_plan: 'Plan', area_money: 'Money', area_household: 'Household', area_knowledge: 'Knowledge', area_vault: 'Vault', area_system: 'System',
+      tab_plan: 'Plan', tab_money: 'Money', tab_household: 'Home', tab_knowledge: 'Know', tab_vault: 'Vault', tab_system: 'System', offSmall: 'off',
       tag_wip: 'in progress', tag_win: 'Windows only', tag_android: 'Android only', tag_heart: 'The heart',
       today: 'Today', upNext: 'Up next', pill: 'Start · 5 min', later: 'Later today · {n}', rain: 'Rain from 4 pm',
       liveRow: '{m} on: 1 row in the planner', liveSec: '{m} on: own section', liveWx: '{m} on: landscape in the planner',
@@ -666,23 +692,60 @@ a{color:inherit}
     return '<svg viewBox="0 0 320 200" role="img" aria-label="' + esc(label) + '" focusable="false">' + T[m.sh.t](labels, m.sh) + '</svg>';
   }
 
-  /* ---------- switch wall ---------- */
-  function tagsHTML(m, keep) {
+  /* ---------- switch wall: desktop = grouped list, < 960 px = area tabs + one chip row ---------- */
+  var mq = window.matchMedia('(max-width: 959.98px)');
+  var activeArea = 'plan';
+  function tagsHTML(m) {
     if (!m.tg) return '';
-    return '<span class="tags' + (keep ? ' keep' : '') + '">' + m.tg.map(function (g) { return '<span class="tag">' + esc(t('tag_' + g)) + '</span>'; }).join('') + '</span>';
+    if (mq.matches) return '<sup class="tsup">' + m.tg.map(function (g) { return esc(t('tag_' + g)); }).join(' · ') + '</sup>';
+    return '<span class="tags">' + m.tg.map(function (g) { return '<span class="tag">' + esc(t('tag_' + g)) + '</span>'; }).join('') + '</span>';
   }
   function modSwitch(m) {
     var heart = m.id === 'planner';
     return '<button type="button" class="sw mod" role="switch" data-id="' + m.id + '" aria-checked="' + (on[m.id] ? 'true' : 'false') + '"' + (heart ? ' aria-disabled="true"' : '') + ' style="--hue:var(--' + m.h + ')">' +
-      '<span class="sw-text"><span class="sw-label">' + esc(nm(m)) + '</span>' + tagsHTML(m, heart) + '</span>' +
+      '<span class="sw-text"><span class="sw-label">' + esc(nm(m)) + '</span>' + tagsHTML(m) + '</span>' +
       '<span class="st" aria-hidden="true">✓<span class="st-w"> ' + esc(t('on')) + '</span></span>' +
       '<span class="track" aria-hidden="true"><span class="knob"></span></span></button>';
   }
+  function areaCount(a) { return M.filter(function (m) { return m.a === a && on[m.id]; }).length; }
   function buildWall() {
-    $('#wall').innerHTML = AREAS.map(function (a) {
-      return '<div class="grp" role="group" aria-labelledby="ga-' + a + '"><span class="area lbl" id="ga-' + a + '">' + esc(t('area_' + a)) + '</span>' +
-        M.filter(function (m) { return m.a === a; }).map(modSwitch).join('') + '</div>';
-    }).join('');
+    var wall = $('#wall');
+    if (!mq.matches) {
+      wall.innerHTML = AREAS.map(function (a) {
+        return '<div class="grp" role="group" aria-labelledby="ga-' + a + '"><span class="area lbl" id="ga-' + a + '">' + esc(t('area_' + a)) + '</span>' +
+          M.filter(function (m) { return m.a === a; }).map(modSwitch).join('') + '</div>';
+      }).join('');
+      return;
+    }
+    wall.innerHTML = '<div class="tabs" role="tablist" aria-label="' + esc(t('benchAria')) + '">' + AREAS.map(function (a) {
+      var sel = a === activeArea;
+      return '<button type="button" class="tab" role="tab" id="tab-' + a + '" data-area="' + a + '" aria-controls="panel" aria-selected="' + sel + '" tabindex="' + (sel ? 0 : -1) + '">' +
+        esc(t('tab_' + a)) + '<span class="n">' + areaCount(a) + '<span class="sr-only"> ' + esc(t('on')) + '</span></span></button>';
+    }).join('') + '</div><div class="panel" id="panel" role="tabpanel"></div>';
+    buildPanel();
+  }
+  function buildPanel() {
+    var panel = $('#panel');
+    if (!panel) return;
+    panel.setAttribute('aria-labelledby', 'tab-' + activeArea);
+    panel.innerHTML = M.filter(function (m) { return m.a === activeArea; }).map(modSwitch).join('');
+    panel.scrollLeft = 0;
+  }
+  function selectArea(a, focus) {
+    activeArea = a;
+    var tabs = document.querySelectorAll('#wall .tab');
+    if (!tabs.length) return;
+    tabs.forEach(function (b) {
+      var sel = b.getAttribute('data-area') === a;
+      b.setAttribute('aria-selected', sel ? 'true' : 'false');
+      b.tabIndex = sel ? 0 : -1;
+    });
+    var tb = document.getElementById('tab-' + a), list = tb.parentNode;
+    var l = tb.offsetLeft - list.offsetLeft, r = l + tb.offsetWidth;
+    if (l < list.scrollLeft + 12) list.scrollLeft = l - 12;
+    else if (r > list.scrollLeft + list.clientWidth - 12) list.scrollLeft = r - list.clientWidth + 12;
+    if (focus) tb.focus({ preventScroll: true });
+    buildPanel();
   }
 
   /* ---------- reconcile helpers ---------- */
@@ -739,6 +802,7 @@ a{color:inherit}
     var count = M.filter(function (m) { return on[m.id]; }).length;
     $('#cnt').textContent = count + ' / ' + M.length;
     document.querySelectorAll('#wall .mod').forEach(function (b) { b.setAttribute('aria-checked', on[b.dataset.id] ? 'true' : 'false'); });
+    document.querySelectorAll('#wall .tab .n').forEach(function (n) { n.firstChild.nodeValue = areaCount(n.parentNode.getAttribute('data-area')); });
     document.querySelectorAll('.pbtn').forEach(function (b) {
       var p = PRESETS[b.dataset.preset];
       var match = p.length === count && p.every(function (id) { return on[id]; });
@@ -814,10 +878,13 @@ a{color:inherit}
     calm = v;
     root.setAttribute('data-calm', v ? 'on' : 'off');
     $('#calm').setAttribute('aria-checked', v ? 'true' : 'false');
+    $('#calm2').setAttribute('aria-checked', v ? 'true' : 'false');
   }
 
   /* ---------- events ---------- */
   $('#wall').addEventListener('click', function (e) {
+    var tb = e.target.closest('.tab');
+    if (tb) { selectArea(tb.getAttribute('data-area'), false); return; }
     var b = e.target.closest('button[data-id]');
     if (b) toggle(b.dataset.id);
   });
@@ -830,15 +897,33 @@ a{color:inherit}
     if (!b) return;
     var id = b.getAttribute('data-off');
     toggle(id);
+    if (mq.matches && byId[id].a !== activeArea) selectArea(byId[id].a, false);
     var w = document.querySelector('#wall [data-id="' + id + '"]');
     if (w) w.focus({ preventScroll: true });
   });
   $('#lang').addEventListener('click', function () { lang = lang === 'de' ? 'en' : 'de'; applyLang(); });
-  $('#calm').addEventListener('click', function () { setCalm(!calm); announce(t(calm ? 'liveCalmOn' : 'liveCalmOff')); });
+  ['#calm', '#calm2'].forEach(function (sel) {
+    $(sel).addEventListener('click', function () { setCalm(!calm); announce(t(calm ? 'liveCalmOn' : 'liveCalmOff')); });
+  });
+  $('#wall').addEventListener('keydown', function (e) {
+    var tb = e.target.closest('.tab');
+    if (!tb) return;
+    var i = AREAS.indexOf(tb.getAttribute('data-area')), n = AREAS.length, j = null;
+    if (e.key === 'ArrowRight') j = (i + 1) % n;
+    else if (e.key === 'ArrowLeft') j = (i - 1 + n) % n;
+    else if (e.key === 'Home') j = 0;
+    else if (e.key === 'End') j = n - 1;
+    if (j === null) return;
+    e.preventDefault();
+    selectArea(AREAS[j], true);
+  });
+  var onMq = function () { buildWall(); render(true); };
+  if (mq.addEventListener) mq.addEventListener('change', onMq); else mq.addListener(onMq);
   document.querySelectorAll('[data-opt]').forEach(function (b) {
     b.addEventListener('click', function () {
       var v = b.getAttribute('aria-checked') !== 'true';
       b.setAttribute('aria-checked', v ? 'true' : 'false');
+      b.parentNode.setAttribute('data-on', v ? 'true' : 'false');
       var p = document.getElementById(b.getAttribute('data-opt'));
       p.hidden = !v;
       if (v) enter(p, false);
