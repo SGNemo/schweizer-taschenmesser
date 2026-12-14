@@ -412,6 +412,22 @@ test('"Weiter" without a change is not "erledigt"; the sync default is', async (
   expect((await setupState(page))?.skippedSteps).toEqual(['core.profiles', 'core.focus']);
 });
 
+test('basics: a region suggests its currency, "Weiter" makes it the main currency', async ({
+  page,
+}) => {
+  await ready(page, '/settings/setup');
+  await startFull(page);
+  const dialog = wizard(page);
+  const currency = dialog.getByRole('combobox', { name: 'Währung' });
+  await expect(currency).toHaveValue('EUR');
+  await dialog.getByRole('combobox', { name: 'Zahlen und Datum' }).selectOption('de-CH');
+  await expect(currency).toHaveValue('CHF');
+  await dialog.getByRole('button', { name: 'Weiter' }).click();
+  await expect(dialog.getByRole('heading', { name: 'Aussehen' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('tm-currency'))).toBe('CHF');
+  expect(await page.evaluate(() => localStorage.getItem('tm-format'))).toBe('de-CH');
+});
+
 test('the AI step asks nothing until "nach Ollama suchen" is clicked; Spotify has no Google note', async ({
   page,
 }) => {
