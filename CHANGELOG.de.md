@@ -2,28 +2,1142 @@
 
 Aus den Änderungsnotizen (`.changes/`) beim Release erzeugt; englische Fassung: [CHANGELOG.md](CHANGELOG.md). Was seit dem letzten Release dazukam, steht als Notizen in `.changes/`.
 
-## [1.0.0] – 2026-10-07
+## [1.0.0] – 2026-12-14
 
 ### Wichtig vor dem Update
-- **App:** Daten der alten Module Einkauf, Packlisten, Apps & Links, Geburtstage, Geschenke, Verträge, Erinnerungen, Gewohnheiten, Zeiterfassung und News werden von 0.3.x nicht übernommen. Vorher unter Einstellungen → Backup sichern.
-- **App:** Die Datenbank wird auf Version 19 umgestellt; danach läuft keine ältere App mehr mit diesen Daten. Alle per Sync verbundenen Geräte auf dieselbe Version bringen.
+- **App:** Daten der alten Module (Einkauf, Packlisten, Apps & Links, Geburtstage, Geschenke, Verträge, Erinnerungen, Gewohnheiten, Zeiterfassung, News) aus 0.3.x werden nicht übernommen.
+- **App:** Die Datenbank wird auf eine neue Version umgestellt; danach läuft keine ältere App mehr mit diesen Daten. Alle per Sync verbundenen Geräte auf dieselbe Version bringen.
+- **Downloads:** Nach dem Update ist der Torrent-Teil aus: Schalte ihn auf jedem PC einmal neu ein und ebenso UPnP; deinen Download-Ordner wählst du dort neu. Ein ausgeschaltetes DHT bleibt aus.
 - **Installation:** Installationen bis 0.2.x können sich nicht mehr selbst aktualisieren und müssen neu installiert werden.
+- **Installation:** Android: Die App aus 0.3.x lässt sich nicht aktualisieren. Vorher ein Backup in der App sichern, deinstallieren, neu installieren und das Backup einspielen.
+- **Planer:** Bitte erst alle Geräte aktualisieren, dann planen – ein Gerät auf dem alten Stand verteilt weiter um. Dinge mit Frist und in ToDos datierte Dinge liegen vorerst unter „Noch ohne Tag“.
+- **Sync:** Eigener Sync-Server – Zugriff von fremden Adressen (CORS) ist jetzt standardmäßig aus; wer die PWA nicht vom Server lädt, setzt CORS_ORIGINS.
 
 ### Highlights
-- **App:** Neue Oberfläche „Klar 2“ mit Übersicht, Bereichen, Seitenleiste, Einstellungen mit Suche und Tastenkürzeln.
-- **App:** Fünf Sprachen: Deutsch, Englisch, Spanisch, Französisch und Portugiesisch (Brasilien).
-- **KI:** KI-Einträge in jedem Modul mit Vorschau und Rückgängig, lokales Modell und ein Hauptschalter „KI abschalten“.
+- **Finanzen:** Neue Karte „Geld“ in der Übersicht: „Noch frei“ für heute, die Woche oder bis zum nächsten Gehalt, und eine Ausgabe erfasst du mit Betrag und Enter.
+- **Kalender:** Termine haben eine Wegzeit, auch per Schnellerfassung. Nemo sagt rechtzeitig „Zeit zum Losgehen“ und zeigt bis dahin, was noch reinpasst.
+- **Planer:** „Tage einteilen“ im Planer: aufschreiben, was ansteht, Zeit für heute und die zwei nächsten Tage antippen, Vorschau prüfen, übernehmen – mit einem Rückgängig.
+- **Planer:** Tägliches Einchecken im Planer (Einstellung): Energie und auf Wunsch das Medikament angeben, ein Tipp dazu; bei wenig Energie plant der Tag weniger ein.
+- **Übersicht:** „Jetzt wichtig“ zeigt alles Überfällige und heute Fällige; der Rest wartet in einer Zeile „Kann warten“. Die Übersicht ist ruhiger, und nichts steht mehr doppelt da.
 
 ### Neu
+- **Abos:** Abos erkennen Preiserhöhungen aus Buchungen und können Abbuchungen optional eintragen.
+- **Abos:** Abos: Neue Übersicht mit Tortendiagramm nach Art oder Abo, den Abbuchungen der nächsten 30 Tage und was jedes Abo im Jahr kostet.
+- **Abos:** Abos: Die Übersicht zeigt die Kündigungsfristen der nächsten 90 Tage mit „In den Plan“ und die Preisänderungen des letzten Jahres mit Vorher, Nachher und Betrag pro Jahr.
+- **Abos:** Abos: Ein Abo lässt sich als „Kaum genutzt“ markieren; die Übersicht zeigt, was diese Abos im Jahr kosten. Das Widget nennt die nächste Abbuchung mit Namen.
+- **App:** Import aus anderen Apps: Evernote, Obsidian, Outlook-Aufgaben, KeePass, 1Password, Worker und Notion.
+- **App:** Der Fehlerbildschirm hat „Details kopieren“ mit der genauen Fehlerstelle, und „Fehler melden“ öffnet sofort.
+- **App:** Uhr: Unter „Planen“ findest du für bis zu vier Orte eine Stunde, die überall in der Arbeitszeit liegt, und legst daraus einen Termin an. Die Arbeitszeit stellst du je Ort ein.
+- **App:** Umzug von einer anderen App auf einem Zettel: Herkunft wählen, Dateien oder ZIP, Erkennung mit Begründung und Anzahl, Vorschau, ganzer Umzug rückgängig.
+- **App:** Neu beim Umzug: TickTick, Kontakte (vCard) und Browser-Lesezeichen; Wiederholungen und Dauern aus Todoist und TickTick werden übernommen.
+- **App:** Ein zweiter PC lässt sich per Webcam mit dem PC koppeln, der im Heimnetz abgleicht („Mit einem anderen PC koppeln“).
+- **App:** Windows-App: Unter Synchronisation wird der PC zum Abgleich-Punkt im Heimnetz, Geräte koppeln per QR-Code; der eigene Server liegt eingeklappt darunter.
+- **App:** Android-App: Unter Synchronisation „Mit PC koppeln“ – QR-Code am PC scannen, Code vergleichen, danach gleichen Handy und PC im Heimnetz ab.
+- **App:** Vom eigenen Server auf den Heimnetz-Abgleich umstellen – mit Sicherung zuerst und Liste der Geräte am Server.
+- **App:** Wochenlast, Laufende Downloads und Vorräte zeigen im Kartenkopf ein kleines Zeichen in ihrer Farbe: Balken der Woche, ein Pfeilband, ein Regal mit Gläsern.
+- **App:** „Im Plan · Mi“ steht jetzt auch an Rechnungen, Listen, Mails, Notizen, Terminen, Abos, Merkliste, Unterlagen und Routinen. Ein Tipp führt zur Zeile im Planer.
+- **App:** Der Planer merkt sich, wie lange etwas mit „Fokus starten“ oder „Los“ gedauert hat. Trägst du dasselbe neu ein, startet es ab zwei Messungen mit dieser Zeit. Abschalten: Planer-Einstellungen.
+- **App:** Eine Mail, die du in den Plan gelegt hast, zeigt am PC beim Aufklappen ihren Anfang. „Antworten“ öffnet das Antwortfenster über dem Planer; nach „Senden“ steht „Zurückziehen“ unten im Planer.
+- **App:** Im Planer lässt sich eine Rechnung in ihrer Zeile bezahlen und eine Kündigungsfrist entscheiden („Gekündigt am …“ oder „Läuft weiter“) – auch auf der Abo-Seite.
+- **App:** Rechnungen und Fristen ohne Tag können im Planer eine Zeile „Finanzen checken“ werden, Mails „E-Mails durchgehen“ – einschalten über das Angebot oder in den Planer-Einstellungen.
+- **App:** Im Planer klappt ein Tipp auf den Titel die Zeile auf: Checklisten und Listen dort abhaken, „Ganz öffnen“ führt ins Modul; abschaltbar in den Planer-Einstellungen („Zeilen aufklappen“).
+- **App:** ToDos mit Checkliste, Listen und Routinen zeigen im Planer ihre Schritte. „Los“ zeigt immer nur den nächsten, jeder Haken lässt sich zurücknehmen. Eine Checkliste wird auf Wunsch zur Routine.
+- **App:** Ein Termin im Planer klappt auf und bietet „Vorbereiten …“ und „Danach …“: was du dann eintippst, landet auf seinem Tag, steht direkt davor oder danach und ist mit ihm verknüpft.
+- **App:** Das Planer-Feld erkennt Rechnungen, Einkäufe, Termine, Notizen, Links und Aufgaben mit Schritten, zeigt vorher „Wird: …“ und legt sie mit Enter dort an. Abschaltbar.
+- **App:** Im Planer-Feld holt der Name einer Liste (zum Beispiel „Drogerie“) diese Liste in den Plan – ohne Umweg über Listen; abgehakt wird sie dann gleich in ihrer Zeile.
+- **App:** Themen im Planer: Dinge aus mehreren Modulen bekommen ein Thema („Thema …“), und der Planer zeigt auf Wunsch nur dieses Thema – neu Eingetragenes landet gleich darin.
+- **App:** Unter „Noch ohne Tag“ wählst du mehrere Dinge aus und legst sie auf einen Tag.
+- **App:** Termine im Planer lassen sich über ⋯ „Verschieben …“ auf einen anderen Tag legen; der Kalender ändert den Termin, Rückgängig holt ihn zurück.
+- **App:** Sprachen Deutsch und Englisch, Formate und Hauptwährung je Region.
 - **App:** Fehler melden mit Vorschau, Wiederherstellungsbildschirm und sicherer Modus.
-- **Kalender:** Benachrichtigungen vorab und wiederkehrende Todos.
+- **App:** Unter Einstellungen → Über Nemo → Diagnose kannst du einen Fehler oder Feedback jetzt auch per Mail melden, ohne GitHub-Konto.
+- **App:** Mit eingeschaltetem Planer landet Geteiltes direkt unter „Noch ohne Tag“; ein geteilter Link wird mitgespeichert und öffnet sich aus der Zeile im Browser.
+- **App:** Die Uhrzeit steht oben links neben dem Nemo-Logo, auch wenn das Fenster die Taskleiste verdeckt (Desktop-App an, Handy aus; Einstellungen → Darstellung).
+- **App:** Nemo sagt jetzt, wenn der Speicher voll ist und wo du Platz schaffst, und bittet nach einem Update in einem anderen Fenster ums Neuladen.
+- **Austausch:** Vorbereitung für Dateien im „Austausch“ (noch nicht sichtbar) – später werden Namen empfangener Dateien bereinigt, und nur harmlose Dateitypen lassen sich direkt öffnen.
+- **Austausch:** Vorbereitung für Dateien im „Austausch“ (noch nicht sichtbar) – später lassen sich Dateien übertragen und fortsetzen; schon jetzt kommen mehrere Einträge vom PC schneller aufs Handy.
+- **Austausch:** Austausch schickt jetzt auch Bilder und Dateien zwischen Handy und PC – mit Vorschau, Fortschritt und „Annehmen“ bei großen Dateien.
+- **Austausch:** Neues Modul „Austausch“ (Vorschau): Notizen und Links zwischen Handy und PC hin- und herschicken, im Heimnetz über die bestehende Kopplung. Am PC unter „Austausch“ einmal einschalten.
+- **Austausch:** „Austausch“: „Zwischenablage senden“ schickt kopierten Text vom Handy an den PC (Vertrauliches erst nach Rückfrage); dort bleibt er nach „Kopieren“ eine Minute.
+- **Austausch:** Am PC auf Wunsch eine ruhige Mitteilung, wenn vom Handy etwas ankommt – mehreres auf einmal ergibt eine, nur mit Anzahl; standardmäßig aus.
+- **Austausch:** Fotos und Dateien aus anderen Apps schickst du über „Teilen“ → Nemo an deinen PC, Notizen, Merkliste und Browser senden Texte und Links ans andere Gerät.
+- **Automatisierungen:** Einfache Regeln („Wenn …, dann …“) laufen lokal auf dem Gerät, mit zwölf Vorlagen, Regel-Protokoll, Probelauf und Rückgängig.
+- **Backup:** Backups merken sich die App-Version. Stammt eine Datei aus einer neueren Version, sagen Vorschau und Backup-Prüfung das; wiederherstellen geht trotzdem, unbekannte Felder bleiben erhalten.
+- **Backup:** In der Browser-App sagt die Willkommenskarte, dass deine Einträge nur in diesem Browser liegen, und „Jetzt wichtig“ erinnert ruhig an ein Backup, wenn es zwei Wochen keins gab.
+- **Browser:** Android-Browser über Custom Tabs; magnet-Links und .torrent-Dateien lassen sich optional zuordnen.
+- **Browser:** Die Seitenleiste bündelt Aktionen für die Seite, Lesezeichen, Verlauf, Blocker und das Löschen von Daten; eine dünne Ladelinie zeigt den Fortschritt.
+- **Browser:** Android: dieselbe Startansicht mit Kacheln und ein Stern-Knopf, der die zuletzt geöffnete Adresse als Lesezeichen merkt.
+- **Browser:** Optionale Vorschaubilder für Kacheln und Tabs: Einstellung „Vorschaubilder für Tabs und Kacheln“, standardmäßig aus, nur auf diesem Gerät gespeichert; „Browserdaten löschen“ entfernt sie ebenfalls.
+- **Budgets:** Budgets mit Zeiträumen, Übertrag, Schwellen, Prognose, Verlauf und Sparzielplan.
+- **Budgets:** Budgets zeigen Diagramme – ausgegeben und Limit je Kategorie, was je Tag noch frei ist, die Prognose zum Monatsende, den Verlauf über sechs Monate und wohin das Geld ging.
+- **Budgets:** Budgets können jetzt von Zahltag zu Zahltag laufen statt im Kalendermonat (Einstellung „Budget-Zeitraum“), bis zum selben Tag wie „Noch frei“.
+- **Budgets:** Sparziele wissen, auf welchem Konto ihr Geld liegt; liegt es auf einem Ausgabekonto, zählt es nicht mehr als „Noch frei“.
+- **Budgets:** Ist das Gehalt da, schlägt die Karte „Geld“ höchstens einmal im Monat vor, etwas für ein Ziel zurückzulegen – „Diesen Monat nicht“ reicht.
+- **Chat:** Das Menü „⋯“ im Chat führt jetzt zum Trainingsplatz und in der PC-App zu den Rollen.
+- **Chat:** Jede Antwort zeigt, wie viele Token sie gekostet hat und woraus die Eingabe bestand; dazu eine Bilanz pro Chat und abschaltbare Spartipps.
+- **Chat:** Antworten deiner KI-Anbieter erscheinen im Chat live, und jede zeigt Modell, Aufwand, Token, Cache-Anteil und Kosten.
+- **Chat:** Bei Claude lässt sich das Nachdenken aufklappen, und die letzte Antwort kann mit einem anderen Modell desselben Anbieters neu entstehen.
+- **Chat:** Live-Antworten erscheinen schon formatiert, und der Chat scrollt nur mit, solange du unten bist.
+- **Chat:** Die Chat-Liste zeigt Token und Kosten je Chat, die Chat-Einstellungen die Cloud-Nutzung pro Monat.
+- **Chat:** Tastenkürzel im Chat – Strg+N oder Alt+N für einen neuen Chat, Esc stoppt die Antwort, ↑ bearbeitet die letzte Frage.
+- **Chat:** In der PC-App legst du unter „Profile“ eigene Profile für das eingebaute Modell an, probierst sie aus, vergleichst sie mit dem Basismodell und übernimmst Antworten als Beispiel.
+- **Chat:** Im Chat lassen sich pro Unterhaltung Modell, Aufwand, Nachdenken und Antwortlänge wählen; Claude-Chats werden günstiger, weil der Verlauf zwischengespeichert wird.
+- **Chat:** Für neue Chats lassen sich Aufwand und Antwortlänge voreinstellen; die Verbrauchszeile zeigt, wie viele Token aus dem Cache kamen.
+- **Chat:** Vorbereitung für eigene Chat-Profile (anlegen kommt später): Ein Chat mit Profil antwortet nur mit dem eingebauten Modell am PC, nie online; Profile bleiben auf dem Gerät.
+- **Chat:** Neuer Ort „Modelle“ im Chat: lokale KI-Modelle passend zum Gerät finden, mit Pause laden und pro Chat wählen. Ollama-Modelle stehen am selben Ort.
+- **Dieser PC:** „Dieser PC“ hat den Reiter „Aufräumen“: Vorschläge für temporäre Dateien, Browser-Zwischenspeicher, Absturzberichte und alte Downloads mit Vorschau; gelöscht wird nur nach Bestätigung.
+- **Dieser PC:** Der neue Reiter „Verlauf“ in „Dieser PC“ zeigt, was du in dieser Sitzung aufgeräumt hast, und öffnet den Papierkorb zum Zurückholen.
+- **Dieser PC:** „Dieser PC“ hat den Reiter „Autostart“: Du siehst, was mit Windows startet, und schaltest die Einträge deines Kontos aus oder wieder ein – im Verlauf mit „Rückgängig“.
+- **Dieser PC:** „Dieser PC“ hat den Reiter „Windows-Einstellungen“ – ein paar Windows-Einstellungen mit Erklärung und Microsoft-Quelle; jede Änderung lässt sich zurücknehmen, auch alle auf einmal.
+- **Dieser PC:** „Dieser PC“ führt bei fast vollem Systemlaufwerk direkt zum Aufräumen, zeigt bei SSDs, ob TRIM eingeschaltet ist, und weist oben darauf hin, wenn ein eingebautes Laufwerk Probleme meldet.
+- **Dieser PC:** „Optimieren“ hat jetzt das Profil „Spielen“ (am Laptop auch „Akku“) mit Vorschau und „Profil zurücknehmen“, dazu die Gruppe „Spielen“ mit den passenden Stellen in Windows.
+- **Dieser PC:** Unter „Ruhiger und privater“ lässt sich die Mausbeschleunigung aus- und wieder einschalten; im Verlauf nimmst du es zurück.
+- **Dieser PC:** Neuer Reiter „Optimieren“ in „Dieser PC“: Ein Befund zeigt, was sich lohnt, dazu Autostart, Energiesparplan und Windows-Einstellungen mit Nutzen und Kosten.
+- **Dieser PC:** „Optimieren“ zeigt jetzt „Macht Windows selbst“ mit Schritten für den Autostart aller Konten und der passenden Stelle in Windows, dazu „Nur zum Ansehen“.
+- **Downloads:** Downloads können BitTorrent (eingebaut).
+- **Downloads:** „Zu Unterlagen …“ kopiert eine fertige Datei oder eine vom Handy (Bild, PDF, Text, Office, Audio, Video, bis 10 MB) in die Unterlagen; sie bleibt im Ordner. Sonst sagen die Details, warum.
+- **Einstellungen:** Profile mit Zeitplan, Einstellungen exportieren und importieren, Änderungsverlauf, Hinweise pro Modul und Kanal, Seite für Speicher.
+- **Einstellungen:** Ein kleiner Punkt an „Einstellungen“ und „Über Nemo“ zeigt, wenn es neue Änderungen gibt, die du noch nicht gesehen hast. Abschaltbar.
+- **Einstellungen:** Änderungen älterer Versionen lassen sich aufklappen, neue Änderungen sind dezent mit „Neu“ markiert (abschaltbar).
+- **Einstellungen:** Einstellungen → Verbindungen zeigt die festen Adressen, die die App ansprechen kann, und nennt, was die Sperre nicht erfasst; „Was ging wohin?“ ist ohne „In Arbeit anzeigen“ sichtbar.
+- **Einstellungen:** Neuer Schalter „Einbuchstaben-Kürzel“ unter Tastenkürzel: schaltet Kürzel wie N, G, J, / und ? überall aus, auch in Mail, Planen und Tresor.
+- **Einstellungen:** Die Einrichtung fragt nach Region und Währung (etwa CHF). Neue Einträge bekommen sie, bestehende behalten ihre, umgerechnet wird nichts.
+- **Einstellungen:** In der Dev-Preview zeigt Einstellungen → Entwickler → Seitenwechsel, wie Seiten erscheinen (Überblendung; ob Wetter und Musik warten, bis ihre Werte da sind). Normale Versionen bleiben gleich.
+- **Einstellungen:** In der Dev-Preview misst „Messung“ unter Einstellungen → Entwickler, wie flüssig das Fenster läuft, und legt das Ergebnis als Text in die Zwischenablage; nichts verlässt das Gerät.
+- **Einstellungen:** Neue Einstellung „Bilder“ (Darstellung und Einrichtung): „Aufgeräumt“ schaltet alle Bilder aus, das Wetter bleibt dann schlicht.
+- **Einstellungen:** In Arbeit: Unter Einstellungen → Verbindungen legst du fest, welches gekoppelte Handy Medien und Lautstärke dieses PCs steuern darf. Aus ist die Voreinstellung; Windows fragt bei jeder Erlaubnis nach.
+- **Einstellungen:** Fernsteuerung: Am PC lässt sich je Handy erlauben, den PC auszuschalten, neu zu starten oder schlafen zu legen – immer erst nach 10 Sekunden zum Abbrechen.
+- **Einstellungen:** Einstellungen → Sicherheit gibt es jetzt immer, mit Bildschirmschutz für die ganze App (Android) und „Nur verschlüsselte Backups“.
+- **Einstellungen:** „Zugriff auf dieses Gerät“ zeigt auf einen Blick Sync, gekoppelte Geräte, Fernsteuerung, lokale API, Erweiterung und Teilen – je mit Weg zum Beenden.
+- **Einstellungen:** Neu unter Sicherheit: eine App-Sperre mit PIN, wo möglich mit Fingerabdruck oder Gesicht. Aus, bis du sie einschaltest; sie schützt die Ansicht, nicht die Daten.
+- **Einstellungen:** „Zuletzt gelöscht“ bewahrt Gelöschtes wahlweise 7, 30 oder 90 Tage auf; vor dem Verkürzen fragt Nemo, wenn dabei Einträge wegfallen.
+- **Einstellungen:** Darstellung: Farbschema, Textgröße, Dichte und Übersicht wählst du an Vorschau-Kacheln; Erklärungen stehen hinter dem „?“; „Zahlen und Datum“ zeigt ein Live-Beispiel.
+- **Einstellungen:** Der Abgleich in den Einstellungen beginnt mit drei Wegen als Kacheln mit Bildern (Heimnetz, eigener Server, später). Adresse und Token gibt es nur beim eigenen Server, je mit „Einfügen“-Knopf.
+- **Einstellungen:** Die Einrichtung hat den Schritt „Fokus-Hilfen“ mit fünf erklärten Schaltern, vorausgewählt „Ruhig“, und zeigt vorab alle Fragen und was danach kommt.
+- **Einstellungen:** Unter „Updates“ steht jetzt, was in den letzten Versionen passiert ist: alle Änderungen untereinander zum Durchscrollen, die neuesten zuerst.
+- **Feeds:** Neues Modul Feeds: Abonnements von Webseiten und Blogs in einer Liste.
+- **Feeds:** Feeds lassen sich aus einer OPML-Datei oder aus eingefügten Adressen importieren und als OPML-Datei exportieren.
+- **Feeds:** Ein Tipp auf eine Feed-Kachel öffnet den Feed mit den neuesten Schlagzeilen als Artikelkarten; der neueste Artikel ist die große Hauptkarte. Die Website liegt unter „⋯“.
+- **Feeds:** Schlagzeilen werden nur beim Öffnen eines Feeds oder auf „Aktualisieren“ geladen, nie im Hintergrund, und nur bis zum nächsten Laden behalten.
+- **Feeds:** Im Browser braucht das Laden der Schlagzeilen deinen eigenen Sync-Server; Desktop und Android laden direkt.
+- **Feeds:** Jede Artikelkarte hat „In die Merkliste“ (wenn das Merkliste-Modul an ist).
+- **Feeds:** Feeds findet zur Adresse einer Website ihren Feed und zeigt vor dem Abonnieren die neuesten Artikel – nur auf deinen Klick.
+- **Feeds:** Feeds hat einen Startkatalog mit rund 40 Quellen auf Deutsch und Englisch: suchen, mit einem Tipp abonnieren; die leere Seite zeigt drei Vorschläge.
+- **Feeds:** Eine im Browser geteilte Seite lässt sich in Nemo direkt als Feed abonnieren.
+- **Feeds:** Feeds zeigt deine Abos jetzt als Kacheln: Buchstaben in der Farbe ihrer Gruppe und ein Zeichen, ob Artikel, Podcast oder Video kommen.
+- **Fernbedienung:** Am PC lässt sich einem gekoppelten Handy jetzt auch „Medien, Maus und Tastatur“ erlauben – mit Entsperren am Handy und abschaltbarer Benachrichtigung. Die Tastatur am Handy folgt später.
+- **Fernbedienung:** Die Fernbedienung hat eine Ansicht „Tastatur“ – Text am Handy tippen, lesen und an den PC senden, dazu Tasten wie Enter, Esc, Tab und die Pfeile. Braucht die Stufe „Maus und Tastatur“ am PC.
+- **Fernbedienung:** In Arbeit: Das Handy wird zur Fernbedienung für deinen PC – Wiedergabe, Pause, nächster Titel und Lautstärke, sobald du es am PC erlaubt hast.
+- **Fernbedienung:** Fernbedienung: Im Menü gibt es „Monitor aus“ und „PC ausschalten …“ – ausschalten, neu starten, Energie sparen, Ruhezustand oder abmelden, nach Entsperren des Handys.
+- **Fernbedienung:** Fernbedienung: Neuer Tab „Präsentation“ mit Weiter, Zurück, Start, Schwarz und Ende – für Folien am PC, im Heimnetz.
+- **Fernbedienung:** Fernbedienung: Programme am PC starten – am PC höchstens acht Programme auswählen und je Handy erlauben, am Handy über „Programm starten …“ öffnen.
+- **Fernbedienung:** Die Fernbedienung hat eine Ansicht „Touchpad“ für den Mauszeiger des PCs – wischen, tippen, mit zwei Fingern scrollen. Nutzbar, sobald der PC diesem Handy Maus und Tastatur erlaubt.
+- **Fernbedienung:** Solange die Fernbedienung mit dem PC verbunden ist, regeln die Lautstärketasten des Handys die Lautstärke des PCs (abschaltbar in den Einstellungen des Moduls).
+- **Fernbedienung:** Die Karte „Fernbedienung“ auf der Übersicht hat eine Taste „Wiedergabe / Pause“ – ein Tipp verbindet und sendet. Dazu gibt es eine kurze Anleitung zur Fernbedienung.
+- **Finanzen:** Finanzen: Umbuchungen, Aufteilungen, Unterkategorien, Ausblick, Jahresansicht und Export.
+- **Finanzen:** Kontoauszüge von PostFinance und UBS werden erkannt. Eine Datei ohne Währungsangabe wird in der Währung des Kontos gebucht statt als Euro.
+- **Finanzen:** Neue Übersichtskarte „Diesen Monat“: frei bis Monatsende, was noch kommt (Abos, Rechnungen, Daueraufträge) und was bisher ausgegeben ist.
+- **Finanzen:** Finanzen: Im Konto lässt sich „Kontostand heute laut Bank“ eintragen; Nemo passt den Anfangssaldo nach einem Import älterer Buchungen an.
+- **Finanzen:** „Geht das?“ auf der Karte „Geld“ zeigt vor dem Kauf, was danach frei bleibt; Wünsche warten mit Preis auf der Bedenkzeit-Liste der Merkliste.
+- **Finanzen:** Neu: „Werte ausblenden“ (Fokus & Aufmerksamkeit, pro Gerät, standardmäßig aus) zeigt auf der Kontostand-Karte ein Muster; ein Tipp blendet den Betrag ein.
+- **Finanzen:** Finanzen: Bank-Datei ablegen oder „Datei einlesen“ – eine Zeile zeigt, was neu ist; nichts wird vor „Übernehmen“ gespeichert, Eigenes wird zusammengeführt statt doppelt gebucht.
+- **Finanzen:** Bank-Datei mit Nemo teilen (Android, installierte Web-App) oder am PC einen eigenen Ordner wählen (Einstellungen → Finanzen): Sie erscheint bei den Buchungen, gebucht wird erst mit „Übernehmen“.
+- **Finanzen:** Finanzen zeigt unter „Verlauf“, wie sich dein Gesamtstand über die letzten 12 Monatsenden entwickelt hat.
+- **Finanzen:** Android – Zahlungs-Benachrichtigungen gewählter Apps werden zu Vorschlägen mit „Buchen“ und „Verwerfen“; nichts wird von selbst gebucht.
+- **Finanzen:** Der Kontoauszug-Import erkennt die CSV-Datei von PayPal; nur Zahlungen, Rückzahlungen und Gebühren werden gebucht.
+- **Finanzen:** Unter jedem Konto zeigt eine kleine Linie, wie sich der Kontostand in den letzten sechs Monaten entwickelt hat.
+- **Finanzen:** Finanzen zeigt im Reiter „Verlauf“ dein Vermögen: eine Zahl über alle Konten, aufgeteilt nach Girokonto, Sparkonto, Bargeld und Karte, darunter die Kurve der letzten 12 Monate.
+- **Fitness:** Fitness hat jetzt einen Übungskatalog mit 40 Übungen in Gruppen und kleinen Strichbildern, die Woche als Hantelscheiben im Kopf der Seite und ein Bild je Einheit in der Liste.
+- **Fitness:** Fitness hat eine Ansicht „Übungen“ mit letzten Werten, Bestwert und Verlauf je Übung; das Formular zeigt die Werte vom letzten Mal, der Katalog lässt sich durchsuchen.
+- **Fitness:** Fitness kann eine Einheit Satz für Satz begleiten, mit leisem Pausen-Timer, Aufwärmsätzen, Notizen je Satz und Supersätzen.
+- **Fitness:** Fitness hat einen Trainingsplan: Wochentage je Vorlage, drei Pläne zum Anfangen, „Heute laut Plan“ mit „Anfangen“ und die Plantage im Planer.
+- **Fitness:** Fitness zeigt den Verlauf einer Übung als Kurve und in der Woche die Sätze je Muskelgruppe und die kcal je Tag als Balken.
+- **Fitness:** Fitness übernimmt Trainings aus Strong und Hevy und Mahlzeiten aus Cronometer (CSV-Export) – mit Vorschau, Doppelte werden erkannt, alles lässt sich zurücknehmen.
+- **Fitness:** Fitness übernimmt jetzt auch den Export von MyFitnessPal (die ZIP-Datei): Mahlzeiten mit kcal und Training. Gewicht und Körperdaten daraus werden bewusst nicht übernommen.
+- **Fitness:** Neues Modul Fitness (in Arbeit): hält Training und Essen grob fest; „In Arbeit anzeigen“ (Darstellung) einschalten, dann Fitness in der Bibliothek.
+- **Fitness:** Fitness zeigt die Woche grob im Überblick, merkt sich Einheiten als Vorlage und plant Einheiten für später (im Planer, im Kalender und mit Uhrzeit heute unter „Jetzt wichtig“).
+- **Gerätestatus:** Auf „Gerätestatus“ führt „Backup herunterladen“ direkt zum Sichern – mit derselben Passwort-Empfehlung wie in den Einstellungen.
+- **Gerätestatus:** Gerätestatus zeigt jetzt am PC Prozessor, Arbeitsspeicher, Netzwerk, Akku, die fleißigsten Programme, Laufwerke und einen Steckbrief zum Kopieren.
+- **Gerätestatus:** Am Handy zeigt Gerätestatus den Akkustand und die Android- und Nemo-Version.
+- **Gerätestatus:** Gerätestatus zeigt am Windows-PC, wie abgenutzt der Akku ist und wann der PC zuletzt ohne Herunterfahren ausging oder einen Bluescreen hatte.
+- **Gerätestatus:** Gerätestatus zeigt den Zustand jetzt als Bild: Übersicht mit Ring, Karten je Bereich, Balken, Akku- und Signalanzeige – alle Angaben bleiben.
+- **Gerätestatus:** Die Ausstattung deines Geräts (Prozessor, Grafik, Arbeitsspeicher, Mainboard, System) steht kompakt ganz oben; auf dem Handy als Schätzung mit Kernen, Speicher und Android.
+- **Gerätestatus:** Neues Modul „Gerätestatus“ im Bereich System, auch am Handy: Backup, Sync, Speicher und Updates auf einer Seite. Bei Neuinstallationen an, sonst in der Bibliothek einschalten.
+- **Gewohnheiten:** Neues Modul Gewohnheiten: Ziele mit Ringen, Ruhetage, Jahresraster und ruhige Erinnerungen, auch „Wasser trinken“.
+- **Gewohnheiten:** Gewohnheiten zeigen unter „Bilder: Verspielt“ einen Garten vor der Hütte – eine Pflanze je Ziel von heute, die beim Abhaken aufblüht.
+- **Kalender:** Kalender mit Agenda- und Jahresansicht, Feiertagen, benannten Kalendern, Ziehen im Stundenraster und zusätzlichen Vorlaufzeiten.
+- **Kalender:** Termine wiederholen sich auf Wunsch etwa „jeden 2. Dienstag“ oder „jeden letzten Freitag im Monat“, auch aus iCalendar-Dateien.
+- **Kalender:** Kalender am Handy – im Monat und im Wochenstreifen wischst du seitwärts zum nächsten oder vorigen Zeitraum; ein Tipp auf den Titel öffnet „Monat wählen“ und ersetzt dort die Jahresansicht.
+- **Kalender:** Erinnerungen aus der Schnellerfassung kommen genau einmal zur Uhrzeit, ohne Wiederholung, und zeigen „einmal“; in der Vorschau wird eine Zeile per Tipp zur Erinnerung.
+- **Kalender:** Öffnest du einen späteren Termin einer Serie, fragt Speichern und Löschen „Nur diesen“, „Diesen und folgende“ oder „Alle“. Ein Rückgängig nimmt eine Aufteilung ganz zurück.
+- **Kalender:** Ein Termin zeigt seine Vorbereitungs-ToDos („Vorbereitung: …“) samt Stand und öffnet sie mit einem Tipp.
+- **Karten:** Karten mit Pin-Kopf, Orte filtern, suchen und sortieren, „Navigieren“, Orte aus Terminen und schnellerem Aufbau der eigenen Karte.
+- **KI:** Neuer Trainingsplatz unter „Modelle“: Bring der eingebauten KI mit eigenen Beispielsätzen bei, was sie eintragen oder verschieben soll, und prüf es per Testlauf.
+- **KI:** Auf 64-Bit-Android-Telefonen lädst du unter „Modelle“ ein leichtes KI-Modell herunter und chattest damit offline, ohne Anbieter.
+- **KI:** Im Chat kannst du jetzt mit KI planen: Planer anhängen, offene Dinge verteilen, verschieben oder kleiner machen lassen und nach einer Vorschau in den Planer übernehmen.
+- **KI:** Vorbereitung für eigene Chat-Profile (noch nicht sichtbar): Das KI-Modell auf dem PC kann später auf Wunsch abwechslungsreicher antworten. Einträge per KI funktionieren wie bisher.
+- **KI:** Auf der Seite „Modelle“ stehen vier neue lokale Modelle, darunter EuroLLM 9B und Qwen3 8B mit gutem Deutsch.
+- **KI:** Am PC kannst du eine eigene GGUF-Modelldatei hinzufügen, ihre Vorlage wählen und sie im Chat nutzen oder vergleichen.
+- **KI:** Auf der Seite „Modelle“ kannst du zwei oder drei Modelle nebeneinander vergleichen und allen dieselbe Probe-Frage stellen, mit Antwort und Tempo.
+- **KI:** KI-Einträge in jedem Modul mit Vorschau und Rückgängig, ein lokales Modell in der Windows-App und ein Hauptschalter „KI abschalten“. Im Browser braucht die KI einen eigenen Schlüssel.
+- **Lesbarkeit:** Die Suche (Strg+K) bietet „Tastenkürzel anzeigen“ – die Übersicht ist so auch erreichbar, wenn Einbuchstaben-Kürzel aus sind.
 - **Lesbarkeit:** Fokus- und Lesehilfen: „Als Nächstes“, Tagesplan, Fokusmodus, ruhige Erinnerungen, Lesehilfe, größere Schrift, weniger Bewegung. Alles abschaltbar.
+- **Listen:** Mit eingeschalteten Routinen führen die Vorlagen „Morgenroutine“ und „Abendroutine“ zu den Routinen, und eine Checkliste lässt sich im Menü „⋯“ als Routine übernehmen.
+- **Listen:** Listen lassen sich verwalten – mit Symbol und Farbe, eigener Reihenfolge, Archiv und Löschen (auch die Einkaufsliste), immer mit Rückgängig.
+- **Listen:** Einträge lassen sich in eine andere Liste verschieben, und neue Listen starten auf Wunsch mit einer Vorlage wie „Wocheneinkauf“ oder „Urlaub“.
+- **Listen:** Das Listen-Widget zeigt die Liste, die du im Menü „⋯“ mit „Im Widget zeigen“ wählst, und geteilter Text landet Zeile für Zeile auf einer Liste deiner Wahl.
+- **Listen:** Eine Einkaufsliste lässt sich aus den Vorräten auffüllen – mit allem, was leer, knapp oder abgelaufen ist; du hakst ab, was mitkommt.
+- **Listen:** Der Einkauf kommt über „In den Plan“ im Listenmenü als eine Zeile in den Planer, eine Packliste mit Reisedatum von selbst; „Nicht mehr planen“ nimmt ihn heraus.
+- **Mail:** Mail: Einträge aus einer Mail anlegen, Schreiben und Antworten (optional), Benachrichtigungen und eine Zusammenfassung mit lokalem Modell.
+- **Mail:** Unter einer Rechnungsmail stehen Empfänger, Betrag und Fälligkeit; „Anlegen“ legt die Rechnung mit einem Tipp an, und im Hinweis lässt sich das rückgängig machen.
+- **Mail:** Eine Mahnung zu einer offenen Rechnung wird mit „Mahnung vermerken“ an dieser Rechnung notiert statt eine zweite anzulegen; Betrag und Fälligkeit bleiben, der Plan zeigt neuen Betrag und Frist.
+- **Mail:** Eine Mail landet direkt aus der Liste als ToDo „Absender · Betreff“ im Plan; das ToDo führt zurück zur Mail.
+- **Mail:** Der Filter „Persönlich“ zeigt nur Mails von Menschen; „Alle in den Plan…“ legt angehakte Mails nach einer Vorschau an.
+- **Mail:** Ist bei einer Mail im Plan die letzte Nachricht von dir, fragt ihre Zeile „Beantwortet?“ – „Erledigt“ hakt das ToDo ab, mit Rückgängig. Geprüft wird nur auf diesem Gerät.
+- **Mail:** Die Mail-Suche findet jetzt auch ohne Netz: zuerst Treffer auf diesem Gerät (Absender, Betreff, Text, Anhangsnamen), darunter weitere aus dem Postfach, Fundstellen markiert.
+- **Mail:** Neuer Suchfilter „Letzte 7 Tage“; der Filter „Mit Anhang“ findet Gmail-Mails jetzt auch ohne Netz.
+- **Mail:** In E-Mail wählst du mit „Auswählen“ mehrere Mails und archivierst sie, legst sie in den Papierkorb, markierst sie oder meldest sie als Spam – ein Rückgängig nimmt alles zurück.
+- **Mail:** Mails lassen sich mit Stern oder als wichtig markieren; die Labels eines Verlaufs sind sichtbar und lassen sich entfernen.
+- **Mail:** E-Mail hat Filter für die Suche (Ungelesen, Mit Anhang, Mit Stern, Älter als ein Jahr) und merkt sich Suchen auf Wunsch bei den Ordnern.
+- **Mail:** Tastenkürzel wie in Gmail (c, /, e, #, s, r, a, f und mehr); abschaltbar in den Mail-Einstellungen.
+- **Mail:** Weiterleiten nimmt die Anhänge der Mail mit; im Schreibfenster siehst du jeden und kannst ihn entfernen.
+- **Mail:** Textbausteine im Schreibfenster, eine Bildvorschau für Anhänge und „Newsletter abbestellen …“, das die Abmeldeseite erst nach Rückfrage öffnet.
+- **Mail:** PDF-Anhänge lassen sich in der Mail direkt ansehen – nur zur Ansicht, Links und Formulare darin bleiben aus.
+- **Mail:** Die Tastenkürzel der Mail-Seite stehen jetzt auch in der Übersicht unter „?“.
+- **Mail:** Neu in E-Mail: „Wartet auf mich“ sammelt Mails, die noch eine Antwort brauchen; mit „Erledigt“ oder „Morgen wieder“ gehst du sie nacheinander durch.
+- **Mail:** Über dem Posteingang zeigt eine Auswahl alle Mails, nur persönliche, nur Rechnungen oder nur Newsletter.
+- **Merkliste:** Die Merkliste sagt Bescheid, wenn du eine Seite schon gemerkt hast, und holt die Vorschau eines Links auf Wunsch einzeln oder beim Teilen vom Handy.
+- **Merkliste:** Schnellerfassung: Das erste Wort legt die Art eines Merkzettels fest, etwa „m film Dune“ oder „m kaufen Kopfhörer“.
+- **Merkliste:** Merkzettel lassen sich mit „In den Plan“ dem Planer anbieten; das Widget der Merkliste zeigt drei Dinge zum Aussuchen, ab Freitag „Fürs Wochenende“.
+- **Musik:** Musik hat einen Tab „Playlists“: alle eigenen und gefolgten Playlists mit Suche, Filter und Sortierung; Playlists anlegen, umbenennen, beschreiben und Titel entfernen.
+- **Musik:** Musik hat einen Tab „Alben“ mit deinen gespeicherten Alben, Künstlerseiten mit meistgehörten Titeln und Alben, und „Weiterhören“ auf der Startansicht.
+- **Musik:** Musik hat einen Schlaf-Timer (15–60 Minuten oder Ende des Titels), „Liedtext suchen“, Tasten für Lautstärke und Zufall und „Zurück“ im breiten Widget.
+- **Musik:** Musik kann Künstlern und fremden Playlists folgen; die Künstler, denen du folgst, stehen im Tab „Alben“ (neue Funktion „Folgen“ unter Verbindungen).
+- **Musik:** Playlists lassen sich auf diesem Gerät in Ordner legen; Ordner klappen auf und zu, Ordner und die Playlists darin ordnest du per Ziehen neu.
+- **Notizen:** Notizen mit Notizbüchern, Seitenliste, Tabs, Verlauf, Papierkorb, Links, Rückverweisen, Export und Import.
+- **Oberfläche:** Abhaken sieht überall gleich aus: ein ruhiger Kreis mittig in der Zeile, mit kurzer Animation; erledigte Einträge treten leise zurück.
+- **Oberfläche:** Neue Oberfläche „Klar 2“ mit Übersicht, Bereichen, Seitenleiste, Einstellungen mit Suche und Tastenkürzeln.
+- **Oberfläche:** Titel von Aufgaben, Listeneinträgen und Buchungen direkt in der Zeile ändern – mit F2 oder Doppelklick (in Listen nur F2), rückgängig über die Meldung.
+- **Oberfläche:** Gemeinsame Diagramm-Bausteine (Ring, Balken, Verlauf), lesbar ohne Farben und mit Screenreader. Budgets, Abos, Rechnungen und Finanzen stellen in den nächsten Updates darauf um.
+- **Oberfläche:** Neue Bausteine für Listenzeilen – Leitplatte, höchstens zwei Angaben mit „+n“, Schritt- und Tagespunkte; mit „Bilder: Aufgeräumt“ als Text. Noch in keinem Modul.
+- **Personen:** Geschenke mit Datum erscheinen im Planer als „Geschenk für <Name>“ – ohne zu verraten, was es ist. Abschaltbar in den Einstellungen von Personen.
+- **Planer:** Planer: Ein Tagesende für jeden Tag – eine halbe Stunde vorher steht „Bald ist Tagesende.“ im Planer, auf Wunsch mit „Rest verteilen“.
+- **Planer:** „Rest verteilen“ am Abend: ein Tipp im Planer, im Widget „Wochenlast“ oder bei „Tag abschließen“ zeigt, wohin das Offene von heute geht – erst „Übernehmen“ verschiebt es, mit Rückgängig.
+- **Planer:** Auf Wunsch fragt der Planer um 20 Uhr leise „Rest verteilen?“ – einmal am Tag, nie wiederholt; einschalten unter „Ruhige Erinnerungen“.
+- **Planer:** „Kleiner machen …“ im Planer – heute nur den ersten Schritt, der Rest wird ein eigenes Ding für diese Woche oder die nächsten Wochen.
+- **Planer:** „Nur das hier …“ im Planer – abhaken, was heute bleibt; der Rest geht in einem Zug auf morgen, ohne Tag oder in „Nächste Wochen“, und der Tag zeigt, womit du anfängst.
+- **Planer:** Im Planer-Feld liest in der Windows-App ein lokales Modell Sätze, die die festen Regeln nicht verstehen – nur auf dem Gerät, immer erst als Vorschau.
+- **Planer:** Eine Zeile „Pause 2 Std Zocken“ (oder „Freizeit …“) in der Schnellerfassung oder im Planer wird bei aktivem Planer eine Pause an diesem Tag statt eines ToDos.
+- **Planer:** Im ⋯ einer Planer-Zeile: „Als Pause …“ (1–3 Std; das ToDo wird entfernt, Rückgängig holt es zurück) und „Dauer …“ (5–60 Min).
+- **Planer:** Im Planer lässt sich ein Ding über ⋯ „Tagesabschnitt …“ oder mit „abends“ im Feld auf Vormittag, Nachmittag oder Abend legen; der Tag bleibt.
+- **Planer:** Neue Einstellung „Planer öffnet mit: Heute · Woche“.
+- **Planer:** Im Tag steht jetzt „Geschafft“: was heute erledigt ist. ToDos, Merkzettel und Rechnungen ohne Teilzahlung lassen sich dort wieder öffnen.
+- **Planer:** Plan einfügen – einen fertigen Plan aus einem Chat (Text oder die JSON-Liste der ToDos) ins Planer-Feld einfügen oder über ⋯; noch mal einfügen verschiebt statt verdoppelt.
+- **Planer:** Gewohnheiten lassen sich im Plan abhaken: im Gewohnheits-Editor „Im Plan zeigen“ einschalten, dann am jeweiligen Tag abhaken; Wochenziele stehen unter „Diese Woche“.
+- **Planer:** Plan als Text kopieren – im ⋯ des Planers, mit Titeln, Tagen, Minuten, festen Zeiten und Ziel; zum Umplanen in einem Chat und zurück mit „Plan einfügen“.
+- **Planer:** Die Karte „Heute“ auf der Übersicht zeigt den nächsten Schritt aus dem Plan – auch eine Routine oder Rechnung – und wie viel heute ansteht.
+- **Planer:** Planer: Ein Tipp aufs Schloss macht ein Ding fest an seinem Tag (Handy: im ⋯-Menü); „Zahnarzt Do fest“ oder „Zahnarzt Do!“ im Feld legt es gleich fest dorthin.
+- **Planer:** Planer: Dinge mit Frist bekommen unter „Noch ohne Tag“ einen Vorschlag („Vorschlag: Do · Frist Fr“), ein Tipp übernimmt ihn. Ein in ToDos gesetztes Datum steht blass am Tag – „Hierher legen“.
+- **Planer:** Planer: Trainings und Routinen stehen jetzt an ihrem Tag im Planer, ohne dass du sie erst einteilst.
+- **Planer:** Planer: Zieh ein Ding auf einen Tag der Woche oder der vier Wochen (am Handy nach langem Druck), drück M oder nimm „Verschieben …“; „Auswählen“ legt mehrere auf einmal.
+- **Planer:** Planer: Im Reiter „Noch offen“ legst du alles mit „Alle auf heute“ zurück, lässt „Verteilen …“ vorschlagen oder gibst mehreren Dingen einen Tag.
+- **Planer:** Wartet einiges von vorher, bietet der Planer „Einmal durchgehen“ an: abhaken, was erledigt ist, auswählen, was heute dran ist, den Rest auf die nächsten Tage verteilen.
+- **Planer:** Mehrere Dinge auf einmal abhaken: In der Auswahl steht jetzt „3 erledigt“ – ein Schritt, ein Rückgängig.
+- **Planer:** Unter „Im Plan zeigen …“ wählst du direkt im Planer, welche Routinen im Plan stehen.
+- **Planer:** Ein Training mit Uhrzeit steht im Planer fest zu seiner Zeit, und Gewohnheiten können dort Zeit freihalten („Zeit im Plan freihalten“).
+- **Planer:** Planer: Probezeit-Enden und Fristen aus den Unterlagen (Vertrag kündigen, Ausweis verlängern) stehen jetzt im Plan – mit „Kündigen …“ bzw. „Zum Dokument“ statt eines Hakens.
+- **Planer:** Planer: „Woche vorschlagen“ (früher „Neu verteilen“) schlägt Tage für alles ohne Tag vor und teilt Langes auf Wunsch in Teile. Neu und aus: „Neues automatisch vorschlagen“.
+- **Planer:** Ein Ziel über dem Tag – „Ziel: Wohnung frei bekommen“ als ruhige Zeile, aus „Plan einfügen“ oder in „Tag einstellen“.
+- **Planer:** Neues Modul Planer (in Arbeit): verteilt offene ToDos nach Zeit, Fristen und Wichtigkeit auf die Woche; „In Arbeit anzeigen“ (Darstellung) einschalten, dann Planer in der Bibliothek.
+- **Planer:** Planer – ein Eintrag je Tag im Kalender, „p“ in der Schnellerfassung legt direkt in den Plan, und Sätze wie „Donnerstag frei“ im Planer-Feld zeigen erst eine Vorschau.
+- **Planer:** Im Planer verschiebt ⋯ → „Verschieben …“ ein Ding per Tipp auf den Tag, die freie Zeit sagt auf Tipp, wohin die Zeit geht, und „Nächste Fristen“ steht neben dem Tag.
+- **Planer:** Der Planer übernimmt Notizen („In den Plan“), offene Rechnungen und Kündigungsfristen (je abschaltbar) und zeigt Überlast als Zahl bei „Wartet auf freie Zeit“.
+- **Planer:** Der Planer ist fertig und in der Modul-Bibliothek zu finden – ohne „In Arbeit anzeigen“; er bleibt aus, bis du ihn einschaltest.
+- **Planer:** Der Planer zeigt heute einen Weg: Ein Wanderer geht mit der Tageszeit, jede erledigte Sache lässt ein Steinmännchen stehen, abends sitzt er am Feuer – auch ohne Erledigtes (bei „Bilder: Verspielt“).
+- **Planer:** Der Planer kennt jetzt optionale Zeitfenster je Tag – geplante Dinge stehen dann mit Uhrzeit im Kalender-Stundenraster; „Woche prüfen“ bietet die Vorlagen Arbeitswoche, Urlaub und Krank.
+- **Planer:** Ein überbuchter Tag bietet „Nur das hier …“ direkt in seiner Hinweiszeile an; ein leerer Wochenvorschlag sagt das und zeigt spätere Wochen.
+- **Planer:** Im Planer hat ein aufgeklapptes ToDo das Feld „Schritt dazu“ für weitere Schritte. „Aufteilen …“ fragt die Dauer des ersten Schritts; der Rest behält die übrige Zeit und die Frist.
+- **Planer:** Der Weg des Planers mit Wanderer, Steinmännchen und Abendfeuer steht jetzt auch im großen Bild „Mein Tag“ der Übersicht (bei „Bilder: Verspielt“).
+- **Planer:** „heute nur Wäsche, Küche und Flur“ im Planer-Feld hakt ab, was heute bleibt – „Nur das hier“ schickt den Rest weiter.
+- **Rechnungen:** Rechnungen mit Teilzahlungen, Mahnstufen, Zahlungsdaten, Anhang und Quittung.
+- **Rechnungen:** Eine getippte Mahnung wird bei der offenen Rechnung vermerkt; ist das nicht eindeutig, entsteht ein ToDo zum Prüfen. Eine neue Rechnung entsteht nur, wenn es zum Empfänger noch keine gibt.
+- **Rechnungen:** Rechnungen haben ein optionales Rechnungsdatum. Dann findet auch eine Rechnung, die du vor dem Eintragen bezahlt hast, ihre Buchung.
+- **Rechnungen:** Rechnungen haben einen Überblick – offen, Frist vorbei und diesen Monat bezahlt, ein Tortendiagramm nach Empfänger und die bezahlten Beträge pro Monat.
+- **Rechnungen:** Rechnungen lassen sich durchsuchen und mit „Auswählen“ mehrere auf einmal als bezahlt markieren – ein „Rückgängig“ öffnet alle wieder.
+- **Rechnungen:** Rechnungen aus einer Mail zeigen „Aus Mail“ und „Mahnung aus Mail vom …“ mit einem Klick zur Mail; die Mail führt zurück zur Rechnung. Die Frist einer vermerkten Mahnung gilt im Plan.
+- **Routinen:** Eine Routine mit Erinnerung zeigt einen ruhigen Hinweis, wenn Benachrichtigungen nicht erlaubt sind, und bietet „Erlauben“ an, solange das möglich ist.
+- **Routinen:** Eine Checkliste kann zur Routine werden: Name und Einträge kommen als Schritte nach Routinen, die Liste bleibt.
+- **Routinen:** Routinen können erinnern (Uhrzeit an den Tagen, an denen sie dran sind) und lassen sich einzeln aus dem Planer nehmen.
+- **Routinen:** „Los“ hakt eine Routine Schritt für Schritt ab; der letzte Schritt erledigt sie.
+- **Routinen:** Routinen haben Startvorlagen: unter „⋯ → Importieren“ typische Haushalts-Routinen ankreuzen. Sie verteilen sich auf die nächsten Tage, am ersten Tag ist nichts dran.
+- **Routinen:** Neues Modul „Routinen“ im Haushalt: Putzplan mit Raum, Wiederholung und Namen, die sich abwechseln. Was dran ist, heißt einfach „dran“. Auf neuen Geräten an, sonst in der Modul-Bibliothek einschalten.
+- **Sync:** Vorbereitung für den Austausch von Nachrichten und Links zwischen Handy und PC im Heimnetz; noch nicht sichtbar (das Modul „Austausch“ folgt).
+- **Sync:** Vorbereitung für „Austausch“: PC und Handy können im Heimnetz Nachrichten und Links weitergeben; die Seite dazu folgt.
+- **Sync:** Handy und PC im Heimnetz – das Handy gleicht ab, sobald es im WLAN ist, und findet den PC auch nach einer neuen Adresse wieder; ohne WLAN zeigt „Jetzt abgleichen“ „Nur im WLAN“.
+- **Sync:** „Verschlüsselung erneuern“ in den Sync-Einstellungen stellt deinen Server auf die stärkere Verschlüsselung um (Server-Token nötig, Passwortsatz bleibt). Alle Geräte brauchen die aktuelle Version.
+- **Sync:** Ein gesperrtes Gerät lässt sich unter Synchronisation → Geräte mit dem Server-Token wieder zulassen.
+- **Todos:** Todos mit Ansichten, Board, Tags, Checkliste, Links, Projekten und einer Heute-Karte.
+- **Todos:** In der Eingabeleiste behält „Steuer zwei Stunden bis Donnerstag“ jetzt den Aufwand – das ToDo bekommt die Schätzung.
+- **Todos:** In der Schnellerfassung und im Planer speichert „bis So 18:00“ die Uhrzeit jetzt als Frist statt als Notiz; im ToDo kannst du „Erinnern: 1 Std vorher“ einschalten.
+- **Todos:** „Offene ToDos“ zeigt einen See mit einem Segelboot je heute Abgehaktem, abends mit Laternen, nachts unter einem Sternbild; die Zeile nennt „2 heute erledigt“.
+- **Todos:** Die ToDos-Seite zeigt den See: ein Boot für jedes heute erledigte ToDo.
+- **Todos:** Mit dem Planer zeigt jedes ToDo, ob es schon im Plan liegt; ein Filter zählt, was noch einen Tag braucht, und mehrere kommen auf einmal in den Plan.
+- **Tresor:** In der Android-App löscht Nemo ein kopiertes Passwort oder einen Code jetzt pünktlich aus der Zwischenablage, auch wenn Nemo im Hintergrund ist.
+- **Tresor:** Eine Datei aus Downloads öffnet „Unterlage eintragen“ vorausgefüllt (Titel aus dem Dateinamen, „Ohne Kategorie“). Erst der Knopf darin legt sie an; die Datei bleibt nur auf diesem Gerät.
+- **Tresor:** Im Tresor lässt sich einstellen, wann Kopiertes aus der Zwischenablage verschwindet: nach 10 Sekunden bis 2 Minuten.
+- **Tresor:** Hast du das Master-Passwort vergessen, kannst du den Tresor zurücksetzen (löscht alle Einträge endgültig, mit Warnung und zweiter Bestätigung) und danach einen neuen anlegen.
+- **Tresor:** Unterlagen haben die Ansicht „Fristen“: jedes Datum auf einer Zeitleiste, Abgelaufenes über „Heute“. „Verlängert“ schlägt das neue Ende vor und fragt nach. Bildvorschau erst auf Tipp.
+- **Tresor:** Der Passwort-Check im Tresor kann optional prüfen, ob ein Passwort in einem bekannten Datenleck vorkommt (standardmäßig aus; es verlassen nur 5 Zeichen eines Hashes das Gerät).
+- **Tresor:** Unterlagen: Kategorien lassen sich anlegen, umbenennen, einfärben, sortieren und löschen – Unterlagen darin wandern dabei in eine Kategorie deiner Wahl.
+- **Übersicht:** In „Kurz“ stehen unter dem Datum die Termine von heute, was fällig ist, und der erste Termin von morgen; abschaltbar unter „Anpassen“ → „Der Tag im Kopf“.
+- **Übersicht:** In der ausführlichen Übersicht liegt die Farbe der Tageszeit hinter den Karten, und der Kopf zeigt das große Bild „Mein Tag“. Mit „Bilder: Aufgeräumt“ bleibt alles wie bisher.
+- **Übersicht:** Die Großanzeige im Cockpit zeigt das Wetter mit seinem Bild.
+- **Übersicht:** Zur laufenden Musik hängt das Nordlicht auch im großen Bild „Mein Tag“; ist ToDos an, sitzen die Vögel der Termine auf der Karte „Heute“.
+- **Übersicht:** Vier kleine Bilder in der Übersicht: ein Zeltplatz zur Packliste, Lampions vor Geburtstagen, Vögel für heutige Termine und ein Nordlicht in der Farbe des Covers zur Musik.
+- **Uhr:** Uhr: Mit ⋯ → „Erinnern um …“ legst du eine Erinnerung nach der Zeit eines Ortes an („Mama anrufen, 19 Uhr Tokio-Zeit“) und siehst vorher, wann das bei dir ist. Der Timer liegt unter ⋯.
+- **Uhr:** Neues Modul „Uhr“ (in Arbeit): Orte offline eintragen und ihre Uhrzeit mit Zeitversatz und Tag/Nacht immer auf der Übersicht sehen.
+- **Uhr:** Jede Ortskachel der Uhr zeigt den Himmel ihrer Stunde über einem Horizont, und die Zeile sagt Nacht, Früh, Tag oder Abend.
+- **Uhr:** Uhr: Orte aus der Städteliste können ihr Wetter zeigen (Symbol, Temperatur, Wort). Aus, bis du es in den Einstellungen der Uhr einschaltest; dafür geht die ungefähre Position an open-meteo.com.
+- **Vorrat:** Was aus den Vorräten auf die Einkaufsliste geht, zeigt „Auf der Einkaufsliste“; der Einkaufswagen führt zum Eintrag und der Eintrag zurück zum Vorrat.
+- **Werkzeuge:** Funktionsplotter im Rechner; Persona speichert im Tresor und wählt den Mail-Anbieter in den Einstellungen.
+- **Werkzeuge:** Ein Werkzeug lässt sich im Browser in einem eigenen kleinen Fenster öffnen.
+- **Werkzeuge:** In der Windows-App nimmst du Ausschnitte wie mit dem Snipping-Tool auf: Bereich ziehen oder Fenster anklicken, anpassen, Enter übernimmt. Das Bild liegt sofort in der Zwischenablage.
+- **Werkzeuge:** In der Windows-App startest du einen Bildschirmausschnitt jetzt per eigenem Tastenkürzel von überall; das Bild landet in der Zwischenablage. Einstellbar unter Werkzeuge, anfangs aus.
+- **Werkzeuge:** Werkzeuge lassen sich oben in der Übersicht anheften: am Werkzeug an- oder lösen, per Ziehen sortieren, bleibt gespeichert, auch auf Android.
+- **Wetter:** Wetter: mehr Angaben – Regen in den nächsten zwei Stunden, Menge je Stunde, eine Kurve zum Umschalten und „Mehr Werte“ mit Taupunkt, Sicht, Schneefallgrenze und Tageslänge.
+- **Wetter:** Wetter: Tage und Stunden lassen sich wählen. Ein Tipp auf einen Tag zeigt die ganze Seite für diesen Tag, ein Tipp auf eine Stunde ihr Bild. „Heute" ist immer einen Tipp entfernt.
+- **Wetter:** Das Wetter zeigt den Mond in echter Phase – im Bild, nachts als Chip, auf der Karte „Mond & Himmel“ mit Auf- und Untergang und an jedem Vorhersagetag; auf dem Gerät berechnet.
+- **Wetter:** Neue Einstellung „Mond und Himmelsereignisse“ unter Einstellungen → Verbindungen → Wetter, um den Mond überall auszublenden.
+- **Wetter:** Amtliche DWD-Warnungen für deinen Hauptort in Deutschland, statt des eigenen Hinweises zum selben Wetter; dafür geht die ungefähre Position des Hauptorts an den DWD (abschaltbar).
+- **Wetter:** Kann an deinem Hauptort Polarlicht zu sehen sein, nennt das Wetter die besten Stunden der Nacht – aus einer allgemeinen Vorhersage-Datei, ohne deinen Ort zu senden.
+- **Wetter:** Das Wetterbild zeigt jetzt, wie stark Regen, Schnee, Gewitter, Nebel und Wind sind, und der Mond schaut auch bei bedecktem Himmel zwischen den Wolken hervor.
+- **Wetter:** Der Wetter-Kopf zeigt das Wetter als Bild – Himmel, Tageszeit, Wolken, Regen oder Schnee, Wind und Frost über einer Berglandschaft; beim Öffnen bewegt es sich fünf Sekunden, dann steht es still.
+- **Wetter:** Neue Einstellung „Bild im Wetter-Kopf“ unter Einstellungen → Verbindungen → Wetter: Mit Bewegung, Standbild oder Schlicht (nur Himmel).
+- **Wetter:** Die einspaltige Wetter-Karte der Übersicht zeigt das Wetterbild als Hintergrund, die Wetterzeile ein kleines rundes Bild; im Farbmodus „Ruhig“ und bei „Modulfarben: Aus“ bleibt sie schlicht.
+- **Wetter:** Das Wetter zeigt Sonnen- und Mondfinsternisse, Sternschnuppen-Nächte, Regenbogen-Wetter, Saharastaub und Sonnenwenden – nur was an deinem Ort zu sehen ist, auf dem Gerät berechnet.
+- **Wetter:** Am Tag einer Sonnenfinsternis steht im Wetter-Kopf, wie man sicher hinsieht; die Karte „Mond & Himmel“ nennt das nächste Ereignis eine Woche vorher.
+- **Wetter:** Neuer Wetterhinweis bei gefrierendem Regen („es kann glatt sein“), auch in „Jetzt wichtig“ und der Benachrichtigung.
+- **Zeiterfassung:** Neues Modul Zeiterfassung: Timer mit einem Klick, Projekte mit Stundensatz, Bericht, CSV und Rückfrage bei Leerlauf.
+- **Zeiterfassung:** Eine Zeiterfassung, die an einem Termin gestartet wurde, zeigt „Für: <Termin>“ und führt mit einem Tipp dorthin zurück.
 
 ### Geändert
+- **Abos:** Abos zeigen im Kopf einen Monats-Ring mit den größten Posten, die nächsten Abbuchungen als Dienst-Kacheln.
+- **Abos:** Abos: Die Liste lässt sich nach Fälligkeit, Kosten pro Jahr oder Name sortieren; nach Kosten steht bei jedem Abo, was es im Jahr kostet. „Teuerste Abos“ geht in der Übersicht auf.
+- **Abos:** Abo-Zeilen zeigen die Art als farbiges Symbol und nur noch die nächste Abbuchung oder „Kündigen bis …“; „Pausieren“ steht im Menü „⋯“ statt als Schalter.
+- **Abos:** Abos zeigen bald endende Kündigungsfristen als Karten oben und die nächsten 30 Tage als Leiste; am PC steht der Donut neben der Liste.
+- **Abos:** Abos und Rechnungen zeigen am Handy kürzere Zeilen mit einer Zeile Angaben; Details stehen im Eintrag.
+- **Abos:** Der Abo-Dialog fragt zuerst nur, wie oft abgebucht wird; Intervall und Ende stehen unter „Mehr Felder“. „Gekündigt zum“ nennt das früheste mögliche Datum.
+- **App:** Einheitlicher Modulrahmen mit eigener Farbe und Kennung je Modul, zuerst bei Wetter, Musik und Finanzen.
+- **App:** Eine erkannte Ausgabe bucht mit einem Tipp auf „Buchen“, ohne zweiten Kasten.
+- **App:** Der Hinweis auf Strg+Enter erscheint nur mit Tastatur, das Beispiel „Tanken 62,40“ nur, wenn Finanzen an ist.
+- **App:** Nemo hat ein neues Logo und ein neues App-Icon, die zur ruhigen Oberfläche passen und auch ganz klein (Taskleiste, Browser-Tab, Handy) gut erkennbar bleiben.
+- **App:** In der Dev-Vorschau nennt „Details kopieren“ jetzt auch, wo ein gescheiterter Datenbankzugriff begonnen hat.
+- **App:** Die Dev-Preview füllt sich beim ersten Start nicht mehr von selbst mit Testdaten, sondern fragt: „Einrichtung starten“ oder „Mit Testdaten ansehen“.
+- **App:** Die englische App nennt Dinge jetzt einheitlich (Termine „events“, Unterlagen „documents“, „password vault“) und einige wörtliche Übersetzungen klingen natürlicher.
+- **App:** Mehrere Zeilen in der Schnellerfassung zeigen ihr Ziel als Text statt Auswahllisten, und das Blatt deckt die Seite dahinter ruhig ab.
+- **App:** Modulköpfe zeigen ihr Erkennungszeichen an fester Stelle neben Zahl oder Titel; Text auf farbigen Köpfen ist besser lesbar.
+- **App:** Übersicht und Seitenleiste wirken ruhiger; unter „Fokus & Aufmerksamkeit“ führt ein Link zu den Modulfarben.
+- **App:** Widgets „Heute“ (Gewohnheiten) und „Lesezeichen“ (Browser) heißen jetzt „Heute geschafft“ und „Browser-Lesezeichen“; Fortschrittsbalken tragen die Modulfarbe.
+- **App:** Die Modul-Bibliothek zeigt jedes Modul in seinen Farben, auf größeren Bildschirmen mit Skizze, dazu eine „Details“-Seite, oben die Zahlen und Filter; die Werkzeug-Bibliothek sieht genauso aus.
+- **App:** Mehrere Zeilen in der Schnellerfassung werden mit einem Tipp gespeichert und nie gebucht; eine Geldzeile wird ein ToDo mit „Als Ausgabe buchen“.
+- **App:** Im mehrzeiligen Zettel steht jede Zeile mit ihrem Ziel in einer Reihe, und „Alle speichern“ bleibt sichtbar, auch wenn die Liste scrollt.
+- **App:** Mehrere Zeilen eintragen: Steht eine Uhrzeit darin, nennt der Hinweis einmal „erinnere mich …“ für eine Erinnerung statt eines Termins.
+- **App:** Die Seitenleiste klappt nur den Bereich der offenen Seite auf; was du selbst auf- oder zuklappst, bleibt so.
+- **App:** Auf dem Handy steht im Modulkopf „Eintragen“ als Wort statt nur als Plus-Zeichen.
+- **App:** Nemo gibt es vorerst nur auf Deutsch und Englisch. Wer Spanisch, Französisch oder Portugiesisch genutzt hat, sieht die App jetzt auf Englisch; Zahlenformat und Datumsreihenfolge bleiben.
+- **App:** Der Fisch im App-Icon und im Logo hat eine neue Form und ist jetzt auch ganz klein (Taskleiste, Browser-Tab, Handy) als Fisch erkennbar.
+- **App:** Handy: mehr Inhalt auf dem ersten Bildschirm – kompaktere ToDos, der Kalender-Monat zeigt ab vier Einträgen nur die Zahl, „Mehr“ beginnt mit „Suchen“.
+- **App:** Handy: kürzerer Kopf – tippe auf den Titel, um ein anderes Modul des Bereichs zu öffnen; Ansichten, die nicht nebeneinander passen, stehen unter „Mehr ▾“.
+- **App:** Jeder Modulkopf zeigt eine Zahl mit Einheit und eine Zeile darunter; Seltenes wie Verlauf, Sperren oder Zielordner steht im ⋯ neben dem Zahnrad.
+- **App:** Planer mit der Tastatur – „Verschieben …“ beginnt bei „Heute“ und zeigt „Heute · Morgen · Wochenende“ und eine Woche, [ und ] blättern die Woche, „?“ listet die Planer-Kürzel.
+- **App:** Planer-Zeilen einer Rechnung zeigen den Betrag, nach einer Teilzahlung den offenen Rest; „Warum hier?“ nennt, woher ein Ding kommt. Die 4-Wochen-Ansicht nennt die Monate, der Haken ist größer.
+- **App:** „Plan einfügen“ ist kürzer – eine aufklappbare Zeile je Tag, was nicht im Text steht, ist eingeklappt, und ist „Übernehmen“ aus, steht daneben warum.
+- **App:** Jedes Ding hat nur noch einen Namen, etwa „Kurz“, „Wenig Farbe“, „Pause“, „Abstände“, „Startpaket“, „Rolle“ und „Budgets“; die Suche findet auch die alten.
 - **App:** Module neu geordnet: Listen, Personen, Unterlagen, Kalender mit Erinnerungen; Werkzeuge von 18 auf 12.
+- **App:** In der Dev-Vorschau füllt „Mit Testdaten ansehen“ alle Module jetzt in wenigen Sekunden statt in 10 bis 25 Sekunden.
+- **App:** Einstellungen: „Einrichtung“ ist ein eigener Reiter mit Fortschritt und nächstem Schritt (vorher unter „Über Nemo“); die Schnellerfassung zeigt beim Tippen, wohin ein Satz ginge.
+- **App:** Einstellungen: Alle Reiter sind ruhiger, Gruppen stehen mit Überschrift statt in vielen Karten, und je Reiter ist höchstens ein Knopf hervorgehoben.
+- **App:** Einstellungen am Computer: Die Suche steht oben über der Kategorie-Liste, und „Einrichtung“ zeigt dort, wie viele Schritte erledigt sind.
+- **App:** Am Handy zeigt „Mehr“ in der unteren Leiste jetzt an, wo du bist, wenn du eine Seite dahinter geöffnet hast, etwa Listen, Musik oder die Einstellungen.
+- **App:** Die Website erzwingt HTTPS jetzt auch für alle Subdomains (HSTS mit includeSubDomains).
+- **App:** Lädt eine Seite länger als vier Sekunden oder gar nicht, zeigt Nemo statt „…“ einen ruhigen Hinweis mit „Neu laden“.
+- **App:** Neue Installationen starten mit Listen und Budgets, die Windows-App zusätzlich mit Downloads. Bestehende Installationen und verbundene Geräte bleiben, wie sie sind.
+- **App:** Vorräte, Listen, Finanzen, Abos, Budgets und Karten sind ruhiger: eine Hauptaktion je Ansicht, nahe Kündigungsfristen in Orange statt Rot, die Vorratsanzahl zwischen − und +.
+- **App:** Ruhigere Wissens- und System-Module: Notizen zeigen weniger Steuerzeilen, Namen in Browser und Lesezeichen sind ganz lesbar, Downloads haben nur noch einen hervorgehobenen Knopf.
+- **Austausch:** „Austausch“ zeigt beim ersten Start in drei Schritten mit Bildern, wie Handy und PC zusammenfinden; danach gibt es eine große Ablagefläche, Karten nach Art mit Filter und „In die Merkliste“.
+- **Austausch:** Mehrere Dateien auf einmal bekommen eine Zeile („3 Dateien gehen an deinen PC.“) statt einer je Datei; ein Ordner sagt, wie er doch geht: als ZIP packen.
+- **Austausch:** Am Handy räumt der Austausch gesendete Kopien selbst auf und sagt ruhig, wenn der Platz für empfangene Dateien eng wird; „Karte und Datei entfernen“ löscht dort die empfangene Datei.
+- **Austausch:** Eine geteilte Datei ohne Bank-Endung (etwa ein Video als „Datei“) geht jetzt an den Austausch statt an die Bank-Übernahme.
+- **Backup:** Das Backup ohne Passwort lässt sich im Texteditor lesen und erklärt sein Format selbst.
+- **Backup:** Enthält ein altes Backup Bereiche, die es nicht mehr gibt (z. B. Einkaufsliste), nennen Vorschau und Backup-Prüfung sie jetzt mit Namen und Eintragszahl statt nur als Tabellenzahl.
+- **Browser:** Neues Browser-Layout: Startansicht mit Kacheln für Lesezeichen und zuletzt besuchte Seiten und einem Adressfeld, Tabs in einer Reihe mit „+“ und „⋯“ und eine Seitenleiste neben der Seite.
+- **Browser:** Der Hinweis, dass dies kein vollwertiger Browser ist, steht jetzt unten in der Startansicht statt über jeder Seite.
+- **Browser:** Gelöschten Verlauf kannst du 10 Minuten lang wiederherstellen, danach ist er endgültig weg.
+- **Browser:** Bietet eine Seite im Browser eine Datei an, lädt „Herunterladen“ sie mit einem Klick in „Downloads“; „Ordner wählen …“ fragt vorher nach dem Ordner.
+- **Browser:** Der Browser zeigt oben die Adresse der offenen Seite als Pille, und der aktive Tab ist ein gefüllter Chip.
+- **Browser:** Der Browser bietet auf der Startansicht „Tab neu öffnen“ an, mit der zuletzt offenen Seite; nach einem Neustart, wenn der Verlauf an ist. Tabs und Kacheln sind ruhiger.
+- **Budgets:** Auf der Budget-Seite heißt es jetzt durchgehend „Limit“ (etwa „Limit eintragen“), und der Betrag nennt den gewählten Zeitraum: „Limit pro Monat“, „pro Quartal“ oder „pro Jahr“.
+- **Budgets:** „Etwas dazulegen“ bucht auf Wunsch die Umbuchung in den Finanzen mit, und Ziele zeigen, wann sie erreicht sind.
+- **Budgets:** Budgets sind jetzt Umschläge, deren Füllstand mit den Ausgaben steigt; die drei vollsten stehen im Kopf.
+- **Budgets:** Die Prognose in Budgets erscheint erst ab dem 10. Tag des Zeitraums, statt am Monatsanfang riesige Beträge hochzurechnen.
+- **Budgets:** Jede Budget-Karte zeigt ihren Balken als Anteil am eigenen Limit, nur der Teil darüber ist rot; die Prognose ist eine Zeile über den Karten.
+- **Chat:** Der Chat sieht ruhiger aus: deine Nachrichten als Blase, Antworten als Fließtext. Modell und Aufwand stehen im Kopf und lassen sich dort direkt ändern.
+- **Chat:** Der Playground (früher „Rollen“) und die Modelle sind jetzt als Knöpfe direkt oben im KI-Chat und in Einstellungen → KI unter „Modelle und Playground“ zu finden, statt versteckt im „⋯“-Menü.
+- **Chat:** Chats zeigen Antworten und eigene Nachrichten als Sprechblasen, und das Widget zeigt den letzten Chat als Blase (nur den Titel).
+- **Chat:** Der leere Chat zeigt nur noch eine Hauptaktion.
+- **Dieser PC:** Dieser PC: Laufwerkskarten zeigen nur das Wesentliche (Zustand, Verlauf und Aktivität unter „Details“), ein laufender Scan steht in der Karte seines Laufwerks, die Schnellübersicht ist eine Liste.
+- **Dieser PC:** „Dieser PC“ zeigt oben Speicher, Autostart, Aufräumen und Akku auf einen Blick; Erklärungen stehen hinter einem „?“, die Hardware als Kacheln mit „Alles kopieren“.
+- **Dieser PC:** Dieser PC: Die App bleibt beim Scan bedienbar; eine ruhige Zeile zeigt den Stand, Karte und Liste füllen sich schrittweise, unfertige Ordner sind markiert, ein zweiter Scan führt zum laufenden.
+- **Dieser PC:** Die Reiter „Autostart“ und „Windows-Einstellungen“ sind jetzt Teil von „Optimieren“; alte Links führen dorthin.
+- **Dieser PC:** In „Dieser PC“ heißen „Spielen“ und „Akku“ jetzt „Voreinstellung“ statt „Profil“, und der Hinweis beim Scan sagt „Benutzerordner“.
+- **Dieser PC:** Dieser PC zeigt oben rechts den belegten Platz des Systemlaufwerks; alles Weitere steht auf der Karte des Laufwerks. „Laufwerke“ und „System“ sind Reiter.
+- **Downloads:** In „Downloads“ siehst du jetzt zusammen, was aus dem Netz und vom Handy ankommt, mit Quelle und „Im Ordner zeigen“; eine Download-Adresse fügst du jetzt über „⋯“ ein.
+- **Downloads:** Downloads und Torrents sind Kacheln mit Dateityp, Fortschrittsring und Tempo; Prüfsumme und Speicherort stehen im Detail.
+- **Downloads:** BitTorrent ist eine Kachel mit Schalter, Zustand und Tempo; Netz- und Windows-Einstellungen sind darunter eingeklappt.
+- **Downloads:** Die leere Downloads-Ansicht zeigt einen Pfeil in eine Ablage statt des Fischs.
+- **Downloads:** Öffnest du eine .torrent-Datei auf einer Netzwerkfreigabe per Doppelklick, öffnet sich jetzt der Torrent-Dialog und erklärt, warum Nemo sie nicht lädt.
+- **Downloads:** Downloads zeigt oben rechts, was gerade läuft.
+- **Downloads:** Das Modul Downloads steht in der Windows-App jetzt in der Modul-Bibliothek, ohne „In Arbeit anzeigen“; Torrents bleiben eine eigene Einstellung.
+- **Einstellungen:** In der Einrichtung und bei „Karten der Übersicht“ sind die Schalter ruhig grau statt farbig.
+- **Einstellungen:** Neue Einstellungen: Übersichtskarten, zweistufige Navigation, eine Seite je Modul, bessere Suche und ein Bereich „Erweitert“.
+- **Einstellungen:** Der Hinweis zu „Ruhig wiederholen“ sagt jetzt, dass Erinnerungen aus der Schnellerfassung nur einmal kommen.
+- **Einstellungen:** Der Update-Hinweis zeigt jetzt jede Build-Nummer seit deiner installierten Version, die neueste oben; Nummern ohne Änderung sind eine schmale Zeile.
+- **Einstellungen:** Update-Hinweis und „Updates“ zeigen die Änderungen jetzt je Build-Nummer (686, 685, 684 …), die installierte Nummer ist markiert.
+- **Einstellungen:** Die Änderungsliste fasst alle Builds seit deinem letzten Update zusammen, das Wichtigste zuerst. „Alle Builds anzeigen“ zeigt weiter jeden einzeln.
+- **Einstellungen:** Einstellungen zeigen oben die sechs wichtigsten Zustände (Sicherheit, Sync, Backup, Updates, KI, Speicher); Kategorien sind gruppiert, ein Punkt zeigt Abweichungen vom Standard.
+- **Einstellungen:** Sind die Kürzel für Schnellerfassung oder Tresor-Suche beim Start belegt, steht das jetzt ruhig im Einstellungsfeld statt als kurze Meldung, die gleich wieder verschwindet.
+- **Einstellungen:** F6 und F7 gehören standardmäßig wieder dem Browser; „Heute“ und „Fokus starten“ bekommen eine Taste, wenn du sie zuweist.
+- **Einstellungen:** Die Adressen der Einstellungen sind jetzt sprachneutral, zum Beispiel /settings/notifications statt /settings/benachrichtigungen. Alte Lesezeichen und Links führen weiter zur richtigen Stelle.
+- **Einstellungen:** Die Bilder-Auswahl ist in den Einstellungen gleich offen, geänderte Bereiche sagen „geändert“, Favoriten in der Seitenleiste zeigen ihren Namen.
+- **Einstellungen:** Erinnerungen heißen jetzt überall gleich: „die Glocke“, „Erinnerungen pro Modul“, „Erinnern“ / „Nicht erinnern“, „Vorab erinnern“, „Erneut erinnern“ und „Pause bis …“.
+- **Einstellungen:** KI-Anbieter und Verbindungen stehen als Kacheln mit Zustand und einem Knopf; die Module von „Eintragen per KI“ schaltest du als Chips.
+- **Einstellungen:** Einstellungen springen beim Durchklicken nicht mehr: Menü und Kopf bleiben stehen, Gruppen sind Reiter im Inhalt, „Häufig genutzt“ sortiert sich nicht um.
+- **Einstellungen:** Auswahllisten sind lesbarer (Titel und Erklärung getrennt, sauber ausgerichtet), und die Schnellerfassung ist in Schritte gegliedert.
+- **Einstellungen:** Einstellungen brauchen weniger Platz: schlankere Schnellleiste, engere Abstände, und „Mit Partner teilen“ ist in Schritte und Spalten gegliedert.
+- **Einstellungen:** KI und Verbindungen sind aufgeräumt: erst der Zustand, dann klare Schritte statt einer langen Formularliste.
+- **Einstellungen:** Sync und Backup sind aufgeräumt: erst der Zustand, dann klare Schritte und eine Hauptaktion statt einer langen Formularliste.
+- **Einstellungen:** Benachrichtigungen sagen zuerst ihren Zustand; Aktionen sind normale Schaltflächen statt Vollbreite.
+- **Einstellungen:** Frage 4 der Einrichtung bietet „Empfohlen übernehmen“ oder „Einzeln einstellen“, mit einem Satz je Schalter.
+- **Einstellungen:** Die Einrichtung fragt nicht mehr nach dem Namen, und am PC zeigt Frage 3 den Weg über die Seitenleiste.
+- **Einstellungen:** Am Handy ist die Suche der Einstellungen eine Lupe neben dem Titel; ein Tipp öffnet das Feld mit dem Cursor darin.
+- **Einstellungen:** Hilfetexte zu Google, Spotify und der lokalen Schnittstelle verweisen nicht mehr auf Dateipfade, sondern beschreiben die Schritte oder den Weg in der App.
+- **Einstellungen:** Die Startseite der Einstellungen zeigt die Zustände als Zeilen statt als Kacheln: Name und Zustand in einer Zeile, ohne Rahmen. Der Bereich oben ist niedriger.
+- **Einstellungen:** Die Einstellungen sind ruhiger – eine schlichte Titelzeile je Reiter, „Schnell umschalten“ nur noch auf der Startseite der Einstellungen (und in der Suche), Listen und Gruppen ohne Rahmen.
+- **Feeds:** Feeds sehen aus wie eine Titelseite: Zeitungskopf mit Datum und Zahl der Feeds, das zuletzt hinzugefügte Feed als Aufmacher und die Gruppen in Spalten.
+- **Feeds:** Nach dem Öffnen zeigt die Kachel das eigene Bild des Feeds (Logo/Cover), solange die App offen ist; Podcasts und Video-Feeds werden an ihren Folgen erkannt.
+- **Feeds:** Mit „Bilder: Aufgeräumt“ zeigen die Artikelkarten nur Text und laden keine Bilder.
+- **Feeds:** Feeds zeigt deine Quellen als eine ruhige Liste nach Gruppen. Die große Karte „Zuletzt hinzugefügt“ ist weg, der Feed steht weiter in seiner Gruppe.
+- **Finanzen:** Finanzen: Der Kontoauszug-Import schlägt für bekannte Läden, Miete, Strom, Tanken und Gehalt gleich eine Kategorie vor; Budgets zeigen danach den Stand.
+- **Finanzen:** Finanzen: „Als CSV exportieren“ steht jetzt direkt über den Buchungen, nicht mehr hinter „Mehr Felder anzeigen“.
+- **Finanzen:** Der Wechsel zwischen Überblick, Buchungen, Konten und Kategorien steht jetzt im Kopf der Seite.
+- **Finanzen:** Das Kontostand-Widget zeigt die Veränderung seit Ende des Vormonats („+120 € seit Ende Oktober“) statt der Einnahmen und Ausgaben dieses Monats.
+- **Finanzen:** Am PC steht auf der Finanzen-Seite „Noch frei“ jetzt ganz oben; die Monatsauswahl sitzt direkt über dem Monatsrückblick.
+- **Finanzen:** In „So entsteht die Zahl“ ist die Summe „Noch frei bis …“ deutlicher abgesetzt.
+- **Finanzen:** Finanzen: Ohne Konto-Buchung steht keine große „0,00 €“ mehr oben. Die leere Seite sagt in einem Satz, was die erste Buchung bringt.
+- **Finanzen:** Das Gehalt bucht sich nicht mehr von selbst: Die Karte fragt „Ist da“ oder „Kommt noch“, bis dahin zählt nur, was auf dem Konto ist.
+- **Finanzen:** Jedes Konto hat den Schalter „Zählt zum Ausgeben“; Sparkonten zählen anfangs nicht mit.
+- **Finanzen:** Finanzen, Reiter „Verlauf“: Die Zeile unter dem Vermögen sagt jetzt, dass offene Rechnungen und Abos noch nicht abgezogen sind; die Kurve ist eine Linie ohne gefüllte Fläche.
+- **Finanzen:** Die Finanzen-Seite beginnt mit „Noch frei“, Erfassen und „Was noch kommt“; Budgets und Ziel folgen, die Rückschau steht darunter.
+- **Finanzen:** Mit einem PayPal-Konto werden PayPal-Lastschriften im Kontoauszug als Umbuchung gebucht; Käufe zählen nicht mehr doppelt.
+- **Finanzen:** Die Finanzen-Karten auf der Übersicht sind ruhiger: „Kontostand“ nennt nur noch Vermögen und Verfügbares, „Diesen Monat“ zeigt „Ausgegeben …“.
+- **Finanzen:** Finanzen zeigt seine Diagramme einheitlich: ein Ring für die Kategorien mit jedem Betrag, Linien für Monatsverlauf, sechs Monate, Jahr und Vermögen.
+- **Finanzen:** „Diesen Monat“ sagt jetzt „Noch fällig …“ statt „Kommt noch …“, und die Jahrestabelle zeigt kommende Monate als Strich statt 0,00 €.
+- **Finanzen:** Finanzen sagt oben „Buchung eintragen“ wie die anderen Bereiche; der erste Reiter heißt „Monat“; am Handy ist der Vergleich zum Vormonat kürzer.
+- **Finanzen:** „Werte ausblenden“ verdeckt jetzt jeden Betrag der Geld-Seiten, ihrer Karten, Diagramme und Kalenderzeilen; ein Tipp zeigt die Beträge der Ansicht.
+- **Finanzen:** Schnellerfassung, Planer und Daten-Schnittstelle rechnen mit deiner Hauptwährung statt fest mit Euro.
+- **Finanzen:** Ist „Noch frei“ aufgebraucht, zeigt die Zahl ruhig „12,90 € über“ statt 0,00 €, damit jede Ausgabe sichtbar zählt.
+- **Finanzen:** „Geht das?“ heißt jetzt „Passt das?“ und sagt, was es prüft; die Kategorien nach dem Erfassen sind klare Knöpfe mit Rand.
+- **Finanzen:** Das Erfassungsfeld zeigt ein Beispiel: „z. B. Tanken 62,40“, am Handy „z. B. 62,40“.
+- **Finanzen:** Finanzen, Rechnungen, Abos und Budgets sind ruhiger. Eine neue Buchung fragt nur Betrag, Empfänger und Kategorie, der Rest liegt unter „Mehr Felder“. Am großen Bildschirm steht das Detail daneben.
+- **Finanzen:** Finanzen: „Als CSV exportieren“ steht im Menü „⋯“ und exportiert, was die Liste gerade zeigt. Die Monatskurve nennt den Kontostand nicht doppelt und blendet ihre Beträge mit „Werte ausblenden“ aus.
+- **Fitness:** Fitness: die Woche als sieben Scheiben (Tipp zeigt den Tag), „Als Nächstes“ mit Starten, Einheiten als Karten mit Übungsbildern; beim Essen ein Tagesring nach Tageszeit.
+- **Fitness:** „Einheit eintragen“ beginnt mit den Übungen und „Geplant“; Datum und Dauer stehen unter „Mehr Felder“, daneben steht der Tag, zum Beispiel „Heute“.
+- **Fitness:** Am Handy zeigt eine Trainingseinheit in der Liste nur Übungszahl und Dauer; Sätze und Gewichte stehen in der Einheit selbst. So passen mehr Einheiten auf den Bildschirm.
+- **Gerätestatus:** Das Gerätestatus-Widget nennt jetzt auch Arbeitsspeicher und Laufzeit am PC und den Akkustand am Handy.
+- **Gerätestatus:** Am Handy ist der Gerätestatus kürzer: Zeilen ohne Handlungsbedarf zeigen nur Name und Zustand, „Gerade jetzt“ lässt sich einklappen.
+- **Gerätestatus:** Der Gerätestatus sagt ruhig „Noch kein Backup“, solange dieses Gerät kein Backup hat, statt „Nichts Dringendes“.
+- **Gewohnheiten:** Gewohnheiten zeigen oben „n / m“ für heute, einen eigenen Leerzustand mit Ringen und einen runden Verlaufs-Raster.
+- **Gewohnheiten:** Der Garten bleibt auf der breiten Gewohnheiten-Seite über dem geöffneten Ziel stehen, und auf dem Handy ist die Laterne im Bildstreifen zu sehen.
+- **Gewohnheiten:** Gewohnheiten sind jetzt Kacheln: Der Ring ist der Knopf (Rückgängig im Hinweis), darunter die Tage dieser Woche; „Verlauf“ zeigt zuerst die Woche aller Gewohnheiten.
+- **Gewohnheiten:** Gewohnheiten und Zeiterfassung sind ruhiger und ohne Rahmen. Auf breitem Bildschirm stehen neben der Liste die Details der gewählten Zeile: die letzten 30 Tage oder der Zeiteintrag.
+- **Kalender:** Der Import weist auf Serien aus einer Zeitzone mit anderer Zeitumstellung hin.
+- **Kalender:** Die Kalender-Karte „Heute & Morgen“ zeigt auf einer breiten Karte kein Bild mehr, die Termine haben die ganze Breite. Am Telefon bleibt der Streifen mit den Vögeln.
+- **Kalender:** Termine stehen jetzt als Kapseln in der Farbe ihres Kalenders; im Kopf steht der nächste Termin von heute.
+- **Kalender:** Der Monat zeigt Einträge als ruhige Zeilen statt Kästchen, die Woche höchstens drei ganztägige Einträge je Tag und am Handy steht der Kalender schneller im Blick.
+- **Kalender:** Auf Tablets und Touch-Bildschirmen zeigt der Monat Markierungen wie auf dem Handy statt kleiner Zeilen, die schwer zu treffen sind.
+- **Kalender:** Kalender am Handy – drei Ansichten statt sechs, die ganze Tageszelle öffnet den Tag, die Woche zeigt einen Tagesstreifen. „Plan“, „Jahr“ und deine Kalender stehen im Menü ⋯.
+- **Kalender:** Der Kalender ist ruhiger, ohne Rahmen und mit weniger Farbe. Ein neuer Termin fragt zuerst nur nach Titel, Tag und Zeit, der Rest steht hinter „Mehr Felder“.
+- **Kalender:** Der Reiter neben „Erinnerungen“ heißt jetzt „Termine“, damit am Handy nicht dreimal „Kalender“ oben steht.
+- **Kalender:** Die Woche zeigt Einträge jetzt so ruhig wie der Monat: Zeilen mit Markierung statt Kästchen, und nachts öffnet das Stundenraster beim ersten Eintrag statt bei leeren Nachtstunden.
+- **Karten:** Karten & Orte zeigt im Kopf die Zahl der Orte nach Kategorie, und jeder Ort hat ein Pin-Plättchen.
+- **Karten:** Karten & Orte zeigt Karte und Liste jetzt zusammen: am Computer nebeneinander, am Handy als Leiste über der Karte; die Suche liegt auf der Karte.
+- **Karten:** Karten & Orte – Pins zeigen ihre Kategorie, ein gewählter Ort öffnet eine kleine Karte auf der Karte, und Routen nennen Strecke und Zeit als Zahlen.
+- **Karten:** Karten & Orte beginnt direkt mit der Liste, die Ansichten sind Reiter. Die Hauptaktion heißt „Ort eintragen“.
+- **Karten:** „Ort eintragen“ ist kürzer: Der Suchtreffer öffnet gleich das Formular mit Name und Adresse, ohne den Umweg über „Als Ort speichern“.
+- **KI:** Neu eingerichtetes Claude nutzt jetzt Claude Sonnet 5.5; bestehende Einstellungen bleiben unverändert.
+- **KI:** „Finden“ ist ruhiger: Die Filter sind eingeklappt, und die Modell-Liste unter Einstellungen → Lokales Modell ist weg, alle Modelle stehen auf „Modelle“.
+- **Listen:** Die Einkaufsliste sieht aus wie ein Kassenzettel: Zahl der offenen Artikel und Summe oben, Artikel nach Ladenbereich, Preise in Schreibmaschinenschrift.
+- **Listen:** Leere Listen zeigen das Eingabefeld direkt unter dem Hinweis; am Computer ist sein Knopf zum Eintragen der Hauptknopf. Abgehakte Artikel sind grau, Preise in normaler Schrift.
+- **Listen:** Einkaufs- und Packlisten haben „In den Plan“ als Knopf in der ersten Zeile; ist die Liste im Plan, steht dort die Marke.
+- **Listen:** Der Zeltplatz baut das Zelt ab genau einem Drittel gepackt auf und die Feuerstelle ab zwei Dritteln.
+- **Listen:** Eine fertig gepackte Packliste bleibt bis zum Tag der Reise in der Karte „Packlisten“ stehen.
+- **Mail:** E-Mail zeigt oben einen Umschlag neben der Briefmarke mit den ungelesenen Mails, der aktive Ordner ist ein gefüllter Chip, und die drei Spalten folgen der Seitenbreite statt dem Fenster.
+- **Mail:** Das Widget „Posteingang“ nennt, wie viele Rechnungen noch anzulegen sind, und führt zur Liste.
+- **Mail:** Eine aus der Mail angelegte Rechnung zeigt „Im Plan · Mi“, sobald der Planer sie eingeplant hat; über „Aus dieser Mail anlegen“ entsteht dieselbe Rechnung statt einer zweiten.
+- **Mail:** E-Mail: Absender stehen mit eigener Farbe vorn, ungelesene Mails mit Punkt; Rechnungen und Termine aus einer Mail erscheinen als Karte, Ordner mit Symbolen und Zahlen.
+- **Mail:** E-Mail zeigt oben die Zahl der ungelesenen Mails. Eine Zeile zeigt Absender und Zeit, darunter höchstens zwei Zeilen Text. „Aktualisieren“ ist jetzt der Pfeil-Kreis neben der Suche.
+- **Merkliste:** Die Merkliste startet als Pinnwand in Regalen nach Art: jede Karte zeigt ihre Art statt eines Hakens, und erledigt wird mit „Gesehen“, „Gelesen“ oder „Gekauft“.
+- **Merkliste:** Die Merkliste sagt jetzt, wofür sie da ist, kennt die Arten „Kaufen“ und „Ausprobieren“ und merkt sich die gewählte Gruppierung.
+- **Merkliste:** Am Handy zeigt die Merkliste in jeder Zeile Art und Adresse ohne Tags, so bleibt die Zeile kürzer. Tags stehen im „⋯“-Menü und im Dialog.
+- **Merkliste:** Die Merkliste zeigt oben, wie viele Einträge offen sind und woraus sie bestehen, und die Karten hängen auf einer Pinnwand.
+- **Merkliste:** Die Merkliste beginnt gleich mit der Suche und der Liste, die leeren Karten unter dem Kopf sind weg. Merkliste und Lesezeichen sind Reiter.
+- **Musik:** Das Polarlicht der Musik erscheint nur noch auf der Musik-Karte, nicht mehr im Himmel der Übersicht.
+- **Musik:** Musik zeigt die Warteschlange neben der Liste, sobald die Seite breit genug ist (nicht erst bei breitem Fenster), und die leere Ansicht zeigt eine Schallplatte statt des Fischs.
+- **Musik:** „Zuletzt gespielt“ ist jetzt Teil der Startansicht; „Alle anzeigen“ öffnet die ganze Liste.
+- **Musik:** Ohne Spotify-Verbindung sagt die Musik-Karte ruhig „Spotify ist nicht verbunden.“, darunter „Spotify verbinden“.
+- **Musik:** Ist Spotify nicht verbunden, zeigt die Musikkarte den schlichten Himmel der Tageszeit statt eines leeren Platzes.
+- **Notizen:** Notizbücher sind jetzt farbige Reiter über der Seitenliste, Karten tragen die Farbe ihres Notizbuchs, und Seitentitel stehen in Serifenschrift wie auf Papier.
+- **Notizen:** Die Notizbuch-Reiter zeigen ihre Anzahl als eigene Zahl neben dem Namen und bleiben in einer Zeile.
+- **Notizen:** Unter einer Notiz steht nach dem automatischen Speichern, wo sie liegt: „Gespeichert. Die Seite steht unter Notizen → Alle Seiten.“
+- **Notizen:** Ein ToDo aus einer Notizzeile führt jetzt zurück zu seiner Notiz.
+- **Notizen:** „Neue Seite“ steht jetzt oben im Kopf, am Handy ist es das Plus. „Liste · Karten“ steht ganz oben in der Seitenliste, die ohne Rahmen und Tönung ruhiger ist.
+- **Notizen:** Die Notizbuch-Reiter in Notizen sind ruhiger: kein Rahmen und keine farbige Fläche mehr, die Farbe des Notizbuchs steht an seinem Symbol. „Neue Seite“ nennt beim Darüberfahren ihr Tastenkürzel.
+- **Oberfläche:** Die Schnellerfassung zeigt höchstens sechs Ziele, „Mehr (n)“ öffnet den Rest, und das gewählte Ziel bleibt immer sichtbar.
+- **Oberfläche:** Update-Hinweis und Änderungsliste sehen im neuen Stil aus: ruhige Zeilen, klare Überschriften, die neuesten Änderungen sofort offen.
+- **Oberfläche:** Ohne eingerichtete KI zeigt der KI-Chat einen ruhigen Leerzustand mit einem Knopf „KI einrichten“; „Neuer Chat“ erscheint erst, wenn eine KI eingerichtet ist, statt grau dazustehen.
+- **Oberfläche:** Seiten stehen jetzt zentriert und laufen auf sehr breiten wie auf schmalen Fenstern nicht mehr seitlich über.
+- **Oberfläche:** Die Seitenleiste ist übersichtlicher, mit Favoriten als kompakter Leiste, Bereichen mit kleinen Überschriften und im eingeklappten Zustand Symbolen mit Hinweis.
+- **Oberfläche:** Bildlaufleisten sind jetzt dünn und erscheinen nur, wenn du mit der Maus darüberfährst oder scrollst.
+- **Oberfläche:** Jedes Modul hat eine eigene Kopfzeile in seiner Farbe, die Module eines Bereichs stehen darunter als eigene Leiste, und die farbigen Streifen am Rand sind weg.
+- **Oberfläche:** Die leeren Ansichten der Module kommen aus einem gemeinsamen Baustein und zeigen weiter das eigene Bild des Moduls statt des Fischs.
+- **Oberfläche:** Reiter für Filter (Unterlagen, Passwörter, Notizbücher) und die Spaltenansicht der Feeds kommen jetzt aus gemeinsamen Bausteinen und sehen überall gleich aus.
+- **Oberfläche:** Leere Seiten zeigen den nächsten Schritt jetzt immer oben; Gewohnheiten, Uhr und Fitness haben ein eigenes Bild.
+- **Oberfläche:** Dialoge in einem Modul tragen jetzt dessen Farbe, Symbol und Zeichen im Kopf, sodass du siehst, wo du gerade etwas anlegst.
+- **Oberfläche:** „Dieser PC“ zeigt oben den belegten Platz des Systemlaufwerks, seinen Zustand als Wort und einen Ring je Laufwerk; alle Ringe tragen die Modulfarbe.
+- **Oberfläche:** Die Farben der Speicherkarte (Dateityp und Alter) kommen jetzt aus der App-Palette und passen sich hellem und dunklem Design an; jede Farbe bleibt gut vom Hintergrund unterscheidbar.
+- **Oberfläche:** Jedes Widget der Übersicht trägt rechts oben das kleine Zeichen seines Moduls, so lassen sich ähnlich gefärbte Widgets an der Form unterscheiden.
+- **Oberfläche:** Überfällige Einträge nennen den Tag („war am Di. fällig“, bei Vorräten „MHD war Mo.“) statt jeden Tag weiterzuzählen.
+- **Oberfläche:** E-Mail sieht aus wie Briefpapier, mit den ungelesenen Mails auf einer Briefmarke und einem Widget „Posteingang“ statt drei.
+- **Oberfläche:** Listen, Vorräte, Unterlagen, Merkliste, Notizen, Chat, Browser, Feeds und Musik zeigen ihr Kennzeichen neben der Zahl, auch auf dem Handy.
+- **Oberfläche:** Abgelaufene Vorräte und Unterlagen sind eine Warnung statt rot, und Übersicht und Kalender nennen keine Titel von Unterlagen mehr.
+- **Oberfläche:** Planen und Geld auf einen Blick erkennbar: Rechnungen mit offener Summe und „Nächste bezahlen“, Budgets als Umschläge, Zeiterfassung als Stoppuhr; leere Seiten nennen einen nächsten Schritt.
+- **Oberfläche:** Module und Werkzeuge tragen in Bibliothek und Einstellungen überall dasselbe Icon-Plättchen in ihrer Farbe.
+- **Oberfläche:** In der Suche übergibt Enter freien Text an „Schnell hinzufügen“ statt an den Assistenten. Mit „?“ am Anfang oder Ende stellst du eine Frage.
+- **Oberfläche:** Dialoge öffnen sich schneller (kürzere Einblendung).
+- **Oberfläche:** Am Computer stehen Zahnrad, ⋯ und Hauptknopf im Kopf jedes Moduls an festen Plätzen; Chat, Feeds, Routinen und Gerätestatus reichen bis zum rechten Rand.
+- **Oberfläche:** Ruhigere Module: JSON-Import unter „Erweitert“, Gewohnheiten zählen erst nach einer Woche, Personen mit „Diese Woche“, kleinerer Chat-Hinweis.
+- **Oberfläche:** Bilder nur noch, wo sie etwas zeigen – Tageszeit, Wetter, Ort; neben Listen nur, wenn alles erledigt ist. Der Übersicht-Kopf ist niedriger.
+- **Oberfläche:** Ein ausgeschaltetes Modul lässt sich direkt in der Meldung einschalten; Module nur für die Windows-App stehen in der Bibliothek als „Nur am PC“.
+- **Oberfläche:** Die Karten bei Vorräte und Unterlagen haben jetzt eine feine, ruhige Linie statt eines kräftigen Rahmens.
+- **Oberfläche:** Modul-Bibliothek: Der Schalter heißt nach seinem Zustand („Kalender: an“), ist groß genug zum Treffen, oben steht „3 von 25 an“, die Kartentexte sind kürzer, die grauen Balken fehlen.
+- **Oberfläche:** Die eingeklappte Seitenleiste ist ruhiger: das Logo scharf wie das App-Symbol, Uhrzeit in einer Zeile, Farbe nur für den aktiven Bereich, und die Bereichsnamen erscheinen auch bei Tastaturbedienung.
+- **Oberfläche:** Unter der Haube ist alles für Bilder der Module vorbereitet – zu sehen ist noch nichts Neues, das Wetter sieht aus wie bisher.
+- **Oberfläche:** Gefahrenzone in den Einstellungen, Schmierzettel auf der Übersicht und die Schnellerfassung kommen ohne Rahmen aus und heben sich ruhig durch einen Farbton ab.
+- **Oberfläche:** Zeilen lassen sich in mehr Listen per Wisch abhaken oder löschen, am PC geht das Löschen mit Entf; das Löschen einer ToDo-Liste lässt sich rückgängig machen.
+- **Oberfläche:** Auf sehr großen Bildschirmen stehen die Symbole der schmalen Seitenleiste auf ganzen Pixeln und wirken schärfer.
+- **Oberfläche:** Vergangene Fristen nennen den Tag („war am Di. fällig“) statt mitzuzählen, wie viele Tage sie her sind; bei To-dos steht „Wartet noch“ statt „Überfällig“, und Texte kommen ohne Ausrufezeichen aus.
+- **Oberfläche:** Größen, Dauern und Laufzeiten sehen überall gleich aus („1,5 MB“, „3 Std 5 Min“, „läuft seit 3 Tagen, 4 Std“), und Anzahlen stehen in der Einzahl, wenn es nur eins ist („1 Datei“, „1 Eintrag“).
+- **Oberfläche:** Karten und Listen heben sich durch einen Farbton statt durch Schatten ab; nicht verfügbare Knöpfe und Schalter sind grau statt verwaschen, und der ruhige Farbmodus macht auch Modulfarben grau.
+- **Oberfläche:** Modulseiten haben einen schlanken Kopf mit Titel, Kennzahl und Reitern; am Handy trägst du über das Plus in der unteren Leiste ein, der schwebende Knopf entfällt.
+- **Oberfläche:** Die untere Leiste am Handy zeigt zwei Bereiche, der Rest liegt unter „Mehr“; am Computer wechselst du Module in der Seitenleiste. „Mit KI eintragen“ ist unter „Neu“, am Handy beim Plus der Übersicht.
+- **Oberfläche:** Listen, Vorräte, Fitness, Unterlagen und Passwörter sind ruhiger: Seltenes liegt im „⋯“-Menü, neue Einträge tippst du in die letzte Zeile der Liste, am großen Bildschirm öffnet eine Unterlage daneben.
+- **Oberfläche:** Die Modul-Bibliothek ist ruhiger, die Karten liegen ohne getönte Flächen direkt auf der Seite, die Schalter sind neutral. Auch Chat, Feeds und Musik haben keine Rahmen mehr.
+- **Oberfläche:** Die Sync-Anzeige dreht sich nicht mehr, solange abgeglichen wird; sie pulsiert einmal, wenn ein Abgleich etwas geändert hat. Listen erscheinen ohne Einblenden.
+- **Oberfläche:** In der Schnellerfassung stehen „Abbrechen“ und „Speichern“ jetzt ganz unten; die weiteren Wege zum Erfassen kommen davor.
+- **Oberfläche:** Die Hauptaktion jeder Seite heißt überall gleich, etwa „Rechnung eintragen“ oben, im Dialog und im leeren Zustand; „hinzufügen“ bleibt für Anhänge, Kalender und Ähnliches.
+- **Oberfläche:** Seitenleiste und obere Leiste sind ruhiger – ohne Rahmen und Farbverlauf, nur der aktuelle Eintrag trägt Farbe; „Neu“, Werkzeuge, Glocke und Sync stehen zusammen am rechten Rand.
+- **Oberfläche:** In der eingeklappten Seitenleiste tragen die Bereichs-Symbole wieder ihre Bereichsfarbe.
+- **Oberfläche:** Die Modul-Symbole in der Seitenleiste und bei den Favoriten tragen wieder ihre Modulfarbe, damit man schneller erkennt, was was ist.
+- **Personen:** Personen: die Liste heißt „Geburtstage“ statt „Alle“, weil sie nach dem nächsten Geburtstag sortiert ist. Ohne Personen zeigt das Handy keine leere Fläche mehr.
+- **Personen:** Personen: Die Seite zeigt das Bild mit den Lampions. Für jeden Geburtstag der nächsten 30 Tage hängt einer; steht einer in sieben Tagen an, kommen Wimpel dazu.
+- **Personen:** Personen zeigt dein Jahr mit Geburtstagspunkten, Menschen als Kacheln und Geschenke nach Anlass mit Budgetleiste; ein Geschenk wandert Schritt für Schritt von Idee über gekauft zu verschenkt.
+- **Personen:** Personen zeigt auf breitem Bildschirm die Liste links und die gewählte Person daneben, mit Geburtstag, Geschenken und Notiz. Am Handy bleibt eine Person eine eigene Seite.
+- **Planer:** Der Planer klappt „Wartet auf freie Zeit“ ein und nennt oben das erste Ding für heute oder den nächsten freien Tag.
+- **Planer:** Oben im Planer steht „Heute: Stadtwerke bezahlen.“ ohne angehängtes „· Mahnung“; eine vermerkte Mahnung steht als Zusatz in der Zeile („Mahnung · 92,40 € bis …“).
+- **Planer:** Planer: Die Vorschau nennt es, wenn etwas dadurch hinter seine Frist rutscht; „Tage einteilen“ sagt, wenn Termine die gewählte Zeit schon füllen.
+- **Planer:** „Als Pause …“ bietet neben dem Tag der Zeile auch „Heute“ an, wenn der Plan das Ding auf einen anderen Tag gelegt hat.
+- **Planer:** Wochenlast-Karte: Balken nach Auslastung der Woche, ein Ruhetag heißt nicht mehr „frei“; bei Gewohnheiten steht „+1“ unter dem Ring.
+- **Planer:** Der Planer öffnet im Tag von heute: nur dieser Tag, der nächste Schritt zuerst. Woche und 4 Wochen sind die Übersicht, ein Tipp öffnet den Tag.
+- **Planer:** „Tag abschließen“ zeigt, was geschafft ist, und fragt einmal, wohin das Offene soll: verteilen, ohne Tag oder liegen lassen.
+- **Planer:** Öffnest du im Plan etwas mit „Ganz öffnen“, kommst du beim Schließen zurück zu diesem Tag. Was im Modul erledigt wird, verschwindet sofort aus dem Plan.
+- **Planer:** Planer: Ein voller Tag sagt ruhig „2 h 10 mehr als planbar“ und bietet „Rest verteilen“ für genau diesen Tag an; Festes bleibt liegen.
+- **Planer:** Planer im neuen Aussehen: die Woche ab Montag mit „KW“, ein Blatt für den Tag mit „Noch ohne Tag“ darin, Zeilen auf einer Zeile, ein warmer Kasten bei zu viel.
+- **Planer:** Planer: Ist von früheren Tagen noch etwas offen, sagen es eine ruhige Zeile auf heute und ein Punkt am Reiter – nie eine Zahl. Die Zeile lässt sich unter „Fokus & Aufmerksamkeit“ abschalten.
+- **Planer:** Die Fokus-Runde läuft jetzt direkt im Tag beim nächsten Schritt – „Anfangen · 5 Min“ oder „Los“ mit einem Tipp, Esc klappt sie ein, ohne sie zu beenden.
+- **Planer:** Routinen stehen im Plan eingeklappt als eine Gruppe pro Tag und drängen sich nie als nächster Schritt vor. „Als Nächstes“ stellt eine an diesem Tag nach vorn.
+- **Planer:** Der Plan bleibt jetzt liegen – Dinge wechseln den Tag nur noch, wenn du sie bewegst. Was an einem vergangenen Tag liegt, steht im Reiter „Noch offen“; Neues landet auf dem Tag, den du ansiehst.
+- **Planer:** Im Tagesblatt wählst du die verfügbare Zeit mit einem Tipp; ohne Plan für heute sagt der Planer „Für heute noch nichts geplant.“
+- **Planer:** Planer: Blättere Woche für Woche oder zeig vier Wochen auf einmal; „Verschieben …“ reicht vier Wochen weit, vergangene Tage sagen „offen“.
+- **Planer:** Rechnungen, deren Frist vorbei ist, stehen im Planer in einer eigenen Gruppe „Frist vorbei“ – auf keinem Tag, in keiner Tagessumme, und „Rest verteilen“ lässt sie liegen.
+- **Planer:** Planer: „Zur Woche“ steht jetzt links vor dem Datum, die Woche zeigt ihren Titel. Zurück, Esc und die neue Taste W wechseln zwischen Tag und Woche. Ruhigere Zeilen, gewählter Tag in Farbe.
+- **Planer:** Wer eine Rechnung aus dem Planer bezahlt, landet nach „Bezahlt“ von selbst wieder im Plan – mit der Meldung zum Rückgängigmachen.
+- **Planer:** Was von früheren Tagen offen ist, steht im Tagesraum hinter „n weitere“; ohne eigene Dinge heute zeigt der Raum eine Zeile „n offen von früher“.
+- **Planer:** Im Planer führt bei Rechnungen und Listen die Schaltfläche vorne direkt zu „Bezahlt …“ oder zur Liste; Verknüpfungen wie „Zur Mahnung“ stehen als Chips unter dem Ding.
+- **Planer:** Der Planer zeigt den Tag als ein Blatt – Eintragen-Feld zuerst, die Woche als Band aus sieben Tagen, eine Zeilenform für alles – und öffnet auf dem Tag, an dem etwas ansteht.
+- **Planer:** Der Planer hat ein eigenes Symbol statt eines zweiten Kalenders, und das ⋯-Menü sitzt neben „Eintragen“ statt in einer leeren Zeile.
+- **Planer:** Tag und Woche haben jetzt einen gemeinsamen Schalter „Tag | Woche | 4 Wochen“ an derselben Stelle, dazu einen „Heute“-Knopf, der immer da ist (Taste H).
+- **Planer:** Der Kopf des Planers spricht nur von heute: eine Zahl, Termine zählen mit, „Heute ziemlich voll“ statt einer wachsenden Minutenzahl, „keine ToDos geplant“ statt „frei“.
+- **Planer:** Das Eingabefeld „Was steht an?“ steht am PC in Tag und Woche ganz oben in der Spalte.
+- **Planer:** Am Handy öffnet das Plus das Eingabefeld. Es bleibt offen, zeigt je Eintrag, wo er liegt, mit „Rückgängig“.
+- **Planer:** Verteilen heißt im Planer überall „Vorschlag ansehen“ und steht nur dort, wo etwas zu verteilen ist; die Vorschau steht über dem Tag.
+- **Planer:** „Noch ohne Tag“ steht zugeklappt auch im Tagesraum; „Einmal durchgehen“ heißt jetzt „Durchgehen“.
+- **Planer:** Das Zeilenmenü zeigt zuerst nur die Schritte des Tages, alles andere unter „Mehr …“; „Kleiner machen“ heißt „Aufteilen“, „fest“ heißt „bleibt“.
+- **Planer:** Neue Installationen starten mit eingeschaltetem Planer; „Planen“ öffnet am Handy den Planer.
+- **Planer:** Die Marke „Im Plan“ nennt jeden Tag außer heute mit Datum, zum Beispiel „Im Plan · Mo 14.12.“.
+- **Planer:** Der Planer zeigt breit die Woche als Liste und den gewählten Tag daneben; die anderen Tage sind einen Klick entfernt. Das Feld zum Eintragen steht unter der Woche.
+- **Rechnungen:** Rechnungen und Abos aus Mails, Kontoauszügen und dem Formular bekommen deine Hauptwährung.
+- **Rechnungen:** Rechnungen haben ein Plättchen mit dem Anfangsbuchstaben vor jeder Zeile und die Ansichten Offen/Bezahlt/Alle im Kopf.
+- **Rechnungen:** Rechnungen, deren Frist vorbei ist, stehen in der Liste abgesetzt ganz oben.
+- **Rechnungen:** Die Rechnungsliste zeigt „Im Plan · Mi“, solange die Rechnung auf einem Tag im Plan liegt.
+- **Rechnungen:** Eine Rechnung im Planer lässt sich abhaken und gilt dann als heute bezahlt; „Bezahlt …“ für Teilzahlung oder anderes Datum bleibt im Menü.
+- **Routinen:** Beim Durchgehen einer Routine haken die Schritte mit demselben runden Kreis ab wie ToDos und Listen.
+- **Routinen:** Routinen und Gewohnheiten erklären in der Bibliothek ihren Unterschied und verweisen aufeinander.
+- **Routinen:** Routinen sind Karten mit Schritt-Punkten und dem Kürzel, wer dran ist; „Dran“ ist nach Tageszeit sortiert, „Alle nach Raum“ beginnt mit Raum-Kacheln.
+- **Routinen:** Routinen sind leichter anzulegen – mit Vorlagen (Morgen, Abend, Wochenputz, Wocheneinkauf), „Wie oft“ in Alltagsworten, Tageszeit und Schritten.
+- **Sync:** Bitte alle Geräte aktualisieren, denn ein älteres zeigt solche Serien am falschen Tag und kann sie beim Bearbeiten verändern.
+- **Sync:** Unter Einstellungen → Sync ist neben dem Heimnetz nur noch eine Hauptaktion hervorgehoben; „Verbinden“ beim eigenen Server ist ein normaler Knopf.
+- **Sync:** Ein neu eingerichteter Heimnetz-PC nutzt gleich die stärkere Verschlüsselung; gekoppelte Geräte brauchen die aktuelle Version.
+- **Sync:** Verknüpfungen zwischen Einträgen (etwa ToDo und Mail oder Termin) werden jetzt einzeln zwischen deinen Geräten abgeglichen; der erste Abgleich nach dem Update dauert einmalig länger.
+- **Sync:** Hast du die Frage nach einer Adresse im lokalen Netzwerk abgelehnt, sagen Sync und KI-Chat das jetzt deutlich, statt „nicht erreichbar“ zu melden.
+- **Sync:** Hilfe und Datenschutztext sagen wie die App „Passwortsatz“ statt „Passphrase“.
+- **Sync:** „Schlüssel erneuern“ im Heimnetz verschlüsselt danach ebenso stärker; gekoppelte Geräte brauchen die aktuelle Version.
+- **Sync:** Dafür brauchen alle Geräte die aktuelle App-Version. Bereits eingerichtete Verschlüsselung lässt sich mit einem späteren Update umstellen.
+- **Sync:** Der eigene Sync-Server nutzt web-push 4: VAPID_SUBJECT muss mit mailto: oder https: beginnen, sonst kommen keine Push-Erinnerungen an.
+- **Todos:** ToDos zeigen oben die nächste Aufgabe groß mit „Anfangen“, haben runde Häkchen, Prioritäts-Symbole, eingerückte Unteraufgaben mit Fortschritt und ein Board mit getönten Spalten.
+- **Todos:** Verknüpfungen an einem ToDo sagen jetzt, wenn es ihr Ziel nicht mehr gibt, und öffnen Notizen, Mails, Rechnungen und Termine auf dieselbe Weise.
+- **Todos:** Eine neue Aufgabe wird kurz markiert und ins Bild geholt; „Heute“ steht in den ToDos zuerst, „Wartet noch“ ist darunter eingeklappt.
+- **Todos:** Im Zeilenmenü steht „Auf morgen“ oben; mit dem Planer gibt es genau einen Weg in den Plan, „Heute“ steht bei den Fälligkeiten.
+- **Todos:** Beim Auswählen hat jede Zeile nur ein Kästchen; am Handy sagt ein einmaliger Tipp, was Wischen tut, und „Als Nächstes“ hat ein ⋯-Menü.
+- **Todos:** Die Übersicht hat eine ToDo-Karte statt zwei: „Jetzt dran“, „Heute“ und „Danach“ untereinander, nichts doppelt. Das Bild steht hochkant am Kartenrand: ein Boot für jedes heute erledigte ToDo.
+- **Todos:** ToDos: Eine Zeile zeigt Titel, Listenpunkt und höchstens zwei Angaben, „Auf heute“ nur an der gewählten Zeile; der Planfilter ist eine Auswahl.
+- **Todos:** ToDos: Der Tag zeigt einen Ring „2 von 5“, Board-Karten tragen Listenpunkt, Fälligkeit und Fortschritt.
+- **Todos:** Neue Aufgaben trägst du an einer Stelle ein, oben „Neue Aufgabe“ oder am Handy das Plus. Die Liste ist schmaler und leichter zu lesen. „Auf heute“ steht im Menü ganz oben.
+- **Tresor:** Unterlagen haben Ordner-Reiter als Filter, eine Kopfzahl mit Fristen in Sicht und Karten mit Reiter-Ecke; das Widget auf der Übersicht zeigt nur noch Zahlen, keine Titel.
+- **Tresor:** Die Gruppen der Passwörter sind jetzt Ordner-Reiter, und die leere Ansicht zeigt eine geschlossene Tresortür statt des Fischs.
+- **Tresor:** „Unterlage eintragen“ zeigt zuerst Titel, Kategorie, „Ende / Ablauf“ und Datei (bei Verträgen und Versicherungen auch die Kündigungsfrist); der Rest steht unter „Mehr Felder“.
+- **Tresor:** Gesperrt steht bei „Passwörter“ das Türschild mit „Gesperrt“ mittig über dem Entsperr-Feld, alles in einer Spalte.
+- **Tresor:** Nach dem Update kann Windows Hello beim ersten biometrischen Entsperren zweimal fragen. Nach einem Zurücksetzen der Hello-PIN musst du es einmal neu einschalten.
+- **Tresor:** Eine Kündigungsfrist, die heute endet, steht unter „Jetzt wichtig“ als eigener Eintrag und wird nie eingeklappt.
+- **Tresor:** Unterlagen: „Verlängert“ erscheint bei Pass, Ausweis und TÜV schon, sobald „Läuft bald ab“ dransteht. Ordner mit Frist diese Woche, Abgelaufenes und Bald stehen oben.
+- **Tresor:** Unterlagen nennen Fristen in „Ablage“ und „Fristen“ mit denselben Wörtern, etwa „Kündigungsfrist endet in 3 Tagen“ statt „Jetzt kündigen“. Screenreader hören bei „Verlängert“, was gespeichert wird.
+- **Tresor:** Unterlagen: „Sonstiges“ heißt jetzt „Ohne Kategorie“ und bleibt immer da. Die Kategorien stehen jetzt als Ordnerreiter über der Liste.
+- **Übersicht:** Am Handy ist auf der Übersicht nur noch das Plus gefüllt, „Anfangen“ bleibt am selben Platz.
+- **Übersicht:** Das Cockpit zeigt das Wetter oben als Leiste wie die Übersicht – mit Ort, Temperatur und Wort – statt als eigene Kachel.
+- **Übersicht:** Die Übersichtskarten „Als Nächstes“, „Heute“ und Checklisten haken jetzt mit demselben runden Kreis ab wie die Listen.
+- **Übersicht:** Die Übersicht begrüßt dich je nach Tageszeit, zeigt Datum und kurzes Wetter und stellt „Jetzt wichtig“ und „Heute · Morgen · diese Woche“ als übersichtliche Karten dar.
+- **Übersicht:** Die Willkommenskarte bietet neben „Einrichtung starten“ auch „Tage einteilen“: das schaltet den Planer ein und öffnet ihn.
+- **Übersicht:** „Ausführlich“ gliedert die Karten unter „Heute“ und „Noch frei“ nach Bereichen. Jeder Bereich lässt sich auf- und zuklappen; auf dem Handy sind zuerst nur die ersten zwei offen.
+- **Übersicht:** „Mehr anzeigen“ in „Ruhig“ klappt die übrigen Karten unter dem Knopf auf („Weniger anzeigen“), ohne die Ansicht umzuschalten.
+- **Übersicht:** Die Einrichtungszeile steht unter der Karte „Heute“ statt über dem Tag.
+- **Übersicht:** Zurück zur Übersicht geht deutlich schneller, auch nach längerer Zeit in einem Modul: Die Übersicht bleibt im Hintergrund stehen und öffnet an der Stelle, an der sie verlassen wurde.
+- **Übersicht:** Das Cockpit geht deutlich schneller an und aus, weil die Übersicht dabei stehen bleibt. Auch der Weg aus einem Modul zurück zur Übersicht ist schneller.
+- **Übersicht:** Die Karte „Heute“ kommt ohne Links zu anderen Seiten aus: Ihr Titel führt zu den ToDos, weitere Einträge stehen als „+ 2 weitere“ da.
+- **Übersicht:** Die Karte „Heute“ zeigt jetzt auch fällige Routinen zum Abhaken und Gewohnheiten mit „+1“. Die beiden eigenen Karten stehen in „Ruhig“ nicht mehr daneben, außer du heftest sie an.
+- **Übersicht:** Die Karten Uhr, Posteingang und Notizen enthalten keine Links mehr zur eigenen Seite; dorthin führt ihr Titel.
+- **Übersicht:** Karten der Übersicht werden nicht mehr bis zum Ende eines Bereichs gestreckt, sondern nur bis zur Karte darunter.
+- **Übersicht:** Übersicht: Die Geld-Karte steht neben der Heute-Karte (am Handy direkt danach), und „Ruhig“ zeigt auch „Heute dran“ und „Heute geschafft“.
+- **Übersicht:** Übersicht: Karten, die noch nicht eingerichtet sind (Wetter ohne Ort, Musik, Tresor), stehen als eine Zeile „Noch einzurichten“ am Ende.
+- **Übersicht:** Übersicht: Karten sind so hoch wie ihr Inhalt, die Einrichtung ist eine schmale Zeile und verschwindet mit den ersten Einträgen.
+- **Übersicht:** Übersicht: „Kann warten“ zeigt je Thema eine Zeile, „Karte hinzufügen …“ ist ein Knopf, und „Cockpit“ steht abgesetzt vom Ansichtsschalter.
+- **Übersicht:** Cockpit: ein fester Knopf „Cockpit beenden“ oben rechts; „Heute“ in Übersicht und Cockpit folgt dem Plan statt dem Fälligkeitsdatum.
+- **Übersicht:** Angepinnte Werkzeuge starten direkt: Ein Tipp öffnet nur das Werkzeug, schon bei der Arbeit (Bildschirmfoto mit Auswahl, Eingabe mit Cursor im ersten Feld). Danach ist die Übersicht wieder da.
+- **Übersicht:** Der Knopf auf der Karte „Heute“ und die Abendmeldung heißen jetzt „Tag abschließen“ und öffnen dieses Blatt.
+- **Übersicht:** „Ruhig“ zeigt „Jetzt wichtig“ und die Heute-Karte mit den Terminen des Tages in einer Lesespalte. „Heute · Morgen · diese Woche“ lässt sich unter „Anpassen“ → „Karten“ dazuholen.
+- **Übersicht:** „Werte ausblenden“ verdeckt auf der Übersicht jetzt auch Beträge in Zeilen, etwa bei Rechnungen, Budgets und neuen Preisen.
+- **Uhr:** Unter „Aufgeräumt“ sind Nachtzeilen der Uhr gedämpft, so sind Tag und Nacht auch ohne Bild zu unterscheiden.
+- **Vorrat:** Vorrat, Listen, Personen, Tresor und Zugangsdaten mit eigener Identität und mehr Funktionen.
+- **Vorrat:** Die Vorräte zeigen oben ein Regal mit einer Kachel pro Ort und sagen in Worten, was abläuft oder knapp wird; jeder Vorrat ist ein Etikett mit kompakter Mengenanzeige.
+- **Vorrat:** „Auf die Einkaufsliste“ ist jetzt ein Warenkorb-Symbol am Etikett (oder Wischen nach rechts), „Alle nachkaufen“ steht in der Werkzeugleiste.
+- **Vorrat:** Abgelaufene Vorräte nennen auf der Seite den Tag („MHD war Mo.“) statt der Tage seit dem Ablauf.
+- **Vorrat:** Am Handy zeigen Vorräte das Ablaufdatum ohne Wochentag („Haltbar bis 11. Okt.“), damit die Etiketten kürzer bleiben.
+- **Werkzeuge:** Rechner mit großer Anzeige und Zahlenblock, Einheiten und Währung mit großen Zahlen, Timer mit Ring, Datumsrechner mit Kalenderblättern und Zeitzonen als Karten.
+- **Werkzeuge:** Der Werkzeugkasten ist jetzt eine große Ansicht: links Liste mit Suche und Alt+1–9, rechts das Werkzeug in seiner Farbe; er öffnet mit dem zuletzt benutzten, am Handy im Vollbild.
+- **Werkzeuge:** QR-Code und Bildschirmfoto in großer Vorschau, Persona als Karte mit „Erfunden“, Würfel mit Würfelflächen, Text mit Kennzahl-Kacheln und die Entwickler-Werkzeuge im Code-Look.
+- **Werkzeuge:** Übersicht und Werkzeugkasten zeigen jedes Werkzeug als ruhige Zeile; „Öffnen“ und die Reihenfolge (Menü „⋯“) gibt es nur bei eingeschalteten Werkzeugen.
+- **Wetter:** Das Wetter sagt „Ort eintragen“ wie die Uhr.
+- **Wetter:** Wetter und Musik: Die Titelzeile steht wie überall über dem Bild, das einzelne Symbol unter dem Titel ist weg; am Handy liegt keine Zeile mehr auf dem Bild.
+- **Wetter:** Den Wetter-Ort suchst du jetzt direkt auf der Wetterseite, und unter „Nächste Stunden“ steht das Wochenende mit Regen in Prozent.
+- **Wetter:** Wetter ist am Handy kompakter, die Kopfzeile verdeckt die Sonne nicht mehr.
+- **Wetter:** Im Wetter-Kopf stehen Regen, Wind und UV jetzt an der Stelle des einzelnen Wetter-Zeichens; das Zeichen ohne Aufgabe entfällt.
+- **Wetter:** Das neue Bild erscheint auch in der Wetterzeile und auf der Wetter-Karte der Übersicht.
+- **Wetter:** Das Bild im Kopf ist neu gezeichnet – kantige Berge, Wald, See und Hütte.
+- **Wetter:** Auf dem Handy ist das Bild größer; Hinweise und Werte stehen direkt darunter.
+- **Wetter:** Der Wetterhinweis steht jetzt im Kopf unter der Temperatur statt als Balken darüber, und Chips und Text bleiben bei Nacht und in „Ruhig“ gut lesbar.
+- **Zeiterfassung:** Die Zeiterfassung zeigt oben die große Stoppuhr, die Stunden des Tages und Start/Stopp; Projekte starten über größere Kacheln, das Übersichts-Widget zeigt die Zeit groß.
+- **Zeiterfassung:** Die Suche in der Modul-Bibliothek findet die Zeiterfassung jetzt auch unter „Arbeitszeit“.
+- **Zeiterfassung:** „Heute“ in der Zeiterfassung: Tagesleiste in Projektfarben (Tipp in eine Lücke trägt Zeit nach), großer laufender Timer mit Pause und Stopp, Projekt-Kacheln (ein Tipp startet), Woche als Balken.
+- **Zeiterfassung:** Datum und Uhrzeit tippst du in Personen, Gewohnheiten und Zeiterfassung im gewohnten Format ein („3.11.“, „930“). Die Hauptaktion heißt überall „… eintragen“. Uhr zeigt die Orte als ruhige Liste.
+
+### Behoben
+- **Abos:** Eine Kündigungsfrist in Monaten zählt jetzt echte Kalendermonate statt pauschal 30 Tage, das „Kündigen bis“-Datum stimmt damit genauer.
+- **Abos:** Gekündigte Abos erinnern nicht mehr an die Kündigungsfrist.
+- **Abos:** Erkannte Abos behalten den Abbuchungstag; die Erkennung liest auch ING-, DKB-, N26- und comdirect-Auszüge.
+- **Abos:** Ein neuer Abo-Preis erscheint wieder unter „Jetzt wichtig“; die Übersicht meldet dabei keinen Fehler mehr.
+- **Abos:** Im Testzeitraum wird ein Abo weder in „Noch frei“ gezählt noch gebucht; wöchentliche Abos rechnen mit der echten Jahreslänge statt 52 Wochen.
+- **Abos:** In der Abo-Liste steht der Name vorn; die Kündigungsfrist fällt nur noch auf, wenn sie bald endet.
+- **App:** Android: Eine Erinnerung, die schon gekommen ist, bleibt in der Benachrichtigungsleiste, bis du sie wegwischst.
+- **App:** Die App scrollt nicht mehr in leeren Platz unter dem Inhalt weiter.
+- **App:** Lässt sich nach einem Update ein Teil der App nicht mehr laden, erscheint statt der Fehlerseite ein ruhiger Hinweis mit „Neu laden“.
+- **App:** Nemo startet in Brave wieder, statt bei jedem Laden mit „Transaction committed too early“ stehen zu bleiben.
+- **App:** „heute Nacht um 2“ landet in der Schnellerfassung auf dem nächsten Tag statt in der Vergangenheit.
+- **App:** Importierte Dateien in UTF-16 (etwa Excels „Unicode-Text“) werden richtig gelesen.
+- **App:** „Neu“ mit mehreren Zeilen: ein gewählter Typ gilt für alle Zeilen, und „Einkauf“ macht aus „Milch, Brot, Eier“ drei Artikel.
+- **App:** Keine Reste mehr im Titel: „QA-Heute heute“ bleibt „QA-Heute“, ein „wichtig“ am Ende wird hohe Priorität.
+- **App:** Eine frische Installation zeigt das Zeichen „Neu“ bei den Änderungen nicht mehr; es erscheint erst nach einem Update. Der Hinweis zu automatischen Backups nennt jetzt „Einstellungen → Sync & Backup“.
+- **App:** Eine Erinnerung aus der Schnellerfassung fragt jetzt einmal nach Benachrichtigungen, damit sie in der Android-App auch bei geschlossener App kommt.
+- **App:** Die Schnellerfassung erkennt „Tanken 62,40“ ohne €-Zeichen als Ausgabe und „Do 14 Uhr“ als Donnerstag.
+- **App:** Halb getippter Text in der Schnellerfassung bleibt erhalten, wenn das Handy die App im Hintergrund beendet.
+- **App:** Das Eingabefeld der Schnellerfassung wächst mit langen Sätzen mit, das Beispiel zeigt zwei Dinge in einer Zeile.
+- **App:** In der Dev-Preview zählt „Mit Testdaten ansehen“ mit, die Karte bleibt, bis alle Module gefüllt sind, und lädt auch nach einer geänderten Einstellung.
+- **App:** Auf einer frischen Installation öffnet der erste direkte Aufruf von Planer oder Gerätestatus die Seite, statt in der Bibliothek zu landen.
+- **App:** Geteilter Text wird ein einziger Eintrag; der Rest kommt nur mit dem Häkchen „Text als Notiz“ mit.
+- **App:** Strg+K öffnet die Befehlspalette auch, wenn es gleich nach dem Start gedrückt wird.
+- **App:** Auf dem Handy ist die obere Leiste nach einem Seitenwechsel sofort da, statt erst nachzurutschen.
+- **App:** In der Modul-Bibliothek und bei den Werkzeugen sind die Karten einer Reihe jetzt gleich aufgebaut.
+- **App:** Modulseiten springen beim Öffnen nicht mehr: Kopf, Titel und Kennzahl stehen ab dem ersten Bild an ihrem Platz.
+- **App:** Auf dem Handy stehen Modulname, Kennzahl und Zeichen bei ToDos, Personen, Rechnungen, Chat und Downloads linksbündig untereinander.
+- **App:** Einrichtung: „Zurück“ und „Weiter“ bleiben am unteren Rand sichtbar, auch bei langen Schritten.
+- **App:** Einrichtung, Schritt Benachrichtigungen: nur „Benachrichtigungen erlauben“ ist hervorgehoben, „Weiter“ erst nach der Antwort.
+- **App:** Am PC fehlten in vielen Fenstern „Speichern“ und „Abbrechen“ (z. B. Projekt oder Gewohnheit anlegen). Die Knöpfe sind wieder da.
+- **App:** Downloads und Musik: Ein Doppelklick auf Hinzufügen legt einen Download oder einen Titel in der Playlist nur noch einmal an.
+- **App:** Sortierung und Tastennamen (Strg, Umschalt, Leertaste) folgen der gewählten Sprache; der Konten-Export trägt das lokale Datum, die Rettungskopie heißt nemo-recovery-….
+- **App:** Auf Englisch stehen Daten in Planer und Training ohne deutschen Punkt nach dem Tag (z. B. „Monday 30 Nov“).
+- **App:** Seitenköpfe sind überall gleich hoch und beginnen an derselben Kante – Module, Einstellungen, Werkzeuge und Bibliothek; beim Wechsel springt der Inhalt nicht mehr.
+- **App:** Alt+L (Lesehilfe) wirkt nicht mehr in Textfeldern und nicht auf dem Mac, wo Option+L das „@“ tippt.
+- **App:** Heimnetz-Abgleich: Nach einem Neustart von Nemo am PC fand das Handy den PC nicht mehr. Jetzt schon (einmal neu koppeln nötig).
+- **App:** Koppeln mit dem PC: Das Handy scannt den QR-Code jetzt in der App, ohne Absturz. Hält Windows das Netz für öffentlich, zeigt der PC den Weg zu „Privat“.
+- **App:** Vor 4 Uhr nachts meinen „Später: Morgen früh“ und „Pause: Bis morgen“ diesen Morgen; „Heute Abend“ wird dann nicht angeboten.
+- **App:** Erinnerungen kommen bei offener App nicht mehr doppelt, und „in x Min“ stimmt auch am Tag der Zeitumstellung.
+- **App:** Auf Android verdrängen Gewohnheits-Erinnerungen keine Termine und Einmal-Erinnerungen mehr.
+- **App:** Sanfte Erinnerungen gehen nach langen Ruhezeiten oder einem Ladefehler nicht mehr verloren.
+- **App:** Finanzen, Vorrat und Kalender öffnen schneller: Ihre „Jetzt“-Zeile fragt nur noch das eigene Modul statt aller Module.
+- **App:** Seitenwechsel gehen schneller: Nach dem Start lädt die App die Seiten der eingeschalteten Module im Hintergrund vor, der erste Klick zeigt keine Ladekarte mehr.
+- **App:** Die App startet schneller: Die Einstellungen werden erst kurz nach dem Start im Hintergrund geladen statt vor dem ersten Bild.
+- **App:** Am Handy führt auf langen Seiten ein leiser Knopf „Nach oben“ an den Anfang; er erscheint beim Zurückscrollen weit unten. Ein Tipp auf den aktiven Eintrag der unteren Leiste tut dasselbe.
+- **App:** In der Schnellerfassung wird „bis Sonntag“ ein ToDo mit Frist statt eines Termins; bei mehreren Zeilen steht oben, wohin sie gehen.
+- **App:** Themen im Planer: „Rückgängig“ nach „Thema löschen“ zeigt das Thema wieder, der Wähler sagt „Kein Thema heißt so.“, und ein inzwischen gelöschtes Thema meldet sich, statt still nichts zu tun.
+- **App:** Drucken (Strg+P) zeigt nur noch den Seiteninhalt, ohne Navigation, Plus-Knopf und Hinweise darüber.
+- **App:** Die Web-App findet neue Versionen auch, wenn sie lange offen bleibt, sobald man zu ihr zurückkehrt.
+- **App:** Wurde Nemo in einem anderen Fenster aktualisiert oder fehlt nach einem Update ein Teil der App, bietet Nemo „Neu laden“ an, statt ins Leere zu laufen.
+- **App:** Bereits geladene Werkzeuge öffnen schneller, oft genutzte bleiben offline erhalten, und die PDF-Vorschau in der Mail funktioniert nach dem ersten Öffnen auch offline.
+- **App:** Ein Doppelklick auf „Speichern“ legt nie mehr zwei Einträge an.
+- **App:** Ein Name nur aus Leerzeichen zeigt „Bitte ausfüllen“, statt beim Speichern nichts zu tun.
+- **App:** „Später“-Erinnerungen eines abgeschalteten Moduls bleiben still.
+- **App:** Die Schnellerfassung meldet unmögliche Daten wie „31.11.“, liest „bis 24:00“ und bucht Beträge in USD, CHF oder ¥ nie still als Euro.
+- **App:** Die Daten-API lehnt unmögliche Daten wie 2026-02-30 ab.
+- **App:** Ein offener Bearbeiten-Dialog setzt Änderungen aus einem zweiten Tab oder vom Sync beim Speichern nicht mehr zurück.
+- **App:** Esc, Zurück oder ein Klick daneben fragen in allen Bearbeiten-Dialogen nach, bevor Getipptes verloren geht.
+- **App:** Importe schreiben keine Einträge mehr in Listen, die es nicht gibt, und ein abgebrochener Import lässt sich rückgängig machen.
+- **App:** Kleine Korrekturen: Gerätestatus zählt fehlendes Backup mit, lange Listennamen werden gekürzt, „In Vorräte übernehmen“ ist sichtbar, leere Seiten sagen, wie man anfängt.
+- **App:** Wechselst du die Sprache in einem Fenster, bleibt ein offener Dialog im anderen Fenster offen; die neue Sprache gilt dort, sobald du ihn schließt.
+- **App:** Routinen: Der Name endet bei 120 Zeichen, statt beim Speichern still zu scheitern.
+- **App:** Das „⋯“-Menü einer Zeile in der Merkliste, in Notizen und Feeds wird nicht mehr abgeschnitten und lässt sich wieder ganz bedienen.
+- **App:** Alte Einstellungs-Adressen (etwa aus Lesezeichen) leiten sofort weiter, ohne kurz „Seite nicht gefunden“ zu zeigen.
+- **App:** Links im Text lassen sich mit dem Finger leichter treffen.
+- **App:** Unter Windows schließt die Seite rechts bündig mit der oberen Leiste ab, auch mit Bildlaufleiste.
+- **App:** Die kleinen Zeichen von Gewohnheiten und ToDos im Kartenkopf (bei „Bilder: Dezent“) erscheinen jetzt in der Farbe ihres Moduls statt in Textfarbe.
+- **App:** Größen von Mail-Anhängen und lokalem KI-Modell stehen im Zahlenformat der App-Sprache („1,5 MB“ statt „1.5 MB“); belegter Speicher in der Statusübersicht wechselt bei viel Platz auf GB.
+- **App:** Lädt die App nach einem Neuladen nicht und bleibt beim Startbild hängen, lädt sie sich einmal selbst neu.
+- **App:** Ein alter, ungültiger Eintrag blockiert den App-Start nach einem Update nicht mehr; er bleibt unverändert und lässt sich weiter bearbeiten.
+- **App:** Zeiterfassung: Liegt das Ende vor dem Beginn, sagt ein klarer Satz, was zu tun ist.
+- **App:** Ein nicht geladener Teil des Seitenkopfs lässt nicht mehr die ganze App mit „Nemo ist auf ein Problem gestoßen“ anhalten.
+- **App:** Der Hinweis „Die Seite lädt noch“ erklärt in der Desktop-App ohne Netz nichts Falsches mehr und zeigt nur dann „Neu laden“, wenn es auch etwas bewirkt.
+- **App:** Konnte eine Seite offline nicht laden, verspricht die Karte jetzt das Neuladen, sobald du online bist, statt „geht es hier weiter“ und „lädt noch“.
+- **Austausch:** Die Android-App lässt sich wieder bauen; empfangene Dateien ohne Namen heißen dort weiterhin „Datei“.
+- **Backup:** Nach einem heruntergeladenen Backup zeigt der Einstellungsstatus „Gesichert · Als Datei“; die Vorschau zählt nur Tabellen mit Einträgen.
+- **Backup:** Beim Sichern eines Backups steht „Wird gesichert …“ auf dem Knopf; klappt es nicht, sagt eine ruhige Zeile das.
+- **Backup:** Gerätestatus sagt „Passwort fehlt“ wie die übrigen Backup-Texte; Hinweise auf den Sync-Server nennen „Sync & Backup“.
+- **Backup:** Die Datenbank-Reparatur löscht nichts mehr ohne gesicherte Kopie, fragt ausdrücklich nach, wenn Teile in der Kopie fehlen, und prüft ein Backup vollständig, bevor sie den alten Stand ersetzt.
+- **Backup:** Ein eingespieltes Backup meldet nicht mehr „fehlgeschlagen“, wenn die Daten schon drin sind und nur das Nacharbeiten scheitert; das holt Nemo beim nächsten Start nach.
+- **Backup:** Das automatische Backup kann die App nicht mehr mit einem unerwarteten Fehler stören.
+- **Browser:** Nach „Neu laden“ zeigt die Windows-App geöffnete Browser-Tabs sofort wieder, und beim Verlassen des Browsers verschwinden sie wie vorgesehen.
+- **Browser:** Seitentitel landen jetzt beim richtigen Verlaufseintrag.
+- **Browser:** Der Browser friert die Windows-App nicht mehr ein (danach zeigten andere Module nur „…“); lädt eine Seite nicht, sagt der Rahmen warum.
+- **Browser:** Fehlt das Seitenfenster eines Browser-Tabs, steht dort jetzt „Dieser Tab ist nicht mehr da“ mit „Tab neu öffnen“ statt einer leeren Fläche.
+- **Budgets:** Ein Budget-Limit nimmt höchstens 10.000.000,00 € an, mit Hinweis am Feld.
+- **Budgets:** Übertrag erst ab Anlage des Budgets; die Prognose rechnet nur mit Buchungen bis heute, spätere zählen als geplant; Sparrate und „zu spät“ zählen Monate gleich.
+- **Budgets:** „In ein Sparziel legen“ unter der Merkliste öffnet jetzt „Etwas dazulegen“ mit dem Betrag; bei mehreren Zielen ist das, das seinem Ziel am nächsten ist, vorgewählt.
+- **Budgets:** Sparziele zeigen wieder, wie viel im Schnitt dazukommt („Gespart seit“) und bei einer Frist ohne Rate, wie viel pro Monat nötig ist.
+- **Budgets:** „Geschafft.“ erscheint nur noch für ein Ziel, das auf diesem Gerät erreicht wird, nicht für Ziele, die schon vorher erreicht waren.
+- **Budgets:** Ein Sparziel auf einem Konto in anderer Währung fragt nicht mehr bei jedem Besuch „Wo liegt das Geld?“.
+- **Chat:** Scheitert eine Nachricht, sagt der Chat jetzt, woran es liegt und was hilft – samt Verbindungstest. Lange Antworten brechen seltener ab.
+- **Chat:** Ein Fehler beim Antworten lässt den Chat nicht mehr dauerhaft „beschäftigt“.
+- **Chat:** Ein Chat bleibt bei dem KI-Anbieter, der ihn zuerst bekommen hat. Ist er nicht erreichbar, sagt Nemo das, und du wählst selbst einen anderen. Ältere Chats fragen einmal. Antworten nennen den Anbieter.
+- **Chat:** Jeder Anbieter zeigt nur seine Modelle, ein neuer Chat nutzt den Anbieter mit gespeichertem Schlüssel, und Fehler nennen den nächsten Schritt, etwa „Ollama ist auf localhost:11434 nicht erreichbar“.
+- **Chat:** Solange keine KI eingerichtet ist, ist „Neuer Chat“ (am Handy das Plus) gesperrt. Der Hinweis „KI einrichten“ ist dann der eine nächste Schritt.
+- **Dieser PC:** Der Kopf von „Dieser PC“ springt beim Laden nicht mehr, die Zahl erscheint an ihrem festen Platz.
+- **Downloads:** Downloads: Die Liste der Aufträge kann nicht mehr leer oder veraltet zurückkommen, wenn mehrere Downloads im selben Moment enden oder geändert werden.
+- **Downloads:** Downloads und Torrents prüfen vorher den freien Platz auf dem Laufwerk, und ein fortgesetzter Download wird bei einer falschen Server-Antwort nicht mehr beschädigt.
+- **Downloads:** Downloads zeigen einen Hinweis, wenn sich die Liste nicht lesen lässt, statt einer leeren Seite.
+- **Einstellungen:** Fehler in den Einstellungen sind rot mit Symbol; die Farbpalette lässt sich mit Pfeiltasten wählen und zeigt die Wahl mit Haken.
+- **Einstellungen:** Im Update-Hinweis steht jetzt „Version x · Datum“ mit allen Änderungen, in deiner Sprache und ohne abgeschnittene Zeilen.
+- **Einstellungen:** Unter „Über Nemo“ zeigt die Liste der Änderungen jetzt die neuesten Änderungen, auch in der Vorschau-Version.
+- **Einstellungen:** Das Verbindungsprotokoll führt Groq, Mistral und OpenRouter unter „KI“ statt „Sonstiges“.
+- **Einstellungen:** Am Handy hängt die Suche in den Einstellungen beim Scrollen nicht mehr mit einer Lücke in der Luft, sie folgt der Kopfleiste.
+- **Einstellungen:** Einstellungen: Die Karten der Startseite brechen kein Wort mehr um, der gewählte Bereich ist markiert, und am Handy wird keine Statuszeile mehr abgeschnitten.
+- **Einstellungen:** Der Schalter „Werte ausblenden“ steht beim Öffnen der Einstellungen nicht mehr kurz auf „an“. Ein schneller Tipp schaltet ihn jetzt zuverlässig ein.
+- **Einstellungen:** Ist das Tastenkürzel für Bildschirmausschnitt oder Spracheingabe beim Start schon von einem anderen Programm belegt, sagt das Einstellungsfeld das jetzt.
+- **Einstellungen:** Die Einstellungen und viele Seiten öffnen schneller: Gleiche Werte (Modul-Zustände, Einstellungen) werden einmal gelesen statt von jedem Teil der Seite einzeln.
+- **Einstellungen:** Ein Sprachwechsel gilt sofort in allen offenen Tabs.
+- **Einstellungen:** „Zuletzt gelöscht“ holt auch Konten samt Buchungen, einzelne Buchungen, Gewohnheiten samt Verlauf und Zeiteinträge zurück.
+- **Einstellungen:** Einstellungen → KI erscheint in einem Stück; der Teil „Lokales Modell“ schiebt die Seite nicht mehr nach unten.
+- **Einstellungen:** Die Einrichtung zählt ihre Schritte stabil – „2 von 10“ wird nicht mehr von selbst zu „2 von 9“, sobald du den ersten eigenen Eintrag anlegst.
+- **Einstellungen:** Einstellungen → KI erscheint in einem Stück: die Nutzungszahlen schieben die Abschnitte darunter nicht mehr nachträglich nach unten.
+- **Einstellungen:** Zwei Einstellungen kurz nacheinander geändert, etwa „Von“ und das Limit bei „Ruhige Erinnerungen“, bleiben jetzt beide gespeichert; vorher war die erste nach dem Neuladen manchmal weg.
+- **Einstellungen:** Einstellungen: In einem niedrigen Fenster bleibt der geöffnete Bereich in der linken Spalte sichtbar, auch „Über Nemo“ ganz unten.
+- **Einstellungen:** Zwei schnelle Änderungen bleiben jetzt beide erhalten, etwa zweimal „Später“ kurz hintereinander oder zwei Klicks beim Anpassen der Übersicht.
+- **Einstellungen:** Im Schritt „Umzug“ stehen die Kacheln eingeschalteter Module oben, und „Kontoauszug importieren“ gilt erst nach einem echten Kontoauszug-Import als erledigt.
+- **Einstellungen:** Ein Profil in der Einrichtung schaltet nichts mehr ab, was Einträge hat, und nie den Planer; die Karte nennt, was an bleibt.
+- **Einstellungen:** Die Einrichtung zählt nur „Frage x von 5“, danach nennt sie, was offen ist, und setzt nach dem Neuladen bei derselben Frage fort.
+- **Einstellungen:** „Einrichtung fortsetzen“ öffnet genau den Schritt oder die Frage, bei der du unterbrochen hast, statt beim ersten offenen Schritt der ganzen Liste.
+- **Einstellungen:** Auf langen Einstellungsseiten, etwa „Über Nemo“, bleibt die Kategorienspalte links beim Scrollen an ihrem Platz und vollständig sichtbar.
+- **Einstellungen:** Spotify trennen fragt nicht mehr nach „übernommenen Terminen“, die es dort nie gab.
+- **Einstellungen:** Supporter-Codes kommen jetzt auch bei Spenden mit Tausendertrennzeichen an (z. B. 1.234,50); ein nicht lesbarer Betrag wird dem Betreiber gemeldet. Die Website sendet zusätzlich einen HSTS-Header.
+- **Einstellungen:** Ein Reiter der Einstellungen erscheint jetzt in einem Stück, statt beim Laden zu springen; am Handy sind Textlinks leichter zu treffen und Schalter stehen neben ihrem Text.
+- **Einstellungen:** Am Handy bleiben „Zurück“ und „Weiter“ der Einrichtung über der Tastatur sichtbar.
+- **Feeds:** Fehlende Bilder eines Feeds kommen beim nächsten Aktualisieren nach, auch wenn es keine neuen Artikel gibt.
+- **Feeds:** Die leere Feeds-Karte endet wie die anderen leeren Karten mit einem Punkt.
+- **Feeds:** Bei der Suche im Feed-Katalog sind alle Gruppen offen, auch früher eingeklappte – kein Treffer bleibt versteckt.
+- **Feeds:** Feeds sagen, wenn das Gerät offline ist, und fragen beim Aktualisieren nur nach Neuem.
+- **Finanzen:** Finanzseite ist wieder ruhiger: Details, Jahreswechsel und Buchungsleiste liegen unter „Erweitert“.
+- **Finanzen:** Finanzen: Der CSV-Export öffnet in Excel mit Umlauten und Beträgen als Zahlen (Komma als Dezimalzeichen).
+- **Finanzen:** Finanzen: Der Kontoauszug-Import aus der Einrichtung bietet gleich ein Girokonto an, statt „Lege zuerst ein Konto an“ zu melden.
+- **Finanzen:** Finanzen: Ein Doppelklick auf „Erfassen“ bucht eine Ausgabe nur noch einmal.
+- **Finanzen:** In Finanzen steht die Legende über „Einnahmen und Ausgaben“ wieder in einer Zeile statt untereinander.
+- **Finanzen:** „Noch frei“ zählt Teilzahlungen nicht mehr als bezahlte Rechnung und rechnet geplante einmalige Ausgaben mit ein.
+- **Finanzen:** Eine Buchung bezahlt in „Noch frei“ nur noch eine Rechnung, erst an ihrem Tag, und Mahnbeträge und -fristen zählen.
+- **Finanzen:** Alte oder weit entfernte Daueraufträge verdecken in „Noch frei“ keine Rechnung mehr.
+- **Finanzen:** Beim Bankimport wird dieselbe Zeile auf einem anderen Konto nicht mehr still übersprungen.
+- **Finanzen:** Der Kopf von Finanzen zeigt beim Öffnen nicht mehr kurz den Kontostand, bevor „Noch frei“ erscheint; ein Tippen auf den ausgeblendeten Wert geht dabei nicht mehr verloren.
+- **Finanzen:** Am breiten Bildschirm ist die Buchungsliste neben „Monat“ nicht mehr unten abgeschnitten.
+- **Finanzen:** Finanzen am Handy und am PC sitzt besser, und unter „Monat“ führt „Abos ansehen“ zu den Abos.
+- **Finanzen:** Finanzen ist sauberer gesetzt: Beträge brechen nicht mehr mitten in der Zeile um, die Jahrestabelle steht rechtsbündig, Karten haben Abstand.
+- **Finanzen:** Finanzen fragen zuerst nach dem Kontostand statt groß „… über“ zu zeigen; zu wenig heißt „12,50 € fehlen“, und „Monat“ zeigt oben Ausgaben und Einnahmen.
+- **Finanzen:** Beim Öffnen der Finanzen springt der Link „Abos ansehen“ auf dem Handy nicht mehr kurz nach oben und wieder weg.
+- **Finanzen:** In der Jahresansicht von Finanzen heißt der erste Reiter jetzt „Jahr“ statt „Monat“.
+- **Finanzen:** Finanzen → Verlauf ohne Kurve zeigt nur noch einen hervorgehobenen Knopf: „Buchung eintragen“ im leeren Zustand, der Knopf oben tritt zurück.
+- **Finanzen:** Finanzen öffnet schneller: Kontostand, Monatszahlen und Ausblick werden nur noch neu gerechnet, wenn sich Buchungen ändern.
+- **Finanzen:** CAMT-Beträge mit drei Nachkommastellen werden in jeder Region richtig gelesen; „1.2.3“ ist kein Betrag mehr, „-0“ ergibt 0.
+- **Finanzen:** Finanzen: „So entsteht die Zahl“ zeigt für heute und die Woche wie die Zahl oben „… über“ statt 0,00 €.
+- **Finanzen:** Unter „Noch frei“ passt der Satz jetzt zum Reiter: „Heute ist nichts mehr frei“ steht nur noch unter „Heute“.
+- **Finanzen:** Finanzen: Die zweite Kontokarte im Kopf nimmt ihre Farbe jetzt immer aus der Zweitfarbe des Moduls.
+- **Finanzen:** Ein Konto namens „Girokonto“ zeigt seine Art nicht noch einmal darunter.
+- **Finanzen:** Der Bank-Import nennt übersprungene Zeilen mit Nummer und Grund, etwa „Zeile 7 (Tankstelle Süd): Datum „31.02.26“ nicht lesbar“.
+- **Finanzen:** Negative Geldbeträge zeigen überall dasselbe Minuszeichen, auch Kontostände und die Achse der Diagramme.
+- **Finanzen:** Die Kontokarte in Finanzen ist überall gut lesbar – der Farbverlauf endet nicht mehr im Hellen, und Name und Fußzeile stehen in voller Deckkraft.
+- **Finanzen:** Mit „Werte ausblenden“ bleibt der Seitentitel am Handy lesbar, und die Zeile unter der großen Zahl in Finanzen verrät deren Betrag nicht mehr.
+- **Fitness:** In Fitness bleiben Einheiten über 90 Tage auffindbar: „Ältere anzeigen“ lädt 90 Tage mehr, eine neu gespeicherte ältere Einheit erscheint von selbst.
+- **Fitness:** Fitness zeigt beim Laden nicht mehr kurz die Kalorienzeile im Widget oder den Reiter „Essen“ auf der Seite, wenn die Kalorienerfassung ausgeschaltet ist.
+- **Gerätestatus:** Gerätestatus und die Statuszeilen der Einstellungen erscheinen beim Öffnen auf einmal, ohne zu springen und ohne kurz „Kein Backup“ zu zeigen.
+- **Gerätestatus:** Gerätestatus: Ein Heimnetz-Abgleich, den Windows wegen eines öffentlichen, anderen oder fehlenden Heimnetzes zurückhält, steht nicht mehr als „Aus“ da, sondern nennt den Grund.
+- **Gewohnheiten:** Gewohnheiten: Die kleine Animation nach „+1“ räumt ihren Zeitgeber jetzt auf, wenn die Karte verschwindet (kein verwaister Zeitgeber mehr).
+- **Gewohnheiten:** Gewohnheiten: Auf der breiten Seite öffnet sich das Detailfeld erst mit einem Klick auf eine Zeile, vorher ist keine Zeile markiert.
+- **Gewohnheiten:** Gewohnheiten zählen erst ab ihrer Anlage, folgen dem ersten Wochentag und erinnern auch über Mitternacht (z. B. 22–01 Uhr).
+- **Gewohnheiten:** Zwei schnelle „+1“ zählen doppelt; die 30-Tage-Quote zählt heute und die laufende Woche nicht mehr als verpasst.
+- **Installation:** In der Android-App meldet sich eine gelöschte oder verschobene Erinnerung nicht mehr zur alten Zeit.
+- **Kalender:** Wird ein Tag eines Serientermins gelöscht oder ausgelassen, verlieren die ToDos für diesen Tag ihre Verknüpfung, statt auf einen leeren Tag zu zeigen.
+- **Kalender:** Im Kalender rutscht der Inhalt beim ersten Öffnen nicht mehr nach unten, sobald „Heute frei“ im Kopf erscheint.
+- **Kalender:** Import und ICS-Abos übernehmen ausgelassene und verschobene Einzeltermine einer Serie; abgesagte Termine erscheinen und erinnern nicht mehr.
+- **Kalender:** Termine ohne Kennung in ICS-Abos werden beim Abgleich nicht mehr jedes Mal neu angelegt.
+- **Kalender:** Verschiebst du eine Serie, wandern ihre ausgelassenen Tage mit.
+- **Kalender:** Eine jährliche Serie am 29. Februar aus einer ICS-Datei erscheint nur in Schaltjahren.
+- **Kalender:** Im Monat auf dem Handy liest der Screenreader bei Tagen mit vielen Einträgen wieder einen Namen, der zur sichtbaren Zahl passt.
+- **Kalender:** ToDos für einen Tag eines Serientermins bleiben nach „Nur diesen“ oder „Diesen und folgende“ mit dem geänderten Termin verknüpft.
+- **Kalender:** Kalender: Ein Termin über Mitternacht zeigt „Endet am nächsten Tag“; ein neuer Termin beginnt zur nächsten vollen Stunde.
+- **Kalender:** In der Wochenansicht des Kalenders bricht kein Titel mehr mitten im Wort und keine Zeile wird angeschnitten; überlappende Termine in schmalen Spalten stehen als Stapel untereinander.
+- **Kalender:** Der Google-Kalender rechnet in deinen lokalen Tagen und erneuert abgelaufene Anmeldungen selbst; hängende Verbindungen zu Google und Spotify brechen nach 20 Sekunden ab.
+- **Kalender:** „1 Tag vorher“ kommt auch bei der Zeitumstellung zur richtigen Uhrzeit.
+- **Kalender:** ICS-Serien aus anderen Zeitzonen laufen am richtigen Wochentag; lange Titel enden nie mit einem halben Emoji.
+- **Kalender:** Im Kalender steht ein Haltbarkeitsdatum als „MHD: …“, nicht mehr „Läuft bald ab“ neben „Abgelaufen“.
+- **Kalender:** Im Kalender sind Rechnungen und Fristen nur noch rot, wenn sie überfällig sind, am Handy steht der Titel eines Eintrags zuerst, und der Kopf bleibt auf dem Reiter Erinnerungen gleich hoch.
+- **Kalender:** Der Kalender schreibt bei abgelaufenen Vorräten „Abgelaufen“ statt „Ablauf · Überfällig“ und nennt Geschenke und Probezeiten beim Namen.
+- **Karten:** Die Karte lädt fehlgeschlagene Kacheln neu, sobald das Gerät wieder online ist.
+- **Karten:** „Ort eintragen“ beim ersten Besuch der Karte – der Hinweis zur Karte kommt zuerst, danach steht das Suchfeld bereit; Getipptes landet nicht mehr im Hinweis.
+- **Karten:** In der Android-App öffnet „Karten-App“ bei Karten den Ort jetzt in der Karten-App des Handys, statt nichts zu tun.
+- **KI:** Kosten für Claude-Modelle werden genauer geschätzt (aktuelle Preise, günstigerer Cache). Liefert ein Anbieter keine Zahlen, steht das da statt 0.
+- **KI:** Die KI meldet eine Zeitüberschreitung als solche, und lange gestreamte Antworten brechen nicht mehr nach 30 Sekunden ab.
+- **KI:** „Lokales Modell“ sagt jetzt, was in deiner Version gilt, und zeigt den nächsten Schritt (Modell wählen, Fortschritt, Testfrage). Die Windows-Testversion bringt das Modell mit.
+- **KI:** Unter „Modelle“ steht bei der Grafikkarte wieder ihr Speicher statt „NaN GB“; meldet der Treiber keinen, steht nur der Name da. Die Empfehlung rechnet dann ohne Grafikspeicher.
+- **KI:** Unter Windows erkennt Nemo ein laufendes Ollama jetzt, und die Modelle-Seite zeigt es nach dem Start von selbst an, ohne erneut prüfen zu müssen.
+- **Lesbarkeit:** Der Fokus geht nicht mehr verloren, etwa bei „Entwurf verwerfen?“, „Später“ oder „Fertig“; ein Modul im Cockpit verhält sich wie ein Dialog.
+- **Lesbarkeit:** Erinnerungen und Meldungen wie „Gespeichert“ werden vorgelesen, ein Download-Fortschritt nicht mehr bei jedem Schritt.
+- **Lesbarkeit:** Eine Erinnerung blendet sich nicht aus, solange Maus oder Fokus darauf liegen.
+- **Lesbarkeit:** Umschalter wie „Ruhig / Ausführlich“ reagieren am Handy auf der vollen Fingerbreite.
+- **Lesbarkeit:** Lesehilfe: Wörter brechen nicht mehr mitten im Wort um, und Einträge in der Seitenleiste behalten ihr Aussehen nach dem Wechsel.
+- **Lesbarkeit:** In auswählbaren Listen nennt ein Screenreader beim Häkchen jetzt den Eintrag, z. B. „Stadtwerke“.
+- **Lesbarkeit:** Die Auswahlkästchen im Planer nennen jetzt das Ding, das sie auswählen.
+- **Lesbarkeit:** Screenreader lesen Gruppen-Überschriften, den Erledigt-Knopf der Gewohnheiten und „Verlängert +1 Jahr“ im Tresor jetzt so vor, wie sie auf dem Bildschirm stehen.
+- **Listen:** Der Kopf einer Einkaufsliste zählt nur noch Ladenbereiche, die du vergeben hast – Artikel „Ohne Bereich“ zählen nicht als „1 Ladenbereich“.
+- **Listen:** Leere Listen haben jetzt einen Knopf, der direkt ins Eingabefeld führt. Am Handy bleibt der Bearbeiten-Knopf meist in derselben Zeile wie der Eintrag, auch mit Preis und Menge.
+- **Listen:** Eine gelöschte Liste kommt aus „Zuletzt gelöscht“ jetzt mit all ihren Einträgen zurück.
+- **Listen:** Ein schneller Doppeltipp auf „In Vorräte übernehmen“ zählt nichts mehr doppelt in die Vorräte.
+- **Listen:** Klappt Teilen nicht, wird die Liste in die Zwischenablage kopiert.
+- **Listen:** Steht etwas schon auf der Einkaufsliste, wird die Menge dazugezählt und ein Hinweis erscheint.
+- **Listen:** „In Vorräte übernehmen“ entfernt nur noch, was die Vorräte gespeichert haben; der Rest bleibt abgehakt auf der Liste.
+- **Mail:** Aus einer Mail angelegte Einträge speichern den Link ohne deine Mail-Adresse und führen zurück zur Mail.
+- **Mail:** Eine Rechnung aus einer Mail trägt den Tag der Mail nach deiner Uhrzeit; eine spätere Mahnung im selben Verlauf zeigt ihren eigenen Tag.
+- **Mail:** Mail behält nachgeladene Mails, wenn sich die Konten neu laden, und zeigt bei einem Link nur einen Hinweis.
+- **Mail:** „Aus dieser Mail anlegen“ zeigt die Felder des Ziels (Rechnung: Empfänger, Betrag, Fälligkeit, Referenz), vorbelegt auch aus Briefen von Kanzleien; Fehlendes steht erst nach „Speichern“ am Feld.
+- **Merkliste:** Die Zeile „Zuletzt nicht gekauft“ bleibt stehen, auch wenn in der Merkliste nichts mehr offen ist.
+- **Merkliste:** Merkliste: Ein Regal, das seitlich weitergeht, zeigt das mit einem Verlauf (mit Maus: Knöpfe ‹ ›); die Art steht nur in der Überschrift, lange Titel brechen um.
+- **Merkliste:** Nur ein wirklich über „Teilen“ empfangener Link bietet die Vorschau an.
+- **Musik:** Bei langsamem Netz zeigt Musik den Player nach spätestens 0,6 s in voller Höhe; die Lautstärke ist gesperrt, bis Spotify antwortet, damit nichts verrutscht.
+- **Musik:** Der Musik-Sleep-Timer pausiert auch, wenn weder Seite noch Widget offen sind.
+- **Musik:** Ein Tippen auf Pause oder Nächster, das Spotify nicht erreicht, zeigt einen Hinweis.
+- **Musik:** Die Cover in Musik erscheinen jetzt auch in der Windows-App; dort wurden geladene Bilder bisher verworfen.
+- **Musik:** Musik zeigt jetzt die Cover deiner Playlists, Alben und Songs, auch in den Listen, in der Warteschlange und in der Suche. Läuft nichts, steht im Kopf das Cover des zuletzt gespielten Titels.
+- **Musik:** Musik springt beim ersten Öffnen auf einem langsamen Gerät nicht mehr nach unten, wenn der laufende Titel eintrifft.
+- **Musik:** Auf einem langsamen Gerät blitzt beim Öffnen von Musik nicht mehr kurz „Nicht verbunden“ auf, und die Seite springt nicht mehr nach unten, wenn der Player erscheint.
+- **Musik:** Ist Spotify nicht erreichbar, sagt Musik das mit „Erneut versuchen“, statt „Gerade läuft nichts.“ zu zeigen.
+- **Musik:** „Zu den Verbindungen“ erscheint nur noch, wenn Spotify dort auch zu finden ist.
+- **Musik:** Musik springt beim Öffnen nicht mehr: Cover, Player und Startansicht erscheinen zusammen, sobald Spotify geantwortet hat.
+- **Notizen:** Notizen-Import aus Obsidian: Unterordner werden zu Notizbüchern in der Reihenfolge ihrer Nummern, tiefere Ordner zu Schlagwörtern, eingebettete Bilder hinterlassen keine Reste mehr im Text.
+- **Notizen:** Eine neue Notizseite, die vor dem Speichern wieder geleert wird, zeigt nicht mehr „Gespeichert“.
+- **Notizen:** Notizen sagen, wenn eine Seite nicht gespeichert werden konnte, statt „Gespeichert“ zu zeigen.
+- **Notizen:** Eine geleerte Notizseite meldet, dass sie nicht gespeichert wird; der letzte Text bleibt.
+- **Notizen:** Importierte Notizen (Obsidian, Markdown-Ordner, ZIP) behalten auf diesem Gerät ihr Datum aus „created:“/„modified:“ oder das Dateidatum; andere synchronisierte Geräte zeigen das Importdatum.
+- **Notizen:** Bei einer neuen Seite springt die Schreibmarke nicht mehr aus dem Titelfeld in den Text, wenn man den Titel schon tippt.
+- **Notizen:** Aus Google Keep und Evernote importierte Notizen behalten ihr eigenes Datum.
+- **Notizen:** Listen, Aufgabenlisten, Tabellen und Zitate in Notizen haben keine großen Lücken mehr zwischen den Einträgen, und das „⋯“ an einer Notiz in der Liste hält Abstand zum Rand.
+- **Oberfläche:** Gesperrte Knöpfe, Häkchen und Schalter sehen jetzt ruhig grau aus statt verwaschen braun, zum Beispiel „Entsperren“ im Tresor vor der Eingabe.
+- **Oberfläche:** Ein leeres Pflichtfeld für Datum oder Uhrzeit sagt „Bitte ausfüllen“ direkt am Feld statt in einer Browser-Blase.
+- **Oberfläche:** Am Handy erscheinen Hinweise über dem „+“, sodass Schnell-hinzufügen nie verdeckt ist.
+- **Oberfläche:** Heißt ein Eintrag genau wie der Text in der Befehlspalette, steht er vor „Neu eintragen“ und Enter öffnet ihn, statt einen zweiten anzulegen.
+- **Oberfläche:** Dateiauswahl sieht überall gleich aus und sagt „Datei wählen“ und „Keine Datei gewählt“ statt Browser-Englisch.
+- **Oberfläche:** Die Titel von Kacheln in einer Reihe stehen jetzt auf einer Linie.
+- **Oberfläche:** Am Handy bleibt das ⋯-Menü neben dem Hauptknopf, statt allein in eine neue Zeile zu rutschen.
+- **Oberfläche:** Lange Wörter in Listen werden an Silben getrennt statt mitten im Wort zerschnitten.
+- **Oberfläche:** Kurze Zeitangaben zeigen die Minuten jetzt immer zweistellig, also „3 h 02“ statt „3 h 2“, etwa im Planer und im Training.
+- **Oberfläche:** Ein Doppelklick auf Speichern legt bei Passwörtern, Routinen, Unterlagen und Feeds nur noch einen Eintrag an.
+- **Oberfläche:** Ein leeres Pflichtfeld sagt „Bitte ausfüllen“ direkt am Feld statt in einer Browser-Blase.
+- **Oberfläche:** Beim Wechsel in den Vollbildmodus baut sich die App schneller und in einem Schritt auf; die Seitenleiste springt nicht mehr erst schmal und dann breit, Bilder wie das Wetter-Panorama folgen zuletzt.
+- **Oberfläche:** Ringdiagramme fassen den Rest als „Weitere“ zusammen, wenn es schon eine echte Kategorie „Sonstiges“ gibt.
+- **Oberfläche:** Die Modulleiste am Handy und die Ansichtszeile im Kalender blenden ihr Ende nur noch aus, wenn wirklich mehr folgt.
+- **Oberfläche:** Die Bereichsköpfe der Übersicht („Geld 3“) lesen sich für Screenreader jetzt so, wie sie aussehen: Der sichtbare Text steckt im Namen des Knopfs.
+- **Oberfläche:** Mit Lesehilfe behält die Seitenleiste nach einem Modulwechsel keine Hervorhebung der vorigen Seite mehr.
+- **Oberfläche:** Seiten mit Listen und Detail-Spalte (ToDos, Mail, Notizen, Rechnungen, Kalender) bauen sich schneller auf.
+- **Oberfläche:** Am Handy trifft ein Tipp auf den Titel im Kopf jetzt sicher den Modul-Umschalter: Die Trefferfläche ist 44 px hoch.
+- **Oberfläche:** Am Handy ist die Tippfläche des Titels, mit dem man das Modul wechselt, jetzt mindestens 44 Pixel hoch.
+- **Oberfläche:** Am Handy sind in Rechnungen, Vorräte, Uhr, Routinen und Karten keine Texte mehr abgeschnitten, und der Link „© OpenStreetMap-Mitwirkende“ lässt sich leichter antippen.
+- **Oberfläche:** Am Handy lassen sich kleine Knöpfe wie ⋯ oder ‹ › leichter antippen, und Auswahlleisten brechen um, statt Optionen am Rand abzuschneiden.
+- **Oberfläche:** Gerätestatus, Feeds, Chat und Routinen beginnen an derselben linken Kante wie alle anderen Modulseiten.
+- **Oberfläche:** Die Suche zeigt Treffer zuerst, mit Datum oder Betrag, und sagt „Nichts gefunden“. „Neu“ wählt den Typ der Seite vor, der Mittelknopf heißt überall „Neu“.
+- **Oberfläche:** Die Suche (Strg+K) wählt immer den ersten Treffer vor; ohne Treffer legt erst ein zweites, benanntes Enter etwas neu an.
+- **Oberfläche:** Alltagswörter finden auch Seiten wie „Einkaufsliste“ → Listen, und kurze Wörter finden keine Tippfehler-Treffer mehr.
+- **Oberfläche:** Treffer ohne Titel heißen nach ihrer ersten Textzeile oder dem Buchungstext statt „(ohne Titel)“.
+- **Oberfläche:** Die Glocke führt jetzt zu „Benachrichtigungen einstellen“ und sagt, was „Nächste Erinnerung zeigen“ tut.
+- **Oberfläche:** „Browser“ und „Austausch“ zeigen im Web „Nur in der App“ statt „Seite nicht gefunden“; der Hinweis-Knopf heißt „Einschalten“.
+- **Oberfläche:** Bei der Profilwahl steht jetzt „Setzt voraus: …“ statt des holprigen „Baut auf auf: …“.
+- **Oberfläche:** Beim Ein- und Ausklappen der Seitenleiste und beim Ändern der Fenstergröße springen das Bild oben in der Übersicht und das Logo nicht mehr kurz in eine falsche Größe.
+- **Oberfläche:** Eine Meldung unten (etwa nach „Erledigt“) verdeckt keine Bedienelemente der Seite mehr – die Seite lässt sich so weit scrollen, dass alles darüber liegt, und „Rückgängig“ bleibt erreichbar.
+- **Oberfläche:** Hinweise unten (etwa mit „Rückgängig“) verschwinden nicht mehr, solange du sie berührst oder mit der Tastatur darin bist; mit „Hinweise bleiben stehen“ bleiben sie, bis du sie schließt.
+- **Oberfläche:** Auf Laptops mit Touchscreen sind die Favoriten, Bereichs-Überschriften und Pins der Seitenleiste jetzt groß genug zum Antippen.
+- **Oberfläche:** Wetter, Listen und Chat springen beim Öffnen nicht mehr: Hinweise und Einträge erscheinen zusammen, sobald sie geladen sind.
+- **Oberfläche:** Der Name eines Symbols in der eingeklappten Seitenleiste lässt sich mit Escape ausblenden. Am Handy ist „Übersicht“ unten nicht mehr orange markiert.
+- **Oberfläche:** Öffnet oder schließt sich die Detailspalte neben einer Liste, bleibt der Tastaturfokus auf der Zeile, statt an den Seitenanfang zu springen.
+- **Oberfläche:** Merkliste, Personen und Budgets nennen ihren ersten Reiter nicht mehr wie das Modul selbst, sondern nach dem Inhalt („Merkzettel“, „Alle“, „Limits“) – wie „Termine“ im Kalender.
+- **Oberfläche:** Auf Laptops mit Touchscreen sind die Umschalter (etwa „Liste · Karten“) jetzt groß genug zum Tippen.
+- **Oberfläche:** Am Handy ist die letzte Auswahl einer Umschaltleiste nicht mehr ausgeblichen, leere Seiten zeigen nur einen gefüllten Knopf, und das Ziel der Schnellerfassung ist ruhig statt orange markiert.
+- **Oberfläche:** Im dunklen Design sind Listenzeilen keine schwarzen, eckigen Kästen mehr; die gewählte Zeile und ihre Unteraufgaben liegen ruhig auf einer Fläche.
+- **Personen:** Geburtstage mit zweistelligem Jahr („3.4.12“) werden 2012 statt 1912; vCard-Namen wie „Jürgen“ aus Android-Exporten kommen richtig an.
+- **Personen:** Liegt das Geburtsjahr in der Zukunft, ist der nächste Geburtstag der Geburtstag selbst – kein Alter von −1 mehr.
+- **Planer:** „Tage einteilen“ liest jede Zeile wie die Schnellerfassung: Termine, Erinnerungen, Fristen mit Uhrzeit und Pausen landen am getippten Tag.
+- **Planer:** Planer: „Eintragen“ und das ⋯-Menü stehen wieder auf einer Höhe mit dem Eingabefeld; der Hinweis steht darunter.
+- **Planer:** Der Planer rechnet Termine über Mitternacht und über mehrere Tage richtig an und zählt Überschneidungen nur einmal.
+- **Planer:** Wenn du mehrere Zeilen auf einmal erfasst, behält der Planer deine Reihenfolge.
+- **Planer:** Planer – „schieb … auf Mi“ verschiebt das Ding jetzt wirklich auf den genannten Tag, und „Später“ wirkt auch bei Dingen, die nicht heute dran sind.
+- **Planer:** Planer – ein Ding, das du auf einen späteren Tag festgenagelt hattest und das trotzdem früher stand, rückt jetzt auf diesen Tag.
+- **Planer:** „… bis So 18:00“ im Planer-Feld setzt die Frist am Sonntag, auch am ToDo selbst.
+- **Planer:** Im Planer springt die Eingabezeile beim ersten Öffnen nicht mehr ein Stück nach oben, sobald die Zahl im Kopf erscheint.
+- **Planer:** Liest das lokale Modell einen Satz im Planer, kann eine gleichzeitige KI-Anfrage nicht mehr mitten hinein ein anderes Modell laden.
+- **Planer:** Planer auf dem Handy: Die Wochentage zeigen jetzt nur noch die freie Zeit, und das Eingabefeld steht beim Öffnen ganz über der unteren Leiste.
+- **Planer:** Planer am Computer: Das Eingabefeld lässt sich wieder auf seiner ganzen Höhe antippen, die Beispiele darunter überdecken seinen Rand nicht mehr.
+- **Planer:** Der Planer legt nichts mehr still hinter seine Frist; passt es nicht mehr davor, steht ruhig „fällig Mi · davor war kein Platz“ daran.
+- **Planer:** Was von einem vergangenen Tag offen ist, steht heute als „offen von Mo“ im Tag und zählt in der Wochenlast.
+- **Planer:** Ist in „Noch ohne Tag“ etwas fällig, steht dort „1 davon ist fällig“ statt „Nichts davon muss heute sein“.
+- **Planer:** „Heute“ bleibt in der Woche, die Woche am Handy hat ‹ › und ist auch schmal gut lesbar.
+- **Planer:** „Wohnung putzen 1 Std Sa“ im Planer-Feld landet auf Samstag, ohne „Sa“ im Titel.
+- **Planer:** Im Tagesraum des Planers lassen die Pfeile und das „⋯“ auf dem Handy etwas mehr Abstand, damit jedes sicher mit 44 px zu treffen ist.
+- **Planer:** Im Wochenbrett des Planers brechen lange Titel nicht mehr mitten im Wort um; sieben Spalten gibt es erst, wenn genug Platz ist.
+- **Planer:** Ein Training mit Uhrzeit, das nicht eingetragen wurde, verschwindet nicht mehr spurlos: Heute fragt der Planer einmal ruhig „Training vom Sa – eintragen?“ (bis eine Woche zurück).
+- **Planer:** Im Planer rutscht die Eingabezeile beim ersten Öffnen nicht mehr nach unten, sobald die Wochenbalken erscheinen.
+- **Planer:** Was du ohne Tag einträgst, liegt nur noch auf heute, solange Platz ist – sonst auf dem nächsten freien Tag („Liegt auf Mi – heute ist voll“).
+- **Planer:** Fristen stehen auch am Handy und im Tag; abgehakte Zeilen eines eingefügten Plans werden als erledigt genannt; ein Termin für morgen bietet „Anzeigen“.
+- **Planer:** „Einmal durchgehen“ nennt „Frist vorbei“ nur einmal, zeigt den Platz nach dem Verteilen und endet, wenn nichts mehr zu legen ist.
+- **Planer:** Planer: „Vorschlag ansehen“ steht am PC rechts neben „Noch ohne Tag“ und liegt nicht mehr über dem Text.
+- **Planer:** Der Plus-Knopf im Planer heißt jetzt „Neu: Planer“ statt „Neu: Ding“.
+- **Planer:** Testdaten der Dev-Preview konnten auf langsamen Geräten einen Planer-Eintrag in den Abgleich legen; das passiert nicht mehr.
+- **Rechnungen:** Eine Rechnung zeigt „Im Plan“ jetzt sofort, sobald der Planer sie einplant – auch wenn die Seite schon offen ist.
+- **Rechnungen:** Eine Rechnung, die woanders schon bezahlt oder gelöscht wurde, zählt im Bezahlt-Dialog nicht mehr doppelt; er schließt sich mit kurzem Hinweis.
+- **Rechnungen:** Rechnungen zeigen am Handy den Empfänger auf bis zu zwei Zeilen statt „Stadtwerke…“; der Betrag steht dafür vorn in der zweiten Zeile.
+- **Rechnungen:** Monatliche Rechnungen und Buchungen ab dem 31. landen nach Februar wieder am 31.
+- **Rechnungen:** Eine Teilzahlung bleibt erhalten, wenn danach im selben Dialog gespeichert wird; Enter im Zahlungsfeld erfasst die Teilzahlung.
+- **Rechnungen:** Rechnungen bleiben auf kleineren Fenstern und Laptops lesbar, wenn daneben die Details offen sind; die Rechnung, deren Details du siehst, ist in der Liste markiert.
+- **Rechnungen:** Rechnungen brauchen am Handy weniger Platz je Zeile, und Datumsfelder in Rechnungen und Abos zeigen das Datum im Format der App.
+- **Sync:** „Später“ auf zwei Geräten zur selben Zeit: beide Erinnerungen kommen wieder. „Wenn ich am PC bin“ wartet bis zu 30 Tage.
+- **Sync:** Koppeln im Heimnetz nennt den Weg mit den Wörtern des Menüs („Sync & Backup“); „Zuletzt abgeglichen“ heißt überall gleich und zeigt die Zahl der Änderungen.
+- **Sync:** Eigener Sync-Server – läuft das Push-Abo eines Geräts ab, gehen die Push-Erinnerungen der anderen Geräte nicht mehr verloren.
+- **Sync:** Eigener Sync-Server – eine falsche Zahl in PORT, RATE_LIMIT oder AUTH_FAILURE_LIMIT stoppt den Start mit klarer Meldung; ein defektes Backup wird gelöscht.
+- **Sync:** Verschlüsselung lässt sich wieder einschalten, wenn auf dem Server nur die App-Versionen anderer Geräte liegen.
+- **Sync:** Ein zu großer Eintrag blockiert die Synchronisierung nicht mehr; er bleibt auf diesem Gerät, bis er kleiner ist, alles andere wird gesendet. Die Sync-Einstellungen zeigen, wie viele warten.
+- **Sync:** Die Zahl der Einträge, die vorerst nur auf diesem Gerät bleiben, stimmt in den Sync-Einstellungen sofort, nicht erst nach dem nächsten Abgleich.
+- **Todos:** Das Board der ToDos lässt sich mit der Tastatur erreichen und seitlich scrollen.
+- **Todos:** Ist der Planer an, zählt „Heute“ in den ToDos nur, was heute dran ist – Dinge, die der Planer auf später gelegt hat, warten bis zu ihrem Tag; „Alle auf heute“ entfällt.
+- **Todos:** „Endet nach N Mal“ endet wirklich; jährlich ab 29.02. kommt im Schaltjahr wieder am 29.02.
+- **Todos:** Nachtdienste bleiben auf der „Heute“-Karte, bis sie vorbei sind.
+- **Todos:** Importierte Unteraufgaben hängen nie mehr an einer fehlenden Aufgabe.
+- **Todos:** Eine wiederkehrende Aufgabe läuft weiter, wenn sie abgehakt, zurückgenommen und wieder abgehakt wird.
+- **Todos:** Kopf, Abschnitt „Heute“, „Jetzt wichtig“ und die Karte zählen „heute“ jetzt gleich; Geburtstage stehen nicht mehr in der ToDos-Karte.
+- **Todos:** Wer ein ToDo anlegt und sofort die Seite verlässt, sieht die Meldung „ToDo hinzugefügt.“ nicht mehr auf einer anderen Seite.
+- **Todos:** Heute Fälliges und Überfälliges steht jetzt mit Namen unter „Heute“ und in „Jetzt wichtig“, ruhig markiert („seit 2 Tagen fällig“), und kommt in „Jetzt dran“ vor Resten aus dem Plan.
+- **Todos:** ToDos behalten Wörter wie „Rechnung“ oder „Aufgabe“ im Titel, und ein leerer Tag heißt „Für heute ist nichts eingetragen.“ statt „Alles für heute erledigt.“
+- **Todos:** Wiederkehrende Aufgaben laufen weiter, auch wenn du eine auf einen früheren Tag legst und abhakst; „Auf morgen“ verschiebt nur diesen Termin, nicht die Serie.
+- **Todos:** Eine gerade angelegte Aufgabe sofort abgehakt: „Rückgängig“ bleibt jetzt im Hinweis stehen, statt von „ToDo hinzugefügt.“ verdrängt zu werden.
+- **Todos:** Ruhigere Planen-Seiten: offene Teilschritte unter erledigten ToDos sind nicht mehr durchgestrichen, leere Seiten bieten genau einen nächsten Schritt.
+- **Tresor:** Sperrt der Tresor, weil du in eine andere App wechselst, bleibt ein kopiertes Passwort zum Einfügen stehen, statt sofort gelöscht zu werden.
+- **Tresor:** Der Tresor sperrt zuverlässiger, auch nach dem Ruhezustand und beim Passwortwechsel; Sperren löscht, was du aus dem Tresor kopiert hast, und klappt Kopieren nicht, erscheint ein Hinweis.
+- **Tresor:** Auch bei Unterlagen zählt eine Kündigungsfrist in Monaten jetzt Kalendermonate.
+- **Tresor:** Unterlagen merkt sich die Ansicht „Fristen“ nach dem Neuladen; nach „Verlängert“ liest ein Screenreader den Titel nur einmal vor.
+- **Tresor:** Wer vom gesperrten Tresor schnell weg- und gleich wieder zurückgeht, kann sofort das Master-Passwort tippen – das Feld hat wieder den Fokus.
+- **Tresor:** Nach „Abbrechen“ in den Kategorien springt der Fokus zurück auf den Knopf, mit dem du das Formular geöffnet hast.
+- **Tresor:** Die Lesehilfe lässt Titel von Unterlagen jetzt auch in der Suche und in Erinnerungen unverändert.
+- **Tresor:** Unterlagen: Zweimal Enter im Dialog „Verlängert“ verlängert nur einmal, danach bleibt die Tastatur auf dem Eintrag.
+- **Tresor:** Die Browser-Erweiterung prüft unter Windows, ob ein Programm deines Kontos antwortet, meldet zu viele Verbindungen als Fehler und gibt ungenutzte nach zwei Minuten frei.
+- **Übersicht:** Übersicht: Sind die ToDos aus (Profil „Finanz-Fokus“), zeigt die ruhige Ansicht die Karte „Diesen Monat“ statt einer leeren Seite.
+- **Übersicht:** Eine neue Installation bleibt jetzt auch dann bei der ruhigen Übersicht und zeigt die Einrichtung an, wenn man direkt nach dem Öffnen etwas einträgt oder die App sofort neu lädt.
+- **Übersicht:** „Tage einteilen“ auf der Willkommenskarte öffnet jetzt immer den Planer; vorher landete der Tipp manchmal in der Modul-Bibliothek mit „Dieses Modul ist nicht aktiv.“
+- **Übersicht:** Die Übersicht hat keine Löcher mehr zwischen den Karten, leere Karten sind nur so hoch wie ihre eine Zeile, und „Jetzt wichtig“ reicht über die ganze Breite.
+- **Übersicht:** Leere Widgets zeigen ihren nächsten Schritt als ruhigen Link statt in Orange.
+- **Übersicht:** Am Handy lesen Screenreader die Bereichsköpfe der Übersicht („Planen 6 Karten“) so vor, wie sie zu sehen sind; Auf- und Zuklappen sagt der Zustand des Knopfes.
+- **Übersicht:** Der Ansichtswechsel Ruhig/Ausführlich hat 44 px Tippfläche und beginnt oben auf der Seite.
+- **Übersicht:** Die Karten der Übersicht stehen ohne Lücken, auch bei unterschiedlich hohen Karten und wenn Karten dazukommen oder wegfallen.
+- **Übersicht:** Die Übersicht ist aufgeräumter: Karten einer Reihe sind gleich hoch, Symbole stehen bündig rechts, leere Karten zeigen nur eine ruhige Zeile.
+- **Übersicht:** Kontextzeilen brechen nur noch zwischen ihren Teilen um, und lange Namen in Fälligkeitslisten werden auf dem Handy nicht mehr silbenweise zerteilt.
+- **Übersicht:** Die Seitenleiste einzuklappen lässt die Übersicht nicht mehr springen.
+- **Übersicht:** Die Übersicht ist wieder dicht gepackt: Kacheln rücken ohne große Lücken zusammen, die Abstände sind einheitlich. Die Kacheln „Chat“ und „Posteingang“ zeigen keine Linien mehr.
+- **Übersicht:** Das leere Kästchen oben auf der Heute-Karte sieht nicht mehr wie ein Häkchenfeld aus: Es zeigt nur noch die heute erledigten Häkchen.
+- **Übersicht:** Eine neue Installation startet zuverlässig mit der ruhigen Übersicht, auch wenn man gleich beim ersten Start etwas einträgt oder die App sofort wieder schließt.
+- **Übersicht:** Ändert sich die Fenstergröße, stehen die Karten der Übersicht sofort an ihrem Platz. Mit „Bewegung reduzieren“ reagiert die App dabei viel schneller.
+- **Übersicht:** Auf langsamen Geräten springt die Übersicht beim Öffnen nicht mehr: Die Bilder werden erst gezeichnet, wenn „Jetzt wichtig“, die Agenda und die Karten stehen.
+- **Übersicht:** Chat und Posteingang zeigen in der Übersicht kein dunkles Feld mehr; die Musik-Karte zeigt nachts Sterne statt des Monds.
+- **Übersicht:** Die Übersicht zeigt Termine vor automatischen Hinweisen wie „Läuft bald ab“.
+- **Übersicht:** Große Datenmengen (Import, Testdaten) laden wieder so schnell wie früher; die schnellere Übersicht hatte sie ausgebremst.
+- **Übersicht:** „Jetzt wichtig“ wächst beim Öffnen der Übersicht nicht mehr nach und schiebt nichts mehr; das Nordlicht im Bild „Mein Tag“ folgt der Musik sofort.
+- **Übersicht:** Eine Unwetterwarnung für heute steht in „Jetzt wichtig“ wieder als eigene Karte, statt unter „Kann warten“ zu verschwinden.
+- **Übersicht:** Nach „Tage einteilen“ auf der Willkommenskarte zeigt die Übersicht beim Zurückkehren die beendete Karte nicht mehr erneut.
+- **Uhr:** Die Uhr bleibt bei höchstens 12 Orten, auch über die Schnellerfassung und den Assistenten; beide sagen dann, wo du einen entfernen kannst.
+- **Vorrat:** Vorräte zählen einen gescannten Barcode genau einmal, und die Kamera geht danach immer aus.
+- **Vorrat:** Schnelles Tippen auf − und + zählt jeden Tipp.
+- **Vorrat:** Beim Übernehmen vom Einkaufszettel zählen Einheiten mit: „500 g“ Mehl kommen als 500 g dazu statt als 1.
+- **Werkzeuge:** Der Rechner liest „max(1;2)“ richtig, und der Datumsrechner versteht auch „15.03“ und „15-03-2026“.
+- **Werkzeuge:** „Rechnung teilen“ zeigt den Rest-Cent: Bei 100 € für drei zahlt eine Person 33,34 €.
+- **Werkzeuge:** Der Währungsrechner zeigt den Kurs genauer (z. B. 1 HUF = 0,002512 EUR), nennt die Währungen in der App-Sprache und nimmt nach 8 Sekunden ohne Netz die gespeicherten Kurse.
+- **Werkzeuge:** Das Bild-Tool braucht bei großen Fotos viel weniger Speicher, und ein zweites gewähltes Bild wird nicht mehr vom ersten überschrieben.
+- **Werkzeuge:** Werkzeuge: Der Fokus landet im passenden Feld, der Fokusrahmen ist nicht mehr abgeschnitten und Alt+1–9 wirkt überall im Fenster.
+- **Werkzeuge:** Die Werkzeug-Suche findet auch Wörter wie „Stoppuhr“ oder „Währung“.
+- **Werkzeuge:** Bild- und PDF-Werkzeug zeigen die gewählte Datei neben dem Knopf, wie überall sonst in der App.
+- **Wetter:** Das Wetter holt sich bei offener App jede Stunde neu, und der Himmel folgt der Uhrzeit auch ohne neuen Abruf.
+- **Wetter:** Bei langsamem Netz steht die Wetterseite nach spätestens 0,6 s; ein später Unwetter-Hinweis erscheint oben über den Stunden, damit nichts verrutscht.
+- **Wetter:** Eine Ortssuche ohne Antwort endet nach wenigen Sekunden mit einer Meldung, statt bei „Suche …“ stehen zu bleiben.
+- **Wetter:** Mit „Bilder: Dezent“ zeigt das Wetter keine Landschaft mehr, die Wetterkarte nennt Temperatur und Regen als Text, und ohne Ort folgt der Himmel der Uhrzeit.
+- **Wetter:** Ohne Netz zeigt das Wetter eine ruhige Fehlerkarte mit „Erneut versuchen“ und der Uhrzeit des letzten Stands statt eines leeren Farbblocks.
+- **Wetter:** In der Nacht der Zeitumstellung im März zeigt das Wetter die Stunde 02:00 wieder als „02:00“ statt doppelt „03:00“.
+- **Wetter:** Regnet es gerade, sagt der Kopf des Wetters „Regen jetzt“ statt „Kein Regen in Sicht“; das Widget lässt den Regenhinweis dann weg.
+- **Wetter:** Wetter-Karte der Übersicht: Das Bild ist auf der kleinen Karte jetzt groß genug zum Erkennen und erscheint auch auf der mittleren und großen Karte.
+- **Wetter:** Das Wetter nennt das Wetter genauer (zum Beispiel „überwiegend klar“ statt „leicht bewölkt“), zeigt nachts statt UV den Sonnenaufgang und den Regenschirm statt einer Sonne.
+- **Zeiterfassung:** Die laufende Zeiterfassung zu bearbeiten beendet sie nicht mehr um 10:00.
+- **Zeiterfassung:** Zeit ohne Projekt zählt nicht mehr als abrechenbar.
+- **Zeiterfassung:** Zeiterfassung, Auswertung → Heute: Jetzt-Strich und letzte Lücke zeigen sofort die aktuelle Zeit statt bis zu einer Minute alt; auch Fokus- und Pausen-Timer sind nach dem Fortsetzen gleich aktuell.
+
+### Entfernt
+- **Finanzen:** „Diesen Monat“, „davon … verfügbar“, die beiden „Ausgabe +“ und „Noch je Tag“ gehen in der einen Zahl „Noch frei“ auf; die Abzugs-Schalter entfallen.
 
 ### Sicherheit
-- **App:** Sicherheitsprüfung vor dem Start; CodeQL-Befunde bearbeitet.
+- **App:** Android: Beim Geräteumzug werden Nemos Daten nicht mehr mitkopiert. Umziehen geht über Nemos eigene, verschlüsselte Sicherung.
+- **App:** Android-Updates installieren nur noch Nemo selbst; eine fremde Datei wird vor der Installation abgelehnt.
+- **App:** Der Fehlerbericht entfernt jetzt auch kurze Passwörter, PINs und Tokens, wenn eine Fehlermeldung sie mit Namen nennt (etwa „password=…“).
+- **App:** Browser-Tab lädt die App-eigenen Adressen nie und erst nach dem Werbefilter; Anmeldungen hängen nicht an fremden Verbindungen; „Rückgängig“ in PC-Pflege schreibt nur passende Werte.
+- **App:** Die Windows- und Android-App erreicht Geräte im lokalen Netzwerk und Dienste auf diesem Gerät nur noch, wenn du es erlaubst; für deinen Sync-Server oder Ollama fragt Nemo einmal nach.
+- **App:** Sagst du bei dieser Frage Nein, fragt Nemo beim nächsten Start noch einmal.
+- **App:** Das eingebaute KI-Modell und Android-Updates kommen nur noch von ihren festen Quellen.
+- **App:** Spotify- und Windows-Einstellungslinks darf nur noch die Desktop-App öffnen, die Android-App nicht.
+- **App:** Zwei Sicherheitsprüfungen vor dem Start; CodeQL-Befunde bearbeitet.
+- **App:** „Alle Daten löschen“ räumt jetzt auch das Heimnetz auf: Am PC endet der Heimnetz-Sync sofort, gekoppelte Geräte, ihre Freigaben und Schlüssel sind weg; am Handy wird die Kopplung gelöst.
+- **App:** „Alle Daten löschen“ entfernt auch Download- und Torrent-Liste, Daten des eingebauten Browsers, Fehlerprotokoll, Erweiterungs-Anmeldung, Partner-Codes und Push-Erinnerungen; KI-Modelle auf Wunsch.
+- **App:** Die Datenschutzhinweise sagen jetzt richtig, dass das Modul E-Mail ganze E-Mails liest, und nennen den Abgleich im Heimnetz.
+- **App:** Das Fehlerprotokoll verbirgt jetzt auch Namen von Benutzerordnern mit Leerzeichen und Pfade zu Netzlaufwerken.
+- **App:** Das Öffnen einer Benachrichtigung führt nur noch zu Seiten in Nemo.
+- **App:** Updates führen nie zu einer älteren Version zurück, und die stabile App lädt nie eine Dev-Vorschau.
+- **App:** Links in Mails, die eine andere Seite nennen als ihr Ziel, fragen vorher nach. Bilder aus dem Internet lädt eine Notiz nicht. Merkliste öffnet nur Web-Adressen.
+- **App:** Gespeicherte Links öffnen nur noch Webseiten, Mail-Adressen und Telefonnummern. In der Android-App entfällt „Spotify-App öffnen“; „Im Browser öffnen“ führt zu Spotify oder in die App.
+- **Austausch:** Austausch: Jedes Gerät darf nur begrenzt viel schicken, je Gerät bleiben 1000 Karten. Pausieren verwirft Wartendes. Auf einem anderen Gerät ausgeschaltet, nimmt der PC ab dem Start nichts an.
+- **Backup:** Beim Wiederherstellen werden zu große Dateien abgelehnt und beschädigte Einträge übersprungen, statt die Daten zu gefährden.
+- **Downloads:** Downloads laden nur noch von Adressen im Internet, folgen Weiterleitungen geprüft und tragen wie ein Browser-Download die Markierung „aus dem Internet“.
+- **Downloads:** Ein Torrent landet immer in einem eigenen neuen Ordner und überschreibt keine vorhandene Datei; Torrents mit verdächtigen Dateinamen lädt Nemo nicht.
+- **Downloads:** Den Zielordner wählst du jetzt im Ordnerdialog; das Eintippen eines Pfads geht nicht mehr.
+- **Downloads:** Solange der Torrent-Teil läuft, zeigt das Tray-Menü „Torrent läuft – beenden“; er stoppt auch, wenn du das Modul ausschaltest.
+- **Downloads:** Torrent-Dateien öffnest du weiter per Doppelklick oder über „.torrent-Datei öffnen“, aber nicht mehr über eine Netzwerkadresse (\\Server\…).
+- **Einstellungen:** Gesperrtes Handy zeigt keine Benachrichtigungen mehr („Inhalt auf dem Sperrbildschirm zeigen“ holt sie zurück). Kopierte Passwörter bleiben unter Windows und Android aus dem Verlauf.
+- **Einstellungen:** Die Datenschutzhinweise nennen jetzt auch Austausch und Fernbedienung, die Leck-Prüfung und die Link-Vorschau. Beim Trennen von Spotify sagt Nemo, wo du den Zugriff entziehst.
+- **Finanzen:** Beim CSV-Export werden Zellen, die wie Formeln aussehen, in Excel und Co. als Text geöffnet und nicht ausgeführt.
+- **Installation:** Die Android-App landet nicht mehr in der automatischen Google-Sicherung.
+- **Installation:** Sicherheitsupdate der TLS-Bibliothek für verschlüsselte Verbindungen (Updates, Downloads, Browser-Funktionen).
+- **Installation:** Sicherheitsupdate der Komponenten, die App-Updates herunterladen und prüfen.
+- **Installation:** Nemo startet Task-Manager, Explorer und andere Windows-Programme nur noch aus dem Windows-Ordner, nie eine gleichnamige Datei aus dem Ordner, in dem Nemo liegt.
+- **Mail:** Bilder aus dem Internet lädt die Mail-Ansicht nur noch über verschlüsselte Adressen (https) und nicht von Heimnetz-Adressen wie fritz.box oder 192.168.…; andere Bilder bleiben weg.
+- **Mail:** Anhangnamen erscheinen und speichern sich ohne versteckte Zeichen, die eine falsche Dateiendung vortäuschen könnten; / und : werden zu -.
+- **Mail:** Klickbare Bereiche in Mail-Bildern (Image-Maps) sind nicht mehr anklickbar, und manipulierte Mail-Formatierung wird entfernt: So kann keine Mail eine fremde Seite in die Mail-Ansicht laden.
+- **Notizen:** Beim Drucken von Notizen kann im Druckfenster nichts mehr nachladen oder ausgeführt werden.
+- **Rechnungen:** Der Dateidialog für Rechnungsanhänge bietet nur noch PDF und Fotos an, keine SVG-Dateien mehr.
+- **Rechnungen:** „Öffnen“ zeigt einen Rechnungsanhang immer als PDF; neue SVG-Bilder lassen sich nicht anhängen, bereits angehängte nur noch speichern.
+- **Sync:** Heimnetz: Koppeln bestätigst du in einem eigenen Fenster, nach 10 Minuten hört der PC nicht mehr aufs Koppeln, das Handy verbindet sich nur im WLAN, Freigaben haben „Abbrechen“ vorgewählt.
+- **Sync:** Windows und Android: Das Server-Token für die Synchronisation liegt jetzt im Schlüsselspeicher des Geräts statt in der App-Datenbank. Der Umzug passiert beim nächsten Start von selbst.
+- **Sync:** Neu eingerichtete Verschlüsselung auf einem aktualisierten eigenen Server bindet jeden Wert an seinen Zeitstempel, damit der Server keine alten Werte zurückspielen kann.
+- **Sync:** Lehnt der Server die Verschlüsselung ab, verbindet sich die App nicht mehr stillschweigend unverschlüsselt.
+- **Sync:** Ein Gerät ohne Passwortsatz, dessen Uhr weit nachgeht, lädt keine unverschlüsselten Daten mehr auf einen verschlüsselten Server; es meldet den fehlenden Passwortsatz.
+- **Sync:** Ein verschlüsselter Sync-Server nimmt keine unverschlüsselten Daten mehr an; ein Gerät ohne Passwortsatz meldet das, statt hochzuladen. Server und App gemeinsam aktualisieren.
+- **Sync:** Im Browser liegt das Zugangstoken des eigenen Sync-Servers jetzt verschlüsselt im Gerätespeicher statt im Klartext; bestehende Verbindungen stellen sich von selbst um.
+- **Sync:** Selbst gehosteter Server: strengere Sicherheits-Header für die App, Push nur an öffentliche Adressen, Adresse für Docker einstellbar (BIND_ADDRESS).
+- **Tresor:** Die Browser-Erweiterung füllt aus dem Popup nur die Website, die beim Klick offen war. Ist der Tab inzwischen woanders, wird nichts eingetragen – Popup neu öffnen.
+- **Tresor:** Das Fenster der Erweiterung auf Webseiten nimmt Klicks nur an, wenn es sichtbar und unverdeckt ist. Ein Klick gleich nach dem Erscheinen oder Verschieben zählt nicht – einfach noch einmal klicken.
+- **Tresor:** Das Angebot zum Speichern erscheint nur, wenn du das Formular selbst absendest (Absende-Knopf oder Enter), nicht wenn die Seite es von sich aus tut.
+- **Tresor:** Unter Windows kann die App-Oberfläche den mit Windows Hello gesicherten Tresorschlüssel nicht mehr ohne Hello-Abfrage auslesen, ersetzen oder löschen.
+- **Tresor:** Unter Windows ist der Schlüssel für biometrisches Entsperren jetzt an Windows Hello gebunden (ab dem ersten Entsperren nach dem Update); andere Programme können ihn ohne dich nicht nutzen.
+- **Tresor:** Windows: Nutzt schon ein anderes Programm oder ein zweites Nemo die Verbindung zur Browser-Erweiterung, meldet Nemo „belegt“ und verbindet sich dann nicht.
+
+### Geschwindigkeit
+- **App:** Die App startet etwas schneller.
+- **App:** Die Größe des Fensters zu ändern läuft flüssiger. Die Desktop-App merkt sich Größe und Position des Fensters und ob es maximiert war, und startet beim ersten Mal maximiert.
+- **App:** Schnellerer Start: Einstellungsseiten und Befehlspalette laden erst beim Öffnen.
+- **App:** Vollbild und Fenstergröße ändern reagieren deutlich schneller: Das erste neue Bild erscheint etwa doppelt so schnell.
+- **App:** Module wie Budgets, Mail, Leute oder Konten öffnen beim ersten Mal ohne Wartezeit und ohne Ladekarte: Die Seitenleiste lädt ihren Code schon vorher.
+- **App:** Die App lädt beim Start deutlich weniger Dateien, und die Bibliothek öffnet sich schon beim ersten Klick ohne spürbare Wartezeit.
+- **App:** Übersicht, Kalender und Vorräte öffnen sich bei sehr vielen Daten spürbar schneller.
+- **App:** Übersicht, Kalender und lange Listen in Notizen, der Merkliste und Feeds reagieren schneller; der erste Start nach dem Update baut die Datenbank einmal kurz um.
+- **App:** Die App startet schneller, weil die Einstellungen der Module erst nach dem Start geladen werden.
+- **App:** Die App startet schneller – beim ersten Laden kommen rund 32 KB weniger an, und die Hauptschrift ist sofort da, ohne dass der Text springt.
+- **App:** Die installierte Web-App lädt bei der Einrichtung rund 650 KB weniger herunter; Bilder in Listen laden erst, wenn sie ins Bild kommen.
+- **Browser:** Der Browser öffnet und navigiert mit langem Verlauf deutlich schneller (bei 20 000 Seiten von etwa 2,1 auf 0,3 Sekunden), und „Zuletzt besucht“ zeigt wirklich das Neueste zuerst.
+- **Einstellungen:** „Über Nemo“ in den Einstellungen öffnet sofort.
+- **Finanzen:** Die Finanz-Übersicht ist schneller fertig gezeichnet, beim ersten Öffnen und beim Zurückkehren; die Diagramme sehen aus wie bisher und stehen sofort an ihrem Platz.
+- **Finanzen:** Übersicht, Budgets und Kalender öffnen sich bei sehr vielen Buchungen deutlich schneller.
+- **Finanzen:** Tippen in der Suche der Finanzen und in der Befehlspalette bleibt flüssig, auch mit sehr vielen Buchungen: das Feld reagiert sofort, die Trefferliste folgt einen Moment später.
+- **Installation:** Windows-App: Downloads, das Blättern und Löschen in „Dieser PC“, die Browser-Erweiterung, Autostart und die Zwischenablage der Schnellerfassung halten das Fenster nicht mehr an.
+- **Installation:** Windows-App: Heimnetz-Sync, die Filterlisten und der Löschplan in „Dieser PC“ sowie das Ein- und Ausblenden von Browser-Tabs halten das Fenster nicht mehr an.
+- **Kalender:** Wird das Fenster groß gezogen, baut der Monat im Kalender seine zusätzlichen Zeilen in einem Zug auf statt Zeile für Zeile.
+- **KI:** Die Suche antwortet bei sehr vielen Einträgen deutlich schneller.
+- **Listen:** Lange Listen und viele Leute scrollen am Handy flüssig; Einträge außerhalb des Bildschirms kosten beim Scrollen nichts mehr.
+- **Oberfläche:** Mit eingeschalteter Lesehilfe öffnen Seiten mit viel Text (etwa die Modul-Bibliothek) wieder schnell, statt mehrere Sekunden zu brauchen.
+- **Oberfläche:** Große Monitore (über 1920 px): Fenstergröße ändern geht flüssiger, die Schrift wächst in festen Stufen (18 px ab 2240 px, 20 px ab 3000 px Breite) statt stufenlos.
+- **Oberfläche:** Seiten mit Bildern bauen sich etwas schneller auf.
+- **Oberfläche:** Die Seitenleiste klappt schneller ein und aus, und der Knopf behält dabei den Tastaturfokus.
+- **Sync:** Der erste Abgleich mit einem Sync-Server geht bei sehr vielen Einträgen schneller.
+- **Todos:** Zeiterfassung und ToDos springen am Handy beim Öffnen nicht mehr.
+- **Übersicht:** Die Übersicht zeigt ihre Karten früher, „Jetzt wichtig“ folgt an seinem freigehaltenen Platz; „Mit Testdaten ansehen“ und große Importe sind deutlich schneller fertig.
+- **Übersicht:** Die Übersicht steht beim Start schneller, und die Willkommenskarte einer leeren App kommt mit dem ersten Inhalt, ohne etwas nach unten zu schieben.
+- **Übersicht:** Das Fenster auf der Übersicht breiter oder schmaler zu ziehen läuft flüssiger, weil Panorama und Himmelsbilder nicht mehr jedes Mal neu entstehen – sie sehen genau gleich aus.
+- **Übersicht:** Die Übersicht baut sich auf, statt zu warten: Die ersten Karten erscheinen früher, der Rest folgt gesammelt, und nichts verrutscht dabei.
+- **Übersicht:** Übersicht: Beim Ändern der Fenstergröße ordnet die Übersicht ihre Karten mit weniger Rechenarbeit neu an; Karten, deren Platz gleich bleibt, werden nicht mehr angefasst.
 
 ## [0.3.1] – 2026-10-01
 
