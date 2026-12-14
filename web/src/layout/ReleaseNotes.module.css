@@ -85,14 +85,73 @@
   transform: rotate(90deg);
 }
 
-.quietList {
-  margin: 0;
-  padding-bottom: var(--space-2);
-  color: var(--text-3);
-  line-height: var(--leading);
-  overflow-wrap: anywhere;
-}
 .warningTag {
   color: var(--warning);
   font-weight: var(--weight-medium);
+}
+
+/* Patch notes by calendar week. */
+.weeks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.week {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.weekRow {
+  border-top: 1px solid var(--border);
+}
+.weekRow:first-child {
+  border-top: 0;
+}
+.weekRow > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  cursor: pointer;
+  list-style: none;
+}
+.weekRow > summary::-webkit-details-marker {
+  display: none;
+}
+.weekRow > summary::before {
+  content: '›';
+  display: inline-block;
+  width: 1ch;
+  font-size: var(--text-lg);
+  line-height: 1;
+  color: var(--text-muted);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.weekRow[open] > summary::before {
+  transform: rotate(90deg);
+}
+.weekRow[open] > summary {
+  margin-bottom: var(--space-1);
+}
+.weekTitle {
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: var(--font-num);
+}
+.weekCount {
+  margin-left: auto;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  font-variant-numeric: var(--font-num);
+}
+.weekHeading {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+  font-variant-numeric: var(--font-num);
+}
+/* An area inside the minor changes: one step in. */
+.fold .fold {
+  padding-left: var(--space-4);
 }

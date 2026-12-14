@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { ChangeEntry } from './changes';
 import { renderBuilds } from './changelogRelease';
+import { withDates } from './changelogBuild';
 import {
   entriesWithBuilds,
+  entryDate,
   firstParentBuilds,
   groupByBuild,
   noteBuilds,
+  noteDates,
+  noteKey,
   type GitRunner,
 } from './changesBuild';
 
@@ -108,5 +112,106 @@ describe('firstParentBuilds', () => {
     expect(en.indexOf('## Build 730')).toBeLessThan(en.indexOf('## Build 727'));
     expect(en.indexOf('## Build 727')).toBeLessThan(en.indexOf('## Build 723'));
     expect(en).toContain('- **Calendar:** one');
+  });
+});
+
+describe('noteDates', () => {
+  // `git log --diff-filter=AD -p` over `.changes/`, newest commit first.
+  const log = [
+    '@@nemo-commit 2026-12-14',
+    '',
+    'diff --git a/.changes/a.md b/.changes/a.md',
+    'deleted file mode 100644',
+    'index 1..0',
+    '--- a/.changes/a.md',
+    '+++ /dev/null',
+    '@@ -1,12 +0,0 @@',
+    '----',
+    '-type: added',
+    '-area: calendar',
+    '-de: "Termine  wiederholen sich."',
+    '-en: Events repeat.',
+    '----',
+    '----',
+    '-type: fixed',
+    '-area: notes',
+    '-de: Notizen speichern.',
+    '-en: Notes save.',
+    '----',
+    'diff --git a/.changes/c.md b/.changes/c.md',
+    'new file mode 100644',
+    '--- /dev/null',
+    '+++ b/.changes/c.md',
+    '+---',
+    '+area: todos',
+    '+de: Offen.',
+    '+---',
+    '@@nemo-commit 2026-12-08',
+    'diff --git a/.changes/b.md b/.changes/b.md',
+    'new file mode 100644',
+    '--- /dev/null',
+    '+++ b/.changes/b.md',
+    '+---',
+    '+area: home',
+    '+de: Nur beim Anlegen gesehen.',
+    '+---',
+    '@@nemo-commit 2026-12-02',
+    'diff --git a/.changes/a.md b/.changes/a.md',
+    'new file mode 100644',
+    '--- /dev/null',
+    '+++ b/.changes/a.md',
+    '+---',
+    '+area: calendar',
+    '+de: Erster Wortlaut, später geändert.',
+    '+---',
+  ].join('\n');
+  const git: GitRunner = (args) => (args[0] === 'rev-parse' ? 'false\n' : log);
+  const dates = noteDates(git);
+
+  it('dates a released entry by its final text: the delete names the file, its add gives the date', () => {
+    expect(
+      entryDate({ area: 'calendar', de: 'Termine wiederholen sich.' }, dates, '2026-12-14'),
+    ).toBe('2026-12-02');
+    // second entry of the same file; a removed `---` fence ("----") separates entries
+    expect(entryDate({ area: 'notes', de: 'Notizen speichern.' }, dates, '2026-12-14')).toBe(
+      '2026-12-02',
+    );
+  });
+  it('falls back to the text a note was added with, and gives open notes their file date', () => {
+    expect(entryDate({ area: 'home', de: 'Nur beim Anlegen gesehen.' }, dates, '2026-12-14')).toBe(
+      '2026-12-08',
+    );
+    expect(dates.adds.get('c.md')).toEqual(['2026-12-14']);
+    expect(entryDate({ area: 'home', de: 'Unbekannt.' }, dates, '2026-12-14')).toBeUndefined();
+  });
+  it('sets the version date where no note matches', () => {
+    const data = withDates(
+      {
+        areas: {},
+        versions: [
+          {
+            version: '1.0.0',
+            date: '2026-12-14',
+            entries: [
+              e({ area: 'calendar', de: 'Termine wiederholen sich.' }),
+              e({ de: 'Unbekannt.' }),
+            ],
+          },
+        ],
+      },
+      dates,
+    );
+    expect(data.versions[0]!.entries.map((x) => x.date)).toEqual(['2026-12-02', '2026-12-14']);
+  });
+  it('is empty in a shallow clone or when git fails', () => {
+    expect(noteDates(() => 'true\n').adds.size).toBe(0);
+    expect(
+      noteDates(() => {
+        throw new Error('no git');
+      }).deleted.size,
+    ).toBe(0);
+  });
+  it('compares sentences without quotes and extra spaces', () => {
+    expect(noteKey('"a  b "')).toBe('a b');
   });
 });

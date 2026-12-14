@@ -6,6 +6,7 @@ import { createReadStream, mkdirSync, readdirSync, readFileSync, writeFileSync }
 import { isPdfjsFile, PDFJS_FILES, PDFJS_PUBLIC_DIR } from './scripts/lib/pdfjsAssets.ts';
 import type { Plugin } from 'vite';
 import { buildChangelogData, wantsUnreleased } from './scripts/lib/changelogBuild.ts';
+import { changelogTokenData } from './src/core/changelog/tokenData.ts';
 import { onlineOnlyFiles } from './scripts/lib/precacheSplit.ts';
 import { CHUNK_GROUPS } from './scripts/lib/chunkGroups.ts';
 import { fontPreloadTag, mainFontFile } from './scripts/lib/fontPreload.ts';
@@ -155,27 +156,35 @@ function gitSha(): string {
     return '';
   }
 }
-/** `virtual:changelog`: released versions plus, in previews, the open notes of `.changes/` (own chunk). */
+/**
+ * `virtual:changelog`: released versions plus, in previews, the open notes of `.changes/` (own chunk, loaded only
+ * when the patch notes are opened). `virtual:changelog-token`: just what the startup "new" mark needs (a few bytes).
+ */
 function changelogData(): Plugin {
-  const id = 'virtual:changelog';
+  const ids = ['virtual:changelog', 'virtual:changelog-token'];
   let serve = false;
+  let built: ReturnType<typeof buildChangelogData> | undefined;
+  // One git pass per production build (both ids read it); the dev server re-reads for new notes.
+  const read = () => (!serve && built) || (built = build());
+  const build = () =>
+    buildChangelogData({
+      webDir: fileURLToPath(new URL('.', import.meta.url)),
+      rootDir: fileURLToPath(new URL('..', import.meta.url)),
+      includeUnreleased: wantsUnreleased({
+        channel: process.env.VITE_RELEASE_CHANNEL,
+        version: pkg.version,
+        serve,
+      }),
+    });
   return {
     name: 'nemo-changelog',
     configResolved: (c) => void (serve = c.command === 'serve'),
-    resolveId: (source) => (source === id ? `\0${id}` : undefined),
+    resolveId: (source) => (ids.includes(source) ? `\0${source}` : undefined),
     load(source) {
-      if (source !== `\0${id}`) return undefined;
-      const webDir = fileURLToPath(new URL('.', import.meta.url));
-      const data = buildChangelogData({
-        webDir,
-        rootDir: fileURLToPath(new URL('..', import.meta.url)),
-        includeUnreleased: wantsUnreleased({
-          channel: process.env.VITE_RELEASE_CHANNEL,
-          version: pkg.version,
-          serve,
-        }),
-      });
-      return `export default ${JSON.stringify(data)};`;
+      if (source === '\0virtual:changelog') return `export default ${JSON.stringify(read())};`;
+      if (source === '\0virtual:changelog-token')
+        return `export default ${JSON.stringify(changelogTokenData(read()))};`;
+      return undefined;
     },
   };
 }
