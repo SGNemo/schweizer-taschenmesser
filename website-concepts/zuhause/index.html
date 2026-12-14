@@ -5,7 +5,6 @@
   <svg class="draw" ...>...</svg> inside that figure with
   <img src="shots/<id>.png" alt="..."> (same id as data-shot, e.g. shots/planner.png).
   The rule .shot img{width:100%;height:100%;object-fit:cover} keeps the frame size.
-  Add the alt text to the dictionary and give the img a data-i18n-alt key if you want it translated.
 -->
 <html lang="de">
 <head>
@@ -56,24 +55,26 @@ html:not(.js) .needs-js{display:none!important}
 @media (max-width:419px){.brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 @media (min-width:700px){.bar{padding:0 20px;gap:12px}.tools{gap:10px}.hbtn{padding:0 12px}.btn.small{padding:0 14px}}
 
-.hero{min-height:calc(100svh - 150px);padding:calc(var(--hdr) + 24px) 16px 24px;display:grid;place-items:center;text-align:center}
-.hero-in{max-width:760px}
-.hero p{max-width:38ch;margin:0 auto 1.5rem;font-size:1.1875rem}
-.dims{list-style:none;padding:0;margin:2rem auto 0;display:flex;max-width:520px;font-family:var(--font);font-size:.8125rem;font-weight:600;letter-spacing:.06em}
+.hero{min-height:60svh;padding:calc(var(--hdr) + 12px) 16px 8px;display:grid;place-items:center;text-align:center}
+.hero-in{max-width:1120px}
+.hero h1{font-size:clamp(2.25rem,6vw,5rem);line-height:1.02;margin-bottom:.35em}
+.hero p{max-width:40ch;margin:0 auto 1.25rem;font-size:1.125rem}
+@media (min-width:700px){.hero p{font-size:1.3125rem}}
+.dims{list-style:none;padding:0;margin:1.25rem auto 0;display:flex;max-width:520px;font-family:var(--font);font-size:.8125rem;font-weight:600;letter-spacing:.06em}
 .dims li{flex:1;position:relative;padding:14px 4px 0;border-left:2px solid var(--line);text-align:center}
 .dims li:last-child{border-right:2px solid var(--line)}
 .dims li::before{content:"";position:absolute;left:0;right:0;top:6px;border-top:2px solid var(--line)}
 .dims li span{display:inline-block;padding:0 4px}
 
 .house{position:relative;z-index:1;width:min(1040px,calc(100% - 12px));margin:0 auto;border-left:var(--wall) solid var(--line);border-right:var(--wall) solid var(--line)}
-.roof{position:relative;width:min(1040px,calc(100% - 12px));margin:0 auto;height:calc(clamp(110px,17vw,200px) + 78px)}
-.gable{position:absolute;left:0;bottom:0;width:100%;height:clamp(110px,17vw,200px);overflow:visible}
+.roof{--gh:clamp(130px,20vw,250px);position:relative;width:min(1040px,calc(100% - 12px));margin:0 auto;height:calc(var(--gh) + 118px)}
+.gable{position:absolute;left:0;bottom:0;width:100%;height:var(--gh);overflow:visible}
 .gable path{fill:var(--blue);stroke:var(--line);stroke-width:var(--wall);vector-effect:non-scaling-stroke;stroke-linejoin:miter}
-.chimney{position:absolute;left:70%;width:clamp(20px,4%,40px);bottom:calc(clamp(110px,17vw,200px) * .5);height:calc(clamp(110px,17vw,200px) * .5);border:3px solid var(--line);border-bottom:0}
-.vane{position:absolute;left:50%;bottom:calc(clamp(110px,17vw,200px) - 4px);width:70px;height:82px;transform:translateX(-50%)}
-.vane .rod{position:absolute;left:34px;bottom:0;width:2px;height:66px;background:var(--line)}
-.vane .arm{position:absolute;left:20px;bottom:30px;width:30px;height:2px;background:var(--line)}
-.vane .fish{position:absolute;left:12px;top:0;width:46px;height:37px}
+.chimney{position:absolute;left:70%;width:clamp(20px,4%,40px);bottom:calc(var(--gh) * .5);height:calc(var(--gh) * .5);border:3px solid var(--line);border-bottom:0}
+.vane{position:absolute;left:50%;bottom:calc(var(--gh) - 4px);width:100px;height:122px;transform:translateX(-50%)}
+.vane .rod{position:absolute;left:49px;bottom:0;width:3px;height:60px;background:var(--line)}
+.vane .arm{position:absolute;left:30px;bottom:40px;width:41px;height:3px;background:var(--line)}
+.vane .fish{position:absolute;left:10px;top:0;width:80px;height:64px}
 .slab{height:14px;background:var(--line);border-top:2px solid var(--blue);border-bottom:2px solid var(--blue);position:relative;z-index:2}
 
 .above{position:relative}
@@ -108,16 +109,18 @@ html[data-colors="off"] .fill{background:var(--grey)}
 .doorctl .sw{margin-top:0}
 
 @media (min-width:900px){
-  .zone{min-height:88vh;padding:56px clamp(28px,3.5vw,44px)}
+  .zone{min-height:80vh;padding:40px 28px}
+  .zone h2{font-size:clamp(1.75rem,3.2vw,2.75rem)}
+  .note{max-width:none}
   .zone.big{min-height:100vh}
-  .zin{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(36px,4vw,56px);align-items:center}
-  .zone.flip .zin{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
-  .zone.big.flip .zin{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+  .zin{grid-template-columns:minmax(0,50fr) minmax(0,42fr);gap:40px;align-items:center}
+  .zone.flip .zin{grid-template-columns:minmax(0,42fr) minmax(0,50fr)}
+  .zone.big.flip .zin{grid-template-columns:minmax(0,38fr) minmax(0,56fr)}
   .zone.flip .media{order:2}
-  .leader{display:block;flex:1;height:2px;background:currentColor;position:relative;min-width:24px;margin-left:calc(-1 * clamp(28px,3vw,56px))}
+  .leader{display:block;flex:1;height:2px;background:currentColor;position:relative;min-width:24px;margin-left:-40px}
   .leader::before{content:"";position:absolute;left:-4px;top:-4px;width:10px;height:10px;border-radius:50%;background:currentColor}
   .zone:not(.flip) .leader{order:-1}
-  .zone.flip .leader{margin-left:0;margin-right:calc(-1 * clamp(28px,3vw,56px))}
+  .zone.flip .leader{margin-left:0;margin-right:-40px}
   .zone.flip .leader::before{left:auto;right:-4px}
   .zone.flip .coderow{flex-direction:row}
 }
@@ -153,13 +156,13 @@ html.js .cable,html.js .stub{display:block}
 @media (min-width:900px){.fuse{font-size:1rem;gap:8px}.lever{width:26px;height:44px}.lever::after{width:16px;height:16px;transform:translateY(20px)}}
 
 html.js:not([data-calm="on"]) .zone:not(.played) :is(.a-stone,.a-bar,.a-packet,.a-slip){opacity:0}
-html:not([data-calm="on"]) .zone.played:not(.done) .a-stone{animation:stone .55s cubic-bezier(.3,.7,.4,1) both;animation-delay:var(--d)}
-html:not([data-calm="on"]) .zone.played:not(.done) .a-bar{animation:bar 1.3s cubic-bezier(.4,0,.2,1) both;animation-delay:var(--d)}
-html:not([data-calm="on"]) .zone.played:not(.done) .a-packet{animation:packet 2.6s linear .3s both}
-html:not([data-calm="on"]) .zone.played:not(.done) .a-slip{animation:slip 1.4s ease-out both;animation-delay:var(--d);transform-box:fill-box;transform-origin:center}
+html:not([data-calm="on"]) .zone.played:not(.done) .a-stone{animation:stone .5s cubic-bezier(.3,.7,.4,1) backwards;animation-delay:var(--d)}
+html:not([data-calm="on"]) .zone.played:not(.done) .a-bar{animation:bar .9s cubic-bezier(.4,0,.2,1) backwards;animation-delay:var(--d)}
+html:not([data-calm="on"]) .zone.played:not(.done) .a-packet{animation:packet 1.4s linear .05s backwards}
+html:not([data-calm="on"]) .zone.played:not(.done) .a-slip{animation:slip 1s ease-out backwards;animation-delay:var(--d);transform-box:fill-box;transform-origin:center}
 @keyframes stone{from{opacity:0;transform:translateY(-40px)}to{opacity:1;transform:none}}
 @keyframes bar{0%{opacity:0;transform:translate(var(--dx),var(--dy))}18%{opacity:1;transform:translate(var(--dx),var(--dy))}100%{opacity:1;transform:none}}
-@keyframes packet{0%{opacity:0;transform:translate(-4px,-136px)}6%{opacity:1;transform:translate(-4px,-136px)}14%{transform:translate(-18px,-136px)}44%{transform:translate(-18px,-78px)}54%{transform:translate(-18px,-78px)}90%{transform:translate(-18px,0)}100%{opacity:1;transform:none}}
+@keyframes packet{0%{opacity:0;transform:translate(2px,-136px)}6%{opacity:1;transform:translate(2px,-136px)}14%{transform:translate(-12px,-136px)}44%{transform:translate(-12px,-78px)}54%{transform:translate(-12px,-78px)}90%{transform:translate(-12px,0)}100%{opacity:1;transform:none}}
 @keyframes slip{0%{opacity:0;transform:translate(-182px,var(--dy))}14%{opacity:1;transform:translate(-182px,var(--dy))}52%{transform:translate(-80px,var(--dy)) scaleY(.45)}70%{transform:translate(-40px,var(--dy))}100%{opacity:1;transform:none}}
 html[data-calm="on"] *,html[data-calm="on"] *::before,html[data-calm="on"] *::after{transition:none!important;animation:none!important}
 @media (prefers-reduced-motion:reduce){
@@ -257,9 +260,9 @@ html[data-calm="on"] *,html[data-calm="on"] *::before,html[data-calm="on"] *::af
             </g>
             <rect x="40" y="238" width="320" height="8"/>
             <path d="M120 28 V62"/>
-            <text x="126" y="22" font-size="15" data-i18n="an_bday">Geburtstag</text>
+            <text x="126" y="22" font-size="16" data-i18n="an_bday">Geburtstag</text>
             <path d="M300 218 V250"/>
-            <text x="300" y="266" font-size="15" text-anchor="middle" data-i18n="an_done">Erledigt</text>
+            <text x="300" y="266" font-size="16" text-anchor="middle" data-i18n="an_done">Erledigt</text>
             <path class="fl" d="M0 272 H400"/>
           </svg>
         </figure>
@@ -283,23 +286,23 @@ html[data-calm="on"] *,html[data-calm="on"] *::before,html[data-calm="on"] *::af
           <svg class="draw" viewBox="0 0 400 300" role="img" aria-label="Planertafel über einem Sofa" data-i18n-aria="fig_planner" focusable="false">
             <rect x="40" y="16" width="320" height="158" rx="4"/>
             <rect class="thick" x="56" y="34" width="128" height="106" rx="6"/>
-            <text x="68" y="60" font-size="15" data-i18n="nx_lbl">Als Nächstes</text>
+            <text x="68" y="60" font-size="16" data-i18n="nx_lbl">Als Nächstes</text>
             <text x="68" y="100" font-size="30" font-weight="700" style="font-weight:700" data-i18n="nx_t">Start</text>
             <text x="68" y="127" font-size="16" data-i18n="nx_m">5 min</text>
-            <path d="M206 40 H342 M206 34 V46 M342 34 V46"/>
-            <text x="274" y="31" font-size="13" text-anchor="middle" data-i18n="days">7 TAGE</text>
-            <path d="M206 50h16v108h-16z M226 50h16v108h-16z M246 50h16v108h-16z M266 50h16v108h-16z M286 50h16v108h-16z M306 50h16v108h-16z M326 50h16v108h-16z"/>
+            <path d="M206 44 H342 M206 38 V50 M342 38 V50"/>
+            <text x="274" y="37" font-size="16" text-anchor="middle" data-i18n="days">7 TAGE</text>
+            <path d="M206 56h16v102h-16z M226 56h16v102h-16z M246 56h16v102h-16z M266 56h16v102h-16z M286 56h16v102h-16z M306 56h16v102h-16z M326 56h16v102h-16z"/>
             <g class="dot">
               <rect class="a-bar" style="--dx:-112px;--dy:10px;--d:0s" x="208" y="146" width="12" height="10"/>
-              <rect class="a-bar" style="--dx:-98px;--dy:23px;--d:.09s" x="208" y="133" width="12" height="10"/>
-              <rect class="a-bar" style="--dx:-104px;--dy:10px;--d:.18s" x="228" y="146" width="12" height="10"/>
-              <rect class="a-bar" style="--dx:-152px;--dy:-1px;--d:.27s" x="248" y="146" width="12" height="10"/>
-              <rect class="a-bar" style="--dx:-138px;--dy:12px;--d:.36s" x="248" y="133" width="12" height="10"/>
-              <rect class="a-bar" style="--dx:-124px;--dy:25px;--d:.45s" x="248" y="120" width="12" height="10"/>
-              <rect class="a-bar" style="--dx:-172px;--dy:-12px;--d:.54s" x="268" y="146" width="12" height="10"/>
-              <rect class="a-bar" style="--dx:-158px;--dy:1px;--d:.63s" x="268" y="133" width="12" height="10"/>
-              <rect class="a-bar" style="--dx:-164px;--dy:-12px;--d:.72s" x="288" y="146" width="12" height="10"/>
-              <rect class="a-bar" style="--dx:-218px;--dy:-23px;--d:.81s" x="328" y="146" width="12" height="10"/>
+              <rect class="a-bar" style="--dx:-98px;--dy:23px;--d:.06s" x="208" y="133" width="12" height="10"/>
+              <rect class="a-bar" style="--dx:-104px;--dy:10px;--d:.12s" x="228" y="146" width="12" height="10"/>
+              <rect class="a-bar" style="--dx:-152px;--dy:-1px;--d:.18s" x="248" y="146" width="12" height="10"/>
+              <rect class="a-bar" style="--dx:-138px;--dy:12px;--d:.24s" x="248" y="133" width="12" height="10"/>
+              <rect class="a-bar" style="--dx:-124px;--dy:25px;--d:.30s" x="248" y="120" width="12" height="10"/>
+              <rect class="a-bar" style="--dx:-172px;--dy:-12px;--d:.36s" x="268" y="146" width="12" height="10"/>
+              <rect class="a-bar" style="--dx:-158px;--dy:1px;--d:.42s" x="268" y="133" width="12" height="10"/>
+              <rect class="a-bar" style="--dx:-164px;--dy:-12px;--d:.48s" x="288" y="146" width="12" height="10"/>
+              <rect class="a-bar" style="--dx:-218px;--dy:-23px;--d:.54s" x="328" y="146" width="12" height="10"/>
             </g>
             <path d="M20 206 L27 184 H41 L48 206 Z M34 206 V268 M22 272 Q34 264 46 272"/>
             <rect x="102" y="190" width="196" height="34" rx="10"/>
@@ -355,7 +358,7 @@ html[data-calm="on"] *,html[data-calm="on"] *::before,html[data-calm="on"] *::af
             <path d="M366 222 V256 M346 258 H386"/>
             <circle cx="350" cy="267" r="4"/><circle cx="382" cy="267" r="4"/>
             <path d="M288 62 L318 40"/>
-            <text x="322" y="40" font-size="15" data-i18n="pc">PC</text>
+            <text x="322" y="40" font-size="16" data-i18n="pc">PC</text>
             <path class="fl" d="M0 272 H400"/>
           </svg>
         </figure>
@@ -390,14 +393,14 @@ html[data-calm="on"] *,html[data-calm="on"] *::before,html[data-calm="on"] *::af
             <rect x="112" y="70" width="110" height="124" rx="10"/>
             <rect x="120" y="82" width="94" height="100" rx="2"/>
             <path d="M157 76 H177"/>
-            <text x="128" y="102" font-size="15" style="font-weight:700" data-i18n="shop">Einkauf</text>
+            <text x="128" y="102" font-size="16" style="font-weight:700" data-i18n="shop">Einkauf</text>
             <path d="M128 110 H206"/>
             <rect x="128" y="119" width="12" height="12" rx="2"/><path d="M130.5 125 l3 3 l5.5 -6.5"/>
-            <text x="148" y="130" font-size="14" data-i18n="milk">Milch</text>
+            <text x="148" y="130" font-size="16" data-i18n="milk">Milch</text>
             <rect x="128" y="141" width="12" height="12" rx="2"/><path d="M130.5 147 l3 3 l5.5 -6.5"/>
-            <text x="148" y="152" font-size="14" data-i18n="bread">Brot</text>
+            <text x="148" y="152" font-size="16" data-i18n="bread">Brot</text>
             <rect x="128" y="163" width="12" height="12" rx="2"/>
-            <text x="148" y="174" font-size="14" data-i18n="apples">Äpfel</text>
+            <text x="148" y="174" font-size="16" data-i18n="apples">Äpfel</text>
             <rect x="16" y="194" width="252" height="10"/>
             <rect x="24" y="204" width="236" height="68"/>
             <path d="M102 204 V272 M182 204 V272"/>
@@ -469,19 +472,19 @@ html[data-calm="on"] *,html[data-calm="on"] *::before,html[data-calm="on"] *::af
         <figure class="shot" data-shot="sync">
           <svg class="draw" viewBox="0 0 400 300" role="img" aria-label="Router, PC und Handy mit Code 418 207, Haustür" data-i18n-aria="fig_sync" focusable="false">
             <circle data-anchor="router" cx="0" cy="118" r="1" fill="transparent" stroke="none"/>
-            <path class="cab-b" d="M0 118 H44 M110 118 V60 H130 M110 118 V196 H138"/>
-            <path class="cab" d="M0 118 H44 M110 118 V60 H130 M110 118 V196 H138"/>
+            <path class="cab-b" d="M0 118 H44 M110 118 V60 H130 M110 118 V196 H134"/>
+            <path class="cab" d="M0 118 H44 M110 118 V60 H130 M110 118 V196 H134"/>
             <rect x="44" y="104" width="66" height="28" rx="4"/>
             <path d="M54 104 L48 84 M100 104 L106 84"/>
             <circle class="dot" cx="62" cy="118" r="2.5"/><circle class="dot" cx="74" cy="118" r="2.5"/><circle class="dot" cx="86" cy="118" r="2.5"/>
-            <text x="77" y="152" font-size="14" text-anchor="middle" data-i18n="router">Router</text>
+            <text x="77" y="152" font-size="16" text-anchor="middle" data-i18n="router">Router</text>
             <rect x="130" y="30" width="88" height="60" rx="4"/>
             <path d="M174 90 V100 M156 100 H192"/>
             <text x="174" y="66" font-size="16" text-anchor="middle" style="font-weight:700" data-i18n="code">418 207</text>
-            <rect x="138" y="148" width="64" height="96" rx="9"/>
-            <path d="M160 156 H180"/>
-            <text x="170" y="201" font-size="13" text-anchor="middle" style="font-weight:700" data-i18n="code">418 207</text>
-            <g class="a-packet"><rect class="packet" x="122" y="190" width="12" height="12" transform="rotate(45 128 196)"/></g>
+            <rect x="134" y="148" width="74" height="96" rx="9"/>
+            <path d="M161 156 H181"/>
+            <text x="171" y="202" font-size="16" text-anchor="middle" style="font-weight:700" data-i18n="code">418 207</text>
+            <g class="a-packet"><rect class="packet" x="116" y="190" width="12" height="12" transform="rotate(45 122 196)"/></g>
             <rect class="thick" x="234" y="92" width="76" height="180"/>
             <g class="outside">
               <path class="dash" d="M110 118 H254"/>
@@ -489,8 +492,8 @@ html[data-calm="on"] *,html[data-calm="on"] *::before,html[data-calm="on"] *::af
               <rect x="254" y="106" width="36" height="26" rx="2"/>
               <path d="M260 114 H278 M260 122 H278"/>
               <circle class="dot" cx="284" cy="114" r="1.8"/>
-              <text x="396" y="54" font-size="14" text-anchor="end" data-i18n="srv1">dein eigener Server</text>
-              <text x="396" y="73" font-size="13" text-anchor="end" data-i18n="srv2">(optional)</text>
+              <text x="396" y="54" font-size="16" text-anchor="end" data-i18n="srv1">dein eigener Server</text>
+              <text x="396" y="75" font-size="16" text-anchor="end" data-i18n="srv2">(optional)</text>
             </g>
             <g class="leaf">
               <rect x="240" y="98" width="64" height="174"/>
@@ -521,8 +524,8 @@ html[data-calm="on"] *,html[data-calm="on"] *::before,html[data-calm="on"] *::af
         <figure class="shot" data-shot="assistant">
           <svg class="draw" viewBox="0 0 400 300" role="img" aria-label="Briefschlitz im Schnitt" data-i18n-aria="fig_assistant" focusable="false">
             <defs><pattern id="hatchF2" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="currentColor" stroke-width="1.5"/></pattern></defs>
-            <text x="110" y="26" font-size="15" text-anchor="middle" data-i18n="inside">drinnen</text>
-            <text x="330" y="26" font-size="15" text-anchor="middle" data-i18n="outside">draußen</text>
+            <text x="110" y="26" font-size="16" text-anchor="middle" data-i18n="inside">drinnen</text>
+            <text x="330" y="26" font-size="16" text-anchor="middle" data-i18n="outside">draußen</text>
             <rect class="hatch" x="238" y="40" width="22" height="92"/>
             <rect class="hatch" x="238" y="146" width="22" height="126"/>
             <path d="M260 132 L272 146"/>
@@ -532,10 +535,10 @@ html[data-calm="on"] *,html[data-calm="on"] *::before,html[data-calm="on"] *::af
             <path d="M29 124h16v30h-16z M59 124h16v30h-16z M89 124h16v30h-16z M119 124h16v30h-16z M149 124h16v30h-16z M179 124h16v30h-16z"/>
             <circle cx="37" cy="186" r="4"/><circle cx="67" cy="186" r="4"/><circle cx="97" cy="186" r="4"/><circle cx="127" cy="186" r="4"/><circle cx="157" cy="186" r="4"/><circle cx="187" cy="186" r="4"/>
             <rect class="thick" x="78" y="220" width="72" height="28" rx="3"/>
-            <text x="114" y="239" font-size="15" text-anchor="middle" style="font-weight:700" data-i18n="data">Daten</text>
-            <g class="a-slip" style="--dy:43px;--d:0s"><rect x="286" y="84" width="96" height="24" rx="2"/><text x="334" y="101" font-size="14" text-anchor="middle" data-i18n="slipQ">Frage</text></g>
-            <g class="a-slip" style="--dy:7px;--d:.3s"><rect x="286" y="120" width="96" height="24" rx="2"/><text x="334" y="137" font-size="14" text-anchor="middle" data-i18n="slipD">Datum</text></g>
-            <g class="a-slip" style="--dy:-29px;--d:.6s"><rect x="286" y="156" width="96" height="24" rx="2"/><text x="334" y="173" font-size="14" text-anchor="middle" data-i18n="slipF">Feldnamen</text></g>
+            <text x="114" y="239" font-size="16" text-anchor="middle" style="font-weight:700" data-i18n="data">Daten</text>
+            <g class="a-slip" style="--dy:43px;--d:0s"><rect x="286" y="84" width="96" height="24" rx="2"/><text x="334" y="101" font-size="16" text-anchor="middle" data-i18n="slipQ">Frage</text></g>
+            <g class="a-slip" style="--dy:7px;--d:.2s"><rect x="286" y="120" width="96" height="24" rx="2"/><text x="334" y="137" font-size="16" text-anchor="middle" data-i18n="slipD">Datum</text></g>
+            <g class="a-slip" style="--dy:-29px;--d:.4s"><rect x="286" y="156" width="96" height="24" rx="2"/><text x="334" y="173" font-size="16" text-anchor="middle" data-i18n="slipF">Feldnamen</text></g>
             <path class="fl" d="M0 272 H238 M260 272 H400"/>
           </svg>
         </figure>
@@ -563,7 +566,7 @@ html[data-calm="on"] *,html[data-calm="on"] *::before,html[data-calm="on"] *::af
             <path d="M0 56 H20 V83 H40 V110 H60 V137 H80 V164 H100 V191 H120 V218 H140 V245 H160 V272"/>
             <path d="M0 88 L120 272"/>
             <path d="M0 0 L150 231 M30 46 V83 M90 139 V164 M140 216 V245"/>
-            <path d="M170 22 H400 M170 30 H400 M200 22 V14 M330 22 V14"/>
+            <path d="M170 22 H356 M170 30 H356 M356 22 V30 M200 22 V14 M330 22 V14"/>
             <rect class="thick" x="196" y="84" width="152" height="180" rx="6"/>
             <rect x="204" y="264" width="16" height="8"/><rect x="324" y="264" width="16" height="8"/>
             <rect x="208" y="96" width="128" height="156" rx="4"/>
@@ -596,10 +599,10 @@ html[data-calm="on"] *,html[data-calm="on"] *::before,html[data-calm="on"] *::af
             <path d="M190 0 V18 M210 0 V18"/>
             <rect class="thick" x="30" y="18" width="340" height="256" rx="8"/>
             <path d="M30 52 H370"/>
-            <text x="46" y="42" font-size="15" data-i18n="fuses">SICHERUNGEN</text>
+            <text x="46" y="42" font-size="16" data-i18n="fuses">SICHERUNGEN</text>
             <rect x="46" y="60" width="308" height="200" rx="4"/>
           </svg>
-          <div class="fusegrid">
+          <div class="fusegrid needs-js">
             <button class="fuse" type="button" role="switch" aria-checked="true" data-fuse="colors"><span class="lever" aria-hidden="true"></span><span data-i18n="fCol">Farben</span></button>
             <button class="fuse" type="button" role="switch" aria-checked="true" data-fuse="motion"><span class="lever" aria-hidden="true"></span><span data-i18n="fMot">Bewegung</span></button>
             <button class="fuse" type="button" role="switch" aria-checked="true" data-fuse="rem"><span class="lever" aria-hidden="true"></span><span data-i18n="fRem">Erinnerungen</span></button>
@@ -754,6 +757,8 @@ html[data-calm="on"] *,html[data-calm="on"] *::before,html[data-calm="on"] *::af
     return bd>vh*0.5?null:best;
   }
   function render(){
+    var vh=window.innerHeight;
+    pins.forEach(function(v,z){var r=z.getBoundingClientRect();if(r.bottom<=0||r.top>=vh){pins.delete(z);}});
     var auto=pick();
     zones.forEach(function(z){
       var on=pins.has(z)?pins.get(z):(calm?true:z===auto);
@@ -761,7 +766,7 @@ html[data-calm="on"] *,html[data-calm="on"] *::before,html[data-calm="on"] *::af
       z.querySelector('.lightbtn').setAttribute('aria-pressed',on?'true':'false');
       if(on&&!calm&&!z.classList.contains('played')){
         z.classList.add('played');
-        setTimeout(function(){z.classList.add('done');},3200);
+        setTimeout(function(){z.classList.add('done');},1600);
       }
     });
   }
