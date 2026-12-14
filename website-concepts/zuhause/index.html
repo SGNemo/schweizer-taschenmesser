@@ -26,7 +26,7 @@ html{scroll-padding-top:calc(var(--hdr) + 8px);-webkit-text-size-adjust:100%}
 body{margin:0;color:var(--line);font-family:var(--body);font-size:1.125rem;line-height:1.5;font-weight:400;overflow-x:hidden}
 .paper,body{background-color:var(--blue);
   background-image:linear-gradient(rgba(234,242,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(234,242,255,.07) 1px,transparent 1px),linear-gradient(rgba(234,242,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(234,242,255,.035) 1px,transparent 1px);
-  background-size:120px 120px,120px 120px,24px 24px,24px 24px;background-attachment:fixed}
+  background-size:120px 120px,120px 120px,24px 24px,24px 24px}
 a{color:inherit}
 h1,h2{font-family:var(--font);text-transform:uppercase;letter-spacing:.04em;font-weight:700;line-height:1.08;margin:0 0 .5em;font-size:clamp(1.75rem,4.5vw,3.5rem);text-wrap:balance}
 p{margin:0}
@@ -52,6 +52,8 @@ html:not(.js) .needs-js{display:none!important}
 .btn.primary{background:var(--orange);color:var(--orange-ink);border:2px solid var(--orange)}
 .btn.ghost{border:2px solid var(--line);color:var(--line);background:transparent}
 .btn.small{min-height:44px;padding:0 10px;font-size:.95rem;border-radius:6px}
+.brand span{white-space:nowrap}
+@media (max-width:419px){.brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 @media (min-width:700px){.bar{padding:0 20px;gap:12px}.tools{gap:10px}.hbtn{padding:0 12px}.btn.small{padding:0 14px}}
 
 .hero{min-height:calc(100svh - 150px);padding:calc(var(--hdr) + 24px) 16px 24px;display:grid;place-items:center;text-align:center}
@@ -66,7 +68,7 @@ html:not(.js) .needs-js{display:none!important}
 .house{position:relative;z-index:1;width:min(1040px,calc(100% - 12px));margin:0 auto;border-left:var(--wall) solid var(--line);border-right:var(--wall) solid var(--line)}
 .roof{position:relative;width:min(1040px,calc(100% - 12px));margin:0 auto;height:calc(clamp(110px,17vw,200px) + 78px)}
 .gable{position:absolute;left:0;bottom:0;width:100%;height:clamp(110px,17vw,200px);overflow:visible}
-.gable polygon{fill:var(--blue);stroke:var(--line);stroke-width:var(--wall);vector-effect:non-scaling-stroke;stroke-linejoin:miter}
+.gable path{fill:var(--blue);stroke:var(--line);stroke-width:var(--wall);vector-effect:non-scaling-stroke;stroke-linejoin:miter}
 .chimney{position:absolute;left:70%;width:clamp(20px,4%,40px);bottom:calc(clamp(110px,17vw,200px) * .5);height:calc(clamp(110px,17vw,200px) * .5);border:3px solid var(--line);border-bottom:0}
 .vane{position:absolute;left:50%;bottom:calc(clamp(110px,17vw,200px) - 4px);width:70px;height:82px;transform:translateX(-50%)}
 .vane .rod{position:absolute;left:34px;bottom:0;width:2px;height:66px;background:var(--line)}
@@ -83,6 +85,7 @@ html:not(.js) .needs-js{display:none!important}
 .fill{position:absolute;inset:0;background:var(--lamp);opacity:0;transition:opacity .3s ease;box-shadow:inset 2px 0 0 var(--ink),inset -2px 0 0 var(--ink)}
 html[data-colors="off"] .fill{background:var(--grey)}
 .zone.lit .fill{opacity:1}
+.zone + .zone::before{content:"";position:absolute;left:0;right:0;top:0;border-top:2px dashed currentColor;z-index:1}
 .zone.lit{color:var(--ink)}
 .zin{position:relative;display:grid;gap:20px}
 .shot{margin:0;aspect-ratio:4/3;position:relative;width:100%}
@@ -105,11 +108,11 @@ html[data-colors="off"] .fill{background:var(--grey)}
 .doorctl .sw{margin-top:0}
 
 @media (min-width:900px){
-  .zone{min-height:88vh;padding:56px clamp(28px,4vw,56px)}
+  .zone{min-height:88vh;padding:56px clamp(28px,3.5vw,44px)}
   .zone.big{min-height:100vh}
-  .zin{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(36px,4.5vw,72px);align-items:center}
-  .zone.big .zin{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
-  .zone.flip .zin{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+  .zin{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(36px,4vw,56px);align-items:center}
+  .zone.flip .zin{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
+  .zone.big.flip .zin{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
   .zone.flip .media{order:2}
   .leader{display:block;flex:1;height:2px;background:currentColor;position:relative;min-width:24px;margin-left:calc(-1 * clamp(28px,3vw,56px))}
   .leader::before{content:"";position:absolute;left:-4px;top:-4px;width:10px;height:10px;border-radius:50%;background:currentColor}
@@ -142,7 +145,7 @@ html.js .cable,html.js .stub{display:block}
 .outside{opacity:0;transition:opacity .4s ease .2s}
 [data-door="open"] .outside{opacity:1}
 
-.fusegrid{position:absolute;left:13%;right:13%;top:20%;bottom:15%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:6% 6%}
+.fusegrid{position:absolute;left:15%;right:15%;top:24%;bottom:17%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:6% 6%}
 .fuse{font:inherit;font-family:var(--font);font-weight:600;font-size:.8125rem;letter-spacing:.02em;color:inherit;background:transparent;border:2px solid currentColor;border-radius:6px;min-height:44px;min-width:44px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:2px}
 .lever{width:22px;height:36px;border:2px solid currentColor;border-radius:4px;position:relative;flex:none}
 .lever::after{content:"";position:absolute;left:3px;top:3px;width:12px;height:12px;background:currentColor;border-radius:2px;transition:transform .2s;transform:translateY(14px)}
@@ -211,7 +214,7 @@ html[data-calm="on"] *,html[data-calm="on"] *::before,html[data-calm="on"] *::af
 
   <div class="roof" aria-hidden="true">
     <div class="chimney"></div>
-    <svg class="gable" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false"><polygon points="0,100 50,0 100,100"/></svg>
+    <svg class="gable" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false"><path d="M0 100 L50 0 L100 100"/></svg>
     <div class="vane"><span class="rod"></span><span class="arm"></span><svg class="fish" focusable="false"><use href="#nemo"/></svg></div>
   </div>
 
@@ -378,8 +381,8 @@ html[data-calm="on"] *,html[data-calm="on"] *::before,html[data-calm="on"] *::af
             <circle data-anchor="phone" cx="0" cy="128" r="1" fill="transparent" stroke="none"/>
             <path class="cab-b" d="M12.3 117.7A16 16 0 0 1 12.3 138.3M23 108.7A30 30 0 0 1 23 147.3M33.7 99.7A44 44 0 0 1 33.7 156.3"/>
             <path class="acc" d="M12.3 117.7A16 16 0 0 1 12.3 138.3M23 108.7A30 30 0 0 1 23 147.3M33.7 99.7A44 44 0 0 1 33.7 156.3"/>
-            <rect x="24" y="58" width="210" height="6"/>
-            <path d="M48 64 V82 L66 64 M192 64 V82 L210 64"/>
+            <rect x="24" y="58" width="218" height="6"/>
+            <path d="M30 64 V80 L46 64 M240 64 V80 L224 64"/>
             <rect x="34" y="26" width="30" height="32" rx="4"/><rect x="32" y="20" width="34" height="6" rx="2"/><path d="M40 42 H58"/>
             <rect x="80" y="16" width="26" height="42" rx="4"/><rect x="78" y="10" width="30" height="6" rx="2"/><path d="M86 36 H100"/>
             <rect x="122" y="30" width="36" height="28" rx="4"/><rect x="120" y="24" width="40" height="6" rx="2"/><path d="M128 44 H152"/>
@@ -595,7 +598,6 @@ html[data-calm="on"] *,html[data-calm="on"] *::before,html[data-calm="on"] *::af
             <path d="M30 52 H370"/>
             <text x="46" y="42" font-size="15" data-i18n="fuses">SICHERUNGEN</text>
             <rect x="46" y="60" width="308" height="200" rx="4"/>
-            <path d="M40 272 V274 M360 272 V274"/>
           </svg>
           <div class="fusegrid">
             <button class="fuse" type="button" role="switch" aria-checked="true" data-fuse="colors"><span class="lever" aria-hidden="true"></span><span data-i18n="fCol">Farben</span></button>
