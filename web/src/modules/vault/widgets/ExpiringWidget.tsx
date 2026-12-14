@@ -1,38 +1,40 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { today } from '@/core/time/dates';
-import { dueState } from '@/core/time/due';
 import { t } from '@/strings';
-import { DueList } from '@/ui';
-import { nextRelevantDate, sortDocuments, statusOf } from '../logic';
+import { KennzahlBody, WidgetBody } from '@/ui';
+import { stateGroup, statusOf } from '../logic';
 import { documentRepo } from '../repo';
+import { tVault } from '@/strings.vault';
 
-/** Deadlines and expiries that need attention: act now, soon and already expired. */
+/**
+ * `kennzahl` (identity v3.1, G03/F04): the most pressing state as the figure ("Abgelaufen 3"), the other states and
+ * the total as its context line. Counts only: no document title, file or provider is read into the overview.
+ */
 export default function ExpiringWidget() {
   const docs = useLiveQuery(() => documentRepo.active().toArray(), []);
   const day = today();
-  const urgent = sortDocuments(docs ?? [], day).filter((d) => {
-    const s = statusOf(d, day);
-    return s === 'act-now' || s === 'soon' || s === 'expired';
-  });
-  const act = urgent.filter((d) => statusOf(d, day) === 'act-now').length;
-  const expired = urgent.filter((d) => statusOf(d, day) === 'expired').length;
+  const groups = (docs ?? []).map((d) => stateGroup(statusOf(d, day)));
+  const expired = groups.filter((g) => g === 'expired').length;
+  const due = groups.filter((g) => g === 'due').length;
+  const total = groups.length;
+  const figure =
+    expired > 0
+      ? {
+          value: expired,
+          label: tVault.stateGroups.expired,
+          context: tVault.widgetRest(due, total),
+        }
+      : due > 0
+        ? { value: due, label: tVault.stateGroups.due, context: tVault.widgetRest(0, total) }
+        : { value: total, label: tVault.figureUnit(total), context: tVault.widgetEmpty };
   return (
-    <DueList
+    <WidgetBody
       loading={!docs}
-      empty={t.vault.widgetEmpty}
+      isEmpty={total === 0}
+      empty={tVault.widgetEmpty}
       emptyAction={{ label: t.homeEmpty.vault, to: '/vault?new=1' }}
-      summary={
-        act > 0
-          ? t.widgets.contractsSummary(act)
-          : urgent.length > 0
-            ? t.widgets.expirySummary(expired, urgent.length - expired)
-            : undefined
-      }
-      entries={urgent.map((d) => {
-        const s = dueState(nextRelevantDate(d, day)!, day, { soonDays: 60 });
-        return { key: d.id, title: d.title, tone: s.tone, label: s.label };
-      })}
-      moreLabel={t.widgets.more}
-    />
+    >
+      <KennzahlBody value={String(figure.value)} label={figure.label} context={figure.context} />
+    </WidgetBody>
   );
 }

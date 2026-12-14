@@ -1,8 +1,12 @@
 import { connectors } from '@/core/connectors/registry';
+import { UserDocLink } from '@/core/help/UserDocLink';
 import type { SetupStepProps } from '@/core/setup/types';
 import { t } from '@/strings';
+import { tConnectors } from '@/strings.connectors';
+import { tHelp } from '@/strings.help';
 import { ConnectorCard } from '@/pages/settings/ConnectorsSection';
 import { HelpHint, patternStyles } from '@/ui';
+import styles from './steps.module.css';
 
 const s = t.setup.steps.connectors;
 
@@ -16,14 +20,10 @@ export default function ConnectorsStep(_props: SetupStepProps) {
   return (
     <>
       <p className={patternStyles.muted}>
-        {t.connectors.intro} <HelpHint text={t.help.connectors} label={t.help.label} />
+        {tConnectors.intro} <HelpHint text={tHelp.connectors} label={t.help.label} />
       </p>
       {connectors.map((def) => (
-        <section
-          key={def.id}
-          aria-label={def.name}
-          style={{ display: 'grid', gap: 'var(--space-2)' }}
-        >
+        <section key={def.id} aria-label={def.name} className={styles.stack}>
           <ConnectorCard def={def} />
           <details>
             <summary>{s.scopes}</summary>
@@ -34,10 +34,12 @@ export default function ConnectorsStep(_props: SetupStepProps) {
                 </li>
               ))}
             </ul>
-            {def.authType === 'oauth-pkce' ? (
+            {/* The "Testing" note is about Google Cloud projects; Spotify and others have no such mode. */}
+            {def.id === 'google' ? (
               <>
                 <p>{s.testingNote}</p>
                 <p>{s.stepsNote}</p>
+                <UserDocLink page="google" />
               </>
             ) : null}
           </details>

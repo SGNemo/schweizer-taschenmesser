@@ -1,18 +1,456 @@
-.frame {
+/* Module head, Identity 4.0 (docs/design/MODULE-IDENTITY.md "4.0"): one title row in the width of the content and
+   the page's tabs at its lower edge. `standard` is a plain surface that stays at the top while the page scrolls;
+   `stage` (weather, music) puts the same title row above a stage drawn by ui/HeadSurface. Heights are tokens
+   (--head-row, --head-pad): the row has one height whatever is in it, so nothing below it moves when the figure or
+   the actions arrive (U01). Guard: e2e/seed/head-height.seed.spec.ts. */
+.notice {
   margin-bottom: var(--space-3);
 }
+.notice:empty {
+  display: none;
+}
+.notice:empty + :is(.head, .stageHead) {
+  margin-top: calc(-1 * var(--frame-bleed-top, 0px));
+}
+/* While the frame waits for the page's first read (`identity.firstRead`, `firstReadHold.ts`): laid out, not painted, so the
+   hint that comes with the read pushes nothing that was already on the screen (0b-8). */
+.held {
+  visibility: hidden;
+}
+
+/* ---- Standard head ---- */
+.head {
+  position: sticky;
+  /* Desktop: the content area scrolls and has a top padding the head bleeds through; a sticky offset counts from the
+     padded edge, so the head sticks at the area's real top edge with the negative of that padding. */
+  top: calc(-1 * var(--frame-bleed-top, 0px));
+  z-index: calc(var(--z-sticky) - 1);
+  flex: none;
+  align-self: stretch;
+  /* Bleeds through the page gutters up to the shell's edges; the hairline below it is the one line of the head. The
+     right gutter is narrower by a classic scrollbar's width where the shell sets `--frame-bleed-end` (AppShell). */
+  margin: 0 calc(-1 * var(--frame-bleed-end, var(--frame-bleed-x, 0px))) var(--head-gap)
+    calc(-1 * var(--frame-bleed-x, 0px));
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+/* The inner box follows the page container (same width variant, same left edge), so head and page line up. */
+.inner {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--head-max, none);
+  margin-inline: auto;
+  --bleed-start: var(--frame-bleed-x, var(--space-5));
+  --bleed-end: var(--frame-bleed-end, var(--bleed-start));
+  padding: var(--head-pad) var(--bleed-end) 0 var(--bleed-start);
+}
+/* The head starts where the page does (`PageContainer` `data-edge='module'`): at the left edge of a wide page, also for a
+   narrower layout, never centred on its own measure. It also ends where a wide page's head ends, whatever the layout
+   (QA 7 K2): a `reading` page keeps its narrow column for the text, its title row and gear stand where every other
+   module's do. `full` keeps the gutter like its page. */
+.inner:not([data-width='full']) {
+  --head-max: calc(var(--page-wide) + var(--bleed-start) + var(--bleed-end));
+  margin-inline: max(
+      0px,
+      calc((100% - var(--page-wide) - var(--bleed-start) - var(--bleed-end)) / 2)
+    )
+    auto;
+}
+
+/* The title row: plate · eyebrow + h1 · figure (pushed to the right) · actions. One line, never wraps. */
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: var(--head-row);
+  min-width: 0;
+}
+/* The icon plate: the module's hue in the head (tinted plate, icon in the hue; grey in the calm colour modes). */
+.plate {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--module-color, var(--text-3)) 14%, var(--surface-raised));
+  color: var(--module-color, var(--text-3));
+}
+/* The title is the head's orientation: the figure beside it gives way first (its context line ends in an ellipsis,
+   it takes all of the shrinking); only when that is used up does the h1 itself get an ellipsis, so the
+   actions never leave the row. */
+.titleBlock {
+  flex: 0 1 auto;
+  min-width: 0;
+}
 .eyebrow {
-  margin: 0 0 var(--space-1);
+  margin: 0;
+  overflow: hidden;
   font-size: var(--text-caps);
   font-weight: var(--weight-semibold);
   letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-overflow: ellipsis;
   text-transform: uppercase;
-  color: var(--text-3);
+  white-space: nowrap;
+  /* The one quiet ink of a head, standard or stage (tokens.test.ts scans this file). */
+  color: var(--text-on-tint);
 }
-
-.eyebrowRow {
+.title {
+  min-width: 0;
+}
+/* Phone (QA 7 HD4): the title is the module switch. The chevron stands right after the h1; the button's hit area is the
+   whole title block (eyebrow and h1, the title row's 44 px), so a tap on the title opens the sheet of the area. */
+.titleBlock[data-switch='true'] {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto;
+  align-items: center;
+  /* The hit area (`.switch::after`) is this block: never under the 44 px touch size, however low eyebrow and title are. */
+  align-content: center;
+  justify-content: start;
+  min-height: var(--touch);
+  column-gap: 0;
+  /* The hit area of the switch is this block: as high as the title row (44 px on the phone), not only the text. */
+  min-height: var(--head-row);
+}
+.titleBlock[data-switch='true'] > .eyebrow {
+  grid-column: 1 / -1;
+}
+.switch {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-on-tint);
+  cursor: pointer;
+}
+.chevron {
+  width: 0.5rem;
+  height: 0.5rem;
+  margin: 0 0 0.25rem 0.125rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-sm);
+}
+.switch:focus-visible {
+  outline: none;
+}
+.switch:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.title:empty,
+.target:empty {
+  display: none;
+}
+/* One h1 style for every module (B8): 28/600 on the desktop, 22/600 on the phone (--text-h1). */
+.title h1,
+.title .titlePlaceholder {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-h1);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The one figure with its context line, at the right of the title (the compact look: ui/identity/HeroFigure). */
+.figure {
+  /* Shrinks so much more readily than the title that the title loses nothing until the context line is used up. */
+  flex: 0 100000 auto;
+  /* Never narrower than its number, which is never cut ("12.34…" would be a wrong value); its context line is what
+     shrinks (ui/identity/HeroFigure). On a stage the rule does no harm: the figure has the stage's width. */
+  min-width: min-content;
+  margin-left: auto;
+  text-align: right;
+}
+.figure:not(:has(> :not(:empty))) {
+  display: none;
+}
+.figure > .target:not(:empty) + * {
+  display: none;
+}
+/* U01: the placeholder of a figure that is still loading takes its room, unseen. */
+.figurePending {
+  visibility: hidden;
+}
+.actions {
+  flex: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
+  min-width: 0;
+}
+/* A menu opened from the head cannot be scrolled into view with the page (the head stays put): a long one scrolls
+   inside itself instead of running past the window. */
+.actions [role='menu'] {
+  /* 11 rem: the top bar and the title row above the menu, and some air below it. */
+  max-height: calc(100dvh - 11rem);
+  overflow-y: auto;
+}
+/* Without a figure the actions take the right edge. */
+.titleBlock + .actions,
+.figure:not(:has(> :not(:empty))) + .actions {
+  margin-left: auto;
+}
+.actions > .target {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+/* Fixed places from the right (QA 7 K1): gear · ⋯ · action · figure. The page's ⋯ (a menu button, `RowMenu`) is the
+   last of what the page brings, right beside the gear, whatever order the page wrote; a page without one keeps its
+   place empty (`.morePlace`, the size of an icon button), so the gear and the action never move. */
+.actions > .target > :is([aria-haspopup='menu'], :has([aria-haspopup='menu'])) {
+  order: 1;
+}
+.morePlace {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.actions > .target:has([aria-haspopup='menu']) + .morePlace {
+  display: none;
+}
+/* The views of the page (`PageHeader views`): the head's lower edge, one row of a fixed height (the tabs' own
+   hairline is the head's). `data-hold`: the row is kept before the page has put its views in (U01). */
+.tabs {
+  display: flex;
+  align-items: flex-end;
+  height: var(--head-tabs);
+  min-width: 0;
+}
+.tabs:empty:not([data-hold='true']) {
+  display: none;
+}
+.tabs > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.tabs > nav {
+  border-bottom: 0;
+}
+/* A view switch that is still a `Segmented` (baseline `segmented-views`) sits at the top of the row, which leaves
+   a little air above the edge; like the tabs, it is one row that scrolls sideways when the phone is too narrow. */
+.tabs > :not(nav) {
+  align-self: flex-start;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+/* The row has a fixed height: its options never break their labels, and on the phone, where a `Segmented` elsewhere
+   wraps (ui/Patterns, QA 8 M7), it stays one row. */
+.tabs > :not(nav) > button {
+  flex: none;
+  max-width: none;
+  white-space: nowrap;
+}
+@media (max-width: 899px) {
+  .tabs > :not(nav) {
+    flex-wrap: nowrap;
+  }
+}
+.tabs > :not(nav)::-webkit-scrollbar {
+  display: none;
+}
+/* AE2, variant A: no area pattern behind the title of a standard head (the stage keeps it, ui/HeadSurface). Variant B
+   would be one more layer here: `background-image: var(--area-pattern)` at `opacity: var(--pattern-head)`. */
+
+/* Under a standard head: the page's signature block and strips, in the page (not in the head). */
+.below {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4) var(--space-6);
+  min-width: 0;
+  margin-bottom: var(--space-4);
+}
+.below:not(:has(> .target:not(:empty))) {
+  display: none;
+}
+.below > .target {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.below > .target[data-slot='extra'] {
+  flex: 1 1 var(--slot-extra);
+  align-items: center;
+}
+
+/* ---- Stage (weather, music; QA 7 W6): the title row on the page's plain ground, as in every head, the stage's picture
+   below it; not sticky. The whole head (title row + picture) keeps the stage's limit of 320 px. ---- */
+/* The head bleeds through the page gutters like a standard head; the title row on plain ground, the picture below. */
+.stageHead {
+  flex: none;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  margin: 0 calc(-1 * var(--frame-bleed-end, var(--frame-bleed-x, 0px))) var(--head-gap)
+    calc(-1 * var(--frame-bleed-x, 0px));
+  color: var(--text);
+}
+.stageTitle,
+.stageTabs {
+  background: var(--bg);
+}
+.stageTabs > .inner {
+  padding-top: 0;
+}
+.stageTabs:not(:has(.tabs:not(:empty), .tabs[data-hold='true'])) {
+  display: none;
+}
+.stageHead > .stage {
+  flex: 1 0 auto;
+  margin: 0;
+}
+.stage {
+  /* No overflow clipping: menus opened from the stage (the player's device list) reach over the page. */
+  max-height: none;
+}
+/* The picture starts under the title row; the weather's first line (the temperature) keeps some sky above it. */
+.stage .inner {
+  padding-top: 0;
+}
+.stage[data-signature='sky'] .inner {
+  padding-top: var(--space-2);
+}
+/* The weather's head (signature `sky`, round 2 CONCEPT §5): 320 px with the title row, the scene fills what the row
+   leaves; one column of text, and two hint rows still fit inside the 320 px. */
+.stageHead:has(> .stage[data-signature='sky']) {
+  min-height: 20rem;
+}
+/* Without a place (QA round 7): a low head, ≈ 160 px as the overview's – the page marks it (`data-low-stage`). */
+.stageHead:has(> .stage[data-signature='sky'] [data-low-stage]) {
+  min-height: 10rem;
+}
+/* no picture room under an empty figure (the phone keeps 6.5 rem for it otherwise) */
+.stage[data-signature='sky']:has([data-low-stage]) .stageBody {
+  padding-bottom: var(--space-3);
+}
+/* the marker's own slot takes no room (in the stage's column its flex basis would become a height) */
+.stage[data-signature='sky'] .extra:has(> [data-low-stage]:only-child) {
+  display: none;
+}
+.stage[data-signature='sky'] .stageBody {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding-block: var(--space-1) var(--space-3);
+}
+.stage[data-signature='sky'] .signature,
+.stage[data-signature='sky'] .figure {
+  flex: none;
+  width: 100%;
+}
+.stage .figure {
+  margin-left: 0;
+  text-align: left;
+}
+.stageBody {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4) var(--space-6);
+  min-width: 0;
+  padding-block: var(--space-2) var(--space-4);
+}
+/* A signature the page claimed counts only once it holds something (music not connected claims it empty: QA round 7,
+   the band without content stays low). */
+.stageBody:not(:has(.target:not(:empty), .figure > :not(.target))) {
+  display: none;
+}
+/* U01: while the page loads, the stage keeps the room it took on the last visit (--head-room, set by the frame). */
+.stageBody[data-hold='true'] {
+  display: flex;
+  min-height: var(--head-room);
+}
+.signature {
+  flex: 1 1 var(--slot-l-min);
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  min-width: 0;
+  max-width: 100%;
+}
+.signature > .target:not(:empty) {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  min-width: 0;
+}
+/* The frame draws no mark of its own (QA 7 W6: the lone icon under the title went): an empty slot takes no room. */
+.signature:not(:has(> .target:not(:empty))) {
+  display: none;
+}
+.extra {
+  flex: 1 1 var(--slot-extra);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.extra:empty {
+  display: none;
+}
+
+/* ---- Phone: title row, the one module row, tabs. Scrolled, the rows above the tabs slide away and the tabs stay at
+   hand under the top bar (sticky with a negative offset: no script, nothing animates). No action in the head: the
+   plus in the bottom bar is the entry (layout/BottomNav). ---- */
+@media (max-width: 899px) {
+  .head {
+    --head-fold: calc(var(--head-pad) + var(--head-row));
+    top: calc(var(--topbar-h, 0px) - var(--head-fold));
+  }
+  .titleRow {
+    gap: var(--space-2);
+  }
+  .actions > .target {
+    display: none;
+  }
+  .stageBody {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+  /* the weather's head on the phone: 256 px (title row and module row on plain ground, the picture below); hints,
+     chips and the line of further values stand under it, in the page (round 2, CONCEPT §5) */
+  .stageHead:has(> .stage[data-signature='sky']) {
+    min-height: 16rem;
+  }
+  /* the picture's room under the temperature and the detail line: a line that wraps grows the stage instead of
+     sliding onto the summits (the picture is bottom-aligned, CONCEPT §5) */
+  .stage[data-signature='sky'] .stageBody {
+    gap: var(--space-1);
+    padding-bottom: 6.5rem;
+  }
+
+  .signature {
+    flex-basis: auto;
+  }
+  .extra {
+    flex-basis: auto;
+    width: 100%;
+  }
+}
+@media print {
+  .head {
+    position: static;
+  }
 }

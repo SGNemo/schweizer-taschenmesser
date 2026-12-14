@@ -1,29 +1,74 @@
 /** Pure helpers of the chat module: turns for the engines, titles, export, clean-up. */
 import type { Stored } from '@/core/db/types';
 import type { Turn } from '@/core/ai/local/prompts/chat';
+import { EFFORTS } from '@/core/ai/providers/types';
+import { numberFormat } from '@/core/i18n/format';
 import { formatDay } from '@/core/time/dates';
-import type { Message, Thread } from './schema';
+import type { ChatEngine, InputChars, Message, Thread } from './schema';
+import { tChat } from '@/strings.chat';
 
 /** Oldest first; a question comes before its answer when both carry the same millisecond. */
-export const byTime = (a: Stored<Message>, b: Stored<Message>): number =>
-  a.createdAt - b.createdAt || Number(b.role === 'user') - Number(a.role === 'user');
+export const byTime = (
+  a: Pick<Stored<Message>, 'createdAt' | 'role'>,
+  b: Pick<Stored<Message>, 'createdAt' | 'role'>,
+): number => a.createdAt - b.createdAt || Number(b.role === 'user') - Number(a.role === 'user');
 
-/** What the user's text looks like to the model: attached data first, then the question. */
-export function userContent(message: Pick<Message, 'content' | 'context'>): string {
-  return message.context
+/** What an earlier question carries instead of its attachment (English like the system prompt; no data). */
+export const CONTEXT_NOT_REPEATED =
+  '[Data from the app was attached to this question and is not repeated.]';
+
+/**
+ * What the user's text looks like to the model: attached data first, then the question. Only the last question of a
+ * request carries its attachment (`withContext`): it is the one the user just saw in the preview for this engine. An
+ * earlier one keeps a fixed marker, so data shown once is never sent again to another engine without a new preview.
+ */
+export function userContent(
+  message: Pick<Message, 'content' | 'context'>,
+  withContext = true,
+): string {
+  if (!message.context) return message.content;
+  return withContext
     ? `Daten aus der App (nur lesen, nicht erfinden):\n${message.context}\n\nFrage: ${message.content}`
-    : message.content;
+    : `${message.content}\n\n${CONTEXT_NOT_REPEATED}`;
+}
+
+/**
+ * Whether a question's attached data may go to `engine`: only to the engine its preview was shown for. A question
+ * without `contextEngine` (older, synced) counts as `local`, so its data never goes to the cloud without a new preview.
+ */
+export function contextGoesTo(
+  message: Pick<Message, 'context' | 'contextEngine'>,
+  engine: ChatEngine | null,
+): boolean {
+  return !!engine && !!message.context && (message.contextEngine ?? 'local') === engine;
+}
+
+/** The last question in `byTime` order (the one a request answers). */
+function lastQuestionOf<T extends Pick<Stored<Message>, 'createdAt' | 'role'>>(
+  messages: readonly T[],
+): T | undefined {
+  return [...messages]
+    .sort(byTime)
+    .filter((m) => m.role === 'user')
+    .at(-1);
 }
 
 /**
  * The stored messages as strictly alternating turns that start and end with the user (providers
- * reject anything else): neighbours of the same role are joined, a leading answer is dropped.
+ * reject anything else): neighbours of the same role are joined, a leading answer is dropped. Only
+ * the last question carries its attached data (`userContent`), and only when `engine` (the one the request goes to)
+ * is the engine it was previewed for (`contextGoesTo`); otherwise it keeps the fixed marker. `null`: no question
+ * carries its data (a summary for a new chat).
  */
-export function toTurns(messages: readonly Stored<Message>[]): Turn[] {
+export function toTurns(messages: readonly Stored<Message>[], engine: ChatEngine | null): Turn[] {
   const sorted = [...messages].sort(byTime);
+  const lastQuestion = lastQuestionOf(sorted);
   const turns: Turn[] = [];
   for (const m of sorted) {
-    const content = m.role === 'user' ? userContent(m) : m.content;
+    const content =
+      m.role === 'user'
+        ? userContent(m, m === lastQuestion && contextGoesTo(m, engine))
+        : m.content;
     const last = turns[turns.length - 1];
     if (last && last.role === m.role) last.content += `\n\n${content}`;
     else turns.push({ role: m.role, content });
@@ -31,6 +76,35 @@ export function toTurns(messages: readonly Stored<Message>[]): Turn[] {
   while (turns.length > 0 && turns[0]!.role !== 'user') turns.shift();
   while (turns.length > 0 && turns[turns.length - 1]!.role !== 'user') turns.pop();
   return turns;
+}
+
+/**
+ * Character counts of what one answer was asked with: `system` is the system prompt, `attachments`
+ * the attached data sent (the last question's only and only to its own engine, see `toTurns`), `question` the last question's own text, `history` the
+ * rest of the turns (earlier turns plus the fixed wrapper text). The four add up to the system
+ * prompt plus all turn contents.
+ */
+export function inputCharsOf(
+  system: string,
+  messages: readonly Pick<
+    Stored<Message>,
+    'role' | 'content' | 'context' | 'contextEngine' | 'createdAt'
+  >[],
+  turns: readonly Pick<Turn, 'content'>[],
+  engine: ChatEngine | null,
+): InputChars {
+  // The same last question as `toTurns`; its data counts only when it was sent (`contextGoesTo`).
+  const lastQuestion = lastQuestionOf(messages);
+  const attachments =
+    lastQuestion && contextGoesTo(lastQuestion, engine) ? (lastQuestion.context?.length ?? 0) : 0;
+  const question = lastQuestion?.content.length ?? 0;
+  const total = turns.reduce((n, turn) => n + turn.content.length, 0);
+  return {
+    system: system.length,
+    history: Math.max(0, total - attachments - question),
+    attachments,
+    question,
+  };
 }
 
 /** First words of the first message, as the automatic title. */
@@ -68,12 +142,24 @@ export function searchThreads(
 export function exportMarkdown(
   thread: Pick<Thread, 'title'>,
   messages: readonly Stored<Message>[],
-  names = { user: 'Du', assistant: 'Assistent' },
+  names: { user: string; assistant: string; thinking?: string } = {
+    user: 'Du',
+    assistant: 'Assistent',
+  },
+  /** Thinking summaries only when the user chose to include them. */
+  withThinking = false,
 ): string {
   const sorted = [...messages].sort(byTime);
   const parts = sorted.map((m) => {
     const day = formatDay(new Date(m.createdAt).toISOString().slice(0, 10), 'dd.MM.yyyy');
-    return `**${names[m.role]}** · ${day}\n\n${m.content}`;
+    const thought =
+      withThinking && m.thinking
+        ? `> **${names.thinking ?? 'Nachdenken'}**\n>\n${m.thinking
+            .split('\n')
+            .map((l) => `> ${l}`.trimEnd())
+            .join('\n')}\n\n`
+        : '';
+    return `**${names[m.role]}** · ${day}\n\n${thought}${m.content}`;
   });
   return `# ${thread.title}\n\n${parts.join('\n\n---\n\n')}\n`;
 }
@@ -87,4 +173,28 @@ export function expiredThreads(
   if (days <= 0) return [];
   const limit = at - days * 86_400_000;
   return threads.filter((t) => !t.pinned && t.updatedAt < limit);
+}
+
+/** Agent options a new chat starts with, from the module settings ('' = provider default). */
+export function agentDefaults(prefs: unknown): Pick<Thread, 'effort' | 'maxTokens'> {
+  const p = (prefs ?? {}) as { defaultEffort?: string; defaultLength?: string };
+  const effort = EFFORTS.find((e) => e === p.defaultEffort);
+  const maxTokens = Number(p.defaultLength) || undefined;
+  return { ...(effort ? { effort } : {}), ...(maxTokens ? { maxTokens } : {}) };
+}
+
+/** "1.234 Token · ca. 0,0123 $" of a chat in the list; nothing before its first answer. */
+export function threadUsage(x: {
+  tokensIn: number;
+  tokensOut: number;
+  costUsd: number;
+}): string | undefined {
+  const tokens = x.tokensIn + x.tokensOut;
+  if (tokens === 0) return undefined;
+  const int = numberFormat({ maximumFractionDigits: 0 });
+  const usd =
+    x.costUsd > 0
+      ? numberFormat({ minimumFractionDigits: 4, maximumFractionDigits: 4 }).format(x.costUsd)
+      : undefined;
+  return tChat.listUsage(int.format(tokens), usd);
 }

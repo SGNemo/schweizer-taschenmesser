@@ -64,10 +64,20 @@ describe('notification centre', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('says what the two buttons do and links to the notification settings (QA 8, W4)', async () => {
+    draw();
+    fireEvent.click(await screen.findByTestId('notification-bell'));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/älteste offene Erinnerung/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('link', { name: 'Benachrichtigungen einstellen' }),
+    ).toHaveAttribute('href', '/settings/notifications');
+  });
+
   it('"Nächste Erinnerung" shows the earliest open one, "Erledigt" answers it', async () => {
     draw();
     fireEvent.click(await screen.findByTestId('notification-bell'));
-    fireEvent.click(await screen.findByRole('button', { name: 'Nächste Erinnerung' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Nächste Erinnerung zeigen' }));
     const card = await screen.findByTestId('center-card');
     expect(within(card).getByText('Paket abholen')).toBeInTheDocument();
     fireEvent.click(within(card).getByRole('button', { name: 'Erledigt' }));
@@ -82,7 +92,7 @@ describe('notification centre', () => {
     let release!: () => void;
     due.gate = new Promise<void>((resolve) => (release = resolve));
     fireEvent.click(screen.getByTestId('notification-bell')); // starts a load that waits at the gate
-    fireEvent.click(await screen.findByRole('button', { name: 'Nächste Erinnerung' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Nächste Erinnerung zeigen' }));
     const card = await screen.findByTestId('center-card');
     expect(within(card).getByText('Paket abholen')).toBeInTheDocument();
     release();

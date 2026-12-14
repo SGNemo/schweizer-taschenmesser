@@ -36,11 +36,25 @@ export function detectDelimiter(text: string): Delimiter {
 }
 
 export function parseCsv(text: string, opts: { delimiter?: Delimiter } = {}): string[][] {
+  return parseCsvLines(text, opts).rows;
+}
+
+/**
+ * `parseCsv` plus the file line (1-based) each row starts on, so a message can name the line a
+ * person sees in an editor (empty lines are dropped from `rows`, quoted fields may span lines).
+ */
+export function parseCsvLines(
+  text: string,
+  opts: { delimiter?: Delimiter } = {},
+): { rows: string[][]; lines: number[] } {
   const delimiter = opts.delimiter ?? detectDelimiter(text);
   const rows: string[][] = [];
+  const lines: number[] = [];
   let row: string[] = [];
   let field = '';
   let quoted = false;
+  let line = 1;
+  let rowStart = 1;
   const src = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text; // drop a BOM
   for (let i = 0; i < src.length; i++) {
     const c = src[i]!;
@@ -50,7 +64,10 @@ export function parseCsv(text: string, opts: { delimiter?: Delimiter } = {}): st
           field += '"';
           i++;
         } else quoted = false;
-      } else field += c;
+      } else {
+        if (c === '\n' || (c === '\r' && src[i + 1] !== '\n')) line++;
+        field += c;
+      }
     } else if (c === '"' && field === '') quoted = true;
     else if (c === delimiter) {
       row.push(field);
@@ -59,18 +76,52 @@ export function parseCsv(text: string, opts: { delimiter?: Delimiter } = {}): st
       if (c === '\r' && src[i + 1] === '\n') i++;
       row.push(field);
       field = '';
-      if (row.some((f) => f !== '')) rows.push(row);
+      if (row.some((f) => f !== '')) {
+        rows.push(row);
+        lines.push(rowStart);
+      }
       row = [];
+      line++;
+      rowStart = line;
     } else field += c;
   }
   row.push(field);
-  if (row.some((f) => f !== '')) rows.push(row);
-  return rows;
+  if (row.some((f) => f !== '')) {
+    rows.push(row);
+    lines.push(rowStart);
+  }
+  return { rows, lines };
 }
 
-export function toCsv(rows: readonly (readonly string[])[], delimiter: Delimiter = ','): string {
-  const escape = (value: string) =>
-    value.includes(delimiter) || /["\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+/** A plain number ("-12.50", "+3,5") is data, not a formula. */
+const PLAIN_NUMBER = /^[+-]?\d+([.,]\d+)?$/;
+
+/**
+ * Spreadsheet programs run a cell that starts with `=`, `+`, `-`, `@`, TAB or CR as a formula. Text from
+ * outside (payees, notes, imported names) can therefore turn an export into an attack; a leading
+ * apostrophe makes the cell plain text. Plain numbers stay as they are.
+ */
+export function neutralizeCsvCell(value: string): string {
+  return /^[=+\-@\t\r]/.test(value) && !PLAIN_NUMBER.test(value) ? `'${value}` : value;
+}
+
+export interface ToCsvOptions {
+  /** Default true. Only for files that another password manager reads back unchanged (vault export). */
+  neutralize?: boolean;
+}
+
+export function toCsv(
+  rows: readonly (readonly string[])[],
+  delimiter: Delimiter = ',',
+  opts: ToCsvOptions = {},
+): string {
+  const neutralize = opts.neutralize ?? true;
+  const escape = (raw: string) => {
+    const value = neutralize ? neutralizeCsvCell(raw) : raw;
+    return value.includes(delimiter) || /["\r\n]/.test(value)
+      ? `"${value.replaceAll('"', '""')}"`
+      : value;
+  };
   return rows.map((r) => r.map(escape).join(delimiter)).join('\r\n') + '\r\n';
 }
 

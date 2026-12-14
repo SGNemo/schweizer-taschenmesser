@@ -11,7 +11,7 @@
   padding: var(--space-4);
   margin-bottom: var(--space-4);
   border-radius: var(--radius-lg);
-  border-inline-start: 3px solid var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
   background: var(--surface-2);
 }
 .label {
@@ -69,4 +69,31 @@
 .listTitle {
   font-size: var(--text-label);
   font-weight: var(--weight-semibold);
+}
+
+.earlier {
+  margin-top: var(--space-3);
+}
+.earlier summary {
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.hint {
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.settingsLink {
+  margin: var(--space-4) 0 0;
+}
+
+.settingsLink a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }

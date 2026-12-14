@@ -1,11 +1,22 @@
 import type { Strings } from '@/strings';
+import type { FocusStrings } from '@/strings.focus';
 
-export const focus: Strings['focus'] = {
+export const focus: Strings['focus'] & FocusStrings = {
   settings: {
+    picturesLink: 'Turn pictures on or off',
     title: 'Focus & attention',
     description:
       'Aids for keeping track, getting started and staying with it. Each can be turned off on its own.',
-    keywords: ['Focus', 'Attention', 'Timer', 'Calm', 'next task', 'Day plan'],
+    keywords: [
+      'Focus',
+      'Attention',
+      'Hide amounts',
+      'Privacy',
+      'Timer',
+      'Calm',
+      'next task',
+      'Day plan',
+    ],
     nextOne: 'One next thing',
     nextOneHint: 'Shows a single task to start with at the top of the overview.',
     dayPlan: 'Day plan',
@@ -15,6 +26,9 @@ export const focus: Strings['focus'] = {
     calmAttention: 'Calm “Important now”',
     calmAttentionHint:
       'Gathers waiting items into one note and keeps red only for money deadlines. No day counters.',
+    moduleNow: '“Now” on module pages',
+    moduleNowHint:
+      'Shows what is up right now in one slim row at the top of the calendar, money and pantry pages.',
     timeToNext: 'Time to the next event',
     timeToNextHint: 'Shows in large type how long it is until the next event.',
     focusMinutes: 'Focus timer length',
@@ -26,6 +40,18 @@ export const focus: Strings['focus'] = {
     focusIndicatorHint: 'Shows in the top bar that a focus round is running.',
     searchHistory: 'History in search',
     searchHistoryHint: 'Search shows what you used last first. The history stays on this device.',
+    hideValues: 'Hide amounts',
+    hideValuesHint:
+      'Every amount on the money pages, in their cards and charts and in the calendar shows a neutral pattern. On a money page or card a tap on the pattern reveals its amounts until you leave it; in the calendar they stay hidden. Input fields while editing stay visible. This device only.',
+    more: 'More settings',
+    aids: 'Aids',
+    aidsOn: (n: number, total: number) => `${n} of ${total} on`,
+    colors: 'Module colours',
+    colorsHint:
+      'Module colours and patterns are set under “Appearance” – “Less colour” for fewer stimuli is there too.',
+    colorsLink: 'Go to module colours',
+    planShort: (n: number) => `Day plan ${n}`,
+    timerShort: (n: number) => `Timer ${n} min`,
     clearHistory: 'Clear history',
     clearHistoryHint: 'Clears the recently used items in search.',
     historyCleared: 'History cleared.',
@@ -37,31 +63,47 @@ export const focus: Strings['focus'] = {
       'For recurring to-dos, shows how often you’ve done them in a row. A rest day breaks nothing, and nothing is ever lost.',
     weekReview: 'Look back on the week',
     weekReviewHint: 'A friendly look at what got done in the last seven days.',
+    weekCheck: '“Times of this week” on Mondays',
+    weekCheckHint:
+      'On Mondays the planner shows one quiet line that leads to the week sheet. An × hides it for the week; the sheet is always in the ⋯ menu.',
+    openLine: '“Still open” on today',
+    openLineHint:
+      'When something from past days is still open, one quiet line on today’s sheet says so, without a number. The “Still open” tab stays without the line.',
     eveningWrapUp: '“Wrap up the day” in the evening',
-    eveningWrapUpHint: 'From late afternoon, you can move what’s left to tomorrow with one tap.',
+    eveningWrapUpHint:
+      'From late afternoon, you can move what’s left to tomorrow with one tap. With the planner, a preview first shows where the rest goes. With an end of day, the planner says “The day is ending soon.” half an hour before.',
   },
   reminders: {
     title: 'Calm reminders',
     description:
       'Less noise, more effect. Reminders you set yourself always stay exactly as you set them.',
-    keywords: ['Quiet hours', 'Limit', 'Staggered', 'Later', 'Follow-up', 'Morning', 'Summary'],
+    keywords: [
+      'Quiet hours',
+      'Limit',
+      'Staggered',
+      'Repeat quietly',
+      'Later',
+      'Follow-up',
+      'Morning',
+      'Summary',
+    ],
     inAppPrompt: 'Show reminders in the app automatically',
     inAppPromptHint:
-      'Off: reminders wait in the notification centre (bell at the top) and you check them yourself. On: while the app is open, the reminder also appears as a card with “Done” and “Later”.',
+      'Off: reminders wait in the bell at the top and you check them yourself. On: while the app is open, the reminder also appears as a card with “Done” and “Later”.',
     inAppPosition: 'Card position',
     inAppPositions: { top: 'Top right', bottom: 'Bottom right' },
     inAppSeconds: 'How long the card shows',
     inAppSecondsOptions: { '0': 'Until I respond', '10': '10 sec', '30': '30 sec' },
     quietHours: 'Quiet hours',
     quietHoursHint:
-      'During this time no automatic extras arrive (staggered notes, follow-up, morning summary). They wait until quiet hours end.',
+      'During this time no automatic extras arrive (advance notes, follow-up, morning summary). They wait until quiet hours end.',
     quietTimes: 'Quiet hours from … to …',
     from: 'From',
     to: 'To',
     maxPerHour: 'At most per hour',
     maxPerHourHint: 'Anything beyond that is combined into a single note.',
     noLimit: 'Off',
-    staggered: 'Staggered reminder',
+    staggered: 'Remind ahead',
     staggeredHint: 'Extra notes before an event, for example one day and one hour before.',
     stages: 'Also beforehand',
     stageLabel: (m: number) =>
@@ -70,11 +112,34 @@ export const focus: Strings['focus'] = {
         : m >= 60
           ? `${Math.round(m / 60)} h`
           : `${m} min`,
-    followUp: 'Gentle follow-up',
-    followUpHint: 'A single follow-up after 30 minutes if a reminder wasn’t answered with “Done”.',
+    leaveHint: 'Leaving',
+    leaveHintHint:
+      'For events with a travel time: one notice “Time to leave” and, until then, what still fits in.',
+    leaveBuffer: 'Buffer',
+    leaveBufferHint: 'Time for shoes, keys and the door, on top of the travel time.',
+    leaveBufferOption: (m: number) => (m === 0 ? 'None' : `${m} min`),
+    backupHint: 'Backup reminder in the browser',
+    backupHintHint:
+      'Without sync and without a backup for two weeks, “Important now” calmly shows “Save a backup”. Browser app only.',
+    leadHintTitle: 'Note when notifications are off',
+    leadHintHint:
+      'Shows one calm sentence in the event form and after saving a reminder when notifications are not allowed.',
+    followUp: 'Remind again',
+    followUpHint:
+      'A reminder you set yourself comes back at intervals until you choose “Done” or “Later”. Nothing at night. Reminders from quick capture (“once”) come only once.',
+    repeatEvery: 'Gap',
+    repeatEveryOption: (m: number) => `${m} min`,
+    repeatMax: 'At most',
+    repeatMaxHint: 'After that it stops; the reminder stays in the bell.',
+    repeatMaxOption: (n: number) => `${n}×`,
     todoDigest: 'To-dos in the morning',
     todoDigestHint: 'One note per day listing today’s to-dos. No separate note for each task.',
+    restReminder: '“Close the day?” in the evening',
+    restReminderHint: 'A calm reminder in the evening. Nothing is put away before your tap.',
     digestTime: 'Summary time',
+    inAppGroup: 'Card in the app',
+    on: 'On',
+    off: 'Off',
   },
   resume: {
     title: 'Where was I?',
@@ -87,6 +152,9 @@ export const focus: Strings['focus'] = {
     title: 'Up next',
     start: 'Start',
     startMin: (n: number) => `Start · ${n} min`,
+    planCount: (n: number) => (n === 1 ? '1 thing today' : `${n} things today`),
+    planRoutines: (n: number) => (n === 1 ? 'Routines · 1 open' : `Routines · ${n} open`),
+    openDay: 'Open the day',
     later: 'Later',
     other: 'Something else',
     laterDone: 'Moved to tomorrow.',
@@ -94,15 +162,14 @@ export const focus: Strings['focus'] = {
     allDone: 'All done. Time for something nice.',
     nothingMore: 'That’s it for today. You’ll find more in To-dos.',
     resetSkipped: 'Reset suggestions',
-    empty: 'Nothing planned yet. One thing is enough.',
+    empty: 'No to-dos yet. One thing is enough.',
     emptyAction: 'Add task',
-    off: 'Suggestions are turned off.',
     offAction: 'Open settings',
+    menu: 'More options',
   },
   waiting: {
     text: (n: number) => (n === 1 ? '1 to-do is still waiting.' : `${n} to-dos are still waiting.`),
     replan: 'Replan',
-    replanHint: 'Spreads them over the next few days.',
     replanned: 'Spread over the next few days.',
   },
   mode: {
@@ -126,8 +193,40 @@ export const focus: Strings['focus'] = {
     finished: 'Done. Well done.',
     steps: 'Steps',
     addStep: 'Add step',
-    stepsSuggest: 'Suggestion: 3 small steps',
+    stepsSuggest: 'Steps from a template',
     stepsTemplate: ['Open it and get an overview', 'Do the first part', 'Check and finish'],
+    stepSets: [
+      {
+        words: ['essay', 'paper', 'report', 'thesis', 'presentation', 'slides', 'write'],
+        steps: ['Jot down an outline', 'Write the first paragraph', 'Read it and improve one spot'],
+      },
+      {
+        words: ['form', 'application', 'tax', 'register', 'cancel', 'insurance'],
+        steps: ['Put all documents in one place', 'Fill it in, mark the gaps', 'Check and send'],
+      },
+      {
+        words: ['call', 'phone', 'book an appointment', 'appointment'],
+        steps: ['Write down the number and the reason', 'Make the call', 'Note the result'],
+      },
+      {
+        words: ['clean', 'tidy', 'laundry', 'dishes', 'trash', 'dust'],
+        steps: ['Music on, set a timer', 'Finish one area', 'Take out the trash and laundry'],
+      },
+      {
+        words: ['buy', 'shop', 'order', 'groceries', 'gift'],
+        steps: ['Write a list of the essentials', 'Get or order it', 'Put it away and tick it off'],
+      },
+      {
+        words: ['study', 'exam', 'test', 'vocab', 'lecture', 'chapter', 'learn'],
+        steps: ['Gather the material', 'Work through one chapter', 'Write down three questions'],
+      },
+    ],
+    stepsPreview: 'Template, not saved:',
+    stepsTake: 'Use them',
+    stepsDrop: 'Discard',
+    replaceAsk: 'Start a new round and replace the running one?',
+    replaceStart: 'Start a new round',
+    replaceKeep: 'Stay with the running one',
     missing: 'This task no longer exists.',
     missingAction: 'Go to To-dos',
     notifyTitle: 'Focus: time’s up',
@@ -135,10 +234,29 @@ export const focus: Strings['focus'] = {
     indicatorAria: (title: string, time: string) => `Focus: ${title}, ${time}. Back to focus.`,
     otherRunning: (title: string) => `A round is already running for “${title}”.`,
   },
+  today: {
+    now: 'Now',
+    inMinutes: (n: number) => `in ${n} min`,
+    inHours: (h: number, m: number) => (m === 0 ? `in ${h} h` : `in ${h} h ${m} min`),
+    appointments: 'Events',
+    leaveAt: (at: string) => `Leave ${at}`,
+    leaveNow: 'Time to leave',
+  },
+  todayCard: {
+    title: 'Today',
+    due: 'Due today',
+    habits: 'Habits',
+    plus: '+1',
+    mark: 'Done',
+    plusFor: (name: string) => `+1 ${name}`,
+    markFor: (name: string) => `${name}: done`,
+    reached: (name: string) => `${name}: done for today`,
+    ticked: (name: string) => `“${name}” done.`,
+  },
   plan: {
+    planned: 'Planned for today.',
     title: 'Today',
     count: (n: number) => (n === 1 ? '1 thing' : `${n} things`),
-    doneToday: (n: number) => `Done today: ${n}`,
     free: (n: number) => (n === 1 ? 'Room for one more thing.' : `Room for ${n} more.`),
     full: (n: number) => `${n} ${n === 1 ? 'thing is' : 'things are'} enough for today.`,
     choose: 'Choose from open ones',
@@ -160,7 +278,9 @@ export const focus: Strings['focus'] = {
     wrapTitle: 'Wrap up the day',
     wrapLeft: (n: number) => (n === 1 ? 'One thing is still open.' : `${n} things are still open.`),
     wrapAction: 'Move to tomorrow',
-    wrapDone: 'Moved to tomorrow. Have a nice evening!',
-    wrapClear: 'Everything for today is done. Have a nice evening!',
+    wrapRest: 'Close the day',
+    wrapRestLine: 'See what is done and put away what is open.',
+    wrapDone: 'Moved to tomorrow. Have a nice evening.',
+    wrapClear: 'Everything for today is done. Have a nice evening.',
   },
 };

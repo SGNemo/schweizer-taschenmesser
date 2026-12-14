@@ -1,0 +1,98 @@
+/* "Heute · Morgen · diese Woche" (identity v3): up to three day cards on a time rail, no frame around the block. */
+.block {
+  margin-bottom: var(--space-5);
+}
+.heading {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-meta);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  /* on the overview's day tone the small caps take the page ink (living scenes, A11Y §1) */
+  color: var(--page-ink-caps, var(--text-muted));
+}
+/* Cards side by side from about 15 rem each; the page container, not the window, decides (a narrow window stacks them). */
+.days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-3);
+}
+.day {
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  /* Identity 4.0: a tone step, no shadow. */
+  background: var(--surface-raised);
+}
+@media (max-width: 899px) {
+  .day {
+    padding: var(--space-2) var(--space-3);
+  }
+}
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+/* "Heute" is the first card and says so; no accent ink (one accent, one job: the page's primary action). */
+.caption {
+  font-size: var(--text-meta);
+  font-weight: var(--weight-medium);
+  color: var(--text-3);
+}
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.row {
+  display: grid;
+  grid-template-columns: 4.25rem 0.625rem minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--touch);
+  padding: var(--space-1) 0;
+  color: var(--text);
+  text-decoration: none;
+}
+/* Entries of the week name their weekday first ("Do 14:00"), so the time column is a little wider. */
+.row[data-week] {
+  grid-template-columns: 6.25rem 0.625rem minmax(0, 1fr);
+}
+.row:hover .what {
+  text-decoration: underline;
+}
+.when {
+  color: var(--text-3);
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
+}
+.dot {
+  --dot: var(--module-color, var(--text-muted));
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--dot);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot) 20%, var(--surface-raised));
+}
+.what {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.empty,
+.more {
+  /* on the page, outside the day cards: the page ink on the day's tone */
+  color: var(--page-ink-muted, var(--text-muted));
+  margin: 0;
+}
+/* The one next step is a real touch target (it was a 20 px text link). */
+.empty a,
+.more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+}

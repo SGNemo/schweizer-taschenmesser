@@ -4,7 +4,7 @@ import type licensesJson from '@/core/about/licenses.json';
 import { dataFlows } from '@/core/legal/dataFlows';
 import { LEGAL_IDENTITY } from '@/core/legal/identity';
 import { getPlatform } from '@/core/platform';
-import { t } from '@/strings';
+import { tAbout } from '@/strings.about';
 import { tLegal } from '@/strings.legal';
 import { Button, SettingRow, SettingsGroup } from '@/ui';
 import styles from './settings.module.css';
@@ -17,14 +17,14 @@ export function LegalImprintSection() {
   const l = tLegal.use();
   const id = LEGAL_IDENTITY;
   return (
-    <SettingsGroup id="legal-imprint" title={l.imprint.title} description={l.imprint.intro}>
+    <SettingsGroup id="legal-imprint" title={l.imprint.title} description={l.imprint.intro} plain>
       <SettingRow id="legal-imprint--email" label={l.imprint.email}>
         <strong className={styles.value}>{id.email}</strong>
       </SettingRow>
       <p className={styles.muted}>{l.imprint.note}</p>
       <SettingRow id="legal-imprint--site" label={l.imprint.website}>
         <Button onClick={() => void getPlatform().app.openUrl(id.imprintUrl)}>
-          {t.about.links.open}
+          {tAbout.links.open}
         </Button>
       </SettingRow>
     </SettingsGroup>
@@ -35,7 +35,7 @@ export function LegalImprintSection() {
 export function LegalPrivacySection() {
   const l = tLegal.use();
   return (
-    <SettingsGroup id="legal-privacy" title={l.privacy.title} description={l.privacy.intro}>
+    <SettingsGroup id="legal-privacy" title={l.privacy.title} description={l.privacy.intro} plain>
       {dataFlows(l).map((f) => (
         <details key={f.id} className={styles.details} data-testid={`flow-${f.id}`}>
           <summary>{f.title}</summary>
@@ -70,14 +70,14 @@ export function LegalLicensesSection() {
     );
   };
   return (
-    <SettingsGroup id="legal-licenses" title={l.licenses.title} description={l.licenses.app}>
-      <SettingRow id="legal-licenses--app" label={t.about.license}>
+    <SettingsGroup id="legal-licenses" title={l.licenses.title} description={l.licenses.app} plain>
+      <SettingRow id="legal-licenses--app" label={tAbout.license}>
         <Button onClick={() => void getPlatform().app.openUrl(LICENSE_URL)}>
           {l.licenses.appLicense}
         </Button>
       </SettingRow>
       <ul className={styles.aboutList}>
-        {t.about.licenseList.map((line) => (
+        {tAbout.licenseList.map((line) => (
           <li key={line}>{line}</li>
         ))}
       </ul>

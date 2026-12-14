@@ -9,10 +9,10 @@ Die exe hat kein gekauftes Code-Signing-Zertifikat. Der Update-Inhalt ist trotzd
 Nein. Auf dem iPhone lässt sich die PWA im Browser nutzen (ohne Push).
 
 ## Kann ich meine Daten exportieren?
-Ja. Einstellungen → Backup erzeugt eine Datei mit allem außer Zugangsdaten; der Tresor hat einen eigenen verschlüsselten Export. Details: [Backup](backup.de.md).
+Ja. Einstellungen → Sync & Backup erzeugt eine Datei mit allem außer Zugangsdaten; der Tresor hat einen eigenen verschlüsselten Export. Details: [Backup](backup.de.md).
 
 ## Welche Sprachen spricht die App?
-Die Oberfläche ist heute Deutsch. Weitere Sprachen (Englisch, Spanisch, Französisch, Portugiesisch) sind in Vorbereitung. Deine eigenen Einträge werden nie übersetzt.
+Deutsch und Englisch. Die App folgt der Gerätesprache (bei anderen Gerätesprachen Englisch); ändern kannst du sie unter Einstellungen → Allgemein. Deine eigenen Einträge werden nie übersetzt. Die Schnellerfassung versteht vorerst nur deutsche Sätze.
 
 ## Heißt das Projekt nicht „Schweizer Taschenmesser“?
 Das war der alte Name. Technische Kennungen (Paketname, Dateipfade) behalten ihn, damit Updates und Daten erhalten bleiben.
@@ -21,4 +21,4 @@ Das war der alte Name. Technische Kennungen (Paketname, Dateipfade) behalten ihn
 Ja, MIT-Lizenz. Kosten entstehen nur bei bezahlten KI-Anbietern, die du selbst einrichtest. Freiwillige Unterstützung geht über [Ko-fi](https://ko-fi.com/nemojr) und schaltet nur kosmetische Extras frei.
 
 ## Schickt Nemo meine Daten irgendwohin?
-Nein. Die Daten bleiben auf deinem Gerät. Sync läuft nur über einen Server, den du selbst betreibst, und KI-Anbieter bekommen nie deine Einträge. Details: [Sicherheit](security.de.md).
+Nicht von selbst. Die Daten bleiben auf deinem Gerät, solange du nichts einrichtest: Sync (ein Server, den du selbst betreibst, oder deine eigenen gekoppelten Geräte im Heimnetz), eine Verbindung wie Google oder Spotify oder einen KI-Anbieter. Der Assistent schickt deine Frage und Feldnamen, nie Einträge; im Chat kannst du Daten eines Moduls nach einer Vorschau anhängen. Was wohin verbindet: [Sicherheit](security.de.md).

@@ -16,11 +16,17 @@ export interface ExtractedFacts {
   /** Integer cents, positive. */
   amountMinor?: number;
   kind?: 'expense' | 'income';
+  /** ISO 4217 code of an amount in another currency; absent means the main currency (`mainCurrency()`). */
+  currency?: string;
   /** 'YYYY-MM-DD' */
   date?: string;
   /** 'HH:mm' */
   time?: string;
   notes: CaptureNote[];
+  /** The time is relative to now ("in 20 Minuten"). */
+  relative?: boolean;
+  /** 1–11 o'clock without am/pm that was not settled by a part of the day ("um 3", "halb vier"). */
+  twelveHour?: boolean;
 }
 
 /**
@@ -45,6 +51,7 @@ export function extractFacts(
   if (money) {
     out.amountMinor = money.amountMinor;
     out.kind = money.kind;
+    if (money.currency) out.currency = money.currency;
   }
   // "jeden Montag" without a date starts at the next such day.
   const date =
@@ -52,6 +59,8 @@ export function extractFacts(
   if (date) out.date = fmtDate(date);
   if (dt.time !== undefined) out.time = dt.time;
   out.notes = [...dt.notes];
+  if (dt.relative) out.relative = true;
+  if (dt.twelveHour) out.twelveHour = true;
   out.rest = scan.t;
   return out;
 }

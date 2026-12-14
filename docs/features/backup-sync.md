@@ -6,10 +6,16 @@ All data in examples is invented.
 
 ## Backup formats
 
-| File | Format | Notes |
-|---|---|---|
-| `nemo-backup-YYYY-MM-DD.json` (before the rename: `taschenmesser-backup-…`) | `taschenmesser-backup`, `version: 1` | Plain JSON, unchanged. Old files stay importable (test fixture: `web/src/core/backup/fixtures/backup-v1.json`). |
-| `nemo-backup-YYYY-MM-DD.enc.json` (before the rename: `taschenmesser-backup-….enc.json`) | `taschenmesser-backup-encrypted`, `version: 1` | The plain backup sealed with a passphrase. |
+| File                                                                                     | Format                                         | Notes                                                                                                           |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `nemo-backup-YYYY-MM-DD.json` (before the rename: `taschenmesser-backup-…`)              | `taschenmesser-backup`, `version: 1`           | Plain JSON, unchanged. Old files stay importable (test fixture: `web/src/core/backup/fixtures/backup-v1.json`). |
+| `nemo-backup-YYYY-MM-DD.enc.json` (before the rename: `taschenmesser-backup-….enc.json`) | `taschenmesser-backup-encrypted`, `version: 1` | The plain backup sealed with a passphrase.                                                                      |
+
+Plain files written since P6 carry `checksum` (hex SHA-256 of `JSON.stringify(tables)`): import and the
+check refuse a file whose checksum does not match; older files without it stay importable and the check
+reports them as "unprotected". Without a key this does not stop someone who recomputes it, hence the
+encrypted file is the recommended one. Not in any backup: document files of "Unterlagen" (local-only
+blobs); the safety copy before a restore is announced in the preview text (browser: a download).
 
 Encrypted layout: `{ format, version, createdAt, checksum, blob }`. `blob` is the existing
 `encryptWithPassword` payload of the crypto service (Argon2id, 64 MiB / t=3 / p=1 stored in the
@@ -85,7 +91,7 @@ cases. Treat the folder like the live volume (permissions 0700 are set on creati
 
 ## Sync (protocol 2, additive)
 
-Servers announce protocol 2 on `GET /v1/info` (`features: devices, stats, vault-v2`). Older servers
+Servers announce protocol 2 on `GET /v1/info` (`features: devices, stats, vault-v2, device-restore`). Older servers
 keep working with the shared token; the app then shows that device management is unavailable.
 
 **Devices.** Connecting with the shared token registers this device (`POST /v1/devices`, id = the
@@ -94,7 +100,10 @@ Only SHA-256 hashes are stored on the server. `GET /v1/devices` lists devices wi
 `DELETE /v1/devices/:id` locks a device out (any authenticated device may do it, so a lost phone can
 be locked from the laptop); `POST /v1/devices/:id/rotate` issues a new token (admin, or the device
 itself). A locked device gets `401 {"error":"revoked"}`, shows "gesperrt" and stops retrying; its
-data stays on the server. Registering devices and `POST /v1/reset` need the shared token.
+data stays on the server. `POST /v1/devices/:id/restore` (shared token only, feature `device-restore`)
+lifts the lock and the previous token works again; in the app, "Wieder zulassen" asks for the shared
+token once and does not store it, and a locked device that connects with the shared token is restored
+and gets a fresh token. The restored device syncs at its next start, local change or manual sync. Registering devices and `POST /v1/reset` need the shared token.
 
 **Vault v2.** `PUT /v1/vault` accepts `v: 2` with `kdf: {alg: 'argon2id', m, t, p}`; the client derives
 the key with the crypto service (Argon2id, same parameters as the password vault). Legacy PBKDF2
@@ -111,8 +120,8 @@ Entries expire after 30 days (resolved) or 90 days (open); at most 500 rows.
 after all its chunks were accepted, so an interrupted first upload resumes and the server ignores
 duplicates. Pull advances the cursor page by page. Failed cycles retry with exponential backoff
 (5 s doubling to 5 min, ±20 % jitter); locked device, wrong key and similar errors are not retried in
-the background. Server: `TRUST_PROXY=true` behind a reverse proxy, `AUTH_FAILURE_LIMIT` (default 20 per
-minute and address, then `429`).
+the background. Server: `TRUST_PROXY=true` behind a reverse proxy, `AUTH_FAILURE_LIMIT` (default 20 wrong tokens per
+minute and address, then `429` for further wrong tokens; a valid token is never blocked by it).
 
 **Tombstones.** Synced deletions older than 90 days are removed locally once a day, only after a
 successful sync and never while unsynced.

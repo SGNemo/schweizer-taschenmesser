@@ -5,9 +5,11 @@ import {
   useUsageRows,
   type StageName,
 } from '@/core/ai/usage';
-import { today } from '@/core/time/dates';
-import { t } from '@/strings';
+import { dateTimeFormat } from '@/core/i18n/format';
+import { parseDate, today } from '@/core/time/dates';
+import { tAi } from '@/strings.ai';
 import { Button, SettingRow, SettingsGroup } from '@/ui';
+import { PendingSection } from './SettingsLayout';
 
 const STAGES: readonly StageName[] = ['rule', 'local', 'cloud', 'cache'];
 const usd = (n: number) => n.toFixed(4).replace('.', ',');
@@ -15,12 +17,21 @@ const usd = (n: number) => n.toFixed(4).replace('.', ',');
 /** Settings → KI → Statistik: answers per stage (rules / local / cloud / cache), tokens and cost, per day. */
 export function AiStatsSection() {
   const rows = useUsageRows();
-  const s = t.ai.stats;
-  const stages = totalsByStage(rows ?? []);
+  const s = tAi.stats;
+  // The tab waits for the stored counts (`TabBody`): read after it was shown, the rows pushed the sections below down.
+  if (!rows) return <PendingSection />;
+  const stages = totalsByStage(rows);
   const total = STAGES.reduce((n, k) => n + stages[k].answers, 0);
   const pct = (n: number) => (total === 0 ? 0 : Math.round((n / total) * 100));
   const free = total - stages.cloud.answers;
-  const days = dailyByStage(rows ?? []).slice(0, 7);
+  // Only days with answers: an empty statistic is the one sentence, never a row of zeros.
+  const days =
+    total === 0
+      ? []
+      : dailyByStage(rows)
+          .filter((d) => STAGES.some((k) => d.stages[k].answers > 0))
+          .slice(0, 7);
+  const dayFmt = dateTimeFormat({ day: 'numeric', month: 'short', year: 'numeric' });
   return (
     <SettingsGroup id="ai-stats" title={s.title} description={s.description}>
       {total === 0 ? <p>{s.empty}</p> : null}
@@ -52,7 +63,7 @@ export function AiStatsSection() {
         return (
           <SettingRow
             key={d.day}
-            label={d.day === today() ? s.today : d.day}
+            label={d.day === today() ? s.today : dayFmt.format(parseDate(d.day))}
             description={[
               STAGES.filter((k) => d.stages[k].answers > 0)
                 .map((k) => `${s.stage[k]}: ${d.stages[k].answers}`)

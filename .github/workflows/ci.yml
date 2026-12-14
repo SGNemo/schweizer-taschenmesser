@@ -1,97 +1,351 @@
 name: CI
 
+# What runs when: docs/HOW-TO.md -> "Which checks run when" (PR / develop / nightly / release).
+#  - pull request: only the packages the change touches, E2E as the smoke list (desktop), draft PRs static + unit
+#  - label `full-ci` on a PR (full-ci.yml), push to main, nightly (nightly.yml), manual run: everything
+#  - push to develop: everything, in two runs. This run (push) is the Dev-Preview gate with build and publish; the
+#    jobs outside the gate run in a second run of this file (`part: rest`, started by develop-rest.yml), which a
+#    newer push cancels. docs/howto/ci-layout.md -> "Concurrency".
+run-name: ${{ inputs.part == 'rest' && github.ref == 'refs/heads/develop' && format('Outside the Dev-Preview gate ({0})', github.ref_name) || '' }}
 on:
   push:
     branches: [develop, main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      part:
+        description: 'all = every job (nightly, label full-ci, manual) | rest = develop only (elsewhere it means all): the jobs outside the Dev-Preview gate, for everything since the last green rest or full run; a newer rest run cancels it'
+        type: choice
+        options: [all, rest]
+        default: all
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # The event is part of the group so that the nightly dispatch never cancels a push run (and vice versa).
+  # A newer push to a pull request replaces its older run. Push runs for develop and main and full dispatches
+  # are never cancelled: a push that lands while one is running waits its turn (GitHub keeps one pending run per
+  # group, and a newer push replaces a pending run, never a running one), so every run that starts also
+  # finishes, Dev-Preview build and publish included, and two publishes never overlap.
+  # The one run a newer one cancels is `part: rest` (the jobs outside the Dev-Preview gate of a develop push, own
+  # group): it only tests, and the run that replaces it tests everything since the last green one.
+  # (`-rest` sits before the event, where no branch name can produce it.) The rest part exists on develop only:
+  # on any other branch the input means `all`, so it can neither cancel a run there nor leave the gate jobs out.
+  group: ci-${{ github.workflow }}${{ inputs.part == 'rest' && github.ref == 'refs/heads/develop' && '-rest' || '' }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (inputs.part == 'rest' && github.ref == 'refs/heads/develop') }}
 
 jobs:
-  # Decides whether anything but documentation changed. Used only to skip the heavy jobs on docs-only
-  # changes; the secret scan below always runs. Any doubt (no diff available, unreadable range, an error)
-  # means "code changed", and the heavy jobs also run when this job itself fails.
+  # Decides what has to run. Any doubt (no diff, unreadable range, an unknown path, an error) means
+  # "everything", and the jobs below also run when this job itself fails. Documentation only: nothing
+  # heavy runs; the secret scan and the docs checks always run.
+  #   full  = push to main, manual/nightly run (part all), or label `full-ci` on the PR: every package, the
+  #           whole E2E suite (smoke + rest on both browser projects) and the seed project
+  #   PR    = only the packages the change touches (below), E2E smoke list on desktop (3 shards), the seed
+  #           project (`seed`) and the stimulus budget with its ratchet whenever the web app can change;
+  #           a draft PR runs only the static checks and the unit tests of the web app
+  #   develop = a push runs the Dev-Preview gate only (gitleaks, licences, static, unit, E2E smoke, native
+  #           shell on Linux); everything else runs in the `part: rest` run of the same commit, which leaves the
+  #           gate jobs out. Together they are a full run.
   changes:
     name: Which parts changed
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # A job-level block replaces the workflow-level one. `actions: read`: the rest part looks up the last green
+    # rest or full run of this workflow (read-only).
+    permissions:
+      contents: read
+      actions: read
     outputs:
+      since: ${{ steps.diff.outputs.since }}
+      stimulus: ${{ steps.diff.outputs.stimulus }}
+      licences: ${{ steps.diff.outputs.licences }}
+      windows: ${{ steps.diff.outputs.windows }}
       code: ${{ steps.diff.outputs.code }}
+      web: ${{ steps.diff.outputs.web }}
+      e2e: ${{ steps.diff.outputs.e2e }}
+      sync: ${{ steps.diff.outputs.sync }}
+      server: ${{ steps.diff.outputs.server }}
+      mcp: ${{ steps.diff.outputs.mcp }}
+      shared: ${{ steps.diff.outputs.shared }}
+      supporter: ${{ steps.diff.outputs.supporter }}
+      webhook: ${{ steps.diff.outputs.webhook }}
+      extension: ${{ steps.diff.outputs.extension }}
+      tauri: ${{ steps.diff.outputs.tauri }}
+      llm: ${{ steps.diff.outputs.llm }}
+      android: ${{ steps.diff.outputs.android }}
+      full: ${{ steps.diff.outputs.full }}
+      rest: ${{ steps.diff.outputs.rest }}
+      seed: ${{ steps.diff.outputs.seed }}
+      shards: ${{ steps.diff.outputs.shards }}
+      e2e_profile: ${{ steps.diff.outputs.e2e_profile }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
-      - name: Does the change touch more than documentation?
+      - name: What does the change touch?
         id: diff
         env:
           EVENT: ${{ github.event_name }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
           PUSH_BEFORE: ${{ github.event.before }}
           PUSH_AFTER: ${{ github.sha }}
+          REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
+          PART: ${{ inputs.part }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set +e
           code=true
           range=""
+          # Which jobs of a full run belong to this run: `gate` (push to develop), `rest` (dispatch with
+          # part=rest), `all` (everything else).
+          part=all
+          if [ "$EVENT" = "push" ] && [ "$REF" = "refs/heads/develop" ]; then part=gate; fi
+          if [ "$EVENT" = "workflow_dispatch" ] && [ "$PART" = "rest" ]; then
+            if [ "$REF" = "refs/heads/develop" ]; then part=rest; else echo "::warning::part rest exists on develop only: running everything."; fi
+          fi
+          # Push to develop: look at everything since the last *published* Dev-Preview (its release name ends in
+          # +<sha7>), not only at this push. A code merge whose run was replaced by a newer push (a pending run is
+          # replaced, never a running one) is then built by the next run, whatever that push contained.
+          since=""
+          if [ "$EVENT" = "push" ] && [ "$REF" = "refs/heads/develop" ]; then
+            built="$(gh release view dev-preview --repo "$REPO" --json name -q .name 2>/dev/null | sed -n 's/.*+\([0-9a-f]\{7,40\}\)$/\1/p')"
+            if [ -n "$built" ] && git cat-file -e "$built^{commit}" 2>/dev/null && git merge-base --is-ancestor "$built" "$PUSH_AFTER" 2>/dev/null; then
+              since="$built"
+              echo "Last published Dev-Preview was built from $built: checking $built..$PUSH_AFTER"
+            fi
+          fi
+          # Rest part: everything since the last green workflow_dispatch run on this branch (a rest run or a full one). A green
+          # run tested all code up to its commit or found none since the green run before it, so no commit is left
+          # out, however many rest runs were cancelled in between or started by a documentation push. No such run,
+          # an unknown commit or an API error: no range, so everything runs.
+          # A full manual run looks the same commit up too, but only to name it in a red summary (job `culprits`).
+          green=""
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            green="$(gh api -X GET "repos/$REPO/actions/workflows/ci.yml/runs" -f branch="$REF_NAME" -f event=workflow_dispatch -f status=success -F per_page=1 -q '.workflow_runs[0].head_sha // ""' 2>/dev/null)"
+            if [ -n "$green" ] && git cat-file -e "$green^{commit}" 2>/dev/null && git merge-base --is-ancestor "$green" "$PUSH_AFTER" 2>/dev/null; then
+              echo "Last green rest or full run on this branch tested $green."
+            else
+              green=""
+            fi
+          fi
+          if [ "$part" = "rest" ] && [ -n "$green" ]; then
+            since="$green"
+            echo "Checking $green..$PUSH_AFTER"
+            # The same commit was green already (a second start for one push): nothing left to test.
+            if [ "$(git rev-parse "$green")" = "$(git rev-parse "$PUSH_AFTER")" ]; then code=false; fi
+          fi
+          if [ "$part" = "rest" ]; then
+            if [ -n "$since" ]; then
+              echo "Jobs outside the Dev-Preview gate for \`${since:0:7}..${PUSH_AFTER:0:7}\` (everything since the last green rest or full run)." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "Jobs outside the Dev-Preview gate for \`${PUSH_AFTER:0:7}\`: no green rest or full run found, so everything runs." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
           if [ "$EVENT" = "pull_request" ] && [ -n "$PR_BASE" ] && [ -n "$PR_HEAD" ]; then
             range="$PR_BASE...$PR_HEAD"
+          elif [ -n "$since" ]; then
+            range="$since..$PUSH_AFTER"
           elif [ "$EVENT" = "push" ] && [ -n "$PUSH_BEFORE" ] && [ "${PUSH_BEFORE//0/}" != "" ]; then
             range="$PUSH_BEFORE..$PUSH_AFTER"
           fi
+          # Full run: everything outside a plain pull request, or a PR labelled full-ci.
+          full=true
+          if [ "$EVENT" = "pull_request" ]; then
+            full=false
+            case ",$PR_LABELS," in *,full-ci,*) full=true ;; esac
+          fi
+          # Per-package flags; all true unless this is a PR whose changed files say otherwise.
+          web=true; e2e=true; sync=true; server=true; mcp=true; shared=true; supporter=true
+          webhook=true; extension=true; tauri=true; llm=true; android=true
           if [ -n "$range" ] && files="$(git diff --name-only "$range" 2>/dev/null)" && [ -n "$files" ]; then
             # Documentation that no test reads. README*.md, docs/AI-IMPORT*.md and docs/user/installation*.md
             # are read by unit tests (prompt and download-link checks), so they count as code.
             # site/ has its own workflow (site.yml) and never touches the app.
-            ignorable='^(docs/|site/|CLAUDE\.md$|CONTRIBUTING\.md$|SECURITY\.md$|CHANGELOG\.md$|LICENSE$|\.github/ISSUE_TEMPLATE/|\.github/PULL_REQUEST_TEMPLATE\.md$)'
+            ignorable='^(docs/|site/|CLAUDE\.md$|CONTRIBUTING\.md$|SECURITY\.md$|CHANGELOG(\.de)?\.md$|LICENSE$|\.github/ISSUE_TEMPLATE/|\.github/PULL_REQUEST_TEMPLATE\.md$)'
             pinned='^docs/(AI-IMPORT(\.de)?\.md|user/installation(\.de)?\.md)$'
             relevant="$( { printf '%s\n' "$files" | grep -E "$pinned"; printf '%s\n' "$files" | grep -Ev "$ignorable"; } )"
             if [ -z "$relevant" ]; then code=false; fi
             echo "Changed files:"; printf '%s\n' "$files"
+            if [ "$full" = "false" ] && [ "$code" = "true" ]; then
+              has() { printf '%s\n' "$relevant" | grep -Eq "$1"; }
+              # Known areas; any other path is "unknown" and turns everything on.
+              # .github/tools/gitleaks/: the secret scan's pin; that job runs on every change anyway.
+              known='^(web/|server/|mcp/|extension/|services/supporter-webhook/|tools/supporter-cli/|\.changes/|docs/|\.github/tools/gitleaks/)'
+              shared=false
+              if printf '%s\n' "$relevant" | grep -Evq "$known"; then shared=true; fi
+              # Shared inputs of several packages (packages/, contract/, workflows, root manifests).
+              if has '^(packages/|contract/|\.github/workflows/|\.github/actions/|package(-lock)?\.json$)'; then shared=true; fi
+              if [ "$shared" = "true" ]; then
+                echo "Shared input changed: every package runs."
+              else
+                web=false; e2e=false; sync=false; server=false; mcp=false; supporter=false
+                webhook=false; extension=false; tauri=false; llm=false; android=false
+                has '^(web/|\.changes/|docs/)' && web=true
+                # Everything under web/ except the native shell can change what the browser app does.
+                printf '%s\n' "$relevant" | grep -E '^web/' | grep -Evq '^web/src-tauri/' && { e2e=true; sync=true; extension=true; }
+                has '^server/' && { server=true; sync=true; }
+                has '^mcp/' && mcp=true
+                has '^extension/' && extension=true
+                has '^tools/supporter-cli/' && supporter=true
+                has '^services/supporter-webhook/' && webhook=true
+                has '^web/src-tauri/' && tauri=true
+                has '^web/src-tauri/(crates/local-llm/|rust-toolchain\.toml$)' && llm=true
+                # What goes into the APK beyond the Rust code: the plugins' Android projects (Gradle, Kotlin,
+                # manifests), the Tauri configs, the Cargo manifests, the Android scripts of the build, and the
+                # Tauri CLI that generates the Gradle project. Dev-Preview and release build it after the merge only,
+                # so a broken Gradle dependency (biometric 1.4.0, PR #1333) turned develop red: built on the PR now.
+                has '^web/src-tauri/(plugins/[^/]+/android/|tauri[^/]*\.conf\.json$|Cargo\.(toml|lock)$|rust-toolchain\.toml$|icons/android/|crates/local-llm/|src/(local_llm|device_wipe)\.rs$)|^web/scripts/(android-|apk-manifest-check\.mjs$|lib/(apkManifest|androidManifest|androidShortcuts|android)\.ts$)' && android=true
+                git diff "$range" -- web/package.json 2>/dev/null | grep -Eq '^[-+].*"@tauri-apps/(cli|api)"' && android=true
+              fi
+            fi
           fi
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          echo "Heavy jobs needed: $code"
+          # Draft PR (not labelled full-ci): static checks + unit tests of the web app only.
+          if [ "$EVENT" = "pull_request" ] && [ "$PR_DRAFT" = "true" ] && [ "$full" = "false" ]; then
+            e2e=false; sync=false; server=false; mcp=false; supporter=false; webhook=false
+            extension=false; tauri=false; llm=false; android=false; shared=false
+          fi
+          if [ "$code" = "false" ]; then
+            web=false; e2e=false; sync=false; server=false; mcp=false; supporter=false; webhook=false
+            extension=false; tauri=false; llm=false; android=false; shared=false
+          fi
+          # The gate E2E (smoke list, 3 shards) runs everywhere; on full runs the rest of the suite runs next to it in
+          # its own jobs (they never hold up the Dev-Preview).
+          shards='[1,2,3]'; profile=smoke
+          rest=false
+          if [ "$full" = "true" ] && [ "$e2e" = "true" ]; then rest=true; fi
+          # The seed project (guards of the UI rebuild) runs whenever the app E2E runs, not only on full runs. Set
+          # here, after the draft and documentation overrides above, so that those stay without it.
+          seed=$e2e
+          # Stimulus budget and the Windows shell have their own flags, so that the two runs of a develop push can
+          # split them from the smoke E2E and the Linux shell.
+          stimulus=$e2e; windows=$tauri
+          # Push to develop: only the Dev-Preview gate. Rest part: everything but the gate. Applied last, so the
+          # flags above mean the same in every run; the aggregate `web` reads the same flags.
+          if [ "$part" = "gate" ]; then
+            rest=false; seed=false; stimulus=false; windows=false; sync=false; server=false; mcp=false
+            shared=false; supporter=false; webhook=false; extension=false; llm=false; android=false
+          fi
+          # The licence check belongs to the gate; gitleaks and the two docs checks run in both runs.
+          licences=$code
+          if [ "$part" = "rest" ]; then
+            web=false; e2e=false; tauri=false; licences=false; android=false
+          fi
+          {
+            echo "since=${since:-$green}"; echo "stimulus=$stimulus"; echo "windows=$windows"; echo "licences=$licences"
+            echo "code=$code"; echo "full=$full"; echo "rest=$rest"; echo "seed=$seed"; echo "shards=$shards"; echo "e2e_profile=$profile"
+            echo "web=$web"; echo "e2e=$e2e"; echo "sync=$sync"; echo "server=$server"; echo "mcp=$mcp"
+            echo "shared=$shared"; echo "supporter=$supporter"; echo "webhook=$webhook"
+            echo "extension=$extension"; echo "tauri=$tauri"; echo "llm=$llm"; echo "android=$android"
+          } >> "$GITHUB_OUTPUT"
+          echo "code=$code full=$full profile=$profile web=$web e2e=$e2e sync=$sync server=$server mcp=$mcp shared=$shared"
+          echo "supporter=$supporter webhook=$webhook extension=$extension tauri=$tauri llm=$llm android=$android"
+          echo "part=$part rest=$rest seed=$seed stimulus=$stimulus windows=$windows since=${since:-$green}"
 
   secret-scan:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
-        with:
-          go-version: stable
-      # Built from source through the Go module proxy (checksum-verified): no binary download to trust.
-      # The compiled binary is cached per version so later runs skip the build (a miss rebuilds it).
-      # Reviewed false positives live in .gitleaksignore; new test fixtures use a `gitleaks:allow` comment.
-      # Built fresh on every run (Go module proxy + checksum database); a cached binary could be
-      # replaced from any branch that shares the cache.
-      - name: Build gitleaks from source
-        run: go install github.com/zricethezav/gitleaks/v8@v8.21.2
-      - name: Scan the history for secrets
-        run: |
-          set -euo pipefail
-          "$(go env GOPATH)/bin/gitleaks" detect --source . --redact --no-banner --verbose --exit-code 1
+      # Version pinned in .github/tools/gitleaks/go.mod; built from source (details in the action).
+      - uses: ./.github/actions/gitleaks
 
-  # Non-blocking docs budget check (start context, file sizes, dead links; needs only Node, no install).
-  # Warnings never fail the run; budgets: docs/meta/DOCS-GUIDE.md.
+  # Docs budget check (start context, file sizes, dead links; needs only Node, no install).
+  # Budget and link warnings never fail the run; an image under docs/ outside the allowed paths or over
+  # 100 KB does (binaries bloat every clone). Rules: docs/meta/DOCS-GUIDE.md.
   docs-budget:
-    name: Docs budget (warnings only)
+    name: Docs budget and images
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    continue-on-error: true
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
       - run: node web/scripts/check-docs.mjs
+
+  # Checks of the repository's own tooling that no other job runs: the Claude Code hooks (bash/read guards, gate
+  # filter), the links of README, community files and user docs (check:doclinks; external addresses are not asked)
+  # and the Managed Agents definitions (scripts/agents/validate.mjs, offline). Node only, no install, seconds;
+  # runs on every change, like the docs checks, because none of these paths has a flag of its own.
+  repo-tooling:
+    name: Repo tooling (hooks, doc links, agent definitions)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Claude Code hook tests
+        run: node --test .claude/hooks/*.test.mjs
+      - name: Doc links (README, community files, user docs)
+        if: ${{ !cancelled() }}
+        run: node web/scripts/check-doc-links.mjs
+      - name: Managed Agents definitions
+        if: ${{ !cancelled() }}
+        run: node scripts/agents/validate.mjs
+
+  # Stimulus budget (focus audit, UI audit 2026-11): measures buttons, links, icons, frames, shadows, colour above
+  # the fold, signature blocks and the page height per page and viewport on the seeded build and compares them,
+  # strict on both sides, with web/e2e/stimulus-budget.json. NEVER blocking and off by default: it runs only when
+  # the repository variable STIMULUS_CHECK is `warn`, then only annotates (docs/howto/ci.md "Stimulus budget").
+  # The ratchet step compares merge base and head of the pull request (budget, baselines, guard files).
+  stimulus-budget:
+    name: Stimulus budget
+    needs: changes
+    if: ${{ !cancelled() && vars.STIMULUS_CHECK == 'warn' && needs.changes.outputs.stimulus != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    # A job-level block replaces the workflow-level one: `contents: read` has to be repeated.
+    permissions:
+      contents: read
+      pull-requests: read
+    env:
+      PR_BASE: ${{ github.event.pull_request.base.sha }}
+      PR_HEAD: ${{ github.event.pull_request.head.sha }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      GITHUB_TOKEN: ${{ github.token }}
+      STIMULUS_CHECK: ${{ vars.STIMULUS_CHECK }}
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the ratchet needs the merge base
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: ./.github/actions/web-install
+      - uses: ./.github/actions/playwright-chromium
+      # playwright.stimulus.config.ts builds (build:e2e-seed) and serves (preview:e2e-seed) the seeded app itself
+      # and uses /opt/pw-browsers/chromium only where it exists. The job summary carries the measured values.
+      - run: npm run check:stimulus
+      # Always the merge base, never PR_BASE itself: PR_BASE is the tip of develop when the event fired, and a
+      # budget another package lowered there in the meantime would read as a raise by this pull request.
+      # No pull request (push, nightly, full-ci dispatch): no label to read, the step is left out; the merge
+      # rule asks for the Web check of the pull_request run. Runs also when the measurement above was red.
+      - name: Ratchet (budget, baselines, protected guard files)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: node scripts/ratchet.mjs --base "$(git merge-base "$PR_BASE" "$PR_HEAD")" --head "$PR_HEAD"
 
   # English docs and their German translations (README.de.md, *.de.md) must stay in step. Blocking and cheap,
   # so it also runs on doc-only changes.
@@ -100,10 +354,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
       - run: node web/scripts/check-readme.mjs
 
   # The former single `web` job (about 14 min, one after the other) is split so that the pieces run side by
@@ -111,240 +367,323 @@ jobs:
   web-static:
     name: Web static (format, lint, types)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.web != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # A job-level block replaces the workflow-level one: `contents: read` has to be repeated. `pull-requests: read`:
+    # the bundle budget step reads the PR's labels live.
+    permissions:
+      contents: read
+      pull-requests: read
     defaults:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-      - run: npm ci
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: ./.github/actions/web-install
       - name: Version files agree (package.json, Cargo, Tauri)
         run: npm run version:check
       - name: Every module has a complete manifest and a home-screen widget
         run: npm run check:modules
+      - name: Every tool has an identity, a category and keywords in all languages
+        run: npm run check:tools
+      - name: No two tracked paths differ only in letter case (Windows/macOS checkouts)
+        run: npm run check:case
       - name: UI texts complete in every language, none hard-coded or read at import
         run: npm run check:i18n
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
-      - name: Licence list is current and every licence is allowed
-        run: npm run check:licenses
       - name: Open legal placeholders (warning only)
         run: npm run check:legal
+      # Bundle budget: builds the production app (dist-bundle/, deterministic, a few seconds) and measures its critical
+      # path (files and gzip of index.html + static imports) against web/scripts/bundle-budget.json + tolerance;
+      # precache numbers are always a warning. BLOCKING on pull requests only: a PR that raises the critical-path
+      # budget needs the label `bundle-budget` and a new `reason` in the raised budget file of the same PR; the label
+      # never lets a build over budget pass. Labels are read live (fail-closed: no answer = no label), so re-running
+      # this job after labelling works. How-to: docs/HOW-TO.md.
+      # Push, nightly and dispatch runs only warn: two PRs that each fit can together put develop over, and that must
+      # not stop the Dev-Preview; the next PR is then red and re-baselines.
+      # Here and not in the E2E job: the E2E build (--mode e2e, example module) is larger than what ships.
+      # PR_BASE, not the merge base: the checkout is the PR merge commit, whose budget file already holds develop's
+      # value when the PR did not touch it, so comparing with the base tip is the PR's own diff.
+      - name: Bundle budget inputs (base budget, label)
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! git fetch --quiet --depth=1 origin "$PR_BASE"; then
+            echo "::error title=Bundle budget (job Web static)::Could not fetch the base commit $PR_BASE; re-run the job."
+            exit 1
+          fi
+          if git cat-file -e "$PR_BASE:web/scripts/bundle-budget.json" 2>/dev/null; then
+            git show "$PR_BASE:web/scripts/bundle-budget.json" > "$RUNNER_TEMP/base-budget.json"
+            echo "Base budget from $PR_BASE"
+          else
+            echo "The base commit $PR_BASE has no budget file: raises are not checked"
+          fi
+          if labels="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/labels" --jq '.[].name')"; then
+            echo "Labels (live): $(echo "$labels" | paste -sd, -)"
+            if echo "$labels" | grep -qx 'bundle-budget'; then
+              echo "BUNDLE_BUDGET_ACCEPTED=1" >> "$GITHUB_ENV"
+            fi
+          else
+            echo "Could not read the labels: label treated as missing (re-run the job to retry)"
+          fi
+      - name: Bundle budget (critical path, blocking on pull requests)
+        if: ${{ github.event_name == 'pull_request' }}
+        run: node scripts/check-bundle.mjs --enforce --base-budget "$RUNNER_TEMP/base-budget.json"
+      - name: Bundle budget (warning only)
+        if: ${{ github.event_name != 'pull_request' }}
+        run: node scripts/check-bundle.mjs
 
-  web-unit:
-    name: Web unit tests
+  # The licence check reads only the lock files, so it needs no install; it runs on every code change as it always did,
+  # whatever package the change touches (the pre-check's package flags do not apply to it).
+  licences:
+    name: Licence list is current and every licence is allowed
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.licences != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-      - run: npm ci
-      - run: npm test
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm run check:licenses
 
-  # The Playwright suite is split into four slices, each on its own runner with the same two workers as
-  # before (more workers on four cores were slower per test and failed under load). Sharding is by test,
-  # so every test runs exactly once across the matrix.
-  web-e2e:
-    name: E2E app (shard ${{ matrix.shard }}/4)
+  # 1428 test files (Dec 2026; 598 in Nov): three slices by file (vitest --shard), so every test runs exactly once.
+  # Checked 2026-12: a slice takes 9 to 10 min. A fourth would save about 2.5 min on the Dev-Preview gate but cost
+  # one more setup (about 1.2 runner min) in every web run; on pull requests the seed shards (15 min) finish last
+  # anyway. Revisit when a slice passes the seed shards (docs/perf/CI-2026-11.md, round 4).
+  web-unit:
+    name: Web unit tests (shard ${{ matrix.shard }}/3)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.web != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: ./.github/actions/web-install
+      - run: npx vitest run --shard=${{ matrix.shard }}/3
+
+  # The Playwright suite is split into slices, each on its own runner with two workers (more workers on four
+  # cores were slower per test and failed under load). Sharding is by test: every test runs exactly once.
+  # This job is the smoke list (desktop-chrome, 35 spec files, 3 shards; E2E_PROFILE=smoke, list in
+  # web/playwright.config.ts) and part of the Dev-Preview gate. Full runs add `web-e2e-rest` below.
+  web-e2e:
+    name: E2E app (smoke, shard ${{ matrix.shard }})
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.e2e != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: ${{ fromJSON(needs.changes.outputs.shards || '[1,2,3]') }}
     defaults:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-      - run: npm ci
-      - name: Playwright browser cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        id: pw-cache
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
-      - run: npx playwright install --with-deps chromium
-        if: steps.pw-cache.outputs.cache-hit != 'true'
-      # System libraries are needed even when the browser itself comes from the cache.
-      - run: npx playwright install-deps chromium
-        if: steps.pw-cache.outputs.cache-hit == 'true'
-      - name: E2E (app + accessibility), shard ${{ matrix.shard }} of 4
-        run: npx playwright test --shard=${{ matrix.shard }}/4
+          node-version-file: .nvmrc
+      - uses: ./.github/actions/web-install
+      - uses: ./.github/actions/playwright-chromium
+      - name: E2E (smoke), shard ${{ matrix.shard }} of ${{ strategy.job-total }}
+        run: npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        env:
+          E2E_PROFILE: smoke
       - name: Upload Playwright report
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report-${{ matrix.shard }}
           path: web/playwright-report
           retention-days: 7
 
+  # The rest of the E2E suite (everything the smoke list above does not cover: Pixel 7, accessibility, layout, the
+  # other specs on desktop). Only on full runs; smoke + rest = the whole app suite, the seed project runs in its
+  # own job (`e2e-seed`). Not part of the Dev-Preview gate.
+  web-e2e-rest:
+    name: E2E app (rest, shard ${{ matrix.shard }})
+    # Runs next to the smoke E2E, not after it: measured in Nov 2026, every job of a full run started within
+    # 2 s of being queued, so waiting for the smoke list only added its 4 to 12 min to the run.
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.rest != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: ./.github/actions/web-install
+      - uses: ./.github/actions/playwright-chromium
+      - name: E2E (rest), shard ${{ matrix.shard }} of ${{ strategy.job-total }}
+        run: npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        env:
+          E2E_PROFILE: rest
+          E2E_SEED: '0' # the seed project runs in e2e-seed
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-rest-${{ matrix.shard }}
+          path: web/playwright-report
+          retention-days: 7
+
   # One stable check name for everything web: this is what the former single job was called.
-  # Skipped parts count as fine only when the change was documentation only.
+  # A part must succeed when the pre-check asked for it and must be skipped when it did not
+  # (documentation only, other packages only, draft PR without the E2E part).
   web:
-    name: Web (lint, types, unit, E2E)
-    needs: [changes, web-static, web-unit, web-e2e]
-    if: ${{ always() }}
+    # In the rest part the check has another name: `Web (lint, types, unit, E2E)` is the required context of a
+    # merge and must only ever come from a run that holds static, unit and smoke E2E.
+    name: ${{ inputs.part == 'rest' && github.ref == 'refs/heads/develop' && 'Web outside the Dev-Preview gate (rest E2E, seed, stimulus)' || 'Web (lint, types, unit, E2E)' }}
+    needs: [changes, licences, web-static, web-unit, web-e2e, web-e2e-rest, e2e-seed, android, repo-tooling]
+    # Always, so that a failed or cancelled part can never read as "skipped = passed" on a pull request. The one
+    # exception is a cancelled rest run: a newer one waits in its group until every job here is done, and this
+    # job would hold it up for as long as it waits for a runner.
+    if: ${{ always() && !(cancelled() && inputs.part == 'rest' && github.ref == 'refs/heads/develop') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: All web checks passed (or nothing but documentation changed)
+      - name: All requested web checks passed (and nothing else ran by accident)
         env:
-          CODE: ${{ needs.changes.outputs.code }}
-          RESULTS: ${{ needs.web-static.result }} ${{ needs.web-unit.result }} ${{ needs.web-e2e.result }}
+          CHANGES: ${{ needs.changes.result }}
+          WEB: ${{ needs.changes.outputs.web }}
+          E2E: ${{ needs.changes.outputs.e2e }}
+          CODE: ${{ needs.changes.outputs.licences }}
+          LICENCES: ${{ needs.licences.result }}
+          STATIC: ${{ needs.web-static.result }}
+          UNIT: ${{ needs.web-unit.result }}
+          E2E_RESULT: ${{ needs.web-e2e.result }}
+          REST: ${{ needs.changes.outputs.rest }}
+          REST_RESULT: ${{ needs.web-e2e-rest.result }}
+          SEED: ${{ needs.changes.outputs.seed }}
+          SEED_RESULT: ${{ needs.e2e-seed.result }}
+          ANDROID: ${{ needs.changes.outputs.android }}
+          ANDROID_RESULT: ${{ needs.android.result }}
+          TOOLING_RESULT: ${{ needs.repo-tooling.result }}
         run: |
-          echo "code=$CODE results: $RESULTS"
-          if [ "$CODE" = "false" ]; then
-            for r in $RESULTS; do
-              [ "$r" = "skipped" ] || { echo "::error::Unexpected result '$r' on a documentation-only change."; exit 1; }
-            done
-            echo "Documentation-only change: the web checks were skipped on purpose."
-            exit 0
-          fi
-          for r in $RESULTS; do
-            [ "$r" = "success" ] || { echo "::error::A web check did not succeed (result '$r')."; exit 1; }
-          done
+          echo "pre-check=$CHANGES web=$WEB e2e=$E2E static=$STATIC unit=$UNIT e2e-result=$E2E_RESULT"
+          [ "$CHANGES" = "success" ] || echo "::notice::The pre-check did not finish; every part was asked to run."
+          check() { # name result wanted
+            if [ "$3" != "false" ]; then
+              [ "$2" = "success" ] || { echo "::error::$1 did not succeed (result '$2'): open that job above."; exit 1; }
+            else
+              [ "$2" = "skipped" ] || { echo "::error::$1 should have been skipped (result '$2'); the pre-check job 'Which parts changed' said it is not needed."; exit 1; }
+            fi
+          }
+          check "Licence list" "$LICENCES" "$CODE"
+          # Runs on every change (no flag): hook tests, doc links, agent definitions.
+          check "Repo tooling (hooks, doc links, agent definitions)" "$TOOLING_RESULT" true
+          check "Web static (format, lint, types)" "$STATIC" "$WEB"
+          check "Web unit tests (shards)" "$UNIT" "$WEB"
+          check "E2E app (smoke shards)" "$E2E_RESULT" "$E2E"
+          check "E2E app (rest shards)" "$REST_RESULT" "$REST"
+          check "E2E seed project (shards)" "$SEED_RESULT" "$SEED"
+          check "Android APK builds (unsigned, PR check)" "$ANDROID_RESULT" "$ANDROID"
 
-  server:
-    name: Sync server
+  # Server, MCP wrapper, shared vault package, supporter codes + CLI and the supporter webhook are five small
+  # packages (about a minute each). They share one runner: every extra job waits for a free runner (up to
+  # 14 min in the baseline), and the setup of five jobs cost more than the checks themselves. Each package
+  # keeps its own steps and flag from the pre-check; a failing package does not hide the others.
+  packages:
+    name: Small packages (server, MCP, vault-core, supporter, webhook)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && (needs.changes.outputs.server != 'false' || needs.changes.outputs.mcp != 'false' || needs.changes.outputs.shared != 'false' || needs.changes.outputs.supporter != 'false' || needs.changes.outputs.webhook != 'false') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: server
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: server/package-lock.json
-      - run: npm ci
-      - run: npm run format:check
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
-
-  mcp:
-    name: MCP wrapper (lint, types, tests)
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: mcp
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: mcp/package-lock.json
-      - run: npm ci
-      - run: npm run format:check
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
-
-  vault-core:
-    name: Shared vault package (lint, types, tests)
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: packages/vault-core
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: packages/vault-core/package-lock.json
-      - run: npm ci
-      - run: npm run format:check
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
-
-  # Supporter codes: shared package + maintainer CLI (the CLI imports the package source, so both are installed).
-  supporter:
-    name: Supporter codes + CLI (lint, types, tests)
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: |
+            server/package-lock.json
+            mcp/package-lock.json
+            packages/vault-core/package-lock.json
             packages/supporter-codes/package-lock.json
             tools/supporter-cli/package-lock.json
-      - run: npm ci
-        working-directory: packages/supporter-codes
-      - run: npm ci
-        working-directory: tools/supporter-cli
-      - name: Package checks
-        working-directory: packages/supporter-codes
-        run: npm run format:check && npm run lint && npm run typecheck && npm test
-      - name: CLI checks
-        working-directory: tools/supporter-cli
-        run: npm run format:check && npm run lint && npm run typecheck && npm test
-
-  # Supporter webhook service (Cloudflare Worker): own job, no deploy, no secrets. It imports the shared code package source.
-  supporter-webhook:
-    name: Supporter webhook (lint, types, tests, bundle)
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: |
-            packages/supporter-codes/package-lock.json
             services/supporter-webhook/package-lock.json
-      - run: npm ci
+      - name: Install (every package that will run)
+        if: ${{ !cancelled() }}
+        env:
+          SERVER: ${{ needs.changes.outputs.server }}
+          MCP: ${{ needs.changes.outputs.mcp }}
+          VAULT: ${{ needs.changes.outputs.shared }}
+          SUPPORTER: ${{ needs.changes.outputs.supporter }}
+          WEBHOOK: ${{ needs.changes.outputs.webhook }}
+        run: |
+          set -euo pipefail
+          [ "$SERVER" = "false" ] || (cd server && npm ci)
+          [ "$MCP" = "false" ] || (cd mcp && npm ci)
+          [ "$VAULT" = "false" ] || (cd packages/vault-core && npm ci)
+          if [ "$SUPPORTER" != "false" ] || [ "$WEBHOOK" != "false" ]; then (cd packages/supporter-codes && npm ci); fi
+          [ "$SUPPORTER" = "false" ] || (cd tools/supporter-cli && npm ci)
+          [ "$WEBHOOK" = "false" ] || (cd services/supporter-webhook && npm ci)
+      - name: Sync server (format, lint, types, tests, build)
+        if: ${{ !cancelled() && needs.changes.outputs.server != 'false' }}
+        working-directory: server
+        run: npm run format:check && npm run lint && npm run typecheck && npm test && npm run build
+      - name: MCP wrapper (format, lint, types, tests, build)
+        if: ${{ !cancelled() && needs.changes.outputs.mcp != 'false' }}
+        working-directory: mcp
+        run: npm run format:check && npm run lint && npm run typecheck && npm test && npm run build
+      - name: Shared vault package (format, lint, types, tests)
+        if: ${{ !cancelled() && needs.changes.outputs.shared != 'false' }}
+        working-directory: packages/vault-core
+        run: npm run format:check && npm run lint && npm run typecheck && npm test
+      - name: Supporter codes package (format, lint, types, tests)
+        if: ${{ !cancelled() && needs.changes.outputs.supporter != 'false' }}
         working-directory: packages/supporter-codes
-      - run: npm ci
-        working-directory: services/supporter-webhook
-      - name: Service checks
+        run: npm run format:check && npm run lint && npm run typecheck && npm test
+      - name: Supporter CLI (format, lint, types, tests)
+        if: ${{ !cancelled() && needs.changes.outputs.supporter != 'false' }}
+        working-directory: tools/supporter-cli
+        run: npm run format:check && npm run lint && npm run typecheck && npm test
+      - name: Supporter webhook (format, lint, types, tests, bundle)
+        if: ${{ !cancelled() && needs.changes.outputs.webhook != 'false' }}
         working-directory: services/supporter-webhook
         env:
           WRANGLER_SEND_METRICS: 'false'
@@ -353,21 +692,20 @@ jobs:
   extension:
     name: Browser extension (lint, types, tests, build, E2E)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.extension != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: |
-            web/package-lock.json
-            extension/package-lock.json
+          cache-dependency-path: extension/package-lock.json
       # The E2E suite loads the extension into Chromium and talks to the real web app (e2e build).
-      - run: npm ci
-        working-directory: web
+      - uses: ./.github/actions/web-install
       - run: npm ci
         working-directory: extension
       - run: npm run format:check
@@ -382,22 +720,23 @@ jobs:
         working-directory: extension
       - run: npm run build:e2e
         working-directory: extension
-      - run: npx playwright install --with-deps chromium
-        working-directory: extension
+      - uses: ./.github/actions/playwright-chromium
+        with:
+          working-directory: extension
       - name: E2E (extension in Chromium against the web app)
         run: npx playwright test
         working-directory: extension
       - name: Pack the unpacked extension
         run: npm run zip
         working-directory: extension
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nemo-extension
           path: extension/nemo-extension-*.zip
           retention-days: 14
       - name: Upload Playwright report
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: extension-test-results
           path: extension/test-results
@@ -405,69 +744,210 @@ jobs:
 
   e2e-sync:
     name: Multi-device sync E2E
+    # Next to the smoke E2E (see web-e2e-rest): on a plain PR it was the second half of an 8 min E2E wait.
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.sync != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: |
-            web/package-lock.json
-            server/package-lock.json
+          cache-dependency-path: server/package-lock.json
       - run: npm ci
         working-directory: server
-      - run: npm ci
-        working-directory: web
-      - name: Playwright browser cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        id: pw-cache
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
-      - run: npx playwright install --with-deps chromium
-        if: steps.pw-cache.outputs.cache-hit != 'true'
-        working-directory: web
-      - run: npx playwright install-deps chromium
-        if: steps.pw-cache.outputs.cache-hit == 'true'
-        working-directory: web
+      - uses: ./.github/actions/web-install
+      - uses: ./.github/actions/playwright-chromium
       - run: npm run e2e:sync
         working-directory: web
+
+  # The Dev-Preview flavour (seed project, playwright.config.ts `seed-dev`) whenever the app E2E runs (output
+  # `seed`: every pull request that can change the web app, and every full run); the app shards skip it. Part of
+  # the aggregate check `web`. Its own job: it took 6.5 min behind the sync E2E in the same job.
+  # Five jobs: the "every page fits the window" tests (one walk over all pages per window size and theme,
+  # about a minute each; 12 in Nov 2026) in two shards, and the other tests in three (in two they reached 16–19 of
+  # their 20 minutes in Nov 2026 and timed out on busy runners). `--grep` and `--grep-invert` with the
+  # same pattern split the project in two without a list to maintain: every test runs exactly once. Plain
+  # shards put all walks into one job, the slowest of every web pull request (9.6 min of tests against 4.8
+  # in the other shard, docs/perf/CI-2026-11.md). The "other" part is split by measured time, not by test count
+  # (`--shard` gave 14.8 / 14.3 / 8.2 min in Dec 2026: the slow files sit early in the alphabet):
+  # scripts/e2e-seed-shard.mjs deals the files out by e2e/seed/timings.json; a new file counts as the median.
+  e2e-seed:
+    name: E2E seed project (Dev-Preview flavour, ${{ matrix.part }}, shard ${{ matrix.shard }})
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.seed != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: page walks, shard: 1, of: 2 }
+          - { part: page walks, shard: 2, of: 2 }
+          - { part: other, shard: 1, of: 3 }
+          - { part: other, shard: 2, of: 3 }
+          - { part: other, shard: 3, of: 3 }
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: ./.github/actions/web-install
+      - uses: ./.github/actions/playwright-chromium
+      - name: E2E (seed project, ${{ matrix.part }}), shard ${{ matrix.shard }} of ${{ matrix.of }}
+        env:
+          SEED_PART: ${{ matrix.part }}
+          SEED_SHARD: ${{ matrix.shard }}
+          SEED_OF: ${{ matrix.of }}
+        run: |
+          pick=--grep-invert
+          if [ "$SEED_PART" = "page walks" ]; then pick=--grep; fi
+          # A shard without tests exits 0: if the title of the walks is ever renamed, they all move to "other"
+          # (still run once) and this part must say so instead of passing empty.
+          npx playwright test --project=seed-dev "$pick" 'every page fits the window' --list | grep 'Total: [1-9]' > /dev/null \
+            || { echo "::error::No test matches 'every page fits the window' ($SEED_PART): update the pattern of the e2e-seed job."; exit 1; }
+          if [ "$SEED_PART" = "page walks" ]; then
+            npx playwright test --project=seed-dev --grep 'every page fits the window' --shard="$SEED_SHARD/$SEED_OF"
+          else
+            out="$(node scripts/e2e-seed-shard.mjs "$SEED_SHARD" "$SEED_OF")" # fails the step if the script fails
+            mapfile -t files <<< "$out"
+            [ "${#files[@]}" -gt 0 ] || { echo "::error::scripts/e2e-seed-shard.mjs gave shard $SEED_SHARD/$SEED_OF no file."; exit 1; }
+            npx playwright test --project=seed-dev --grep-invert 'every page fits the window' "${files[@]}"
+          fi
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-seed-${{ matrix.part == 'other' && 'other' || 'walks' }}-${{ matrix.shard }}
+          path: web/playwright-report
+          retention-days: 7
 
   rust:
     name: Native shell (fmt, clippy, tests)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.tauri != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     defaults:
       run:
         working-directory: web/src-tauri
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: System libraries for Tauri on Linux
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
-      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable branch, toolchain: stable
+      - uses: ./.github/actions/rust-toolchain # version: web/src-tauri/rust-toolchain.toml
         with:
-          toolchain: stable
           components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
-          workspaces: web/src-tauri
+          workspaces: |
+            web/src-tauri
+            web/src-tauri/crates/local-llm
       # tauri::generate_context! needs the frontend directory to exist; its content does not matter here.
       - name: Placeholder frontend
         run: mkdir -p ../dist && echo '<!doctype html><title>ci</title>' > ../dist/index.html
       - run: cargo fmt --all --check
-      - run: cargo clippy --all-targets --locked -p taschenmesser -p tauri-plugin-apk-installer -p tauri-plugin-secure-store -p tauri-plugin-share-intent -p taschenmesser-local-api -p taschenmesser-disk-scan -p taschenmesser-system-info -p taschenmesser-vault-bridge -- -D warnings
-      - run: cargo test --locked -p taschenmesser -p tauri-plugin-apk-installer -p tauri-plugin-secure-store -p tauri-plugin-share-intent -p taschenmesser-local-api -p taschenmesser-disk-scan -p taschenmesser-system-info -p taschenmesser-vault-bridge
-      # Windows-only code (named pipe, registry) of the bridge crate compiles without a Windows box.
-      - run: rustup target add x86_64-pc-windows-msvc && cargo check --locked -p taschenmesser-vault-bridge --target x86_64-pc-windows-msvc
+      - run: cargo clippy --all-targets --locked -p taschenmesser -p tauri-plugin-apk-installer -p tauri-plugin-secure-store -p tauri-plugin-share-intent -p tauri-plugin-payment-notes -p tauri-plugin-lan-watch -p tauri-plugin-custom-tabs -p tauri-plugin-exchange-files -p tauri-plugin-clip-clear -p taschenmesser-thumbs -p taschenmesser-os-association -p taschenmesser-local-api -p taschenmesser-disk-scan -p taschenmesser-pc-tune -p taschenmesser-system-info -p taschenmesser-browser-filter -p taschenmesser-downloader -p taschenmesser-net-guard -p taschenmesser-file-names -p taschenmesser-window-state -p taschenmesser-bank-folder -p taschenmesser-torrent -p taschenmesser-vault-bridge -p taschenmesser-lan-sync -p taschenmesser-remote-input -p taschenmesser-screen-snip -- -D warnings
+      - run: cargo test --locked -p taschenmesser -p tauri-plugin-apk-installer -p tauri-plugin-secure-store -p tauri-plugin-share-intent -p tauri-plugin-payment-notes -p tauri-plugin-lan-watch -p tauri-plugin-custom-tabs -p tauri-plugin-exchange-files -p tauri-plugin-clip-clear -p taschenmesser-thumbs -p taschenmesser-os-association -p taschenmesser-local-api -p taschenmesser-disk-scan -p taschenmesser-pc-tune -p taschenmesser-system-info -p taschenmesser-browser-filter -p taschenmesser-downloader -p taschenmesser-net-guard -p taschenmesser-file-names -p taschenmesser-window-state -p taschenmesser-bank-folder -p taschenmesser-torrent -p taschenmesser-vault-bridge -p taschenmesser-lan-sync -p taschenmesser-remote-input -p taschenmesser-screen-snip
+      # The share plugin's file checks (finance 4b: foreign content:// only, size, extension) are plain
+      # Kotlin; they run on the runner's JVM without the Android SDK (rules-test/build.gradle.kts).
+      - name: Share plugin rules (Kotlin, JVM)
+        working-directory: web/src-tauri/plugins/share-intent/android/rules-test
+        run: gradle test --no-daemon
+      # The payment-notes plugin's rules (finance package 5: allow-list first, exact parsers, read-only, no log,
+      # no network, queue limits) and its source checks, on the same JVM.
+      - name: Payment notes plugin rules (Kotlin, JVM)
+        working-directory: web/src-tauri/plugins/payment-notes/android/rules-test
+        run: gradle test --no-daemon
+      # The clip-clear plugin's rule for when its alarm may clear the clipboard (on time only, Nemo's clip only).
+      - name: Clipboard clear plugin rules (Kotlin, JVM)
+        working-directory: web/src-tauri/plugins/clip-clear/android/rules-test
+        run: gradle test --no-daemon
+      # Gradle passes a test task that found no test class: each project must report at least one executed test.
+      - name: Kotlin rules ran tests
+        # Only after the gradle steps ran: a red Rust step skips them and would read as "no test" here.
+        working-directory: web/src-tauri/plugins
+        run: |
+          set -euo pipefail
+          for p in share-intent payment-notes clip-clear; do
+            n="$( { cat "$p"/android/rules-test/build/test-results/test/*.xml 2>/dev/null || true; } \
+              | sed -n 's/.*<testsuite [^>]*tests="\([0-9]*\)" skipped="\([0-9]*\)".*/\1 \2/p' \
+              | awk '{ s += $1 - $2 } END { print s + 0 }')"
+            echo "$p: ${n:-0} executed tests"
+            [ "${n:-0}" -gt 0 ] || { echo "::error::$p: the Kotlin rules ran no test (rules-test/build.gradle.kts)."; exit 1; }
+          done
+      # The local model's verified download (resume, size and checksum, cancel, loopback-only http) without
+      # llama.cpp (`--no-default-features` leaves the engine out): seconds instead of the llama.cpp build, so it runs
+      # with every change to the shell, not only in the job `local-llm`.
+      - name: Local model download (no llama.cpp)
+        if: ${{ !cancelled() }}
+        working-directory: web/src-tauri/crates/local-llm
+        run: |
+          cargo clippy --locked --no-default-features --all-targets -- -D warnings
+          cargo test --locked --no-default-features
+      # Windows-only code (named pipe, registry; the snip overlay) of these crates compiles without a Windows box.
+      - run: rustup target add x86_64-pc-windows-msvc && cargo check --locked -p taschenmesser-vault-bridge --target x86_64-pc-windows-msvc -p taschenmesser-screen-snip
+
+  # The Windows-only code of the shell (network identification for LAN sync, keyring, mDNS) and the crate
+  # lan-sync with its bundled SQLite cannot be cross-checked from Linux: build, lint and test them natively.
+  # The release build reports the exe size (placeholder frontend, no local model: a trend value, not the
+  # shipped size) on full runs only (push to develop/main, nightly, label `full-ci`): it took 5.2 of the job's
+  # 8.9 min on every pull request that touches Rust, for a number nobody reads there. Trade-off: clippy and
+  # the tests build the debug profile, so a break that only the release profile shows (LTO, panic=abort,
+  # `cfg(not(debug_assertions))`) is found by the run on develop and the release dry run, not on the pull
+  # request; label `full-ci` when a pull request touches the profile or a build script. The signed release
+  # build stays in release.yml.
+  rust-windows:
+    name: Native shell on Windows (clippy, tests, size)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.windows != 'false' }}
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: web/src-tauri
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust-toolchain # version: web/src-tauri/rust-toolchain.toml
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: web/src-tauri
+          shared-key: windows-ci
+      # tauri::generate_context! needs the frontend directory to exist; its content does not matter here.
+      - name: Placeholder frontend
+        run: mkdir -p ../dist && echo '<!doctype html><title>ci</title>' > ../dist/index.html
+      - run: cargo clippy --all-targets --locked -p taschenmesser-lan-sync -p taschenmesser-remote-input -p taschenmesser-screen-snip -p taschenmesser-disk-scan -p taschenmesser-pc-tune -p taschenmesser-file-names -p taschenmesser-window-state -p taschenmesser-thumbs -p taschenmesser-bank-folder -p taschenmesser-downloader -p taschenmesser-net-guard -p taschenmesser-torrent -p taschenmesser-vault-bridge -p taschenmesser -- -D warnings
+      - run: cargo test --locked --no-fail-fast -p taschenmesser-lan-sync -p taschenmesser-remote-input -p taschenmesser-screen-snip -p taschenmesser-disk-scan -p taschenmesser-pc-tune -p taschenmesser-file-names -p taschenmesser-window-state -p taschenmesser-thumbs -p taschenmesser-bank-folder -p taschenmesser-downloader -p taschenmesser-net-guard -p taschenmesser-torrent -p taschenmesser-vault-bridge -p taschenmesser
+      # The steps below run even after a red test step, so one failure does not hide the others (the job stays red).
+      - if: ${{ !cancelled() }}
+        run: cargo test --locked -p taschenmesser --test commands
+      - name: Release build and exe size (full runs only)
+        if: ${{ !cancelled() && needs.changes.outputs.full != 'false' }}
+        run: |
+          cargo build --release --locked -p taschenmesser
+          size=$(stat -c %s target/release/taschenmesser.exe)
+          echo "### Windows exe (release, placeholder frontend, no local model)" >> "$GITHUB_STEP_SUMMARY"
+          echo "taschenmesser.exe: $size bytes ($((size / 1024 / 1024)) MiB)" >> "$GITHUB_STEP_SUMMARY"
+          echo "exe size: $size bytes"
 
   # The built-in local model: llama.cpp behind a Tauri-free crate. Compiled and tested on its own (the app
   # only pulls it in with `--features local-llm`), including a tiny random-weights model for the plumbing
@@ -475,19 +955,20 @@ jobs:
   local-llm:
     name: Local model runtime (fmt, clippy, tests)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.llm != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     defaults:
       run:
         working-directory: web/src-tauri/crates/local-llm
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable branch, toolchain: stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          toolchain: stable
+          persist-credentials: false
+      - uses: ./.github/actions/rust-toolchain # version: web/src-tauri/rust-toolchain.toml
+        with:
           components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: web/src-tauri/crates/local-llm
       - run: cargo fmt --check
@@ -500,16 +981,217 @@ jobs:
         env:
           NEMO_SMOKE_GGUF: ${{ runner.temp }}/smoke.gguf
 
+  # The Android APK, unsigned and for one ABI, on a pull request that changes what goes into it (flag `android` of
+  # the pre-check: the plugins' Gradle projects, Tauri configs, Cargo manifests, the Android build scripts, the
+  # Tauri CLI) and on full runs. The same steps as dev-preview.yml's `android` job up to the build, without any key:
+  # a Gradle or AAR problem (a dependency that needs a newer compileSdk) shows on the pull request, not after the
+  # merge in the Dev-Preview. Part of the required check `Web (lint, types, unit, E2E)` (job `web`).
+  android:
+    name: Android APK builds (unsigned, PR check)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.android == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: ./.github/actions/web-install
+      - uses: ./.github/actions/rust-toolchain # version: web/src-tauri/rust-toolchain.toml
+        with:
+          targets: aarch64-linux-android
+      # Reads the Dev-Preview's cache (same key); a pull request never writes over it.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: web/src-tauri
+          shared-key: android-dev
+          save-if: ${{ github.event_name != 'pull_request' }}
+      - uses: ./.github/actions/android-toolchain # SDK platforms, build tools, pinned NDK
+      - run: npx tauri android init --ci --config src-tauri/tauri.dev.conf.json
+      - name: Android manifest hardening (allowBackup off)
+        run: node scripts/android-manifest.mjs
+      - name: Application id into the launcher shortcuts
+        run: node scripts/android-shortcuts.mjs src-tauri/tauri.dev.conf.json
+      - name: Project icons into the generated Android project
+        run: cp -r src-tauri/icons/android/. src-tauri/gen/android/app/src/main/res/
+      - name: Build the (unsigned) APK, arm64 only
+        env:
+          VITE_RELEASE_CHANNEL: dev
+          # Built-in model (llama.cpp, CPU, 64-bit only; armv7 keeps the stub): built for the app's
+          # minSdkVersion, so older phones never meet a symbol they lack.
+          ANDROID_API_LEVEL: '24'
+        run: npx tauri android build --apk --target aarch64 --config src-tauri/tauri.dev.conf.json --features local-llm
+      # The merged-manifest allow-list of release.yml (NS4), here on the pull request: release.yml no longer dry-runs
+      # on develop, so this is where a new permission or exported component shows first. The dev application id is
+      # mapped to the release one, the only difference the allow-list in scripts/lib/apkManifest.ts would see.
+      - name: Merged manifest of the APK (allow-list, as in release.yml)
+        run: |
+          set -euo pipefail
+          APK="$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -n1)"
+          test -n "$APK"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$APK" \
+            | sed 's/io\.github\.sgnemo\.taschenmesser\.dev\b/io.github.sgnemo.taschenmesser/g' > "$RUNNER_TEMP/merged-manifest.xml"
+          node scripts/apk-manifest-check.mjs "$RUNNER_TEMP/merged-manifest.xml"
+
   # Signed Dev-Preview (portable exe + APK) as the rolling pre-release `dev-preview`, only after a green
   # push to develop that changed more than documentation. Never on pull requests, never a stable release.
-  # See dev-preview.yml and docs/howto/ci.md -> "Dev-Preview".
-  dev-preview:
+  # The build runs next to the tests (it needs nothing from them); the publish stage waits for every check
+  # of this run (tests, packages, Rust, licences, docs-pairs, gitleaks) to be green, so nothing is published from a red
+  # commit. The signed build artifacts of a red commit stay in the run for 3 days, but are never attached to
+  # a release. See dev-preview.yml and
+  # docs/howto/ci.md -> "Dev-Preview".
+  dev-preview-build:
     name: Dev-Preview build
-    needs: [changes, secret-scan, web, server, mcp, vault-core, extension, e2e-sync, rust]
+    needs: [changes]
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' && needs.changes.outputs.code == 'true' }}
+    # dev-preview.yml's publish job asks for contents: write; a caller must allow it even though the
+    # publish job is skipped in the build stage (all other jobs there keep the workflow's read-only token).
     permissions:
       contents: write
     uses: ./.github/workflows/dev-preview.yml
     with:
       target: dev-preview
-    secrets: inherit
+      stage: build
+    # Only the dev signing secrets, never the production ones (SC2).
+    secrets:
+      TAURI_DEV_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_DEV_SIGNING_PRIVATE_KEY }}
+      TAURI_DEV_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_DEV_SIGNING_PRIVATE_KEY_PASSWORD }}
+      ANDROID_DEV_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEV_KEYSTORE_BASE64 }}
+      ANDROID_DEV_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_DEV_KEYSTORE_PASSWORD }}
+      ANDROID_DEV_KEY_ALIAS: ${{ secrets.ANDROID_DEV_KEY_ALIAS }}
+      ANDROID_DEV_KEY_PASSWORD: ${{ secrets.ANDROID_DEV_KEY_PASSWORD }}
+
+  # An older run never turns the preview back: right before the publish, compare this commit with the one the
+  # published preview was built from (`+<sha>` at the end of the release name). Publish when this commit is ahead
+  # of it or the same (a repeated publish repairs a broken one), skip when it is behind. Push runs on develop never
+  # overlap (workflow group above), so this is about a re-run of an old run. No release yet or a name without a
+  # commit: publish. On another line of history or an API error: the job fails with the reason, it never guesses.
+  # "Re-run failed jobs" keeps a green job of the first attempt and its outputs, so the publish also asks that
+  # this job ran in the same attempt: after a failed publish use "Re-run all jobs", which compares again.
+  # No checkout: one API call. dev-preview.yml stays untouched.
+  dev-preview-fresh:
+    name: Dev-Preview – is this commit newer than the published one?
+    needs: [changes, dev-preview-build, secret-scan, licences, web-static, web-unit, web-e2e, rust]
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' && needs.changes.outputs.code == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      publish: ${{ steps.order.outputs.publish }}
+      attempt: ${{ github.run_attempt }}
+    steps:
+      - name: Is this commit newer than the published Dev-Preview?
+        id: order
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          publish=true
+          if name="$(gh release view dev-preview --repo "$REPO" --json name -q .name 2>err.txt)"; then
+            built="$(printf '%s\n' "$name" | sed -n 's/.*+\([0-9a-f]\{7,40\}\)$/\1/p')"
+            if [ -z "$built" ]; then
+              echo "Release name '$name' carries no commit: publishing."
+            else
+              status="$(gh api "repos/$REPO/compare/$built...$SHA" -q .status)" || {
+                echo "::error::Could not compare the published Dev-Preview commit ($built) with this one. If the error above is 404 or 422, the commit in the title of the release dev-preview is not in this repository any more: correct the title (ends in +<commit>), then re-run this job."
+                exit 1
+              }
+              echo "Published preview: $built, this run: $SHA, this commit is '$status'."
+              case "$status" in
+                ahead|identical) ;;
+                behind)
+                  publish=false
+                  echo "::notice::A newer commit ($built) is already published as Dev-Preview; this older run does not replace it."
+                  echo "Dev-Preview: a newer commit (\`$built\`) is already published; this older run does not replace it. Nothing to do." >> "$GITHUB_STEP_SUMMARY" ;;
+                diverged)
+                  echo "::error::The published Dev-Preview commit ($built) is not in the history of develop. Nothing is published until the title of the release dev-preview (ends in +<commit>) names a commit of develop."
+                  exit 1 ;;
+                *) echo "::error::Unexpected compare status '$status'."; exit 1 ;;
+              esac
+            fi
+          elif grep -qi 'release not found' err.txt; then
+            echo "No dev-preview release yet: publishing."
+          else
+            cat err.txt; echo "::error::Could not read the dev-preview release."; exit 1
+          fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
+  # Publish gate: what can break the Dev-Preview app itself and finishes before its build does. Everything else
+  # (rest of E2E, sync E2E + seed project, small packages, browser extension, stimulus budget, local model, Windows
+  # shell) runs in the `part: rest` run (develop-rest.yml): a red one there never holds the preview back.
+  # The preview is "an untested intermediate build" by its release notes; docs/HOW-TO.md "Which checks run when".
+  dev-preview:
+    name: Dev-Preview publish
+    needs: [changes, dev-preview-build, dev-preview-fresh, secret-scan, licences, web-static, web-unit, web-e2e, rust]
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' && needs.changes.outputs.code == 'true' && needs.dev-preview-fresh.outputs.publish == 'true' && needs.dev-preview-fresh.outputs.attempt == format('{0}', github.run_attempt) }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/dev-preview.yml
+    with:
+      target: dev-preview
+      stage: publish
+      version: ${{ needs.dev-preview-build.outputs.version }}
+      full: ${{ needs.dev-preview-build.outputs.full }}
+      tag: ${{ needs.dev-preview-build.outputs.tag }}
+      publish: ${{ needs.dev-preview-build.outputs.publish }}
+    # Only the dev signing secrets, never the production ones (SC2).
+    secrets:
+      TAURI_DEV_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_DEV_SIGNING_PRIVATE_KEY }}
+      TAURI_DEV_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_DEV_SIGNING_PRIVATE_KEY_PASSWORD }}
+      ANDROID_DEV_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEV_KEYSTORE_BASE64 }}
+      ANDROID_DEV_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_DEV_KEYSTORE_PASSWORD }}
+      ANDROID_DEV_KEY_ALIAS: ${{ secrets.ANDROID_DEV_KEY_ALIAS }}
+      ANDROID_DEV_KEY_PASSWORD: ${{ secrets.ANDROID_DEV_KEY_PASSWORD }}
+
+  # A red run on develop says who is next: the merges since the last green run of this part (gate: since the last
+  # published Dev-Preview; rest: since the last green rest or full run), because a run can stand for several pushes
+  # (a pending run is replaced, a rest run is cancelled by a newer one). Only starts when a job above failed.
+  culprits:
+    name: Red on develop – merges that could have broken it
+    needs: [changes, dev-preview-build, dev-preview-fresh, dev-preview, secret-scan, docs-budget, repo-tooling, docs-pairs, licences, web-static, web-unit, web-e2e, web-e2e-rest, web, packages, extension, e2e-sync, e2e-seed, rust, rust-windows, local-llm]
+    # Not in a cancelled run: it would wait for a runner and hold the next rest run in its group.
+    if: ${{ failure() && !cancelled() && github.ref == 'refs/heads/develop' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: List the merges since the last green run
+        env:
+          SINCE: ${{ needs.changes.outputs.since }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          what="the last published Dev-Preview"
+          if [ "$EVENT" = "workflow_dispatch" ]; then what="the last green \"Outside the Dev-Preview gate\" or full run"; fi
+          {
+            echo "### This run is red"
+            if [ -n "$SINCE" ] && git cat-file -e "$SINCE^{commit}" 2>/dev/null; then
+              echo "Merges into \`develop\` since $what (\`${SINCE:0:7}\`), newest first:"
+              echo
+              echo '```'
+              git log --first-parent --oneline "$SINCE..HEAD"
+              echo '```'
+            else
+              echo "No green run found to compare with ($what). The last 15 commits on \`develop\`:"
+              echo
+              echo '```'
+              git log --first-parent --oneline -15
+              echo '```'
+            fi
+            echo
+            echo "Open the red job above. The chat whose merge broke it fixes it: if one of these is yours, check it first. A red Dev-Preview job may have another cause than a merge: read its error first."
+          } | tee -a "$GITHUB_STEP_SUMMARY"

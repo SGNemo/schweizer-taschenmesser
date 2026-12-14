@@ -20,7 +20,7 @@ describe('WidgetErrorBoundary', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     render(
       <>
-        <WidgetErrorBoundary id="todos:open">
+        <WidgetErrorBoundary id="todos:next">
           <Bomb />
         </WidgetErrorBoundary>
         <p>Nachbar</p>
@@ -28,7 +28,7 @@ describe('WidgetErrorBoundary', () => {
     );
     expect(screen.getByTestId('widget-error')).toBeInTheDocument();
     expect(screen.getByText('Nachbar')).toBeInTheDocument();
-    expect(errorLog().at(-1)?.source).toBe('widget-todos:open');
+    expect(errorLog().at(-1)?.source).toBe('widget-todos:next');
     broken = false;
     fireEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
     expect(screen.getByText('Widget ok')).toBeInTheDocument();

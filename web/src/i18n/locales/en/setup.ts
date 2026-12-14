@@ -7,17 +7,21 @@ export const setup: Strings['setup'] = {
   start: 'Start setup',
   resume: 'Continue setup',
   open: 'Open setup',
+  openStep: 'Open',
   paletteCommand: 'Setup',
   welcomeTitle: 'Welcome to Nemo',
   welcomeText:
-    'Would you like to set up the app step by step? You can also do this later in Settings.',
+    'A few short questions set the app up for you. You can change everything later in Settings.',
   welcomeLater: 'Later',
+  welcomeBrowserNote:
+    'Your entries stay in this browser on this device. A backup now and then (Settings → Backup) keeps them safe.',
+  welcomePlanDays: 'Plan my days',
   dialogTitle: 'Setup',
-  stepOf: (n: number, total: number) => `Step ${n} of ${total}`,
+  stepsLabel: 'All steps are optional',
   progressLabel: 'Setup progress',
   back: 'Back',
   next: 'Next',
-  skip: 'Skip',
+  skip: 'Later',
   finish: 'Done',
   noSteps: 'There’s nothing to set up right now.',
   startTitle: 'Welcome back',
@@ -35,25 +39,67 @@ export const setup: Strings['setup'] = {
   summaryTitle: 'Summary',
   summaryIntro: 'Here’s where your setup stands:',
   statusDone: 'Done',
-  statusSkipped: 'Skipped',
+  statusSkipped: 'Later',
   statusOpen: 'Open',
   isNew: 'New',
   showChecklist: 'Show checklist on the overview',
-  checklistProgress: (done: number, total: number) => `${done} of ${total} steps done`,
+  openNow: (names: string) => `Still open: ${names}`,
+  openNowMore: (names: string, n: number) => `Still open: ${names} and ${n} more`,
   moreOpen: (n: number) => `… and ${n} more`,
   hideChecklist: 'Hide',
+  showSteps: 'Show open steps',
+  hideSteps: 'Fold steps',
+  restLater: 'Rest later',
+  allSteps: 'See all steps',
+  questionOf: (n: number, total: number) => `Question ${n} of ${total}`,
+  finishQuestions: 'Finish the questions',
+  overviewNow: 'Now',
+  overviewQuestions: (n: number) => `All ${n} questions and what comes after`,
+  overviewSteps: 'All steps at a glance',
+  overviewAfter:
+    'After the last question the setup closes. The remaining steps are optional and appear afterwards as a checklist on the overview.',
+  quick: {
+    basics: {
+      title: 'Language and text size',
+      description:
+        'Under “More settings” you find colour scheme and week start. You can change all of it later in Settings.',
+    },
+    profiles: {
+      title: 'What fits you?',
+      description:
+        'The starter set switches on matching modules; whatever already has entries stays on. If none fits exactly, pick the closest: you can switch single modules on or off afterwards under Sidebar → Module library. “Next” without a choice leaves the modules as they are.',
+      descriptionPhone:
+        'The starter set switches on matching modules; whatever already has entries stays on. If none fits exactly, pick the closest: you can switch single modules on or off afterwards under More → Module library. “Next” without a choice leaves the modules as they are.',
+    },
+    focus: {
+      title: 'How calm should the app be?',
+      description: 'Five aids make the app calmer. You can change everything later.',
+    },
+    ai: {
+      title: 'Should an AI help?',
+      description: 'The AI never sees your data. You can change this any time in Settings.',
+    },
+  },
   steps: {
+    look: {
+      title: 'Look',
+      description:
+        'With pictures or tidy? You can change this any time under Settings → Appearance.',
+    },
     basics: {
       title: 'Basics',
-      description: 'Language, name, colour scheme and week start. You can change all of it later.',
-      name: 'Your name (optional)',
-      nameHint: 'Only for greetings, stays in your data.',
+      description:
+        'Language, region, currency, colour scheme and week start. You can change all of it later.',
       weekStart: 'Week starts on',
       monday: 'Monday',
       sunday: 'Sunday',
       fixedTitle: 'Fixed defaults',
       timezone: (zone: string) => `Time zone: ${zone} (times stay local wall-clock time)`,
-      currency: 'Currency: euro (EUR)',
+      region: 'Numbers and dates',
+      currency: 'Currency',
+      currencyHint: 'New amounts are in this currency. Nothing is converted.',
+      textSize: 'Text size',
+      more: 'More settings',
     },
     sync: {
       title: 'Sync and restore',
@@ -64,14 +110,14 @@ export const setup: Strings['setup'] = {
       connect: 'Connect to a sync server',
       connected: 'This device is already connected to a sync server.',
       afterConnect:
-        'If the server already provides modules and data, you can skip the profile and starter data steps.',
+        'If the server already provides modules and data, you can skip the starter set and import steps.',
     },
     profiles: {
-      title: 'Profile and modules',
+      title: 'Starter set and modules',
       description:
-        'A profile preselects suitable modules and tools. Afterwards you can adjust everything one by one.',
-      currentState: 'The current state stays until you choose a profile or switch something.',
-      choose: 'Choose a profile',
+        'A starter set preselects suitable modules and tools. Afterwards you can adjust everything one by one.',
+      currentState: 'The current state stays until you choose a starter set or switch something.',
+      choose: 'Choose a starter set',
       modules: 'Modules',
       requires: (names: string) => `Builds on: ${names}`,
       viaDependency: (names: string) => `Included automatically because of: ${names}`,
@@ -83,6 +129,43 @@ export const setup: Strings['setup'] = {
       toolsOn: (names: string) => `Tools on: ${names}`,
       toolsOff: (names: string) => `Tools off: ${names}`,
       confirm: 'I’ve checked the changes and want to apply them.',
+      needConfirm: 'Tick the box under “What changes” to confirm you’ve checked the changes.',
+      switchesOff: (names: string) => `Switches off: ${names}.`,
+      switchesNothingOff: 'Switches nothing off.',
+      keeps: (name: string) => `${name} stays on.`,
+      keepsCount: (name: string, n: number) =>
+        `${name} stays on: ${n === 1 ? '1 entry' : `${n} entries`}.`,
+      keepsWithEntries: (name: string) => `${name} stays on: it has entries.`,
+      keepsMore: (n: number) =>
+        n === 1 ? '1 more module stays on.' : `${n} more modules stay on.`,
+      dataKept: 'Data is kept; you can switch everything back on.',
+      pick: 'Choose',
+      picked: 'Chosen',
+    },
+    focus: {
+      title: 'Focus aids',
+      description: 'Five aids make the app calmer.',
+      ways: 'How would you like to set the aids?',
+      recommended: 'Use the recommendation',
+      recommendedHint:
+        'Less motion, only your own reminders, no streaks, notices stay; the reading aid stays as it is.',
+      custom: 'Set them one by one',
+      customHint: 'Five switches; on means the aid is on.',
+      saveNote: 'Nothing is saved until you go on.',
+      laterFull: '“Later” changes nothing.',
+      laterQuick: '“Rest later” changes nothing.',
+      motion: 'Reduce motion',
+      motionHint: 'Transitions and animations are off; content appears at once.',
+      ownReminders: 'Only your own reminders',
+      ownRemindersHint:
+        'No morning overview or early reminders; whatever you set on an entry still comes.',
+      noCounts: 'Hide streaks and reviews',
+      noCountsHint: 'No “n in a row”, no longest run and no week review.',
+      toastStay: 'Notices stay',
+      toastStayHint: 'Short notices at the bottom stay until you close them.',
+      readAid: 'Reading aid',
+      readAidHint: 'Word beginnings in longer texts turn bold and guide the eye.',
+      where: 'Later in Settings under “Accessibility”, “Calm reminders” and “Focus & attention”.',
     },
     tools: {
       title: 'Toolbox',
@@ -96,6 +179,8 @@ export const setup: Strings['setup'] = {
       title: 'AI providers',
       description:
         'Optional. Without a provider, local search still works fully. Only your question and a short schema go to the AI, never your data.',
+      localModelHint:
+        'Built-in local model: the app has its own AI model that runs only on this device, offline and free. You download it once under Settings → Local model. No AI provider is needed for it.',
       existing: 'Already set up',
       none: 'No provider set up yet.',
       usable: 'ready to use',
@@ -115,6 +200,14 @@ export const setup: Strings['setup'] = {
       mayTrain: 'This provider may use inputs to improve its models.',
       ollamaFound: 'Ollama is running on this computer.',
       ollamaAdd: 'Add Ollama',
+      quickLocal: 'Without AI',
+      quickLocalHint: 'Search and quick capture run on this device. AI buttons stay off.',
+      quickLater: 'Set up AI later',
+      quickLaterHint: 'The “AI provider” step stays in the checklist.',
+      ollamaSearch: 'Look for Ollama on this computer',
+      ollamaSearching: 'Looking …',
+      ollamaNone: 'Ollama wasn’t found.',
+      ollamaHint: 'Only asks localhost:11434 on this computer, nothing else.',
     },
     connectors: {
       title: 'Link accounts',
@@ -125,14 +218,91 @@ export const setup: Strings['setup'] = {
       noScopes: 'no sign-in needed',
       testingNote:
         'If your Google project is in “Testing” status, the sign-in expires after 7 days. Set it to “In production”.',
-      stepsNote: 'Steps: docs/MANUAL-TESTS.md → “Google-Verbindung einrichten”.',
+      stepsNote:
+        'Steps: in the Google Cloud Console, create a project, enable the Google Calendar API and the Gmail API, create an OAuth client ID (type Desktop app) and enter it under Settings → Connections → Google.',
       none: 'There are no connections in this version.',
     },
+    migrate: {
+      title: 'Moving from another app',
+      description:
+        'Coming from Google, Todoist, Obsidian, a banking app or Bitwarden? Pick where you come from and Nemo takes you to the matching import. Everything stays on your device, you see a preview first, and every import can be undone.',
+      optional: 'All of this is optional. “Next” without a choice files the step under “Later”.',
+      chosen: 'Chosen',
+      origins: {
+        google: {
+          title: 'Google (Calendar, Tasks, Keep)',
+          how: 'Get your data from Google Takeout (takeout.google.com): tick only Calendar, Tasks and Keep. Unzip the ZIP file first.',
+        },
+        todoist: {
+          title: 'Todoist',
+          how: 'Project menu (⋯) → “Export as CSV”. One file per project.',
+        },
+        evernote: {
+          title: 'Evernote',
+          how: 'Export your notebooks in Evernote as an .enex file (notebook → “Export notebook”). Titles, text, lists and tags are kept; Nemo cannot store images and attachments in notes.',
+        },
+        microsoft: {
+          title: 'Microsoft To Do',
+          how: 'Microsoft To Do has no export of its own. Export the tasks through Outlook (File → Open & Export → Import/Export → Export to a file → CSV → Tasks).',
+        },
+        obsidian: {
+          title: 'Obsidian / Markdown',
+          how: 'Choose the .md files of your folder, several at once if you like. Titles, tags and task lists are kept.',
+        },
+        bank: {
+          title: 'Bank (statement)',
+          how: 'In your online banking, download the statement as a CSV or CAMT file.',
+        },
+        bitwarden: {
+          title: 'Bitwarden',
+          how: 'Web vault → Tools → Export vault → file format .csv. The import runs in Passwords under “Import, Export & Security” and needs your master password.',
+        },
+        paper: {
+          title: 'Paper / in my head',
+          how: 'Then start with Quick capture.',
+        },
+      } as Record<string, { title: string; how: string }>,
+      actions: {
+        calendar: 'Import calendar',
+        tasks: 'Import to-dos',
+        notes: 'Import notes',
+        bank: 'Import the statement',
+        vault: 'Import in Passwords',
+      } as Record<string, string>,
+      items: {
+        'google.calendar': 'Calendar (.ics) imported',
+        'google.tasks': 'Tasks.json imported',
+        'google.keep': 'Keep notes imported',
+        'google.subscription': 'Connect the calendar as a subscription (Settings → Connections)',
+        'todoist.tasks': 'Todoist CSV imported',
+        'evernote.notes': 'Evernote notes imported',
+        'microsoft.tasks': 'Microsoft To Do tasks (Outlook CSV) imported',
+        'obsidian.notes': 'Markdown notes imported',
+        'bank.statement': 'Statement imported',
+        'bitwarden.vault': 'Bitwarden CSV imported in Passwords',
+      } as Record<string, string>,
+      /** The same points as a goal, while not done yet (B08, round 5). */
+      goals: {
+        'google.calendar': 'Import the calendar (.ics)',
+        'google.tasks': 'Import Tasks.json',
+        'google.keep': 'Import Keep notes',
+        'google.subscription': 'Connect the calendar as a subscription (Settings → Connections)',
+        'todoist.tasks': 'Import Todoist CSV',
+        'evernote.notes': 'Import Evernote notes',
+        'microsoft.tasks': 'Import Microsoft To Do tasks (Outlook CSV)',
+        'obsidian.notes': 'Import Markdown notes',
+        'bank.statement': 'Import the statement',
+        'bitwarden.vault': 'Import the Bitwarden CSV in Passwords',
+      } as Record<string, string>,
+      tick: 'Tick off',
+      untick: 'Reopen',
+      subLabel: 'What is still missing',
+    },
     startdata: {
-      title: 'Starter data',
+      title: 'Import',
       description:
         'Add your first entries or import them: by text, file, template or connection. You always see a preview before saving, and every import can be undone.',
-      none: 'Active modules don’t offer starter data.',
+      none: 'Active modules don’t offer an import.',
       handled: 'Already done',
       hints: {
         finance: 'Accounts, categories and opening balances.',
@@ -145,7 +315,7 @@ export const setup: Strings['setup'] = {
       description:
         'Let an AI of your choice prepare data: you copy the schema, it returns JSON, you see a preview.',
       none: 'No active module supports JSON import.',
-      hint: 'Only the schema is copied, never your data. The vault (Passwords) is never available here.',
+      hint: 'Only the schema is copied, never your data. The password vault is never available here.',
       desktop: 'On a computer there is also the local interface (Settings → Local interface).',
     },
     notifications: {
@@ -168,7 +338,7 @@ export const setup: Strings['setup'] = {
       description: 'Backing up your data and the update channel.',
       backupNow: 'Save a backup now',
       autoNote:
-        'You can set up automatic backups later under Settings → Backup (in the Windows and Android app). The app also makes a backup copy before every update.',
+        'You can set up automatic backups later under Settings → Sync & backup (in the Windows and Android app). The app also makes a backup copy before every update.',
       channel: 'Update channel',
       stable: 'Stable',
       beta: 'Beta',
@@ -178,15 +348,15 @@ export const setup: Strings['setup'] = {
     support: {
       title: 'Support Nemo (optional)',
       description: 'A short note, no pressure at all.',
-      text: 'Nemo is free, and every feature is open to you. If you like, you can support development voluntarily and get cosmetic extras in return (thank-you badge, colour themes). You’ll find this any time under Settings → About Nemo → Supporter.',
+      text: 'Nemo is free, and every feature is open to you. If you like, you can support development voluntarily and get cosmetic extras in return (thank-you badge, colour palettes). You’ll find this any time under Settings → About Nemo → Supporter.',
       open: 'Learn more',
       hide: 'Don’t show again',
       hidden: 'All right, this note won’t appear again.',
     },
     dashboard: {
       title: 'Overview',
-      description: 'Which widgets appear and in what order. Drag or use the keyboard.',
-      empty: 'The active modules have no widgets.',
+      description: 'Which cards appear and in what order. Drag or use the keyboard.',
+      empty: 'The active modules have no cards.',
       hide: (title: string) => `Show ${title}`,
       drag: (title: string) => `Move ${title}`,
       instructions: 'Space to pick up, arrow keys to move, Space to drop.',
@@ -207,5 +377,11 @@ export const setup: Strings['setup'] = {
       description: 'Tasks, notes, calendar, saved items and bookmarks.',
     },
     minimal: { name: 'Minimal', description: 'Only calendar and tasks.' },
+    family: { name: 'Family', description: 'Calendar, tasks, shopping, pantry, birthdays.' },
+    papers: {
+      name: 'Documents & events',
+      description: 'Documents with deadlines, subscriptions, invoices and calendar.',
+    },
+    study: { name: 'Study', description: 'Tasks, notes, calendar, bookmarks and timer.' },
   } as Record<string, { name: string; description: string }>,
 };

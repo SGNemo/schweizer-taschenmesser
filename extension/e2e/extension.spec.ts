@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { PHISH, SHOP } from './pages';
-import { expect, test, type Env } from './fixtures';
+import { expect, openExtensionDialog, test, type Env } from './fixtures';
 import type { Page } from '@playwright/test';
 
 /** First contact: the popup shows a code, the user confirms it in the app. */
@@ -87,7 +87,9 @@ test.describe('registration', () => {
     await env.app.bringToFront();
     await env.app.getByLabel('Master-Passwort', { exact: true }).fill('Mein-Master-Passwort-1');
     await env.app.getByRole('button', { name: 'Entsperren' }).click();
-    await expect(env.app.getByRole('button', { name: 'Zugang hinzufügen' })).toBeVisible({
+    await expect(
+      env.app.getByRole('button', { name: 'Zugang eintragen', exact: true }),
+    ).toBeVisible({
       timeout: 20_000,
     });
     await page.bringToFront();
@@ -99,7 +101,7 @@ test.describe('registration', () => {
     await pair(env);
     const { page } = await register(env);
     await env.app.bringToFront();
-    await env.app.getByRole('button', { name: 'Browser-Erweiterung', exact: true }).click();
+    await openExtensionDialog(env.app);
     await env.app.getByLabel('Verbindung zur Browser-Erweiterung aktivieren').click(); // off: nothing listens
     await env.app.keyboard.press('Escape');
     await page.bringToFront();
@@ -125,6 +127,25 @@ test.describe('submitted forms', () => {
     await expect(page.getByTestId('nemo-status')).toHaveText('Im Tresor gespeichert.');
     await expect(env.app.getByRole('button', { name: /bob@example.test/ }).first()).toBeVisible();
   });
+
+  test('a submit a page script starts (requestSubmit, button.click) offers nothing', async ({
+    env,
+  }) => {
+    await pair(env);
+    const page = await env.context.newPage();
+    await page.goto(`${SHOP}/login`);
+    // Chromium fires these submits as trusted events; only a user gesture in the form counts.
+    await page.evaluate(() => {
+      const form = document.querySelector<HTMLFormElement>('#login')!;
+      form.addEventListener('submit', (e) => e.preventDefault());
+      document.querySelector<HTMLInputElement>('#user')!.value = 'guess@example.test';
+      document.querySelector<HTMLInputElement>('#pw')!.value = 'Rate-1'; // gitleaks:allow
+      form.requestSubmit();
+      form.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    });
+    await page.waitForTimeout(800);
+    await expect(page.getByTestId('nemo-save')).toHaveCount(0);
+  });
 });
 
 test.describe('login autofill', () => {
@@ -147,17 +168,43 @@ test.describe('login autofill', () => {
     await expect(page.locator('#pw')).toHaveValue(password);
   });
 
+  test('a click on an overlay the page has tampered with does nothing', async ({ env }) => {
+    await pair(env);
+    const page = await env.context.newPage();
+    await page.goto(`${SHOP}/login`);
+    await page.click('#pw');
+    const key = page.getByTestId('nemo-key');
+    await expect(key).toBeVisible();
+    // The host is in the top layer with a locked inline style: a faded style is put back at
+    // once; a host the page takes out of the top layer takes no click.
+    const state = await page.evaluate(async () => {
+      const host = [...document.querySelectorAll('div')].find((d) =>
+        d.shadowRoot?.querySelector('[data-testid="nemo-key"]'),
+      )!;
+      const open = host.matches(':popover-open');
+      host.style.setProperty('opacity', '0.05', 'important');
+      await Promise.resolve(); // mutation observers run
+      const restored = !host.getAttribute('style')!.includes('0.05');
+      host.hidePopover();
+      return { open, restored };
+    });
+    expect(state).toEqual({ open: true, restored: true });
+    await key.click({ force: true });
+    await page.waitForTimeout(500);
+    await expect(page.getByText('Zugang auswählen')).toHaveCount(0); // the entry menu stayed closed
+  });
+
   test('fills a TOTP code into a code field when the entry has one', async ({ env }) => {
     await pair(env);
     await env.app.bringToFront();
-    await env.app.getByRole('button', { name: 'Zugang hinzufügen' }).click();
-    const form = env.app.getByRole('dialog', { name: 'Zugang hinzufügen' });
+    await env.app.getByRole('button', { name: 'Zugang eintragen', exact: true }).click();
+    const form = env.app.getByRole('dialog', { name: 'Zugang eintragen' });
     await form.getByLabel('Name', { exact: true }).fill('Shop mit Code');
     await form.getByLabel('Benutzername').fill('dave@example.test');
     await form.getByLabel('Passwort', { exact: true }).fill('Daves-Passwort-4711'); // gitleaks:allow
     await form.getByLabel('Website').fill('https://shop.example.test');
     await form.getByLabel('Einmalcode (TOTP)').fill('JBSWY3DPEHPK3PXP');
-    await form.getByRole('button', { name: 'Speichern' }).click();
+    await form.getByRole('button', { name: 'Zugang eintragen' }).click();
 
     const page = await env.context.newPage();
     await page.goto(`${SHOP}/login`);

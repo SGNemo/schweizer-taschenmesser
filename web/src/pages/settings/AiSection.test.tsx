@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render as rtlRender, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAiConfig } from '@/core/ai/config';
@@ -7,11 +7,20 @@ import { clearCooldown } from '@/core/ai/router';
 import { recordUsage } from '@/core/ai/usage';
 import { db } from '@/core/db/db';
 import { setPlatform } from '@/core/platform';
+import { createFakeLocalModel } from '@/core/platform/fakeLocalModel';
 import { createWebPlatform } from '@/core/platform/web';
+import { useLocalModel } from '@/core/ai/local/state';
 import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
+import { tSettingsConnect } from '@/strings.settingsConnect';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router';
 import { AiSection } from './AiSection';
 
+const render = (ui: ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
+
 const s = t.ai.settings;
+const c = tSettingsConnect.get().ai;
 
 beforeEach(async () => {
   clearCooldown();
@@ -27,17 +36,76 @@ async function cardOf(id: string) {
   return card;
 }
 
+/** "Anbieter hinzufügen" → the preset's tile → "Hinzufügen" (the picker is open by itself while the list is empty). */
 async function addProvider(label: string) {
   const user = userEvent.setup();
-  await user.selectOptions(await screen.findByLabelText(s.addProvider), label);
+  const toggle = await screen.findByRole('button', { name: s.addProvider });
+  if (toggle.getAttribute('aria-expanded') !== 'true') await user.click(toggle);
+  await user.click(await screen.findByRole('radio', { name: label }));
+  await user.click(await screen.findByRole('button', { name: t.actions.add }));
+  // `add` saves asynchronously and then closes the picker: wait for that, or the next call picks a
+  // tile in a picker that is about to close (flaky under CI load).
+  await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'false'));
   return user;
 }
 
+/** The installed app with Ollama not running; `withModel` = this build can download the local model. */
+function nativeWithoutOllama(withModel: boolean) {
+  const web = createWebPlatform();
+  useLocalModel.setState({ status: undefined });
+  setPlatform({
+    ...web,
+    isNative: true,
+    fetch: (async () => Promise.reject(new Error('offline'))) as typeof fetch,
+    ...(withModel ? { localModel: createFakeLocalModel() } : {}),
+  });
+}
+
 describe('AI settings', () => {
+  it('points a missing Ollama to the built-in model only when this build has one', async () => {
+    nativeWithoutOllama(true);
+    const first = render(<AiSection />);
+    await addProvider(t.ai.providerOllama);
+    expect(await screen.findByText(s.ollamaHelpNative)).toBeInTheDocument();
+    first.unmount();
+    await db.table('_secrets').clear();
+
+    nativeWithoutOllama(false);
+    render(<AiSection />);
+    await addProvider(t.ai.providerOllama);
+    expect(await screen.findByText(s.ollamaHelpNoLocal)).toBeInTheDocument();
+    expect(screen.queryByText(s.ollamaHelpNative)).toBeNull();
+  });
+
   it('starts without providers and explains the local-only mode', async () => {
     render(<AiSection />);
-    expect(await screen.findByText(s.noProviders)).toBeInTheDocument();
+    expect(await screen.findByText(c.offLine)).toBeInTheDocument();
     expect(screen.getByText(s.privacy)).toBeInTheDocument();
+    // Nothing set up yet: the preset tiles are open, nothing is chosen, so nothing can be added.
+    expect(screen.getByRole('button', { name: s.addProvider })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: t.actions.add })).toBeDisabled();
+  });
+
+  it('shows each provider as a tile with its priority, a state word and one button', async () => {
+    render(<AiSection />);
+    const user = await addProvider('Groq');
+    await addProvider(t.ai.providerOllama);
+    const groq = await screen.findByTestId('provider-groq');
+    // Ollama is put first (local before free); Groq has no key yet.
+    expect(await within(groq).findByRole('img', { name: c.rank(2) })).toBeInTheDocument();
+    expect(within(groq).getByText(c.stateNoKey)).toBeInTheDocument();
+    // Closed: one button and no form; the open tile (the one just added) shows its form.
+    expect(within(groq).getAllByRole('button')).toHaveLength(1);
+    expect(within(groq).queryByLabelText(s.model)).toBeNull();
+    await user.click(within(groq).getByRole('button', { name: s.edit }));
+    expect(await within(groq).findByLabelText(s.model)).toBeInTheDocument();
+    expect(within(groq).getByRole('button', { name: s.collapse })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
   });
 
   it('adds a free provider from a preset (with the training notice) and opens its form', async () => {
@@ -71,7 +139,7 @@ describe('AI settings', () => {
     render(<AiSection />);
     await addProvider('Claude (Anthropic)');
     await addProvider('Groq');
-    await addProvider('Ollama (lokal)');
+    await addProvider(t.ai.providerOllama);
     await waitFor(async () =>
       expect((await loadAiConfig()).providers.map((p) => p.id)).toEqual([
         'ollama',
@@ -80,6 +148,10 @@ describe('AI settings', () => {
       ]),
     );
     const user = userEvent.setup();
+    // The order buttons sit in the open tile.
+    await user.click(
+      within(await screen.findByTestId('provider-groq')).getByRole('button', { name: s.edit }),
+    );
     await user.click(await screen.findByRole('button', { name: s.moveDown('Groq') }));
     await waitFor(async () =>
       expect((await loadAiConfig()).providers.map((p) => p.id)).toEqual([
@@ -90,14 +162,16 @@ describe('AI settings', () => {
     );
     // the list re-renders after the stored config changed
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: s.moveUp('Ollama (lokal)') })).toBeDisabled();
       expect(screen.getByRole('button', { name: s.moveDown('Groq') })).toBeDisabled();
+      expect(
+        within(screen.getByTestId('provider-groq')).getByRole('img', { name: c.rank(3) }),
+      ).toBeInTheDocument();
     });
   });
 
   it('switches a provider off without deleting it', async () => {
     render(<AiSection />);
-    const user = await addProvider('Ollama (lokal)');
+    const user = await addProvider(t.ai.providerOllama);
     const card = await cardOf('ollama');
     await user.click(within(card).getByRole('switch', { name: s.enabled }));
     await waitFor(async () => expect((await loadAiConfig()).providers[0]!.enabled).toBe(false));
@@ -105,7 +179,7 @@ describe('AI settings', () => {
 
   it('saving the form does not undo the on/off switch', async () => {
     render(<AiSection />);
-    const user = await addProvider('Ollama (lokal)');
+    const user = await addProvider(t.ai.providerOllama);
     const card = await cardOf('ollama');
     await user.click(within(card).getByRole('switch', { name: s.enabled }));
     await waitFor(async () => expect((await loadAiConfig()).providers[0]!.enabled).toBe(false));
@@ -168,6 +242,29 @@ describe('AI settings', () => {
     expect(stats).toHaveTextContent(s.statsTokens(700, 30));
   });
 
+  it('the test line shows no token counts when the provider reports no usage', async () => {
+    setPlatform({
+      ...createWebPlatform(),
+      fetch: vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({ model: 'llama-test', choices: [{ message: { content: 'ok' } }] }),
+            { status: 200, headers: { 'content-type': 'application/json' } },
+          ),
+      ) as typeof fetch,
+    });
+    render(<AiSection />);
+    const user = await addProvider('Groq');
+    const card = await cardOf('groq');
+    await user.type(within(card).getByLabelText(s.apiKey), 'gsk-typed');
+    await user.click(within(card).getByRole('button', { name: s.test }));
+    const line = await within(card).findByTestId('test-groq');
+    await waitFor(() => expect(line).toHaveTextContent(/^Verbindung steht · \d+ ms · llama-test$/));
+    expect(line).not.toHaveTextContent('Token');
+    // No zero count either (the latency itself may contain a 0, e.g. "10 ms").
+    expect(line).not.toHaveTextContent(/·\s*0(?![\d\s]*ms)/);
+  });
+
   it('tests the connection with the entered key – success and a rejected key', async () => {
     const calls: RequestInit[] = [];
     let status = 200;
@@ -178,7 +275,11 @@ describe('AI settings', () => {
         return new Response(
           JSON.stringify(
             status === 200
-              ? { choices: [{ message: { content: 'ok' } }] }
+              ? {
+                  model: 'llama-test',
+                  choices: [{ message: { content: 'ok' } }],
+                  usage: { prompt_tokens: 12, completion_tokens: 1 },
+                }
               : { error: { message: 'bad key' } },
           ),
           { status, headers: { 'content-type': 'application/json' } },
@@ -191,7 +292,7 @@ describe('AI settings', () => {
     await user.type(within(card).getByLabelText(s.apiKey), 'gsk-typed');
     await user.click(within(card).getByRole('button', { name: s.test }));
     expect(await within(card).findByTestId('test-groq')).toHaveTextContent(
-      /Verbindung funktioniert/,
+      /^Verbindung steht · \d+ ms · llama-test · 12 \+ 1 Token$/,
     );
     expect(String((calls[0]!.headers as Record<string, string>).authorization)).toBe(
       'Bearer gsk-typed',
@@ -200,11 +301,14 @@ describe('AI settings', () => {
 
     status = 401;
     await user.click(within(card).getByRole('button', { name: s.test }));
+    // The same words as the chat's error card: what happened and where to fix it; the provider's
+    // message stays folded.
     await waitFor(() =>
-      expect(within(card).getByTestId('test-groq')).toHaveTextContent(
-        s.testFailed(`${s.errors.auth!} (HTTP 401: bad key)`),
-      ),
+      expect(within(card).getByTestId('test-groq')).toHaveTextContent(tAi.failure.auth.title),
     );
+    const result = within(card).getByTestId('test-groq');
+    expect(result).toHaveTextContent(tAi.failure.auth.body);
+    expect(result).toHaveTextContent('HTTP 401 · HTTP 401: bad key');
   });
 
   it('removes a provider after confirmation, together with its key', async () => {

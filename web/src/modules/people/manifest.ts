@@ -1,6 +1,5 @@
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
 import { t } from '@/strings';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
 import { onboarding } from './onboarding';
 import { giftSchema, personSchema } from './schema';
@@ -12,7 +11,15 @@ const manifest: ModuleManifest = {
     return t.people.meta.name;
   },
   icon: 'users',
-  version: 1,
+  identity: {
+    hue: 'orchid',
+    hue2: 'violet',
+    widget: 'faellig',
+    head: 'standard',
+    tabs: true,
+    signature: 'avatarRing',
+  },
+  version: 2,
   get description() {
     return t.people.meta.description;
   },
@@ -30,12 +37,12 @@ const manifest: ModuleManifest = {
     collections: {
       person: {
         schema: personSchema,
-        indexes: ['name'],
+        indexes: [],
         example: { name: 'Beispielperson', birthday: { month: 3, day: 15 } },
       },
       gift: {
         schema: giftSchema,
-        indexes: ['personId', 'status', 'date'],
+        indexes: ['personId', 'date'],
         example: { personId: 'Beispielperson', title: 'Beispielbuch', priceCents: 1990 },
       },
     },
@@ -50,13 +57,15 @@ const manifest: ModuleManifest = {
       defaultSize: 's',
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/NextBirthdaysWidget'),
+      // no picture (QA round 7): the lampions showed no state the list does not; the list carries it
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: false,
-  seed: { version: 1, dependsOn: [] },
-  layout: 'wide',
+  maturity: 'stable',
+  seed: { version: 2, dependsOn: [] },
+  layout: 'split',
   order: 100,
   area: 'plan',
   contributions: {
@@ -71,6 +80,7 @@ const manifest: ModuleManifest = {
       },
     ],
     calendarItems: () => import('./calendar'),
+    plannable: () => import('./plannable'),
     notifications: () => import('./notifications'),
     services: () => import('./services'),
   },

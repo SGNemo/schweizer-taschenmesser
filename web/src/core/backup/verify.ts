@@ -8,14 +8,19 @@
  *  5. restore     – dry run: the backup is restored into a temporary database, which is deleted again
  *  6. counts      – the temporary database holds exactly the records of the file
  */
+import { isQuotaError } from '@/core/db/storageAlerts';
 import { TaschenmesserDB } from '@/core/db/db';
 import { syncedTableNames } from '@/core/db/schema';
 import { allManifests } from '@/core/modules/registry';
 import { applyBackup, moduleOfTable } from './apply';
+import { droppedModules, type DroppedModule } from './dropped';
+import { now } from '@/core/time/now';
 import type { Backup } from './backup';
+import { isFromNewerApp } from './origin';
 import {
   checksumMatches,
   isEncryptedBackupText,
+  plainChecksumStatus,
   parseEncryptedBackup,
   readBackupText,
 } from './encrypted';
@@ -46,6 +51,12 @@ export interface VerifyReport {
   totals: { records: number; tombstones: number };
   /** Tables in the file that this app version does not know (they would be skipped). */
   skippedTables: number;
+  /** Those tables by module, only modules with entries (`dropped.ts`). */
+  dropped: DroppedModule[];
+  /** Plain file without a checksum: a change cannot be detected. */
+  unprotected?: boolean;
+  /** The file comes from a newer app version (`origin.ts`): it can still be restored. */
+  newerApp?: boolean;
 }
 
 export interface VerifyDeps {
@@ -58,7 +69,7 @@ let counter = 0;
 
 export const defaultVerifyDeps = (): VerifyDeps => ({
   tableNames: syncedTableNames(allManifests),
-  createTempDb: () => new TaschenmesserDB(`taschenmesser-verify-${Date.now()}-${counter++}`),
+  createTempDb: () => new TaschenmesserDB(`taschenmesser-verify-${now()}-${counter++}`),
 });
 
 const STEPS: VerifyStepId[] = ['format', 'checksum', 'decrypt', 'structure', 'restore', 'counts'];
@@ -93,6 +104,7 @@ export async function verifyBackup(
     modules: [],
     totals: { records: 0, tombstones: 0 },
     skippedTables: 0,
+    dropped: [],
     ...extra,
   });
   const fail = (id: VerifyStepId, failure: string, extra: Partial<VerifyReport> = {}) => {
@@ -107,6 +119,17 @@ export async function verifyBackup(
     status.set('format', 'ok');
     if (!(await checksumMatches(file.file))) return fail('checksum', 'checksum-mismatch');
     status.set('checksum', 'ok');
+  }
+
+  let unprotected = false;
+  if (!encrypted) {
+    const sum = await plainChecksumStatus(text);
+    if (sum === 'mismatch') {
+      status.set('format', 'ok');
+      return fail('checksum', 'checksum-mismatch');
+    }
+    if (sum === 'ok') status.set('checksum', 'ok');
+    else unprotected = true;
   }
 
   // 3 + 4: decrypt and validate
@@ -129,15 +152,25 @@ export async function verifyBackup(
   );
   const known = new Set(deps.tableNames);
   const skippedTables = Object.keys(backup.tables).filter((n) => !known.has(n)).length;
-  const details = { exportedAt: backup.exportedAt, modules, totals, skippedTables };
+  const details = {
+    exportedAt: backup.exportedAt,
+    modules,
+    totals,
+    skippedTables,
+    dropped: droppedModules(backup, deps.tableNames),
+    unprotected,
+    // Against the app's own database: the temporary one is created later and has the same schema.
+    newerApp: isFromNewerApp(backup),
+  };
 
   // 5 + 6: dry-run restore into a temporary database
   const tmp = deps.createTempDb();
   try {
     try {
       await applyBackup(backup, 'replace', tmp, deps.tableNames);
-    } catch {
-      return fail('restore', 'restore-failed', details);
+    } catch (e) {
+      // A full disk is no fault of the file: say so apart.
+      return fail('restore', isQuotaError(e) ? 'storage-full' : 'restore-failed', details);
     }
     status.set('restore', 'ok');
     for (const [name, rows] of Object.entries(backup.tables)) {

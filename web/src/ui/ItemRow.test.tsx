@@ -21,6 +21,19 @@ describe('ItemRow', () => {
     expect(within(row).getByText('87,40 €')).toBeVisible();
   });
 
+  it('with an address the main element is one external link and not a button', () => {
+    render(
+      <ItemList>
+        <ItemRow title="Bahn" meta="bahn.example" href="https://bahn.example/" onOpen={vi.fn()} />
+      </ItemList>,
+    );
+    const link = screen.getByRole('link', { name: /Bahn/ });
+    expect(link).toHaveAttribute('href', 'https://bahn.example/');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noreferrer noopener');
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
   it('marks the main element for keyboard navigation and shows actions as buttons', () => {
     render(
       <ItemList>
@@ -43,11 +56,23 @@ describe('ItemRow', () => {
         <ItemRow title="A" selectable selected={false} onSelectChange={onSelect} />
       </ItemList>,
     );
-    await user.click(screen.getByRole('checkbox', { name: 'Auswählen' }));
+    await user.click(screen.getByRole('checkbox', { name: '„A“ auswählen' }));
     expect(onSelect).toHaveBeenLastCalledWith(true, false);
     await user.keyboard('{Shift>}');
-    await user.click(screen.getByRole('checkbox', { name: 'Auswählen' }));
+    await user.click(screen.getByRole('checkbox', { name: '„A“ auswählen' }));
     expect(onSelect).toHaveBeenLastCalledWith(true, true);
+  });
+
+  it('names the row in its checkbox so a screen reader knows which row it ticks', () => {
+    render(
+      <ItemList>
+        <ItemRow title="Stadtwerke" selectable selected={false} onSelectChange={vi.fn()} />
+        <ItemRow title={<b>Bahn</b>} selectable selected={false} onSelectChange={vi.fn()} />
+      </ItemList>,
+    );
+    expect(screen.getByRole('checkbox', { name: '„Stadtwerke“ auswählen' })).toBeInTheDocument();
+    // A title that is not plain text keeps the generic name.
+    expect(screen.getByRole('checkbox', { name: 'Auswählen' })).toBeInTheDocument();
   });
 
   it('a done row stays readable (class applied, text kept)', () => {
@@ -76,7 +101,7 @@ describe('states and badges', () => {
     const user = userEvent.setup();
     const onRetry = vi.fn();
     render(<ErrorState title="Das hat nicht geklappt." onRetry={onRetry} />);
-    expect(screen.getByRole('alert')).toHaveTextContent('Das hat nicht geklappt.');
+    expect(screen.getByRole('status')).toHaveTextContent('Das hat nicht geklappt.');
     await user.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
     expect(onRetry).toHaveBeenCalledOnce();
   });
@@ -89,5 +114,44 @@ describe('states and badges', () => {
   it('badge has an info tone', () => {
     render(<Badge tone="info">Beta</Badge>);
     expect(screen.getByText('Beta').className).toMatch(/info/);
+  });
+});
+
+describe('ItemRow below', () => {
+  it('puts the line between the title and the ⋯ in the DOM (reading and tab order)', () => {
+    render(
+      <ItemList label="Liste">
+        <ItemRow
+          title="Ding"
+          onOpen={() => undefined}
+          below={<button type="button">Zur Mahnung</button>}
+          menu={[{ id: 'a', label: 'A', onSelect: () => undefined }]}
+          menuLabel="Aktionen"
+        />
+      </ItemList>,
+    );
+    const buttons = within(screen.getByRole('listitem'))
+      .getAllByRole('button')
+      .map((b) => b.getAttribute('aria-label') ?? b.textContent);
+    expect(buttons).toEqual(['Ding', 'Zur Mahnung', 'Aktionen']);
+  });
+
+  it('a disabled menu entry is said, not offered', async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    render(
+      <ItemList label="Liste">
+        <ItemRow
+          title="Ding"
+          menu={[{ id: 'gone', label: 'Weg', disabled: true, onSelect }]}
+          menuLabel="Aktionen"
+        />
+      </ItemList>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Aktionen' }));
+    const item = screen.getByRole('menuitem', { name: 'Weg' });
+    expect(item).toHaveAttribute('aria-disabled', 'true');
+    await user.click(item);
+    expect(onSelect).not.toHaveBeenCalled();
   });
 });

@@ -1,7 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
+import { showPreview } from './helpers';
+
+// Preview modules, tools, connectors and sections are listed only with "In Arbeit anzeigen" (maturity).
+test.beforeEach(({ page }) => showPreview(page));
 
 /**
- * Settings → KI-Zugriff with the e2e stand-in for the native server (`core/platform/fakeLocalApi.ts`):
+ * Settings → Lokale Schnittstelle with the e2e stand-in for the native server (`core/platform/fakeLocalApi.ts`):
  * the token check and the app handler are the real ones; transport checks live in the Rust tests.
  */
 interface Call {
@@ -13,7 +17,7 @@ interface Call {
 }
 
 /* The JSON bodies are checked field by field below. */
-type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- the API's JSON is checked field by field in the specs
 
 async function api(page: Page, call: Call): Promise<{ status: number; body: Json }> {
   return page.evaluate(
@@ -31,8 +35,8 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-09-29T10:00:00'));
 });
 
-test('KI-Zugriff: enable, create a token, use it, revoke it', async ({ page }) => {
-  await page.goto('/settings/verbindungen');
+test('Lokale Schnittstelle: enable, create a token, use it, revoke it', async ({ page }) => {
+  await page.goto('/settings/connections');
   const section = page.locator('section[aria-labelledby="localapi"]');
   await expect(section.getByRole('status')).toHaveText('Aus');
   await section.getByRole('switch', { name: 'Lokale Schnittstelle aktivieren' }).click();

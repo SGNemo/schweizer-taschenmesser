@@ -19,6 +19,13 @@ export const setupStateSchema = z.strictObject({
   /** `SETUP_VERSION` the user last went through; newer steps are offered afterwards. */
   version: z.number().int().min(0),
   lastStep: z.string().optional(),
+  /**
+   * Where "Fortsetzen" opens: the step on screen at "Später fortsetzen", or the next first-run question once one
+   * was answered (so a reload continues at the same question, QA round 8, E2).
+   */
+  pausedAt: z.string().optional(),
+  /** It is one of the first-run questions, so they continue as questions. */
+  pausedQuick: z.boolean().optional(),
   checklistHidden: z.boolean(),
 });
 export type SetupState = z.infer<typeof setupStateSchema>;
@@ -57,6 +64,9 @@ export async function updateSetupState(
   return rwTransaction(database, [table], async () => {
     const current = (await readSetupState(database)) ?? initialState();
     const next = setupStateSchema.parse(update(current));
+    // A cleared pause leaves no empty keys behind: the row holds only what is set.
+    for (const key of Object.keys(next) as (keyof SetupState)[])
+      if (next[key] === undefined) delete next[key];
     await table.put({ key: SETUP_STATE_KEY, value: next });
     return next;
   });
@@ -66,10 +76,21 @@ export async function updateSetupState(
 const started = (s: SetupState): SetupStatus =>
   s.status === 'notStarted' ? 'inProgress' : s.status;
 
+/** Answering a step (or finishing, ending) ends the remembered pause. */
+const unpaused = { pausedAt: undefined, pausedQuick: undefined };
+
+/** Where to continue after an answer: `at` (the next first-run question), else nowhere in particular. */
+export interface ContinueAt {
+  step: string;
+  quick: boolean;
+}
+const resumeAtNext = (at?: ContinueAt) =>
+  at ? { pausedAt: at.step, pausedQuick: at.quick } : unpaused;
+
 const without = (list: string[], id: string) => list.filter((x) => x !== id);
 const withId = (list: string[], id: string) => (list.includes(id) ? list : [...list, id]);
 
-export const markStepDone = (id: string, database?: TaschenmesserDB) =>
+export const markStepDone = (id: string, database?: TaschenmesserDB, next?: ContinueAt) =>
   updateSetupState(
     (s) => ({
       ...s,
@@ -77,11 +98,12 @@ export const markStepDone = (id: string, database?: TaschenmesserDB) =>
       doneSteps: withId(s.doneSteps, id),
       skippedSteps: without(s.skippedSteps, id),
       lastStep: id,
+      ...resumeAtNext(next),
     }),
     database,
   );
 
-export const markStepSkipped = (id: string, database?: TaschenmesserDB) =>
+export const markStepSkipped = (id: string, database?: TaschenmesserDB, next?: ContinueAt) =>
   updateSetupState(
     (s) => ({
       ...s,
@@ -89,23 +111,37 @@ export const markStepSkipped = (id: string, database?: TaschenmesserDB) =>
       skippedSteps: withId(s.skippedSteps, id),
       doneSteps: without(s.doneSteps, id),
       lastStep: id,
+      ...resumeAtNext(next),
     }),
     database,
   );
 
-/** "Später fortsetzen": keeps all progress. */
-export const pauseSetup = (database?: TaschenmesserDB) =>
+/** "Später fortsetzen": keeps all progress and remembers the step on screen (ids only). */
+export const pauseSetup = (database?: TaschenmesserDB, at?: { step: string; quick: boolean }) =>
   updateSetupState(
-    (s) => (s.status === 'completed' ? s : { ...s, status: 'inProgress' }),
+    (s) =>
+      s.status === 'completed'
+        ? s
+        : {
+            ...s,
+            status: 'inProgress',
+            ...(at ? { pausedAt: at.step, pausedQuick: at.quick } : unpaused),
+          },
     database,
   );
 
 /** "Einrichtung beenden": progress stays, the rest lives on in the checklist. */
 export const dismissSetup = (database?: TaschenmesserDB) =>
-  updateSetupState((s) => (s.status === 'completed' ? s : { ...s, status: 'dismissed' }), database);
+  updateSetupState(
+    (s) => (s.status === 'completed' ? s : { ...s, status: 'dismissed', ...unpaused }),
+    database,
+  );
 
 export const completeSetup = (database?: TaschenmesserDB) =>
-  updateSetupState((s) => ({ ...s, status: 'completed', version: SETUP_VERSION }), database);
+  updateSetupState(
+    (s) => ({ ...s, status: 'completed', version: SETUP_VERSION, ...unpaused }),
+    database,
+  );
 
 export const setChecklistHidden = (hidden: boolean, database?: TaschenmesserDB) =>
   updateSetupState((s) => ({ ...s, checklistHidden: hidden }), database);
@@ -132,4 +168,37 @@ export function resumeStep<T extends StepLike>(
   state: SetupState,
 ): T | undefined {
   return steps.find((s) => stepProgress(state, s.id) === 'open');
+}
+
+/**
+ * Where "Fortsetzen" opens: the step that was on screen at the pause while it is still open (in the
+ * questions when it was paused there), else the first open step.
+ */
+export function resumeTarget<T extends StepLike>(
+  steps: readonly T[],
+  state: SetupState,
+): { step: T; quick: boolean } | undefined {
+  const paused = state.pausedAt ? steps.find((s) => s.id === state.pausedAt) : undefined;
+  if (paused && stepProgress(state, paused.id) === 'open')
+    return { step: paused, quick: state.pausedQuick === true };
+  const first = resumeStep(steps, state);
+  return first ? { step: first, quick: false } : undefined;
+}
+
+/**
+ * What "Weiter" records. Done only when the step wrote something (or its default is the answer);
+ * a step that merely was looked at stays on the checklist as skipped ("Später").
+ */
+export function continueOutcome(
+  step: { settledByContinue?: boolean },
+  committed: boolean,
+  result: void | 'skipped',
+): 'done' | 'skipped' {
+  if (result === 'skipped') return 'skipped';
+  return committed || step.settledByContinue ? 'done' : 'skipped';
+}
+
+/** Steps that count in "x von y" – hints are shown but never counted. One number everywhere. */
+export function countedSteps<T extends { hint?: boolean }>(steps: readonly T[]): T[] {
+  return steps.filter((s) => !s.hint);
 }

@@ -81,7 +81,7 @@ So gehst du vor:
 6. Die App zeigt mir eine Vorschau; ich bestätige dort. Den Stand siehst du unter GET /v1/batches/<batchId>.
 
 Regeln:
-- Beträge als Zahl in Euro (12.5), Datum JJJJ-MM-TT, Uhrzeit HH:mm. Keine Zeitstempel senden.
+- Beträge als Zahl in EUR (12.5), Datum JJJJ-MM-TT, Uhrzeit HH:mm. Keine Zeitstempel senden.
 - Neue Einträge ohne "id". Verweise: Titel eines vorhandenen Eintrags oder "@key" auf einen Eintrag derselben Sendung (mit "key").
 - Vorhandene Einträge nur ändern, wenn ich es ausdrücklich will: "id" plus die geänderten Felder. Löschen geht nicht.
 - Höchstens 500 Einträge pro Sendung; größere Mengen in mehreren Sendungen.
@@ -172,7 +172,7 @@ Per entry, `items[]` has a `status`: `ok`, `duplicate` (already there), `invalid
 ### 6. Entry format
 
 - Every entry names its collection: `"collection": "task"`. The fields are listed in `/v1/modules`.
-- Amounts as numbers in euros (`12.5`), optionally `"currency": "EUR"`; other currencies are rejected.
+- Amounts as numbers (`12.5`). Accounts, invoices, subscriptions, budgets and goals take an optional `"currency"` (ISO 4217 such as `"MXN"`, default EUR) that applies to their amounts; for the other collections `"currency"` may only be `"EUR"`.
 - Dates `YYYY-MM-DD`, times `HH:mm`.
 - New entries **without** `id` and without timestamps; the app assigns them.
 - References (for example `listId`, `accountId`): title of an existing entry, its `id`, or `"@name"` if an entry

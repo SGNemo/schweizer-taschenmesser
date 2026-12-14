@@ -1,11 +1,12 @@
 import type { Strings } from '@/strings';
+import type { LocalApiStrings } from '@/strings.localApi';
 
-export const localApi: Strings['localApi'] = {
-  title: 'AI access',
+export const localApi: Strings['localApi'] & LocalApiStrings = {
+  title: 'Local interface',
   intro:
     'A local interface that lets an AI on this computer (e.g. Claude Code, Claude Desktop) write data into your modules and – if you allow it – read it. It can only be reached from this computer.',
   unsupported:
-    'The interface is only available in the Windows app. In the browser and on Android, use “Paste JSON” under Starter data.',
+    'The interface is only available in the Windows app. In the browser and on Android, use “Paste JSON” under Import.',
   enable: 'Turn on local interface',
   enableHint: 'Off by default',
   port: 'Port',
@@ -26,7 +27,7 @@ export const localApi: Strings['localApi'] = {
   } as Record<string, string>,
   copyPrompt: 'Copy instructions for AI',
   copyPromptHint:
-    'Ready-made text for your AI tool (address, steps, rules) – without the key and without your data. More in docs/AI-IMPORT.md.',
+    'Ready-made text for your AI tool (address, steps, rules) – without the key and without your data.',
   promptCopied: 'Instructions copied. Give the key to the AI separately.',
   tokens: 'Access',
   noTokens: 'No access created yet. Without access, nothing can be reached.',
@@ -98,6 +99,7 @@ export const localApi: Strings['localApi'] = {
     'too-many-pending':
       'Too many imports are waiting for confirmation. Please confirm or reject them in the app first.',
     'idempotency-conflict': 'This Idempotency-Key was already used for different content.',
+    'app-not-ready': 'The app isn’t ready yet. Please try again in a moment.',
     internal: 'Internal error.',
   } as Record<string, string>,
   pendingText:

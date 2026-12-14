@@ -1,6 +1,6 @@
 ---
 import { REPO_URL } from '../config.js';
-import { routes, t, type Locale, type RouteKey } from '../i18n';
+import { localesFor, routes, t, type Locale, type RouteKey } from '../i18n';
 import Icon from './Icon.astro';
 import logo from '../assets/brand/logo-mark.svg';
 
@@ -8,16 +8,16 @@ interface Props { locale: Locale; route: RouteKey }
 const { locale, route } = Astro.props;
 const s = t(locale);
 const home = routes.home[locale];
-const other: Locale = locale === 'de' ? 'en' : 'de';
+const choices = localesFor(route);
 ---
 <header class="site-header">
   <div class="wrap bar">
     <a class="brand" href={home}><img src={logo.src} width="26" height="26" alt="" />{s.siteName}</a>
-    <nav aria-label={locale === 'de' ? 'Hauptnavigation' : 'Main navigation'}>
-      <a href={`${home === '/' ? '' : home}#features`}>{s.nav.features}</a>
-      <a href={`${home === '/' ? '' : home}#daten`}>{s.nav.privacy}</a>
-      <a href={`${home === '/' ? '' : home}#install`}>{s.nav.install}</a>
-      <a href={`${home === '/' ? '' : home}#support`}>{s.nav.support}</a>
+    <nav class="main" aria-label={s.a11y.mainNav}>
+      {(['modules', 'data', 'install', 'support'] as const).map((r) => (
+        <a href={routes[r][locale]} aria-current={route === r ? 'page' : undefined}>{s.nav[r]}</a>
+      ))}
+      <a class="gh-nav" href={REPO_URL} rel="noopener"><Icon name="github" size={18} />{s.nav.github}</a>
     </nav>
     <div class="end">
       <a class="gh" href={REPO_URL} rel="noopener"><Icon name="github" size={18} />{s.nav.github}</a>
@@ -33,42 +33,51 @@ const other: Locale = locale === 'de' ? 'en' : 'de';
         <Icon name="sun" class="sun" size={18} /><Icon name="moon" class="moon" size={18} />
       </button>
       <nav class="lang" aria-label={s.langSwitch.label}>
-        <a href={routes[route][locale]} aria-current="page" lang={locale}>{s.langSwitch.short[locale]}</a>
-        <a href={routes[route][other]} lang={other} hreflang={other} title={s.langSwitch[other]}>{s.langSwitch.short[other]}</a>
+        {choices.map((l) =>
+          l === locale || (routes[route][l] === routes[route][locale])
+            ? <a href={routes[route][locale]} aria-current="page" lang={locale}>{s.langSwitch.short[locale]}</a>
+            : <a href={routes[route][l]} lang={l} hreflang={l} title={s.langSwitch[l]}>{s.langSwitch.short[l]}</a>)}
       </nav>
     </div>
   </div>
 </header>
 
 <style>
+  /* Under 64rem the links are a second row (no script): the header sticks with a negative
+     offset of its first row, so the logo row scrolls away and the links stay. From 64rem everything is one row. */
   .site-header {
+    --bar-h: 3.5rem;
     position: sticky;
-    top: 0;
+    top: calc(-1 * var(--bar-h));
     z-index: 2;
-    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
   }
   .bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-5);
-    min-height: 3.5rem;
+    column-gap: var(--space-5);
   }
   .brand {
     display: inline-flex;
     align-items: center;
     gap: 0.625rem;
-    font-weight: var(--weight-semibold);
+    font-weight: var(--weight-heavy);
     text-decoration: none;
-    min-height: var(--touch);
+    height: var(--bar-h);
   }
-  nav:not(.lang) {
-    display: none;
+  nav.main {
+    order: 3;
+    flex: 0 0 100%;
+    display: flex;
     gap: var(--space-5);
-    margin-left: var(--space-4);
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-top: 1px solid var(--border);
   }
-  nav:not(.lang) a,
+  nav.main a,
   .gh {
     text-decoration: none;
     color: var(--text-muted);
@@ -78,16 +87,25 @@ const other: Locale = locale === 'de' ? 'en' : 'de';
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
+    white-space: nowrap;
   }
-  nav:not(.lang) a:hover,
-  .gh:hover {
+  nav.main a:hover,
+  .gh:hover,
+  nav.main a[aria-current] {
     color: var(--text);
+  }
+  nav.main a[aria-current] {
+    font-weight: var(--weight-heavy);
+  }
+  nav.main a:focus-visible {
+    outline-offset: -2px;
   }
   .end {
     margin-left: auto;
     display: flex;
     align-items: center;
     gap: var(--space-3);
+    height: var(--bar-h);
   }
   .gh {
     display: none;
@@ -125,7 +143,7 @@ const other: Locale = locale === 'de' ? 'en' : 'de';
   }
   .lang a {
     padding: 0 0.75rem;
-    min-height: 2.25rem;
+    min-height: var(--touch);
     display: inline-flex;
     align-items: center;
     text-decoration: none;
@@ -140,8 +158,29 @@ const other: Locale = locale === 'de' ? 'en' : 'de';
     outline-offset: -2px;
     border-radius: 0;
   }
+  /* Tighter on a phone so the language switch stays on screen. */
+  @media (max-width: 29.99rem) {
+    .bar { column-gap: var(--space-3); }
+    .end { gap: var(--space-2); }
+    .lang a { padding: 0 0.5rem; }
+  }
   @media (min-width: 64rem) {
-    nav:not(.lang),
+    .site-header {
+      top: 0;
+    }
+    .bar {
+      flex-wrap: nowrap;
+    }
+    nav.main {
+      order: 0;
+      flex: 0 1 auto;
+      margin-left: var(--space-4);
+      overflow: visible;
+      border-top: 0;
+    }
+    nav.main .gh-nav {
+      display: none;
+    }
     .gh {
       display: inline-flex;
     }

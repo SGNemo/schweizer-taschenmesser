@@ -1,19 +1,41 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { t } from '@/strings';
-import { WidgetList } from '@/ui';
-import { displayTitle, sortNotes } from '../logic';
-import { noteRepo } from '../repo';
+import { WidgetBody } from '@/ui';
+import { displayTitle, excerpt } from '../logic';
+import { loadRecentNotes } from './data';
+import styles from './RecentNotesWidget.module.css';
+import { tNotes } from '@/strings.notes';
 
+/**
+ * Widget variant `notiz`: the scratch pad as a little sheet (serif title, the first lines), the pages changed last
+ * underneath as small print, and "new page" when empty.
+ */
 export default function RecentNotesWidget() {
-  const notes = useLiveQuery(async () => sortNotes(await noteRepo.active().toArray()), []);
+  const data = useLiveQuery(loadRecentNotes, []);
+  const scratch = data?.scratch;
+  const scratchText = scratch ? excerpt({ title: tNotes.scratch, body: scratch.body }, 120) : '';
+  const recent = data?.recent ?? [];
   return (
-    <WidgetList
+    <WidgetBody
+      loading={!data}
+      isEmpty={!scratchText && recent.length === 0}
+      empty={tNotes.widgetEmpty}
       emptyAction={{ label: t.homeEmpty.notes, to: '/notes?new=1' }}
-      loading={!notes}
-      empty={t.notes.widgetEmpty}
-      entries={(notes ?? []).slice(0, 4).map((n) => ({ key: n.id, title: displayTitle(n) }))}
-      to="/notes"
-      linkLabel={t.notes.title}
-    />
+    >
+      {scratchText ? (
+        // no inner link: the card's title leads to the notes (DESIGN-SPEC §4a)
+        <div className={styles.sheet}>
+          <span className={styles.title}>{tNotes.scratch}</span>
+          <span className={styles.text}>{scratchText}</span>
+        </div>
+      ) : null}
+      {recent.length > 0 ? (
+        <ul className={styles.list}>
+          {recent.map((n) => (
+            <li key={n.id}>{displayTitle(n)}</li>
+          ))}
+        </ul>
+      ) : null}
+    </WidgetBody>
   );
 }

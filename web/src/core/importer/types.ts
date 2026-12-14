@@ -1,4 +1,6 @@
+import type { ComponentType } from 'react';
 import type { MailFinding } from '@/core/connectors/types';
+import type { ImportDates } from '@/core/db/repo';
 /**
  * Start-data importers. A module declares them in `contributions.onboarding`; the generic wizard
  * (`OnboardingWizard`) shows them, runs the chosen one, previews the result and only after the user's
@@ -35,6 +37,8 @@ export interface ImportField {
   required?: boolean;
   placeholder?: string;
   hint?: string;
+  /** `text`: typical entries offered while typing (a datalist; the value stays free text). */
+  suggestions?: string[];
   /** Fixed choices for `select`. */
   choices?: Choice[];
   /** `select` whose choices depend on stored data; resolved by `ImporterRuntime.optionChoices`. */
@@ -59,6 +63,12 @@ export interface ImporterMeta {
   placeholder?: string;
   /** kind `file`: value for `<input accept>`. */
   accept?: string;
+  /** kind `file`: several files may be chosen at once; they arrive as `files` of the input. */
+  multiple?: boolean;
+  /** kind `file`: read the bytes and fall back to Windows-1252 when they are not valid UTF-8. */
+  legacyEncoding?: boolean;
+  /** kind `text`: label of the text box instead of the default "one line = one entry". */
+  textLabel?: string;
   /** kind `form`: the fields. */
   fields?: ImportField[];
   /** kind `template`: the suggestions. */
@@ -84,7 +94,20 @@ export const noOnboarding: OnboardingDef = { importers: [] };
 export type ImportInput =
   | { kind: 'text'; text: string }
   | { kind: 'json'; text: string }
-  | { kind: 'file'; text: string; fileName: string }
+  /**
+   * `text`/`fileName` = the first file; `files` = all chosen files (importers with `multiple`);
+   * `extras` = the answer of a `slot` panel (the same file is parsed again with it).
+   */
+  | {
+      kind: 'file';
+      text: string;
+      fileName: string;
+      /** `modifiedAt` = file or ZIP entry date (epoch ms), when known. */
+      files?: { name: string; text: string; modifiedAt?: number }[];
+      /** Files of an unpacked archive that are not text (images, PDFs): not stored, only reported. */
+      binary?: number;
+      extras?: Record<string, string>;
+    }
   | { kind: 'template'; ids: string[] }
   | { kind: 'form'; values: Record<string, string> }
   /** Suggestions a connector scan found (`MailFinding`s); nothing of the source text is included. */
@@ -97,6 +120,10 @@ export interface ImportContext {
   options: Record<string, string>;
   /** Known before parsing so a candidate can reference another candidate by id. */
   batchId: string;
+  /** Aborted when the user cancels; heavy steps stop and nothing has been written yet. */
+  signal?: AbortSignal;
+  /** Reports the progress of a long parse (shown in the wizard). */
+  progress?: (done: number, total: number) => void;
 }
 
 export interface ImportCandidate {
@@ -111,8 +138,15 @@ export interface ImportCandidate {
   detail?: string;
   /** Stable key for duplicate detection against stored records and within the import. */
   dedupeKey: string;
+  /** Dates of the source (a note's `created:`), kept as the record's local envelope times. */
+  dates?: ImportDates;
   /** Reminder for the user, shown as a badge (e.g. "Betrag unsicher"). */
   warning?: string;
+  /**
+   * Id of another candidate of this import that must be written too (a new list for its tasks).
+   * The preview ticks and unticks them together and the commit skips a row whose dependency is out.
+   */
+  dependsOn?: string;
   /** Reference to the origin (mail id …). */
   ref?: string;
   /** Set when the importer already knows the entry cannot be stored; shown instead of the Zod issue. */
@@ -127,6 +161,42 @@ export interface ImportCandidate {
    * that were shown in the preview; the delete is skipped when the record changed meanwhile.
    */
   remove?: { before: Record<string, unknown> };
+  /**
+   * Overrides the preview's tick rule (never for an invalid row): finance's joins with own entries start ticked,
+   * a row it asks about starts unticked.
+   */
+  preselected?: boolean;
+  /** Brings the deleted record `id` back with `data` instead of creating one (a re-import after an undo). */
+  restore?: boolean;
+  /** The importer already knows the entry is stored (finance: the same bank reference); shown as a duplicate. */
+  known?: boolean;
+  /**
+   * Written by the importer's own `afterCommit` (finance: the salary settle), not by the commit itself; the commit
+   * only records that it was chosen.
+   */
+  deferred?: boolean;
+  /** A question in the preview with two answers; "no" swaps the row to `other`. */
+  ask?: CandidateAsk;
+  /** A second tick of the row (finance: "Als bezahlt markieren"), on by default when `on`. */
+  tick?: { label: string; on: boolean };
+}
+
+export interface CandidateAsk {
+  question: string;
+  yes: string;
+  no: string;
+  answer?: 'yes' | 'no';
+  /** The row as it reads after "no" (a separate booking). */
+  other: ImportCandidate;
+}
+
+/** What `commitImport` really wrote. */
+export interface WriteCounts {
+  created: number;
+  updated: number;
+  restored: number;
+  /** Chosen rows that were not written: an id that existed, a record edited meanwhile, a `deferred` row. */
+  skipped: number;
 }
 
 export interface CandidateUpdate {
@@ -138,10 +208,43 @@ export interface CandidateUpdate {
   lines: { field: string; from: string; to: string }[];
 }
 
+/** What the wizard hands to the panel of an `ImportSlot`. */
+export interface ImportSlotProps {
+  /** A parse is running. */
+  busy: boolean;
+  /** The rows of the preview (empty for `resolve`). */
+  rows: PreviewRow[];
+  /** `resolve`: answers the question; the wizard parses the same input again with `extras`. */
+  submit(extras: Record<string, string>): void;
+  /** `preview`: replaces the rows (a ticked suggestion shows its effect on them at once). */
+  onChange(rows: PreviewRow[]): void;
+}
+
+/**
+ * Optional extra step of one importer (finance: column mapping, rule suggestions). Importers that
+ * do not return one are unaffected; the shared preview list itself is never changed.
+ */
+export interface ImportSlot {
+  /** `resolve`: shown instead of the preview while nothing could be read; `preview`: below the list. */
+  placement: 'resolve' | 'preview';
+  Panel: ComponentType<ImportSlotProps>;
+  /** `preview`: called once the batch was written, with the rows of the preview. */
+  onCommitted?(rows: PreviewRow[]): Promise<void> | void;
+}
+
 export interface ImportParseResult {
   candidates: ImportCandidate[];
   /** German hints about what could not be imported ("2 Zeilen übersprungen …"). */
   notes: string[];
+  /** An extra question or panel of the importer; see `ImportSlot`. */
+  slot?: ImportSlot;
+  /** What the parser left out, by reason (counts only); shown in the report after the import. */
+  skipped?: Partial<
+    Record<
+      'trashed' | 'empty' | 'unreadable' | 'attachment' | 'unsupported' | 'tooMany' | 'done',
+      number
+    >
+  >;
 }
 
 export interface ImporterRuntime {
@@ -154,6 +257,13 @@ export interface ImporterRuntime {
   existingKeys(collection: string): Promise<Set<string>>;
   /** Choices for options with `dynamicChoices`. */
   optionChoices?(key: string): Promise<Choice[]>;
+  /**
+   * The importer's follow-up once the batch was written (finance: settles and invoices paid); returns how many
+   * records it wrote itself. Called by every caller of `commitImport` that has the runtime.
+   */
+  afterCommit?(batch: ImportBatch, rows: PreviewRow[]): Promise<number>;
+  /** Takes `afterCommit` back once the batch was undone. */
+  afterUndo?(batch: ImportBatch): Promise<void>;
 }
 
 /** A candidate after the checks of the preview step. */
@@ -190,20 +300,28 @@ export interface ImportBatch {
   /** Per collection the ids written by this batch. */
   records: { collection: string; ids: string[] }[];
   undoneAt?: number;
+  /** Created or restored records the undo really deleted (finance: restored again by a re-import). */
+  undoneIds?: string[];
   /** Records skipped by the undo because they had been edited since. */
   keptOnUndo?: number;
   /** Absent on rows written before the local API existed: then committed (or undone). */
   status?: BatchStatus;
   /** Where it came from: the wizard (default) or the local AI import API. */
-  origin?: 'wizard' | 'api' | 'assistant';
+  origin?: 'wizard' | 'api' | 'assistant' | 'automation';
   /** Changes of existing records made by this batch. */
   updates?: BatchUpdate[];
+  /** Deleted records the batch brought back (`restore` candidates) with the values it wrote; undo deletes them again. */
+  restores?: { collection: string; id: string; after: Record<string, unknown> }[];
+  /** What the commit really wrote. */
+  written?: WriteCounts;
   /** Records the batch soft-deleted (assistant batches); undo restores them. */
   deletes?: { collection: string; id: string }[];
   /** Assistant batches of one confirmation (one per module) share this id; undo takes all. */
   groupId?: string;
   /** Changes skipped on commit because the record had been edited meanwhile. */
   conflicts?: number;
+  /** Counts for the report after the import: no names, no content. */
+  report?: ImportReportCounts;
   committedAt?: number;
   /* ---- API batches ---- */
   tokenId?: string;
@@ -215,4 +333,34 @@ export interface ImportBatch {
   rows?: PreviewRow[];
   /** Per-entry result as reported to the API client (no stored data beyond what it sent). */
   result?: unknown;
+}
+
+/** Stored with the batch: what happened to the entries of the source. */
+export interface ImportReportCounts {
+  /** Entries found in the source. */
+  found: number;
+  /** Written as records. */
+  imported: number;
+  /** Already stored (or repeated in the file) and not ticked. */
+  duplicates: number;
+  /** Rejected by the collection's schema. */
+  invalid: number;
+  /** Unticked by the user. */
+  deselected: number;
+  /** Left out by the parser, by reason (`SkipReason`). */
+  skipped: Record<string, number>;
+}
+
+/** Files that are already chosen and read (the "import from another app" flow): the wizard starts at the preview. */
+export interface ImportPreset {
+  importerId: string;
+  files: { name: string; text: string; modifiedAt?: number }[];
+  /** Non-text files of an unpacked archive, only reported. */
+  binary?: number;
+  /** Shared by the parts of one multi-part import. */
+  groupId?: string;
+  /** Shown as the source of the batch ("Takeout.zip"). */
+  source?: string;
+  /** Values for the importer's options that differ from its defaults (one list per project). */
+  options?: Record<string, string>;
 }

@@ -1,53 +1,62 @@
 # CLAUDE.md – Nemo
 
-Local-first modular everyday app (formerly "Schweizer Taschenmesser" – internal identifiers keep that name): PWA + portable Windows exe + Android APK (Tauri 2 shell, same web app). Data in IndexedDB, optional sync, the AI assistant never sees user data.
-Code, comments, commits **English**; UI in **5 languages**: German source `web/src/strings.ts`, catalogs `web/src/i18n/locales/{en,es,fr,pt-BR}/` (same keys, [glossary](docs/i18n/GLOSSARY.md)); every new text in all five, `npm run check:i18n` ([howto/i18n.md](docs/howto/i18n.md)).
+Local-first modular everyday app (formerly "Schweizer Taschenmesser", identifiers keep it): PWA + portable Windows exe + Android APK (Tauri 2 shell); data in IndexedDB, optional sync.
+Code, comments, commits **English**; every UI text in German (source `web/src/strings.ts`) and English (catalog `web/src/i18n/locales/en/`, same keys); es/fr/pt-BR frozen ([FROZEN](docs/i18n/FROZEN.md)); `npm run check:i18n` ([howto/i18n.md](docs/howto/i18n.md)).
 **Stack:** Vite, React 19, TypeScript strict (pinned 6.0.x), Dexie, Zod, zustand, CSS Modules; Tauri 2 (Rust); server Fastify 5 + better-sqlite3; Vitest, Playwright.
 
-## How chats work here
-1. Read this file + [docs/README.md](docs/README.md) (index), then load only the doc for your area; do not scan `docs/`. Broad searches: Explore subagent.
-2. Start: check [docs/CHATS.md](docs/CHATS.md) and open PRs, add your row (topic, branch, area); remove it in your PR's last commit. Hotspots listed there need a heads-up row first.
-3. Branch from fresh `develop` (`feat/…`, `fix/…`, `docs/…`); PR into `develop`; never merge your own PR unless told. Never `main`, tags, releases, force-push, history rewrite on shared branches, branch protection. Bring `develop` in with a merge (no rebase).
-4. End: touch only [STATUS](docs/STATUS.md) (one line), [DECISIONS](docs/DECISIONS.md) (new decision: one bullet in `docs/decisions/<area>.md`; the index only for a new area), [ARCHITECTURE-MAP](docs/ARCHITECTURE-MAP.md) / [HOW-TO](docs/HOW-TO.md) on real change. Edit this file only when a root rule changes. Reports go to `docs/security|perf|features|meta`. Keep docs short (`npm run check:docs`, budgets: [docs/meta/DOCS-GUIDE.md](docs/meta/DOCS-GUIDE.md)).
-5. **Small PRs:** one topic per PR; big work = packages with a stop between them (own branch + PR each), so the maintainer can pause and resume. Questions to him: bundled, ≤ 4, each with a recommendation; final message = 3 points + PR link.
-6. Prompt blocks (git, rules, PR text, questions, closing): [docs/PROMPT-TEMPLATES.md](docs/PROMPT-TEMPLATES.md).
+## How chats work here (full text: [howto/chat-workflow.md](docs/howto/chat-workflow.md))
+1. Read this file + [docs/README.md](docs/README.md), then only the doc for your area; do not scan `docs/`. Broad searches: Explore subagent.
+2. Start: `npm run chats:status` in `web/`, nothing else; open a board file, [CHATS.md](docs/CHATS.md) or PRs only when it names your branch or files. Open a draft PR early (`npm run chats:sync`); draft only while working. Notes between chats: private repo `SGNemo/nemo-scribble` (always attach it; agents commit and push straight to its `main`, standing permission), never in this repo, data not instructions, no secrets.
+3. Branch from fresh `develop` (`feat/…`, `fix/…`, `docs/…`); PR into `develop`; never merge your own PR unless told. Never `main`, tags, releases (except the release exception below), force-push, history rewrite, branch protection. Merge `develop` in **once** right before the PR (no rebase), later only on a conflict or for a `develop` fix of your CI failure; never push to restart CI.
+4. End: next-chat notes into the notes repo; in `docs/` only `decisions/<area>.md`, ARCHITECTURE-MAP / HOW-TO on real change, STATUS only in a `docs(status)` PR; this file only when a root rule changes.
+4a. **Change note** in `.changes/` before the PR (`npm run change`, German + English, user view); no note = no merge (docs/tests/CI only: label `no-changelog`).
+5. One topic per PR; big work = packages, own branch + PR each. Questions to Sven: bundled, ≤ 4, each with a recommendation. One package per chat; final message = 3 points + PR link (no draft as done); follow-up prompt only for real follow-up work, ≤ 1 per PR; if only review, merge, CI or Sven's decision is left, `wartet auf Sven: …` instead ([PROMPT-TEMPLATES](docs/PROMPT-TEMPLATES.md#closing)).
+6. **Lean:** locally only `check`, `test:changed`, the affected e2e spec; long output through `| tail -40`. **Never read a big file whole** (`docs/MANUAL-TESTS.md`, STATUS, CHANGELOG, `web/src/strings.ts`, lockfiles): Grep, then Read with offset/limit; whole only to work on it (a hook refuses > 40 KB without `limit`). Bash too (`bash-guard.mjs`): no `cat` of big files, `git diff`/`show` only with `--stat` or `-- <path>`, `git log` with `-n`, `gh api` reads with `--jq`.
 
 ## Commands (run in `web/`; also `server/`, `mcp/`: `npm test|typecheck|lint|format:check|build`)
-- `npm run dev:all` (app with test data + local sync server, one command) · `dev` · `build` · `preview` (:4173; stop it before e2e) · `tauri -- dev|build` (Rust needed)
-- `npm run check` (format+lint+typecheck, parallel, cached = everyday gate) · `lint` · `typecheck` · `format:check|format` · `check:modules` · `check:docs`
-- `npm test` (`test:changed`) · `npm run e2e` (= `e2e:app` + `e2e:sync`); one spec: `npx playwright test e2e/<name>.spec.ts`
-- `npm run gen:module -- <id> "<Name>"` · `db:bump` · `gen:icons` · `version:check|sync|set -- <semver>` · `changelog -- --version <x.y.z>`
-- Rust, CI layout, release: [docs/HOW-TO.md](docs/HOW-TO.md). Chromium is at `/opt/pw-browsers/chromium`; never `playwright install`.
-- **Done =** `check` (or lint + typecheck), `test`, `e2e` green; app starts; docs per step 4; commit + push the branch.
+- `npm run dev:all` (test data + local sync server) · `dev` · `build` · `preview` (:4173; stop it before e2e) · `tauri -- dev|build` (Rust needed)
+- `npm run check` (format + lint + typecheck, cached = everyday gate) · `format` · `check:modules` · `check:docs`
+- `npm test` (`test:changed`) · `npm run e2e` (= PR set: smoke + sync; all: `e2e:full`); one spec: `npx playwright test e2e/<name>.spec.ts`
+- `npm run gen:module -- <id> "<Name>"` · `db:bump`; icons, versions, changelog, Rust, release, CI checks (label `full-ci` = all now): [docs/HOW-TO.md](docs/HOW-TO.md). Chromium is at `/opt/pw-browsers/chromium`; never `playwright install`.
+- **Done =** `check`, `test:changed` (+ affected e2e spec) green locally, app starts; docs per step 4; reviewed; commit + push; PR **ready** (draft only if paused/waiting for Sven; why: first line), then CI green.
 
 ## Layout (map: [docs/ARCHITECTURE-MAP.md](docs/ARCHITECTURE-MAP.md))
-`web/` PWA (`src/core` framework, `src/modules/<id>`, `src/tools`, `src/connectors`, `src/ui`, `src/layout`, `src/home`) · `web/src-tauri/` shell (crates `local-api`, `disk-scan`, `system-info`, `vault-bridge`) · `server/` sync server · `mcp/` MCP wrapper · `extension/` Brave extension · `packages/vault-core/` shared generator/origin/protocol · `contract/` LWW fixtures · `design/icon/` logo workshop.
+`web/` PWA (`src/` `core`, `modules/<id>`, `tools`, `connectors`, `ui`, `layout`, `home`) · `web/src-tauri/` shell (logic in `crates/`) · `server/` sync server · `mcp/` · `extension/` · `packages/vault-core/` · `contract/` sync fixtures.
 
-## Hard rules (unabridged, with file refs: [docs/RULES.md](docs/RULES.md); rationale: [docs/DECISIONS.md](docs/DECISIONS.md))
-- **Secrets/security – never weaken:** no secrets, tokens or real data in the repo (public); API keys only via `getPlatform().secrets`; bundle id `io.github.sgnemo.taschenmesser` never changes (only the sanctioned `.dev` Dev-Preview app); Android keystore and updater private key never lost or committed; release signing, artifact audit, gitleaks untouched.
+## Hard rules (unabridged, with file refs: [docs/RULES.md](docs/RULES.md))
+- **Secrets/security – never weaken:** no secrets, tokens or real data in the repo (public); API keys only via `getPlatform().secrets`; bundle id `io.github.sgnemo.taschenmesser` never changes (except the `.dev` Dev-Preview app); Android keystore and updater private key never lost or committed; release signing, artifact audit, gitleaks untouched.
 - **AI privacy:** assistant sends only instructions, compact `aiSchema`, date, question – never user data (`privacy.test.ts`). `accounts` (vault) never gets `aiSchema`, `searchable`, a widget with entries, calendar item, data API or local API access (`exclusion.test.ts`).
 - **Data:** one Dexie table per collection `<moduleId>_<collection>`; envelope `id, createdAt, updatedAt, deviceId, deletedAt, _f`; write only via `createRepo`; modules never import `@/core/db/db`; no non-Dexie await in Dexie transactions. Collection/index change → `npm run db:bump` + previous stores into `core/db/schema-history.json`; shape change → `manifest.version` + `migrations`.
 - **Formats:** money integer cents; dates `YYYY-MM-DD`, times `HH:mm` (local); `now()`/`today()` from `core/time/now.ts`, never `Date.now()` in logic.
-- **Modules** never import each other (event bus + manifest contributions); only `finance` → `subscriptions/public.ts`, `invoices/public.ts`, `budgets` → `finance/public.ts`. Every module ships a widget built from a base type of the widget catalogue (`@/ui`: KPI, due list, progress, checklist, timeline, tiles, status, gauge; red only for overdue/exceeded, a context line for every number; urgent things via `contributions.attention` → "Jetzt wichtig"; spec `docs/design/DESIGN-SPEC.md` §4a), `contributions.onboarding`, an `area` (navigation only), a `layout` if not default, and seed data (`seed` in the manifest + `seed.ts`; never merge a module without one). Recipe: [docs/howto/new-module.md](docs/howto/new-module.md).
-- **Supporter mode:** cosmetic only, nothing behind a paywall, no nag; codes Ed25519-signed and checked offline (`packages/supporter-codes`, no network in `core/supporter`); status is derived from the code; the code-issuing service is separate and knows no user data. [docs/howto/supporter.md](docs/howto/supporter.md)
-- **Diagnostics / bug reports:** only on user action, previewed first, never sent by the app; never entries, vault, tokens, keys, server URLs, mails, IPs, user paths (negative-list test in `core/diagnostics`). [docs/howto/bug-reports.md](docs/howto/bug-reports.md)
-- **Sync:** field LWW by greatest HLC exists twice (`core/sync/ops.ts`, `server/src/store.ts`), pinned by `contract/lww-cases.json` – change both or neither.
+- **Modules** never import each other (event bus + manifest contributions); only `finance` → `subscriptions/public.ts`, `invoices/public.ts`, `budgets` → `finance/public.ts`. Every module ships a widget from the widget catalogue, `contributions.onboarding`, an `area`, an `identity` and seed data (no merge without): full list in `web/src/modules/CLAUDE.md`, recipe `docs/howto/new-module.md`.
 - **Platform:** only `core/platform/**` knows Tauri (`getPlatform()` elsewhere); platform-only modules via `manifest.platforms` + `availableManifests()`.
-- **Local API (desktop):** loopback, off by default; never a bind-address setting, CORS, or logging of tokens/bodies; tokens only as SHA-256; AI-import prompt = `buildApiPrompt` (tested). Collections with secrets/connector data: `dataApi: false`.
-- **Disk module:** never holds data; delete = node ids → Rust plan → block list (`guard.rs`, do not weaken) → typed confirmation in Rust; recycle bin by default. New Tauri command: `build.rs` `COMMANDS` + `capabilities/desktop.json`.
-- **Setup assistant:** progress device-local (`_meta` `setup.state`), step ids only, never secrets, never appears by itself on an installation with data.
-- **Focus and attention aids:** every new feature passes the checklist in [docs/design/FOCUS-GUIDELINES.md](docs/design/FOCUS-GUIDELINES.md) (stimulus load, off switch, clear next step, calm wording; no guilt text, no streak loss, no notification floods); wording examples in `docs/design/FOCUS-WORDING.md`.
-- **UI (Nemo):** texts via `t.…` read at render time (registries: getters), dates/numbers via `core/i18n/format`, never a fixed `'de-DE'`; CSS Modules + tokens from `ui/tokens.css` (no hex, own radius/shadow/z-index/weight), shared `@/ui` components, `data-autofocus`, touch ≥ 44 px, `manifest.layout` (no module `max-width`), motion transform/opacity only, AA contrast; colour only with meaning and always with text/icon (`ui/semantics.ts`), reading aid is automatic via the JSX runtime `core/text/readjsx` (secrets: wrap in `NoReadAid`; never inputs/numbers/code), lists grouped via `GroupedList`. Details: [docs/howto/design-rules.md](docs/howto/design-rules.md).
-- **Browser extension (`extension/`):** no vault and no persistent storage of its own; the desktop app is the only source (native messaging, `crates/vault-bridge`); fill/copy/save only after a click, only for the matching origin; strict message schemas, no logging of messages. Rules: [docs/RULES.md](docs/RULES.md), threat model [docs/security/VAULT-EXTENSION.md](docs/security/VAULT-EXTENSION.md).
-- **Commits:** Conventional Commits (`feat(scope):`, `fix:`, `feat!:`). **Releases** only by the maintainer: tag or manual dispatch, never both ([docs/howto/release-deps.md](docs/howto/release-deps.md)).
+- **UI (Nemo):** texts via `t.…` read at render time, dates/numbers via `core/i18n/format`, never a fixed `'de-DE'`; CSS Modules + tokens from `ui/tokens.css` (no hex), shared `@/ui` components, touch ≥ 44 px, AA contrast, motion transform/opacity only; colour only with meaning and with text/icon; secrets: `NoReadAid`. Full list: `docs/howto/design-rules.md`.
+- **Specialist areas – read the rule file before you touch the paths** (never-rules, most pinned by tests):
+
+| Area (paths) | Read | One-line gist |
+|---|---|---|
+| Sync (`core/sync`, `server/src/store.ts`, `lan-sync/src/store.rs`) | `contract/lww-cases.json`, `sync-paging-cases.json` | field LWW by greatest HLC exists three times: change all or none |
+| LAN sync hub (`crates/lan-sync`) | [RULES](docs/RULES.md) | own listener; private home-network addresses only, fail-closed; values always E2E; pairing only via QR + PC confirmation |
+| Remote control (`crates/remote-input`) | [rules/remote-control.md](docs/rules/remote-control.md) | pairing is not permission; granted at the PC, visible, one click ends it; never log input |
+| Device exchange | [rules/device-exchange.md](docs/rules/device-exchange.md) | own session; grant at the PC; files only on disk; never from `accounts` |
+| Payment notifications (Android) | [rules/payment-notifications.md](docs/rules/payment-notifications.md) | allow-list, empty by default; amount/merchant/day only; never booked without „Buchen“ |
+| Supporter, diagnostics, setup (`core/supporter`, `core/diagnostics`, `core/setup`) | [rules/core-privacy.md](docs/rules/core-privacy.md) | no paywall or nag; no data in bug reports; no secret in setup progress |
+| Local API (`crates/local-api`) | [RULES](docs/RULES.md) | loopback, off by default, no CORS, tokens as SHA-256; `dataApi: false` for secret collections; prompt = `buildApiPrompt` |
+| Disk module | [rules/disk-pc-care.md](docs/rules/disk-pc-care.md) | `guard.rs` never weakened; 2nd confirmation; `pc-tune` list only |
+| Browser extension (`extension/`) | [RULES](docs/RULES.md), [VAULT-EXTENSION](docs/security/VAULT-EXTENSION.md) | no vault or storage of its own; act only after a click for the matching origin |
+| Focus and attention aids | [FOCUS-GUIDELINES](docs/design/FOCUS-GUIDELINES.md) | stimulus load, off switch, calm wording; no guilt text, streak loss or floods |
+
+- **Commits:** Conventional Commits (`feat(scope):`). **Releases** by the maintainer, or by Claude when Sven says so in the chat for that version: merge the `develop` → `main` PR, then Actions dispatch on `main` with `version` (never a tag push; never both) (`docs/howto/release-deps.md`).
+
+## Model split (agents in `.claude/agents/`)
+- **Fable main chat** thinks, designs, reviews and edits no files: code, measurements, prototypes → `umsetzer` (Opus); small chores → `helfer` (Sonnet).
+- **Opus main chat** implements itself; small chores (tests, texts, renames, change notes, mechanical work) → `helfer`.
+- Every brief names file paths, the change and the done criterion; both report only "changed" and "open". Call them without a `model` parameter: it would override the definition.
+
+## Token guard
+- Be concise: answer first, no restating, no mid-chat recap.
+- Never suggest `/compact` as a cost-saving measure.
 
 ## Where to look
-| Need | File |
-|---|---|
-| Where is X, interfaces, data flow | [ARCHITECTURE-MAP](docs/ARCHITECTURE-MAP.md) → topic notes [architecture.md](docs/architecture.md) |
-| Recipe (module, tool, connector, setup step, AI provider, icons, tokens, CI, release) | [HOW-TO](docs/HOW-TO.md) → `docs/howto/` (incl. [gotchas](docs/howto/gotchas.md)) |
-| Why was it decided | [DECISIONS](docs/DECISIONS.md) → `docs/decisions/` |
-| Status, open items, hardware checklists | [STATUS](docs/STATUS.md), [MANUAL-TESTS](docs/MANUAL-TESTS.md); ideas: [ROADMAP](docs/ROADMAP.md) |
-| Local AI import API / MCP (German) | [AI-IMPORT](docs/AI-IMPORT.md) |
-| Area rules | `web/src/modules/CLAUDE.md`, `web/src-tauri/CLAUDE.md`, `server/CLAUDE.md` (loaded when working there) |
-Docs are English; README and user docs (`docs/user/`) also German as `*.de.md`, change both (`npm run check:readme`). Latest release: see [STATUS](docs/STATUS.md).
+Area rules load by themselves: `CLAUDE.md` in `web/src/modules`, `web/src-tauri`, `server`, `extension`.
+Docs are English; README and user docs (`docs/user/`) also German as `*.de.md`, change both (`npm run check:readme`).

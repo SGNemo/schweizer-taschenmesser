@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useRemoteHost } from '@/core/remote/host';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   clearErrorLog,
@@ -16,9 +17,17 @@ import {
 } from './errorLog';
 import { createRepo } from '@/core/db/repo';
 import { tableName } from '@/core/db/schema';
+import { recordNet } from '@/core/net/netlog';
 import { useSyncStatus } from '@/core/sync/status';
+import { writeStoredNow } from '@/core/connectors/nowPlaying';
+import { setHidden } from '@/core/connectors/hiddenTracks';
+import { setMusic } from '@/core/focus/music';
+import { cacheKey, writeCache } from '@/core/weather/cache';
+import { chooseWeatherPlace } from '@/core/weather/settings';
+import chatManifest from '@/modules/chat/manifest';
 import todosManifest from '@/modules/todos/manifest';
 import { buildDiagnostics, describeOs, renderDiagnostics } from './export';
+import { logError } from './logError';
 import { issueUrl, mailtoUrl } from './report';
 
 afterEach(clearErrorLog);
@@ -132,6 +141,25 @@ const CANARIES = {
   server: 'secret-sync.example.test',
   path: 'C:\\Users\\Erika\\Documents',
   homePath: '/home/erika/Dokumente',
+  // Weather place (settings + device-local cache): name and position never leave in a report.
+  weatherPlace: 'Geheimstadt-im-Wetter, Nirgendwo',
+  weatherLat: '47.3769',
+  weatherLon: '8.5417',
+  // Now playing (device-local reading of the Spotify connector): title and artist are user data.
+  spotifyTitle: 'Geheimlied-aus-der-Wiedergabe',
+  spotifyArtist: 'Geheime-Band-der-Wiedergabe',
+  // Focus-round music (device-local choice): the chosen playlist id never leaves in a report either.
+  spotifyPlaylist: 'GeheimePlaylist4711xyz',
+  // Songs hidden in the player (device-local view setting): ids only, and never in a report.
+  spotifyHiddenTrack: 'GeheimerHiddenSong8842',
+  // Remote control (transient state of the PC): the name of a paired or controlling device.
+  remoteDevice: 'Geheimes-Fernsteuer-Handy',
+  remoteDeviceId: 'f00dfeedf00dfeedf00dfeedf00dfeedf00dfeedf00dfeedf00dfeedf00dfeed',
+  // Chat profiles (device-local user entries): name, instructions and examples never leave in a report.
+  profileName: 'Geheimes-Profil-Erika',
+  profileInstructions: 'GEHEIME-PROFIL-ANWEISUNG',
+  profileQuestion: 'GEHEIME-BEISPIEL-FRAGE',
+  profileAnswer: 'GEHEIME-BEISPIEL-ANTWORT',
 };
 
 describe('diagnostics export', () => {
@@ -156,7 +184,37 @@ describe('diagnostics export', () => {
       todosManifest.dataSchema.collections.list!.schema,
     );
     await lists.create({ name: CANARIES.entry, order: 0 } as never);
+    const profiles = createRepo(
+      tableName('chat', 'profile'),
+      chatManifest.dataSchema.collections.profile!.schema,
+      undefined,
+      { local: true },
+    );
+    await profiles.create({
+      name: CANARIES.profileName,
+      baseModel: 'qwen3.5-0.8b',
+      instructions: CANARIES.profileInstructions,
+      examples: [{ question: CANARIES.profileQuestion, answer: CANARIES.profileAnswer }],
+      preset: 'free',
+      contextModules: [],
+    } as never);
     useSyncStatus.setState({ phase: 'idle', server: CANARIES.server, encrypted: true });
+    await chooseWeatherPlace(
+      CANARIES.weatherPlace,
+      Number(CANARIES.weatherLat),
+      Number(CANARIES.weatherLon),
+    );
+    writeCache({
+      key: cacheKey(Number(CANARIES.weatherLat), Number(CANARIES.weatherLon)),
+      at: 1,
+      forecast: { temp: 7, group: 'rain' },
+    });
+    setMusic({ mode: 'playlist', playlistId: CANARIES.spotifyPlaylist });
+    setHidden('PL1', CANARIES.spotifyHiddenTrack, true);
+    writeStoredNow(
+      { title: CANARIES.spotifyTitle, artist: CANARIES.spotifyArtist, playing: true },
+      1,
+    );
     recordError(
       'sync',
       new Error(
@@ -164,6 +222,29 @@ describe('diagnostics export', () => {
       ),
     );
     logLine('warn', 'sync', `retry ${CANARIES.server} ${CANARIES.email} ${CANARIES.ip}`);
+    // Remote control: who is paired, who controls and what they may do stays on the PC.
+    useRemoteHost.setState({
+      off: false,
+      status: {
+        supported: true,
+        enabled: true,
+        controller: { id: CANARIES.remoteDeviceId, name: CANARIES.remoteDevice, level: 'media' },
+        devices: [
+          {
+            id: CANARIES.remoteDeviceId,
+            name: CANARIES.remoteDevice,
+            lastSeen: 1,
+            level: 'full',
+            paused: false,
+            unlock: false,
+            power: true,
+            programs: true,
+          },
+        ],
+      },
+    });
+    // The connection log (hosts the person talks to) is never part of the diagnostics.
+    recordNet({ host: CANARIES.server, reason: 'sync', out: 10, status: 200 });
     const text = renderDiagnostics(await buildDiagnostics());
     for (const [name, value] of Object.entries(CANARIES)) {
       expect(text, `leaked ${name}`).not.toContain(value);
@@ -199,5 +280,18 @@ describe('bug report links', () => {
   });
   it('builds a mailto link with the configured address', () => {
     expect(mailtoUrl(facts)).toMatch(/^mailto:[^?]+\?subject=.+&body=.+/);
+  });
+});
+
+describe('logError', () => {
+  it('swallows the failure, resolves to undefined and records it scrubbed', async () => {
+    const result = await Promise.reject(
+      new Error('boom at https://example.test/feed?token=abc'),
+    ).catch(logError('resume'));
+    expect(result).toBeUndefined();
+    const entry = errorLog().at(-1)!;
+    expect(entry.source).toBe('resume');
+    expect(entry.message).toContain('boom');
+    expect(entry.message).not.toContain('token=abc');
   });
 });

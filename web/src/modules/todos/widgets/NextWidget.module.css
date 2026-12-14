@@ -2,8 +2,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding-inline-start: var(--space-4);
-  border-inline-start: 3px solid var(--accent);
 }
 .title {
   font-size: var(--text-xl);
@@ -19,6 +17,7 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
   margin-top: var(--space-2);
 }
@@ -26,6 +25,15 @@
   margin-top: var(--space-4);
   padding-top: var(--space-3);
   border-top: 1px solid var(--border);
+}
+/* a hairline only between two blocks: none over the first one, none under the line to the next appointment and the
+   day's appointments (the lead-in) */
+.plan:first-child,
+.until + .plan,
+.dayRows + .plan {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }
 .planHead {
   display: flex;
@@ -65,11 +73,44 @@
   color: var(--text-muted);
   margin-top: var(--space-2);
 }
-.done {
+/* The card's own box: none (the picture and the body stand in the card as before). */
+.root {
+  display: contents;
+}
+/* „Jetzt dran“, „Heute“, „Danach“ (pictures round 2): small caps labels, text and not headings (A11Y §1). */
+.caps {
+  font-size: var(--text-caps);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.secHead {
+  margin: 0 0 var(--space-1);
+}
+.secRest {
   font-size: var(--text-sm);
   color: var(--text-muted);
   font-variant-numeric: var(--font-num);
-  margin-top: var(--space-2);
+}
+/* the day's count where neither „Heute“ nor „Danach“ shows */
+.countLine {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  font-variant-numeric: var(--font-num);
+  margin-top: var(--space-3);
+}
+/* the narrow card's one line: the summary, the count and „Alle ToDos“ */
+.sumLine {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  font-variant-numeric: var(--font-num);
 }
 
 .linkButton {
@@ -82,4 +123,123 @@
   text-decoration: underline;
   text-underline-offset: 0.2em;
   cursor: pointer;
+}
+
+.until {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-md);
+  font-variant-numeric: var(--font-num);
+  color: var(--text-muted);
+}
+.until strong {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+/* Today's appointments on the card (calm overview, where the agenda block is not on the page). */
+.dayRows {
+  composes: rows;
+  margin-bottom: var(--space-2);
+}
+.dayLink {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--touch);
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+a.dayLink:hover {
+  text-decoration: underline;
+}
+
+/* The card „Heute“ (QA round 7 H3): wide, the day's ToDos and appointments left, the module groups right; narrow, one
+   column. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+.main {
+  min-width: 0;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.group {
+  min-width: 0;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+button.chip {
+  cursor: pointer;
+}
+button.chip:hover {
+  border-color: var(--text-3);
+}
+.chipAct {
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: var(--font-num);
+  white-space: nowrap;
+}
+.chipDone {
+  background: transparent;
+  color: var(--text-muted);
+}
+.chipsLine {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.chipsLine > li {
+  flex: none;
+}
+/* A group's heading line: the label left, its one link (the rest, „Alle ToDos“) right. */
+.groupHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-1);
+}
+.headRest {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  font-variant-numeric: var(--font-num);
 }

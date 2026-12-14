@@ -1,6 +1,5 @@
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
 import { t } from '@/strings';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
 import { onboarding } from './onboarding';
 import { itemSchema, listSchema } from './schema';
@@ -12,7 +11,15 @@ const manifest: ModuleManifest = {
     return t.lists.meta.name;
   },
   icon: 'cart',
-  version: 1,
+  identity: {
+    hue: 'orchid',
+    hue2: 'violet',
+    widget: 'checkliste',
+    head: 'standard',
+    signature: 'receipt',
+    tabs: true,
+  },
+  version: 3,
   get description() {
     return t.lists.meta.description;
   },
@@ -28,8 +35,8 @@ const manifest: ModuleManifest = {
   ],
   dataSchema: {
     collections: {
-      list: { schema: listSchema, indexes: ['kind'] },
-      item: { schema: itemSchema, indexes: ['listId', 'done'] },
+      list: { schema: listSchema, indexes: [] },
+      item: { schema: itemSchema, indexes: ['listId'] },
     },
   },
   migrations,
@@ -50,16 +57,22 @@ const manifest: ModuleManifest = {
       },
       defaultSize: 's',
       sizes: ALL_WIDGET_SIZES,
+      // Progress bars of the trips under way: the frame follows the body, not the module default (checklist).
+      variant: 'fortschritt',
       component: () => import('./widgets/PackingWidget'),
+      // living scenes, package 7: the camp on the near shore (modules/extras.md)
+      picture: { step: 2, spot: 'camp', vars: () => import('./picture') },
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: false,
-  seed: { version: 1, dependsOn: [] },
+  maturity: 'stable',
+  seed: { version: 3, dependsOn: [] },
   layout: 'content',
   order: 90,
   area: 'household',
+  automation: () => import('./automation'),
   contributions: {
     onboarding,
     quickAdd: [
@@ -72,6 +85,10 @@ const manifest: ModuleManifest = {
       },
     ],
     services: () => import('./services'),
+    plannable: () => import('./plannable'),
+    // Its panel under an expanded plan row (planner hub 2, package 4a); mounted by `core/modules/PlanPanelHost` only.
+    planPanel: () => import('./components/PlanPanel'),
+    linkTarget: () => import('./linkTarget'),
     aiCreateDefaults: () => import('./aiDefaults'),
   },
 };

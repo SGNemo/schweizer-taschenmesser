@@ -1,0 +1,10 @@
+/* The whole paper opens the first chat; it keeps the paper's look (no link colour). */
+.open {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+.open:hover {
+  text-decoration: none;
+}

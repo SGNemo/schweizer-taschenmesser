@@ -1,6 +1,10 @@
 import { z } from 'zod';
+import { HLC_RE } from '@/core/db/hlc';
 import { getPlatform } from '@/core/platform';
+import { isBlocked } from '@/core/platform/blocked';
+import { COLLECTION_RE, MAX_FIELD_LENGTH, MAX_ID_LENGTH } from '../limits';
 import {
+  EncFormatRequired,
   SyncError,
   type DeviceInfo,
   type FieldOp,
@@ -13,8 +17,11 @@ import {
 export interface VaultInfo {
   salt: string;
   check: string;
-  /** 2 = Argon2id with `kdf`. Vaults without it are the legacy PBKDF2 kind and are not supported. */
-  v?: 2;
+  /**
+   * 2 = Argon2id with `kdf`; 3 = the same, and the server holds `enc:v2:` ops only (`crypto.ts`).
+   * Vaults without it are the legacy PBKDF2 kind and are not supported.
+   */
+  v?: 2 | 3;
   kdf?: { alg: 'argon2id'; m: number; t: number; p: number };
 }
 
@@ -29,13 +36,10 @@ const REQUEST_TIMEOUT_MS = 30_000;
 const epochSchema = z.string().min(1).max(64);
 
 const fieldOpSchema = z.object({
-  collection: z
-    .string()
-    .max(128)
-    .regex(/^[A-Za-z_][A-Za-z0-9_]{0,63}$/),
-  id: z.string().min(1).max(128),
-  field: z.string().min(1).max(64),
-  hlc: z.string().regex(/^\d{13}-\d{4}-[a-z0-9]{1,32}$/),
+  collection: z.string().regex(COLLECTION_RE),
+  id: z.string().min(1).max(MAX_ID_LENGTH),
+  field: z.string().min(1).max(MAX_FIELD_LENGTH),
+  hlc: z.string().regex(HLC_RE),
   value: z.unknown(),
 });
 
@@ -51,7 +55,7 @@ const epochOnlySchema = z.object({ epoch: epochSchema });
 const vaultInfoSchema = z.object({
   salt: z.string().min(1).max(256),
   check: z.string().min(1).max(1024),
-  v: z.literal(2).optional(),
+  v: z.union([z.literal(2), z.literal(3)]).optional(),
   kdf: z
     .object({
       alg: z.literal('argon2id'),
@@ -124,6 +128,8 @@ export class SelfHostedAdapter implements SyncAdapter {
     path: string,
     init: RequestInit = {},
     okStatuses: number[] = [],
+    /** Push only: a 400/413 for the request's content is `refused` (sending it again cannot help). */
+    refusable = false,
   ): Promise<Response> {
     let res: Response;
     try {
@@ -135,7 +141,9 @@ export class SelfHostedAdapter implements SyncAdapter {
         },
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
-    } catch {
+    } catch (e) {
+      // The native app refused this address (the user said no to its question).
+      if (isBlocked(e)) throw new SyncError('blocked');
       // Offline, server down, blocked by CORS or mixed content: the browser does not tell which.
       throw new SyncError('network');
     }
@@ -144,9 +152,23 @@ export class SelfHostedAdapter implements SyncAdapter {
       throw new SyncError(body?.error === 'revoked' ? 'revoked' : 'unauthorized');
     }
     if (res.status === 429) throw new SyncError('rate-limited');
-    if (res.status === 400) {
+    if (res.status === 400 || res.status === 413) {
       const body = (await res.json().catch(() => undefined)) as { error?: string } | undefined;
       if (body?.error === 'hlc-drift') throw new SyncError('clock');
+      // The server has a vault and refused plain values: this device has no key for it.
+      if (body?.error === 'missing-enc') throw new SyncError('no-key');
+      // An op outside the schema, a value over the limit (`value-too-large`), a body over the
+      // server's or a proxy's size limit: the same request fails again unchanged. A 413 other than
+      // the server's `value-too-large` (a proxy answers without our JSON) is `body-too-large`.
+      if (refusable) {
+        const reason =
+          res.status === 413
+            ? body?.error === 'value-too-large'
+              ? 'value-too-large'
+              : 'body-too-large'
+            : (body?.error ?? 'HTTP 400');
+        throw new SyncError('refused', reason);
+      }
     }
     if (!res.ok && !okStatuses.includes(res.status))
       throw new SyncError('server', `HTTP ${res.status}`);
@@ -159,14 +181,25 @@ export class SelfHostedAdapter implements SyncAdapter {
       res = await this.fetchFn(`${this.base}/v1/health`, {
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
-    } catch {
-      throw new SyncError('network');
+    } catch (e) {
+      throw new SyncError(isBlocked(e) ? 'blocked' : 'network');
     }
     if (!res.ok) throw new SyncError('server', `HTTP ${res.status}`);
   }
 
   async push(ops: FieldOp[]): Promise<{ epoch: string }> {
-    const res = await this.request('/v1/push', { method: 'POST', body: JSON.stringify({ ops }) });
+    const res = await this.request(
+      '/v1/push',
+      { method: 'POST', body: JSON.stringify({ ops }) },
+      [409],
+      true,
+    );
+    if (res.status === 409) {
+      const body = (await res.json().catch(() => undefined)) as { error?: string } | undefined;
+      // A vault-v3 server refuses `enc:v1:` values (409, so older clients keep their data queued).
+      if (body?.error === 'enc-v2-required') throw new EncFormatRequired();
+      throw new SyncError('server', 'HTTP 409');
+    }
     return { epoch: (await parseBody(res, epochOnlySchema)).epoch };
   }
 
@@ -236,13 +269,30 @@ export class SelfHostedAdapter implements SyncAdapter {
     return res.status !== 404;
   }
 
+  /** Lifts a lock-out (shared token only). `false`: unknown device; `'forbidden'`: a device token. */
+  async restoreDevice(id: string): Promise<boolean | 'forbidden'> {
+    const res = await this.request(
+      `/v1/devices/${encodeURIComponent(id)}/restore`,
+      { method: 'POST' },
+      [403, 404],
+    );
+    if (res.status === 403) return 'forbidden';
+    return res.status !== 404;
+  }
+
   async status(): Promise<ServerStatus> {
     return parseBody(await this.request('/v1/status'), serverStatusSchema);
   }
 
-  /** Deletes all data on the server (and its vault). */
-  async reset(): Promise<void> {
-    await this.request('/v1/reset', { method: 'POST', body: JSON.stringify({ confirm: 'RESET' }) });
+  /**
+   * Deletes all data on the server (and its vault). With `vault` (feature `reset-vault`) the new data
+   * set starts with that vault in the same step: nothing can be pushed in between.
+   */
+  async reset(vault?: VaultInfo): Promise<void> {
+    await this.request('/v1/reset', {
+      method: 'POST',
+      body: JSON.stringify(vault ? { confirm: 'RESET', vault } : { confirm: 'RESET' }),
+    });
   }
 }
 

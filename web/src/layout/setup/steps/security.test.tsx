@@ -18,6 +18,7 @@ import { settingsSchema, defaultSettings } from '@/modules/accounts/settings';
 import VaultSetupStep from '@/modules/accounts/components/VaultSetupStep';
 import { t } from '@/strings';
 import AiStep from './AiStep';
+import { tAccounts } from '@/strings.accounts';
 
 const ctx: SetupCtx = { modules: { accounts: true }, platform: 'web', isNative: false };
 // Invented values only (public repo).
@@ -32,6 +33,7 @@ function installPlatform() {
     secrets: {
       protection: 'device-key',
       get: async (n) => stored.get(n),
+      has: async (n) => Boolean(stored.get(n)),
       set: async (n, v) => void stored.set(n, v),
       delete: async (n) => void stored.delete(n),
     },
@@ -68,12 +70,12 @@ describe('vault step', () => {
     const h = harness();
     const user = userEvent.setup();
     const { unmount } = render(<VaultSetupStep {...h.props} />);
-    await user.type(await screen.findByLabelText(t.accounts.setup.password), 'kurz');
+    await user.type(await screen.findByLabelText(tAccounts.setup.password), 'kurz');
     await waitFor(() => expect(h.canContinue).toHaveBeenLastCalledWith(false));
     expect(h.hasCommit()).toBe(false);
-    await user.type(screen.getByLabelText(t.accounts.setup.confirm), MASTER);
-    await user.clear(screen.getByLabelText(t.accounts.setup.password));
-    await user.type(screen.getByLabelText(t.accounts.setup.password), MASTER.slice(0, -1)); // mismatch
+    await user.type(screen.getByLabelText(tAccounts.setup.confirm), MASTER);
+    await user.clear(screen.getByLabelText(tAccounts.setup.password));
+    await user.type(screen.getByLabelText(tAccounts.setup.password), MASTER.slice(0, -1)); // mismatch
     await waitFor(() => expect(h.canContinue).toHaveBeenLastCalledWith(false));
     unmount(); // = cancelling the assistant here
     expect((await readHeader()).state).toBe('none');
@@ -83,8 +85,8 @@ describe('vault step', () => {
     const h = harness();
     const user = userEvent.setup();
     render(<VaultSetupStep {...h.props} />);
-    await user.type(await screen.findByLabelText(t.accounts.setup.password), MASTER);
-    await user.type(screen.getByLabelText(t.accounts.setup.confirm), MASTER);
+    await user.type(await screen.findByLabelText(tAccounts.setup.password), MASTER);
+    await user.type(screen.getByLabelText(tAccounts.setup.confirm), MASTER);
     await waitFor(() => expect(h.canContinue).toHaveBeenLastCalledWith(true));
     expect((await readHeader()).state).toBe('none'); // still nothing before "Weiter"
     await h.run();
@@ -98,12 +100,34 @@ describe('vault step', () => {
     expect(everything).not.toContain(MASTER);
   });
 
+  it('asks twice for a weak password, offers several words, and forces nothing', async () => {
+    const h = harness();
+    const user = userEvent.setup();
+    render(<VaultSetupStep {...h.props} />);
+    await user.type(await screen.findByLabelText(tAccounts.setup.password), '1234567890');
+    await user.type(screen.getByLabelText(tAccounts.setup.confirm), '1234567890');
+    expect(await screen.findByTestId('weak-password')).toBeInTheDocument();
+    expect(h.canContinue).toHaveBeenLastCalledWith(false);
+    // Saying yes lets the person go on with it.
+    await user.click(screen.getByRole('switch', { name: tAccounts.setup.weakAck }));
+    await waitFor(() => expect(h.canContinue).toHaveBeenLastCalledWith(true));
+    // A suggestion replaces both fields and needs no further confirmation (it is strong).
+    await user.click(screen.getByRole('button', { name: tAccounts.setup.suggest }));
+    await waitFor(() => expect(screen.queryByTestId('weak-password')).toBeNull());
+    expect(await screen.findByTestId('strength')).toBeInTheDocument();
+    await waitFor(() => expect(h.canContinue).toHaveBeenLastCalledWith(true));
+    expect((screen.getByLabelText(tAccounts.setup.password) as HTMLInputElement).value).toMatch(
+      /^[a-z-]{14,}$/,
+    );
+  });
+
   it('keeps an existing vault untouched and only offers the lock settings', async () => {
     const first = harness();
     const user = userEvent.setup();
     const view = render(<VaultSetupStep {...first.props} />);
-    await user.type(await screen.findByLabelText(t.accounts.setup.password), MASTER);
-    await user.type(screen.getByLabelText(t.accounts.setup.confirm), MASTER);
+    await user.type(await screen.findByLabelText(tAccounts.setup.password), MASTER);
+    await user.type(screen.getByLabelText(tAccounts.setup.confirm), MASTER);
+    await waitFor(() => expect(first.canContinue).toHaveBeenLastCalledWith(true));
     await first.run();
     view.unmount();
     const before = JSON.stringify(await db.table('accounts_vault').toArray());
@@ -111,7 +135,7 @@ describe('vault step', () => {
     const h = harness();
     render(<VaultSetupStep {...h.props} />);
     expect(await screen.findByText(t.accounts.setupStep.hasVault)).toBeInTheDocument();
-    expect(screen.queryByLabelText(t.accounts.setup.password)).toBeNull();
+    expect(screen.queryByLabelText(tAccounts.setup.password)).toBeNull();
     await user.selectOptions(screen.getByLabelText(t.accounts.setupStep.autoLock), '15');
     await h.run();
     expect(JSON.stringify(await db.table('accounts_vault').toArray())).toBe(before);

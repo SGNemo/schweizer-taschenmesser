@@ -13,7 +13,7 @@ import { loadModuleStates } from '@/core/modules/activation';
 import { availableManifests } from '@/core/modules/available';
 import { getPlatform } from '@/core/platform';
 import { useSyncStatus } from '@/core/sync/status';
-import { toDateString } from '@/core/time/now';
+import { today } from '@/core/time/now';
 import {
   DEFAULT_TOOLS,
   activeTools,
@@ -81,7 +81,9 @@ async function recordCounts(
   for (const m of manifests) {
     if (!active.has(m.id) || NO_COUNTS.has(m.id)) continue;
     let total = 0;
-    for (const c of Object.keys(m.dataSchema.collections)) {
+    for (const [c, def] of Object.entries(m.dataSchema.collections)) {
+      // A personal collection (how long things took him) is not even counted.
+      if (def.personal) continue;
       try {
         total += await db
           .table(tableName(m.id, c))
@@ -207,7 +209,7 @@ export async function diagnosticsText(): Promise<string> {
 
 export async function saveDiagnostics(text: string): Promise<'saved' | 'cancelled'> {
   return getPlatform().saveFile({
-    fileName: `nemo-diagnose-${toDateString(new Date())}.txt`,
+    fileName: `nemo-diagnose-${today()}.txt`,
     data: text,
     mime: 'text/plain',
   });

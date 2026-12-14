@@ -1,5 +1,6 @@
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -23,7 +24,7 @@
 }
 .statValue {
   font-size: var(--text-xl);
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
 }
 .list {
   list-style: none;
@@ -32,12 +33,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-}
-.row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
 }
 .main {
   flex: 1;
@@ -55,7 +50,7 @@
   justify-content: center;
 }
 .payee {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
 }
 .muted {
@@ -64,14 +59,16 @@
 }
 .overdue {
   color: var(--danger);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 .today {
   color: var(--accent);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 .amount {
-  font-weight: 650;
+  /* Also at the start of the quiet meta line on the phone: the amount keeps the text colour there. */
+  color: var(--text);
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 .form {
@@ -99,5 +96,168 @@
   .list {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  }
+}
+
+/* ---- money group: part payments, payment data, attachment ---- */
+.paymentBox,
+.attachBox {
+  display: grid;
+  gap: var(--space-2);
+  /* A quiet area inside the dialog (tone step), no frame. */
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.paymentList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.paymentList li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.attachImage {
+  /* The box takes the row, the picture keeps its proportions inside it (no frame, no own width cap). */
+  width: 100%;
+  height: auto;
+  max-height: 16rem;
+  object-fit: contain;
+  object-position: left center;
+  border-radius: var(--radius-md);
+}
+
+.attachActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* The open sum stands in the head (figure); this copy stays in the DOM for tests only. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Receipt plate in front of every invoice (the money area has no left stripes; the plate carries the module colour). */
+.plate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--module-color) 14%, var(--surface));
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+/* The letter is drawn by the style sheet (decoration, not part of the row's text). */
+.plate::before {
+  content: attr(data-initial);
+}
+
+/* Narrow page: the plate would wrap the payee name; the row keeps its text. */
+@container page (max-width: 40rem) {
+  .plate {
+    display: none;
+  }
+}
+
+/* Where the invoice came from and where it stands (links, plan day): label over value, quiet. */
+.linkFacts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.linkFacts dt {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.linkFacts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.linkValue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.linkValues {
+  display: grid;
+  gap: var(--space-1);
+}
+/* p2: search and "Auswählen" above the list. */
+.listBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.listBar > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+/* Phone: the page's "⋯" lies beside this first row (`besideContent`). */
+@media (max-width: 899px) {
+  .listBar {
+    padding-inline-end: calc(var(--touch) + var(--space-3));
+  }
+}
+.noMatch {
+  margin: 0 0 var(--space-3);
+  color: var(--text-muted);
+}
+/* What is past its date: its own area above the other groups, set off by a top hairline in the warning tone and
+   space below (no frame, no tint: the red stays on the group's word and the rows' badges). */
+.late {
+  margin-top: var(--space-2);
+  margin-bottom: var(--space-5);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--warning);
+}
+
+/* The pay step as one line in the plan panel (planner hub 2, package 4b; hand-off 04): day and sum side by side,
+   their labels small and muted (`--text-3` on `--surface-2` is 4.5 : 1); the sum 10 ch wide. Phone: stacked. */
+.payLine {
+  display: flex;
+  flex-wrap: wrap;
+  /* Top-aligned: the day field carries its hint („Heute“) below, the sum does not. */
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.payLine label {
+  font-size: var(--text-meta);
+  color: var(--text-3);
+}
+.payAmount {
+  width: 12ch;
+}
+@media (max-width: 700px) {
+  .payLine {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .payAmount {
+    width: 100%;
   }
 }

@@ -1,10 +1,3 @@
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
 .tabs {
   margin-bottom: var(--space-4);
 }
@@ -17,35 +10,40 @@
 }
 .monthLabel {
   font-size: var(--text-lg);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   min-width: 9rem;
   text-align: center;
-  text-transform: capitalize;
+}
+/* Phone: ‹ month › and the page's menu beside it fit a 320 px screen. */
+@media (max-width: 899px) {
+  .monthLabel {
+    min-width: 7.5rem;
+  }
+}
+/* First letter only: "octubre de 2026" must not become "Octubre De 2026". */
+
+.monthLabel::first-letter {
+  text-transform: uppercase;
 }
 
-/* Hero + KPI tiles */
-.hero {
-  margin-bottom: var(--space-5);
-}
-.heroLabel {
+/* KPI tiles; the line above them says what the head's figure is made of. */
+.breakdown {
+  margin: 0 0 var(--space-4);
   color: var(--text-muted);
   font-size: var(--text-sm);
-}
-.heroValue {
-  font-size: 3rem;
-  line-height: 1.1;
-  font-weight: 650;
-  letter-spacing: -0.02em;
+  font-variant-numeric: var(--font-num);
 }
 .negative {
   color: var(--danger);
 }
-.heroNote {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  margin-top: var(--space-1);
+/* Heading of the bookings beside the overview (wide pages). */
+.asideTitle {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
 }
 .kpis {
+  container: kpis / inline-size;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-3);
@@ -62,17 +60,15 @@
 }
 .kpiValue {
   font-size: var(--text-lg);
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
 .income {
   color: var(--success);
 }
-
-/* Charts */
-.charts {
-  display: grid;
-  gap: var(--space-4);
+/* A card followed by another block: the same distance as between the grids around it. */
+.block {
   margin-bottom: var(--space-5);
 }
 .chartHead {
@@ -80,7 +76,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
 }
 .chartHead button {
   flex: none;
@@ -88,60 +84,17 @@
 }
 .chartTitle {
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
+  /* A chart's value axis starts at its top edge: room under the heading so its top label never touches it. */
+  margin: 0 0 var(--space-4);
 }
-.legend {
-  list-style: none;
-  display: flex;
-  gap: var(--space-4);
-  margin: 0 0 var(--space-3);
-  padding: 0;
-  font-size: var(--text-sm);
-  color: var(--text);
-}
-.legend li {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.swatch {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-}
-.tooltip {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-2);
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--text-sm);
-  color: var(--text);
-}
-.tooltipTitle {
-  color: var(--text-muted);
-  margin-bottom: 2px;
-}
-.tooltipRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.lineKey {
-  width: 12px;
-  height: 3px;
-  border-radius: 2px;
-  flex: none;
-}
-.tooltipValue {
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-.tooltipName {
-  color: var(--text-muted);
+.chartHead .chartTitle {
+  margin: 0;
 }
 .table {
   width: 100%;
+  /* Under a chart in the same card (the year's months). */
+  margin-top: var(--space-4);
   border-collapse: collapse;
   font-size: var(--text-sm);
 }
@@ -156,8 +109,20 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.empty {
-  color: var(--text-muted);
+/* Phone (QA 8 T7-07): four columns in a card on 360 px ran 15 px over the page and cut "Ergebnis". Tighter cells; a
+   head word may wrap; the table never grows past its card. */
+@media (max-width: 40rem) {
+  .table th,
+  .table td {
+    padding-inline: var(--space-1);
+  }
+  .table th {
+    overflow-wrap: anywhere;
+    vertical-align: bottom;
+  }
+  .table td.num {
+    white-space: nowrap;
+  }
 }
 
 /* Lists */
@@ -171,23 +136,9 @@
 }
 .dayHead {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--text-muted);
   margin: var(--space-4) 0 var(--space-2);
-}
-.row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  min-height: var(--touch);
-  padding: var(--space-2) var(--space-3);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  text-align: left;
-  color: inherit;
-  cursor: pointer;
 }
 .rowMain {
   flex: 1;
@@ -198,18 +149,14 @@
 .rowTitle {
   overflow-wrap: anywhere;
 }
-.rowMeta {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
 .amount {
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .sectionTitle {
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   margin: var(--space-5) 0 var(--space-2);
 }
 .form {
@@ -225,29 +172,409 @@
   flex: 1;
   min-width: 0;
 }
-.actions {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
 .muted {
   color: var(--text-muted);
   font-size: var(--text-sm);
 }
+/* Phone: the three figures stay side by side (content from the first screen); an amount wraps, it is never cut. */
 @media (max-width: 520px) {
-  .heroValue {
-    font-size: 2.5rem;
-  }
   .kpis {
-    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+  .kpis > * {
+    padding: var(--space-3);
+  }
+  .kpiValue {
+    font-size: var(--text-md);
   }
 }
 
-/* Wide pages without a side panel: the two charts sit next to each other. */
-@container page (min-width: 62rem) {
-  .charts:not(.chartsOne) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
+/* Import rules (folded under the categories) */
+.rulesBox {
+  margin-top: var(--space-4);
+}
+.rulesBox > summary {
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+.ruleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+}
+.curveFoot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  font-variant-numeric: var(--font-num);
+}
+.curveFoot .income {
+  color: var(--success);
+  font-weight: var(--weight-semibold);
+}
+.visuals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--grid-gap);
+  margin-bottom: var(--space-5);
+}
+.visualsOne {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 899px) {
+  .visuals {
+    grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Category icon in front of a booking (derived from the category, categoryIcon.ts); decoration, the category name is in the row's text. */
+.catIcon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--module-color) 14%, var(--surface));
+  color: var(--module-color);
+}
+/* Phone (the list's wrap rule in ui/Patterns starts at 40 rem): icon, 9 rem of text, a four-digit amount and "⋯" filled
+   the 412-px row to the pixel, so "⋯" fell alone under the amount of every income. A smaller icon, closer to the text,
+   leaves the row 8 px to spare (polish p1). */
+@media (max-width: 40rem) {
+  .catIcon {
+    width: 1.75rem;
+    height: 1.75rem;
+    margin-inline-end: calc(-1 * var(--space-1));
+  }
+}
+
+/* ---- money group: transfers, splits, categories, filters, year, outlook ---- */
+.splitBox {
+  display: grid;
+  gap: var(--space-3);
+  /* A quiet area inside the dialog (tone step), no frame. */
+  border: 0;
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+}
+
+.splitBox legend {
+  padding: 0 var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.splitRow {
+  display: grid;
+  grid-template-columns: 1fr 9rem auto;
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.iconPick {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.iconPick legend {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  padding: 0 0 var(--space-1);
+}
+
+.iconGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.iconChoice {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.iconChosen {
+  border-color: var(--module-color, var(--accent));
+  box-shadow: inset 0 0 0 1px var(--module-color, var(--accent));
+}
+
+.filterBox {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+}
+
+.childRow {
+  padding-inline-start: var(--space-5);
+}
+
+.forecastList {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.forecastList li {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr auto;
+  gap: var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.forecastList b {
+  text-align: end;
+}
+
+.delta {
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+/* Wide row: the full sentence per card. Narrow row (phone): arrow and amount in one line, the month named once below. */
+.deltaShort,
+.deltaNote {
+  display: none;
+}
+.nowrap {
+  white-space: nowrap;
+}
+@container kpis (max-width: 40rem) {
+  /* The rules of the global `.sr-only`, which cannot be applied by a container query. */
+  .deltaFull {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .deltaShort {
+    display: inline;
+  }
+  .deltaNote {
+    display: block;
+    grid-column: 1 / -1;
+    /* A caption of the cards, not a block of its own: closer than the grid's gap. */
+    margin: calc(-1 * var(--space-1)) 0 0;
+    padding: 0;
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+  }
+}
+
+.toolbarRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+}
+
+.toolbarRow button {
+  white-space: nowrap;
+}
+
+/* "Verlauf": the context line of the net worth wraps (it is never cut), the rows by kind lie above the curve. */
+.worthHead {
+  margin-bottom: var(--space-3);
+}
+.worthHead:empty {
+  display: none;
+}
+.worthContext {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.worthParts {
+  margin-bottom: var(--space-4);
+}
+/* Phone: the page's menu floats at the right end of this row. */
+@media (max-width: 899px) {
+  .worthHead,
+  .worthHead:empty {
+    display: flex;
+    align-items: center;
+    min-height: var(--touch);
+    padding-inline-end: calc(var(--touch) + var(--space-2));
+  }
+  /* The line is as high as the menu beside it, so one line of text sits on the menu's middle. */
+  .worthContext {
+    display: flex;
+    align-items: center;
+    min-height: var(--touch);
+  }
+}
+
+/*
+ * "Verlauf" and "Konten" list a name and its amount: on a wide page they keep the reading measure, so the amount does
+ * not drift a page width away from its name (design review of G-b). The page width itself stays `split` (Buchungen
+ * needs it beside the panel); only a wide page narrows the two tabs.
+ */
+@container page (min-width: 64rem) {
+  .measure {
+    max-width: var(--page-reading);
+  }
+}
+.bar {
+  flex: none;
+  height: 16px;
+  border-radius: 0 4px 4px 0;
+  background: var(--viz-1);
+  transform-origin: left;
+  animation: growX 240ms var(--ease-out);
+}
+.picked .bar,
+.picked .column {
+  opacity: 0.8;
+}
+@keyframes growX {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes growY {
+  from {
+    transform: scaleY(0);
+  }
+}
+/* The "+ Kategorie" row under a group of categories. */
+.groupFoot {
+  margin-top: var(--space-3);
+}
+
+/* Konten: the shape of a balance over the last six month ends under the account's name (shape only, the amount is the
+   row's figure). No axis. */
+.accountShape {
+  display: block;
+  line-height: 0;
+}
+
+/* Buchungen tab: the search and the quiet "Datei einlesen" beside it (package 4a); the button wraps under it when narrow. */
+.searchRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-3);
+}
+
+.searchRow > :first-child {
+  flex: 1 1 10rem;
+}
+
+/* The drop on the finance page (desktop): an outline only while a file is dragged over it. */
+.dropLayer {
+  position: fixed;
+  inset: var(--space-2);
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: var(--space-6);
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  pointer-events: none;
+}
+
+.dropZone {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  font-weight: var(--weight-medium);
+}
+
+/* "Ausblick" open: switch, curve, list and note stacked (hand-off 06). */
+.forecastBody {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* The head figure's place while the page's own figure is read (FinancePage): same shape, not drawn. */
+.figurePending {
+  visibility: hidden;
+}
+
+/* A booking row on the phone (QA 8 T7-10): icon, text, amount and "⋯" stay in ONE line (the shared row wraps "⋯" under
+   the amount below 40 rem, which made every booking 52 px taller); "⋯" is 44 px; the text takes what is left and may
+   wrap in itself. */
+@media (max-width: 40rem) {
+  li.bookingRow > div:not([aria-hidden]) {
+    flex-wrap: nowrap;
+  }
+  li.bookingRow [data-row] {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  li.bookingRow [data-row-actions] button {
+    min-width: var(--touch);
+    min-height: var(--touch);
+  }
+}
+/* 360 px: the category icon is decoration (the category stands in the meta line); without it a name keeps ~11 rem. */
+@media (max-width: 24rem) {
+  li.bookingRow .catIcon {
+    display: none;
+  }
+}
+
+/* "Monat" on a wide page: the month's bookings column keeps room for a name in one line (QA 8 O16); the panel's
+   width is the shared token, widened here for this page only. */
+.monthSplit {
+  display: contents;
+}
+.monthSplit[data-tab='overview'] {
+  --split-detail: clamp(22rem, 41%, 36rem);
+}
+
+/* The named way to Abos under "Monat" (QA 8 G5): a row of its own, 44 px at least, name and one line of what it holds. */
+.moduleLink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch);
+  margin-top: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+}
+.moduleLink > span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.moduleLink small {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.moduleLink:hover {
+  background: var(--surface-2);
 }

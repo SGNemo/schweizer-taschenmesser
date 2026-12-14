@@ -1,3 +1,4 @@
+import { aiSchema } from '../ai';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
 import { collectCalendarItems, collectNotifications } from '@/core/modules/contributions';
@@ -7,12 +8,13 @@ import { toEpoch } from '@/core/time/dates';
 import { setNow } from '@/core/time/now';
 import {
   ageOn,
+  metaLine,
   birthdaysInRange,
   birthdayTitle,
   dateInYear,
   daysUntil,
   nextBirthday,
-  safeUrl,
+  openGiftsWithPerson,
   sortByNext,
   sortGifts,
   totals,
@@ -107,16 +109,6 @@ describe('gift logic', () => {
     expect(gift().status).toBe('idea');
   });
 
-  it('keeps web links only', () => {
-    expect(safeUrl('example.org/buch')).toBe('https://example.org/buch');
-    expect(safeUrl(' http://example.org ')).toBe('http://example.org/');
-    expect(safeUrl('')).toBeUndefined();
-    expect(safeUrl('javascript:alert(1)')).toBeUndefined();
-    expect(safeUrl('data:text/html,x')).toBeUndefined();
-    expect(safeUrl('mailto:a@b.de')).toBeUndefined();
-    expect(safeUrl('http://')).toBeUndefined();
-  });
-
   const list = [
     gift({ title: 'Z', status: 'given', priceCents: 1000 }),
     gift({ title: 'B', date: '2026-12-24' }),
@@ -133,11 +125,31 @@ describe('gift logic', () => {
   });
 });
 
+describe('open gifts across people', () => {
+  it('lists what is not given yet with its person, in gift order, and skips gifts of missing people', () => {
+    const anna = { id: 'a', name: 'Anna' };
+    const ben = { id: 'b', name: 'Ben' };
+    const gifts = [
+      gift({ personId: 'b', title: 'Schal', date: '2026-12-01' }),
+      gift({ personId: 'a', title: 'Buch', status: 'given' }),
+      gift({ personId: 'a', title: 'Tee', status: 'bought' }),
+      gift({ personId: 'x', title: 'Verwaist' }),
+      gift({ personId: 'a', title: 'Kerze', date: '2026-11-15' }),
+    ];
+    const rows = openGiftsWithPerson(gifts, [anna, ben]);
+    expect(rows.map((r) => `${r.person.name}:${r.gift.title}`)).toEqual([
+      'Anna:Kerze',
+      'Ben:Schal',
+      'Anna:Tee',
+    ]);
+  });
+});
+
 describe('people module', () => {
   it('has a valid manifest, is off by default and offers the assistant persons only', () => {
     expect(validateManifest(manifest)).toEqual([]);
     expect(manifest.defaultEnabled).toBe(false);
-    expect(Object.keys(manifest.aiSchema!.collections)).toEqual(['person']);
+    expect(Object.keys(aiSchema.collections)).toEqual(['person']);
   });
 
   it('shows birthdays every year and gift occasions until the gift is given', async () => {
@@ -183,6 +195,7 @@ describe('people module', () => {
     expect(await getSettings('module.people', settingsSchema, settings.defaults as never)).toEqual({
       remindDaysBefore: 3,
       remindTime: '07:15',
+      showInPlan: true,
     });
     await setSettings('module.people', { remindDaysBefore: 1 });
     await carryOverSettings();
@@ -201,5 +214,16 @@ describe('people module', () => {
     expect(await personRepo.get(anna.id)).toBeUndefined();
     expect(await giftsOf(anna.id)).toEqual([]);
     expect(await giftsOf(bernd.id)).toHaveLength(1);
+  });
+});
+
+describe('card meta line (U47)', () => {
+  it('breaks only between the phrases, never inside one', () => {
+    const line = metaLine(['Mi., 2. Dezember', undefined, 'in 75 Tagen', '1 Geschenk offen']);
+    expect(line).toBe(
+      'Mi.,\u00a02.\u00a0Dezember\u00a0· in\u00a075\u00a0Tagen\u00a0· 1\u00a0Geschenk\u00a0offen',
+    );
+    // The only break chances are right after a dot.
+    expect(line.split('\u00a0· ').every((part) => !part.includes(' '))).toBe(true);
   });
 });

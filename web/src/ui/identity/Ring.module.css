@@ -1,0 +1,27 @@
+.ring {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--radius-full);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+/* Segment gaps (`segments`): a conic overlay under the hole, rotated half a gap so the first gap sits at 12 o'clock. */
+.gaps {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  rotate: 1.5deg;
+}
+.hole {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 68%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: var(--font-num);
+}

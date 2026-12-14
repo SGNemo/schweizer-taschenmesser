@@ -1,40 +1,42 @@
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { fixedConflict } from '@/core/keyboard/fixed';
+import { reportStartKey, useStartKeyIssue, type StartKey } from '@/core/keyboard/hotkeyStart';
 import { getPlatform, type HotkeyError } from '@/core/platform';
+import { tHotkeyStart } from '@/strings.hotkeyStart';
+import { tSettings4 } from '@/strings.settings4';
 import { useFocusSettings } from '@/core/settings/focus';
-import { applyHotkey, applyVaultHotkey, hotkeyLabel } from '@/quickCapture/desktop';
+import {
+  applyHotkey,
+  applyVaultHotkey,
+  hotkeyLabel,
+  refreshTrayToday,
+} from '@/quickCapture/desktop';
 import { DEFAULT_HOTKEY, useDevicePrefs, writePrefs } from '@/quickCapture/device';
 import { DEFAULT_TYPES, useCaptureSettings } from '@/quickCapture/settings';
+import { now, today } from '@/core/time/now';
+import { parseCapture, PREFIXES, type CaptureType } from '@/quickCapture/parser';
+import { previewChips } from '@/quickCapture/ui/chips';
+import { useCaptureTypes } from '@/quickCapture/ui/useCaptureTypes';
 import { t } from '@/strings';
-import { Button, Card, HelpHint, SelectField, Switch } from '@/ui';
+import { tSettingsV31 } from '@/strings.settingsV31';
+import {
+  Button,
+  Icon,
+  KeyRecorder,
+  SelectField,
+  SettingRow,
+  SettingsGroup,
+  Switch,
+  TextField,
+} from '@/ui';
+import { StatusCard } from './components/StatusCard';
 import styles from './settings.module.css';
-
-const MODIFIER_KEYS = new Set(['Control', 'Shift', 'Alt', 'Meta', 'AltGraph']);
-
-/** `KeyboardEvent` → accelerator such as `Ctrl+Shift+Space`; undefined while only modifiers are down. */
-export function acceleratorOf(
-  e: Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'shiftKey' | 'altKey' | 'metaKey'>,
-): string | undefined {
-  if (MODIFIER_KEYS.has(e.key)) return undefined;
-  const key = /^Key[A-Z]$/.test(e.code)
-    ? e.code.slice(3)
-    : /^Digit\d$/.test(e.code)
-      ? e.code.slice(5)
-      : e.code; // Space, F1, ArrowUp, …
-  if (!key) return undefined;
-  const parts = [
-    e.ctrlKey && 'Ctrl',
-    e.altKey && 'Alt',
-    e.shiftKey && 'Shift',
-    e.metaKey && 'Super',
-  ];
-  return [...parts.filter(Boolean), key].join('+');
-}
 
 /**
  * One recordable global hotkey. `apply` registers it in the shell (the previous key stays active when
  * that fails); `save` stores it per device afterwards.
  */
-function HotkeyField({
+export function HotkeyField({
   label,
   hint,
   value,
@@ -42,62 +44,66 @@ function HotkeyField({
   apply,
   save,
   testId,
+  startKey,
 }: {
-  label: ReactNode;
-  hint: string;
+  /** Leave out inside a `SettingRow` (the row shows the label). */
+  label?: ReactNode;
+  hint?: string;
   value: string;
   defaultValue?: string;
   apply: (accelerator: string) => Promise<HotkeyError | null>;
   save: (accelerator: string) => void;
   testId: string;
+  /** A key the shell registers by itself: shows once that the stored key could not be taken. */
+  startKey?: StartKey;
 }) {
-  const [recording, setRecording] = useState(false);
   const [error, setError] = useState('');
+  const startIssue = useStartKeyIssue(startKey, value);
+  const ts = tHotkeyStart.use();
+  const startText = startIssue
+    ? (startIssue.code === 'taken' ? ts.taken : ts.failed)(hotkeyLabel(startIssue.accelerator))
+    : '';
 
   async function set(accelerator: string) {
     setError('');
     const code = await apply(accelerator);
     if (code) return setError(t.quickCapture.settings.hotkeyErrors[code]);
+    // The same key recorded again after the other program let go: it works now, the line goes.
+    if (startKey) reportStartKey(startKey, accelerator, null);
     save(accelerator);
   }
 
-  function onRecord(e: KeyboardEvent<HTMLButtonElement>) {
-    if (!recording) return;
-    e.preventDefault();
-    if (e.key === 'Escape') return setRecording(false);
-    const accelerator = acceleratorOf(e);
-    if (!accelerator) return;
-    setRecording(false);
-    if (!e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) {
-      return setError(t.quickCapture.settings.hotkeyNeedsModifier);
-    }
+  function onRecord(accelerator: string, modifiers: boolean) {
+    if (!modifiers) return setError(t.quickCapture.settings.hotkeyNeedsModifier);
+    // A global hotkey must not take over a shortcut the app itself uses (Strg+K, Alt+L …).
+    const taken = fixedConflict(accelerator);
+    if (taken)
+      return setError(
+        tSettings4.get().shortcuts.conflictFixed(tSettings4.get().shortcuts.fixed[taken.id]),
+      );
     void set(accelerator);
   }
 
   return (
     <div>
-      <span className={styles.muted}>{label}</span>
-      <div>
-        <Button
-          onClick={() => {
-            setError('');
-            setRecording(true);
-          }}
-          onKeyDown={onRecord}
-          onBlur={() => setRecording(false)}
-          aria-label={t.quickCapture.settings.hotkeyRecord}
-          data-testid={testId}
-        >
-          {recording
-            ? t.quickCapture.settings.hotkeyRecording
-            : value
-              ? hotkeyLabel(value)
-              : t.quickCapture.settings.hotkeyOff}
-        </Button>{' '}
-        {defaultValue ? (
-          <>
-            <Button onClick={() => void set(defaultValue)}>{hotkeyLabel(defaultValue)}</Button>{' '}
-          </>
+      {label ? <span className={styles.muted}>{label}</span> : null}
+      <div className={styles.keyRow}>
+        <KeyRecorder
+          value={value}
+          onRecord={onRecord}
+          onStart={() => setError('')}
+          display={hotkeyLabel}
+          recordingText={t.quickCapture.settings.hotkeyRecording}
+          emptyText={t.quickCapture.settings.hotkeyOff}
+          ariaLabel={t.quickCapture.settings.hotkeyRecord}
+          testId={testId}
+        />
+        {/* Settings identity v3.1: one key field; "back to the default" only when it differs, so no two buttons
+            ever show the same keys. */}
+        {defaultValue && value !== defaultValue ? (
+          <Button variant="ghost" onClick={() => void set(defaultValue)}>
+            {tSettingsV31.get().quick.hotkeyDefault(hotkeyLabel(defaultValue))}
+          </Button>
         ) : null}
         {value ? (
           <Button variant="ghost" onClick={() => void set('')}>
@@ -105,17 +111,76 @@ function HotkeyField({
           </Button>
         ) : null}
       </div>
-      <span className={styles.muted}>{hint}</span>
+      {hint ? <span className={styles.muted}>{hint}</span> : null}
       {error ? (
-        <p role="alert" className={styles.muted}>
+        <p role="alert" className={styles.errorLine}>
+          <Icon name="alert" size={16} />
           {error}
+        </p>
+      ) : startText ? (
+        <p className={styles.muted} data-testid={`${testId}-start-issue`}>
+          {startText}
         </p>
       ) : null}
     </div>
   );
 }
 
-/** Settings → "Schnellerfassung": default target plus (desktop only) hotkey, tray and autostart. */
+/** The prefixes shown under the sample; their targets come from the parser's own table. */
+const SAMPLE_PREFIXES = ['p', 't', 'k', '$'] as const;
+
+/**
+ * A live sample of the parser: what a typed sentence would become (target, date, time) as chips. Saves nothing and
+ * sends nothing; the text stays in this field (component state only).
+ */
+export function CaptureSample({ defaultType }: { defaultType?: CaptureType }) {
+  const o = tSettingsV31.use().quick;
+  const [text, setText] = useState('');
+  const sentence = text.trim() || o.samplePlaceholder;
+  // React Compiler memoizes this; the parser is pure and fast (one short sentence).
+  const { fitness, place, breaks } = useCaptureTypes();
+  const result = parseCapture(sentence, {
+    now: new Date(now()),
+    defaultType,
+    fitness,
+    place,
+    breaks,
+  });
+  const chips = previewChips(result.fields, result.type, result.notes, today());
+  const prefixes = SAMPLE_PREFIXES.map((p) => `${p} → ${t.quickCapture.target[PREFIXES[p]!]}`).join(
+    ' · ',
+  );
+  return (
+    <div className={styles.sample} data-testid="capture-sample">
+      <TextField
+        label={o.sampleLabel}
+        placeholder={o.samplePlaceholder}
+        value={text}
+        autoComplete="off"
+        // Like the real capture field: no browser spellcheck, so the typed sentence never leaves the device.
+        spellCheck={false}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <ul className={styles.sampleChips} aria-label={o.sampleResult}>
+        {chips.map((c) => (
+          <li
+            key={`${c.id}-${c.label}`}
+            className={styles.sampleChip}
+            data-warn={c.warn || undefined}
+          >
+            {c.label}
+          </li>
+        ))}
+      </ul>
+      <p className={styles.muted}>{o.prefixes(prefixes)}</p>
+    </div>
+  );
+}
+
+/**
+ * Settings → "Schnellerfassung" (settings identity v3.1): a live sample in the tab's status card, then the groups
+ * "Ziel", "Tastenkürzel" and "Im Hintergrund" as rows (title, one line, control; long explanations behind ⓘ).
+ */
 export function QuickCaptureSection() {
   const desktop = getPlatform().desktop;
   const prefs = useDevicePrefs();
@@ -123,6 +188,8 @@ export function QuickCaptureSection() {
   const [focus, patchFocus] = useFocusSettings();
   const [error, setError] = useState('');
   const [portable, setPortable] = useState(false);
+  const o = tSettingsV31.use().quick;
+  const qs = t.quickCapture.settings;
 
   useEffect(() => {
     if (desktop.supported)
@@ -138,87 +205,156 @@ export function QuickCaptureSection() {
       await desktop.setAutostart(enabled);
       writePrefs({ autostart: enabled });
     } catch {
-      setError(t.quickCapture.settings.autostartFailed);
+      setError(qs.autostartFailed);
     }
   }
 
   return (
-    <Card>
-      <p className={styles.muted}>{t.quickCapture.settings.intro}</p>
-      <SelectField
-        label={t.quickCapture.settings.defaultType}
-        value={settings?.defaultType ?? 'todo'}
-        onChange={(e) =>
-          void patch({ defaultType: e.target.value as (typeof DEFAULT_TYPES)[number] })
-        }
-      >
-        {DEFAULT_TYPES.map((type) => (
-          <option key={type} value={type}>
-            {t.quickCapture.target[type]}
-          </option>
-        ))}
-      </SelectField>
-      <Switch
-        label={t.quickCapture.settings.noQuestion}
-        hint={t.quickCapture.settings.noQuestionHint}
-        checked={focus.captureNoQuestion}
-        onChange={(v) => void patchFocus({ captureNoQuestion: v })}
+    <div className={styles.quickStack}>
+      <StatusCard
+        title={o.sampleTitle}
+        line={o.sampleLine}
+        testId="quick-capture-state"
+        body={<CaptureSample defaultType={settings?.defaultType} />}
       />
+      <SettingsGroup id="quickcapture" title={o.groupTarget} plain>
+        <SettingRow
+          id="quickcapture--defaultType"
+          label={qs.defaultType}
+          description={o.defaultTypeLine}
+        >
+          <SelectField
+            label={qs.defaultType}
+            labelHidden
+            value={settings?.defaultType ?? 'todo'}
+            onChange={(e) =>
+              void patch({ defaultType: e.target.value as (typeof DEFAULT_TYPES)[number] })
+            }
+          >
+            {DEFAULT_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {t.quickCapture.target[type]}
+              </option>
+            ))}
+          </SelectField>
+        </SettingRow>
+        <SettingRow
+          id="quickcapture--noQuestion"
+          label={qs.noQuestion}
+          description={o.noQuestionLine}
+          hint={qs.noQuestionHint}
+        >
+          <Switch
+            label={qs.noQuestion}
+            labelHidden
+            checked={focus.captureNoQuestion}
+            onChange={(v) => void patchFocus({ captureNoQuestion: v })}
+          />
+        </SettingRow>
+      </SettingsGroup>
       {desktop.supported ? (
         <>
-          <HotkeyField
-            label={
-              <>
-                {t.quickCapture.settings.hotkey}{' '}
-                <HelpHint text={t.quickCapture.settings.trayHelp} />
-              </>
-            }
-            hint={t.quickCapture.settings.hotkeyHint}
-            value={prefs.hotkey}
-            defaultValue={DEFAULT_HOTKEY}
-            apply={applyHotkey}
-            save={(hotkey) => writePrefs({ hotkey })}
-            testId="hotkey-record"
-          />
-          <HotkeyField
-            label={t.quickCapture.settings.vaultHotkey}
-            hint={t.quickCapture.settings.vaultHotkeyHint}
-            value={prefs.vaultHotkey}
-            apply={applyVaultHotkey}
-            save={(vaultHotkey) => writePrefs({ vaultHotkey })}
-            testId="vault-hotkey-record"
-          />
-          <Switch
-            label={t.quickCapture.settings.closeToTray}
-            checked={prefs.closeToTray}
-            onChange={(closeToTray) => {
-              writePrefs({ closeToTray });
-              void desktop.setCloseToTray(closeToTray);
-            }}
-          />
-          <Switch
-            label={t.quickCapture.settings.autostart}
-            checked={prefs.autostart}
-            onChange={(v) => void toggleAutostart(v)}
-          />
-          {error ? (
-            <p role="alert" className={styles.muted}>
-              {error}
-            </p>
-          ) : null}
-          {portable ? (
-            <p className={styles.muted}>{t.quickCapture.settings.autostartPortable}</p>
-          ) : null}
-          <Switch
-            label={t.quickCapture.settings.clipboard}
-            hint={t.quickCapture.settings.clipboardHint}
-            checked={prefs.clipboard}
-            onChange={(clipboard) => writePrefs({ clipboard })}
-          />
+          <SettingsGroup id="quickcapture-keys" title={o.groupKeys} plain>
+            <SettingRow
+              id="quickcapture--hotkey"
+              label={qs.hotkey}
+              description={o.hotkeyLine}
+              hint={qs.hotkeyHint}
+            >
+              <HotkeyField
+                value={prefs.hotkey}
+                defaultValue={DEFAULT_HOTKEY}
+                apply={applyHotkey}
+                save={(hotkey) => writePrefs({ hotkey })}
+                testId="hotkey-record"
+                startKey="capture"
+              />
+            </SettingRow>
+            <SettingRow
+              id="quickcapture--vaultHotkey"
+              label={qs.vaultHotkey}
+              description={o.vaultHotkeyLine}
+              hint={qs.vaultHotkeyHint}
+            >
+              <HotkeyField
+                value={prefs.vaultHotkey}
+                apply={applyVaultHotkey}
+                save={(vaultHotkey) => writePrefs({ vaultHotkey })}
+                testId="vault-hotkey-record"
+                startKey="vault"
+              />
+            </SettingRow>
+          </SettingsGroup>
+          <SettingsGroup id="quickcapture-background" title={o.groupBackground} plain>
+            <SettingRow
+              id="quickcapture--closeToTray"
+              label={qs.closeToTray}
+              description={o.closeToTrayLine}
+              hint={qs.trayHelp}
+            >
+              <Switch
+                label={qs.closeToTray}
+                labelHidden
+                checked={prefs.closeToTray}
+                onChange={(closeToTray) => {
+                  writePrefs({ closeToTray });
+                  void desktop.setCloseToTray(closeToTray);
+                }}
+              />
+            </SettingRow>
+            <SettingRow
+              id="quickcapture--trayToday"
+              label={qs.trayToday}
+              description={o.trayTodayLine}
+              hint={qs.trayTodayHint}
+            >
+              <Switch
+                label={qs.trayToday}
+                labelHidden
+                checked={prefs.trayToday}
+                onChange={(trayToday) => {
+                  writePrefs({ trayToday });
+                  refreshTrayToday();
+                }}
+              />
+            </SettingRow>
+            <SettingRow
+              id="quickcapture--autostart"
+              label={qs.autostart}
+              description={o.autostartLine}
+              hint={portable ? qs.autostartPortable : undefined}
+            >
+              <Switch
+                label={qs.autostart}
+                labelHidden
+                checked={prefs.autostart}
+                onChange={(v) => void toggleAutostart(v)}
+              />
+            </SettingRow>
+            {error ? (
+              <p role="alert" className={styles.errorLine}>
+                <Icon name="alert" size={16} />
+                {error}
+              </p>
+            ) : null}
+            <SettingRow
+              id="quickcapture--clipboard"
+              label={qs.clipboard}
+              description={o.clipboardLine}
+              hint={qs.clipboardHint}
+            >
+              <Switch
+                label={qs.clipboard}
+                labelHidden
+                checked={prefs.clipboard}
+                onChange={(clipboard) => writePrefs({ clipboard })}
+              />
+            </SettingRow>
+          </SettingsGroup>
         </>
       ) : (
-        <p className={styles.muted}>{t.quickCapture.settings.desktopOnly}</p>
+        <p className={styles.muted}>{qs.desktopOnly}</p>
       )}
-    </Card>
+    </div>
   );
 }

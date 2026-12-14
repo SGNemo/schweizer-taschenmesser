@@ -1,0 +1,984 @@
+/* The weather preview: a picture, rows with word + number, colour only for the rating (always with text and icon). */
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  font-variant-numeric: var(--font-num);
+}
+.asOf,
+.loading,
+.foot {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+}
+.main,
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.now {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+/* The tint follows the rating (good / unpleasant); the word and icon next to it say the same. */
+.now[data-rating='good'] {
+  background: linear-gradient(var(--success-soft), var(--success-soft)), var(--surface-2);
+}
+.now[data-rating='poor'] {
+  background: linear-gradient(var(--warning-soft), var(--warning-soft)), var(--surface-2);
+}
+.nowMain {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.temp {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+}
+.word {
+  margin: 0;
+  color: var(--text-muted);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+.facts li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.facts li[data-icon='droplets'] svg {
+  color: var(--info-ink);
+}
+.facts li[data-icon='sun'] svg,
+.facts li[data-icon='sunrise'] svg {
+  color: var(--warning-ink);
+}
+[data-tone='cold'] {
+  color: var(--info-ink);
+}
+[data-tone='warm'],
+[data-tone='hot'] {
+  color: var(--warning-ink);
+}
+[data-kind='rain'] {
+  color: var(--info-ink);
+}
+[data-kind='uv'],
+[data-kind='pollen'] {
+  color: var(--warning-ink);
+}
+.best {
+  margin: 0 0 var(--space-3);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+.sub {
+  margin: var(--space-4) 0 var(--space-1);
+  color: var(--text-3);
+  font-size: var(--text-meta);
+  font-weight: var(--weight-medium);
+}
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2);
+  border-top: 1px solid var(--border);
+  color: var(--text);
+}
+.row:first-of-type {
+  border-top: 0;
+}
+/* No rail (stripe rule, C07): the rating chip on the row says it in words; a poor slot gets a quiet tint. */
+.row[data-rating='poor'] {
+  background: color-mix(in srgb, var(--warning) 6%, var(--surface));
+}
+.rowBody {
+  flex: 1;
+  min-width: 0;
+}
+.rowMain,
+.rowMeta {
+  margin: 0;
+}
+/* The moon at a forecast day: glyph and name, quiet (package 2); wraps under the row on the phone. */
+.dayMoon {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+}
+@media (max-width: 899px) {
+  .dayMoon {
+    flex-basis: 100%;
+  }
+}
+.rowMain {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+}
+.rowMeta {
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+}
+.time,
+.dayName {
+  min-width: 4.5rem;
+  font-weight: var(--weight-medium);
+}
+.big {
+  min-width: 2.5rem;
+  font-weight: var(--weight-medium);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+  font-size: var(--text-meta);
+  font-weight: var(--weight-medium);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+}
+.chip[data-rating='good'] {
+  color: var(--success-ink);
+  background: var(--success-soft);
+}
+.chip[data-rating='fair'] {
+  color: var(--text-muted);
+  background: var(--surface-2);
+}
+.chip[data-rating='poor'] {
+  color: var(--warning-ink);
+  background: var(--warning-soft);
+}
+.range {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+.rangeLabel {
+  min-width: 2.25rem;
+  font-size: var(--text-meta);
+  text-align: center;
+}
+.track {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  border-radius: var(--radius-sm);
+  background: var(--border);
+}
+.fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--radius-sm);
+  background-image: linear-gradient(90deg, var(--info), var(--warning));
+  background-repeat: no-repeat;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.subRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.subRow .sub {
+  margin: 0;
+}
+
+/* ---- Page (identity v2): head blocks, places, hour cards, layout ---- */
+.heroBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  /* opaque, with the theme's own ink: readable on any scene (A11Y §1, find A6) */
+  --text: var(--ink-theme);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  color: var(--ink-theme);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.key[data-kind='rain'] svg {
+  color: var(--info-ink);
+}
+.rest {
+  margin: 0;
+  /* never wider than 36 rem: the one row that would fall under 4.5 : 1 over snowy ridges (A11Y §1 rule 1) */
+  max-width: 36rem;
+  color: var(--text);
+  font-size: var(--text-meta);
+}
+/* The facts in the stage's signature slot: the chips, the line of further values under them. */
+.heroFacts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+/* Phone (round 2, CONCEPT §5): the picture carries only the temperature and the word; the hint, two chips and the
+   line of further values stand directly under it, on the page's own surface (theme ink). */
+.below {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
+.restBelow {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+}
+.sigNone {
+  display: none;
+}
+@media (max-width: 899px) {
+  .heroBlock {
+    max-width: none;
+    width: 100%;
+    gap: var(--space-1);
+  }
+  /* the scene's body sits right of the figure: a long detail line wraps instead of running into it */
+  .heroBlock > :first-child {
+    max-width: calc(100% - 96px);
+  }
+}
+/* Official DWD warnings (package 3b): stronger tint and a hairline, no stripe, no red; the level is a word. */
+.official {
+  background: color-mix(in srgb, var(--warning) 22%, var(--surface));
+  border: 1px solid var(--warning);
+}
+.officialRow {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-2);
+}
+.officialMeta {
+  color: var(--ink-theme-muted);
+  font-weight: normal;
+}
+.officialSource {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* 44 px target on touch without growing the pill. */
+@media (pointer: coarse) {
+  .officialSource::after {
+    content: '';
+    position: absolute;
+    inset: -14px -8px;
+  }
+}
+@media (max-width: 899px) {
+  .officialRow {
+    flex-direction: column;
+  }
+}
+/* The eclipse safety pill above a weather hint (package 3): two pills, one under the other. */
+.pills {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+/* The hint of the day: an opaque pill with the theme's own ink (never the stage's ink), in the stage under the detail
+   line or, when the forecast came late, full width under the head (handoff 01b "The hint"). */
+.warn {
+  --text: var(--ink-theme);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 2px var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--warning) 14%, var(--surface));
+  color: var(--ink-theme);
+  font-size: var(--text-sm);
+}
+.warn[data-in-stage='true'] {
+  width: fit-content;
+}
+.warn ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.warn li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 1.375rem;
+  font-weight: var(--weight-semibold);
+}
+.warn li svg {
+  color: var(--warning-ink);
+  flex: none;
+}
+.computed {
+  color: var(--ink-theme-muted);
+  font-size: var(--text-meta);
+  line-height: 1.375rem;
+}
+.sep {
+  color: var(--ink-theme-muted);
+  font-size: var(--text-meta);
+  line-height: 1.375rem;
+}
+@media (max-width: 899px) {
+  .warn {
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    padding: 3px var(--space-3);
+    font-size: var(--text-meta);
+    line-height: 1.125rem;
+  }
+  .warn[data-in-stage='true'] {
+    width: 100%;
+  }
+  .warn li {
+    min-height: 1.125rem;
+  }
+  .computed {
+    padding-left: 24px;
+    line-height: 1.125rem;
+  }
+  .sep {
+    display: none;
+  }
+}
+.places {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.placeChip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+}
+.placeChip[data-on='true'] {
+  background: color-mix(in srgb, var(--module-color) 16%, var(--surface));
+  font-weight: var(--weight-semibold);
+}
+.placeChip a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  color: var(--text);
+  text-decoration: none;
+}
+.sectionTitle {
+  margin: 0 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+}
+.layout {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+}
+/* F15: the columns follow the page container, not the window (the sidebar takes its share). */
+@container page (min-width: 52rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+}
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+@container page (min-width: 64rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+  }
+}
+.hourScroll {
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  /* room for the focus ring of the first and last card */
+  padding: 4px 4px var(--space-2);
+  margin: -4px;
+  border-radius: var(--radius-md);
+}
+.hourCards {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hourCard {
+  flex: 0 0 5.75rem;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2);
+  border-radius: var(--radius-md);
+  /* Identity 4.0: a raised tone step, no shadow. */
+  background: var(--surface-raised);
+  text-align: center;
+}
+/* The current hour: one tone step down and its time in the strong ink (no frame). */
+/* Round 2 (CONCEPT-DAYS §1, mockups/page.css): the cards and the day rows are labels of hidden radios. The picked look
+   replaces round 1's "now" frame: tint + 2 px frame in the module colour + a check mark (colour is never the only sign). */
+.hourCard,
+.row {
+  position: relative;
+  cursor: pointer;
+}
+.hourCard[data-checked='true'],
+.row[data-checked='true'] {
+  background: color-mix(in srgb, var(--module-color) 12%, var(--surface-raised));
+  box-shadow: inset 0 0 0 2px var(--module-color);
+}
+.hourCard[data-checked='true'] .hourTime {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+/* the faintest ink falls under 4.5 : 1 on the tint (dark): one step stronger on the checked card */
+.hourCard[data-checked='true'] .hourWind {
+  color: var(--text-muted);
+}
+.row[data-checked='true'] .dayName {
+  font-weight: var(--weight-bold);
+}
+.hourCard:hover:not([data-checked]),
+.row:hover:not([data-checked]) {
+  background: color-mix(in srgb, var(--module-color) 5%, var(--surface-raised));
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+.row[data-checked='true'],
+.row:hover {
+  border-radius: var(--radius-md);
+}
+.row[data-checked='true'] + .row,
+.row:hover + .row {
+  border-top-color: transparent;
+}
+.hourCard:has(:focus-visible),
+.row:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.tick {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--module-color);
+  color: var(--surface);
+}
+.tickCol {
+  position: relative;
+  flex: 0 0 18px;
+  align-self: stretch;
+}
+.tickCol .tick {
+  top: 2px;
+  right: 0;
+}
+.hourTime {
+  color: var(--text-3);
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
+}
+.hourTemp {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+.hourWord {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.2;
+  min-height: 2.4em;
+}
+.rainBar {
+  width: 100%;
+  height: 5px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.rainBar i {
+  display: block;
+  height: 100%;
+  background: var(--info);
+}
+.hourRain {
+  color: var(--info-ink);
+  font-size: var(--text-xs);
+  font-variant-numeric: var(--font-num);
+}
+.empty {
+  display: grid;
+  place-items: center;
+  min-height: 16rem;
+}
+/* Overview widget, variant A ("Ruhig", "Modulfarben: Aus"): the figure on the left, the 64 px porthole at the right
+   end of the same row (not laid over the card: a long place or context line wraps beside it instead of under it). */
+.widget {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.widget > :not(.widgetSky) {
+  flex: 1;
+  min-width: 0;
+}
+.widgetSky {
+  order: 1;
+  flex: none;
+}
+/* Overview widget, variant B (handoff 04, the one named exception to "a widget is a tone step", MODULE-IDENTITY
+   "Widgets"): the scene fills the whole card behind the head and the text (the frame's `.widget` cell is the
+   positioned box), with the card's radius; never moving. The card's text takes the scene's ink (A11Y §1), the rain
+   hint is an opaque chip with the theme's ink. "Ruhig" / "Modulfarben: Aus" never get here (variant A). */
+.widgetScene {
+  min-width: 0;
+}
+.widgetBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  pointer-events: none;
+}
+/* The text as the `kennzahl` body draws it (ui/widgets/Widgets.module.css `.kpi`), in the scene's ink. */
+.widgetText {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  /* as wide as its text, never wider than the card (fit-content): the picture measures where the text ends (cardFit) */
+  width: fit-content;
+}
+.widgetText > p {
+  margin: 0;
+}
+.widgetPlace {
+  font-size: var(--text-sm);
+}
+.widgetTemp {
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: var(--font-num);
+  line-height: 1.1;
+}
+.widgetWord {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--text-sm);
+}
+/* The card around the scene (the frame's section, which also holds the head): text and the focus ring in the scene's
+   ink (the theme's focus colour falls below 3:1 on a dark sky). Relies on the widget root being a direct child of
+   the card inside home's `[data-widget]` frame. */
+:has(> .widgetScene[data-ink='light']) {
+  --focus: var(--ink-light);
+  --text: var(--ink-light);
+  --text-muted: var(--ink-light);
+  --text-3: var(--ink-light);
+  color: var(--text);
+}
+:has(> .widgetScene[data-ink='dark']) {
+  --focus: var(--ink-dark);
+  --text: var(--ink-dark);
+  --text-muted: var(--ink-dark);
+  --text-3: var(--ink-dark);
+  color: var(--text);
+}
+/* The frame's head lies on the scene too: above it. The card's other children, written as the scene's siblings: a
+   `:has()` with a child after it (`:has(> .widgetScene) > :not(.widgetScene)`) made Chromium restyle nearly the whole
+   document on DOM changes anywhere, e.g. each sidebar toggle on every page once this sheet was loaded (docs/perf/
+   FEEL-2026-12.md, resize phase 2 package 4). The `:not()` keeps the old specificity. */
+:has(~ .widgetScene):not(.widgetScene),
+.widgetScene ~ :not(.widgetScene) {
+  position: relative;
+  z-index: 1;
+}
+.widgetRain {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  /* opaque, with the theme's own ink: readable on any scene (A11Y §1), like the head's chips */
+  --text: var(--ink-theme);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  color: var(--ink-theme);
+  font-weight: var(--weight-semibold);
+}
+.hourWind {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  font-variant-numeric: var(--font-num);
+  white-space: nowrap;
+}
+
+/* Manage places (dialog): one row per place, name field first, actions after. */
+.manage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.manageRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+.manageRow > :first-child {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.manageActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+.manageTag {
+  align-self: center;
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
+
+/* Round 2, package B (mockups/page.css): rain in the next two hours, the hour line, "Mehr Werte". */
+.soonSentence {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+.soonBars {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  align-items: end;
+  height: 56px;
+  width: min(100%, 30rem);
+  border-bottom: 1px solid var(--border);
+}
+.soonBars i {
+  display: block;
+  background: var(--info);
+  border-radius: 3px 3px 0 0;
+}
+.soonBars i[data-zero] {
+  height: 2px;
+  background: var(--surface-2);
+  border-radius: 1px;
+}
+[data-snow] .soonBars i:not([data-zero]) {
+  background: var(--text-3);
+}
+.soonTicks {
+  display: flex;
+  justify-content: space-between;
+  width: min(100%, 30rem);
+  margin-top: 4px;
+  color: var(--text-3);
+  font-size: var(--text-meta);
+}
+.hourLine {
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
+}
+.more {
+  background: var(--surface-raised);
+  border-radius: var(--radius-lg);
+}
+.moreHead {
+  margin: 0;
+}
+.moreToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 56px;
+  padding: 0 var(--card-pad);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  cursor: pointer;
+}
+.moreToggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.moreChevron {
+  display: inline-flex;
+  margin-left: auto;
+  color: var(--text-muted);
+  transition: transform var(--dur) var(--ease);
+}
+.moreToggle[aria-expanded='true'] .moreChevron {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .moreChevron {
+    transition: none;
+  }
+}
+.moreGroups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-5) var(--space-6);
+  padding: 0 var(--card-pad) var(--card-pad);
+}
+.moreGroups[hidden] {
+  display: none;
+}
+.moreGroup h3 {
+  margin: 0 0 var(--space-2);
+  color: var(--text-3);
+  font-size: var(--text-meta);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.moreGroup p {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.moreGroup dl {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: var(--text-sm);
+  font-variant-numeric: var(--font-num);
+}
+.moreRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.moreRow dt {
+  color: var(--text-muted);
+}
+.moreRow[data-sub] dt {
+  padding-left: var(--space-3);
+}
+.moreRow dd {
+  margin: 0;
+  text-align: right;
+}
+
+/* Round 2, package C: the hour section's head line ("Stunden" + "Jetzt" / "Ganzer Tag" while an hour is chosen). */
+.secHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.secHead .sectionTitle {
+  margin: 0;
+}
+.missing {
+  margin: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+/* The day stepper (CONCEPT-DAYS §1): at the end of the place row; on the phone its own row. */
+.placeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.placeRow .places {
+  margin-bottom: 0;
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+.stepLabel {
+  min-width: 11rem;
+  text-align: center;
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-md);
+  font-variant-numeric: var(--font-num);
+}
+.stepBtn {
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text);
+  cursor: pointer;
+}
+.stepBtn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.stepBtn[aria-disabled='true'] {
+  color: var(--text-3);
+  background: transparent;
+  cursor: default;
+}
+@media (max-width: 899px) {
+  .stepper {
+    margin-left: 0;
+    width: 100%;
+  }
+  .stepLabel {
+    flex: 1;
+    min-width: 0;
+  }
+}
+/* "Wochenende" under the next hours (QA round 7, W3): one line per day, wrapping on the phone. */
+.weekend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-2);
+}
+.weekendDay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  width: 100%;
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.weekendDay[aria-pressed='true'] {
+  border-color: var(--module-color);
+  background: color-mix(in srgb, var(--module-color) 10%, var(--surface-raised));
+}
+.weekendDay:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.weekendName {
+  font-weight: var(--weight-semibold);
+}
+.weekendRain {
+  margin-inline-start: auto;
+  color: var(--text-muted);
+}
+
+/* The shared error card (QA round 8, O2) under the places, above the last forecast if one is kept. */
+.errorCard {
+  margin-block: var(--space-3);
+}

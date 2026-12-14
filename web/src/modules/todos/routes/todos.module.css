@@ -1,35 +1,10 @@
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   margin-bottom: var(--space-4);
-}
-.chips {
-  display: flex;
-  gap: var(--space-2);
-  overflow-x: auto;
-  padding-bottom: var(--space-2);
-  margin-bottom: var(--space-4);
-}
-.chip {
-  flex: none;
-  min-height: var(--touch);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-full);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  cursor: pointer;
-  text-decoration: none;
-  color: var(--text);
-  display: inline-flex;
-  align-items: center;
-}
-.chip[aria-current='true'] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-contrast);
-  font-weight: 600;
 }
 .add {
   display: flex;
@@ -61,13 +36,68 @@
 .sub {
   margin-left: var(--space-6);
 }
-.check {
+/* U21: on the phone the row's quick button ("Auf heute", "Morgen") gives the title its width; the ⋯ menu has both. */
+@media (max-width: 40rem) {
+  /* Element-qualified: wins over the Button's own display rule whatever order the stylesheets load in. */
+  button.rowQuick {
+    display: none;
+  }
+}
+/* T1: the quick button ("Auf heute", "Auf morgen") is not on every row: it shows on the hovered, the focused and the
+   selected (open) row – the keyboard reaches it (focus-within), a screen reader always has it, "⋯" and the swipe hold
+   the same move. Opacity only; `pointer-events` keep a hidden one from catching a click. */
+button.rowQuick {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast);
+}
+.taskRow:hover > div > button.rowQuick,
+.taskRow:focus-within > div > button.rowQuick,
+.taskRow:has(> div > [data-row][aria-current='true']) > div > button.rowQuick {
+  opacity: 1;
+  pointer-events: auto;
+}
+/* T1: the tick with its priority mark: a small glyph at the tick's upper corner (a word for a screen reader is set on
+   the tick); no space of its own, so the row keeps its height. */
+.tickWrap {
+  position: relative;
+  display: inline-flex;
   flex: none;
-  /* 24 px: WCAG 2.2 minimum target for inline controls. */
-  width: 1.5rem;
-  height: 1.5rem;
-  accent-color: var(--accent);
-  cursor: pointer;
+}
+.prioMark {
+  position: absolute;
+  inset-block-start: -0.125rem;
+  inset-inline-end: -0.25rem;
+  color: var(--text);
+  font-size: var(--text-xs);
+  line-height: 1;
+  pointer-events: none;
+}
+/* T1: a list as a dot in its hue; under "Aufgeräumt" its name as a word. */
+.listDot {
+  display: inline-block;
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: var(--radius-full);
+  background: var(--module-color, var(--mod-slate));
+}
+.listName {
+  white-space: nowrap;
+}
+/* T1: what the row no longer says is counted, the detail panel has it. */
+.more {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+/* T1: the plan filter is one select at the head of the strip. */
+.planSelect {
+  min-width: 11rem;
 }
 .open {
   flex: 1;
@@ -85,11 +115,8 @@
   cursor: pointer;
 }
 .title {
-  overflow-wrap: anywhere;
-}
-.done .title {
-  text-decoration: line-through;
-  color: var(--text-muted);
+  hyphens: auto;
+  overflow-wrap: break-word;
 }
 .meta {
   display: flex;
@@ -101,17 +128,34 @@
 }
 .overdue {
   color: var(--danger);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 .today {
   color: var(--accent);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
-.prio3 {
-  color: var(--danger);
-}
+.prio3,
 .prio2 {
-  color: var(--warning);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+.prio3 svg,
+.prio2 svg {
+  flex: none;
+}
+.prio3 svg + svg {
+  margin-inline-start: -0.5rem;
+}
+.subProgress {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.subTrack {
+  width: 3rem;
 }
 .subs {
   list-style: none;
@@ -138,44 +182,13 @@
 }
 .sectionTitle {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
-/* Wide pages: lists as a vertical rail on the left, tasks in one or two columns on the right. */
+/* The list rail is gone (lists live in the "⋯" menu): the page is one column, never a grid with a
+   reserved side column (that squeezed the tasks into 240 px on wide screens). */
 .main {
   min-width: 0;
-}
-@container page (min-width: 60rem) {
-  .layout {
-    display: grid;
-    grid-template-columns: 15rem minmax(0, 1fr);
-    gap: var(--space-5);
-    align-items: start;
-  }
-  .chips {
-    flex-direction: column;
-    overflow: visible;
-    margin-bottom: 0;
-    padding-bottom: 0;
-    position: sticky;
-    top: 0;
-  }
-  .chip {
-    justify-content: flex-start;
-    border-radius: var(--radius-md);
-  }
-}
-@container page (min-width: 84rem) {
-  /* Column flow: a task with its subtasks is one unbreakable block, so columns stay gap-free. */
-  .main > .list {
-    display: block;
-    column-count: 2;
-    column-gap: var(--space-2);
-  }
-  .main > .list > li {
-    break-inside: avoid;
-    margin-bottom: var(--space-2);
-  }
 }
 
 /* "Wartet noch": one quiet line with the "Neu planen" action. */
@@ -202,4 +215,399 @@
 }
 .waitingDate {
   color: var(--text-muted);
+}
+
+/* The current list filter, in words (the filter itself lives in the "⋯" menu). */
+.filterNote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.filterReset {
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+/* The page's first row: what is next today, on a raised tone (Identity 4.0: no frame, no tint). One line with the
+   two buttons at its end; the row keeps the height of a button while the tasks load. */
+.todayCard {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
+  min-height: calc(var(--touch) + 2 * var(--space-2));
+  box-sizing: border-box;
+  margin-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--text);
+}
+.todayRing,
+.todayRingText {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+.todayRingText {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.nextTask {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex: 1 1 0;
+  min-width: 0;
+}
+.nextLabel,
+.nextDetail {
+  flex: none;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.nextTitle {
+  min-width: 0;
+  font-size: var(--text-md);
+  /* C22: one line, shortened; the full title is the button's name and the tooltip. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Phone: no card (the page's "⋯" menu lies at the right edge of the line and must not read as the task's own menu).
+   QA 7 HD5: one line – label and title (shortened), "Anfangen" and the row's ⋯ ("Später" inside), then the page's ⋯. */
+.todayCard[data-narrow='true'] {
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  margin-bottom: var(--space-2);
+  padding: 0 calc(var(--touch) + var(--space-2)) 0 0;
+  background: none;
+}
+/* T1: with today's ring in front, the phone's line gives its room to the title: the ring is the label. */
+.todayCard[data-narrow='true'][data-ring='true'] .nextLabel {
+  display: none;
+}
+/* The ring is 3rem; the phone's line is one touch target (44 px) high, so the ring gives the 4 px back. */
+.todayCard[data-narrow='true'] .todayRing > span {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.todayCard[data-narrow='true'] .nextTask {
+  align-items: center;
+  min-height: var(--touch);
+}
+.todayCard[data-narrow='true'] .nextActions {
+  flex: none;
+  flex-wrap: nowrap;
+}
+/* An empty view with nothing for today: the row is only the room beside the phone's menu, and nothing on a wide page. */
+.todayCard[data-quiet='true'] {
+  background: none;
+  margin-bottom: 0;
+}
+.todayCard[data-quiet='true']:not([data-narrow='true']) {
+  display: none;
+}
+/* Subtasks are indented rows of the same surface: no surface of their own inside a row (two tone levels at most). */
+.main [data-list-surface] [data-list-surface] {
+  background: none;
+  border-radius: 0;
+}
+.nextActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.tagBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.tagChip {
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+/* A chosen filter is a surface and a weight (B7), never a frame. */
+.tagChip[aria-pressed='true'] {
+  background: var(--surface-raised);
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+.boardHint {
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(14rem, 1fr));
+  gap: var(--space-3);
+  overflow-x: auto;
+  padding-bottom: var(--space-2);
+}
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 12rem;
+  padding: var(--space-2);
+  border: 1px dashed transparent;
+  border-radius: var(--radius-lg);
+  /* A column is a heading and its cards on the page: no fill of its own (two tone levels at most). */
+}
+.columnTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  width: fit-content;
+  margin: 0;
+  font-size: var(--text-base);
+}
+.columnOver {
+  border-color: var(--text);
+}
+.columnCount {
+  color: var(--text-muted);
+  font-weight: normal;
+}
+.columnEmpty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.card {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  cursor: grab;
+}
+.cardTitle {
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  text-align: left;
+  cursor: pointer;
+}
+.cardMeta {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.cardFacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+.cardSteps {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.cardStepTrack {
+  width: 4rem;
+}
+.cardActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+.projectBar {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+}
+.projectTrack {
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.projectFill {
+  height: 100%;
+  background: var(--module-color, var(--accent));
+}
+.checklist {
+  list-style: none;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+.checkItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+}
+/* A link whose target cannot be opened here: its label as plain text beside the row's action. */
+.linkText {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* „Erinnern: 1 Std vorher“ without the system's permission (package 5b): the calendar's calm hint. */
+.dueHint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+}
+
+/* The plan filter and „Auswählen“ (todos-plan-state). */
+.planBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.planFilter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+/* Phone (QA 7 HD5): the filters and „Auswählen“ share one row. */
+@media (max-width: 899px) {
+  .planBar,
+  .planFilter {
+    flex-wrap: nowrap;
+  }
+  .planBar > :last-child:not(.planFilter) {
+    flex: none;
+    margin-left: auto;
+    padding-inline: var(--space-2);
+  }
+  .planFilter {
+    gap: 0;
+  }
+  .planFilter > .tagChip {
+    min-width: var(--touch);
+    padding-inline: var(--space-1);
+    white-space: nowrap;
+  }
+}
+.planHint {
+  margin: 0 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.planDate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+
+/* The lake (pictures round 2, handoff 2) – the habits page's `.today` and `.asideStack`: a strip after „Als Nächstes“,
+   a 340 × 250 panel beside the list, or above the open ToDo's detail in the same column. */
+.lakeStrip {
+  margin-bottom: var(--space-4);
+}
+.withLake {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+.withLake:has(> [data-place='beside']) {
+  grid-template-columns: minmax(0, 1fr) 340px;
+}
+.lakeMain {
+  min-width: 0;
+}
+.asideStack {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* T1: a new row is marked for a moment – an accent wash that fades out (opacity only, no layout). */
+.fresh {
+  position: relative;
+  /* brought into view clear of the phone's bottom bar and the toast that says „ToDo hinzugefügt.“ */
+  scroll-margin-block-end: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + 6rem);
+}
+/* Above the row (a swipeable row paints its own opaque surface), see-through so the text stays readable. */
+.fresh::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: color-mix(in srgb, var(--accent-soft) 60%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  animation: fresh-row 1600ms ease-out;
+}
+@keyframes fresh-row {
+  0%,
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fresh::before {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+/* T7: the one swipe hint above the list (touch screens, once per device). */
+.swipeHint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  color: var(--text-2);
+  font-size: var(--text-sm);
 }

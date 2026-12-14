@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { PDFDocument } from 'pdf-lib';
+import { pickTool } from './helpers';
 
 /** Deterministic "today": Tuesday 2026-09-29, 10:00 local time. */
 test.beforeEach(async ({ page }) => {
@@ -12,13 +13,7 @@ async function openTool(page: Page, id: string, name: string) {
   await page.goto('/tools');
   await page.getByTestId(`tool-${id}`).getByLabel(`${name} einschalten`).click();
   await expect(page.getByTestId(`tool-${id}`).getByLabel(`${name} einschalten`)).toBeChecked();
-  await page.getByRole('button', { name: 'Werkzeuge' }).first().click();
-  await page
-    .getByRole('dialog', { name: 'Werkzeuge' })
-    .getByRole('button', { name, exact: true })
-    .click();
-  // The dialog is titled after the open tool now.
-  return page.getByRole('dialog');
+  return pickTool(page, name);
 }
 
 test('text tool: counts, changes case, tidies and inserts placeholder text', async ({ page }) => {
@@ -110,7 +105,7 @@ test('image tool: shrinks and converts a picture on the device, then saves it', 
   await expect(sheet.getByTestId('image-result')).toContainText('JPG');
 
   const download = page.waitForEvent('download');
-  await sheet.getByRole('button', { name: 'Speichern' }).click();
+  await sheet.getByRole('button', { name: /^(Speichern|.+ eintragen)$/ }).click();
   expect((await download).suggestedFilename()).toBe('rot-klein.jpg');
 });
 

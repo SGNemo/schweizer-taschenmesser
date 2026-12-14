@@ -7,11 +7,12 @@
  */
 import { tableName } from '@/core/db/schema';
 import type { AiActionDef, ModuleManifest } from '@/core/modules/types';
-import { recurrenceSchema } from '@/core/recurrence/types';
+import { recurrenceInputSchema } from '@/core/recurrence/types';
 import { formatFieldValue, fieldLabel } from '../query/format';
 import { AiQueryError, type ExecContext } from '../query/types';
 import { coerceValue, findField, findModule } from '../query/validate';
-import { aiModules } from '../scope';
+import { aiModules, aiSchemaOf, loadAiSchemas } from '../scope';
+import { applyAppend } from './append';
 import { findTarget } from './targets';
 import type { DiffLine, PreparedOp, ProposedOp } from './types';
 import { t } from '@/strings';
@@ -20,7 +21,7 @@ export function findAction(
   manifest: ModuleManifest,
   action: string,
 ): { id: string; def: AiActionDef } {
-  const actions = manifest.aiSchema?.actions ?? {};
+  const actions = aiSchemaOf(manifest)?.actions ?? {};
   const squash = (s: string) => s.replace(/[_\s-]/g, '').toLowerCase();
   const id = Object.keys(actions).find((k) => squash(k) === squash(action));
   if (!id) throw new AiQueryError('unknown-action', `${manifest.id}.${action}`);
@@ -33,7 +34,7 @@ function coerceData(
   def: AiActionDef,
   raw: Record<string, unknown>,
 ): Record<string, unknown> {
-  const schema = manifest.aiSchema!.collections[def.collection]!;
+  const schema = aiSchemaOf(manifest)!.collections[def.collection]!;
   const data: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(raw)) {
     if (value === undefined || value === null || value === '') continue;
@@ -41,7 +42,7 @@ function coerceData(
     if (!def.fields?.includes(field))
       throw new AiQueryError('unknown-field', `${def.label}: ${key}`);
     if (type === 'recurrence') {
-      const rule = recurrenceSchema.safeParse(value);
+      const rule = recurrenceInputSchema.safeParse(value);
       if (!rule.success) throw new AiQueryError('bad-value', `${field}=${JSON.stringify(value)}`);
       data[field] = rule.data;
     } else if (type === 'tags') {
@@ -67,7 +68,7 @@ function diff(
   patch: Record<string, unknown>,
   before?: Record<string, unknown>,
 ): DiffLine[] {
-  const fields = manifest.aiSchema!.collections[collection]!.fields;
+  const fields = aiSchemaOf(manifest)!.collections[collection]!.fields;
   return Object.keys(patch).flatMap((field) => {
     const type = fields[field];
     if (!type) return [];
@@ -94,10 +95,11 @@ export async function prepareOp(
   index: number,
   ctx: ExecContext,
 ): Promise<PreparedOp> {
+  await loadAiSchemas([...ctx.manifests, ...ctx.known]);
   const manifests = aiModules(ctx.manifests);
   const manifest = findModule(op.module, { manifests, known: aiModules(ctx.known) });
   const { id: actionId, def } = findAction(manifest, op.action);
-  const schema = manifest.aiSchema!.collections[def.collection]!;
+  const schema = aiSchemaOf(manifest)!.collections[def.collection]!;
   const collectionDef = manifest.dataSchema.collections[def.collection];
   if (!collectionDef)
     throw new AiQueryError('unknown-collection', `${manifest.id}.${def.collection}`);
@@ -115,15 +117,31 @@ export async function prepareOp(
     collectionLabel: t.aiLabels.collections[`${manifest.id}.${def.collection}`] ?? schema.label,
     candidates: [],
     missing: [] as string[],
+    defaulted: [] as string[],
+    hints: op.hints ?? [],
     needsTarget: false,
   };
 
   if (def.kind === 'create') {
     const data = coerceData(manifest, def, op.data ?? {});
+    if (def.maxActive !== undefined) {
+      const live = await ctx.database
+        .table<{ deletedAt: number | null }>(tableName(manifest.id, def.collection))
+        .filter((r) => r.deletedAt === null)
+        .count();
+      if (live >= def.maxActive) {
+        return { ...base, data, lines: [], error: 'full', ready: false };
+      }
+    }
+    const defaulted: string[] = [];
     const loadDefaults = manifest.contributions?.aiCreateDefaults;
     if (loadDefaults) {
-      const defaults = await (await loadDefaults()).default(def.collection);
-      for (const [k, v] of Object.entries(defaults)) if (!(k in data)) data[k] = v;
+      const defaults = await (await loadDefaults()).default(def.collection, { ...data });
+      for (const [k, v] of Object.entries(defaults)) {
+        if (k in data) continue;
+        data[k] = v;
+        defaulted.push(k);
+      }
     }
     const missing = (def.required ?? []).filter((f) => data[f] === undefined);
     const parsed = collectionDef.schema.safeParse(data);
@@ -152,13 +170,14 @@ export async function prepareOp(
       data: clean,
       lines,
       missing,
+      defaulted,
       error: error ? `invalid-entry: ${error}` : undefined,
       ready: missing.length === 0 && !error,
     };
   }
 
   // update / transition / delete act on an existing entry.
-  const patch =
+  const rawPatch =
     def.kind === 'transition'
       ? { ...def.set }
       : def.kind === 'update'
@@ -186,18 +205,19 @@ export async function prepareOp(
     if (found.match) target = (await table.get(found.match.id)) ?? undefined;
   }
 
-  const missing = def.kind === 'update' && Object.keys(patch).length === 0 ? ['change'] : [];
+  const missing = def.kind === 'update' && Object.keys(rawPatch).length === 0 ? ['change'] : [];
   if (!target) {
     return {
       ...base,
       candidates,
-      data: patch,
-      lines: diff(manifest, def.collection, patch),
+      data: rawPatch,
+      lines: diff(manifest, def.collection, rawPatch),
       missing,
       needsTarget: true,
       ready: false,
     };
   }
+  const patch = def.kind === 'update' ? applyAppend(rawPatch, target, def.append) : rawPatch;
   const targetTitle = String(target[schema.titleField] ?? '');
   if (def.kind === 'delete') {
     const before = stripEnvelope(target);

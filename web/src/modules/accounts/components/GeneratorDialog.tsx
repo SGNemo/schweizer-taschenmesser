@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { t } from '@/strings';
 import { Button, Dialog, Icon, IconButton } from '@/ui';
 import { copySecret } from '../copy';
 import { recordGenerated, useGeneratedHistory } from '../history';
 import styles from '../accounts.module.css';
 import { GeneratorPanel } from './GeneratorPanel';
+import { tAccounts } from '@/strings.accounts';
 
 /**
  * Stand-alone generator ("Neues Passwort"): roll, copy only, or hand the value to the entry form so
@@ -19,7 +19,7 @@ export function GeneratorDialog({
   onClose: () => void;
   onSaveAs: (password: string) => void;
 }) {
-  const g = t.accounts.generator;
+  const g = tAccounts.generator;
   const [value, setValue] = useState('');
   const history = useGeneratedHistory((s) => s.items);
 
@@ -33,7 +33,7 @@ export function GeneratorDialog({
               disabled={!value}
               onClick={() => {
                 recordGenerated(value);
-                void copySecret(t.accounts.fields.password, value);
+                void copySecret(tAccounts.fields.password, value);
               }}
             >
               {g.copyOnly}
@@ -58,8 +58,8 @@ export function GeneratorDialog({
                   <li key={item} className={styles.inline}>
                     <code className={styles.generated}>{item}</code>
                     <IconButton
-                      label={t.accounts.copyPassword}
-                      onClick={() => void copySecret(t.accounts.fields.password, item)}
+                      label={tAccounts.copyPassword}
+                      onClick={() => void copySecret(tAccounts.fields.password, item)}
                     >
                       <Icon name="copy" size={18} />
                     </IconButton>

@@ -1,0 +1,14 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Geld-Karte – Zustände</title><link rel="stylesheet" href="mock.css"><script src="icons.js"></script><script src="cards.js"></script><script src="cards3.js"></script></head>
+<body><div class="gal" id="gal"></div>
+<script>
+/* Card "Geld" (direction A) in the remaining states: each as a slice of the overview row at 1920 (size l spans two
+   columns), the card at full width at 412. */
+var s = function (id, lbl, html) { return '<section class="state"><p class="lbl">' + lbl + '</p><div class="shot" data-shot="' + id + '">' + html + '</div></section>'; };
+var ST = [['leer', 'leer (kein Konto)'], ['wenig', 'wenig (1 Konto, kein Budget, kein Ziel, kein Gehalt)'], ['viel', 'viel (Größe l)'], ['ueber', 'über Budget'],
+  ['null', 'unter null'], ['s', 'Größe s'], ['vorschlag', 'mit Vorschlag'], ['zahlungen', 'mit Zahlungs-Vorschlägen'], ['fehler', 'Fehleingabe']];
+var wide = window.innerWidth >= 900;
+function slice(st, card) { return '<div class="slice">' + card + M.neighbour('Heute', 'calendar') + (st === 'viel' ? '' : M.neighbour('Wetter', 'cloudSun')) + '</div>'; }
+document.getElementById('gal').innerHTML = '<h1>Geld – weitere Zustände der Karte</h1>' +
+  ST.map(function (x) { return s('C-' + x[0], x[1], slice(x[0], P3.card(x[0]))); }).join('');
+</script></body></html>

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BlockedError } from '@/core/platform/blocked';
 import { SelfHostedAdapter } from './selfHosted';
 
 const HLC = '1800000000000-0000-aaaa0001';
@@ -14,6 +15,23 @@ function adapter(body: unknown, status = 200) {
     });
   return new SelfHostedAdapter('https://sync.example', 'tok', fetchFn);
 }
+
+describe('SelfHostedAdapter and the native app', () => {
+  it('reports an address the user did not allow as blocked, not as unreachable', async () => {
+    const refused: typeof fetch = async () => {
+      throw new BlockedError();
+    };
+    const a = new SelfHostedAdapter('http://192.168.1.10:8787', 'tok', refused);
+    await expect(a.pull(0, 100)).rejects.toMatchObject({ code: 'blocked' });
+    await expect(a.health()).rejects.toMatchObject({ code: 'blocked' });
+    const down: typeof fetch = async () => {
+      throw new TypeError('Failed to fetch');
+    };
+    await expect(
+      new SelfHostedAdapter('http://192.168.1.10:8787', 'tok', down).health(),
+    ).rejects.toMatchObject({ code: 'network' });
+  });
+});
 
 describe('SelfHostedAdapter validates server responses', () => {
   it('accepts a well-formed pull page', async () => {
@@ -71,8 +89,44 @@ describe('SelfHostedAdapter maps a refused clock', () => {
     });
   });
 
-  it('keeps other 400 answers as server errors', async () => {
+  it("turns the server's missing-enc answer (plain push beside a vault) into no-key", async () => {
+    await expect(adapter({ error: 'missing-enc' }, 400).push([])).rejects.toMatchObject({
+      code: 'no-key',
+    });
+  });
+
+  it('other 400 answers and 413 are refusals that a retry cannot heal', async () => {
     await expect(adapter({ error: 'bad-request' }, 400).push([])).rejects.toMatchObject({
+      code: 'refused',
+    });
+    await expect(adapter({ error: 'value-too-large' }, 413).push([])).rejects.toMatchObject({
+      code: 'refused',
+      message: 'value-too-large',
+    });
+    // a proxy's own 413 page is no JSON: about the request body, not a value
+    await expect(adapter('<html>too large</html>', 413).push([])).rejects.toMatchObject({
+      code: 'refused',
+      message: 'body-too-large',
+    });
+    await expect(adapter('<html>bad</html>', 400).push([])).rejects.toMatchObject({
+      code: 'refused',
+      message: 'HTTP 400',
+    });
+  });
+
+  it('only a push is refused: a 400 elsewhere stays a server error, as before', async () => {
+    await expect(adapter({ error: 'bad-request' }, 400).pull(0, 10)).rejects.toMatchObject({
+      code: 'server',
+    });
+    await expect(
+      adapter({ error: 'bad-vault' }, 400).putVault({ salt: 's', check: 'c' }),
+    ).rejects.toMatchObject({
+      code: 'server',
+    });
+  });
+
+  it('a 5xx stays a server error (retried)', async () => {
+    await expect(adapter({ error: 'internal' }, 500).push([])).rejects.toMatchObject({
       code: 'server',
     });
   });

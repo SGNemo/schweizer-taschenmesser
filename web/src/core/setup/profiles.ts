@@ -10,28 +10,56 @@ export interface Profile {
   modules: readonly string[];
   /** Non-dev tools to switch on; every other non-dev tool is switched off. */
   tools: readonly string[];
+  /** Shown on the first-run question; the others only in the full "Profil und Module" step. */
+  quick?: boolean;
 }
 
+/**
+ * Every profile keeps `downloads`: it only exists in the desktop app (an id that is not available is dropped), and
+ * there a new installation starts with it (core/modules/defaults.ts). Without it every profile card would switch
+ * the System area off again.
+ */
 export const PROFILES: readonly Profile[] = [
   {
     id: 'everyday',
-    modules: ['calendar', 'todos', 'lists', 'notes', 'people'],
+    modules: ['calendar', 'todos', 'lists', 'notes', 'people', 'downloads'],
     tools: ['calc', 'timer', 'units', 'dates', 'qr'],
+    quick: true,
+  },
+  {
+    id: 'family',
+    modules: ['calendar', 'todos', 'lists', 'pantry', 'people', 'downloads'],
+    tools: ['calc', 'timer', 'units'],
+    quick: true,
+  },
+  {
+    id: 'papers',
+    modules: ['calendar', 'vault', 'subscriptions', 'invoices', 'downloads'],
+    tools: ['calc', 'dates'],
+    quick: true,
+  },
+  {
+    id: 'study',
+    modules: ['todos', 'calendar', 'notes', 'bookmarks', 'downloads'],
+    tools: ['timer', 'calc', 'dates', 'units'],
+    quick: true,
   },
   {
     id: 'finance',
-    modules: ['finance', 'budgets', 'subscriptions', 'invoices', 'vault', 'calendar'],
+    modules: ['finance', 'budgets', 'subscriptions', 'invoices', 'vault', 'calendar', 'downloads'],
     tools: ['calc', 'currency'],
+    quick: true,
   },
   {
     id: 'productive',
-    modules: ['todos', 'notes', 'calendar', 'bookmarks'],
+    modules: ['todos', 'notes', 'calendar', 'bookmarks', 'downloads'],
     tools: ['timer', 'calc', 'dates'],
   },
   {
     id: 'minimal',
-    modules: ['calendar', 'todos'],
+    modules: ['calendar', 'todos', 'downloads'],
     tools: ['calc'],
+    quick: true,
   },
 ];
 
@@ -105,19 +133,54 @@ export interface ProfileResult {
   modules: Set<string>;
   tools: Set<string>;
   viaDependency: Record<string, string[]>;
+  /** Modules on now and not in the profile that it leaves on (entries, or the planner), in `current` order. */
+  kept: string[];
 }
 
-/** The target state of a profile: its modules plus dependencies, and its (non-dev) tools. */
+/**
+ * Modules no profile ever switches off (QA round 8, E1; Sven's answer 3 a, 2026-12-09). A profile never switches
+ * them on either: the planner stays off by default and in no profile.
+ */
+export const NEVER_SWITCHED_OFF: readonly string[] = ['planner'];
+
+/** What is on now, for the profile to leave alone: the modules on and the entries per module. */
+export interface ProfileKeep {
+  current: ReadonlySet<string>;
+  /** Live entries per module id (`entriesByModule`); a module missing here has none. */
+  entries: Readonly<Record<string, number>>;
+}
+
+/**
+ * The target state of a profile: its modules plus dependencies, and its (non-dev) tools. With `keep`, a module that
+ * is on now stays on when it holds entries or is the planner (with what it builds on): a profile never makes data
+ * look lost (QA round 8, E1).
+ */
 export function resolveProfile(
   profile: Profile,
   infos: readonly ModuleInfo[],
   tools: readonly Pick<ToolManifest, 'id'>[],
+  keep?: ProfileKeep,
 ): ProfileResult {
-  const { ids, viaDependency } = withDependencies(profile.modules, infos);
+  const wanted = new Set(profile.modules);
+  const kept = keep
+    ? [...keep.current].filter(
+        (id) => !wanted.has(id) && ((keep.entries[id] ?? 0) > 0 || NEVER_SWITCHED_OFF.includes(id)),
+      )
+    : [];
+  const { ids, viaDependency } = withDependencies([...profile.modules, ...kept], infos);
   const known = new Set(tools.map((t) => t.id));
   return {
     modules: ids,
     tools: new Set(profile.tools.filter((id) => known.has(id))),
     viaDependency,
+    kept: kept.filter((id) => ids.has(id)),
   };
+}
+
+/** Modules a profile switches off: enabled now, not part of its resolved selection. */
+export function modulesSwitchedOff(
+  current: ReadonlySet<string>,
+  result: Pick<ProfileResult, 'modules'>,
+): string[] {
+  return [...current].filter((id) => !result.modules.has(id));
 }

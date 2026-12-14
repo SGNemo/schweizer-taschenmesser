@@ -1,9 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openEditor } from './money-helpers';
 import { ready } from './helpers';
 
 async function addTodo(page: Page, title: string) {
-  await page.getByRole('textbox', { name: 'ToDo hinzufügen' }).fill(title);
-  await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+  await page.locator('[data-page-action]:visible, [data-testid="bottom-plus"]:visible').click();
+  await page.getByRole('dialog').getByLabel('Titel').fill(title);
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Aufgabe eintragen', exact: true })
+    .click();
   await expect(page.getByRole('checkbox', { name: title })).toBeVisible();
 }
 
@@ -18,11 +23,11 @@ test.describe('undo', () => {
     await expect(page.getByRole('checkbox', { name: 'Zeitung abbestellen' })).not.toBeChecked();
   });
 
-  test('deleting a ToDo can be undone with Ctrl+Z', async ({ page }, info) => {
-    test.skip(info.project.name === 'pixel-7', 'keyboard shortcut is a desktop feature');
+  // @desktop: keyboard shortcut is a desktop feature
+  test('deleting a ToDo can be undone with Ctrl+Z', { tag: '@desktop' }, async ({ page }) => {
     await ready(page, '/todos');
     await addTodo(page, 'Altpapier rausstellen');
-    await page.getByRole('button', { name: /Altpapier rausstellen/ }).click();
+    await openEditor(page, page.getByRole('button', { name: /Altpapier rausstellen/ }));
     await page
       .getByRole('dialog', { name: 'Aufgabe bearbeiten' })
       .getByRole('button', { name: 'Löschen' })
@@ -33,23 +38,22 @@ test.describe('undo', () => {
     await expect(page.getByRole('checkbox', { name: 'Altpapier rausstellen' })).toBeVisible();
   });
 
-  test('Ctrl+Z with nothing to undo says so', async ({ page }, info) => {
-    test.skip(info.project.name === 'pixel-7', 'keyboard shortcut is a desktop feature');
+  // @desktop: keyboard shortcut is a desktop feature
+  test('Ctrl+Z with nothing to undo says so', { tag: '@desktop' }, async ({ page }) => {
     await ready(page, '/');
     await page.keyboard.press('Control+z');
     await expect(page.getByText('Nichts zum Rückgängigmachen.')).toBeVisible();
   });
 });
 
-test.describe('keyboard (desktop)', () => {
-  test.skip(({ isMobile }) => isMobile, 'keyboard shortcuts are a desktop feature');
-
+// @desktop: keyboard shortcuts are a desktop feature
+test.describe('keyboard (desktop)', { tag: '@desktop' }, () => {
   test('N opens quick capture, ? the shortcut sheet; neither fires inside a field', async ({
     page,
   }) => {
     await ready(page, '/');
     await page.keyboard.press('n');
-    await expect(page.getByRole('dialog', { name: 'Schnell hinzufügen' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Neu eintragen' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
@@ -60,8 +64,12 @@ test.describe('keyboard (desktop)', () => {
     await page.keyboard.press('Escape');
 
     await ready(page, '/todos');
-    await page.getByRole('textbox', { name: 'ToDo hinzufügen' }).press('n');
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    // Typing "n" into a text field writes the letter, it opens no quick-add dialog on top.
+    await page.locator('[data-page-action]:visible, [data-testid="bottom-plus"]:visible').click();
+    const title = page.getByRole('dialog', { name: 'Aufgabe eintragen' }).getByLabel('Titel');
+    await title.press('n');
+    await expect(title).toHaveValue('n');
+    await expect(page.getByRole('dialog')).toHaveCount(1);
   });
 
   test('G then a letter jumps to an area, J/K walk the rows', async ({ page }) => {
@@ -120,7 +128,7 @@ test.describe('component sheet', () => {
 
   test('rows can be selected with a Shift range and the bar clears with Esc', async ({ page }) => {
     await ready(page, '/dev/components');
-    const boxes = page.getByRole('checkbox', { name: 'Auswählen' });
+    const boxes = page.getByRole('checkbox', { name: / auswählen$/ });
     await boxes.nth(0).click();
     await boxes.nth(2).click({ modifiers: ['Shift'] });
     await expect(page.getByText('3 ausgewählt')).toBeVisible();
@@ -128,9 +136,48 @@ test.describe('component sheet', () => {
     await expect(page.getByText('3 ausgewählt')).toHaveCount(0);
   });
 
-  test('toasts stack at most two', async ({ page }) => {
+  test('a new notice replaces the old one (one at a time)', async ({ page }) => {
     await ready(page, '/dev/components');
     for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Toast zeigen' }).click();
-    await expect(page.getByText('Als bezahlt markiert.')).toHaveCount(2);
+    await expect(page.getByText('Als bezahlt markiert.')).toHaveCount(1);
+  });
+});
+
+test.describe('row pieces (package U0)', () => {
+  test('lead plates, at most two meta chips and the dots say their state in one sentence', async ({
+    page,
+  }) => {
+    await ready(page, '/dev/components');
+    const pieces = page.getByTestId('row-pieces');
+    await expect(pieces.getByRole('img', { name: 'Sparziel: 64 %' })).toBeVisible();
+    const row = pieces.getByRole('button', { name: /Streamingdienst/ });
+    await expect(row.getByText('Monatlich')).toBeVisible();
+    await expect(row.getByText('Girokonto')).toHaveCount(0);
+    await expect(row.getByText('+2')).toBeVisible();
+    await expect(row).toHaveAccessibleName(/2 weitere Angaben im Detail/);
+    await expect(
+      pieces.getByRole('img', {
+        name: 'Lesen: An 3 von 7 Tagen erledigt, an 1 Tag teilweise, an 1 Tag Pause',
+      }),
+    ).toBeVisible();
+    // Every plate is 40 px.
+    for (const box of await pieces
+      .locator('[data-face]')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect())))
+      expect([box.width, box.height]).toEqual([40, 40]);
+  });
+
+  test('"Bilder: Aufgeräumt" keeps a text line: no picture, no arc, the sentence instead of dots', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => localStorage.setItem('tm-pictures', 'tidy'));
+    await ready(page, '/dev/components');
+    const pieces = page.getByTestId('row-pieces');
+    await expect(pieces.locator('img')).toHaveCount(0);
+    await expect(pieces.getByText('64 %')).toBeVisible();
+    await expect(
+      pieces.getByText('Lesen: An 3 von 7 Tagen erledigt, an 1 Tag teilweise, an 1 Tag Pause'),
+    ).toBeVisible();
+    await expect(pieces.locator('[data-state]')).toHaveCount(0);
   });
 });

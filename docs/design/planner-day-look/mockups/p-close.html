@@ -1,0 +1,10 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planer – Tag abschließen</title><link rel="stylesheet" href="mock.css">
+<script src="../../weather-scenes-2/mockups/palette.js"></script><script src="../../weather-scenes-2/mockups/scene.js"></script><script src="../../living-scenes/mockups/world.js"></script><script src="icons.js"></script><script src="shell.js"></script><script src="room.js"></script></head>
+<body>
+<!-- „Tag abschließen“: a sheet over today's room in the evening. ?v=default („So lassen“ chosen) | verteilen | nichts (nothing open: the question is absent) -->
+<script>
+var P = Shell.params(), R = Room.room('abend');
+document.body.innerHTML = Shell.page(R.html, { figure: null, after: Room.close(P.v || 'default') });
+Room.paint();
+</script></body></html>

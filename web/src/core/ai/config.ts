@@ -10,6 +10,7 @@ import { getPlatform } from '@/core/platform';
 import type { SecretStore } from '@/core/secrets/types';
 import { createClaudeProvider } from './providers/claude';
 import { createOllamaProvider } from './providers/ollama';
+import { modelFits } from './providers/models';
 import { createOpenAiCompatibleProvider } from './providers/openai';
 import { getPreset, PRESETS, TIER_RANK, type PresetId, type Preset } from './providers/presets';
 import type { AiProvider } from './providers/types';
@@ -216,11 +217,39 @@ export async function loadAiConfig(
   if (!row) return defaultAiConfig();
   const parsed = aiConfigSchema.safeParse(row.value);
   if (typeof (row.value as { v?: unknown })?.v === 'number') {
-    if (parsed.success) return parsed.data;
+    if (parsed.success) return repairModels(parsed.data);
     const salvaged = salvageConfig(row.value);
-    if (salvaged) return salvaged;
+    if (salvaged) return repairModels(salvaged);
   }
-  return migrateLegacy(row.value, database, secrets);
+  return repairModels(await migrateLegacy(row.value, database, secrets));
+}
+
+/** Start repair: stores the entries `repairModels` fixed (reads already see them fixed). True when it saved. */
+export async function saveRepairedModels(database: TaschenmesserDB = defaultDb): Promise<boolean> {
+  const row = await rowsOf(database).get(CONFIG_KEY);
+  const parsed = aiConfigSchema.safeParse(row?.value);
+  if (!parsed.success) return false;
+  const repaired = repairModels(parsed.data);
+  if (repaired === parsed.data) return false;
+  await saveAiConfig(repaired, database);
+  return true;
+}
+
+/**
+ * A provider entry whose model its provider cannot serve (Ollama with `claude-sonnet-5-5`; an entry pointed at another
+ * address than its vendor's keeps any name) gets the provider's own
+ * default model back: every request with it could only fail. Applied on every read, so each reader sees a valid pair;
+ * the next save stores it.
+ */
+export function repairModels(config: AiConfig): AiConfig {
+  const fix = (e: ProviderEntry): ProviderEntry => {
+    if (!e.model.trim() || modelFits(e, e.model)) return e;
+    const fallback = getPreset(e.preset).model;
+    return modelFits(e, fallback) ? { ...e, model: fallback } : e;
+  };
+  return config.providers.some((e) => fix(e) !== e)
+    ? { ...config, providers: config.providers.map(fix) }
+    : config;
 }
 
 export async function saveAiConfig(
@@ -338,13 +367,43 @@ export async function createRouterProvider(
 ): Promise<AiProvider | undefined> {
   const secrets = opts.secrets ?? getPlatform().secrets;
   const members: RouterMember[] = [];
+  for (const { entry, key } of await routerEntries(config, secrets)) {
+    members.push({
+      entry,
+      provider: createProviderFor(entry, key, opts.fetch),
+      ref: providerRef(entry),
+    });
+  }
+  return members.length > 0 ? createRouter({ members, database: opts.database }) : undefined;
+}
+
+/** The entries the router uses: usable and, where needed, with a stored key (in priority order). */
+export async function routerEntries(
+  config: AiConfig,
+  secrets: SecretStore = getPlatform().secrets,
+): Promise<{ entry: ProviderEntry; key: string }[]> {
+  const out: { entry: ProviderEntry; key: string }[] = [];
   for (const entry of config.providers.filter(isEntryUsable)) {
     const key =
       entry.keyRequired || entry.keySet ? ((await secrets.get(keyName(entry.id))) ?? '') : '';
     if (entry.keyRequired && !key) continue; // key lost (site data cleared): skip instead of failing every call
-    members.push({ entry, provider: createProviderFor(entry, key, opts.fetch) });
+    out.push({ entry, key });
   }
-  return members.length > 0 ? createRouter({ members, database: opts.database }) : undefined;
+  return out;
+}
+
+/**
+ * Fingerprint of a provider entry for the chat pin (AI1): ids repeat (`custom`, `openai-2`) across
+ * devices and after delete + re-add, so a pin also checks preset, kind and address. Not a secret.
+ */
+export function providerRef(entry: Pick<ProviderEntry, 'preset' | 'kind' | 'baseUrl'>): string {
+  let h = 0x811c9dc5;
+  const address = entry.baseUrl.trim().toLowerCase().replace(/\/+$/, '');
+  for (const ch of `${entry.preset}|${entry.kind}|${address}`) {
+    h ^= ch.codePointAt(0)!;
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, '0');
 }
 
 export { PRESETS };

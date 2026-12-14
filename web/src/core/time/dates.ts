@@ -10,18 +10,33 @@ import {
   getISODay,
   startOfISOWeek,
 } from 'date-fns';
-import { de, enGB, enIE, enUS, es, fr, ptBR, pt, deAT, type Locale } from 'date-fns/locale';
 import { capitalize, dateLocale, relativeDays } from '@/core/i18n/format';
-import { getLang, type Lang } from '@/core/i18n/lang';
+import { getLang, type KnownLang, type Lang } from '@/core/i18n/lang';
 import { t } from '@/strings';
+import { dateFnsLocale } from './dateLocales';
 import { now, pad2, toDateString, today } from './now';
 
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+/**
+ * A real calendar date in the 'YYYY-MM-DD' shape (not 2026-02-30). For the entrances (data API,
+ * importers): `DATE_RE` in the schemas checks only the shape, so old records stay saveable.
+ */
+export function isCalendarDate(s: string): boolean {
+  if (!DATE_RE.test(s)) return false;
+  const [y, m, d] = s.split('-').map(Number) as [number, number, number];
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+  return days !== undefined && d >= 1 && d <= days;
+}
+
 export function parseDate(s: string): Date {
   const [y, m, d] = s.split('-').map(Number);
-  return new Date(y!, m! - 1, d!);
+  // setFullYear: `new Date(y, …)` reads the years 0–99 as 1900–1999.
+  const date = new Date(2000, 0, 1);
+  date.setFullYear(y!, m! - 1, d!);
+  return date;
 }
 
 export const addDaysStr = (s: string, n: number): string => toDateString(addDays(parseDate(s), n));
@@ -40,8 +55,23 @@ export const startOfWeekStr = (s: string, weekStart: 1 | 7 = 1): string => {
   return toDateString(monday);
 };
 export const startOfMonthStr = (s: string): string => `${s.slice(0, 7)}-01`;
-export const endOfMonthStr = (s: string): string =>
-  toDateString(new Date(parseDate(s).getFullYear(), parseDate(s).getMonth() + 1, 0));
+export const endOfMonthStr = (s: string): string => {
+  const d = parseDate(s);
+  d.setMonth(d.getMonth() + 1, 0);
+  return toDateString(d);
+};
+/**
+ * `n` months after `s` in a series that started on `anchor`: a date that was cut to a short month's
+ * end returns to the anchor day where the month has it (monthly from 31 Jan: 28 Feb → 31 Mar →
+ * 30 Apr, not 28 Mar). A date moved off the month end keeps its own day.
+ */
+export function addMonthsInSeries(s: string, n: number, anchor: string): string {
+  const next = addMonthsStr(s, n);
+  const anchorDay = Number(anchor.slice(8, 10));
+  if (anchorDay <= Number(s.slice(8, 10)) || s !== endOfMonthStr(s)) return next;
+  const end = endOfMonthStr(next);
+  return Number(end.slice(8, 10)) <= anchorDay ? end : `${next.slice(0, 8)}${pad2(anchorDay)}`;
+}
 /** 'YYYY-MM' of a date string. */
 export const monthOf = (s: string): string => s.slice(0, 7);
 export const addMonthsToMonth = (month: string, n: number): string =>
@@ -56,25 +86,12 @@ export function eachDay(from: string, to: string): string[] {
   return out;
 }
 
-const DATE_FNS: Record<string, Locale> = {
-  'de-DE': de,
-  'de-AT': deAT,
-  'de-CH': de,
-  'en-GB': enGB,
-  'en-IE': enIE,
-  'en-US': enUS,
-  'es-ES': es,
-  'fr-FR': fr,
-  'pt-BR': ptBR,
-  'pt-PT': pt,
-};
-
 /**
  * The code writes date patterns in German style; each language has its own equivalent (word order,
  * "de", no period after the day). Numeric dates follow the format region. Unknown patterns are used
  * as they are, with the language's month and weekday names.
  */
-const PATTERNS: Record<string, Partial<Record<Lang | 'en-US', string>>> = {
+const PATTERNS: Record<string, Partial<Record<KnownLang | 'en-US', string>>> = {
   'd. MMM yyyy': {
     en: 'd MMM yyyy',
     'en-US': 'MMM d, yyyy',
@@ -125,6 +142,19 @@ const PATTERNS: Record<string, Partial<Record<Lang | 'en-US', string>>> = {
     'pt-BR': "EEE, d 'de' MMM",
   },
   'd. MMM': { en: 'd MMM', 'en-US': 'MMM d', es: 'd MMM', fr: 'd MMM', 'pt-BR': "d 'de' MMM" },
+  'EEE d.': { en: 'EEE d', es: 'EEE d', fr: 'EEE d', 'pt-BR': 'EEE d' },
+  // Added after the freeze of es/fr/pt-BR (docs/i18n/FROZEN.md): English only.
+  'd. MMMM': { en: 'd MMMM', 'en-US': 'MMMM d' },
+  'EEEE, d. MMM': { en: 'EEEE d MMM', 'en-US': 'EEEE, MMM d' },
+  'd.': { en: 'd' },
+  'd.M.': { en: 'd/M', 'en-US': 'M/d' },
+  'd. MMM yy': { en: 'd MMM yy', 'en-US': 'MMM d, yy' },
+  "'KW' II": {
+    en: "'Week' II",
+    es: "'Semana' II",
+    fr: "'Semaine' II",
+    'pt-BR': "'Semana' II",
+  },
   'LLLL yyyy': { es: "LLLL 'de' yyyy", 'pt-BR': "LLLL 'de' yyyy" },
 };
 
@@ -154,7 +184,7 @@ export function formatDay(s: string, pattern: string): string {
   const lang = getLang();
   const locale = dateLocale(lang);
   return format(parseDate(s), localPattern(pattern, locale, lang), {
-    locale: DATE_FNS[locale] ?? de,
+    locale: dateFnsLocale(locale),
   });
 }
 
@@ -195,3 +225,11 @@ export function nowTime(): string {
 }
 
 export { pad2, today, toDateString };
+
+/**
+ * The day a past date was (N08): the short weekday within the last week ("Di."), the date before that
+ * ("17. Sep."). Never a count of days, which would grow every day (FOCUS-GUIDELINES text rules).
+ */
+export function pastDay(date: string, today: string): string {
+  return formatDay(date, daysBetween(today, date) >= -6 ? 'EEE' : 'd. MMM');
+}

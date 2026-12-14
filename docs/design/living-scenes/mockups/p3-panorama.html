@@ -1,0 +1,19 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lebende Bilder – Panorama „Mein Tag“</title><link rel="stylesheet" href="mock.css">
+<script src="../../weather-scenes-2/mockups/palette.js"></script><script src="../../weather-scenes-2/mockups/scene.js"></script><script src="world.js"></script>
+<script src="icons.js"></script><script src="signs.js"></script><script src="cards.js"></script><script src="shell.js"></script></head>
+<body><div class="gal" id="gal"></div>
+<script>
+/* The panorama „Mein Tag“ alone: the overview's head (greeting, date, tools) on the whole landscape with every module's things
+   at their spot – 1600 × 240 under six skies, and the phone crop (412 × 168). */
+var C = Cards;
+var SK = [['Tag', C.sky('day'), 'Guten Morgen'], ['Goldene Stunde', C.sky('golden'), 'Guten Abend'], ['Dämmerung', C.sky('dusk'), 'Guten Abend'], ['Nacht', C.sky('night'), 'Guten Abend'], ['Regen', C.sky('rain'), 'Guten Morgen'],
+  ['Schnee (Winter)', C.sky('day', { cond: 'snow', intensity: 2, snowCover: 2, season: 'winter' }), 'Guten Morgen']];
+function head(k) { return Shell.head(k[2], { slot: C.slot('pano', { kind: 'pano', sky: k[1], data: C.panoData() }), ink: Scene.ink(k[1]) }).split('<p class="eyebrow secLabel">')[0]; }
+var o = '<h1>Panorama „Mein Tag“ – der Kopf der Übersicht</h1><p class="intro">In „Ausführlich“ steht der Kopf (Gruß, Datum, Werkzeuge) auf dem ganzen Land mit den Dingen jedes Moduls an ihrem Ort: Draht und Weg links vom See, Boote und Lager am See, Lampions und Beet bei der Hütte. Gruß und Datum in der Tinte der Szene auf der ruhigen linken Seite. Beispieldaten der Übersicht.</p>';
+SK.forEach(function (k) { o += '<div class="cell panoCell" data-sky-name="' + k[0] + '" style="width:1600px;max-width:100%;margin-top:20px"><p class="label">' + k[0] + ' · 1600 × 240</p>' + head(k) + '</div>'; });
+o += '<h2>Telefon (412 × 168): der rechte Teil des Landes</h2><div class="cells">' + SK.slice(0, 4).map(function (k) { return '<div class="cell" style="width:380px"><p class="label">' + k[0] + '</p><div class="phonePano">' + head(k) + '</div></div>'; }).join('') + '</div>';
+document.getElementById('gal').innerHTML = o;
+document.querySelectorAll('.phonePano .ovHead').forEach(function (h) { h.style.height = '168px'; h.style.padding = '12px 16px'; h.style.flexDirection = 'column'; h.querySelector('.cockpitLabel').style.display = 'none'; });
+Cards.paint();
+</script></body></html>

@@ -13,8 +13,12 @@ export const quickCapture: Strings['quickCapture'] = {
     bookmark: 'Enregistrés',
     list: 'Courses',
     finance: 'Dépense',
+    invoice: 'Facture',
     income: 'Revenu',
+    subscription: 'Abonnement',
+    birthday: 'Anniversaire',
     note: 'Note',
+    plan: 'Plan',
   },
   target: {
     todo: 'Tâches',
@@ -23,7 +27,11 @@ export const quickCapture: Strings['quickCapture'] = {
     bookmark: 'Enregistrés',
     list: 'Listes',
     finance: 'Finances',
+    invoice: 'Factures',
+    subscription: 'Abonnements',
+    birthday: 'Personnes',
     note: 'Notes',
+    plan: 'Planificateur',
   },
   chip: {
     to: (name: string) => `Destination : ${name}`,
@@ -32,9 +40,17 @@ export const quickCapture: Strings['quickCapture'] = {
     pastDate: 'dans le passé',
     approxTime: 'Heure approximative',
     ambiguousTime: 'Vérifier l’heure',
+    invalidDate: 'Cette date n’existe pas – vérifiez-la',
+    currency: (code: string) => `Montant en ${code}`,
     allDay: 'toute la journée',
     income: 'Revenu',
     expense: 'Dépense',
+    planPin: (day: string) => `fixé : ${day}`,
+    planFrom: (day: string) => `à partir de ${day}`,
+    planDue: (day: string) => `échéance ${day}`,
+    priorityLow: 'Priorité basse',
+    priorityMid: 'Priorité moyenne',
+    priorityHigh: 'Priorité haute',
   },
   recurrence: {
     daily: 'tous les jours',
@@ -50,6 +66,8 @@ export const quickCapture: Strings['quickCapture'] = {
     everyWeekday: (name: string) => `chaque ${name}`,
     monthDay: (d: number) =>
       d === -1 ? 'le dernier jour du mois' : `le ${d === 1 ? '1er' : d} de chaque mois`,
+    onDays: (names: string) => `jours : ${names}`,
+    until: (date: string) => `jusqu’au ${date}`,
   },
   chooseType: 'Veuillez choisir où placer l’entrée.',
   inboxHint: (target: string) => `Va dans « ${target} ». Vous pourrez trier plus tard.`,
@@ -62,10 +80,29 @@ export const quickCapture: Strings['quickCapture'] = {
   errors: {
     moduleOff: (name: string) => `Le module « ${name} » est désactivé.`,
     invalid: 'L’entrée est incomplète. Vérifiez le titre, la date et le montant.',
+    currency: (code: string) =>
+      `Montant en ${code} : enregistrez-le dans le formulaire complet de Finances, où le compte correspond.`,
     failed: 'L’enregistrement a échoué.',
   },
   todoTimeNote: (time: string) => `Heure : ${time}`,
   noTargets: 'Aucun module de destination n’est activé.',
+  multi: {
+    lineHint: 'Une ligne = une entrée',
+    shiftEnter: 'Maj+Entrée : nouvelle ligne. Une ligne = une entrée.',
+    listLabel: (n: number) => `Aperçu : ${n} entrées`,
+    rowTarget: (text: string) => `Destination de « ${text} »`,
+    choose: 'Veuillez choisir',
+    inbox: 'Boîte de réception',
+    financeDraft: 'Opération (brouillon)',
+    saveAll: (n: number) => `Tout enregistrer (${n})`,
+    saved: (n: number) => `${n} éléments enregistrés`,
+    change: 'Modifier',
+  },
+  trayToday: {
+    heading: 'Aujourd’hui',
+    now: 'Commencer maintenant',
+    timer: 'Minuteur 25 minutes',
+  },
   tray: {
     capture: 'Saisir',
     open: 'Ouvrir l’app',
@@ -73,7 +110,7 @@ export const quickCapture: Strings['quickCapture'] = {
     tooltip: 'Nemo',
   },
   window: {
-    hint: 'Entrée enregistre · Tab change le type · Échap ferme',
+    hint: 'Entrée enregistre · Maj+Entrée nouvelle ligne · Tab change le type · Échap ferme',
   },
   settings: {
     title: 'Saisie rapide',
@@ -101,6 +138,9 @@ export const quickCapture: Strings['quickCapture'] = {
     },
     hotkeyStartupError: (keys: string) => `Le raccourci ${keys} n’a pas pu être enregistré.`,
     closeToTray: 'Réduire dans la zone de notification au lieu de quitter',
+    trayToday: 'Afficher aujourd’hui dans le menu de la zone de notification',
+    trayTodayHint:
+      'Jusqu’à 5 éléments d’aujourd’hui (titre et heure seulement, jamais de montants) dans le menu de l’icône. Un clic ouvre l’élément.',
     autostart: 'Lancer avec Windows',
     autostartPortable:
       'L’app tourne depuis un dossier avec « data » (p. ex. une clé USB). Le démarrage automatique pointe vers cet emplacement ; si la clé est absente à la connexion, rien ne démarre.',

@@ -1,6 +1,5 @@
 import { onboarding } from './onboarding';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
 import { invoiceSchema } from './schema';
 import { settings } from './settings';
@@ -13,7 +12,15 @@ const manifest: ModuleManifest = {
     return t.invoices.meta.name;
   },
   icon: 'receipt',
-  version: 1,
+  identity: {
+    hue: 'ocean',
+    hue2: 'sky',
+    widget: 'faellig',
+    head: 'standard',
+    tabs: true,
+    signature: 'bill',
+  },
+  version: 6,
   get description() {
     return t.invoices.meta.description;
   },
@@ -44,15 +51,26 @@ const manifest: ModuleManifest = {
       component: () => import('./widgets/DueInvoicesWidget'),
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: true,
-  seed: { version: 1, dependsOn: ['finance'] },
-  layout: 'wide',
+  maturity: 'stable',
+  seed: { version: 2, dependsOn: ['finance'] },
+  layout: 'split',
   order: 50,
   area: 'money',
+  automation: () => import('./automation'),
   contributions: {
+    // Open things for the planner (read only; nothing is written back).
+    plannable: () => import('./plannable'),
+    pile: () => import('./pile'),
+    pileAreas: ['money'],
+    // Its panel under an expanded plan row (planner hub 2, package 4b): the pay step as one line.
+    planPanel: () => import('./components/PlanPanel'),
+    // What a link to one of these says about its target (alive, gone); read through `resolveLink` only.
+    linkTarget: () => import('./linkTarget'),
     attention: () => import('./attention'),
+    services: () => import('./services'),
     onboarding: onboarding,
     quickAdd: [
       {

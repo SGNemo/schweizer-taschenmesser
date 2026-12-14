@@ -3,15 +3,42 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 import i18n from './eslint-rules/i18n.js';
+import {
+  FIXED_LOCALE_FILES,
+  FIXED_LOCALE_IGNORES,
+  fixedLocaleSelectors,
+} from './eslint-rules/no-fixed-locale.js';
+import { autoFocusSelectors } from './eslint-rules/no-autofocus.js';
+import { canvasColorSelectors } from './eslint-rules/no-canvas-color.js';
+import clock, { WALL_CLOCK_IGNORES } from './eslint-rules/no-wall-clock.js';
 
 // Module isolation: feature modules must not import each other.
 // Exception (see CLAUDE.md): finance may read subscriptions/invoices via their public.ts.
+
+/** Platform isolation (see the block below); a constant because the fixed-locale blocks repeat it. */
+const platformSelectors = [
+  {
+    selector: 'ImportDeclaration[source.value=/^@tauri-apps\\//]',
+    message:
+      'Use getPlatform() from @/core/platform; Tauri packages belong in core/platform/tauri.',
+  },
+  {
+    selector: 'ImportExpression[source.value=/^@tauri-apps\\//]',
+    message:
+      'Use getPlatform() from @/core/platform; Tauri packages belong in core/platform/tauri.',
+  },
+  {
+    selector: 'Identifier[name=/^__TAURI/], Literal[value=/^__TAURI/]',
+    message: 'Do not detect the native shell yourself; ask getPlatform().',
+  },
+];
 
 export default tseslint.config(
   {
     ignores: [
       'dist',
       'dist-e2e-seed',
+      'dist-bundle',
       'dev-dist',
       'playwright-report',
       'test-results',
@@ -49,33 +76,64 @@ export default tseslint.config(
     rules: { 'no-irregular-whitespace': ['error', { skipStrings: true, skipTemplates: true }] },
   },
   {
-    files: ['scripts/**/*.mjs', 'eslint-rules/*.js', '*.config.{js,ts}'],
+    // Time comes from now() / today() (eslint-rules/no-wall-clock.js); the paths that may read the real clock are listed there.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: WALL_CLOCK_IGNORES,
+    plugins: { clock },
+    rules: { 'clock/no-wall-clock': 'error' },
+  },
+  {
+    files: ['scripts/**/*.mjs', 'deploy/**/*.mjs', 'eslint-rules/*.js', '*.config.{js,ts}'],
     languageOptions: { globals: { ...globals.node } },
   },
   {
     // Platform isolation: only `core/platform` may know that a native shell exists, and only
     // `core/platform/tauri` may import Tauri packages. Everything else uses `getPlatform()`.
+    // No `autoFocus` anywhere in src/ (eslint-rules/no-autofocus.js): it shares the core rule, so every
+    // block below that sets `no-restricted-syntax` repeats it (and the canvas colour selectors of no-canvas-color.js).
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/core/platform/**'],
     rules: {
       'no-restricted-syntax': [
         'error',
-        {
-          selector: 'ImportDeclaration[source.value=/^@tauri-apps\\//]',
-          message:
-            'Use getPlatform() from @/core/platform; Tauri packages belong in core/platform/tauri.',
-        },
-        {
-          selector: 'ImportExpression[source.value=/^@tauri-apps\\//]',
-          message:
-            'Use getPlatform() from @/core/platform; Tauri packages belong in core/platform/tauri.',
-        },
-        {
-          selector: 'Identifier[name=/^__TAURI/], Literal[value=/^__TAURI/]',
-          message: 'Do not detect the native shell yourself; ask getPlatform().',
-        },
+        ...platformSelectors,
+        ...autoFocusSelectors,
+        ...canvasColorSelectors,
       ],
     },
+  },
+  {
+    // No fixed 'de-DE' outside core/i18n, core/time, core/voice (eslint-rules/no-fixed-locale.js). ESLint
+    // replaces a rule's options per file, so this block repeats the platform selectors for the files that
+    // have them, and the next one covers core/platform, which has only the locale selectors.
+    files: FIXED_LOCALE_FILES,
+    ignores: [...FIXED_LOCALE_IGNORES, 'src/core/platform/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...platformSelectors,
+        ...fixedLocaleSelectors,
+        ...autoFocusSelectors,
+        ...canvasColorSelectors,
+      ],
+    },
+  },
+  {
+    files: ['src/core/platform/**/*.{ts,tsx}'],
+    ignores: FIXED_LOCALE_IGNORES,
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...fixedLocaleSelectors,
+        ...autoFocusSelectors,
+        ...canvasColorSelectors,
+      ],
+    },
+  },
+  {
+    // The tests of core/platform are in none of the blocks above.
+    files: ['src/core/platform/**/*.test.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': ['error', ...autoFocusSelectors] },
   },
   {
     // Feature modules: no imports of sibling modules, no raw table writes.
@@ -243,6 +301,24 @@ export default tseslint.config(
               message: 'Use the ConnectorContext instead of the sync or backup internals.',
             },
           ],
+        },
+      ],
+    },
+  },
+  {
+    // E2E waits on conditions (expect, expect.poll, toPass, `settled`/`animationsDone` in e2e/helpers.ts), never on
+    // the clock: a fixed wait is too short on a slow runner and wasted on a fast one. Measuring windows that cannot be
+    // polled (absence, stability over time, held touches) disable the rule on that line with the reason.
+    // perf/ and screenshots/ are measuring tools, not tests.
+    files: ['e2e/**/*.ts'],
+    ignores: ['e2e/perf/**', 'e2e/screenshots/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.property.name='waitForTimeout']",
+          message:
+            'No fixed waits in e2e: wait for a condition (expect, expect.poll, settled/animationsDone in e2e/helpers.ts).',
         },
       ],
     },

@@ -1,0 +1,95 @@
+import { defineBundle } from '@/core/i18n/bundle';
+
+/**
+ * Texts of the settings identity v3.1 package 1 (own "Einrichtung" tab, quick capture page, status card) in every UI
+ * language. Next to the feature instead of in `strings.ts` (a hotspot).
+ */
+export const tSettingsV31 = defineBundle(
+  {
+    setupCat: {
+      title: 'Einrichtung',
+      description: 'Nemo Schritt für Schritt einrichten, jederzeit fortsetzen',
+      keywords: ['einrichtung', 'assistent', 'start', 'checkliste', 'erste schritte', 'setup'],
+    },
+    setup: {
+      next: (title: string) => `Als Nächstes: ${title}`,
+      showAll: (n: number) => `Alle zeigen (${n} weitere)`,
+      navProgress: (done: number, total: number) => `${done} von ${total}`,
+      allDone: 'Alles eingerichtet',
+      allDoneLine: 'Jeder Schritt lässt sich jederzeit wieder öffnen.',
+      notStarted: 'Noch nicht begonnen',
+      notStartedLine: 'Ein paar Fragen, dann ist Nemo bereit. Alles ist freiwillig.',
+      review: 'Schritte ansehen',
+      openTitle: 'Noch offen',
+      overviewTitle: 'Auf der Übersicht',
+      checklistLine: 'Bis alles erledigt ist',
+      doneTitle: 'Fertig eingerichtet',
+      doneLine: 'Jeder Schritt lässt sich unter Einstellungen → Einrichtung wieder öffnen.',
+    },
+    quick: {
+      sampleTitle: 'Probier es aus',
+      sampleLine: 'Tippe einen Satz, Nemo zeigt, wohin er ginge. Hier wird nichts gespeichert.',
+      sampleLabel: 'Beispielsatz',
+      samplePlaceholder: 'morgen 15 Uhr Zahnarzt',
+      sampleResult: 'Erkannt',
+      prefixes: (list: string) => `Am Anfang: ${list}`,
+      groupTarget: 'Ziel',
+      groupKeys: 'Tastenkürzel',
+      groupBackground: 'Im Hintergrund',
+      defaultTypeLine: 'Gilt, wenn weder ein Präfix noch der Satz selbst ein Ziel verrät',
+      noQuestionLine: 'Unklarer Text landet im Standardziel',
+      hotkeyLine: 'Öffnet die Schnellerfassung überall',
+      vaultHotkeyLine: 'Sucht im entsperrten Tresor',
+      hotkeyDefault: (keys: string) => `Standard: ${keys}`,
+      closeToTrayLine: 'Das Tastenkürzel bleibt aktiv',
+      trayTodayLine: 'Bis zu 5 Titel von heute',
+      autostartLine: 'Nemo startet leise im Tray',
+      clipboardLine: 'Kopierter Text steht gleich im Feld',
+    },
+  },
+  {
+    en: {
+      setupCat: {
+        title: 'Setup',
+        description: 'Set up Nemo step by step, continue any time',
+        keywords: ['setup', 'assistant', 'start', 'checklist', 'first steps', 'onboarding'],
+      },
+      setup: {
+        next: (title: string) => `Next: ${title}`,
+        showAll: (n: number) => `Show all (${n} more)`,
+        navProgress: (done: number, total: number) => `${done} of ${total}`,
+        allDone: 'All set up',
+        allDoneLine: 'You can open every step again at any time.',
+        notStarted: 'Not started yet',
+        notStartedLine: 'A few questions, then Nemo is ready. Everything is optional.',
+        review: 'View steps',
+        openTitle: 'Still open',
+        overviewTitle: 'On the overview',
+        checklistLine: 'Until everything is done',
+        doneTitle: 'All set up',
+        doneLine: 'You can reopen every step under Settings → Setup.',
+      },
+      quick: {
+        sampleTitle: 'Try it',
+        sampleLine:
+          'Type a sentence (German for now) and Nemo shows where it would go. Nothing is saved here.',
+        sampleLabel: 'Sample sentence',
+        samplePlaceholder: 'morgen 15 Uhr Zahnarzt',
+        sampleResult: 'Recognised',
+        prefixes: (list: string) => `At the start: ${list}`,
+        groupTarget: 'Target',
+        groupKeys: 'Keyboard shortcuts',
+        groupBackground: 'In the background',
+        defaultTypeLine: 'Used when neither a prefix nor the sentence itself gives a target',
+        noQuestionLine: 'Unclear text goes to the default target',
+        hotkeyLine: 'Opens quick capture from anywhere',
+        vaultHotkeyLine: 'Searches the unlocked vault',
+        hotkeyDefault: (keys: string) => `Default: ${keys}`,
+        closeToTrayLine: 'The shortcut stays active',
+        trayTodayLine: 'Up to 5 titles from today',
+        autostartLine: 'Nemo starts quietly in the tray',
+        clipboardLine: 'Copied text is already in the field',
+      },
+    },
+  },
+);

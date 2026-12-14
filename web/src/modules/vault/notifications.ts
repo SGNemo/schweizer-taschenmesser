@@ -2,10 +2,10 @@ import { notDeleted } from '@/core/db/repo';
 import type { DueNotification, NotificationSource } from '@/core/modules/types';
 import { getSettings } from '@/core/settings/settings';
 import { addDaysStr, toEpoch } from '@/core/time/dates';
-import { t } from '@/strings';
 import { cancelDeadline, endOf } from './logic';
 import { documentRepo } from './repo';
 import { settings, settingsSchema } from './settings';
+import { tVault } from '@/strings.vault';
 
 /**
  * One reminder per entry: `remindDaysBeforeDeadline` ahead of the cancellation deadline, or
@@ -24,8 +24,8 @@ const source: NotificationSource = async ({ from, to }) => {
     out.push({
       key: `vault:${d.id}:${target}`,
       at,
-      title: deadline ? t.vault.cancelBy(d.title) : t.vault.endsOn(d.title, d.category),
-      body: t.vault.remindBody(target),
+      title: deadline ? tVault.cancelBy(d.title) : tVault.endsOn(d.title, d.category),
+      body: tVault.remindBody(target),
       url: '/vault',
     });
   }

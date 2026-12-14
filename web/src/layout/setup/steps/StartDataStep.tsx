@@ -7,6 +7,7 @@ import { hasStartData } from '@/core/dataapi/onboarding';
 import type { SetupStepProps } from '@/core/setup/types';
 import { t } from '@/strings';
 import { Badge, patternStyles } from '@/ui';
+import styles from './steps.module.css';
 
 const s = t.setup.steps.startdata;
 
@@ -33,19 +34,9 @@ export default function StartDataStep(_props: SetupStepProps) {
   if (!states) return null;
   if (modules.length === 0) return <p>{s.none}</p>;
   return (
-    <ul
-      style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 'var(--space-3)' }}
-    >
+    <ul className={styles.plainListLoose}>
       {modules.map((m) => (
-        <li
-          key={m.id}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 'var(--space-3)',
-          }}
-        >
+        <li key={m.id} className={styles.rowBetweenLoose}>
           <span>
             <strong>{m.name}</strong> {handled[m.id] ? <Badge>{s.handled}</Badge> : null}
             {s.hints[m.id] ? (
@@ -55,7 +46,7 @@ export default function StartDataStep(_props: SetupStepProps) {
               </>
             ) : null}
           </span>
-          <StartDataButton moduleId={m.id} />
+          <StartDataButton moduleId={m.id} setupLink={false} />
         </li>
       ))}
     </ul>

@@ -1,8 +1,11 @@
 import type { Strings } from '@/strings';
 
 export const onboarding: Strings['onboarding'] = {
-  button: 'Configurar dados iniciais',
-  title: (module: string) => `Dados iniciais: ${module}`,
+  button: 'Importar',
+  pageMenu: 'Mais ações',
+  title: (module: string) => `Importar: ${module}`,
+  rowLabel: 'Adicionar itens',
+  rowHint: 'De um arquivo, de um texto ou de sugestões. Nada é salvo até você confirmar a prévia.',
   chooseIntro:
     'De onde devem vir os primeiros registros? Nada é salvo antes de você confirmar a prévia.',
   skip: 'Pular',
@@ -12,6 +15,7 @@ export const onboarding: Strings['onboarding'] = {
   parsing: 'Lendo …',
   chooseFile: 'Escolher arquivo …',
   fileChosen: (name: string) => `Arquivo: ${name}`,
+  filesChosen: (n: number) => `${n} arquivos`,
   textLabel: 'Uma linha = um registro',
   pickTemplates: 'Escolher sugestões',
   noInput: 'Digite alguma coisa.',
@@ -21,6 +25,14 @@ export const onboarding: Strings['onboarding'] = {
   previewTitle: 'Prévia',
   previewIntro: 'Aqui você vê o que seria salvo. Desmarque os registros que você não quer.',
   found: (n: number) => (n <= 1 ? `${n} registro reconhecido` : `${n} registros reconhecidos`),
+  previewCounts: (fresh: number, duplicates: number, invalid: number) =>
+    [
+      `${fresh} novos`,
+      duplicates ? `${duplicates} já existentes` : '',
+      invalid ? `${invalid} ilegíveis` : '',
+    ]
+      .filter(Boolean)
+      .join(' · '),
   selectAll: 'Selecionar todos',
   selectNone: 'Desmarcar todos',
   duplicate: 'Já existe',
@@ -63,6 +75,7 @@ export const onboarding: Strings['onboarding'] = {
         ? `${n} fatura sem valor reconhecível foi ignorada.`
         : `${n} faturas sem valor reconhecível foram ignoradas.`,
     noEnd: 'Fim do contrato não reconhecido',
+    endsOn: (date: string) => `Termina em ${date}`,
     notice: (days: number) => `Prazo de cancelamento de ${days} ${days <= 1 ? 'dia' : 'dias'}`,
   },
   ics: {
@@ -99,6 +112,36 @@ export const onboarding: Strings['onboarding'] = {
     textHint: 'Cole uma lista de um app de notas ou de uma mensagem: uma linha por tarefa.',
     placeholder: 'Organizar documentos do imposto\nLigar para o dentista\nConsertar a bicicleta',
     list: 'Nesta lista',
+    file: 'Do Todoist, TickTick, Google Tasks ou Microsoft To Do',
+    fileHint:
+      'Escolha o arquivo que você mesmo exportou de lá: CSV do Todoist, arquivo do Google Tasks (JSON) ou o CSV de tarefas do Outlook (Microsoft To Do). Nada é enviado.',
+    perSource: 'Uma lista própria para cada lista de origem',
+    newList: 'Lista nova',
+    includeDone: 'Tarefas concluídas',
+    doneNo: 'Deixar de fora',
+    doneYes: 'Trazer como concluídas',
+    repeatNote: (text: string) => `Repetição na origem: ${text} (não se repete automaticamente)`,
+    dueNote: (text: string) => `Vencimento na origem: ${text}`,
+    skippedDone: (n: number) =>
+      n === 1
+        ? '1 tarefa concluída foi deixada de fora.'
+        : `${n} tarefas concluídas foram deixadas de fora.`,
+    skippedOther: (n: number) =>
+      n === 1
+        ? '1 entrada (seção, excluída ou sem título) foi ignorada.'
+        : `${n} entradas (seções, excluídas ou sem título) foram ignoradas.`,
+    repeats: (n: number) =>
+      n === 1
+        ? '1 tarefa se repete na origem. A repetição aparece só como aviso na nota; nada se repete automaticamente.'
+        : `${n} tarefas se repetem na origem. A repetição aparece só como aviso na nota; nada se repete automaticamente.`,
+    tooMany: (max: number) => `Mostrando as primeiras ${max} tarefas.`,
+    repeatsKept: (n: number) =>
+      n === 1
+        ? '1 tarefa se repete; a repetição foi mantida.'
+        : `${n} tarefas se repetem; a repetição foi mantida.`,
+    estimate: (min: number) => `cerca de ${min} min`,
+    unknownFormat:
+      'O formato não foi reconhecido. É preciso o CSV do Todoist, o backup do TickTick (CSV), o arquivo do Google Tasks (JSON) ou o CSV do Outlook.',
   },
   reminders: {
     textDetail: 'hoje, 09:00',
@@ -127,20 +170,44 @@ export const onboarding: Strings['onboarding'] = {
     balance: 'Saldo hoje',
     balanceHint: (sample: string) => `por exemplo, ${sample} – se for negativo, com “-”.`,
     badBalance: (sample: string) => `Digite um valor como ${sample}.`,
-    bank: 'Importar extrato (CSV ou CAMT)',
+    bank: 'Importar extrato bancário (CSV, OFX, QIF ou CAMT)',
     bankHint:
-      'No internet banking, exporte as movimentações (por exemplo, “CSV-CAMT” ou “CAMT”) e escolha o arquivo aqui. O arquivo só é lido neste dispositivo.',
+      'No internet banking, exporte suas movimentações (CSV, OFX, QIF ou CAMT) e escolha o arquivo aqui. Bancos conhecidos são reconhecidos; num CSV desconhecido você associa as colunas uma vez e o app lembra. O arquivo só é lido neste dispositivo.',
     bankAccount: 'Lançar na conta',
     noAccounts: 'Crie uma conta primeiro.',
     bankFormat:
-      'O formato do arquivo não foi reconhecido. Espera-se um arquivo CSV com data do lançamento e valor ou um arquivo CAMT (XML).',
+      'O formato do arquivo não foi reconhecido. Espera-se um arquivo OFX, QIF ou CAMT, ou um CSV com data e valor.',
     bankSkipped: (n: number) =>
       n <= 1
         ? `${n} linha sem data ou valor válido foi ignorada.`
         : `${n} linhas sem data ou valor válido foram ignoradas.`,
     bankTruncated: (n: number) => `Só os primeiros ${n} lançamentos são mostrados.`,
+    bankDetected: (name: string) => `Reconhecido: ${name}`,
+    bankRemembered: 'Reconhecido: sua associação de colunas salva',
+    bankNeedsMapping:
+      'Este layout ainda não é conhecido. Associe as colunas abaixo – o app lembra na próxima importação.',
+    bankCurrencySkipped: (n: number, from: string, to: string) =>
+      n === 1
+        ? `1 lançamento em ${from} não foi importado: esta conta está em ${to}. Escolha uma conta em ${from}.`
+        : `${n} lançamentos em ${from} não foram importados: esta conta está em ${to}. Escolha uma conta em ${from}.`,
   },
   invoices: {
+    suggestions: [
+      'Eletricidade',
+      'Gás',
+      'Água',
+      'Aquecimento',
+      'Internet',
+      'Celular',
+      'Taxa de radiodifusão (Rundfunkbeitrag)',
+      'Aluguel',
+      'Condomínio',
+      'Administradora',
+      'Seguro',
+      'Imposto veicular',
+      'Médico',
+      'Receita',
+    ] as string[],
     form: 'Registrar fatura em aberto',
     payee: 'Emissor',
     amount: 'Valor',
@@ -150,6 +217,22 @@ export const onboarding: Strings['onboarding'] = {
     badDate: 'Digite uma data como 15.03.2026.',
   },
   subscriptions: {
+    suggestions: [
+      'Deutschlandticket',
+      'Netflix',
+      'Disney+',
+      'Amazon Prime',
+      'Spotify',
+      'YouTube Premium',
+      'iCloud+',
+      'Plano de celular',
+      'Internet',
+      'Academia',
+      'Jornal',
+      'Taxa de radiodifusão (Rundfunkbeitrag)',
+      'Armazenamento em nuvem',
+      'Seguro',
+    ] as string[],
     form: 'Registrar assinatura',
     name: 'Nome',
     amount: 'Preço por cobrança',
@@ -180,10 +263,36 @@ export const onboarding: Strings['onboarding'] = {
     textHint: 'Um link por linha, opcionalmente com um título antes.',
     placeholder: 'https://example.org/artigo\nTrilha bonita https://example.org/trilha',
   },
+  notes: {
+    file: 'Markdown, Obsidian, Evernote ou Google Keep',
+    fileHint:
+      'Escolha arquivos .md (p. ex. da sua pasta do Obsidian, vários de uma vez), um ZIP com uma pasta de notas, um arquivo do Evernote (.enex) ou os arquivos .json do Google Takeout (Keep). Títulos, listas e #tags são mantidos, pastas viram cadernos. O Nemo não consegue guardar anexos (imagens, arquivos) em notas; eles são contados no relatório.',
+    text: 'Colar Markdown',
+    textHint: 'O texto colado vira uma nota; um primeiro título vira o título da nota.',
+    textLabel: 'Texto Markdown',
+    placeholder: '# Plano da semana\n\n- Compras #casa\n- Ligar para a mamãe',
+  },
+  feeds: {
+    file: 'Arquivo OPML (feeds e podcasts)',
+    fileHint:
+      'Escolha o arquivo OPML que seu app de feeds ou podcasts exportou. Os grupos («pastas») são mantidos e o Nemo reconhece duplicados. Nada é enviado.',
+    text: 'Colar endereços',
+    textHint: 'Uma linha por feed: o endereço, opcionalmente com um nome na frente.',
+    placeholder:
+      'Relatório diário https://relatorio.example.org/feed.xml\nhttps://blog.example.org/feed.xml',
+  },
   birthdays: {
     text: 'Colar aniversários',
     textHint: 'Uma linha por pessoa: nome e data, com ou sem ano.',
     placeholder: 'Ana Exemplo 15.03.1985\nTio Marcos 02.11.\n24.12. Vovó',
+    file: 'De um arquivo de contatos ou agenda',
+    fileHint:
+      'Um arquivo .vcf (exportação de contatos) ou .ics de uma agenda de aniversários. O arquivo fica neste aparelho.',
+    fileNone: 'Nenhum aniversário encontrado no arquivo.',
+    noBirthday: (n: number) =>
+      n === 1
+        ? '1 contato sem aniversário fica de fora.'
+        : `${n} contatos sem aniversário ficam de fora.`,
   },
   lists: {
     text: 'Colar lista de compras',
@@ -245,6 +354,67 @@ export const onboarding: Strings['onboarding'] = {
         'Passe de esqui',
         'Protetor labial',
       ],
+    },
+    familyTrip: {
+      name: 'Férias com crianças',
+      note: 'Para viagens com crianças pequenas',
+      items: [
+        'Documentos ou passaportes das crianças',
+        'Bichinho de pelúcia favorito',
+        'Fraldas e lenços umedecidos',
+        'Lanches para o caminho',
+        'Troca de roupa para as crianças',
+        'Protetor solar infantil',
+        'Kit de primeiros socorros infantil',
+        'Brinquedos e livros',
+        'Carrinho ou canguru',
+        'Caderneta de vacinação',
+      ],
+    },
+    school: {
+      name: 'Mochila da escola',
+      note: 'Conferir rapidinho toda noite',
+      items: [
+        'Estojo',
+        'Cadernos e livros',
+        'Horário de aulas',
+        'Agenda de lição de casa',
+        'Garrafinha de água',
+        'Lanche do recreio',
+        'Roupa de educação física',
+        'Bilhetes para os pais',
+      ],
+    },
+    business: {
+      name: 'Viagem a trabalho',
+      note: 'De um a três dias fora',
+      items: [
+        'Notebook e carregador',
+        'Cartões de visita',
+        'Documento de identidade',
+        'Passagem de trem ou avião',
+        'Reserva de hotel',
+        'Terno ou roupa social',
+        'Cabo de carregamento',
+        'Caderno e caneta',
+      ],
+    },
+  },
+  papers: {
+    label: 'Documentos importantes',
+    hint: 'Papéis que você quer achar rápido',
+    templatesHint:
+      'Inclua a data de validade depois: o prazo aparece então em “Prazos e vencimentos”.',
+    kind: 'Documentos',
+    items: {
+      passport: { name: 'Passaporte', category: 'identity' },
+      idCard: { name: 'Documento de identidade', category: 'identity' },
+      license: { name: 'Carteira de motorista', category: 'identity' },
+      vehicleInspection: { name: 'Documento do veículo e laudo de vistoria', category: 'other' },
+      healthCard: { name: 'Carteirinha do plano de saúde', category: 'health' },
+      vaccination: { name: 'Caderneta de vacinação', category: 'health' },
+      rental: { name: 'Contrato de aluguel', category: 'contract' },
+      policies: { name: 'Apólices de seguro', category: 'insurance' },
     },
   },
 };

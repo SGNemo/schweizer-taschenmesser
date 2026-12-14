@@ -1,0 +1,97 @@
+/* „4 Wochen“ (package 4): seven columns of equal width, one row per week; on the page tone like the band. */
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.cell {
+  display: flex;
+  min-width: 0;
+}
+.pick {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: var(--touch);
+  padding: var(--space-2);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: var(--surface-raised);
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.pick:hover {
+  background: color-mix(in srgb, var(--module-color) 5%, var(--surface-raised));
+}
+/* The picked day = „you are here“ (planner-day-look, calm depth): a 12 % wash of the planner's hue and a ring in it –
+   never colour alone: the ring is a real outline (it survives forced colours) and the tile's words name the day. */
+.pick[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--module-color) 12%, var(--surface-raised));
+  outline: 2px solid var(--module-color);
+  outline-offset: -2px;
+}
+/* Module colours off, or the calm colour mode: today's grey with a ring in the text colour. */
+:global(:root[data-module-colors='off']) .pick:hover,
+:global(:root[data-color='calm']) .pick:hover {
+  background: var(--surface-2);
+}
+:global(:root[data-module-colors='off']) .pick[aria-pressed='true'],
+:global(:root[data-color='calm']) .pick[aria-pressed='true'] {
+  background: var(--surface-2);
+  outline: 1.5px solid var(--text);
+  outline-offset: -1.5px;
+}
+.pick:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* A passed day: the muted ink token, not a lower opacity. */
+.pick[data-passed] {
+  color: var(--text-muted);
+}
+.pick[aria-current='date'] .number {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.25em;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: var(--font-num);
+}
+.weekday {
+  font-size: var(--text-meta);
+}
+.facts {
+  display: flex;
+  flex-direction: column;
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
+  overflow-wrap: anywhere;
+}
+/* Phone: the narrow cells keep the day and one fact; the cell's name says the rest. */
+@media (max-width: 599px) {
+  .pick {
+    padding: var(--space-1);
+    text-align: center;
+  }
+  .head {
+    justify-content: center;
+  }
+}
+/* A row dragged over the cell (package 5): a dashed outline; „+ … mehr“ says when the day would be full. */
+.cell[data-drop-over] .pick {
+  outline: 2px dashed var(--focus);
+  outline-offset: -2px;
+}

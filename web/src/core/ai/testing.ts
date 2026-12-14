@@ -9,8 +9,12 @@ import { subscriptionRepo } from '@/modules/subscriptions/repo';
 import { listRepo, taskRepo } from '@/modules/todos/repo';
 import { taskSchema } from '@/modules/todos/schema';
 import type { ExecContext } from './query/types';
+import { loadAiSchemas } from './scope';
 
 /** Tuesday. */
+// The manifests declare their assistant schemas as lazy chunks (core/ai/scope.ts).
+await loadAiSchemas(visibleManifests);
+
 export const TODAY = '2026-09-29';
 
 export const CORE_IDS = ['calendar', 'todos', 'finance', 'invoices', 'subscriptions'];
@@ -32,6 +36,7 @@ export async function clearAll(): Promise<void> {
   await db.table('_outbox').clear();
   await db.table('_aiCache').clear();
   await db.table('_aiUsage').clear();
+  await db.table('_aiTraining').clear();
 }
 
 export function useFixedClock(): void {

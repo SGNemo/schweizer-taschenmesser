@@ -7,11 +7,13 @@
  */
 import type { TaschenmesserDB } from '@/core/db/db';
 import type { AiActionDef, AiRole, ModuleManifest } from '@/core/modules/types';
+import { mainCurrency } from '@/core/money';
+import { extractEstimate } from '@/quickCapture/parser/estimate';
 import { extractFacts, type ExtractedFacts } from '@/quickCapture/parser/extract';
 import { fold } from '../../text';
-import { aiModules, type AiModule } from '../../scope';
+import { aiModules, type AiModule, loadAiSchemas } from '../../scope';
 import { findTarget, withinOneEdit } from '../targets';
-import type { ProposedOp, WriteProposal } from '../types';
+import type { ProposalHint, ProposedOp, WriteProposal } from '../types';
 import {
   DELETE_VERBS,
   EDGE_FILLERS,
@@ -21,6 +23,7 @@ import {
   isSearchStart,
   POLITE,
 } from './lexicon';
+import { looksLikeErrand, settleClock } from './clock';
 
 export interface RuleContext {
   manifests: readonly ModuleManifest[];
@@ -51,6 +54,8 @@ const toWords = (s: string): Word[] =>
     .filter(Boolean)
     .map((raw) => ({ raw, n: fold(raw).replace(/[^a-z0-9-]/g, '') }));
 
+/** Verbs that add text to an entry instead of changing a value (folded, like the other prefixes). */
+const APPEND_VERBS = ['erganz'];
 const startsWithAny = (w: Word, list: readonly string[]): boolean =>
   w.n.length > 0 && list.some((v) => w.n.startsWith(v));
 
@@ -163,17 +168,31 @@ function fieldFor(ref: ActionRef, role: AiRole, startDateHint = false): string |
       return first((f) => f === 'url');
     case 'quantity':
       return first((f) => f === 'count' || f === 'quantity');
+    case 'estimate':
+      // Only an explicit role: a minutes field is never guessed from its type.
+      return undefined;
   }
 }
 
 const QUANTITY_RE = /(?<![\d.,])(\d{1,3})\s?(?:x|stk\.?|stuck|stück|stueck|mal)(?![\p{L}])/iu;
 const LEADING_QUANTITY_RE = /^\s*(\d{1,3})\s?x\s+/iu;
+/**
+ * A plain whole number („Döner 650“): read only for an action that maps `quantity` to a number field explicitly,
+ * and only when it is the one number left – never a clock time („12 Uhr“, „12:30“) or a distance in time
+ * („vor 2 Tagen“); two candidates („2 Brötchen 300“) are no guess, the preview then asks.
+ */
+const BARE_QUANTITY_RE =
+  /(?<![\d.,:])(\d{1,5})(?![\d.,:])(?!\s*(?:uhr|tag|tage|tagen|woche|wochen|monat|monate|monaten|jahr|jahre|jahren|min|minuten|std|stunde|stunden|h)(?![\p{L}]))/giu;
+const singleBare = (text: string): RegExpExecArray | null => {
+  const all = [...text.matchAll(BARE_QUANTITY_RE)];
+  return all.length === 1 ? (all[0] as RegExpExecArray) : null;
+};
 
 /** Copies extracted facts into the fields of the action (by role). */
 function fillData(
   ref: ActionRef,
   facts: ExtractedFacts,
-  extra: { title?: string; quantity?: string; startDateHint: boolean },
+  extra: { title?: string; quantity?: string; estimate?: number; startDateHint: boolean },
 ): Record<string, unknown> {
   const { def, manifest } = ref;
   const schema = manifest.aiSchema.collections[def.collection]!;
@@ -193,6 +212,7 @@ function fillData(
   put('time', facts.time);
   put('recurrence', facts.recurrence);
   put('url', facts.url);
+  put('estimate', extra.estimate);
   const quantityField = fieldFor(ref, 'quantity');
   put(
     'quantity',
@@ -239,6 +259,38 @@ const asciiAb = /^(?:ab|seit|von|beginnend)$/;
 /** The document says "ab 1.11." – a start date, not a due date. */
 const hasStartCue = (rest: string): boolean => toWords(rest).some((w) => asciiAb.test(w.n));
 
+/**
+ * Reminders by sentence: an errand with a time but no module word ("in 20 Minuten Pizza rausnehmen",
+ * "morgen früh um 8 an Zahnarzt anrufen") is a reminder, and its clock time is settled from `now`
+ * ("um 3" → 15:00, a time that is over → tomorrow).
+ */
+function refineReminder(
+  ref: ActionRef,
+  data: Record<string, unknown>,
+  facts: ExtractedFacts,
+  ctx: RuleContext,
+  title: string,
+  fallbackUsed: boolean,
+): ProposalHint[] {
+  const schema = ref.manifest.aiSchema.collections[ref.def.collection]!;
+  const kinds = schema.fields.kind?.startsWith('enum:')
+    ? schema.fields.kind.slice(5).split('|')
+    : [];
+  if (!kinds.includes('reminder') || !ref.def.fields?.includes('kind')) return [];
+  if (data.kind === undefined && fallbackUsed && (facts.relative || looksLikeErrand(title, fold))) {
+    data.kind = 'reminder';
+  }
+  if (data.kind !== 'reminder' || !facts.time) return [];
+  const settled = settleClock(
+    { date: facts.date, time: facts.time, twelveHour: facts.twelveHour, relative: facts.relative },
+    ctx.now,
+    ctx.today,
+  );
+  data.startTime = settled.time;
+  if (settled.rolled && settled.date) data.startDate = settled.date;
+  return settled.rolled ? ['rolled-day'] : [];
+}
+
 async function segmentToOp(
   segment: string,
   ctx: RuleContext,
@@ -257,6 +309,12 @@ async function segmentToOp(
   const isUpdate = !isDelete && words.some((w) => isUpdateWord(w.n));
   const hasCreateVerb = words.some((w) => isCreateWord(w.n));
   const now = ctx.now;
+  // "fällig 31.11.": a date that does not exist is no rule answer; never fall back to today (X20).
+  const check = extractFacts(segment, { now });
+  if (check.notes.includes('invalid-date')) return undefined;
+  // "12 USD": a booking in another currency than the main one is no rule answer, never booked into the main
+  // account (X21).
+  if (check.currency && check.currency !== mainCurrency()) return undefined;
 
   const dropVerbs = (list: Word[], verbs: readonly string[]): Word[] =>
     list.filter((w) => !startsWithAny(w, verbs));
@@ -291,7 +349,21 @@ async function segmentToOp(
     }
     if (!m) return undefined;
     const left = toWords(m[1]!);
+    // "Ergänze die Notiz X um …": the text is added to the entry (the note role), not a rename.
+    const appends = words.some((w) => startsWithAny(w, APPEND_VERBS));
     return forTarget(left, actionsOf(ctx.manifests, 'update'), ctx, (ref, target) => {
+      if (appends) {
+        const field = fieldFor(ref, 'note');
+        const text = joinWords(toWords(m[2]!));
+        return field && text
+          ? {
+              module: ref.manifest.id,
+              action: ref.id,
+              target: { title: target },
+              data: { [field]: text },
+            }
+          : undefined;
+      }
       // A bare number is only an amount where the collection has one ("Gartenplan 2027" is a name).
       const facts = extractFacts(m[2]!, { now, bareAmount: Boolean(fieldFor(ref, 'amount')) });
       const valueRest = joinWords(toWords(facts.rest));
@@ -408,14 +480,29 @@ async function segmentToOp(
   );
   let text = rest.map((w) => w.raw).join(' ');
   let quantity: string | undefined;
-  if (ref.def.fields?.some((f) => f === 'count' || f === 'quantity')) {
-    const q = QUANTITY_RE.exec(text) ?? LEADING_QUANTITY_RE.exec(text);
+  const explicitQuantity = ref.def.parse?.roles?.quantity;
+  const bareQuantity =
+    explicitQuantity !== undefined &&
+    ref.manifest.aiSchema.collections[ref.def.collection]?.fields[explicitQuantity] === 'num';
+  if (ref.def.fields?.some((f) => f === 'count' || f === 'quantity') || bareQuantity) {
+    const q =
+      QUANTITY_RE.exec(text) ??
+      LEADING_QUANTITY_RE.exec(text) ??
+      (bareQuantity ? singleBare(text) : null);
     if (q) {
       quantity = q[1];
       text = text.replace(q[0], ' ');
     }
   }
   const facts = extractFacts(text, { now, bareAmount: Boolean(fieldFor(ref, 'amount')) });
+  // An effort („2 Std“, „zwei Stunden“) for an action with an estimate field (ToDos): the quick-capture
+  // extractor reads it after the dates and times are gone, and the words leave the title.
+  let estimate: number | undefined;
+  if (fieldFor(ref, 'estimate')) {
+    const scan = { t: facts.rest };
+    estimate = extractEstimate(scan);
+    if (estimate !== undefined) facts.rest = scan.t;
+  }
   const restWords = toWords(facts.rest);
   const startHint = hasStartCue(facts.rest);
   const data0: Record<string, unknown> = {};
@@ -434,7 +521,9 @@ async function segmentToOp(
   titles = titles.filter(Boolean);
   const titleField = fieldFor(ref, 'title');
   const noTitleNeeded = !titleField || !(ref.def.required ?? []).includes(titleField);
-  if (titles.length === 0 && !noTitleNeeded) return undefined;
+  // "Erinner mich um 15 Uhr": a reminder without a title; the preview asks for it.
+  const askTitle = data0.kind === 'reminder' && facts.time !== undefined;
+  if (titles.length === 0 && !noTitleNeeded && !askTitle) return undefined;
   if (titles.length === 0) titles = [''];
 
   // A bare noun with nothing else is a search ("Rechnungen"), a noun with a title is not.
@@ -478,10 +567,16 @@ async function segmentToOp(
   if (!hasCreateVerb && !hasFacts && firstIsNoun && content <= 1 && !colon) return undefined;
 
   const ops = titles.map((title) => {
-    const data = fillData(ref, facts, { title, quantity, startDateHint: startHint });
+    const data = fillData(ref, facts, { title, quantity, estimate, startDateHint: startHint });
     Object.assign(data, data0);
+    const hints = refineReminder(ref, data, facts, ctx, title, fallbackUsed);
     applyDefaults(ref, data, ctx.today);
-    return { module: ref.manifest.id, action: ref.id, data };
+    return {
+      module: ref.manifest.id,
+      action: ref.id,
+      data,
+      ...(hints.length > 0 ? { hints } : {}),
+    };
   });
   return { ops, confidence: 0.9 };
 }
@@ -550,6 +645,7 @@ export async function parseWrite(
 ): Promise<WriteProposal | undefined> {
   const segments = splitSegments(text);
   if (segments.length === 0) return undefined;
+  await loadAiSchemas(ctx.manifests);
   const ops: ProposedOp[] = [];
   let confidence = 1;
   for (const segment of segments) {

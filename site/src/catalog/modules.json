@@ -1,0 +1,982 @@
+{
+  "areas": [
+    {
+      "id": "plan",
+      "name": {
+        "de": "Planen",
+        "en": "Plan"
+      }
+    },
+    {
+      "id": "money",
+      "name": {
+        "de": "Geld",
+        "en": "Money"
+      }
+    },
+    {
+      "id": "household",
+      "name": {
+        "de": "Haushalt",
+        "en": "Household"
+      }
+    },
+    {
+      "id": "knowledge",
+      "name": {
+        "de": "Wissen",
+        "en": "Knowledge"
+      }
+    },
+    {
+      "id": "vault",
+      "name": {
+        "de": "Tresor",
+        "en": "Vault"
+      }
+    },
+    {
+      "id": "system",
+      "name": {
+        "de": "System",
+        "en": "System"
+      }
+    }
+  ],
+  "modules": [
+    {
+      "id": "calendar",
+      "area": "plan",
+      "status": "default",
+      "fresh": false,
+      "platforms": null,
+      "icon": "calendar",
+      "hue": "sky",
+      "hue2": "ocean",
+      "head": "standard",
+      "widget": "zeitleiste",
+      "name": {
+        "de": "Kalender",
+        "en": "Calendar"
+      },
+      "short": {
+        "de": "Termine im Monat, in der Woche und am Tag",
+        "en": "Events by month, week and day"
+      },
+      "description": {
+        "de": "Termine im Monat, in der Woche und am Tag – dazu Fristen aus ToDos, Rechnungen, Abos und Geburtstagen.",
+        "en": "Events by month, week and day – plus deadlines from your to-dos, invoices, subscriptions and birthdays."
+      }
+    },
+    {
+      "id": "planner",
+      "area": "plan",
+      "status": "optional",
+      "fresh": true,
+      "platforms": null,
+      "icon": "chartGantt",
+      "hue": "indigo",
+      "hue2": "cobalt",
+      "head": "standard",
+      "widget": "fortschritt",
+      "name": {
+        "de": "Planer",
+        "en": "Planner"
+      },
+      "short": {
+        "de": "Verteilt deine offenen ToDos auf die nächsten Tage, passend zur Zeit, die du hast",
+        "en": "Spreads your open to-dos over the coming days, fitted to the time you have and to your deadlines"
+      },
+      "description": {
+        "de": "Verteilt deine offenen ToDos auf die nächsten Tage, passend zur Zeit, die du hast, und zu den Fristen. Nichts rückt von selbst nach vorn; jede Verschiebung hat einen Grund.",
+        "en": "Spreads your open to-dos over the coming days, fitted to the time you have and to your deadlines. Nothing moves forward by itself, and every move has a reason."
+      }
+    },
+    {
+      "id": "todos",
+      "area": "plan",
+      "status": "default",
+      "fresh": false,
+      "platforms": null,
+      "icon": "checklist",
+      "hue": "moss",
+      "hue2": "lime",
+      "head": "standard",
+      "widget": "fokus",
+      "name": {
+        "de": "ToDos",
+        "en": "To-dos"
+      },
+      "short": {
+        "de": "Aufgaben in Listen mit Prioritäten, Fälligkeitsdatum und Unteraufgaben",
+        "en": "Tasks in lists with priorities, due date and subtasks"
+      },
+      "description": {
+        "de": "Aufgaben in Listen mit Prioritäten, Fälligkeitsdatum und Unteraufgaben.",
+        "en": "Tasks in lists with priorities, due date and subtasks."
+      }
+    },
+    {
+      "id": "habits",
+      "area": "plan",
+      "status": "optional",
+      "fresh": false,
+      "platforms": null,
+      "icon": "target",
+      "hue": "violet",
+      "hue2": "orchid",
+      "head": "standard",
+      "widget": "fortschritt",
+      "name": {
+        "de": "Gewohnheiten",
+        "en": "Habits"
+      },
+      "short": {
+        "de": "Ziele zum Zählen, täglich oder wöchentlich",
+        "en": "Goals to count, daily or weekly"
+      },
+      "description": {
+        "de": "Ziele zum Zählen, täglich oder wöchentlich – ein Haken oder eine Zahl wie „8 Gläser“, mit Ringen, Pausentagen und Verlauf. Abläufe mit Schritten sind Routinen.",
+        "en": "Goals to count, daily or weekly – a tick or a number like \"8 glasses\", with rings, rest days and history. Sequences of steps are Routines."
+      }
+    },
+    {
+      "id": "finance",
+      "area": "money",
+      "status": "default",
+      "fresh": false,
+      "platforms": null,
+      "icon": "wallet",
+      "hue": "teal",
+      "hue2": "ocean",
+      "head": "standard",
+      "widget": "kennzahl",
+      "name": {
+        "de": "Finanzen",
+        "en": "Finances"
+      },
+      "short": {
+        "de": "Konten, Einnahmen und Ausgaben mit Kategorien",
+        "en": "Accounts, income and expenses with categories"
+      },
+      "description": {
+        "de": "Konten, Einnahmen und Ausgaben mit Kategorien, Monatsübersicht mit Diagrammen und dem wirklich verfügbaren Geld (nach offenen Rechnungen und Abos).",
+        "en": "Accounts, income and expenses with categories, a monthly overview with charts and the money you really have available (after open invoices and subscriptions)."
+      }
+    },
+    {
+      "id": "timetrack",
+      "area": "plan",
+      "status": "optional",
+      "fresh": false,
+      "platforms": null,
+      "icon": "clock",
+      "hue": "teal",
+      "hue2": "ocean",
+      "head": "standard",
+      "widget": "kennzahl",
+      "name": {
+        "de": "Zeiterfassung",
+        "en": "Time tracking"
+      },
+      "short": {
+        "de": "Zeit mit einem Klick starten und stoppen, je Projekt und Kunde",
+        "en": "Start and stop the clock with one click, per project and client"
+      },
+      "description": {
+        "de": "Zeit mit einem Klick starten und stoppen, je Projekt und Kunde. Dazu Stundensatz, Pausen, Auswertung pro Woche und Monat und Export als Tabelle.",
+        "en": "Start and stop the clock with one click, per project and client. Plus hourly rate, breaks, weekly and monthly totals and export as a spreadsheet."
+      }
+    },
+    {
+      "id": "weather",
+      "area": "plan",
+      "status": "default",
+      "fresh": false,
+      "platforms": null,
+      "icon": "cloudSun",
+      "hue": "cobalt",
+      "hue2": "sky",
+      "head": "stage",
+      "widget": "himmel",
+      "name": {
+        "de": "Wetter",
+        "en": "Weather"
+      },
+      "short": {
+        "de": "Eine eigene Seite für das Wetter deines Ortes",
+        "en": "A page of its own for the weather at your place"
+      },
+      "description": {
+        "de": "Eine eigene Seite für das Wetter deines Ortes: jetzt, die nächsten Stunden, sieben Tage, Luft und Pollen, auf Wunsch mehrere Orte.",
+        "en": "A page of its own for the weather at your place: now, the next hours, seven days, air and pollen, several places if you like."
+      }
+    },
+    {
+      "id": "clock",
+      "area": "plan",
+      "status": "preview",
+      "fresh": false,
+      "platforms": null,
+      "icon": "globe",
+      "hue": "lime",
+      "hue2": "fern",
+      "head": "standard",
+      "widget": "kacheln",
+      "name": {
+        "de": "Uhr",
+        "en": "Clock"
+      },
+      "short": {
+        "de": "Orte eintragen und ihre Uhrzeit immer sehen",
+        "en": "Add places and always see their time"
+      },
+      "description": {
+        "de": "Orte eintragen und ihre Uhrzeit immer sehen – mit Tag, Nacht und Zeitversatz.",
+        "en": "Add places and always see their time – with day, night and time difference."
+      }
+    },
+    {
+      "id": "invoices",
+      "area": "money",
+      "status": "default",
+      "fresh": false,
+      "platforms": null,
+      "icon": "receipt",
+      "hue": "ocean",
+      "hue2": "sky",
+      "head": "standard",
+      "widget": "faellig",
+      "name": {
+        "de": "Rechnungen",
+        "en": "Invoices"
+      },
+      "short": {
+        "de": "Offene Rechnungen mit Betrag, Empfänger und Fälligkeit",
+        "en": "Open invoices with amount, payee and due date"
+      },
+      "description": {
+        "de": "Offene Rechnungen mit Betrag, Empfänger und Fälligkeit. „Als bezahlt markieren“ bucht die Ausgabe automatisch in Finanzen.",
+        "en": "Open invoices with amount, payee and due date. “Mark as paid” books the expense in Finances automatically."
+      }
+    },
+    {
+      "id": "subscriptions",
+      "area": "money",
+      "status": "default",
+      "fresh": false,
+      "platforms": null,
+      "icon": "repeat",
+      "hue": "indigo",
+      "hue2": "cobalt",
+      "head": "standard",
+      "widget": "faellig",
+      "name": {
+        "de": "Abos",
+        "en": "Subscriptions"
+      },
+      "short": {
+        "de": "Abos und wiederkehrende Zahlungen",
+        "en": "Subscriptions and recurring payments"
+      },
+      "description": {
+        "de": "Abos und wiederkehrende Zahlungen: nächste Abbuchung, Kündigungsfrist und die Summe pro Monat und Jahr.",
+        "en": "Subscriptions and recurring payments: next charge, notice period and the total per month and year."
+      }
+    },
+    {
+      "id": "bookmarks",
+      "area": "knowledge",
+      "status": "optional",
+      "fresh": false,
+      "platforms": null,
+      "icon": "bookmark",
+      "hue": "indigo",
+      "hue2": "cobalt",
+      "head": "standard",
+      "widget": "kacheln",
+      "name": {
+        "de": "Merkliste",
+        "en": "Saved"
+      },
+      "short": {
+        "de": "Was du dir noch anschauen, lesen, kaufen, ausprobieren oder besuchen willst",
+        "en": "What you still want to look at, read, buy, try out or visit"
+      },
+      "description": {
+        "de": "Was du dir noch anschauen, lesen, kaufen, ausprobieren oder besuchen willst – mit Tags und Status. Jeder Merkzettel hat ein Ende: erledigt oder weg.",
+        "en": "What you still want to look at, read, buy, try out or visit – with tags and a status. Every saved item has an end: done or gone."
+      }
+    },
+    {
+      "id": "notes",
+      "area": "knowledge",
+      "status": "optional",
+      "fresh": false,
+      "platforms": null,
+      "icon": "note",
+      "hue": "violet",
+      "hue2": "indigo",
+      "head": "standard",
+      "widget": "notiz",
+      "name": {
+        "de": "Notizen",
+        "en": "Notes"
+      },
+      "short": {
+        "de": "Ein Notizblock mit Formatierung, dem Schmierzettel immer oben, Anheften und Suche",
+        "en": "A notebook with formatting, the scratchpad always at the top, pinning and search"
+      },
+      "description": {
+        "de": "Ein Notizblock mit Formatierung, dem Schmierzettel immer oben, Anheften und Suche.",
+        "en": "A notebook with formatting, the scratchpad always at the top, pinning and search."
+      }
+    },
+    {
+      "id": "chat",
+      "area": "knowledge",
+      "status": "preview",
+      "fresh": false,
+      "platforms": null,
+      "icon": "sparkles",
+      "hue": "sky",
+      "hue2": "cobalt",
+      "head": "standard",
+      "widget": "notiz",
+      "name": {
+        "de": "KI-Chat",
+        "en": "AI chat"
+      },
+      "short": {
+        "de": "Gespräche mit einer KI",
+        "en": "Conversations with an AI"
+      },
+      "description": {
+        "de": "Gespräche mit einer KI – eingebaut auf diesem Gerät oder bei deinem Anbieter. Auf Wunsch mit Daten aus Modulen, die du auswählst.",
+        "en": "Conversations with an AI – built in on this device or with your provider. Optionally with data from modules you choose."
+      }
+    },
+    {
+      "id": "lists",
+      "area": "household",
+      "status": "optional",
+      "fresh": true,
+      "platforms": null,
+      "icon": "cart",
+      "hue": "orchid",
+      "hue2": "violet",
+      "head": "standard",
+      "widget": "checkliste",
+      "name": {
+        "de": "Listen",
+        "en": "Lists"
+      },
+      "short": {
+        "de": "Einkauf, Packlisten und Checklisten",
+        "en": "Shopping, packing lists and checklists"
+      },
+      "description": {
+        "de": "Einkauf, Packlisten und Checklisten: Dinge abhaken, Gekauftes entfernen, Packlisten zurücksetzen oder als Vorlage kopieren.",
+        "en": "Shopping, packing lists and checklists: tick things off, clear bought items, reset packing lists or copy them as a template."
+      }
+    },
+    {
+      "id": "routines",
+      "area": "household",
+      "status": "optional",
+      "fresh": true,
+      "platforms": null,
+      "icon": "repeat",
+      "hue": "cobalt",
+      "hue2": null,
+      "head": "standard",
+      "widget": "checkliste",
+      "name": {
+        "de": "Routinen",
+        "en": "Routines"
+      },
+      "short": {
+        "de": "Wiederkehrende Abläufe zum Abhaken, für den Tag und den Haushalt, auch reihum",
+        "en": "Recurring sequences of steps to tick off, for the day and the household, also taking turns"
+      },
+      "description": {
+        "de": "Wiederkehrende Abläufe zum Abhaken, für den Tag und den Haushalt, auch reihum – ohne Rückstand. Ziele zum Zählen sind Gewohnheiten.",
+        "en": "Recurring sequences of steps to tick off, for the day and the household, also taking turns – no backlog. Goals to count are Habits."
+      }
+    },
+    {
+      "id": "pantry",
+      "area": "household",
+      "status": "optional",
+      "fresh": false,
+      "platforms": null,
+      "icon": "package",
+      "hue": "fern",
+      "hue2": "moss",
+      "head": "standard",
+      "widget": "kacheln",
+      "name": {
+        "de": "Vorräte",
+        "en": "Pantry"
+      },
+      "short": {
+        "de": "Was ist im Kühlschrank, im Vorratsschrank und im Tiefkühler?",
+        "en": "What’s in the fridge, the cupboard and the freezer?"
+      },
+      "description": {
+        "de": "Was ist im Kühlschrank, im Vorratsschrank und im Tiefkühler? Mit Ablaufdaten, Erinnerung vor Ablauf und „Auf die Einkaufsliste“, wenn etwas zur Neige geht.",
+        "en": "What’s in the fridge, the cupboard and the freezer? With best-before dates, a reminder before they expire and “Add to shopping list” when something runs low."
+      }
+    },
+    {
+      "id": "fitness",
+      "area": "household",
+      "status": "preview",
+      "fresh": false,
+      "platforms": null,
+      "icon": "dumbbell",
+      "hue": "sky",
+      "hue2": "ocean",
+      "head": "standard",
+      "widget": "fortschritt",
+      "name": {
+        "de": "Fitness",
+        "en": "Fitness"
+      },
+      "short": {
+        "de": "Training und Essen grob festhalten",
+        "en": "Keep a rough log of training and food"
+      },
+      "description": {
+        "de": "Training und Essen grob festhalten: Einheiten, Sätze, Gewichte und kcal.",
+        "en": "Keep a rough log of training and food: sessions, sets, weights and kcal."
+      }
+    },
+    {
+      "id": "browser",
+      "area": "knowledge",
+      "status": "preview",
+      "fresh": false,
+      "platforms": "both",
+      "icon": "globe",
+      "hue": "cobalt",
+      "hue2": "sky",
+      "head": "standard",
+      "widget": "kacheln",
+      "name": {
+        "de": "Browser",
+        "en": "Browser"
+      },
+      "short": {
+        "de": "Einfacher Browser mit Tabs, Lesezeichen und privatem Modus",
+        "en": "Simple browser with tabs, bookmarks and a private mode"
+      },
+      "description": {
+        "de": "Einfacher Browser mit Tabs, Lesezeichen und privatem Modus. Läuft getrennt von deinen Nemo-Daten.",
+        "en": "Simple browser with tabs, bookmarks and a private mode. Runs separately from your Nemo data."
+      }
+    },
+    {
+      "id": "feeds",
+      "area": "knowledge",
+      "status": "optional",
+      "fresh": false,
+      "platforms": null,
+      "icon": "wifi",
+      "hue": "moss",
+      "hue2": "lime",
+      "head": "standard",
+      "widget": "kennzahl",
+      "name": {
+        "de": "Feeds",
+        "en": "Feeds"
+      },
+      "short": {
+        "de": "Nachrichten, Blogs und Podcasts, die du verfolgst, an einem Ort",
+        "en": "The news, blogs and podcasts you follow in one place"
+      },
+      "description": {
+        "de": "Nachrichten, Blogs und Podcasts, die du verfolgst, an einem Ort – mit Vorschlägen zum Aussuchen. Nemo lädt sie nur, wenn du es willst.",
+        "en": "The news, blogs and podcasts you follow in one place – with suggestions to pick from. Nemo only loads them when you ask."
+      }
+    },
+    {
+      "id": "mail",
+      "area": "knowledge",
+      "status": "preview",
+      "fresh": false,
+      "platforms": "windows",
+      "icon": "mail",
+      "hue": "teal",
+      "hue2": "ocean",
+      "head": "standard",
+      "widget": "notiz",
+      "name": {
+        "de": "E-Mail",
+        "en": "Mail"
+      },
+      "short": {
+        "de": "Posteingang, Suche und Mails lesen",
+        "en": "Inbox, search and reading mail"
+      },
+      "description": {
+        "de": "Posteingang, Suche und Mails lesen – nur lesend, nichts geht an eine Online-KI. Nutzt dein Google-Konto aus den Verbindungen.",
+        "en": "Inbox, search and reading mail – read-only, nothing is sent to an online AI. Uses your Google account from Connections."
+      }
+    },
+    {
+      "id": "maps",
+      "area": "plan",
+      "status": "preview",
+      "fresh": false,
+      "platforms": null,
+      "icon": "map",
+      "hue": "ocean",
+      "hue2": "sky",
+      "head": "standard",
+      "widget": "kacheln",
+      "name": {
+        "de": "Karten & Orte",
+        "en": "Maps & places"
+      },
+      "short": {
+        "de": "Orte und Wege, die du oft brauchst",
+        "en": "Places and routes you need often"
+      },
+      "description": {
+        "de": "Orte und Wege, die du oft brauchst: Karte, Ortssuche, gespeicherte Routen. Öffnet auch deine Karten-App.",
+        "en": "Places and routes you need often: map, place search, saved routes. Also opens your map app."
+      }
+    },
+    {
+      "id": "people",
+      "area": "plan",
+      "status": "optional",
+      "fresh": false,
+      "platforms": null,
+      "icon": "users",
+      "hue": "orchid",
+      "hue2": "violet",
+      "head": "standard",
+      "widget": "faellig",
+      "name": {
+        "de": "Personen",
+        "en": "People"
+      },
+      "short": {
+        "de": "Geburtstage nie mehr vergessen und Geschenke je Person sammeln",
+        "en": "Never forget a birthday again and collect gifts per person"
+      },
+      "description": {
+        "de": "Geburtstage nie mehr vergessen und Geschenke je Person sammeln: jährlich im Kalender, mit Alter, Erinnerung und Geschenkideen mit Preis, Link und Stand.",
+        "en": "Never forget a birthday again and collect gifts per person: yearly in the calendar, with age, reminder and gift ideas with price, link and status."
+      }
+    },
+    {
+      "id": "budgets",
+      "area": "money",
+      "status": "optional",
+      "fresh": true,
+      "platforms": null,
+      "icon": "piggy",
+      "hue": "lime",
+      "hue2": "moss",
+      "head": "standard",
+      "widget": "fortschritt",
+      "name": {
+        "de": "Budgets",
+        "en": "Budgets"
+      },
+      "short": {
+        "de": "Ausgabenlimits je Kategorie (aus den Finanzen) und Sparziele mit Einzahlungen und Fortschritt",
+        "en": "Spending limits per category (from Finances) and savings goals with deposits and progress"
+      },
+      "description": {
+        "de": "Ausgabenlimits je Kategorie (aus den Finanzen) und Sparziele mit Einzahlungen und Fortschritt.",
+        "en": "Spending limits per category (from Finances) and savings goals with deposits and progress."
+      }
+    },
+    {
+      "id": "vault",
+      "area": "vault",
+      "status": "optional",
+      "fresh": false,
+      "platforms": null,
+      "icon": "files",
+      "hue": "indigo",
+      "hue2": "violet",
+      "head": "standard",
+      "widget": "kennzahl",
+      "name": {
+        "de": "Unterlagen",
+        "en": "Documents"
+      },
+      "short": {
+        "de": "Ausweise, Verträge, Versicherungen und Garantien mit Ende, Kündigungsfrist und angehängter Datei",
+        "en": "IDs, contracts, insurance and warranties with end date, notice period and an attached file"
+      },
+      "description": {
+        "de": "Ausweise, Verträge, Versicherungen und Garantien mit Ende, Kündigungsfrist und angehängter Datei – im Kalender und mit Erinnerung, bevor eine Frist verstreicht. Dateien bleiben nur auf diesem Gerät.",
+        "en": "IDs, contracts, insurance and warranties with end date, notice period and an attached file – in the calendar and with a reminder before a deadline passes. Files stay on this device only."
+      }
+    },
+    {
+      "id": "accounts",
+      "area": "vault",
+      "status": "optional",
+      "fresh": false,
+      "platforms": null,
+      "icon": "lock",
+      "hue": "slate",
+      "hue2": null,
+      "head": "standard",
+      "widget": "status",
+      "name": {
+        "de": "Passwörter",
+        "en": "Passwords"
+      },
+      "short": {
+        "de": "Passwort-Tresor",
+        "en": "Password vault"
+      },
+      "description": {
+        "de": "Passwort-Tresor: Zugangsdaten mit einem Master-Passwort gesichert, dazu Passwort-Generator und Einmalcodes. Die KI sieht hier nie etwas.",
+        "en": "Password vault: logins locked with a master password, plus a password generator and one-time codes. The AI never sees anything here."
+      }
+    },
+    {
+      "id": "music",
+      "area": "knowledge",
+      "status": "preview",
+      "fresh": false,
+      "platforms": null,
+      "icon": "music",
+      "hue": "orchid",
+      "hue2": "violet",
+      "head": "stage",
+      "widget": "cover",
+      "name": {
+        "de": "Musik",
+        "en": "Music"
+      },
+      "short": {
+        "de": "Spotify auf einer Seite",
+        "en": "Spotify on one page"
+      },
+      "description": {
+        "de": "Spotify auf einer Seite: was gerade läuft, Steuerung, Playlists, Suche und Warteschlange. Nemo spielt selbst nichts ab und speichert keine Titel.",
+        "en": "Spotify on one page: what’s playing, controls, playlists, search and the queue. Nemo plays nothing itself and stores no tracks."
+      }
+    },
+    {
+      "id": "device",
+      "area": "system",
+      "status": "optional",
+      "fresh": true,
+      "platforms": null,
+      "icon": "activity",
+      "hue": "moss",
+      "hue2": null,
+      "head": "standard",
+      "widget": "status",
+      "name": {
+        "de": "Gerätestatus",
+        "en": "Device status"
+      },
+      "short": {
+        "de": "Backup, Sync, Speicher und Updates dieses Geräts auf einer Seite, dazu ein Backup zum Herunterladen",
+        "en": "Backup, sync, storage and updates of this device on one page, plus a backup to download"
+      },
+      "description": {
+        "de": "Backup, Sync, Speicher und Updates dieses Geräts auf einer Seite, dazu ein Backup zum Herunterladen. Die Seite sendet nichts.",
+        "en": "Backup, sync, storage and updates of this device on one page, plus a backup to download. This page sends nothing."
+      }
+    },
+    {
+      "id": "disk",
+      "area": "system",
+      "status": "optional",
+      "fresh": false,
+      "platforms": "windows",
+      "icon": "disk",
+      "hue": "slate",
+      "hue2": null,
+      "head": "standard",
+      "widget": "fortschritt",
+      "name": {
+        "de": "Dieser PC",
+        "en": "This PC"
+      },
+      "short": {
+        "de": "Laufwerke mit Scan der größten Ordner, Aufräum-Vorschläge und Systeminfo",
+        "en": "Drives with a scan of the biggest folders, tidy-up suggestions and system info"
+      },
+      "description": {
+        "de": "Laufwerke mit Scan der größten Ordner, Aufräum-Vorschläge und Systeminfo – nur am PC. Gelöscht wird nur, was du bestätigst.",
+        "en": "Drives with a scan of the biggest folders, tidy-up suggestions and system info – PC only. Only what you confirm is deleted."
+      }
+    },
+    {
+      "id": "downloads",
+      "area": "system",
+      "status": "optional",
+      "fresh": true,
+      "platforms": "windows",
+      "icon": "download",
+      "hue": "cobalt",
+      "hue2": "sky",
+      "head": "standard",
+      "widget": "fortschritt",
+      "name": {
+        "de": "Downloads",
+        "en": "Downloads"
+      },
+      "short": {
+        "de": "Lädt Dateien herunter",
+        "en": "Downloads files"
+      },
+      "description": {
+        "de": "Lädt Dateien herunter: Fortschritt, Pausieren, Fortsetzen, Tempolimit und Prüfsumme. Nichts wird automatisch geöffnet.",
+        "en": "Downloads files: progress, pause, resume, speed limit and checksum. Nothing is opened automatically."
+      }
+    },
+    {
+      "id": "remote",
+      "area": "system",
+      "status": "preview",
+      "fresh": false,
+      "platforms": "android",
+      "icon": "monitor",
+      "hue": "lime",
+      "hue2": null,
+      "head": "standard",
+      "widget": "status",
+      "name": {
+        "de": "Fernbedienung",
+        "en": "Remote"
+      },
+      "short": {
+        "de": "Steuere Medien, Lautstärke, Maus und Tastatur deines PCs vom Handy aus",
+        "en": "Control media, volume, mouse and keyboard of your PC from your phone"
+      },
+      "description": {
+        "de": "Steuere Medien, Lautstärke, Maus und Tastatur deines PCs vom Handy aus – im Heimnetz, sobald du es am PC erlaubt hast.",
+        "en": "Control media, volume, mouse and keyboard of your PC from your phone – on your home network, once you allowed it at the PC."
+      }
+    },
+    {
+      "id": "exchange",
+      "area": "knowledge",
+      "status": "preview",
+      "fresh": false,
+      "platforms": "both",
+      "icon": "swap",
+      "hue": "ocean",
+      "hue2": "fern",
+      "head": "standard",
+      "widget": "status",
+      "name": {
+        "de": "Austausch",
+        "en": "Device drop"
+      },
+      "short": {
+        "de": "Notizen, Links, Bilder und Dateien zwischen Handy und PC hin- und herschicken",
+        "en": "Send notes, links, images and files between phone and PC"
+      },
+      "description": {
+        "de": "Notizen, Links, Bilder und Dateien zwischen Handy und PC hin- und herschicken – im Heimnetz, über die bestehende Kopplung.",
+        "en": "Send notes, links, images and files between phone and PC – on your home network, over the existing pairing."
+      }
+    }
+  ],
+  "toolCategories": [
+    {
+      "id": "rechnen",
+      "name": {
+        "de": "Rechnen",
+        "en": "Calculate"
+      }
+    },
+    {
+      "id": "zeit",
+      "name": {
+        "de": "Zeit",
+        "en": "Time"
+      }
+    },
+    {
+      "id": "erzeugen",
+      "name": {
+        "de": "Erzeugen",
+        "en": "Create"
+      }
+    },
+    {
+      "id": "medien",
+      "name": {
+        "de": "Bilder & Dateien",
+        "en": "Images & files"
+      }
+    },
+    {
+      "id": "text",
+      "name": {
+        "de": "Text",
+        "en": "Text"
+      }
+    },
+    {
+      "id": "entwickler",
+      "name": {
+        "de": "Entwickler",
+        "en": "Developer"
+      }
+    }
+  ],
+  "tools": [
+    {
+      "id": "calc",
+      "category": "rechnen",
+      "status": "default",
+      "name": {
+        "de": "Rechner",
+        "en": "Calculator"
+      }
+    },
+    {
+      "id": "currency",
+      "category": "rechnen",
+      "status": "default",
+      "name": {
+        "de": "Währung",
+        "en": "Currency"
+      }
+    },
+    {
+      "id": "timer",
+      "category": "zeit",
+      "status": "default",
+      "name": {
+        "de": "Timer & Stoppuhr",
+        "en": "Timer & stopwatch"
+      }
+    },
+    {
+      "id": "qr",
+      "category": "erzeugen",
+      "status": "default",
+      "name": {
+        "de": "QR-Code",
+        "en": "QR code"
+      }
+    },
+    {
+      "id": "units",
+      "category": "rechnen",
+      "status": "optional",
+      "name": {
+        "de": "Einheiten",
+        "en": "Units"
+      }
+    },
+    {
+      "id": "dates",
+      "category": "zeit",
+      "status": "optional",
+      "name": {
+        "de": "Datumsrechner",
+        "en": "Date calculator"
+      }
+    },
+    {
+      "id": "timezones",
+      "category": "zeit",
+      "status": "optional",
+      "name": {
+        "de": "Zeitzonen",
+        "en": "Time zones"
+      }
+    },
+    {
+      "id": "dice",
+      "category": "erzeugen",
+      "status": "optional",
+      "name": {
+        "de": "Würfel & Zufall",
+        "en": "Dice & random"
+      }
+    },
+    {
+      "id": "text",
+      "category": "text",
+      "status": "optional",
+      "name": {
+        "de": "Text-Werkzeug",
+        "en": "Text tool"
+      }
+    },
+    {
+      "id": "image",
+      "category": "medien",
+      "status": "optional",
+      "name": {
+        "de": "Bilder verkleinern",
+        "en": "Shrink images"
+      }
+    },
+    {
+      "id": "pdf",
+      "category": "medien",
+      "status": "optional",
+      "name": {
+        "de": "PDF-Werkzeug",
+        "en": "PDF tool"
+      }
+    },
+    {
+      "id": "screenshot",
+      "category": "medien",
+      "status": "preview",
+      "name": {
+        "de": "Bildschirmfoto",
+        "en": "Screenshot"
+      }
+    },
+    {
+      "id": "persona",
+      "category": "erzeugen",
+      "status": "optional",
+      "name": {
+        "de": "Anonyme Persona",
+        "en": "Anonymous persona"
+      }
+    },
+    {
+      "id": "dev",
+      "category": "entwickler",
+      "status": "optional",
+      "name": {
+        "de": "Entwickler",
+        "en": "Developer"
+      }
+    },
+    {
+      "id": "diff",
+      "category": "entwickler",
+      "status": "preview",
+      "name": {
+        "de": "Textvergleich",
+        "en": "Text compare"
+      }
+    },
+    {
+      "id": "regex",
+      "category": "entwickler",
+      "status": "preview",
+      "name": {
+        "de": "Regex-Tester",
+        "en": "Regex tester"
+      }
+    }
+  ]
+}

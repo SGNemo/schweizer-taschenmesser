@@ -12,6 +12,11 @@
         "label": "Tresor sperren, wenn die App im Hintergrund ist",
         "default": "now"
       },
+      "clipboardSeconds": {
+        "type": "select",
+        "label": "Kopiertes aus der Zwischenablage löschen",
+        "default": "30"
+      },
       "originMatch": {
         "type": "select",
         "label": "Browser-Erweiterung: Zugangsdaten anbieten für",
@@ -31,6 +36,121 @@
         "type": "boolean",
         "label": "Browser-Erweiterung: Ähnliche Zeichen vermeiden (Il1O0)",
         "default": false
+      },
+      "breachCheck": {
+        "type": "boolean",
+        "label": "Passwörter beim Prüfen mit bekannten Datenlecks abgleichen (sendet nur die ersten 5 Zeichen eines Hashes)",
+        "default": false
+      }
+    }
+  },
+  "bookmarks": {
+    "scope": "module.bookmarks",
+    "fields": {
+      "view": {
+        "type": "select",
+        "label": "Ansicht",
+        "default": "cards"
+      },
+      "sort": {
+        "type": "select",
+        "label": "Sortierung",
+        "default": "newest"
+      },
+      "groupBy": {
+        "type": "select",
+        "label": "Gruppierung",
+        "default": "recent"
+      },
+      "linkPreview": {
+        "type": "boolean",
+        "label": "Linkvorschau laden",
+        "default": false
+      },
+      "letGoLine": {
+        "type": "boolean",
+        "label": "Zeile „Zuletzt nicht gekauft“",
+        "default": true
+      },
+      "thinkReminder": {
+        "type": "boolean",
+        "label": "Erinnern, wenn die Bedenkzeit vorbei ist",
+        "default": false
+      }
+    }
+  },
+  "browser": {
+    "scope": "module.browser",
+    "fields": {
+      "engine": {
+        "type": "select",
+        "label": "Suchmaschine",
+        "default": "duckduckgo"
+      },
+      "customUrl": {
+        "type": "text",
+        "label": "Eigene Such-Adresse",
+        "default": ""
+      },
+      "history": {
+        "type": "boolean",
+        "label": "Verlauf speichern",
+        "default": true
+      },
+      "httpWarning": {
+        "type": "boolean",
+        "label": "Vor unverschlüsselten Seiten (HTTP) warnen",
+        "default": true
+      },
+      "blocker": {
+        "type": "boolean",
+        "label": "Werbe- und Tracker-Blocker",
+        "default": true
+      },
+      "hint": {
+        "type": "boolean",
+        "label": "Hinweis zum Systembrowser zeigen",
+        "default": true
+      },
+      "tabPreview": {
+        "type": "boolean",
+        "label": "Vorschaubilder für Tabs und Kacheln",
+        "default": false
+      }
+    }
+  },
+  "budgets": {
+    "scope": "module.budgets",
+    "fields": {
+      "periodStart": {
+        "type": "select",
+        "label": "Budget-Zeitraum",
+        "default": "month"
+      },
+      "warnAtPercent": {
+        "type": "number",
+        "label": "Warnen ab (Prozent des Limits)",
+        "default": 80
+      },
+      "showForecast": {
+        "type": "boolean",
+        "label": "Prognose bis Zeitraumende zeigen",
+        "default": true
+      },
+      "showCharts": {
+        "type": "boolean",
+        "label": "Diagramme unter den Limits zeigen",
+        "default": true
+      },
+      "proposeOnIncome": {
+        "type": "boolean",
+        "label": "Sparvorschlag, wenn Gehalt da ist",
+        "default": true
+      },
+      "proposeRest": {
+        "type": "boolean",
+        "label": "Rest seit dem letzten Geldeingang anbieten",
+        "default": false
       }
     }
   },
@@ -41,6 +161,11 @@
         "type": "select",
         "label": "Standardansicht",
         "default": "month"
+      },
+      "holidayRegion": {
+        "type": "select",
+        "label": "Feiertage anzeigen",
+        "default": "off"
       },
       "defaultReminderTime": {
         "type": "text",
@@ -66,6 +191,76 @@
         "type": "select",
         "label": "Alte Chats löschen nach",
         "default": "0"
+      },
+      "defaultEffort": {
+        "type": "select",
+        "label": "Aufwand neuer Chats",
+        "default": ""
+      },
+      "defaultLength": {
+        "type": "select",
+        "label": "Antwortlänge neuer Chats",
+        "default": ""
+      },
+      "savingTips": {
+        "type": "boolean",
+        "label": "Spartipps im Chat",
+        "default": true
+      }
+    }
+  },
+  "clock": {
+    "scope": "module.clock",
+    "fields": {
+      "showZone": {
+        "type": "boolean",
+        "label": "Zeitzone unter dem Ort zeigen",
+        "default": true
+      },
+      "workFrom": {
+        "type": "select",
+        "label": "Deine Arbeitszeit ab",
+        "default": "9"
+      },
+      "workTo": {
+        "type": "select",
+        "label": "Deine Arbeitszeit bis",
+        "default": "17"
+      },
+      "weather": {
+        "type": "boolean",
+        "label": "Wetter bei Orten zeigen",
+        "default": false
+      }
+    }
+  },
+  "downloads": {
+    "scope": "module.downloads",
+    "fields": {
+      "limitKb": {
+        "type": "number",
+        "label": "Tempolimit für alle Downloads (KB/s, 0 = unbegrenzt)",
+        "default": 0
+      },
+      "torrentUpKb": {
+        "type": "number",
+        "label": "Torrent: Upload-Limit (KB/s, 0 = unbegrenzt)",
+        "default": 0
+      },
+      "torrentDownKb": {
+        "type": "number",
+        "label": "Torrent: Download-Limit (KB/s, 0 = unbegrenzt)",
+        "default": 0
+      },
+      "seedRatio": {
+        "type": "number",
+        "label": "Teilen beenden bei diesem Verhältnis (0 = nie)",
+        "default": 1
+      },
+      "seedMinutes": {
+        "type": "number",
+        "label": "Teilen beenden nach so vielen Minuten (0 = nie)",
+        "default": 0
       }
     }
   },
@@ -79,17 +274,77 @@
       }
     }
   },
+  "exchange": {
+    "scope": "module.exchange",
+    "fields": {
+      "notify": {
+        "type": "boolean",
+        "label": "Bei Eingang benachrichtigen",
+        "default": false
+      }
+    }
+  },
+  "feeds": {
+    "scope": "module.feeds",
+    "fields": {
+      "grouped": {
+        "type": "boolean",
+        "label": "Nach Gruppen ordnen",
+        "default": true
+      }
+    }
+  },
   "finance": {
     "scope": "module.finance",
     "fields": {
-      "includeOpenInvoices": {
+      "bookSubscriptions": {
         "type": "boolean",
-        "label": "Offene Rechnungen vom verfügbaren Betrag abziehen",
+        "label": "Abo-Abbuchungen als Ausgabe buchen",
+        "default": false
+      },
+      "forecastHorizon": {
+        "type": "select",
+        "label": "Ausblick: Zeitraum",
+        "default": "month"
+      },
+      "checkOnCard": {
+        "type": "boolean",
+        "label": "„Passt das?“ auf der Karte",
+        "default": true
+      }
+    }
+  },
+  "fitness": {
+    "scope": "module.fitness",
+    "fields": {
+      "nutrition": {
+        "type": "boolean",
+        "label": "Kalorien erfassen",
         "default": true
       },
-      "includeSubscriptions": {
+      "kcalGoal": {
+        "type": "number",
+        "label": "Tagesziel kcal",
+        "default": 0
+      },
+      "weekSessions": {
+        "type": "number",
+        "label": "Einheiten pro Woche",
+        "default": 0
+      },
+      "restSec": {
+        "type": "number",
+        "label": "Pause zwischen Sätzen in Sekunden",
+        "default": 90
+      }
+    }
+  },
+  "habits": {
+    "scope": "module.habits",
+    "fields": {
+      "remindersEnabled": {
         "type": "boolean",
-        "label": "Abo-Abbuchungen bis Monatsende abziehen",
+        "label": "Erinnerungen der Gewohnheiten",
         "default": true
       }
     }
@@ -106,6 +361,171 @@
         "type": "text",
         "label": "Uhrzeit der Erinnerung",
         "default": "09:00"
+      },
+      "bookWhenPaid": {
+        "type": "boolean",
+        "label": "Bezahlte Rechnung als Ausgabe buchen",
+        "default": true
+      },
+      "showInPlan": {
+        "type": "boolean",
+        "label": "Im Plan zeigen",
+        "default": true
+      }
+    }
+  },
+  "lists": {
+    "scope": "module.lists",
+    "fields": {
+      "showInPlan": {
+        "type": "boolean",
+        "label": "Im Plan zeigen",
+        "default": true
+      }
+    }
+  },
+  "mail": {
+    "scope": "module.mail",
+    "fields": {
+      "images": {
+        "type": "select",
+        "label": "Bilder in Mails",
+        "default": "ask"
+      },
+      "cacheBodies": {
+        "type": "boolean",
+        "label": "Geöffnete Mails zwischenspeichern",
+        "default": true
+      },
+      "confirmMoves": {
+        "type": "boolean",
+        "label": "Vor dem Archivieren und Beschriften fragen",
+        "default": true
+      },
+      "offerPersonal": {
+        "type": "boolean",
+        "label": "Filter „Persönlich“, „Rechnungen“, „Newsletter“ anbieten",
+        "default": true
+      },
+      "waitingRule": {
+        "type": "select",
+        "label": "Was in „Wartet auf mich“ steht",
+        "default": "reply"
+      },
+      "offerPlanAll": {
+        "type": "boolean",
+        "label": "„Alle in den Plan…“ anbieten",
+        "default": true
+      },
+      "offerInvoices": {
+        "type": "boolean",
+        "label": "Rechnungen und Termine in der Liste erkennen",
+        "default": true
+      },
+      "showAnswered": {
+        "type": "boolean",
+        "label": "„Beantwortet?“ anzeigen",
+        "default": true
+      },
+      "shortcuts": {
+        "type": "boolean",
+        "label": "Tastenkürzel wie in Gmail",
+        "default": true
+      },
+      "notify": {
+        "type": "boolean",
+        "label": "Bei neuen Mails benachrichtigen",
+        "default": false
+      },
+      "notifyEvery": {
+        "type": "select",
+        "label": "Wie oft nachsehen",
+        "default": "15"
+      },
+      "notifyNames": {
+        "type": "boolean",
+        "label": "Absender in der Benachrichtigung zeigen",
+        "default": false
+      },
+      "localAi": {
+        "type": "boolean",
+        "label": "Lokales Modell darf Mails lesen",
+        "default": false
+      }
+    }
+  },
+  "maps": {
+    "scope": "module.maps",
+    "fields": {
+      "tileUrl": {
+        "type": "text",
+        "label": "Kartenkacheln (Adresse)",
+        "default": "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+      },
+      "searchUrl": {
+        "type": "text",
+        "label": "Ortssuche (Adresse)",
+        "default": "https://nominatim.openstreetmap.org/search"
+      },
+      "routingUrl": {
+        "type": "text",
+        "label": "Routenberechnung (Adresse)",
+        "default": "https://routing.openstreetmap.de/routed-{profile}"
+      },
+      "transitUrl": {
+        "type": "text",
+        "label": "Verbindungssuche (Adresse)",
+        "default": "https://api.transitous.org/api/v1"
+      },
+      "offlineOnly": {
+        "type": "boolean",
+        "label": "Nur eigene Karte (offline)",
+        "default": false
+      },
+      "overpassUrl": {
+        "type": "text",
+        "label": "Kartendaten (Adresse)",
+        "default": "https://overpass-api.de/api/interpreter"
+      },
+      "showBuildProgress": {
+        "type": "boolean",
+        "label": "Fortschritt unter der Karte zeigen",
+        "default": true
+      },
+      "regionUrl": {
+        "type": "text",
+        "label": "Kartendatei (Adresse)",
+        "default": ""
+      }
+    }
+  },
+  "music": {
+    "scope": "module.music",
+    "fields": {
+      "shortcuts": {
+        "type": "boolean",
+        "label": "Tastenkürzel auf der Musikseite",
+        "default": true
+      }
+    }
+  },
+  "notes": {
+    "scope": "module.notes",
+    "fields": {
+      "width": {
+        "type": "select",
+        "label": "Breite des Schreibbereichs",
+        "default": "narrow"
+      },
+      "wordCount": {
+        "type": "boolean",
+        "label": "Wortzahl anzeigen",
+        "default": true
+      },
+      "view": {
+        "type": "select",
+        "label": "Ansicht der Seitenliste",
+        "default": "list"
       }
     }
   },
@@ -116,6 +536,11 @@
         "type": "number",
         "label": "Als „läuft bald ab“ zeigen ab (Tage vorher)",
         "default": 3
+      },
+      "autoRestock": {
+        "type": "boolean",
+        "label": "Automatisch auf die Einkaufsliste, wenn der Mindestbestand erreicht ist",
+        "default": true
       },
       "remindDaysBefore": {
         "type": "number",
@@ -141,6 +566,179 @@
         "type": "text",
         "label": "Uhrzeit der Erinnerung",
         "default": "09:00"
+      },
+      "showInPlan": {
+        "type": "boolean",
+        "label": "Im Plan zeigen",
+        "default": true
+      }
+    }
+  },
+  "planner": {
+    "scope": "module.planner",
+    "fields": {
+      "availableWeekday": {
+        "type": "number",
+        "label": "Verfügbare Zeit Mo–Fr (Minuten)",
+        "default": 240
+      },
+      "windowWeekday": {
+        "type": "text",
+        "label": "Zeitfenster Mo–Fr",
+        "default": ""
+      },
+      "availableSaturday": {
+        "type": "number",
+        "label": "Verfügbare Zeit Samstag (Minuten)",
+        "default": 120
+      },
+      "windowSaturday": {
+        "type": "text",
+        "label": "Zeitfenster Samstag",
+        "default": ""
+      },
+      "availableSunday": {
+        "type": "number",
+        "label": "Verfügbare Zeit Sonntag (Minuten)",
+        "default": 0
+      },
+      "windowSunday": {
+        "type": "text",
+        "label": "Zeitfenster Sonntag",
+        "default": ""
+      },
+      "dayEnd": {
+        "type": "text",
+        "label": "Tagesende",
+        "default": ""
+      },
+      "bufferShare": {
+        "type": "select",
+        "label": "Puffer",
+        "default": "20"
+      },
+      "horizonDays": {
+        "type": "select",
+        "label": "Planungszeitraum",
+        "default": "14"
+      },
+      "maxSessionMin": {
+        "type": "select",
+        "label": "Längste Sitzung",
+        "default": "90"
+      },
+      "minSessionMin": {
+        "type": "number",
+        "label": "Kürzeste Sitzung (Minuten)",
+        "default": 25
+      },
+      "openWith": {
+        "type": "select",
+        "label": "Planer öffnet mit",
+        "default": "day"
+      },
+      "passOffer": {
+        "type": "boolean",
+        "label": "Durchgang anbieten",
+        "default": true
+      },
+      "showDone": {
+        "type": "boolean",
+        "label": "Geschafft im Tag zeigen",
+        "default": true
+      },
+      "closeOffer": {
+        "type": "boolean",
+        "label": "Tag abschließen anbieten",
+        "default": true
+      },
+      "checkIn": {
+        "type": "boolean",
+        "label": "Tägliches Einchecken",
+        "default": false
+      },
+      "checkInMeds": {
+        "type": "boolean",
+        "label": "Nach dem Medikament fragen",
+        "default": false
+      },
+      "lowEnergyShare": {
+        "type": "select",
+        "label": "Bei wenig Energie rechnen mit",
+        "default": "60"
+      },
+      "expandRows": {
+        "type": "boolean",
+        "label": "Zeilen aufklappen",
+        "default": true
+      },
+      "pileMoney": {
+        "type": "boolean",
+        "label": "Stapel als eine Zeile: Finanzen"
+      },
+      "pileMail": {
+        "type": "boolean",
+        "label": "Stapel als eine Zeile: E-Mail"
+      },
+      "kindsInField": {
+        "type": "boolean",
+        "label": "Arten im Feld erkennen",
+        "default": true
+      },
+      "measurePropose": {
+        "type": "boolean",
+        "label": "Aus gemessener Zeit vorschlagen",
+        "default": true
+      },
+      "calendarBlocks": {
+        "type": "boolean",
+        "label": "Termine blocken Zeit",
+        "default": true
+      },
+      "suggestNew": {
+        "type": "boolean",
+        "label": "Neues automatisch vorschlagen",
+        "default": false
+      },
+      "calendarChips": {
+        "type": "boolean",
+        "label": "Plan im Kalender zeigen",
+        "default": true
+      },
+      "overloadToast": {
+        "type": "boolean",
+        "label": "Überlast im Hinweis nennen",
+        "default": true
+      },
+      "allDayBlocks": {
+        "type": "boolean",
+        "label": "Ganztägige Termine blocken Zeit",
+        "default": false
+      }
+    }
+  },
+  "remote": {
+    "scope": "module.remote",
+    "fields": {
+      "haptics": {
+        "type": "boolean",
+        "label": "Kurzes Vibrieren bei jedem Tastendruck",
+        "default": true
+      },
+      "keepAwake": {
+        "type": "boolean",
+        "label": "Bildschirm anlassen",
+        "default": false
+      },
+      "volumeKeys": {
+        "type": "boolean",
+        "label": "Lautstärketasten des Handys steuern den PC",
+        "default": true
+      },
+      "padSpeed": {
+        "type": "select",
+        "label": "Zeigergeschwindigkeit auf dem Touchpad",
+        "default": "normal"
       }
     }
   },
@@ -152,10 +750,35 @@
         "label": "Erinnerung vor Ende der Kündigungsfrist (Tage)",
         "default": 3
       },
+      "trialRemindDaysBefore": {
+        "type": "number",
+        "label": "Erinnerung vor Ende der Probezeit (Tage)",
+        "default": 3
+      },
       "remindTime": {
         "type": "text",
         "label": "Uhrzeit der Erinnerung",
         "default": "09:00"
+      },
+      "priceHint": {
+        "type": "boolean",
+        "label": "Hinweis bei Preiserhöhung",
+        "default": true
+      },
+      "showInPlan": {
+        "type": "boolean",
+        "label": "Im Plan zeigen",
+        "default": true
+      }
+    }
+  },
+  "timetrack": {
+    "scope": "module.timetrack",
+    "fields": {
+      "idleMinutes": {
+        "type": "number",
+        "label": "Nachfrage bei Leerlauf (Minuten, 0 = aus)",
+        "default": 15
       }
     }
   },
@@ -186,6 +809,21 @@
         "type": "text",
         "label": "Uhrzeit der Erinnerung",
         "default": "09:00"
+      },
+      "showInPlan": {
+        "type": "boolean",
+        "label": "Im Plan zeigen",
+        "default": true
+      }
+    }
+  },
+  "weather": {
+    "scope": "module.weather",
+    "fields": {
+      "warnNotify": {
+        "type": "boolean",
+        "label": "Bei Unwetter benachrichtigen",
+        "default": false
       }
     }
   }

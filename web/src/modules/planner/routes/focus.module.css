@@ -1,0 +1,147 @@
+/* The planner's focus screen: the same calm round as the ToDos' one (one thing, a ring, four actions). */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: calc(100dvh - var(--space-7));
+  justify-content: center;
+}
+.top {
+  display: flex;
+  justify-content: flex-start;
+}
+.title {
+  text-align: center;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ringWrap {
+  position: relative;
+  width: 11.5rem;
+  height: 11.5rem;
+  margin: 0 auto;
+}
+.ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.track {
+  fill: none;
+  stroke: var(--surface-2);
+  stroke-width: 9;
+}
+.arc {
+  fill: none;
+  stroke: var(--module-color, var(--accent));
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.clock {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: var(--font-num);
+}
+.clockSub {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+}
+.caption {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: var(--font-num);
+}
+.ask {
+  text-align: center;
+  font-weight: var(--weight-semibold);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+/* „Los“ in step mode (planner hub 2, package 5a; hand-off 05): eyebrow, the next step large, three buttons. No ring, no
+   clock, no list of the other steps. */
+.eyebrow {
+  text-align: center;
+  margin: 0;
+  font-size: var(--text-caps);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.stepTitle {
+  /* Even lines instead of a width cap (module CSS sets no max-width). */
+  text-wrap: balance;
+}
+/* The next step fades in (opacity only; `--dur` is 0 with reduced motion). */
+.fadeIn {
+  animation: stepIn var(--dur) var(--ease-out);
+}
+@keyframes stepIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.stepActions > button {
+  min-height: 48px;
+}
+.paused {
+  text-align: center;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.keys {
+  text-align: center;
+  margin: 0;
+  font-size: var(--text-meta);
+  color: var(--text-3);
+}
+@media (hover: none) {
+  .keys {
+    display: none;
+  }
+}
+/* 412: the actions stacked, full width, in their order. */
+@media (max-width: 600px) {
+  .stepActions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+/* „Los“ in the day room (package 1b): the stage stands in the next step's card – no page of its own, left-aligned. */
+.inlineStage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+}
+.inlineStage .title,
+.inlineStage .eyebrow,
+.inlineStage .paused,
+.inlineStage .keys {
+  text-align: left;
+}
+.inlineStage .title {
+  font-size: var(--text-xl);
+}
+.inlineStage .actions {
+  justify-content: flex-start;
+}

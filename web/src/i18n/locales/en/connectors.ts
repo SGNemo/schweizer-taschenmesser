@@ -1,16 +1,23 @@
 import type { Strings } from '@/strings';
+import type { ConnectorsStrings } from '@/strings.connectors';
 
-export const connectors: Strings['connectors'] = {
+export const connectors: Strings['connectors'] & ConnectorsStrings = {
   title: 'Connections',
   errors: {
     expired: 'The connection has expired. Please sign in again.',
     'rate-limited': 'The service reported too many requests. It will try again later.',
     'not-configured': 'Credentials are still missing.',
-    'no-proxy': 'In the browser, this fetch needs the sync server (Settings → Sync).',
+    'no-proxy': 'In the browser, this fetch needs the sync server (Settings → Sync & backup).',
     network: 'The service can’t be reached right now.',
     denied: 'Sign-in was cancelled or denied.',
     'bad-response': 'The service sent an unexpected response.',
     unsupported: 'That isn’t possible on this device.',
+    'port-busy': 'Port in use. Close the other program and try connecting again.',
+    'premium-required': 'Controlling needs a Premium account.',
+    'no-callback':
+      'The browser did not report a sign-in. Check the redirect URI entered at the service and whether your account is allowed, then try again.',
+    'bad-client': 'The service does not know this client ID. Check the ID you entered.',
+    'no-browser': 'The browser for the sign-in could not be opened.',
   } as Record<string, string>,
   icsName: 'Calendar subscription (ICS)',
   icsDescription:
@@ -43,12 +50,23 @@ export const connectors: Strings['connectors'] = {
   disconnectTitle: (name: string) => `Disconnect ${name}?`,
   disconnectBody:
     'Access is revoked at the service and the stored sign-in data is deleted from this device.',
+  disconnectBodyNoRevoke:
+    'The stored sign-in data is deleted from this device. The service offers no revoke for the app: remove its access in your account there (on Spotify under “Manage apps”).',
   keepData: 'Keep imported events',
   deleteData: 'Delete imported events',
+  accounts: 'Accounts',
+  accountsHint:
+    'You can use several Google accounts. Each one signs in on its own and can be removed on its own.',
+  addAccount: 'Add another account',
+  accountUnnamed: (n: number) => `Account ${n}`,
+  removeAccount: 'Remove account',
+  removeAccountTitle: (name: string) => `Remove ${name}?`,
+  removeAccountBody:
+    'This account’s access is revoked at the service and its sign-in data is deleted from this device. Your other accounts stay.',
   client: {
     title: 'Your own Google app',
     intro:
-      'To sign in, you need your own “OAuth client ID” (type Desktop app) from the Google Cloud Console. The guide is in docs/MANUAL-TESTS.md under “Anleitungen für Sven”.',
+      'To sign in, you need your own “OAuth client ID” (type Desktop app) from the Google Cloud Console. How: create a project in the console, enable the Google Calendar API and the Gmail API, then create an OAuth client ID under “Credentials” and enter the client ID and client secret here.',
     id: 'Client ID',
     secret: 'Client secret',
     secretHint: 'Google requires it for desktop apps too; there it isn’t considered confidential.',
@@ -79,20 +97,27 @@ export const connectors: Strings['connectors'] = {
     add: 'Add calendar',
     checking: 'Checking …',
     remove: (name: string) => `Remove calendar “${name}”`,
-    badUrl: 'That isn’t a valid address (https://… or webcal://…).',
+    badUrl:
+      'That isn’t a valid public address (https://… or webcal://…). Addresses on your own network or with credentials are not allowed.',
     notACalendar: 'There is no calendar at this address.',
     unreachable: 'The address can’t be reached.',
     noProxy:
-      'In the browser, this needs the sync server (Settings → Sync), because calendar services block fetching from the browser.',
+      'In the browser, this needs the sync server (Settings → Sync & backup), because calendar services block fetching from the browser.',
   },
   google: {
     name: 'Google',
     description:
-      'Read calendars and search emails for invoices, subscriptions, events and contracts. Read-only.',
+      'Read calendars and mail. Managing and sending mail are separate permissions that you switch on only when you need them.',
     calendarFeature: 'Calendar',
     calendarFeatureHint: 'Show events from your Google calendars.',
     mailFeature: 'Emails',
     mailFeatureHint:
-      'Search for invoices, subscriptions, events and contracts at the press of a button.',
+      'Read mail in the “Mail” module and search on demand for invoices, subscriptions, events and contracts. Read-only.',
+    modifyFeature: 'Manage mail',
+    modifyFeatureHint:
+      'Lets Nemo mark mail as read, archive it, label it, move it to the trash and save drafts – each time only after you confirm, nothing is deleted for good. Note: with this permission Google technically also allows sending; Nemo still only sends with “Send mail” switched on and after you confirm.',
+    sendFeature: 'Send mail',
+    sendFeatureHint:
+      'Lets Nemo send mail in your name (new mail, reply, forward) – only when you confirm “Send”, with a short time to take it back. Without this option Nemo sends nothing.',
   },
 };

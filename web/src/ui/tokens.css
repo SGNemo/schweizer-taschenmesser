@@ -4,8 +4,10 @@
  * Guide: docs/howto/design-rules.md. Spec: docs/design/DESIGN-SPEC.md § 5–6 (values, contrast ratios).
  *
  * Look ("Klar 2", decided 2026-10-01): cool neutral base, dark is the reference theme, one orange
- * accent. Depth in three levels: page (solid `--bg`), cards/widgets (`--shadow-1`, no border),
- * floating layers (`--shadow-2`). Gradients only for brand surfaces (`--ocean-*`).
+ * accent. Depth (Identity 4.0, package 0b-1) is told by tone steps, not by shadows: page (solid `--bg`),
+ * a group on it (`--surface-raised`: cards, list surfaces, panels; no border, no shadow), a recess in it
+ * (`--surface-sunken`: control tracks, disabled controls). Shadows (`--shadow-1`, `--shadow-2`) are for things
+ * that float over the page only (menu, dialog, sheet, toast). Gradients only for brand surfaces (`--ocean-*`).
  *
  * Structure: (1) scale tokens, (2) light theme = default, (3) dark theme – the block exists twice
  * (explicit `data-theme='dark'` and the system preference); `tokens.test.ts` keeps both identical,
@@ -15,6 +17,8 @@
 :root {
   --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace;
+  /* Serif for the "paper" voice of a head or a widget (identity `type: 'serif'`, notes, feeds, readers). */
+  --font-serif: Georgia, 'Times New Roman', serif;
   /* Tabular figures for amounts, dates and tables: apply with `font-variant-numeric: var(--font-num)`. */
   --font-num: tabular-nums;
 
@@ -28,15 +32,17 @@
   --text-lg: 1.125rem;
   --text-xl: 1.25rem; /* h2 */
   --text-2xl: clamp(1.5rem, 1.3rem + 0.6vw, 2rem);
-  /* Page title: 32 px, 28 px on the phone (override below). */
-  --text-h1: 2rem;
+  /* Page title: 28/600, 22 px on the phone (override below): the one h1 style (Identity 4.0, rule 2). */
+  --text-h1: 1.75rem;
   /* Hero numbers (finance balance, tool results) */
   --text-3xl: clamp(2rem, 1.6rem + 1.2vw, 2.75rem);
   --leading: 1.6; /* default, airier than the former 1.5 (Einstellungen → Lesen) */
   /* Longest comfortable line for running text (notes, answers, help). */
   --measure: 68ch;
   --leading-tight: 1.25;
-  /* Three weights only: body 400, labels/buttons 500, titles 600, hero 700. */
+  /* Weights: light 300 (hero figures, identity `type: 'thin'`), body 400, labels/buttons 500, titles 600, hero 700.
+     Module and layout CSS writes these tokens, never a bare number (tokens.test.ts). */
+  --weight-light: 300;
   --weight-medium: 500;
   --weight-semibold: 600;
   --weight-bold: 700;
@@ -51,7 +57,9 @@
   --space-6: 2rem;
   --space-7: 3rem;
 
-  /* sm: chips in rows, kbd · md: buttons, inputs, nav items · lg: cards, widgets, panels · xl: dialogs, sheets */
+  /* xs: small marks and colour swatches (legend, kind square), never a control · sm: chips in rows, kbd · md: buttons,
+     inputs, nav items · lg: cards, widgets, panels · xl: dialogs, sheets */
+  --radius-xs: 3px;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -71,19 +79,50 @@
   /* List row height and grid gap; changed by phone width and by the density setting below. */
   --row-h: 2.75rem;
   --grid-gap: var(--space-5);
-  --sidebar-w: 15.5rem; /* 248 px at 16 px root */
+  /* Inner padding of a card or widget; the widget head zone bleeds by the same amount (ui/Card, home/Home). */
+  --card-pad: var(--space-5);
+  --sidebar-w: 16.25rem; /* 260 px at 16 px root */
   --bottom-nav-h: 64px;
   /* Page widths (see layout/PageContainer) and the fluid gutter around the page. */
   --page-narrow: 45rem;
   --page-content: 70rem;
   --page-wide: 100rem;
+  /* `reading`: one column at a reading measure, 56 rem that grows to 64 rem on a wide window. */
+  --page-reading: clamp(56rem, 50vw, 64rem);
+  /* `split` (master–detail, DESIGN-SPEC § 2): the detail panel next to the list (`SplitView`). */
+  --split-detail: clamp(22rem, 30%, 30rem);
   --page-gutter: clamp(1rem, 0.5rem + 1.5vw, 2.5rem);
+  /* Module head (layout/AreaFrame, ui/HeadSurface): the two height classes (phone values below), the signature slot
+     size S (L is the whole content column) and the least room the extra slot keeps. */
+  --head-h-tall: 12.5rem;
+  --head-h-compact: 6rem;
+  /* Identity 4.0: the title row of a module head and the padding above it (phone values below). With the 44 px tabs
+     and the hairline and their row a head is 117 px on the desktop (≤ 120) and, with the phone's module row, 141 px (≤ 144). */
+  --head-row: 3.5rem;
+  --head-pad: var(--space-3);
+  /* U41: one height logic for every page head (modules, settings, tools, library). Under the title row comes at most
+     one more row: the page's tabs (--head-tabs) or one line of description (--head-line, never wraps). --head-gap is
+     the room between a head and the page's first block, the same on every page. */
+  --head-tabs: calc(var(--touch) + var(--space-1));
+  --head-line: 1.5rem;
+  --head-gap: var(--space-4);
+  --slot-s: 4rem;
+  --slot-l-min: 20rem;
+  --slot-extra: 12rem;
+
+  /* Links (UI audit 2026-11, B7): a link is told by its underline, never by colour alone (WCAG 1.4.1). It takes the
+     text ink in both themes; the accent stays for the main action of a view and its one active state (the open tab).
+     A link that is a row or a tile of its own (navigation, cards) switches the line off and carries an arrow or icon. */
+  --link: var(--text);
+  --link-line: underline;
+  --link-line-color: color-mix(in srgb, var(--text) 45%, transparent);
+  --link-line-offset: 0.18em;
 
   /* Layer order (never write a bare z-index) */
   --z-raised: 5;
   --z-sticky: 10;
   --z-nav: 15;
-  --z-fab: 20;
+  --z-overlay: 20;
   --z-hint: 30;
   --z-toast: 60;
   --z-skip: 100;
@@ -101,16 +140,27 @@
   --bg: #f3f4f4;
   --surface: #ffffff;
   --surface-2: #eaecee;
-  --border: #e2e5e8; /* hairline row dividers, top/bottom bar line */
+  /* Tone steps (Identity 4.0): `raised` = a group on the page (card, list surface, panel), `sunken` = a recess
+     (control track, disabled control). Neutral, never a hue; text, muted and meta ink keep AA on both (tokens.test.ts). */
+  --surface-raised: #ffffff;
+  --surface-sunken: #e9ecee;
+  --border: #e2e5e8; /* hairline dividers between rows of a list and of a form, top/bottom bar line; never a frame */
   --border-strong: #76838c; /* form controls: 3.9:1 on surface, 3.3:1 on surface-2 (WCAG 1.4.11) */
   --text: #171f24;
   --text-muted: #55636b;
   --text-3: #5f6c75; /* meta, captions, eyebrows: 4.5:1 on surface-2 */
+  /* The grey that stands in for every hue in the calm colour mode: no colour cast (the text greys are bluish and
+     read as a tint when they fill a mark), ≥ 4.5:1 on every surface, so it also carries status text. */
+  --calm-ink: #565a5e;
+  /* Secondary text on a tinted module head or widget zone (identity v3.1): the only quiet ink allowed there;
+     ≥ 4.5:1 on the 40 % tint of every hue in both themes (tokens.test.ts). --text-muted/--text-3 do not reach that. */
+  --text-on-tint: color-mix(in srgb, var(--text) 84%, var(--surface));
   --danger: #b3261e;
   --success: #1b7545;
   --warning: #8a5a00;
   --info: #1f5fa8;
-  --focus: #0b6f72;
+  /* Focus ring on the accent hue in both themes (the dark one is the accent's hover tone); ≥ 3:1 on every surface. */
+  --focus: #963709;
   /* Chart series (categorical slots 1 and 2) */
   --viz-1: #16847f;
   --viz-2: #c94f12;
@@ -121,8 +171,378 @@
   --cat-4: #8a5a00;
   --cat-5: #a0305f;
   --cat-6: #3f6b1f;
+  /* Module palette v3 (core/modules/types.ts MODULE_HUES; docs/design/identity-v3/02-CONCEPT.md): ten hues in steps of
+     26° of HSL hue plus slate. Every hue ≥ 3:1 on surface and surface-2, ≥ 25° of hue away from danger/accent/warning/
+     success so a module colour is never mistaken for a state, and ≥ 25° from every other hue (tokens.test.ts).
+     Used as: icon plate, head tint, hairline, filled chip, chart series of one module; never as text colour. */
+  --mod-lime: #6c7a04;
+  --mod-moss: #2f6800;
+  --mod-fern: #368535;
+  --mod-teal: #01665f;
+  --mod-ocean: #0077bc;
+  --mod-sky: #3a4fa5;
+  --mod-cobalt: #755fbb;
+  --mod-indigo: #733b8f;
+  --mod-violet: #9e4f96;
+  --mod-orchid: #902d5b;
+  --mod-slate: #55636b;
+  /* Module head (identity v2, docs/design/MODULE-IDENTITY.md): the hero's gradient from the module hue (+ optional
+     second hue as --module-color-2) over the surface. Text in the head is always --text (≥ 4.5:1 on every hue, tokens.test.ts);
+     the tint never sits behind body text. "Ruhig" and "Modulfarben: Aus" flatten it to a neutral wash. */
+  --head-tint-0: 40%;
+  --head-tint-1: 12%;
+  /* Identity v3: the head zone of a widget, the area patterns (head band, widget, sidebar group) and the sidebar group tint.
+     "Ruhig" and "Modulfarben: Aus" turn the tint down and the patterns off (below). */
+  --widget-tint: 14%;
+  /* The dark theme sets its own, lower pattern values: light lines on a dark tint stand out more than dark ones on a light tint. */
+  --pattern-head: 0.06;
+  --pattern-widget: 0.04;
+  --group-tint: 6%;
+  /* Ink of the area patterns (drawn with gradients, never an image): the quiet text colour. */
+  --pattern-ink: var(--text);
+  /* Card corners per module (identity.shape). */
+  --shape-soft: 16px;
+  --shape-round: 20px;
+  --shape-sharp: 10px;
+  /* Weather scene (docs/design/weather-scenes, mockups/palette.js): sky stops per family, then the drawing's colours.
+     Dark-theme skies below in both dark blocks; the rest is the same in both themes. Ink on the scene: --ink-*. */
+  --scene-sky-night-0: #0b1330;
+  --scene-sky-night-1: #24356a;
+  --scene-sky-night-full-0: #101c44;
+  --scene-sky-night-full-1: #34508c;
+  --scene-sky-night-overcast-0: #222a3d;
+  --scene-sky-night-overcast-1: #414c68;
+  --scene-sky-night-rain-0: #1a2130;
+  --scene-sky-night-rain-1: #353f52;
+  --scene-sky-night-snow-0: #1d2438;
+  --scene-sky-night-snow-1: #3a4560;
+  --scene-sky-night-fog-0: #232a3a;
+  --scene-sky-night-fog-1: #3b4354;
+  --scene-sky-dawn-0: #27356a;
+  --scene-sky-dawn-1: #4b4f86;
+  --scene-sky-dawn-2: #7c628f;
+  --scene-sky-dusk-0: #1f2a5c;
+  --scene-sky-dusk-1: #4a4580;
+  --scene-sky-dusk-2: #985a6d;
+  --scene-sky-golden-0: #a9c9e8;
+  --scene-sky-golden-1: #f6e3c3;
+  --scene-sky-golden-2: #f9c98f;
+  --scene-sky-day-0: #4696dd;
+  --scene-sky-day-1: #dcf0fc;
+  --scene-sky-overcast-0: #8fa1b3;
+  --scene-sky-overcast-1: #c9d3dc;
+  --scene-sky-drizzle-0: #8496a8;
+  --scene-sky-drizzle-1: #bcc8d2;
+  --scene-sky-rain-0: #3a495d;
+  --scene-sky-rain-1: #56687d;
+  --scene-sky-storm-0: #232b38;
+  --scene-sky-storm-1: #586474;
+  --scene-sky-snow-0: #aebccb;
+  --scene-sky-snow-1: #e6edf3;
+  --scene-sky-fog-0: #b9c2c9;
+  --scene-sky-fog-1: #dfe4e8;
+  --scene-sky-heat-0: #4f9fe6;
+  --scene-sky-heat-1: #f4e9c8;
+  --scene-sky-dust-0: #c9b98f;
+  --scene-sky-dust-1: #ead9ae;
+  --scene-sky-eclipse-sky-0: #141a36;
+  --scene-sky-eclipse-sky-1: #3a3f6a;
+  --scene-sun: #ffd36a;
+  --scene-sun-core: #fff6cf;
+  --scene-sun-low: #ffb25e;
+  --scene-star: #ffffff;
+  --scene-cloud: #ffffff;
+  --scene-cloud-shade: #d6e2ee;
+  --scene-cloud-night: #3a466e;
+  --scene-cloud-night-shade: #2a3458;
+  --scene-snow: #f7fbfe;
+  --scene-snow-shade: #bfd3e9;
+  --scene-rime: #dbe8f5;
+  --scene-ice: #c2e0f1;
+  --scene-rain: #d6e3f0;
+  --scene-fog: #ffffff;
+  --scene-bolt: #ffe9a6;
+  --scene-hail-edge: #b8c6d6;
+  --scene-heat-haze: #fbe7b0;
+  --scene-dry-meadow: #a39a55;
+  --scene-glow-dawn: #f7b08a;
+  --scene-glow-dusk: #f29a6b;
+  --scene-glow-golden: #ffd9a0;
+  --scene-land-night: #0c1430;
+  --scene-moon: #f1ecd8;
+  --scene-moon-mare: #d6cfb6;
+  --scene-moon-dark: #27335c;
+  /* Sky events (package 3): eclipses, rainbow, dust, the dimmer sky of a deep partial eclipse. */
+  --scene-glow-eclipse-sky: #e59a6a;
+  --scene-dust-sun: #f6e7c0;
+  --scene-eclipse-disc: #0b0f22;
+  --scene-eclipse-red: #c8694a;
+  --scene-eclipse-red-dark: #8f3d2e;
+  --scene-eclipse-umbra: #5a2a25;
+  --scene-dim-target: #1b2340;
+  --scene-rb-1: #e8807a;
+  --scene-rb-2: #f2b56b;
+  --scene-rb-3: #f1dd7a;
+  --scene-rb-4: #8fcf9a;
+  --scene-rb-5: #7fb2e6;
+  /* Aurora (package 3b): base green, mid teal, violet top. */
+  --scene-aurora-1: #7fe0a8;
+  --scene-aurora-2: #58c7b0;
+  --scene-aurora-3: #a98be0;
+  /* Weather scene v2 (docs/design/weather-scenes-2, mockups/palette.js): cloud decks per sky (lowest roll … lit rim),
+     how a sky lights the land (`--scene-light-*`, the mix numbers live in draw.ts), land tones by season and depth,
+     the foreground. Dark-theme decks below in both dark blocks. */
+  --scene-deck-night-0: #1d2434;
+  --scene-deck-night-1: #2a3247;
+  --scene-deck-night-2: #3a445c;
+  --scene-deck-night-3: #434e68;
+  --scene-deck-night-4: #a4b1cf;
+  --scene-deck-night-wet-0: #171d2a;
+  --scene-deck-night-wet-1: #222a3a;
+  --scene-deck-night-wet-2: #2f384b;
+  --scene-deck-night-wet-3: #384256;
+  --scene-deck-night-wet-4: #8e9bb8;
+  --scene-deck-day-0: #8a97a6;
+  --scene-deck-day-1: #9ba7b5;
+  --scene-deck-day-2: #afb9c5;
+  --scene-deck-day-3: #bfc8d2;
+  --scene-deck-day-4: #f6f9fc;
+  --scene-deck-wet-0: #3d4856;
+  --scene-deck-wet-1: #475362;
+  --scene-deck-wet-2: #525f6e;
+  --scene-deck-wet-3: #5a6777;
+  --scene-deck-wet-4: #c3ced8;
+  --scene-deck-storm-0: #262d39;
+  --scene-deck-storm-1: #363f4d;
+  --scene-deck-storm-2: #4a5565;
+  --scene-deck-storm-3: #566172;
+  --scene-deck-storm-4: #8793a3;
+  --scene-deck-snow-0: #a3b0be;
+  --scene-deck-snow-1: #b3bfcb;
+  --scene-deck-snow-2: #c5cfd9;
+  --scene-deck-snow-3: #d2dae3;
+  --scene-deck-snow-4: #ffffff;
+  --scene-deck-twilight-0: #2c3050;
+  --scene-deck-twilight-1: #3a3d62;
+  --scene-deck-twilight-2: #4a4a74;
+  --scene-deck-twilight-3: #565480;
+  --scene-deck-twilight-4: #e2b7a8;
+  --scene-light-day: #ffffff;
+  --scene-light-heat: #f4e9c8;
+  --scene-light-golden: #f2b877;
+  --scene-light-overcast: #566270;
+  --scene-light-drizzle: #4e5a68;
+  --scene-light-rain: #2a3441;
+  --scene-light-storm: #151c22;
+  --scene-light-snow: #8e9cab;
+  --scene-light-fog: #aeb7be;
+  --scene-light-dust: #b7a67c;
+  --scene-light-dawn: #232c5a;
+  --scene-light-dusk: #2a2a58;
+  --scene-light-night: #0a1022;
+  --scene-light-night-full: #101a3a;
+  --scene-light-eclipse-sky: #141a36;
+  --scene-light-dark-theme: #0c1430;
+  --scene-land-spring-rock: #8f9caa;
+  --scene-land-spring-mid: #6d8f7c;
+  --scene-land-spring-f1: #447358;
+  --scene-land-spring-f2: #33614a;
+  --scene-land-spring-near: #234a39;
+  --scene-land-spring-meadow: #6aa85f;
+  --scene-land-spring-dark: #11261e;
+  --scene-land-spring-crown-1: #7fb867;
+  --scene-land-spring-crown-2: #6aa85f;
+  --scene-land-spring-crown-3: #93c476;
+  --scene-land-summer-rock: #8b98a8;
+  --scene-land-summer-mid: #5f8474;
+  --scene-land-summer-f1: #3b6a53;
+  --scene-land-summer-f2: #2c5744;
+  --scene-land-summer-near: #1e4234;
+  --scene-land-summer-meadow: #4f8f56;
+  --scene-land-summer-dark: #10241c;
+  --scene-land-summer-crown-1: #4f9a58;
+  --scene-land-summer-crown-2: #438a50;
+  --scene-land-summer-crown-3: #5fa864;
+  --scene-land-autumn-rock: #8d97a3;
+  --scene-land-autumn-mid: #74806a;
+  --scene-land-autumn-f1: #4a6650;
+  --scene-land-autumn-f2: #385543;
+  --scene-land-autumn-near: #263f33;
+  --scene-land-autumn-meadow: #8a8f55;
+  --scene-land-autumn-dark: #15241c;
+  --scene-land-autumn-crown-1: #d08a3a;
+  --scene-land-autumn-crown-2: #b9562f;
+  --scene-land-autumn-crown-3: #dba640;
+  --scene-land-winter-rock: #8f9db0;
+  --scene-land-winter-mid: #6f8290;
+  --scene-land-winter-f1: #4d6a72;
+  --scene-land-winter-f2: #3a5a60;
+  --scene-land-winter-near: #274846;
+  --scene-land-winter-meadow: #7d8468;
+  --scene-land-winter-dark: #16302f;
+  --scene-sun-pale: #ffe6a3;
+  --scene-cloud-grey: #aab5c1;
+  --scene-cloud-grey-shade: #8f9ba8;
+  --scene-ice-hi: #f0f9fe;
+  --scene-bolt-core: #fffbe6;
+  --scene-hail: #f2f6fa;
+  --scene-leaf: #c98a3c;
+  --scene-leaf-green: #8fa66a;
+  --scene-flower: #f3e9a8;
+  --scene-wall: #8b5e48;
+  --scene-roof: #5a3b2f;
+  --scene-window: #ffd98a;
+  --scene-smoke: #e3e8ee;
+  --scene-smoke-dark: #5a6580;
+  --scene-flag: #c9584a;
+  --scene-wood: #3a2e28;
+  --scene-water-deep: #1f7f9c;
+  --scene-sunband: #fff7c0;
+  --scene-birch: #e9e6dc;
+  /* Their greys (0.3 R + 0.59 G + 0.11 B, palette.js `greyOf`), for how a grey sky lights the land: colour-mix only,
+     no relative colour syntax (older Safari and WebViews). draw.ts `Book.grey`; checked in contrastV2.test.ts. */
+  --scene-grey-land-spring-rock: #9a9a9a;
+  --scene-grey-land-spring-mid: #838383;
+  --scene-grey-land-spring-f1: #626262;
+  --scene-grey-land-spring-f2: #515151;
+  --scene-grey-land-spring-near: #3c3c3c;
+  --scene-grey-land-spring-meadow: #8d8d8d;
+  --scene-grey-land-spring-dark: #1f1f1f;
+  --scene-grey-land-spring-crown-1: #9e9e9e;
+  --scene-grey-land-spring-crown-2: #8d8d8d;
+  --scene-grey-land-spring-crown-3: #adadad;
+  --scene-grey-land-summer-rock: #969696;
+  --scene-grey-land-summer-mid: #777777;
+  --scene-grey-land-summer-f1: #595959;
+  --scene-grey-land-summer-f2: #484848;
+  --scene-grey-land-summer-near: #363636;
+  --scene-grey-land-summer-meadow: #767676;
+  --scene-grey-land-summer-dark: #1d1d1d;
+  --scene-grey-land-summer-crown-1: #7c7c7c;
+  --scene-grey-land-summer-crown-2: #6e6e6e;
+  --scene-grey-land-summer-crown-3: #8b8b8b;
+  --scene-grey-land-autumn-rock: #959595;
+  --scene-grey-land-autumn-mid: #7a7a7a;
+  --scene-grey-land-autumn-f1: #5b5b5b;
+  --scene-grey-land-autumn-f2: #4a4a4a;
+  --scene-grey-land-autumn-near: #363636;
+  --scene-grey-land-autumn-meadow: #878787;
+  --scene-grey-land-autumn-dark: #1f1f1f;
+  --scene-grey-land-autumn-crown-1: #969696;
+  --scene-grey-land-autumn-crown-2: #6f6f6f;
+  --scene-grey-land-autumn-crown-3: #ababab;
+  --scene-grey-land-winter-rock: #9b9b9b;
+  --scene-grey-land-winter-mid: #7e7e7e;
+  --scene-grey-land-winter-f1: #626262;
+  --scene-grey-land-winter-f2: #515151;
+  --scene-grey-land-winter-near: #3e3e3e;
+  --scene-grey-land-winter-meadow: #7f7f7f;
+  --scene-grey-land-winter-dark: #282828;
+  --scene-grey-dry-meadow: #959595;
+  --scene-grey-water-deep: #656565;
+  --scene-grey-snow: #fafafa;
+  --scene-grey-snow-shade: #cfcfcf;
+  --scene-grey-rime: #e6e6e6;
+  --scene-grey-ice: #d9d9d9;
+  --scene-grey-ice-hi: #f7f7f7;
+  --scene-grey-wall: #696969;
+  --scene-grey-roof: #434343;
+  --scene-grey-wood: #313131;
+  --scene-grey-smoke: #e7e7e7;
+  --scene-grey-flag: #787878;
+  --scene-grey-birch: #e6e6e6;
+  --scene-grey-flower: #e5e5e5;
+  --scene-grey-leaf: #949494;
+  --scene-grey-leaf-green: #999999;
+  /* Living scenes (package 1 adds every token of the round at once; later packages do not touch this block).
+     Module things: the block `P` of docs/design/living-scenes/mockups/world.js; blooms: its `FLOWERS` (by the
+     goal's place in the list); the sky tile's horizon (mockup `tile`). Each passes through the scene's light and
+     has its grey twin (the mockup's greyOf: 0.3 R + 0.59 G + 0.11 B) for "Ruhig" and "Modulfarben: Aus". */
+  --scene-thing-soil: #5b4334;
+  --scene-thing-soil-lit: #75573f;
+  --scene-thing-stone: #a9a39a;
+  --scene-thing-stem: #3f7a45;
+  --scene-thing-leaf: #5fa052;
+  --scene-thing-leaf-lit: #86bf62;
+  --scene-thing-bud: #6f9a55;
+  --scene-thing-core: #f6d569;
+  --scene-thing-hull: #6b4a38;
+  --scene-thing-path: #d9c9a3;
+  --scene-thing-walker: #3d4a63;
+  --scene-thing-flame: #f29a4a;
+  --scene-thing-tent: #c96f4a;
+  --scene-thing-tent-lit: #e08f62;
+  --scene-thing-lamp: #ffd98a;
+  --scene-thing-lamp-post: #3a2e28;
+  --scene-thing-can: #7d98ad;
+  --scene-thing-can-lit: #a5bccb;
+  --scene-thing-wing: #f4efe2;
+  --scene-thing-sign: #c9b08a;
+  --scene-bloom-1: #e8807a;
+  --scene-bloom-2: #f2b56b;
+  --scene-bloom-3: #b79be8;
+  --scene-bloom-4: #f3e9a8;
+  --scene-bloom-5: #7fb2e6;
+  --scene-bloom-6: #f29ac0;
+  --scene-horizon-far: #3f5468;
+  --scene-horizon-far-night: #0a1022;
+  --scene-horizon-near: #2c4034;
+  --scene-horizon-near-night: #070b18;
+  --scene-grey-thing-soil: #494949;
+  --scene-grey-thing-soil-lit: #5d5d5d;
+  --scene-grey-thing-stone: #a4a4a4;
+  --scene-grey-thing-stem: #626262;
+  --scene-grey-thing-leaf: #848484;
+  --scene-grey-thing-leaf-lit: #a4a4a4;
+  --scene-grey-thing-bud: #868686;
+  --scene-grey-thing-core: #d3d3d3;
+  --scene-grey-thing-hull: #525252;
+  --scene-grey-thing-path: #cacaca;
+  --scene-grey-thing-walker: #494949;
+  --scene-grey-thing-flame: #acacac;
+  --scene-grey-thing-tent: #868686;
+  --scene-grey-thing-tent-lit: #a2a2a2;
+  --scene-grey-thing-lamp: #dcdcdc;
+  --scene-grey-thing-lamp-post: #313131;
+  --scene-grey-thing-can: #929292;
+  --scene-grey-thing-can-lit: #b7b7b7;
+  --scene-grey-thing-wing: #efefef;
+  --scene-grey-thing-sign: #b3b3b3;
+  --scene-grey-bloom-1: #9f9f9f;
+  --scene-grey-bloom-2: #bfbfbf;
+  --scene-grey-bloom-3: #acacac;
+  --scene-grey-bloom-4: #e5e5e5;
+  --scene-grey-bloom-5: #a8a8a8;
+  --scene-grey-bloom-6: #b9b9b9;
+  --scene-grey-horizon-far: #505050;
+  --scene-grey-horizon-far-night: #101010;
+  --scene-grey-horizon-near: #393939;
+  --scene-grey-horizon-near-night: #0b0b0b;
+  /* The day tones behind the overview's cards (A11Y §1, CONCEPT-HOME §2): light = the sky's colour, mixed 22 % into
+     --bg in srgb; dark = the tone scaled to the dark page's luminance, mixed 60 %. Inks on the toned page. */
+  --tone-day: #4696dd;
+  --tone-golden: #f2b877;
+  --tone-dusk: #7d6390;
+  --tone-night: #34508c;
+  --tone-overcast: #8fa1b3;
+  --tone-rain: #56687d;
+  --tone-snow: #aebccb;
+  --tone-mix: 22%;
+  --text-muted-on-sky: #4e5b62; /* the date on the page tone: ≥ 4.52:1 on every tone (A11Y §1) */
+  --text-3-on-sky: #4f5b63; /* the small caps headings on the page tone: ≥ 4.50:1 */
+  /* The two inks of text on the scene, and the theme's own ink for opaque parts on it (chips, pill, module row). */
+  --ink-light: #eceff1;
+  --ink-dark: #171f24;
+  --ink-theme: var(--text);
+  --ink-theme-muted: var(--text-muted);
   --overlay: rgb(0 0 0 / 0.45);
-  /* Level 1: cards, widgets, panels (no border). Level 2: menus, dialogs, sheets, FAB, toast. */
+  /* Canvas overlays that lighten or darken a coloured tile (disk treemap, legend swatch); the canvas code adds the alpha. */
+  --tile-light: #ffffff;
+  --tile-dark: #000000;
+  /* Colour of `filter: drop-shadow()` under small marks (the map pin); boxes use `--shadow-1`/`--shadow-2`. */
+  --shadow-mark: rgb(0 0 0 / 0.4);
+  /* Floating things only (Identity 4.0): level 1 = a small lift (selection bar, drag handle), level 2 = menus,
+     dialogs, sheets, toast. Cards, widgets and panels are tone steps (`--surface-raised`), not shadows. */
   --shadow-1: 0 1px 2px rgb(23 31 36 / 0.06), 0 8px 24px rgb(23 31 36 / 0.07);
   --shadow-2: 0 16px 48px rgb(23 31 36 / 0.18), 0 2px 6px rgb(23 31 36 / 0.08);
   /* Accent (orange): filled primary action + FAB, text/link/icon colour. */
@@ -151,16 +571,31 @@
   --bg: #0f1316;
   --surface: #171c20;
   --surface-2: #1f2529;
+  --surface-raised: #1b2126;
+  --surface-sunken: #0c0f12;
   --border: #262d32;
   --border-strong: #6b767e; /* 3.6:1 on surface, 3.1:1 on surface-2 */
   --text: #eceff1;
   --text-muted: #aab4bb;
   --text-3: #88939b;
+  --calm-ink: #9da2a6;
+  --text-on-tint: color-mix(in srgb, var(--text) 94%, var(--surface));
   --danger: #f4a39c;
   --success: #7fd3a3;
   --warning: #e8b85a;
   --info: #7cc7e8;
   --focus: #ffb07a;
+  /* Living scenes: the day tones in the dark (A11Y §1) and the page inks (today's). */
+  --tone-day: #041322;
+  --tone-golden: #1a1107;
+  --tone-dusk: #17101c;
+  --tone-night: #081226;
+  --tone-overcast: #0f1316;
+  --tone-rain: #0e1319;
+  --tone-snow: #101315;
+  --tone-mix: 60%;
+  --text-muted-on-sky: #aab4bb;
+  --text-3-on-sky: #88939b;
   --viz-1: #4fb3ad;
   --viz-2: #ff9a57;
   /* Categories: six fixed hues for chips/stripes (always with the category name, never colour alone). */
@@ -170,6 +605,60 @@
   --cat-4: #e8b85a;
   --cat-5: #f0a0c0;
   --cat-6: #a9d26f;
+  --mod-lime: #c9d475;
+  --mod-moss: #94c16f;
+  --mod-fern: #99df98;
+  --mod-teal: #37c9bf;
+  --mod-ocean: #8ed5fe;
+  --mod-sky: #98acfd;
+  --mod-cobalt: #cec0fe;
+  --mod-indigo: #cd9ae7;
+  --mod-violet: #f7aef0;
+  --mod-orchid: #eb90ba;
+  --mod-slate: #a9b7c0;
+  --pattern-head: 0.03;
+  --pattern-widget: 0.02;
+  --scene-sky-golden-0: #22355a;
+  --scene-sky-golden-1: #5a4f6e;
+  --scene-sky-golden-2: #7a5c50;
+  --scene-sky-day-0: #1c3a5c;
+  --scene-sky-day-1: #2e5a86;
+  --scene-sky-overcast-0: #26303b;
+  --scene-sky-overcast-1: #3d4a58;
+  --scene-sky-drizzle-0: #222b35;
+  --scene-sky-drizzle-1: #394653;
+  --scene-sky-rain-0: #1a222c;
+  --scene-sky-rain-1: #33414f;
+  --scene-sky-storm-0: #171c24;
+  --scene-sky-storm-1: #3a4452;
+  --scene-sky-snow-0: #2c3644;
+  --scene-sky-snow-1: #4a586a;
+  --scene-sky-fog-0: #2d343c;
+  --scene-sky-fog-1: #48515a;
+  --scene-sky-heat-0: #1f4468;
+  --scene-sky-heat-1: #5a5a52;
+  --scene-sky-dust-0: #4a442f;
+  --scene-sky-dust-1: #6a6046;
+  --scene-deck-day-0: #2a343f;
+  --scene-deck-day-1: #34404c;
+  --scene-deck-day-2: #404d5b;
+  --scene-deck-day-3: #4a5867;
+  --scene-deck-day-4: #aebccb;
+  --scene-deck-wet-0: #1f2730;
+  --scene-deck-wet-1: #29333e;
+  --scene-deck-wet-2: #34404c;
+  --scene-deck-wet-3: #3d4a57;
+  --scene-deck-wet-4: #9aa8b6;
+  --scene-deck-storm-0: #161b23;
+  --scene-deck-storm-1: #222933;
+  --scene-deck-storm-2: #2f3844;
+  --scene-deck-storm-3: #39434f;
+  --scene-deck-storm-4: #737f8f;
+  --scene-deck-snow-0: #2f3946;
+  --scene-deck-snow-1: #3a4553;
+  --scene-deck-snow-2: #465362;
+  --scene-deck-snow-3: #505e6e;
+  --scene-deck-snow-4: #b9c6d3;
   --overlay: rgb(0 0 0 / 0.55);
   --shadow-1:
     0 1px 0 rgb(255 255 255 / 0.04) inset, 0 8px 24px rgb(0 0 0 / 0.35), 0 1px 2px rgb(0 0 0 / 0.3);
@@ -188,16 +677,30 @@
     --bg: #0f1316;
     --surface: #171c20;
     --surface-2: #1f2529;
+    --surface-raised: #1b2126;
+    --surface-sunken: #0c0f12;
     --border: #262d32;
     --border-strong: #6b767e; /* 3.6:1 on surface, 3.1:1 on surface-2 */
     --text: #eceff1;
     --text-muted: #aab4bb;
     --text-3: #88939b;
+    --calm-ink: #9da2a6;
+    --text-on-tint: color-mix(in srgb, var(--text) 94%, var(--surface));
     --danger: #f4a39c;
     --success: #7fd3a3;
     --warning: #e8b85a;
     --info: #7cc7e8;
     --focus: #ffb07a;
+    --tone-day: #041322;
+    --tone-golden: #1a1107;
+    --tone-dusk: #17101c;
+    --tone-night: #081226;
+    --tone-overcast: #0f1316;
+    --tone-rain: #0e1319;
+    --tone-snow: #101315;
+    --tone-mix: 60%;
+    --text-muted-on-sky: #aab4bb;
+    --text-3-on-sky: #88939b;
     --viz-1: #4fb3ad;
     --viz-2: #ff9a57;
     /* Categories: six fixed hues for chips/stripes (always with the category name, never colour alone). */
@@ -207,6 +710,60 @@
     --cat-4: #e8b85a;
     --cat-5: #f0a0c0;
     --cat-6: #a9d26f;
+    --mod-lime: #c9d475;
+    --mod-moss: #94c16f;
+    --mod-fern: #99df98;
+    --mod-teal: #37c9bf;
+    --mod-ocean: #8ed5fe;
+    --mod-sky: #98acfd;
+    --mod-cobalt: #cec0fe;
+    --mod-indigo: #cd9ae7;
+    --mod-violet: #f7aef0;
+    --mod-orchid: #eb90ba;
+    --mod-slate: #a9b7c0;
+    --pattern-head: 0.03;
+    --pattern-widget: 0.02;
+    --scene-sky-golden-0: #22355a;
+    --scene-sky-golden-1: #5a4f6e;
+    --scene-sky-golden-2: #7a5c50;
+    --scene-sky-day-0: #1c3a5c;
+    --scene-sky-day-1: #2e5a86;
+    --scene-sky-overcast-0: #26303b;
+    --scene-sky-overcast-1: #3d4a58;
+    --scene-sky-drizzle-0: #222b35;
+    --scene-sky-drizzle-1: #394653;
+    --scene-sky-rain-0: #1a222c;
+    --scene-sky-rain-1: #33414f;
+    --scene-sky-storm-0: #171c24;
+    --scene-sky-storm-1: #3a4452;
+    --scene-sky-snow-0: #2c3644;
+    --scene-sky-snow-1: #4a586a;
+    --scene-sky-fog-0: #2d343c;
+    --scene-sky-fog-1: #48515a;
+    --scene-sky-heat-0: #1f4468;
+    --scene-sky-heat-1: #5a5a52;
+    --scene-sky-dust-0: #4a442f;
+    --scene-sky-dust-1: #6a6046;
+    --scene-deck-day-0: #2a343f;
+    --scene-deck-day-1: #34404c;
+    --scene-deck-day-2: #404d5b;
+    --scene-deck-day-3: #4a5867;
+    --scene-deck-day-4: #aebccb;
+    --scene-deck-wet-0: #1f2730;
+    --scene-deck-wet-1: #29333e;
+    --scene-deck-wet-2: #34404c;
+    --scene-deck-wet-3: #3d4a57;
+    --scene-deck-wet-4: #9aa8b6;
+    --scene-deck-storm-0: #161b23;
+    --scene-deck-storm-1: #222933;
+    --scene-deck-storm-2: #2f3844;
+    --scene-deck-storm-3: #39434f;
+    --scene-deck-storm-4: #737f8f;
+    --scene-deck-snow-0: #2f3946;
+    --scene-deck-snow-1: #3a4553;
+    --scene-deck-snow-2: #465362;
+    --scene-deck-snow-3: #505e6e;
+    --scene-deck-snow-4: #b9c6d3;
     --overlay: rgb(0 0 0 / 0.55);
     --shadow-1:
       0 1px 0 rgb(255 255 255 / 0.04) inset, 0 8px 24px rgb(0 0 0 / 0.35),
@@ -247,20 +804,37 @@
   }
 }
 
-/* Phone: page title 28 px, list rows 48 px. */
+/* Phone: page title 22 px, list rows 48 px, lower module heads. */
 @media (max-width: 899px) {
   :root {
-    --text-h1: 1.75rem;
+    --text-h1: 1.375rem;
     --row-h: 3rem;
+    --head-row: 2.75rem;
+    --head-pad: var(--space-1);
+    --head-line: 1.25rem;
+    /* 8 px: the page's first row starts at y 218 under a full phone head (69 + 141), within the 220 px of B1. */
+    --head-gap: var(--space-2);
+    --head-h-tall: 8.5rem;
+    --head-h-compact: 5rem;
   }
 }
 
-/* Large monitors: the root grows from 16 px (≤ 1920 px wide) to 20 px (≥ 3440 px wide) so type, sidebar and pages keep their proportion to the screen. Everything is rem. The text-size setting below overrides it. */
+/* Large monitors: the root grows in fixed steps, 16 px up to 2239 px wide, 18 px from 2240 px, 20 px from 3000 px, so type, sidebar and pages keep their proportion to the screen. Everything is rem. Steps, not a fluid size: a fluid root re-derives every rem size on each resize step (window drags got ~8× slower above 1920 px). The boundaries lie deliberately off common widths (1920, 2560, 3440), so a usual monitor never sits on a step and a drag crosses one at most twice. The text-size setting below overrides it (higher specificity, declared after). */
 :root {
-  font-size: clamp(1rem, 1rem + (100vw - 1920px) * 0.0026, 1.25rem);
+  font-size: 100%; /* 16 px */
+}
+@media (min-width: 2240px) {
+  :root {
+    font-size: 112.5%; /* 18 px */
+  }
+}
+@media (min-width: 3000px) {
+  :root {
+    font-size: 125%; /* 20 px */
+  }
 }
 
-/* Device-local settings (Einstellungen → Darstellung): text size 16 → 18 px (everything is rem), density. */
+/* Device-local settings (Einstellungen → Darstellung): text size 14.4 → 24 px (everything is rem), density. */
 :root[data-text-size='small'] {
   font-size: 90%; /* 14.4 px */
 }
@@ -268,7 +842,7 @@
   font-size: 112.5%;
 }
 :root[data-text-size='xlarge'] {
-  font-size: 125%; /* 20 px */
+  font-size: 150%; /* 24 px */
 }
 /* Line spacing for easier reading (Einstellungen → Darstellung). */
 :root[data-leading='compact'] {
@@ -328,35 +902,211 @@
   color: var(--text);
 }
 
-/* "Ruhig" colour mode (Einstellungen → Darstellung → Farben): only overdue (red) and today (accent) keep colour. */
+/* "Ruhig" colour mode (Einstellungen → Darstellung → Farben): only overdue (red) and today (accent) keep colour.
+   Every other hue (categories, module hues and with them every module tint, the other states) becomes `--calm-ink`,
+   a grey without a cast: guard `e2e/seed/calm-colour.seed.spec.ts`. */
 :root[data-color='calm'] {
-  --cat-1: var(--text-3);
-  --cat-2: var(--text-3);
-  --cat-3: var(--text-3);
-  --cat-4: var(--text-3);
-  --cat-5: var(--text-3);
-  --cat-6: var(--text-3);
-  --success: var(--text-muted);
-  --warning: var(--text-muted);
-  --info: var(--text-muted);
+  --cat-1: var(--calm-ink);
+  --cat-2: var(--calm-ink);
+  --cat-3: var(--calm-ink);
+  --cat-4: var(--calm-ink);
+  --cat-5: var(--calm-ink);
+  --cat-6: var(--calm-ink);
+  --success: var(--calm-ink);
+  --warning: var(--calm-ink);
+  --info: var(--calm-ink);
+  --mod-lime: var(--calm-ink);
+  --mod-moss: var(--calm-ink);
+  --mod-fern: var(--calm-ink);
+  --mod-teal: var(--calm-ink);
+  --mod-ocean: var(--calm-ink);
+  --mod-sky: var(--calm-ink);
+  --mod-cobalt: var(--calm-ink);
+  --mod-indigo: var(--calm-ink);
+  --mod-violet: var(--calm-ink);
+  --mod-orchid: var(--calm-ink);
+  --mod-slate: var(--calm-ink);
+  --head-tint-0: 12%;
+  --head-tint-1: 5%;
+  --widget-tint: 5%;
+  --pattern-head: 0;
+  --pattern-widget: 0;
+  --group-tint: 3%;
+}
+/* "Modulfarben" off (Einstellungen → Darstellung → Farben): the identity stays (chip, edge, icon), in grey: the same
+   grey as in the calm colour mode (`--calm-ink`; e2e/identity.spec.ts holds the two alike). */
+:root[data-module-colors='off'] {
+  --mod-lime: var(--calm-ink);
+  --mod-moss: var(--calm-ink);
+  --mod-fern: var(--calm-ink);
+  --mod-teal: var(--calm-ink);
+  --mod-ocean: var(--calm-ink);
+  --mod-sky: var(--calm-ink);
+  --mod-cobalt: var(--calm-ink);
+  --mod-indigo: var(--calm-ink);
+  --mod-violet: var(--calm-ink);
+  --mod-orchid: var(--calm-ink);
+  --mod-slate: var(--calm-ink);
+  --head-tint-0: 12%;
+  --head-tint-1: 5%;
+  --widget-tint: 5%;
+  --pattern-head: 0;
+  --pattern-widget: 0;
+  --group-tint: 3%;
+}
+/* In both quiet modes the area pattern is not painted at all (not just faded out): nothing to blend, nothing to animate. */
+:root[data-color='calm'] [data-area],
+:root[data-module-colors='off'] [data-area] {
+  --area-pattern: none;
 }
 
 /* Navigation areas: one category hue per area for icons, the thin group stripe and the library tiles (always next to the area name; "Ruhig" turns them grey via --cat-*). */
 [data-area='plan'] {
   --area-color: var(--cat-1);
+  --area-pattern: linear-gradient(var(--pattern-ink) 1px, transparent 1px);
+  --area-pattern-size: 100% 0.875rem;
 }
 [data-area='money'] {
   --area-color: var(--cat-2);
+  --area-pattern: radial-gradient(var(--pattern-ink) 1px, transparent 1.2px);
+  --area-pattern-size: 0.75rem 0.75rem;
 }
 [data-area='knowledge'] {
   --area-color: var(--cat-3);
+  --area-pattern: repeating-linear-gradient(
+    45deg,
+    var(--pattern-ink) 0 1px,
+    transparent 1px 0.625rem
+  );
+  --area-pattern-size: auto;
 }
 [data-area='household'] {
   --area-color: var(--cat-4);
+  --area-pattern:
+    linear-gradient(90deg, var(--pattern-ink) 1px, transparent 1px),
+    linear-gradient(var(--pattern-ink) 1px, transparent 1px);
+  --area-pattern-size: 1.125rem 1.125rem;
 }
 [data-area='vault'] {
   --area-color: var(--cat-5);
+  --area-pattern: repeating-linear-gradient(
+    0deg,
+    var(--pattern-ink) 0 1px,
+    transparent 1px 0.375rem
+  );
+  --area-pattern-size: auto;
 }
+/* System: no pattern (the gauges and rings are the texture). */
 [data-area='system'] {
   --area-color: var(--cat-6);
+  --area-pattern: none;
+  --area-pattern-size: auto;
+}
+
+/* Module identity (manifest `identity.hue`): `data-hue` on a widget card, a module page, a nav item. Inside
+   it `--module-color` is the hue and the first chart series follows it (always next to the module's icon or name). */
+[data-hue='lime'] {
+  --module-color: var(--mod-lime);
+}
+[data-hue='moss'] {
+  --module-color: var(--mod-moss);
+}
+[data-hue='fern'] {
+  --module-color: var(--mod-fern);
+}
+[data-hue='teal'] {
+  --module-color: var(--mod-teal);
+}
+[data-hue='ocean'] {
+  --module-color: var(--mod-ocean);
+}
+[data-hue='sky'] {
+  --module-color: var(--mod-sky);
+}
+[data-hue='cobalt'] {
+  --module-color: var(--mod-cobalt);
+}
+[data-hue='indigo'] {
+  --module-color: var(--mod-indigo);
+}
+[data-hue='violet'] {
+  --module-color: var(--mod-violet);
+}
+[data-hue='orchid'] {
+  --module-color: var(--mod-orchid);
+}
+[data-hue='slate'] {
+  --module-color: var(--mod-slate);
+}
+/* Second hue of a two-tone head (manifest `identity.hue2`): `data-hue2` next to `data-hue`, no inline style needed. */
+[data-hue2='lime'] {
+  --module-color-2: var(--mod-lime);
+}
+[data-hue2='moss'] {
+  --module-color-2: var(--mod-moss);
+}
+[data-hue2='fern'] {
+  --module-color-2: var(--mod-fern);
+}
+[data-hue2='teal'] {
+  --module-color-2: var(--mod-teal);
+}
+[data-hue2='ocean'] {
+  --module-color-2: var(--mod-ocean);
+}
+[data-hue2='sky'] {
+  --module-color-2: var(--mod-sky);
+}
+[data-hue2='cobalt'] {
+  --module-color-2: var(--mod-cobalt);
+}
+[data-hue2='indigo'] {
+  --module-color-2: var(--mod-indigo);
+}
+[data-hue2='violet'] {
+  --module-color-2: var(--mod-violet);
+}
+[data-hue2='orchid'] {
+  --module-color-2: var(--mod-orchid);
+}
+[data-hue2='slate'] {
+  --module-color-2: var(--mod-slate);
+}
+[data-hue] {
+  --viz-1: var(--module-color);
+  /* Resolved here, where --module-color exists (a custom property built from var() is computed at the element that declares it). */
+  --head-gradient: linear-gradient(
+    118deg,
+    color-mix(in srgb, var(--module-color) var(--head-tint-0), var(--surface)) 0%,
+    color-mix(
+        in srgb,
+        var(--module-color-2, var(--module-color)) var(--head-tint-1),
+        var(--surface)
+      )
+      72%
+  );
+  --head-flat: color-mix(in srgb, var(--module-color) 14%, var(--surface));
+}
+
+/* Living scenes: the day's tone on the page container (`skyToneOf` of the shared sky; package 2 sets it). */
+[data-sky-tone='day'] {
+  --tone: var(--tone-day);
+}
+[data-sky-tone='golden'] {
+  --tone: var(--tone-golden);
+}
+[data-sky-tone='dusk'] {
+  --tone: var(--tone-dusk);
+}
+[data-sky-tone='night'] {
+  --tone: var(--tone-night);
+}
+[data-sky-tone='overcast'] {
+  --tone: var(--tone-overcast);
+}
+[data-sky-tone='rain'] {
+  --tone: var(--tone-rain);
+}
+[data-sky-tone='snow'] {
+  --tone: var(--tone-snow);
 }

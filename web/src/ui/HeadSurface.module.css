@@ -1,0 +1,109 @@
+/* The tinted head surface: one gradient, one pattern layer, one height token. Since Identity 4.0 it is the stage of a
+   module head (weather, music) and the head of settings, libraries and tools; a standard module head is a plain title
+   row (layout/AreaFrame). Everything on it is text in --text or --text-on-tint (tokens.test.ts). */
+.surface {
+  --hero-radius: var(--shape-round);
+  --head-h: var(--head-h-tall);
+  position: relative;
+  min-width: 0;
+  background: var(--head-gradient);
+  /* No shadow (Identity 4.0): a head does not float; its tint is what sets it off. */
+  color: var(--text);
+}
+.surface[data-size='compact'] {
+  --head-h: var(--head-h-compact);
+}
+.surface[data-shape='round'] {
+  --hero-radius: var(--shape-round);
+}
+.surface[data-shape='sharp'] {
+  --hero-radius: var(--shape-sharp);
+}
+/* The shell's band: bleeds through the page gutters (set by the shell; 0 where there is none), corners at the bottom. */
+.bleed {
+  flex: none;
+  align-self: stretch;
+  margin: 0 calc(-1 * var(--frame-bleed-end, var(--frame-bleed-x, 0px))) var(--head-gap)
+    calc(-1 * var(--frame-bleed-x, 0px));
+  border-radius: 0 0 var(--hero-radius) var(--hero-radius);
+}
+/* A surface inside a page (the tool panel, the setup assistant): a rounded card, nothing bleeds past the container. */
+.card {
+  border-radius: var(--hero-radius);
+}
+/* Decoration layers: the area's pattern (not painted in "Ruhig") and a backdrop (sky); both clipped to the corners. */
+.pattern,
+.backdrop {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+.pattern {
+  background-image: var(--area-pattern, none);
+  background-size: var(--area-pattern-size, auto);
+  opacity: var(--pattern-head);
+}
+/* A module stage carries no pattern (QA round 7): on music it showed half-visible stars and no state. */
+.surface[data-head='stage'] > .pattern {
+  display: none;
+}
+.backdrop:empty {
+  display: none;
+}
+.surface > :not(.pattern, .backdrop) {
+  position: relative;
+}
+/* A scene behind the stage (the weather) decides the ink of the text on it, per scene and theme (A11Y §1): light on
+   dark skies, dark on light ones. Opaque parts on it (chips, the hint, the module row) go back to --ink-theme. */
+.surface:has(> .backdrop [data-ink='light']) {
+  --text: var(--ink-light);
+  --text-muted: var(--ink-light);
+  --text-on-tint: var(--ink-light);
+  color: var(--text);
+}
+.surface:has(> .backdrop [data-ink='dark']) {
+  --text: var(--ink-dark);
+  --text-muted: var(--ink-dark);
+  --text-on-tint: var(--ink-dark);
+  color: var(--text);
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-caps);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.eyebrowText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The icon plate: the module's one solid spot of colour in the head (ink on the hue, AA by the hue contrast rule). */
+.plate {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--module-color);
+  color: var(--surface);
+}
+:global(:root[data-theme='dark']) .plate {
+  color: var(--bg);
+}
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme='light'])) .plate {
+    color: var(--bg);
+  }
+}

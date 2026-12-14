@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { BlockedError } from '@/core/platform/blocked';
 import { createOllamaProvider } from './ollama';
 import type { CompletionRequest } from './types';
 
@@ -70,7 +71,7 @@ describe('Ollama provider', () => {
     }).complete(req);
     expect(res.toolCalls).toEqual([{ name: 'show_agenda', input: { relative: 'today' } }]);
     expect(res.text).toBe('hm');
-    expect(res.usage).toEqual({ inputTokens: 0, outputTokens: 0 });
+    expect(res.usage).toEqual({ inputTokens: 0, outputTokens: 0, unreported: true });
   });
 
   it('reports an unreachable server and HTTP errors', async () => {
@@ -80,6 +81,12 @@ describe('Ollama provider', () => {
     await expect(
       createOllamaProvider({ fetch: down as unknown as typeof fetch }).complete(req),
     ).rejects.toMatchObject({ code: 'unavailable' });
+    const refused = vi.fn(async () => {
+      throw new BlockedError();
+    });
+    await expect(
+      createOllamaProvider({ fetch: refused as unknown as typeof fetch }).complete(req),
+    ).rejects.toMatchObject({ code: 'blocked' });
     const broken = vi.fn(async () => reply({}, 500));
     await expect(
       createOllamaProvider({ fetch: broken as unknown as typeof fetch }).complete(req),
@@ -87,6 +94,6 @@ describe('Ollama provider', () => {
     const missing = vi.fn(async () => reply({ error: 'model not found' }, 404));
     await expect(
       createOllamaProvider({ fetch: missing as unknown as typeof fetch }).complete(req),
-    ).rejects.toMatchObject({ code: 'bad-request' });
+    ).rejects.toMatchObject({ code: 'model-not-found', status: 404 });
   });
 });

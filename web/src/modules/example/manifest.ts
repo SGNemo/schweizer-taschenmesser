@@ -1,6 +1,5 @@
 import { noOnboarding } from '@/core/importer/types';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
 import { entrySchema } from './schema';
 import { settings } from './settings';
@@ -12,6 +11,12 @@ const manifest: ModuleManifest = {
     return t.example.name;
   },
   icon: 'puzzle',
+  identity: {
+    hue: 'slate',
+    widget: 'kennzahl',
+    head: 'standard',
+    signature: 'pattern',
+  },
   version: 1,
   get description() {
     return t.example.description;
@@ -43,9 +48,10 @@ const manifest: ModuleManifest = {
       component: () => import('./widgets/SummaryWidget'),
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: false,
+  maturity: 'stable',
   seed: { version: 1, dependsOn: [] },
   order: 5,
   area: 'knowledge',

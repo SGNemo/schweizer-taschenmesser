@@ -6,8 +6,8 @@
 import type { z } from 'zod';
 import { createRepo } from '@/core/db/repo';
 import { tableName } from '@/core/db/schema';
-import { recurrenceSchema } from '@/core/recurrence/types';
-import { formatFieldValue, fieldLabel } from './format';
+import { recurrenceInputSchema } from '@/core/recurrence/types';
+import { collectionLabel, formatFieldValue, fieldLabel } from './format';
 import { AiQueryError, type ExecContext, type PreparedCreate } from './types';
 import { coerceValue, findField, resolveCollection } from './validate';
 
@@ -24,7 +24,7 @@ export async function prepareCreate(
     if (raw === undefined || raw === null || raw === '') continue;
     const { field, type } = findField(schema, key);
     if (type === 'recurrence') {
-      const rule = recurrenceSchema.safeParse(raw);
+      const rule = recurrenceInputSchema.safeParse(raw);
       if (!rule.success) throw new AiQueryError('bad-value', `${field}=${JSON.stringify(raw)}`);
       data[field] = rule.data;
     } else {
@@ -34,7 +34,7 @@ export async function prepareCreate(
 
   const loadDefaults = manifest.contributions?.aiCreateDefaults;
   if (loadDefaults) {
-    const defaults = await (await loadDefaults()).default(collection);
+    const defaults = await (await loadDefaults()).default(collection, { ...data });
     for (const [k, v] of Object.entries(defaults)) if (!(k in data)) data[k] = v;
   }
 
@@ -55,7 +55,7 @@ export async function prepareCreate(
     module: manifest.id,
     moduleName: manifest.name,
     collection,
-    label: schema.label,
+    label: collectionLabel(manifest.id, collection, schema.label),
     data: clean,
     preview,
   };

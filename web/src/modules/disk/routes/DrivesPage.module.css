@@ -1,71 +1,33 @@
-.lead {
-  color: var(--text-muted);
-  margin: calc(-1 * var(--space-3)) 0 var(--space-5);
-  max-width: 60ch;
-}
+/* Two calm columns from tablet width up, every card as tall as its row. */
 .grid {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   gap: var(--space-4);
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  grid-template-columns: minmax(0, 1fr);
 }
-.open {
+@media (min-width: 56rem) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.grid > li {
   display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  width: 100%;
-  min-height: var(--touch);
-  padding: var(--space-4);
-  background: none;
-  border: 0;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
 }
-.open:hover {
-  background: var(--surface-2);
-}
-.name {
-  font-weight: 600;
-  font-size: var(--text-lg);
-}
-.meta {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
+.grid > li > * {
+  flex: 1;
 }
 
-.places {
-  margin-top: var(--space-6);
-}
-.places h2 {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-xl);
-}
-.placeCard {
+/* The page's one privacy sentence, quiet at its foot (D1, P8). */
+.privacy {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: var(--space-2);
-  align-items: flex-start;
-}
-.path {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  margin: var(--space-6) 0 0;
   color: var(--text-muted);
-  overflow-wrap: anywhere;
+  font-size: var(--text-meta);
 }
-.size {
-  font-size: var(--text-xl);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: var(--font-num);
-}
-.biggest {
-  margin-top: var(--space-4);
-}
-.biggestRow {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
+.privacy > svg {
+  flex: none;
 }

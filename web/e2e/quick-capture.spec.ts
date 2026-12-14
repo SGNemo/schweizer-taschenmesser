@@ -30,7 +30,7 @@ async function rows(page: Page, table: string): Promise<Record<string, unknown>[
 
 /** Switches "Ohne Rückfrage speichern" off, so a doubtful text asks where it should go (the old behaviour). */
 async function askBeforeGuessing(page: Page) {
-  await page.goto('/settings/schnellerfassung');
+  await page.goto('/settings/quick-capture');
   const sw = page.getByRole('switch', { name: 'Ohne Rückfrage speichern' });
   await expect(sw).toHaveAttribute('aria-checked', 'true');
   await sw.click();
@@ -43,7 +43,7 @@ test('the quick-add button captures an appointment from free text and can undo i
   page,
 }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Schnell hinzufügen' }).click();
+  await page.getByRole('button', { name: /Neu: etwas eintragen|Neu eintragen/ }).click();
   await expect(input(page)).toBeFocused();
 
   await input(page).fill('morgen 15 Uhr Zahnarzt');
@@ -92,14 +92,16 @@ test('a doubtful input is not saved until the user chooses (question on)', async
   await expect(page.getByText('Gespeichert in Kalender')).toBeVisible();
 });
 
-test('finance stays a draft until it is confirmed', async ({ page }) => {
+test('an expense books with one tap on the main button „Buchen“ (QA round 8 N2)', async ({
+  page,
+}) => {
   await page.goto('/?capture=1');
   await input(page).fill('$ 12,50 Mittagessen');
   await expect(page.getByTestId('capture-chips')).toContainText('Ziel: Finanzen');
-  await input(page).press('Enter');
-  await expect(page.getByTestId('capture-draft')).toContainText('12,50');
+  // Nothing is booked while typing; no „Speichern“, no second box: the main button names the booking.
   expect(await rows(page, 'finance_transaction')).toHaveLength(0);
-  await page.getByRole('button', { name: 'Buchen' }).click();
+  await expect(page.getByRole('button', { name: 'Speichern', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Buchen', exact: true }).click();
   await expect(page.getByText('Gespeichert in Finanzen')).toBeVisible();
   const [tx] = await rows(page, 'finance_transaction');
   expect(tx).toMatchObject({ amountMinor: 1250, kind: 'expense', payee: 'Mittagessen' });
@@ -147,8 +149,9 @@ test('the capture window page saves, confirms and is accessible', async ({ page 
 test('the settings page explains that hotkey and tray belong to the Windows app', async ({
   page,
 }) => {
-  await page.goto('/settings/schnellerfassung');
-  await expect(page.getByRole('heading', { name: 'Schnellerfassung' })).toBeVisible();
+  await page.goto('/settings/quick-capture');
+  // the category head is the h1, the first group ("Ziel") an h2 (settings identity v3.1)
+  await expect(page.getByRole('heading', { name: 'Ziel', level: 2 })).toBeVisible();
   await expect(
     page.getByText('Tastenkürzel, Tray und Autostart gibt es nur in der Windows-App.'),
   ).toBeVisible();
@@ -167,13 +170,20 @@ test('without the question a doubtful text lands in the ToDo inbox as typed, and
   expect(await rows(page, 'calendar_event')).toHaveLength(0);
 });
 
-test('Ctrl+Enter opens the full ToDo form with the typed text', async ({ page }, info) => {
-  test.skip(info.project.name === 'pixel-7', 'keyboard shortcut is a desktop feature');
-  await page.goto('/?capture=1');
-  await input(page).fill('Blumen gießen');
-  await expect(page.getByText('Strg+Enter öffnet das ganze Formular.')).toBeVisible();
-  await input(page).press('Control+Enter');
-  await expect(page).toHaveURL(/\/todos/);
-  await expect(page.getByLabel('ToDo hinzufügen')).toHaveValue('Blumen gießen');
-  expect(await rows(page, 'todos_task')).toHaveLength(0);
-});
+// @desktop: keyboard shortcut is a desktop feature
+test(
+  'Ctrl+Enter opens the full ToDo form with the typed text',
+  { tag: '@desktop' },
+  async ({ page }) => {
+    await page.goto('/?capture=1');
+    await input(page).fill('Blumen gießen');
+    await expect(page.getByText('Strg+Enter öffnet das ganze Formular.')).toBeVisible();
+    await input(page).press('Control+Enter');
+    await expect(page).toHaveURL(/\/todos/);
+    // The ToDo page has no add field of its own (Identity 4.0): the typed text waits in its add dialog.
+    await expect(
+      page.getByRole('dialog', { name: 'Aufgabe eintragen' }).getByLabel('Titel'),
+    ).toHaveValue('Blumen gießen');
+    expect(await rows(page, 'todos_task')).toHaveLength(0);
+  },
+);

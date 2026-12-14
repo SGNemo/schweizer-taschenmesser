@@ -3,6 +3,7 @@
  * per field the op with the greatest HLC wins, equal or older ops change nothing.
  * The server applies the identical rule in SQL (see contract/lww-cases.json).
  */
+import { HLC_RE } from '@/core/db/hlc';
 import { deepEqual } from '@/core/db/util';
 import { ENVELOPE_KEYS, type SyncFields } from '@/core/db/types';
 import type { FieldOp } from './types';
@@ -10,7 +11,6 @@ import type { FieldOp } from './types';
 export type SyncRow = SyncFields & Record<string, unknown>;
 
 const FORBIDDEN_FIELDS = new Set(['__proto__', 'constructor', 'prototype']);
-const HLC_RE = /^\d{13}-\d{4}-[a-z0-9]{1,32}$/;
 const reserved = new Set<string>(ENVELOPE_KEYS.filter((k) => k !== 'deletedAt'));
 
 /** Every stamped field of a record as an op (data fields plus `deletedAt`). */

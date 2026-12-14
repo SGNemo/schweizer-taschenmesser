@@ -1,8 +1,7 @@
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
 import { onboarding } from './onboarding';
-import { documentSchema } from './schema';
+import { categorySchema, documentSchema } from './schema';
 import { settings } from './settings';
 import { t } from '@/strings';
 
@@ -12,7 +11,15 @@ const manifest: ModuleManifest = {
     return t.vault.meta.name;
   },
   icon: 'files',
-  version: 2,
+  identity: {
+    hue: 'indigo',
+    hue2: 'violet',
+    widget: 'kennzahl',
+    head: 'standard',
+    signature: 'folderTab',
+    tabs: true,
+  },
+  version: 4,
   get description() {
     return t.vault.meta.description;
   },
@@ -27,7 +34,24 @@ const manifest: ModuleManifest = {
     },
   ],
   dataSchema: {
-    collections: { document: { schema: documentSchema, indexes: ['category', 'expiresOn'] } },
+    collections: {
+      document: {
+        schema: documentSchema,
+        indexes: [],
+        // Since version 4 `category` is any id, so the import text no longer lists the built-in ones: the example
+        // shows one. An unknown value is kept and shown under "Ohne Kategorie", never dropped.
+        example: {
+          title: 'Mobilfunkvertrag',
+          category: 'contract',
+          provider: 'Beispiel Mobil GmbH',
+          endDate: '2027-06-30',
+          noticeDays: 30,
+        },
+      },
+      // The user's folders (since version 4); built-in ones get a record only once they are changed.
+      // Not in the data API or the JSON import: folders are made here, not imported.
+      category: { schema: categorySchema, indexes: [], dataApi: false },
+    },
   },
   migrations,
   widgets: [
@@ -41,14 +65,16 @@ const manifest: ModuleManifest = {
       component: () => import('./widgets/ExpiringWidget'),
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: false,
-  seed: { version: 1, dependsOn: [] },
-  layout: 'wide',
+  maturity: 'stable',
+  seed: { version: 2, dependsOn: [] },
+  layout: 'split',
   order: 150,
   area: 'vault',
   contributions: {
+    linkTarget: () => import('./linkTarget'),
     attention: () => import('./attention'),
     onboarding,
     quickAdd: [
@@ -62,6 +88,10 @@ const manifest: ModuleManifest = {
     ],
     calendarItems: () => import('./calendar'),
     notifications: () => import('./notifications'),
+    // Deadlines and expiry dates in the planner; titles are category wording only (`plannable.ts`).
+    plannable: () => import('./plannable'),
+    pile: () => import('./pile'),
+    pileAreas: ['money'],
     services: () => import('./services'),
   },
 };

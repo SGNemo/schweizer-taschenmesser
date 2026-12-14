@@ -1,0 +1,23 @@
+/* The first line of a list's page (it was the text beside the suitcase and the receipt in the old head): plain
+   ink only, never --text-muted or --text-3 (`ui/tokens.test.ts`, head zone). On the phone the "⋯" menu floats at
+   its right edge. */
+.summary {
+  min-height: var(--touch);
+  margin: 0;
+  padding-block: var(--space-2);
+  color: var(--text);
+  font-variant-numeric: var(--font-num);
+}
+.mark {
+  display: inline-flex;
+  margin-inline-end: var(--space-2);
+  vertical-align: -0.2em;
+}
+.note {
+  color: var(--text-on-tint);
+}
+@media (max-width: 899px) {
+  .summary {
+    padding-inline-end: calc(var(--touch) + var(--space-2));
+  }
+}

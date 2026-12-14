@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { openTab } from './phoneTabs';
 
 /**
  * Disk module against the invented folder tree of `core/platform/fakeDisk.ts` (E2E builds only).
@@ -68,13 +69,19 @@ test('desktop: drive cards, scan with progress, result and unreadable folders', 
   await expect(cards.first()).toContainText('Systemlaufwerk');
   await expect(cards.first()).toContainText('Beispiel NVMe 512');
   await expect(cards.first()).toContainText('476,8 GB');
-  await expect(cards.first()).toContainText('41 °C');
-  // Health that Windows does not hand out says why, in words.
-  await expect(cards.nth(1)).toContainText(
-    'nicht verfügbar – Windows gibt den Wert nur mit Administratorrechten heraus',
-  );
-  await expect(cards.nth(1)).toContainText('Festplatte (HDD)');
   await expect(cards.first()).toContainText('Noch nicht gescannt');
+  await expect(cards.nth(1)).toContainText('Festplatte (HDD)');
+  // Health and temperature wait behind "Details"; the folded card stays short.
+  await expect(cards.first().getByText('41 °C')).toBeHidden();
+  await cards.first().getByText('Details', { exact: true }).click();
+  await expect(cards.first().getByText('41 °C')).toBeVisible();
+  // Health that Windows does not hand out says why, in words.
+  await cards.nth(1).getByText('Details', { exact: true }).click();
+  await expect(
+    cards
+      .nth(1)
+      .getByText('nicht verfügbar – Windows gibt den Wert nur mit Administratorrechten heraus'),
+  ).toBeVisible();
   await audit(page, 'drives page');
 
   await page.getByRole('button', { name: 'C:\\ (System) scannen' }).click();
@@ -102,12 +109,100 @@ test('desktop: drive cards, scan with progress, result and unreadable folders', 
   await expect(page).toHaveURL(/\/disk$/);
 });
 
-test('desktop: a running scan can be cancelled', async ({ page }) => {
+test('a running scan blocks nothing: one calm line, map and list grow, leaving and coming back keeps it', async ({
+  page,
+}) => {
   await asDesktop(page);
+  // The fake scan only moves when the test says so (`__tmDiskScanStep`, see fakeDisk.ts), so the
+  // live picture can be watched growing in three steps.
+  await page.addInitScript(() => {
+    (window as { __tmDiskScanStepMs?: number }).__tmDiskScanStepMs = 0;
+  });
+  await enableDisk(page);
+  await page.goto('/disk');
+  await page.getByRole('button', { name: 'C:\\ (System) scannen' }).click();
+  await expect(page).toHaveURL(/\/disk\/scan$/);
+  const step = () =>
+    page.evaluate(() => (window as { __tmDiskScanStep?: () => void }).__tmDiskScanStep?.());
+  const status = page.getByTestId('scan-status');
+  await expect(status).toContainText('Scan läuft');
+  // One calm line: no bar, no percentage; Pause and Abbrechen right there.
+  await expect(page.locator('progress')).toHaveCount(0);
+  await expect(status.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await expect(status.getByRole('button', { name: 'Abbrechen' })).toBeVisible();
+  const live = page.getByRole('region', { name: 'Live-Ansicht des Scans' });
+  const map = live.getByRole('img', { name: /Kartenansicht/ });
+  // The map grows in steps: one top folder, then two, then three.
+  await step();
+  await expect(status).toContainText('bisher');
+  // The map's name counts the tiles and says how many of them are still being counted.
+  await expect(map).toHaveAccessibleName(/mit 1 Eintrag\. 1 Eintrag wird noch gezählt\./);
+  await step();
+  await step();
+  await expect(map).toHaveAccessibleName(/mit 2 Einträgen/);
+  // Unfinished folders say so in words, in the legend line and in the list.
+  await expect(live).toContainText('… = wird noch gezählt');
+  await live.getByRole('button', { name: 'Liste', exact: true }).click();
+  const list = page.getByRole('table', { name: 'Ordner bisher' });
+  await expect(list).toContainText('Nutzer');
+  await expect(list).toContainText('zählt noch');
+  await audit(page, 'running scan (list)');
+  // Leave the scan page and come back: the scan is still there, and the drives page says so.
+  await page.getByRole('link', { name: 'Zurück zu den Laufwerken' }).click();
+  await expect(page).toHaveURL(/\/disk$/);
+  // The running scan shows its state in the card of its drive, not in a line above the grid.
+  const cards = page.getByRole('list', { name: 'Laufwerke' }).getByRole('listitem');
+  const drivesLine = cards.first().getByTestId('scan-status');
+  await expect(drivesLine).toContainText('Scan läuft');
+  await expect(drivesLine.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await audit(page, 'drives page with a running scan');
+  await drivesLine.getByRole('link', { name: 'Zum Scan' }).click();
+  await expect(page).toHaveURL(/\/disk\/scan$/);
+  await expect(live.getByTestId('live-map')).toBeVisible();
+  // Another drive's scan button does not drop the running scan: it leads to it instead.
+  await page.getByRole('link', { name: 'Zurück zu den Laufwerken' }).click();
+  await page.getByRole('button', { name: 'D:\\ (Daten) scannen' }).click();
+  await expect(page.getByText('Ein Scan läuft schon')).toBeVisible();
+  await expect(page).toHaveURL(/\/disk\/scan$/);
+  await expect(page.locator('main h1')).toHaveText('Scan von C:\\');
+  await expect(live.getByTestId('live-map')).toBeVisible();
+  await step();
+  await step();
+  await expect(map).toHaveAccessibleName(/mit 3 Einträgen/);
+  await audit(page, 'running scan (map)');
+  // The last step finishes the scan: the full, clickable map takes over.
+  await step();
+  await expect(page.getByTestId('scan-total')).toBeVisible();
+  await expect(live).toHaveCount(0);
+  await expect(page.getByTestId('treemap')).toBeVisible();
+  // Back on the drives page the ended scan keeps one line with the way to its result.
+  await page.getByRole('link', { name: 'Zurück zu den Laufwerken' }).click();
+  await expect(cards.first().getByTestId('scan-status')).toContainText('Scan beendet');
+  await page.getByRole('link', { name: 'Zum Ergebnis' }).click();
+  await expect(page.getByTestId('scan-total')).toBeVisible();
+});
+
+test('desktop: a running scan can be cancelled, also from the drives page', async ({ page }) => {
+  await asDesktop(page);
+  await page.addInitScript(() => {
+    (window as { __tmDiskScanStepMs?: number }).__tmDiskScanStepMs = 0;
+  });
   await enableDisk(page);
   await page.goto('/disk');
   await page.getByRole('button', { name: 'D:\\ (Daten) scannen' }).click();
-  await page.getByRole('button', { name: 'Abbrechen' }).click();
+  await expect(page).toHaveURL(/\/disk\/scan$/);
+  await page.getByRole('link', { name: 'Zurück zu den Laufwerken' }).click();
+  const line = page
+    .getByRole('list', { name: 'Laufwerke' })
+    .getByRole('listitem')
+    .nth(1)
+    .getByTestId('scan-status');
+  await line.getByRole('button', { name: 'Abbrechen' }).click();
+  // The line says what happened and still leads to the (partial) result.
+  await expect(line).toContainText('Scan abgebrochen');
+  // The buttons are gone; the focus moved on to the next step instead of falling to the page.
+  await expect(line.getByRole('link', { name: 'Zum Ergebnis' })).toBeFocused();
+  await line.getByRole('link', { name: 'Zum Ergebnis' }).click();
   await expect(page.getByText('Der Scan wurde abgebrochen')).toBeVisible();
 });
 
@@ -117,7 +212,11 @@ test('browser and Android: the module does not exist', async ({ page }) => {
   await page.goto('/library');
   await expect(page.locator('main h1')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Dieser PC' })).toHaveCount(0);
-  await expect(page.getByText('Dieser PC', { exact: true })).toHaveCount(0);
+  // Since QA 7 the library lists PC-only modules for the browser and Android too, but only as a note
+  // ("Nur am PC", no switch): the module itself never exists here.
+  const pcItem = page.getByRole('listitem').filter({ hasText: 'Dieser PC' });
+  await expect(pcItem).toContainText('Nur am PC');
+  await expect(page.getByRole('switch', { name: 'Dieser PC einschalten' })).toHaveCount(0);
   await page.goto('/disk');
   await expect(page.getByRole('heading', { name: 'Dieser PC' })).toHaveCount(0);
 });
@@ -155,6 +254,15 @@ test('treemap: click zooms into a folder, the breadcrumb goes back, details foll
   await expect(crumbs.getByRole('button', { name: 'Programme' })).toHaveCount(0);
 });
 
+test('after one scan another drive can be scanned right away', async ({ page }) => {
+  await openScan(page);
+  await page.getByRole('link', { name: 'Zurück zu den Laufwerken' }).click();
+  await page.getByRole('button', { name: 'E:\\ (USB-Stick) scannen' }).click();
+  await expect(page.getByRole('heading', { name: 'Scan von E:\\' })).toBeVisible();
+  await expect(page.getByTestId('scan-total')).toBeVisible();
+  await expect(page).toHaveURL(/\/disk\/scan$/);
+});
+
 test('treemap: keyboard selects, opens and goes up', async ({ page }) => {
   await openScan(page);
   const canvas = page.getByRole('img', { name: /Kartenansicht/ });
@@ -169,9 +277,20 @@ test('treemap: keyboard selects, opens and goes up', async ({ page }) => {
   await expect(page.getByRole('navigation', { name: 'Pfad' }).getByRole('button')).toHaveCount(1);
 });
 
-test('legend names every file type (text, not only colour)', async ({ page }) => {
+test('legend names every age bucket and file type (text, not only colour)', async ({ page }) => {
   await openScan(page);
   const legend = page.getByRole('group', { name: 'Legende' });
+  const colorBy = page.getByRole('group', { name: 'Farbe nach' });
+  // The map starts coloured by age: what has not been used for long stands out.
+  await expect(colorBy.getByRole('button', { name: 'Alter' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  for (const bucket of ['unter 1 Monat', '1–2 Jahre', 'über 3 Jahre'])
+    await expect(legend).toContainText(bucket);
+  // C: is NTFS with access times kept, so the age counts from the last use.
+  await expect(legend).toContainText('letzte Benutzung');
+  await colorBy.getByRole('button', { name: 'Dateityp' }).click();
   for (const kind of [
     'Videos',
     'Bilder',
@@ -179,10 +298,11 @@ test('legend names every file type (text, not only colour)', async ({ page }) =>
     'Archive',
     'Programme',
     'Dokumente',
+    'Spieldaten',
     'Sonstiges',
   ])
     await expect(legend).toContainText(kind);
-  await page.getByRole('button', { name: 'Tiefe', exact: true }).click();
+  await colorBy.getByRole('button', { name: 'Tiefe', exact: true }).click();
   await expect(legend).toContainText('Je dunkler');
 });
 
@@ -217,8 +337,8 @@ test('quick filters: biggest files, older than, by type', async ({ page }) => {
   await page.getByRole('button', { name: 'Größte Ordner' }).click();
   expect(await first()).toBe('Programme');
 
-  await page.getByRole('button', { name: 'Älter als' }).click();
-  await page.getByLabel('Älter als', { exact: true }).selectOption('24');
+  await page.getByRole('button', { name: 'Lange nicht benutzt' }).click();
+  await page.getByLabel('Nicht geöffnet seit', { exact: true }).selectOption('24');
   await expect(table).toContainText('alt.iso');
   await expect(table).not.toContainText('Steuer.pdf');
 
@@ -228,6 +348,87 @@ test('quick filters: biggest files, older than, by type', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Alle', exact: true }).click();
   await expect(page.getByTestId('treemap')).toBeVisible();
+});
+
+test('long unused: each old folder once, with the total, ticked entries go to the basket', async ({
+  page,
+}) => {
+  await openScan(page);
+  // The drive's details say how much has not been used for a year.
+  await expect(page.getByTestId('details-old')).toContainText('seit über einem Jahr nicht benutzt');
+  await page
+    .getByTestId('details')
+    .getByRole('button', { name: 'Alte Einträge hier zeigen' })
+    .click();
+  const table = page.getByRole('table', { name: 'Schnellfilter' });
+  // Older than a year and at least 10 MB: the old video, the old disk image and the old scans
+  // folder (listed once, not file by file); the small old PDF stays out.
+  await expect(page.getByTestId('old-summary')).toContainText('3 Einträge');
+  await expect(page.getByTestId('old-summary')).toContainText(
+    'seit über einem Jahr nicht geöffnet',
+  );
+  for (const name of ['Urlaub-2024.mp4', 'alt.iso', 'Scans'])
+    await expect(table).toContainText(name);
+  await expect(table).not.toContainText('Steuer.pdf');
+  await expect(table.getByRole('row').nth(1)).toContainText('vor 13 Monaten');
+
+  await page.getByLabel('Mindestgröße').selectOption({ label: 'jede Größe' });
+  await expect(table).toContainText('Steuer.pdf');
+
+  await audit(page, 'long unchanged list');
+  await table.getByRole('checkbox', { name: 'alt.iso auswählen' }).click();
+  await table.getByRole('checkbox', { name: 'Scans auswählen' }).click();
+  const picked = page.getByRole('group', { name: 'Ausgewählte Treffer' });
+  await expect(picked).toContainText('2 Einträge ausgewählt');
+  await picked.getByRole('button', { name: 'In den Korb' }).click();
+  await expect(picked).toHaveCount(0);
+  const basket = page.getByTestId('basket');
+  await expect(basket).toContainText('alt.iso');
+  await expect(basket).toContainText('Scans');
+
+  // "Alle auswählen" ticks every hit; deleting goes through the usual confirmation.
+  await table.getByRole('checkbox', { name: 'Alle Treffer auswählen' }).click();
+  await expect(picked).toContainText('4 Einträge ausgewählt');
+  await picked.getByRole('button', { name: 'Auswahl löschen …' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Löschen bestätigen');
+});
+
+test('long unused counts from the last opening where Windows tracks it: a played game is in use', async ({
+  page,
+}) => {
+  await openScan(page);
+  await page.getByRole('button', { name: 'Lange nicht benutzt' }).click();
+  const basis = page.getByRole('group', { name: 'Gemessen an' });
+  await expect(basis.getByRole('button', { name: 'letztem Öffnen' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.getByLabel('Nicht geöffnet seit', { exact: true }).selectOption('6');
+  const table = page.getByRole('table', { name: 'Schnellfilter' });
+  await expect(page.getByTestId('old-summary')).toContainText('nicht geöffnet');
+  // Unchanged for 200 days, but opened three days ago: not listed …
+  await expect(table).not.toContainText('Spiel');
+  await expect(table).toContainText('alt.iso');
+  await expect(table.getByRole('columnheader', { name: 'Geöffnet' })).toBeVisible();
+  // … while the change date alone would call it unused.
+  await basis.getByRole('button', { name: 'letzter Änderung' }).click();
+  await page.getByLabel('Nicht geändert seit', { exact: true }).selectOption('6');
+  await expect(table).toContainText('Spiel');
+  await basis.getByRole('button', { name: 'letztem Öffnen' }).click();
+  await page.getByLabel('Nicht geöffnet seit', { exact: true }).selectOption('3');
+  await table.getByRole('button', { name: 'alt.iso' }).click();
+  await expect(page.getByTestId('details-accessed')).toContainText('vor 2 Jahren');
+  await audit(page, 'long unused by opening');
+});
+
+test('a drive without access times (exFAT stick) keeps counting from the last change', async ({
+  page,
+}) => {
+  await openScan(page, 'E:\\ (USB-Stick) scannen');
+  await expect(page.getByRole('group', { name: 'Legende' })).toContainText('letzte Änderung');
+  await page.getByRole('button', { name: 'Lange nicht geändert' }).click();
+  await expect(page.getByRole('group', { name: 'Gemessen an' })).toHaveCount(0);
+  await expect(page.getByLabel('Nicht geändert seit', { exact: true })).toBeVisible();
 });
 
 test('a result row opens the folder of the file in the map', async ({ page }) => {
@@ -241,6 +442,20 @@ test('a result row opens the folder of the file in the map', async ({ page }) =>
   await expect(
     page.getByRole('navigation', { name: 'Pfad' }).getByRole('button', { name: 'Spiel' }),
   ).toHaveAttribute('aria-current', 'location');
+});
+
+test('Steam games list when they were last played, oldest first', async ({ page }) => {
+  await openScan(page);
+  await page.getByRole('button', { name: 'Spiele (Steam)' }).click();
+  await expect(page.getByTestId('games-summary')).toContainText(
+    '1 Spiel mit zusammen 39,1 GB, davon 1 seit über einem Jahr nicht gespielt',
+  );
+  const table = page.getByRole('table', { name: 'Steam-Spiele' });
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await expect(table).toContainText('Zuletzt gespielt am 16.7.2023');
+  await table.getByRole('button', { name: /Spiel/ }).click();
+  await expect(page.getByTestId('details-played')).toContainText('16.7.2023');
+  await audit(page, 'steam games list');
 });
 
 // --- deleting (against the in-memory fake only; never a real path) -----------------------------
@@ -291,8 +506,9 @@ test('basket: collect two files, one confirmation with the sum, then the bin', a
   await expect(dialog.getByTestId('delete-total')).toContainText('2 Einträge');
   await expect(dialog.getByRole('radio', { name: /In den Papierkorb verschieben/ })).toBeChecked();
   await audit(page, 'delete dialog');
-  // Small, not permanent: no typing needed.
+  // Small, not permanent: one confirmation is enough.
   await dialog.getByRole('button', { name: 'In den Papierkorb' }).click();
+  await expect(page.getByTestId('delete-again')).toHaveCount(0);
   const report = page.getByTestId('delete-report');
   await expect(report).toContainText('Gelöscht');
   await expect(report).toContainText('Papierkorb');
@@ -307,7 +523,7 @@ test('basket: collect two files, one confirmation with the sum, then the bin', a
   await expect(table).toContainText('daten.pak');
 });
 
-test('large deletions need the name typed in; a wrong text keeps the button off', async ({
+test('large deletions ask a second time; "Zurück" deletes nothing, a double click is not two yeses', async ({
   page,
 }) => {
   await openScan(page);
@@ -315,14 +531,21 @@ test('large deletions need the name typed in; a wrong text keeps the button off'
   await deleteButton(page).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('Sehr große Löschung');
-  const confirm = dialog.getByRole('button', { name: 'In den Papierkorb' });
-  await expect(confirm).toBeDisabled();
-  const field = dialog.getByLabel('Tippe zur Bestätigung „daten.pak“ ein');
-  await field.fill('daten');
-  await expect(confirm).toBeDisabled();
-  await field.fill('daten.pak');
-  await expect(confirm).toBeEnabled();
-  await confirm.click();
+  // Nothing to type: the hint says a second question follows.
+  await expect(dialog.getByRole('textbox')).toHaveCount(0);
+  await expect(dialog.getByTestId('delete-twice-hint')).toBeVisible();
+  await dialog.getByRole('button', { name: 'In den Papierkorb' }).click();
+  const again = dialog.getByTestId('delete-again');
+  await expect(again).toContainText('Wirklich löschen?');
+  await expect(again).toContainText('1 Eintrag');
+  // The second "yes" is off for a moment, so a hasty double click cannot confirm twice.
+  const yes = dialog.getByRole('button', { name: 'Ja, in den Papierkorb' });
+  await expect(yes).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Zurück' }).click();
+  await expect(again).toHaveCount(0);
+  await expect(dialog.getByTestId('delete-items')).toContainText('daten.pak');
+  await dialog.getByRole('button', { name: 'In den Papierkorb' }).click();
+  await yes.click();
   await expect(page.getByTestId('delete-report')).toContainText('Gelöscht');
 });
 
@@ -333,14 +556,17 @@ test('permanent delete is a deliberate second choice with its own confirmation',
   await pick(page, 'Größte Dateien', 'Steuer.pdf');
   await deleteButton(page).click();
   const dialog = page.getByRole('dialog');
-  // Bin is the default and needs no typing for this small file.
+  // Bin is the default and needs a single confirmation for this small file.
   await expect(dialog.getByRole('button', { name: 'In den Papierkorb' })).toBeEnabled();
+  await expect(dialog.getByTestId('delete-twice-hint')).toHaveCount(0);
   await dialog.getByRole('radio', { name: /Endgültig löschen/ }).check();
   await expect(dialog).toContainText('nicht rückgängig');
-  const confirm = dialog.getByRole('button', { name: 'Endgültig löschen' });
-  await expect(confirm).toBeDisabled();
-  await dialog.getByLabel('Tippe zur Bestätigung „Steuer.pdf“ ein').fill('Steuer.pdf');
-  await confirm.click();
+  await expect(dialog.getByTestId('delete-twice-hint')).toBeVisible();
+  // The first click only asks again; nothing is deleted yet.
+  await dialog.getByRole('button', { name: 'Endgültig löschen' }).click();
+  await expect(dialog.getByTestId('delete-again')).toContainText('endgültig gelöscht');
+  await expect(page.getByTestId('delete-report')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Ja, endgültig löschen' }).click();
   await expect(page.getByTestId('delete-report')).toContainText('endgültig gelöscht');
 });
 
@@ -361,8 +587,8 @@ test('files in use: the report lists what stayed, with the reason', async ({ pag
   await deleteButton(page).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('radio', { name: /Endgültig löschen/ }).check();
-  await dialog.getByLabel('Tippe zur Bestätigung „Editor“ ein').fill('Editor');
   await dialog.getByRole('button', { name: 'Endgültig löschen' }).click();
+  await dialog.getByRole('button', { name: 'Ja, endgültig löschen' }).click();
   const report = page.getByTestId('delete-report');
   await expect(report).toContainText('Teilweise gelöscht');
   await expect(report).toContainText('C:\\Programme\\Editor\\Editor.exe');
@@ -382,8 +608,8 @@ test('a bin that cannot take the item never deletes it silently', async ({ page 
   await report.getByRole('button', { name: /Diese endgültig löschen/ }).click();
   const next = page.getByRole('dialog');
   await expect(next.getByRole('radio', { name: /Endgültig löschen/ })).toBeChecked();
-  await next.getByLabel('Tippe zur Bestätigung „Urlaub-2024.mp4“ ein').fill('Urlaub-2024.mp4');
   await next.getByRole('button', { name: 'Endgültig löschen' }).click();
+  await next.getByRole('button', { name: 'Ja, endgültig löschen' }).click();
   await expect(page.getByTestId('delete-report')).toContainText('endgültig gelöscht');
 });
 
@@ -442,13 +668,15 @@ test('empty folders are listed', async ({ page }) => {
   await expect(page.getByRole('table', { name: 'Schnellfilter' })).toContainText('Leer');
 });
 
-test('clean-up places on the drives page start a scan of that folder', async ({ page }) => {
+test('"Im Scan ansehen" in the tidy tab starts a scan of that folder', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2025-06-15T00:00:00Z'));
   await asDesktop(page);
   await enableDisk(page);
   await page.goto('/disk');
-  await expect(page.getByRole('heading', { name: 'Schnellübersicht' })).toBeVisible();
-  await page.getByRole('button', { name: 'Downloads scannen' }).click();
+  await openTab(page, 'Aufräumen', 'Bereich');
+  await expect(page).toHaveURL(/tab=tidy/);
+  await page.getByTestId('page').getByRole('button', { name: 'Suchen', exact: true }).click();
+  await page.getByRole('button', { name: 'Im Scan ansehen: Alte Downloads' }).click();
   await expect(
     page.getByRole('heading', { name: /Scan von C:\\Nutzer\\Beispiel\\Downloads/ }),
   ).toBeVisible();
@@ -461,7 +689,7 @@ test('tab System shows CPU, memory, battery, graphics, network and the biggest p
   await asDesktop(page);
   await enableDisk(page);
   await page.goto('/disk');
-  await page.getByRole('button', { name: 'System', exact: true }).click();
+  await openTab(page, 'System', 'Bereich');
   await expect(page).toHaveURL(/tab=system/);
   const info = page.getByTestId('system-info');
   await expect(info).toContainText('Beispiel-Prozessor 3000');
@@ -487,11 +715,16 @@ test('tab System shows CPU, memory, battery, graphics, network and the biggest p
   await expect(info).toContainText('Beispiel Mainboard B650');
   await expect(info).toContainText('2 × 8,0 GB DDR5 · 6000 MHz');
   await expect(info).toContainText('2560 × 1440, 144 Hz (Hauptbildschirm)');
-  await expect(info).toContainText('3 Tage, 5 Std.');
+  await expect(info).toContainText('3 Tagen, 5 Std');
   const procs = page.getByTestId('system-processes');
   await expect(procs.getByRole('row').nth(1)).toContainText('browser.exe');
   await expect(procs.getByRole('row').nth(1)).toContainText('14 Prozesse');
   await expect(procs.getByRole('row').nth(1)).toContainText('4,2 %');
+  // The explanation is on demand: a "?" beside the heading.
+  await expect(page.getByText('Nur zur Ansicht')).toBeHidden();
+  await page
+    .getByRole('button', { name: 'Hilfe: Programme mit dem größten Speicherverbrauch' })
+    .click();
   await expect(page.getByText('Nur zur Ansicht')).toBeVisible();
   await page.getByRole('button', { name: 'Im Task-Manager öffnen' }).click();
   expect(
@@ -503,6 +736,82 @@ test('tab System shows CPU, memory, battery, graphics, network and the biggest p
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
   expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+});
+
+test('D1: the overview row says the state in words and opens its tab', async ({ page }) => {
+  await asDesktop(page);
+  await enableDisk(page);
+  await page.goto('/disk');
+  const glance = page.getByRole('region', { name: 'Auf einen Blick' });
+  // The nearly full system drive: a word and an icon, never colour alone.
+  const storage = glance.locator('[data-glance="storage"]');
+  await expect(storage).toContainText('Speicher');
+  await expect(storage).toContainText('Fast voll');
+  await expect(storage).toHaveAttribute('aria-current', 'true');
+  await expect(glance.locator('[data-glance="autostart"]')).toContainText('3 Programme');
+  await expect(glance.locator('[data-glance="tidy"]')).toContainText('Noch nicht nachgesehen');
+  await expect(glance.locator('[data-glance="battery"]')).toContainText('Lädt');
+  // No paragraph on top: the explanation waits behind the "?", the privacy line stands once.
+  await expect(page.getByText('Scanne ein Laufwerk und sieh')).toBeHidden();
+  await page.getByRole('button', { name: 'Hilfe: Laufwerke' }).click();
+  await expect(page.getByText('Scanne ein Laufwerk und sieh')).toBeVisible();
+  await expect(page.getByText('Alles bleibt auf diesem PC')).toHaveCount(1);
+
+  // Autostart lands on "Optimieren" with the autostart list open.
+  await glance.locator('[data-glance="autostart"]').click();
+  await expect(page).toHaveURL(/\/disk\?tab=optimize$/);
+  await expect(page.getByRole('list', { name: 'Für dein Konto' })).toBeVisible();
+  await expect(glance.locator('[data-glance="autostart"]')).toHaveAttribute('aria-current', 'true');
+  await glance.locator('[data-glance="battery"]').click();
+  await expect(page).toHaveURL(/tab=system/);
+  await expect(page.getByTestId('tile-battery')).toBeVisible();
+  await glance.locator('[data-glance="tidy"]').click();
+  await expect(page).toHaveURL(/tab=tidy/);
+  await page.getByTestId('page').getByRole('button', { name: 'Suchen', exact: true }).click();
+  await expect(glance.locator('[data-glance="tidy"]')).toContainText('können weg');
+});
+
+test('D1: quick tiles open the place in Windows', async ({ page }) => {
+  await asDesktop(page);
+  await enableDisk(page);
+  await page.goto('/disk');
+  const places = page.getByRole('list', { name: 'In Windows öffnen' });
+  await expect(places.getByRole('button')).toHaveText([
+    /Papierkorb\s*1,1 GB/,
+    'Autostart',
+    'Speicher',
+    'Task-Manager',
+  ]);
+  await places.getByRole('button', { name: /Papierkorb/ }).click();
+  await places.getByRole('button', { name: 'Autostart' }).click();
+  expect(
+    await page.evaluate(() => (globalThis as { __tmCareTools?: string[] }).__tmCareTools),
+  ).toEqual(['recycleBin', 'startupApps']);
+  await places.getByRole('button', { name: 'Task-Manager' }).click();
+  expect(
+    await page.evaluate(
+      () => (globalThis as { __tmTaskManagerOpened?: number }).__tmTaskManagerOpened,
+    ),
+  ).toBeGreaterThan(0);
+});
+
+test('D1: "Dieser Computer" is icon tiles; "Alles kopieren" copies them as text', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await asDesktop(page);
+  await enableDisk(page);
+  await page.goto('/disk?tab=system');
+  const info = page.getByTestId('system-info');
+  for (const id of ['cpu', 'memory', 'board', 'display', 'audio', 'os'])
+    await expect(info.locator(`[data-spec="${id}"]`)).toBeVisible();
+  await expect(info.locator('[data-spec="board"]')).toContainText('Beispiel Mainboard B650');
+  await page.getByRole('button', { name: 'Alles kopieren' }).click();
+  await expect(page.getByText('Kopiert.')).toBeVisible();
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  expect(text).toContain('Prozessor: Beispiel-Prozessor 3000');
+  expect(text).toContain('Mainboard: Beispiel Mainboard B650');
 });
 
 test('drive cards and system tiles pass axe in the dark theme too', async ({ page }) => {
@@ -539,19 +848,147 @@ test('public IP is only asked for on a click and only shows the answer', async (
   expect(asked).toBe(1);
 });
 
-test('quick overview lists sizes of clean-up places and the recycle bin without a scan', async ({
+/** Opens the tab "Aufräumen" of the fake PC and runs the search. */
+async function openTidy(page: Page) {
+  await page.clock.setFixedTime(new Date('2025-06-15T00:00:00Z'));
+  await asDesktop(page);
+  await enableDisk(page);
+  await page.goto('/disk?tab=tidy');
+  await page.getByTestId('page').getByRole('button', { name: 'Suchen', exact: true }).click();
+  await expect(page.getByText(/^3 Vorschläge · zusammen/)).toBeVisible();
+}
+
+test('tidy tab: nothing is searched until asked, then suggestions with sizes', async ({ page }) => {
+  await asDesktop(page);
+  await enableDisk(page);
+  await page.goto('/disk?tab=tidy');
+  await expect(page.getByRole('list', { name: 'Vorschläge' })).toHaveCount(0);
+  // The recycle bin is listed with its size; emptying it stays with Windows.
+  const windows = page.getByRole('region', { name: 'Macht Windows selbst' });
+  await expect(windows.getByText('Papierkorb', { exact: true })).toBeVisible();
+  await expect(windows).toContainText('1,1 GB');
+  await page.getByTestId('page').getByRole('button', { name: 'Suchen', exact: true }).click();
+  const list = page.getByRole('list', { name: 'Vorschläge' });
+  await expect(list.getByRole('heading', { name: 'Temporäre Dateien' })).toBeVisible();
+  await expect(
+    list.getByRole('heading', { name: 'Browser-Zwischenspeicher (Chrome)' }),
+  ).toBeVisible();
+  await expect(list.getByRole('heading', { name: 'Alte Downloads' })).toBeVisible();
+  // Temp: the file from today is not suggested (a program may still need it).
+  await expect(list).toContainText('alt.tmp');
+  await expect(list).not.toContainText('heute.tmp');
+  // A running browser is named.
+  await expect(list).toContainText('Chrome läuft gerade');
+  // The young download is not listed.
+  await expect(list).not.toContainText('rechnung.pdf');
+});
+
+test('tidy tab: the user’s own downloads start unticked and need a choice', async ({ page }) => {
+  await openTidy(page);
+  const clean = page.getByRole('button', { name: 'Aufräumen: Alte Downloads' });
+  await expect(clean).toBeDisabled();
+  await page.getByRole('checkbox', { name: 'urlaub.zip auswählen' }).check();
+  await expect(clean).toBeEnabled();
+  // Caches and temp files are ticked from the start.
+  await expect(page.getByRole('button', { name: 'Aufräumen: Temporäre Dateien' })).toBeEnabled();
+  await page.getByText('Vorschau · 3 Einträge').click();
+  await expect(page.getByRole('checkbox', { name: 'alt.tmp auswählen' })).toBeChecked();
+});
+
+test('tidy tab: cleaning goes through the delete dialog, then the suggestion is gone and the history has it', async ({
+  page,
+}) => {
+  await openTidy(page);
+  // One entry stays: untick it.
+  await page.getByText('Vorschau · 3 Einträge').click();
+  await page.getByRole('checkbox', { name: 'protokoll.log auswählen' }).uncheck();
+  await page.getByRole('button', { name: 'Aufräumen: Temporäre Dateien' }).click();
+  const dialog = page.getByRole('dialog');
+  // The same dialog as in the scan: recycle bin preselected, the entries listed.
+  await expect(dialog.getByRole('radio', { name: /In den Papierkorb verschieben/ })).toBeChecked();
+  await expect(dialog).toContainText('installer-reste');
+  await expect(dialog).not.toContainText('protokoll.log');
+  await dialog.getByRole('button', { name: 'In den Papierkorb' }).click();
+  await expect(page.getByTestId('delete-report')).toContainText('Papierkorb');
+  await dialog.getByRole('button', { name: 'Schließen' }).first().click();
+  // What was left stays suggested, the rest is gone.
+  const list = page.getByRole('list', { name: 'Vorschläge' });
+  await expect(list).toContainText('protokoll.log');
+  await expect(list).not.toContainText('installer-reste');
+  await expect(list).not.toContainText('alt.tmp');
+  // The history names the category and the size, never a file.
+  await openTab(page, 'Verlauf', 'Bereich');
+  const history = page.getByRole('list', { name: 'Verlauf' });
+  await expect(history).toContainText('Temporäre Dateien: 2,2 GB in den Papierkorb · 2 Dateien');
+  await expect(history).not.toContainText('alt.tmp');
+  await history.getByRole('button', { name: /^Papierkorb öffnen/ }).click();
+  expect(
+    await page.evaluate(() => (globalThis as { __tmCareTools?: string[] }).__tmCareTools),
+  ).toEqual(['recycleBin']);
+  // The result of the search survives the change of tab.
+  await openTab(page, 'Aufräumen', 'Bereich');
+  await expect(page.getByRole('list', { name: 'Vorschläge' })).toContainText('protokoll.log');
+});
+
+test('history tab is empty before anything was changed', async ({ page }) => {
+  await asDesktop(page);
+  await enableDisk(page);
+  await page.goto('/disk?tab=history');
+  await expect(page.getByText('Im Verlauf steht noch nichts.')).toBeVisible();
+});
+
+test('tidy and history tabs have no accessibility violations', async ({ page }) => {
+  await openTidy(page);
+  await page.getByText('Vorschau · 3 Einträge').click();
+  const tidy = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(tidy.violations).toEqual([]);
+  await openTab(page, 'Verlauf', 'Bereich');
+  await expect(page.getByText('Im Verlauf steht noch nichts.')).toBeVisible();
+  const history = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(history.violations).toEqual([]);
+});
+
+test('the almost full system drive offers the tidy tab; TRIM is a quiet fact in the details', async ({
   page,
 }) => {
   await asDesktop(page);
   await enableDisk(page);
+  await page.addInitScript(() => {
+    (globalThis as { __tmCareTrimOff?: boolean }).__tmCareTrimOff = true;
+  });
   await page.goto('/disk');
-  await expect(page.getByRole('heading', { name: 'Schnellübersicht' })).toBeVisible();
-  const quick = page.getByRole('region', { name: 'Aufräumen' });
-  await expect(quick).toContainText('Downloads');
-  await expect(quick).toContainText('mindestens 11,5 GB');
-  await expect(quick).toContainText('3,2 GB');
-  await expect(quick.getByText('Papierkorb')).toBeVisible();
-  await expect(quick).toContainText('1,1 GB');
+  // No drive of the fake PC reports problems: there is no extra block.
+  await expect(page.getByRole('heading', { name: 'Laufwerkszustand' })).toHaveCount(0);
+  const cards = page.getByRole('list', { name: 'Laufwerke' }).getByRole('listitem');
+  const system = cards.filter({ hasText: 'Systemlaufwerk' });
+  // TRIM: only on the built-in SSD, folded under "Details", with no button.
+  await system.getByText('Details').click();
+  await expect(system).toContainText('TRIM');
+  await expect(system).toContainText('In Windows ausgeschaltet. Einschalten geht nur in Windows');
+  await expect(cards.filter({ hasText: 'Daten' }).getByText('TRIM')).toHaveCount(0);
+  // "Fast voll – Aufräumen empfohlen." has its step on the card; the data drive has none.
+  await expect(page.getByRole('button', { name: 'Aufräumen öffnen' })).toHaveCount(1);
+  await system.getByRole('button', { name: 'Aufräumen öffnen' }).click();
+  await expect(page).toHaveURL(/tab=tidy/);
+});
+
+test('a built-in drive that reports problems is named above the cards, calmly and without a button', async ({
+  page,
+}) => {
+  await asDesktop(page);
+  await enableDisk(page);
+  await page.addInitScript(() => {
+    (globalThis as { __tmDiskTroubled?: string }).__tmDiskTroubled = 'D:\\';
+  });
+  await page.goto('/disk');
+  const block = page.getByRole('region', { name: 'Laufwerkszustand' });
+  await expect(block.getByRole('listitem')).toHaveCount(1);
+  await expect(block).toContainText(
+    'D:\\ (Daten) meldet Probleme. Am besten sicherst du bald die Daten darauf.',
+  );
+  await expect(block.getByRole('button')).toHaveCount(0);
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(results.violations).toEqual([]);
 });
 
 test('the old /system path leads to the System tab', async ({ page }) => {
@@ -565,5 +1002,9 @@ test('the old /system path leads to the System tab', async ({ page }) => {
 test('browser and Android: Dieser PC does not exist', async ({ page }) => {
   await page.goto('/library');
   await expect(page.locator('main h1')).toBeVisible();
-  await expect(page.getByText('Dieser PC', { exact: true })).toHaveCount(0);
+  // Since QA 7 the library lists PC-only modules for the browser and Android too, but only as a note
+  // ("Nur am PC", no switch): the module itself never exists here.
+  const pcItem = page.getByRole('listitem').filter({ hasText: 'Dieser PC' });
+  await expect(pcItem).toContainText('Nur am PC');
+  await expect(page.getByRole('switch', { name: 'Dieser PC einschalten' })).toHaveCount(0);
 });

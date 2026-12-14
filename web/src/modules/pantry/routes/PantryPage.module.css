@@ -1,0 +1,87 @@
+/* Expiry lamp in front of the count: the text beside it always says the same (colour is never alone). */
+.dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+  vertical-align: baseline;
+}
+.dot[data-state='ok'] {
+  background: var(--success);
+}
+.dot[data-state='soon'] {
+  background: var(--warning);
+}
+.dot[data-state='expired'] {
+  background: var(--danger);
+}
+
+/* A pantry item is a label: hairline all around, the amount in mono. Not a to-do row. No punched hole: a loose
+   circle on the card looked like a selection that does nothing (QA 8 O4). */
+.label.label {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: none;
+}
+.label.label:hover,
+.label.label:focus-within {
+  background: var(--surface-2);
+}
+.count {
+  min-width: var(--space-6);
+  padding: 0 var(--space-1);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+/* Lamp and its words in one piece. */
+.state {
+  display: inline-flex;
+  align-items: center;
+}
+/* Same width as the cart button: the end column of every tile lines up, cart or not. */
+.slot {
+  display: inline-block;
+  width: 2.5rem;
+  flex: none;
+}
+.endCol {
+  display: flex;
+  align-items: center;
+}
+/* Count, state and badges wrap as one line of small print under the name. */
+.meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+}
+/* One compact pill on a quiet tone, no frame of its own (the label's hairline is the only one): minus, plus; each
+   button keeps its 44 px hit area. */
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+}
+
+.controls {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Tighter than the default tile: the rest is small print. */
+.label.label.label {
+  padding: var(--space-3) var(--space-3) var(--space-2);
+}
+/* The phone's "⋯" menu floats at the right edge of the first row. */
+@media (max-width: 899px) {
+  .first {
+    padding-inline-end: calc(var(--touch) + var(--space-2));
+  }
+}

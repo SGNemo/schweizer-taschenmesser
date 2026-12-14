@@ -16,14 +16,25 @@
 .wide {
   width: min(92vw, 56.25rem);
 }
+.xl {
+  width: min(96vw, 76rem);
+  max-height: 92dvh;
+}
 .dialog::backdrop {
   background: var(--overlay);
 }
+/* The capture sheet: the page behind is covered, not dimmed (a token colour, so it serialises as rgb()),
+   from the first frame on (no fade). */
+.opaque::backdrop,
+.opaque[open]::backdrop {
+  background: var(--bg);
+  animation: none;
+}
 .dialog[open] {
-  animation: pop var(--dur) var(--ease-out);
+  animation: pop var(--dur-fast) var(--ease-out);
 }
 .dialog[open]::backdrop {
-  animation: fade var(--dur) linear;
+  animation: fade var(--dur-fast) linear;
 }
 /* Phones: every dialog is a bottom sheet with a grab handle, keyboard-safe and 88 vh at most. */
 @media (max-width: 899px) {
@@ -33,6 +44,18 @@
     max-width: none;
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     padding-bottom: env(safe-area-inset-bottom);
+    /* A keyboard that only shrinks the visual viewport lifts the sheet (core/shell/keyboardInset.ts). */
+    margin-bottom: var(--kb-inset, 0px);
+    max-height: calc(88dvh - var(--kb-inset, 0px));
+    /* A focused field never lies under the sheet's fixed foot (WCAG 2.4.11). */
+    scroll-padding-block-end: calc(var(--touch) + 2 * var(--space-2) + 1px);
+  }
+  /* Thumb zone: the main action stays at the bottom edge, bottom right, while the form scrolls. */
+  .dialog:not(.full) .footer {
+    position: sticky;
+    inset-block-end: 0;
+    padding-block: var(--space-2);
+    background: var(--surface);
   }
   .dialog:not(.full)[open] {
     animation: slide var(--dur-slow) var(--ease-out);
@@ -63,6 +86,39 @@
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--space-5);
+}
+/* Neutral dialogs: the zone is no box at all, handle and head sit in the column as before. */
+.headZone {
+  display: contents;
+}
+/* S02: a dialog inside a module page wears its identity in a head zone (MODULE-IDENTITY "Frame"): the module's
+   tint up to the dialog's edges, icon plate, signature mark and a hairline below. The fields stay as they are. */
+.headZone[data-tinted] {
+  display: flex;
+  flex-direction: column;
+  margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) 0;
+  padding: var(--space-5) var(--space-5) var(--card-pad);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: color-mix(in srgb, var(--module-color) var(--widget-tint), var(--surface));
+  border-bottom: 1px solid color-mix(in srgb, var(--module-color) 30%, var(--border));
+}
+.headZone[data-tinted] .title {
+  flex: 1;
+  min-width: 0;
+}
+/* Tinted: the handle keeps its distance to the head as in a neutral sheet. */
+.headZone[data-tinted] .handle {
+  margin-bottom: calc(var(--space-1) + var(--space-4));
+}
+.full .headZone[data-tinted] {
+  border-radius: 0;
+}
+/* The signature right after the title text: quiet decoration, never mistaken for a button. */
+.mark {
+  display: inline-grid;
+  vertical-align: middle;
+  margin-inline-start: var(--space-2);
+  color: var(--text-muted);
 }
 .head {
   display: flex;

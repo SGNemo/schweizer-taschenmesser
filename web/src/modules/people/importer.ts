@@ -2,6 +2,8 @@ import { parseDayMonth } from '@/core/io/dates';
 import { parseLines } from '@/core/io/textLines';
 import type { ImportCandidate, ImporterRuntime } from '@/core/importer/types';
 import { t } from '@/strings';
+import { tOnboarding } from '@/strings.onboarding';
+import { parseContactsFile } from './contactsImport';
 import { personRepo } from './repo';
 
 const keyOf = (name: string, month: number, day: number) =>
@@ -22,8 +24,36 @@ export function parseBirthdayLine(
   return date && name ? { name, ...date } : undefined;
 }
 
+/** Cards of a vCard file that carry no birthday: the people module keeps birthdays, so they stay out. */
+function withoutBirthday(fileName: string, text: string, read: number): number {
+  if (/\.ics$/i.test(fileName) || /BEGIN:VCALENDAR/i.test(text)) return 0;
+  return Math.max(0, (text.match(/^BEGIN:VCARD/gim)?.length ?? 0) - read);
+}
+
 const runtime: ImporterRuntime = {
   parse(_id, input) {
+    if (input.kind === 'file') {
+      const people = parseContactsFile(input.fileName, input.text).slice(0, 2000);
+      const noBirthday = withoutBirthday(input.fileName, input.text, people.length);
+      return {
+        candidates: people.map((p): ImportCandidate => ({
+          collection: 'person',
+          data: {
+            name: p.name,
+            birthday: { month: p.month, day: p.day, ...(p.year ? { year: p.year } : {}) },
+            ...(p.phone ? { phone: p.phone } : {}),
+            ...(p.email ? { email: p.email } : {}),
+          },
+          label: p.name,
+          detail: `${String(p.day).padStart(2, '0')}.${String(p.month).padStart(2, '0')}.${p.year ?? ''}`,
+          dedupeKey: keyOf(p.name, p.month, p.day),
+        })),
+        notes: [
+          ...(people.length === 0 ? [t.onboarding.birthdays.fileNone] : []),
+          ...(noBirthday > 0 ? [t.onboarding.birthdays.noBirthday(noBirthday)] : []),
+        ],
+      };
+    }
     if (input.kind !== 'text') return { candidates: [], notes: [] };
     const candidates: ImportCandidate[] = [];
     let skipped = 0;
@@ -44,7 +74,7 @@ const runtime: ImporterRuntime = {
         dedupeKey: keyOf(b.name, b.month, b.day),
       });
     }
-    return { candidates, notes: skipped ? [t.onboarding.lines(skipped)] : [] };
+    return { candidates, notes: skipped ? [tOnboarding.lines(skipped)] : [] };
   },
   async existingKeys() {
     const rows = (await personRepo.active().toArray()).filter((r) => r.birthday);

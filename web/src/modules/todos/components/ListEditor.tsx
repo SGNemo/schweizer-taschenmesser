@@ -1,9 +1,12 @@
+import { changedFields } from '@/core/db/patch';
 import { useState, type FormEvent } from 'react';
 import type { Stored } from '@/core/db/types';
-import { Button, Dialog, patternStyles, TextField } from '@/ui';
+import { Button, Dialog, FormActions, patternStyles, Switch, TextField } from '@/ui';
 import { t } from '@/strings';
+import { deleteWithUndo } from '@/core/undo/withToast';
 import { deleteList, listRepo } from '../repo';
 import type { TodoList } from '../schema';
+import { tTodos } from '@/strings.todos';
 
 interface Props {
   /** `null` = closed, `'new'` = create, a list = rename/delete. */
@@ -15,9 +18,10 @@ interface Props {
 export function ListEditor({ target, nextOrder, onClose }: Props) {
   return (
     <Dialog
+      askAfterTyping
       open={target !== null}
       onClose={() => onClose()}
-      title={target === 'new' ? t.todos.newList : t.todos.renameList}
+      title={target === 'new' ? tTodos.newList : tTodos.renameList}
     >
       {target ? (
         <ListForm
@@ -41,17 +45,27 @@ function ListForm({
   onClose: Props['onClose'];
 }) {
   const existing = target === 'new' ? null : target;
+  // The record as the editor opened it: only fields that differ from it are saved (QA X01).
+  const [opened] = useState(existing);
   const [name, setName] = useState(existing?.name ?? '');
+  const [project, setProject] = useState(existing?.kind === 'project');
 
   async function save(e: FormEvent) {
     e.preventDefault();
     const value = name.trim();
     if (!value) return;
     if (existing) {
-      await listRepo.update(existing.id, { name: value });
+      await listRepo.update(
+        existing.id,
+        changedFields(opened ?? existing, { name: value, kind: project ? 'project' : undefined }),
+      );
       onClose();
     } else {
-      const created = await listRepo.create({ name: value, order: nextOrder });
+      const created = await listRepo.create({
+        name: value,
+        order: nextOrder,
+        ...(project ? { kind: 'project' as const } : {}),
+      });
       onClose(created.id);
     }
   }
@@ -62,41 +76,35 @@ function ListForm({
       style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}
     >
       <TextField
-        label={t.todos.listName}
+        label={tTodos.listName}
         value={name}
         onChange={(e) => setName(e.target.value)}
         required
         data-autofocus
       />
-      {existing ? <p className={patternStyles.muted}>{t.todos.deleteListHint}</p> : null}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          gap: 'var(--space-2)',
-          flexWrap: 'wrap',
-        }}
+      <Switch label={tTodos.project} checked={project} onChange={setProject} />
+      <p className={patternStyles.muted}>{tTodos.projectHint}</p>
+      {existing ? <p className={patternStyles.muted}>{tTodos.deleteListHint}</p> : null}
+      <FormActions
+        start={
+          existing ? (
+            <Button
+              variant="danger"
+              onClick={async () => {
+                await deleteWithUndo(() => deleteList(existing.id));
+                onClose();
+              }}
+            >
+              {tTodos.deleteList}
+            </Button>
+          ) : undefined
+        }
       >
-        {existing ? (
-          <Button
-            variant="danger"
-            onClick={async () => {
-              await deleteList(existing.id);
-              onClose();
-            }}
-          >
-            {t.todos.deleteList}
-          </Button>
-        ) : (
-          <span />
-        )}
-        <span className={patternStyles.hstack}>
-          <Button onClick={() => onClose()}>{t.actions.cancel}</Button>
-          <Button type="submit" variant="primary">
-            {t.actions.save}
-          </Button>
-        </span>
-      </div>
+        <Button onClick={() => onClose()}>{t.actions.cancel}</Button>
+        <Button type="submit" variant="primary">
+          {t.actions.save}
+        </Button>
+      </FormActions>
     </form>
   );
 }

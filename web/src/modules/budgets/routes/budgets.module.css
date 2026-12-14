@@ -1,0 +1,255 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: var(--space-1) var(--space-2);
+  text-align: start;
+  border-bottom: 1px solid var(--border);
+}
+
+.table td,
+.table thead th:not(:first-child) {
+  text-align: end;
+}
+
+.historyTitle {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+}
+
+.note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.warnNote {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+/* Month navigation: ‹ month › side by side, the same group as in Finanzen. */
+.monthNav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+.monthLabel {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  min-width: 9rem;
+  text-align: center;
+}
+/* Phone: ‹ month › and the page's menu beside it fit a 320 px screen. */
+@media (max-width: 899px) {
+  .monthLabel {
+    min-width: 7.5rem;
+  }
+}
+/* First letter only: "octubre de 2026" must not become "Octubre De 2026". */
+.monthLabel::first-letter {
+  text-transform: uppercase;
+}
+/* A goal's two steps under its progress. */
+/* A deposit of a goal: date, amount, delete. */
+.depositRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.depositAmount {
+  font-variant-numeric: var(--font-num);
+}
+
+/* The charts below the cards (trend and breakdown), as many columns as fit (one on the phone). */
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+/* The month-end forecast: one calm line above the cards. Above the limits it says so with a sign and weight, never
+   red (a forecast is not an overrun yet). */
+.forecast,
+.forecastOver {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: var(--font-num);
+}
+.forecastOver {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+.forecastOver > svg {
+  flex: none;
+}
+
+/* A budget card, three lines: name · what is left (or over) / the bar / spent of limit · percent. */
+.cardHead,
+.cardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.cardHead .cardName {
+  min-width: 0;
+}
+.cardLeft,
+.cardOver,
+.cardFoot {
+  font-size: var(--text-sm);
+  font-variant-numeric: var(--font-num);
+}
+.cardLeft {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+/* The words for the part over the limit, with the sign: red is never the only cue. */
+.cardOver {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--danger);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+.cardFoot {
+  color: var(--text-muted);
+}
+/* The empty view's example sits under its words, as wide as a card. */
+.example {
+  width: min(100%, 32rem);
+  margin-inline: auto;
+  margin-top: var(--space-4);
+  text-align: start;
+}
+/* Trend and breakdown below the cards. */
+.chartsMore {
+  margin-top: var(--space-4);
+}
+/* Spent against limit (each card's bar, the empty view's example) in the calm grey of the chart blocks' own calm
+   mode: red stays for the part over a limit only (Sven: "rot nur bei überschritten, sonst ruhige Töne"). The block reads its series colour from `--viz-1`. */
+.calmBars {
+  --viz-1: var(--calm-ink);
+}
+
+/* ---- Savings goals (finance & saving, mockups p2-save, p3-save-states) ---- */
+.goalGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--card-pad);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 900px) {
+  .goalGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.goalCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.goalHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.goalName {
+  flex: 1;
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.goalFigure {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.goalReached {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+/* The goal's bar in the second budgets hue (moss), as on the card "Geld". */
+.goalBar {
+  --module-color: var(--mod-moss);
+}
+.goalActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}
+.whereBox {
+  margin: 0;
+  padding: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.whereTitle {
+  /* Inside the box, not on its border (a legend sits on the fieldset's edge by default). */
+  float: inline-start;
+  width: 100%;
+  padding: 0;
+  font-weight: var(--weight-semibold);
+}
+.whereButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.whereRadios {
+  display: flex;
+  flex-direction: column;
+}
+.whereRadio {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  cursor: pointer;
+}
+.reachedGroup {
+  margin-top: var(--space-4);
+}
+.reachedToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.reachedToggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

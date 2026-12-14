@@ -1,6 +1,5 @@
 import { WidgetErrorBoundary } from '@/layout/WidgetErrorBoundary';
 import {
-  closestCenter,
   DndContext,
   KeyboardSensor,
   MouseSensor,
@@ -17,18 +16,59 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Suspense, useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import {
+  startTransition,
+  Suspense,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { useModuleStates } from '@/core/modules/activation';
+import { useAttentionItems, useCalendarItems, usePlanToday } from '@/core/modules/contributions';
+import { useHideValuesSetting } from '@/core/focus/hideValues';
+import { RevealScope } from '@/core/focus/reveal';
+import { useAppHasEntries, useSetupState } from '@/core/setup/hooks';
+import { showChecklistLine, useChecklist } from '@/core/setup/checklist';
+import { useFocusSettings } from '@/core/settings/focus';
+import { today } from '@/core/time/dates';
+import { now } from '@/core/time/now';
 import { lazyComponent } from '@/core/modules/lazy';
+import { OverviewBlocksContext } from '@/core/modules/overviewBlocks';
+import { isWidgetVisible, widgetMaturity } from './maturity';
 import { availableManifests } from '@/core/modules/available';
 import { allManifests } from '@/core/modules/registry';
-import type { WidgetDef, WidgetSize } from '@/core/modules/types';
+import type {
+  Maturity,
+  WidgetDef,
+  WidgetSetupStep,
+  WidgetSize,
+  WidgetVariant,
+} from '@/core/modules/types';
+import { moduleSettingsPath } from '@/pages/settings/modulePath';
 import { t } from '@/strings';
-import { useUiStore } from '@/stores/ui';
-import { SetupLink } from '@/layout/setup/SetupLink';
+import { tComfort } from '@/strings.comfort';
+import { tCockpit } from '@/strings.cockpit';
+import { enterCockpit, exitCockpit } from '@/layout/useCockpit';
+import { usePageMark } from '@/layout/pageMark';
+import { HOME_VIEWS, usePictures, useUiStore } from '@/stores/ui';
+import { skyToneOf, useSharedSky } from '@/core/scene/sharedSky';
+import { OverviewShownContext } from './shown';
+import type { PictureKind } from '@/ui/scene/gate';
+import { PictureKindContext } from '@/ui/scene/kindContext';
+import { useHoldPictures } from '@/ui/scene/hold';
+import { useSceneEnv } from '@/ui/scene/useSceneEnv';
+import { headMark } from './headMark';
+import { pictureKinds } from './pictureKinds';
+import { isWidePlace, usePageWide, WIDE_QUERY } from './widePlace';
+import './Pictures.css';
+import { SignatureMark } from '@/ui/identity';
 import { ChecklistCard } from '@/layout/setup/ChecklistCard';
-import { WelcomeCard } from '@/layout/setup/WelcomeCard';
+import { WelcomeOffer } from '@/layout/setup/WelcomeCard';
 import {
   Button,
   Card,
@@ -36,36 +76,78 @@ import {
   EmptyState,
   Icon,
   IconButton,
-  PageHeader,
   patternStyles,
   Segmented,
+  SettingsLink,
   Skeleton,
   Switch,
+  useMediaQuery,
+  HiddenWidgetsContext,
+  WidePlaceContext,
   WidgetSizeContext,
 } from '@/ui';
 import { widgetsOf } from './AutoWidget';
-import { AttentionStrip } from './AttentionStrip';
+import { AgendaBlock } from './AgendaBlock';
+import { overviewCollision } from './collision';
+import { agendaRange } from './agenda';
+import { AttentionReserve, AttentionStrip } from './AttentionStrip';
+import { readAttentionReserve } from './attentionReserve';
+import {
+  activeCovers,
+  AGENDA_KEY,
+  ATTENTION_KEY,
+  isAgendaVisible,
+  type HomeView,
+} from './attentionFold';
+import { CockpitStats } from './CockpitStats';
+import { OverviewHead } from './OverviewHead';
+import { HeadLines } from './HeadLines';
+import { buildHeadLines, clockOf, nowTodoOf } from './dayLines';
 import { ResumeCard } from './ResumeCard';
+import { SetupProbe } from './setupProbe';
+import { SetupRow, type SetupRowItem } from './SetupRow';
+import {
+  groupByArea,
+  openSections,
+  readSectionState,
+  writeSectionState,
+  type SectionId,
+} from './areaSections';
+import { PinnedTools } from './PinnedTools';
+import { gridColumns, SETTLE_CAP_MS, stagedCards, useGridBuildUp, usePackedGrid } from './masonry';
 
 import styles from './Home.module.css';
 import {
+  COCKPIT_SCOPE,
   DEFAULT_LAYOUT,
+  HOME_SCOPE,
   effectiveSize,
+  FRONT_WIDGETS,
+  isCalmVisible,
   mergeOrder,
   moveKey,
   orderWidgets,
   resetLayout,
   toggleHidden,
+  TODAY_KEY,
+  togglePinned,
   updateLayout,
-  useHomeLayout,
+  useHomeLayouts,
   widgetKey,
+  withoutFolded,
   withSize,
 } from './layout';
 
 interface Entry extends WidgetDef {
   key: string;
   moduleId: string;
+  /** Module maturity tightened by the widget's own (`home/maturity.ts`); drives the badge. */
+  effectiveMaturity: Maturity;
+  /** Frame shape: the widget's own variant, else the module's identity (`identity.widget`). */
+  variant: WidgetVariant;
   Component: ReturnType<typeof lazyComponent>;
+  /** The optional head control (`WidgetDef.headAction`), lazy like the widget. */
+  HeadAction?: ReturnType<typeof lazyComponent>;
 }
 
 /** Lazy components are created once per widget, not per render. */
@@ -85,41 +167,407 @@ const allEntries = (): Entry[] =>
         ...w,
         to: w.to ?? m.routes?.[0]?.path,
         moduleId: m.id,
+        effectiveMaturity: widgetMaturity(m.maturity, w),
+        variant: w.variant ?? m.identity.widget,
         key,
         Component: componentFor(key, w.component),
+        ...(w.headAction ? { HeadAction: componentFor(`${key}|head`, w.headAction) } : {}),
       };
     }),
   );
 
-/** Key of the "Jetzt wichtig" strip in the layout's hidden list. */
-const ATTENTION_KEY = 'core:attention';
+/** Size classes are widths; `s` is one column and needs no class. */
+const SIZE_CLASS: Record<WidgetSize, string> = { s: '', m: styles.m!, l: styles.l! };
 
-/** The calm home view shows only what starts the day. */
-const CALM_WIDGETS: readonly string[] = ['todos:next', 'calendar:next', 'calendar:today'];
+/**
+ * The overview. With `cockpit` it is the cockpit's widget wall: own layout scope, no greeting,
+ * cards or weather line, optional dense grid and large figures (`CockpitStats`).
+ */
+/** How long the overview waits for its blocks ("Jetzt wichtig", the agenda) before it paints without them. */
+export const BLOCKS_CAP_MS = 2 * SETTLE_CAP_MS;
 
-const SIZE_CLASS: Record<WidgetSize, string> = { s: styles.s!, m: styles.m!, l: styles.l! };
+/** The routines' card: hidden, the „Heute“ card leaves out its routines group too (`todos/widgets/TodayGroups`). */
+const ROUTINES_CARD = 'routines:due';
 
-export function Home() {
+export function Home({ cockpit = false }: { cockpit?: boolean }) {
+  const scope = cockpit ? COCKPIT_SCOPE : HOME_SCOPE;
   const states = useModuleStates();
-  const saved = useHomeLayout();
+  const tx = tCockpit.use();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  // The shell keeps one instance for the page and the cockpit (`cockpit` flips on it): both layouts are loaded, so a
+  // switch draws the new scope's at once and the cards both scopes show stay mounted.
+  const saved = useHomeLayouts()?.[scope];
   const [sheetOpen, setSheetOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
+  // The card sheet and the reset dialog edit one scope: a switch closes them (as a fresh page did).
+  const [openScope, setOpenScope] = useState(scope);
+  if (openScope !== scope) {
+    setOpenScope(scope);
+    setSheetOpen(false);
+    setResetOpen(false);
+  }
   const editing = useUiStore((s) => s.homeEditing);
   const setEditing = useUiStore((s) => s.setHomeEditing);
+  // "Anpassen" and "Fertig" are two buttons: the one clicked goes away with the switch. The focus
+  // follows to the other one instead of falling to <body> (WCAG 2.4.3).
+  const editToggleRef = useRef<HTMLButtonElement>(null);
+  const editingBefore = useRef(editing);
+  useEffect(() => {
+    if (editingBefore.current === editing) return;
+    editingBefore.current = editing;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    // the cockpit's overview has no "Anpassen" of its own: its bar's toggle takes the focus
+    (
+      editToggleRef.current ?? document.querySelector<HTMLElement>('[data-cockpit-customize]')
+    )?.focus();
+  }, [editing]);
 
-  const entries = useMemo(() => allEntries().filter((e) => states?.[e.moduleId]), [states]);
   const layout = saved ?? DEFAULT_LAYOUT;
-  const ordered = useMemo(() => orderWidgets(entries, layout), [entries, layout]);
+  const showPreview = useUiStore((s) => s.showPreview);
+  // Widgets of enabled modules; a widget marked preview only with "In Arbeit anzeigen" or when pinned.
+  const entries = useMemo(
+    () =>
+      withoutFolded(
+        allEntries().filter(
+          (e) =>
+            states?.[e.moduleId] &&
+            isWidgetVisible(e.key, e, { showPreview, pinned: layout.pinned }),
+        ),
+      ),
+    [states, showPreview, layout.pinned],
+  );
+  // The cards are drawn only once the saved layout is read: before that the default order (and cards the person
+  // has hidden) would show for a moment and then jump. What depends on "are there cards at all" (the head's tools,
+  // the hint for an overview without cards) keeps using `entries`, so nothing of it flashes in the meantime.
+  const layoutRead = saved !== undefined;
+  const ordered = useMemo(
+    () => (layoutRead ? orderWidgets(entries, layout) : []),
+    [entries, layout, layoutRead],
+  );
   const homeView = useUiStore((s) => s.homeView);
   const setHomeView = useUiStore((s) => s.setHomeView);
-  const calm = homeView === 'calm' && !editing;
+  const calm = homeView === 'calm' && !editing && !cockpit;
+  // „Mehr anzeigen“ in „Ruhig“ (QA 8 D1, R1): the other cards open below the button for this visit – not stored, not
+  // synced, and it never writes the view (only the switch on the page does). A reload is „Ruhig“ closed again.
+  const [more, setMore] = useState(false);
+  // whatever changes the view (the switch, the settings, a reset) closes it again
+  const [moreFor, setMoreFor] = useState(homeView);
+  if (moreFor !== homeView) {
+    setMoreFor(homeView);
+    setMore(false);
+  }
+  const expanded = calm && more;
+  // „Noch einzurichten“ (QA round 7 H1): widgets that say they are not set up yet (`WidgetDef.setup`) stand in one row
+  // under the cards instead of as an empty card – on the overview outside the edit mode; the cockpit keeps its cards.
+  const probed = cockpit ? [] : ordered.filter((e) => e.setup && !layout.hidden.includes(e.key));
+  const [setupStates, setSetupStates] = useState<Record<string, WidgetSetupStep | null>>({});
+  // The answers so far, outside the state: an answer that changes nothing schedules no render of the overview (every
+  // probe answers again when the hidden overview is shown, `layout/KeptOverview.tsx`).
+  const setupAnswers = useRef(setupStates);
+  const onSetupState = useCallback((key: string, state: WidgetSetupStep | null) => {
+    const m = setupAnswers.current;
+    const was = m[key];
+    if (
+      was === state ||
+      (was &&
+        state &&
+        was.action === state.action &&
+        was.to === state.to &&
+        was.stepId === state.stepId)
+    )
+      return;
+    setupAnswers.current = { ...m, [key]: state };
+    setSetupStates(setupAnswers.current);
+  }, []);
+  const setupKnown = probed.every((e) => setupStates[e.key] !== undefined);
   const hiddenByUser = ordered.filter((e) => layout.hidden.includes(e.key));
-  const shown = editing
-    ? ordered
-    : ordered.filter(
-        (e) => !layout.hidden.includes(e.key) && (!calm || CALM_WIDGETS.includes(e.key)),
-      );
-  const folded = calm ? ordered.length - hiddenByUser.length - shown.length : 0;
+  // Keys the calm view may show; a Heute card the user hid lets the month card stand in.
+  const available = ordered.filter((e) => !layout.hidden.includes(e.key)).map((e) => e.key);
+  // „Ausführlich“ and the opened „Ruhig“ have the row; closed „Ruhig“ (and a card the person pinned there) keeps a card
+  const notSetUp = (key: string) =>
+    !editing &&
+    (!calm || (expanded && !isCalmVisible(key, layout, available))) &&
+    !!setupStates[key];
+  // What is on the page beside the widgets (never while editing: the edit mode shows the cards only).
+  const view: HomeView = calm ? 'calm' : 'all';
+  const agendaOn = !editing && isAgendaVisible(layout, view);
+  // The "Heute" card lists something unless "Jetzt dran" and the day plan are both off (then it shows a hint).
+  const [focus] = useFocusSettings();
+  const cardLists = focus.nextOne || focus.dayPlan;
+  // The blocks under the head load on their own (layout, "Jetzt wichtig", the agenda's days). Drawn one by one each
+  // would push the others down; they appear together once all that will show have their data (same shared queries
+  // as the blocks use, nothing is read twice).
+  const stripOn = !editing && !layout.hidden.includes(ATTENTION_KEY);
+  // „Der Tag im Kopf“ (QA 8 T2): the morning lines under the date, only in „Kurz“ (never while editing, never the
+  // cockpit); they read the same shared queries as the strip and the agenda.
+  const linesOn = calm && layoutRead && layout.dayLines;
+  // The strip's height at the last start on this device and width (QA 8, Z1): known, the cards neither wait for the
+  // strip's sources (the slowest data of the start) nor share the main thread with them; the sources start once the
+  // first cards stand, and the strip fills the held space. Read once per visit; not in the cockpit (other widths), not
+  // for the morning lines (they need the items to draw).
+  const [reserveRead] = useState(readAttentionReserve);
+  const reserve = cockpit || linesOn ? undefined : reserveRead;
+  // Build-up state (see below at `useGridBuildUp`): true once the first cards stand.
+  const [built, setBuilt] = useState(false);
+  // without cards (an empty state) nothing builds up: the sources run at once
+  const attention = useAttentionItems(
+    undefined,
+    reserve === undefined || built || (states !== undefined && entries.length === 0),
+  );
+  const day = today();
+  const agendaItems = useCalendarItems(agendaRange(day));
+  // the planner's step under „Jetzt dran“ (the card's own shared query): „Fällig“ does not name it again
+  const planDay = usePlanToday();
+  // The welcome card of an empty app lies above them: its answer (shown or not) is waited for too.
+  const setup = useSetupState();
+  // the welcome card and the setup line hide once modules hold entries: their answer is waited for too (no shift)
+  const hasEntries = useAppHasEntries();
+  // „Noch einzurichten“ leaves out what the setup line above already names (QA round 7 H1)
+  const checklist = useChecklist();
+  const lineSteps =
+    checklist &&
+    hasEntries !== undefined &&
+    showChecklistLine(checklist.state, checklist.list, hasEntries)
+      ? checklist.list.open.map((i) => i.id)
+      : [];
+  // "Werte ausblenden" is read before the first paint: amounts are dots until it is known (fail closed), and
+  // nobody should see them turn into figures a moment later.
+  const hideValuesRead = useHideValuesSetting() !== undefined;
+  // Capped: a source that never answers must not keep the whole page empty. Longer than the cards' cap: the blocks lie
+  // above everything, so one that comes after the cap (a strip that was drawn short) moves the whole page, and on a
+  // slow device "Jetzt wichtig" took longer than `SETTLE_CAP_MS` (overview build-up spec, CLS 0.29 from the strip).
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => setWaited(true), BLOCKS_CAP_MS);
+    return () => window.clearTimeout(id);
+  }, []);
+  const blocksReady =
+    layoutRead &&
+    states !== undefined &&
+    (waited ||
+      ((cockpit || (setup !== undefined && hasEntries !== undefined)) &&
+        hideValuesRead &&
+        setupKnown &&
+        (!stripOn || attention !== undefined || reserve !== undefined) &&
+        (!agendaOn || agendaItems !== undefined) &&
+        (!linesOn ||
+          (attention !== undefined && agendaItems !== undefined && planDay !== undefined))));
+  // Once ready, the page does not wait again: switching the cockpit (one instance, other conditions) or a block
+  // turned on later must never empty the grid, which would unmount every card.
+  if (blocksReady && !waited) setWaited(true);
+  const desktop = useMediaQuery(WIDE_QUERY);
+  // The cards mount once the module states and the saved layout are read, while the blocks above still read their
+  // data: they wait hidden (`data-wait`, `useGridBuildUp` releases nothing before `blocksReady`), and their own data
+  // loads beside the blocks' instead of after them (QA 8, Z1: at 4× the first cards' data came 1.5 s after the blocks).
+  // Not before the welcome card's answer: the card above would push the grid holding them down (the blocks' cap ends
+  // that wait too).
+  const cardsReady =
+    blocksReady ||
+    // the edit mode holds no card back: it waits for the blocks, as before (amounts stay dots until that is read)
+    (!editing &&
+      layoutRead &&
+      states !== undefined &&
+      (cockpit || (setup !== undefined && hasEntries !== undefined)));
+  const shownAll = !cardsReady
+    ? []
+    : editing
+      ? ordered
+      : ordered.filter(
+          (e) =>
+            !layout.hidden.includes(e.key) &&
+            !notSetUp(e.key) &&
+            (!calm || expanded || isCalmVisible(e.key, layout, available)),
+        );
+  const manifestOf = new Map(availableManifests().map((m) => [m.id, m]));
+  // "Ausführlich" in sections (QA round 7 H2): row 1 ("Heute", "Noch frei"), then one section per area; the saved order
+  // is only shown grouped (the order inside an area stays). The fold state is this device's (areaSections.ts).
+  // Opened „Ruhig“: the calm cards stay in front, in place; the rest follows below the button in its areas.
+  const sectioned = (!calm && !cockpit) || expanded;
+  const [foldStored, setFoldStored] = useState(readSectionState);
+  const calmLead = expanded ? shownAll.filter((e) => isCalmVisible(e.key, layout, available)) : [];
+  const calmLeadKeys = new Set(calmLead.map((e) => e.key));
+  const grouped = sectioned
+    ? (() => {
+        const g = groupByArea(
+          expanded ? shownAll.filter((e) => !calmLeadKeys.has(e.key)) : shownAll,
+          (e) => manifestOf.get(e.moduleId)?.area,
+        );
+        return { front: [...calmLead, ...g.front], sections: g.sections };
+      })()
+    : undefined;
+  const sectionOpen = grouped
+    ? openSections(
+        grouped.sections.map((x) => x.id),
+        foldStored,
+        !desktop,
+      )
+    : {};
+  // the edit mode shows every card (dragging needs them all)
+  const isOpen = (id: SectionId) => editing || sectionOpen[id] !== false;
+  const shown = grouped
+    ? [...grouped.front, ...grouped.sections.flatMap((x) => (isOpen(x.id) ? x.entries : []))]
+    : shownAll;
+  const toggleSection = (id: SectionId) =>
+    setFoldStored((m) => {
+      const next = { ...m, [id]: !isOpen(id) };
+      writeSectionState(next);
+      return next;
+    });
+  const groupOf = (key: string): string =>
+    FRONT_WIDGETS.includes(key)
+      ? 'front'
+      : (manifestOf.get(ordered.find((e) => e.key === key)?.moduleId ?? '')?.area ?? 'other');
+  const setupItems: SetupRowItem[] =
+    blocksReady && (!calm || expanded) && !editing && !cockpit
+      ? ordered.flatMap((e) => {
+          const step = layout.hidden.includes(e.key) ? null : setupStates[e.key];
+          const m = manifestOf.get(e.moduleId);
+          return step && m && !(step.stepId && lineSteps.includes(step.stepId))
+            ? [{ key: e.key, title: e.title, hue: m.identity.hue, icon: m.icon, step }]
+            : [];
+        })
+      : [];
+  // the cards „Mehr anzeigen“ holds back (closed „Ruhig“ shows no row, so every one of them counts)
+  const calmCardCount = ordered.filter(
+    (e) => !layout.hidden.includes(e.key) && isCalmVisible(e.key, layout, available),
+  ).length;
+  const folded = calm && blocksReady ? ordered.length - hiddenByUser.length - calmCardCount : 0;
+  // One answer to "which block lists what", read by the strip and by the "Heute" card (never while editing:
+  // the edit mode shows the cards only).
+  const cardShown = cardLists && shown.some((e) => e.key === TODAY_KEY);
+  // The lines' input, and which of them stand now (the covers below): the lines keep their own clock for the rest.
+  const linesInput =
+    linesOn && blocksReady
+      ? {
+          items: agendaItems ?? [],
+          attention: attention ?? [],
+          day,
+          agenda: agendaOn,
+          timeToNext: focus.timeToNext,
+          nowTodo: nowTodoOf(
+            cardShown && focus.nextOne,
+            planDay,
+            // the card lists no routines: at size s, or with the routines' own card hidden (its off switch there)
+            layout.hidden.includes(ROUTINES_CARD) ||
+              shown.some((e) => e.key === TODAY_KEY && effectiveSize(e, e.key, layout) === 's'),
+          ),
+        }
+      : undefined;
+  const linesNow = linesInput ? buildHeadLines({ ...linesInput, nowHhmm: clockOf(now()) }) : {};
+  const linesToday = !!linesNow.today;
+  const linesDue = !!linesNow.due;
+  const covers = useMemo(
+    () => activeCovers(layout, view, cardShown, { today: linesToday, due: linesDue }),
+    [layout, view, cardShown, linesToday, linesDue],
+  );
+  const blocks = editing ? undefined : covers;
+  // No duplicate between head and widgets: the short weather line stands in the head only while no weather
+  // card is on the page ("Ausführlich": the widget; "Ruhig": the head, unless the card is pinned).
+  const calmView = homeView === 'calm' && !cockpit;
+  const weatherCard = ordered.some(
+    (e) =>
+      e.moduleId === 'weather' &&
+      !layout.hidden.includes(e.key) &&
+      (!calmView || expanded || isCalmVisible(e.key, layout, available)),
+  );
+  // Build-up in grid order (decision "Overview builds up in grid order"): first as many cards as the grid has
+  // columns, once "Jetzt wichtig" and the agenda stand; when those show, all others mount and show together once
+  // they have their content (`masonry.ts`). A card is placed by the cards before it only, so nothing shown moves.
+  // Mounting only the first ones first gives them the main thread (mounted beside the rest they came a second later).
+  const [firstStep, setFirstStep] = useState(0);
+  // both steps have shown: a card that mounts later (another view, a new card) shows at once
+  const [stepsDone, setStepsDone] = useState(false);
+  // pictures wait until the page stands (A11Y §4): the strip, the agenda and the cards get the main thread first
+  useHoldPictures(!built);
+  // The edit mode shows every card at once; afterwards the page does not build up again.
+  if (editing && !stepsDone) {
+    setBuilt(true);
+    setStepsDone(true);
+  }
+  // A second step only pays when it holds more than one more row: with few cards ("Ruhig", one column) waiting for
+  // the first ones before mounting the rest only adds a round trip.
+  const staged = !built && shown.length > 2 * firstStep;
+  const mounted = stagedCards(shown, firstStep, built);
+  // Built up step by step except while editing (the edit mode shows every card at once). Packed outside the edit mode
+  // (`usePackedGrid`), plain CSS flow in the saved order while editing, so reordering picks targets where the cards are.
+  const buildRef = useGridBuildUp<HTMLDivElement>(
+    mounted.map((e) => e.key).join('|'),
+    !editing,
+    blocksReady && (!staged || firstStep > 0),
+    // The rest of the cards mount in a transition (QA 8, Z1): in one go it was a long task (0.5 s at 4× CPU) right
+    // after the first cards showed, the page frozen meanwhile; in slices the shown cards stay live and paint at once.
+    // Those cards wait hidden until they have their content and show together (the second step), so the first step's
+    // paint before them moves nothing.
+    () => {
+      if (!built && staged) startTransition(() => setBuilt(true));
+      else {
+        setBuilt(true);
+        setStepsDone(true);
+      }
+    },
+    !stepsDone,
+  );
+  // The column count is read once the saved layout is applied (the cockpit's dense grid has one column more); the
+  // grid stands, empty, before the first card.
+  // the grid element, for the page container's width (the cards' "wide place", pictures round 2)
+  const [gridEl, setGridEl] = useState<HTMLDivElement | null>(null);
+  // `<Activity>` detaches refs when the shell hides the overview (`layout/KeptOverview.tsx`), while the grid stays in
+  // the document and comes back as the same element: letting it go then would render the hidden overview once more on
+  // the way into a module and once more on the way back. Only a grid that is really gone (an empty state) is let go.
+  const lastGrid = useRef<HTMLDivElement | null>(null);
+  const gridRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      if (!el) {
+        const was = lastGrid.current;
+        // after the commit: a removed grid is out of the document by then
+        queueMicrotask(() => {
+          if (!was || was.isConnected || lastGrid.current !== was) return;
+          lastGrid.current = null;
+          buildRef(null);
+          setGridEl(null);
+        });
+        return;
+      }
+      lastGrid.current = el;
+      buildRef(el);
+      setGridEl(el);
+      if (layoutRead) setFirstStep((n) => n || gridColumns(el));
+    },
+    [buildRef, layoutRead],
+  );
+  // Each card's "wide place" (0-common "Measures"), known before the first paint and kept current: the page
+  // container's width, the viewport and the card's size – one flag for the wrapper, `pictureKinds`, the CSS and the widget.
+  // An empty, zero-high element as wide as the grid: its width alone (`usePackedGrid`, `usePageWide`), so a window or
+  // sidebar change packs before the paint and the grid's own height never feeds back.
+  const [probeEl, setProbeEl] = useState<HTMLDivElement | null>(null);
+  const pageWide = usePageWide(probeEl ?? gridEl);
+  // Skyline packing on two columns and more (`masonry.ts`, `pack.ts`): no holes beside a taller card; the edit mode
+  // drags on the plain CSS grid. The last band is widened only once every card is mounted.
+  const gridClass = [
+    styles.grid,
+    editing ? styles.editing : '',
+    cockpit ? styles.cockpit : '',
+    grouped ? styles.sectioned : '',
+    cockpit && layout.dense ? styles.dense : '',
+    calm && (expanded ? calmLead.length : shown.length) === 1 ? styles.single : '',
+  ].join(' ');
+  // The frame's rows of layout steps (`Home.module.css`): the calm view's reading column, the dense cockpit's or the
+  // standard ones.
+  const frameClass = [
+    styles.frame,
+    calm
+      ? styles.calm
+      : cockpit && layout.dense
+        ? styles.stepsDense
+        : cockpit
+          ? styles.stepsCockpit
+          : styles.steps,
+  ].join(' ');
+  // the class is the grid's shape (the cockpit's columns, sections): a change re-packs before the paint
+  usePackedGrid(gridEl, !editing, mounted.length === shown.length, probeEl, gridClass);
+  const wideOf = (e: Entry) => isWidePlace(effectiveSize(e, e.key, layout), pageWide, desktop);
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -128,14 +576,23 @@ export function Home() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
+  // A change of view starts at the top of the page (QA 8 D1): the other view is another page.
+  function changeView(view: (typeof HOME_VIEWS)[number]) {
+    setHomeView(view);
+    document.getElementById('main')?.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0 });
+  }
+
   function onDragEnd({ active, over }: DragEndEvent) {
     if (!over || active.id === over.id) return;
+    // a card moves inside its section only ("Ziehen innerhalb eines Bereichs")
+    if (grouped && groupOf(String(active.id)) !== groupOf(String(over.id))) return;
     const keys = moveKey(
       ordered.map((e) => e.key),
       String(active.id),
       String(over.id),
     );
-    void updateLayout({ order: mergeOrder(keys, layout) });
+    void updateLayout({ order: mergeOrder(keys, layout) }, scope);
   }
 
   const title = (id: string | number) => ordered.find((e) => e.key === id)?.title ?? String(id);
@@ -150,105 +607,360 @@ export function Home() {
     onDragCancel: () => t.homeEdit.cancelled,
   };
 
-  return (
-    <>
-      <PageHeader title={t.home.title}>
-        {entries.length > 0 ? (
-          <>
-            {editing ? (
-              <>
-                <Button variant="secondary" onClick={() => setSheetOpen(true)}>
-                  <Icon name="eye" size={18} />
-                  {t.homeEdit.widgets}
-                </Button>
-                <Button variant="secondary" onClick={() => setResetOpen(true)}>
-                  {t.homeEdit.reset}
-                </Button>
-              </>
-            ) : null}
-            <Button
-              variant={editing ? 'primary' : 'secondary'}
-              onClick={() => setEditing(!editing)}
-              aria-pressed={editing}
-            >
-              <Icon name={editing ? 'check' : 'edit'} size={18} />
-              {editing ? t.homeEdit.done : t.homeEdit.customize}
-            </Button>
-          </>
-        ) : null}
-      </PageHeader>
+  // Living scenes (CONCEPT-HOME §2, §4): the day's tone behind the cards, and which card shows a scene, its sign or
+  // neither – in reading order, over the cards on the page (a card being dragged keeps its kind until it is dropped).
+  const pictures = usePictures();
+  const picturesOff = useUiStore((s) => s.picturesOffList);
+  const sceneEnv = useSceneEnv();
+  const sky = useSharedSky();
+  // the home view "Ruhig" never takes the tone, also not while its cards are being edited
+  const skyTone = !calmView && pictures !== 'tidy' && !sceneEnv.calm ? skyToneOf(sky) : undefined;
+  // a few cards and a short loop: computed on each render, like `shown` itself
+  const kinds = pictureKinds(
+    shown
+      .filter((e) => !layout.hidden.includes(e.key))
+      .map((e) => ({ ...e, widePlace: wideOf(e) })),
+    {
+      view: cockpit ? 'cockpit' : calmView ? 'calm' : 'all',
+      pictures,
+      off: picturesOff,
+    },
+  );
 
-      <WelcomeCard />
-      <ChecklistCard />
-      {!editing ? <ResumeCard /> : null}
-      {!editing && !layout.hidden.includes(ATTENTION_KEY) ? <AttentionStrip /> : null}
+  const mountedKeys = new Set(mounted.map((e) => e.key));
+  const renderCard = (e: Entry) => (
+    <SortableWidget
+      key={e.key}
+      entry={e}
+      editing={editing}
+      size={effectiveSize(e, e.key, layout)}
+      hidden={layout.hidden.includes(e.key)}
+      kind={kinds[e.key] ?? 'none'}
+      widePlace={wideOf(e)}
+      pinned={layout.pinned.includes(e.key)}
+      onTogglePinned={() => void updateLayout(togglePinned(layout, e.key), scope)}
+      onToggleHidden={() => void updateLayout({ hidden: toggleHidden(layout, e.key) }, scope)}
+      onSize={(size) =>
+        void updateLayout({ sizes: withSize(layout, e.key, size, e.defaultSize) }, scope)
+      }
+    />
+  );
+
+  // The setup line stands under the card „Heute“ (row 1), not above the day; the row of „Mehr anzeigen“ stays
+  // right under the calm cards. Both are full-width rows of the grid, so they keep their place when the rest opens.
+  const frontKeys = grouped ? grouped.front.filter((e) => mountedKeys.has(e.key)) : [];
+  const leadCards = expanded ? frontKeys.filter((e) => calmLeadKeys.has(e.key)) : frontKeys;
+  const restFront = expanded ? frontKeys.filter((e) => !calmLeadKeys.has(e.key)) : [];
+  const setupLine = !cockpit && blocksReady && !staged ? <ChecklistCard key="setup-line" /> : null;
+  // Not between the two steps: the second would push it down.
+  const moreRow =
+    calm && folded > 0 && !staged ? (
+      <div key="more-row" className={styles.moreRow} data-testid="home-calm-more">
+        <Button
+          variant="secondary"
+          aria-expanded={more}
+          onClick={() => setMore((m) => !m)}
+          data-testid="home-calm-toggle"
+        >
+          {more ? t.homeEdit.showLess : t.homeEdit.showMore(folded)}
+        </Button>
+        {/* Ü13 (QA round 7): a button, not a bare line of text */}
+        <Button variant="secondary" onClick={() => setEditing(true)} data-testid="home-calm-add">
+          <Icon name="plus" size={18} />
+          {t.homeEdit.pinStart}
+        </Button>
+      </div>
+    ) : null;
+
+  const editTools =
+    entries.length > 0 && editing ? (
+      <>
+        <Button variant="secondary" onClick={() => setSheetOpen(true)}>
+          <Icon name="eye" size={18} />
+          {t.homeEdit.widgets}
+        </Button>
+        <Button variant="secondary" onClick={() => setResetOpen(true)}>
+          {t.homeEdit.reset}
+        </Button>
+      </>
+    ) : null;
+
+  return (
+    <Frame className={frameClass} view={view} tone={skyTone}>
+      {cockpit ? (
+        editing ? (
+          <div className={styles.cockpitTools} data-testid="cockpit-edit-tools">
+            {editTools}
+            <Button ref={editToggleRef} variant="primary" onClick={() => setEditing(false)}>
+              <Icon name="check" size={18} />
+              {t.homeEdit.done}
+            </Button>
+          </div>
+        ) : (
+          // the overview's head as the cockpit's strip: the panorama under "Verspielt", else the plain line; it is the
+          // cockpit's weather, so its line stays also beside a weather card the person keeps on the cockpit
+          <OverviewHead
+            cockpit
+            weather={layoutRead && !!states?.weather}
+            panorama={pictures === 'playful'}
+            tools={
+              // Ü7 (QA round 7): the way back stands on the page, not only in the toast and the hidden bar
+              <Button variant="secondary" onClick={exitCockpit} data-testid="cockpit-leave">
+                <Icon name="minimize" size={18} />
+                {tx.exit}
+              </Button>
+            }
+          />
+        )
+      ) : (
+        <OverviewHead
+          weather={layoutRead && !!states?.weather && !weatherCard}
+          panorama={!calmView && !editing && pictures === 'playful'}
+          compactTools={!editing}
+          lines={
+            linesInput && (linesNow.today || linesNow.due || linesNow.tomorrow) ? (
+              <HeadLines input={linesInput} />
+            ) : null
+          }
+          tools={
+            entries.length > 0 ? (
+              <>
+                {editTools}
+                {editing ? null : (
+                  // Ü8 (QA round 7): set apart from the view switch beside it (a gap and a rule), so it never reads as
+                  // its third value – it leaves the page, the switch changes what the page shows
+                  <span className={styles.cockpitTool} data-cockpit-tool="">
+                    <Button
+                      variant="ghost"
+                      onClick={() => enterCockpit((to) => void navigate(to), pathname)}
+                      data-testid="cockpit-enter"
+                    >
+                      <Icon name="maximize" size={18} />
+                      {/* Phone: the button shows its icon only; the word stays its name (global.css). */}
+                      <span className="sr-only-phone">{tx.enter}</span>
+                    </Button>
+                  </span>
+                )}
+                {editing ? null : (
+                  <Segmented
+                    label={t.settings.homeView}
+                    value={homeView}
+                    options={HOME_VIEWS.map((v) => ({
+                      value: v,
+                      label: t.settings.homeViewOptions[v],
+                    }))}
+                    onChange={changeView}
+                    touch
+                  />
+                )}
+                {editing ? (
+                  <Button ref={editToggleRef} variant="primary" onClick={() => setEditing(false)}>
+                    <Icon name="check" size={18} />
+                    {t.homeEdit.done}
+                  </Button>
+                ) : (
+                  <IconButton
+                    ref={editToggleRef}
+                    label={t.homeEdit.customize}
+                    onClick={() => setEditing(true)}
+                  >
+                    <Icon name="edit" size={18} />
+                  </IconButton>
+                )}
+              </>
+            ) : null
+          }
+        />
+      )}
+
+      {/* Tools pinned at the tool (`PinnedTools.tsx`): nothing pinned, nothing shown. */}
+      {cockpit || editing ? null : <PinnedTools />}
+      {cockpit ? null : (
+        <>
+          {/* the answers the blocks wait for too: the card stands in the frame the blocks and cards come in, or before */}
+          <WelcomeOffer state={setup} hasEntries={hasEntries} />
+          {!editing ? <ResumeCard /> : null}
+        </>
+      )}
+      {cockpit && !editing && layout.stats ? <CockpitStats /> : null}
+      {blocksReady && stripOn ? (
+        attention === undefined && reserve !== undefined ? (
+          <AttentionReserve height={reserve} />
+        ) : (
+          <AttentionStrip covers={covers} items={attention} remember={!cockpit} />
+        )
+      ) : null}
+      {blocksReady && agendaOn ? <AgendaBlock items={agendaItems} /> : null}
 
       {states && availableManifests().every((m) => !states[m.id]) ? (
-        <EmptyState title={t.home.emptyTitle}>
-          <p>{t.home.emptyText}</p>
-          <Link to="/library">{t.home.toLibrary}</Link>
-          <SetupLink />
-        </EmptyState>
+        // Empty states of the overview: the motif, one sentence and one verb (the next step).
+        <>
+          {cockpit ? null : <ChecklistCard />}
+          <EmptyState title={t.home.emptyTitle} testId="home-empty">
+            <p>{t.home.emptyText}</p>
+            <Button variant="primary" onClick={() => void navigate('/library')}>
+              {t.home.toLibrary}
+            </Button>
+          </EmptyState>
+        </>
       ) : states && entries.length === 0 ? (
-        <p className={styles.hint}>{t.home.noWidgets}</p>
+        <>
+          {cockpit ? null : <ChecklistCard />}
+          <EmptyState title={t.home.noWidgets} testId="home-no-cards">
+            <Button variant="primary" onClick={() => void navigate('/library')}>
+              {t.home.toLibrary}
+            </Button>
+          </EmptyState>
+        </>
       ) : (
         <DndContext
           sensors={sensors}
-          collisionDetection={closestCenter}
+          collisionDetection={overviewCollision}
           onDragEnd={onDragEnd}
           accessibility={{
             announcements,
             screenReaderInstructions: { draggable: t.homeEdit.instructions },
           }}
         >
-          <SortableContext items={shown.map((e) => e.key)} strategy={rectSortingStrategy}>
-            <div className={`${styles.grid} ${editing ? styles.editing : ''}`}>
-              {shown.map((e) => (
-                <SortableWidget
-                  key={e.key}
-                  entry={e}
-                  editing={editing}
-                  size={effectiveSize(e, e.key, layout)}
-                  hidden={layout.hidden.includes(e.key)}
-                  onToggleHidden={() => void updateLayout({ hidden: toggleHidden(layout, e.key) })}
-                  onSize={(size) =>
-                    void updateLayout({ sizes: withSize(layout, e.key, size, e.defaultSize) })
-                  }
-                />
-              ))}
-            </div>
-          </SortableContext>
+          {editing ? <p className={styles.hint}>{t.homeEdit.pinNote}</p> : null}
+          <div ref={setProbeEl} className={styles.widthProbe} aria-hidden="true" />
+          <OverviewBlocksContext.Provider value={blocks}>
+            <HiddenWidgetsContext.Provider value={layout.hidden}>
+              <SortableContext items={mounted.map((e) => e.key)} strategy={rectSortingStrategy}>
+                <div
+                  ref={gridRef}
+                  className={gridClass}
+                  data-testid={cockpit ? 'cockpit-grid' : 'home-grid'}
+                  // cards mounted before the blocks above stand: the grid's own box would count as shifted when they push it
+                  data-hold={blocksReady ? undefined : ''}
+                >
+                  {/* One flat list of keyed children in both shapes (headings are siblings of the cards, no wrapper per
+                      section): a card keeps its instance when the sections come or go (cockpit, "Ruhig"). */}
+                  {grouped
+                    ? [
+                        ...leadCards.map(renderCard),
+                        setupLine,
+                        moreRow,
+                        ...restFront.map(renderCard),
+                        ...grouped.sections.flatMap((x) => {
+                          const cards = x.entries.filter((e) => mountedKeys.has(e.key));
+                          // a heading shows with its cards, or once the page is complete (no late shift)
+                          if (cards.length === 0 && mounted.length !== shown.length) return [];
+                          const open = isOpen(x.id);
+                          return [
+                            // no colon: never equal to a widget key (`module:widget`)
+                            <AreaHead
+                              key={`area-head-${x.id}`}
+                              id={x.id}
+                              titles={x.entries.map((e) => e.title)}
+                              open={open}
+                              locked={editing}
+                              onToggle={() => toggleSection(x.id)}
+                            />,
+                            ...(open ? cards.map(renderCard) : []),
+                          ];
+                        }),
+                      ]
+                    : [...mounted.map(renderCard), setupLine, moreRow]}
+                </div>
+              </SortableContext>
+            </HiddenWidgetsContext.Provider>
+          </OverviewBlocksContext.Provider>
         </DndContext>
       )}
 
-      {calm && folded > 0 ? (
-        <p className={styles.hint} data-testid="home-calm-note">
-          {t.homeEdit.calmNote(folded)}{' '}
-          <button type="button" className={styles.linkButton} onClick={() => setHomeView('all')}>
-            {t.homeEdit.showAll}
-          </button>
-        </p>
+      {setupItems.length > 0 && !staged ? (
+        <div className={styles.after}>
+          <SetupRow items={setupItems} />
+        </div>
       ) : null}
+      {probed.map((e) => (
+        <SetupProbe key={e.key} widgetKey={e.key} load={e.setup!} onState={onSetupState} />
+      ))}
 
       <Dialog open={sheetOpen} onClose={() => setSheetOpen(false)} title={t.homeEdit.widgetsTitle}>
         <p className={styles.hint}>{t.homeEdit.widgetsNote}</p>
         {ordered.length === 0 ? <p>{t.homeEdit.widgetsNone}</p> : null}
         <ul className={patternStyles.plainList}>
+          {cockpit ? (
+            <>
+              <li>
+                <Switch
+                  tone="neutral"
+                  label={tx.dense}
+                  hint={tx.denseHint}
+                  checked={!!layout.dense}
+                  onChange={(dense) => void updateLayout({ dense }, scope)}
+                />
+              </li>
+              <li>
+                <Switch
+                  tone="neutral"
+                  label={tx.stats}
+                  hint={tx.statsHint}
+                  checked={!!layout.stats}
+                  onChange={(stats) => void updateLayout({ stats }, scope)}
+                />
+              </li>
+            </>
+          ) : null}
           <li>
             <Switch
+              tone="neutral"
+              label={t.home.agenda.title}
+              checked={!layout.hidden.includes(AGENDA_KEY)}
+              onChange={() =>
+                void updateLayout({ hidden: toggleHidden(layout, AGENDA_KEY) }, scope)
+              }
+            />
+          </li>
+          {cockpit ? null : (
+            <li>
+              <Switch
+                tone="neutral"
+                label={t.homeEdit.dayLines}
+                hint={t.homeEdit.dayLinesHint}
+                checked={layout.dayLines}
+                onChange={(dayLines) => void updateLayout({ dayLines }, scope)}
+              />
+            </li>
+          )}
+          {cockpit ? null : (
+            <li>
+              <Switch
+                tone="neutral"
+                label={t.homeEdit.agendaCalm}
+                hint={t.homeEdit.agendaCalmHint}
+                checked={layout.pinned.includes(AGENDA_KEY)}
+                disabled={layout.hidden.includes(AGENDA_KEY)}
+                onChange={() => void updateLayout(togglePinned(layout, AGENDA_KEY), scope)}
+              />
+            </li>
+          )}
+          <li>
+            <Switch
+              tone="neutral"
               label={t.attention.title}
               hint={t.attention.hint}
               checked={!layout.hidden.includes(ATTENTION_KEY)}
-              onChange={() => void updateLayout({ hidden: toggleHidden(layout, ATTENTION_KEY) })}
+              onChange={() =>
+                void updateLayout({ hidden: toggleHidden(layout, ATTENTION_KEY) }, scope)
+              }
             />
           </li>
           {ordered.map((e) => (
             <li key={e.key}>
               <Switch
+                tone="neutral"
                 label={e.title}
-                hint={allManifests.find((m) => m.id === e.moduleId)?.name}
+                hint={[
+                  allManifests.find((m) => m.id === e.moduleId)?.name,
+                  e.effectiveMaturity === 'preview' ? t.settings.maturity.badge : undefined,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
                 checked={!layout.hidden.includes(e.key)}
-                onChange={() => void updateLayout({ hidden: toggleHidden(layout, e.key) })}
+                onChange={() => void updateLayout({ hidden: toggleHidden(layout, e.key) }, scope)}
               />
             </li>
           ))}
@@ -266,7 +978,7 @@ export function Home() {
             </Button>
             <Button
               onClick={() => {
-                void resetLayout();
+                void resetLayout(scope);
                 setResetOpen(false);
               }}
             >
@@ -277,13 +989,97 @@ export function Home() {
       >
         <p>{t.homeEdit.resetText}</p>
       </Dialog>
+    </Frame>
+  );
+}
+
+const HIDDEN = { display: 'none' } as const;
+
+/**
+ * The overview's outer element. Its sky tone (`Pictures.css` tones `#main` by it) only while the overview is shown:
+ * hidden behind a module (`layout/KeptOverview.tsx`) it must not tone the module's page. A component of its own, so
+ * that hiding renders this one element and not the overview.
+ */
+function Frame({
+  className,
+  view,
+  tone,
+  children,
+}: {
+  className: string;
+  view: string;
+  tone: string | undefined;
+  children: ReactNode;
+}) {
+  const shown = useContext(OverviewShownContext);
+  // The content area takes the tone through an attribute (home/Pictures.css), set while the overview is shown.
+  usePageMark('data-page-tone', shown ? tone : undefined);
+  return (
+    <div
+      className={className}
+      data-view={view}
+      data-sky-tone={shown ? tone : undefined}
+      // Out of the layout in the first of the two commits that hide the overview, before any layout effect of that
+      // commit measures the page (the top bar reads the scroll offset): else the overview is laid out once more beside
+      // the module's page.
+      style={shown ? undefined : HIDDEN}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** The heading of an area section: a tinted bar with the count and the fold button; folded it adds one line. */
+function AreaHead({
+  id,
+  titles,
+  open,
+  locked,
+  onToggle,
+}: {
+  id: SectionId;
+  titles: string[];
+  open: boolean;
+  locked: boolean;
+  onToggle: () => void;
+}) {
+  const label = id === 'other' ? t.homeEdit.areaOther : t.nav.areas[id];
+  const inner = (
+    <>
+      {locked ? null : <Icon name={open ? 'chevronDown' : 'chevronRight'} size={18} />}
+      <span className={styles.areaName}>{label}</span>
+      <span className={styles.areaCount}>
+        {titles.length}
+        <span className="sr-only"> {t.homeEdit.areaCardsUnit(titles.length)}</span>
+      </span>
+      {open ? null : <span className={styles.areaSummary}>{titles.slice(0, 2).join(' · ')}</span>}
     </>
+  );
+  return (
+    <div className={styles.areaHead} data-testid={`home-area-${id}`} data-open={open}>
+      <h2 className={styles.areaTitle}>
+        {locked ? (
+          <span className={styles.areaToggle}>{inner}</span>
+        ) : (
+          <button
+            type="button"
+            className={styles.areaToggle}
+            aria-expanded={open}
+            onClick={onToggle}
+          >
+            {inner}
+          </button>
+        )}
+      </h2>
+    </div>
   );
 }
 
 function WidgetFallback() {
   return (
-    <div role="status" aria-label="…">
+    // Not a live region: one per card would speak once per card.
+    <div aria-busy="true">
+      <span className="sr-only">{t.ui.loading}</span>
       <Skeleton width="60%" height="1.25rem" />
     </div>
   );
@@ -294,11 +1090,28 @@ interface WidgetProps {
   editing: boolean;
   size: WidgetSize;
   hidden: boolean;
+  /** Scene, sign or neither (`pictureKinds`): `data-picture` on the wrapper, `PictureKindContext` for the widget. */
+  kind: PictureKind;
+  /** The card stands in the overview's wide place (`widePlace.ts`): `data-wide-place`, `WidePlaceContext`. */
+  widePlace: boolean;
+  pinned: boolean;
+  onTogglePinned: () => void;
   onToggleHidden: () => void;
   onSize: (size: WidgetSize) => void;
 }
 
-function SortableWidget({ entry, editing, size, hidden, onToggleHidden, onSize }: WidgetProps) {
+function SortableWidget({
+  entry,
+  editing,
+  size,
+  hidden,
+  kind,
+  widePlace,
+  pinned,
+  onTogglePinned,
+  onToggleHidden,
+  onSize,
+}: WidgetProps) {
   const {
     attributes,
     listeners,
@@ -312,6 +1125,30 @@ function SortableWidget({ entry, editing, size, hidden, onToggleHidden, onSize }
     disabled: !editing,
   });
   const Widget = entry.Component;
+  // The body is one element per entry, size, place and picture: the overview re-renders its cards whenever one of its
+  // sources answers (a way back to the hidden overview, `AppShell.tsx`, re-reads them all), and the widgets below only
+  // when what they are given changes (docs/perf/FEEL-2026-12.md).
+  const body = useMemo(
+    () => (
+      <WidgetErrorBoundary id={entry.key}>
+        <Suspense fallback={<WidgetFallback />}>
+          <WidgetSizeContext.Provider value={size}>
+            <WidePlaceContext.Provider value={widePlace}>
+              <PictureKindContext.Provider value={kind}>
+                {/* "Werte ausblenden": one tap shows the amounts of this card only. */}
+                <RevealScope>
+                  <Widget />
+                </RevealScope>
+              </PictureKindContext.Provider>
+            </WidePlaceContext.Provider>
+          </WidgetSizeContext.Provider>
+        </Suspense>
+      </WidgetErrorBoundary>
+    ),
+    [entry.key, Widget, size, widePlace, kind],
+  );
+  const manifest = availableManifests().find((m) => m.id === entry.moduleId);
+  const settingsTo = manifest ? moduleSettingsPath(manifest) : undefined;
   return (
     <div
       ref={setNodeRef}
@@ -323,9 +1160,21 @@ function SortableWidget({ entry, editing, size, hidden, onToggleHidden, onSize }
         isDragging ? styles.dragging : '',
       ].join(' ')}
       data-testid={`widget-${entry.key}`}
+      data-hue={manifest?.identity.hue}
+      data-widget={manifest ? entry.variant : undefined}
+      data-area={manifest?.area}
+      data-size={size}
+      data-picture={kind === 'none' ? undefined : kind}
+      data-wide-place={widePlace ? '' : undefined}
+      data-picture-wide={entry.picture?.wide}
     >
       <Card>
-        <div className={styles.head}>
+        <div className={[styles.head, !editing && settingsTo ? styles.withGear : ''].join(' ')}>
+          {manifest ? (
+            <span className={styles.chip} aria-hidden="true">
+              <Icon name={manifest.icon} size={16} />
+            </span>
+          ) : null}
           <h2 className={styles.title}>
             {entry.to && !editing ? (
               <Link to={entry.to} className={styles.titleLink}>
@@ -336,6 +1185,30 @@ function SortableWidget({ entry, editing, size, hidden, onToggleHidden, onSize }
               entry.title
             )}
           </h2>
+          {/* The widget's own head control (WidgetDef.headAction): finance's eye "Werte ausblenden". */}
+          {!editing && entry.HeadAction ? (
+            <span className={styles.headAction}>
+              <Suspense fallback={null}>
+                <entry.HeadAction />
+              </Suspense>
+            </span>
+          ) : null}
+          {/* N05: the head signature as a small line mark, same place in every widget variant – the widget is
+              told apart by form, not only by colour or title. Decoration only. */}
+          {headMark(
+            kind,
+            entry.key,
+            manifest && manifest.identity.signature !== 'none' ? (
+              <span className={styles.mark} aria-hidden="true" data-testid="signature-mark">
+                <SignatureMark id={manifest.identity.signature} size={22} />
+              </span>
+            ) : null,
+          )}
+          {!editing && settingsTo ? (
+            <span className={styles.gear}>
+              <SettingsLink to={settingsTo} label={tComfort.get().gear.module} />
+            </span>
+          ) : null}
           {editing ? (
             <>
               {entry.sizes.length > 1 ? (
@@ -349,6 +1222,14 @@ function SortableWidget({ entry, editing, size, hidden, onToggleHidden, onSize }
                   onChange={onSize}
                 />
               ) : null}
+              {pinned ? <span className={styles.pinnedTag}>{t.homeEdit.pinned}</span> : null}
+              <IconButton
+                label={pinned ? t.homeEdit.unpin(entry.title) : t.homeEdit.pin(entry.title)}
+                aria-pressed={pinned}
+                onClick={onTogglePinned}
+              >
+                <Icon name="pin" />
+              </IconButton>
               <IconButton
                 label={hidden ? t.homeEdit.show : t.homeEdit.hide}
                 onClick={onToggleHidden}
@@ -367,17 +1248,7 @@ function SortableWidget({ entry, editing, size, hidden, onToggleHidden, onSize }
             </>
           ) : null}
         </div>
-        {hidden && editing ? (
-          <p className={styles.hint}>{t.homeEdit.hidden}</p>
-        ) : (
-          <WidgetErrorBoundary id={entry.key}>
-            <Suspense fallback={<WidgetFallback />}>
-              <WidgetSizeContext.Provider value={size}>
-                <Widget />
-              </WidgetSizeContext.Provider>
-            </Suspense>
-          </WidgetErrorBoundary>
-        )}
+        {hidden && editing ? <p className={styles.hint}>{t.homeEdit.hidden}</p> : body}
       </Card>
     </div>
   );

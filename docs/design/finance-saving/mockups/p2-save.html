@@ -1,0 +1,11 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sparen</title><link rel="stylesheet" href="mock.css"><script src="icons.js"></script><script src="cards.js"></script></head>
+<body><div class="gal" id="gal"></div>
+<script>
+/* Sparen: the month-start proposal (overview card slot / "Jetzt wichtig"), goal cards, the leftover when the next salary is in, empty. */
+var s = function (id, lbl, html) { return '<section class="state"><p class="lbl">' + lbl + '</p><div class="shot" data-shot="' + id + '">' + html + '</div></section>'; };
+document.getElementById('gal').innerHTML = '<div class="pageCol" data-shot="page">' +
+  s('ask', '1 · Vorschlag am Monatsanfang', '<p class="sec" style="margin-bottom:8px">Jetzt wichtig</p>' + M.saveAsk()) +
+  s('asked', '1 · nach dem Antippen', M.saveAsk(true)) + s('goals', '2 · Sparziele', M.saveGoals()) +
+  s('left', '3 · Rest, wenn das nächste Gehalt da ist', M.saveLeft()) + s('empty', '4 · leer', M.saveEmpty()) + '</div>';
+</script></body></html>

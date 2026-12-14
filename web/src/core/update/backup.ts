@@ -1,8 +1,13 @@
 /** Local safety copy taken right before an update is installed. */
-import { createBackup, serializeBackup } from '@/core/backup/backup';
-import { encryptBackup, serializeEncryptedBackup } from '@/core/backup/encrypted';
+import { createBackup } from '@/core/backup/backup';
+import {
+  encryptBackup,
+  serializeEncryptedBackup,
+  serializeSealedBackup,
+} from '@/core/backup/encrypted';
 import { AUTO_PASSPHRASE_SECRET, stampOf } from '@/core/backup/safety';
 import { getPlatform } from '@/core/platform';
+import { now } from '@/core/time/now';
 
 export const BACKUP_DIR = 'backups';
 export const KEEP_BACKUPS = 3;
@@ -30,14 +35,14 @@ export function backupsToPrune(names: readonly string[], keep = KEEP_BACKUPS): s
 export async function createPreUpdateBackup(
   from: string,
   to: string,
-  at = new Date(),
+  at = new Date(now()),
 ): Promise<string> {
   const { files } = getPlatform();
   const path = `${BACKUP_DIR}/${preUpdateBackupName(from, to, at)}`;
   const backup = await createBackup();
   // Encrypted when a backup passphrase is set (automatic backups); the name stays the same, the
   // content is recognised by its format. Without a passphrase it stays plain JSON as before.
-  let text = serializeBackup(backup);
+  let text = await serializeSealedBackup(backup);
   try {
     const passphrase = await getPlatform().secrets.get(AUTO_PASSPHRASE_SECRET);
     if (passphrase) text = serializeEncryptedBackup(await encryptBackup(backup, passphrase));

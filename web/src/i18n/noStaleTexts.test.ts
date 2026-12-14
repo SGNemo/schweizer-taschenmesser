@@ -7,7 +7,7 @@ import { SETTINGS_CATEGORIES } from '@/core/settings/registry/categories';
 import { allSetupSteps } from '@/core/setup/registry';
 import { allTools } from '@/core/tools/registry';
 import { CORE_SECTIONS } from '@/pages/settings/sections';
-import { de } from '@/strings';
+import { source as de } from '@/i18n/source';
 import { en } from './locales/en';
 import { pseudoCatalog } from './pseudo';
 
@@ -57,9 +57,10 @@ const sourceTexts = new Set(
 );
 
 describe('registries follow a language switch', () => {
-  beforeAll(() => provideCatalog('es', pseudoCatalog(de)));
+  // English slot, filled with pseudo text: every active language besides the German source.
+  beforeAll(() => provideCatalog('en', pseudoCatalog(de)));
   // The global setup switches back to German after every test.
-  beforeEach(() => setLang('es'));
+  beforeEach(() => setLang('en'));
 
   it.each([
     ['module manifests', () => allManifests],

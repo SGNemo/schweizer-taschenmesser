@@ -7,7 +7,9 @@ import { ui } from './ui';
 import { groups } from './groups';
 import { meanings } from './meanings';
 import { shortcuts } from './shortcuts';
+import { voice } from './voice';
 import { actions } from './actions';
+import { assign } from './assign';
 import { home } from './home';
 import { library } from './library';
 import { settings } from './settings';
@@ -56,6 +58,7 @@ import { connectors } from './connectors';
 import { pendingImport } from './pendingImport';
 import { localApi } from './localApi';
 import { dataApi } from './dataApi';
+import { importers } from './importers';
 import { onboarding } from './onboarding';
 import { update } from './update';
 import { devPreview } from './devPreview';
@@ -63,6 +66,14 @@ import { chat } from './chat';
 import { example } from './example';
 import { supporter } from './supporter';
 import { aiLabels } from './aiLabels';
+import { maps } from './maps';
+import { mail } from './mail';
+import { browser } from './browser';
+import { downloads } from './downloads';
+import { timetrack } from './timetrack';
+import { habits } from './habits';
+import { feeds } from './feeds';
+import { planner } from './planner';
 
 export const es: Strings = {
   appName: 'Nemo',
@@ -73,7 +84,9 @@ export const es: Strings = {
   groups,
   meanings,
   shortcuts,
+  voice,
   actions,
+  assign,
   home,
   library,
   settings,
@@ -122,6 +135,7 @@ export const es: Strings = {
   pendingImport,
   localApi,
   dataApi,
+  importers,
   onboarding,
   update,
   devPreview,
@@ -129,4 +143,12 @@ export const es: Strings = {
   example,
   supporter,
   aiLabels,
+  maps,
+  mail,
+  browser,
+  downloads,
+  timetrack,
+  habits,
+  feeds,
+  planner,
 };

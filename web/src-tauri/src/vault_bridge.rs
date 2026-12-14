@@ -29,18 +29,13 @@ pub struct BridgeRequest {
     body: String,
 }
 
-/// Current user's name, used to keep the channel per user.
-pub fn user_name() -> String {
-    std::env::var("USERNAME")
-        .or_else(|_| std::env::var("USER"))
-        .unwrap_or_else(|_| "user".into())
+/// The current user's channel: a pipe named after the user's SID on Windows; elsewhere a socket
+/// under `XDG_RUNTIME_DIR` (an error without it, so the bridge does not start).
+pub fn endpoint() -> std::io::Result<Endpoint> {
+    Endpoint::current()
 }
 
-pub fn endpoint() -> Endpoint {
-    Endpoint::for_user(&user_name())
-}
-
-#[tauri::command]
+#[tauri::command(async)]
 pub fn vault_bridge_start(
     state: State<'_, VaultBridge>,
     on_request: Channel<BridgeRequest>,
@@ -49,7 +44,8 @@ pub fn vault_bridge_start(
     if let Some(mut old) = slot.take() {
         old.stop();
     }
-    let server = Server::start(endpoint(), move |forwarded| {
+    let endpoint = endpoint().map_err(|_| "failed")?;
+    let server = Server::start(endpoint, move |forwarded| {
         on_request
             .send(BridgeRequest {
                 id: forwarded.id,
@@ -58,12 +54,26 @@ pub fn vault_bridge_start(
             .is_ok()
     })
     .map_err(|e| match e.kind() {
+        // AddrInUse: the name is held by someone else (or served already). PermissionDenied: an
+        // existing pipe of that name refuses this process – held by someone else as well.
         std::io::ErrorKind::AddrInUse | std::io::ErrorKind::PermissionDenied => "channel-taken",
         _ => "failed",
     })?;
     *state.responder.lock().map_err(|_| "failed")? = Some(server.responder());
     *slot = Some(server);
     Ok(())
+}
+
+/// `off`, `running`, or `taken` when another process took the channel while the server ran (X2):
+/// the server has stopped serving then, and Settings shows the channel as taken.
+#[tauri::command(async)]
+pub fn vault_bridge_state(state: State<'_, VaultBridge>) -> &'static str {
+    let slot = state.server.lock().unwrap_or_else(|e| e.into_inner());
+    match slot.as_ref() {
+        None => "off",
+        Some(server) if server.taken() => "taken",
+        Some(_) => "running",
+    }
 }
 
 #[tauri::command]
@@ -76,12 +86,13 @@ pub fn vault_bridge_respond(state: State<'_, VaultBridge>, id: u64, body: String
         .unwrap_or(false)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn vault_bridge_stop(state: State<'_, VaultBridge>) {
-    if let Ok(mut slot) = state.server.lock() {
-        if let Some(mut server) = slot.take() {
-            server.stop();
-        }
+    // The server lock is kept until the responder is cleared too: a start on another thread waits
+    // for it, so it cannot have its fresh responder wiped by this stop.
+    let mut slot = state.server.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(mut server) = slot.take() {
+        server.stop();
     }
     if let Ok(mut responder) = state.responder.lock() {
         *responder = None;
@@ -98,7 +109,7 @@ fn data_dir(app: &AppHandle, exe: &std::path::Path) -> Result<PathBuf, String> {
 }
 
 #[cfg(windows)]
-#[tauri::command]
+#[tauri::command(async)]
 pub fn vault_bridge_register(app: AppHandle) -> Result<Registration, String> {
     let exe = std::env::current_exe().map_err(|_| "failed")?;
     let dir = data_dir(&app, &exe)?;
@@ -106,7 +117,7 @@ pub fn vault_bridge_register(app: AppHandle) -> Result<Registration, String> {
 }
 
 #[cfg(windows)]
-#[tauri::command]
+#[tauri::command(async)]
 pub fn vault_bridge_status(app: AppHandle) -> Result<Registration, String> {
     let exe = std::env::current_exe().map_err(|_| "failed")?;
     let dir = data_dir(&app, &exe)?;
@@ -114,29 +125,43 @@ pub fn vault_bridge_status(app: AppHandle) -> Result<Registration, String> {
 }
 
 #[cfg(windows)]
-#[tauri::command]
+#[tauri::command(async)]
 pub fn vault_bridge_unregister(app: AppHandle) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|_| "failed")?;
     let dir = data_dir(&app, &exe)?;
     ::vault_bridge::registry::unregister(&dir).map_err(|_| "failed".to_owned())
 }
 
+/// "Alle Daten löschen": stops the pipe server and removes the host manifest and its registry
+/// entries (the extension then finds no app until the user registers it again).
+pub(crate) fn wipe(app: &AppHandle) -> Result<(), String> {
+    use tauri::Manager as _;
+    vault_bridge_stop(app.state::<VaultBridge>());
+    #[cfg(windows)]
+    {
+        let exe = std::env::current_exe().map_err(|_| "failed")?;
+        let dir = data_dir(app, &exe)?;
+        ::vault_bridge::registry::unregister(&dir).map_err(|_| "failed".to_owned())?;
+    }
+    Ok(())
+}
+
 // Browser registration is a Windows registry matter; elsewhere the commands exist (the handler list
 // is the same on every desktop OS) and report that they are unsupported.
 #[cfg(not(windows))]
-#[tauri::command]
+#[tauri::command(async)]
 pub fn vault_bridge_register(_app: AppHandle) -> Result<Registration, String> {
     Err("unsupported".into())
 }
 
 #[cfg(not(windows))]
-#[tauri::command]
+#[tauri::command(async)]
 pub fn vault_bridge_status(_app: AppHandle) -> Result<Registration, String> {
     Err("unsupported".into())
 }
 
 #[cfg(not(windows))]
-#[tauri::command]
+#[tauri::command(async)]
 pub fn vault_bridge_unregister(_app: AppHandle) -> Result<(), String> {
     Err("unsupported".into())
 }

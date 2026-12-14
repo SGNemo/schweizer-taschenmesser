@@ -1,17 +1,31 @@
-import { settingsRepo, setSettings } from '@/core/settings/settings';
+import { bus } from '@/core/events';
+import { carryOverSettings as carryOver } from '@/core/settings/carryOver';
+import { addIdea } from './inbox';
+import { safeHttpUrl } from '@/core/net/safeUrl';
 
-/** One-time carry-over of the birthday reminder settings of the retired `birthdays` module. */
-export async function carryOverSettings(): Promise<void> {
-  if (await settingsRepo.get('module.people')) return;
-  const old = await settingsRepo.get('module.birthdays');
-  if (!old) return;
-  const patch: Record<string, unknown> = {};
-  if (typeof old.remindDaysBefore === 'number') patch.remindDaysBefore = old.remindDaysBefore;
-  if (typeof old.remindTime === 'string') patch.remindTime = old.remindTime;
-  if (Object.keys(patch).length > 0) await setSettings('module.people', patch);
-}
+/** The birthday reminder settings of the retired `birthdays` module, while people has no settings yet. */
+export const carryOverSettings = (): Promise<void> =>
+  carryOver({
+    from: 'birthdays',
+    to: 'people',
+    fields: {
+      remindDaysBefore: ['remindDaysBefore', 'number'],
+      remindTime: ['remindTime', 'string'],
+    },
+    onlyIntoEmpty: true,
+  });
 
 export default function start(): () => void {
   void carryOverSettings();
-  return () => undefined;
+  // Only http(s) links are kept; the title is trimmed to what a gift title can hold.
+  return bus.on('gift.requested', (req) => {
+    const title = req.title.trim().slice(0, 200);
+    if (!title) return;
+    const url = req.url ? safeHttpUrl(req.url, { guessScheme: true }) : undefined;
+    return addIdea({
+      title,
+      ...(url ? { url } : {}),
+      ...(req.priceCents !== undefined ? { priceCents: req.priceCents } : {}),
+    });
+  });
 }

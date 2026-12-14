@@ -1,6 +1,6 @@
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
-import { Checkbox } from '../Fields';
+import { DoneTick } from '../DoneTick';
 import { useWidgetSize, rowsFor } from './size';
 import { StateBadge } from './StateBadge';
 import type { DueTone } from '@/core/time/due';
@@ -55,7 +55,12 @@ export function ChecklistWidget({
       <ul className={styles.rows}>
         {shown.map((e) => (
           <li key={e.key} className={styles.checkRow}>
-            <Checkbox label={e.title} checked={e.checked} onChange={() => void toggle(e)} />
+            <DoneTick
+              labelVisible
+              label={e.title}
+              checked={e.checked}
+              onChange={() => void toggle(e)}
+            />
             {e.tone && e.label ? <StateBadge tone={e.tone} label={e.label} /> : null}
           </li>
         ))}

@@ -31,7 +31,8 @@ const SIZES: WidgetSizeName[] = ['s', 'm', 'l'];
 describe('widget types: loading and empty states', () => {
   it('show a skeleton while loading', () => {
     wrap('m', <DueList loading entries={[]} />);
-    expect(screen.getByRole('status')).toBeTruthy();
+    // a busy card that says so in words, not a live region per card
+    expect(screen.getByText('Wird geladen').closest('[aria-busy="true"]')).not.toBeNull();
   });
   it('show the empty state with its action', () => {
     wrap(

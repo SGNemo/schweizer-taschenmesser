@@ -1,8 +1,7 @@
 import { onboarding } from './onboarding';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
-import { eventSchema, externalEventSchema } from './schema';
+import { calendarSchema, eventSchema, externalEventSchema } from './schema';
 import { settings } from './settings';
 import { t } from '@/strings';
 
@@ -12,7 +11,15 @@ const manifest: ModuleManifest = {
     return t.calendar.meta.name;
   },
   icon: 'calendar',
-  version: 1,
+  identity: {
+    hue: 'sky',
+    hue2: 'ocean',
+    widget: 'zeitleiste',
+    head: 'standard',
+    tabs: true,
+    signature: 'calendarLeaf',
+  },
+  version: 8,
   get description() {
     return t.calendar.meta.description;
   },
@@ -29,7 +36,8 @@ const manifest: ModuleManifest = {
   dataSchema: {
     collections: {
       event: { schema: eventSchema, indexes: ['startDate'] },
-      external: { schema: externalEventSchema, indexes: ['startDate', 'source'], dataApi: false },
+      calendar: { schema: calendarSchema, indexes: [], dataApi: false },
+      external: { schema: externalEventSchema, indexes: ['startDate'], dataApi: false },
     },
   },
   migrations,
@@ -42,6 +50,9 @@ const manifest: ModuleManifest = {
       defaultSize: 'l',
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/TodayWidget'),
+      // living scenes, package 7: birds on the wire (modules/extras.md); pictures round 2, package 4: no scene in the
+      // wide place (the list gets the card's whole width), the strip everywhere else
+      picture: { step: 2, spot: 'wire', wide: 'none', vars: () => import('./picture') },
     },
     {
       id: 'next',
@@ -50,18 +61,26 @@ const manifest: ModuleManifest = {
       },
       defaultSize: 's',
       sizes: ALL_WIDGET_SIZES,
+      // One figure ("in 20 Min"), not a time rail: the card has the shape of its content.
+      variant: 'kennzahl',
       component: () => import('./widgets/NextWidget'),
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: true,
-  seed: { version: 2, dependsOn: [] },
+  maturity: 'stable',
+  seed: { version: 5, dependsOn: [] },
   layout: 'full',
   order: 10,
   area: 'plan',
+  automation: () => import('./automation'),
   contributions: {
     attention: () => import('./attention'),
+    // What a link to one of these says about its target (alive, gone); read through `resolveLink` only.
+    linkTarget: () => import('./linkTarget'),
+    // An appointment's panel under its blocker row in the planner (planner hub 2, package 9): own data only.
+    planPanel: () => import('./components/PlanPanel'),
     onboarding: onboarding,
     quickAdd: [
       {
@@ -74,6 +93,7 @@ const manifest: ModuleManifest = {
     ],
     calendarItems: () => import('./calendar'),
     notifications: () => import('./notifications'),
+    aiCreateDefaults: () => import('./aiDefaults'),
     services: () => import('./services'),
     externalCalendar: () => import('./external'),
   },

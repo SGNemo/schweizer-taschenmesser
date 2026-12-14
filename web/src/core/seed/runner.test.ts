@@ -4,7 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBackup } from '@/core/backup/backup';
 import { db } from '@/core/db/db';
 import { createCollectionRepo } from '@/core/db/repo';
+import { enableModule } from '@/core/modules/activation';
 import { allManifests } from '@/core/modules/registry';
+import { setSettings } from '@/core/settings/settings';
 import { DexieStorageAdapter } from '@/core/storage/dexie';
 import { setNow } from '@/core/time/now';
 import {
@@ -29,6 +31,67 @@ beforeEach(async () => {
 const opts = { scale: 'small', today: TODAY, afterSeed: false } as const;
 
 describe('seed runner', () => {
+  it('"Mittel" writes the same rows per table as one write per plan did (QA 8, Z8)', async () => {
+    await applySeed({ ...opts, scale: 'medium' });
+    const counts: Record<string, number> = {};
+    for (const t of db.tables) {
+      const n = await t.count();
+      if (n > 0 && !['_meta', '_imports', '_settings'].includes(t.name)) counts[t.name] = n;
+    }
+    // Generated from the runner before Z8 (one transaction set per plan and chunk); the bulk writes keep them.
+    expect(counts).toMatchInlineSnapshot(`
+      {
+        "_modules": 20,
+        "_seeds": 1083,
+        "bookmarks_item": 38,
+        "budgets_budget": 6,
+        "budgets_deposit": 22,
+        "budgets_goal": 4,
+        "calendar_calendar": 2,
+        "calendar_event": 69,
+        "chat_message": 2,
+        "chat_thread": 1,
+        "clock_place": 6,
+        "example_entry": 6,
+        "feeds_feed": 6,
+        "finance_account": 3,
+        "finance_category": 14,
+        "finance_transaction": 78,
+        "fitness_meal": 80,
+        "fitness_session": 29,
+        "fitness_template": 3,
+        "habits_entry": 364,
+        "habits_goal": 4,
+        "invoices_invoice": 24,
+        "lists_item": 30,
+        "lists_list": 4,
+        "maps_place": 8,
+        "maps_route": 4,
+        "notes_note": 13,
+        "notes_notebook": 3,
+        "pantry_item": 14,
+        "people_gift": 12,
+        "people_person": 28,
+        "planner_assignment": 1,
+        "planner_day": 5,
+        "planner_item": 4,
+        "routines_routine": 12,
+        "subscriptions_subscription": 9,
+        "timetrack_client": 2,
+        "timetrack_job": 3,
+        "timetrack_session": 55,
+        "todos_list": 4,
+        "todos_task": 55,
+        "vault_category": 1,
+        "vault_document": 34,
+      }
+    `);
+    const batch = (await db.table('_imports').toArray())[0];
+    expect(batch.records.reduce((n: number, r: { ids: string[] }) => n + r.ids.length, 0)).toBe(
+      (await db.table('_seeds').count()) - (counts._modules ?? 0) - 1,
+    );
+  });
+
   it('removes only seed rows – real data stays', async () => {
     const real = await notes().create({ title: 'Meine echte Notiz', body: '', pinned: false });
     await applySeed(opts);
@@ -37,6 +100,15 @@ describe('seed runner', () => {
     const left = await notes().active().toArray();
     expect(left.map((n) => n.id)).toEqual([real.id]);
     expect(await readSeedState()).toBeUndefined();
+  });
+
+  it('marks the seed batch in the import history as undone after removal', async () => {
+    await applySeed(opts);
+    expect((await db.table('_imports').toArray()).map((b) => b.status)).toEqual(['committed']);
+    await removeSeed();
+    const batches = await db.table('_imports').toArray();
+    expect(batches.map((b) => b.status)).toEqual(['undone']);
+    expect(typeof batches[0].undoneAt).toBe('number');
   });
 
   it('keeps seed rows out of the sync outbox and out of "upload everything"', async () => {
@@ -82,6 +154,54 @@ describe('auto fill', () => {
     await removeSeed();
     expect(await autoFillIfEmpty(db)).toBe(false);
     expect(await notes().active().count()).toBe(0);
+  }, 60_000);
+
+  it('A10: a tap on "Mit Testdaten ansehen" fills again after a reset, never over real data', async () => {
+    localStorage.setItem('tm-seed-autofilled', '1');
+    expect(await autoFillIfEmpty(db)).toBe(false);
+    expect(await autoFillIfEmpty(db, { asked: true })).toBe(true);
+    await removeSeed();
+    await notes().create({ title: 'Echt', body: '', pinned: false });
+    expect(await autoFillIfEmpty(db, { asked: true })).toBe(false);
+  }, 60_000);
+
+  it('QA 8 (T5-F1): a tap fills an app that only holds settings and module switches', async () => {
+    // The welcome card is shown for an app without entries (`appHasEntries`); the tap must not refuse silently
+    // because of a changed setting or a switched module.
+    await setSettings('module.subscriptions', { priceHint: false });
+    await enableModule(manifest('notes'), db);
+    expect(await autoFillIfEmpty(db)).toBe(false);
+    expect(await autoFillIfEmpty(db, { asked: true })).toBe(true);
+    expect(await notes().active().count()).toBeGreaterThan(0);
+  }, 60_000);
+
+  it('QA 8 (R2): counts the rows and sets the banner with the filled modules, before the hooks', async () => {
+    const left: number[] = [];
+    let atRowsWritten: Promise<[unknown, number, number]> | undefined;
+    await autoFillIfEmpty(db, {
+      asked: true,
+      onProgress: (done, total) => left.push(total - done),
+      // Read at once: the reads are queued before anything the hooks write afterwards.
+      onRowsWritten: () => {
+        atRowsWritten = Promise.all([
+          db
+            .table('_meta')
+            .get('seed.banner')
+            .then((r) => r?.value),
+          notes().active().count(),
+          db.table('accounts_vault').count(),
+        ]);
+      },
+    });
+    // Rows left to write only ever shrink, down to none.
+    expect(left.at(-1)).toBe(0);
+    expect([...left].sort((a, b) => b - a)).toEqual(left);
+    const [banner, noteCount, vaults] = (await atRowsWritten)!;
+    expect(banner).toBe(true);
+    expect(noteCount).toBeGreaterThan(0);
+    // The vault demo of the `afterSeed` hooks comes later.
+    expect(vaults).toBe(0);
+    expect(await db.table('accounts_vault').count()).toBe(1);
   }, 60_000);
 
   it('never touches an app that already has data', async () => {

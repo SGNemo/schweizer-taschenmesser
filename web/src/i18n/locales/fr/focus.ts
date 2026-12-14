@@ -23,6 +23,9 @@ export const focus: Strings['focus'] = {
     calmAttention: '« Important maintenant » en mode calme',
     calmAttentionHint:
       'Regroupe ce qui attend en un seul message et ne garde le rouge que pour les échéances d’argent. Sans compteur de jours.',
+    moduleNow: '« Maintenant » sur les pages des modules',
+    moduleNowHint:
+      'Affiche en une ligne discrète, en haut du calendrier, de l’argent et du garde-manger, ce qui est à faire maintenant.',
     timeToNext: 'Temps jusqu’au prochain événement',
     timeToNextHint: 'Affiche en grand combien de temps il reste avant le prochain événement.',
     focusMinutes: 'Durée du minuteur de concentration',
@@ -37,6 +40,15 @@ export const focus: Strings['focus'] = {
     searchHistory: 'Historique de recherche',
     searchHistoryHint:
       'La recherche montre d’abord ce que vous avez utilisé récemment. L’historique reste sur cet appareil.',
+    more: 'Autres paramètres',
+    aids: 'Aides',
+    aidsOn: (n: number, total: number) => `${n} sur ${total} activées`,
+    colors: 'Couleurs des modules',
+    colorsHint:
+      'Les couleurs et motifs des modules se règlent dans « Apparence », où se trouve aussi « Calme » pour moins de stimuli.',
+    colorsLink: 'Vers les couleurs des modules',
+    planShort: (n: number) => `Plan du jour ${n}`,
+    timerShort: (n: number) => `Minuteur ${n} min`,
     clearHistory: 'Effacer l’historique',
     clearHistoryHint: 'Vide les entrées récemment utilisées de la recherche.',
     historyCleared: 'Historique effacé.',
@@ -48,6 +60,9 @@ export const focus: Strings['focus'] = {
       'Indique pour les tâches récurrentes combien de fois de suite vous les avez faites. Un jour de pause n’interrompt rien, et rien n’est jamais perdu.',
     weekReview: 'Bilan de la semaine',
     weekReviewHint: 'Un regard bienveillant sur ce qui a été fait ces sept derniers jours.',
+    weekCheck: '« Vérifier la semaine » le lundi',
+    weekCheckHint:
+      'Le lundi, le planificateur affiche une ligne discrète qui mène à la fiche de la semaine. Un × la masque pour la semaine ; la fiche reste toujours dans le menu ⋯.',
     eveningWrapUp: '« Clore la journée » le soir',
     eveningWrapUpHint:
       'À partir de la fin d’après-midi, ce qui reste peut être reporté à demain d’un geste.',
@@ -79,13 +94,24 @@ export const focus: Strings['focus'] = {
     stages: 'En plus, avant',
     stageLabel: (m: number) =>
       m >= 1440 ? `${Math.round(m / 1440)} j` : m >= 60 ? `${Math.round(m / 60)} h` : `${m} min`,
-    followUp: 'Relance douce',
+    leadHintTitle: 'Note dans le formulaire de rendez-vous',
+    leadHintHint:
+      'Affiche une phrase discrète quand vous choisissez un rappel alors que les notifications ne sont pas autorisées.',
+    followUp: 'Répéter calmement',
     followUpHint:
-      'Une seule relance après 30 minutes, si un rappel n’a pas reçu la réponse « Fait ».',
+      'Un rappel que vous avez fixé revient à intervalles jusqu’à « Fait » ou « Plus tard ». Rien la nuit.',
+    repeatEvery: 'Intervalle',
+    repeatEveryOption: (m: number) => `${m} min`,
+    repeatMax: 'Au plus',
+    repeatMaxHint: 'Ensuite, ça s’arrête ; le rappel reste dans le centre de notifications.',
+    repeatMaxOption: (n: number) => `${n}×`,
     todoDigest: 'Tâches du matin',
     todoDigestHint:
       'Un message par jour qui cite les tâches du jour. Pas de message séparé pour chaque tâche.',
     digestTime: 'Heure du résumé',
+    inAppGroup: 'Carte dans l’app',
+    on: 'Activé',
+    off: 'Désactivé',
   },
   resume: {
     title: 'Où en étais-je ?',
@@ -105,15 +131,17 @@ export const focus: Strings['focus'] = {
     allDone: 'Tout est fait. Place à quelque chose d’agréable.',
     nothingMore: 'C’est tout pour aujourd’hui. Vous trouverez le reste dans les tâches.',
     resetSkipped: 'Réinitialiser les suggestions',
-    empty: 'Rien de prévu pour l’instant. Une seule chose suffit.',
+    empty: 'Pas encore de tâches. Une seule chose suffit.',
     emptyAction: 'Créer une tâche',
     off: 'Les suggestions sont désactivées.',
     offAction: 'Ouvrir les paramètres',
+    menu: 'Plus d’options',
   },
   waiting: {
     text: (n: number) => (n <= 1 ? `${n} tâche attend encore.` : `${n} tâches attendent encore.`),
     replan: 'Replanifier',
-    replanHint: 'Les répartit sur les prochains jours.',
+    replanHint:
+      'Ouvert depuis un moment, pas urgent. Replanifier le répartit sur les prochains jours.',
     replanned: 'Réparti sur les prochains jours.',
   },
   mode: {
@@ -137,8 +165,60 @@ export const focus: Strings['focus'] = {
     finished: 'Fait. Bien joué.',
     steps: 'Étapes',
     addStep: 'Ajouter une étape',
-    stepsSuggest: 'Suggestion : 3 petites étapes',
+    stepsSuggest: 'Étapes depuis un modèle',
     stepsTemplate: ['Ouvrir et faire le point', 'Faire la première partie', 'Vérifier et terminer'],
+    stepSets: [
+      {
+        words: [
+          'dissertation',
+          'rapport',
+          'exposé',
+          'présentation',
+          'diapositives',
+          'rédiger',
+          'écrire',
+        ],
+        steps: [
+          'Noter un plan en quelques mots',
+          'Écrire le premier paragraphe',
+          'Relire et améliorer un passage',
+        ],
+      },
+      {
+        words: [
+          'formulaire',
+          'demande',
+          'impôt',
+          'inscription',
+          'résilier',
+          'assurance',
+          'candidature',
+        ],
+        steps: ['Rassembler les documents', 'Remplir, marquer les trous', 'Vérifier et envoyer'],
+      },
+      {
+        words: ['appeler', 'téléphone', 'prendre rendez-vous', 'rendez-vous'],
+        steps: ['Noter le numéro et le motif', 'Appeler', 'Noter le résultat'],
+      },
+      {
+        words: ['nettoyer', 'ranger', 'lessive', 'vaisselle', 'poubelle', 'poussière'],
+        steps: ['Musique et minuteur', 'Finir une zone', 'Sortir les poubelles et le linge'],
+      },
+      {
+        words: ['acheter', 'commander', 'courses', 'cadeau'],
+        steps: ['Écrire l’essentiel', 'Acheter ou commander', 'Ranger et cocher'],
+      },
+      {
+        words: ['réviser', 'examen', 'vocabulaire', 'cours', 'chapitre', 'apprendre'],
+        steps: ['Rassembler le matériel', 'Travailler un chapitre', 'Noter trois questions'],
+      },
+    ],
+    stepsPreview: 'Modèle, non enregistré :',
+    stepsTake: 'Les prendre',
+    stepsDrop: 'Écarter',
+    replaceAsk: 'Démarrer une nouvelle session et remplacer celle en cours ?',
+    replaceStart: 'Démarrer une nouvelle session',
+    replaceKeep: 'Rester sur la session en cours',
     missing: 'Cette tâche n’existe plus.',
     missingAction: 'Vers les tâches',
     notifyTitle: 'Concentration : le temps est écoulé',
@@ -147,7 +227,15 @@ export const focus: Strings['focus'] = {
       `Concentration : ${title}, ${time}. Retour à la concentration.`,
     otherRunning: (title: string) => `Une séance est déjà en cours pour « ${title} ».`,
   },
+  today: {
+    now: 'Maintenant',
+    inMinutes: (n: number) => `dans ${n} min`,
+    inHours: (h: number, m: number) => (m === 0 ? `dans ${h} h` : `dans ${h} h ${m} min`),
+    appointments: 'Événements',
+    allAppointments: 'Tous les événements',
+  },
   plan: {
+    planned: 'Prévue pour aujourd’hui.',
     title: 'Aujourd’hui',
     count: (n: number) => (n <= 1 ? `${n} chose` : `${n} choses`),
     doneToday: (n: number) => `Fait aujourd’hui : ${n}`,

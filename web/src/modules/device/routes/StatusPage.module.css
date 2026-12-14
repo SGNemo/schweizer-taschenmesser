@@ -1,0 +1,68 @@
+/* Gerätestatus: the state scene on top, the groups as cards of a board under it, then the live and fact sections.
+   Tokens only; cards are a raised tone step (no frame, no shadow). The board's columns follow the room it has: one on
+   the phone, two in a middle window, four where four cards of 18rem fit (never three and an orphan). */
+.page {
+  display: grid;
+  gap: var(--space-6);
+  container-type: inline-size;
+}
+.board {
+  display: grid;
+  gap: var(--grid-gap);
+  /* Each card as tall as its lines: a short card (Sync) is not stretched to a half-empty one. */
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+@container (min-width: 36rem) {
+  .board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (min-width: 78rem) {
+  .board {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.card {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  justify-items: start;
+  min-width: 0;
+  padding: var(--card-pad);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.cardTitle {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--text-caps);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.lines {
+  display: grid;
+  gap: var(--space-1);
+  justify-self: stretch;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lines > li {
+  min-width: 0;
+}
+.card > button {
+  margin-top: var(--space-2);
+}
+.more {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-label);
+}
+/* The pointer to "Dieser PC" is a link in a sentence: it gets the height of a touch target all the same. */
+.more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+}

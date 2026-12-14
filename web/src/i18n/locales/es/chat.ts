@@ -14,7 +14,6 @@ export const chat: Strings['chat'] = {
   chats: 'Chats',
   search: 'Buscar en chats',
   empty: 'Aún no hay chats. Haz una pregunta; no se guarda nada hasta que envías.',
-  emptyAction: 'Iniciar chat',
   noThread: 'Elige un chat a la izquierda o inicia uno nuevo.',
   back: 'Volver a la lista de chats',
   placeholder: 'Escribe un mensaje …',
@@ -45,6 +44,9 @@ export const chat: Strings['chat'] = {
   export: 'Exportar como Markdown',
   copy: 'Copiar',
   copied: 'Copiado.',
+  saveAsNote: 'Guardar como nota',
+  noteOff: 'El módulo Notas está desactivado. Actívalo en la biblioteca.',
+  noteFailed: 'No se pudo guardar como nota.',
   regenerate: 'Generar de nuevo',
   edit: 'Editar',
   editSave: 'Guardar y preguntar de nuevo',
@@ -69,6 +71,15 @@ export const chat: Strings['chat'] = {
     previewWithout: 'Enviar sin datos',
     nothing: 'No se encontraron datos sobre esta pregunta en los módulos elegidos.',
     attached: 'Con datos de la app',
+  },
+  setup: {
+    title: 'Aún no hay IA configurada',
+    bodyLocal:
+      'El chat necesita un modelo. El modelo local integrado funciona solo en este dispositivo, sin conexión y gratis; lo descargas una vez. Este aviso desaparece cuando esté configurado.',
+    bodyProviders:
+      'El chat necesita un proveedor de IA. Configura uno en Ajustes → Asistente de IA. Este aviso desaparece cuando esté configurado.',
+    openLocal: 'Descargar el modelo local',
+    openProviders: 'Configurar proveedor de IA',
   },
   aiOff: 'La IA está desactivada. Puedes volver a activarla en Ajustes → IA.',
   errors: {
@@ -95,6 +106,7 @@ export const chat: Strings['chat'] = {
     empty: 'Aún no hay chats.',
     link: 'Abrir chat',
     line: (n: number) => (n === 1 ? '1 chat' : `${n} chats`),
+    context: (n: number, when: string) => `${n === 1 ? '1 chat' : `${n} chats`} · último ${when}`,
   },
   seed: {
     title: 'Ejemplo: consejos para el plan semanal',

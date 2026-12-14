@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PENDING_TTL_MS, createBackground, pageOriginOf, type Deps } from '../src/lib/background';
 import type { BridgeClient, CallResult, ConnectionState } from '../src/lib/bridgeClient';
-import { requestSchema } from '../src/lib/messages';
+import { contentCommandSchema, requestSchema } from '../src/lib/messages';
 
 interface Entry {
   id: string;
@@ -30,6 +30,8 @@ interface Fake {
   copied: string[];
   sent: unknown[];
   active: { id: number; url?: string } | undefined;
+  /** What the content script answers to a fill; a function to model a document that is gone. */
+  contentAnswer: unknown;
 }
 
 function setup() {
@@ -40,12 +42,14 @@ function setup() {
     copied: [],
     sent: [],
     active: { id: 7, url: 'https://shop.example.test/login' },
+    contentAnswer: 'filled',
   };
   const client: BridgeClient = {
     connectState: async () => fake.state,
     hasSession: () => fake.state.state === 'unlocked',
     reset: () => undefined,
-    async call(op, body): Promise<CallResult> {
+    // The real client checks each answer against its reply schema; this fake answers validly.
+    call: (async (op: string, body: object): Promise<CallResult> => {
       const b = body as Record<string, unknown>;
       fake.calls.push({ op, body: b });
       if (fake.state.state === 'locked') return { ok: false, error: 'locked' };
@@ -86,14 +90,18 @@ function setup() {
         default:
           return { ok: false, error: 'bad-request' };
       }
-    },
+    }) as BridgeClient['call'],
   };
   const deps: Deps = {
     client,
     now: () => fake.time,
     copySecret: async (text) => void fake.copied.push(text),
     activeTab: async () => fake.active,
-    sendToTab: async (tabId, frameId, command) => void fake.sent.push({ tabId, frameId, command }),
+    async sendToTop(tabId, command) {
+      fake.sent.push({ tabId, command });
+      if (typeof fake.contentAnswer === 'function') return (fake.contentAnswer as () => unknown)();
+      return fake.contentAnswer;
+    },
   };
   return { fake, bg: createBackground(deps) };
 }
@@ -338,27 +346,54 @@ describe('popup actions', () => {
     });
     expect(JSON.stringify(r)).not.toContain('geheim');
   });
-  it('fills through the content script of the top frame with the origin of the tab', async () => {
-    await ctx.bg.handle({ type: 'popup-fill', entryId: 'e1' }, {});
+  it('sends the top frame the entry and the checked origin, never a secret', async () => {
+    expect(await ctx.bg.handle({ type: 'popup-fill', entryId: 'e1' }, {})).toEqual({
+      ok: true,
+      data: null,
+    });
     expect(ctx.fake.sent).toEqual([
       {
         tabId: 7,
-        frameId: 0,
-        command: {
-          type: 'do-fill',
-          username: 'alice@example.test',
-          password: entries[0]!.password,
-        },
+        command: { type: 'do-fill', origin: 'https://shop.example.test', entryId: 'e1' },
       },
     ]);
+    expect(JSON.stringify(ctx.fake.sent)).not.toContain('geheim');
+    expect(ctx.fake.calls).toEqual([]); // entries and secret are the page's own ask
   });
-  it('refuses to fill an entry that is not offered for this tab', async () => {
-    ctx.fake.active = { id: 7, url: 'https://shop-example.test/login' };
+  it.each([
+    ['other-page', 'page-changed'], // the tab moved to another site meanwhile
+    ['no-entry', 'page-changed'], // not offered for the page that is showing now
+    ['no-form', 'no-form'],
+    ['locked', 'locked'],
+    ['origin-mismatch', 'origin-mismatch'],
+    ['failed', 'failed'],
+    ['dump-everything', 'failed'],
+    [undefined, 'failed'],
+  ])('maps the content answer %s to %s', async (answer, error) => {
+    ctx.fake.contentAnswer = answer;
     expect(await ctx.bg.handle({ type: 'popup-fill', entryId: 'e1' }, {})).toEqual({
       ok: false,
-      error: 'unknown-entry',
+      error,
     });
-    expect(ctx.fake.sent).toEqual([]);
+  });
+  it('a tab that navigated while the content script worked is page-changed', async () => {
+    ctx.fake.contentAnswer = () => {
+      ctx.fake.active = { id: 7, url: 'https://evil.test/' };
+      throw new Error('The message channel closed before a response was received');
+    };
+    expect(await ctx.bg.handle({ type: 'popup-fill', entryId: 'e1' }, {})).toEqual({
+      ok: false,
+      error: 'page-changed',
+    });
+  });
+  it('no content script in the tab (opened before the extension) is not-ready', async () => {
+    ctx.fake.contentAnswer = () => {
+      throw new Error('Receiving end does not exist');
+    };
+    expect(await ctx.bg.handle({ type: 'popup-fill', entryId: 'e1' }, {})).toEqual({
+      ok: false,
+      error: 'not-ready',
+    });
   });
   it('copies through the 30 s clipboard, never back to the popup', async () => {
     const r = await ctx.bg.handle({ type: 'popup-copy', entryId: 'e1', field: 'totp' }, {});
@@ -367,12 +402,23 @@ describe('popup actions', () => {
     await ctx.bg.handle({ type: 'popup-copy', entryId: 'e1', field: 'username' }, {});
     expect(ctx.fake.copied.at(-1)).toBe('alice@example.test');
   });
-  it('has no tab on a non-web page', async () => {
+  it('a tab that is no web page any more (it listed entries a moment ago) is page-changed', async () => {
     ctx.fake.active = { id: 1, url: 'chrome://extensions' };
-    expect(await ctx.bg.handle({ type: 'popup-fill', entryId: 'e1' }, {})).toEqual({
-      ok: false,
-      error: 'no-tab',
-    });
+    for (const r of [
+      await ctx.bg.handle({ type: 'popup-fill', entryId: 'e1' }, {}),
+      await ctx.bg.handle({ type: 'popup-copy', entryId: 'e1', field: 'password' }, {}),
+    ]) {
+      expect(r).toEqual({ ok: false, error: 'page-changed' });
+    }
+    expect(ctx.fake.sent).toEqual([]);
+    expect(ctx.fake.copied).toEqual([]);
+  });
+  it('copy of an entry not offered for the page showing now is page-changed', async () => {
+    ctx.fake.active = { id: 7, url: 'https://shop-example.test/login' };
+    expect(
+      await ctx.bg.handle({ type: 'popup-copy', entryId: 'e1', field: 'password' }, {}),
+    ).toEqual({ ok: false, error: 'page-changed' });
+    expect(ctx.fake.copied).toEqual([]);
   });
 });
 
@@ -383,9 +429,17 @@ describe('message schema', () => {
     expect(requestSchema.safeParse({ type: 'secret', entryId: 'e', field: 'notes' }).success).toBe(
       false,
     );
+  });
+  it('has no direct create: a page can only save what the user confirmed in the save card', () => {
     expect(
-      requestSchema.safeParse({ type: 'create', title: '', username: '', password: 'x' }).success,
+      requestSchema.safeParse({ type: 'create', title: 'T', username: 'u', password: 'x' }).success,
     ).toBe(false);
+  });
+  it('a do-fill command names the checked origin and carries no secret', () => {
+    const cmd = { type: 'do-fill', origin: 'https://a.test', entryId: 'e1' };
+    expect(contentCommandSchema.safeParse(cmd).success).toBe(true);
+    expect(contentCommandSchema.safeParse({ ...cmd, password: 'p' }).success).toBe(false);
+    expect(contentCommandSchema.safeParse({ type: 'do-fill', entryId: 'e1' }).success).toBe(false);
   });
 });
 

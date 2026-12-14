@@ -1,0 +1,12 @@
+/* M1: done is the verb of the kind („Gesehen“) at the row's end, in place of the tick. */
+button.verb {
+  flex: none;
+  white-space: nowrap;
+}
+/* On the phone the title keeps its width: the right swipe and "⋯" hold the same verb. Element-qualified so it wins
+   over the Button's own display rule whatever order the stylesheets load in. */
+@media (max-width: 40rem) {
+  button.verb {
+    display: none;
+  }
+}

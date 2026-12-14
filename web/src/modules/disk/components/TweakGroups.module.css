@@ -1,0 +1,131 @@
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  min-height: var(--touch);
+}
+.status {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.failed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.muted {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+/* "Alle zurücksetzen", what it covers, and the restore point as a quiet offer below. */
+.foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  /* After the last group: a clear break, so the hint never reads as that group's note. */
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+.restore {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2);
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+.name {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+}
+.what {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.changed,
+.state {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.control {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+}
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pair > button {
+  min-height: var(--touch);
+}
+/* Nothing to apply: locked like a disabled button (neutral surface, readable text), but it keeps
+   the focus. */
+.control .apply[aria-disabled='true'],
+.control .apply[aria-disabled='true']:hover,
+.control .apply[aria-disabled='true']:active {
+  background: var(--surface-sunken);
+  color: var(--text-3);
+  border-color: color-mix(in srgb, var(--border-strong) 55%, transparent);
+  cursor: not-allowed;
+  transform: none;
+}
+.more > summary {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  color: var(--text-muted);
+}
+.moreBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+.moreBody p {
+  margin: 0;
+}
+.moreBody a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+}
+.dialogText {
+  margin: 0;
+}
+.dialogList {
+  margin: var(--space-3) 0 0;
+  padding-left: var(--space-5);
+}

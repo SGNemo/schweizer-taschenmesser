@@ -11,9 +11,13 @@ import {
   TEMPLATES,
   type TemplateId,
 } from './catalogue';
+import { ai as enAi } from '@/i18n/locales/en/ai';
+import { deAi } from '@/strings.ai';
 import { buildGrammar } from './grammar';
 import { EXAMPLE_TODAY, formatChat, pickExamples, systemPrompt, userMessage } from './prompts/v1';
+import { aiSchemaOf, loadAiSchemas } from '@/core/ai/scope';
 
+await loadAiSchemas(visibleManifests);
 const manifests = visibleManifests.filter((m) => m.id !== 'example');
 const writable = writableModules(manifests);
 
@@ -53,6 +57,22 @@ describe('model catalogue', () => {
   });
 });
 
+describe('model catalogue metadata', () => {
+  it('rates German and names a purpose for every model', () => {
+    for (const m of LOCAL_MODELS) {
+      expect(['good', 'ok', 'basic']).toContain(m.german);
+      expect(m.purpose.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('has a strength text in German and English for every model id', () => {
+    for (const m of LOCAL_MODELS) {
+      expect(deAi.models.strength[m.id], `de ${m.id}`).toBeTruthy();
+      expect(enAi.models.strength[m.id], `en ${m.id}`).toBeTruthy();
+    }
+  });
+});
+
 describe('prompt v1', () => {
   it('describes only writable modules – never the vault or modules without actions', () => {
     const text = systemPrompt(writable);
@@ -83,7 +103,7 @@ describe('prompt v1', () => {
       const proposal = parseAnswer(e.output);
       expect(proposal?.ops.length).toBe(1);
       const op = proposal!.ops[0]!;
-      const action = writable.find((m) => m.id === op.module)?.aiSchema?.actions?.[op.action];
+      const action = aiSchemaOf(writable.find((m) => m.id === op.module))?.actions?.[op.action];
       expect(action).toBeDefined();
       if (action!.kind !== 'create') expect(op.target?.title).toBeTruthy();
     }
@@ -98,7 +118,7 @@ describe('answer grammar', () => {
 
   it('has a rule for every action and valid rule names', () => {
     for (const m of writable) {
-      for (const id of Object.keys(m.aiSchema!.actions!)) {
+      for (const id of Object.keys(aiSchemaOf(m)!.actions!)) {
         expect(grammar).toContain(`${m.id}-${id.toLowerCase()} ::=`);
       }
     }

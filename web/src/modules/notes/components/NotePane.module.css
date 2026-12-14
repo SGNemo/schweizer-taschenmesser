@@ -1,0 +1,99 @@
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+.title,
+.scratchTitle {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch);
+  margin: 0;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.title::placeholder {
+  color: var(--text-3);
+  font-weight: normal;
+}
+.title:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.note {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--border);
+  color: var(--text-3);
+  font-size: var(--text-meta);
+}
+
+.backlinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-sm);
+}
+.backlinksLabel {
+  color: var(--text-3);
+}
+.backlink {
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--info-ink);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Writing mode and full screen need a second column or a big window: not offered on a phone. */
+@media (max-width: 899px) {
+  .bar .wideOnly {
+    display: none;
+  }
+}
+/* The mark „Im Plan · Mi“ under the head; empty (no height) while not in the plan. */
+.planMark {
+  padding-inline: var(--space-3);
+}
+.planMark:empty {
+  display: none;
+}

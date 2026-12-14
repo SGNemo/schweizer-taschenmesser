@@ -7,7 +7,9 @@ import type {
   ImportParseResult,
 } from '@/core/importer/types';
 import { formatDay } from '@/core/time/dates';
+import { mailCandidates } from '@/core/importer/mail';
 import { t } from '@/strings';
+import { tOnboarding } from '@/strings.onboarding';
 import { eventKey } from './external';
 import { parseReminders, reminderKey } from './reminderImport';
 import { eventRepo, externalRepo } from './repo';
@@ -30,45 +32,50 @@ function detail(e: IcsEvent): string {
 
 const ISSUE_TEXT: Record<IcsIssueCode, (n: number) => string> = {
   get exdate() {
-    return t.onboarding.ics.exdate;
+    return tOnboarding.ics.exdate;
   },
   get 'rrule-unsupported'() {
-    return t.onboarding.ics.rruleUnsupported;
+    return tOnboarding.ics.rruleUnsupported;
   },
   get override() {
-    return t.onboarding.ics.override;
+    return tOnboarding.ics.override;
   },
   get cancelled() {
-    return t.onboarding.ics.cancelled;
+    return tOnboarding.ics.cancelled;
   },
   get invalid() {
-    return t.onboarding.ics.invalid;
+    return tOnboarding.ics.invalid;
+  },
+  get tzid() {
+    return tOnboarding.ics.tzid;
   },
 };
 
 function fromMail(input: ImportInput): ImportParseResult {
-  if (input.kind !== 'connector') return { candidates: [], notes: [] };
-  const candidates: ImportCandidate[] = [];
-  for (const f of input.findings) {
-    if (f.kind !== 'event' || !f.date) continue;
-    candidates.push({
-      collection: 'event',
-      data: {
-        title: f.title,
-        allDay: !f.time,
-        startDate: f.date,
-        startTime: f.time,
-        location: f.place,
-        note: f.url ? t.onboarding.mail.source(f.url) : undefined,
-      },
-      label: f.title,
-      detail: [formatDay(f.date, 'EEE, d. MMM yyyy'), f.time ?? t.quickCapture.chip.allDay, f.place]
-        .filter(Boolean)
-        .join(' · '),
-      dedupeKey: eventKey({ startDate: f.date, startTime: f.time, title: f.title }),
-      ref: f.ref,
-    });
-  }
+  const { candidates } = mailCandidates(input, 'event', (f, note) =>
+    f.date
+      ? {
+          collection: 'event',
+          data: {
+            title: f.title,
+            allDay: !f.time,
+            startDate: f.date,
+            startTime: f.time,
+            location: f.place,
+            note,
+          },
+          label: f.title,
+          detail: [
+            formatDay(f.date, 'EEE, d. MMM yyyy'),
+            f.time ?? t.quickCapture.chip.allDay,
+            f.place,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+          dedupeKey: eventKey({ startDate: f.date, startTime: f.time, title: f.title }),
+        }
+      : null,
+  );
   return { candidates, notes: [] };
 }
 

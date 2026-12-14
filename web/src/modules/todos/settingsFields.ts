@@ -1,0 +1,13 @@
+/** The rows of the module's settings page: a lazy chunk (`settings.fields` loader, core/settings/fields.ts). */
+import type { SettingField } from '@/core/modules/types';
+import { t } from '@/strings';
+
+export const fields: SettingField[] = [
+  {
+    key: 'showDone',
+    get label() {
+      return t.todos.meta.settings.showDone;
+    },
+    type: 'boolean',
+  },
+];

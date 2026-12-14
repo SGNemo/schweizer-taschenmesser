@@ -3,18 +3,37 @@ name: Release
 # Tag `vX.Y.Z` (or `vX.Y.Z-beta.N`) → signed portable Windows exe + signed Android APK + GitHub Release.
 # Second way: a manual run on `main` with the input `version` (must equal web/package.json, tag must not
 # exist yet) builds the same and creates the tag + release itself. Use one way per release, never both.
-# Pushes to `develop` that touch the native shell, and manual runs WITHOUT `version`, are DRY RUNS: they
-# build and upload artifacts but never create a release. How to create keys/secrets and cut a release:
+# Pushes to `main` that touch the native shell or a release script, and manual runs WITHOUT `version`, are DRY RUNS:
+# they build and upload artifacts but never sign, never pass a signing secret to a step and never create a
+# release. A publishing run restores no cache (full build). How to create keys/secrets and cut a release:
 # see docs/howto/release-deps.md ("Release").
 
 on:
   push:
     tags: ['v*.*.*']
-    branches: [develop]
+    # Not `develop`: every green develop push already builds the same exe + APK, signed with the dev keys, in
+    # dev-preview.yml (a second dry run cost 19 runner minutes per push; docs/perf/CI-2026-11.md, round 4).
+    branches: [main]
     paths:
       - 'web/src-tauri/**'
-      - 'web/scripts/**'
+      # Only the scripts this workflow runs (and their shared lib), not every tool under web/scripts.
+      - 'web/scripts/lib/**'
+      - 'web/scripts/version.mjs'
+      - 'web/scripts/check-legal.mjs'
+      - 'web/scripts/gen-licenses.mjs' # npm run build (beforeBuildCommand) → check:licenses
+      - 'web/scripts/licenses.manual.json'
+      - 'web/scripts/changelog-notes.mjs'
+      - 'web/scripts/audit-release.mjs'
+      - 'web/scripts/android-*.mjs'
+      - 'web/scripts/apk-*.mjs'
+      - 'web/scripts/latest-json.mjs'
+      - 'web/scripts/release-assets.mjs'
+      - 'web/scripts/check-links.mjs'
       - '.github/workflows/release.yml'
+      - '.github/actions/android-toolchain/**'
+      - '.github/actions/rust-toolchain/**'
+      - '.github/actions/gitleaks/**'
+      - '.github/tools/gitleaks/**'
   workflow_dispatch:
     inputs:
       version:
@@ -27,12 +46,10 @@ permissions:
   contents: read
 
 concurrency:
+  # One group per ref: a release started right after a push to main waits for that push's dry run.
+  # (GitHub keeps one pending run per group; a newer push replaces a pending one.)
   group: release-${{ github.ref }}
   cancel-in-progress: false
-
-env:
-  NODE_VERSION: 22
-  NDK_VERSION: '27.2.12479018'
 
 jobs:
   secret-scan:
@@ -40,26 +57,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0 # the whole history is scanned, not just the last commit
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
-        with:
-          go-version: stable
-      # Built from source through the Go module proxy (checksum-verified by go.sum / sumdb): no binary download to trust.
-      # The compiled binary is cached per version so later runs skip the build (a miss rebuilds it).
-      # Built fresh on every run (Go module proxy + checksum database); a cached binary could be
-      # replaced from any branch that shares the cache.
-      - name: Build gitleaks from source
-        run: go install github.com/zricethezav/gitleaks/v8@v8.21.2
-      - name: Scan the history for secrets
-        run: |
-          set -euo pipefail
-          "$(go env GOPATH)/bin/gitleaks" detect --source . --redact --no-banner --verbose --exit-code 1
+      # Version pinned in .github/tools/gitleaks/go.mod; built from source (details in the action).
+      - uses: ./.github/actions/gitleaks
 
   prepare:
     needs: secret-scan
     name: Version, changelog, signing check
+    # SC1: the stable signing secrets live only in the environment `release-signing` (deployment refs: branch main
+    # and tags v*.*.*; never repository secrets), so a workflow on any other branch cannot read them. Requested
+    # only by a publishing run (tag push, or dispatch with `version`); dry runs get no environment and no key.
+    environment: ${{ (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.version != '')) && 'release-signing' || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
@@ -67,16 +78,14 @@ jobs:
       tag: ${{ steps.meta.outputs.tag }}
       prerelease: ${{ steps.meta.outputs.prerelease }}
       publish: ${{ steps.meta.outputs.publish }}
-      updater_key: ${{ steps.keys.outputs.updater }}
-      android_key: ${{ steps.keys.outputs.android }}
-      missing_secrets: ${{ steps.keys.outputs.missing }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0 # tags and history for the changelog
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
 
       - name: Version
         id: meta
@@ -129,7 +138,11 @@ jobs:
             node scripts/check-legal.mjs
           fi
 
+      # Dry runs never pass a signing secret to a step (SC3): code pushed to main and manual runs from any branch run in them.
+      # Residual: a job that references a secret may still receive its value on the runner even when the
+      # step is skipped; only separate signing jobs/environments close that (parked PR #542).
       - name: Which signing keys are configured
+        if: steps.meta.outputs.publish == 'true'
         id: keys
         env:
           TAURI_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -147,8 +160,6 @@ jobs:
           [ -n "$ANDROID_KS_PASSWORD" ] || missing+=(ANDROID_KEYSTORE_PASSWORD)
           [ -n "$ANDROID_ALIAS" ] || missing+=(ANDROID_KEY_ALIAS)
           [ -n "$ANDROID_ALIAS_PASSWORD" ] || missing+=(ANDROID_KEY_PASSWORD)
-          echo "updater=$([ -n "$TAURI_KEY" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "android=$([ -n "$ANDROID_KS" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "missing=${missing[*]:-}" >> "$GITHUB_OUTPUT"
 
       - name: Published releases must be signed (all six secrets present)
@@ -170,11 +181,13 @@ jobs:
             exit 1
           fi
 
-      - name: Release notes from Conventional Commits
+      # The sections were written into CHANGELOG.md / CHANGELOG.de.md by `npm run changelog:release` in the
+      # release commit (docs/howto/changelog.md); the notes are the same text, German above, English below.
+      - name: Release notes from the changelog section
         working-directory: web
-        run: node scripts/changelog.mjs --version "${{ steps.meta.outputs.version }}" --repo "https://github.com/${{ github.repository }}" --out "$RUNNER_TEMP/RELEASE_NOTES.md"
+        run: node scripts/changelog-notes.mjs "${{ steps.meta.outputs.version }}" --out "$RUNNER_TEMP/RELEASE_NOTES.md"
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-notes
           path: ${{ runner.temp }}/RELEASE_NOTES.md
@@ -182,25 +195,53 @@ jobs:
   windows:
     name: Windows (portable)
     needs: prepare
+    environment: ${{ needs.prepare.outputs.publish == 'true' && 'release-signing' || '' }} # SC1, see prepare
     runs-on: windows-latest
-    timeout-minutes: 45
+    # A publishing build starts cold (no cache, SC4): more time than a cached dry run.
+    timeout-minutes: ${{ needs.prepare.outputs.publish == 'true' && 120 || 45 }}
+    env:
+      CARGO_TARGET_DIR: C:/t
     defaults:
       run:
         working-directory: web
         shell: bash
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
+          persist-credentials: false
+      # A publishing build restores no cache (SC4): a cache written by a dry run of other code must not
+      # reach a signed release. Dry runs keep their caches.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: ${{ needs.prepare.outputs.publish != 'true' && 'npm' || '' }}
+          package-manager-cache: ${{ needs.prepare.outputs.publish != 'true' }}
           cache-dependency-path: web/package-lock.json
-      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable branch, toolchain: stable
-        with:
-          toolchain: stable
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      - uses: ./.github/actions/rust-toolchain # version: web/src-tauri/rust-toolchain.toml
+      # The runner image moves to a new MSVC toolset now and then; llama.cpp's CMake build cached under C:/t
+      # keeps the old cl.exe path and fails ("is not a full path to an existing compiler tool"). The toolset
+      # version is part of the cache key, so an image update starts a fresh cache instead.
+      - name: MSVC toolset (part of the Rust cache key)
+        id: msvc
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          v=$(for d in "/c/Program Files/Microsoft Visual Studio"/*/*/VC/Tools/MSVC/*/; do basename "$d"; done | sort -V | tail -n 1)
+          test -n "$v"
+          echo "MSVC toolset: $v"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      # The build below writes into C:/t (CARGO_TARGET_DIR, short path for llama.cpp). rust-cache does not
+      # derive its target directory from that variable (it kept saving the empty src-tauri/target: 476 of
+      # 476 crates were rebuilt on every run, 19 min), so C:/t is cached as an extra directory and the
+      # unused default target is skipped. The registry and cargo bin are still cached as before.
+      # A release (tag / manual run with version) neither restores nor writes it (SC4): a full rebuild.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        if: needs.prepare.outputs.publish != 'true'
         with:
           workspaces: web/src-tauri
+          shared-key: windows-release-vk1.4.363.1-msvc${{ steps.msvc.outputs.version }}
+          cache-targets: false
+          cache-directories: C:/t
       - run: npm ci
       # Built-in local model (llama.cpp, Vulkan + CPU in one exe). cmake and LLVM (bindgen) are on the
       # runner image; the Vulkan SDK (headers, loader import library, glslc) comes from Chocolatey, whose
@@ -209,7 +250,7 @@ jobs:
       - name: Vulkan SDK (for the local model's GPU backend)
         shell: pwsh
         run: |
-          choco install vulkan-sdk -y --no-progress
+          choco install vulkan-sdk --version 1.4.363.1 -y --no-progress
           $sdk = (Get-ChildItem 'C:\VulkanSDK' -Directory | Sort-Object Name -Descending | Select-Object -First 1).FullName
           if (-not $sdk) { throw 'Vulkan SDK not found after install' }
           "VULKAN_SDK=$sdk" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
@@ -226,7 +267,6 @@ jobs:
       - name: Build
         env:
           CMAKE_GENERATOR: Ninja
-          CARGO_TARGET_DIR: C:/t
         run: npx tauri build --no-bundle -- --features local-llm-vulkan --locked
 
       - name: Put the executable where the next steps expect it
@@ -235,21 +275,18 @@ jobs:
           mkdir -p src-tauri/target/release
           cp C:/t/release/taschenmesser.exe src-tauri/target/release/taschenmesser.exe
 
+      # Only a published release is signed, and only its steps see the key (SC3): dry-run artifacts
+      # (pushes to main, manual runs without `version`) never carry a valid release signature.
       - name: Sign with the updater key
+        if: needs.prepare.outputs.publish == 'true'
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          PUBLISH: ${{ needs.prepare.outputs.publish }}
-          UPDATER_KEY: ${{ needs.prepare.outputs.updater_key }}
-        run: |
-          set -euo pipefail
-          # Only a published release is signed: dry-run artifacts (every develop push touching the
-          # shell) must not carry a valid release signature.
-          if [ "$PUBLISH" = "true" ] && [ "$UPDATER_KEY" = "true" ]; then
-            npx tauri signer sign src-tauri/target/release/taschenmesser.exe
-          else
-            echo "::warning::Dry run or no updater signing key: the portable executable is UNSIGNED."
-          fi
+        run: npx tauri signer sign src-tauri/target/release/taschenmesser.exe
+
+      - name: Unsigned executable (dry run)
+        if: needs.prepare.outputs.publish != 'true'
+        run: echo "::warning::Dry run - the portable executable is UNSIGNED (dry runs never sign)."
 
       - name: Collect assets under their stable names
         run: |
@@ -279,18 +316,22 @@ jobs:
 
       - name: Audit – no secrets in the executable or what goes into it
         env:
+          # The secret values reach the audit only when publishing (SC3); a dry run holds no key that
+          # could have leaked into its artifacts, and the pattern rules still run. --publish makes a
+          # missing value fail instead of silently searching for nothing.
           AUDIT_SECRET_ENV: TAURI_SIGNING_PRIVATE_KEY,TAURI_SIGNING_PRIVATE_KEY_PASSWORD,ANDROID_KEYSTORE_BASE64,ANDROID_KEYSTORE_PASSWORD,ANDROID_KEY_PASSWORD
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ needs.prepare.outputs.publish == 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ needs.prepare.outputs.publish == 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+          ANDROID_KEYSTORE_BASE64: ${{ needs.prepare.outputs.publish == 'true' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ needs.prepare.outputs.publish == 'true' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_PASSWORD: ${{ needs.prepare.outputs.publish == 'true' && secrets.ANDROID_KEY_PASSWORD || '' }}
+          PUBLISH_FLAG: ${{ needs.prepare.outputs.publish == 'true' && '--publish' || '' }}
         run: |
           set -euo pipefail
           EXE=src-tauri/target/release/taschenmesser.exe
-          node scripts/audit-release.mjs --path dist --path ../assets --path "$EXE" --pubkey-from src-tauri/tauri.conf.json
+          node scripts/audit-release.mjs --path dist --path ../assets --path "$EXE" --pubkey-from src-tauri/tauri.conf.json $PUBLISH_FLAG
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows
           path: assets/*
@@ -299,49 +340,59 @@ jobs:
   android:
     name: Android APK
     needs: prepare
+    environment: ${{ needs.prepare.outputs.publish == 'true' && 'release-signing' || '' }} # SC1, see prepare
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: ${{ needs.prepare.outputs.publish == 'true' && 90 || 40 }}
     defaults:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No cache restore in a publishing build (SC4), as in the Windows job.
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
         with:
           distribution: temurin
           java-version: 17
-          cache: gradle
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+          cache: ${{ needs.prepare.outputs.publish != 'true' && 'gradle' || '' }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
+          node-version-file: .nvmrc
+          cache: ${{ needs.prepare.outputs.publish != 'true' && 'npm' || '' }}
+          package-manager-cache: ${{ needs.prepare.outputs.publish != 'true' }}
           cache-dependency-path: web/package-lock.json
-      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable branch, toolchain: stable
+      - uses: ./.github/actions/rust-toolchain # version: web/src-tauri/rust-toolchain.toml
         with:
-          toolchain: stable
           targets: aarch64-linux-android,armv7-linux-androideabi
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        if: needs.prepare.outputs.publish != 'true'
         with:
           workspaces: web/src-tauri
       - run: npm ci
 
-      - name: Android SDK and NDK
-        run: |
-          set -euo pipefail
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platforms;android-34" "platforms;android-35" "platforms;android-36" "build-tools;35.0.0" "ndk;$NDK_VERSION"
-          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/android-toolchain # SDK platforms, build tools, pinned NDK
 
       # The Gradle project is generated, not committed (src-tauri/gen is git-ignored).
       - run: npx tauri android init --ci
+      # The template leaves `android:allowBackup` unset (= true: the app data would go to Google backup).
+      - name: Android manifest hardening (allowBackup off)
+        run: node scripts/android-manifest.mjs
+      # Launcher shortcuts (share-intent plugin, res/xml/shortcuts.xml) name their target app
+      # literally: resource XML knows no ${applicationId}. Point them at this build's id.
+      - name: Application id into the launcher shortcuts
+        run: node scripts/android-shortcuts.mjs src-tauri/tauri.conf.json
       # `tauri android init` writes the CLI's template icons; the project's launcher layers
       # (adaptive foreground/monochrome, notification icon, rendered by gen-icons) live in git.
       - name: Project icons into the generated Android project
         run: cp -r src-tauri/icons/android/. src-tauri/gen/android/app/src/main/res/
 
       - name: Build the (unsigned) universal APK
-        run: npx tauri android build --apk --target aarch64 armv7 --config "$(node scripts/version.mjs android-config)"
+        env:
+          # Built-in model (llama.cpp, CPU, 64-bit only; armv7 keeps the stub): built for the app's
+          # minSdkVersion, so older phones never meet a symbol they lack.
+          ANDROID_API_LEVEL: '24'
+        run: npx tauri android build --apk --target aarch64 armv7 --config "$(node scripts/version.mjs android-config)" --features local-llm
 
       - name: Locate the APK
         id: apk
@@ -352,8 +403,9 @@ jobs:
           echo "path=$APK" >> "$GITHUB_OUTPUT"
           ls -l "$APK"
 
+      # Only a published release is signed (SC3); prepare already failed it when a key is missing.
       - name: Sign
-        if: needs.prepare.outputs.android_key == 'true'
+        if: needs.prepare.outputs.publish == 'true'
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -371,31 +423,52 @@ jobs:
             node scripts/android-sign.mjs "${{ steps.apk.outputs.path }}" ../assets/Nemo.apk
           (cd ../assets && sha256sum Nemo.apk > Nemo.apk.sha256 && cat Nemo.apk.sha256)
 
-      - name: Unsigned APK (dry run without keystore)
-        if: needs.prepare.outputs.android_key != 'true'
+      - name: The release APK carries the release key
+        if: needs.prepare.outputs.publish == 'true'
         run: |
           set -euo pipefail
-          echo "::warning::No Android keystore configured: the APK is UNSIGNED and cannot be installed."
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n1)"
+          "${BT}apksigner" verify --print-certs ../assets/Nemo.apk > "$RUNNER_TEMP/certs.txt"
+          node scripts/apk-signer-check.mjs --release "$RUNNER_TEMP/certs.txt"
+
+      - name: Unsigned APK (dry run)
+        if: needs.prepare.outputs.publish != 'true'
+        run: |
+          set -euo pipefail
+          echo "::warning::Dry run - the APK is UNSIGNED and cannot be installed (dry runs never sign)."
           mkdir -p ../assets
           cp "${{ steps.apk.outputs.path }}" ../assets/Nemo-unsigned.apk
 
-      - name: Audit – no secrets in the APK or what goes into it
-        env:
-          AUDIT_SECRET_ENV: TAURI_SIGNING_PRIVATE_KEY,TAURI_SIGNING_PRIVATE_KEY_PASSWORD,ANDROID_KEYSTORE_BASE64,ANDROID_KEYSTORE_PASSWORD,ANDROID_KEY_PASSWORD
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      # What Android really installs (NS4): the merged manifest of the APK that goes out, against the
+      # allow-list in scripts/lib/apkManifest.ts (permissions, exported components, no cleartext, no backup).
+      - name: Merged manifest of the APK (allow-list)
         run: |
           set -euo pipefail
-          node scripts/audit-release.mjs --path dist --path ../assets
+          APK="$(ls ../assets/*.apk)"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$APK" > "$RUNNER_TEMP/merged-manifest.xml"
+          node scripts/apk-manifest-check.mjs "$RUNNER_TEMP/merged-manifest.xml"
+
+      - name: Audit – no secrets in the APK or what goes into it
+        env:
+          # The secret values reach the audit only when publishing (SC3); a dry run holds no key that
+          # could have leaked into its artifacts, and the pattern rules still run. --publish makes a
+          # missing value fail instead of silently searching for nothing.
+          AUDIT_SECRET_ENV: TAURI_SIGNING_PRIVATE_KEY,TAURI_SIGNING_PRIVATE_KEY_PASSWORD,ANDROID_KEYSTORE_BASE64,ANDROID_KEYSTORE_PASSWORD,ANDROID_KEY_PASSWORD
+          TAURI_SIGNING_PRIVATE_KEY: ${{ needs.prepare.outputs.publish == 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ needs.prepare.outputs.publish == 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+          ANDROID_KEYSTORE_BASE64: ${{ needs.prepare.outputs.publish == 'true' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ needs.prepare.outputs.publish == 'true' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_PASSWORD: ${{ needs.prepare.outputs.publish == 'true' && secrets.ANDROID_KEY_PASSWORD || '' }}
+          PUBLISH_FLAG: ${{ needs.prepare.outputs.publish == 'true' && '--publish' || '' }}
+        run: |
+          set -euo pipefail
+          node scripts/audit-release.mjs --path dist --path ../assets $PUBLISH_FLAG
 
       - name: Make sure no keystore file is left on the runner
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android
           path: assets/*
@@ -405,16 +478,19 @@ jobs:
     name: GitHub Release
     needs: [prepare, windows, android]
     if: needs.prepare.outputs.publish == 'true'
+    environment: release-signing # SC1, see prepare (also holds CF_PAGES_DEPLOY_HOOK)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: ${{ env.NODE_VERSION }}
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dl
           merge-multiple: true
@@ -427,7 +503,7 @@ jobs:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: node web/scripts/audit-release.mjs --path dl --pubkey-from web/src-tauri/tauri.conf.json
+        run: node web/scripts/audit-release.mjs --path dl --pubkey-from web/src-tauri/tauri.conf.json --publish
 
       - name: Updater manifest (latest.json)
         run: |
@@ -437,6 +513,7 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --notes dl/RELEASE_NOTES.md --out dl/latest.json
           cat dl/latest.json
+          # Pattern rules only, on purpose: generated JSON, the files it names passed the final audit above.
           node web/scripts/audit-release.mjs --path dl/latest.json
 
       # The checksum must match its file and latest.json must point at the Nemo executable.
@@ -480,10 +557,12 @@ jobs:
       # The website (site/) shows version, size and checksums of the latest release; the Cloudflare
       # Pages deploy hook rebuilds it. No-op while the secret is empty (site/README.md, step 6).
       - name: Rebuild the website
-        if: env.CF_PAGES_DEPLOY_HOOK != ''
         env:
           CF_PAGES_DEPLOY_HOOK: ${{ secrets.CF_PAGES_DEPLOY_HOOK }}
-        run: curl -fsS -X POST "$CF_PAGES_DEPLOY_HOOK" > /dev/null
+        # The check lives in the script: a step's own `env` is not visible to its `if:`.
+        run: |
+          if [ -z "$CF_PAGES_DEPLOY_HOOK" ]; then echo "No deploy hook configured, skipping."; exit 0; fi
+          curl -fsS -X POST "$CF_PAGES_DEPLOY_HOOK" > /dev/null
 
   summary:
     name: Dry-run summary
@@ -492,7 +571,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dl
           merge-multiple: true
@@ -501,7 +580,7 @@ jobs:
           {
             echo "## Dry run – nothing was published"
             echo
-            echo "Version \`${{ needs.prepare.outputs.version }}\`, updater key: **${{ needs.prepare.outputs.updater_key }}**, Android keystore: **${{ needs.prepare.outputs.android_key }}**, missing secrets: **${{ needs.prepare.outputs.missing_secrets || 'none' }}**"
+            echo "Version \`${{ needs.prepare.outputs.version }}\`. Dry runs pass no signing key to any step: the artifacts are unsigned."
             echo
             echo '```'
             ls -l dl

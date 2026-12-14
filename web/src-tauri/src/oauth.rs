@@ -107,11 +107,19 @@ fn respond(stream: &mut TcpStream, status: &str, lang: Lang, message: &str) {
     let _ = stream.flush();
 }
 
+/// The whole request must arrive within this time (M5): a connection that trickles bytes cannot
+/// hold a reading slot for longer.
+const READ_DEADLINE: Duration = Duration::from_secs(5);
+
 fn read_request(stream: &mut TcpStream) -> String {
-    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+    let deadline = Instant::now() + READ_DEADLINE;
     let mut buf = [0u8; 8192];
     let mut len = 0;
     while len < buf.len() {
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() || stream.set_read_timeout(Some(left)).is_err() {
+            break;
+        }
         match stream.read(&mut buf[len..]) {
             Ok(0) | Err(_) => break,
             Ok(n) => {
@@ -125,15 +133,49 @@ fn read_request(stream: &mut TcpStream) -> String {
     String::from_utf8_lossy(&buf[..len]).into_owned()
 }
 
-/// Binds an ephemeral port on the loopback interface only.
-#[tauri::command]
-pub fn oauth_listen_start(state: tauri::State<'_, OAuthListener>) -> Result<u16, String> {
-    let listener = TcpListener::bind(SocketAddr::from((Ipv4Addr::LOCALHOST, 0)))
-        .map_err(|e| format!("listen-failed: {e}"))?;
+/// Binds the loopback interface only. Without `preferred_port` the system picks a free port. With
+/// one, that exact port is taken or the call fails with `port-busy: …`: some providers (Spotify)
+/// compare the redirect URI exactly, so quietly using another port would only fail later at the
+/// provider with a confusing message.
+fn bind_loopback(preferred_port: Option<u16>) -> Result<TcpListener, String> {
+    let port = preferred_port.unwrap_or(0);
+    TcpListener::bind(SocketAddr::from((Ipv4Addr::LOCALHOST, port))).map_err(|e| {
+        if preferred_port.is_some() && e.kind() == std::io::ErrorKind::AddrInUse {
+            format!("port-busy: {e}")
+        } else {
+            format!("listen-failed: {e}")
+        }
+    })
+}
+
+/// Binds `preferred_port` (or an ephemeral one) and parks the listener in the slot. A listener left
+/// behind by a login that never reached `oauth_listen_wait` (aborted, browser failed to open) is
+/// dropped first: with a fixed port it would otherwise hold that port against the next start and
+/// the user would be told that another program is using it.
+fn replace_listener(
+    slot: &Mutex<Option<TcpListener>>,
+    preferred_port: Option<u16>,
+) -> Result<u16, String> {
+    let mut slot = slot.lock().map_err(|_| "listen-failed")?;
+    slot.take();
+    let listener = bind_loopback(preferred_port)?;
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
-    *state.0.lock().map_err(|_| "listen-failed")? = Some(listener);
+    *slot = Some(listener);
     Ok(port)
 }
+
+/// Binds a port on the loopback interface only (ephemeral, or `preferred_port` exactly).
+#[tauri::command]
+pub fn oauth_listen_start(
+    state: tauri::State<'_, OAuthListener>,
+    preferred_port: Option<u16>,
+) -> Result<u16, String> {
+    replace_listener(&state.0, preferred_port)
+}
+
+/// Connections read at the same time (M5, launch review 2026-11): each is read on its own thread,
+/// so a local program that connects and sends nothing cannot hold up the browser's redirect.
+const MAX_OPEN_READS: usize = 64;
 
 fn wait_for_callback(
     listener: TcpListener,
@@ -144,35 +186,52 @@ fn wait_for_callback(
         .set_nonblocking(true)
         .map_err(|e| format!("listen-failed: {e}"))?;
     let deadline = Instant::now() + timeout;
+    let (tx, rx) = std::sync::mpsc::channel::<(TcpStream, String)>();
+    let open = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     loop {
         if Instant::now() >= deadline {
             return Err("timeout".into());
         }
+        let mut idle = true;
         match listener.accept() {
             Ok((mut stream, _)) => {
+                idle = false;
                 let _ = stream.set_nonblocking(false);
-                let request = read_request(&mut stream);
-                // The page is shown in the browser: its Accept-Language picks the text.
-                let lang = accept_language_of(&request);
-                let (page_ok, page_fail) = oauth_page(lang);
-                match classify(&request, expected_state) {
-                    Callback::Code(code) => {
-                        respond(&mut stream, "200 OK", lang, page_ok);
-                        return Ok(code);
-                    }
-                    Callback::Denied(error) => {
-                        respond(&mut stream, "200 OK", lang, page_fail);
-                        return Err(format!("denied: {error}"));
-                    }
-                    Callback::WrongState | Callback::Other => {
-                        respond(&mut stream, "404 Not Found", lang, page_fail);
-                    }
+                if open.fetch_add(1, std::sync::atomic::Ordering::SeqCst) < MAX_OPEN_READS {
+                    let (tx, open) = (tx.clone(), open.clone());
+                    std::thread::spawn(move || {
+                        let request = read_request(&mut stream);
+                        open.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+                        let _ = tx.send((stream, request));
+                    });
+                } else {
+                    open.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
                 }
             }
-            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
-                std::thread::sleep(Duration::from_millis(50));
-            }
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {}
             Err(e) => return Err(format!("listen-failed: {e}")),
+        }
+        while let Ok((mut stream, request)) = rx.try_recv() {
+            idle = false;
+            // The page is shown in the browser: its Accept-Language picks the text.
+            let lang = accept_language_of(&request);
+            let (page_ok, page_fail) = oauth_page(lang);
+            match classify(&request, expected_state) {
+                Callback::Code(code) => {
+                    respond(&mut stream, "200 OK", lang, page_ok);
+                    return Ok(code);
+                }
+                Callback::Denied(error) => {
+                    respond(&mut stream, "200 OK", lang, page_fail);
+                    return Err(format!("denied: {error}"));
+                }
+                Callback::WrongState | Callback::Other => {
+                    respond(&mut stream, "404 Not Found", lang, page_fail);
+                }
+            }
+        }
+        if idle {
+            std::thread::sleep(Duration::from_millis(50));
         }
     }
 }
@@ -249,6 +308,29 @@ mod tests {
     }
 
     #[test]
+    fn a_silent_connection_does_not_hold_up_the_redirect() {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let started = Instant::now();
+        let handle =
+            std::thread::spawn(move || wait_for_callback(listener, "st1", Duration::from_secs(4)));
+        // Another local program connects and sends nothing (M5).
+        let _silent: Vec<TcpStream> = (0..20)
+            .map(|_| TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap())
+            .collect();
+        std::thread::sleep(Duration::from_millis(200));
+        let mut real = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
+        real.write_all(b"GET /callback?code=c1&state=st1 HTTP/1.1\r\n\r\n")
+            .unwrap();
+        assert_eq!(handle.join().unwrap(), Ok("c1".to_string()));
+        assert!(
+            started.elapsed() < Duration::from_secs(3),
+            "{:?}",
+            started.elapsed()
+        );
+    }
+
+    #[test]
     fn the_listener_returns_the_code_and_serves_a_german_page() {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let port = listener.local_addr().unwrap().port();
@@ -271,6 +353,30 @@ mod tests {
         let _ = real.read_to_string(&mut page);
         assert!(page.contains("200 OK") && page.contains("Anmeldung ist abgeschlossen"));
         assert_eq!(handle.join().unwrap(), Ok("abc".to_string()));
+    }
+
+    #[test]
+    fn a_second_start_on_the_same_fixed_port_replaces_the_stale_listener() {
+        let slot = Mutex::new(None);
+        let port = replace_listener(&slot, None).unwrap();
+        // The first login never reached `oauth_listen_wait`: the next start must not trip over
+        // our own socket.
+        assert_eq!(replace_listener(&slot, Some(port)).unwrap(), port);
+        assert!(slot.lock().unwrap().is_some());
+    }
+
+    #[test]
+    fn a_busy_preferred_port_is_an_error_not_a_different_port() {
+        let holder = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = holder.local_addr().unwrap().port();
+        let err = bind_loopback(Some(port)).unwrap_err();
+        assert!(err.starts_with("port-busy: "), "{err}");
+        // Without a preference the system still finds a free port.
+        assert!(bind_loopback(None).is_ok());
+        // A free preferred port is taken exactly.
+        drop(holder);
+        let taken = bind_loopback(Some(port)).unwrap();
+        assert_eq!(taken.local_addr().unwrap().port(), port);
     }
 
     #[test]

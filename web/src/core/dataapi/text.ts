@@ -1,4 +1,5 @@
 /** "Schema für KI kopieren": a compact German text – format, rules, example, short prompt. */
+import { mainCurrency } from '@/core/money';
 import type { ModuleManifest } from '@/core/modules/types';
 import { buildExample } from './example';
 import { describeCollection, hasMoney, type FieldFormat } from './format';
@@ -9,7 +10,7 @@ type Json = Record<string, unknown>;
 
 function typeText(f: FieldFormat): string {
   const s = f.schema as Json;
-  if (f.kind === 'money') return 'Zahl in Euro';
+  if (f.kind === 'money') return `Zahl in ${mainCurrency()}`;
   if (f.kind === 'ref') return `Verweis auf ${f.refCollection}`;
   if (Array.isArray(s.enum)) return (s.enum as unknown[]).join('|');
   const pattern = typeof s.pattern === 'string' ? s.pattern : '';
@@ -45,7 +46,7 @@ export function buildAiSchemaText(manifest: ModuleManifest): string {
     'Regeln:',
     '- Jeder Eintrag hat "collection" und die Felder der Sammlung. Keine Zeitstempel; neue Einträge ohne "id" (die App vergibt sie).',
     '- Einen vorhandenen Eintrag ändern: seine "id" und nur die geänderten Felder senden (null löscht ein Feld). Änderungen bestätigt der Nutzer einzeln.',
-    '- Datum als JJJJ-MM-TT, Uhrzeit als HH:mm (24 h). Beträge als Zahl in Euro (z. B. 12.5), höchstens zwei Nachkommastellen.',
+    `- Datum als JJJJ-MM-TT, Uhrzeit als HH:mm (24 h). Beträge als Zahl in ${mainCurrency()} (z. B. 12.5), höchstens zwei Nachkommastellen.`,
     '- Verweise: Titel eines vorhandenen Eintrags, oder "@name" mit "key":"name" beim referenzierten Eintrag derselben Sendung.',
     '- Nichts erfinden, Unbekanntes weglassen. Texte sind reiner Text (kein HTML/Markdown).',
     '- Die App zeigt zuerst eine Vorschau; Fehler werden je Eintrag gemeldet, dann korrigierte Einträge erneut senden.',
@@ -62,7 +63,8 @@ export function buildAiSchemaText(manifest: ModuleManifest): string {
       const d = (x.schema as Json).description;
       if (typeof d === 'string' && x.kind === 'plain') lines.push(`  ${x.name}: ${d}`);
     }
-    if (hasMoney(f)) lines.push('  Optional "currency":"EUR" (andere Währungen werden abgelehnt).');
+    if (hasMoney(f) && !f.fields.some((x) => x.name === 'currency'))
+      lines.push(`  Optional "currency":"${mainCurrency()}" (andere Währungen werden abgelehnt).`);
   }
   lines.push('', 'Beispiel (erfundene Daten):', JSON.stringify({ items: buildExample(manifest) }));
   return lines.join('\n');

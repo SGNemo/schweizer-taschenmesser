@@ -4,8 +4,11 @@
  * builds; this file holds types only, so importing it costs nothing in stable builds.
  */
 
-export type SeedScale = 'small' | 'medium' | 'large';
-export const SEED_SCALES: readonly SeedScale[] = ['small', 'medium', 'large'];
+import type { KnownLang, Lang } from '@/core/i18n/lang';
+
+export type SeedScale = 'small' | 'medium' | 'large' | 'xl';
+/** Scales every seed test iterates and the settings page offers. `xl` is for measurements only. */
+export const SEED_SCALES: readonly Exclude<SeedScale, 'xl'>[] = ['small', 'medium', 'large'];
 
 /** Manifest part of the contract (`ModuleManifest.seed`, required). */
 export interface SeedMeta {
@@ -31,6 +34,11 @@ export interface Rng {
   shuffle<T>(list: readonly T[]): T[];
 }
 
+/** Seed text per language; `de` is required, the others fall back to it. */
+export type LocalizedSeedText<T = string> = { de: T } & Partial<
+  Record<Exclude<KnownLang, 'de'>, T>
+>;
+
 export interface SeedContext {
   rng: Rng;
   /** Reference date 'YYYY-MM-DD' ("today"); all dates are derived from it. */
@@ -40,13 +48,25 @@ export interface SeedContext {
   day(days: number): string;
   /** Epoch ms of local `today + days` at `time` ('HH:mm', default 12:00) – technical timestamps only. */
   at(days: number, time?: string): number;
-  /** Picks the value for the current scale. */
-  count<T = number>(by: Record<SeedScale, T>): T;
+  /** Language of the test data (the UI language when it was loaded; tests use `de`). */
+  lang: Lang;
+  /** Picks the text for `lang`; German is the source, a missing language falls back to it. */
+  text<T = string>(by: LocalizedSeedText<T>): T;
+  /**
+   * Picks the value for the current scale. `xl` (perf measurements: `docs/perf/`) uses its own
+   * value when given and `large` otherwise, so only the modules that matter for volume name it.
+   */
+  count<T = number>(by: Record<Exclude<SeedScale, 'xl'>, T> & { xl?: T }): T;
   /**
    * Stable record id. The same arguments always give the same id, also across modules, so a seed
    * can reference records of a module it depends on without importing it.
    */
   id(moduleId: string, collection: string, key: string | number): string;
+}
+
+/** `afterSeed` also sees which rows the seed registered, e.g. the tasks of a module it depends on. */
+export interface AfterSeedContext extends SeedContext {
+  seeded(moduleId: string, collection: string): Promise<string[]>;
 }
 
 export interface SeedRow {
@@ -64,10 +84,14 @@ export type SeedRows = Record<string, SeedRow[]>;
 export interface SeedModule {
   seed(ctx: SeedContext): SeedRows;
   /**
-   * Runs after the rows are written, for data that cannot be plain rows (the vault demo). May only
-   * use the module's own API. Returns the ids of the records it created, so removal can find them.
+   * Runs after the rows are written, for data that cannot be plain rows (the vault demo, the planner's
+   * first run). May only use the module's own API. Returns the ids of its own records it created, so
+   * they are registered as test data too (removal finds them, they never sync). Writes to rows that
+   * are already registered need no return: the loader purges their outbox entries afterwards.
    */
-  afterSeed?(ctx: SeedContext): Promise<{ collection: string; ids: string[] }[] | void>;
-  /** Undoes `afterSeed` side effects other than rows (called on removal). */
+  afterSeed?(ctx: AfterSeedContext): Promise<{ collection: string; ids: string[] }[] | void>;
+  /** Undoes `afterSeed` side effects other than rows; runs before the rows are removed. */
   beforeRemove?(): Promise<void>;
+  /** Runs after every seed row is gone (e.g. to resume what `beforeRemove` paused). */
+  afterRemove?(): Promise<void>;
 }

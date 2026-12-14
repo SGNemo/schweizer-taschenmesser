@@ -1,0 +1,111 @@
+import { defineBundle } from '@/core/i18n/bundle';
+
+/** Texts of the key map: settings section, `?` sheet groups, F-key notices. Every UI language. */
+export const tKeys = defineBundle(
+  {
+    title: 'Tastenkürzel',
+    description: 'Welche Taste wohin führt: Werkzeuge mit T, Funktionstasten, Sprechen.',
+    keywords: [
+      'tasten',
+      'kürzel',
+      'tastenkürzel',
+      'funktionstaste',
+      'f-taste',
+      'hotkey',
+      'shortcut',
+    ],
+    intro:
+      'Funktionstasten wirken auch beim Schreiben und tippen nichts. Eine Taste gehört genau einer Aktion.',
+    touch: 'Auf dem Handy brauchst du keine Tasten: alles geht auch per Fingertipp.',
+    colAction: 'Aktion',
+    colKey: 'Taste',
+    groupFkeys: 'Funktionstasten',
+    groupChords: 'Werkzeuge: T, dann …',
+    groupVoice: 'Sprechen',
+    chordsHint:
+      'Die Buchstaben sind fest. Es zählen nur eingeschaltete Werkzeuge, und nie beim Schreiben in einem Feld.',
+    chordsNone: 'Kein Werkzeug eingeschaltet.',
+    then: (key: string) => `dann ${key}`,
+    actions: {
+      quickAdd: 'Neu eintragen',
+      palette: 'Suchen oder fragen',
+      today: 'Zur Übersicht (Heute)',
+      focus: 'Fokus starten',
+      cockpit: 'Cockpit ein- und ausschalten',
+      settings: 'Einstellungen öffnen',
+    },
+    voice: 'Sprechen (Spracheingabe)',
+    voiceOff: 'Spracheingabe ist aus',
+    voiceWhere: 'Ändern unter Schnellerfassung → Spracheingabe.',
+    record: (action: string) => `Taste für „${action}“ ändern`,
+    recording: 'Taste drücken …',
+    none: 'Keine Taste',
+    clear: 'Entfernen',
+    reset: 'Standard',
+    rejected: 'Diese Taste gehört dem Browser oder dem System. Nimm F2, F3 oder F6 bis F10.',
+    taken: (key: string, action: string) =>
+      `${key} gehört schon zu „${action}“. Gib sie dort zuerst frei.`,
+    takenVoice: (key: string) => `${key} ist die Taste zum Sprechen. Ändere sie dort zuerst.`,
+    voiceTaken: (key: string, action: string) =>
+      `${key} gehört schon zu „${action}“. Ändere sie unter Tastenkürzel.`,
+    toolOff: (name: string) => `${name} ist ausgeschaltet (Einstellungen → Werkzeuge).`,
+    sheetFkeys: 'Funktionstasten',
+    sheetChords: 'Werkzeuge',
+    sheetVoice: 'Sprechen',
+    singleKeys: 'Einbuchstaben-Kürzel',
+    singleKeysHint:
+      'Tasten wie N, G, T, J, K, / und ? ohne Strg oder Alt, auch die der Module (Mail, Planen, Tresor, Musik). Aus, wenn du mit Spracheingabe oder Bildschirmtastatur arbeitest oder sie aus Versehen auslöst. Funktionstasten bleiben.',
+    singleKeysOff: 'Einbuchstaben-Kürzel sind aus.',
+    singleKeysOn: 'Einbuchstaben-Kürzel sind an.',
+  },
+  {
+    en: {
+      title: 'Keyboard shortcuts',
+      description: 'Which key leads where: tools with T, function keys, speaking.',
+      keywords: ['keys', 'shortcut', 'shortcuts', 'function key', 'f key', 'hotkey', 'keyboard'],
+      intro:
+        'Function keys also work while you type and type nothing. A key belongs to exactly one action.',
+      touch: 'On a phone you need no keys: everything also works with a tap.',
+      colAction: 'Action',
+      colKey: 'Key',
+      groupFkeys: 'Function keys',
+      groupChords: 'Tools: T, then …',
+      groupVoice: 'Speaking',
+      chordsHint:
+        'The letters are fixed. Only tools that are switched on count, and never while typing in a field.',
+      chordsNone: 'No tool is switched on.',
+      then: (key: string) => `then ${key}`,
+      actions: {
+        quickAdd: 'New entry',
+        palette: 'Search or ask',
+        today: 'Go to Overview (Today)',
+        focus: 'Start focus',
+        cockpit: 'Cockpit on and off',
+        settings: 'Open settings',
+      },
+      voice: 'Speak (voice input)',
+      voiceOff: 'Voice input is off',
+      voiceWhere: 'Change under Quick capture → Voice input.',
+      record: (action: string) => `Change key for “${action}”`,
+      recording: 'Press a key …',
+      none: 'No key',
+      clear: 'Remove',
+      reset: 'Default',
+      rejected: 'This key belongs to the browser or the system. Use F2, F3 or F6 to F10.',
+      taken: (key: string, action: string) =>
+        `${key} already belongs to “${action}”. Free it there first.`,
+      takenVoice: (key: string) => `${key} is the key for speaking. Change it there first.`,
+      voiceTaken: (key: string, action: string) =>
+        `${key} already belongs to “${action}”. Change it under Keyboard shortcuts.`,
+      toolOff: (name: string) => `${name} is switched off (Settings → Tools).`,
+      sheetFkeys: 'Function keys',
+      sheetChords: 'Tools',
+      sheetVoice: 'Speaking',
+      singleKeys: 'Single-key shortcuts',
+      singleKeysHint:
+        'Keys like N, G, T, J, K, / and ? without Ctrl or Alt, including those of the modules (Mail, Plan, Vault, Music). Turn them off if you use voice input or an on-screen keyboard, or trigger them by accident. Function keys stay.',
+      singleKeysOff: 'Single-key shortcuts are off.',
+      singleKeysOn: 'Single-key shortcuts are on.',
+    },
+  },
+);

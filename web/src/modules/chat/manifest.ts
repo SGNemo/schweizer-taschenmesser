@@ -1,8 +1,10 @@
 import { noOnboarding } from '@/core/importer/types';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
 import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
+import { chatShortcuts } from './keys';
 import { migrations } from './migrations';
-import { messageSchema, threadSchema } from './schema';
+import { messageSchema, profileSchema, threadSchema } from './schema';
 import { settings } from './settings';
 
 /**
@@ -17,7 +19,14 @@ const manifest: ModuleManifest = {
     return t.chat.meta.name;
   },
   icon: 'sparkles',
-  version: 1,
+  identity: {
+    hue: 'sky',
+    hue2: 'cobalt',
+    widget: 'notiz',
+    head: 'standard',
+    signature: 'bubble',
+  },
+  version: 7,
   dataApi: false,
   get description() {
     return t.chat.meta.description;
@@ -31,11 +40,29 @@ const manifest: ModuleManifest = {
       nav: true,
       component: () => import('./routes/ChatPage'),
     },
+    {
+      // The models page from the chat (`?thread=<id>`: „use“ applies to that chat).
+      path: '/chat/models',
+      get label() {
+        return tAi.models.title;
+      },
+      component: () => import('./routes/ChatModels'),
+    },
+    {
+      // Personal profiles of the built-in model (`?profile=<id|new>`): create, edit, try (PC app only).
+      path: '/chat/playground',
+      get label() {
+        return t.chat.meta.profiles;
+      },
+      component: () => import('./routes/ChatPlayground'),
+    },
   ],
   dataSchema: {
     collections: {
-      thread: { schema: threadSchema, indexes: ['pinned', 'archived'] },
+      thread: { schema: threadSchema, indexes: [] },
       message: { schema: messageSchema, indexes: ['threadId'] },
+      // Personal profiles of the built-in model: this device only (no sync, no backup).
+      profile: { schema: profileSchema, indexes: [], local: true },
     },
   },
   migrations,
@@ -52,12 +79,17 @@ const manifest: ModuleManifest = {
   ],
   settings,
   defaultEnabled: false,
-  seed: { version: 1, dependsOn: [] },
-  layout: 'content',
+  maturity: 'preview',
+  seed: { version: 2, dependsOn: [] },
+  layout: 'reading',
   area: 'knowledge',
   order: 90,
   contributions: {
     onboarding: noOnboarding,
+    // At start: provider/model pairs that can only fail are repaired (providerChoice.ts).
+    services: () => import('./services'),
+    // Its keys in the `?` sheet: texts only, the handlers stay on the pages.
+    shortcuts: chatShortcuts,
     quickAdd: [
       {
         id: 'chat',

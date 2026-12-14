@@ -1,0 +1,24 @@
+/* The state beside the door plate: real text, mono like the head. */
+.text {
+  display: grid;
+  margin: 0;
+}
+.state {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+/* Locked: plate above the state, both centred in the lock screen's column (one axis with the form). */
+.locked {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+.sub {
+  margin: 0;
+  color: var(--text-on-tint);
+  font-size: var(--text-sm);
+}

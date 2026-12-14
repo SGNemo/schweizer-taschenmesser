@@ -6,6 +6,7 @@
 import { db as defaultDb, type TaschenmesserDB } from '@/core/db/db';
 import { getDeviceContext } from '@/core/db/device';
 import { syncedTableNames } from '@/core/db/schema';
+import { rwTransaction } from '@/core/db/tx';
 import { allManifests } from '@/core/modules/registry';
 import { DexieStorageAdapter } from '@/core/storage/dexie';
 import { now } from '@/core/time/now';
@@ -67,7 +68,7 @@ export async function restoreConflict(
   const stamp = record._f[row.field];
   if (stamp) clock.receive(stamp);
   const storage = new DexieStorageAdapter(database, tableNames);
-  await storage.applyRemote(
+  const { applied } = await storage.applyRemote(
     [
       {
         collection: row.collection,
@@ -79,22 +80,41 @@ export async function restoreConflict(
     ],
     { markDirty: true },
   );
+  // `mergeOps` ignores what it may not write (a reserved field, a `deletedAt` that is no number): then
+  // nothing was restored and the entry stays open.
+  if (applied === 0) return 'not-restorable';
   await table(database).update(id, { status: 'restored' });
   return 'restored';
 }
 
-/** Drops resolved entries after 30 days, open ones after 90, and keeps at most 500 rows. */
+/**
+ * Drops resolved entries after 30 days, open ones after 90, and keeps at most 500 rows. Through the `at` and
+ * `status` indexes, keys only: however long the log grew, no row value is read and no list is searched per row.
+ */
 export async function purgeConflicts(
   database: TaschenmesserDB = defaultDb,
   at: number = now(),
 ): Promise<number> {
-  const rows = await table(database).toArray();
-  const stale = rows.filter(
-    (r) => at - r.at > (r.status === 'open' ? OPEN_KEEP_MS : RESOLVED_KEEP_MS),
-  );
-  const kept = rows.filter((r) => !stale.includes(r)).sort((a, b) => b.at - a.at);
-  const overflow = kept.slice(MAX_CONFLICT_ROWS);
-  const ids = [...stale, ...overflow].map((r) => r.id!);
-  await table(database).bulkDelete(ids);
-  return ids.length;
+  const t = table(database);
+  const longest = Math.max(OPEN_KEEP_MS, RESOLVED_KEEP_MS);
+  return rwTransaction(database, [t], async () => {
+    // Older than both periods: every entry goes, whatever its status.
+    const ancient = await t
+      .where('at')
+      .below(at - longest)
+      .primaryKeys();
+    // Between the periods only the entries whose own period is over.
+    const open = new Set(await t.where('status').equals('open').primaryKeys());
+    const between = await t
+      .where('at')
+      .between(at - longest, at - Math.min(OPEN_KEEP_MS, RESOLVED_KEEP_MS), true, false)
+      .primaryKeys();
+    const openIsShorter = OPEN_KEEP_MS < RESOLVED_KEEP_MS;
+    const stale = new Set([...ancient, ...between.filter((id) => open.has(id) === openIsShorter)]);
+    // Then the cap: the newest that are left stay.
+    const left = (await t.orderBy('at').reverse().primaryKeys()).filter((id) => !stale.has(id));
+    const ids = [...stale, ...left.slice(MAX_CONFLICT_ROWS)];
+    await t.bulkDelete(ids);
+    return ids.length;
+  });
 }

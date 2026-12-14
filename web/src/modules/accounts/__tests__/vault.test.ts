@@ -1,22 +1,28 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBackup, serializeBackup } from '@/core/backup/backup';
+import { vaultSealName } from '@/core/crypto';
 import { db } from '@/core/db/db';
+import { setPlatform } from '@/core/platform';
+import { createWebPlatform } from '@/core/platform/web';
 import { DexieStorageAdapter } from '@/core/storage/dexie';
 import { runSync } from '@/core/sync/engine';
 import { MemoryServer } from '@/core/sync/testing';
 import { setNow } from '@/core/time/now';
 import { entryRepo, vaultRepo } from '../repo';
+import { VAULT_RECORD_ID } from '../schema';
 import { getSession } from '../session';
 import {
   changeMasterPassword,
   createVault,
   decryptAll,
   deleteEntry,
+  entryCount,
   isReadable,
   lockoutMs,
   lockVault,
   readHeader,
   resetAttempts,
+  resetVault,
   saveEntry,
   unlockVault,
   VaultError,
@@ -222,6 +228,47 @@ describe('master password change', () => {
     await unlockVault('Neues-Passwort-123');
     expect(await decryptAll()).toHaveLength(1);
   });
+
+  it('a lock during the re-wrap wins: nothing is saved and the vault stays locked', async () => {
+    await createVault(MASTER, FAST);
+    const change = changeMasterPassword(MASTER, 'Neues-Passwort-123', FAST);
+    lockVault(); // e.g. auto-lock fires while Argon2id runs
+    expect(await codeOf(change)).toBe('locked');
+    expect(getSession().status).toBe('locked');
+    expect(await codeOf(unlockVault('Neues-Passwort-123'))).toBe('wrong-password');
+    await unlockVault(MASTER); // the old password still opens it
+  });
+
+  it('a lock right after saving keeps the new password but never reopens the vault', async () => {
+    await createVault(MASTER, FAST);
+    const upsert = vaultRepo.upsert.bind(vaultRepo);
+    const spy = vi.spyOn(vaultRepo, 'upsert').mockImplementationOnce(async (...args) => {
+      const saved = await upsert(...args);
+      lockVault();
+      return saved;
+    });
+    try {
+      await changeMasterPassword(MASTER, 'Neues-Passwort-123', FAST);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(getSession().status).toBe('locked');
+    await unlockVault('Neues-Passwort-123');
+  });
+});
+
+describe('locking wipes the clipboard', () => {
+  it('lockVault clears a copied secret, also without the module service', async () => {
+    const base = createWebPlatform();
+    const clearSensitive = vi.fn(async () => {});
+    setPlatform({ ...base, clipboard: { ...base.clipboard, clearSensitive } });
+    try {
+      lockVault();
+      expect(clearSensitive).toHaveBeenCalledTimes(1);
+    } finally {
+      setPlatform(undefined);
+    }
+  });
 });
 
 describe('what leaves the vault', () => {
@@ -262,5 +309,74 @@ describe('what leaves the vault', () => {
     } finally {
       for (const s of spies) s.mockRestore();
     }
+  });
+});
+
+describe('vault reset (forgotten master password)', () => {
+  const NEW_MASTER = 'Ganz-Anderes-Passwort-2';
+  afterEach(() => setPlatform(undefined));
+
+  async function resetScenario() {
+    const sealed = new Set<string>();
+    setPlatform({
+      ...createWebPlatform(),
+      biometrics: {
+        available: async () => true,
+        seal: async () => 'sealed',
+        unseal: async () => ({ status: 'missing' }),
+        has: async (name) => sealed.has(name),
+        remove: async (name) => void sealed.delete(name),
+      },
+    });
+    await createVault(MASTER, FAST);
+    const before = await readHeader();
+    if (before.state !== 'ready') throw new Error('no vault');
+    const sealName = vaultSealName(before.header.vaultId);
+    sealed.add(sealName);
+    const idA = await saveEntry(draft);
+    const idB = await saveEntry({ ...draft, title: 'Zweiter Eintrag' });
+    await resetVault();
+    return { before, sealed, sealName, ids: [idA, idB] };
+  }
+
+  it('deletes the vault and all entries, locks, and keeps the old rows as tombstones', async () => {
+    const { ids } = await resetScenario();
+    expect(await readHeader()).toEqual({ state: 'none' });
+    expect(await entryCount()).toBe(0);
+    expect(getSession().status).toBe('locked');
+    for (const id of ids) {
+      const row = await db.table('accounts_entry').get(id);
+      expect(row?.deletedAt).toBeTruthy();
+    }
+  });
+
+  it('removes the biometric seal of the old vault', async () => {
+    const { sealed, sealName } = await resetScenario();
+    expect(sealed.has(sealName)).toBe(false);
+  });
+
+  it('a new vault with another password works, has a new id and survives', async () => {
+    const { before } = await resetScenario();
+    await createVault(NEW_MASTER, FAST);
+    const after = await readHeader();
+    expect(after.state).toBe('ready');
+    if (after.state !== 'ready' || before.state !== 'ready') throw new Error('no vault');
+    expect(after.header.vaultId).not.toBe(before.header.vaultId);
+    expect((await vaultRepo.get(VAULT_RECORD_ID))?.deletedAt).toBeFalsy();
+    lockVault();
+    await unlockVault(NEW_MASTER);
+    expect(getSession().status).toBe('unlocked');
+  });
+
+  it('the old password does not open the new vault, and restored old entries stay unreadable', async () => {
+    const { ids } = await resetScenario();
+    await createVault(NEW_MASTER, FAST);
+    lockVault();
+    expect(await codeOf(unlockVault(MASTER))).toBe('wrong-password');
+    await unlockVault(NEW_MASTER);
+    for (const id of ids) await entryRepo.restore(id);
+    const all = await decryptAll();
+    expect(all).toHaveLength(2);
+    expect(all.every((e) => !isReadable(e))).toBe(true);
   });
 });

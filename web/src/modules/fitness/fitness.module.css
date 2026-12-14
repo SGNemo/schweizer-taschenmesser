@@ -1,0 +1,358 @@
+.split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--space-3);
+}
+.exercises {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.exercise {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: end;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  grid-column: 1 / -1;
+}
+.groupLabel {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+}
+.hint {
+  margin: 0;
+  color: var(--text-muted);
+}
+.result {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+/* Package 4: pictograms, the plate week, the catalogue. */
+.picto {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--module-color);
+}
+/* F2: the week as seven plates (WeekPlates). Seven equal columns without a gap (the hover and pressed surfaces part
+   them), so each column keeps its 44 px hit area from a 360 px phone on; the plate shrinks inside it. */
+.plates {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.plate {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: var(--touch);
+  padding: var(--space-2) 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+.plateFace {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-1);
+  width: 100%;
+  min-width: 0;
+}
+button.plate {
+  cursor: pointer;
+}
+button.plate:hover {
+  background: color-mix(in srgb, var(--surface-sunken) 60%, transparent);
+}
+button.plate:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* A chosen day is a surface and a weight (B7), never a frame; `aria-pressed` says it to a screen reader. */
+.plate[aria-pressed='true'] {
+  background: var(--surface-sunken);
+}
+.plate[aria-pressed='true'][data-today] .plateDay {
+  background: var(--surface);
+}
+.plate[aria-pressed='true'] .plateDay {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.plateDay {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.plate[data-today] .plateDay {
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-weight: var(--weight-bold);
+}
+.plateDisc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(3.5rem, 86%);
+  aspect-ratio: 1;
+}
+.plateDisc > * {
+  position: relative;
+}
+.plateDisc > .plateRing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.plateRing circle {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.plateDisc[data-state='done'] .plateRing circle {
+  fill: var(--module-color);
+  stroke: var(--module-color);
+}
+.plateDisc[data-state='done'] .picto {
+  color: var(--surface);
+}
+.plateDisc[data-state='planned'] .plateRing circle {
+  stroke: var(--module-color);
+  stroke-dasharray: 5 4;
+}
+/* The rest dash: a pause, drawn like the rest state of the day dots. */
+.plateRing .plateDash {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 2px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+/* On a wide page (the stage of „Training“) the plates grow with their columns. */
+@container (min-width: 46rem) {
+  .plateDisc {
+    width: min(4.5rem, 86%);
+  }
+}
+.plate[data-today] .plateDisc[data-state='rest'] .plateRing circle {
+  stroke: var(--text-muted);
+}
+.plateFigure {
+  min-height: 1lh;
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+  text-align: center;
+}
+.plate[data-state='done'] .plateFigure {
+  color: var(--text);
+  font-weight: var(--weight-medium);
+}
+.plates[data-tidy] .plate {
+  padding-block: var(--space-1);
+}
+.catalogGroup {
+  margin-top: var(--space-4);
+}
+.catalogList {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  gap: var(--space-2);
+}
+.catalogItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--touch);
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.catalogItem > span {
+  /* Long German compounds („Schrägbankdrücken“) break inside the button instead of running out of it. */
+  min-width: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.catalogItem:hover {
+  background: var(--surface-sunken);
+}
+.lastHint {
+  grid-column: 1 / -1;
+  font-size: var(--text-sm);
+}
+.search > * {
+  /* A search box, not a page width: leaves room for the phone's "⋯" beside it (PageHeader besideContent). */
+  flex: 0 1 17rem;
+}
+/* Deep package 2: single sets in the form. */
+.rowActions {
+  display: inline-flex;
+  align-items: center;
+}
+.setRows {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+.setList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+}
+.setRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: end;
+}
+.setRow > :nth-child(n + 5) {
+  grid-column: 2 / -1;
+}
+.setNumber {
+  min-width: 3.5rem;
+  padding-bottom: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+/* Deep package 2: „Einheit starten“. */
+.live {
+  display: grid;
+  gap: var(--space-3);
+}
+.liveNav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.liveName {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.liveSets {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: grid;
+  gap: var(--space-1);
+}
+.rest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+.restTime {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+/* Deep package 3: training plan. */
+.planList {
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.planRow {
+  display: grid;
+  gap: var(--space-2);
+}
+.weekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.weekday {
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.weekday[aria-pressed='true'] {
+  border-color: var(--module-color);
+  background: var(--module-color);
+  color: var(--surface);
+  font-weight: var(--weight-semibold);
+}
+.weekday:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* Deep package 4: the week's charts, each with room for its title. */
+.weekCharts {
+  display: grid;
+  gap: var(--space-5);
+  margin-block: var(--space-3) var(--space-4);
+}
+.weekCharts:empty {
+  display: none;
+}
+.plates[data-tidy] .plateFigure {
+  white-space: normal;
+  text-align: center;
+}

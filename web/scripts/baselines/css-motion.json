@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "what": "transition entries and @keyframes declarations in src/**/*.css that move something else than transform/opacity",
+  "total": 0,
+  "files": {}
+}

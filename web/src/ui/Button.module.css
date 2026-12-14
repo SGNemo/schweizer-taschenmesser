@@ -17,8 +17,15 @@
 .btn:active:not(:disabled) {
   transform: scale(0.97);
 }
+/* Locked, not faded (AE1): opacity over the filled accent mixed into a muddy brown. A disabled button drops its
+   accent and its danger colour and sits on a neutral surface; the text stays readable (--text-3, 4.5:1 and up).
+   Two selectors deep so it wins over every variant below, whatever the order. */
 .btn:disabled {
-  opacity: 0.45;
+  /* Identity 4.0 (package 0b-1): the recess tone, and the control frame at about half strength so the outline of a
+     button stays where the sunken tone is close to the page. */
+  background: var(--surface-sunken);
+  color: var(--text-3);
+  border-color: color-mix(in srgb, var(--border-strong) 55%, transparent);
   cursor: not-allowed;
 }
 /* Row button: 32 px to look at, a 44 px target to hit. */
@@ -31,7 +38,11 @@
 .icon::after {
   content: '';
   position: absolute;
-  inset: -6px 0;
+  /* 44 px to hit (--touch) whatever the drawn size, centred on the button (QA 8 M1). The strip is counted from the
+     button's padding box, its containing block, so the 1 px border lies inside the 44 px instead of on top of them (a
+     fixed -6 px / -2 px gave 42 px). A button 44 px or wider keeps its own width. */
+  inset-block: calc((100% - var(--touch)) / 2);
+  inset-inline: min(0px, calc((100% - var(--touch)) / 2));
 }
 .primary {
   background: var(--accent);
@@ -71,7 +82,18 @@
 .quietDanger:hover:not(:disabled) {
   background: var(--danger-soft);
 }
-/* Icon button: 40 px square on a quiet chip, radius 12, hit area 44 px. */
+/* The quiet variants have no surface of their own, locked or not; only the text goes quiet. */
+.ghost:disabled,
+.quietDanger:disabled {
+  background: transparent;
+  border-color: transparent;
+}
+/* A ghost button between form fields ("Mehr Felder"): its text lines up with the field edge above it (U43); the
+   hover background reaches out into the gutter instead. */
+.flushStart {
+  margin-inline-start: calc(-1 * var(--space-4));
+}
+/* Icon button: 40 px square on a quiet chip, radius 12, hit area 44 px (the strip above). */
 .icon {
   width: 2.5rem;
   min-height: 2.5rem;
@@ -84,6 +106,11 @@
 .icon.ghost:hover:not(:disabled) {
   background: var(--border);
 }
-.icon::after {
-  inset: -2px;
+
+/* Icon button that is a link. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
 }

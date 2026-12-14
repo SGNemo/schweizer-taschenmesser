@@ -3,7 +3,15 @@ import { db } from '@/core/db/db';
 import { validateManifest } from '@/core/modules/registry';
 import {
   copyName,
+  groupItems,
+  listAsText,
+  namedSectionCount,
+  recall,
+  suggestNames,
+  totals,
+  findOpen,
   isDuplicate,
+  mergeQuantity,
   nextOrder,
   parseEntry,
   progress,
@@ -88,6 +96,7 @@ describe('lists module', () => {
     ];
     expect(isDuplicate(items, ' milch ')).toBe(true);
     expect(isDuplicate(items, 'Brot')).toBe(false);
+    expect(findOpen(items, 'MILCH')?.name).toBe('Milch');
     expect(progress(items)).toEqual({ done: 1, total: 2, complete: false });
     expect(progress([{ done: true }]).complete).toBe(true);
     expect(progress([]).complete).toBe(false);
@@ -95,6 +104,19 @@ describe('lists module', () => {
     expect(nextOrder([{ order: 4 }, { order: 1 }])).toBe(5);
     expect(copyName('Camping', ['Camping'])).toBe('Kopie von Camping');
     expect(copyName('Camping', ['Kopie von Camping'])).toBe('Kopie von Camping (2)');
+  });
+});
+
+describe('mergeQuantity', () => {
+  it('adds amounts of the same unit, keeps different units side by side', () => {
+    expect(mergeQuantity('2', '3')).toBe('5');
+    expect(mergeQuantity(undefined, '2')).toBe('3');
+    expect(mergeQuantity('500 g', '250 G')).toBe('750 g');
+    expect(mergeQuantity('1,5 l', '1 l')).toBe('2,5 l');
+    expect(mergeQuantity('1 kg', '2')).toBe('1 kg + 2');
+    expect(mergeQuantity(undefined, '500 g')).toBe('1 + 500 g');
+    expect(mergeQuantity('2', undefined)).toBeUndefined();
+    expect(mergeQuantity(undefined, undefined)).toBeUndefined();
   });
 });
 
@@ -109,17 +131,19 @@ describe('lists repo', () => {
     expect(await listRepo.active().count()).toBe(0);
   });
 
-  it('adds entries: shopping parses the quantity and ignores open duplicates, others keep the text', async () => {
+  it('adds entries: shopping parses the quantity and merges open duplicates, others keep the text', async () => {
     await ensureShoppingList();
-    expect(await addItem(SHOPPING_LIST_ID, '2 Milch', 'shopping')).toBe(true);
-    expect(await addItem(SHOPPING_LIST_ID, 'milch', 'shopping')).toBe(false);
-    expect(await addItem(SHOPPING_LIST_ID, '  ', 'shopping')).toBe(false);
-    const [milk] = await itemsOf(SHOPPING_LIST_ID);
-    expect(milk).toMatchObject({ name: 'Milch', quantity: '2', done: false, order: 0 });
+    expect(await addItem(SHOPPING_LIST_ID, '2 Milch', 'shopping')).toBe('added');
+    expect(await addItem(SHOPPING_LIST_ID, 'milch', 'shopping')).toBe('exists');
+    expect(await addItem(SHOPPING_LIST_ID, '  ', 'shopping')).toBe('blank');
+    expect(await addItem(SHOPPING_LIST_ID, '3 milch', 'shopping')).toBe('merged');
+    const [milk, ...rest] = await itemsOf(SHOPPING_LIST_ID);
+    expect(rest).toEqual([]);
+    expect(milk).toMatchObject({ name: 'Milch', quantity: '5', done: false, order: 0 });
     await itemRepo.update(milk!.id, { done: true });
-    expect(await addItem(SHOPPING_LIST_ID, 'Milch', 'shopping')).toBe(true); // bought: may be added again
+    expect(await addItem(SHOPPING_LIST_ID, 'Milch', 'shopping')).toBe('added'); // bought: may be added again
     await listRepo.create({ name: 'Camping', kind: 'packing', order: 1 }, { id: 'camp' });
-    expect(await addItem('camp', '2 Zelte', 'packing')).toBe(true);
+    expect(await addItem('camp', '2 Zelte', 'packing')).toBe('added');
     expect((await itemsOf('camp'))[0]).toMatchObject({ name: '2 Zelte' });
     expect((await itemsOf('camp'))[0]!.quantity).toBeUndefined();
   });
@@ -160,5 +184,74 @@ describe('lists repo', () => {
       ['Butter', undefined],
       ['Mehl', '500 g'],
     ]);
+  });
+});
+
+describe('shopping extras', () => {
+  it('groups by store section in walk order and keeps one flat group while nothing is assigned', () => {
+    const flat = groupItems([{ name: 'a' }, { name: 'b' }] as never[], 'section');
+    expect(flat).toHaveLength(1);
+    const g = groupItems(
+      [{ section: 'drinks' }, { section: 'produce' }, {}, { section: 'produce' }] as never[],
+      'section',
+    );
+    expect(g.map((x) => [x.id, x.items.length])).toEqual([
+      ['produce', 2],
+      ['drinks', 1],
+      ['', 1],
+    ]);
+  });
+
+  it('counts only named store sections for the head, never "Ohne Bereich"', () => {
+    expect(namedSectionCount(groupItems([{}, {}] as never[], 'section'))).toBe(0);
+    const g = groupItems([{ section: 'produce' }, {}] as never[], 'section');
+    expect(namedSectionCount(g)).toBe(1);
+  });
+
+  it('sums open and ticked prices separately', () => {
+    expect(
+      totals([{ priceCents: 150, done: false }, { priceCents: 250, done: true }, { done: false }]),
+    ).toEqual({ openCents: 150, doneCents: 250, priced: 2 });
+  });
+
+  it('suggests names bought before, most often first, never what is open', () => {
+    const history = [{ name: 'Milch' }, { name: 'Brot' }, { name: 'milch' }, { name: 'Eier' }];
+    expect(suggestNames(history, ['Eier'])).toEqual(['Milch', 'Brot']);
+  });
+
+  it('recalls the last section and price of the same name', () => {
+    const h = [
+      { name: 'Milch', section: 'dairy' as const, updatedAt: 1 },
+      { name: 'milch', section: 'drinks' as const, priceCents: 99, updatedAt: 2 },
+    ];
+    expect(recall(h, 'MILCH')).toEqual({ section: 'drinks', priceCents: 99 });
+    expect(recall(h, 'Brot')).toEqual({});
+  });
+
+  it('writes a plain text copy of a list', () => {
+    expect(
+      listAsText('Einkauf', [
+        { name: 'Milch', quantity: '2', done: false },
+        { name: 'Brot', done: true },
+      ]),
+    ).toBe('Einkauf\n[ ] 2 Milch\n[x] Brot');
+  });
+});
+
+describe('recurring entries', () => {
+  beforeEach(async () => {
+    await db.table('lists_item').clear();
+    await db.table('lists_list').clear();
+  });
+  it('"remove bought" unticks a recurring entry instead of removing it', async () => {
+    await ensureShoppingList();
+    await addItem(SHOPPING_LIST_ID, 'Milch', 'shopping');
+    await addItem(SHOPPING_LIST_ID, 'Kerze', 'shopping');
+    const [milk, candle] = await itemsOf(SHOPPING_LIST_ID);
+    await itemRepo.update(milk!.id, { done: true, recurring: true });
+    await itemRepo.update(candle!.id, { done: true });
+    await clearDone(SHOPPING_LIST_ID);
+    const left = await itemsOf(SHOPPING_LIST_ID);
+    expect(left.map((i) => [i.name, i.done])).toEqual([['Milch', false]]);
   });
 });

@@ -15,7 +15,10 @@ import type {
   ScanHandle,
   ScanProgress,
   ScanSummary,
+  SteamGame,
 } from '../disk';
+import { noOptimize } from '../optimize';
+import { createOptimize } from './optimize';
 
 type ScanEvent =
   | ({ event: 'progress' } & ScanProgress)
@@ -32,14 +35,17 @@ export function createDisk(supported: boolean): DiskService {
   if (!supported) {
     return {
       supported: false,
+      optimize: noOptimize,
       listDrives: unsupported,
       startScan: unsupported,
       cancelScan: unsupported,
       pauseScan: unsupported,
       dropScan: unsupported,
+      liveScan: unsupported,
       children: unsupported,
       node: unsupported,
       query: unsupported,
+      steamGames: unsupported,
       knownPlaces: unsupported,
       placeSizes: unsupported,
       recycleSize: unsupported,
@@ -62,6 +68,7 @@ export function createDisk(supported: boolean): DiskService {
   };
   return {
     supported: true,
+    optimize: createOptimize(),
     listDrives: () => call<DriveInfo[]>('disk_list_drives'),
     async startScan(root, onProgress): Promise<ScanHandle> {
       const channel = new Channel<ScanEvent>();
@@ -82,10 +89,12 @@ export function createDisk(supported: boolean): DiskService {
     cancelScan: (scanId) => call('disk_scan_cancel', { scanId }),
     pauseScan: (scanId, paused) => call('disk_scan_pause', { scanId, paused }),
     dropScan: (scanId) => call('disk_scan_drop', { scanId }),
+    liveScan: (scanId, minBytes) => call<DiskNode[]>('disk_scan_live', { scanId, minBytes }),
     children: (scanId, node, depth, minBytes) =>
       call<DiskNode[]>('disk_children', { scanId, node, depth, minBytes }),
     node: (scanId, node) => call<DiskNode | null>('disk_node', { scanId, node }),
     query: (scanId, query: DiskQuery) => call<DiskNode[]>('disk_query', { scanId, query }),
+    steamGames: (scanId) => call<SteamGame[]>('disk_steam_games', { scanId }),
     knownPlaces: () => call<Place[]>('disk_known_places'),
     placeSizes: () => call<PlaceSize[]>('disk_place_sizes'),
     recycleSize: () => call<number | null>('disk_recycle_size'),
@@ -93,7 +102,7 @@ export function createDisk(supported: boolean): DiskService {
     reveal: (scanId, node) => call('disk_reveal', { scanId, node }),
     canDelete: (scanId, node) => call<DenyReason | null>('disk_can_delete', { scanId, node }),
     planDelete: (scanId, nodes) => call<DeletePlan>('disk_delete_plan', { scanId, nodes }),
-    async runDelete(planId, mode: DeleteMode, confirm, onProgress) {
+    async runDelete(planId, mode: DeleteMode, confirmedTwice, onProgress) {
       const channel = new Channel<DeleteEvent>();
       const result = new Promise<DeleteReport>((resolve) => {
         channel.onmessage = (msg) => {
@@ -101,7 +110,7 @@ export function createDisk(supported: boolean): DiskService {
           else resolve(msg);
         };
       });
-      await call('disk_delete', { planId, mode, confirm, onEvent: channel });
+      await call('disk_delete', { planId, mode, confirmedTwice, onEvent: channel });
       return result;
     },
     cancelDelete: (planId) => call('disk_delete_cancel', { planId }),

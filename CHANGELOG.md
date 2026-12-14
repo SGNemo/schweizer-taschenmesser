@@ -1,130 +1,1163 @@
 # Changelog
 
-Release notes are generated from Conventional Commits (`npm run changelog -- --version <x.y.z>` in `web/`); this file mirrors the published releases. Full lists with commit links: [GitHub Releases](https://github.com/SGNemo/schweizer-taschenmesser/releases).
+Generated from the change notes (`.changes/`) at release time; German version: [CHANGELOG.de.md](CHANGELOG.de.md). What came after the latest release lives as notes in `.changes/`.
 
-## Unreleased
+## [1.0.0] – 2026-12-14
 
-## 1.0.0 (2026-10-07) – "Nemo 1.0.0"
-Erste stabile Hauptversion: neue Oberfläche („Klar 2“), neu geordnete Module, KI-Einträge, Fokus-Hilfen und fünf Sprachen. Bundle-ID, Updater-Endpunkt und Backup-Formate bleiben gleich; Installationen ab 0.3.0 aktualisieren sich in der App.
-
-### Wichtig vor dem Update
-- **Daten alter Module werden nicht übernommen, wenn du direkt von 0.3.x kommst.** Entfernt sind die Tabellen von Einkauf, Packlisten, Apps & Links, Geburtstagen, Geschenken, Verträgen, Erinnerungen, Gewohnheiten, Zeiterfassung und Nachrichten (News). Sie wandern nicht in die neuen Module Listen, Merkliste, Personen, Unterlagen und Kalender. Wer solche Daten braucht, sichert sie vorher (Einstellungen → Backup) oder bleibt bei 0.3.1. Todos, Notizen, Kalender, Finanzen und Tresor sind nicht betroffen.
-- Die Datenbank wird auf Version 19 migriert; danach läuft keine ältere App mehr mit diesen Daten. Vor dem Update legt die App ein Sicherungs-Backup an.
-- Installationen bis 0.2.x können sich nicht mehr selbst aktualisieren (Dateinamen jetzt `Nemo-*`) und müssen neu installiert werden.
-- Alle Geräte, die per Sync verbunden sind, auf dieselbe Version bringen.
-
-### Neu
-- **Oberfläche „Klar 2“:** neue Farben und Radien, Übersicht als Startseite mit Widgets, Bereiche und Seitenleiste, Einstellungen mit Suche und „Über Nemo“, Rückgängig-Verlauf, Tastenkürzel.
-- **Module neu geordnet:** Listen (Einkauf, Packliste, Checkliste), Personen (Geburtstage, Geschenke), Unterlagen (Verträge), Erinnerungen als Kalender-Termine, Werkzeuge von 18 auf 12, „Dieser PC“ mit System-Info.
-- **KI-Einträge** in jedem Modul (Regeln zuerst, Cloud nur als Rückfall, Vorschau mit Rückgängig), lokales Modell, Chat-Modul und Hauptschalter „KI abschalten“.
-- **Fokus- und Aufmerksamkeitshilfen:** „Als Nächstes“, Tagesplan, Fokusmodus, ruhige Erinnerungen mit „Später“, Morgen-Übersicht, Erfassen ohne Rückfrage, Fortschritt ohne Druck. Alles abschaltbar.
-- **Lesbarkeit:** Lesehilfe, Textgröße „Extra groß“, Zeilenabstand „Luftig“, weniger Bewegung.
-- **Fünf Sprachen:** Deutsch, Englisch, Spanisch, Französisch, Portugiesisch (Brasilien).
-- **Absturzfestigkeit:** Diagnose mit Vorschau und „Fehler melden“, Wiederherstellungsbildschirm, sicherer Modus, Fehlerkarten pro Modul.
-- **Supporter-Modus**, Kalender-Benachrichtigungen vorab, wiederkehrende Todos, Passwort-Generator und Brave-Erweiterung, Rechtliches in „Über Nemo“.
-
-### Behoben, Sicherheit
-- Sicherheits-Review vor dem Start mit kleinen Korrekturen; CodeQL-Befunde bearbeitet. Viele kleine UI- und Testkorrekturen.
-
-### Hinweise
-- **Bekannt:** Gerätefunktionen (Windows Hello, Android-Keystore, Disk-Modul, Update-Austausch) sind nur von Hand prüfbar. Bitte Fehler melden.
-
-## 0.3.1 (2026-10-01) – "Nemo 0.3.1"
-Small update: new wordmark. Installations of 0.3.0 are offered it via in-app update; data stays intact.
-
-### Changed
-- New "Nemo" wordmark in clownfish style: the sidebar and the header show the lettering instead of just the fish icon.
-- README header image and social-media preview image with the new wordmark and the claim.
-
-### Fixed, security
-- No changes.
-
-### Notes
-- **No breaking changes:** internal IDs, backup formats, database and updater endpoint are unchanged.
-- **Known:** the device features (disk, Windows Hello, Android biometrics, sync with older devices) are still only checked by hand. Please report bugs.
-
-## 0.3.0 (2026-10-01) – "Nemo 0.3.0"
-First stable version under the name Nemo. It is the "latest version": installations of 0.2.0 are offered it via in-app update; data stays intact. It contains everything from 0.3.0-beta.1 (see below) plus the changes here.
-
-### New
-- New app icon (clownfish) and new "Nemo" wordmark.
-- Plus everything from the pre-release: setup assistant, quick capture, disk and system info module (Windows), pantry, time tracking, gift ideas, tools text/time zones/image/PDF, flat design "Klar", MIT licence.
-
-### Changed
-- Internal improvements to build and tests (faster checks). No change in the app's behaviour.
-
-### Fixed
-- The release check of the download links read its parameters wrongly (build tool only, does not affect the app).
-
-### Security
-- No new changes compared to 0.3.0-beta.1 (encrypted backups, device tokens, sync vault v2, encrypted backup copies before updates).
-
-### Notes
-- **No breaking changes:** internal IDs, backup formats and updater endpoint are unchanged; old backups can still be imported. The local database is migrated to version 13 automatically on first start.
-- **Download names:** files are now called `Nemo-Portable.exe` and `Nemo.apk`; the previous `Taschenmesser-*` files are included as copies so installed apps can keep updating.
-- **Known:** device features (disk, Windows Hello, Android biometrics, sync with older devices) are only checked by hand. Please report bugs.
-
-## 0.3.0-beta.1 (2026-09-30) – "Nemo 0.3.0-beta.1" (pre-release)
-Pre-release for trying out: it does not appear as the "latest version" and is not offered automatically via app update. Installing over an existing installation keeps all data.
-
-### New
-- **Nemo:** new name, new logo ("Wave") and a calm, flat design with accent colours (light/dark).
-- **Setup assistant** for getting started (manual, never forced).
-- **Quick capture:** keyboard shortcut, tray icon and autostart (Windows), share target (Android), input in everyday language.
-- **Disk (Windows):** scan drives, treemap, clean-up helpers, duplicate files; deleting only with a block list, recycle bin by default and confirmation by typing the name.
-- **System info (Windows):** CPU, memory, battery, graphics, network.
-- **New modules:** pantry, time tracking, gift ideas.
-- **New tools:** text, time zones, image, PDF.
-- Licence: MIT.
-
-### Changed
-- Short README with user documentation under `docs/user/`.
-- All files are now called Nemo-*; the previous Taschenmesser-* files are included as copies so installed apps can keep updating.
-
-### Fixed
-- Android: share target did not build (Android 12+), status bar icon for notifications.
-- Wrong day in the timestamp of the last sync.
-
-### Security
-- Encrypted backups with a check before restoring; automatic backups (Windows).
-- Sync: device tokens, lockout after failed attempts, new vault (Argon2id), conflict log.
-- Backup copies before updates are encrypted.
-
-### Notes
-- **No breaking changes:** internal IDs, backup formats and updater endpoint are unchanged; old backups can still be imported. The local database is migrated to version 13 automatically on first start.
-- **Known:** the device features (disk, Windows Hello, Android biometrics, update over an existing installation) are only checked by hand. Please report bugs.
-- **Pre-release:** download the Windows portable and the APK by hand from the releases page (a SmartScreen notice for the EXE is expected).
-
-## 0.2.0 (2026-09-30) – "Taschenmesser 0.2.0"
 ### Breaking changes
-- **windows:** portable executable with its own signed self-update; Windows installers are no longer published.
-### Features
-- **mcp:** stdio MCP server wrapping the local import API
-- **localapi:** loopback-only AI import API for the desktop app; import batches wait for confirmation, with diff and undo
-- **dataapi:** import format from module schemas and JSON paste import
-- map and WhatsApp links, share page and the Apps & Links module
-- **tools:** toolbar, tool library, 14 tools and palette calculator
-- **news:** RSS/Atom news module with local article cache, starter pack and an explicit AI brief
-- **connectors:** Google calendar and mail suggestions, ICS subscriptions, external calendar events; connector types, PKCE helpers, redaction and a loopback OAuth listener
-- **server:** SSRF-hardened proxy for public calendar and feed URLs
-- **onboarding:** start-data wizard, importers per module, bank statements and HelpHint
-- **layout:** PageContainer layout system and wide-screen module layouts
-- **security:** OS keystore, biometric vault unlock and screenshot protection
-- **ai:** multiple providers with a fallback router, limits and encrypted keys
-- **accounts:** encrypted password vault, fully excluded from the AI
-- **update:** self-update for desktop and Android with pre-update backup
-- **android:** Tauri Android setup, APK installer plugin, OS-scheduled reminders
-- **desktop:** embed the web app in a Tauri 2 shell behind a PlatformService
-### Bug fixes
-- **localapi:** request deadline and a cap on waiting imports
-- pad VAPID private keys to 32 bytes; bundle connector settings UIs with the settings page
-- **ai:** concurrent provider changes no longer overwrite each other; hash-wasm kept out of the main bundle; saving a provider form no longer reverts its switch
-- **android:** apk-installer plugin compiled against API 36
-### Build & CI
-- secret scan (gitleaks), release artifact audit, keystore cleanup, signed release pipeline, download README
+- **App:** Data of the old 0.3.x modules (shopping, packing lists, apps & links, birthdays, gifts, contracts, reminders, habits, time tracking, news) is not carried over.
+- **App:** The database moves to a new version; no older app can open this data afterwards. Bring all devices connected by sync to the same version.
+- **Downloads:** After the update the torrent part is off: switch it on again once on each PC, and UPnP too; choose your download folder there again. A DHT you switched off stays off.
+- **Installation:** Installations up to 0.2.x can no longer update themselves and must be reinstalled.
+- **Installation:** Android: the 0.3.x app cannot be updated. Save a backup in the app first, uninstall, install again and restore the backup.
+- **Planner:** Please update all devices before planning – a device on the old version keeps reshuffling. Things with a deadline and things dated in ToDos sit under “No day yet” for now.
+- **Sync:** Own sync server – access from other addresses (CORS) is now off by default; if you don't load the PWA from the server, set CORS_ORIGINS.
 
-## 0.2.0-beta.2 (2026-09-30)
-First portable Windows build; connectors, news, tools, start-data wizard, layout system (see 0.2.0).
+### Highlights
+- **Calendar:** Events have a travel time, also through quick capture. Nemo says “Time to leave” in time and shows what still fits in until then.
+- **Finance:** New "Money" card on the overview: "Left to spend" for today, the week or until your next salary, and you add an expense with an amount and Enter.
+- **Home:** “Important now” shows everything overdue or due today; the rest waits in one line, “Can wait”. The overview is calmer, and nothing stands there twice any more.
+- **Planner:** “Plan my days” in the planner: write down what is coming up, tap the time for today and the next two days, check the preview, apply – with one undo.
+- **Planner:** Daily check-in in the planner (setting): note your energy and, if you like, your medication, get one tip; with little energy the day plans less.
 
-## 0.2.0-beta.1 (2026-09-29)
-Desktop and Android shells, self-update, password vault, multi-provider AI, OS keystore and biometrics, CI and signed releases. Earlier phases 1–6 (PWA foundation, recurrence engine, finance, sync server with end-to-end encryption, AI assistant, extra modules) were developed on `develop` without releases.
+### Added
+- **AI:** New training ground under "Models": teach the built-in AI with your own example sentences what to add or move, and check it with a test run.
+- **AI:** On 64-bit Android phones you can download a light AI model under "Models" and chat with it offline, without a provider.
+- **AI:** You can now plan with AI in the chat: attach the planner, have open things spread out, moved or made smaller, and add the result to the planner after a preview.
+- **AI:** Groundwork for your own chat profiles (not visible yet): the AI model on the PC can later answer with more variety if you want. Creating entries with AI works as before.
+- **AI:** The "Models" page lists four new local models, including EuroLLM 9B and Qwen3 8B with good German.
+- **AI:** On the PC you can add your own GGUF model file, choose its template and use it in the chat or compare it.
+- **AI:** On the "Models" page you can compare two or three models side by side and ask them all the same trial question, with answer and speed.
+- **AI:** AI entries in every module with preview and undo, a local model in the Windows app and a master switch to turn AI off. In the browser the AI needs your own key.
+- **App:** Import from other apps: Evernote, Obsidian, Outlook tasks, KeePass, 1Password, Worker and Notion.
+- **App:** The error screen has "Copy details" with the exact error location, and "Report a bug" opens right away.
+- **App:** Clock: under “Plan” you find an hour inside working hours at up to four places and turn it into an event. Set the working hours per place.
+- **App:** Moving from another app on one sheet: pick the origin, files or ZIP, recognition with reason and counts, preview, undo the whole move.
+- **App:** New for moving in: TickTick, contacts (vCard) and browser bookmarks; repeats and durations from Todoist and TickTick are kept.
+- **App:** A second PC can pair with the PC that syncs on your home network, using its webcam (“Pair with another PC”).
+- **App:** Windows app: under Sync the PC becomes the sync point on your home network, devices pair with a QR code; the own server is folded away below.
+- **App:** Android app: “Pair with PC” under Sync – scan the QR code on the PC, compare the code, then phone and PC sync on your home network.
+- **App:** Switch from your own server to home-network sync – backup first, with a list of the devices on the server.
+- **App:** Week load, Running downloads and Pantry show a small sign in their colour in the card head: the week as bars, an arrow band, a shelf with jars.
+- **App:** “In the plan · Wed” now also shows on invoices, lists, mails, notes, appointments, subscriptions, Saved, documents and routines. A tap leads to its row in the planner.
+- **App:** The planner remembers how long something took with “Start focus” or “Go”. Add the same thing again and, after two measurements, it starts with that time. Switch off or delete: planner settings.
+- **App:** On the computer, a mail you put into the plan shows its beginning when you open its row. “Reply” opens the reply window over the planner; after “Send”, “Withdraw” waits at its bottom.
+- **App:** In the planner you can pay an invoice in its row and settle a cancellation deadline (“Cancelled on …” or “Keep it”) – on the subscriptions page too.
+- **App:** Invoices and deadlines without a day can become one planner row “Check finances”, mail one row “Go through mail” – turn it on from the offer or in the planner settings.
+- **App:** In the planner a tap on a title expands the row: tick checklists and lists there, “Open” leads into the module; switch it off in the planner settings (“Expand rows”).
+- **App:** ToDos with a checklist, lists and routines show their steps in the planner. “Go” shows only the next one, and every tick can be undone. A checklist can become a routine.
+- **App:** An appointment in the planner opens and offers “Prepare …” and “Afterwards …”: what you type then lands on its day, stands right before or after it and is linked to it.
+- **App:** With the app in German, the planner's field spots invoices, shopping, appointments, notes, links and tasks with steps, shows what the line becomes and stores it there. Can be switched off.
+- **App:** In the planner's field, the name of a list (for example “Drogerie”) brings that list into the plan – no trip to Lists; you then tick it off right in its row.
+- **App:** Topics in the planner: things from several modules get a topic (“Topic …”), and the planner can show just that topic – what you enter then lands in it.
+- **App:** Under “No day yet” you select several things and lay them on one day.
+- **App:** Appointments in the planner move to another day with ⋯ “Move …”; the calendar changes the appointment, Undo brings it back.
+- **App:** German and English, with formats and the main currency per region.
+- **App:** Report bugs with a preview, a recovery screen and a safe mode.
+- **App:** Under Settings → About Nemo → Diagnostics you can now report a bug or send feedback by e-mail, without a GitHub account.
+- **App:** With the planner on, a shared item lands straight under “No day yet”; a shared link is saved with it and opens in the browser from the row.
+- **App:** The time shows at the top left next to the Nemo logo, even when the window covers the taskbar (desktop app on, phone off; Settings → Appearance).
+- **App:** Nemo now tells you when storage is full and where to free up space, and asks you to reload after an update in another window.
+- **Automations:** Simple rules (“when …, then …”) run locally on the device, with twelve templates, a rule log, a dry run and undo.
+- **Backup:** Backups now record the app version. If a file comes from a newer version, the preview and the backup check say so; you can still restore it, and unknown fields are kept.
+- **Backup:** In the browser app the welcome card says your entries live only in this browser, and “Important now” calmly suggests a backup after two weeks without one.
+- **Bookmarks:** Saved tells you when a page is already saved, and fetches a link's preview one at a time on request or when you share from your phone.
+- **Bookmarks:** Quick capture: the first word sets the type of a saved item, e.g. "m film Dune" or "m kaufen Kopfhörer" (German words).
+- **Bookmarks:** Saved items can be offered to the planner with "Add to the plan"; the Saved widget shows three things to pick from, "For the weekend" from Friday.
+- **Browser:** Android browser via Custom Tabs; magnet links and .torrent files can optionally be associated.
+- **Browser:** The side panel gathers actions for this page, bookmarks, history, blocker and clearing data; a thin loading line shows progress.
+- **Browser:** Android: the same start view with tiles, and a star button that bookmarks the address opened last.
+- **Browser:** Optional preview pictures for tiles and tabs: setting "Preview pictures for tabs and tiles", off by default, stored only on this device; "Delete browser data" removes them too.
+- **Budgets:** Budgets with periods, carry-over, thresholds, forecast, history and a savings-goal plan.
+- **Budgets:** Budgets now show charts – spent and limit per category, what is left per day, the forecast for month end, six months of trend and where the money went.
+- **Budgets:** Budgets can now run from payday to payday instead of the calendar month (setting "Budget period"), up to the same day as "Left to spend".
+- **Budgets:** Savings goals know which account their money is in; money on a spending account no longer counts as "Left to spend".
+- **Budgets:** When your salary is in, the "Money" card suggests setting something aside for a goal at most once a month – "Not this month" is enough.
+- **Calendar:** Calendar with agenda and year views, holidays, named calendars, hour-grid dragging and extra lead times.
+- **Calendar:** Events can repeat on, say, "every 2nd Tuesday" or "the last Friday of every month", also from iCalendar files.
+- **Calendar:** Calendar on the phone – swipe sideways over the month or the week strip to the next or previous period; tapping the title opens "Choose month", which replaces the year view there.
+- **Calendar:** Reminders from quick capture arrive exactly once at their time, never repeated, and say "once"; in the preview a line becomes a reminder with a tap.
+- **Calendar:** When you open a later event of a series, saving and deleting ask "Only this one", "This and following" or "All". One undo takes back a split completely.
+- **Calendar:** An appointment shows its preparation to-dos (“Preparation: …”) with their state and opens them with one tap.
+- **Chat:** The "⋯" menu in the chat now leads to the training ground and, in the PC app, to the roles.
+- **Chat:** Every answer shows how many tokens it cost and what the input consisted of; plus a balance per chat and saving tips you can turn off.
+- **Chat:** Answers from your AI providers appear live in the chat, each showing model, effort, tokens, cache share and cost.
+- **Chat:** With Claude you can unfold its thinking, and the last answer can be regenerated with another model of the same provider.
+- **Chat:** Live answers appear already formatted, and the chat only scrolls along while you are at the bottom.
+- **Chat:** The chat list shows tokens and cost per chat, the chat settings show cloud use per month.
+- **Chat:** Chat keys – Ctrl+N or Alt+N for a new chat, Esc stops the answer, ↑ edits the last question.
+- **Chat:** In the PC app you create your own profiles for the built-in model under "Profiles", try them, compare them with the base model and keep chat answers as examples.
+- **Chat:** Each chat can now pick its own model, effort, thinking and answer length; Claude chats cost less because the conversation is cached.
+- **Chat:** New chats can start with a preset effort and answer length; the usage line shows how many tokens came from the cache.
+- **Chat:** Groundwork for your own chat profiles (creating them comes later): a chat with a profile answers only with the built-in model on the PC, never online; profiles stay on the device.
+- **Chat:** New “Models” place in the chat: find local AI models that fit your device, download with pause and resume, and pick one per chat. Ollama models appear there too.
+- **Clock:** Clock: ⋯ → "Remind at …" creates a reminder by a place's time, e.g. "call mum at 7 PM Tokyo time". The clock first shows when that is for you; the Timer is one tap away under ⋯.
+- **Clock:** New “Clock” module (in progress): add places offline and always see their time, offset and day or night on the overview.
+- **Clock:** Each place in the clock shows the sky of its hour over a horizon, and its line says night, morning, day or evening.
+- **Clock:** Clock: places from the city list can show their weather (icon, temperature, word). Off until you switch it on in the clock settings; for this the rough position goes to open-meteo.com.
+- **Device drop:** Groundwork for files in "Device drop" (not visible yet) – received file names will be cleaned, and Nemo will open only harmless file types directly.
+- **Device drop:** Groundwork for files in "Device drop" (not visible yet) – files will travel and resume later; already now several items from the PC reach the phone sooner.
+- **Device drop:** Device drop now sends images and files between phone and PC too – with a preview, progress and “Accept” for large files.
+- **Device drop:** New module "Device drop" (preview): send notes and links between phone and PC on your home network over the existing pairing. Turn it on once at the PC under Device drop.
+- **Device drop:** "Device drop": "Send clipboard" sends copied text from the phone to the PC (confidential text only after asking); after "Copy" it stays there for a minute.
+- **Device drop:** On the PC, if you like, one calm notice when something arrives from the phone – several at once make one, counts only; off by default.
+- **Device drop:** Share photos and files from other apps to your PC via “Share” → Nemo, and send texts and links to your other device from Notes, Saved and the browser.
+- **Device status:** On "Device status", "Download backup" takes you straight to saving a backup, with the same password recommendation as in the settings.
+- **Device status:** Device status now shows processor, memory, network, battery, the busiest programs, drives and a fact sheet to copy on the PC.
+- **Device status:** On the phone, device status shows the battery level and the Android and Nemo version.
+- **Device status:** On a Windows PC, device status shows how worn the battery is and when the PC last went down without shutting down or had a blue screen.
+- **Device status:** Device status now shows the state as pictures: an overview ring, a card per area, bars, battery and signal displays – every detail stays.
+- **Device status:** Your device's specs (processor, graphics, memory, mainboard, system) now sit in a compact block at the top; on the phone as an estimate with cores, memory and Android.
+- **Device status:** New module "Device status" in the System area, on the phone too: backup, sync, storage and updates on one page. On for new installs; otherwise switch it on in the library.
+- **Downloads:** Downloads can handle BitTorrent (built in).
+- **Downloads:** “To Documents …” copies a finished file or one from the phone (picture, PDF, text, Office, audio, video, up to 10 MB) into Documents; it stays in its folder. For other files, the details say why not.
+- **Feeds:** New Feeds module: a list of subscribed sites and blogs.
+- **Feeds:** Feeds can be imported from an OPML file or pasted addresses and exported as an OPML file.
+- **Feeds:** Tapping a feed tile now opens the feed with its newest headlines as article cards; the newest article is the large lead. The website is under "⋯".
+- **Feeds:** Headlines are fetched only when you open a feed or tap "Refresh", never in the background, and kept only until the next fetch.
+- **Feeds:** In the browser, fetching headlines needs your own sync server; desktop and Android fetch directly.
+- **Feeds:** Every article card can be saved to your Saved list (when the Saved module is on).
+- **Feeds:** Feeds finds the feed of a website address and shows the latest articles before you subscribe – only when you click.
+- **Feeds:** Feeds has a starter catalogue of about 40 German and English sources: search it and subscribe with one tap; the empty page shows three suggestions.
+- **Feeds:** A page shared from the browser can be subscribed to as a feed right in Nemo.
+- **Feeds:** Feeds now shows your subscriptions as tiles: letters in the colour of their group and a symbol for whether articles, podcasts or videos come.
+- **Finance:** Finance: transfers, splits, sub-categories, outlook, year view and export.
+- **Finance:** PostFinance and UBS statements are recognised. A file that names no currency is booked in the account's currency instead of as euro.
+- **Finance:** New overview card “This month”: free until month end, what is still to pay (subscriptions, invoices, standing orders) and what was spent so far.
+- **Finance:** Finance: you can enter an account's balance as your bank shows it today; Nemo adjusts the opening balance to match.
+- **Finance:** "Can I afford it?" on the "Money" card shows what is left after a purchase; wishes wait with their price on the thinking list in Saved.
+- **Finance:** New: “Hide amounts” (Focus & attention, per device, off by default) shows a pattern on the balance card; a tap reveals the amount.
+- **Finance:** Finances: drop a bank file or use "Import a file" – one line shows what is new; nothing is saved before "Add them", and your own entries are merged, not added twice.
+- **Finance:** Share a bank file with Nemo (Android, installed web app) or choose a folder for it on the PC (Settings → Finances): it shows up under Transactions, nothing is booked before "Add them".
+- **Finance:** Finance now has a "History" view showing how your total balance developed over the last 12 month ends.
+- **Finance:** Android – payment notifications from apps you choose become suggestions with "Record" and "Dismiss"; nothing is recorded on its own.
+- **Finance:** The bank statement import recognises PayPal's CSV file; only payments, refunds and fees are recorded.
+- **Finance:** Under each account a small line shows how its balance moved over the last six months.
+- **Finance:** Finances now shows your net worth on the History tab: one figure across all accounts, split into checking, savings, cash and card, with the curve of the last 12 months below.
+- **Fitness:** Fitness now has an exercise catalogue with 40 exercises in groups and small line drawings, the week as weight plates in the page head and a picture per session in the list.
+- **Fitness:** Fitness has an “Exercises” view with the latest values, best and history of every exercise; the form shows last time's values and the catalogue can be searched.
+- **Fitness:** Fitness can guide a session set by set, with a quiet rest timer, warm-up sets, notes per set and supersets.
+- **Fitness:** Fitness has a training plan: weekdays per template, three plans to start with, “Today’s plan” with “Start”, and the plan days in the planner.
+- **Fitness:** Fitness shows an exercise's progress as a line and, in the week, the sets per muscle group and the kcal per day as bars.
+- **Fitness:** Fitness imports workouts from Strong and Hevy and meals from Cronometer (CSV export) – with a preview, duplicates spotted, and everything can be undone.
+- **Fitness:** Fitness now also imports the MyFitnessPal export (the ZIP file): meals with kcal and exercise. Weight and body data from it are deliberately left out.
+- **Fitness:** New module Fitness (in progress): keeps a rough log of training and food; switch on “Show work in progress” (Appearance), then Fitness in the library.
+- **Fitness:** Fitness shows the week at a glance, keeps sessions as templates and plans sessions for later (in the planner, in the calendar and, with a time, under “Important now” today).
+- **Habits:** New Habits module: goals with rings, rest days, a year grid and calm reminders, including “Drink water”.
+- **Habits:** Habits show a garden in front of the cabin under "Pictures: Playful" – one plant per goal of today that blooms when you tick it.
+- **Home:** In "Brief", today's appointments, what is due and tomorrow's first appointment stand under the date; turn them off under "Customise" → "The day in the header".
+- **Home:** In the detailed overview the colour of the time of day lies behind the cards, and the head shows the big picture "My day". With "Pictures: Tidy" everything stays as before.
+- **Home:** The cockpit's large display shows the weather with its picture.
+- **Home:** While music plays, the aurora also hangs in the big picture "My day"; with ToDos on, the birds of the appointments sit on the "Today" card.
+- **Home:** Four small pictures on the overview: a camp for the packing list, lampions before birthdays, birds for today's appointments and an aurora in the cover's colour while music plays.
+- **Interface:** Ticking things off looks the same everywhere: a quiet circle centred in the row with a short animation; done entries step back gently.
+- **Interface:** New “Klar 2” interface with a home overview, areas, sidebar, searchable settings and keyboard shortcuts.
+- **Interface:** Change the title of tasks, list items and bookings right in the row – with F2 or a double click (in lists F2 only), undo from the message.
+- **Interface:** Shared chart blocks (ring, bars, trend), readable without colour and with a screen reader. Budgets, subscriptions, invoices and finance switch to them in the next updates.
+- **Interface:** New pieces for list rows – a lead plate, at most two facts with "+n", step and day dots; as text with "Pictures: Tidy". Not in any module yet.
+- **Invoices:** Invoices with part payments, reminder levels, payment data, attachment and receipt.
+- **Invoices:** A typed payment reminder is noted on its open invoice; if that is unclear it becomes a to-do to check. A new invoice is only made when that payee has none yet.
+- **Invoices:** Invoices have an optional invoice date, so an invoice you paid before entering it still finds its transaction.
+- **Invoices:** Invoices have an overview – open, past due and paid this month, a pie chart by payee and the amounts paid per month.
+- **Invoices:** Invoices can be searched, and with “Select” several can be marked as paid at once – one “Undo” reopens all of them.
+- **Invoices:** Invoices filed from a mail show "From a mail" and "Reminder from mail of …" with one click to the mail; the mail leads back to the invoice. A noted reminder's deadline counts in the plan.
+- **Lists:** With Routines switched on, the "Morning routine" and "Evening routine" templates lead to Routines, and a checklist can be turned into a routine from the "⋯" menu.
+- **Lists:** Lists can be managed – with an icon and colour, your own order, an archive and delete (the shopping list too), always with undo.
+- **Lists:** Entries can move to another list, and a new list can start from a template such as “Weekly shop” or “Holiday”.
+- **Lists:** The lists widget shows the list you pick with “Show in widget” in the “⋯” menu, and shared text lands line by line on a list of your choice.
+- **Lists:** A shopping list can be filled from the pantry – with everything used up, running low or expired; you tick what goes on it.
+- **Lists:** Shopping joins the planner as one row through “Add to plan” in the list menu, a packing list with a trip date by itself; “Stop planning” takes it out again.
+- **Mail:** Mail: create entries from a mail, compose and reply (optional), notifications and a summary with the local model.
+- **Mail:** Under an invoice mail you see payee, amount and due date; “Add” creates the invoice in one tap, with undo in the notice.
+- **Mail:** A payment reminder for an open invoice is noted on that invoice with “Note the reminder” instead of creating a second one; amount and due date stay, the plan shows the new amount and deadline.
+- **Mail:** Add a mail to your plan as a to-do “sender · subject” right from the list; the to-do leads back to the mail.
+- **Mail:** The filter “Personal” shows only mail from people; “Add all to plan…” adds the ticked mails after a preview.
+- **Mail:** If the last message of a mail in your plan is yours, its row asks "Answered?" – "Done" ticks off the to-do, with undo. This is checked on this device only.
+- **Mail:** Mail search now works offline too: hits on this device come first (sender, subject, text, attachment names), more from the mailbox below, matches marked.
+- **Mail:** New search filter “Last 7 days”; the “With attachment” filter now finds Gmail mails offline too.
+- **Mail:** In Mail, tap “Select” to archive, trash, mark or report several mails as spam at once – one undo takes them all back.
+- **Mail:** Mails can be starred or marked as important; a conversation shows its labels, and a label can be removed.
+- **Mail:** Mail has search filters (unread, with attachment, starred, older than a year) and can remember searches next to the folders.
+- **Mail:** Gmail-style keyboard shortcuts (c, /, e, #, s, r, a, f and more); can be switched off in the mail settings.
+- **Mail:** Forwarding takes the mail's attachments along; the compose window lists each one and lets you remove it.
+- **Mail:** Text snippets in the compose window, an image preview for attachments and “Unsubscribe from newsletter …”, which opens the unsubscribe page only after asking.
+- **Mail:** PDF attachments can be viewed right in the mail – view only, links and forms inside stay off.
+- **Mail:** The mail page's keyboard shortcuts now also appear in the shortcut overview (?).
+- **Mail:** New in Mail: “Waiting for me” collects mails that still need an answer; go through them one by one with “Done” or “Tomorrow again”.
+- **Mail:** Above the inbox, one choice shows all mail, only personal mail, only invoices or only newsletters.
+- **Maps:** Maps with a pin head, place filter, search and sort, “Navigate”, places from appointments and a faster own-map build.
+- **Music:** Music has a "Playlists" tab: all your own and followed playlists with search, filter and sort; create, rename and describe playlists and remove songs.
+- **Music:** Music has an "Albums" tab with your saved albums, artist pages with the most played tracks and albums, and "Continue listening" on the start view.
+- **Music:** Music has a sleep timer (15–60 minutes or end of the track), "Search lyrics", keys for volume and shuffle, and "Previous" in the wide widget.
+- **Music:** Music can follow artists and other people's playlists; the artists you follow are in the "Albums" tab (new "Follow" feature under Connections).
+- **Music:** Playlists can be put into folders on this device; folders open and fold, and you reorder folders and the playlists in them by dragging.
+- **Notes:** Notes with notebooks, page list, tabs, history, trash, links, backlinks, export and import.
+- **Pantry:** Things sent from the pantry to the shopping list read “On the shopping list”; the cart leads to the entry and the entry leads back to the pantry item.
+- **People:** Gifts with a date appear in the planner as “Gift for <name>” – without saying what it is. Can be switched off in the People settings.
+- **Planner:** Planner: one end of day for every day – half an hour before, the planner says “The day is ending soon.”, with “Spread the rest” when needed.
+- **Planner:** “Spread the rest” in the evening: one tap in the planner, the “Week load” widget or “Wrap up the day” shows where today's open things go – only “Apply” moves them, with undo.
+- **Planner:** If you like, the planner asks quietly at 8 pm “Spread the rest?” – once a day, never repeated; switch it on under “Calm reminders”.
+- **Planner:** “Make it smaller …” in the planner – only the first step today; the rest becomes a thing of its own for this week or the coming weeks.
+- **Planner:** “Only this …” in the planner – tick what stays today; the rest goes in one move to tomorrow, to no day or to “The coming weeks”, and the day shows where to start.
+- **Planner:** In the planner's field, the Windows app lets a local model read German plan sentences the fixed rules cannot – on the device only, always as a preview first.
+- **Planner:** With the planner on and German as the app language, a line starting with the German words "Pause" or "Freizeit" becomes a break on its day, not a to-do.
+- **Planner:** A planner row's ⋯ menu: "As a break …" (1–3 h; the to-do is removed, Undo brings it back) and "Duration …" (5–60 min).
+- **Planner:** In the planner a thing can be set to morning, afternoon or evening via ⋯ "Part of day …" (in German also by typing "abends"); its day stays the same.
+- **Planner:** New setting “Planner opens with: Today · Week”.
+- **Planner:** The day now shows “Done”: what is finished today. To-dos, saved items and invoices without part payments can be reopened there.
+- **Planner:** Paste a plan – put a finished plan from a chat (text or the to-dos' JSON list) into the planner's field or use ⋯; pasting again moves things instead of doubling them.
+- **Planner:** Habits can be ticked in the plan: switch on “Show in the plan” in the habit editor, then tick each on its day; weekly goals stand under “This week”.
+- **Planner:** Copy the plan as text – in the planner's ⋯, with titles, days, minutes, fixed times and goal; to re-plan it in a chat and bring it back with “Paste a plan”.
+- **Planner:** The “Today” card on the overview shows the next step from the plan – a routine or an invoice too – and how much is on today.
+- **Planner:** Planner: one tap on the lock keeps a thing on its day (phone: in the ⋯ menu); with German input, “Zahnarzt Do fest” or “Zahnarzt Do!” lays it there fixed.
+- **Planner:** Planner: things with a deadline get a suggestion under “No day yet” (“Suggestion: Thu · due Fri”), one tap applies it. A date set in To-dos shows muted on its day – “Place here”.
+- **Planner:** Planner: trainings and routines now show on their day in the planner without placing them first.
+- **Planner:** Planner: drag a thing onto a day of the week or the four weeks (on the phone after a long press), press M or use “Move …”; “Select” moves several at once.
+- **Planner:** Planner: in the “Still open” tab, put everything back with “All to today”, let “Spread …” suggest days, or give several things one day.
+- **Planner:** When a few things from before are waiting, the planner offers “Go through once”: tick what is done, pick what is on today, spread the rest over the coming days.
+- **Planner:** Tick several things at once: the selection now offers “3 done” – one step, one undo.
+- **Planner:** Under “Show in the plan …” you choose right in the planner which routines appear in the plan.
+- **Planner:** A workout with a time stays fixed at its time in the planner, and habits can keep time free there ("Keep time free in the plan").
+- **Planner:** Planner: trial ends and deadlines from your documents (cancel a contract, renew an ID) now appear in the plan – with “Cancel …” or “Go to document” instead of a tick.
+- **Planner:** Planner: “Suggest a week” (was “Redistribute”) proposes days for everything without one and splits long things if you want. New, off: “Suggest a day for new things”.
+- **Planner:** A goal above the day – “Goal: get the flat clear” as one calm line, from “Paste a plan” or in the day's settings.
+- **Planner:** New module Planner (in progress): spreads open to-dos over the week by time, deadlines and importance; switch on “Show work in progress” (Appearance), then Planner in the library.
+- **Planner:** Planner – one entry per day in the calendar, “p” in quick capture puts a thing straight into the plan, and sentences like “Donnerstag frei” in the planner field show a preview first.
+- **Planner:** In the planner, ⋯ → “Move …” moves a thing with one tap on the day, the free time says where the time goes, and “Next deadlines” sits beside the day.
+- **Planner:** The planner takes notes (“Add to plan”), open invoices and cancellation deadlines (each can be switched off) and shows overload as a figure by “Waiting for free time”.
+- **Planner:** The planner is finished and can be found in the module library – without “Show work in progress”; it stays off until you switch it on.
+- **Planner:** In the planner, today shows a way: a walker goes with the time of day, each thing done leaves a cairn, and in the evening he sits at the fire – even with nothing done (with "Pictures: Playful").
+- **Planner:** The planner now knows optional time windows per day – planned things then appear with a time in the calendar's hour grid; “Check the week” offers the templates work week, holiday and sick.
+- **Planner:** An overbooked day offers "Only this …" right in its notice line; an empty week proposal says so and shows later weeks.
+- **Planner:** In the planner, an opened to-do has a field "Add a step" for more steps. "Split …" asks how long the first step takes; the rest keeps the remaining time and the deadline.
+- **Planner:** The planner's way with the walker, cairns and evening fire now also stands in the overview's big picture “My day” (with “Pictures: Playful”).
+- **Planner:** “heute nur Wäsche, Küche und Flur” in the planner's field ticks what stays today – “Only this” sends the rest on.
+- **Readability:** Search (Ctrl+K) offers "Show keyboard shortcuts", so the overview can be reached with single-key shortcuts off too.
+- **Readability:** Focus and reading aids: “Next up”, day plan, focus mode, calm reminders, reading aid, larger text, less motion. All can be switched off.
+- **Remote:** At the PC a paired phone can now also be allowed “Media, mouse and keyboard” – with an unlock at the phone and a notification you can switch off. The keyboard on the phone follows later.
+- **Remote:** The remote has a “Keyboard” view – type text on the phone, read it and send it to the PC, plus keys like Enter, Esc, Tab and the arrows. Needs the “mouse and keyboard” level on the PC.
+- **Remote:** In progress: your phone becomes a remote for your PC – play, pause, next track and volume, once you have allowed it at the PC.
+- **Remote:** Remote: the menu now has “Monitor off” and “Switch PC off …” – shut down, restart, sleep, hibernate or sign out, after unlocking the phone.
+- **Remote:** Remote: new “Presentation” tab with Next, Back, Start, Black and End – for slides on the PC, on your home network.
+- **Remote:** Remote: start programs on the PC – choose up to eight programs at the PC and allow it per phone, then open them on the phone with “Start a program …”.
+- **Remote:** The remote has a “Touchpad” view for the PC’s mouse pointer – swipe, tap, scroll with two fingers. Usable once the PC allows mouse and keyboard for this phone.
+- **Remote:** While the remote is connected to the PC, the phone’s volume keys change the PC’s volume (can be switched off in the module’s settings).
+- **Remote:** The “Remote” card on the overview has a “Play / Pause” button – one tap connects and sends. There is also a short guide to the remote.
+- **Routines:** A routine with a reminder shows a calm hint when notifications are not allowed, and offers "Allow" while that is still possible.
+- **Routines:** A checklist can become a routine: its name and entries move to Routines as steps, and the list stays.
+- **Routines:** Routines can remind you (a time on the days they are due) and can be left out of the planner one by one.
+- **Routines:** "Start" ticks a routine off step by step; the last step completes it.
+- **Routines:** Routines come with start templates: under "⋯ → Import" tick typical household routines. They spread over the coming days, so nothing is due on the first day.
+- **Routines:** New module "Routines" in Household: a cleaning plan with room, how often, and names that take turns. What is due is simply "due". On for new setups; otherwise switch it on in the module library.
+- **Settings:** Profiles with schedules, settings export and import, change history, alerts per module and channel and a storage page.
+- **Settings:** A small dot at “Settings” and “About Nemo” shows when there are new changes you have not seen yet. Can be switched off.
+- **Settings:** Changes of older versions can be unfolded, and new changes carry a quiet “New” mark (can be switched off).
+- **Settings:** Settings → Connections shows the fixed addresses the app can contact and names what the block does not cover; "What went where?" is visible without "Show work in progress".
+- **Settings:** New "Single-key shortcuts" switch under Keyboard shortcuts: turns off keys like N, G, J, / and ? everywhere, including Mail, Plan and Vault.
+- **Settings:** The setup asks for your region and currency (such as CHF). New entries get it, existing ones keep theirs, nothing is converted.
+- **Settings:** In the Dev Preview, Settings → Developer → Seitenwechsel lets you try how pages appear (crossfade; whether weather and music wait for their values). Regular versions stay the same.
+- **Settings:** In the Dev Preview, "Measuring" under Settings → Developer records how smoothly the window runs and copies the result as text to the clipboard; nothing leaves your device.
+- **Settings:** New setting "Pictures" (Appearance and setup): "Tidy" turns every picture off, the weather then stays plain.
+- **Settings:** In progress: under Settings → Connections you decide which paired phone may control media and volume of this PC. Off is the default; Windows asks before every permission.
+- **Settings:** Remote control: on the PC you can allow a phone to switch the PC off, restart it or put it to sleep – always after 10 seconds in which you can cancel.
+- **Settings:** Settings → Security is always there now, with a screen guard for the whole app (Android) and "Encrypted backups only".
+- **Settings:** "Access to this device" shows sync, paired devices, remote control, local API, extension and sharing at a glance, each with the way to end it.
+- **Settings:** New under Security: an app lock with a PIN, with fingerprint or face where possible. Off until you turn it on; it protects the view, not the data.
+- **Settings:** "Recently deleted" keeps deleted items for 7, 30 or 90 days; before shortening, Nemo asks if entries would drop out.
+- **Settings:** Appearance: pick colour scheme, text size, density and overview from preview tiles; explanations sit behind the "?"; "Numbers and dates" shows a live example.
+- **Settings:** Sync settings now start with three ways as picture tiles (home network, own server, later). Address and token appear only under “Own server”, each with a “Paste” button.
+- **Settings:** Setup has a step “Focus aids” with five explained switches, preselected “Calm”, and shows all questions and what comes after up front.
+- **Settings:** “Updates” now shows what happened in the latest versions: all changes one below the other to scroll through, newest first.
+- **Subscriptions:** Subscriptions notice price rises from bookings and can optionally record charges.
+- **Subscriptions:** Subscriptions: a new overview with a pie chart by type or subscription, the charges of the next 30 days and what each subscription costs per year.
+- **Subscriptions:** Subscriptions: the overview shows the notice periods of the next 90 days with “Add to plan” and last year's price changes with before, after and the amount per year.
+- **Subscriptions:** Subscriptions: a subscription can be marked as “Hardly used”; the overview shows what these cost per year. The widget names the next charge.
+- **Sync:** Groundwork for sending messages and links between phone and PC on the home network; not visible yet (the Device drop module follows).
+- **Sync:** Groundwork for "Device drop": PC and phone can pass messages and links on the home network; the page follows.
+- **Sync:** Phone and PC on your home network – the phone syncs as soon as it is on Wi-Fi and finds the PC again after it got a new address; without Wi-Fi “Sync now” says “Wi-Fi only”.
+- **Sync:** "Renew encryption" in the sync settings moves your server to the stronger encryption (server token needed, passphrase stays). All devices need the current version.
+- **Sync:** A blocked device can be allowed again under Sync → Devices with the server token.
+- **This PC:** “This PC” has a “Tidy up” tab: suggestions for temporary files, browser caches, crash reports and old downloads with a preview; nothing is deleted without your confirmation.
+- **This PC:** The new “History” tab in “This PC” shows what you tidied up in this session and opens the recycle bin to restore it.
+- **This PC:** “This PC” has a “Startup” tab: see what starts with Windows and switch the entries of your account off or on again – with “Undo” in the history.
+- **This PC:** “This PC” has a “Windows settings” tab – a few Windows settings with an explanation and a Microsoft source; every change can be taken back, all at once too.
+- **This PC:** “This PC” leads straight to tidying up when the system drive is almost full, shows for SSDs whether TRIM is on, and points out at the top when a built-in drive reports problems.
+- **This PC:** "Optimise" now has the profile "Gaming" (on a laptop also "Battery") with a preview and "Take back profile", plus the group "Gaming" with the right places in Windows.
+- **This PC:** Under "Calmer and more private" you can switch pointer acceleration off and on again; you can take it back in the history.
+- **This PC:** New tab "Optimise" in "This PC": findings show what is worth doing, plus start-up programs, power plan and Windows settings with their gain and cost.
+- **This PC:** "Optimise" now shows "Windows does this" with steps for start-up programs of all accounts and the right place in Windows, plus "Just to see".
+- **Time tracking:** New Time tracking module: one-click timer, projects with rates, report, CSV and an idle question.
+- **Time tracking:** Time tracked from an appointment shows “For: <appointment>” and leads back to it with one tap.
+- **Todos:** Todos with views, a board, tags, checklists, links, projects and a Today card.
+- **Todos:** In the entry bar, German sentences like “Steuer zwei Stunden bis Donnerstag” now keep the effort – the to-do gets the estimate.
+- **Todos:** In quick capture and the planner, typing (in German) “bis So 18:00” now saves the time as the deadline instead of a note; in the to-do you can turn on “Remind me: 1 h before”.
+- **Todos:** "Open to-dos" shows a lake with a sailing boat for each thing ticked today, with lanterns at evening and a constellation at night; the line adds "2 done today".
+- **Todos:** The to-dos page shows the lake: a boat for every to-do done today.
+- **Todos:** With the planner on, every to-do shows whether it is in the plan; a filter counts what still needs a day, and several go into the plan at once.
+- **Tools:** Function plotter in the calculator; Persona saves in the vault and chooses the mail provider in Settings.
+- **Tools:** A tool can be opened in its own small window in the browser.
+- **Tools:** In the Windows app you capture snips like the system snipping tool: drag a region or click a window, adjust it, Enter takes it. The picture lands on the clipboard right away.
+- **Tools:** In the Windows app you can now start a screen snip from anywhere with a shortcut of your own; the picture lands on the clipboard. Set it under Tools; it starts off.
+- **Tools:** Tools can be pinned to a quick-access bar at the top of the overview: pin or unpin at the tool, drag to reorder, kept between visits, on Android too.
+- **Vault:** In the Android app, Nemo now clears a copied password or code from the clipboard on time, even while Nemo is in the background.
+- **Vault:** A file from Downloads opens “Add document” prefilled (title from the file name, “No category”). Only its button creates the entry; the file stays on this device only.
+- **Vault:** The vault lets you choose when copied items leave the clipboard: after 10 seconds up to 2 minutes.
+- **Vault:** If you forgot the master password, you can reset the vault (deletes all entries for good, with a warning and a second confirmation) and then set up a new one with a new master password.
+- **Vault:** Documents get the view "Deadlines": every date on one timeline, expired ones above "Today". "Renewed" proposes the new end and asks first. A picture shows its preview only after a tap.
+- **Vault:** The vault password check can optionally look for passwords in known data leaks (off by default; only 5 characters of a hash leave the device).
+- **Vault:** Documents: categories can be added, renamed, coloured, sorted and deleted – their documents move to a category you choose.
+- **Weather:** Weather: more values – rain in the next two hours, the amount per hour, a curve you can switch and "More values" with dew point, visibility, snowfall line and day length.
+- **Weather:** Weather: days and hours can be chosen. A tap on a day shows the whole page for it, a tap on an hour its picture. "Today" is always one tap away.
+- **Weather:** The weather shows the moon in its true phase – in the picture, as a chip at night, on a "Moon & sky" card with rise and set, and on every forecast day; worked out on the device, offline.
+- **Weather:** New setting "Moon and sky events" under Settings → Connections → Weather to hide the moon everywhere.
+- **Weather:** Official DWD warnings for your main place in Germany, instead of the app's own hint for the same weather; for this the main place's approximate position goes to the DWD (can be switched off).
+- **Weather:** If an aurora can be seen at your main place, the weather names the best hours of the night – from a general forecast file, without sending your place.
+- **Weather:** The weather picture now shows how strong rain, snow, thunder, fog and wind are, and the moon looks out between the clouds under an overcast sky too.
+- **Weather:** The weather head shows the weather as a picture – sky, time of day, clouds, rain or snow, wind and frost over a mountain landscape; it moves for five seconds when opened, then stands still.
+- **Weather:** New setting "Picture in the weather head" under Settings → Connections → Weather: with motion, still picture or plain (sky only).
+- **Weather:** The overview's one-column weather card shows the weather picture as its background, the weather line a small round picture; in the colour mode "Calm" and with module colours off it stays plain.
+- **Weather:** The weather shows solar and lunar eclipses, meteor nights, rainbow weather, Saharan dust and solstices – only what can be seen at your place, worked out on the device.
+- **Weather:** On the day of a solar eclipse the weather head says how to look safely; the "Moon & sky" card names the next event a week ahead.
+- **Weather:** A new weather hint for freezing rain ("it may be slippery"), also in "Needs attention" and the notification.
+
+### Changed
+- **AI:** Newly added Claude providers now use Claude Sonnet 5.5; existing settings stay as they are.
+- **AI:** "Find" is calmer: the filters are folded away, and the model list under Settings → Local model is gone; all models are on "Models".
+- **App:** One module frame with its own colour and identity per module, first for weather, music and finance.
+- **App:** A recognised expense is recorded with one tap on "Record", without a second box.
+- **App:** The Ctrl+Enter hint shows only with a keyboard, the example "Tanken 62,40" only while finance is on.
+- **App:** Nemo has a new logo and a new app icon that match the calm interface and stay recognisable even at tiny sizes (taskbar, browser tab, phone).
+- **App:** In the Dev preview, "Copy details" now also names where a failed database access started.
+- **App:** On the first start the Dev-Preview no longer fills itself with test data; it asks: “Start setup” or “Mit Testdaten ansehen”.
+- **App:** The English app now names things consistently (“events”, “documents”, “password vault”) and a few word-for-word translations read more naturally.
+- **App:** Several lines in quick capture show their target as text instead of drop-downs, and the sheet calmly covers the page behind it.
+- **App:** Module heads show their mark in a fixed place next to the figure or title; text on tinted heads is easier to read.
+- **App:** Calmer overview and sidebar; “Focus & attention” now links to the module colours.
+- **App:** The widgets “Today” (Habits) and “Bookmarks” (Browser) are now “Done today” and “Browser bookmarks”; progress bars carry the module colour.
+- **App:** The module library shows every module in its own colours, with a sketch on larger screens, plus a "Details" page, the figures at the top and filters; the tool library looks the same.
+- **App:** Several lines in quick capture save with one tap and never book money; a money line becomes a to-do with “Book as expense”.
+- **App:** In the many-lines sheet each line stands in one row with its target, and “Save all” stays in view even when the list scrolls.
+- **App:** Capturing several lines: once a line has a time, the hint names "erinnere mich …" once for a reminder instead of an appointment.
+- **App:** The sidebar unfolds only the area of the open page; what you open or fold yourself stays that way.
+- **App:** On the phone the module head says "Add" in words instead of a plus sign only.
+- **App:** Nemo is available in German and English only for now. If you used the app in Spanish, French or Portuguese, it now shows English; your number format and date order stay as they were.
+- **App:** The fish in the app icon and the logo has a new shape and now still reads as a fish at tiny sizes (taskbar, browser tab, phone).
+- **App:** Phone: more content on the first screen – compact to-dos, the calendar month shows only a count from four entries, and „More“ starts with „Search“.
+- **App:** Phone: shorter page head – tap the title to open another module of the area; views that do not fit side by side are under „More ▾“.
+- **App:** Every module head shows a number with its unit and one line below; rare things like history, lock or target folder sit in the ⋯ beside the gear.
+- **App:** Planner by keyboard – “Move …” starts on “Today” and shows “Today · Tomorrow · Weekend” and one week, [ and ] page the week, “?” lists the planner keys.
+- **App:** An invoice's planner row shows the amount, after a part payment what is still open; “Why here?” names where a thing comes from. The 4-week view names the months, the tick is larger.
+- **App:** “Paste a plan” is shorter – one folding row per day, what is not in the text is folded, and when “Apply” is off the reason stands beside it.
+- **App:** Each thing now has one name, such as "Brief", "Less colour", "Pause", "Spacing", "Starter set", "Role" and "Budgets"; search still finds the old ones.
+- **App:** Modules reorganised: lists, people, documents, calendar with reminders; tools reduced from 18 to 12.
+- **App:** In the Dev Preview, "Mit Testdaten ansehen" now fills every module in a few seconds instead of 10 to 25 seconds.
+- **App:** Settings: "Setup" is its own tab with progress and the next step (previously under "About Nemo"); quick capture shows as you type where a sentence would go.
+- **App:** Settings: every tab is calmer, groups stand under headings instead of many cards, and at most one button per tab is highlighted.
+- **App:** Settings on the computer: the search sits at the top of the category list, and "Setup" shows there how many steps are done.
+- **App:** On the phone, "More" in the bottom bar now shows where you are when you opened something behind it, such as Lists, Music or the settings.
+- **App:** The website now enforces HTTPS for all subdomains too (HSTS with includeSubDomains).
+- **App:** When a page takes longer than four seconds to load or does not load at all, Nemo now shows a calm note with “Reload” instead of “…”.
+- **App:** New installations start with lists and budgets, and the Windows app with downloads as well. Existing installations and connected devices stay as they are.
+- **App:** Pantry, lists, finance, subscriptions, budgets and maps are calmer: one main action per view, near cancellation deadlines in orange instead of red, the pantry amount between − and +.
+- **App:** Calmer knowledge and system modules: notes show fewer control rows, names in the browser and bookmarks read in full, downloads keep a single highlighted button.
+- **Backup:** The backup without a password reads well in a text editor and explains its own format.
+- **Backup:** If an old backup holds areas the app no longer has (such as the shopping list), the preview and backup check now name them with their entry count instead of only counting tables.
+- **Bookmarks:** Saved starts as a pinboard in shelves by kind: each card shows its kind instead of a tick, and you finish it with “Watched”, “Read” or “Bought”.
+- **Bookmarks:** Saved now says what it is for, has the types "Buy" and "Try out", and remembers the grouping you chose.
+- **Bookmarks:** On the phone each bookmark row shows type and address without tags, so the row stays shorter. Tags are in the “⋯” menu and the dialog.
+- **Bookmarks:** The reading list shows at the top how many entries are open and what they are, and the cards hang on a pinboard.
+- **Bookmarks:** The saved list starts right with the search and the list; the empty cards under the head are gone. Saved list and bookmarks are tabs.
+- **Browser:** New browser layout: a start view with tiles for bookmarks and recently visited pages and one address field, tabs in one row with "+" and "⋯", and a side panel next to the page.
+- **Browser:** The hint that this is not a full browser now sits at the foot of the start view instead of above every page.
+- **Browser:** Cleared history can be undone for 10 minutes, then it is gone for good.
+- **Browser:** When a page in the browser offers a file, "Download" brings it into "Downloads" with one click; "Choose folder …" asks for the folder first.
+- **Browser:** The browser shows the address of the open page as a pill at the top, and the active tab is a filled chip.
+- **Browser:** The browser offers “Reopen tab” on its start view, with the page that was open last; after a restart when the history is on. Tabs and tiles are calmer.
+- **Budgets:** On the Budgets page it now says "limit" throughout (e.g. "Add limit"), and the amount names the chosen period: "Limit per month", "per quarter" or "per year".
+- **Budgets:** "Put some in" can also record the transfer in Finances, and goals show when they will be reached.
+- **Budgets:** Budgets are now envelopes whose fill level rises with spending; the three fullest sit in the header.
+- **Budgets:** The Budgets forecast now appears from the 10th day of the period instead of projecting huge sums at the start of the month.
+- **Budgets:** Each budget card shows its bar as a share of its own limit, only the part over it is red; the forecast is one line above the cards.
+- **Calendar:** The import points out series from a time zone that changes clocks on other days.
+- **Calendar:** The calendar card "Today & tomorrow" shows no picture on a wide card any more, the appointments get the whole width. On the phone the strip with the birds stays.
+- **Calendar:** Appointments now appear as capsules in the colour of their calendar; the header shows the next appointment today.
+- **Calendar:** The month shows entries as calm lines instead of boxes, the week at most three all-day entries per day, and on the phone the calendar grid starts higher up.
+- **Calendar:** On tablets and touch screens the month shows marks as on the phone instead of small lines that are hard to tap.
+- **Calendar:** Calendar on your phone – three views instead of six, the whole day cell opens the day, the week shows a strip of days. "Plan", "Year" and your calendars are in the ⋯ menu.
+- **Calendar:** The calendar is calmer, without frames and with less colour. A new event first asks only for title, day and time; the rest is behind “More fields”.
+- **Calendar:** The tab next to "Reminders" is now called "Events", so the phone no longer shows "Calendar" three times at the top.
+- **Calendar:** The week now shows entries as calmly as the month: lines with a mark instead of boxes, and at night the hour grid opens at the first entry instead of on empty night hours.
+- **Chat:** The chat looks calmer: your messages as bubbles, answers as running text. Model and effort sit in the head and can be changed right there.
+- **Chat:** The playground (formerly "Roles") and the models are now buttons right at the top of the AI chat and in Settings → AI under "Models and playground", instead of hidden in the "⋯" menu.
+- **Chat:** Chats show answers and your own messages as speech bubbles, and the widget shows the latest chat as a bubble (title only).
+- **Chat:** The empty chat now shows a single main action.
+- **Clock:** Under “Tidy” the clock's night rows are quieter, so day and night stay apart without pictures.
+- **Device drop:** "Device drop" shows in three illustrated steps on first start how phone and PC find each other; then a big drop area, cards by kind with a filter and "To Saved".
+- **Device drop:** Several files at once get one line ("3 files go to your PC.") instead of one per file; a dropped folder says how to send it: pack it as a ZIP.
+- **Device drop:** On the phone Device drop cleans up sent copies by itself and says calmly when room for received files gets tight; "Remove card and file" deletes the received file there.
+- **Device drop:** A shared file without a bank file ending (such as a video sent as a generic file) now goes to Device drop instead of the bank import.
+- **Device status:** The device status widget now also shows memory and uptime on the PC and the battery level on the phone.
+- **Device status:** On the phone the device status is shorter: rows that need nothing show only name and state, and "Right now" can be folded away.
+- **Device status:** The device status calmly says "No backup yet" while this device has no backup, instead of "Nothing urgent".
+- **Downloads:** "Downloads" now brings together what arrives from the web and from your phone, with its source and "Show in folder"; you paste a download address through "⋯".
+- **Downloads:** Downloads and torrents are tiles with file type, progress ring and speed; checksum and location are in the detail.
+- **Downloads:** BitTorrent is a tile with a switch, its state and speed; network and Windows settings fold away below it.
+- **Downloads:** The empty downloads view shows an arrow dropping into a tray instead of the fish.
+- **Downloads:** If you double-click a .torrent file on a network share, the torrent dialog now opens and explains why Nemo doesn’t load it.
+- **Downloads:** Downloads shows at the top right what is running.
+- **Downloads:** The downloads module is now listed in the module library of the Windows app without “Show work in progress”; torrents stay a setting of their own.
+- **Feeds:** Feeds look like a front page: a newspaper head with the date and number of feeds, the feed added last as the lead and the groups in columns.
+- **Feeds:** After opening, a feed's own picture (logo/cover) shows on its tile while the app is open; podcasts and video feeds are recognised from their episodes.
+- **Feeds:** With "Pictures: Tidy" the article cards show text only and load no pictures.
+- **Feeds:** Feeds shows your sources as one calm list by group. The large “Recently added” card is gone; the feed is still in its group.
+- **Finance:** Finance: the bank import suggests a category for well-known shops, rent, energy, fuel and salary, so budgets show their state right after.
+- **Finance:** Finance: “Export as CSV” now sits right above the bookings instead of behind “Show more fields”.
+- **Finance:** The switch between overview, bookings, accounts and categories now sits in the page header.
+- **Finance:** The balance widget shows the change since the end of last month ("+€120 since the end of October") instead of this month's income and spending.
+- **Finance:** On the PC the finance page now starts with "Left to spend"; the month switch sits right above the month's review.
+- **Finance:** In "How this is worked out" the total "Left to spend until …" stands out more clearly.
+- **Finance:** Finance: with no transactions yet, there is no big “€0.00” at the top. The empty page says in one sentence what the first transaction gives you.
+- **Finance:** Your salary no longer books itself: the card asks "It's in" or "Still coming", and until then only what is in your account counts.
+- **Finance:** Every account has the switch "Counts as spending money"; savings accounts start off.
+- **Finance:** Finances, History tab: the line below the net worth now says that open invoices and subscriptions are not deducted yet; the curve is a line without a filled area.
+- **Finance:** The finance page starts with "Left to spend", quick add and "Still to come"; budgets and a goal follow, the look back below.
+- **Finance:** With a PayPal account, PayPal debits in a bank statement are booked as transfers, so purchases no longer count twice.
+- **Finance:** The finance cards on the overview are calmer: "Balance" names net worth and what is available, "This month" shows "Spent …".
+- **Finance:** Finance draws its charts the same way everywhere: one ring for the categories with every amount, lines for the month, six months, the year and net worth.
+- **Finance:** "This month" now says "Still to pay …" in German too, and the year table shows months still to come as a dash instead of 0.00.
+- **Finance:** Finance now says "Add transaction" at the top like the other areas; the first tab is called "Month"; on the phone the comparison with last month is shorter.
+- **Finance:** "Hide amounts" now covers every amount on the money pages, their cards, charts and calendar rows; one tap shows the amounts of that view.
+- **Finance:** Quick capture, the planner and the data interface use your main currency instead of always the euro.
+- **Finance:** When "Left to spend" is used up, the figure calmly shows "€12.90 over" instead of €0.00, so every expense visibly counts.
+- **Finance:** "Can I afford it?" is now "Does it fit?" and says what it checks; the categories after adding are clear buttons with an edge.
+- **Finance:** The add field shows an example: "e.g. Fuel 62.40", on the phone "e.g. 62.40".
+- **Finance:** Finances, invoices, subscriptions and budgets are tidier. A new transaction asks only for amount, payee and category, the rest is under "More fields". On a large screen the detail is beside the list.
+- **Finance:** Finances: "Export as CSV" is in the "⋯" menu and exports what the list shows. The month curve no longer repeats the balance and hides its amounts with "Hide values".
+- **Fitness:** Fitness: the week as seven plates (tap shows that day), “Up next” with Start, sessions as cards with exercise pictures; food opens with a day ring by time of day.
+- **Fitness:** "Add session" starts with the exercises and "Planned"; date and duration are under "More fields", which shows the day, for example "Today".
+- **Fitness:** On the phone a session in the list shows only the number of exercises and the duration; sets and weights are in the session itself. More sessions fit on the screen.
+- **Habits:** Habits show “n / m” for today at the top, their own empty state with rings and a round history grid.
+- **Habits:** On the wide habits page the garden stays above the open goal, and on the phone the lantern shows in the picture strip.
+- **Habits:** Habits are now tiles: the ring is the button (undo in the notice), with this week's days below it; "History" first shows the week of all habits.
+- **Habits:** Habits and time tracking are calmer, without boxes around the rows. On a wide screen the chosen row’s details sit beside the list: a habit’s last 30 days, or the time entry.
+- **Home:** On the phone only the plus is filled on the overview, and "Start" stays in the same place.
+- **Home:** The cockpit shows the weather as a strip at the top like the overview – place, temperature and word – instead of its own tile.
+- **Home:** The overview cards “Next”, “Today” and checklists now tick things off with the same round circle as the lists.
+- **Home:** The overview greets you by time of day, shows the date and a short weather line, and presents "Jetzt wichtig" and "Heute · Morgen · diese Woche" as clear cards.
+- **Home:** The welcome card offers “Plan my days” next to “Start setup”: it switches the planner on and opens it.
+- **Home:** "Detailed" groups the cards below "Today" and "Money left" by area. Each area folds and unfolds; on the phone only the first two start open.
+- **Home:** "Show more" in "Calm" opens the other cards below the button ("Show less") without switching the view.
+- **Home:** The setup line stands under the "Today" card instead of above the day.
+- **Home:** The way back to the overview is much faster, also after a longer time in a module: the overview stays in the background and opens where it was left.
+- **Home:** The cockpit switches on and off much faster, because the overview stays in place. The way from a module back to the overview is faster too.
+- **Home:** The "Today" card has no links to other pages anymore: its title leads to the to-dos, further entries show as "+ 2 more".
+- **Home:** The "Today" card now also shows due routines to tick off and habits with "+1". Their own two cards no longer stand beside it in "Calm" unless you pin them.
+- **Home:** The clock, inbox and notes cards no longer hold links to their own page; their title leads there.
+- **Home:** Overview cards are no longer stretched to the end of a section, only down to the card below them.
+- **Home:** Overview: the money card stands beside the Today card (right after it on a phone), and "Calm" also shows "Due today" and "Done today".
+- **Home:** Overview: cards that are not set up yet (weather without a place, music, vault) stand in one row "Still to set up" at the end.
+- **Home:** Overview: cards are as high as their content; setup is one slim line that goes away with the first entries.
+- **Home:** Overview: "Can wait" shows one line per topic, "Add card…" is a button, and "Cockpit" stands apart from the view switch.
+- **Home:** Cockpit: a fixed "Leave cockpit" button at the top right; "Today" on the overview and in the cockpit follows the plan instead of the due date.
+- **Home:** Pinned tools start directly: one tap opens just the tool, already at work (screenshot with selection, input tools with the cursor in the first field). Afterwards the overview is back.
+- **Home:** The button on the “Today” card and the evening notification are now called “Close the day” and open this sheet.
+- **Home:** “Calm” shows “Important now” and the Today card with the day’s appointments in one reading column. “Today · Tomorrow · this week” can be added under “Customise” → “Cards”.
+- **Home:** “Hide values” now also hides amounts inside lines on the overview, such as invoices, budgets and new prices.
+- **Interface:** Quick capture shows at most six targets, "More (n)" opens the rest, and the chosen target always stays visible.
+- **Interface:** The update notice and the change list use the new look: calm rows, clear headings, the newest changes open right away.
+- **Interface:** Without an AI set up, the AI chat shows a calm empty state with one "Set up AI" button; "New chat" appears only once an AI is set up instead of standing there greyed out.
+- **Interface:** Pages are now centred and no longer run off the side, on very wide as well as narrow windows.
+- **Interface:** The sidebar is clearer, with favourites as a compact bar, areas with small headings and, when collapsed, icons with a tooltip.
+- **Interface:** Scrollbars are now thin and appear only when you hover over them or scroll.
+- **Interface:** Every module has its own header in its colour, the modules of an area sit below it as their own bar, and the coloured stripes along the edges are gone.
+- **Interface:** The empty views of the modules now come from one shared block and keep showing the module's own picture instead of the fish.
+- **Interface:** Tabs used as filters (documents, passwords, notebooks) and the column view of feeds now come from shared blocks and look the same everywhere.
+- **Interface:** Empty pages now always show their next step at the top; Habits, Clock and Fitness have their own picture.
+- **Interface:** Dialogs inside a module now show its colour, icon and mark in the header, so you can tell where you are adding something.
+- **Interface:** "This PC" now shows the used space of the system drive at the top, its state in words and one ring per drive; all rings use the module colour.
+- **Interface:** The colours of the storage map (file type and age) now come from the app palette and follow the light and dark theme; every colour stays clearly distinguishable from the background.
+- **Interface:** Every overview widget carries its module's small mark at the top right, so widgets of similar colour can be told apart by shape.
+- **Interface:** Overdue entries name the day ("was due Tue", in the pantry "best-before was Mon") instead of counting up every day.
+- **Interface:** Mail looks like writing paper, with the unread mails on a stamp and one “Inbox” widget instead of three.
+- **Interface:** Lists, Pantry, Documents, Saved, Notes, Chat, Browser, Feeds and Music show their mark beside the figure, on the phone too.
+- **Interface:** Expired food and documents are a warning instead of red, and the overview and calendar no longer name document titles.
+- **Interface:** Plan and money modules are recognisable at a glance: invoices show the open sum and “Pay next”, budgets envelopes, time tracking a stopwatch; empty pages offer one next step.
+- **Interface:** Modules and tools now show the same icon plate in their own colour in the libraries and in settings.
+- **Interface:** In search, Enter hands free text to “Quick add” instead of the assistant. Put “?” at the start or the end to ask a question.
+- **Interface:** Dialogs open faster (a shorter fade-in).
+- **Interface:** On the computer the gear, ⋯ and main button sit at fixed places in every module's head; chat, feeds, routines and device status reach the right edge.
+- **Interface:** Calmer modules: JSON import under "Advanced", habits count only after a week, people with "This week", a smaller chat hint.
+- **Interface:** Pictures only where they show something – time of day, weather, place; beside lists only once everything is done. The overview head is lower.
+- **Interface:** A switched-off module can be switched on right in its message; modules only the Windows app has show in the library as “PC only”.
+- **Interface:** Cards on Pantry and Documents now have a fine, quiet hairline instead of a strong frame.
+- **Interface:** Module library: the switch is named after its state ("Calendar: on") and big enough to hit, the top reads "3 of 25 on", card texts are shorter, and the grey bars are gone.
+- **Interface:** The collapsed sidebar is calmer: the logo sharp like the app icon, the time on one line, colour only for the active area, and area names also appear when you use the keyboard.
+- **Interface:** Everything for module pictures is prepared under the hood – nothing new to see yet, the weather looks as before.
+- **Interface:** The danger zone in the settings, the scratch pad on the overview and quick capture no longer use frames; they stand apart with a calm shade instead.
+- **Interface:** More lists let you swipe a row to tick or delete it, and on a PC the Del key deletes it; deleting a to-do list can now be undone.
+- **Interface:** On very large screens the icons of the narrow sidebar sit on whole pixels and look sharper.
+- **Interface:** Passed deadlines name the day ("was due Tue") instead of counting how many days ago; ToDos say "Still waiting" instead of "Overdue", and texts no longer use exclamation marks.
+- **Interface:** Sizes, durations and uptimes look the same everywhere ("1.5 MB", "3 h 5 min", "running for 3 days, 4 h"), and counts use the singular when there is only one ("1 file", "1 entry").
+- **Interface:** Cards and lists now stand out by tone instead of shadow; unavailable buttons and switches are grey instead of washed out, and the calm colour mode turns module colours fully grey as well.
+- **Interface:** Module pages have a slim head with title, one figure and tabs; on the phone you add things with the plus in the bottom bar, the floating button is gone.
+- **Interface:** The phone's bottom bar shows two areas, the rest is under “More”; on the computer you switch modules in the sidebar. “Add with AI” is under “New”, on the phone behind the plus on the overview.
+- **Interface:** Lists, pantry, fitness, documents and passwords are tidier: occasional actions are in the "⋯" menu, new items are typed into the list's last row, on a large screen a document opens beside the list.
+- **Interface:** The module library is calmer, its cards lie on the page without tinted surfaces, and the switches are neutral. Chat, feeds and music lost their frames too.
+- **Interface:** The sync indicator no longer spins while syncing; it pulses once when a sync changed something. Lists appear without a fade-in.
+- **Interface:** In quick capture, "Cancel" and "Save" now sit at the very bottom; the other ways to add something come before them.
+- **Interface:** Every page names its main action the same way, e.g. "Add invoice" at the top, in the dialog and in the empty state.
+- **Interface:** Sidebar and top bar are calmer – no frames, no colour wash, only the current entry carries colour; "New", Tools, the bell and sync sit together at the right edge.
+- **Interface:** In the collapsed sidebar the area icons show their area colour again.
+- **Interface:** Module icons in the sidebar and among the favourites show their module colour again, so it is easier to tell what is what.
+- **Invoices:** Invoices and subscriptions from e-mails, statements and the form get your main currency.
+- **Invoices:** Invoices have a plate with the first letter in front of every row and the views Open/Paid/All in the header.
+- **Invoices:** Invoices past their due date stand apart at the top of the list.
+- **Invoices:** The invoice list shows “In plan · Wed” while the invoice lies on a day in the plan.
+- **Invoices:** An invoice in the planner can be ticked and counts as paid today; “Paid …” for a part payment or another date stays in the menu.
+- **Lists:** The shopping list looks like a receipt: open items and total at the top, items by store section, prices in a typewriter font.
+- **Lists:** Empty lists show the entry field right under the hint; on the computer its add button is the main button. Ticked items are grey, prices in the normal font.
+- **Lists:** Shopping and packing lists have "Add to plan" as a button in their first line; once the list is in the plan, the mark stands there.
+- **Lists:** The camp puts up the tent from exactly a third packed and the fire ring from two thirds.
+- **Lists:** A fully packed packing list stays on the "Packing lists" card until the day of the trip.
+- **Mail:** Mail shows an envelope beside the stamp with the unread count at the top, the open folder is a filled chip, and the three columns follow the page width instead of the window.
+- **Mail:** The Inbox widget shows how many invoices are left to add and leads to the list.
+- **Mail:** An invoice added from a mail shows “In the plan · Wed” once the planner has placed it; “Create from this mail” finds the same invoice instead of adding a second.
+- **Mail:** Mail: senders show up front in their own colour, unread mails get a dot; invoices and appointments found in a mail appear as cards, and folders have icons and counts.
+- **Mail:** Mail shows the number of unread mails at the top. A row shows sender and time, with at most two lines of text below. “Refresh” is now the round arrow beside the search.
+- **Maps:** Maps & places shows the number of places per category in the header, and every place has a pin plate.
+- **Maps:** Maps & places now shows map and list together: side by side on a computer, as a panel over the map on a phone; the search sits on the map.
+- **Maps:** Maps & places – pins show their category, a chosen place opens a small card on the map, and routes show distance and time as figures.
+- **Maps:** Maps & places starts with the list right away, and its views are tabs. The main action is called “Add a place”.
+- **Maps:** “Add a place” is shorter: picking a search hit opens the form with name and address right away, without the detour via “Save as place”.
+- **Music:** Music's aurora now shows only on the music card, no longer in the overview's sky.
+- **Music:** Music shows the queue beside the list as soon as the page is wide enough (not only with a wide window), and the empty view shows a record instead of the fish.
+- **Music:** "Recently played" is now part of the start view; "Show all" opens the whole list.
+- **Music:** Without a Spotify connection the music card calmly says "Spotify is not connected.", with "Connect Spotify" below.
+- **Music:** When Spotify is not connected, the music card shows the plain sky of the time of day instead of an empty place.
+- **Notes:** Notebooks are now coloured index tabs above the page list, cards take the colour of their notebook, and page titles are set in a serif face like on paper.
+- **Notes:** Notebook tabs show their count as a number beside the name and stay on one row.
+- **Notes:** After saving automatically, a note says where it is: “Saved. The page is under Notes → All pages.”
+- **Notes:** A to-do made from a line of a note now leads back to that note.
+- **Notes:** “New page” is now at the top of the page, on the phone it is the plus. “List · Cards” is at the top of the page list, which is calmer without frames and tints.
+- **Notes:** The notebook tabs in Notes are calmer: no frame and no coloured fill; the notebook's colour is on its icon. "New page" shows its keyboard shortcut on hover.
+- **Pantry:** Pantry, lists, people, vault and accounts with their own identity and more features.
+- **Pantry:** The pantry now shows a shelf at the top with one tile per place and says in words what is expiring or running low; each item is a label with a compact amount control.
+- **Pantry:** “Add to shopping list” is now a cart icon on the label (or a swipe to the right), and “Restock all” sits in the toolbar.
+- **Pantry:** Expired pantry items now show their best-before day on the page (“best-before was Mon”) instead of counting the days since.
+- **Pantry:** On the phone, pantry items show the expiry date without the weekday ("Best before 11 Oct"), so the labels stay shorter.
+- **People:** People: the list is called "Birthdays" instead of "All", as it is sorted by the next birthday. With no people yet, the phone no longer shows an empty box.
+- **People:** People: the page shows the picture with the lanterns. One hangs for every birthday of the next 30 days; when one is seven days away, pennants join them.
+- **People:** People shows your year with birthday dots, people as tiles and gifts by occasion with a budget bar; a gift now moves step by step from idea to bought to given.
+- **People:** On a wide screen People shows the list on the left and the chosen person beside it, with birthday, gifts and note. On the phone each person keeps their own page.
+- **Planner:** The planner folds “Waiting for free time” and names today’s first thing or the next free day at the top.
+- **Planner:** The top of the planner says “Today: Pay Stadtwerke.” without an added “· Reminder”; a noted payment reminder shows as a detail in the row (“Reminder · €92.40 by …”).
+- **Planner:** Planner: the preview says when something would move past its deadline; “Plan my days” says when appointments already fill the chosen time.
+- **Planner:** “As a break …” also offers “Today” next to the row’s day when the plan put the thing on another day.
+- **Planner:** Week load card: bars by the week's load, a day off no longer says "free"; on habits "+1" stands under the ring.
+- **Planner:** The planner opens on today: only this day, the next step first. Week and 4 weeks are the overview; one tap opens a day.
+- **Planner:** “Close the day” shows what is done and asks once where the open things go: spread, without a day, or leave them.
+- **Planner:** If you open something from the plan with “Open”, closing it brings you back to that day. What you finish in a module leaves the plan at once.
+- **Planner:** Planner: a full day calmly says “2 h 10 more than fits” and offers “Spread the rest” for that day; fixed things stay.
+- **Planner:** The planner's new look: the week from Monday with its week number, one card for the day with “No day yet” inside, rows on one line, a warm box when there is too much.
+- **Planner:** Planner: when something from past days is still open, a calm line on today and a dot on the tab say so – never a number. The line can be switched off under “Focus & attention”.
+- **Planner:** The focus round now runs right in the day at the next step – “Start · 5 min” or “Go” in one tap; Esc folds it away without ending it.
+- **Planner:** Routines sit in the plan as one folded group per day and never become the next step on their own. “Next” puts one first for that day.
+- **Planner:** The plan now stays put – things change their day only when you move them. What lies on a past day is in the tab “Still open”; new things land on the day you look at.
+- **Planner:** In the day sheet you pick the available time with one tap; with nothing planned today the planner says "Nothing planned for today yet."
+- **Planner:** Planner: page week by week or see four weeks at once; “Move …” reaches four weeks ahead, and past days say “open”.
+- **Planner:** Invoices whose deadline has passed stand in a group of their own, “Deadline passed”, in the planner – on no day, in no day's total, and “Spread the rest” leaves them alone.
+- **Planner:** Planner: "To the week" now sits left of the date and the week shows its title. Back, Esc and the new key W switch between day and week. Calmer rows, the picked day in colour.
+- **Planner:** Paying an invoice from the planner now takes you back to the plan by itself after “Paid”, with the message to undo it.
+- **Planner:** What is still open from earlier days sits behind "n more" in the day room; with nothing of its own today the room shows one line "n open from before".
+- **Planner:** In the planner the button in front of an invoice or list now leads straight to “Paid …” or the list; links such as “Go to reminder” appear as chips under the thing.
+- **Planner:** The planner shows the day as one sheet – entry field first, the week as a band of seven days, one row form for everything – and opens on the day that holds things.
+- **Planner:** The planner has its own icon instead of a second calendar, and its ⋯ menu sits next to “Add” instead of in an empty row.
+- **Planner:** Day and week now share one switch "Day | Week | 4 weeks" in the same place, plus a "Today" button that is always there (key H).
+- **Planner:** The planner's head speaks only of today: one figure, appointments count, "Today is fairly full" instead of a growing number, "no to-dos planned" instead of "free".
+- **Planner:** On the PC the field “What is coming up?” now sits first in the column, in the day and the week view.
+- **Planner:** On the phone the plus opens the entry field. It stays open and shows where each entry landed, with “Undo”.
+- **Planner:** Spreading things out is now "See proposal" everywhere in the planner, offered only where there is something to spread; the preview sits above the day.
+- **Planner:** "No day yet" now also sits folded in the day view; "Go through once" is now "Go through".
+- **Planner:** The row menu first shows only the day's steps, everything else under "More …"; "Make it smaller" is now "Split" and "fixed" is now "stays".
+- **Planner:** New installations start with the planner switched on; on the phone „Plan“ opens the planner.
+- **Planner:** The "In plan" mark names every day except today with its date, for example "In plan · Mon 14/12".
+- **Planner:** On a wide screen the planner shows the week as a list with the selected day beside it; other days are one click away. The field for adding things sits below the week.
+- **Routines:** When you run a routine, its steps tick off with the same round circle as ToDos and lists.
+- **Routines:** Routines and Habits now explain their difference in the library and point to each other.
+- **Routines:** Routines are cards with step dots and the initials of whose turn it is; "Due" is grouped by time of day, "All by room" starts with room tiles.
+- **Routines:** Routines are easier to set up – with starts (morning, evening, weekly clean, weekly shop), "How often" in everyday words, a time of day and steps.
+- **Settings:** In setup and under "Overview cards" the switches are a calm grey instead of coloured.
+- **Settings:** New settings: overview cards, two-level navigation, a page per module, better search and an “Advanced” fold.
+- **Settings:** The hint for "Repeat quietly" now says that reminders from quick capture come only once.
+- **Settings:** The update notice now lists every build number since your installed version, newest on top; numbers without changes are one slim line.
+- **Settings:** The update notice and “Updates” now list the changes per build number (686, 685, 684 …), with the installed build marked.
+- **Settings:** The change list now sums up every build since your last update, most important first. “Show all builds” still lists each one on its own.
+- **Settings:** Settings show the six most important states at the top (security, sync, backup, updates, AI, storage); categories are grouped, and a dot marks what differs from the default.
+- **Settings:** If the shortcut for quick capture or vault search is taken at start, its settings field now says so calmly instead of a brief pop-up that disappears.
+- **Settings:** F6 and F7 belong to the browser again by default; "Today" and "Start focus" get a key once you assign one.
+- **Settings:** Settings addresses are now language neutral, for example /settings/notifications instead of /settings/benachrichtigungen. Old bookmarks and links still lead to the right place.
+- **Settings:** The pictures choice is open right away in the settings, changed categories say “changed”, and sidebar favourites show their names.
+- **Settings:** Reminders now use the same words everywhere: "the bell", "Reminders per module", "Remind me" / "Don't remind me", "Remind ahead", "Remind again" and "Paused until …".
+- **Settings:** AI providers and connections are tiles with their state and one button; the modules of "Add with AI" are switched as chips.
+- **Settings:** Settings no longer jump while you click through them: menu and head stay put, groups are tabs in the content, and "Frequently used" no longer re-sorts.
+- **Settings:** Choice lists are easier to read (title and explanation apart, aligned), and quick capture is split into steps.
+- **Settings:** Settings take less room: a slimmer quick bar, tighter spacing, and "Share with partner" is split into steps and columns.
+- **Settings:** AI and connections are tidier: the state first, then clear steps instead of one long form.
+- **Settings:** Sync and backup are tidier: the state first, then clear steps and one main action instead of one long form.
+- **Settings:** Notifications now say their state first; actions are normal buttons instead of full-width ones.
+- **Settings:** Setup question 4 offers "Use the recommendation" or "Set them one by one", with one sentence per switch.
+- **Settings:** Setup no longer asks for your name, and on a PC question 3 points the way through the sidebar.
+- **Settings:** On the phone the settings search is a magnifier next to the title; a tap opens the field with the cursor in it.
+- **Settings:** Help texts for Google, Spotify and the local API no longer point to file paths; they describe the steps or the way in the app.
+- **Settings:** The settings start page shows the states as lines instead of tiles: name and state on one line, without frames. The area at the top is lower.
+- **Settings:** Settings are calmer – a plain title line per tab, the quick switches on the settings start page only (and in the search), lists and groups without frames.
+- **Subscriptions:** Subscriptions show a monthly ring with the biggest items in the header and the next charges as service tiles.
+- **Subscriptions:** Subscriptions: the list can be sorted by due date, cost per year or name; sorted by cost each subscription shows what it costs per year. “Most expensive” is now part of the overview.
+- **Subscriptions:** Subscription rows show their kind as a coloured icon and only the next charge or "Cancel by …"; "Pause" sits in the "⋯" menu instead of a switch.
+- **Subscriptions:** Subscriptions show notice periods ending soon as cards on top and the next 30 days as a strip; on the PC the donut sits beside the list.
+- **Subscriptions:** Subscriptions and invoices show shorter rows on the phone with one line of details; the rest is in the entry.
+- **Subscriptions:** The subscription dialog first asks only how often you are charged; interval and end are under "More fields". "Cancelled for" names the earliest possible date.
+- **Sync:** Please update all devices, as an older one shows such series on the wrong day and can change them when editing.
+- **Sync:** Under Settings → Sync only one main action is highlighted next to the home network; "Connect" for the own server is a plain button.
+- **Sync:** A newly set up home-network PC uses the stronger encryption right away; paired devices need the current version.
+- **Sync:** Links between entries (such as a to-do and a mail or an event) now sync one by one between your devices; the first sync after the update takes longer once.
+- **Sync:** If you declined the question about an address on your local network, sync and the AI chat now say so clearly instead of reporting “not reachable”.
+- **Sync:** The German help and privacy text now use the same word for the sync passphrase as the app.
+- **Sync:** "Renew key" on the home network then also uses the stronger encryption; paired devices need the current version.
+- **Sync:** All devices need the current app version for this. Encryption that is already set up can be switched over with a later update.
+- **Sync:** The self-hosted sync server uses web-push 4: VAPID_SUBJECT must start with mailto: or https:, otherwise push reminders are not delivered.
+- **This PC:** This PC: drive cards show only the essentials (health, history and activity under "Details"), a running scan sits in its drive's card, the quick overview is a list.
+- **This PC:** "This PC" shows storage, startup, tidy-up and battery at a glance on top; explanations sit behind a "?", the hardware as tiles with "Copy all".
+- **This PC:** This PC: the app stays usable during a scan; one calm line shows the state, map and list fill up step by step, unfinished folders are marked, a second scan leads to the running one.
+- **This PC:** The tabs "Startup" and "Windows settings" are now part of "Optimise"; old links lead there.
+- **This PC:** In "This PC", "Gaming" and "Battery" are now called "preset" instead of "profile", and the scan hint says "user folder".
+- **This PC:** This PC shows the used space of the system drive at the top right; everything else is on the drive’s card. “Drives” and “System” are tabs.
+- **Time tracking:** Time tracking shows the large stopwatch, the hours of the day and Start/Stop at the top; projects start from larger tiles, and the overview widget shows the time large.
+- **Time tracking:** The module library search now finds time tracking for “Arbeitszeit” and “working hours” too.
+- **Time tracking:** Today in time tracking: a day bar in project colours (tap a gap to add time), a large running timer with pause and stop, project tiles (one tap starts) and the week as bars per day.
+- **Time tracking:** In People, Habits and Time tracking you type dates and times in your usual format ("11/3", "930"). The clock shows its places as one calm list.
+- **Todos:** ToDos show the next task large at the top with “Anfangen”, and have round ticks, priority icons, indented subtasks with progress and a board with tinted columns.
+- **Todos:** Links on a to-do now say when their target no longer exists, and open notes, mails, invoices and events in the same way.
+- **Todos:** A new task is briefly highlighted and scrolled into view; "Today" now comes first in To-dos, with "Still waiting" folded below it.
+- **Todos:** "To tomorrow" is at the top of the row menu; with the planner there is exactly one way into the plan, and "Today" is among the due dates.
+- **Todos:** While selecting, each row has a single box; on the phone a one-time tip explains swiping, and "Next up" has a ⋯ menu.
+- **Todos:** The overview has one to-do card instead of two: up now, today's plan and after that, one below the other, nothing twice. The picture stands upright at the card's edge: a boat per to-do done today.
+- **Todos:** To-dos: a row shows the title, a list dot and at most two facts, "To today" only on the selected row; the plan filter is one select.
+- **Todos:** To-dos: the day shows a ring "2 of 5", and board cards carry the list dot, due date and progress.
+- **Todos:** You add tasks in one place, “New task” at the top or the plus on the phone. The list is narrower and easier to read. “To today” is now first in a task’s menu.
+- **Tools:** The calculator has a big display and a number pad; units and currency show big numbers, the timer a ring, the date calculator calendar leaves and time zones appear as cards.
+- **Tools:** The toolbox is now a large panel: the list with search and Alt+1 to 9 on the left, the tool in its own colour on the right. It opens on the tool you used last; on phones it fills the screen.
+- **Tools:** QR code and screenshot in a large preview, the persona as a card marked "made up", dice with faces, text with stat tiles and the developer tools in a code look.
+- **Tools:** The tool overview and the toolbox in Settings show every tool as a calm row; “Open” and the order (“⋯” menu) show only for tools that are on.
+- **Vault:** Documents now have folder tabs as the filter, a head count with deadlines ahead and cards with a tab corner; the overview widget shows only numbers, no titles.
+- **Vault:** Password groups are now folder tabs, and the empty view shows a closed vault door instead of the fish.
+- **Vault:** "Add document" first shows title, category, "End / expiry" and file (for contracts and insurances also the notice period); the rest is under "More fields".
+- **Vault:** While locked, "Passwords" shows the door plate with "Locked" centred above the unlock field, all in one column.
+- **Vault:** After the update, Windows Hello may ask twice on the first biometric unlock. After resetting your Hello PIN, turn biometric unlock on again once.
+- **Vault:** A notice period that ends today is an entry of its own under “Important now” and is never folded away.
+- **Vault:** Documents: "Renewed" shows for a passport, an ID card or a vehicle inspection as soon as it reads "Expires soon". Folders with a deadline this week, run out or soon come first.
+- **Vault:** Documents name deadlines with the same words under "Filing" and "Deadlines", e.g. "Last day to cancel: in 3 days" instead of "Cancel now". In the "Renewed" dialog screen readers hear what is saved.
+- **Vault:** Documents: “Other” is now called “No category” and always stays. The categories now appear as folder tabs above the document list.
+- **Weather:** Weather says "Add place" like the clock.
+- **Weather:** Weather and music: the title row stands above the picture as everywhere, the lone icon under the title is gone; on the phone no row lies on the picture any more.
+- **Weather:** You now search for your weather place right on the weather page, and the weekend with its chance of rain sits under "Next hours".
+- **Weather:** Weather is more compact on the phone, and its header no longer covers the sun.
+- **Weather:** In the weather header, rain, wind and UV now take the place of the lone weather mark; the mark without a job is gone.
+- **Weather:** The new picture also appears in the weather line and on the weather card of the overview.
+- **Weather:** The picture in the head is redrawn – angular mountains, forest, a lake and a cabin.
+- **Weather:** On the phone the picture is larger; hints and values stand directly under it.
+- **Weather:** The weather hint now sits in the head under the temperature instead of a bar above it, and chips and text stay readable at night and in "Calm".
+
+### Fixed
+- **AI:** Costs for Claude models are estimated more accurately (current prices, cheaper cache). If a provider sends no figures, the app says so instead of showing 0.
+- **AI:** The assistant reports a timeout as a timeout, and long streamed answers no longer break off after 30 seconds.
+- **AI:** “Local model” now says what applies to your version and shows the next step (pick a model, progress, test question). The Windows test version includes the model.
+- **AI:** Under "Models" the graphics card shows its memory again instead of "NaN GB"; if the driver reports none, only its name is shown. The recommendation then works without graphics memory.
+- **AI:** On Windows, Nemo now detects a running Ollama, and the models page shows it by itself once started, with no need to check again.
+- **App:** Android: a reminder that already came stays in the notification shade until you swipe it away.
+- **App:** The app no longer scrolls on into empty space below the content.
+- **App:** If part of the app can no longer be loaded after an update, a calm notice with “Reload” appears instead of the error page.
+- **App:** Nemo starts in Brave again instead of stopping with "Transaction committed too early" on every load.
+- **App:** "heute Nacht um 2" (tonight at 2) in quick capture lands on the next day instead of in the past.
+- **App:** Imported files in UTF-16 (such as Excel's "Unicode text") are read correctly.
+- **App:** "New" with several lines: a type you pick holds for every line, and "Einkauf" turns "Milch, Brot, Eier" into three items.
+- **App:** No more leftovers in the title: "QA-Heute heute" stays "QA-Heute", a trailing "wichtig" becomes high priority.
+- **App:** A fresh installation no longer shows the "new" mark on the changes; it appears only after an update. The note on automatic backups now names "Settings → Sync & backup".
+- **App:** A reminder from quick capture now asks once for notifications, so in the Android app it also arrives with the app closed.
+- **App:** Quick capture reads “Tanken 62,40” without a euro sign as an expense and “Do 14 Uhr” as Thursday.
+- **App:** Half-typed text in quick capture is kept when the phone closes the app in the background.
+- **App:** The quick capture field grows with long sentences; its example shows two things in one line.
+- **App:** In the Dev Preview, "Mit Testdaten ansehen" shows its progress, the card stays until every module is filled, and it also loads after a changed setting.
+- **App:** On a fresh installation the first direct call of the planner or device status opens the page instead of landing in the library.
+- **App:** Shared text becomes a single entry; the rest is only added with the tick “Text as note”.
+- **App:** Ctrl+K opens the command palette even when pressed right after the app starts.
+- **App:** On the phone the top bar is there at once after changing pages instead of sliding in late.
+- **App:** In the module library and the tools, the cards of one row now have the same layout.
+- **App:** Module pages no longer jump while opening: head, title and figure are in place from the first frame.
+- **App:** On the phone, the module name, figure and mark of ToDos, People, Invoices, Chat and Downloads stack left-aligned.
+- **App:** Setup: "Back" and "Next" stay visible at the bottom edge, also on long steps.
+- **App:** Setup, notifications step: only "Allow notifications" is highlighted; "Next" becomes the main button once answered.
+- **App:** On the PC many dialogs were missing “Save” and “Cancel” (e.g. adding a project or a habit). The buttons are back.
+- **App:** Downloads and music: a double click on add now adds a download or a playlist track only once.
+- **App:** Sorting and key names (Ctrl, Shift, Space) follow the chosen language; the accounts export carries the local date and the rescue copy is named nemo-recovery-….
+- **App:** In English, dates in the planner and fitness no longer show a German dot after the day (e.g. "Monday 30 Nov").
+- **App:** Page heads have one height and start at the same edge everywhere – modules, settings, tools and library; switching pages no longer moves the content.
+- **App:** Alt+L (reading aid) no longer acts in text fields or on a Mac, where Option+L types "@".
+- **App:** Home-network sync: after Nemo restarted on the PC, the phone could no longer find it. Now it can (pair once more).
+- **App:** Pairing with the PC: the phone now scans the QR code inside the app, without crashing. If Windows treats the network as public, the PC shows the way to “Private”.
+- **App:** Before 4 a.m., "Later: Tomorrow morning" and "Pause: Until tomorrow" mean this morning; "This evening" is not offered then.
+- **App:** Reminders no longer arrive twice while the app is open, and "in x min" is right on the day the clocks change.
+- **App:** On Android habit reminders no longer push out appointments and one-time reminders.
+- **App:** Gentle reminders are no longer lost after long quiet hours or a loading error.
+- **App:** Finance, pantry and calendar open faster: their "Now" row asks only their own module instead of every module.
+- **App:** Switching pages is faster: after the start the app loads the pages of the switched-on modules in the background, so the first click no longer shows a loading card.
+- **App:** The app starts faster: settings now load in the background right after the start instead of before the first screen.
+- **App:** On the phone, a quiet "Back to top" button takes long pages back to their start; it appears only when scrolling back up far down. Tapping the already active entry of the bottom bar does the same.
+- **App:** In quick capture "bis Sonntag" makes a to-do with a deadline instead of an event; with several lines the top says where they go.
+- **App:** Topics in the planner: “Undo” after deleting a topic shows it again as before, the chooser says “No topic by that name.”, and a topic deleted meanwhile says so instead of silently doing nothing.
+- **App:** Printing (Ctrl+P) now shows only the page content, without navigation, the plus button or notices on top.
+- **App:** The web app now finds new versions when you come back to it, even if it has been open for a long time.
+- **App:** If Nemo was updated in another window or part of the app is missing after an update, Nemo offers "Reload" instead of failing.
+- **App:** Tools loaded before open faster, frequently used ones stay available offline, and the PDF preview in mail works offline after its first use.
+- **App:** A double click on "Save" never creates two entries.
+- **App:** A name of only spaces shows "Please fill in" instead of saving doing nothing.
+- **App:** Snoozed reminders of a switched-off module stay silent.
+- **App:** Quick capture flags impossible dates such as "31.11.", understands "bis 24:00" and never books USD, CHF or ¥ amounts as euro.
+- **App:** The data API rejects impossible dates such as 2026-02-30.
+- **App:** An open edit dialog no longer undoes changes made in a second tab or by sync when you save.
+- **App:** Esc, Back or a click outside now ask in every edit dialog before typed input is lost.
+- **App:** Imports no longer put entries into lists that do not exist, and an import cut off half way can be undone.
+- **App:** Small fixes: Device status counts a missing backup, long list names are shortened, "Move to pantry" is visible, and empty pages say how to start.
+- **App:** Switching the language in one window keeps an open dialog in another window open; the new language applies there once you close it.
+- **App:** Routines: the name stops at 120 characters instead of silently failing to save.
+- **App:** The "⋯" menu of a row in Saved, notes and feeds is no longer cut off and can be used in full again.
+- **App:** Old settings addresses (for example from bookmarks) redirect at once, without a brief "page not found".
+- **App:** Links in text are easier to hit with a finger.
+- **App:** On Windows the page lines up with the top bar on the right, scrollbar or not.
+- **App:** The small signs of Habits and ToDos in the card head (with "Pictures: Subtle") now show in their module's colour instead of the text colour.
+- **App:** Sizes of mail attachments and the local AI model follow the app language's number format ("1.5 MB", not "1,5 MB"); used storage in the status overview switches to GB when large.
+- **App:** If the app gets stuck on the start screen after a reload, it reloads itself once.
+- **App:** An old, invalid entry no longer blocks the app from starting after an update; it stays unchanged and can still be edited.
+- **App:** Time tracking: if the end is before the start, a clear sentence says what to do.
+- **App:** A part of the page head that failed to load no longer stops the whole app with “Nemo ran into a problem”.
+- **App:** The note “The page is still loading” no longer gives a wrong explanation in the desktop app without a network, and shows “Reload” only when it can help.
+- **App:** When a page could not load offline, the card now promises a reload once you are back online instead of “it continues here” and “still loading”.
+- **Backup:** After a downloaded backup the settings status shows "Backed up · As a file"; the preview counts only tables that hold entries.
+- **Backup:** While a backup is saved its button says “Saving …”; if it fails, a calm line says so.
+- **Backup:** Device status says “Password missing” like the other backup texts; sync server hints name “Sync & backup”.
+- **Backup:** Database recovery no longer deletes anything without a saved copy, asks explicitly when parts are missing from the copy, and checks a backup completely before it replaces the old state.
+- **Backup:** A restored backup no longer reports "failed" when the data is already in and only the tidying up afterwards fails; Nemo catches up on that at the next start.
+- **Backup:** The automatic backup can no longer disturb the app with an unexpected error.
+- **Bookmarks:** The line "Recently not bought" stays when nothing is open in Saved any more.
+- **Bookmarks:** Merkliste: a shelf that runs on sideways shows it with a fade (with a mouse: ‹ › buttons); the kind stands only in the heading, long titles wrap.
+- **Bookmarks:** Only a link really received through "Share" offers its preview.
+- **Browser:** After “Reload” the Windows app shows open browser tabs again right away, and they disappear as intended when you leave the browser.
+- **Browser:** Page titles now end up on the right history entry.
+- **Browser:** The browser no longer freezes the Windows app (other modules then showed only "…"); if a page cannot load, the frame says why.
+- **Browser:** When a browser tab's page window is missing, the frame now says "This tab is no longer there" with "Reopen tab" instead of staying empty.
+- **Budgets:** A budget limit takes 10,000,000.00 at most, with a note at the field.
+- **Budgets:** Carry-over starts when the budget was made; the forecast uses bookings up to today and counts later ones as planned; saving rate and “late” count months alike.
+- **Budgets:** "Put it in a savings goal" under Saved now opens "Put some in" with the amount; with several goals the one nearest to its target is preselected.
+- **Budgets:** Savings goals again show the average put in ("Saving since") and, for a deadline without a rate, how much a month it takes.
+- **Budgets:** "Made it." now only shows for a goal reached on this device, not for goals that were reached before.
+- **Budgets:** A savings goal on an account in another currency no longer asks "Where is the money?" on every visit.
+- **Calendar:** When you delete or skip a day of a recurring appointment, the to-dos made for that day lose their link instead of pointing at an empty day.
+- **Calendar:** In the calendar, the content no longer moves down on the first visit when "Free today" appears in the head.
+- **Calendar:** Import and ICS subscriptions take over skipped and moved single occurrences of a series; cancelled ones no longer show or remind.
+- **Calendar:** Events without an id in ICS subscriptions are no longer recreated on every sync.
+- **Calendar:** When you move a series, its skipped days move along.
+- **Calendar:** A yearly series on 29 February from an ICS file appears only in leap years.
+- **Calendar:** In the month view on the phone, the screen reader again reads a name that matches the visible number on days with many entries.
+- **Calendar:** To-dos for one day of a recurring appointment stay linked to it after "Only this one" or "This and following".
+- **Calendar:** Calendar: an appointment past midnight shows "Ends the next day"; a new appointment starts at the next full hour.
+- **Calendar:** In the calendar's week view titles no longer break inside a word and no line is cut off; overlapping events in narrow columns are shown as a stack.
+- **Calendar:** Google Calendar works in your local days and renews expired sign-ins by itself; stuck connections to Google and Spotify give up after 20 seconds.
+- **Calendar:** "1 day before" keeps its time across clock changes.
+- **Calendar:** ICS series from other time zones fall on the right weekday; long titles never end in half an emoji.
+- **Calendar:** The calendar shows a best-before date as “Best before: …”, no longer “Expiring soon” next to “Expired”.
+- **Calendar:** In the calendar, invoices and deadlines turn red only once they are overdue, on the phone an entry's title comes first, and the head keeps its height on the reminders tab.
+- **Calendar:** The calendar now says "Expired" for expired pantry items instead of "Expiry · Overdue" and names gifts and trial periods.
+- **Chat:** When a message fails, the chat now says why and what helps – with a connection test. Long answers are cut off less often.
+- **Chat:** An error while answering no longer leaves the chat “busy” for good.
+- **Chat:** A chat stays with the AI provider that got it first. If it can't be reached, Nemo tells you and you pick another one yourself. Older chats ask once. Answers name the provider.
+- **Chat:** Each provider shows only its own models, a new chat uses the provider with a saved key, and errors name the next step, for example "Ollama is not reachable at localhost:11434".
+- **Chat:** Until an AI is set up, “New chat” (the plus on the phone) is disabled. The hint to set up an AI is then the one next step.
+- **Clock:** The clock keeps to at most 12 places, also through quick capture and the assistant; both then say where you can remove one.
+- **Device drop:** The Android app builds again; received files without a name are still called "File" there.
+- **Device status:** Device status and the status lines of the settings now appear at once when opened, without jumping and without briefly showing “No backup”.
+- **Device status:** Device status: home-network sync held back by Windows because of a public, different or missing home network no longer reads “Off” but names the reason.
+- **Downloads:** Downloads: the job list can no longer come back empty or out of date when several downloads finish or are changed at the same moment.
+- **Downloads:** Downloads and torrents check the free space on the drive first, and a resumed download no longer gets corrupted by a wrong server answer.
+- **Downloads:** Downloads show a notice when the list cannot be read, instead of an empty page.
+- **Feeds:** A feed's missing pictures arrive with the next refresh, even when there are no new articles.
+- **Feeds:** The empty feeds card ends with a full stop like the other empty cards.
+- **Feeds:** Searching the feed catalogue opens every group, even ones folded before, so no hit stays hidden.
+- **Feeds:** Feeds say when the device is offline and only ask for what is new when refreshing.
+- **Finance:** The finance page is calmer again: details, year switch and bookings bar live under “Advanced”.
+- **Finance:** Finance: the CSV export opens in Excel with intact umlauts and amounts as numbers (regional decimal mark).
+- **Finance:** Finance: the bank statement import from the setup assistant offers a current account right away instead of asking to create one first.
+- **Finance:** Finance: a double click on "Erfassen" now books an expense only once.
+- **Finance:** In Finance the legend above “Income and expenses” sits in one row again instead of stacked.
+- **Finance:** "Free to spend" no longer treats a part payment as a paid invoice and now includes planned one-off expenses.
+- **Finance:** In "Free to spend" a transaction pays just one invoice, only on its own day, and reminder amounts and deadlines count.
+- **Finance:** Old or distant standing orders no longer hide an invoice in "Free to spend".
+- **Finance:** The bank import no longer silently skips the same line on a different account.
+- **Finance:** The Finance head no longer shows the balance for a moment before „Noch frei“ appears; a tap on the hidden value is no longer lost in that moment.
+- **Finance:** On wide screens the booking list beside "Month" is no longer cut off at the bottom.
+- **Finance:** Finances sits better on the phone and the desktop, and "View subscriptions" under "Month" leads to Subscriptions.
+- **Finance:** Finance is laid out more cleanly: amounts no longer break mid-line, the year table is right-aligned and cards have room between them.
+- **Finance:** Finances first ask for your balance instead of a big "… over"; too little reads "€12.50 short", and "Month" starts with what was spent and earned.
+- **Finance:** When Finance opens on the phone, the "View subscriptions" link no longer flashes at the top and jumps away.
+- **Finance:** In the finance year view the first tab now reads "Year" instead of "Month".
+- **Finance:** Finances → History without a curve now shows only one highlighted button: "Add transaction" in the empty state, the one at the top steps back.
+- **Finance:** Finance opens faster: balance, monthly figures and outlook are only recalculated when bookings change.
+- **Finance:** CAMT amounts with three decimals are read correctly in every region; "1.2.3" is no longer an amount, "-0" gives 0.
+- **Finance:** Finance: "How this is worked out" shows "… over" for today and the week, like the figure above, instead of 0.00 €.
+- **Finance:** The line under "Left to spend" now matches the chosen tab: "Nothing left for today" only shows under "Today".
+- **Finance:** Finance: the second account card in the head now always takes its colour from the module's second hue.
+- **Finance:** An account named after its kind no longer repeats the kind below its name.
+- **Finance:** The bank import names skipped lines by number and reason, e.g. "line 7 (Tankstelle Süd): date "31.02.26" not readable".
+- **Finance:** Negative amounts of money show the same minus sign everywhere, including account balances and chart axes.
+- **Finance:** The account card in Finance is easy to read everywhere: the gradient no longer fades into a light tone, and the name and footer are fully opaque.
+- **Finance:** With "Hide amounts" on, the page title stays readable on the phone, and the line below the large figure in Finanzen no longer gives its amount away.
+- **Fitness:** In Fitness, sessions older than 90 days stay findable: "Show older" loads 90 more days, and a newly saved older session appears by itself.
+- **Fitness:** Fitness no longer briefly shows the calorie row in the widget or the “Food” tab on the page while loading when calorie tracking is switched off.
+- **Habits:** Habits: the small animation after “+1” now cleans up its timer when the card goes away (no orphaned timer any more).
+- **Habits:** Habits: on the wide page the detail panel opens only when you click a row; before that, no row is marked.
+- **Habits:** Habits count from the day they were created, follow your first weekday and also remind past midnight (e.g. 22:00–01:00).
+- **Habits:** Two quick "+1" taps count twice; the 30-day rate no longer counts today or the running week as missed.
+- **Home:** Overview: with ToDos switched off (“Finance focus” profile) the calm view shows the “This month” card instead of an empty page.
+- **Home:** A new installation now keeps the calm overview and still offers the setup even if you add something right after opening it or reload the app at once.
+- **Home:** “Plan my days” on the welcome card now always opens the planner; before, the tap sometimes ended in the module library with “This module is not active.”
+- **Home:** The overview no longer leaves holes between cards, empty cards are only as tall as their one line, and “Important now” spans the full width.
+- **Home:** Empty widgets show their next step as a quiet link instead of in orange.
+- **Home:** On the phone screen readers announce the area heads of the overview ("Planen 6 cards") the way they look; the button's state says whether it is open or folded.
+- **Home:** The Calm/Detailed view switch has a 44 px target and starts at the top of the page.
+- **Home:** The overview cards are packed without gaps, also with cards of different heights and when cards come and go.
+- **Home:** The overview is tidier: cards in a row have the same height, icons line up on the right, and empty cards show one calm line.
+- **Home:** Context lines now break only between their parts, and long names in due lists are no longer split into single syllables on phones.
+- **Home:** Folding the sidebar no longer makes the overview jump.
+- **Home:** The overview is packed tightly again: cards close up without large gaps and the spacing is even. The "Chat" and "Inbox" cards no longer show ruled lines.
+- **Home:** The empty box at the top of the Today card no longer looks like a checkbox: it only shows the ticks of what was done today.
+- **Home:** A new installation now reliably starts with the calm overview, even if you add something right at the first start or close the app at once.
+- **Home:** When the window size changes, the overview cards stand at their place at once. With "reduce motion" on, the app reacts much faster.
+- **Home:** On slow devices the overview no longer jumps while it opens: the pictures are drawn once "Important now", the agenda and the cards are in place.
+- **Home:** Chat and Inbox no longer show a dark field on the overview; the music card shows stars at night instead of the moon.
+- **Home:** The overview shows appointments before automatic notices such as "Expires soon".
+- **Home:** Large amounts of data (imports, test data) load as fast as before again; the faster overview had slowed them down.
+- **Home:** "Important now" no longer grows after the overview opens and pushes nothing; the aurora in "My day" follows the music at once.
+- **Home:** A severe-weather warning for today shows as its own card in “Important now” again instead of folding under “Can wait”.
+- **Home:** After "Plan my days" on the welcome card, the overview no longer shows the ended card again on the way back.
+- **Installation:** In the Android app, a deleted or moved reminder no longer goes off at its old time.
+- **Interface:** Locked buttons, checkboxes and switches now look calm and grey instead of washed-out brown, for example "Unlock" in the vault before you type.
+- **Interface:** An empty required date or time field says "Please fill in" right at the field instead of in a browser bubble.
+- **Interface:** On phones, notices appear above the “+” button, so quick add is never hidden.
+- **Interface:** If an entry is named exactly like the text in the command palette, it comes before “New entry” and Enter opens it instead of creating a second one.
+- **Interface:** File pickers look the same everywhere and say “Choose file” and “No file chosen” in your language.
+- **Interface:** Titles of tiles in one row now line up.
+- **Interface:** On phones the ⋯ menu stays next to the main button instead of dropping into a row of its own.
+- **Interface:** Long words in lists are hyphenated at a syllable instead of being cut anywhere.
+- **Interface:** Short durations now always show two-digit minutes, so "3 h 02" instead of "3 h 2", for example in the planner and fitness.
+- **Interface:** A double click on save now adds only one entry in passwords, routines, documents and feeds.
+- **Interface:** An empty required field says "Please fill in" right at the field instead of in a browser bubble.
+- **Interface:** Switching to fullscreen builds the app up faster and in one step; the sidebar no longer shows narrow first and wide after, pictures such as the weather panorama follow last.
+- **Interface:** Donut charts call the folded rest "More" when there already is a real category "Other".
+- **Interface:** The phone's module row and the calendar's view row fade their end only when there really is more to scroll.
+- **Interface:** The area headings on the overview ("Geld 3") now read to screen readers the way they look: the visible text is part of the button's name.
+- **Interface:** With the reading aid on, the sidebar no longer keeps the highlight of the previous page after switching modules.
+- **Interface:** Pages with a list and a detail column (to-dos, mail, notes, invoices, calendar) render faster.
+- **Interface:** On the phone a tap on the title in the head now reliably hits the module switch: its touch area is 44 px high.
+- **Interface:** On the phone the tap area of the title that switches the module is now at least 44 pixels high.
+- **Interface:** On the phone, Invoices, Pantry, Clock, Routines and Maps no longer cut text off, and the “© OpenStreetMap contributors” link is easier to tap.
+- **Interface:** On the phone, small buttons such as ⋯ or ‹ › are easier to tap, and option bars wrap instead of cutting options off at the edge.
+- **Interface:** Device status, Feeds, Chat and Routines now start at the same left edge as every other module page.
+- **Interface:** Search lists matches first, with date or amount, and says "Nothing found". "New" preselects the page's type, and the middle button is called "New" everywhere.
+- **Interface:** Search (Ctrl+K) always preselects the first hit; with no hit, only a second, named Enter creates something new.
+- **Interface:** Everyday words find pages too, like “shopping list” → Lists, and short words no longer find typo matches.
+- **Interface:** Hits without a title are named by their first line of text or the booking text instead of “(untitled)”.
+- **Interface:** The bell now links to "Set up notifications" and says what "Show next reminder" does.
+- **Interface:** "Browser" and "Exchange" show "Only in the app" on the web instead of "Page not found"; the hint button says "Turn on".
+- **Interface:** The German profile picker now reads "Setzt voraus: …" instead of the clumsy "Baut auf auf: …".
+- **Interface:** Folding the sidebar or resizing the window no longer makes the picture at the top of the overview or the logo jump to a wrong size for a moment.
+- **Interface:** A notice at the bottom (for example after "Done") no longer covers controls of the page – the page scrolls far enough for everything to lie above it, and "Undo" stays within reach.
+- **Interface:** Notices at the bottom (for example with “Undo”) no longer disappear while you touch them or are inside with the keyboard; with “Notices stay” (Accessibility) they stay until you close them.
+- **Interface:** On laptops with a touch screen the favourites, area headings and pins of the sidebar are now large enough to tap.
+- **Interface:** Weather, Lists and Chat no longer jump when opened: hints and entries appear together once they are loaded.
+- **Interface:** The name shown next to an icon of the collapsed sidebar can be hidden with Escape. On the phone, "Overview" in the bottom bar is no longer marked in orange.
+- **Interface:** When the detail panel beside a list opens or closes, the keyboard focus stays on the row instead of jumping to the top of the page.
+- **Interface:** Saved, People and Budgets no longer name their first tab like the module itself but after what it shows ("Items", "All", "Limits") – like "Events" in the calendar.
+- **Interface:** On laptops with a touch screen, the view and filter buttons (such as "List · Cards") are now large enough to tap.
+- **Interface:** On the phone the last option of a switch row is no longer faded, empty pages show only one filled button, and the chosen target of quick capture is marked calmly instead of in orange.
+- **Interface:** In the dark theme, list rows are no longer black, angular boxes; the selected row and its subtasks lie calmly on one surface.
+- **Invoices:** An invoice now shows "In plan" as soon as the planner places it, even while its page is already open.
+- **Invoices:** An invoice already paid or deleted elsewhere is no longer counted twice in the pay dialog; it closes with a short note.
+- **Invoices:** On the phone, invoices show the payee on up to two lines instead of "Stadtwerke…"; the amount now opens the second line.
+- **Invoices:** Monthly invoices and bookings from the 31st return to the 31st after February.
+- **Invoices:** A part payment is kept when you save in the same dialog afterwards; Enter in the payment field adds the part payment.
+- **Invoices:** Invoices stay readable on smaller windows and laptops while the details are open beside them; the invoice whose details you see is marked in the list.
+- **Invoices:** Invoices take less room per row on the phone, and date fields in invoices and subscriptions show the date in the app's format.
+- **Lists:** A shopping list's head now counts only the store sections you assigned; items without a section no longer show as "1 store section".
+- **Lists:** Empty lists now have a button that takes you straight to the input field. On most phones the edit button now stays on the same line as the item, even with a price and quantity.
+- **Lists:** A deleted list now comes back from “Recently deleted” with all its entries.
+- **Lists:** A quick double tap on "Move to pantry" no longer counts anything twice in the pantry.
+- **Lists:** If sharing fails, the list is copied to the clipboard.
+- **Lists:** If something is already on the shopping list, the amount is added and a notice appears.
+- **Lists:** "Move to pantry" only removes what the pantry has stored; the rest stays ticked on the list.
+- **Mail:** Entries made from a mail store the link without your mail address and lead back to the mail.
+- **Mail:** An invoice from a mail carries the mail's day in your time zone; a later reminder in the same thread shows its own day.
+- **Mail:** Mail keeps mails loaded with “load more” when the accounts refresh, and shows one notice for a link.
+- **Mail:** “Create from this mail” shows the target’s fields (invoice: payee, amount, due date, reference), prefilled even from letters; anything missing is named at the field only after “Save”.
+- **Maps:** The map reloads failed tiles once the device is back online.
+- **Maps:** "Add place" on the first visit to the map: the map notice comes first, then the search field is ready; typed words no longer land in the notice.
+- **Maps:** In the Android app, "Map app" in Maps now opens the place in the phone's map app instead of doing nothing.
+- **Music:** On a slow network, Music shows the player at full height within 0.6 s; volume stays disabled until Spotify answers, so nothing shifts.
+- **Music:** The music sleep timer pauses even with neither page nor widget open.
+- **Music:** A tap on pause or next that does not reach Spotify shows a notice.
+- **Music:** Covers in Music now show in the Windows app as well; loaded pictures were discarded there until now.
+- **Music:** Music now shows the covers of your playlists, albums and songs, in the lists, the queue and the search too. When nothing plays, the head shows the cover of the song played last.
+- **Music:** Music no longer jumps down on the first open on a slow device when the playing track arrives.
+- **Music:** On a slow device, opening Music no longer briefly flashes "Not connected", and the page no longer jumps down when the player appears.
+- **Music:** When Spotify cannot be reached, Music says so with "Try again" instead of showing "Nothing is playing right now."
+- **Music:** "Go to Connections" only appears when Spotify can be found there.
+- **Music:** Music no longer jumps when opened: cover, player and start view appear together once Spotify has answered.
+- **Notes:** Notes import from Obsidian: sub-folders become notebooks in the order of their numbers, deeper folders become tags, embedded pictures leave no remnants in the text.
+- **Notes:** A new note page cleared again before it was saved no longer shows “Saved”.
+- **Notes:** Notes say when a page could not be saved, instead of showing “Saved”.
+- **Notes:** An emptied note page says it is not saved; the last text stays.
+- **Notes:** Imported notes (Obsidian, Markdown folders, ZIP) keep their date from "created:"/"modified:" or the file date on this device; other synced devices show the import date.
+- **Notes:** On a new page the cursor no longer jumps from the title field into the text while you are already typing the title.
+- **Notes:** Notes imported from Google Keep and Evernote keep their own date.
+- **Notes:** Lists, task lists, tables and quotes in notes no longer have big gaps between items, and the "⋯" on a note in the list keeps a gap to the edge.
+- **Pantry:** The pantry counts a scanned barcode exactly once, and the camera always turns off afterwards.
+- **Pantry:** Quick taps on − and + each count.
+- **Pantry:** Taking goods over from the shopping list respects units, so "500 g" of flour adds 500 g instead of 1.
+- **People:** Birthdays with a two-digit year ("3.4.12") become 2012, not 1912; vCard names like "Jürgen" from Android exports import correctly.
+- **People:** When the birth year lies in the future, the next birthday is the birth date itself, with no more age of −1.
+- **Planner:** “Plan my days” reads each line like quick capture: appointments, reminders, deadlines with a time and breaks land on the typed day.
+- **Planner:** Planner: "Add" and the ⋯ menu line up with the input field again; the hint now sits below them.
+- **Planner:** The planner counts appointments past midnight or over several days correctly and counts overlaps only once.
+- **Planner:** When you capture several lines at once, the planner keeps the order you typed.
+- **Planner:** Planner – "schieb … auf Mi" now really moves the thing to the day you named, and "Später" also works for things that are not planned for today.
+- **Planner:** Planner – a thing you had nailed to a later day but that still sat on an earlier one now moves to that day.
+- **Planner:** "… bis So 18:00" in the planner field sets the deadline on Sunday, on the to-do too.
+- **Planner:** In the planner, the entry row no longer jumps up a little on the first visit when the figure in the head appears.
+- **Planner:** When the local model reads a sentence in the planner, an AI request at the same moment can no longer load another model halfway through.
+- **Planner:** Planner on the phone: the week's days now show only the free time, and the input field sits fully above the bottom bar when the page opens.
+- **Planner:** Planner on the computer: the input field responds across its full height again; the examples below it no longer cover its edge.
+- **Planner:** The planner no longer quietly lays anything after its deadline; if it no longer fits before, it calmly says "due Wed · no room before it".
+- **Planner:** What is open from a past day shows on today as "open from Mon" and counts in the week load.
+- **Planner:** When something in "No day yet" is due, it says "1 of them is due" instead of "None of it has to be today".
+- **Planner:** "Today" stays in the week view, and the phone week has ‹ › and reads well when narrow.
+- **Planner:** In German, a weekday at the end of a planner line ("… 1 Std Sa") now sets the day.
+- **Planner:** In the planner's day room on the phone, the arrows and the "⋯" sit a little further apart so each is a safe 44 px to hit.
+- **Planner:** Long titles in the planner's week board no longer break inside a word; seven columns only show when there is room for them.
+- **Planner:** A timed workout that was never logged no longer vanishes without a trace: today the planner asks once, quietly, "Training on Sat – log it?" (up to a week back).
+- **Planner:** In the planner, the entry row no longer slides down on the first visit when the week bars appear.
+- **Planner:** What you enter without a day lies on today only while there is room – otherwise on the next free day ("On Wed – today is full").
+- **Planner:** Deadlines show on the phone and in the day too; ticked lines of a pasted plan are named as done; an appointment for tomorrow offers "Show".
+- **Planner:** "Go through once" names "Deadline passed" only once, shows the room after spreading and ends when nothing is left to lay.
+- **Planner:** Planner: on the PC "See proposal" stands at the right of "No day yet" and no longer covers its text.
+- **Planner:** The plus button in the planner is now called "New: Planner" instead of "New: Ding".
+- **Planner:** On slow devices the Dev-Preview's test data could put one planner entry into sync; this no longer happens.
+- **Readability:** Focus no longer gets lost, for example at "Discard draft?", "Later" or "Done"; a module in the cockpit behaves like a dialog.
+- **Readability:** Reminders and messages such as "Saved" are read aloud; a download's progress no longer speaks at every step.
+- **Readability:** A reminder no longer disappears while the pointer or focus is on it.
+- **Readability:** Switches such as “Calm / Detailed” react to the full finger width on phones.
+- **Readability:** Reading aid: words no longer break in the middle, and sidebar entries keep their look after switching.
+- **Readability:** In selectable lists a screen reader now names the entry a checkbox ticks ("Select “Stadtwerke”").
+- **Readability:** The selection boxes in the planner now name the thing they select.
+- **Readability:** Screen readers now read group headings, the done button of habits and “Renewed +1 year” in the vault the way they are shown on screen.
+- **Settings:** Errors in settings are red with an icon; the colour palette can be picked with the arrow keys and marks the choice with a tick.
+- **Settings:** The update notice now shows “Version x · date” with all changes, in your language and without cut-off lines.
+- **Settings:** The list of changes under “About Nemo” now shows the latest changes, also in the preview version.
+- **Settings:** The connection log lists Groq, Mistral and OpenRouter under "AI" instead of "Other".
+- **Settings:** On the phone the settings search no longer hangs in mid-air with a gap while scrolling; it follows the top bar.
+- **Settings:** Settings: the cards on the start page no longer break a word, the chosen group is marked, and no status line is cut off on a phone.
+- **Settings:** The "Hide values" switch no longer shows "on" for a moment when the settings open. A quick tap now switches it on reliably.
+- **Settings:** If the shortcut for screen snips or voice input is already used by another program at start, its settings field now says so.
+- **Settings:** Settings and many pages open faster: shared values (module states, settings) are read once instead of by every part of the page.
+- **Settings:** A language change applies at once in all open tabs.
+- **Settings:** "Recently deleted" also brings back accounts with their transactions, single transactions, habits with their history and time entries.
+- **Settings:** Settings → AI appears in one piece; the “Local model” part no longer pushes the page down.
+- **Settings:** Setup counts its steps steadily – "2 of 10" no longer turns into "2 of 9" by itself once you add your first own entry.
+- **Settings:** Settings → AI appears in one piece: the usage counts no longer push the sections below down after the page is shown.
+- **Settings:** Two settings changed right after each other, for example "From" and the limit in "Calm reminders", are now both kept; before, the first change was sometimes lost after a reload.
+- **Settings:** Settings: In a low window the open category stays visible in the left column, including "About Nemo" at the very bottom.
+- **Settings:** Two quick changes are now both kept, for example "Later" twice in a row or two clicks while arranging the overview.
+- **Settings:** In the “Move” step the tiles of switched-on modules come first, and “Import the statement” only counts as done after a real bank statement import.
+- **Settings:** A setup profile no longer switches off anything that has entries, nor the planner; its card says what stays on.
+- **Settings:** Setup only counts "Question x of 5", then names what is open, and continues at the same question after a reload.
+- **Settings:** “Continue setup” opens exactly the step or question where you paused, instead of the first open step of the whole list.
+- **Settings:** On long settings pages such as "About Nemo", the category column on the left now stays in place and fully visible while you scroll.
+- **Settings:** Disconnecting Spotify no longer asks about “imported events” it never had.
+- **Settings:** Supporter codes now also arrive for donations with thousands separators (e.g. 1,234.50); an unreadable amount is reported to the maintainer. The website also sends an HSTS header.
+- **Settings:** A settings tab now appears in one piece instead of jumping while it loads; on the phone text links are easier to hit and switches sit beside their text.
+- **Settings:** On the phone, the setup assistant's "Back" and "Next" stay visible above the keyboard.
+- **Subscriptions:** A notice period in months now counts calendar months instead of a flat 30 days, so the "cancel by" date is more accurate.
+- **Subscriptions:** Cancelled subscriptions no longer remind you of the notice deadline.
+- **Subscriptions:** Detected subscriptions keep their charge day; detection also reads ING, DKB, N26 and comdirect statements.
+- **Subscriptions:** A new subscription price shows under "Jetzt wichtig" again; the overview no longer reports an error for it.
+- **Subscriptions:** A subscription in its trial is neither counted in “Left to spend” nor booked; weekly subscriptions use the real length of a year instead of 52 weeks.
+- **Subscriptions:** In the subscription list the name leads; the cancellation deadline only stands out when it ends soon.
+- **Sync:** "Later" on two devices at the same time: both reminders come back. "When I'm at the PC" waits up to 30 days.
+- **Sync:** Home-network pairing names the path with the menu's words ("Sync & backup"); "Last synced" shows how many changes the last sync moved.
+- **Sync:** Own sync server – when one device's push subscription expires, the other devices' push reminders are no longer lost.
+- **Sync:** Own sync server – a wrong number in PORT, RATE_LIMIT or AUTH_FAILURE_LIMIT stops the start with a clear message; a broken backup is deleted.
+- **Sync:** Encryption can be turned on again when the server holds only the app versions of other devices.
+- **Sync:** An entry that is too large no longer blocks syncing; it stays on this device until it gets smaller, and everything else is sent. The sync settings show how many are waiting.
+- **Sync:** The sync settings now show the number of entries staying only on this device right away, not only after the next sync.
+- **This PC:** The head of "This PC" no longer jumps while loading; the number appears in its fixed place.
+- **Time tracking:** Editing the running time entry no longer stops it at 10:00.
+- **Time tracking:** Time without a project no longer counts as billable.
+- **Time tracking:** Time tracking, Report → Today - the now line and the last gap show the current time at once instead of up to a minute late; the focus and rest timers are also current right after resuming.
+- **Todos:** The ToDos board can be reached and scrolled sideways with the keyboard.
+- **Todos:** With the planner on, “Today” in to-dos counts only what is on today – things the planner moved to a later day wait for that day; “All to today” is gone.
+- **Todos:** "Ends after N times" now ends; yearly from 29 Feb returns on 29 Feb in leap years.
+- **Todos:** Overnight appointments stay on the "Today" card until they are over.
+- **Todos:** Imported subtasks no longer point at a missing task.
+- **Todos:** A recurring to-do keeps going when it is ticked off, reopened and ticked off again.
+- **Todos:** The head, the "Today" section, "Important now" and the card now count "today" the same way; birthdays no longer appear in the To-dos card.
+- **Todos:** Adding a ToDo and leaving the page at once no longer shows the "ToDo added" message on another page.
+- **Todos:** Things due today or overdue now stand by name under "Today" and in "Important now", calmly marked ("due 2 days ago"), and come before plan leftovers in "Up next".
+- **Todos:** To-dos keep words like “Rechnung” or “Aufgabe” in the title, and an empty day says “Nothing is set for today.” instead of “Everything for today is done.”
+- **Todos:** Repeating tasks carry on even when you move one to an earlier day and tick it off; "To tomorrow" moves only this date, not the series.
+- **Todos:** A task ticked right after adding it: "Undo" now stays in the notice instead of being replaced by "ToDo added."
+- **Todos:** Calmer plan pages: open subtasks under done to-dos are no longer struck through, and empty pages offer exactly one next step.
+- **Tools:** The calculator reads "max(1;2)" correctly, and the date calculator also understands "15.03" and "15-03-2026".
+- **Tools:** "Split the bill" shows the leftover cent: for €100 among three, one person pays €33.34.
+- **Tools:** The currency converter shows the rate more precisely (e.g. 1 HUF = 0.002512 EUR), names currencies in the app language and falls back to the saved rates after 8 seconds without a connection.
+- **Tools:** The image tool needs far less memory for large photos, and a second chosen picture is no longer overwritten by the first.
+- **Tools:** Tools: focus lands in the right field, the focus ring is no longer cut off and Alt+1–9 work anywhere in the window.
+- **Tools:** Tool search also finds words like "stopwatch" or "currency".
+- **Tools:** The image and PDF tools show the chosen file next to the button, as everywhere else in the app.
+- **Vault:** When the vault locks because you switch to another app, a copied password stays there to paste instead of being cleared at once.
+- **Vault:** The vault locks more reliably, also after sleep and during a password change; locking clears what you copied from the vault, and a failed copy shows a notice.
+- **Vault:** For documents, a notice period in months now also counts calendar months.
+- **Vault:** Documents keeps the "Deadlines" view after a reload; after "Renewed" a screen reader reads the title only once.
+- **Vault:** Quickly leaving the locked vault and coming straight back puts the focus in the master password field again, so you can type right away.
+- **Vault:** After "Cancel" in the categories the focus goes back to the button that opened the form.
+- **Vault:** The reading aid now also leaves document titles untouched in search and in reminders.
+- **Vault:** Documents: pressing Enter twice in the "Renewed" dialog renews only once, and the keyboard stays on the entry afterwards.
+- **Vault:** On Windows the browser extension checks that a program of your account answers, reports too many connections as an error and frees unused ones after two minutes.
+- **Weather:** While the app is open the weather refreshes every hour, and the sky follows the time of day even without a new request.
+- **Weather:** On a slow network, the Weather page is in place within 0.6 s; a late severe-weather hint appears at the top, above the hours, so nothing shifts.
+- **Weather:** A place search that gets no answer now ends after a few seconds with a message instead of staying at "Searching …".
+- **Weather:** With "Pictures: Subtle" the weather shows no landscape, the weather card names temperature and rain as text, and without a place its sky follows the time of day.
+- **Weather:** Without a network, Weather shows a calm error card with "Try again" and the time of the last forecast instead of an empty block of colour.
+- **Weather:** On the night the clocks go forward in March, the weather shows the 02:00 hour as "02:00" again instead of "03:00" twice.
+- **Weather:** While it is raining, the weather head says "Raining now" instead of "No rain in sight"; the widget then leaves the rain hint out.
+- **Weather:** Weather card on the overview: the picture on the small card is now large enough to see, and it also appears on the medium and large cards.
+- **Weather:** The weather names conditions more precisely (for example "mostly clear" instead of "partly cloudy"), shows the sunrise instead of UV at night and an umbrella instead of a sun.
+
+### Removed
+- **Finance:** "This month", "… of it available", both "Expense +" buttons and "Per day" are replaced by the one number "Left to spend"; the deduction switches are gone.
+
+### Security
+- **App:** Android: a device-to-device transfer no longer copies Nemo's data. Move it with Nemo's own encrypted backup.
+- **App:** Android updates install only Nemo itself; a foreign file is refused before installing.
+- **App:** The bug report now also removes short passwords, PINs and tokens when an error message names them (such as "password=…").
+- **App:** Browser tabs never load the app's own addresses and only after the ad filter; sign-ins no longer stall on stray connections; PC care undo writes only fitting values.
+- **App:** The Windows and Android app now reaches devices on your local network and services on this device only if you allow it; Nemo asks once for your sync server or Ollama.
+- **App:** If you say no to that question, Nemo asks again at the next start.
+- **App:** The built-in AI model and Android updates now come only from their fixed sources.
+- **App:** Only the desktop app may open Spotify and Windows settings links, the Android app no longer can.
+- **App:** Two security reviews before the launch; CodeQL findings handled.
+- **App:** "Delete all data" now also clears home-network sync: on the PC it stops at once and paired devices, their permissions and keys are gone; on the phone the pairing is removed.
+- **App:** "Delete all data" also removes the download and torrent list, the built-in browser's data, error log, extension registration, partner codes and push reminders; AI models if you choose.
+- **App:** The privacy notices now say correctly that the Mail module reads whole emails, and they name home-network sync.
+- **App:** The error log now also hides user folder names with spaces and network drive paths.
+- **App:** Opening a notification only ever leads to pages inside Nemo.
+- **App:** Updates never go back to an older version, and the stable app never downloads a dev preview.
+- **App:** Mail links that name another site than their target ask first. A note does not load pictures from the internet. Saved opens only web addresses.
+- **App:** Stored links only open web pages, mail addresses and phone numbers. In the Android app, "Open the Spotify app" is gone; "Open in the browser" leads to Spotify or the app.
+- **Backup:** When restoring a backup, files that are too large are refused and damaged entries are skipped instead of putting your data at risk.
+- **Device drop:** Device drop: each device may send a limited amount, 1000 cards per device stay. Pausing drops what was waiting. Switched off on another device, the PC accepts nothing once it starts.
+- **Downloads:** Downloads only come from addresses on the internet, follow redirects after a check and carry the "from the internet" mark like a browser download.
+- **Downloads:** A torrent always lands in a new folder of its own and never overwrites an existing file; Nemo does not load torrents with suspicious file names.
+- **Downloads:** You now choose the target folder in the folder dialog; typing a path no longer works.
+- **Downloads:** While the torrent part runs, the tray menu shows "Torrent running – stop"; it also stops when you switch the module off.
+- **Downloads:** You still open torrent files by double-click or with “Open a .torrent file”, but no longer from a network address (\\server\…).
+- **Finance:** In CSV exports, cells that look like formulas open as plain text in Excel and similar programs instead of being run.
+- **Installation:** The Android app is no longer included in the automatic Google backup.
+- **Installation:** Security update of the TLS library behind encrypted connections (updates, downloads, browser features).
+- **Installation:** Security update of the components that download and verify app updates.
+- **Installation:** Nemo starts Task Manager, Explorer and other Windows programs only from the Windows folder, never a file of the same name from the folder Nemo is in.
+- **Invoices:** The file dialog for invoice attachments offers only PDFs and photos, no more SVG files.
+- **Invoices:** "Open" always shows an invoice attachment as a PDF; new SVG images cannot be attached, ones already attached can only be saved.
+- **Mail:** The email view loads pictures from the internet only over encrypted addresses (https) and not from home-network addresses such as fritz.box or 192.168.…; other pictures stay out.
+- **Mail:** Attachment names are shown and saved without hidden characters that could fake a file ending; / and : become -.
+- **Mail:** Clickable areas in mail images (image maps) no longer react, and tampered mail formatting is removed, so no mail can load a foreign page into the mail view.
+- **Notes:** When notes are printed, nothing can load or run in the print window any more.
+- **Settings:** On a locked phone, notifications no longer appear (“Show content on the lock screen” brings them back). Copied passwords stay out of the clipboard history on Windows and Android.
+- **Settings:** The privacy notes now also cover Device drop and Remote, the leak check and link previews. Disconnecting Spotify tells you where to remove its access.
+- **Sync:** Home network: you confirm pairing in its own window, after 10 minutes the PC stops listening for pairing, the phone connects only on Wi-Fi, permission questions preselect "Cancel".
+- **Sync:** Windows and Android: the server token for sync now lives in the device's key store instead of the app database. It moves there on its own at the next start.
+- **Sync:** Newly set up encryption on an updated own server binds every value to its timestamp, so the server cannot play back old values.
+- **Sync:** If the server refuses encryption, the app no longer connects silently without it.
+- **Sync:** A device without the passphrase whose clock is far behind no longer uploads unencrypted data to an encrypted server; it reports the missing passphrase instead.
+- **Sync:** An encrypted sync server no longer accepts unencrypted data; a device without the passphrase says so instead of uploading. Update server and app together.
+- **Sync:** In the browser, the access token of your own sync server is now stored encrypted instead of in plain text; existing connections switch over on their own.
+- **Sync:** Self-hosted server: stricter security headers for the app, push only to public addresses, Docker bind address as a setting (BIND_ADDRESS).
+- **Vault:** The browser extension fills from the popup only into the site that was open at the click. If the tab has moved on, nothing is entered – reopen the popup.
+- **Vault:** The extension's window on web pages takes a click only when it is visible and not covered. A click right after it appears or moves is ignored – just click again.
+- **Vault:** The offer to save a login only appears when you submit the form yourself (submit button or Enter), not when the page submits it on its own.
+- **Vault:** On Windows the app's interface can no longer read, replace or delete the vault key protected by Windows Hello without the Hello prompt.
+- **Vault:** On Windows the key for biometric unlock is now bound to Windows Hello (from your first unlock after the update); other programs can't use it without you.
+- **Vault:** Windows: if another program or a second Nemo already uses the browser extension connection, Nemo says it is in use and does not connect alongside the other program.
+
+### Performance
+- **AI:** Search answers much faster when you have a very large number of entries.
+- **App:** The app starts a little faster.
+- **App:** Resizing the window is smoother. The desktop app remembers the window size, position and maximized state, and opens maximized on first start.
+- **App:** Faster start: settings pages and the command palette load only when opened.
+- **App:** Switching to fullscreen and resizing the window respond much faster: the first new frame appears about twice as fast.
+- **App:** Modules such as Budgets, Mail, People or Accounts open the first time without a wait or loading card: the side bar loads their code ahead.
+- **App:** The app loads far fewer files at start, and the library now opens on the first click without a noticeable wait.
+- **App:** The overview, calendar and pantry open noticeably faster when you have a lot of data.
+- **App:** The overview, calendar and long lists in notes, Saved and feeds respond faster; the first start after the update briefly rebuilds the database once.
+- **App:** The app starts faster because module settings now load after start-up.
+- **App:** The app starts faster – the first load is about 32 KB smaller, and the main font is there right away, without the text jumping.
+- **App:** The installed web app downloads about 650 KB less when it is set up; pictures in lists load only when they come into view.
+- **Browser:** The browser opens and navigates much faster with a long history (with 20,000 pages from about 2.1 to 0.3 seconds), and "Recently visited" really shows the newest first.
+- **Calendar:** When the window is made larger, the calendar's month builds its extra lines in one go instead of line by line.
+- **Finance:** The finance overview finishes drawing faster, on the first visit and when you come back; the charts look as before and stand in their place at once.
+- **Finance:** The overview, budgets and calendar open much faster when you have a very large number of bookings.
+- **Finance:** Typing in the Finance search and in the command palette stays smooth, even with very many bookings: the field answers at once and the result list follows a moment later.
+- **Home:** The overview shows its cards sooner, "Jetzt wichtig" follows in the space kept for it; "Mit Testdaten ansehen" and big imports finish much faster.
+- **Home:** The overview is ready sooner at the start, and the welcome card of an empty app comes with the first content without pushing anything down.
+- **Home:** Dragging the window wider or narrower on the overview is smoother because the panorama and sky pictures are no longer rebuilt at every step – they look exactly the same.
+- **Home:** The overview builds up instead of waiting: the first cards appear sooner, the rest follow together, and nothing shifts while they do.
+- **Home:** Overview: when the window is resized, the overview rearranges its cards with less work; cards whose space stays the same are no longer touched.
+- **Installation:** Windows app: downloads, browsing and deleting in "This PC", the browser extension, autostart and the quick-capture clipboard no longer hold up the window.
+- **Installation:** Windows app: home-network sync, the filter lists and delete plan in "This PC", and showing or hiding browser tabs no longer hold up the window.
+- **Interface:** With the reading aid on, pages with a lot of text (such as the module library) open quickly again instead of taking several seconds.
+- **Interface:** Large monitors (over 1920 px): resizing the window is smoother, text grows in fixed steps (18 px from 2240 px, 20 px from 3000 px wide) instead of continuously.
+- **Interface:** Pages with pictures build up a little faster.
+- **Interface:** The sidebar folds and unfolds faster, and its button keeps the keyboard focus while doing so.
+- **Lists:** Long lists and many people scroll smoothly on a phone; entries off the screen no longer cost anything while scrolling.
+- **Settings:** "About Nemo" in the settings opens at once.
+- **Sync:** The first sync with a sync server is faster when you have a very large number of entries.
+- **Todos:** Time tracking and ToDos no longer jump on the phone while they open.
+
+## [0.3.1] – 2026-10-01
+
+### Changed
+- **App:** New “Nemo” wordmark in clownfish style in the sidebar and header.
+
+## [0.3.0] – 2026-10-01
+
+### Highlights
+- **App:** First stable version under the name Nemo with a new icon and wordmark; data stays intact on update.
+
+### Added
+- **App:** Setup assistant, quick capture, “This PC” module, pantry, time tracking, gift ideas, new tools and the flat “Klar” design.
+
+### Changed
+- **Installation:** Files are now called Nemo-Portable.exe and Nemo.apk; the old Taschenmesser files are included as copies so updates keep working.
+
+### Security
+- **Sync:** Encrypted backups, device tokens and a new sync vault; backup copies before updates are encrypted.
+
+## Older changes
+
+Versions 0.3.0-beta.1 and everything before 0.3.0 are summarised here: the rename to Nemo (new logo, flat design), setup assistant, quick capture, disk and system info (Windows), pantry, time tracking, gift ideas, new tools; encrypted backups and the new sync vault. Before: portable Windows app with signed self-update, Android shell, password vault, multi-provider AI, connectors, news, local import API and MCP wrapper (0.2.0), and phases 1–6 (PWA foundation, recurrence, finance, end-to-end encrypted sync, AI assistant, extra modules) developed without releases. Per-commit lists: [GitHub Releases](https://github.com/SGNemo/schweizer-taschenmesser/releases).

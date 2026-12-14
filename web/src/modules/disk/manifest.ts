@@ -15,6 +15,14 @@ const manifest: ModuleManifest = {
     return t.disk.meta.name;
   },
   icon: 'disk',
+  identity: {
+    hue: 'slate',
+    widget: 'fortschritt',
+    head: 'standard',
+    tabs: true,
+    signature: 'gauges',
+    type: 'mono',
+  },
   version: 1,
   get description() {
     return t.disk.meta.description;
@@ -63,6 +71,7 @@ const manifest: ModuleManifest = {
   settings: { schema: z.object({}), defaults: {}, fields: [] },
   dataApi: false,
   defaultEnabled: false,
+  maturity: 'stable',
   seed: { version: 1, dependsOn: [], none: 'live-data' },
   layout: 'full',
   order: 190,

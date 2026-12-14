@@ -1,27 +1,10 @@
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   margin-bottom: var(--space-4);
-}
-.stats {
-  display: flex;
-  gap: var(--space-6);
-  flex-wrap: wrap;
-  margin-bottom: var(--space-5);
-}
-.stat {
-  display: flex;
-  flex-direction: column;
-}
-.statLabel {
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-.statValue {
-  font-size: var(--text-xl);
-  font-weight: 650;
 }
 .list {
   list-style: none;
@@ -54,25 +37,39 @@
   justify-content: center;
 }
 .name {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   overflow-wrap: break-word;
 }
 .muted {
   color: var(--text-muted);
   font-size: var(--text-sm);
 }
-.warn {
-  color: var(--danger);
-  font-weight: 600;
-}
 .amount {
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
 .inactive .name,
 .inactive .amount {
   color: var(--text-muted);
+}
+/* The row's state badges (paused, cancelled, trial, price rise, hardly used) with a gap between them. */
+.badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+/* The row's end: the price, and under it the rule (when not plain monthly) or the yearly cost (sorted by cost). */
+.price {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.priceNote {
+  color: var(--text-3);
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
+  white-space: nowrap;
 }
 .form {
   display: flex;
@@ -100,4 +97,98 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
   }
+}
+
+.cancelBig {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+.cancelBig strong {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+}
+
+/* The year's sum and the list's order share one row; the order wraps below on a narrow page. */
+.listBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-4);
+}
+/* The year's sum (and further currencies) in one quiet line; the month stands in the head. */
+.totals {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: var(--font-num);
+}
+.totals b {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+.suggest {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+/* Phone: the page's "⋯" menu sits at the right edge of the first row (`PageHeader besideContent`). */
+@media (max-width: 899px) {
+  .totals {
+    min-height: var(--touch);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 var(--space-1);
+    padding-inline-end: calc(var(--touch) + var(--space-3));
+  }
+}
+
+/* The list's tab (A1): the stage, the order and the list in one column; on a wide page the action cards and the
+   donut in a column beside it (P7). */
+.listLayout {
+  display: grid;
+  gap: var(--grid-gap);
+  align-items: start;
+}
+.listMain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--grid-gap);
+  min-width: 0;
+}
+.listMain > .listBar {
+  margin: 0;
+}
+.listSide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--grid-gap);
+  min-width: 0;
+}
+@container page (min-width: 64rem) {
+  .listLayout {
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+  }
+}
+
+/* Phone: the year's sum and the order's select share the first row; the "⋯" sits at its right edge. */
+.listBar[data-first-row] {
+  flex-wrap: nowrap;
+  padding-inline-end: calc(var(--touch) + var(--space-3));
+}
+.listBar[data-first-row] .totals {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-inline-end: 0;
+}
+.sortSelect {
+  min-height: var(--touch);
 }

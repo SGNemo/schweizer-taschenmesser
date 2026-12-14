@@ -1,10 +1,11 @@
 import type { Strings } from '@/strings';
+import type { AccountsStrings } from '@/strings.accounts';
 
-export const accounts: Strings['accounts'] = {
+export const accounts: Strings['accounts'] & AccountsStrings = {
   meta: {
     name: 'Passwords',
     description:
-      'Password vault: logins encrypted with a master password (Argon2id, AES-256), generator, one-time codes (TOTP), import/export. Completely excluded from AI.',
+      'Password vault: logins locked with a master password, plus a password generator and one-time codes. The AI never sees anything here.',
     route: 'Passwords',
     widget: 'Password vault',
     settings: {
@@ -27,9 +28,12 @@ export const accounts: Strings['accounts'] = {
       genLength_32: '32 characters',
       genSymbols: 'Browser extension: use symbols',
       genAvoidAmbiguous: 'Browser extension: avoid similar characters (Il1O0)',
+      breachCheck:
+        'Compare passwords with known data leaks when checking (sends only the first 5 characters of a hash)',
     },
   },
   pickEntry: 'Choose a login',
+  addFirst: 'Add your first login',
   detail: 'Details',
   title: 'Passwords',
   setup: {
@@ -42,6 +46,13 @@ export const accounts: Strings['accounts'] = {
     create: 'Create vault',
     creating: 'Calculating key …',
     mismatch: 'The passwords don’t match.',
+    weakNotice:
+      'This password can be guessed quickly. You can still use it – or take a suggestion made of several words: easier to remember, harder to crack.',
+    suggest: 'Suggest several words',
+    suggested: (phrase: string) =>
+      `Your suggestion: ${phrase}. It is already in both fields. Write it down before you continue.`,
+    weakAck: 'Use the weak password anyway',
+    weakNeedAck: 'Confirm above that you want to use the weak password anyway.',
     tooShort: (n: number) => `At least ${n} characters.`,
     exists: 'A vault already exists (e.g. from another device).',
   },
@@ -72,8 +83,72 @@ export const accounts: Strings['accounts'] = {
     lockNow: 'Lock',
     locked: 'Vault locked.',
   },
+  reset: {
+    forgot: 'Forgot your master password?',
+    open: 'Reset vault',
+    title: 'Reset the vault?',
+    noWayBack:
+      'Without the master password nobody can open your entries – not even Nemo. There is no other way back.',
+    entries: (n: number) =>
+      n === 0
+        ? 'The vault is empty. It will be deleted on this device and on every device that syncs with it.'
+        : `${n === 1 ? 'Your entry' : `All ${n} entries`} will be deleted on this device and on every device that syncs with it. This can’t be undone.`,
+    biometric: 'Unlocking with fingerprint or Windows Hello will be turned off on this device.',
+    next: 'Afterwards you create a new vault with a new master password. If you remember the password after all, cancel here.',
+    confirm: 'Delete vault',
+    done: 'Vault deleted. Set a new master password now.',
+  },
   add: 'Add login',
   edit: 'Edit login',
+  head: {
+    locked: 'Locked',
+    unlocked: 'Unlocked',
+    autoLock: (min: number) =>
+      min <= 0
+        ? 'Locks automatically in under a minute'
+        : `Locks automatically in about ${min} min`,
+    bridgeOn: 'Browser extension: on',
+  },
+  groups: { label: 'Groups', all: 'All', favorites: 'Favourites' },
+  audit: {
+    open: 'Check passwords',
+    title: 'Check passwords',
+    intro: 'Everything is calculated here on this device. No passwords are shown, sent or stored.',
+    running: (done: number, total: number) => `Checking ${done} of ${total} …`,
+    nothing: 'Nothing stands out. Good.',
+    weak: (n: number) => `Weak (${n})`,
+    reused: (n: number) => `Used more than once (${n})`,
+    old: (n: number) => `Older than a year (${n})`,
+    unavailable:
+      'The strength check needs the internet once to load its dictionaries. Reuse and age were checked anyway.',
+    breached: (n: number) => `Found in a known data leak (${n})`,
+    breachHint:
+      'These passwords appear in publicly known data leaks. It is worth replacing them when you get a chance.',
+    breachUnavailable:
+      'The comparison with known data leaks is not available right now. Everything else was checked anyway.',
+    breachChecking: 'Comparing with known data leaks …',
+    breachNote:
+      'Comparison with known data leaks is on: only the first 5 characters of a hash leave the device per password.',
+  },
+  emergency: {
+    open: 'Emergency sheet',
+    title: 'Emergency sheet',
+    intro:
+      'A sheet with the steps for an emergency. It contains no passwords. Print it and keep it apart from the device.',
+    heading: 'Emergency sheet: password vault',
+    entries: (n: number) => `Entries in the vault: ${n}`,
+    date: (d: string) => `As of: ${d}`,
+    steps: [
+      'Make an encrypted backup regularly (Tools → Backup) and keep the file in a second place.',
+      'The master password is not on this sheet and cannot be reset. Keep it apart, e.g. with someone you trust.',
+      'New device: install the app, restore the vault from the backup, unlock it with the master password.',
+      'If the master password is lost, the data can no longer be read.',
+    ],
+    save: 'Save as file',
+    file: 'emergency-sheet-vault.html',
+    saved: 'Emergency sheet saved.',
+    backup: 'Go to backup',
+  },
   search: 'Search passwords',
   empty: 'No logins yet.',
   emptyFiltered: 'Nothing found.',
@@ -96,7 +171,6 @@ export const accounts: Strings['accounts'] = {
     totpInvalid: 'Not a valid TOTP key.',
   },
   copy: 'Copy',
-  copied: (what: string) => `${what} copied – cleared from the clipboard after 30 s.`,
   copyUser: 'Copy username',
   copyPassword: 'Copy password',
   copyCode: 'Copy code',
@@ -135,6 +209,26 @@ export const accounts: Strings['accounts'] = {
     label: 'Strength',
     levels: ['Very weak', 'Weak', 'Fair', 'Strong', 'Very strong'] as string[],
     crack: (time: string) => `Offline cracking time about ${time}`,
+    warnings: {
+      straightRow: 'Straight rows of keys on your keyboard are easy to guess.',
+      keyPattern: 'Short keyboard patterns are easy to guess.',
+      simpleRepeat: 'Repeated characters like “aaa” are easy to guess.',
+      extendedRepeat: 'Repeated patterns like “abcabcabc” are easy to guess.',
+      sequences: 'Common sequences like “abc” are easy to guess.',
+      recentYears: 'Recent years are easy to guess.',
+      dates: 'Dates are easy to guess.',
+      topTen: 'This password is used a great deal.',
+      topHundred: 'This password is used often.',
+      common: 'This is a commonly used password.',
+      similarToCommon: 'This is similar to a commonly used password.',
+      wordByItself: 'Single words are easy to guess.',
+      namesByThemselves: 'Single names are easy to guess.',
+      commonNames: 'Common names and surnames are easy to guess.',
+      userInputs: 'Leave out personal details and the site’s name.',
+      pwned: 'This password appeared in a data breach on the internet.',
+    } as Record<string, string>,
+    lessThanSecond: 'less than a second',
+    centuries: 'centuries',
   },
   biometric: {
     title: 'Biometric unlock',
@@ -161,7 +255,7 @@ export const accounts: Strings['accounts'] = {
     title: 'Import, export & security',
     import: 'Import',
     export: 'Export',
-    csvImport: 'Import Bitwarden CSV',
+    csvImport: 'Import CSV (Bitwarden, KeePass, 1Password)',
     csvExport: 'Export as Bitwarden CSV (plain text!)',
     csvWarning:
       'The CSV file contains all passwords unencrypted. Keep it only as long as needed and delete it safely afterwards.',
@@ -174,13 +268,15 @@ export const accounts: Strings['accounts'] = {
     backupPasswordImport: 'Backup password',
     importDone: (added: number, duplicates: number, skipped: number) =>
       `${added} imported${duplicates ? `, ${duplicates} already there` : ''}${skipped ? `, ${skipped} skipped (unsupported type)` : ''}.`,
-    importFailedCsv: 'This isn’t a Bitwarden CSV file.',
+    importFailedCsv: 'This CSV file isn’t recognised (expected Bitwarden, KeePass or 1Password).',
     importFailedBackup: 'Couldn’t open the backup (wrong password or damaged file).',
     exported: 'Export saved.',
     changePassword: 'Change master password',
     oldPassword: 'Current master password',
     newPassword: 'New master password',
     passwordChanged: 'Master password changed.',
+    passwordNotChanged:
+      'The vault locked before the new password was saved. Your previous password still works.',
     working: 'Calculating …',
   },
   bridge: {
@@ -215,13 +311,15 @@ export const accounts: Strings['accounts'] = {
     connected: 'Extension connected.',
     errors: {
       'register-failed': 'The app couldn’t register with the browsers.',
-      'channel-taken': 'Another Nemo instance is using the connection. Close it and try again.',
-      failed: 'The connection couldn’t be started.',
+      'channel-taken':
+        'The connection is in use by another program or a second Nemo (e.g. the Dev preview). Close it and switch the connection on again; if that does not help, sign out other Windows accounts or restart the PC.',
+      failed: 'The connection couldn’t be started. Try again; if that does not help, restart Nemo.',
     },
     startErrors: {
       'channel-taken':
-        'The connection to the browser extension is in use by another Nemo instance.',
-      failed: 'The connection to the browser extension couldn’t be started.',
+        'The connection to the browser extension is in use by another program or a second Nemo (e.g. the Dev preview). Close it, then switch the connection off and on here; if that does not help, sign out other Windows accounts or restart the PC.',
+      failed:
+        'The connection to the browser extension couldn’t be started. Switch it off and on here.',
     },
   },
 };

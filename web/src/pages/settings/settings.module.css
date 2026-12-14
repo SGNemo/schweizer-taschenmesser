@@ -24,14 +24,18 @@
 .error {
   color: var(--danger);
 }
+/* An error under a field: the danger ink and an icon, never only a grey hint (colour never alone). */
+.errorLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
 .muted {
   color: var(--text-muted);
   font-size: var(--text-sm);
-}
-.file {
-  min-height: var(--touch);
-  /* The browser's file picker has a fixed intrinsic width; never wider than its row. */
-  max-width: 100%;
 }
 .choice {
   display: flex;
@@ -45,9 +49,19 @@
   height: 1.1rem;
   accent-color: var(--accent);
 }
+.checkGrid {
+  /* A long list of choices (every module) in columns instead of twenty rows. */
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0 var(--space-4);
+}
+.checkGrid > legend,
+.checkGrid > p {
+  grid-column: 1 / -1;
+}
 .legend {
   font-size: var(--text-sm);
-  font-weight: 550;
+  font-weight: var(--weight-semibold);
   padding: 0;
 }
 .fieldset {
@@ -56,7 +70,7 @@
   padding: 0;
 }
 .provider {
-  border: 1px solid var(--border);
+  background: var(--surface-raised);
   border-radius: var(--radius-md);
   padding: var(--space-3);
   display: grid;
@@ -74,7 +88,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 .providerList {
   list-style: none;
@@ -91,7 +105,7 @@
 }
 .aboutName {
   font-size: var(--text-xl);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 .aboutSub {
   margin-top: var(--space-4);
@@ -152,9 +166,8 @@
   flex-direction: column;
   gap: var(--space-1);
   padding: var(--space-3);
-  border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--surface);
+  background: var(--surface-raised);
 }
 .modelHead {
   display: flex;
@@ -195,11 +208,155 @@
   max-height: 50vh;
   overflow: auto;
   padding: var(--space-3);
-  border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--surface);
+  background: var(--surface-raised);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* A text field with its button beside it (weather place search). */
+/* A folded group of settings: one line with the current choice, the pickers below once opened. */
+.group {
+  border-top: 1px solid var(--border);
+}
+.group:first-child {
+  border-top: 0;
+}
+.groupSummary {
+  padding-block: var(--space-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--touch);
+  cursor: pointer;
+  list-style: none;
+}
+.groupSummary::-webkit-details-marker {
+  display: none;
+}
+.groupLine {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.groupAction {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-weight: var(--weight-medium);
+}
+.groupSummary:hover .groupAction {
+  color: var(--text);
+}
+.groupBody {
+  padding-bottom: var(--space-2);
+}
+
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+.historyTitle {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+}
+
+.emptyBuild {
+  margin: calc(var(--space-2) * -1) 0;
+  padding: var(--space-1) var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--text-3);
+}
+/* Schnellerfassung (settings identity v3.1): status card with the live sample, then the groups with space between. */
+.quickStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.keyRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.sample {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.sampleChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  min-height: 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sampleChip {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  font-size: var(--text-sm);
+}
+.sampleChip[data-warn] {
+  border-color: var(--warning);
+}
+
+/* The phone's QR scanner (QrScanDialog): the camera picture, never wider than the dialog. */
+.scanVideo {
+  display: block;
+  width: 100%;
+  max-height: 60vh;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+/* SwitchToLanDialog: the server's devices, one row each (name, then "Am Server sperren"). */
+.plainList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.plainList > li {
+  justify-content: space-between;
+}
+/* A model with its licence and its model card: each link is a target of its own (44 px), side by side where there is
+   room, below each other on the phone; no two hit areas overlap. */
+.licence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-4);
+}
+.licenceLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+/* A tool in Einstellungen → Werkzeugkasten: the shared row, parted from the next by a hairline. */
+.toolItem {
+  border-bottom: 1px solid var(--border);
+  scroll-margin-top: var(--space-5);
+}
+/* The chosen weather place: the value of the row, not a second heading. */
+.placeName {
+  margin: 0;
+}
+.testDetails summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  cursor: pointer;
 }

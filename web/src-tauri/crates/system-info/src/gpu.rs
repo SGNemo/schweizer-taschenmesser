@@ -27,6 +27,8 @@ pub struct DxgiAdapter {
 pub struct RegistryAdapter {
     pub name: String,
     pub driver_version: Option<String>,
+    /// `DriverDate` as Windows stores it (`REG_SZ`, `M-D-YYYY`), unparsed.
+    pub driver_date: Option<String>,
     pub vendor: Option<String>,
     pub memory_bytes: Option<u64>,
 }
@@ -73,6 +75,7 @@ pub fn merge_gpus(dxgi: &[DxgiAdapter], registry: &[RegistryAdapter]) -> Vec<Gpu
                 dedicated_bytes: dedicated,
                 shared_bytes: a.shared_bytes,
                 driver_version: reg.and_then(|r| r.driver_version.clone()),
+                driver_date: reg.and_then(|r| r.driver_date.as_deref().and_then(driver_date)),
                 vendor: reg.and_then(|r| r.vendor.clone()),
                 active: false,
             },
@@ -94,6 +97,7 @@ pub fn merge_gpus(dxgi: &[DxgiAdapter], registry: &[RegistryAdapter]) -> Vec<Gpu
                 dedicated_bytes: r.memory_bytes.unwrap_or(0),
                 shared_bytes: 0,
                 driver_version: r.driver_version.clone(),
+                driver_date: r.driver_date.as_deref().and_then(driver_date),
                 vendor: r.vendor.clone(),
                 active: false,
             },
@@ -112,6 +116,54 @@ pub fn merge_gpus(dxgi: &[DxgiAdapter], registry: &[RegistryAdapter]) -> Vec<Gpu
         first.active = true;
     }
     out.into_iter().map(|(g, _)| g).collect()
+}
+
+/// The display driver's `DriverDate` (`REG_SZ`, `M-D-YYYY`, e.g. `10-12-2026`) as `YYYY-MM-DD`.
+/// Anything else – empty, another order, a day the month does not have – is `None`, never guessed.
+pub fn driver_date(raw: &str) -> Option<String> {
+    let mut parts = raw.trim().split('-');
+    let (m, d, y) = (parts.next()?, parts.next()?, parts.next()?);
+    if parts.next().is_some() {
+        return None;
+    }
+    let num = |s: &str, max_len: usize| -> Option<u32> {
+        (!s.is_empty() && s.len() <= max_len && s.bytes().all(|b| b.is_ascii_digit()))
+            .then(|| s.parse().ok())
+            .flatten()
+    };
+    let (m, d) = (num(m, 2)?, num(d, 2)?);
+    let y = (y.len() == 4).then(|| num(y, 4)).flatten()?;
+    if !(1990..=2200).contains(&y) || !(1..=12).contains(&m) {
+        return None;
+    }
+    let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+    let days = match m {
+        2 if leap => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        _ => 31,
+    };
+    (1..=days)
+        .contains(&d)
+        .then(|| format!("{y:04}-{m:02}-{d:02}"))
+}
+
+/// "Optimieren" R1: the active adapter's driver, version and (when readable) date.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Driver {
+    pub version: String,
+    /// `YYYY-MM-DD`; `None` when Windows' value is missing or cannot be read.
+    pub date: Option<String>,
+}
+
+/// The driver of the active adapter (the first of [`merge_gpus`]); `None` without a version.
+pub fn active_driver(gpus: &[Gpu]) -> Option<Driver> {
+    let g = gpus.iter().find(|g| g.active)?;
+    Some(Driver {
+        version: g.driver_version.clone()?,
+        date: g.driver_date.clone(),
+    })
 }
 
 #[cfg(test)]
@@ -136,9 +188,71 @@ mod tests {
         RegistryAdapter {
             name: name.into(),
             driver_version: Some("31.0.15.5123".into()),
+            driver_date: Some("10-12-2026".into()),
             vendor: Some("NVIDIA".into()),
             memory_bytes: mem,
         }
+    }
+
+    #[test]
+    fn the_driver_date_is_read_from_m_d_yyyy() {
+        assert_eq!(driver_date("10-12-2026").as_deref(), Some("2026-10-12"));
+        assert_eq!(driver_date("1-5-2024").as_deref(), Some("2024-01-05"));
+        assert_eq!(driver_date(" 2-29-2024 ").as_deref(), Some("2024-02-29"));
+        assert_eq!(driver_date("12-31-1999").as_deref(), Some("1999-12-31"));
+    }
+
+    #[test]
+    fn an_empty_driver_date_is_none() {
+        assert_eq!(driver_date(""), None);
+        assert_eq!(driver_date("   "), None);
+        assert_eq!(driver_date("--"), None);
+    }
+
+    #[test]
+    fn a_garbled_driver_date_is_none_never_guessed() {
+        for bad in [
+            "2026-10-12",
+            "12/10/2026",
+            "13-1-2026",
+            "0-1-2026",
+            "2-30-2024",
+            "2-29-2023",
+            "4-31-2026",
+            "10-12-26",
+            "10-12-20260",
+            "10-12-2026-1",
+            "+1-1-2026",
+            "1-1-1801",
+            "a-b-cdef",
+            "10-12-2026\0",
+            "١-١-٢٠٢٦",
+        ] {
+            assert_eq!(driver_date(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn the_active_adapter_names_its_driver_and_date() {
+        let list = merge_gpus(
+            &[dxgi("NVIDIA GeForce RTX 4070", 0x10de, 12 * GB, 2, true)],
+            &[reg("NVIDIA GeForce RTX 4070", Some(12 * GB))],
+        );
+        assert_eq!(
+            active_driver(&list),
+            Some(Driver {
+                version: "31.0.15.5123".into(),
+                date: Some("2026-10-12".into())
+            })
+        );
+        let mut odd = reg("NVIDIA GeForce RTX 4070", None);
+        odd.driver_date = Some("garbage".into());
+        let list = merge_gpus(&[], &[odd]);
+        assert_eq!(active_driver(&list).and_then(|d| d.date), None);
+        let mut none = reg("NVIDIA GeForce RTX 4070", None);
+        none.driver_version = None;
+        assert_eq!(active_driver(&merge_gpus(&[], &[none])), None);
+        assert_eq!(active_driver(&[]), None);
     }
 
     #[test]

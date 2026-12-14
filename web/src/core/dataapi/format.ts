@@ -2,14 +2,17 @@
  * The import format, derived from the collection's Zod schema – there is no second, hand-kept
  * schema. `z.toJSONSchema(…, { io: 'input' })` gives the field list; a few generic conventions turn
  * the stored shape into something an AI can produce easily:
- *  - `fooMinor` (integer cents) becomes `foo`, a number in euro (plus an optional `currency`).
+ *  - `fooMinor` (integer cents) becomes `foo`, a number in the main currency (plus an optional `currency`).
  *  - `fooId` refers to another collection of the module (or the collection itself for `parentId`);
  *    it takes an existing id, the title of an existing entry, or `@key` of an entry in the same batch.
  *  - technical fields (`order`, or `.meta({ internal: true })`) are not part of the format.
  *  - `id` and the sync envelope are never accepted – the app assigns them.
  */
 import { z } from 'zod';
+import { mainCurrency } from '@/core/money';
 import type { ModuleManifest } from '@/core/modules/types';
+import { recurrenceInputSchema, recurrenceSchema } from '@/core/recurrence/types';
+import { aiSchemaOf, declaresAiSchema } from '@/core/ai/scope';
 import { apiCollections } from './scope';
 
 export type FieldKind = 'plain' | 'money' | 'ref';
@@ -25,6 +28,27 @@ export interface FieldFormat {
   required: boolean;
   /** JSON Schema of the field as it appears in the import format. */
   schema: Record<string, unknown>;
+  /** A recurrence rule: checked as outside input (unknown keys dropped), not with the stored schema. */
+  recurrence?: true;
+}
+
+/** The advertised format of a recurrence field: the strict input rule the parser checks against. */
+function recurrenceFormat(): JsonObject {
+  const { $schema: _drop, ...rest } = jsonSchemaOf(recurrenceInputSchema);
+  void _drop;
+  return rest;
+}
+
+/** True for a field stored with the shared recurrence schema (optional or not). */
+function isRecurrence(field: unknown): boolean {
+  let inner = field;
+  while (
+    inner instanceof z.ZodOptional ||
+    inner instanceof z.ZodNullable ||
+    inner instanceof z.ZodDefault
+  )
+    inner = inner.unwrap();
+  return inner === recurrenceSchema;
 }
 
 export interface CollectionFormat {
@@ -65,7 +89,7 @@ export function refTarget(
 }
 
 export function titleFieldOf(manifest: ModuleManifest, collection: string): string | undefined {
-  const declared = manifest.aiSchema?.collections[collection]?.titleField;
+  const declared = aiSchemaOf(manifest)?.collections[collection]?.titleField;
   if (declared) return declared;
   const shape = manifest.dataSchema.collections[collection]?.schema.shape ?? {};
   return ['title', 'name', 'payee'].find((k) => k in shape);
@@ -110,7 +134,7 @@ export function describeCollection(manifest: ModuleManifest, collection: string)
           type: 'number',
           multipleOf: 0.01,
           description:
-            `${typeof clean.description === 'string' ? `${clean.description} ` : ''}Betrag in Euro, höchstens zwei Nachkommastellen.`.trim(),
+            `${typeof clean.description === 'string' ? `${clean.description} ` : ''}Betrag in ${mainCurrency()} (oder der Währung des Eintrags), höchstens zwei Nachkommastellen.`.trim(),
         },
       });
     } else if (refCollection) {
@@ -131,7 +155,17 @@ export function describeCollection(manifest: ModuleManifest, collection: string)
         storeName,
         kind: 'plain',
         required: required.has(storeName),
-        schema: clean,
+        ...(isRecurrence(def.schema.shape[storeName])
+          ? {
+              schema: {
+                ...recurrenceFormat(),
+                ...(typeof clean.description === 'string'
+                  ? { description: clean.description }
+                  : {}),
+              },
+              recurrence: true as const,
+            }
+          : { schema: clean }),
       });
     }
   }
@@ -140,11 +174,12 @@ export function describeCollection(manifest: ModuleManifest, collection: string)
     moduleId: manifest.id,
     collection,
     titleField: titleFieldOf(manifest, collection),
-    label: manifest.aiSchema?.collections[collection]?.label ?? collection,
+    label: aiSchemaOf(manifest)?.collections[collection]?.label ?? collection,
     fields,
     internal,
   };
-  perModule.set(collection, format);
+  // A schema that is not loaded yet gives the fallback title field and label: never keep those.
+  if (!declaresAiSchema(manifest) || aiSchemaOf(manifest)) perModule.set(collection, format);
   return format;
 }
 
@@ -162,8 +197,9 @@ export function itemJsonSchema(format: CollectionFormat): JsonObject {
     },
   };
   for (const f of format.fields) properties[f.name] = f.schema;
-  if (hasMoney(format)) {
-    properties.currency = { const: 'EUR', description: 'Währung der Beträge; nur EUR.' };
+  if (hasMoney(format) && !format.fields.some((f) => f.name === 'currency')) {
+    const main = mainCurrency();
+    properties.currency = { const: main, description: `Währung der Beträge; nur ${main}.` };
   }
   return {
     type: 'object',
@@ -174,7 +210,7 @@ export function itemJsonSchema(format: CollectionFormat): JsonObject {
   };
 }
 
-/** A stored record in the import format (for reading): euro amounts, ISO time of the last change. */
+/** A stored record in the import format (for reading): amounts as numbers, ISO time of the last change. */
 export function toImportItem(
   format: CollectionFormat,
   record: Record<string, unknown> & { id: string; updatedAt: number },

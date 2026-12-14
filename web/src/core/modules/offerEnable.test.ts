@@ -19,7 +19,7 @@ describe('offerEnableModule', () => {
     offerEnableModule('lists', 'Dafür braucht es „Listen“.', then);
     const [toast] = useUiStore.getState().toasts;
     expect(toast).toMatchObject({ message: 'Dafür braucht es „Listen“.' });
-    expect(toast!.action?.label).toBe('Aktivieren');
+    expect(toast!.action?.label).toBe('Einschalten');
     expect((await loadModuleStates()).lists).not.toBe(true);
 
     toast!.action!.run();
@@ -28,6 +28,24 @@ describe('offerEnableModule', () => {
     expect(useUiStore.getState().toasts.map((x) => x.message)).toContain(
       'Das Modul „Listen“ ist jetzt eingeschaltet.',
     );
+  });
+
+  it('switches on what the module needs first (the planner needs the ToDos)', async () => {
+    await db.table('_modules').put({
+      id: 'todos',
+      enabled: false,
+      dataPolicy: 'keep',
+      createdAt: 1,
+      updatedAt: 1,
+      deviceId: 'test',
+      deletedAt: null,
+      _f: {},
+    });
+    const then = vi.fn();
+    offerEnableModule('planner', 'Dieses Modul ist nicht aktiv.', then);
+    useUiStore.getState().toasts[0]!.action!.run();
+    await vi.waitFor(() => expect(then).toHaveBeenCalledTimes(1));
+    expect(await loadModuleStates()).toMatchObject({ todos: true, planner: true });
   });
 
   it('only shows the message for an unknown module', () => {

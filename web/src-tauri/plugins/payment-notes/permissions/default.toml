@@ -1,0 +1,3 @@
+[default]
+description = "Payment notifications (finance, Android): read the access state and the ticked apps, set the ticked apps, open the system page, take the waiting suggestions (amount, merchant, day, app), clear an app's suggestions, switch off."
+permissions = ["allow-status", "allow-set-apps", "allow-open-access-settings", "allow-take-pending", "allow-clear-app", "allow-switch-off"]

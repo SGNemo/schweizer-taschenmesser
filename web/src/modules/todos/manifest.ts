@@ -1,6 +1,5 @@
 import { onboarding } from './onboarding';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
 import { listSchema, taskSchema } from './schema';
 import { settings } from './settings';
@@ -12,7 +11,15 @@ const manifest: ModuleManifest = {
     return t.todos.meta.name;
   },
   icon: 'checklist',
-  version: 2,
+  identity: {
+    hue: 'moss',
+    hue2: 'lime',
+    widget: 'fokus',
+    head: 'standard',
+    tabs: true,
+    signature: 'todayCard',
+  },
+  version: 8,
   get description() {
     return t.todos.meta.description;
   },
@@ -37,38 +44,43 @@ const manifest: ModuleManifest = {
   ],
   dataSchema: {
     collections: {
-      list: { schema: listSchema, indexes: ['order'] },
-      task: { schema: taskSchema, indexes: ['listId', 'dueDate', 'parentId'] },
+      list: { schema: listSchema, indexes: [] },
+      task: { schema: taskSchema, indexes: ['listId', 'parentId'] },
     },
   },
   migrations,
   widgets: [
     {
       id: 'next',
+      // The one ToDo card (pictures round 2): „Jetzt dran“, „Heute“, „Danach“; the key `todos:next` stays, so layouts
+      // keep working, and `todos:open` maps onto it (`LEGACY_WIDGET_KEYS`). Titled „Heute“ since it also holds the
+      // routines' and habits' rows of the day (QA round 7 H3).
       get title() {
-        return t.focus.next.title;
+        return t.focus.todayCard.title;
       },
       defaultSize: 'l',
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/NextWidget'),
-    },
-    {
-      id: 'open',
-      get title() {
-        return t.todos.meta.widget;
+      // the lake – one boat per thing ticked today; upright at the card's right edge in the wide place, the strip
+      // elsewhere; the fallback sign is the today card
+      picture: {
+        step: 2,
+        spot: 'lake',
+        sign: 'ticks',
+        wide: 'upright',
+        vars: () => import('./picture'),
       },
-      defaultSize: 'm',
-      sizes: ALL_WIDGET_SIZES,
-      component: () => import('./widgets/OpenTasksWidget'),
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: true,
-  seed: { version: 2, dependsOn: [] },
-  layout: 'wide',
+  maturity: 'stable',
+  seed: { version: 3, dependsOn: [] },
+  layout: 'split',
   order: 20,
   area: 'plan',
+  automation: () => import('./automation'),
   contributions: {
     attention: () => import('./attention'),
     notifications: () => import('./notifications'),
@@ -83,7 +95,13 @@ const manifest: ModuleManifest = {
       },
     ],
     calendarItems: () => import('./calendar'),
+    plannable: () => import('./plannable'),
+    // Its panel under an expanded plan row (planner hub 2, package 4a); mounted by `core/modules/PlanPanelHost` only.
+    planPanel: () => import('./components/PlanPanel'),
+    // What a link to one of these says about its target (alive, gone); read through `resolveLink` only.
+    linkTarget: () => import('./linkTarget'),
     aiCreateDefaults: () => import('./aiDefaults'),
+    services: () => import('./services'),
   },
 };
 

@@ -28,7 +28,7 @@ import type { Stage, WriteProposal } from './write/types';
 import { AiError, type AiErrorCode, type AiProvider, type Attempt } from './providers/types';
 import { searchText } from './search/fulltext';
 import type { Intent } from './query/schema';
-import { aiModules } from './scope';
+import { aiModules, loadAiSchemas } from './scope';
 import { recordUsage } from './usage';
 
 export type AskErrorCode = AiErrorCode | AiQueryErrorCode | 'invalid-answer' | 'no-answer';
@@ -75,6 +75,7 @@ const fail = (e: unknown): AskResponse => {
 
 export async function ask(question: string, deps: AskDeps): Promise<AskResponse> {
   const database = deps.database ?? defaultDb;
+  await loadAiSchemas([...deps.manifests, ...deps.known]);
   // Modules without an aiSchema (the password vault) do not exist for the assistant.
   const manifests = aiModules(deps.manifests);
   const known = aiModules(deps.known);
@@ -177,6 +178,7 @@ export async function ask(question: string, deps: AskDeps): Promise<AskResponse>
         viaFallback: (response.attempts?.length ?? 0) > 0,
         costUsd: response.costUsd,
         stage: 'cloud',
+        ...(response.usage.unreported ? { unmetered: true as const } : {}),
       },
       database,
     );
@@ -273,6 +275,25 @@ async function proposeLocally(
       throw e;
     }
   };
+  const local = deps.write.local;
+  const askLocal = async () =>
+    local
+      ? attempt(
+          await local.propose(q, {
+            manifests: writable,
+            today: ctx.today,
+            database: ctx.database,
+            signal: deps.signal,
+          }),
+          LOCAL_ACCEPT,
+        )
+      : undefined;
+  // A sentence the user taught (training ground): the model with the examples first, the rules after.
+  const taught = Boolean(local?.available() && (await local.prefers?.(q).catch(() => false)));
+  if (taught) {
+    const byTraining = await askLocal();
+    if (byTraining) return byTraining;
+  }
   const byRules = await attempt(
     await parseWrite(q, {
       manifests: writable,
@@ -285,18 +306,7 @@ async function proposeLocally(
     RULE_ACCEPT,
   );
   if (byRules) return byRules;
-  const local = deps.write.local;
-  if (local?.available()) {
-    return attempt(
-      await local.propose(q, {
-        manifests: writable,
-        today: ctx.today,
-        database: ctx.database,
-        signal: deps.signal,
-      }),
-      LOCAL_ACCEPT,
-    );
-  }
+  if (!taught && local?.available()) return askLocal();
   return undefined;
 }
 

@@ -1,3 +1,4 @@
+import { formatBytes } from '@/core/i18n/format';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { blobKeys, getBlob, pruneBlobs, putBlob } from '@/core/blobs';
 import { db } from '@/core/db/db';
@@ -10,16 +11,16 @@ import {
   cancelDeadline,
   endOf,
   filterDocuments,
-  formatSize,
   nextRelevantDate,
   safeFileName,
   sortDocuments,
+  stateGroup,
   statusOf,
 } from '../logic';
 import manifest from '../manifest';
 import { carryOverSettings } from '../services';
 import { settings, settingsSchema } from '../settings';
-import { deleteDocument, documentRepo, saveDocument } from '../repo';
+import { deleteDocument, documentRepo, keepBlobIds, saveDocument } from '../repo';
 import { documentSchema } from '../schema';
 
 beforeEach(async () => {
@@ -33,9 +34,9 @@ const doc = (over: Record<string, unknown> = {}) =>
 
 describe('vault logic', () => {
   it('formats sizes', () => {
-    expect(formatSize(512)).toBe('512 B');
-    expect(formatSize(2048)).toBe('2 KB');
-    expect(formatSize(3.5 * 1024 * 1024)).toBe('3,5 MB');
+    expect(formatBytes(512)).toBe('512 B');
+    expect(formatBytes(2048)).toBe('2 KB');
+    expect(formatBytes(3.5 * 1024 * 1024)).toBe('3,5 MB');
   });
 
   it('validates dates and keeps the legacy end date readable', () => {
@@ -65,7 +66,9 @@ describe('vault logic', () => {
     [{ endDate: '2026-12-31', noticeDays: 90 }, 'act-now'], // deadline 2026-10-02, 3 days away
     [{ endDate: '2026-12-31', noticeDays: 60 }, 'ok'], // deadline 2026-11-01
     [{ endDate: '2026-12-31', noticeDays: 70 }, 'soon'], // deadline 2026-10-22
-    [{ endDate: '2026-10-05', noticeDays: 30 }, 'soon'], // deadline passed, end within 30 days
+    [{ endDate: '2026-10-05', noticeDays: 30 }, 'missed'], // deadline 2026-09-05 passed, contract still runs
+    [{ endDate: '2026-12-31', noticeDays: 120 }, 'missed'], // deadline 2026-09-02, months before the end
+    [{ endDate: '2026-09-28', noticeDays: 30 }, 'expired'], // ended: expired wins over missed
     [{ endDate: '2026-09-29', noticeDays: 0 }, 'act-now'], // last day today
   ])('status of %j is %s', (over, state) => {
     expect(statusOf(doc(over), '2026-09-29')).toBe(state);
@@ -122,6 +125,13 @@ describe('local blobs', () => {
     expect(await blobKeys()).toEqual(['a']);
   });
 
+  it('leaves the pictures of notes alone when it prunes', async () => {
+    await putBlob('a', new Blob(['x']));
+    await putBlob('notes:img:one', new Blob(['png']));
+    expect(await pruneBlobs(new Set())).toBe(1);
+    expect(await blobKeys()).toEqual(['notes:img:one']);
+  });
+
   it('never enters the sync outbox', async () => {
     await putBlob('a', new Blob(['secret']));
     expect(await db.table('_outbox').count()).toBe(0);
@@ -153,11 +163,31 @@ describe('vault module', () => {
     expect((await documentRepo.get(id))?.fileName).toBeUndefined();
   });
 
-  it('deleting a document deletes its file', async () => {
+  it('deleting a document keeps its file so it can come back (30 days)', async () => {
     const id = await saveDocument(null, doc(), new File(['x'], 'x.txt'));
     await deleteDocument(id);
     expect(await documentRepo.get(id)).toBeUndefined();
-    expect(await getBlob(id)).toBeUndefined();
+    expect(await getBlob(id)).toBeDefined();
+
+    // Restoring brings the record back together with its file.
+    await documentRepo.restore(id);
+    expect((await documentRepo.get(id))?.title).toBe('Reisepass');
+    expect((await getBlob(id))?.size).toBe(1);
+  });
+
+  it('the clean-up keeps files of restorable documents and drops older ones', async () => {
+    const fresh = await saveDocument(null, doc({ title: 'neu' }), new File(['a'], 'a.txt'));
+    const old = await saveDocument(null, doc({ title: 'alt' }), new File(['b'], 'b.txt'));
+    const live = await saveDocument(null, doc({ title: 'aktiv' }), new File(['c'], 'c.txt'));
+    await deleteDocument(fresh);
+    await deleteDocument(old);
+    const later = Date.now() + 31 * 24 * 3_600_000;
+    // `old` was deleted just now too; asking from 31 days later it is outside the window
+    expect([...(await keepBlobIds(later))]).toEqual([live]); // only the active one
+    const keepNow = await keepBlobIds(Date.now());
+    expect(keepNow.has(fresh) && keepNow.has(old) && keepNow.has(live)).toBe(true);
+    await pruneBlobs(keepNow);
+    expect((await blobKeys()).sort()).toEqual([fresh, old, live].sort());
   });
 
   it('shows end and cancellation deadline on the calendar', async () => {
@@ -201,6 +231,18 @@ describe('vault module', () => {
     expect(row?.expiresOn).toBeUndefined();
   });
 
+  it('the version 3 migration turns whole-month notice periods into calendar months', async () => {
+    const a = await documentRepo.create(doc({ endDate: '2026-12-31', noticeDays: 90 }));
+    const b = await documentRepo.create(doc({ endDate: '2026-12-31', noticeDays: 45 }));
+    await db.table('_meta').put({ key: 'moduleVersion.vault', value: 2 });
+    await runMigrations(manifest);
+    const migrated = (await documentRepo.get(a.id))!;
+    expect(migrated.noticeMonths).toBe(3);
+    expect(cancelDeadline(migrated)).toBe('2026-09-30');
+    expect((await documentRepo.get(b.id))?.noticeMonths).toBeUndefined();
+    expect(cancelDeadline((await documentRepo.get(b.id))!)).toBe('2026-11-16');
+  });
+
   it('editing a legacy document writes endDate only', async () => {
     const created = await documentRepo.create(doc({ expiresOn: '2026-12-01' }));
     await saveDocument(created.id, { ...(await documentRepo.get(created.id))!, title: 'Neu' });
@@ -217,5 +259,40 @@ describe('vault module', () => {
     await setSettings('module.vault', { remindDaysBeforeDeadline: 5 });
     await carryOverSettings();
     expect((await prefs()).remindDaysBeforeDeadline).toBe(5);
+  });
+});
+
+describe('start data: papers', () => {
+  it('offers ready-made papers with a category each, no dates, deduped by title', async () => {
+    const { default: runtime } = await import('../importer');
+    const { PAPER_TEMPLATES } = await import('../logic');
+    const res = await runtime.parse('papers', { kind: 'template', ids: [...PAPER_TEMPLATES] }, {
+      today: '2026-10-29',
+      batchId: 'b1',
+    } as never);
+    expect(res.candidates).toHaveLength(PAPER_TEMPLATES.length);
+    for (const c of res.candidates) {
+      expect(() => documentSchema.parse(c.data)).not.toThrow();
+      expect(c.data).not.toHaveProperty('expiresOn');
+    }
+    expect(new Set(res.candidates.map((c) => c.dedupeKey)).size).toBe(PAPER_TEMPLATES.length);
+  });
+});
+
+describe('stateGroup (head tabs, widget)', () => {
+  it('counts a passed cancellation deadline as fine, not as a deadline in sight', () => {
+    expect(stateGroup('missed')).toBe('ok');
+    expect(stateGroup('act-now')).toBe('due');
+    expect(stateGroup('soon')).toBe('due');
+    expect(stateGroup('expired')).toBe('expired');
+  });
+});
+
+describe('head unit follows its number (QA 8 X2)', () => {
+  it('says „1 Unterlage“, never „1 Unterlagen“', async () => {
+    const { tVault } = await import('@/strings.vault');
+    expect(tVault.figureUnit(1)).toBe('Unterlage');
+    expect(tVault.figureUnit(0)).toBe('Unterlagen');
+    expect(tVault.figureUnit(2)).toBe('Unterlagen');
   });
 });

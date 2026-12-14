@@ -1,0 +1,15 @@
+{"prompt": "Wie viel ist 17 mal 23? Antworte nur mit der Zahl.", "check": "contains", "expect": ["391"]}
+{"prompt": "Was ist die Hauptstadt von Frankreich? Antworte mit einem Wort.", "check": "contains", "expect": ["Paris"]}
+{"prompt": "Answer in English: What color is the sky on a clear day?", "check": "english_contains", "expect": ["blue"]}
+{"prompt": "Gib mir eine Liste von drei Obstsorten als Markdown-Liste.", "check": "md_list3"}
+{"prompt": "Wie viele Minuten hat eine Stunde? Antworte nur mit der Zahl.", "check": "contains", "expect": ["60"]}
+{"prompt": "Was ist 144 geteilt durch 12? Antworte nur mit der Zahl.", "check": "contains", "expect": ["12"]}
+{"prompt": "Answer in English: What is the opposite of 'hot'?", "check": "english_contains", "expect": ["cold"]}
+{"prompt": "Nenne drei Farben der deutschen Flagge als Markdown-Liste.", "check": "md_list3"}
+{"prompt": "In welchem Jahr fiel die Berliner Mauer? Antworte nur mit der Jahreszahl.", "check": "contains", "expect": ["1989"]}
+{"prompt": "Wie viele Beine hat eine Spinne? Antworte nur mit der Zahl.", "check": "contains", "expect": ["8", "acht"]}
+{"prompt": "Übersetze ins Englische: 'Guten Morgen'. Antworte nur mit der Übersetzung.", "check": "contains", "expect": ["Good morning"]}
+{"prompt": "Was ist 15 plus 27? Antworte nur mit der Zahl.", "check": "contains", "expect": ["42"]}
+{"prompt": "Answer in English: Name the largest planet in our solar system.", "check": "english_contains", "expect": ["Jupiter"]}
+{"prompt": "Schreib das Wort 'Haus' rückwärts. Antworte nur mit dem Ergebnis.", "check": "contains", "expect": ["suaH", "suah"]}
+{"prompt": "Welches chemische Symbol hat Gold? Antworte nur mit dem Symbol.", "check": "contains", "expect": ["Au"]}

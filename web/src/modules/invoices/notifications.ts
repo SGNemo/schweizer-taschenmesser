@@ -3,9 +3,10 @@ import { formatMoney } from '@/core/money';
 import type { NotificationSource } from '@/core/modules/types';
 import { getSettings } from '@/core/settings/settings';
 import { addDaysStr, toDateString, toEpoch } from '@/core/time/dates';
+import { remainingMinor } from './logic';
 import { invoiceRepo } from './repo';
 import { settings, settingsSchema } from './settings';
-import { t } from '@/strings';
+import { tInvoices } from '@/strings.invoices';
 
 const DAY_MS = 86_400_000;
 
@@ -24,9 +25,9 @@ const source: NotificationSource = async ({ from, to }) => {
     .map((i) => ({
       key: `invoice:${i.id}:${i.dueDate}`,
       at: toEpoch(addDaysStr(i.dueDate, -prefs.remindDaysBefore), prefs.remindTime),
-      title: t.invoices.dueTitle(i.payee),
-      body: t.invoices.dueBody(
-        formatMoney(i.amountMinor),
+      title: tInvoices.dueTitle(i.payee),
+      body: tInvoices.dueBody(
+        formatMoney(remainingMinor(i), i.currency),
         i.dueDate.split('-').reverse().join('.'),
       ),
       url: '/invoices',

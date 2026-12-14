@@ -51,6 +51,9 @@ export const vault: Strings['vault'] = {
   fileElsewhere: 'Fichier uniquement sur un autre appareil',
   removeFile: 'Retirer le fichier',
   tooLarge: (max: string) => `Le fichier est trop volumineux (${max} au maximum).`,
+  renew: 'Reconduit +1 an',
+  renewAria: (title: string) => `${title} : reconduire d’un an`,
+  renewed: (title: string, date: string) => `« ${title} » court maintenant jusqu’au ${date}.`,
   download: 'Télécharger',
   search: 'Rechercher des documents',
   status: {
@@ -63,4 +66,31 @@ export const vault: Strings['vault'] = {
   empty: 'Aucun document pour l’instant.',
   emptyFiltered: 'Aucun résultat.',
   widgetEmpty: 'Aucun délai en vue.',
+  figureLabel: 'Classeur',
+  stateTabs: 'Filtrer par état',
+  stateGroups: {
+    expired: 'Expiré',
+    due: 'Échéance proche',
+    ok: 'En ordre',
+  },
+  privacyLine:
+    'Les fichiers restent sur cet appareil, hors sauvegarde · titres, échéances et notes sont synchronisés',
+  docCount: (n: number) => (n === 1 ? '1 document' : `${n} documents`),
+  widgetRest: (due: number, total: number) =>
+    [
+      due > 0 ? `${due} avec une échéance proche` : '',
+      total === 1 ? '1 document au total' : `${total} documents au total`,
+    ]
+      .filter(Boolean)
+      .join(' · '),
+  figureUnit: 'documents',
+  figureDetail: (expired: number, due: number) =>
+    [
+      expired > 0 ? `${expired} expiré${expired === 1 ? '' : 's'}` : '',
+      due > 0 ? `${due} avec une échéance proche` : '',
+    ]
+      .filter(Boolean)
+      .join(' · '),
+  widgetSummary: (n: number) =>
+    n === 1 ? '1 document demande un coup d’œil' : `${n} documents demandent un coup d’œil`,
 };

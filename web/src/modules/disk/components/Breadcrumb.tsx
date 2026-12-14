@@ -1,6 +1,6 @@
 import type { DiskNode } from '@/core/platform/disk';
-import { t } from '@/strings';
 import styles from './Breadcrumb.module.css';
+import { tDisk } from '@/strings.disk';
 
 /** Path of the folders entered so far; every entry jumps back to that level. */
 export function Breadcrumb({
@@ -11,7 +11,7 @@ export function Breadcrumb({
   onJump: (index: number) => void;
 }) {
   return (
-    <nav aria-label={t.disk.nav.path}>
+    <nav aria-label={tDisk.nav.path}>
       <ol className={styles.list}>
         {trail.map((n, i) => {
           const last = i === trail.length - 1;

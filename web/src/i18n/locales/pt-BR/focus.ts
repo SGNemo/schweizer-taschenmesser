@@ -15,6 +15,9 @@ export const focus: Strings['focus'] = {
     calmAttention: '“Importante agora” tranquilo',
     calmAttentionHint:
       'Junta o que está esperando em um único aviso e usa vermelho só para prazos de dinheiro. Sem contador de dias.',
+    moduleNow: '“Agora” nas páginas dos módulos',
+    moduleNowHint:
+      'Mostra em uma linha discreta, no topo do calendário, do dinheiro e da despensa, o que está em pauta agora.',
     timeToNext: 'Tempo até o próximo evento',
     timeToNextHint: 'Mostra em destaque quanto falta para o próximo evento.',
     focusMinutes: 'Duração do timer de foco',
@@ -27,6 +30,15 @@ export const focus: Strings['focus'] = {
     searchHistory: 'Histórico na busca',
     searchHistoryHint:
       'A busca mostra primeiro o que você usou por último. O histórico fica neste dispositivo.',
+    more: 'Mais configurações',
+    aids: 'Ajudas',
+    aidsOn: (n: number, total: number) => `${n} de ${total} ativadas`,
+    colors: 'Cores dos módulos',
+    colorsHint:
+      'As cores e os padrões dos módulos ficam em “Aparência”; lá também está “Tranquilo” para menos estímulos.',
+    colorsLink: 'Ir para as cores dos módulos',
+    planShort: (n: number) => `Plano do dia ${n}`,
+    timerShort: (n: number) => `Timer ${n} min`,
     clearHistory: 'Apagar histórico',
     clearHistoryHint: 'Limpa os itens usados recentemente na busca.',
     historyCleared: 'Histórico apagado.',
@@ -38,6 +50,9 @@ export const focus: Strings['focus'] = {
       'Mostra, em tarefas recorrentes, quantas vezes seguidas você as concluiu. Um dia de pausa não interrompe nada, e nunca há perda.',
     weekReview: 'Retrospectiva da semana',
     weekReviewHint: 'Um olhar gentil sobre o que ficou pronto nos últimos sete dias.',
+    weekCheck: '“Revisar a semana” às segundas',
+    weekCheckHint:
+      'Às segundas o planejador mostra uma linha discreta que leva à folha da semana. Um × a oculta durante a semana; a folha está sempre no menu ⋯.',
     eveningWrapUp: '“Encerrar o dia” à noite',
     eveningWrapUpHint:
       'A partir do fim da tarde, dá para passar o que sobrou para amanhã com um toque.',
@@ -80,13 +95,24 @@ export const focus: Strings['focus'] = {
         : m >= 60
           ? `${Math.round(m / 60)} h`
           : `${m} min`,
-    followUp: 'Pergunta gentil',
+    leadHintTitle: 'Aviso no formulário de compromissos',
+    leadHintHint:
+      'Mostra uma frase tranquila quando você escolhe um lembrete, mas as notificações não estão permitidas.',
+    followUp: 'Repetir com calma',
     followUpHint:
-      'Uma única pergunta depois de 30 minutos, se um lembrete não foi respondido com “Feito”.',
+      'Um lembrete que você definiu volta em intervalos até você escolher “Feito” ou “Depois”. À noite, silêncio.',
+    repeatEvery: 'Intervalo',
+    repeatEveryOption: (m: number) => `${m} min`,
+    repeatMax: 'No máximo',
+    repeatMaxHint: 'Depois disso para; o lembrete continua na central de notificações.',
+    repeatMaxOption: (n: number) => `${n}×`,
     todoDigest: 'Tarefas pela manhã',
     todoDigestHint:
       'Um aviso por dia com as tarefas de hoje. Sem avisos separados para cada tarefa.',
     digestTime: 'Horário do resumo',
+    inAppGroup: 'Cartão no app',
+    on: 'Ligado',
+    off: 'Desligado',
   },
   resume: {
     title: 'Onde eu estava?',
@@ -106,16 +132,17 @@ export const focus: Strings['focus'] = {
     allDone: 'Tudo feito. Hora de algo bom.',
     nothingMore: 'Por hoje é isso. Você encontra mais em Tarefas.',
     resetSkipped: 'Redefinir sugestões',
-    empty: 'Nada planejado ainda. Uma coisa basta.',
+    empty: 'Nenhuma tarefa ainda. Uma coisa basta.',
     emptyAction: 'Criar tarefa',
     off: 'As sugestões estão desligadas.',
     offAction: 'Abrir configurações',
+    menu: 'Mais opções',
   },
   waiting: {
     text: (n: number) =>
       n <= 1 ? `${n} tarefa ainda está esperando.` : `${n} tarefas ainda estão esperando.`,
     replan: 'Replanejar',
-    replanHint: 'Distribui pelos próximos dias.',
+    replanHint: 'Aberto há algum tempo, não urgente. Replanejar distribui pelos próximos dias.',
     replanned: 'Distribuído pelos próximos dias.',
   },
   mode: {
@@ -139,8 +166,40 @@ export const focus: Strings['focus'] = {
     finished: 'Feito. Muito bem.',
     steps: 'Etapas',
     addStep: 'Adicionar etapa',
-    stepsSuggest: 'Sugestão: 3 pequenas etapas',
+    stepsSuggest: 'Passos de um modelo',
     stepsTemplate: ['Abrir e ter uma visão geral', 'Fazer a primeira parte', 'Revisar e concluir'],
+    stepSets: [
+      {
+        words: ['trabalho', 'redação', 'relatório', 'apresentação', 'slides', 'escrever'],
+        steps: ['Anotar um roteiro', 'Escrever o primeiro parágrafo', 'Reler e melhorar um trecho'],
+      },
+      {
+        words: ['formulário', 'requerimento', 'imposto', 'inscrição', 'cancelar', 'seguro'],
+        steps: ['Reunir os documentos', 'Preencher e marcar o que falta', 'Conferir e enviar'],
+      },
+      {
+        words: ['ligar', 'telefonar', 'marcar consulta', 'consulta'],
+        steps: ['Anotar o número e o motivo', 'Ligar', 'Anotar o resultado'],
+      },
+      {
+        words: ['limpar', 'arrumar', 'roupa', 'louça', 'lixo', 'poeira'],
+        steps: ['Música e cronômetro', 'Terminar uma área', 'Levar o lixo e a roupa'],
+      },
+      {
+        words: ['comprar', 'encomendar', 'pedir', 'presente', 'compras'],
+        steps: ['Escrever o essencial', 'Comprar ou pedir', 'Guardar e riscar'],
+      },
+      {
+        words: ['estudar', 'prova', 'vocabulário', 'aula', 'capítulo', 'aprender'],
+        steps: ['Reunir o material', 'Estudar um capítulo', 'Anotar três perguntas'],
+      },
+    ],
+    stepsPreview: 'Modelo, não salvo:',
+    stepsTake: 'Usar',
+    stepsDrop: 'Descartar',
+    replaceAsk: 'Começar uma nova rodada e substituir a que está em andamento?',
+    replaceStart: 'Começar uma nova rodada',
+    replaceKeep: 'Ficar com a atual',
     missing: 'Esta tarefa não existe mais.',
     missingAction: 'Ir para Tarefas',
     notifyTitle: 'Foco: o tempo acabou',
@@ -148,7 +207,15 @@ export const focus: Strings['focus'] = {
     indicatorAria: (title: string, time: string) => `Foco: ${title}, ${time}. Voltar para o foco.`,
     otherRunning: (title: string) => `Já há uma rodada em andamento para “${title}”.`,
   },
+  today: {
+    now: 'Agora',
+    inMinutes: (n: number) => `em ${n} min`,
+    inHours: (h: number, m: number) => (m === 0 ? `em ${h} h` : `em ${h} h ${m} min`),
+    appointments: 'Eventos',
+    allAppointments: 'Todos os eventos',
+  },
   plan: {
+    planned: 'Planejada para hoje.',
     title: 'Hoje',
     count: (n: number) => (n <= 1 ? `${n} item` : `${n} itens`),
     doneToday: (n: number) => `Feito hoje: ${n}`,

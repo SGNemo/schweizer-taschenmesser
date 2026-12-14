@@ -3,26 +3,33 @@ import { localModelActive } from '@/core/ai/local/state';
 import { cloudAllowed, useAiWriteSettings } from '@/core/ai/write/settings';
 import { useModuleStates } from '@/core/modules/activation';
 import { availableManifests } from '@/core/modules/available';
-import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
+import { tHelp } from '@/strings.help';
 import { SettingRow, SettingsGroup, Switch } from '@/ui';
+import { ToggleChips } from './ServiceTiles';
+import { useLoadedAiSchemas } from '@/core/ai/loadSchemas';
+import { aiSchemaOf, aiSchemasPending } from '@/core/ai/scope';
 
-/** Settings → KI → "Eintragen per KI": global switch, cloud fallback, asking, per-module switches. */
+/**
+ * Settings → KI → "Eintragen per KI": global switch, cloud fallback, asking, and the modules the assistant may change
+ * as a chip grid (CONCEPT ui-ideas-2026-12 §2). The explanations sit behind the "?" (P8).
+ */
 export function AiWriteSection() {
+  useLoadedAiSchemas(true); // lazy assistant schemas (core/ai/scope.ts): load now, re-render once they arrived
   const [v, patch] = useAiWriteSettings();
   useLocalPrefs(); // the default of the cloud switch follows the local model choice
   const states = useModuleStates();
-  const s = t.ai.writeSettings;
+  const s = tAi.writeSettings;
   if (!v) return null;
-  const modules = availableManifests().filter(
-    (m) => Object.keys(m.aiSchema?.actions ?? {}).length > 0 && states?.[m.id],
-  );
+  const active = availableManifests().filter((m) => states?.[m.id]);
+  const modules = active.filter((m) => Object.keys(aiSchemaOf(m)?.actions ?? {}).length > 0);
   const toggleModule = (id: string, on: boolean) =>
     void patch({
       modulesOff: on ? v.modulesOff.filter((x) => x !== id) : [...new Set([...v.modulesOff, id])],
     });
   return (
-    <SettingsGroup id="ai-write" title={s.title} description={s.description} hint={t.help.aiWrite}>
-      <SettingRow id="ai-write--enabled" label={s.enabled} description={s.enabledHint}>
+    <SettingsGroup id="ai-write" title={s.title} hint={`${s.description} ${tHelp.aiWrite}`}>
+      <SettingRow id="ai-write--enabled" label={s.enabled} hint={s.enabledHint}>
         <Switch
           label={s.enabled}
           labelHidden
@@ -32,12 +39,7 @@ export function AiWriteSection() {
       </SettingRow>
       {v.enabled ? (
         <>
-          <SettingRow
-            id="ai-write--cloud"
-            label={s.cloud}
-            description={s.cloudHint}
-            hint={t.help.aiCloudWrite}
-          >
+          <SettingRow id="ai-write--cloud" label={s.cloud} hint={tHelp.aiCloudWrite}>
             <Switch
               label={s.cloud}
               labelHidden
@@ -45,7 +47,7 @@ export function AiWriteSection() {
               onChange={(cloud) => void patch({ cloud })}
             />
           </SettingRow>
-          <SettingRow id="ai-write--askMissing" label={s.askMissing} hint={t.help.aiAskMissing}>
+          <SettingRow id="ai-write--askMissing" label={s.askMissing} hint={tHelp.aiAskMissing}>
             <Switch
               label={s.askMissing}
               labelHidden
@@ -53,18 +55,25 @@ export function AiWriteSection() {
               onChange={(askMissing) => void patch({ askMissing })}
             />
           </SettingRow>
-          <SettingRow id="ai-write--modules" label={s.modules} description={s.modulesHint} />
-          {modules.length === 0 ? <p>{s.noModules}</p> : null}
-          {modules.map((m) => (
-            <SettingRow key={m.id} id={`ai-write--module-${m.id}`} label={m.name}>
-              <Switch
-                label={m.name}
-                labelHidden
-                checked={!v.modulesOff.includes(m.id)}
-                onChange={(on) => toggleModule(m.id, on)}
+          <SettingRow id="ai-write--modules" label={s.modules} hint={s.modulesHint} stacked>
+            {modules.length === 0 ? (
+              aiSchemasPending(active) ? null : (
+                <p>{s.noModules}</p>
+              )
+            ) : (
+              <ToggleChips
+                label={s.modules}
+                items={modules.map((m) => ({
+                  id: m.id,
+                  label: m.name,
+                  icon: m.icon,
+                  on: !v.modulesOff.includes(m.id),
+                  anchor: `ai-write--module-${m.id}`,
+                }))}
+                onToggle={toggleModule}
               />
-            </SettingRow>
-          ))}
+            )}
+          </SettingRow>
         </>
       ) : null}
     </SettingsGroup>

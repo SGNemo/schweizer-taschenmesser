@@ -63,9 +63,15 @@ function Review({ batch, onClose }: { batch: ImportBatch; onClose: () => void })
   useEffect(() => {
     let alive = true;
     if (manifest)
-      void reviewRows(manifest, batch).then((r) => {
-        if (alive) setRows(r);
-      });
+      reviewRows(manifest, batch).then(
+        (r) => {
+          if (alive) setRows(r);
+        },
+        // The lazy schema did not load (core/ai/scope.ts): say so instead of an empty dialog.
+        () => {
+          if (alive) setError(t.pendingImport.failed);
+        },
+      );
     return () => {
       alive = false;
     };

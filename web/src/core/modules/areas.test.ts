@@ -87,6 +87,17 @@ describe('areas', () => {
       expect(areaTarget(area())).toBe('/finance');
     });
 
+    it('„Planen“ opens the planner while it is on, whatever was used last; without it the rule above applies', () => {
+      const withPlanner = [...manifests, mod('planner', 'plan', 15)];
+      const plan = (states: Record<string, boolean>) =>
+        buildNavTree(withPlanner, states, undefined).areas.find((a) => a.id === 'plan')!;
+      rememberAreaModule('plan', '/calendar');
+      expect(areaTarget(plan({ ...all, planner: true }))).toBe('/planner');
+      expect(areaTarget(plan({ ...all, planner: false }))).toBe('/calendar');
+      localStorage.clear();
+      expect(areaTarget(plan({ ...all, planner: false }))).toBe('/calendar');
+    });
+
     it('finds the area of a path, including sub-routes', () => {
       const tree = buildNavTree(manifests, all, undefined);
       expect(areaOfPath(tree, '/invoices')?.id).toBe('money');

@@ -1,14 +1,25 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissions of the main window: only what core/platform/tauri uses. App commands are granted one by one (build.rs).",
-  "windows": ["main"],
+  "description": "Permissions of the main window: only what core/platform/tauri uses. App commands are granted one by one (build.rs). No http plugin: the page fetches through net_fetch (src/net.rs), which reaches public addresses only and this device or the home network only for an endpoint the user allowed in a native question (net_allow).",
+  "webviews": ["main"],
   "permissions": [
     "core:default",
     "allow-check-update",
     "allow-install-update",
     "allow-oauth-listen-start",
     "allow-oauth-listen-wait",
+    "allow-net-fetch",
+    "allow-net-fetch-send",
+    "allow-net-fetch-read-body",
+    "allow-net-fetch-cancel",
+    "allow-net-fetch-cancel-body",
+    "allow-net-allow",
+    "allow-lan-client-pair",
+    "allow-lan-client-pair-cancel",
+    "allow-lan-client-request",
+    "allow-lan-client-unpair",
+    "allow-device-wipe",
     "allow-local-api-start",
     "allow-local-api-stop",
     "allow-local-api-set-tokens",
@@ -18,9 +29,11 @@
     "allow-disk-scan-cancel",
     "allow-disk-scan-pause",
     "allow-disk-scan-drop",
+    "allow-disk-scan-live",
     "allow-disk-children",
     "allow-disk-node",
     "allow-disk-query",
+    "allow-disk-steam-games",
     "allow-disk-known-places",
     "allow-disk-node-path",
     "allow-disk-reveal",
@@ -34,6 +47,7 @@
     "allow-system-processes",
     "allow-capture-set-hotkey",
     "allow-desktop-set-vault-hotkey",
+    "allow-desktop-set-voice-hotkey",
     "allow-desktop-set-close-to-tray",
     "allow-desktop-set-tray-labels",
     "allow-desktop-set-autostart",
@@ -42,7 +56,6 @@
     "allow-desktop-show-main",
     "notification:default",
     "dialog:allow-save",
-    "dialog:allow-open",
     "fs:allow-write-file",
     "fs:allow-write-text-file",
     "fs:allow-read-file",
@@ -55,36 +68,23 @@
       "identifier": "fs:scope",
       "allow": [
         {
-          "path": "$APPDATA/**"
+          "path": "$APPDATA/backups/**"
         },
         {
-          "path": "$APPDATA"
+          "path": "$APPDATA/backups"
         }
       ]
     },
     "clipboard-manager:allow-write-text",
+    "clipboard-manager:allow-write-secret",
     "clipboard-manager:allow-read-text",
     "clipboard-manager:allow-clear",
     "opener:allow-open-url",
+    "opener:allow-default-urls",
     "apk-installer:default",
     "secure-store:default",
     "share-intent:default",
-    {
-      "identifier": "http:default",
-      "allow": [
-        {
-          "url": "https://*"
-        },
-        {
-          "url": "http://*"
-        },
-        {
-          "url": "https://*:*"
-        },
-        {
-          "url": "http://*:*"
-        }
-      ]
-    }
+    "custom-tabs:default",
+    "screen-mode:default"
   ]
 }

@@ -12,6 +12,8 @@ import {
   resume,
   timeLeft,
 } from '@/core/focus/session';
+import { onFocusEnd, useMusicUnreachable } from '@/core/focus/music';
+import { tSpotify } from '@/strings.spotify';
 import {
   clearFocusSession,
   getFocusSession,
@@ -24,8 +26,9 @@ import { now, pad2 } from '@/core/time/now';
 import { undoableWithToast } from '@/core/undo/withToast';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
-import { Button, Checkbox, EmptyState, Skeleton, TextField } from '@/ui';
-import { beginFocus, focusMinutesFor } from '../focus';
+import { Button, DoneTick, EmptyState, Skeleton, TextField } from '@/ui';
+import { beginFocus, focusMinutesFor, focusPath } from '../focus';
+import { proposeSteps } from '../stepTemplates';
 import { listRepo, setDone, taskRepo } from '../repo';
 import styles from './FocusPage.module.css';
 
@@ -45,6 +48,10 @@ export default function FocusPage() {
   const session = useFocusSession();
   const tick = useNow(1000, Boolean(session));
   const [step, setStep] = useState('');
+  /** The proposal is only shown; nothing is stored until the user takes it. */
+  const [proposal, setProposal] = useState<readonly string[] | null>(null);
+  const musicUnreachable = useMusicUnreachable();
+  const music = tSpotify.use();
 
   const task = useLiveQuery(async () => (await taskRepo.get(taskId)) ?? null, [taskId]);
   const steps = useLiveQuery(
@@ -103,11 +110,12 @@ export default function FocusPage() {
     });
     setStep('');
   }
-  const suggestSteps = () =>
+  const takeSteps = (titles: readonly string[]) =>
     void undoableWithToast(t.focus.mode.steps, t.focus.mode.steps, async () => {
       if (!task) return;
+      setProposal(null);
       await taskRepo.createMany(
-        t.focus.mode.stepsTemplate.map((title, i) => ({
+        titles.map((title, i) => ({
           data: {
             listId: task.listId,
             parentId: task.id,
@@ -130,6 +138,7 @@ export default function FocusPage() {
   async function finish() {
     if (!task) return;
     const full = await taskRepo.get(task.id);
+    if (mine) void onFocusEnd(mine.startedAt);
     await clearFocusSession();
     if (full)
       await undoableWithToast(t.focus.mode.finished, t.focus.mode.finished, () =>
@@ -138,6 +147,7 @@ export default function FocusPage() {
     void navigate('/');
   }
   async function endRound() {
+    if (mine) void onFocusEnd(mine.startedAt);
     await clearFocusSession();
     toast(t.focus.mode.ended);
     void navigate('/');
@@ -159,26 +169,45 @@ export default function FocusPage() {
         <div className={styles.head}>
           <h1 className={styles.title}>{task.title}</h1>
         </div>
-        {session ? (
-          <p className={styles.caption}>{t.focus.mode.otherRunning(session.title)}</p>
-        ) : null}
-        <div className={styles.actions}>
-          <Button
-            variant="primary"
-            data-autofocus
-            onClick={() => void beginFocus(task, settings.focusMinutes)}
-          >
-            {t.focus.mode.start(focusMinutesFor(task, settings.focusMinutes))}
-          </Button>
-        </div>
+        {session && session.taskId !== taskId ? (
+          <>
+            <p className={styles.caption}>{t.focus.mode.otherRunning(session.title)}</p>
+            <p className={styles.caption}>{t.focus.mode.replaceAsk}</p>
+            <div className={styles.actions}>
+              <Button
+                variant="primary"
+                data-autofocus
+                onClick={() => void navigate(session.path ?? focusPath(session.taskId))}
+              >
+                {t.focus.mode.replaceKeep}
+              </Button>
+              <Button
+                onClick={() => void beginFocus(task, settings.focusMinutes, { replace: true })}
+              >
+                {t.focus.mode.replaceStart}
+              </Button>
+            </div>
+          </>
+        ) : (
+          <div className={styles.actions}>
+            <Button
+              variant="primary"
+              data-autofocus
+              onClick={() => void beginFocus(task, settings.focusMinutes, { replace: true })}
+            >
+              {t.focus.mode.start(focusMinutesFor(task, settings.focusMinutes))}
+            </Button>
+          </div>
+        )}
         {steps && steps.length > 0 ? (
           <ul className={styles.steps}>
             {steps.map((s) => (
               <li key={s.id} className={styles.step}>
-                <Checkbox
+                <DoneTick
                   label={s.title}
+                  labelVisible
                   checked={s.done}
-                  onChange={(e) => toggleStep(s.id, e.target.checked)}
+                  onChange={(on) => toggleStep(s.id, on)}
                 />
               </li>
             ))}
@@ -227,15 +256,22 @@ export default function FocusPage() {
         </p>
       )}
 
+      {musicUnreachable ? (
+        <p className={styles.caption} role="status" data-testid="focus-music-status">
+          {music.roundUnreachable}
+        </p>
+      ) : null}
+
       <h2 className={styles.stepsTitle}>{t.focus.mode.steps}</h2>
       {steps && steps.length > 0 ? (
         <ul className={styles.steps}>
           {steps.map((s) => (
             <li key={s.id} className={styles.step}>
-              <Checkbox
+              <DoneTick
                 label={s.title}
+                labelVisible
                 checked={s.done}
-                onChange={(e) => toggleStep(s.id, e.target.checked)}
+                onChange={(on) => toggleStep(s.id, on)}
               />
             </li>
           ))}
@@ -251,11 +287,31 @@ export default function FocusPage() {
         </div>
         <Button type="submit">{t.actions.add}</Button>
       </form>
-      {steps && steps.length === 0 ? (
+      {steps && steps.length === 0 && !proposal ? (
         <div className={styles.actions}>
-          <Button variant="ghost" onClick={suggestSteps}>
+          <Button variant="ghost" onClick={() => setProposal(proposeSteps(task.title).steps)}>
             {t.focus.mode.stepsSuggest}
           </Button>
+        </div>
+      ) : null}
+      {proposal ? (
+        <div data-testid="steps-proposal">
+          <p className={styles.caption}>{t.focus.mode.stepsPreview}</p>
+          <ul className={styles.steps}>
+            {proposal.map((s) => (
+              <li key={s} className={styles.step}>
+                {s}
+              </li>
+            ))}
+          </ul>
+          <div className={styles.actions}>
+            <Button variant="primary" onClick={() => takeSteps(proposal)}>
+              {t.focus.mode.stepsTake}
+            </Button>
+            <Button variant="ghost" onClick={() => setProposal(null)}>
+              {t.focus.mode.stepsDrop}
+            </Button>
+          </div>
         </div>
       ) : null}
 

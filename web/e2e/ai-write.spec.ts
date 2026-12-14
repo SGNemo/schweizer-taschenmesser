@@ -241,7 +241,7 @@ test.describe('Eintragen per KI (Regeln, 0 Token)', () => {
     await write(page, 'Aufgabe Zahnarzt anrufen; Aufgabe Pakete abholen');
     await expect(page.getByTestId('ai-write-op')).toHaveCount(2);
     await page
-      .getByRole('checkbox', { name: /Pakete abholen|Aufgabe anlegen/ })
+      .getByRole('checkbox', { name: /Pakete abholen|Aufgabe eintragen/ })
       .last()
       .uncheck();
     await page.getByTestId('ai-write-confirm').click();
@@ -251,22 +251,36 @@ test.describe('Eintragen per KI (Regeln, 0 Token)', () => {
       .toEqual(['Zahnarzt anrufen']);
   });
 
-  test('"Mit KI eintragen" in a module opens the bar for entries', async ({ page }) => {
+  test('"Mit KI eintragen" in a module opens the bar for entries (desktop: the capture sheet; phone: the search bar)', async ({
+    page,
+  }) => {
     await page.goto('/invoices');
     await expect(page.locator('main h1')).toBeVisible();
-    await page.getByTestId('ai-write-button').click();
+    // Identity 4.0, rule 4: the head has no write button of its own any more.
+    await expect(page.getByTestId('ai-write-button')).toHaveCount(0);
+    const phone = (page.viewportSize()?.width ?? 1280) < 900;
     const box = page.getByRole('combobox');
-    await expect(box).toHaveAttribute('placeholder', /Rechnung Stadtwerke/);
+    if (phone) {
+      // Phone: the plus of a module page is the module's action, so the sentence goes into the search bar of the
+      // page, which offers "Eintragen" for it.
+      await page.locator('header').first().getByRole('button', { name: /suche/i }).click();
+    } else {
+      await page.getByRole('button', { name: 'Neu: etwas eintragen' }).click();
+      await page.getByTestId('quick-add-ai').click();
+      await expect(box).toHaveAttribute('placeholder', /Rechnung Stadtwerke/);
+    }
     await box.fill('Telekom 39,99 € fällig 20.10.');
-    await box.press('Enter');
+    // Enter alone is quick capture; the write rules are their own entry in the list.
+    if (phone) await page.getByRole('option', { name: /^Satz eintragen/ }).click();
+    else await box.press('Enter');
     await expect(page.getByTestId('ai-write-preview')).toBeVisible();
     await expect(
-      page.getByTestId('ai-write-preview').getByText('Rechnung anlegen', { exact: true }),
+      page.getByTestId('ai-write-preview').getByText('Rechnung eintragen', { exact: true }),
     ).toBeVisible();
   });
 
   test('can be switched off in the settings', async ({ page }) => {
-    await page.goto('/settings/ki');
+    await page.goto('/settings/ai');
     await expect(page.getByRole('heading', { name: 'Eintragen per KI' })).toBeVisible();
     const toggle = page.getByRole('switch', { name: 'Einträge per KI vorschlagen' });
     await toggle.click();
@@ -275,6 +289,7 @@ test.describe('Eintragen per KI (Regeln, 0 Token)', () => {
     const box = await openPalette(page);
     await box.fill('Aufgabe Fenster putzen');
     await expect(page.getByRole('option', { name: /^Eintragen/ })).toHaveCount(0);
+    await box.fill('?Aufgabe Fenster putzen'); // "?" asks; Enter alone would be quick capture
     await box.press('Enter'); // the normal assistant answers instead of a preview
     await expect(page.getByTestId('ai-answer')).toBeVisible();
     await expect(page.getByTestId('ai-write-preview')).toHaveCount(0);

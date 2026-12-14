@@ -1,0 +1,164 @@
+/* The week band (planner hub R1): seven equal tiles on the page tone. The form follows the band's own width, not
+   the window's: beside the context column on a laptop the tiles are as narrow as on a tablet. */
+.container {
+  container: band / inline-size;
+}
+.band {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+/* A tile: the button fills it, the bar lies over the button's lower edge (it takes no pointer). */
+.tile {
+  --tile-pad: var(--space-3);
+  /* the room the bar takes under the text: its 8 px and the gap above it */
+  --tile-bar: var(--space-4);
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.pick {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: calc(var(--touch) + var(--space-3));
+  padding: var(--space-2) var(--tile-pad) calc(var(--space-2) + var(--tile-bar));
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: var(--surface-raised);
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.pick:hover {
+  background: color-mix(in srgb, var(--module-color) 5%, var(--surface-raised));
+}
+.pick:active {
+  opacity: 0.8;
+}
+/* The picked day = „you are here“ (planner-day-look, calm depth): a 12 % wash of the planner's hue and a ring in it –
+   never colour alone: the ring is a real outline (it survives forced colours) and the tile's words name the day. */
+.pick[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--module-color) 12%, var(--surface-raised));
+  outline: 2px solid var(--module-color);
+  outline-offset: -2px;
+}
+/* Module colours off, or the calm colour mode: today's grey with a ring in the text colour. */
+:global(:root[data-module-colors='off']) .pick:hover,
+:global(:root[data-color='calm']) .pick:hover {
+  background: var(--surface-2);
+}
+:global(:root[data-module-colors='off']) .pick[aria-pressed='true'],
+:global(:root[data-color='calm']) .pick[aria-pressed='true'] {
+  background: var(--surface-2);
+  outline: 1.5px solid var(--text);
+  outline-offset: -1.5px;
+}
+.pick:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.face {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.day {
+  font-size: var(--text-meta);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: var(--font-num);
+  white-space: nowrap;
+}
+/* The fact breaks between words where a tile is narrow (beside the context column on a laptop), never inside one. */
+.state {
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
+}
+/* G11: „{n} Routinen“, 13 px muted (LOOK §2). */
+.routines {
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bar {
+  position: absolute;
+  left: var(--tile-pad);
+  right: var(--tile-pad);
+  bottom: var(--space-2);
+  pointer-events: none;
+}
+/* Direction A: ‹ and › stand at the band's ends, as tall as a tile. */
+.paged {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: stretch;
+}
+.nav {
+  height: auto;
+  min-height: 100%;
+  min-width: var(--touch);
+  background: var(--surface-raised);
+}
+/* Narrow (a phone, a slim column): weekday and number above the fact, centred; a long fact breaks between words. */
+@container band (max-width: 44rem) {
+  .band {
+    gap: var(--space-1);
+  }
+  .paged {
+    gap: var(--space-1);
+  }
+  .tile {
+    --tile-pad: var(--space-2);
+  }
+  .pick {
+    padding-inline: 0;
+    text-align: center;
+  }
+  .face {
+    align-items: center;
+  }
+  .nav {
+    width: var(--space-6);
+    min-width: var(--space-6);
+  }
+  /* „Mo 16“ on one line where the tile holds it (the phone's band has its ‹ › in the row above); a narrower tile
+     breaks between the two words, never inside one. */
+  .day {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 0.25em;
+  }
+}
+
+/* A passed day (package 4): the muted ink token, not a lower opacity – it stays readable. */
+.tile[data-passed] .pick {
+  color: var(--text-muted);
+}
+/* A row dragged over the tile (package 5): a dashed outline; the tile's words say what the day would hold. */
+.tile[data-drop-over] .pick {
+  outline: 2px dashed var(--focus);
+  outline-offset: -2px;
+}
+/* An overbooked day (direction A): its fact and bar in the warning ink – a fact, said in words too („+ 2 h 10 mehr“). */
+.tile[data-over] .state {
+  color: var(--warning-ink);
+  font-weight: var(--weight-semibold);
+}
+
+/* A phone's band (QA 8 H8, T7-11): seven tiles of ≈ 50 px broke „+ 43 Min mehr“ word by word and cut „3 Routinen“.
+   Below 26 rem the same seven tiles stand in two rows, four and three: each about 80 px, the fact on one or two lines. */
+@container band (max-width: 26rem) {
+  .band {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

@@ -9,13 +9,20 @@
  * additionally proves that nobody modified the content.
  */
 import { z } from 'zod';
+import { now } from '@/core/time/now';
 import {
   CryptoError,
   decryptWithPassword,
   encryptWithPassword,
   type PasswordBlob,
 } from '@/core/crypto';
-import { parseBackup, serializeBackup, type Backup, type ParseResult } from './backup';
+import {
+  MAX_BACKUP_CHARS,
+  parseBackup,
+  serializeBackup,
+  type Backup,
+  type ParseResult,
+} from './backup';
 
 export const ENCRYPTED_BACKUP_FORMAT = 'taschenmesser-backup-encrypted';
 export const ENCRYPTED_BACKUP_VERSION = 1;
@@ -62,18 +69,67 @@ export type ReadFailure =
   | 'checksum-mismatch';
 
 export type ReadResult =
-  { ok: true; backup: Backup; encrypted: boolean } | { ok: false; reason: ReadFailure };
+  | { ok: true; backup: Backup; encrypted: boolean; skippedRows: number }
+  | { ok: false; reason: ReadFailure };
 
 export async function sha256Hex(text: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/**
+ * Plain backups carry an optional `checksum` (hex SHA-256 of `JSON.stringify(tables)`). It detects
+ * damage and accidental edits; without a key it cannot stop someone who recomputes it on purpose,
+ * which is why the encrypted file stays the recommended one. Files without it (older versions)
+ * stay importable and are reported as "unprotected".
+ */
+export type PlainChecksumStatus = 'ok' | 'mismatch' | 'missing';
+
+/** Read by people who open the file in a text editor; the app ignores it when reading. */
+export const PLAIN_BACKUP_ABOUT =
+  'Nemo backup, readable JSON. appVersion, schemaVersion, moduleVersions: the app and data versions that wrote it. tables: one list per collection (<module>_<collection>); each entry has id, createdAt, updatedAt, deviceId, deletedAt (deleted entries stay for merging) and _f (a time stamp per field). checksum: SHA-256 of the compact JSON of tables. Format: https://github.com/SGNemo/schweizer-taschenmesser/blob/main/docs/user/backup.md';
+
+/**
+ * The plain backup as text, sealed with its checksum. `readable` (the download a person opens)
+ * indents it and names the format; copies the app keeps for itself stay compact.
+ */
+export async function serializeSealedBackup(
+  backup: Backup,
+  opts: { readable?: boolean } = {},
+): Promise<string> {
+  const checksum = await sha256Hex(JSON.stringify(backup.tables));
+  if (!opts.readable) return JSON.stringify({ ...backup, checksum });
+  const { format, version, ...rest } = backup;
+  const text = JSON.stringify(
+    { format, version, about: PLAIN_BACKUP_ABOUT, ...rest, checksum },
+    null,
+    1,
+  );
+  // Indenting adds about a quarter; a file over the read limit falls back to the compact form.
+  return text.length > MAX_BACKUP_CHARS
+    ? JSON.stringify({ format, version, about: PLAIN_BACKUP_ABOUT, ...rest, checksum })
+    : text;
+}
+
+export async function plainChecksumStatus(text: string): Promise<PlainChecksumStatus> {
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return 'missing';
+  }
+  if (typeof json !== 'object' || json === null) return 'missing';
+  const { checksum, tables } = json as { checksum?: unknown; tables?: unknown };
+  if (checksum === undefined) return 'missing';
+  if (typeof checksum !== 'string') return 'mismatch';
+  return (await sha256Hex(JSON.stringify(tables))) === checksum ? 'ok' : 'mismatch';
+}
+
 export async function encryptBackup(
   backup: Backup,
   passphrase: string,
   kdf: { m?: number; t?: number; p?: number } = {},
-  createdAt: Date = new Date(),
+  createdAt: Date = new Date(now()),
 ): Promise<EncryptedBackupFile> {
   const blob = await encryptWithPassword(PAYLOAD_FORMAT, passphrase, serializeBackup(backup), kdf);
   return {
@@ -87,7 +143,7 @@ export async function encryptBackup(
 
 export const serializeEncryptedBackup = (file: EncryptedBackupFile): string => JSON.stringify(file);
 
-export function encryptedBackupFileName(date: Date = new Date()): string {
+export function encryptedBackupFileName(date: Date = new Date(now())): string {
   return `nemo-backup-${date.toISOString().slice(0, 10)}.enc.json`;
 }
 
@@ -101,6 +157,7 @@ export function isEncryptedBackupText(text: string): boolean {
 }
 
 export function parseEncryptedBackup(text: string): EncryptedParseResult {
+  if (text.length > MAX_BACKUP_CHARS * 2) return { ok: false, reason: 'invalid' };
   let json: unknown;
   try {
     json = JSON.parse(text);
@@ -142,14 +199,20 @@ export async function decryptBackup(
     return { ok: false, reason: 'invalid' };
   }
   const parsed = parseBackup(plain);
-  return parsed.ok ? { ok: true, backup: parsed.backup, encrypted: true } : parsed;
+  return parsed.ok
+    ? { ok: true, backup: parsed.backup, encrypted: true, skippedRows: parsed.skippedRows }
+    : parsed;
 }
 
 /** Reads either kind of backup text. Plain backups need no passphrase. */
 export async function readBackupText(text: string, passphrase?: string): Promise<ReadResult> {
   if (!isEncryptedBackupText(text)) {
     const parsed = parseBackup(text);
-    return parsed.ok ? { ok: true, backup: parsed.backup, encrypted: false } : parsed;
+    if (parsed.ok && (await plainChecksumStatus(text)) === 'mismatch')
+      return { ok: false, reason: 'checksum-mismatch' };
+    return parsed.ok
+      ? { ok: true, backup: parsed.backup, encrypted: false, skippedRows: parsed.skippedRows }
+      : parsed;
   }
   const file = parseEncryptedBackup(text);
   if (!file.ok) return file;

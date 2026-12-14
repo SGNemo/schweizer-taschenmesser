@@ -1,9 +1,13 @@
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
+import { Link, type LinkProps } from 'react-router';
 import styles from './Button.module.css';
 
 /**
  * `primary` once per view (page head or dialog foot) · `secondary` · `ghost` = quiet text button ·
  * `danger` = confirm-level destructive action · `quietDanger` = red text (row-level delete).
+ *
+ * Every button and icon link carries its variant as `data-variant` (set after the caller's props, so it
+ * cannot be overwritten): guards count `[data-variant="primary"]` instead of a hashed class name.
  */
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'quietDanger';
 
@@ -12,6 +16,8 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** `sm`: 32 px row button, still a 44 px hit area. */
   size?: 'md' | 'sm';
   children: ReactNode;
+  /** To give the button the focus back (a dialog it opened has closed). */
+  ref?: Ref<HTMLButtonElement>;
 }
 
 export function Button({
@@ -28,6 +34,7 @@ export function Button({
         .filter(Boolean)
         .join(' ')}
       {...rest}
+      data-variant={variant}
     />
   );
 }
@@ -54,6 +61,26 @@ export function IconButton({
       title={label}
       className={[styles.btn, styles.icon, styles[variant], className].filter(Boolean).join(' ')}
       {...rest}
+      data-variant={variant}
+    />
+  );
+}
+
+/** An icon button that navigates (a real link, so it opens in a new tab and works with the keyboard). */
+export function IconLink({
+  label,
+  className,
+  ...rest
+}: Omit<LinkProps, 'aria-label' | 'title'> & { label: string }) {
+  return (
+    <Link
+      aria-label={label}
+      title={label}
+      className={[styles.btn, styles.icon, styles.ghost, styles.link, className]
+        .filter(Boolean)
+        .join(' ')}
+      {...rest}
+      data-variant="ghost"
     />
   );
 }

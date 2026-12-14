@@ -1,0 +1,474 @@
+/* Music page (identity v2): head blocks, start view, tiles, aside. Text in the head is --text on the cover tint (kept AA by safeTint). */
+.tone {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    118deg,
+    color-mix(in srgb, var(--tone) var(--tone-a), var(--surface)) 0%,
+    color-mix(in srgb, var(--tone) calc(var(--tone-a) * 0.25), var(--surface)) 78%
+  );
+}
+/* "Ruhig" / module colours off: no cover tone (the guard of BankCard and the weather scene; C03). */
+:global(:root[data-color='calm']) .tone,
+:global(:root[data-module-colors='off']) .tone {
+  display: none;
+}
+/* Phone: the player under the head, in the page (C10). */
+.phonePlayer {
+  min-width: 0;
+}
+.coverLarge {
+  display: grid;
+  place-items: center;
+  width: 10.5rem;
+  aspect-ratio: 1;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text);
+  overflow: hidden;
+}
+.coverLarge img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.now,
+.nodev {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 44rem;
+  margin-top: var(--space-2);
+}
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.titlePending {
+  /* The height of the title row of a playing track: its menu button is a touch target. */
+  min-height: var(--touch);
+}
+.titleMenu {
+  margin-inline-start: auto;
+}
+.nowTitle {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-size: var(--text-2xl);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.nowTitle a {
+  color: inherit;
+  text-decoration: none;
+}
+.nowSub,
+.nowMeta {
+  margin: 0;
+  color: var(--text);
+}
+.nowMeta {
+  font-size: var(--text-meta);
+}
+.note {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+.seek,
+.volume {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.seek input,
+.volume input {
+  flex: 1;
+  min-height: var(--touch);
+  accent-color: var(--text);
+}
+.time {
+  min-width: 3rem;
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
+  text-align: center;
+}
+.now .time {
+  color: var(--text);
+}
+.controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.nowRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.volume {
+  flex: 0 1 14rem;
+}
+.sleepLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.devices {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.heart {
+  display: grid;
+  place-items: center;
+  min-width: var(--touch);
+  min-height: var(--touch);
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+.heartOn :global(svg) {
+  fill: currentColor;
+}
+.nodev h2 {
+  font-size: var(--text-2xl);
+}
+.devList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 34rem;
+}
+.dev {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+}
+.devName {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.devType {
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+}
+.nodevActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.linkButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+/* The row of the views under the stage (the tabs bring their own hairline). */
+.views {
+  margin-bottom: var(--space-4);
+}
+.layout {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+}
+/* The queue sits beside the list when the page (not the window) has room: 32 rem for the list plus the 20 rem aside. */
+@container page (min-width: 56rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+}
+.main,
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.asideCard {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.sectionTitle {
+  margin: 0 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+}
+.plain {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.queue {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.queue li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  border-top: 1px solid var(--border);
+}
+.queue li:first-child {
+  border-top: 0;
+}
+/* Album picture of a row: a fixed square, so the row keeps its height while the picture loads. */
+.rowCover {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+.rowCover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.queueName {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-sm);
+}
+.queueSub {
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+}
+.start {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+/* Playlists tab: a head row (count, "Neue Playlist"), the tools (search, filter, sort), the tiles. */
+.lib {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.libHead,
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.libHead .sectionTitle,
+.sectionHead .sectionTitle {
+  margin: 0;
+}
+.libTitle {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.libCount {
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
+}
+.libTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.libTools > :first-child {
+  flex: 1 1 14rem;
+}
+.sectionLink {
+  min-height: var(--touch);
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--text-sm);
+}
+.recentRow {
+  display: flex;
+  gap: var(--space-4);
+  overflow-x: auto;
+  padding-bottom: var(--space-2);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tileSmall {
+  width: 7.5rem;
+}
+.tileCover {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  overflow: hidden;
+}
+.tileCover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tileTitle {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tileSub {
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.empty {
+  display: grid;
+  place-items: center;
+  min-height: 16rem;
+}
+/* Widget. */
+.mini {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'cover text controls'
+    'bar bar bar';
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.miniCover {
+  grid-area: cover;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.miniCover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.miniText {
+  grid-area: text;
+  min-width: 0;
+}
+.miniTitle,
+.miniSub {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.miniTitle {
+  font-weight: var(--weight-semibold);
+}
+.miniSub {
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+}
+.miniSleep {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+}
+/* "Zurück" in the widget only from a medium card on: on a small one the three buttons would squeeze the title. */
+.mini .miniPrev {
+  display: none;
+}
+@container (min-width: 22rem) {
+  .mini .miniPrev {
+    display: inline-flex;
+  }
+}
+.miniControls {
+  grid-area: controls;
+  display: flex;
+}
+.miniBar {
+  grid-area: bar;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.miniBar span {
+  display: block;
+  height: 100%;
+  background: var(--text-muted);
+}
+/* Phone: a smaller cover keeps the head short now that the player sits below it (C10). */
+@media (max-width: 899px) {
+  .coverLarge {
+    width: 5.5rem;
+  }
+}
+/* Living scenes, package 7: the widget's sky tile (aurora while it plays) as a strip at the card's foot, inset 8 px left,
+   right and below, like a scene's strip (00-common "Measures"); decoration only, the player's text stays above it. */
+.miniSky {
+  height: 112px;
+  margin: var(--space-3) calc(8px - var(--card-pad)) calc(8px - var(--card-pad));
+  border-radius: var(--radius-sm);
+}

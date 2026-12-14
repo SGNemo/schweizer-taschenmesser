@@ -95,3 +95,52 @@ describe('in-app scheduler', () => {
     expect(cursor).toBe(NOW); // the cursor still advances
   });
 });
+
+describe('pickUpcoming with repeats', () => {
+  it('repeats only fill the alarm budget the reminders leave', () => {
+    const due = [
+      ...Array.from({ length: 5 }, (_, i) => ({
+        key: `r${i}:r1`,
+        at: 1_000 + i,
+        title: 'x',
+        soft: true,
+      })),
+      ...Array.from({ length: MAX_SCHEDULED }, (_, i) => ({
+        key: `k${i}`,
+        at: 10_000 + i,
+        title: 'x',
+      })),
+    ];
+    const out = pickUpcoming(due, 0);
+    expect(out).toHaveLength(MAX_SCHEDULED);
+    expect(out.some((n) => n.key.endsWith(':r1'))).toBe(false);
+    expect(pickUpcoming(due.slice(0, 5), 0)).toHaveLength(5);
+  });
+});
+
+describe('alarm budget order', () => {
+  it('keeps appointments and single reminders ahead of a habit window that would fill the budget', () => {
+    const windowItems = Array.from({ length: MAX_SCHEDULED + 20 }, (_, i) => ({
+      ...due(`habit:g:${i}`, NOW + (i + 1) * 60_000),
+      series: true as const,
+    }));
+    const later = [due('event:1', NOW + 10 * 86_400_000), due('todo:1', NOW + 12 * 86_400_000)];
+    const out = pickUpcoming([...windowItems, ...later], NOW);
+    expect(out).toHaveLength(MAX_SCHEDULED);
+    const keys = out.map((n) => n.key);
+    expect(keys).toEqual(expect.arrayContaining(['event:1', 'todo:1']));
+    expect(keys.filter((k) => k.startsWith('habit:'))).toHaveLength(MAX_SCHEDULED - 2);
+    // still earliest first
+    expect(out.map((n) => n.at)).toEqual([...out.map((n) => n.at)].sort((a, b) => a - b));
+  });
+
+  it('gives repeats only what reminders and habit windows leave', () => {
+    const repeats = Array.from({ length: MAX_SCHEDULED }, (_, i) =>
+      due(`event:${i}:r1`, NOW + (i + 1) * 60_000),
+    );
+    const window = { ...due('habit:g:2026-10-02T10:00', NOW + 86_400_000), series: true as const };
+    const keys = pickUpcoming([...repeats, window], NOW).map((n) => n.key);
+    expect(keys).toContain(window.key);
+    expect(keys.filter((k) => k.endsWith(':r1'))).toHaveLength(MAX_SCHEDULED - 1);
+  });
+});

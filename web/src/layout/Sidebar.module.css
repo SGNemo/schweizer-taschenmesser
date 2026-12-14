@@ -1,7 +1,13 @@
+/* Sidebar (Identity 4.0, package 0b-R): brand, a favourites track, the areas with their modules, the footer; collapsed
+   it is an icon rail with tooltips (below). It lies on --bg in tone steps: the favourites are a sunken track, the open
+   area is one raised group, nothing has a frame. Colour is a quiet mark of what is what: a module's icon is in its hue
+   (in the list and among the favourites), and only the current module also fills its capsule with it; the text stays
+   --text (AA on every hue, tokens.test.ts). No tinted chips, no wash. */
 .brand {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  padding: 0 var(--space-2);
   color: var(--text);
   text-decoration: none;
   border-radius: var(--radius-md);
@@ -9,10 +15,31 @@
 .brand:hover {
   background: var(--surface-2);
 }
+/* Brand with the clock (layout/LogoClock): right of the wordmark on the logo's middle; under the mark in the rail. */
+.brandRow {
+  display: flex;
+  align-items: center;
+  /* The link's own inline padding is the gap. */
+  gap: 0;
+  min-width: 0;
+}
+.brandRail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* The rail's gaps are on the pixel grid at the larger root steps (AppShell.module.css). */
+  gap: var(--rail-gap-s, var(--space-1));
+}
+/* The rows outside a group stand as far in as the rows inside one: one icon column down the sidebar. */
+.nav,
+.footer {
+  --group-pad: var(--space-1);
+}
 .nav {
   flex: 1;
-  overflow-y: auto;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 .list {
   list-style: none;
@@ -22,19 +49,87 @@
   flex-direction: column;
   gap: var(--space-hair);
 }
+/* The wide sidebar's own rows (not the rail's tiles, not the rows inside a group, which has this padding itself). */
+.list:has(> .row) {
+  padding-inline: var(--group-pad);
+}
+.group .list {
+  padding-inline: 0;
+}
 .heading {
-  margin: var(--space-4) 0 var(--space-1);
-  padding: 0 var(--space-3);
+  margin: var(--space-2) 0 var(--space-1);
+  padding: 0 calc(var(--space-3) + var(--group-pad));
   font-size: var(--text-caps);
   font-weight: var(--weight-semibold);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-3);
 }
+/* U01: the favourites' room while the setting is read (heading box of the h2, one chip row), unseen. */
+.favPending {
+  visibility: hidden;
+}
+.favPending .heading {
+  line-height: var(--leading-tight);
+}
+/* Favourites: up to five icon chips in one sunken track, the current one a raised chip (the form of `Segmented`). */
+.favbar {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  padding: var(--space-1);
+  list-style: none;
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+}
+.fav {
+  flex: 1;
+  min-width: 0;
+}
+.favLink {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-hair);
+  min-height: var(--touch);
+  padding: var(--space-1) var(--space-hair);
+  border-radius: var(--radius-md);
+  /* The icon in the module's hue (grey in "Ruhig" and with "Modulfarben: Aus"); the chip itself has no tint. */
+  color: var(--module-color, var(--text-muted));
+}
+.favIconRoom {
+  width: 20px;
+  height: 20px;
+}
+.favName {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.favLink[aria-current='page'] .favName {
+  color: var(--text);
+}
+.favLink:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.favLink[aria-current='page'] {
+  background: var(--surface-raised);
+}
+.newWord {
+  margin-inline-start: auto;
+  /* The link's own ink: AA on the active and hovered row too. */
+  color: inherit;
+  font-size: var(--text-meta);
+}
 .row {
+  position: relative;
   display: flex;
   align-items: center;
-  position: relative;
 }
 .link {
   flex: 1;
@@ -58,25 +153,42 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Hover is a wash of the ink, so it shows on the page's ground and on the raised group alike, in both themes. */
 .link:hover {
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
   color: var(--text);
 }
+/* The current entry is a filled capsule with a heavier word. A module's capsule and icon take its hue; Übersicht,
+   Bibliothek and Einstellungen take the same capsule in grey (the accent is the page's main action and its open
+   tab, B7), which also keeps "current" apart from the raised surface of an open area. */
 .link[aria-current='page'] {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: color-mix(in srgb, var(--text-3) 16%, var(--surface));
+  color: var(--text);
   font-weight: var(--weight-semibold);
+}
+.row[data-hue] .link[aria-current='page'] {
+  background: color-mix(in srgb, var(--module-color) 16%, var(--surface));
+}
+.row[data-hue] .link > svg {
+  color: var(--module-color);
 }
 .home {
   color: var(--text);
 }
+/* An area: a small caps head that folds it. A folded area is that row alone; the open one is a raised group with
+   its modules (the area colour lives in the rail and the bottom navigation only, F07). */
 .group {
-  margin-top: var(--space-1);
+  margin-top: var(--space-2);
+  padding: var(--group-pad);
+  border-radius: var(--radius-lg);
+}
+.group:has(> .groupHead[aria-expanded='true']) {
+  background: var(--surface-raised);
 }
 .groupHead {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  justify-content: space-between;
   width: 100%;
   min-height: var(--touch);
   padding: 0 var(--space-3);
@@ -85,15 +197,15 @@
   background: none;
   color: var(--text);
   font: inherit;
-  font-weight: var(--weight-medium);
+  font-size: var(--text-caps);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   text-align: left;
   cursor: pointer;
 }
 .groupHead:hover {
-  background: var(--surface-2);
-}
-.groupHead span:first-of-type {
-  flex: 1;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
 }
 .chevron {
   display: grid;
@@ -103,17 +215,14 @@
 .chevron[data-open='true'] {
   transform: rotate(90deg);
 }
-.group .list {
-  padding-left: var(--space-3);
-}
-/* Favourite star: shown on hover/focus of the row (and always for a favourite or without hover). */
-.star {
-  flex: none;
+/* The pin sets a favourite: on hover or keyboard focus of the row, quietly present on a favourite, always on touch. */
+.pin {
+  position: absolute;
+  right: var(--space-1);
   display: grid;
   place-items: center;
-  width: var(--touch);
-  height: var(--touch);
-  margin-left: calc(var(--touch) * -1);
+  width: 2rem;
+  height: 2rem;
   border: 0;
   border-radius: var(--radius-md);
   background: none;
@@ -121,72 +230,201 @@
   cursor: pointer;
   opacity: 0;
 }
-.star svg {
+/* The pin looks 32 px; its hit area reaches the row's 44 px. */
+.pin::after {
+  content: '';
+  position: absolute;
+  inset: calc((2rem - var(--touch)) / 2);
+}
+.pin svg {
   fill: none;
 }
-.star[aria-pressed='true'] {
-  opacity: 1;
-  color: var(--accent);
+.pin[aria-pressed='true'] {
+  opacity: 0.7;
+  color: var(--text);
 }
-.star[aria-pressed='true'] svg {
+.pin[aria-pressed='true'] svg {
   fill: currentColor;
 }
-.row:hover .star,
-.star:focus-visible {
+.row:hover .pin,
+.pin:focus-visible {
   opacity: 1;
 }
+.pin:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--text);
+}
 @media (hover: none) {
-  .star {
-    opacity: 1;
+  .pin {
+    opacity: 0.7;
   }
 }
-.link:has(+ .star) {
-  padding-right: var(--touch);
+/* The word ends before the pin's hit area, so a click there never lands on the pin by accident. */
+.link:has(+ .pin) {
+  padding-right: calc(var(--touch) + var(--space-1));
+}
+.footer {
+  padding-top: var(--rail-gap, var(--space-2));
+  border-top: 1px solid var(--border);
+}
+/* Low windows with a mouse only (identity v3.1, F06): rows 36 px, group padding 2 px, favourites 36 px, area heads
+   28 px, pins 32 px. Any screen that can be touched (hybrid laptops included) keeps the 44 px targets
+   (docs/howto/design-rules.md). */
+@media (max-height: 1100px) and (pointer: fine) and (not (any-pointer: coarse)) {
+  .nav,
+  .footer {
+    --group-pad: var(--space-hair);
+  }
+  .link {
+    min-height: 2.25rem;
+  }
+  .group {
+    margin-top: var(--space-1);
+  }
+  .groupHead {
+    min-height: 1.75rem;
+  }
+  .pin::after {
+    content: none;
+  }
+  .link:has(+ .pin) {
+    padding-right: 2.25rem;
+  }
+  .favLink {
+    min-height: 2.25rem;
+    padding-block: var(--space-hair);
+  }
+  .favbar {
+    margin-bottom: var(--space-1);
+  }
+  .heading {
+    margin: var(--space-1) 0 var(--space-hair);
+  }
+}
+
+/* Rail (collapsed): the brand tile, then the icons in 44 px tiles. An area's icon is in the area's colour, a quiet
+   mark of what is what (grey in "Ruhig" and with "Modulfarben: Aus"); only the active area also fills its tile with
+   it. Übersicht, Bibliothek and Einstellungen stay grey. The name is the accessible name and a tooltip drawn from it. */
+/* The tile is as wide as the rail's content box, like the nav tiles below it (--rail-tile; the pixel grid:
+   AppShell.module.css). A fixed size, not 100 % of its box: the logo never follows a wider box (the wide sidebar,
+   a column of the clock) for a frame while the sidebar folds or unfolds, and a full rail does not squeeze it. */
+.brandTile {
+  display: block;
+  flex: none;
+  width: var(--rail-tile);
+  height: var(--rail-tile);
+  padding: 0;
+}
+.brandTile svg {
+  display: block;
+}
+.brandTile:hover {
+  background: none;
+  opacity: 0.88;
+}
+.railFirst {
+  margin-bottom: var(--rail-gap, var(--space-2));
 }
 .railLink {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-hair);
+  position: relative;
+  display: grid;
+  place-items: center;
   width: 100%;
-  min-height: 56px;
-  padding: var(--space-1) 0;
+  /* As tall as the tile is wide (2.75rem at 16 px; on the 4 px grid above, AppShell.module.css). */
+  min-height: var(--rail-tile, 2.75rem);
   border: 0;
   border-radius: var(--radius-md);
   background: none;
   color: var(--text-muted);
-  font: inherit;
-  font-size: var(--text-caps);
-  font-weight: var(--weight-medium);
   text-decoration: none;
   cursor: pointer;
+}
+.railLink > svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  stroke-width: 1.75;
 }
 .railLink:hover {
   background: var(--surface-2);
   color: var(--text);
 }
-.railLink[aria-current='page'] {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-/* Area colour: icon only (never the text) plus a thin stripe on the group head. The active item keeps the accent. */
-.row[data-area] .link:not([aria-current='page']) > svg,
-li[data-area] .railLink:not([aria-current='page']) > svg,
-.group[data-area] .groupHead > svg:first-child {
+li[data-area] .railLink {
   color: var(--area-color);
 }
-.group[data-area] .groupHead {
-  position: relative;
+/* Übersicht, Bibliothek, Einstellungen: the tile of the calm colour mode, a grey as strong as an area's tint. */
+.railLink[aria-current='page'] {
+  background: color-mix(in srgb, var(--text-3) 18%, var(--surface));
+  color: var(--text);
 }
-.group[data-area] .groupHead::before {
-  content: '';
+li[data-area] .railLink[aria-current='page'] {
+  background: color-mix(in srgb, var(--area-color) 18%, var(--surface));
+  color: var(--area-color);
+}
+.railLink::after {
+  content: attr(aria-label);
   position: absolute;
-  left: 0;
-  top: 25%;
-  bottom: 25%;
-  width: 3px;
-  border-radius: var(--radius-full);
-  background: var(--area-color);
+  top: 50%;
+  left: calc(100% + var(--space-3));
+  z-index: var(--z-hint);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-1);
+  color: var(--text);
+  font-size: var(--text-meta);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.railLink:focus-visible::after {
+  opacity: 1;
+}
+/* Not on touch: a tap leaves :hover set, and the name would stay over the page after the navigation. With a mouse it
+   waits a moment, so moving down the rail does not flash every name. */
+@media (hover: hover) {
+  .railLink:hover::after {
+    opacity: 1;
+    transition-delay: var(--dur-slow);
+  }
+}
+/* Escape hid the name (`useRailTipEscape`): it stays hidden until the pointer leaves or the focus moves on. */
+.railLink[data-tip-off]::after {
+  opacity: 0;
+  transition: none;
+}
+/* "Modulfarben: Aus" leaves the area colours as they are (they are categories), so the rail greys its icons itself;
+   in "Ruhig" the area colour is a grey already. */
+:global(:root[data-module-colors='off']) li[data-area] .railLink {
+  color: var(--text-muted);
+}
+/* "Ruhig" / "Modulfarben: Aus": the active icon takes the text colour. */
+:global(:root[data-color='calm']) li[data-area] .railLink[aria-current='page'],
+:global(:root[data-module-colors='off']) li[data-area] .railLink[aria-current='page'] {
+  color: var(--text);
+}
+
+/* A screen that can be touched: the favourite pins get the full hit size (area heads and favourites are 44 px by
+   default; after the compact rules above, which never apply there). */
+@media (any-pointer: coarse) {
+  .pin::after {
+    content: none;
+  }
+  .pin {
+    width: var(--touch);
+    height: var(--touch);
+  }
+  .link:has(+ .pin) {
+    padding-right: calc(var(--touch) + var(--space-1));
+  }
+}
+
+/* A part only one form of the sidebar shows (`Part` in Sidebar.tsx): no box of its own, so its children lie in the
+   sidebar's column as before; hidden, it takes no room. */
+.part {
+  display: contents;
+}
+.part[hidden] {
+  display: none;
 }

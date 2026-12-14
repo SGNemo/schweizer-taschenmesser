@@ -1,8 +1,8 @@
 import { compareText } from '@/core/i18n/format';
 import { capitalize, relativeDays } from '@/core/i18n/format';
-import { t } from '@/strings';
 import { addDaysStr, daysBetween, pad2 } from '@/core/time/dates';
 import type { Birthday, Gift, GiftStatus, Person } from './schema';
+import { tPeople } from '@/strings.people';
 
 const isLeap = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
 
@@ -12,9 +12,9 @@ export function dateInYear(b: Pick<Birthday, 'month' | 'day'>, year: number): st
   return `${year}-${pad2(b.month)}-${pad2(day)}`;
 }
 
-/** First birthday on or after `from` ('YYYY-MM-DD'). */
+/** First birthday on or after `from` ('YYYY-MM-DD'), never before the birth year (as `birthdaysInRange`). */
 export function nextBirthday(b: Birthday, from: string): string {
-  const year = Number(from.slice(0, 4));
+  const year = Math.max(Number(from.slice(0, 4)), b.year ?? 0);
   const thisYear = dateInYear(b, year);
   return thisYear >= from ? thisYear : dateInYear(b, year + 1);
 }
@@ -26,6 +26,19 @@ export function ageOn(b: Birthday, date: string): number | undefined {
 
 export const daysUntil = (b: Birthday, from: string): number =>
   daysBetween(from, nextBirthday(b, from));
+
+/** Birthdays count for the picture and its texts this many days ahead, today included (pictures round 2, COPY §3). */
+export const SOON_WINDOW = 30;
+
+/** The true number of birthdays within the next 30 days, today included (the card's and the page's texts). */
+export function birthdaysSoon(
+  people: readonly { readonly birthday?: Birthday }[],
+  day: string,
+): number {
+  let n = 0;
+  for (const p of people) if (p.birthday && daysUntil(p.birthday, day) <= SOON_WINDOW) n++;
+  return n;
+}
 
 /** All birthday dates within [from, to]. */
 export function birthdaysInRange(b: Birthday, from: string, to: string): string[] {
@@ -53,7 +66,7 @@ export function sortByNext<T extends Pick<Person, 'name' | 'birthday'>>(
 /** "Anna wird 30" or "Geburtstag: Anna". */
 export function birthdayTitle(name: string, b: Birthday, date: string): string {
   const age = ageOn(b, date);
-  return age !== undefined && age > 0 ? t.people.turnsAge(name, age) : t.people.birthdayOf(name);
+  return age !== undefined && age > 0 ? tPeople.turnsAge(name, age) : tPeople.birthdayOf(name);
 }
 
 /** "Heute", "Morgen", "in 5 Tagen" (UI language). */
@@ -61,20 +74,18 @@ export function whenLabel(days: number): string {
   return Math.abs(days) <= 1 ? capitalize(relativeDays(days)) : relativeDays(days);
 }
 
-export const dayBefore = (date: string, n: number): string => addDaysStr(date, -n);
-
-/** Only http(s) links are kept (a "javascript:" link in a shared backup must never be clickable). */
-export function safeUrl(input: string): string | undefined {
-  const v = input.trim();
-  if (!v) return undefined;
-  const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : `https://${v}`;
-  try {
-    const u = new URL(withScheme);
-    return u.protocol === 'https:' || u.protocol === 'http:' ? u.toString() : undefined;
-  } catch {
-    return undefined;
-  }
+/**
+ * A card's meta line: phrases joined by " · ", each kept whole (no break inside "in 75 Tagen"); a line may end with
+ * the dot but never start with it.
+ */
+export function metaLine(parts: readonly (string | undefined)[]): string {
+  return parts
+    .filter((p): p is string => !!p)
+    .map((p) => p.replace(/ /g, '\u00a0'))
+    .join('\u00a0· ');
 }
+
+export const dayBefore = (date: string, n: number): string => addDaysStr(date, -n);
 
 const RANK: Record<GiftStatus, number> = { idea: 0, bought: 1, given: 2 };
 
@@ -109,6 +120,62 @@ export function totals(gifts: readonly Gift[]): Totals {
   return t;
 }
 
-/** Gifts that still need action (idea or bought, not yet given). */
-export const openGifts = <T extends Gift>(gifts: readonly T[]): T[] =>
-  gifts.filter((g) => g.status !== 'given');
+/** Gifts that are not given yet (idea or bought) across all people, in the usual gift order, each with its person. Gifts of a missing person are left out. */
+export function openGiftsWithPerson<G extends Gift, P extends { id: string }>(
+  gifts: readonly G[],
+  people: readonly P[],
+): { gift: G; person: P }[] {
+  const byId = new Map(people.map((p) => [p.id, p]));
+  return sortGifts(gifts.filter((g) => g.status !== 'given')).flatMap((gift) => {
+    const person = byId.get(gift.personId);
+    return person ? [{ gift, person }] : [];
+  });
+}
+
+export interface CongratsLink {
+  id: 'whatsapp' | 'tel' | 'mail';
+  url: string;
+}
+
+/**
+ * Ways to congratulate. WhatsApp always works (the contact is picked there unless a number is known),
+ * a phone call and a mail only with the matching detail. Only digits and "+" survive in a number, a mail
+ * address must look like one: nothing typed in a note can turn into another kind of link.
+ */
+export function congratsLinks(
+  person: Pick<Person, 'phone' | 'email'>,
+  text: string,
+  subject: string,
+): CongratsLink[] {
+  const digits = (person.phone ?? '').replace(/[^\d+]/g, '');
+  const phone = /^\+?\d{5,}$/.test(digits) ? digits : undefined;
+  const mail =
+    person.email && /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(person.email)
+      ? person.email
+      : undefined;
+  return [
+    {
+      id: 'whatsapp',
+      url: phone
+        ? `https://wa.me/${phone.replace('+', '')}?text=${encodeURIComponent(text)}`
+        : `https://wa.me/?text=${encodeURIComponent(text)}`,
+    },
+    ...(phone ? [{ id: 'tel' as const, url: `tel:${phone}` }] : []),
+    ...(mail
+      ? [
+          {
+            id: 'mail' as const,
+            url: `mailto:${mail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`,
+          },
+        ]
+      : []),
+  ];
+}
+
+/** How close the birthday is as 0..1 for the ring (1 = today, 0 = a month or more away). */
+export const closeness = (days: number, window = 30): number =>
+  Math.max(0, Math.min(1, 1 - days / window));
+
+/** Budget left for the person: budget minus what was bought or given (may be negative). */
+export const budgetLeft = (budgetCents: number, gifts: readonly Gift[]): number =>
+  budgetCents - totals(gifts).spentCents;

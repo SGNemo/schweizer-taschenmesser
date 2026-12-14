@@ -23,6 +23,9 @@ export const focus: Strings['focus'] = {
     calmAttention: '«Importante ahora» tranquilo',
     calmAttentionHint:
       'Agrupa lo pendiente en un solo aviso y usa rojo solo para plazos de dinero. Sin contador de días.',
+    moduleNow: '«Ahora» en las páginas de módulos',
+    moduleNowHint:
+      'Muestra en una línea estrecha, arriba en el calendario, el dinero y la despensa, lo que toca ahora.',
     timeToNext: 'Tiempo hasta el próximo evento',
     timeToNextHint: 'Muestra en grande cuánto falta para el próximo evento.',
     focusMinutes: 'Duración del temporizador',
@@ -36,6 +39,15 @@ export const focus: Strings['focus'] = {
     searchHistory: 'Historial en la búsqueda',
     searchHistoryHint:
       'La búsqueda muestra primero lo que usaste hace poco. El historial se queda en este dispositivo.',
+    more: 'Más ajustes',
+    aids: 'Ayudas',
+    aidsOn: (n: number, total: number) => `${n} de ${total} activadas`,
+    colors: 'Colores de módulo',
+    colorsHint:
+      'Los colores y patrones de los módulos se ajustan en «Apariencia»; allí también está «Tranquilo» para menos estímulos.',
+    colorsLink: 'Ir a los colores de módulo',
+    planShort: (n: number) => `Plan del día ${n}`,
+    timerShort: (n: number) => `Temporizador ${n} min`,
     clearHistory: 'Borrar historial',
     clearHistoryHint: 'Vacía las entradas usadas recientemente en la búsqueda.',
     historyCleared: 'Historial borrado.',
@@ -47,6 +59,9 @@ export const focus: Strings['focus'] = {
       'En las tareas recurrentes muestra cuántas veces seguidas las completaste. Un día de pausa no rompe nada y nunca se pierde nada.',
     weekReview: 'Repaso de la semana',
     weekReviewHint: 'Una mirada amable a lo que terminaste en los últimos siete días.',
+    weekCheck: '«Revisar la semana» los lunes',
+    weekCheckHint:
+      'Los lunes el planificador muestra una línea discreta que lleva a la hoja de la semana. Una × la oculta durante la semana; la hoja siempre está en el menú ⋯.',
     eveningWrapUp: '«Cerrar el día» por la tarde',
     eveningWrapUpHint: 'Desde media tarde puedes pasar lo pendiente a mañana con un toque.',
   },
@@ -88,12 +103,23 @@ export const focus: Strings['focus'] = {
         : m >= 60
           ? `${Math.round(m / 60)} h`
           : `${m} min`,
-    followUp: 'Seguimiento suave',
+    leadHintTitle: 'Aviso en el formulario de citas',
+    leadHintHint:
+      'Muestra una frase tranquila cuando eliges un recordatorio pero las notificaciones no están permitidas.',
+    followUp: 'Repetir con calma',
     followUpHint:
-      'Una sola pregunta a los 30 minutos si un recordatorio no se respondió con «Hecho».',
+      'Un recordatorio que pusiste tú vuelve a intervalos hasta que elijas «Hecho» o «Más tarde». De noche, silencio.',
+    repeatEvery: 'Intervalo',
+    repeatEveryOption: (m: number) => `${m} min`,
+    repeatMax: 'Como máximo',
+    repeatMaxHint: 'Después se detiene; el recordatorio sigue en el centro de notificaciones.',
+    repeatMaxOption: (n: number) => `${n}×`,
     todoDigest: 'Tareas por la mañana',
     todoDigestHint: 'Un aviso al día con las tareas de hoy. Sin avisos sueltos por cada tarea.',
     digestTime: 'Hora del resumen',
+    inAppGroup: 'Tarjeta en la app',
+    on: 'Activado',
+    off: 'Desactivado',
   },
   resume: {
     title: '¿Dónde me quedé?',
@@ -113,15 +139,17 @@ export const focus: Strings['focus'] = {
     allDone: 'Todo hecho. Tiempo para algo bonito.',
     nothingMore: 'Eso es todo por hoy. Encontrarás más en Tareas.',
     resetSkipped: 'Restablecer sugerencias',
-    empty: 'Aún no hay nada planificado. Con una cosa basta.',
+    empty: 'Aún no hay tareas. Con una cosa basta.',
     emptyAction: 'Añadir tarea',
     off: 'Las sugerencias están desactivadas.',
     offAction: 'Abrir ajustes',
+    menu: 'Más opciones',
   },
   waiting: {
     text: (n: number) => (n === 1 ? '1 tarea sigue pendiente.' : `${n} tareas siguen pendientes.`),
     replan: 'Replanificar',
-    replanHint: 'Las reparte entre los próximos días.',
+    replanHint:
+      'Abierto desde hace tiempo, no urgente. Replanificar lo reparte entre los próximos días.',
     replanned: 'Repartidas entre los próximos días.',
   },
   mode: {
@@ -145,8 +173,60 @@ export const focus: Strings['focus'] = {
     finished: 'Hecho. ¡Bien hecho!',
     steps: 'Pasos',
     addStep: 'Añadir paso',
-    stepsSuggest: 'Sugerencia: 3 pasos pequeños',
+    stepsSuggest: 'Pasos desde una plantilla',
     stepsTemplate: ['Abrir y hacerse una idea', 'Hacer la primera parte', 'Revisar y terminar'],
+    stepSets: [
+      {
+        words: [
+          'trabajo',
+          'ensayo',
+          'informe',
+          'redacción',
+          'presentación',
+          'diapositivas',
+          'escribir',
+        ],
+        steps: ['Apuntar un esquema', 'Escribir el primer párrafo', 'Releer y mejorar un punto'],
+      },
+      {
+        words: [
+          'formulario',
+          'solicitud',
+          'impuesto',
+          'declaración',
+          'inscripción',
+          'cancelar',
+          'seguro',
+        ],
+        steps: [
+          'Reunir todos los documentos',
+          'Rellenar y marcar lo que falta',
+          'Revisar y enviar',
+        ],
+      },
+      {
+        words: ['llamar', 'teléfono', 'pedir cita', 'cita'],
+        steps: ['Apuntar el número y el motivo', 'Llamar', 'Anotar el resultado'],
+      },
+      {
+        words: ['limpiar', 'ordenar', 'colada', 'fregar', 'basura', 'polvo'],
+        steps: ['Música y temporizador', 'Terminar una zona', 'Sacar la basura y la ropa'],
+      },
+      {
+        words: ['comprar', 'pedir', 'encargar', 'regalo', 'compra'],
+        steps: ['Escribir lo imprescindible', 'Comprarlo o pedirlo', 'Guardarlo y tacharlo'],
+      },
+      {
+        words: ['estudiar', 'examen', 'vocabulario', 'clase', 'capítulo', 'aprender'],
+        steps: ['Reunir el material', 'Trabajar un capítulo', 'Anotar tres preguntas'],
+      },
+    ],
+    stepsPreview: 'Plantilla, sin guardar:',
+    stepsTake: 'Usarlos',
+    stepsDrop: 'Descartar',
+    replaceAsk: '¿Empezar una ronda nueva y sustituir la que está en marcha?',
+    replaceStart: 'Empezar una ronda nueva',
+    replaceKeep: 'Seguir con la actual',
     missing: 'Esta tarea ya no existe.',
     missingAction: 'Ir a Tareas',
     notifyTitle: 'Concentración: se acabó el tiempo',
@@ -155,7 +235,15 @@ export const focus: Strings['focus'] = {
       `Concentración: ${title}, ${time}. Volver a la concentración.`,
     otherRunning: (title: string) => `Ya hay una ronda en curso para «${title}».`,
   },
+  today: {
+    now: 'Ahora',
+    inMinutes: (n: number) => `en ${n} min`,
+    inHours: (h: number, m: number) => (m === 0 ? `en ${h} h` : `en ${h} h ${m} min`),
+    appointments: 'Eventos',
+    allAppointments: 'Todos los eventos',
+  },
   plan: {
+    planned: 'Planificada para hoy.',
     title: 'Hoy',
     count: (n: number) => (n === 1 ? '1 cosa' : `${n} cosas`),
     doneToday: (n: number) => `Hecho hoy: ${n}`,

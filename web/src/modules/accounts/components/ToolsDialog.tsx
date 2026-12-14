@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { CryptoError } from '@/core/crypto';
 import { getPlatform } from '@/core/platform';
+import { today } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
 import { Button, Dialog, Form, Switch, TextField } from '@/ui';
 import {
   biometricStatus,
@@ -10,8 +10,11 @@ import {
   enableBiometricUnlock,
   type BiometricStatus,
 } from '../biometric';
+import { StrengthMeter } from './StrengthMeter';
+import { isWeakScore, WeakPasswordHelp } from './WeakPasswordHelp';
+import type { Score } from '../strength';
 import { exportEncryptedBackup, importEncryptedBackup, withoutDuplicates } from '../backup';
-import { CsvFormatError, exportBitwardenCsv, importBitwardenCsv } from '../csv';
+import { CsvFormatError, exportBitwardenCsv, importVaultCsv } from '../csv';
 import type { EntryData } from '../schema';
 import {
   changeMasterPassword,
@@ -21,6 +24,7 @@ import {
   type DecryptedEntry,
 } from '../vault';
 import styles from '../accounts.module.css';
+import { tAccounts } from '@/strings.accounts';
 
 const toast = (message: string) => useUiStore.getState().toast(message);
 
@@ -34,10 +38,8 @@ async function importEntries(
     incoming,
   );
   for (const entry of fresh) await saveEntry(entry);
-  toast(t.accounts.tools.importDone(fresh.length, duplicates, skipped));
+  toast(tAccounts.tools.importDone(fresh.length, duplicates, skipped));
 }
-
-const stamp = () => new Date().toISOString().slice(0, 10);
 
 export function ToolsDialog({
   open,
@@ -49,14 +51,14 @@ export function ToolsDialog({
   entries: readonly DecryptedEntry[];
 }) {
   return (
-    <Dialog open={open} onClose={onClose} title={t.accounts.tools.title}>
+    <Dialog open={open} onClose={onClose} title={tAccounts.tools.title}>
       {open ? <Body entries={entries} onClose={onClose} /> : null}
     </Dialog>
   );
 }
 
 function Body({ entries, onClose }: { entries: readonly DecryptedEntry[]; onClose: () => void }) {
-  const tl = t.accounts.tools;
+  const tl = tAccounts.tools;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [csvConfirmed, setCsvConfirmed] = useState(false);
@@ -64,6 +66,8 @@ function Body({ entries, onClose }: { entries: readonly DecryptedEntry[]; onClos
   const [importPw, setImportPw] = useState('');
   const [oldPw, setOldPw] = useState('');
   const [newPw, setNewPw] = useState('');
+  const [newScore, setNewScore] = useState<Score | undefined>();
+  const [weakOk, setWeakOk] = useState(false);
   const [bio, setBio] = useState<BiometricStatus>();
   const [bioPw, setBioPw] = useState('');
 
@@ -108,7 +112,7 @@ function Body({ entries, onClose }: { entries: readonly DecryptedEntry[]; onClos
         disabled={busy || !csvConfirmed || entries.length === 0}
         onClick={() =>
           void saveText(
-            `nemo-accounts-${stamp()}.csv`,
+            `nemo-accounts-${today()}.csv`,
             exportBitwardenCsv(entries.map((e) => e.data)),
             'text/csv',
           )
@@ -121,13 +125,13 @@ function Body({ entries, onClose }: { entries: readonly DecryptedEntry[]; onClos
         onSubmit={() =>
           void run(async () => {
             if ([...backupPw].length < MIN_MASTER_LENGTH)
-              return setError(t.accounts.setup.tooShort(MIN_MASTER_LENGTH));
+              return setError(tAccounts.setup.tooShort(MIN_MASTER_LENGTH));
             const json = await exportEncryptedBackup(
               entries.map((e) => e.data),
               backupPw,
             );
             setBackupPw('');
-            await saveText(`nemo-accounts-${stamp()}.json`, json, 'application/json');
+            await saveText(`nemo-accounts-${today()}.json`, json, 'application/json');
           })
         }
       >
@@ -152,7 +156,7 @@ function Body({ entries, onClose }: { entries: readonly DecryptedEntry[]; onClos
             const text = await pickText('.csv,text/csv');
             if (text === undefined) return;
             try {
-              const { entries: incoming, skipped } = importBitwardenCsv(text);
+              const { entries: incoming, skipped } = importVaultCsv(text);
               await importEntries(incoming, entries, skipped);
             } catch (e) {
               if (e instanceof CsvFormatError) setError(tl.importFailedCsv);
@@ -190,24 +194,24 @@ function Body({ entries, onClose }: { entries: readonly DecryptedEntry[]; onClos
         </Button>
       </Form>
 
-      <h3>{t.accounts.biometric.title}</h3>
+      <h3>{tAccounts.biometric.title}</h3>
       {bio && !bio.available ? (
-        <p className={styles.notice}>{t.accounts.biometric.unavailable}</p>
+        <p className={styles.notice}>{tAccounts.biometric.unavailable}</p>
       ) : null}
       {bio?.available && bio.enrolled ? (
         <>
-          <p className={styles.notice}>{t.accounts.biometric.enabledNote}</p>
+          <p className={styles.notice}>{tAccounts.biometric.enabledNote}</p>
           <Button
             disabled={busy}
             onClick={() =>
               void run(async () => {
                 await disableBiometricUnlock();
                 setBio(await biometricStatus());
-                toast(t.accounts.biometric.disabled);
+                toast(tAccounts.biometric.disabled);
               })
             }
           >
-            {t.accounts.biometric.disable}
+            {tAccounts.biometric.disable}
           </Button>
         </>
       ) : null}
@@ -221,27 +225,27 @@ function Body({ entries, onClose }: { entries: readonly DecryptedEntry[]; onClos
                 setBio(await biometricStatus());
                 toast(
                   result === 'enabled'
-                    ? t.accounts.biometric.enabled
-                    : t.accounts.biometric.cancelled,
+                    ? tAccounts.biometric.enabled
+                    : tAccounts.biometric.cancelled,
                 );
               } catch (e) {
                 if (e instanceof VaultError && e.code === 'wrong-password')
-                  setError(t.accounts.lock.wrong);
+                  setError(tAccounts.lock.wrong);
                 else throw e;
               }
             })
           }
         >
           <TextField
-            label={t.accounts.biometric.enterPassword}
-            hint={t.accounts.biometric.windowsNote}
+            label={tAccounts.biometric.enterPassword}
+            hint={tAccounts.biometric.windowsNote}
             type="password"
             autoComplete="current-password"
             value={bioPw}
             onChange={(e) => setBioPw(e.target.value)}
           />
           <Button type="submit" disabled={busy || bioPw === ''}>
-            {t.accounts.biometric.enable}
+            {tAccounts.biometric.enable}
           </Button>
         </Form>
       ) : null}
@@ -254,14 +258,19 @@ function Body({ entries, onClose }: { entries: readonly DecryptedEntry[]; onClos
               await changeMasterPassword(oldPw, newPw);
               setOldPw('');
               setNewPw('');
+              setWeakOk(false);
               toast(tl.passwordChanged);
               onClose();
             } catch (e) {
               if (e instanceof VaultError && e.code === 'weak-password')
-                setError(t.accounts.setup.tooShort(MIN_MASTER_LENGTH));
+                setError(tAccounts.setup.tooShort(MIN_MASTER_LENGTH));
               else if (e instanceof VaultError && e.code === 'wrong-password')
-                setError(t.accounts.lock.wrong);
-              else throw e;
+                setError(tAccounts.lock.wrong);
+              // locked during the change: nothing was saved, the lock screen takes over
+              else if (e instanceof VaultError && e.code === 'locked') {
+                toast(tl.passwordNotChanged);
+                onClose();
+              } else throw e;
             }
           })
         }
@@ -278,9 +287,34 @@ function Body({ entries, onClose }: { entries: readonly DecryptedEntry[]; onClos
           type="password"
           autoComplete="new-password"
           value={newPw}
-          onChange={(e) => setNewPw(e.target.value)}
+          onChange={(e) => {
+            setNewPw(e.target.value);
+            setNewScore(undefined);
+            setWeakOk(false);
+          }}
         />
-        <Button type="submit" disabled={busy || oldPw === '' || newPw === ''}>
+        <StrengthMeter password={newPw} onMeasured={setNewScore} />
+        {isWeakScore(newScore) ? (
+          <WeakPasswordHelp
+            acknowledged={weakOk}
+            onAcknowledge={setWeakOk}
+            onSuggest={(phrase) => {
+              setNewPw(phrase);
+              setNewScore(undefined);
+              setWeakOk(false);
+            }}
+          />
+        ) : null}
+        <Button
+          type="submit"
+          disabled={
+            busy ||
+            oldPw === '' ||
+            newPw === '' ||
+            newScore === undefined ||
+            (isWeakScore(newScore) && !weakOk)
+          }
+        >
           {busy ? tl.working : tl.changePassword}
         </Button>
       </Form>

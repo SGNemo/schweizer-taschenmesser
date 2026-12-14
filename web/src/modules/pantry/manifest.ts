@@ -1,10 +1,12 @@
 import { noOnboarding } from '@/core/importer/types';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
 import { itemSchema } from './schema';
 import { settings } from './settings';
 import { t } from '@/strings';
+
+/** The vars of the card's sign (living scenes, package 8), loaded only while the sign shows. */
+const signVars = () => import('./picture');
 
 const manifest: ModuleManifest = {
   id: 'pantry',
@@ -12,7 +14,15 @@ const manifest: ModuleManifest = {
     return t.pantry.meta.name;
   },
   icon: 'package',
-  version: 1,
+  identity: {
+    hue: 'fern',
+    hue2: 'moss',
+    widget: 'kacheln',
+    head: 'standard',
+    signature: 'shelf',
+    tabs: true,
+  },
+  version: 3,
   get description() {
     return t.pantry.meta.description;
   },
@@ -30,7 +40,7 @@ const manifest: ModuleManifest = {
     collections: {
       item: {
         schema: itemSchema,
-        indexes: ['expires'],
+        indexes: [],
         example: { name: 'Beispielmilch', place: 'fridge', count: 2 },
       },
     },
@@ -45,15 +55,19 @@ const manifest: ModuleManifest = {
       defaultSize: 's',
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/ExpiringWidget'),
+      // The sign at the end of the card head (living scenes, package 8); the kit draws it.
+      picture: { step: 1, sign: 'shelf', vars: signVars },
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: false,
-  seed: { version: 1, dependsOn: [] },
+  maturity: 'stable',
+  seed: { version: 3, dependsOn: [] },
   layout: 'content',
   order: 95,
   area: 'household',
+  automation: () => import('./automation'),
   contributions: {
     attention: () => import('./attention'),
     onboarding: noOnboarding,
@@ -67,7 +81,9 @@ const manifest: ModuleManifest = {
       },
     ],
     calendarItems: () => import('./calendar'),
+    services: () => import('./services'),
     notifications: () => import('./notifications'),
+    linkTarget: () => import('./linkTarget'),
   },
 };
 

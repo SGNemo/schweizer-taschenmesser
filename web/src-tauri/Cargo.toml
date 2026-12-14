@@ -16,7 +16,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 [features]
 # The built-in local model (llama.cpp, ~5 MB of code). Off by default: a normal `cargo build` and the CI
 # jobs do not compile llama.cpp. A release that should ship it builds with `--features local-llm`
-# (`local-llm-vulkan` adds the GPU backend; needs the Vulkan SDK at build time).
+# (`local-llm-vulkan` adds the GPU backend; needs the Vulkan SDK at build time). On Android only the
+# aarch64 target takes it (CPU, profile "Leicht"; see the target tables below).
 local-llm = ["dep:taschenmesser-local-llm"]
 local-llm-vulkan = ["local-llm", "taschenmesser-local-llm/vulkan"]
 
@@ -24,46 +25,128 @@ local-llm-vulkan = ["local-llm", "taschenmesser-local-llm/vulkan"]
 tauri-build = { version = "2.7", features = [] }
 
 [dependencies]
-# `tray-icon`: the capture tray menu (src/capture.rs).
-tauri = { version = "2.12", features = ["tray-icon"] }
-tauri-plugin-notification = "2.5"
-tauri-plugin-http = "~2.8"
+# `tray-icon`: the capture tray menu (src/capture.rs). `unstable`: child webviews for the built-in
+# browser (src/browser.rs, `Window::add_child`); revisit when Tauri stabilises multiwebview.
+tauri = { version = "2.12", features = ["tray-icon", "unstable"] }
+tauri-plugin-notification = "2.8"
+# The page's fetch (src/net.rs, replaces tauri-plugin-http): public addresses only, checked after
+# the name lookup and on every redirect; this device and the home network only where the user allowed.
+taschenmesser-net-guard = { path = "crates/net-guard" }
+# Reads the request options the page sends in an IPC header (src/net.rs).
+percent-encoding = "2"
+# Abort handles and the body lock of the page's fetch (src/net.rs), on every platform.
+tokio = { version = "1", features = ["sync", "rt"] }
 tauri-plugin-dialog = "2.8"
-tauri-plugin-fs = "2.6"
-tauri-plugin-clipboard-manager = "2.4"
+tauri-plugin-fs = "2.7"
+tauri-plugin-clipboard-manager = "2.5"
 tauri-plugin-opener = "2.7"
 tauri-plugin-apk-installer = { path = "plugins/apk-installer" }
 tauri-plugin-secure-store = { path = "plugins/secure-store" }
 # Android "Share" target (text and links from other apps); a stub elsewhere.
 tauri-plugin-share-intent = { path = "plugins/share-intent" }
+# Device exchange (package 2c), phone: the system picker, share sheet and „Speichern unter“; reached from
+# Rust only (no command of its own); a stub on desktop.
+tauri-plugin-exchange-files = { path = "plugins/exchange-files" }
+# Finance: payment notifications of ticked apps as suggestions (Android only; registered in lib.rs for Android).
+tauri-plugin-payment-notes = { path = "plugins/payment-notes" }
+# Android browser: opens http(s) addresses in a Custom Tab (a stub on desktop).
+tauri-plugin-custom-tabs = { path = "plugins/custom-tabs" }
+# Android: immersive mode and keep-awake for the cockpit; a stub elsewhere.
+tauri-plugin-screen-mode = { path = "plugins/screen-mode" }
+# Vault: clears a copied password on time even while the app is in the background (Android only; registered
+# in lib.rs for Android).
+tauri-plugin-clip-clear = { path = "plugins/clip-clear" }
+# Android, home-network sync: Wi-Fi available/lost and the NsdManager search for the hub PC; a stub elsewhere.
+tauri-plugin-lan-watch = { path = "plugins/lan-watch" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# Home-network sync, device side (src/lan_client.rs, desktop and Android): the client without the hub's
+# SQLite store; the desktop section below adds the store for the hub.
+taschenmesser-lan-sync = { path = "crates/lan-sync", default-features = false }
+base64 = "0.22"
+# Device exchange: small previews of received images (src/exchange_files.rs; JPEG/PNG/WebP/GIF with
+# decoder limits, pure Rust).
+taschenmesser-thumbs = { path = "crates/thumbs" }
+zeroize = "1"
+# Device exchange files (src/exchange_files.rs): the local day for the daily byte count (resets at
+# local midnight). Already in the lockfile (the torrent engine's).
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+
+# Device exchange files: free space before an accept (statvfs; Windows: GetDiskFreeSpaceExW).
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 # The desktop updater. Android updates through the apk-installer plugin instead.
 # `minisign-verify` + `base64` re-check the signature of the portable executable before it replaces
 # the running program (see src/portable.rs).
+# Built-in local model (stage 1 of the AI entry pipeline); see the `local-llm` feature. Declared per target
+# so the feature builds llama.cpp on the desktop and on 64-bit Android only: an armv7 APK built with
+# `--features local-llm` gets the stub (`unavailable: platform`).
+[target.'cfg(not(target_os = "android"))'.dependencies]
+taschenmesser-local-llm = { path = "crates/local-llm", optional = true }
+
+[target.'cfg(all(target_os = "android", target_arch = "aarch64"))'.dependencies]
+taschenmesser-local-llm = { path = "crates/local-llm", optional = true }
+
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+# The main window opens as it was left, maximised the first time (src/window_state.rs).
+taschenmesser-window-state = { path = "crates/window-state" }
 tauri-plugin-updater = "2.13"
 minisign-verify = "0.2"
-base64 = "0.22"
 # Quick capture (src/capture.rs): global hotkey, "start with Windows", one running instance.
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-autostart = "2"
 tauri-plugin-single-instance = "2"
+# Native questions that give a device more (src/native_ask.rs): on Windows straight through rfd, so
+# "cancel" can be the default button and Escape stays a no (the plugin maps Cancel to a label).
+# Same version as tauri-plugin-dialog's. `common-controls-v6` is required: without it rfd uses
+# MessageBoxW, which knows no custom buttons, and every widening on Windows would be refused.
+rfd = { version = "0.16", default-features = false, features = ["common-controls-v6"] }
 # Local AI import API (loopback only, off by default; src/local_api.rs).
 taschenmesser-local-api = { path = "crates/local-api" }
+# Home-network sync hub (desktop only; package 1 = the field store, see docs/design/sync-lan).
+taschenmesser-lan-sync = { path = "crates/lan-sync", features = ["store"] }
+# Remote control sink: volume, media commands and lock as system calls, no simulated input (src/remote.rs).
+taschenmesser-remote-input = { path = "crates/remote-input" }
+# Raw hub keys (static Noise key, data key) in the OS keystore, like the secure-store plugin; own service name.
+keyring = { version = "=3.6.3", features = ["windows-native", "apple-native", "linux-native"] }
 taschenmesser-disk-scan = { path = "crates/disk-scan" }
 taschenmesser-system-info = { path = "crates/system-info" }
-# Built-in local model (stage 1 of the AI entry pipeline); see the `local-llm` feature.
-taschenmesser-local-llm = { path = "crates/local-llm", optional = true }
+# PC care of the disk module: history with undo values, registry seam (HKCU only), Windows tools (src/optimize.rs).
+taschenmesser-pc-tune = { path = "crates/pc-tune" }
+# The one watched folder for bank exports (finance, package 4b; src/bank_folder.rs): read-only.
+taschenmesser-bank-folder = { path = "crates/bank-folder" }
+# Built-in browser: URL policy and ad/tracker blocker decisions (src/browser.rs).
+taschenmesser-browser-filter = { path = "crates/browser-filter" }
+# HTTP(S) download manager for the Downloads module (src/downloads.rs).
+taschenmesser-downloader = { path = "crates/downloader" }
+# BitTorrent engine of the Downloads module (embedded librqbit; src/torrent.rs).
+taschenmesser-torrent = { path = "crates/torrent" }
+# Optional magnet:/.torrent association (Windows registry, launch arguments; src/association.rs).
+taschenmesser-os-association = { path = "crates/os-association" }
+# Timeouts and background tasks of the torrent adapter (the runtime itself is Tauri's).
+tokio = { version = "1", features = ["time", "sync", "rt"] }
+# Checksum of an own model file while it is copied into the models folder (src/local_llm.rs).
+sha2 = "0.10"
 # Browser extension bridge (native messaging host + pipe server; src/vault_bridge.rs).
 taschenmesser-vault-bridge = { path = "crates/vault-bridge" }
+# Screenshot tool: the native snip overlay (Windows; unsupported elsewhere; src/screenshot.rs).
+taschenmesser-screen-snip = { path = "crates/screen-snip" }
 
 # WebView2 runtime detection and the "runtime missing" message box (src/webview2.rs).
 [target.'cfg(windows)'.dependencies]
+# Browser tab request blocking (src/browser_win.rs): the same versions Tauri's webview layer uses.
+webview2-com = "0.39"
+windows_next = { package = "windows", version = "0.62" }
 windows = { version = "0.61", features = [
   "Win32_Foundation",
   "Win32_Globalization",
+  "Win32_NetworkManagement_IpHelper",
+  "Win32_NetworkManagement_Ndis",
+  "Win32_Networking_NetworkListManager",
+  "Win32_Networking_WinSock",
+  "Win32_System_Com",
+  "Win32_Storage_FileSystem",
   "Win32_System_Registry",
   "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",
@@ -73,5 +156,7 @@ windows = { version = "0.61", features = [
 codegen-units = 1
 lto = true
 opt-level = "s"
+# Kept on purpose (docs/decisions/distribution.md, 2026-12-14): jobs come back paused after a
+# restart instead of hanging in a half-unwound state.
 panic = "abort"
 strip = true

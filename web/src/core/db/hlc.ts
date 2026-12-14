@@ -11,6 +11,12 @@ export interface ParsedHlc {
   deviceId: string;
 }
 
+/**
+ * A valid stamp: 13 digits of wall time, a 4-digit counter, the device id. The one definition in
+ * the web app (sync ops, server answers, backups, links); the server and the hub check the same shape.
+ */
+export const HLC_RE = /^\d{13}-\d{4}-[a-z0-9]{1,32}$/;
+
 const MAX_COUNTER = 9999;
 /**
  * Stamps further than this ahead of the local clock are refused at the sync boundary (pull in

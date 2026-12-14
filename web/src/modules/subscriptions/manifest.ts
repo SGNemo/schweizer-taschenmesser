@@ -1,6 +1,5 @@
 import { onboarding } from './onboarding';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
 import { subscriptionSchema } from './schema';
 import { settings } from './settings';
@@ -12,7 +11,16 @@ const manifest: ModuleManifest = {
     return t.subscriptions.meta.name;
   },
   icon: 'repeat',
-  version: 1,
+  identity: {
+    hue: 'indigo',
+    hue2: 'cobalt',
+    widget: 'faellig',
+    head: 'standard',
+    signature: 'cycle',
+    // The page has views „Abos | Übersicht“: the head keeps the tab row from the first paint.
+    tabs: true,
+  },
+  version: 8,
   get description() {
     return t.subscriptions.meta.description;
   },
@@ -28,7 +36,7 @@ const manifest: ModuleManifest = {
   ],
   dataSchema: {
     collections: {
-      subscription: { schema: subscriptionSchema, indexes: ['startDate'] },
+      subscription: { schema: subscriptionSchema, indexes: [] },
     },
   },
   migrations,
@@ -43,14 +51,23 @@ const manifest: ModuleManifest = {
       component: () => import('./widgets/NextChargesWidget'),
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: true,
-  seed: { version: 1, dependsOn: ['finance'] },
+  maturity: 'stable',
+  seed: { version: 3, dependsOn: ['finance'] },
   layout: 'wide',
   order: 60,
   area: 'money',
+  automation: () => import('./automation'),
   contributions: {
+    // Open things for the planner (read only; nothing is written back).
+    plannable: () => import('./plannable'),
+    pile: () => import('./pile'),
+    pileAreas: ['money'],
+    // Its panel under an expanded plan row (planner hub 2, package 4b): the first cancel step.
+    planPanel: () => import('./components/PlanPanel'),
+    linkTarget: () => import('./linkTarget'),
     onboarding: onboarding,
     quickAdd: [
       {
@@ -63,6 +80,7 @@ const manifest: ModuleManifest = {
     ],
     calendarItems: () => import('./calendar'),
     notifications: () => import('./notifications'),
+    attention: () => import('./attention'),
     aiComputed: () => import('./aiComputed'),
   },
 };

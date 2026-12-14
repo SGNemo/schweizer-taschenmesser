@@ -25,12 +25,19 @@ export interface PullPage {
  */
 export interface SyncAdapter {
   readonly kind: string;
+  /**
+   * Largest JSON of one value (characters) this transport's store accepts; default the server's
+   * (`core/sync/limits.ts` `MAX_VALUE_LENGTH`). Ops above it are set aside before sending.
+   */
+  readonly maxValueLength?: number;
   push(ops: FieldOp[]): Promise<{ epoch: string }>;
   pull(since: number, limit: number): Promise<PullPage>;
 }
 
 export type SyncErrorCode =
   | 'network'
+  /** The native app may not reach this address (the user said no); it asks again at the next start. */
+  | 'blocked'
   | 'unauthorized'
   /** This device was locked out from another device (its token was revoked). */
   | 'revoked'
@@ -38,8 +45,15 @@ export type SyncErrorCode =
   | 'server'
   /** The server refused our stamps: this device's clock is more than an hour ahead. */
   | 'clock'
+  /**
+   * The store refused the request's content for good (HTTP 413/400, hub `value-too-large`, `bad-op`):
+   * sending it again cannot help. A push narrows it down to the record and sets that one aside.
+   */
+  | 'refused'
   | 'decrypt'
   | 'no-key'
+  /** The server token is not in this device's key store (another PC, a reset profile). */
+  | 'token-missing'
   | 'unsupported';
 
 /** A device registered on the sync server. */
@@ -77,5 +91,16 @@ export class SyncError extends Error {
   ) {
     super(message ?? code);
     this.name = 'SyncError';
+  }
+}
+
+/**
+ * The remote holds `enc:v2:` ops only (vault `v: 3`) and refused this device's `enc:v1:` push. The
+ * engine switches to format 2 and starts over; should it escape, it reads as a retryable `server`.
+ */
+export class EncFormatRequired extends SyncError {
+  constructor() {
+    super('server', 'enc-v2-required');
+    this.name = 'EncFormatRequired';
   }
 }

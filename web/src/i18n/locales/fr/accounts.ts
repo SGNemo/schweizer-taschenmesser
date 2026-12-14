@@ -49,6 +49,13 @@ export const accounts: Strings['accounts'] = {
     create: 'Créer le coffre-fort',
     creating: 'Calcul de la clé…',
     mismatch: 'Les mots de passe ne correspondent pas.',
+    weakNotice:
+      'Ce mot de passe peut être deviné rapidement. Vous pouvez quand même le garder – ou prendre une suggestion de plusieurs mots : plus facile à retenir, plus difficile à casser.',
+    suggest: 'Suggérer plusieurs mots',
+    suggested: (phrase: string) =>
+      `Votre suggestion : ${phrase}. Elle est déjà dans les deux champs. Notez-la avant de continuer.`,
+    weakAck: 'Utiliser quand même le mot de passe faible',
+    weakNeedAck: 'Confirmez ci-dessus que vous voulez quand même utiliser le mot de passe faible.',
     tooShort: (n: number) => `Au moins ${n} caractères.`,
     exists: 'Un coffre-fort existe déjà (p. ex. depuis un autre appareil).',
   },
@@ -81,6 +88,50 @@ export const accounts: Strings['accounts'] = {
   },
   add: 'Ajouter un accès',
   edit: 'Modifier l’accès',
+  head: {
+    locked: 'Verrouillé',
+    unlocked: 'Déverrouillé',
+    autoLock: (min: number) =>
+      min <= 0
+        ? 'Se verrouille tout seul dans moins d’une minute'
+        : `Se verrouille tout seul dans environ ${min} min`,
+    bridgeOn: 'Extension du navigateur : activée',
+    bridgeOff: 'Extension du navigateur : désactivée',
+  },
+  groups: { label: 'Groupes', all: 'Tous', favorites: 'Favoris' },
+  audit: {
+    open: 'Vérifier les mots de passe',
+    title: 'Vérifier les mots de passe',
+    intro:
+      'Tout est calculé ici, sur cet appareil. Aucun mot de passe n’est affiché, envoyé ni enregistré.',
+    running: (done: number, total: number) => `Vérification de ${done} sur ${total} …`,
+    nothing: 'Rien de notable. Très bien.',
+    weak: (n: number) => `Faibles (${n})`,
+    reused: (n: number) => `Utilisés plusieurs fois (${n})`,
+    old: (n: number) => `Plus d’un an (${n})`,
+    unavailable:
+      'La vérification de la robustesse a besoin d’internet une fois pour charger ses dictionnaires. La réutilisation et l’ancienneté ont quand même été vérifiées.',
+    openEntry: 'Ouvrir',
+  },
+  emergency: {
+    open: 'Fiche d’urgence',
+    title: 'Fiche d’urgence',
+    intro:
+      'Une fiche avec les étapes en cas d’urgence. Elle ne contient aucun mot de passe. Imprime-la et garde-la séparée de l’appareil.',
+    heading: 'Fiche d’urgence : coffre de mots de passe',
+    entries: (n: number) => `Entrées dans le coffre : ${n}`,
+    date: (d: string) => `Date : ${d}`,
+    steps: [
+      'Fais régulièrement une sauvegarde chiffrée (Outils → Sauvegarde) et garde le fichier à un deuxième endroit.',
+      'Le mot de passe principal n’est pas sur cette fiche et ne peut pas être réinitialisé. Garde-le à part, par exemple chez une personne de confiance.',
+      'Nouvel appareil : installe l’appli, restaure le coffre depuis la sauvegarde, déverrouille-le avec le mot de passe principal.',
+      'Si le mot de passe principal est perdu, les données ne sont plus lisibles.',
+    ],
+    save: 'Enregistrer en fichier',
+    file: 'fiche-urgence-coffre.html',
+    saved: 'Fiche d’urgence enregistrée.',
+    backup: 'Aller à la sauvegarde',
+  },
   search: 'Rechercher dans les mots de passe',
   empty: 'Aucun accès pour l’instant.',
   emptyFiltered: 'Aucun résultat.',
@@ -142,6 +193,26 @@ export const accounts: Strings['accounts'] = {
     label: 'Robustesse',
     levels: ['Très faible', 'Faible', 'Moyenne', 'Forte', 'Très forte'] as string[],
     crack: (time: string) => `Temps de cassage hors ligne env. ${time}`,
+    warnings: {
+      straightRow: 'Les rangées de touches consécutives sont faciles à deviner.',
+      keyPattern: 'Les motifs courts du clavier sont faciles à deviner.',
+      simpleRepeat: 'Les caractères répétés comme « aaa » sont faciles à deviner.',
+      extendedRepeat: 'Les motifs répétés comme « abcabcabc » sont faciles à deviner.',
+      sequences: 'Les suites courantes comme « abc » sont faciles à deviner.',
+      recentYears: 'Les années récentes sont faciles à deviner.',
+      dates: 'Les dates sont faciles à deviner.',
+      topTen: 'Ce mot de passe est très souvent utilisé.',
+      topHundred: 'Ce mot de passe est souvent utilisé.',
+      common: 'Ce mot de passe est très répandu.',
+      similarToCommon: 'Ce mot de passe ressemble à un mot de passe très répandu.',
+      wordByItself: 'Un mot seul est facile à deviner.',
+      namesByThemselves: 'Un nom seul est facile à deviner.',
+      commonNames: 'Les prénoms et noms courants sont faciles à deviner.',
+      userInputs: 'Évitez les données personnelles et le nom du site.',
+      pwned: 'Ce mot de passe figurait dans une fuite de données sur Internet.',
+    } as Record<string, string>,
+    lessThanSecond: 'moins d’une seconde',
+    centuries: 'des siècles',
   },
   biometric: {
     title: 'Déverrouillage biométrique',
@@ -168,7 +239,7 @@ export const accounts: Strings['accounts'] = {
     title: 'Import, export et sécurité',
     import: 'Importer',
     export: 'Exporter',
-    csvImport: 'Importer un CSV Bitwarden',
+    csvImport: 'Importer un CSV (Bitwarden, KeePass, 1Password)',
     csvExport: 'Exporter en CSV Bitwarden (texte en clair !)',
     csvWarning:
       'Le fichier CSV contient tous les mots de passe non chiffrés. Ne le conservez que le temps nécessaire, puis supprimez-le de façon sûre.',
@@ -181,7 +252,8 @@ export const accounts: Strings['accounts'] = {
     backupPasswordImport: 'Mot de passe de la sauvegarde',
     importDone: (added: number, duplicates: number, skipped: number) =>
       `${added} ${added <= 1 ? 'importé' : 'importés'}${duplicates ? `, ${duplicates} déjà ${duplicates <= 1 ? 'présent' : 'présents'}` : ''}${skipped ? `, ${skipped} ${skipped <= 1 ? 'ignoré' : 'ignorés'} (type non pris en charge)` : ''}.`,
-    importFailedCsv: 'Ce n’est pas un fichier CSV Bitwarden.',
+    importFailedCsv:
+      'Ce fichier CSV n’est pas reconnu (attendu : Bitwarden, KeePass ou 1Password).',
     importFailedBackup:
       'Impossible d’ouvrir la sauvegarde (mot de passe incorrect ou fichier endommagé).',
     exported: 'Export enregistré.',

@@ -1,18 +1,23 @@
 import { BankFormatError, parseBankFile } from '@/core/io/bank';
+import { detectBankPreset } from '@/core/io/bankPresets';
 import { parseDateInput } from '@/core/io/dates';
 import { detectSubscriptions, type DetectedSubscription } from '@/core/io/subscriptionDetect';
-import { formatMoney, parseMoney, formatMoneyInput } from '@/core/money';
+import {
+  formatMoney,
+  formatMoneyInput,
+  mainCurrency,
+  parseMoney,
+  withCurrency,
+} from '@/core/money';
 import { describeRecurrence } from '@/core/recurrence/describe';
 import type { Recurrence } from '@/core/recurrence/types';
-import type {
-  ImportCandidate,
-  ImportInput,
-  ImporterRuntime,
-  ImportParseResult,
-} from '@/core/importer/types';
+import type { ImportInput, ImporterRuntime, ImportParseResult } from '@/core/importer/types';
 import { formatDay } from '@/core/time/dates';
+import { mailCandidates } from '@/core/importer/mail';
 import { t } from '@/strings';
+import { tOnboarding } from '@/strings.onboarding';
 import { subscriptionRepo } from './repo';
+import { tSubscriptions } from '@/strings.subscriptions';
 
 const RHYTHMS: Record<string, Recurrence> = {
   monthly: { freq: 'monthly', interval: 1 },
@@ -30,30 +35,27 @@ const DETECTED_RHYTHMS: Record<DetectedSubscription['freq'], Recurrence> = {
 };
 
 function fromMail(input: ImportInput): ImportParseResult {
-  if (input.kind !== 'connector') return { candidates: [], notes: [] };
-  const m = t.onboarding.mail;
-  const candidates: ImportCandidate[] = [];
-  for (const f of input.findings) {
-    if (f.kind !== 'subscription' || f.amountMinor === undefined) continue;
+  const { candidates } = mailCandidates(input, 'subscription', (f, note) => {
+    if (f.amountMinor === undefined) return null;
     const recurrence = DETECTED_RHYTHMS[f.freq ?? 'monthly'];
     const start = f.date ?? f.mailDate;
-    candidates.push({
+    return {
       collection: 'subscription',
       data: {
         name: f.title,
         amountMinor: f.amountMinor,
+        ...withCurrency(mainCurrency()),
         recurrence,
         startDate: start,
         active: true,
-        note: f.url ? m.source(f.url) : undefined,
+        note,
       },
       label: f.title,
       detail: `${formatMoney(f.amountMinor)} · ${describeRecurrence(recurrence)} · ${formatDay(start, 'd. MMM yyyy')}`,
       dedupeKey: nameKey(f.title),
-      ref: f.ref,
-      ...(f.date ? {} : { warning: m.startUnclear }),
-    });
-  }
+      ...(f.date ? {} : { warning: t.onboarding.mail.startUnclear }),
+    };
+  });
   return { candidates, notes: [] };
 }
 
@@ -63,7 +65,9 @@ function parseBank(input: ImportInput): ImportParseResult {
   if (input.kind !== 'file') return { candidates: [], notes: [] };
   let transactions;
   try {
-    transactions = parseBankFile(input.text).transactions;
+    // The same bank layouts the finance import knows (ING, DKB, N26, comdirect …).
+    const preset = detectBankPreset(input.text);
+    transactions = parseBankFile(input.text, preset ? { layout: preset.layout } : {}).transactions;
   } catch (e) {
     if (e instanceof BankFormatError) return { candidates: [], notes: [s.bankFormat] };
     throw e;
@@ -78,6 +82,7 @@ function parseBank(input: ImportInput): ImportParseResult {
         data: {
           name: d.payee,
           amountMinor: d.amountMinor,
+          ...withCurrency(mainCurrency()),
           recurrence,
           startDate: d.nextDate,
           active: true,
@@ -104,7 +109,7 @@ const runtime: ImporterRuntime = {
     const noticeText = (v.notice ?? '').trim();
     const notice = noticeText === '' ? undefined : Number(noticeText);
     const s = t.onboarding.subscriptions;
-    if (!name) return { candidates: [], notes: [t.onboarding.required] };
+    if (!name) return { candidates: [], notes: [tOnboarding.required] };
     if (amount === undefined || amount < 1)
       return { candidates: [], notes: [s.badAmount(formatMoneyInput(999))] };
     if (!next || !recurrence) return { candidates: [], notes: [s.badDate] };
@@ -117,13 +122,14 @@ const runtime: ImporterRuntime = {
           data: {
             name,
             amountMinor: amount,
+            ...withCurrency(mainCurrency()),
             recurrence,
             startDate: next,
             active: true,
             ...(notice !== undefined ? { cancelNoticeDays: notice } : {}),
           },
           label: name,
-          detail: t.subscriptions.importDetail(
+          detail: tSubscriptions.importDetail(
             formatMoney(amount),
             describeRecurrence(recurrence),
             formatDay(next, 'd. MMM yyyy'),

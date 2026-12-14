@@ -1,7 +1,7 @@
 import type { ModuleManifest } from '@/core/modules/types';
 
-/**
- * Data migrations, keyed by target version. Example (bump manifest.version to 2 as well):
- *   2: (ctx) => ctx.forEachRecord('entry', (r) => ({ note: r.note ?? '' })),
- */
-export const migrations: ModuleManifest['migrations'] = {};
+export const migrations: ModuleManifest['migrations'] = {
+  // 2: optional person fields `phone`, `email`, `remindDaysBefore`, `giftBudgetCents`. A person without them reads as
+  // "not set", so nothing is rewritten (a write on every device would race over sync): the step records the version.
+  2: async () => {},
+};

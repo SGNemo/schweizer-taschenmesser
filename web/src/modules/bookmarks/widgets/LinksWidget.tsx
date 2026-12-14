@@ -1,26 +1,35 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { getPlatform } from '@/core/platform';
-import { t } from '@/strings';
 import { TileGrid } from '@/ui';
-import { groupLinks } from '../logic';
-import { itemRepo } from '../repo';
+import { linkOf } from '../logic';
+import { loadLinks } from './data';
+import styles from './LinksWidget.module.css';
+import { tBookmarks } from '@/strings.bookmarks';
 
-/** Lesezeichen as quick-launch tiles: one tap opens the address. */
+/** Lesezeichen as quick-launch tiles (one tap opens the address) and one context line: how many, in how many groups. */
 export default function LinksWidget() {
-  const links = useLiveQuery(async () => {
-    const items = (await itemRepo.active().toArray()).filter((i) => i.kind === 'link' && i.url);
-    return groupLinks(items).flatMap(([, group]) => group);
-  }, []);
+  const data = useLiveQuery(loadLinks, []);
+  const links = data?.links;
   return (
-    <TileGrid
-      loading={!links}
-      empty={t.bookmarks.linksWidgetEmpty}
-      emptyAction={{ label: t.bookmarks.addLink, to: '/bookmarks?view=links' }}
-      entries={(links ?? []).map((l) => ({
-        key: l.id,
-        label: l.title,
-        onOpen: () => void getPlatform().app.openUrl(l.url!),
-      }))}
-    />
+    <>
+      <div className={styles.tiles}>
+        <TileGrid
+          loading={!links}
+          empty={tBookmarks.linksWidgetEmpty}
+          emptyAction={{ label: tBookmarks.addLink, to: '/bookmarks?view=links' }}
+          entries={(links ?? []).map((l) => ({
+            key: l.id,
+            label: l.title,
+            onOpen: () => {
+              const url = linkOf(l.url);
+              if (url) void getPlatform().app.openUrl(url);
+            },
+          }))}
+        />
+      </div>
+      {links && links.length > 0 ? (
+        <p className={styles.context}>{tBookmarks.linksContext(links.length, data.groups)}</p>
+      ) : null}
+    </>
   );
 }

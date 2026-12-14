@@ -1,5 +1,7 @@
+import { t } from '@/strings';
 import { Link } from 'react-router';
 import { EmptyState, Skeleton } from './Misc';
+import miscStyles from './Misc.module.css';
 import styles from './Patterns.module.css';
 
 export interface WidgetEntry {
@@ -32,14 +34,17 @@ export function WidgetList({
   /** Label of the module link of the empty state (the home header links to the module itself). */
   linkLabel: string;
   /**
-   * Primary action of the empty state (e.g. "Termin anlegen" → `/calendar?new=1`). Without one the
+   * Primary action of the empty state (e.g. "Termin eintragen" → `/calendar?new=1`). Without one the
    * empty state links to the module, so an empty widget always offers a next step.
    */
   emptyAction?: { label: string; to: string };
 }) {
   if (loading)
     return (
-      <div className={styles.widgetSkeleton} role="status" aria-label="…">
+      // Not a live region: a dashboard full of loading cards would speak once per card. The text
+      // is there for whoever reads the card.
+      <div className={styles.widgetSkeleton} aria-busy="true">
+        <span className="sr-only">{t.ui.loading}</span>
         <Skeleton width="60%" height="1.25rem" />
         <Skeleton width="85%" />
         <Skeleton width="70%" />
@@ -49,7 +54,9 @@ export function WidgetList({
     const action = emptyAction ?? { label: linkLabel, to };
     return (
       <EmptyState compact title={empty}>
-        <Link to={action.to}>{action.label}</Link>
+        <Link className={miscStyles.emptyAction} to={action.to}>
+          {action.label}
+        </Link>
       </EmptyState>
     );
   }

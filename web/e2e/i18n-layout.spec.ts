@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Layout check for long texts: every language, plus pseudo text (German source about 40 % longer,
+ * Layout check for long texts: every active language (de, en), plus pseudo text (German source about 40 % longer,
  * accented, in ⟦ ⟧; the English catalog is swapped for it in e2e builds only, `core/i18n/catalogs.ts`).
  * The main views must survive at phone and desktop width: no sideways page scroll and no text cut
  * off by a box that hides its overflow without an ellipsis.
@@ -14,12 +14,12 @@ const VIEWS = [
   '/finance',
   '/library',
   '/tools',
-  '/settings/allgemein',
-  '/settings/darstellung',
+  '/settings/general',
+  '/settings/appearance',
   '/settings/sync',
 ];
 const WIDTHS = [360, 1280];
-const LANGS = ['pseudo', 'de', 'en', 'es', 'fr', 'pt-BR'] as const;
+const LANGS = ['pseudo', 'de', 'en'] as const;
 
 interface Problem {
   kind: 'page-scroll' | 'clipped';
@@ -60,21 +60,25 @@ async function findProblems(page: Page): Promise<Problem[]> {
 
 for (const lang of LANGS)
   for (const width of WIDTHS) {
-    test(`${lang}: main views keep their layout at ${width} px`, async ({ page }, info) => {
-      test.skip(info.project.name !== 'desktop-chrome', 'widths are set explicitly');
-      await page.addInitScript((l) => {
-        if (l === 'pseudo') localStorage.setItem('__tmPseudo', '1');
-        localStorage.setItem('tm-lang', l === 'pseudo' ? 'en' : l);
-      }, lang);
-      await page.setViewportSize({ width, height: 800 });
-      const problems: string[] = [];
-      for (const view of VIEWS) {
-        await page.goto(view);
-        await expect(page.locator('main h1')).toBeVisible();
-        if (lang === 'pseudo') await expect(page.locator('main h1')).toContainText('⟦');
-        for (const p of await findProblems(page))
-          problems.push(`${view} ${p.kind} ${p.where} "${p.text}"`);
-      }
-      expect(problems).toEqual([]);
-    });
+    // @desktop: widths are set explicitly
+    test(
+      `${lang}: main views keep their layout at ${width} px`,
+      { tag: '@desktop' },
+      async ({ page }) => {
+        await page.addInitScript((l) => {
+          if (l === 'pseudo') localStorage.setItem('__tmPseudo', '1');
+          localStorage.setItem('tm-lang', l === 'pseudo' ? 'en' : l);
+        }, lang);
+        await page.setViewportSize({ width, height: 800 });
+        const problems: string[] = [];
+        for (const view of VIEWS) {
+          await page.goto(view);
+          await expect(page.locator('main h1')).toBeVisible();
+          if (lang === 'pseudo') await expect(page.locator('main h1')).toContainText('⟦');
+          for (const p of await findProblems(page))
+            problems.push(`${view} ${p.kind} ${p.where} "${p.text}"`);
+        }
+        expect(problems).toEqual([]);
+      },
+    );
   }

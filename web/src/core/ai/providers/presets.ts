@@ -4,6 +4,8 @@
  * none of these values is authoritative.
  */
 
+import { t } from '@/strings';
+
 export type ProviderKind = 'anthropic' | 'ollama' | 'openai-compatible';
 export type Tier = 'local' | 'free' | 'paid';
 export type PresetId =
@@ -13,6 +15,11 @@ export interface Price {
   /** USD per million tokens. */
   inputPerMTok: number;
   outputPerMTok: number;
+  /**
+   * Built-in prices only: a request with more input tokens (cached ones included) than
+   * `aboveInputTokens` is billed at these prices instead, input and output alike.
+   */
+  longContext?: { aboveInputTokens: number; inputPerMTok: number; outputPerMTok: number };
 }
 
 export interface Preset {
@@ -37,7 +44,9 @@ export interface Preset {
 export const PRESETS: readonly Preset[] = [
   {
     id: 'ollama',
-    label: 'Ollama (lokal)',
+    get label() {
+      return t.ai.providerOllama;
+    },
     kind: 'ollama',
     baseUrl: 'http://localhost:11434',
     model: 'qwen2.5:7b',
@@ -129,19 +138,21 @@ export const PRESETS: readonly Preset[] = [
     label: 'Claude (Anthropic)',
     kind: 'anthropic',
     baseUrl: '',
-    model: 'claude-haiku-4-5',
+    model: 'claude-sonnet-5-5',
     tier: 'paid',
     toolMode: 'native',
     maxTokensParam: 'max_tokens',
     keyRequired: true,
     mayTrainOnInputs: false,
-    price: { inputPerMTok: 1, outputPerMTok: 5 },
+    price: { inputPerMTok: 2, outputPerMTok: 10 },
     limits: { costUsdPerMonth: 2 },
     keyUrl: 'https://console.anthropic.com/settings/keys',
   },
   {
     id: 'custom',
-    label: 'Eigener Anbieter (OpenAI-kompatibel)',
+    get label() {
+      return t.ai.providerCustom;
+    },
     kind: 'openai-compatible',
     baseUrl: '',
     model: '',

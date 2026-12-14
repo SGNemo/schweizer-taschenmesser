@@ -2,7 +2,7 @@ import type { FileKind } from '@/core/platform/disk';
 
 /** Pattern per file type, so the legend and the map never rely on colour alone. */
 export type PatternId =
-  'diagonal' | 'dots' | 'vertical' | 'cross' | 'horizontal' | 'backdiagonal' | 'none';
+  'diagonal' | 'dots' | 'vertical' | 'cross' | 'horizontal' | 'backdiagonal' | 'grid' | 'none';
 
 export const KIND_PATTERN: Record<FileKind, PatternId> = {
   video: 'diagonal',
@@ -11,10 +11,11 @@ export const KIND_PATTERN: Record<FileKind, PatternId> = {
   archive: 'cross',
   program: 'horizontal',
   document: 'backdiagonal',
+  game: 'grid',
   other: 'none',
 };
 
-/** CSS custom properties (defined in `TreemapView.module.css`) holding the fill colours. */
+/** CSS custom properties (`components/Palette.module.css`, mapped onto `--mod-*` tokens) holding the fill colours. */
 export const KIND_VAR: Record<FileKind, string> = {
   video: '--k-video',
   image: '--k-image',
@@ -22,8 +23,62 @@ export const KIND_VAR: Record<FileKind, string> = {
   archive: '--k-archive',
   program: '--k-program',
   document: '--k-document',
+  game: '--k-game',
   other: '--k-other',
 };
+
+/**
+ * A computed CSS colour as `#rrggbb`: `rgb()`/`rgba()` (alpha ignored), `color(srgb r g b)` (how browsers
+ * serialise `color-mix(in srgb, …)`) or hex. `null` for anything else.
+ */
+export function toHex(css: string): string | null {
+  const v = css.trim().toLowerCase();
+  const byte = (n: number) =>
+    Math.max(0, Math.min(255, Math.round(n)))
+      .toString(16)
+      .padStart(2, '0');
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(v);
+  if (hex) {
+    const h = hex[1]!;
+    return h.length === 3 ? `#${[...h].map((c) => c + c).join('')}` : `#${h}`;
+  }
+  const rgb = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(v);
+  if (rgb) return `#${byte(+rgb[1]!)}${byte(+rgb[2]!)}${byte(+rgb[3]!)}`;
+  const srgb = /^color\(\s*srgb\s+([\d.e-]+)\s+([\d.e-]+)\s+([\d.e-]+)/.exec(v);
+  if (srgb) return `#${byte(+srgb[1]! * 255)}${byte(+srgb[2]! * 255)}${byte(+srgb[3]! * 255)}`;
+  return null;
+}
+
+/**
+ * Resolves custom properties holding colours (`--k-video`, `--age-2`, …) as seen from `el` to `#rrggbb`, so the
+ * canvas and `textOn` get plain colours even when a token is a `color-mix()`: a probe element takes each
+ * property as its `color` and the browser computes it. Where the browser cannot compute a colour (tests), the raw property value is kept.
+ */
+export function resolveColors(el: HTMLElement, names: readonly string[]): Record<string, string> {
+  const probe = el.ownerDocument.createElement('span');
+  probe.style.display = 'none';
+  el.appendChild(probe);
+  const out: Record<string, string> = {};
+  try {
+    for (const name of names) {
+      probe.style.color = `var(${name})`;
+      const computed = getComputedStyle(probe).color;
+      out[name] =
+        toHex(computed) ?? (getComputedStyle(el).getPropertyValue(name).trim() || computed);
+    }
+  } finally {
+    probe.remove();
+  }
+  return out;
+}
+
+/** `#rrggbb` with an alpha for the canvas (`rgba(…)`); anything else (a token that did not resolve) is no overlay. */
+export function withAlpha(hex: string, alpha: number): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return 'transparent';
+  const n = parseInt(m[1]!, 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
 
 /** Black or white, whichever reads better on `hex` (WCAG relative luminance). */
 export function textOn(hex: string): '#111111' | '#ffffff' {
@@ -77,12 +132,12 @@ export function drawPattern(
         ctx.moveTo(x + d, y);
         ctx.lineTo(x + d - h, y + h);
       }
-    if (id === 'vertical')
+    if (id === 'vertical' || id === 'grid')
       for (let xx = x + 2; xx < x + w; xx += step - 2) {
         ctx.moveTo(xx, y);
         ctx.lineTo(xx, y + h);
       }
-    if (id === 'horizontal')
+    if (id === 'horizontal' || id === 'grid')
       for (let yy = y + 2; yy < y + h; yy += step - 2) {
         ctx.moveTo(x, yy);
         ctx.lineTo(x + w, yy);

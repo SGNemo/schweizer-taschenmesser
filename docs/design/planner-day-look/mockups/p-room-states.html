@@ -1,0 +1,18 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planer – Zustände des Tagesraums</title><link rel="stylesheet" href="mock.css">
+<script src="../../weather-scenes-2/mockups/palette.js"></script><script src="../../weather-scenes-2/mockups/scene.js"></script><script src="../../living-scenes/mockups/world.js"></script><script src="icons.js"></script><script src="shell.js"></script><script src="room.js"></script></head>
+<body><div class="gal" id="gal"></div>
+<!-- Gallery of the room's states: each state's page (p-room.html?state=…) at 1920×1080 (scaled 0.4) and 412×915 (scaled 0.6),
+     first viewport only, labelled outside. The theme follows prefers-color-scheme. -->
+<script>
+function frame(state, w, k) {
+  var h = w < 700 ? 915 : 1080;
+  return '<div class="frame" style="width:' + Math.round(w * k) + 'px;height:' + Math.round(h * k) + 'px"><iframe title="' + state + ', ' + w + ' px" src="p-room.html?state=' + state + '" width="' + w + '" height="' + h + '" style="transform:scale(' + k + ')" loading="eager"></iframe></div>';
+}
+var o = '<h1>Tagesraum – Zustände</h1><p class="intro">Jeder Zustand als erste Bildschirmhöhe: links 1920 × 1080 (0,4-fach), rechts 412 × 915 (0,6-fach). Erfundene Daten: Donnerstag, 1. Oktober, jetzt 10:20.</p>';
+Object.keys(Room.STATES).filter(function (k) { return k !== 'abend'; }).forEach(function (k) {
+  var s = Room.STATES[k];
+  o += '<h2 class="gh">' + s[0] + '</h2><p class="intro">' + s[1] + '</p><div class="cells"><div class="cell"><p class="label">1920</p>' + frame(k, 1920, 0.4) + '</div><div class="cell"><p class="label">412</p>' + frame(k, 412, 0.6) + '</div></div>';
+});
+document.getElementById('gal').innerHTML = o;
+</script></body></html>

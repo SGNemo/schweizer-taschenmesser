@@ -1,0 +1,28 @@
+[package]
+name = "taschenmesser-screen-snip"
+version = "0.1.0"
+authors = ["SGNemo"]
+description = "The screenshot tool's native snip on Windows: freezes all monitors in one picture, shows it dimmed in a topmost overlay, lets the user drag a region (live size in pixels), adjust it at corners and edges or move it, or click a window to take it whole; Esc cancels. Physical pixels throughout (per-monitor DPI aware), so mixed scaling and several monitors line up. Returns the cropped pixels; nothing is stored, sent or logged. The selection model is plain Rust and tested on every platform; elsewhere the snip says unsupported."
+license = "MIT"
+edition = "2021"
+rust-version = "1.77"
+publish = false
+
+[lib]
+name = "screen_snip"
+
+[dependencies]
+# PNG encoding of the result; the version the app already locks (through `image`).
+png = "0.18"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Gdi",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Threading",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_WindowsAndMessaging",
+] }

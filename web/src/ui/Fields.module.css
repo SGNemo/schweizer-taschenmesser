@@ -37,6 +37,27 @@
   min-height: var(--touch);
   cursor: pointer;
 }
+.check[data-detail='true'] {
+  /* Title and detail line: the box sits beside the title, the row grows with the text. */
+  align-items: flex-start;
+  padding-block: var(--space-2);
+}
+.check[data-detail='true'] input {
+  margin-top: 0.125rem;
+}
+.checkText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hair);
+  min-width: 0;
+}
+.checkTitle {
+  font-weight: var(--weight-medium);
+}
+.checkDetail {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
 .check input {
   /* 24 px box, radius 7, accent fill when on; the label row is the 44 px target. */
   appearance: none;
@@ -46,7 +67,7 @@
   height: 1.5rem;
   margin: 0;
   border: 1px solid var(--border-strong);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   cursor: pointer;
   transition: transform var(--dur-fast) var(--ease-out);
@@ -74,9 +95,26 @@
   transform: rotate(45deg) scale(1);
   opacity: 1;
 }
+/* Neutral: a box in every row of a list ticks in grey, like the neutral switch (B7). */
+.check[data-tone='neutral'] input:checked {
+  background: var(--calm-ink);
+  border-color: var(--calm-ink);
+}
+.check[data-tone='neutral'] input:checked::after {
+  border-color: var(--surface);
+}
+/* Locked like a disabled button (AE1): neutral surface, no accent, no opacity. A ticked box keeps its tick. */
 .check input:disabled {
-  opacity: 0.45;
+  background: var(--surface-sunken);
+  border-color: color-mix(in srgb, var(--border-strong) 55%, transparent);
   cursor: not-allowed;
+}
+.check input:disabled:checked {
+  background: var(--text-3);
+  border-color: var(--text-3);
+}
+.check input:disabled:checked::after {
+  border-color: var(--surface-2);
 }
 .check input:active {
   transform: scale(0.9);
@@ -88,34 +126,61 @@
   gap: var(--space-4);
   min-height: var(--touch);
 }
+/* The button itself is 44 px tall (QA 8 O10, T7-04: a hit area that only grew by a pseudo-element measured 26 px);
+   the 26 px pill the eye sees is its ::before, the thumb sits on the middle line. */
 .track {
   position: relative;
   flex: none;
   width: 2.75rem;
-  height: 1.625rem;
+  height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.track::before {
+  content: '';
+  position: absolute;
+  inset: calc((var(--touch) - 1.625rem) / 2) 0;
+  box-sizing: border-box;
   border-radius: var(--radius-full);
   border: 1px solid var(--border-strong);
   background: var(--surface-2);
-  cursor: pointer;
 }
-/* 26 px to look at, 44 px to hit. */
-.track::after {
-  content: '';
-  position: absolute;
-  inset: -9px 0;
+/* The ring hugs the pill, not the taller button around it. */
+.track:focus-visible {
+  outline: none;
 }
-.track:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+.track:focus-visible::before {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
-.track[aria-checked='true'] {
+.track[aria-checked='true']::before {
   background: var(--accent);
   border-color: var(--accent);
 }
+/* Neutral: a switch in every row of a list is on in grey; the page keeps its one accent for its one action (B7). */
+.track[data-tone='neutral'][aria-checked='true']::before {
+  background: var(--calm-ink);
+  border-color: var(--calm-ink);
+}
+/* Locked like a disabled button (AE1): no accent, no opacity; on and off stay apart by position and fill. */
+.track:disabled {
+  cursor: not-allowed;
+}
+.track:disabled::before {
+  background: var(--surface-sunken);
+  border-color: color-mix(in srgb, var(--border-strong) 55%, transparent);
+}
+.track:disabled[aria-checked='true']::before {
+  background: var(--text-3);
+  border-color: var(--text-3);
+}
 .thumb {
   position: absolute;
-  top: 2px;
-  left: 2px;
+  top: calc(50% - 0.625rem);
+  /* 2 px inside the pill's 1 px border, the same as before the border moved to ::before. */
+  left: 3px;
   width: 1.25rem;
   height: 1.25rem;
   border-radius: 50%;
@@ -125,6 +190,40 @@
 }
 .track[aria-checked='true'] .thumb {
   transform: translateX(1.125rem);
+}
+.track:disabled .thumb {
+  background: var(--text-3);
+  box-shadow: none;
+}
+.track:disabled[aria-checked='true'] .thumb {
+  background: var(--surface-2);
+}
+
+@media (forced-colors: active) {
+  .track::before {
+    border-color: ButtonText;
+  }
+  /* As specific as the colour rules above, so the system colours win over them. */
+  .track[aria-checked='true']::before,
+  .track[data-tone='neutral'][aria-checked='true']::before {
+    background: Highlight;
+    border-color: Highlight;
+  }
+  .thumb {
+    background: ButtonText;
+  }
+  .track[aria-checked='true'] .thumb {
+    background: HighlightText;
+  }
+  .track:disabled::before,
+  .track:disabled[aria-checked='true']::before {
+    background: Canvas;
+    border-color: GrayText;
+  }
+  .track:disabled .thumb,
+  .track:disabled[aria-checked='true'] .thumb {
+    background: GrayText;
+  }
 }
 
 .area {
@@ -150,4 +249,24 @@
   color: var(--text-3);
   transform: translateY(-50%);
   pointer-events: none;
+}
+
+/* `TextField suffix` ("€"): the unit sits inside the field's end; the input keeps its room for it. */
+.suffixWrap {
+  position: relative;
+  display: block;
+}
+.withSuffix {
+  padding-inline-end: calc(var(--space-3) + 1.5em);
+}
+.suffix {
+  position: absolute;
+  inset-inline-end: var(--space-3);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.suffixWrap > .control {
+  width: 100%;
 }

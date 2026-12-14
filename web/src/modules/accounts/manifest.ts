@@ -18,6 +18,13 @@ const manifest: ModuleManifest = {
     return t.accounts.meta.name;
   },
   icon: 'lock',
+  identity: {
+    hue: 'slate',
+    widget: 'status',
+    head: 'standard',
+    signature: 'vaultDoor',
+    type: 'mono',
+  },
   version: 1,
   dataApi: false,
   get description() {
@@ -49,10 +56,12 @@ const manifest: ModuleManifest = {
       defaultSize: 's',
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/StatusWidget'),
+      setup: () => import('./widgetSetup'),
     },
   ],
   settings,
   defaultEnabled: false,
+  maturity: 'stable',
   seed: { version: 1, dependsOn: [] },
   layout: 'wide',
   order: 160,

@@ -74,12 +74,12 @@ describe('internal identifiers stay unchanged', () => {
     expect(read('src/stores/ui.ts')).toContain("THEME_KEY = 'tm-theme'");
     expect(read('src/stores/ui.ts')).toContain("ACCENT_KEY = 'tm-accent'");
     // Inline scripts read the same keys before the app boots.
-    for (const html of ['index.html', 'capture.html']) {
+    for (const html of ['index.html', 'capture.html', 'power.html']) {
       expect(read(html), html).toContain("localStorage.getItem('tm-theme')");
     }
     expect(read('index.html')).toContain("localStorage.getItem('tm-accent')");
-    expect(read('src/tools/calc/ExprMode.tsx')).toContain("KEY = 'tm-calc-history'");
-    expect(read('src/tools/currency/Tool.tsx')).toContain("CACHE = 'tm-currency-rates'");
+    expect(read('src/tools/calc/history.ts')).toContain("KEY = 'tm-calc-history'");
+    expect(read('src/tools/currency/View.tsx')).toContain("CACHE = 'tm-currency-rates'");
     expect(read('src/quickCapture/device.ts')).toContain("KEY = 'tm-quick-capture'");
     expect(read('src/core/backup/backup.ts')).toContain("BACKUP_FORMAT = 'taschenmesser-backup'");
     expect(read('src/modules/accounts/backup.ts')).toContain(

@@ -1,20 +1,21 @@
 // @vitest-environment jsdom
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
 import { setPlatform, type BiometricService, type UnsealResult } from '@/core/platform';
 import { createWebPlatform } from '@/core/platform/web';
-import { t } from '@/strings';
 import { enableBiometricUnlock, biometricStatus } from '../biometric';
 import { LockScreen } from '../components/LockScreen';
 import { ToolsDialog } from '../components/ToolsDialog';
 import { getSession } from '../session';
 import { createVault, lockVault, resetAttempts } from '../vault';
+import { tAccounts } from '@/strings.accounts';
 
 const FAST = { m: 64, t: 1, p: 1 };
 const MASTER = 'Master-Passwort-Nr-1';
-const b = t.accounts.biometric;
+const b = tAccounts.biometric;
 
 function fake(answer: 'ok' | 'cancelled' | 'throw' = 'ok', available = true) {
   const sealed = new Map<string, Uint8Array>();
@@ -56,7 +57,11 @@ describe('lock screen with biometrics', () => {
     await createVault(MASTER, FAST);
     await enableBiometricUnlock(MASTER);
     lockVault();
-    render(<LockScreen />);
+    render(
+      <MemoryRouter>
+        <LockScreen />
+      </MemoryRouter>,
+    );
     await waitFor(() => expect(getSession().status).toBe('unlocked'));
   });
 
@@ -65,7 +70,11 @@ describe('lock screen with biometrics', () => {
     await enableBiometricUnlock(MASTER);
     lockVault();
     bio.state.answer = 'cancelled';
-    render(<LockScreen />);
+    render(
+      <MemoryRouter>
+        <LockScreen />
+      </MemoryRouter>,
+    );
     const retry = await screen.findByRole('button', { name: b.unlock });
     expect(getSession().status).toBe('locked');
     bio.state.answer = 'ok';
@@ -76,13 +85,21 @@ describe('lock screen with biometrics', () => {
   it('shows no biometric button when nothing is enrolled or the device has none', async () => {
     await createVault(MASTER, FAST);
     lockVault();
-    const { unmount } = render(<LockScreen />);
-    await screen.findByLabelText(t.accounts.lock.password);
+    const { unmount } = render(
+      <MemoryRouter>
+        <LockScreen />
+      </MemoryRouter>,
+    );
+    await screen.findByLabelText(tAccounts.lock.password);
     expect(screen.queryByRole('button', { name: b.unlock })).toBeNull();
     unmount();
     bio.state.available = false;
-    render(<LockScreen />);
-    await screen.findByLabelText(t.accounts.lock.password);
+    render(
+      <MemoryRouter>
+        <LockScreen />
+      </MemoryRouter>,
+    );
+    await screen.findByLabelText(tAccounts.lock.password);
     expect(screen.queryByRole('button', { name: b.unlock })).toBeNull();
   });
 
@@ -91,9 +108,14 @@ describe('lock screen with biometrics', () => {
     await enableBiometricUnlock(MASTER);
     lockVault();
     bio.state.sealed.set([...bio.state.sealed.keys()][0]!, new Uint8Array(32)); // wrong key
-    render(<LockScreen />);
+    render(
+      <MemoryRouter>
+        <LockScreen />
+      </MemoryRouter>,
+    );
     expect(await screen.findByText(b.invalid)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: b.unlock })).toBeNull(); // seal was removed
+    // The message is set first; the button goes once the seal status was read again (async).
+    await waitFor(() => expect(screen.queryByRole('button', { name: b.unlock })).toBeNull()); // seal was removed
     expect(getSession().status).toBe('locked');
   });
 
@@ -102,12 +124,16 @@ describe('lock screen with biometrics', () => {
     await enableBiometricUnlock(MASTER);
     lockVault();
     bio.state.answer = 'throw';
-    render(<LockScreen />);
+    render(
+      <MemoryRouter>
+        <LockScreen />
+      </MemoryRouter>,
+    );
     expect(await screen.findByText(b.invalid)).toBeInTheDocument();
     expect(getSession().status).toBe('locked');
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText(t.accounts.lock.password), MASTER);
-    await user.click(screen.getByRole('button', { name: t.accounts.lock.unlock }));
+    await user.type(screen.getByLabelText(tAccounts.lock.password), MASTER);
+    await user.click(screen.getByRole('button', { name: tAccounts.lock.unlock }));
     await waitFor(() => expect(getSession().status).toBe('unlocked'));
   });
 });
@@ -119,7 +145,7 @@ describe('tools dialog: biometric section', () => {
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText(b.enterPassword), 'falsch-falsch-1');
     await user.click(screen.getByRole('button', { name: b.enable }));
-    expect(await screen.findByText(t.accounts.lock.wrong)).toBeInTheDocument();
+    expect(await screen.findByText(tAccounts.lock.wrong)).toBeInTheDocument();
     expect(await biometricStatus()).toMatchObject({ enrolled: false });
 
     await user.clear(screen.getByLabelText(b.enterPassword));

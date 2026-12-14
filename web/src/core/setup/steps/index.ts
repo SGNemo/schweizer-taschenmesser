@@ -25,7 +25,26 @@ export const CORE_STEPS: SetupStepDef[] = [
     },
     order: 10,
     since: 1,
+    // Language and text size apply at once, so what is shown is the answer (no name field since QA round 8, E4):
+    // "Weiter" settles the step even when tapped before the step's part has loaded.
+    settledByContinue: true,
     component: () => import('@/layout/setup/steps/BasicsStep'),
+  },
+  {
+    // Living scenes, package 0: "Bilder" right after the basics. since 2: an installation that went through the
+    // assistant before sees it as a new item of the checklist, never as an assistant that opens by itself.
+    id: 'core.look',
+    get title() {
+      return s.look.title;
+    },
+    get description() {
+      return s.look.description;
+    },
+    order: 15,
+    since: 2,
+    // The current value is the answer: the step is done once it was shown.
+    settledByContinue: true,
+    component: () => import('@/layout/setup/steps/LookStep'),
   },
   {
     id: 'core.sync',
@@ -37,6 +56,7 @@ export const CORE_STEPS: SetupStepDef[] = [
     },
     order: 20,
     since: 1,
+    settledByContinue: true,
     isDone: async () => {
       return !!(await db.table('_secrets').get('syncConfig'));
     },
@@ -53,6 +73,19 @@ export const CORE_STEPS: SetupStepDef[] = [
     order: 30,
     since: 1,
     component: () => import('@/layout/setup/steps/ProfilesStep'),
+  },
+  {
+    // Round 5 (demo-a): one of the first-run questions. since 1, so a finished setup is not reopened for it.
+    id: 'core.focus',
+    get title() {
+      return s.focus.title;
+    },
+    get description() {
+      return s.focus.description;
+    },
+    order: 35,
+    since: 1,
+    component: () => import('@/layout/setup/steps/FocusStep'),
   },
   {
     id: 'core.tools',
@@ -100,6 +133,19 @@ export const CORE_STEPS: SetupStepDef[] = [
     component: () => import('@/layout/setup/steps/ConnectorsStep'),
   },
   {
+    id: 'core.migrate',
+    get title() {
+      return s.migrate.title;
+    },
+    get description() {
+      return s.migrate.description;
+    },
+    order: 75, // directly before the start data; not one of the first-run questions
+    since: 1,
+    when: async () => (await import('../migrate')).migrateStepApplies(),
+    component: () => import('@/layout/setup/steps/MigrateStep'),
+  },
+  {
     id: 'core.startdata',
     get title() {
       return s.startdata.title;
@@ -113,6 +159,14 @@ export const CORE_STEPS: SetupStepDef[] = [
       const { availableManifests } = await import('@/core/modules/available');
       const { hasStartData } = await import('@/core/dataapi/onboarding');
       return availableManifests().some((m) => ctx.modules[m.id] && hasStartData(m));
+    },
+    isDone: async (ctx) => {
+      const { availableManifests } = await import('@/core/modules/available');
+      const { hasStartData } = await import('@/core/dataapi/onboarding');
+      const { wasOnboardingHandled } = await import('@/core/importer/batches');
+      for (const m of availableManifests())
+        if (ctx.modules[m.id] && hasStartData(m) && (await wasOnboardingHandled(m.id))) return true;
+      return false;
     },
     component: () => import('@/layout/setup/steps/StartDataStep'),
   },

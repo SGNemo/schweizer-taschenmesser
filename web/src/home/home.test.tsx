@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
 import { getManifest } from '@/core/modules/registry';
 import type { ModuleManifest } from '@/core/modules/types';
 import { settingsRepo } from '@/core/settings/settings';
 import { AutoWidgetBody, countableCollections, widgetsOf } from './AutoWidget';
-import { HOME_SCOPE, loadLayout, resetLayout, updateLayout } from './layout';
+import { COCKPIT_SCOPE, HOME_SCOPE, loadLayout, resetLayout, updateLayout } from './layout';
 
 beforeEach(async () => {
   await db.table('_settings').clear();
@@ -16,20 +16,49 @@ beforeEach(async () => {
 });
 
 describe('home layout storage', () => {
-  it('migrates the old dashboard record on the first edit and leaves it untouched', async () => {
-    await settingsRepo.upsert('dashboard', { order: ['todos:open'], hidden: ['finance:balance'] });
-    expect(await loadLayout()).toEqual({
-      order: ['todos:open'],
+  it('keeps the cockpit layout apart from the overview (own scope, own dense/stats flags)', async () => {
+    await updateLayout({ sizes: { 'todos:next': 'l' } });
+    await updateLayout({ hidden: ['finance:balance'], dense: true, stats: true }, COCKPIT_SCOPE);
+    expect(await loadLayout()).toMatchObject({ sizes: { 'todos:next': 'l' }, hidden: [] });
+    expect((await loadLayout()).dense).toBeUndefined();
+    expect(await loadLayout(COCKPIT_SCOPE)).toEqual({
+      order: [],
       hidden: ['finance:balance'],
       sizes: {},
+      pinned: [],
+      dayLines: true,
+      dense: true,
+      stats: true,
+    });
+    await resetLayout(COCKPIT_SCOPE);
+    expect(await loadLayout(COCKPIT_SCOPE)).toEqual({
+      order: [],
+      hidden: [],
+      sizes: {},
+      pinned: [],
+      dayLines: true,
+    });
+    expect(await settingsRepo.get(HOME_SCOPE)).toMatchObject({ sizes: { 'todos:next': 'l' } });
+  });
+
+  it('migrates the old dashboard record on the first edit and leaves it untouched', async () => {
+    await settingsRepo.upsert('dashboard', { order: ['todos:next'], hidden: ['finance:balance'] });
+    expect(await loadLayout()).toEqual({
+      order: ['todos:next'],
+      hidden: ['finance:balance'],
+      sizes: {},
+      pinned: [],
+      dayLines: true,
     });
     expect(await settingsRepo.get(HOME_SCOPE)).toBeUndefined();
 
-    await updateLayout({ sizes: { 'todos:open': 'l' } });
+    await updateLayout({ sizes: { 'todos:next': 'l' } });
     expect(await loadLayout()).toEqual({
-      order: ['todos:open'],
+      order: ['todos:next'],
       hidden: ['finance:balance'],
-      sizes: { 'todos:open': 'l' },
+      sizes: { 'todos:next': 'l' },
+      pinned: [],
+      dayLines: true,
     });
     expect(await settingsRepo.get('dashboard')).toMatchObject({ hidden: ['finance:balance'] });
   });
@@ -37,11 +66,42 @@ describe('home layout storage', () => {
   it('resets to the defaults without touching other records', async () => {
     await updateLayout({ order: ['a:b'], hidden: ['c:d'], sizes: { 'a:b': 'm' } });
     await resetLayout();
-    expect(await loadLayout()).toEqual({ order: [], hidden: [], sizes: {} });
+    expect(await loadLayout()).toEqual({
+      order: [],
+      hidden: [],
+      sizes: {},
+      pinned: [],
+      dayLines: true,
+    });
+  });
+
+  it('adds pinning and the head lines (default on) to a record from an older build without losing any field (migration)', async () => {
+    // As written before `pinned` existed: three fields only.
+    await settingsRepo.upsert(HOME_SCOPE, {
+      order: ['todos:next', 'finance:balance'],
+      hidden: ['notes:recent'],
+      sizes: { 'todos:next': 'm' },
+    });
+    expect(await loadLayout()).toEqual({
+      order: ['todos:next', 'finance:balance'],
+      hidden: ['notes:recent'],
+      sizes: { 'todos:next': 'm' },
+      pinned: [],
+      dayLines: true,
+    });
+
+    await updateLayout({ pinned: ['finance:balance'] });
+    expect(await loadLayout()).toEqual({
+      order: ['todos:next', 'finance:balance'],
+      hidden: ['notes:recent'],
+      sizes: { 'todos:next': 'm' },
+      pinned: ['finance:balance'],
+      dayLines: true,
+    });
   });
 
   it('keeps the position and visibility of a module that is switched off', async () => {
-    await updateLayout({ order: ['todos:open', 'gone:w'], hidden: ['gone:w'] });
+    await updateLayout({ order: ['todos:next', 'gone:w'], hidden: ['gone:w'] });
     const layout = await loadLayout();
     expect(layout.order).toContain('gone:w');
     expect(layout.hidden).toContain('gone:w');
@@ -85,5 +145,255 @@ describe('fallback widget', () => {
   it('counts nothing for modules without countable data', () => {
     expect(countableCollections(getManifest('disk')!)).toEqual([]);
     expect(countableCollections(getManifest('accounts')!)).toEqual([]);
+  });
+});
+
+describe('„Noch einzurichten“ (QA round 7 H1)', () => {
+  it('only the cards that can be empty for a new person say whether they are set up', async () => {
+    const { allManifests } = await import('@/core/modules/registry');
+    const keys = allManifests.flatMap((m) =>
+      m.widgets.filter((w) => w.setup).map((w) => `${m.id}:${w.id}`),
+    );
+    expect(keys.sort()).toEqual(['accounts:status', 'music:player', 'weather:today']);
+  });
+
+  it('the vault says "not set up" from its header only, never from an entry', async () => {
+    const src = (await import('../modules/accounts/widgetSetup.ts?raw')).default;
+    expect(src).toMatch(/useHeaderState/);
+    expect(src).not.toMatch(/entr(y|ies)Repo|decrypt|session/i);
+  });
+
+  it('lists each card with its name and one step of full touch height', async () => {
+    const { SetupRow } = await import('./SetupRow');
+    render(
+      <MemoryRouter>
+        <SetupRow
+          items={[
+            {
+              key: 'weather:today',
+              title: 'Wetter heute',
+              hue: 'moss',
+              icon: 'sun',
+              step: { action: 'Ort wählen', to: '/weather' },
+            },
+          ]}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('heading', { name: 'Noch einzurichten' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Wetter heute: Ort wählen' })).toBeInTheDocument();
+  });
+
+  it('draws nothing without such cards', async () => {
+    const { SetupRow } = await import('./SetupRow');
+    const { container } = render(
+      <MemoryRouter>
+        <SetupRow items={[]} />
+      </MemoryRouter>,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('„Mehr anzeigen“ in „Ruhig“ (QA 8 T1)', () => {
+  async function drawHome() {
+    const { Home } = await import('./Home');
+    const { useUiStore } = await import('@/stores/ui');
+    localStorage.removeItem('tm-home-view');
+    useUiStore.setState({ homeView: 'calm' });
+    return render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>,
+    );
+  }
+  const more = /^Mehr anzeigen · \d+ Karten?$/;
+
+  it('opens the other cards in place, closes them again and never writes the view', async () => {
+    const user = (await import('@testing-library/user-event')).default.setup();
+    await drawHome();
+    const button = await screen.findByRole('button', { name: more }, { timeout: 8000 });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('home-area-money')).toBeNull();
+
+    await user.click(button);
+    const open = await screen.findByRole('button', { name: 'Weniger anzeigen' });
+    // the same button, focus stays on it, the view is still the calm one (nothing stored)
+    expect(open).toBe(button);
+    expect(open).toHaveAttribute('aria-expanded', 'true');
+    expect(open).toHaveFocus();
+    expect(screen.getAllByTestId(/^home-area-/).length).toBeGreaterThan(0);
+    const { useUiStore } = await import('@/stores/ui');
+    expect(useUiStore.getState().homeView).toBe('calm');
+    expect(localStorage.getItem('tm-home-view')).toBeNull();
+
+    await user.click(open);
+    expect(await screen.findByRole('button', { name: more })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    expect(screen.queryAllByTestId(/^home-area-/)).toHaveLength(0);
+  });
+
+  it('is closed again after a reload (the state is the visit’s, not stored)', async () => {
+    const user = (await import('@testing-library/user-event')).default.setup();
+    const first = await drawHome();
+    await user.click(await screen.findByRole('button', { name: more }, { timeout: 8000 }));
+    expect(await screen.findByRole('button', { name: 'Weniger anzeigen' })).toBeInTheDocument();
+    first.unmount();
+    await drawHome();
+    expect(await screen.findByRole('button', { name: more }, { timeout: 8000 })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+  });
+});
+
+describe('„Der Tag im Kopf“: the morning lines of „Kurz“ (QA 8 T2)', () => {
+  const mod = (id: string, enabled = true) => ({
+    id,
+    enabled,
+    dataPolicy: null,
+    createdAt: 1,
+    updatedAt: 1,
+    deviceId: 't',
+    deletedAt: null,
+    _f: {},
+  });
+  const task = { listId: 'inbox', done: false, priority: 0, order: 0 };
+
+  beforeEach(async () => {
+    const { setNow } = await import('@/core/time/now');
+    const { eventRepo } = await import('@/modules/calendar/repo');
+    const { taskRepo } = await import('@/modules/todos/repo');
+    for (const t of ['calendar_event', '_modules']) await db.table(t).clear();
+    setNow(() => new Date(2026, 11, 8, 7, 30).getTime());
+    await db.table('_modules').bulkPut([mod('calendar'), mod('todos')]);
+    await eventRepo.create({
+      title: 'Zahnarzt',
+      allDay: false,
+      startDate: '2026-12-08',
+      startTime: '08:00',
+      endTime: '09:00',
+    } as never);
+    await eventRepo.create({
+      title: 'Medikament nehmen',
+      kind: 'reminder',
+      allDay: false,
+      startDate: '2026-12-09',
+      startTime: '08:00',
+    } as never);
+    await eventRepo.create({
+      title: 'Physio',
+      allDay: false,
+      startDate: '2026-12-09',
+      startTime: '09:00',
+      endTime: '10:00',
+    } as never);
+    await taskRepo.create({ ...task, title: 'Recherche', dueDate: '2026-12-06' });
+    await taskRepo.create({ ...task, title: 'Lesen', dueDate: '2026-12-07' });
+    // due today: „Jetzt dran“ picks it first, so „Fällig“ does not name it
+    await taskRepo.create({ ...task, title: 'Steuer', dueDate: '2026-12-08' });
+  });
+
+  afterEach(async () => {
+    const { setNow } = await import('@/core/time/now');
+    setNow();
+  });
+
+  async function drawHome() {
+    const { Home } = await import('./Home');
+    const { useUiStore } = await import('@/stores/ui');
+    useUiStore.setState({ homeView: 'calm', homeEditing: false });
+    return render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>,
+    );
+  }
+  const head = () => screen.findByTestId('head-lines', {}, { timeout: 8000 });
+
+  it('three lines under the date, each one link; the card and the strip say nothing twice', async () => {
+    await drawHome();
+    const lines = await head();
+    const links = lines.querySelectorAll('a');
+    expect([...links].map((a) => a.getAttribute('href'))).toEqual([
+      '/calendar?view=day&date=2026-12-08',
+      '/todos',
+      '/calendar?view=day&date=2026-12-09',
+    ]);
+    expect(screen.getByTestId('head-line-today')).toHaveTextContent(
+      /^Heutein 30 Min · 08:00 Zahnarzt$/,
+    );
+    expect(screen.getByTestId('head-line-due')).toHaveTextContent(
+      /^FälligRecherche \(seit So\.\) · Lesen \(seit Mo\.\)$/,
+    );
+    // the appointment before the medication reminder
+    expect(screen.getByTestId('head-line-tomorrow')).toHaveTextContent(
+      /^Morgen09:00 Physio · 1 weitere$/,
+    );
+    expect(lines.querySelector('svg, img')).toBeNull();
+    // „Jetzt dran“ names „Steuer“; the card leaves out its appointments and „in n Min“
+    expect(await screen.findByTestId('next-card', {}, { timeout: 8000 })).toHaveTextContent(
+      'Steuer',
+    );
+    expect(screen.queryByTestId('today-appointments')).toBeNull();
+    expect(screen.queryByTestId('today-until')).toBeNull();
+    // the strip leaves out the ToDo entry and the next appointment
+    expect(screen.queryByText(/ToDos für heute/)).toBeNull();
+    expect(screen.queryByText(/Zahnarzt/, { selector: '[data-testid="attention"] *' })).toBeNull();
+  });
+
+  it('the switch off: the page as before – no lines, the card names the appointment, the strip the ToDos', async () => {
+    await updateLayout({ dayLines: false });
+    await drawHome();
+    expect(await screen.findByTestId('next-card', {}, { timeout: 8000 })).toBeInTheDocument();
+    expect(await screen.findByTestId('today-until', {}, { timeout: 8000 })).toHaveTextContent(
+      'Zahnarzt',
+    );
+    expect(await screen.findByTestId('attention', {}, { timeout: 8000 })).toHaveTextContent(
+      '3 ToDos für heute',
+    );
+    expect(screen.queryByTestId('head-lines')).toBeNull();
+  });
+
+  it('with the agenda added to „Kurz“ only „Fällig“ stays a line', async () => {
+    const { AGENDA_KEY } = await import('./attentionFold');
+    await updateLayout({ pinned: [AGENDA_KEY] });
+    await drawHome();
+    await head();
+    expect(screen.getByTestId('head-line-due')).toBeInTheDocument();
+    expect(screen.queryByTestId('head-line-today')).toBeNull();
+    expect(screen.queryByTestId('head-line-tomorrow')).toBeNull();
+  });
+
+  it('the ToDos off: no line „Fällig“; the calendar off: no line „Heute“ or „Morgen“', async () => {
+    await db.table('_modules').put(mod('todos', false));
+    const first = await drawHome();
+    await head();
+    expect(screen.getByTestId('head-line-today')).toBeInTheDocument();
+    expect(screen.queryByTestId('head-line-due')).toBeNull();
+    first.unmount();
+
+    await db.table('_modules').bulkPut([mod('todos'), mod('calendar', false)]);
+    await drawHome();
+    // the module states arrive live
+    expect(await screen.findByTestId('head-line-due', {}, { timeout: 8000 })).toBeInTheDocument();
+    await vi.waitFor(() => expect(screen.queryByTestId('head-line-today')).toBeNull());
+    expect(screen.queryByTestId('head-line-tomorrow')).toBeNull();
+  });
+
+  it('the switch sits under „Anpassen“ → „Karten“, on by default, and writes the synced layout', async () => {
+    const user = (await import('@testing-library/user-event')).default.setup();
+    const { useUiStore } = await import('@/stores/ui');
+    await drawHome();
+    await head();
+    useUiStore.setState({ homeEditing: true });
+    await user.click(await screen.findByRole('button', { name: 'Karten' }));
+    const toggle = await screen.findByRole('switch', { name: /Der Tag im Kopf/ });
+    expect(toggle).toBeChecked();
+    await user.click(toggle);
+    await vi.waitFor(async () => expect((await loadLayout()).dayLines).toBe(false));
+    expect(await settingsRepo.get(HOME_SCOPE)).toMatchObject({ dayLines: false });
   });
 });

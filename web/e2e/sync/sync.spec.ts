@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { moduleSwitch, openNavArea } from '../helpers';
+import { openEditor } from '../money-helpers';
 import {
   addTask,
   connect,
@@ -43,7 +45,7 @@ test.describe('two devices', () => {
     await expect(a.page.getByRole('checkbox', { name: 'Milch kaufen' })).toBeChecked();
 
     // A deletes it, B no longer shows it
-    await a.page.getByRole('button', { name: /Milch kaufen/ }).click();
+    await openEditor(a.page, a.page.getByRole('button', { name: /Milch kaufen/ }));
     await a.page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
     await expect(a.page.getByRole('dialog')).toHaveCount(0);
     await syncNow(a.page);
@@ -70,9 +72,12 @@ test.describe('two devices', () => {
     await expect(b.page.getByRole('checkbox', { name: 'Brot' })).toBeChecked();
 
     await a.page.goto('/todos?list=inbox');
-    await a.page.getByRole('button', { name: /Brot/ }).click();
+    await openEditor(a.page, a.page.getByRole('button', { name: /Brot/ }));
     await a.page.getByRole('dialog').getByLabel('Titel').fill('Vollkornbrot');
-    await a.page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
+    await a.page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^(Speichern|.+ eintragen)$/ })
+      .click();
     await expect(a.page.getByRole('dialog')).toHaveCount(0);
     await syncNow(a.page);
 
@@ -109,7 +114,7 @@ test.describe('two devices', () => {
 
     await a.page.goto('/library');
     const card = a.page.getByTestId('module-example');
-    await card.getByRole('button', { name: 'Aktivieren' }).click();
+    await moduleSwitch(card).click();
     await expect(card.getByText('Aktiv', { exact: true })).toBeVisible();
     await syncNow(a.page);
     await syncNow(b.page);
@@ -118,6 +123,8 @@ test.describe('two devices', () => {
     await expect(
       b.page.getByTestId('module-example').getByText('Aktiv', { exact: true }),
     ).toBeVisible();
+    // F06: the sidebar folds every area but the current page's; open "Wissen" by hand.
+    await openNavArea(b.page, 'Wissen');
     await expect(
       b.page
         .getByRole('navigation', { name: 'Hauptnavigation' })
@@ -138,7 +145,7 @@ test.describe('two devices', () => {
     await dialog.getByLabel('Empfänger', { exact: true }).fill('Stadtwerke');
     await dialog.getByLabel('Betrag').fill('89,90');
     await dialog.getByLabel('Fällig am').fill('2030-01-05');
-    await dialog.getByRole('button', { name: 'Speichern' }).click();
+    await dialog.getByRole('button', { name: /^(Speichern|.+ eintragen)$/ }).click();
     await expect(a.page.getByRole('dialog')).toHaveCount(0);
     await a.page.getByRole('button', { name: 'Als bezahlt markieren' }).click();
     await expect(a.page.getByText('Als bezahlt markiert.')).toBeVisible();
@@ -150,9 +157,10 @@ test.describe('two devices', () => {
     await b.page.getByRole('button', { name: 'Bezahlt', exact: true }).click();
     await expect(b.page.getByRole('button', { name: /Stadtwerke/ })).toBeVisible();
     await b.page.goto('/finance?tab=transactions');
-    await expect(b.page.getByRole('button', { name: /Stadtwerke/ })).toContainText(/−89,90\s€/);
+    const booking = b.page.getByRole('listitem').filter({ hasText: /^Stadtwerke/ });
+    await expect(booking).toContainText(/−89,90\s€/);
     // Only one booking, even though both devices ran the finance service for the event.
-    await expect(b.page.getByRole('button', { name: /Stadtwerke/ })).toHaveCount(1);
+    await expect(booking).toHaveCount(1);
     await a.context.close();
     await b.context.close();
   });
@@ -178,7 +186,7 @@ test.describe('connecting', () => {
     await addTask(page, 'bleibt lokal');
     await connect(page);
     await page.getByRole('button', { name: 'Trennen' }).click();
-    await expect(page.getByLabel('Server-Adresse')).toBeVisible();
+    await expect(page.getByLabel('Server-Adresse', { exact: true })).toBeVisible();
     await expect(page.getByTestId('sync-badge')).toHaveCount(0);
     await page.goto('/todos');
     await expect(page.getByRole('checkbox', { name: 'bleibt lokal' })).toBeVisible();
@@ -193,6 +201,25 @@ test.describe('connecting', () => {
   }) => {
     const { page, context } = await newDevice(browser);
     await connect(page);
+    // The server token is never plain text in IndexedDB: the record keeps '', the encrypted secret
+    // store holds it.
+    const recordToken = await page.evaluate(
+      () =>
+        new Promise<unknown>((resolve, reject) => {
+          const open = indexedDB.open('taschenmesser');
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const db = open.result;
+            const req = db.transaction('_secrets').objectStore('_secrets').get('syncConfig');
+            req.onsuccess = () => {
+              db.close();
+              resolve((req.result as { value?: { token?: unknown } } | undefined)?.value?.token);
+            };
+            req.onerror = () => reject(req.error);
+          };
+        }),
+    );
+    expect(recordToken).toBe('');
     await page.reload();
     await expect(page.getByTestId('sync-status')).toContainText('Verbunden mit 127.0.0.1:8787');
     await addTask(page, 'automatisch');
@@ -217,17 +244,18 @@ test.describe('end-to-end encryption', () => {
     const { text, ops } = await serverDump(request);
     expect(ops.length).toBeGreaterThan(3);
     expect(text).not.toMatch(/Geheime|Steuernummer|12345/);
-    expect(ops.every((o) => typeof o.value === 'string' && o.value.startsWith('enc:v1:'))).toBe(
+    // New vaults are `v: 3` (the server knows enc-v2): every value is bound to its stamp.
+    expect(ops.every((o) => typeof o.value === 'string' && o.value.startsWith('enc:v2:'))).toBe(
       true,
     );
 
     // Device B: no passphrase → asked for it; wrong → rejected; right → data arrives
     await submitConnect(b.page);
     await expect(b.page.getByTestId('sync-failure')).toContainText('verschlüsselt');
-    await b.page.getByLabel('Passphrase').fill('falsche passphrase');
+    await b.page.getByLabel('Passwortsatz').fill('falsche passphrase');
     await b.page.getByRole('button', { name: 'Verbinden', exact: true }).click();
-    await expect(b.page.getByTestId('sync-failure')).toHaveText('Falsche Passphrase.');
-    await b.page.getByLabel('Passphrase').fill('ein langer geheimer Satz');
+    await expect(b.page.getByTestId('sync-failure')).toHaveText('Falscher Passwortsatz.');
+    await b.page.getByLabel('Passwortsatz').fill('ein langer geheimer Satz');
     await b.page.getByRole('button', { name: 'Verbinden', exact: true }).click();
     await expect(b.page.getByTestId('sync-status')).toContainText('Synchronisiert');
     await b.page.goto('/todos');
@@ -244,6 +272,119 @@ test.describe('end-to-end encryption', () => {
     await expect(a.page.getByRole('checkbox', { name: 'Nach dem Reload' })).toBeVisible();
     expect((await serverDump(request)).text).not.toMatch(/Nach dem Reload/);
     await a.context.close();
+    await b.context.close();
+  });
+
+  test('a device without the passphrase and with a clock far behind uploads no plain data', async ({
+    browser,
+    request,
+  }) => {
+    // Connected before the server was reset and encrypted; its clock stands weeks in the past, so
+    // every op of the other devices lies beyond the drift bound for it.
+    const old = await newDevice(browser);
+    await old.page.clock.setFixedTime(new Date('2026-09-29T10:00:00'));
+    await addTask(old.page, 'Altlast im Klartext');
+    await connect(old.page);
+
+    await resetServer(request);
+    const a = await newDevice(browser);
+    const b = await newDevice(browser);
+    await addTask(a.page, 'Geheime Steuernummer 12345');
+    await connect(a.page, { encrypt: true, passphrase: 'ein langer geheimer Satz' });
+    await connect(b.page, { passphrase: 'ein langer geheimer Satz' });
+
+    // The old device's next round (the same path as its one-minute interval)
+    const pulled = old.page.waitForResponse((r) => r.url().includes('/v1/pull') && r.ok());
+    await old.page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await pulled;
+    await openSettings(old.page);
+    await expect(old.page.getByRole('alert')).toContainText('verschlüsselt');
+    const { text, ops } = await serverDump(request);
+    expect(text).not.toMatch(/Altlast/);
+    expect(ops.every((o) => typeof o.value === 'string' && o.value.startsWith('enc:v2:'))).toBe(
+      true,
+    );
+
+    // … and the encrypted devices keep syncing.
+    await addTask(b.page, 'Danach');
+    await syncNow(b.page);
+    await syncNow(a.page);
+    await a.page.goto('/todos');
+    await expect(a.page.getByRole('checkbox', { name: 'Danach' })).toBeVisible();
+    await old.context.close();
+    await a.context.close();
+    await b.context.close();
+  });
+
+  test('a device without the passphrase syncing right after the vault was created uploads nothing', async ({
+    browser,
+    request,
+  }) => {
+    const old = await newDevice(browser);
+    await connect(old.page);
+    // Connecting already uploads the device's own version row (`_settings/device.<id>`): empty the
+    // server again, or encryption is refused there as `server-has-plain-data`.
+    await resetServer(request);
+
+    // B turns encryption on; its first encrypted push is held back, so the server has a vault
+    // and no data yet: the page the keyless device pulls is empty.
+    const b = await newDevice(browser);
+    await addTask(b.page, 'Geheime Steuernummer 12345');
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await b.page.route('**/v1/push', async (route) => {
+      await held;
+      await route.continue();
+    });
+    await submitConnect(b.page, { encrypt: true, passphrase: 'ein langer geheimer Satz' });
+    await expect
+      .poll(async () => {
+        const res = await request.get(`${SERVER}/v1/vault`, {
+          headers: { authorization: `Bearer ${TOKEN}` },
+        });
+        return ((await res.json()) as { vault: unknown }).vault !== null;
+      })
+      .toBe(true);
+
+    await addTask(old.page, 'Klartext im Fenster');
+    await openSettings(old.page);
+    await old.page.getByRole('button', { name: 'Jetzt synchronisieren' }).click();
+    await expect(old.page.getByTestId('sync-status')).toContainText('verschlüsselt');
+    expect((await serverDump(request)).ops).toEqual([]);
+
+    release();
+    await expect.poll(async () => (await serverDump(request)).ops.length).toBeGreaterThan(0);
+    await b.page.unroute('**/v1/push');
+    const { text, ops } = await serverDump(request);
+    expect(text).not.toContain('Klartext im Fenster');
+    expect(ops.every((o) => typeof o.value === 'string' && o.value.startsWith('enc:v2:'))).toBe(
+      true,
+    );
+
+    // With the passphrase the record of the old device reaches B (no plain value in its way).
+    await old.page.getByRole('button', { name: 'Trennen' }).click();
+    await connect(old.page, { passphrase: 'ein langer geheimer Satz' });
+    await syncNow(old.page);
+    await syncNow(b.page);
+    await b.page.goto('/todos');
+    await expect(b.page.getByRole('checkbox', { name: 'Klartext im Fenster' })).toBeVisible();
+    await old.context.close();
+    await b.context.close();
+  });
+
+  test('a server with only a plain device version row still takes encryption', async ({
+    browser,
+    request,
+  }) => {
+    // Connecting uploads the device's own version row (`_settings/device.<id>`) and nothing else.
+    const plain = await newDevice(browser);
+    await connect(plain.page);
+    expect((await serverDump(request)).ops.length).toBeGreaterThan(0);
+
+    const b = await newDevice(browser);
+    await connect(b.page, { encrypt: true, passphrase: 'ein langer geheimer Satz' });
+    await expect(b.page.getByTestId('sync-status')).toContainText('Verschlüsselt');
+    await plain.context.close();
     await b.context.close();
   });
 
@@ -274,11 +415,16 @@ test.describe('end-to-end encryption', () => {
       .click();
     await b.page.getByRole('dialog').getByRole('button', { name: 'Zurücksetzen' }).click();
     await expect(b.page.getByTestId('sync-status')).toContainText('Verschlüsselt');
+    // "Verschlüsselt" shows as soon as the first round starts; go on only when it has pushed. Before
+    // that the server is still empty: the dump below would prove nothing, and A's sync further down
+    // would see no ciphertext and upload its plain data.
+    await expect(b.page.getByTestId('sync-status')).toContainText('Synchronisiert');
 
     const { text, ops } = await serverDump(request);
+    expect(ops.length).toBeGreaterThan(0);
     expect(text).not.toContain('lag unverschlüsselt');
     expect(text).not.toContain('Neuer Start');
-    expect(ops.every((o) => typeof o.value === 'string' && o.value.startsWith('enc:v1:'))).toBe(
+    expect(ops.every((o) => typeof o.value === 'string' && o.value.startsWith('enc:v2:'))).toBe(
       true,
     );
 
@@ -316,21 +462,23 @@ test.describe('password vault', () => {
     // A: enable, set up, add an entry
     await a.page.goto('/library');
     const card = a.page.getByTestId('module-accounts');
-    await card.getByRole('button', { name: 'Aktivieren' }).click();
+    await moduleSwitch(card).click();
     await expect(card.getByText('Aktiv', { exact: true })).toBeVisible();
     await a.page.goto('/accounts');
     await a.page.getByLabel('Master-Passwort', { exact: true }).fill(MASTER);
     await a.page.getByLabel('Master-Passwort wiederholen').fill(MASTER);
     await a.page.getByRole('button', { name: 'Tresor erstellen' }).click();
-    await expect(a.page.getByRole('button', { name: 'Zugang hinzufügen' })).toBeVisible({
-      timeout: 20_000,
-    });
-    await a.page.getByRole('button', { name: 'Zugang hinzufügen' }).click();
-    const form = a.page.getByRole('dialog', { name: 'Zugang hinzufügen' });
+    await expect(a.page.getByRole('button', { name: 'Zugang eintragen', exact: true })).toBeVisible(
+      {
+        timeout: 20_000,
+      },
+    );
+    await a.page.getByRole('button', { name: 'Zugang eintragen', exact: true }).click();
+    const form = a.page.getByRole('dialog', { name: 'Zugang eintragen' });
     await form.getByLabel('Name', { exact: true }).fill(TITLE);
     await form.getByLabel('Passwort', { exact: true }).fill(PASSWORD);
-    await form.getByRole('button', { name: 'Speichern' }).click();
-    await expect(a.page.getByRole('dialog', { name: 'Zugang hinzufügen' })).toHaveCount(0);
+    await form.getByRole('button', { name: /^(Speichern|.+ eintragen)$/ }).click();
+    await expect(a.page.getByRole('dialog', { name: 'Zugang eintragen' })).toHaveCount(0);
     await expect.poll(() => outboxCount(a.page)).toBeGreaterThan(0);
 
     await connect(a.page);
@@ -416,6 +564,19 @@ test.describe('devices and conflicts', () => {
     await expect(b.page.getByTestId('sync-status')).toContainText('Fehler');
     await expect(b.page.getByRole('alert')).toContainText('gesperrt');
 
+    // The lock can be undone with the server token; the phone then syncs again as before.
+    await phone.getByRole('button', { name: 'Wieder zulassen' }).click();
+    const restore = a.page.getByRole('dialog', { name: /„Handy“ wieder zulassen\?/ });
+    await restore.getByLabel('Server-Token').fill('not-the-server-token');
+    await restore.getByRole('button', { name: 'Wieder zulassen' }).click();
+    await expect(restore.getByRole('alert')).toContainText('nicht das Server-Token');
+    await restore.getByLabel('Server-Token').fill(TOKEN);
+    await restore.getByRole('button', { name: 'Wieder zulassen' }).click();
+    await expect(restore).toBeHidden();
+    await expect(phone).not.toContainText('Gesperrt am');
+    await b.page.getByRole('button', { name: 'Jetzt synchronisieren' }).click();
+    await expect(b.page.getByTestId('sync-status')).not.toContainText('Fehler');
+
     await a.context.close();
     await b.context.close();
   });
@@ -431,15 +592,21 @@ test.describe('devices and conflicts', () => {
 
     // B renames it while offline, A renames it later and syncs first
     await b.context.setOffline(true);
-    await b.page.getByRole('button', { name: /Konfliktaufgabe/ }).click();
+    await openEditor(b.page, b.page.getByRole('button', { name: /Konfliktaufgabe/ }));
     await b.page.getByRole('dialog').getByLabel('Titel').fill('Titel von B');
-    await b.page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
+    await b.page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^(Speichern|.+ eintragen)$/ })
+      .click();
     await expect(b.page.getByRole('dialog')).toHaveCount(0);
 
     await a.page.goto('/todos?list=inbox');
-    await a.page.getByRole('button', { name: /Konfliktaufgabe/ }).click();
+    await openEditor(a.page, a.page.getByRole('button', { name: /Konfliktaufgabe/ }));
     await a.page.getByRole('dialog').getByLabel('Titel').fill('Titel von A');
-    await a.page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
+    await a.page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^(Speichern|.+ eintragen)$/ })
+      .click();
     await expect(a.page.getByRole('dialog')).toHaveCount(0);
     await syncNow(a.page);
 
@@ -463,6 +630,73 @@ test.describe('devices and conflicts', () => {
     await a.page.goto('/todos?list=inbox');
     await expect(a.page.getByRole('checkbox', { name: 'Titel von B' })).toBeVisible();
 
+    await a.context.close();
+    await b.context.close();
+  });
+});
+
+test.describe('renewing the encryption', () => {
+  test('a v: 2 vault becomes v: 3 with the same passphrase; the other device follows', async ({
+    browser,
+    request,
+  }) => {
+    const auth = { authorization: `Bearer ${TOKEN}` };
+    const passphrase = 'ein langer geheimer Satz';
+    const a = await newDevice(browser);
+    const b = await newDevice(browser);
+    await addTask(a.page, 'Vor dem Erneuern');
+    await connect(a.page, { encrypt: true, passphrase });
+    // Stand in for a vault made before enc:v2: the same vault again, as `v: 2`, on an empty server.
+    const { vault } = (await (
+      await request.get(`${SERVER}/v1/vault`, { headers: auth })
+    ).json()) as {
+      vault: Record<string, unknown>;
+    };
+    const old = await request.post(`${SERVER}/v1/reset`, {
+      headers: auth,
+      data: { confirm: 'RESET', vault: { ...vault, v: 2 } },
+    });
+    expect(old.ok()).toBe(true);
+    await a.page.getByRole('button', { name: 'Trennen', exact: true }).click();
+    await connect(a.page, { encrypt: true, passphrase });
+    await connect(b.page, { encrypt: true, passphrase });
+    await addTask(b.page, 'Von B');
+    await syncNow(b.page);
+    let ops = (await serverDump(request)).ops;
+    expect(ops.every((o) => String(o.value).startsWith('enc:v1:'))).toBe(true);
+
+    await openSettings(a.page);
+    const renew = a.page.getByTestId('sync-renew');
+    await renew.getByRole('button', { name: 'Verschlüsselung erneuern' }).click();
+    const dialog = a.page.getByRole('dialog', { name: 'Verschlüsselung erneuern?' });
+    await dialog.getByLabel('Server-Token').fill(TOKEN);
+    await dialog.getByRole('button', { name: 'Erneuern', exact: true }).click();
+    await expect(a.page.getByText('Verschlüsselung erneuert.')).toBeVisible();
+    await expect(renew).toBeHidden();
+    await expect(a.page.getByTestId('sync-status')).toContainText('Synchronisiert');
+
+    const now = (await (await request.get(`${SERVER}/v1/vault`, { headers: auth })).json()) as {
+      vault: Record<string, unknown>;
+    };
+    expect(now.vault).toEqual({ ...vault, v: 3 });
+    ops = (await serverDump(request)).ops;
+    expect(ops.length).toBeGreaterThan(3);
+    expect(ops.every((o) => String(o.value).startsWith('enc:v2:'))).toBe(true);
+    // a had pulled b's task before the server was emptied
+    await a.page.goto('/todos');
+    await expect(a.page.getByRole('checkbox', { name: 'Von B' })).toBeVisible();
+
+    // b keeps its connection: no passphrase, no reconnect
+    await addTask(b.page, 'Danach von B');
+    await syncNow(b.page);
+    await b.page.goto('/todos');
+    await expect(b.page.getByRole('checkbox', { name: 'Vor dem Erneuern' })).toBeVisible();
+    expect(
+      (await serverDump(request)).ops.every((o) => String(o.value).startsWith('enc:v2:')),
+    ).toBe(true);
+    await syncNow(a.page);
+    await a.page.goto('/todos');
+    await expect(a.page.getByRole('checkbox', { name: 'Danach von B' })).toBeVisible();
     await a.context.close();
     await b.context.close();
   });

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRepo, type Repo } from '@/core/db/repo';
+import { recordDeviceVersions } from '@/core/modules/deviceVersions';
 import { allManifests } from '@/core/modules/registry';
 import { DexieStorageAdapter } from '@/core/storage/dexie';
 import { createTestDb } from '@/test-utils';
@@ -11,9 +12,11 @@ import {
   resetServer,
   restoreSyncStatus,
   syncNow,
+  syncSettled,
   type SyncServiceDeps,
 } from './service';
 import { useSyncStatus } from './status';
+import { runSync } from './engine';
 import { MemoryServer } from './testing';
 
 const schema = allManifests.find((m) => m.id === 'example')!.dataSchema.collections.entry!.schema;
@@ -157,6 +160,41 @@ describe('connect', () => {
     ).toEqual({ ok: true, encrypted: true });
   });
 
+  it('device version rows alone do not count as plain data; an encrypted device does not report them', async () => {
+    const plain = device();
+    await recordDeviceVersions(allManifests, plain.db);
+    await connect(params, plain.deps); // only its version row is on the server now
+    expect((await server.remote(params.token).pull(0, 100)).ops.length).toBeGreaterThan(0);
+
+    const other = device();
+    expect(
+      await connect({ ...params, encrypt: true, passphrase: 'a long passphrase' }, other.deps),
+    ).toEqual({ ok: true, encrypted: true });
+    expect(useSyncStatus.getState().rejected).toBe(0);
+  });
+
+  it('a server that refuses the vault (an older one counting version rows) never ends in a plain connection', async () => {
+    const other = device();
+    const refusing: SyncServiceDeps = {
+      ...other.deps,
+      remote: (url, token) => ({ ...other.deps.remote(url, token), putVault: async () => false }),
+    };
+    expect(
+      await connect({ ...params, encrypt: true, passphrase: 'a long passphrase' }, refusing),
+    ).toEqual({ ok: false, reason: 'server-has-plain-data' });
+    expect(await loadSyncConfig(other.db)).toBeUndefined();
+  });
+
+  it('a device version row beside real data still refuses encryption', async () => {
+    await recordDeviceVersions(allManifests, db);
+    await repo.create({ title: 'x', done: false });
+    await connect(params, deps);
+    const other = device();
+    expect(
+      await connect({ ...params, encrypt: true, passphrase: 'a long passphrase' }, other.deps),
+    ).toEqual({ ok: false, reason: 'server-has-plain-data' });
+  });
+
   it('resetServer reports errors', async () => {
     expect(await resetServer({ url: 'nope', token: 'x' }, deps)).toEqual({
       ok: false,
@@ -240,5 +278,52 @@ describe('disconnect', () => {
     await connect(params, deps);
     expect(server.dump().some((o) => o.value === 'bleibt')).toBe(true);
     expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe('syncSettled', () => {
+  it('is true without a sync configuration', async () => {
+    expect(await syncSettled(db)).toBe(true);
+  });
+
+  it('is true after a complete pull, false while a round runs or after a pull that stopped half way', async () => {
+    expect((await connect(params, deps)).ok).toBe(true);
+    expect(await syncSettled(db)).toBe(true);
+
+    // A round in flight: a plain read says false; with `wait` the gate answers for the state after the round.
+    let ended = false;
+    const round = syncNow(deps).then(() => (ended = true));
+    expect(await syncSettled(db)).toBe(false);
+    const settled = syncSettled(db, { wait: true });
+    expect(ended).toBe(false);
+    expect(await settled).toBe(true);
+    expect(ended).toBe(true);
+    await round;
+
+    // A round that fails before its pull completes closes the gate.
+    server.online = false;
+    await syncNow(deps);
+    expect(await syncSettled(db)).toBe(false);
+    server.online = true;
+
+    // Another device writes two fields of one record; the pull fetches them one op per page and
+    // fails after the first page: the record's fields are split, the gate stays closed.
+    const other = device();
+    expect((await connect(params, other.deps)).ok).toBe(true);
+    await other.repo.create({ title: 'A', done: true });
+    await syncNow(other.deps);
+    server.failPullAt = server.requests.pull + 2;
+    await expect(
+      runSync({ storage: deps.storage, adapter: server.remote(), pullLimit: 1 }),
+    ).rejects.toBeDefined();
+    expect(await syncSettled(db)).toBe(false);
+
+    // The next complete round opens it again.
+    await syncNow(deps);
+    expect(await syncSettled(db)).toBe(true);
+    expect(await repo.get((await other.repo.active().toArray())[0]!.id)).toMatchObject({
+      title: 'A',
+      done: true,
+    });
   });
 });

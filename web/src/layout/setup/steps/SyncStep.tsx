@@ -5,6 +5,7 @@ import { useSyncStatus } from '@/core/sync/status';
 import type { SetupStepProps } from '@/core/setup/types';
 import { t } from '@/strings';
 import { patternStyles } from '@/ui';
+import styles from './steps.module.css';
 
 const s = t.setup.steps.sync;
 type Choice = 'local' | 'backup' | 'connect';
@@ -19,7 +20,8 @@ export default function SyncStep(_props: SetupStepProps) {
   const connected = status.phase !== 'off';
   return (
     <>
-      {connected ? <p role="status">{s.connected}</p> : null}
+      {/* Mounted before the message: a status that appears together with it is not read. */}
+      <div role="status">{connected ? <p>{s.connected}</p> : null}</div>
       <fieldset className={patternStyles.fieldset}>
         {(
           [
@@ -28,10 +30,7 @@ export default function SyncStep(_props: SetupStepProps) {
             ['connect', s.connect],
           ] as const
         ).map(([id, label]) => (
-          <label
-            key={id}
-            style={{ display: 'flex', gap: 'var(--space-2)', minHeight: 44, alignItems: 'center' }}
-          >
+          <label key={id} className={styles.choice}>
             <input
               type="radio"
               name="setup-sync"

@@ -4,13 +4,15 @@
  * contributions (`externalCalendar`), never through connector code.
  */
 import { t } from '@/strings';
-import { loadModuleStates } from '@/core/modules/activation';
+import { enableModuleIfUnset, loadModuleStates } from '@/core/modules/activation';
+import { getManifest } from '@/core/modules/registry';
+import { useUiStore } from '@/stores/ui';
 import { activeManifests } from '@/core/modules/contributions';
 import type { ExternalCalendarSink } from '@/core/modules/types';
 import { getPlatform } from '@/core/platform';
 import { now } from '@/core/time/now';
 import { addDaysStr, today } from '@/core/time/dates';
-import { createContext, forgetAccessToken, loadClient, secretName } from './context';
+import { accountKey, createContext, forgetAccessToken, loadClient, secretName } from './context';
 import {
   buildAuthUrl,
   challengeOf,
@@ -19,6 +21,8 @@ import {
   randomToken,
   revokeToken,
 } from './oauth';
+import { clearMusic } from '@/core/focus/music';
+import { clearNowPlayingData } from './nowPlaying';
 import { getConnector, connectors } from './registry';
 import { redact } from './redact';
 import {
@@ -31,6 +35,7 @@ import {
 } from './state';
 import {
   ConnectorError,
+  type ConnectorAccount,
   type ConnectorDef,
   type ConnectorStatus,
   type ExternalCalendar,
@@ -79,18 +84,20 @@ export async function saveClient(
   forgetAccessToken(id);
 }
 
+/** Only a yes/no: the client id and secret stay in the secret store. */
 export async function hasClient(id: string): Promise<boolean> {
-  return Boolean((await loadClient(id)).clientId);
+  return getPlatform().secrets.has(secretName(id, 'client-id'));
 }
 
 /** Opens the system browser for the login and stores the refresh token. */
 export async function connectOAuth(
   def: ConnectorDef,
   featureIds: string[],
-  opts: { signal?: AbortSignal } = {},
+  opts: { signal?: AbortSignal; accountId?: string } = {},
 ): Promise<ConnectorStatus> {
   const platform = getPlatform();
-  const { signal } = opts;
+  const { signal, accountId } = opts;
+  if (accountId && !def.multiAccount) throw new ConnectorError('unsupported');
   try {
     if (!def.oauth || !platform.oauth.supported) throw new ConnectorError('unsupported');
     const { clientId, clientSecret } = await loadClient(def.id);
@@ -101,18 +108,29 @@ export async function connectOAuth(
 
     const verifier = createVerifier();
     const state = randomToken(24);
-    const { redirectUri, wait } = await platform.oauth.start();
+    const { redirectUri, wait } = await platform.oauth
+      .start({ preferredPort: def.oauth.preferredPort })
+      .catch((e: unknown) => {
+        const message = e instanceof Error ? e.message : String(e);
+        // Fixed-port providers: say it is the port, not a generic network failure.
+        throw new ConnectorError(
+          message.startsWith('port-busy') ? 'port-busy' : 'network',
+          'login',
+        );
+      });
     if (signal?.aborted) return await loadStatus(def.id);
-    await platform.app.openUrl(
-      buildAuthUrl({
-        endpoints: def.oauth,
-        clientId,
-        redirectUri,
-        scopes,
-        state,
-        challenge: await challengeOf(verifier),
-      }),
-    );
+    const authUrl = buildAuthUrl({
+      endpoints: def.oauth,
+      clientId,
+      redirectUri,
+      scopes,
+      state,
+      challenge: await challengeOf(verifier),
+    });
+    // The shell refusing to open the browser is not a network problem: say so.
+    await platform.app.openUrl(authUrl).catch(() => {
+      throw new ConnectorError('no-browser', 'login');
+    });
     let code: string;
     try {
       // An abandoned login (the caller aborted): stop waiting and touch nothing – no token is
@@ -128,7 +146,14 @@ export async function connectOAuth(
       ({ code } = outcome);
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
-      throw new ConnectorError(message.startsWith('denied') ? 'denied' : 'network', 'login');
+      // No redirect within the wait: the provider most likely showed an error page (redirect URI
+      // not registered, account not allowed) – that is not a network problem on this side.
+      const code = message.startsWith('denied')
+        ? 'denied'
+        : message.startsWith('timeout')
+          ? 'no-callback'
+          : 'network';
+      throw new ConnectorError(code, 'login');
     }
     if (signal?.aborted) return await loadStatus(def.id);
     const tokens = await exchangeCode(
@@ -142,15 +167,29 @@ export async function connectOAuth(
       await revokeToken(platform.fetch, def.oauth, tokens.refreshToken).catch(() => undefined);
       return await loadStatus(def.id);
     }
-    await platform.secrets.set(secretName(def.id, 'refresh'), tokens.refreshToken);
-    forgetAccessToken(def.id);
-    return await saveStatus(def.id, {
+    const key = accountKey(def.id, accountId);
+    await platform.secrets.set(secretName(key, 'refresh'), tokens.refreshToken);
+    forgetAccessToken(key);
+    if (accountId) {
+      const email = await identifyAccount(def, accountId);
+      return await upsertAccount(def, {
+        id: accountId,
+        email,
+        features: features.map((f) => f.id),
+      });
+    }
+    const status = await saveStatus(def.id, {
       state: 'connected',
       features: features.map((f) => f.id),
       message: undefined,
       retryAt: undefined,
+      account: def.multiAccount ? await identifyAccount(def) : undefined,
     });
+    await enableConnectorModule(def);
+    return status;
   } catch (e) {
+    // A failed extra login must not turn the working first account into an error.
+    if (accountId) return await saveStatus(def.id, { message: describeError(e) });
     return await saveStatus(def.id, {
       state: e instanceof ConnectorError && e.code === 'denied' ? 'disconnected' : 'error',
       message: describeError(e),
@@ -158,15 +197,69 @@ export async function connectOAuth(
   }
 }
 
+/** Asks the service who signed in; a service that does not tell (or a missing scope) gives none. */
+async function identifyAccount(def: ConnectorDef, accountId?: string): Promise<string | undefined> {
+  try {
+    return (await def.identify?.(createContext(def, undefined, accountId)))?.trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function upsertAccount(
+  def: ConnectorDef,
+  account: ConnectorAccount,
+): Promise<ConnectorStatus> {
+  const status = await loadStatus(def.id);
+  const others = (status.accounts ?? []).filter((a) => a.id !== account.id);
+  return await saveStatus(def.id, {
+    accounts: [...others, account],
+    message: undefined,
+  });
+}
+
+/** Signs in one more account of a `multiAccount` connector; returns its local id with the status. */
+export async function addAccount(
+  def: ConnectorDef,
+  featureIds: string[],
+  opts: { signal?: AbortSignal } = {},
+): Promise<{ accountId: string; status: ConnectorStatus }> {
+  const accountId = `a${randomToken(6)}`.replace(/[^a-zA-Z0-9]/g, 'x');
+  const status = await connectOAuth(def, featureIds, { ...opts, accountId });
+  return { accountId, status };
+}
+
+/** Revokes and forgets one additional account; the first account and the others stay untouched. */
+export async function removeAccount(def: ConnectorDef, accountId: string): Promise<void> {
+  const platform = getPlatform();
+  const key = accountKey(def.id, accountId);
+  const refresh = await platform.secrets.get(secretName(key, 'refresh'));
+  if (refresh && def.oauth) await revokeToken(platform.fetch, def.oauth, refresh);
+  await platform.secrets.delete(secretName(key, 'refresh'));
+  forgetAccessToken(key);
+  const status = await loadStatus(def.id);
+  await saveStatus(def.id, { accounts: (status.accounts ?? []).filter((a) => a.id !== accountId) });
+}
+
+/** Local ids of the additional accounts (for secret cleanup). */
+export async function accountIds(def: ConnectorDef): Promise<string[]> {
+  return ((await loadStatus(def.id)).accounts ?? []).map((a) => a.id);
+}
+
 /** Revokes the token and forgets everything device-local. `keepData` keeps the copied events. */
 export async function disconnect(def: ConnectorDef, opts: { keepData: boolean }): Promise<void> {
   const platform = getPlatform();
+  for (const id of await accountIds(def)) await removeAccount(def, id);
   const refresh = await platform.secrets.get(secretName(def.id, 'refresh'));
   if (refresh && def.oauth) await revokeToken(platform.fetch, def.oauth, refresh);
   await platform.secrets.delete(secretName(def.id, 'refresh'));
   forgetAccessToken(def.id);
   await deleteLocalPrefix(`connector.${def.id}.`);
   await clearStatus(def.id);
+  if (def.nowPlaying) {
+    clearNowPlayingData();
+    clearMusic();
+  }
   if (!opts.keepData) await (await getCalendarSink())?.clear(def.id);
 }
 
@@ -215,8 +308,23 @@ export interface SyncOutcome {
   removed: number;
 }
 
-/** Syncs every selected calendar of a connector into the calendar module. */
-export async function syncCalendars(def: ConnectorDef): Promise<SyncOutcome> {
+/** Calendar syncs in flight, per connector: a second request joins the running one. */
+const syncing = new Map<string, Promise<SyncOutcome>>();
+
+/**
+ * Syncs every selected calendar of a connector into the calendar module. Only one run per connector at a time: the
+ * background loop (timer, return to the app) and a manual sync would otherwise
+ * fetch twice and apply the same results twice.
+ */
+export function syncCalendars(def: ConnectorDef): Promise<SyncOutcome> {
+  const running = syncing.get(def.id);
+  if (running) return running;
+  const pending = runCalendarSync(def).finally(() => syncing.delete(def.id));
+  syncing.set(def.id, pending);
+  return pending;
+}
+
+async function runCalendarSync(def: ConnectorDef): Promise<SyncOutcome> {
   const total: SyncOutcome = { added: 0, updated: 0, removed: 0 };
   const capability = def.calendar;
   if (!capability) return total;
@@ -270,7 +378,7 @@ export async function syncCalendars(def: ConnectorDef): Promise<SyncOutcome> {
   return total;
 }
 
-function failureStatus(e: unknown): Partial<ConnectorStatus> {
+export function failureStatus(e: unknown): Partial<ConnectorStatus> {
   if (e instanceof ConnectorError && e.code === 'expired')
     return { state: 'expired', message: describeError(e) };
   if (e instanceof ConnectorError && e.code === 'rate-limited') {
@@ -338,3 +446,15 @@ export function startConnectorSync(): () => void {
 }
 
 export { getConnector };
+
+/** The module that belongs to a connector is switched on the first time it is connected (never against an explicit choice). */
+async function enableConnectorModule(def: ConnectorDef): Promise<void> {
+  const manifest = def.enablesModule ? getManifest(def.enablesModule) : undefined;
+  if (!manifest) return;
+  try {
+    if (await enableModuleIfUnset(manifest))
+      useUiStore.getState().toast(t.library.nowActive(manifest.name), undefined, 'check');
+  } catch {
+    // The connection itself worked; the module can still be switched on in the library.
+  }
+}

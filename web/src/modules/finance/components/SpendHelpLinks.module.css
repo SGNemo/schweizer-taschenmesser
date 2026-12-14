@@ -1,0 +1,8 @@
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  font-size: var(--text-sm);
+  color: var(--text);
+  text-align: end;
+}

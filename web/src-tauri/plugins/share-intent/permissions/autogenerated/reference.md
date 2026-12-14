@@ -1,10 +1,13 @@
 ## Default Permission
 
-Read (and clear) the text or link another app shared with this one.
+Read (and clear) the text, link or bank file another app shared with this one; read and delete the app's own private copy of a shared bank file.
 
 #### This default permission set includes the following:
 
 - `allow-take-pending`
+- `allow-take-pending-file`
+- `allow-read-file`
+- `allow-release-file`
 
 ## Permission Table
 
@@ -14,6 +17,58 @@ Read (and clear) the text or link another app shared with this one.
 <th>Description</th>
 </tr>
 
+
+<tr>
+<td>
+
+`share-intent:allow-read-file`
+
+</td>
+<td>
+
+Enables the read_file command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`share-intent:deny-read-file`
+
+</td>
+<td>
+
+Denies the read_file command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`share-intent:allow-release-file`
+
+</td>
+<td>
+
+Enables the release_file command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`share-intent:deny-release-file`
+
+</td>
+<td>
+
+Denies the release_file command without any pre-configured scope.
+
+</td>
+</tr>
 
 <tr>
 <td>
@@ -37,6 +92,32 @@ Enables the take_pending command without any pre-configured scope.
 <td>
 
 Denies the take_pending command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`share-intent:allow-take-pending-file`
+
+</td>
+<td>
+
+Enables the take_pending_file command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`share-intent:deny-take-pending-file`
+
+</td>
+<td>
+
+Denies the take_pending_file command without any pre-configured scope.
 
 </td>
 </tr>

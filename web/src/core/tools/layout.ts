@@ -7,6 +7,11 @@ export const toolsSettingsSchema = z.object({
   enabled: z.record(z.string(), z.boolean()),
   /** Tool ids in display order (unknown ids are ignored, new tools go to the end). */
   order: z.array(z.string()),
+  /**
+   * Tools pinned to the overview's quick bar, in its order (`home/PinnedTools.tsx`). Optional: settings saved before
+   * it read as "none pinned". A tool that is off or hidden keeps its place here and shows again when it is back.
+   */
+  pinned: z.array(z.string()).optional(),
 });
 
 export type ToolsSettings = z.output<typeof toolsSettingsSchema>;
@@ -32,6 +37,7 @@ export function migrateToolIds(saved: ToolsSettings): ToolsSettings {
   const legacy = Object.keys(LEGACY_TOOL_IDS);
   const touched =
     saved.order.some((id) => id in LEGACY_TOOL_IDS) ||
+    (saved.pinned ?? []).some((id) => id in LEGACY_TOOL_IDS) ||
     Object.keys(saved.enabled).some((id) => id in LEGACY_TOOL_IDS);
   if (!touched) return saved;
   const enabled: Record<string, boolean> = {};
@@ -50,7 +56,12 @@ export function migrateToolIds(saved: ToolsSettings): ToolsSettings {
     const next = id in LEGACY_TOOL_IDS ? LEGACY_TOOL_IDS[id] : id;
     if (next && !order.includes(next)) order.push(next);
   }
-  return { enabled, order };
+  const pinned: string[] = [];
+  for (const id of saved.pinned ?? []) {
+    const next = id in LEGACY_TOOL_IDS ? LEGACY_TOOL_IDS[id] : id;
+    if (next && !pinned.includes(next)) pinned.push(next);
+  }
+  return { enabled, order, ...(saved.pinned ? { pinned } : {}) };
 }
 
 export const isEnabled = (tool: ToolManifest, saved: ToolsSettings): boolean =>
@@ -83,4 +94,45 @@ export function moveTool(orderedIds: readonly string[], id: string, dir: -1 | 1)
   const next = [...orderedIds];
   [next[i], next[j]] = [next[j]!, next[i]!];
   return next;
+}
+
+/** The pinned tools that can show (on and listed: among `active`), in the quick bar's order. */
+export const pinnedTools = (
+  active: readonly ToolManifest[],
+  saved: ToolsSettings,
+): ToolManifest[] => (saved.pinned ?? []).flatMap((id) => active.filter((tool) => tool.id === id));
+
+/**
+ * The pinned ids of a stored settings row (legacy ids migrated). Read from `pinned` alone: a row holds only what
+ * differs from the defaults, so the whole row does not parse as `ToolsSettings`, and falling back to the defaults
+ * dropped every earlier pin (pin two tools, only the second stayed).
+ */
+export function pinnedOfRow(row: Readonly<Record<string, unknown>>): string[] | undefined {
+  const raw = row.pinned;
+  if (!Array.isArray(raw)) return undefined;
+  const ids = raw.filter((id): id is string => typeof id === 'string');
+  return migrateToolIds({ ...DEFAULT_TOOLS, pinned: ids }).pinned;
+}
+
+/** The pinned ids with `id` added at the end (`on`) or taken out. */
+export function withPinned(
+  pinned: readonly string[] | undefined,
+  id: string,
+  on: boolean,
+): string[] {
+  const rest = (pinned ?? []).filter((x) => x !== id);
+  return on ? [...rest, id] : rest;
+}
+
+/**
+ * The pinned ids after `shown` (the ones in the bar, in their new order) was reordered: the hidden ones (off right now)
+ * keep their place among them, so switching a tool off and on again does not move it.
+ */
+export function reorderPinned(
+  pinned: readonly string[] | undefined,
+  shown: readonly string[],
+): string[] {
+  const visible = new Set(shown);
+  const queue = [...shown];
+  return (pinned ?? []).map((id) => (visible.has(id) ? queue.shift()! : id));
 }

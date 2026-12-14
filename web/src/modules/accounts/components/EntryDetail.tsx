@@ -7,18 +7,11 @@ import { deleteEntry } from '../vault';
 import { copySecret } from '../copy';
 import { isTypingTarget } from '@/core/keyboard/typing';
 import { entryAction } from '../shortcuts';
+import { safeHttpUrl } from '@/core/net/safeUrl';
 import { totpNow } from '../totp';
 import styles from '../accounts.module.css';
 import { TotpCode } from './TotpCode';
-
-function safeUrl(raw: string): string | undefined {
-  try {
-    const u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : `https://${raw}`);
-    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : undefined;
-  } catch {
-    return undefined;
-  }
-}
+import { tAccounts } from '@/strings.accounts';
 
 export function EntryDetail({
   entry,
@@ -65,7 +58,7 @@ function Body({
   const { data } = entry;
   const [reveal, setReveal] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const link = data.url ? safeUrl(data.url) : undefined;
+  const link = data.url ? safeHttpUrl(data.url, { guessScheme: true }) : undefined;
   const root = useRef<HTMLDivElement>(null);
 
   // U / P / T / O act on the shown entry – but not while typing, and not for events from another dialog.
@@ -76,11 +69,11 @@ function Body({
       const dialog = e.target instanceof Element ? e.target.closest('dialog') : null;
       if (dialog && !dialog.contains(root.current)) return;
       if (action === 'username' && data.username) {
-        void copySecret(t.accounts.fields.username, data.username);
+        void copySecret(tAccounts.fields.username, data.username);
       } else if (action === 'password' && data.password) {
-        void copySecret(t.accounts.fields.password, data.password);
+        void copySecret(tAccounts.fields.password, data.password);
       } else if (action === 'totp' && data.totp) {
-        void copySecret(t.accounts.fields.totp, totpNow(data.totp).code);
+        void copySecret(tAccounts.fields.totp, totpNow(data.totp).code);
       } else if (action === 'open' && link) {
         void getPlatform().app.openUrl(link);
       } else return;
@@ -91,17 +84,17 @@ function Body({
   }, [data, link]);
 
   return (
-    <div className={styles.detail} ref={root}>
+    <div className={styles.detail} ref={root} data-shortcut-scope="entry">
       {data.username ? (
         <div className={styles.detailRow}>
           <span>
-            <span className={styles.detailLabel}>{t.accounts.fields.username}</span>
+            <span className={styles.detailLabel}>{tAccounts.fields.username}</span>
             <span className={styles.detailValue}>{data.username}</span>
           </span>
           <span className={styles.detailActions}>
             <IconButton
-              label={t.accounts.copyUser}
-              onClick={() => void copySecret(t.accounts.fields.username, data.username)}
+              label={tAccounts.copyUser}
+              onClick={() => void copySecret(tAccounts.fields.username, data.username)}
             >
               <Icon name="copy" size={18} />
             </IconButton>
@@ -111,21 +104,21 @@ function Body({
       {data.password ? (
         <div className={styles.detailRow}>
           <span>
-            <span className={styles.detailLabel}>{t.accounts.fields.password}</span>
+            <span className={styles.detailLabel}>{tAccounts.fields.password}</span>
             <span className={styles.detailValue} data-testid="password-value">
               {reveal ? data.password : '••••••••••••'}
             </span>
           </span>
           <span className={styles.detailActions}>
             <IconButton
-              label={reveal ? t.accounts.hide : t.accounts.show}
+              label={reveal ? tAccounts.hide : tAccounts.show}
               onClick={() => setReveal(!reveal)}
             >
               <Icon name={reveal ? 'eyeOff' : 'eye'} size={18} />
             </IconButton>
             <IconButton
-              label={t.accounts.copyPassword}
-              onClick={() => void copySecret(t.accounts.fields.password, data.password)}
+              label={tAccounts.copyPassword}
+              onClick={() => void copySecret(tAccounts.fields.password, data.password)}
             >
               <Icon name="copy" size={18} />
             </IconButton>
@@ -136,13 +129,13 @@ function Body({
       {data.url ? (
         <div className={styles.detailRow}>
           <span>
-            <span className={styles.detailLabel}>{t.accounts.fields.url}</span>
+            <span className={styles.detailLabel}>{tAccounts.fields.url}</span>
             <span className={styles.detailValue}>{data.url}</span>
           </span>
           {link ? (
             <span className={styles.detailActions}>
               <IconButton
-                label={t.accounts.openSite}
+                label={tAccounts.openSite}
                 onClick={() => void getPlatform().app.openUrl(link)}
               >
                 <Icon name="external" size={18} />
@@ -154,12 +147,12 @@ function Body({
       {data.notes ? (
         <div className={styles.detailRow}>
           <span>
-            <span className={styles.detailLabel}>{t.accounts.fields.notes}</span>
+            <span className={styles.detailLabel}>{tAccounts.fields.notes}</span>
             <span style={{ whiteSpace: 'pre-wrap' }}>{data.notes}</span>
           </span>
         </div>
       ) : null}
-      <p className={styles.notice}>{t.accounts.shortcutsHint}</p>
+      <p className={styles.notice}>{tAccounts.shortcutsHint}</p>
       {data.tags.length > 0 ? <p className={styles.notice}>{data.tags.join(' · ')}</p> : null}
       <div className={styles.inline}>
         <Button onClick={() => onEdit(entry)}>

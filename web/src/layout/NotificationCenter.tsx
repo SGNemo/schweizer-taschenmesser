@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useCenterStore } from '@/core/notifications/centerStore';
 import {
@@ -14,12 +14,13 @@ import { refreshOpen } from '@/core/notifications/useOpenReminders';
 import { snoozeOptions, type SnoozeOption } from '@/core/notifications/snooze';
 import type { DueNotification } from '@/core/modules/types';
 import { getPlatform } from '@/core/platform';
+import { isCredentialPath } from '@/core/text/credentialPath';
 import { now } from '@/core/time/now';
 import { relativeDayLabel } from '@/core/time/dates';
 import { pad2, toDateString } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
-import { Button, Dialog, EmptyState, Icon, IconButton, ItemList, ItemRow } from '@/ui';
+import { Button, Dialog, EmptyState, ItemList, ItemRow, NoReadAid } from '@/ui';
 import styles from './NotificationCenter.module.css';
 
 /** "Heute · 14:30" – the day word and the local time of a reminder. */
@@ -44,6 +45,11 @@ export function NotificationCenter() {
   const [upcoming, setUpcoming] = useState<DueNotification | undefined>();
   // A choice made while an opening is still loading must survive the end of that load.
   const pickedWhileLoading = useRef(false);
+  // "Später" replaces the buttons by the options: the focus goes onto the first one, not to <body>.
+  const optionsRef = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (choosing) optionsRef.current?.querySelector('button')?.focus();
+  }, [choosing]);
 
   // Every opening reads the current state and shows what was asked for.
   useEffect(() => {
@@ -77,7 +83,7 @@ export function NotificationCenter() {
   };
   const done = async (n: DueNotification) => {
     await markDone(n);
-    await after(t.reminder.center.doneToast);
+    await after(n.taken ? t.reminder.center.takenToast : t.reminder.center.doneToast);
   };
   const later = async (n: DueNotification, option: SnoozeOption) => {
     await snoozeOpen(n, option);
@@ -91,6 +97,38 @@ export function NotificationCenter() {
   };
 
   const options = snoozeOptions(now(), getPlatform().kind);
+  const todayStart = new Date(now()).setHours(0, 0, 0, 0);
+  const today = open.filter((n) => n.at >= todayStart);
+  const earlier = open.filter((n) => n.at < todayStart);
+  // A reminder of the vault names a document: the reading aid stays off, as on the vault page itself.
+  const plain = (n: DueNotification, node: ReactNode) =>
+    isCredentialPath(n.url) ? <NoReadAid key={n.key}>{node}</NoReadAid> : node;
+  const renderRow = (n: DueNotification) =>
+    plain(
+      n,
+      <ItemRow
+        key={n.key}
+        title={n.title}
+        meta={whenLabel(n.at)}
+        onOpen={() => {
+          setChoosing(false);
+          setAsRandom(false);
+          setFocused(n);
+        }}
+        end={
+          <Button
+            size="sm"
+            aria-label={
+              n.taken ? t.reminder.center.takenAria(n.title) : t.reminder.center.doneAria(n.title)
+            }
+            onClick={() => void done(n)}
+          >
+            {n.taken ? t.reminder.taken : t.reminder.done}
+          </Button>
+        }
+      />,
+    );
+
   return (
     <Dialog open={isOpen} onClose={close} title={t.reminder.center.title}>
       <div className={styles.modes}>
@@ -104,14 +142,20 @@ export function NotificationCenter() {
           {t.reminder.center.random}
         </Button>
       </div>
+      <p className={styles.hint}>{t.reminder.center.modesHint}</p>
 
       {focused ? (
         <section className={styles.card} aria-label={t.reminder.label} data-testid="center-card">
           <span className={styles.label}>{whenLabel(focused.at)}</span>
-          <span className={styles.title}>{focused.title}</span>
-          {focused.body ? <span className={styles.body}>{focused.body}</span> : null}
+          {plain(
+            focused,
+            <>
+              <span className={styles.title}>{focused.title}</span>
+              {focused.body ? <span className={styles.body}>{focused.body}</span> : null}
+            </>,
+          )}
           {choosing ? (
-            <ul className={styles.options} aria-label={t.reminder.later}>
+            <ul ref={optionsRef} className={styles.options} aria-label={t.reminder.later}>
               {options.map((o) => (
                 <li key={o}>
                   <button
@@ -127,7 +171,7 @@ export function NotificationCenter() {
           ) : (
             <div className={styles.actions}>
               <Button variant="primary" data-autofocus onClick={() => void done(focused)}>
-                {t.reminder.done}
+                {focused.taken ? t.reminder.taken : t.reminder.done}
               </Button>
               <Button onClick={() => setChoosing(true)}>{t.reminder.later}</Button>
               {focused.url ? (
@@ -167,30 +211,33 @@ export function NotificationCenter() {
               {t.reminder.center.allRead}
             </Button>
           </div>
-          <ItemList label={t.reminder.center.list}>
-            {open.map((n) => (
-              <ItemRow
-                key={n.key}
-                title={n.title}
-                meta={whenLabel(n.at)}
-                onOpen={() => {
-                  setChoosing(false);
-                  setAsRandom(false);
-                  setFocused(n);
-                }}
-                end={
-                  <IconButton
-                    label={t.reminder.center.doneAria(n.title)}
-                    onClick={() => void done(n)}
-                  >
-                    <Icon name="check" />
-                  </IconButton>
+          <ItemList label={t.reminder.center.list}>{today.map(renderRow)}</ItemList>
+          {earlier.length > 0 ? (
+            <details
+              className={styles.earlier}
+              open={today.length === 0}
+              data-testid="center-earlier"
+            >
+              <summary>{t.reminder.center.earlier(earlier.length)}</summary>
+              <ItemList label={t.reminder.center.earlierLabel}>{earlier.map(renderRow)}</ItemList>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  void markAllDone(earlier).then(() => after(t.reminder.center.allDoneToast))
                 }
-              />
-            ))}
-          </ItemList>
+              >
+                {t.reminder.center.earlierClear}
+              </Button>
+            </details>
+          ) : null}
         </>
       )}
+      <p className={styles.settingsLink}>
+        <Link to="/settings/notifications" onClick={close}>
+          {t.reminder.center.settings}
+        </Link>
+      </p>
     </Dialog>
   );
 }

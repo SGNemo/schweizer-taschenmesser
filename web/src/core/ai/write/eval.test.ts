@@ -17,6 +17,7 @@ import { fold } from '../text';
 import { prepareProposal } from './prepare';
 import { parseWrite } from './rules/parse';
 import type { ProposedOp } from './types';
+import { aiSchemaOf } from '../scope';
 
 interface ExpectedOp {
   module: string;
@@ -96,7 +97,7 @@ describe.each([
     expect(cases.filter((c) => c.expect.length === 0).length).toBeGreaterThanOrEqual(20);
     expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length);
     const modules = new Set(cases.flatMap((c) => c.expect.map((e) => e.module)));
-    for (const m of manifests.filter((x) => Object.keys(x.aiSchema?.actions ?? {}).length > 0)) {
+    for (const m of manifests.filter((x) => Object.keys(aiSchemaOf(x)?.actions ?? {}).length > 0)) {
       expect(modules.has(m.id), `eval set covers ${m.id}`).toBe(true);
     }
   });

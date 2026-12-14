@@ -39,6 +39,64 @@ beforeEach(async () => {
 });
 afterEach(() => setNow());
 
+describe('buildPreview: preselected, known, restore (finance package 4a)', () => {
+  it('`preselected` overrides the rule (a ticked change, an unticked new row), never for an invalid or known row', async () => {
+    const stored = await taskRepo.create({
+      listId: INBOX_ID,
+      title: 'Da',
+      done: false,
+      priority: 0,
+      order: 0,
+    });
+    const change: ImportCandidate = {
+      ...task('Da'),
+      id: stored.id,
+      dedupeKey: 'change',
+      update: { before: { title: 'Da' }, after: { title: 'Da!' }, lines: [] },
+    };
+    const rows = await buildPreview(todos, runtime, [
+      { ...change, preselected: true },
+      change,
+      { ...task('Neu'), preselected: false },
+      { ...task('Kaputt'), data: { listId: INBOX_ID, title: '' }, preselected: true },
+      { ...task('Bekannt'), known: true, preselected: true },
+    ]);
+    expect(rows.map((r) => r.selected)).toEqual([true, false, false, false, false]);
+    expect(rows[4]!.duplicate).toBe(true);
+  });
+});
+
+describe('commitImport: what it really wrote', () => {
+  it('counts created, updated, restored and skipped; undo deletes a restored record again', async () => {
+    const gone = await taskRepo.create({
+      listId: INBOX_ID,
+      title: 'Weg',
+      done: false,
+      priority: 0,
+      order: 0,
+    });
+    await taskRepo.remove(gone.id);
+    const rows = await buildPreview(todos, runtime, [
+      task('Eins'),
+      {
+        ...task('Weg'),
+        id: gone.id,
+        restore: true,
+        preselected: true,
+        data: { listId: INBOX_ID, title: 'Weg 2' },
+      },
+      { ...task('Später'), deferred: true },
+    ]);
+    const batch = await commitImport(todos, { batchId: 'w1', importerId: 'x', source: 's', rows });
+    expect(batch.written).toEqual({ created: 1, updated: 0, restored: 1, skipped: 1 });
+    expect(await taskRepo.get(gone.id)).toMatchObject({ title: 'Weg 2' });
+    expect(countRecords(batch)).toBe(2);
+    await undoImport(todos, 'w1');
+    expect(await taskRepo.get(gone.id)).toBeUndefined();
+    expect(await taskRepo.active().count()).toBe(0);
+  });
+});
+
 describe('buildPreview', () => {
   it('ticks new rows and unticks duplicates (stored and repeated) and invalid rows', async () => {
     await taskRepo.create({
@@ -76,6 +134,56 @@ describe('buildPreview', () => {
   });
 });
 
+describe('D17 (round 5): imported dates', () => {
+  it('a candidate keeps its dates; undo still removes the untouched record', async () => {
+    const rows = await buildPreview(todos, runtime, [
+      { ...task('Alt'), dates: { createdAt: clock - 86_400_000, updatedAt: clock - 3_600_000 } },
+    ]);
+    const batch = await commitImport(todos, {
+      batchId: 'bd',
+      importerId: 'text',
+      source: 'Text',
+      rows,
+    });
+    const [stored] = await taskRepo.active().toArray();
+    expect([stored!.createdAt, stored!.updatedAt]).toEqual([clock - 86_400_000, clock - 3_600_000]);
+    expect(await undoImport(todos, batch.id)).toEqual({ removed: 1, kept: 0 });
+  });
+
+  it('a future or "now" modified date still counts as untouched for undo', async () => {
+    const rows = await buildPreview(todos, runtime, [
+      {
+        ...task('Zukunft'),
+        dates: { createdAt: clock - 86_400_000, updatedAt: clock + 86_400_000 },
+      },
+      { ...task('Jetzt'), dates: { createdAt: clock - 86_400_000, updatedAt: clock } },
+    ]);
+    const batch = await commitImport(todos, {
+      batchId: 'bf',
+      importerId: 'text',
+      source: 'Text',
+      rows,
+    });
+    expect(await undoImport(todos, batch.id)).toEqual({ removed: 2, kept: 0 });
+  });
+
+  it('undo keeps a record that was edited after the import', async () => {
+    const rows = await buildPreview(todos, runtime, [
+      { ...task('Alt'), dates: { createdAt: clock - 86_400_000 } },
+    ]);
+    const batch = await commitImport(todos, {
+      batchId: 'be',
+      importerId: 'text',
+      source: 'Text',
+      rows,
+    });
+    const [stored] = await taskRepo.active().toArray();
+    clock += 1000;
+    await taskRepo.update(stored!.id, { title: 'Bearbeitet' });
+    expect(await undoImport(todos, batch.id)).toEqual({ removed: 0, kept: 1 });
+  });
+});
+
 describe('commitImport / undoImport', () => {
   async function importTasks(titles: string[], batchId = 'b1') {
     const rows = await buildPreview(todos, runtime, titles.map(task));
@@ -101,6 +209,28 @@ describe('commitImport / undoImport', () => {
     });
     // Imported records take part in sync like any other write.
     expect(await db.table('_outbox').count()).toBeGreaterThanOrEqual(3);
+  });
+
+  it('skips a row whose dependency is not written', async () => {
+    const list: ImportCandidate = {
+      collection: 'list',
+      id: 'new-list',
+      data: { name: 'Neu', order: 1 },
+      label: 'Neu',
+      dedupeKey: 'list|neu',
+    };
+    const child: ImportCandidate = {
+      ...task('A'),
+      id: 'child',
+      data: { listId: 'new-list', title: 'A' },
+      dependsOn: 'new-list',
+    };
+    const rows = await buildPreview(todos, runtime, [list, child]);
+    rows[0]!.selected = false;
+    await expect(
+      commitImport(todos, { batchId: 'b1', importerId: 'text', source: 'Text', rows }),
+    ).rejects.toBeInstanceOf(ImportError);
+    expect(await taskRepo.get('child')).toBeUndefined();
   });
 
   it('honours fixed candidate ids', async () => {

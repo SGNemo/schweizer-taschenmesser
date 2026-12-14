@@ -11,15 +11,16 @@ import { enumValues } from '@/core/ai/query/validate';
 import { commitOps, undoGroup } from '@/core/ai/write/commit';
 import { prepareOp } from '@/core/ai/write/prepare';
 import type { PreparedOp, ProposedOp } from '@/core/ai/write/types';
-import { aiModules } from '@/core/ai/scope';
+import { aiSchemaOf } from '@/core/ai/scope';
 import { db } from '@/core/db/db';
 import { formatMoney, parseMoney } from '@/core/money';
 import { activeManifests } from '@/core/modules/contributions';
 import { loadModuleStates } from '@/core/modules/activation';
 import { availableManifests } from '@/core/modules/available';
 import type { AiFieldType } from '@/core/modules/types';
-import { today } from '@/core/time/dates';
-import { t } from '@/strings';
+import { relativeDayLabel, toEpoch, today } from '@/core/time/dates';
+import { now } from '@/core/time/now';
+import { tAi } from '@/strings.ai';
 import { useUiStore } from '@/stores/ui';
 import { Button, Checkbox, DateField, Icon, SelectField, TextField } from '@/ui';
 import styles from './WritePreview.module.css';
@@ -68,7 +69,7 @@ function FieldInput({
         value={typeof value === 'string' ? value : ''}
         onChange={(e) => onCommit(e.target.value || undefined)}
       >
-        <option value="">{t.ai.write.choose}</option>
+        <option value="">{tAi.write.choose}</option>
         {enumValues(type).map((v) => (
           <option key={v} value={v}>
             {enumLabel(v)}
@@ -87,10 +88,10 @@ function FieldInput({
           onCommit(e.target.value ? { freq: e.target.value, interval: 1 } : undefined)
         }
       >
-        <option value="">{t.ai.write.choose}</option>
+        <option value="">{tAi.write.choose}</option>
         {FREQS.map((f) => (
           <option key={f} value={f}>
-            {t.ai.write.recurrence[f]}
+            {tAi.write.recurrence[f]}
           </option>
         ))}
       </SelectField>
@@ -125,6 +126,40 @@ function FieldInput({
   );
 }
 
+/** A reminder the assistant proposes: its date and time are the point of the card. */
+const isReminder = (op: PreparedOp): boolean =>
+  op.module === 'calendar' && op.kind === 'create' && op.data.kind === 'reminder';
+
+const REMINDER_FIELDS = new Set(['startDate', 'startTime']);
+
+function ReminderWhen({ op }: { op: PreparedOp }) {
+  const date = typeof op.data.startDate === 'string' ? op.data.startDate : undefined;
+  const time = typeof op.data.startTime === 'string' ? op.data.startTime : undefined;
+  if (!date || !time) return null;
+  const past = toEpoch(date, time) <= now();
+  const r = tAi.write.reminder;
+  const hints = [
+    op.defaulted.includes('startTime') ? r.defaultTime(time) : undefined,
+    op.hints.includes('rolled-day') ? r.rolledDay : undefined,
+    past ? r.past : undefined,
+    !past && (op.data.notify as { enabled?: boolean } | undefined)?.enabled
+      ? r.notifies
+      : undefined,
+  ].filter((h): h is string => h !== undefined);
+  return (
+    <div className={styles.whenBox} data-testid="ai-write-when">
+      <p className={styles.when}>
+        <span>{relativeDayLabel(date)}</span> <span className={styles.whenTime}>{time}</span>
+      </p>
+      {hints.map((h) => (
+        <p key={h} className={past ? answer.error : answer.note}>
+          {h}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 function OpCard({
   op,
   included,
@@ -141,8 +176,8 @@ function OpCard({
   onTarget: (id: string) => void;
 }) {
   const manifest = availableManifests().find((m) => m.id === op.module);
-  const def = manifest?.aiSchema?.actions?.[op.action];
-  const collection = manifest?.aiSchema?.collections[op.collection];
+  const def = aiSchemaOf(manifest)?.actions?.[op.action];
+  const collection = aiSchemaOf(manifest)?.collections[op.collection];
   const typeOf = (f: string): AiFieldType => collection?.fields[f] ?? 'text';
   const fields = def?.fields ?? [];
   const askFields = editing
@@ -170,7 +205,7 @@ function OpCard({
           </span>
         </div>
         <Checkbox
-          label={t.ai.write.include(op.actionLabel)}
+          label={tAi.write.include(op.actionLabel)}
           labelHidden
           checked={included}
           onChange={(e) => onInclude(e.target.checked)}
@@ -180,7 +215,7 @@ function OpCard({
       {op.needsTarget ? (
         op.candidates.length > 0 ? (
           <>
-            <p className={styles.question}>{t.ai.write.chooseTarget}</p>
+            <p className={styles.question}>{tAi.write.chooseTarget}</p>
             <ul className={styles.choices}>
               {op.candidates.map((c) => (
                 <li key={c.id}>
@@ -193,42 +228,58 @@ function OpCard({
           </>
         ) : (
           <p className={answer.error} role="alert">
-            {t.ai.write.noTarget}
+            {tAi.write.noTarget}
           </p>
         )
       ) : (
-        <dl className={styles.lines}>
-          {op.lines.map((l) => (
-            <div key={l.field} style={{ display: 'contents' }}>
-              <dt>{l.label}</dt>
-              <dd>
-                {l.from !== undefined && l.to !== undefined ? (
-                  <>
-                    <del className={styles.from}>{l.from}</del>
-                    <span className={styles.arrow} aria-hidden="true">
-                      →
-                    </span>
-                    <ins className={styles.to}>{l.to}</ins>
-                  </>
-                ) : l.to !== undefined ? (
-                  l.to
-                ) : (
-                  l.from
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <>
+          {isReminder(op) ? <ReminderWhen op={op} /> : null}
+          <dl className={styles.lines}>
+            {op.lines
+              .filter((l) => !(isReminder(op) && REMINDER_FIELDS.has(l.field)))
+              .map((l) => (
+                <div key={l.field} style={{ display: 'contents' }}>
+                  <dt>{l.label}</dt>
+                  <dd>
+                    {l.from !== undefined && l.to !== undefined ? (
+                      <>
+                        <del className={styles.from}>{l.from}</del>
+                        <span className={styles.arrow} aria-hidden="true">
+                          →
+                        </span>
+                        <ins className={styles.to}>{l.to}</ins>
+                      </>
+                    ) : l.to !== undefined ? (
+                      l.to
+                    ) : (
+                      l.from
+                    )}
+                  </dd>
+                </div>
+              ))}
+          </dl>
+        </>
       )}
 
       {op.kind === 'delete' && !op.needsTarget ? (
-        <p className={styles.danger}>{t.ai.write.willDelete}</p>
+        <p className={styles.danger}>{tAi.write.willDelete}</p>
       ) : null}
-      {op.error === 'no-change' ? <p className={answer.note}>{t.ai.write.noChange}</p> : null}
+      {op.error === 'no-change' ? <p className={answer.note}>{tAi.write.noChange}</p> : null}
+      {op.error === 'full' ? (
+        <p className={answer.error} role="alert">
+          {tAi.write.full(op.moduleName)}
+        </p>
+      ) : null}
 
       {askFields.length > 0 ? (
         <div className={editing ? styles.fields : styles.missing}>
-          {editing ? null : <strong>{t.ai.write.missing}</strong>}
+          {editing ? null : (
+            <strong>
+              {isReminder(op) && op.missing.includes('title')
+                ? tAi.write.reminder.askTitle
+                : tAi.write.missing}
+            </strong>
+          )}
           {askFields.map((f) => (
             <FieldInput
               key={f}
@@ -262,7 +313,7 @@ export function WritePreview({ result, onDone }: { result: WriteResult; onDone: 
   async function prepareAll(next: ProposedOp[]): Promise<PreparedOp[]> {
     const states = await loadModuleStates();
     const ctx = {
-      manifests: aiModules(activeManifests(states)),
+      manifests: activeManifests(states),
       known: availableManifests(),
       database: db,
       today: today(),
@@ -301,12 +352,14 @@ export function WritePreview({ result, onDone }: { result: WriteResult; onDone: 
 
   const chosen = useMemo(() => ops.filter((o, i) => !off.has(i) && o.ready), [ops, off]);
   const kinds = new Set(chosen.map((o) => o.kind));
-  const confirmLabel =
-    kinds.size === 1 && kinds.has('create')
-      ? t.ai.write.confirmCreate
+  const reminders = ops.length > 0 && ops.every(isReminder);
+  const confirmLabel = reminders
+    ? tAi.write.reminder.confirm
+    : kinds.size === 1 && kinds.has('create')
+      ? tAi.write.confirmCreate
       : kinds.size === 1 && kinds.has('delete')
-        ? t.ai.write.confirmDelete
-        : t.ai.write.confirmChange;
+        ? tAi.write.confirmDelete
+        : tAi.write.confirmChange;
 
   async function confirm(list: PreparedOp[] = chosen) {
     if (list.length === 0 || busy) return;
@@ -318,17 +371,15 @@ export function WritePreview({ result, onDone }: { result: WriteResult; onDone: 
         manifests,
         source: list.map((o) => o.actionLabel).join(', '),
       });
-      const note = res.conflicts > 0 ? ` ${t.ai.write.conflicts(res.conflicts)}` : '';
+      const note = res.conflicts > 0 ? ` ${tAi.write.conflicts(res.conflicts)}` : '';
       toast(
-        `${t.ai.write.done(res.written)}${note}`,
+        `${tAi.write.done(res.written)}${note}`,
         {
-          label: t.ai.write.undo,
+          label: tAi.write.undo,
           run: () => {
             void undoGroup(res.groupId, { manifests }).then((u) =>
               toast(
-                u.kept > 0
-                  ? `${t.ai.write.undone} ${t.ai.write.undoKept(u.kept)}`
-                  : t.ai.write.undone,
+                u.kept > 0 ? `${tAi.write.undone} ${tAi.write.undoKept(u.kept)}` : tAi.write.undone,
               ),
             );
           },
@@ -366,11 +417,11 @@ export function WritePreview({ result, onDone }: { result: WriteResult; onDone: 
       className={answer.answer}
       style={{ maxHeight: 'none' }}
     >
-      <h3 className={answer.heading}>{t.ai.write.heading(ops.length)}</h3>
-      <p className={answer.note}>{t.ai.write.intro}</p>
+      <h3 className={answer.heading}>{tAi.write.heading(ops.length)}</h3>
+      <p className={answer.note}>{tAi.write.intro}</p>
       {result.question ? (
         <p className={styles.question}>
-          <strong>{t.ai.write.question}: </strong>
+          <strong>{tAi.write.question}: </strong>
           {result.question}
         </p>
       ) : null}
@@ -396,11 +447,11 @@ export function WritePreview({ result, onDone }: { result: WriteResult; onDone: 
       </ul>
       {failed ? (
         <p role="alert" className={answer.error}>
-          {t.ai.write.failed}
+          {tAi.write.failed}
         </p>
       ) : null}
       {chosen.length === 0 && !busy ? (
-        <p className={answer.note}>{t.ai.write.nothingReady}</p>
+        <p className={answer.note}>{tAi.write.nothingReady}</p>
       ) : null}
       <div className={answer.actions}>
         <Button
@@ -412,10 +463,10 @@ export function WritePreview({ result, onDone }: { result: WriteResult; onDone: 
           {confirmLabel}
         </Button>
         <Button onClick={() => setEditing((v) => !v)} disabled={busy}>
-          {editing ? t.ai.write.editDone : t.ai.write.edit}
+          {editing ? tAi.write.editDone : reminders ? tAi.write.reminder.edit : tAi.write.edit}
         </Button>
         <Button variant="ghost" onClick={onDone} disabled={busy}>
-          {t.ai.write.discard}
+          {tAi.write.discard}
         </Button>
       </div>
     </div>

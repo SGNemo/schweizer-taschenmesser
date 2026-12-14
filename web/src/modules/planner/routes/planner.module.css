@@ -1,0 +1,1817 @@
+/* Planner hub R1 „Der Tag als Blatt“: field → week band → the picked day's sheet → context. Everything is in rem
+   and tokens; the form of the band follows its own width (components/WeekBand.module.css). */
+
+/* U01: the room of the head figure while the board is read, and while no day holds a thing (same shape, unseen). */
+.headPending {
+  visibility: hidden;
+}
+/* The main column: one rhythm between field, band and sheet. */
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+/* Two levels (the week above, the day inside it): on a change of the level its content arrives from the side it lies
+   on – into the day from the right, up to the week from the left. `data-arrive` is set on the column for the arrival
+   only (the page clears it when the animation ends); the field above never moves. Transform and opacity only. */
+.main[data-arrive='day'] > .room {
+  --level-from: var(--space-2);
+  animation: levelIn var(--dur) var(--ease-out) backwards;
+}
+.main[data-arrive='week'] > :is(.bandRow, .bandRow + *, .sheet) {
+  --level-from: calc(-1 * var(--space-2));
+  animation: levelIn var(--dur) var(--ease-out) backwards;
+}
+@keyframes levelIn {
+  from {
+    opacity: 0;
+    transform: translateX(var(--level-from));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .main[data-arrive] > * {
+    animation: none;
+  }
+}
+:global(:root[data-motion='reduce']) .main[data-arrive] > * {
+  animation: none;
+}
+/* Wide, and nothing stands beside it: the column keeps the width it has next to the context column (the same
+   token), left-aligned with the head's title. */
+.mainAlone {
+  width: calc(100% - var(--split-detail) - var(--space-5));
+}
+.context {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: flex-end;
+}
+/* The field keeps room to type (10rem): with a lead chip on a narrow phone, field and „Eintragen“ go to their own line. */
+.grow {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+/* The phone's capture sheet: one row per entered line – what was typed, where it lies, „Rückgängig“. */
+.sheetLog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sheetEntry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-1);
+}
+.sheetEntryText {
+  display: flex;
+  flex: 1 1 10rem;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* A second line of the toast's words (overload, topic) stays a line of its own. */
+.sheetEntrySaid {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  white-space: pre-line;
+}
+/* Nothing was stored: said under the row, in words and in the danger ink (an error, the one place for it here). */
+.addError {
+  margin: var(--space-1) 0 0;
+  color: var(--danger);
+  font-size: var(--text-meta);
+}
+/* Kinds in the field (package 3, hand-off 03): the preview line K1 in the examples' place (never both), 44 px while it
+   shows; the read parts in --text (never grey on grey), only „Wird:“ and the glyph quiet. K3 a quiet button. */
+.kindLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-2);
+  min-height: var(--touch);
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+.kindText {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kindGlyph {
+  display: inline-flex;
+  color: var(--text-3);
+}
+.kindLead {
+  color: var(--text-3);
+}
+.kindName {
+  font-weight: var(--weight-semibold);
+}
+.kindSep {
+  color: var(--text-3);
+}
+.kindAsTask {
+  margin-inline-start: auto;
+  min-height: var(--touch);
+}
+/* A4 on a row (package 9): the appointment it is for, as quiet text – no link, no colour. */
+.chipAppointment {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-end: var(--space-2);
+  color: var(--text-3);
+  font-size: var(--text-meta);
+}
+/* The lead chip A2 before the input (package 9): the chip a small menu button, ✕ beside it, A3 in a small menu. */
+.leadWrap {
+  position: relative;
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  align-self: flex-end;
+  gap: var(--space-1);
+  /* A long name never squeezes the field: the chip shrinks and is cut (its full text is its title and the ✕'s name);
+     the field keeps 10rem and wraps to its own line. */
+  min-width: 0;
+  min-height: var(--touch);
+}
+.leadChip {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+button.leadChip {
+  cursor: pointer;
+}
+.leadStruck {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+.leadRemove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch);
+  min-height: var(--touch);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.leadMenu {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  z-index: 5;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-1);
+  list-style: none;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+.leadItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* T4 (package 11): the topic in the figure's place, in the head's one-line row (the row has one height, it never
+   wraps). The name is cut after one line (its full text stays the name); „Alles zeigen“ beside it on the desktop, on
+   its own line under the head on the phone (.topicShowAll). */
+.topicHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.topicHead > button {
+  flex: none;
+  white-space: nowrap;
+}
+.topicHeadText {
+  display: grid;
+  min-width: 0;
+  text-align: end;
+}
+.topicHeadName {
+  overflow: hidden;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.topicHeadCount {
+  overflow: hidden;
+  font-size: var(--text-meta);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-on-tint);
+}
+.topicShowAll {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-end: var(--space-2);
+}
+.topicShowAll > button {
+  min-height: 44px;
+}
+@media (max-width: 899px) {
+  .topicHeadName {
+    font-size: var(--text-lg);
+  }
+  .topicHeadCount {
+    font-size: var(--text-xs);
+  }
+}
+/* „Themen“ in the planner's settings (package 11). */
+.topicSettings {
+  margin-block-start: var(--space-4);
+}
+.topicSettingsHead {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+}
+/* The topic chooser (package 11): radio lines under the field, the list scrolls inside the dialog. */
+.topicHint {
+  margin: var(--space-2) 0 0;
+  color: var(--text-3);
+  font-size: var(--text-meta);
+}
+.topicList {
+  max-height: calc(8 * var(--touch));
+  overflow-y: auto;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.topicLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.topicActive {
+  background: var(--surface-raised);
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.topicRadio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  color: var(--text);
+}
+.topicName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* „Zum Beispiel“ and three chips under the field: they fill the field, they never submit. */
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  /* 32 px chips with a 44 px hit box: wrapped lines keep 44 px from line to line, and the first line's hit box
+     stays clear of the field above it (M-5: 4 px let it cover the field's lower edge) */
+  gap: var(--space-3) var(--space-2);
+  margin: var(--space-2) 0 0;
+}
+.examplesLead {
+  color: var(--text-3);
+  font-size: var(--text-meta);
+}
+/* The band's room while the board is read: one tile's height. */
+.bandPending {
+  min-height: calc(var(--touch) + var(--space-3) + var(--space-5));
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+/* „Bald ist Tagesende.“ in the head's notice slot. */
+.notice {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+}
+
+/* The sheet: one raised card. Its lists lie on the card's own tone, so the rows read as lines of one sheet. */
+section.sheet {
+  /* what the head, the group heads and the foot stand in from the card's edge (the lists bring their own) */
+  --sheet-inset: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) var(--space-3) var(--space-4);
+}
+.sheetHead {
+  display: grid;
+  gap: 0 var(--space-3);
+  padding: 0 var(--sheet-inset);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+}
+.sheetTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: break-word;
+}
+/* „Tag öffnen“ (two levels): the way into the day – visibly a button on a tone step, never the filled one. */
+button.openDay,
+section.sheet .headEnd button.openDay {
+  gap: var(--space-1);
+  min-height: var(--touch);
+  padding-inline: var(--space-4) var(--space-3);
+  background: var(--surface-2);
+}
+button.openDay:hover:not(:disabled),
+section.sheet .headEnd button.openDay:hover:not(:disabled) {
+  background: var(--surface-sunken);
+}
+.cardHead {
+  margin: 0;
+  padding: 0 var(--sheet-inset);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+/* The capacity is a text button: it opens „Warum?“ (a day off: the day's settings). */
+.capacityButton {
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 0;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
+  text-align: right;
+  text-decoration: var(--link-line);
+  text-decoration-color: var(--link-line-color);
+  text-underline-offset: var(--link-line-offset);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.capacityButton:hover {
+  color: var(--text);
+}
+.capacityLine {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.sheetBar {
+  grid-column: 1 / -1;
+}
+.whyLine {
+  grid-column: 1 / -1;
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
+}
+
+/* „Frist vorbei“: the one place of the page with the danger tone – the icon, beside the words. Rows stay neutral. */
+.lateHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding: 0 var(--sheet-inset);
+}
+.lateIcon {
+  display: inline-flex;
+  flex: none;
+  color: var(--danger);
+}
+.lateTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+.lateCount {
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+  font-weight: normal;
+  font-variant-numeric: var(--font-num);
+}
+.lateLine {
+  margin: 0;
+  padding: 0 var(--sheet-inset) var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+}
+/* No column beside the sheet: the group is one row above the day; it unfolds in place. */
+section.lateFold {
+  padding-block: 0;
+}
+.lateFold[class] > div:not([hidden]) {
+  padding-bottom: var(--space-3);
+}
+.lateFoldHead {
+  margin: 0;
+  font: inherit;
+}
+.lateRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: calc(var(--touch) + var(--space-2));
+  padding: 0 var(--sheet-inset);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-meta);
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+}
+.lateRow:hover {
+  background: var(--surface-2);
+}
+.lateRowText {
+  flex: 1;
+  min-width: 0;
+}
+.lateRow > svg {
+  flex: none;
+  color: var(--text-muted);
+}
+.groupHead {
+  display: flex;
+  align-items: center;
+  min-height: var(--space-5);
+  margin: 0;
+  padding: 0 var(--sheet-inset);
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+  font-weight: var(--weight-semibold);
+}
+/* „Danach · 5 · 1 h 20“ and „22 weitere“: folds, 44 px to hit. */
+/* „Zuerst“ keeps the air from the bar that the groups keep from each other. */
+.groupFirst {
+  margin-top: var(--space-2);
+}
+.fold {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch);
+  padding: 0 var(--space-2) 0 0;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-meta);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: var(--font-num);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.fold:hover {
+  color: var(--text);
+}
+/* „n weitere“ stands under the rows, in line with the group heads. */
+.more {
+  margin-left: var(--sheet-inset);
+}
+.foldNarrow {
+  display: none;
+}
+.overLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  margin: var(--space-2) var(--sheet-inset);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+  font-size: var(--text-meta);
+  line-height: var(--leading);
+}
+/* A hint's actions: one group after the sentence; each action stays whole, the group wraps only between them. */
+.hintActions .textLink {
+  white-space: nowrap;
+}
+.overLine .hintActions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+}
+/* The lock („fest“) on a row: one tap, the word beside the symbol when set; quiet, no colour carries the state. */
+.lock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 0 var(--space-2);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-meta);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.lock:hover {
+  color: var(--text);
+}
+.lock:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.lockOn {
+  color: var(--text);
+}
+/* „In ToDos: Do · Hierher legen“ and „Vorschlag: Do“: a fact and its one step, muted, never a tone. */
+.hintRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+}
+.emptyDay {
+  margin: 0;
+  padding: var(--space-4) var(--sheet-inset);
+  color: var(--text-muted);
+}
+.emptyNext {
+  margin: 0;
+}
+.sheetFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-5);
+  padding: 0 var(--sheet-inset);
+}
+/* A text link that acts in place („Rest verteilen“, „Tage einteilen“, „Woche prüfen“): the link tokens, 44 px to hit. */
+.textLink {
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 0;
+  color: var(--link);
+  font: inherit;
+  font-size: var(--text-meta);
+  text-decoration: var(--link-line);
+  text-decoration-color: var(--link-line-color);
+  text-underline-offset: var(--link-line-offset);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* Headings and the capacity line inside the planner's dialogs (day settings, „Tage einteilen“, „Woche prüfen“). */
+.dayName {
+  font-weight: var(--weight-semibold);
+}
+.capacity {
+  color: var(--text-3);
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
+}
+
+/* The thing row. The lead slot is 44 wide and always filled (the shared `DoneTick`, or the source's icon); it also
+   gives the row its height: one row unit plus breathing room. Tick and icon sit centred in the row's height (this
+   replaces K1b's top alignment beside the title): the 44 px slot centres the tick's 26 px footprint, so the title
+   starts at the same place whether the row leads with a tick or an icon. */
+.lead {
+  flex: none;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch);
+  min-height: calc(var(--row-h) + var(--space-4) + var(--space-1));
+  color: var(--text-muted);
+}
+/* The main action in the lead slot (K1b, „Bezahlt …“, „Zur Liste“): the tick's outlined slot with the glyph of the
+   step inside – drawn at 28 px, answering on the whole 44 px slot. A route: nothing is written. */
+.actionLead {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch);
+  height: var(--touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.actionGlyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--space-5) + var(--space-1));
+  height: calc(var(--space-5) + var(--space-1));
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+.actionLead:hover .actionGlyph {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.actionLead:active {
+  opacity: 0.7;
+}
+.actionLead:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+/* The one chip line of a row's links (K1b): never wraps; a long word ends in „…“, the full name is the chip's
+   accessible name and tooltip. No `overflow: hidden` on the line: it would clip the chips' 44 px hit boxes. */
+.chipLine {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.chipItem {
+  display: flex;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.linkChip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: var(--space-6);
+  padding: 0 var(--space-3) 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-meta);
+}
+.linkChip > svg {
+  flex: none;
+}
+button.linkChip {
+  cursor: pointer;
+}
+/* 32 px to look at, 44 px to hit. */
+button.linkChip::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--space-6) - var(--touch)) / 2) 0;
+}
+button.linkChip:hover:not(:disabled) {
+  color: var(--text);
+}
+button.linkChip:disabled {
+  cursor: default;
+}
+button.linkChip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.chipText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Gone, or not on this device without a way out: said in words, no action. */
+.linkChipMuted {
+  background: transparent;
+  padding-inline: 0;
+}
+.chipNote {
+  color: var(--text-3);
+}
+/* The ⋯ of a row and of the page: the shared icon button draws 40 px and answers on 42 (its frame is not part of
+   the enlarged hit box); in the sheet it answers on the full 44. */
+section.sheet [data-row-actions] button::after,
+section.sheet .headEnd button::after,
+.room [data-row-actions] button::after {
+  inset: -3px;
+}
+/* … and is drawn as the glyph alone until the pointer or the focus is on it (a filled square in every row is
+   louder than the row's title). */
+section.sheet [data-row-actions] button,
+section.sheet .headEnd button,
+.room [data-row-actions] button {
+  background: transparent;
+}
+section.sheet [data-row-actions] button:hover,
+section.sheet [data-row-actions] button:focus-visible,
+section.sheet [data-row-actions] button[aria-expanded='true'],
+section.sheet .headEnd button:hover,
+section.sheet .headEnd button[aria-expanded='true'],
+.room [data-row-actions] button:hover,
+.room [data-row-actions] button:focus-visible,
+.room [data-row-actions] button[aria-expanded='true'] {
+  background: var(--surface-2);
+}
+.thingTitle {
+  font-size: var(--text-md);
+}
+/* Every title but the next row's (that one takes the row's strong weight). */
+.thingWeight {
+  font-weight: var(--weight-medium);
+}
+/* The meta line: source, then the facts, in one order for every source. */
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-1);
+}
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-muted);
+}
+.duration {
+  color: var(--text-muted);
+  font-size: var(--text-md);
+  font-variant-numeric: var(--font-num);
+  white-space: nowrap;
+}
+/* Z2 (package 8): the last measured minutes, one quiet line above the choices of „Dauer …“. */
+.measuredLine {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-meta);
+  color: var(--text-3);
+}
+/* Z1 (package 8): „· wie zuletzt“ after measured minutes, quieter than the minutes; the phone shows the minutes alone. */
+.asLast {
+  color: var(--text-3);
+}
+/* The duration as the last fact of the meta line: the phone's form (see the media rule below). */
+.metaDuration {
+  display: none;
+  font-variant-numeric: var(--font-num);
+  white-space: nowrap;
+}
+/* A ticked row fades while the source stores it (opacity only; no time under reduced motion). */
+.leaving {
+  opacity: 0.4;
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+/* The minutes of a row: figures in the meta line. */
+.minutes {
+  color: var(--text-3);
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
+  white-space: nowrap;
+}
+.reason {
+  display: block;
+  color: var(--text-3);
+}
+.part {
+  color: var(--text-3);
+  font-weight: var(--weight-medium);
+}
+.waiting {
+  min-width: 0;
+  position: relative;
+  margin-top: var(--space-2);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--border);
+}
+
+.sheetRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--row-h);
+}
+.sheetValue {
+  font-variant-numeric: var(--font-num);
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.weekRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--row-h);
+}
+/* „Tage einteilen“, step 2: one day per row – its name, then its chips (they wrap on the phone). */
+.setupDay {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+}
+.setupDayName {
+  font-weight: var(--weight-semibold);
+}
+.blockerForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: flex-end;
+  margin-top: var(--space-3);
+}
+.blockerMin {
+  width: 6rem;
+}
+/* A time input carries its clock icon (package 5: window and blocker times). */
+.timeField {
+  width: 8rem;
+}
+
+/* The preview of a sentence or of „Neu verteilen“: under the field, nothing stored until „Übernehmen“. */
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.previewLine {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+}
+/* The one line above the ops when the local model read the sentence: quiet, not an op. */
+.previewNote {
+  margin: 0;
+  color: var(--text-muted);
+}
+.previewActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+/* One quiet line under the field: an explanation, a question with its two answers. */
+.say {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-muted);
+}
+/* „Woche prüfen · 2 Schritte“ on Mondays: a text link, not a button. */
+.weekLink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+}
+.biggest {
+  margin: var(--space-3) 0 0;
+}
+
+/* Phone: the day title steps down a size and shares its row with the page's ⋯; the duration closes the meta line,
+   so the title has the row's width; „Danach“ says its things in words. */
+@media (max-width: 899px) {
+  section.sheet {
+    --sheet-inset: var(--space-4);
+    padding-inline: 0;
+  }
+  .duration {
+    display: none;
+  }
+  .metaDuration {
+    display: inline;
+  }
+  .sheetTitle {
+    font-size: var(--text-lg);
+  }
+  .capacityLine {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .capacityButton {
+    text-align: left;
+  }
+  .foldWide {
+    display: none;
+  }
+  .foldNarrow {
+    display: inline;
+  }
+}
+
+/* „Training vom Sa – eintragen?“ (`PassedTrainings`): its two answers side by side, wrapping on a narrow row. */
+.passedActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Tab „Noch offen“ (package 3): its three steps in one quiet row above the groups. */
+.openActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+/* „Von Mo, Di ist noch etwas offen. · Ansehen“ – one plain line over today's sheet. */
+.openLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+}
+/* The band's row (package 4): paging, the stretch in view, „Heute“ and the switch „4 Wochen“ – one quiet line. */
+.bandRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-bottom: var(--space-2);
+}
+/* The week's title (two levels): where you are, in the type of the room's date. */
+.bandLabel {
+  /* QA 8 H8: the title takes what ‹ and › leave and breaks inside itself – the arrows stay beside it on a phone. */
+  flex: 1 1 0;
+  min-width: 0;
+  margin-inline-start: var(--space-1);
+  color: var(--text);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+  font-variant-numeric: var(--font-num);
+}
+/* „Verschieben …“ (package 4): the four weeks in view and their ‹ ›. */
+.pickPaging {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* „Verschieben …“ (QA 7 P31): quick days, the week's paging and one week; every chip a whole touch target. */
+.pickDays {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.pickDays [role='group'] button {
+  min-width: var(--touch);
+  min-height: var(--touch);
+  justify-content: center;
+}
+/* The week in one row of seven, never wrapped 5 + 2 (QA 7 P31): each day a 44 px target, the label centred. */
+.pickWeek [role='group'] {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(var(--touch), 1fr));
+  gap: var(--space-1);
+}
+.pickWeek [role='group'] button {
+  padding-inline: 0;
+}
+.pickRange {
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
+}
+/* The band's controls keep a whole touch target (44 px), however small their glyph. */
+.bandControl {
+  min-width: var(--touch);
+  min-height: var(--touch);
+}
+.bandControl[aria-pressed='true'] {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+/* Package 5: one listener for the page's rows (a box of no layout of its own); the row being dragged stays in
+   place, marked (its text keeps its contrast); while dragging no text is selected. */
+.dragHost {
+  display: contents;
+}
+.dragHost :global(li[data-drag-source]) {
+  background: var(--surface-sunken);
+  outline: 1.5px dashed var(--border-strong);
+  outline-offset: -1.5px;
+}
+:global(html[data-dragging]) {
+  cursor: grabbing;
+  user-select: none;
+}
+/* „Noch ohne Tag“ open (package 6): the overload figure and „Woche vorschlagen“ side by side, wrapping on the phone. */
+.waitActions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+/* Direction A: „Woche | 4 Wochen“ on the right end of the band's row. */
+.bandSwitch {
+  margin-inline-start: auto;
+}
+
+/* ---- Direction A (the look of mockup A, 2026-11-23) ---------------------------------------------------------- */
+/* The sheet's head on one line: the day, then its time in small, muted (the day's „Warum?“ stays that button). */
+.sheetHead .capacityLine {
+  grid-column: 2;
+  grid-row: 1;
+  justify-content: flex-start;
+}
+.sheetHead .headEnd {
+  grid-column: 3;
+  grid-row: 1;
+}
+/* „fest“ as a pill (direction A), before the minutes. */
+.chipFest {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--text-meta);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.endFacts {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* „Noch ohne Tag“ inside the day's card (direction A): a line above it, „Woche vorschlagen“ on its header's line. */
+/* Right end of the folded group's head, floated so the head's words wrap beside it instead of lying under it (QA 7
+   W2 rest: absolutely placed it covered „Noch ohne Tag“ and, at 900 px, the group's detail). */
+.waitSuggest {
+  float: right;
+  margin: var(--space-1) var(--sheet-inset, 0) 0 var(--space-2);
+}
+/* The ToDo's own date on this day (direction A): muted, a dashed circle, the chip „In ToDos: Mi“. */
+.hintMuted .thingTitle {
+  color: var(--text-muted);
+}
+.dashedTick {
+  display: inline-block;
+  /* The drawn size of the shared DoneTick (its --tick-size), so the hint row lines up with the real ticks. */
+  width: 1.625rem;
+  height: 1.625rem;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 50%;
+}
+.chipHint {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+  white-space: nowrap;
+}
+/* „Von Mo, Di ist noch etwas offen.“ on top inside the day's card, with a line under it. */
+.sheet .openLine {
+  margin: 0 var(--sheet-inset) var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+/* The phone (direction A): rows on one line like the desktop; the day's head puts its time under the title;
+   „Woche vorschlagen“ gets a line of its own under the group's header. */
+@media (max-width: 899px) {
+  /* The phone (mockup A): minutes, lock and ⋯ on the row's line; the chips („fest“, „In ToDos: Mi“) under the
+     title, where the row has room for them. */
+  .endFacts .duration {
+    display: inline;
+  }
+  .asLast {
+    display: none;
+  }
+  .endFacts .chipFest,
+  .endFacts .chipHint {
+    display: none;
+  }
+  /* The title gives way first (it may wrap): minutes, lock and ⋯ stay on the row's line. */
+  section.sheet [data-row] {
+    flex-basis: 6rem;
+    min-width: 6rem;
+  }
+  .metaPhoneOnly {
+    display: flex;
+  }
+  .sheetHead {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .sheetHead .capacityLine {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .sheetHead .headEnd {
+    grid-column: 2;
+  }
+  /* „Tag öffnen“ keeps the day's title its room on a narrow phone. */
+  section.sheet .headEnd button.openDay {
+    padding-inline: var(--space-3) var(--space-2);
+  }
+}
+/* Very narrow (320 px): the word alone – its chevron only decorates. */
+@media (max-width: 359px) {
+  section.sheet .headEnd button.openDay {
+    padding-inline: var(--space-3);
+  }
+  section.sheet .headEnd button.openDay > svg {
+    display: none;
+  }
+  .waitSuggest {
+    float: none;
+    margin: 0;
+    padding: 0 var(--sheet-inset);
+  }
+}
+@media (min-width: 900px) {
+  .metaPhoneOnly {
+    display: none;
+  }
+}
+/* „Woche | 4 Wochen“: each half a full touch target (planner-hub Designmaße). */
+.bandSwitch :global(button) {
+  min-height: var(--touch);
+}
+/* A proposal's day as a chip (direction A): „Mo → Fr“, „Do“. */
+.chipMove {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
+  white-space: nowrap;
+}
+
+/* „Nur das hier“ (use case „Tag kippt“): the three places for the rest, one per row, full width. */
+.restChoices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.restChoices > button {
+  justify-content: flex-start;
+  min-height: var(--touch);
+}
+/* The day's starting point after „Nur das hier“: one quiet line on top of the sheet. */
+.startPoint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
+.startPoint strong {
+  font-weight: var(--weight-semibold);
+}
+.laterList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.laterList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--touch);
+}
+
+/* „Kleiner machen …“ (P1): the first step's field, then where the rest goes. */
+.smaller {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* The day's goal (P2): one quiet head line, no figure, no colour. */
+.goalLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
+}
+
+/* Collective rows (planner hub 2, package 2; hand-off 02). */
+.pileIdle {
+  color: var(--text-3);
+}
+.pile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.pilePart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.pileHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.pileJump {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.pileMembers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+.pileMemberLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pileMemberBody {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* The open member's title is 600. */
+.pileMember[data-open] .pileMemberBody {
+  font-weight: var(--weight-semibold);
+}
+.pileExpand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch);
+  min-height: var(--touch);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.pileExpand:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* The open member's panel follows its line, indented, without a surface of its own; its foot left-aligned. */
+.pileMemberPanel {
+  padding-left: var(--space-5);
+  margin-bottom: var(--space-3);
+}
+.pileMemberPanel [data-panel-foot] {
+  justify-content: flex-start;
+}
+.pileNarrow,
+.pileJumpNarrow {
+  display: none;
+}
+@media (max-width: 899px) {
+  .pileWide,
+  .pileJumpWide {
+    display: none;
+  }
+  .pileNarrow {
+    display: inline;
+  }
+  .pileJumpNarrow {
+    display: block;
+  }
+}
+.pileOffer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.pileOffer > span {
+  margin-right: auto;
+}
+/* Planner day room (package 1a): the room's own controls under its head – previous / next day, „Zur Woche“. Existing
+   parts only (icon buttons, a text link); no new visual idea until the design chat's look. */
+.sheetHead .roomNav {
+  grid-column: 1 / -1;
+  /* Its own row under the capacity: the 44 px target above it is never overlapped. */
+  margin-top: var(--space-1);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+/* ── The day room (planner-day-look LOOK §1). Tone steps only: the page's ground, white cards, the sunken grey of fixed
+   times and hints; no border, no shadow. Desktop: two visual columns (62 / 38) in DOM order; phone: one column. ── */
+.room {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.roomBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 3.5rem;
+}
+/* Where you are: the date and the „Heute“ chip, one group. */
+.roomWhere {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+/* ‹ › as a pair, „Heute“ after them. */
+.roomPager {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+.roomEnd {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+.roomDate {
+  margin: 0 var(--space-1) 0 var(--space-2);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.roomDate:focus {
+  outline: none;
+}
+.roomDate:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.roomChip {
+  display: inline-flex;
+  align-items: center;
+  height: 1.5rem;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
+  /* „You are here“: the planner's hue as a 12 % wash, the word says it (never colour alone). */
+  background: color-mix(in srgb, var(--module-color) 12%, var(--surface-raised));
+  color: var(--text);
+  font-size: var(--text-meta);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+/* Module colours off, or the calm colour mode: today's plain tone. */
+:global(:root[data-module-colors='off']) .roomChip,
+:global(:root[data-color='calm']) .roomChip {
+  background: var(--surface);
+}
+.roomSpacer {
+  flex: 1;
+}
+/* The view switch (two levels, one place): „Tag | Woche | 4 Wochen“ and „Heute“ head the column in the room and in
+   the overview alike; it never moves on a level change (no arrival animation). */
+.levelBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.levelBar .bandSwitch {
+  margin-inline-start: 0;
+}
+/* „Heute“: always there – a quiet pill on the raised tone, no border (never the filled one: „Einplanen“ stays that). */
+button.levelToday {
+  flex: none;
+  min-height: var(--touch);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+}
+button.levelToday:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+.roomCols {
+  display: grid;
+  grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+  gap: 0 var(--space-5);
+  align-items: start;
+  padding-top: var(--space-2);
+}
+.roomCol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.caps {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2) var(--space-1);
+  font-size: var(--text-caps);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  line-height: 16px;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.capsCount {
+  font-variant-numeric: var(--font-num);
+}
+/* „Als Nächstes“: the one large thing of the page – its title 20 / 600. */
+.roomHero {
+  padding: var(--space-3) var(--space-3);
+}
+.roomHero .thingTitle {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+}
+.roomList {
+  padding: var(--space-1) var(--space-2);
+}
+/* The empty hero: the sentence on the page's ground, no card. */
+.roomEmpty .emptyDay {
+  margin: 0;
+  padding: var(--space-2) var(--space-1);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+/* A hint: one sunken line of 44 px – icon, sentence, at most one text action. */
+.roomHint {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: var(--touch);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  font-size: var(--text-sm);
+  --hint-leading: var(--leading);
+  line-height: var(--hint-leading);
+}
+/* The icon sits on the first line of the sentence (its line box: font size × leading). */
+.roomHint > svg {
+  flex: none;
+  margin-top: calc((var(--text-sm) * var(--hint-leading) - 18px) / 2);
+  color: var(--text-muted);
+}
+/* The sentence and its actions: two groups that wrap as wholes. */
+.hintBody {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-3);
+  min-width: 0;
+}
+.roomHintWarn,
+.roomHintWarn > svg {
+  color: var(--warning-ink);
+}
+/* A hint's text actions keep the line's own height (no 44 px line) and answer on 44 px all the same (hit box). */
+.roomHint .textLink,
+.overLine .textLink {
+  position: relative;
+  min-height: 1.5rem;
+  color: inherit;
+  line-height: inherit;
+}
+.roomHint .textLink::after,
+.overLine .textLink::after {
+  content: '';
+  position: absolute;
+  inset: calc((100% - var(--touch)) / 2) 0;
+}
+@media (max-width: 899px) {
+  /* One row of one grid: the date with its chip (it breaks between its words where it must), then ‹ › and ⋯. The way
+     up is the view switch above, so the bar takes one row where it took two. */
+  .roomBar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'where pager end';
+    /* ‹ › and ⋯ stand apart (never one grey lump) */
+    gap: 0 var(--space-3);
+  }
+  /* 36 px drawn, 44 px hit boxes: 12 px keeps the boxes (46 px) from overlapping */
+  .roomPager {
+    gap: var(--space-3);
+  }
+  /* Not the entries of the ⋯ menu: its list opens inside .roomEnd, and a 36 px square would stack them unreadably. */
+  .roomBar .roomPager button.bandControl,
+  .roomBar .roomEnd button:not([role^='menuitem']) {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .roomBar .roomPager button.bandControl::after,
+  .roomBar .roomEnd button:not([role^='menuitem'])::after {
+    /* 1 px more per side: at fractional positions the 44 px box measured 42 */
+    inset: calc((2.25rem - var(--touch)) / 2 - 1px);
+  }
+  /* The hint on the phone: one step less padding, a tighter line. */
+  .roomHint {
+    padding: var(--space-2) var(--space-4);
+    --hint-leading: 1.4;
+  }
+  /* its text actions keep the line's height; the hit box stays 44 px */
+  .roomHint .textLink {
+    min-height: 0;
+  }
+  .roomPager {
+    grid-area: pager;
+  }
+  .roomEnd {
+    grid-area: end;
+  }
+  .roomWhere {
+    grid-area: where;
+  }
+  .roomSpacer {
+    display: none;
+  }
+  /* The step the bar needs below it is taken from the column's gap above it (the page head keeps its air). */
+  .room {
+    margin-top: calc(-1 * var(--space-2));
+  }
+  .roomDate {
+    min-width: 0;
+    margin: 0 0 0 var(--space-1);
+    font-size: var(--text-lg);
+    line-height: 1.2;
+    white-space: normal;
+  }
+  .roomChip {
+    height: 1.25rem;
+  }
+  .bandLabel {
+    font-size: var(--text-lg);
+  }
+  .roomCols {
+    display: flex;
+    flex-direction: column;
+    /* the groups take the column's width, also when they hold little */
+    align-items: stretch;
+    gap: var(--space-5);
+    padding-top: var(--space-2);
+  }
+  .roomCol {
+    display: contents;
+  }
+  .roomHero .thingTitle {
+    font-size: var(--text-lg);
+  }
+}
+.rowChevron {
+  display: inline-flex;
+  color: var(--text-muted);
+}
+.roomFixed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sheetHead .headEnd {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+/* The page's ⋯ at the room bar's end (phone): a 44 px target like the bar's other controls. */
+.roomEnd button {
+  min-width: var(--touch);
+  min-height: var(--touch);
+}
+/* The round at the hero's place (package 1b; planner-day-look LOOK §1): the time 32 / 600 in tabular figures, a 4 px
+   bar in the planner's hue (transform only), „Fertig“ filled, the rest ghost or plain. */
+.round {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2) var(--space-1);
+}
+.roundClock {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: var(--weight-semibold);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.roundBar {
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.roundBar > i {
+  display: block;
+  height: 100%;
+  background: var(--module-color, var(--accent));
+  transform-origin: left center;
+}
+.roundCaption {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.roundActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+/* „Anfangen · 5 Min“ / „Los“ under the next step's row (the hero's actions, LOOK §1). */
+.roomStart {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-1);
+}
+
+/* The routines group (planner day room 2a, LOOK §1 „Routinen“): one disclosure line of 48 px – chevron, name 16 / 600,
+   the state 14 px muted, ⋯ at its end. Open: the member rows in a card under it. */
+.routinesHead {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 48px;
+}
+.routinesToggle {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  min-width: 0;
+  padding: 0 var(--space-2) 0 var(--space-1);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.routinesTitle {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+.routinesState {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+  font-variant-numeric: var(--font-num);
+}
+/* G2b: the next step's place names the open routines; one tap unfolds the group. */
+.routinesNextPlace {
+  composes: routinesToggle;
+  flex: none;
+  padding: var(--space-2) var(--space-1);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+.routinesChooser {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* ✕ at a hint line's end (the routines offer): 44 px target, the line's ink. */
+.hintClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--touch);
+  height: var(--touch);
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) calc(-1 * var(--space-2)) auto;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+/* „Tag abschließen“ (planner day room 5): the sheet's lists and its one choice. */
+.plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.line {
+  margin: 0;
+  color: var(--text-muted);
+}
+.closeSheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.closeWays {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.closeWay {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+}

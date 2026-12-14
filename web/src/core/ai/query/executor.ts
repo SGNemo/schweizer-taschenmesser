@@ -1,3 +1,4 @@
+import { aiSchemaOf } from '@/core/ai/scope';
 /**
  * Runs validated intents locally against the module tables. No result goes back to the model:
  * answers are rendered straight from the data, so a question costs at most one model call.
@@ -7,10 +8,10 @@ import { collectCalendarItems } from '@/core/modules/contributions';
 import type { AiFieldType } from '@/core/modules/types';
 import { tableName } from '@/core/db/schema';
 import { daysBetween } from '@/core/time/dates';
-import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
 import { prepareProposal } from '../write/prepare';
 import { prepareCreate } from './create';
-import { fieldLabel } from './format';
+import { collectionLabel, fieldLabel } from './format';
 import { toResultRow } from './rows';
 import { resolveRange } from './range';
 import type { Agenda, Filter, Intent, Query } from './schema';
@@ -18,6 +19,7 @@ import { AiQueryError, type AiResult, type ExecContext } from './types';
 import { findModule, isSortable, validateQuery } from './validate';
 import { fold } from '../text';
 import { searchText } from '../search/fulltext';
+import { compareText } from '@/core/i18n/format';
 
 type Row = Record<string, unknown> & { id: string; deletedAt: number | null };
 
@@ -28,7 +30,7 @@ function compareValues(a: unknown, b: unknown): number {
   if (b === undefined || b === null) return -1;
   if (typeof a === 'number' && typeof b === 'number') return a - b;
   if (typeof a === 'boolean' && typeof b === 'boolean') return Number(a) - Number(b);
-  return String(a).localeCompare(String(b), 'de');
+  return compareText(String(a), String(b));
 }
 
 /** Does the stored value satisfy the (already validated) filter? */
@@ -98,13 +100,13 @@ async function runQuery(raw: Query, ctx: ExecContext): Promise<AiResult> {
     });
   }
 
-  const heading = `${schema.label} · ${manifest.name}`;
+  const heading = `${collectionLabel(manifest.id, collection, schema.label)} · ${manifest.name}`;
   if (query.aggregate === 'count') {
     return {
       kind: 'aggregate',
       heading,
       value: String(rows.length),
-      note: t.ai.countNote(rows.length),
+      note: tAi.countNote(rows.length),
     };
   }
   if (query.aggregate) {
@@ -118,7 +120,7 @@ async function runQuery(raw: Query, ctx: ExecContext): Promise<AiResult> {
       kind: 'aggregate',
       heading,
       value: type === 'money' ? formatMoney(sum) : String(sum),
-      note: t.ai.sumNote(fieldLabel(field), rows.length),
+      note: tAi.sumNote(fieldLabel(field), rows.length),
     };
   }
 
@@ -153,7 +155,7 @@ async function runAgenda(agenda: Agenda, ctx: ExecContext): Promise<AiResult> {
 
 async function runComputed(module: string, name: string, ctx: ExecContext): Promise<AiResult> {
   const manifest = findModule(module, ctx);
-  const known = Object.keys(manifest.aiSchema?.computed ?? {}).find(
+  const known = Object.keys(aiSchemaOf(manifest)?.computed ?? {}).find(
     (n) => n.toLowerCase() === name.trim().toLowerCase(),
   );
   const load = manifest.contributions?.aiComputed;

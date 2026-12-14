@@ -1,0 +1,35 @@
+.bar {
+  display: flex;
+  overflow-x: auto;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  max-width: 14rem;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+/* The open page's tab: a recess and a weight, no frame. */
+.active {
+  background: var(--surface-sunken);
+  font-weight: var(--weight-semibold);
+}
+.label {
+  min-height: var(--touch);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.active .label {
+  font-weight: var(--weight-semibold);
+}

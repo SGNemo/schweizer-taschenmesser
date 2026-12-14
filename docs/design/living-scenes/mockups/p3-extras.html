@@ -1,0 +1,27 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lebende Bilder – kleine Szenen</title><link rel="stylesheet" href="mock.css">
+<script src="../../weather-scenes-2/mockups/palette.js"></script><script src="../../weather-scenes-2/mockups/scene.js"></script><script src="world.js"></script>
+<script src="icons.js"></script><script src="signs.js"></script><script src="cards.js"></script></head>
+<body><div class="gal" id="gal"></div>
+<script>
+/* Gallery of the small scenes: Packlisten (camp), Nächste Geburtstage (party), Kalender „Heute“ (wire), Musik (sky tile with the
+   cover's tone as an aurora) – each state under day and night, wide (780 px card) and strip (380 px card). */
+var C = Cards, DAY = C.sky('day'), NIGHT = C.sky('night');
+function cell(label, html, cls) { return '<div class="cell ' + (cls || '') + '"><p class="label">' + label + '</p>' + html + '</div>'; }
+function row(label, make) {
+  var one = function (sky, name, form) { return cell(label + ' · ' + name + ' · ' + (form === 'wide' ? 'breit' : 'Streifen'), '<div class="ground" data-sky="' + C.toneOf(sky) + '">' + make({ bilder: 'verspielt', sky: sky }, form === 'wide' ? { form: 'wide', size: 'm' } : { form: 'strip', size: 's' }) + '</div>', form === 'wide' ? 'w780' : 'w380'); };
+  return '<div class="cells" style="margin-top:20px">' + one(DAY, 'Tag', 'wide') + one(DAY, 'Tag', 'strip') + one(NIGHT, 'Nacht', 'wide') + one(NIGHT, 'Nacht', 'strip') + '</div>';
+}
+function with_(f, extra) { return function (v, o) { return f(v, Object.assign({}, o, extra)); }; }
+var o = '<h1>Kleine Szenen auf ihren Karten</h1><p class="intro">Gleiche Regel wie bei den großen: breit = Bild rechts 44 %, höchstens 0,8 × so hoch wie breit, 8 px vom Kartenrand; Streifen = 112 px unter dem Inhalt. Kein Text im Bild.</p>';
+o += '<h2>Packlisten – das Lager</h2><p class="intro">Der Fortschritt der Packliste baut ein Lager am Ufer: Rucksack von Anfang an, Zelt ab einem Drittel, Stuhl und Feuerstelle ab zwei Dritteln, mit allem gepackt weht der Wimpel und das Feuer brennt. Keine Liste mit Reise: nichts.</p>';
+[['keine Liste', null], ['10 %', 0.1], ['40 %', 0.4], ['70 %', 0.7], ['alles gepackt', 1]].forEach(function (s) { o += row(s[0], with_(C.packing, { packed: s[1] })); });
+o += '<h2>Nächste Geburtstage – die Lampions</h2><p class="intro">Ab einer Woche vor dem nächsten Geburtstag hängt eine Lampionkette über dem Zaun; am Tag selbst leuchtet sie. Sonst nichts. Kein Name, kein Alter, keine Zahl im Bild.</p>';
+[['keiner in Sicht', null], ['in 5 Tagen', 5], ['morgen', 1], ['heute', 0]].forEach(function (s) { o += row(s[0], with_(C.people, { days: s[1] })); });
+o += '<h2>Kalender „Heute“ – Vögel auf dem Draht</h2><p class="intro">Für jeden Termin, der heute noch kommt, sitzt ein Vogel auf dem Draht (höchstens 8); bis zu drei fliegen für die, die vorbei sind. Freier Tag: der leere Draht.</p>';
+[['freier Tag (0 / 0)', 0, 0], ['5 kommen (5 / 0)', 5, 0], ['3 kommen, 2 vorbei (3 / 2)', 3, 2], ['alle vorbei (0 / 5)', 0, 5]].forEach(function (s) { o += row(s[0], with_(C.calToday, { sitting: s[1], flown: s[2] })); });
+o += '<h2>Musik – der Ton des Covers am Himmel</h2><p class="intro">Verbunden (erfundene Daten). Läuft Musik, hängt der Farbton des Covers als Polarlicht in einer Himmelskachel; pausiert: die schlichte Himmelskachel.</p>';
+[['pausiert', false, '#b04fd6'], ['läuft, Cover violett', true, '#b04fd6'], ['läuft, Cover grün', true, '#3fbf7f'], ['läuft, Cover orange', true, '#f08a3c']].forEach(function (s) { o += row(s[0], with_(C.music, { playing: s[1], cover: s[2] })); });
+document.getElementById('gal').innerHTML = o;
+Cards.paint();
+</script></body></html>

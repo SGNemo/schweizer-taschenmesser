@@ -1,8 +1,7 @@
-import { noOnboarding } from '@/core/importer/types';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
-import { noteSchema } from './schema';
+import { onboarding } from './onboarding';
+import { noteSchema, notebookSchema } from './schema';
 import { settings } from './settings';
 import { t } from '@/strings';
 
@@ -12,7 +11,15 @@ const manifest: ModuleManifest = {
     return t.notes.meta.name;
   },
   icon: 'note',
-  version: 1,
+  identity: {
+    hue: 'violet',
+    hue2: 'indigo',
+    widget: 'notiz',
+    head: 'standard',
+    signature: 'notePaper',
+    type: 'serif',
+  },
+  version: 3,
   get description() {
     return t.notes.meta.description;
   },
@@ -30,8 +37,13 @@ const manifest: ModuleManifest = {
     collections: {
       note: {
         schema: noteSchema,
-        indexes: ['pinned'],
+        indexes: [],
         example: { title: 'Geschenkideen', body: 'Buch, Kerze, Tee' },
+      },
+      notebook: {
+        schema: notebookSchema,
+        indexes: [],
+        example: { name: 'Garten und Haus', tone: 2, icon: 'home' },
       },
     },
   },
@@ -47,15 +59,18 @@ const manifest: ModuleManifest = {
       component: () => import('./widgets/RecentNotesWidget'),
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: false,
-  seed: { version: 2, dependsOn: [] },
-  layout: 'wide',
+  maturity: 'stable',
+  seed: { version: 5, dependsOn: [] },
+  layout: 'split',
   order: 80,
   area: 'knowledge',
   contributions: {
-    onboarding: noOnboarding,
+    onboarding,
+    // What a link to one of these says about its target (alive, gone); read through `resolveLink` only.
+    linkTarget: () => import('./linkTarget'),
     services: () => import('./services'),
     quickAdd: [
       {

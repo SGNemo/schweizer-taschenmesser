@@ -35,7 +35,8 @@ interface Skipped {
   ids: string[];
 }
 
-async function readSkipped(day: string): Promise<string[]> {
+/** The ids skipped ("Etwas anderes") on `day`. */
+export async function readSkipped(day: string): Promise<string[]> {
   const value = (await meta().get(FOCUS_SKIPPED_KEY))?.value as Skipped | undefined;
   return value && value.day === day && Array.isArray(value.ids) ? value.ids : [];
 }

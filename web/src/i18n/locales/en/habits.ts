@@ -1,0 +1,128 @@
+import type { Strings } from '@/strings';
+import type { HabitsStrings } from '@/strings.habits';
+
+export const habits: Strings['habits'] & HabitsStrings = {
+  meta: {
+    name: 'Habits',
+    description:
+      'Goals to count, daily or weekly – a tick or a number like "8 glasses", with rings, rest days and history. Sequences of steps are Routines.',
+    quickAdd: 'Habit',
+    widget: 'Done today',
+    settings: {
+      remindersEnabled: 'Habit reminders',
+      remindersHelp: 'Off: no reminders come, the rings stay.',
+    },
+  },
+  title: 'Habits',
+  detail: { label: 'Habit in detail' },
+  tabs: { label: 'View', today: 'Today', history: 'History', archive: 'Archive' },
+  empty: 'No habits yet.',
+  add: 'Add habit',
+  addFirst: 'Add your first habit',
+  edit: 'Edit habit',
+  form: {
+    name: 'Name',
+    kind: 'Type',
+    yesno: 'Yes/No',
+    count: 'Number',
+    target: 'Goal per day',
+    unit: 'Unit (e.g. glasses)',
+    period: 'Rhythm',
+    day: 'Daily',
+    week: 'Several times a week',
+    weeklyTimes: 'Times per week',
+    weekdays: 'Weekdays',
+    weekdaysHint: 'No selection = every day.',
+    reminder: 'Reminder',
+    reminderOff: 'Off',
+    reminderTime: 'At a time',
+    reminderWindow: 'In a time window',
+    at: 'Time',
+    from: 'From',
+    to: 'Until',
+    every: 'Every (minutes)',
+    reminderHint:
+      "In a time window the app reminds you until the day's goal is met – and not after that.",
+    templates: 'Templates',
+    keepFree: 'Keep time free in the plan',
+    keepFreeNone: 'none',
+    keepFreeOther: 'Other length …',
+    inPlan: 'Show in the plan',
+    inPlanHint: 'Shows with the day’s routines, where you can tick it on its day.',
+    keepFreeMinutes: 'Minutes (5–240)',
+    keepFreeRange: 'Please enter a length of 5 to 240 minutes.',
+    keepFreeHint: 'The planner keeps this time free on the scheduled days.',
+  },
+  templates: {
+    water: { name: 'Drink water', unit: 'glasses' },
+    walk: { name: 'Go for a walk', unit: '' },
+    stretch: { name: 'Stretch', unit: '' },
+    pill: { name: 'Take medication', unit: '' },
+  },
+  today: {
+    progress: (n: number, target: number, unit?: string) =>
+      `${n} of ${target}${unit ? ` ${unit}` : ''}`,
+    done: 'Done',
+    minus: '−1',
+    markDone: 'Done',
+    rest: 'Rest day',
+    restOn: 'Rest day: today does not count.',
+    restOff: 'Remove rest day',
+    counted: (name: string, n: number, target: number, unit?: string) =>
+      `${name}: ${n} of ${target}${unit ? ` ${unit}` : ''}`,
+    doneFor: (name: string) => `${name}: done`,
+    openAgain: (name: string) => `${name}: open again`,
+    daily: 'Daily',
+    perWeek: (n: number) => `${n} × a week`,
+    plusFor: (name: string) => `+1 ${name}`,
+    plusNow: (name: string, n: number, target: number, unit?: string) =>
+      `+1 ${name}, now ${n} of ${target}${unit ? ` ${unit}` : ''}`,
+    minusFor: (name: string) => `−1 ${name}`,
+    nothing: 'Nothing planned today.',
+  },
+  history: {
+    week: 'The week',
+    thisWeek: 'This week',
+    range: (from: string, to: string) => `${from} – ${to}`,
+    prevWeek: 'Week before',
+    nextWeek: 'Week after',
+    single: 'One habit',
+    pick: 'Habit',
+    last30: 'Last 30 days',
+    ofDays: (done: number, of: number) => `${done} of ${of} planned days`,
+    ofWeeks: (done: number, of: number) => `${done} of ${of} weeks achieved`,
+    perWeekday: 'By weekday',
+    best: (n: number) => `Longest run: ${n}`,
+    grid: 'The last year, one column per week',
+    legend: { done: 'Done', partial: 'Partly', open: 'Open', rest: 'Rest day', off: 'Not planned' },
+    noData: 'Nothing counts in this period yet.',
+    afterWeek:
+      'After the first week, this shows how it is going. Until then, every day stands on its own.',
+    cell: (date: string, state: string, count: number) =>
+      `${date}: ${state}${count > 0 ? `, ${count}` : ''}`,
+  },
+  archive: {
+    empty: 'Nothing archived.',
+    archived: 'Archived.',
+    restored: 'Active again.',
+    archiveAction: 'Archive',
+    restoreAction: 'Restore',
+  },
+  notify: {
+    body: (n: number, target: number, unit?: string) =>
+      `${n} of ${target}${unit ? ` ${unit}` : ''}`,
+  },
+  widget: {
+    summary: (done: number, of: number) => `${done} of ${of} done`,
+    detail: (n: number, target: number, unit?: string) =>
+      `${n} of ${target}${unit ? ` ${unit}` : ''}`,
+    plusFor: (name: string) => `+1 ${name}`,
+    empty: 'No habits yet.',
+    addAction: 'Add a habit',
+  },
+  head: {
+    label: 'Today',
+    value: (done: number, of: number) => `${done}/${of}`,
+    none: 'Nothing planned',
+  },
+};

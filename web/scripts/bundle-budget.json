@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "tolerancePercent": 5,
+  "criticalGzip": 739056,
+  "criticalRequests": 107,
+  "precacheFiles": 800,
+  "precacheBytes": 8357809,
+  "reason": "Release 1.0.0: the in-app changelog (generated/changelog.json, lazy chunk, precached) now holds the 1.0.0 section with ~1100 entries in de+en; only precacheBytes raised to the measured value"
+}

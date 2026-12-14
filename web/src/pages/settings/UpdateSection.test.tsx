@@ -13,6 +13,8 @@ vi.mock('@/core/update/prefs', () => ({
   savePrefs: async () => ({ channel: 'stable', auto: true }),
 }));
 vi.mock('@/core/update/buildInfo', () => ({ BUILD_SHA: 'abcdef0', isDevBuild: () => true }));
+// The change list below asks which modules are on (active modules first); the platform stub has no kind.
+vi.mock('@/core/modules/activation', () => ({ useModuleStates: () => undefined }));
 
 import { UpdateSection } from './UpdateSection';
 

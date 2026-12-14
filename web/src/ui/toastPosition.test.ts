@@ -23,11 +23,24 @@ describe('toast position', () => {
     expect(block('.toasts')).toContain('var(--bottom-nav-h)');
     expect(
       block('.toasts', css.indexOf('@media (min-width: 900px)', css.indexOf('.toasts {'))),
-    ).toContain('bottom: var(--space-5)');
+    ).toContain('bottom: calc(var(--space-5) + var(--toast-lift, 0px))');
   });
 
-  it('stacks at most two, above the page layers', () => {
-    expect(MAX_TOASTS).toBe(2);
+  it('a page with a sticky action foot lifts them (`--toast-lift`, 0 unless a page sets it)', () => {
+    expect(block('.toasts')).toContain('var(--toast-lift, 0px)');
+  });
+
+  it('shows one at a time, above the page layers', () => {
+    expect(MAX_TOASTS).toBe(1);
     expect(block('.toasts')).toContain('z-index: var(--z-toast)');
+  });
+
+  it('the page keeps room for a shown toast, so nothing of it stays under one (`--toast-space`)', () => {
+    const shell = readFileSync(new URL('../layout/AppShell.module.css', import.meta.url), 'utf8');
+    // Phone and desktop padding of the scroller, both cockpit variants: at least the toast's room.
+    expect(shell.match(/var\(--toast-space, 0px\)/g)?.length).toBeGreaterThanOrEqual(5);
+    expect(shell).toContain('scroll-padding-bottom: var(--toast-space, 0px)');
+    const global = readFileSync(new URL('./global.css', import.meta.url), 'utf8');
+    expect(global).toContain('scroll-padding-bottom: var(--toast-space, 0px)');
   });
 });

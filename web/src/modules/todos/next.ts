@@ -7,10 +7,19 @@ import { addDaysStr, daysBetween } from '@/core/time/dates';
 import { toDateString } from '@/core/time/now';
 import { compareTasks } from './logic';
 import type { Task } from './schema';
+import { isLaterInPlan } from './views';
 
 export type PickTask = Pick<
   Task,
-  'done' | 'dueDate' | 'plannedFor' | 'priority' | 'order' | 'estimateMin' | 'someday' | 'parentId'
+  | 'done'
+  | 'dueDate'
+  | 'plannedFor'
+  | 'planMark'
+  | 'priority'
+  | 'order'
+  | 'estimateMin'
+  | 'someday'
+  | 'parentId'
 > & { id: string; createdAt: number; completedAt?: number };
 
 /** Effort assumed for a task without an estimate when comparing "quick wins". */
@@ -20,18 +29,26 @@ const SOON_DAYS = 3;
 const isOpenTop = (t: PickTask): boolean => !t.done && !t.someday && !t.parentId;
 
 /**
- * 0 planned for today (or an earlier day) · 1 due today · 2 due soon · 3 overdue · 4 anything else.
- * Overdue comes after "soon": an old date must not drown what fits the day.
+ * Whether everything is done (QA round 7, "pictures only where they show state"): no open top-level ToDo outside
+ * „Irgendwann“. Only then the lake shows beside the list; while anything is open the list carries the day.
+ */
+export const allDone = (tasks: readonly PickTask[]): boolean => !tasks.some(isOpenTop);
+
+/**
+ * 0 laid on today itself · 1 due today · 2 overdue · 3 a plan rest (laid on an earlier day) · 4 due soon · 5 anything
+ * else. A deadline of today or earlier is today's matter (QA 8 H1, decision 2026-12-09): it comes before a plan rest
+ * („war Mo“) and before what is only due soon.
  */
 export function nextTier(t: PickTask, today: string): number {
-  if (t.plannedFor && t.plannedFor <= today) return 0;
+  if (t.plannedFor === today) return 0;
+  if (t.dueDate === today) return 1;
+  if (t.dueDate && t.dueDate < today) return 2;
+  if (t.plannedFor && t.plannedFor < today) return 3;
   if (t.dueDate) {
     const d = daysBetween(today, t.dueDate);
-    if (d === 0) return 1;
-    if (d > 0 && d <= SOON_DAYS) return 2;
-    if (d < 0) return 3;
+    if (d > 0 && d <= SOON_DAYS) return 4;
   }
-  return 4;
+  return 5;
 }
 
 function compareNext(a: PickTask, b: PickTask, today: string): number {
@@ -45,14 +62,18 @@ function compareNext(a: PickTask, b: PickTask, today: string): number {
   return compareTasks(a, b);
 }
 
-/** The one task to suggest: open, not "Irgendwann", not a subtask, not skipped today. */
+/**
+ * The one task to suggest: open, not "Irgendwann", not a subtask, not skipped today. `planner` (the module is on):
+ * a thing the planner put on a later day waits for that day – unless it is due today or earlier (`isLaterInPlan`).
+ */
 export function pickNext<T extends PickTask>(
   tasks: readonly T[],
   today: string,
   skipped: readonly string[] = [],
+  planner = false,
 ): T | undefined {
   return tasks
-    .filter((t) => isOpenTop(t) && !skipped.includes(t.id))
+    .filter((t) => isOpenTop(t) && !skipped.includes(t.id) && !(planner && isLaterInPlan(t, today)))
     .sort((a, b) => compareNext(a, b, today))[0];
 }
 
@@ -67,14 +88,31 @@ export interface DayPlan<T> {
   free: number;
 }
 
+/**
+ * `planMarks`: the planner's order counts (its mark matches the date) – off while the planner module is
+ * inactive, so a mark it left behind never reorders the card. A stale mark (another day) never sorts.
+ */
 export function dayPlan<T extends PickTask>(
   tasks: readonly T[],
   today: string,
   limit: number,
+  planMarks = true,
 ): DayPlan<T> {
+  const markOrder = (t: PickTask): number | undefined =>
+    planMarks && t.planMark && t.planMark.date === t.plannedFor ? t.planMark.order : undefined;
   const planned = tasks
     .filter((t) => isOpenTop(t) && t.plannedFor !== undefined && t.plannedFor <= today)
-    .sort((a, b) => a.order - b.order || a.createdAt - b.createdAt);
+    .sort((a, b) => {
+      const ma = markOrder(a);
+      const mb = markOrder(b);
+      // Marked things first, in the plan's order; then the rest by the user's order.
+      if (ma !== undefined || mb !== undefined) {
+        if (ma === undefined) return 1;
+        if (mb === undefined) return -1;
+        if (ma !== mb) return ma - mb;
+      }
+      return a.order - b.order || a.createdAt - b.createdAt;
+    });
   const doneToday = tasks.filter(
     (t) =>
       t.done &&

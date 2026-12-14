@@ -23,20 +23,28 @@ export interface Env {
   popup(): Promise<Page>;
 }
 
+/** "Browser-Erweiterung" is an entry of the page's "⋯" menu on Passwörter, no button in the head. */
+export async function openExtensionDialog(app: Page) {
+  await app.getByRole('button', { name: 'Weitere Aktionen' }).first().click();
+  await app.getByRole('menuitem', { name: /^Browser-Erweiterung/ }).click();
+}
+
 async function setUpVault(app: Page) {
   await app.clock.setFixedTime(new Date('2026-09-29T10:00:00'));
   await app.goto('http://localhost:4173/library');
   const card = app.getByTestId('module-accounts');
-  await card.getByRole('button', { name: 'Aktivieren' }).click();
+  const toggle = card.getByRole('switch', { name: /einschalten/ });
+  await expect(toggle).toBeEnabled(); // disabled until the module states have loaded
+  if (!(await toggle.isChecked())) await toggle.click();
   await expect(card.getByText('Aktiv', { exact: true })).toBeVisible();
   await app.goto('http://localhost:4173/accounts');
   await app.getByLabel('Master-Passwort', { exact: true }).fill(MASTER);
   await app.getByLabel('Master-Passwort wiederholen').fill(MASTER);
   await app.getByRole('button', { name: 'Tresor erstellen' }).click();
-  await expect(app.getByRole('button', { name: 'Zugang hinzufügen' })).toBeVisible({
+  await expect(app.getByRole('button', { name: 'Zugang eintragen', exact: true })).toBeVisible({
     timeout: 20_000,
   });
-  await app.getByRole('button', { name: 'Browser-Erweiterung', exact: true }).click();
+  await openExtensionDialog(app);
   const dialog = app.getByRole('dialog', { name: 'Browser-Erweiterung verbinden' });
   await dialog.getByLabel('Verbindung zur Browser-Erweiterung aktivieren').click();
   await expect(dialog.getByText('Bereit.')).toBeVisible();

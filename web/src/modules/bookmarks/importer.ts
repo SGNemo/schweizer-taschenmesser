@@ -1,7 +1,7 @@
 import { parseBookmarksHtml } from '@/core/io/bookmarksHtml';
 import { parseLines } from '@/core/io/textLines';
 import type { ImportCandidate, ImporterRuntime } from '@/core/importer/types';
-import { t } from '@/strings';
+import { tOnboarding } from '@/strings.onboarding';
 import { normalizeUrl } from './logic';
 import { itemRepo } from './repo';
 
@@ -41,7 +41,7 @@ const runtime: ImporterRuntime = {
       const title = line.replace(found[0], '').trim() || url;
       candidates.push(candidate(title, url));
     }
-    return { candidates, notes: skipped ? [t.onboarding.lines(skipped)] : [] };
+    return { candidates, notes: skipped ? [tOnboarding.lines(skipped)] : [] };
   },
   async existingKeys() {
     const rows = await itemRepo.active().toArray();

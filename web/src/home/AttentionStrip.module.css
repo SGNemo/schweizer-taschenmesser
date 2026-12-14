@@ -1,108 +1,160 @@
+/* "Jetzt wichtig" (identity 4.0): small cards on a tone step, without an edge stripe. The module shows in the icon plate, urgency
+   in the figure and the words; red only for overdue / exceeded. */
 .strip {
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-5);
 }
 .heading {
-  font-size: var(--text-sm);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-meta);
   font-weight: var(--weight-semibold);
-  color: var(--text-muted);
-  margin-bottom: var(--space-2);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  /* on the overview's day tone the small caps take the page ink (living scenes, A11Y §1) */
+  color: var(--page-ink-caps, var(--text-muted));
 }
 .list {
   list-style: none;
   padding: 0;
   margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  display: grid;
+  /* Two cards per row on a phone (11 rem each), five or six on a desktop. U49: `auto-fit` lets the cards of a
+     short row share the full width, so the row ends flush with the day cards below. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--space-3);
 }
 .item {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  min-height: var(--touch);
+  gap: var(--space-3);
+  min-height: 3.75rem;
+  height: 100%;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-left-width: 4px;
-  border-radius: var(--radius-md);
-  background: var(--surface);
+  border-radius: var(--radius-lg);
+  /* Identity 4.0: a tone step on the page, no shadow and no frame. */
+  background: var(--surface-raised);
   color: var(--text);
   text-decoration: none;
 }
 .item:hover {
   background: var(--surface-2);
 }
-/* Colour never stands alone: every item has an icon and text. Red only for overdue/exceeded. */
+/* Overdue / exceeded: a hairline all around plus the red figure and the words; never a one-sided edge. The calmer
+   tones carry no colour of their own (they wait behind "Kann warten"). */
 .item[data-tone='danger'] {
-  border-left-color: var(--danger);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--danger) 45%, transparent);
 }
-.item[data-tone='danger'] svg {
-  color: var(--danger);
-}
-.item[data-tone='accent'] {
-  border-left-color: var(--accent);
-}
-.item[data-tone='accent'] svg {
-  color: var(--accent);
-}
-.item[data-tone='warning'] {
-  border-left-color: var(--warning);
-}
-.item[data-tone='warning'] svg {
-  color: var(--warning);
+.plate {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-sm);
+  /* Without a module (a core item such as the update notice) the plate is neutral. */
+  background: color-mix(in srgb, var(--module-color, var(--text-muted)) 14%, var(--surface-raised));
+  color: var(--module-color, var(--text-muted));
 }
 .text {
+  min-width: 0;
   display: flex;
   flex-direction: column;
 }
 .title {
-  font-weight: var(--weight-semibold);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.figure {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: var(--font-num);
+}
+.item[data-tone='danger'] .figure {
+  color: var(--danger-ink);
+}
+.label {
+  overflow-wrap: anywhere;
   font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.figure + .label {
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
 }
 .detail {
   color: var(--text-muted);
-  font-size: var(--text-xs);
+  font-size: var(--text-meta);
   font-variant-numeric: var(--font-num);
 }
 
-/* "Wartet noch": one calm line, unfolded on demand (native details, no motion). */
-.waiting {
-  margin-top: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--surface);
+/* "Kann warten · n": one quiet line in the row of the cards (two columns wide, the whole row on a phone). It opens the
+   folded cards below the strip; no motion. */
+.foldCell {
+  grid-column: 1 / -1;
 }
-.summary {
+@container page (min-width: 44rem) {
+  .foldCell {
+    grid-column: span 2;
+  }
+}
+.fold {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  width: 100%;
+  height: 100%;
   min-height: var(--touch);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: start;
   cursor: pointer;
-  list-style: none;
 }
-.summary::-webkit-details-marker {
-  display: none;
+.fold:hover {
+  background: var(--surface-2);
 }
 .chevron {
   flex: none;
-  color: var(--text-3);
+  display: inline-grid;
 }
-.waiting[open] .chevron {
+.fold[aria-expanded='true'] .chevron {
   transform: rotate(90deg);
 }
-.summaryTitle {
-  font-weight: var(--weight-semibold);
-  font-size: var(--text-sm);
-}
-.summaryHint {
+.foldText {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-muted);
-  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
 }
-.reassure {
-  margin: var(--space-2) 0 var(--space-1);
-  color: var(--text-muted);
-  font-size: var(--text-sm);
+.foldHead,
+.foldItem,
+.foldMore {
+  display: block;
+}
+/* one kind of thing per line, a small dash in front like a list (a button holds no list element) */
+.foldItem {
+  padding-inline-start: var(--space-3);
+  text-indent: calc(-1 * var(--space-3));
+}
+.foldItem::before {
+  content: '– ' / '';
+}
+.foldTitle {
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+.waitingList {
+  composes: list;
+  margin-top: var(--space-3);
+}
+.waitingList[hidden] {
+  display: none;
+}
+/* The space the strip stood in at the last start, held until its entries are read (`attentionReserve.ts`). */
+.reserve {
+  height: var(--attention-reserve);
 }

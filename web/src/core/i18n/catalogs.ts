@@ -1,18 +1,17 @@
+import { registerDateLocales } from '@/core/time/dateLocales';
 import { FALLBACK_LANG, SOURCE_LANG, getLang, setLangLoader, type Lang } from './lang';
 
 /**
  * Catalogs of the main text object (`t` in `src/strings.ts`). German is the source and always
- * there; every other language is its own chunk, loaded on first use (and English with it, as the
- * fallback for anything a catalog misses). Loaded catalogs stay in memory.
+ * there; every other active language is its own chunk, loaded on first use (and English with it, as
+ * the fallback for anything a catalog misses). Loaded catalogs stay in memory. Frozen languages
+ * (es, fr, pt-BR) have no loader, so their catalogs are not part of the build.
  */
 type Catalog = object;
 type Loader = () => Promise<Catalog>;
 
 const LOADERS: Record<Exclude<Lang, 'de'>, Loader> = {
   en: () => import('@/i18n/locales/en').then((m) => m.en),
-  es: () => import('@/i18n/locales/es').then((m) => m.es),
-  fr: () => import('@/i18n/locales/fr').then((m) => m.fr),
-  'pt-BR': () => import('@/i18n/locales/pt-BR').then((m) => m.ptBR),
 };
 
 const loaded = new Map<Lang, Catalog>();
@@ -30,15 +29,21 @@ function pseudoEnglish(): Loader | undefined {
     return undefined;
   }
   return () =>
-    Promise.all([import('@/i18n/pseudo'), import('@/strings')]).then(([p, s]) =>
-      p.pseudoCatalog(s.de),
+    Promise.all([import('@/i18n/pseudo'), import('@/i18n/source')]).then(([p, s]) =>
+      p.pseudoCatalog(s.source),
     );
 }
 
 async function load(lang: Lang): Promise<void> {
   if (lang === 'de' || loaded.has(lang)) return;
   const loader = (lang === 'en' && pseudoEnglish()) || LOADERS[lang];
-  loaded.set(lang, await loader());
+  // English also brings its date-fns locales (month and weekday names), kept out of the start bundle.
+  const dates =
+    lang === 'en'
+      ? import('@/core/time/dateLocales.en').then((m) => registerDateLocales(m.enLocales))
+      : undefined;
+  const [catalog] = await Promise.all([loader(), dates]);
+  loaded.set(lang, catalog);
 }
 
 /** Loads a language and the English fallback. */

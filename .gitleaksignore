@@ -14,3 +14,15 @@ e9a2e525763149bd70e4a1161ef439509eb128be:web/src/core/connectors/redact.test.ts:
 40b263bcfd1ba185b6746d5e7297eedc4315f98a:web/src/core/connectors/service.test.ts:generic-api-key:300
 2744cf2a64243c36b01545b7443cc3be22f22c5f:web/e2e/news.spec.ts:generic-api-key:36
 33615e21593df62e8d9b0aacfca03b366c5fa543:web/src/core/backup/hardening.test.ts:generic-api-key:455
+942ad3a8e60230c05d998eb310eb3916e1ef866d:web/src-tauri/src/exchange_files.rs:generic-api-key:247
+94afe7af1b3340204f86cedc5b55c5c8cf1ef0ce:web/src-tauri/src/exchange_files.rs:generic-api-key:592
+6c3b783b9dde0024f784c61b3cda0afeabfebfee:web/src/core/ai/privacy.test.ts:generic-api-key:692
+6c3b783b9dde0024f784c61b3cda0afeabfebfee:web/src/core/ai/privacy.test.ts:generic-api-key:693
+# Public keys flagged by gitleaks 8.30 (reviewed): the minisign updater public keys (release and Dev-Preview) and the
+# Chrome extension's public `key` (fixes the extension id). Public by design; the private halves never enter the repo.
+cb6f5829be754fa469353253b8db8533c8208a39:web/src/brand-ids.test.ts:generic-api-key:43
+cb6f5829be754fa469353253b8db8533c8208a39:web/src/brand-ids.test.ts:generic-api-key:60
+1da75124f9d6c9976457a917e34cdc059840a7f5:web/src/brand-ids.test.ts:generic-api-key:43
+1da75124f9d6c9976457a917e34cdc059840a7f5:web/src-tauri/tauri.dev.conf.json:generic-api-key:7
+cb6f5829be754fa469353253b8db8533c8208a39:web/src-tauri/tauri.dev.conf.json:generic-api-key:7
+6d80d1af3498df1a8559f86eea14b8ed0be1f199:extension/manifest.json:generic-api-key:7

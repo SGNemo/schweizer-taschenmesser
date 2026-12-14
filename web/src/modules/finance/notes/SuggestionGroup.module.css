@@ -1,0 +1,69 @@
+/* The suggestions group (handoff 05 "Layout", mockup p2-intake a): ListSurface, a row of at least 2.75 rem, the
+   receipt icon 20 px in the module hue, title 500, meta small and muted; actions right on the desktop, under the
+   text on the phone. */
+.wrap {
+  margin-bottom: var(--space-3);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.item + .item {
+  border-top: 1px solid var(--border);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--module-color, var(--accent));
+}
+
+.main {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.meta,
+.foot {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.foot {
+  margin: var(--space-2) 0 0;
+}
+
+/* Wrapped small buttons keep a row gap of at least --space-3 (A11Y open finding 5). */
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+@media (max-width: 899px) {
+  .row > .acts {
+    flex-basis: 100%;
+    margin-left: calc(20px + var(--space-3));
+  }
+}

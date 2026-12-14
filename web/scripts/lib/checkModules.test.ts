@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { checkModule, checkSettingsSource, checkWidgetSource } from './checkModules';
+import {
+  checkAutomationSource,
+  checkDeleteSource,
+  checkMaturity,
+  checkModule,
+  checkRowSource,
+  checkSettingsFieldMeta,
+  checkSettingsSource,
+  checkWidgetSource,
+} from './checkModules';
 
 const good = `
 const manifest = {
@@ -8,7 +17,9 @@ const manifest = {
     { id: 'a', title: 'A', defaultSize: 's', sizes: ALL_WIDGET_SIZES, component: () => import('./widgets/AWidget') },
   ],
   layout: 'wide',
+  identity: { hue: 'teal', widget: 'kennzahl', head: 'standard', signature: 'bankCard' },
   platforms: ['desktop'],
+  maturity: 'stable',
   seed: { version: 1, dependsOn: [] },
 };`;
 const has =
@@ -16,11 +27,88 @@ const has =
   (rel: string) =>
     files.includes(rel);
 
+describe('checkMaturity', () => {
+  it('wants maturity in every module and tool manifest (build error on purpose)', () => {
+    expect(checkMaturity('x', good)).toEqual([]);
+    expect(checkMaturity('x', good.replace("maturity: 'stable',", ''))).toEqual([
+      "x: manifest has no `maturity` ('stable' or 'preview' is mandatory)",
+    ]);
+    expect(checkMaturity('x', good.replace("'stable'", "'preview'"))).toEqual([]);
+    expect(checkMaturity('tool y', good.replace("'stable'", "'beta'")).join()).toContain(
+      'unknown maturity "beta"',
+    );
+    // checkModule reports it too, for modules.
+    expect(
+      checkModule({
+        id: 'x',
+        manifest: good.replace("maturity: 'stable',", ''),
+        fileExists: () => true,
+      }).join(),
+    ).toContain('no `maturity`');
+  });
+});
+
 describe('checkModule', () => {
   it('accepts a complete manifest', () => {
     expect(
       checkModule({ id: 'x', manifest: good, fileExists: has('widgets/AWidget.tsx', 'seed.ts') }),
     ).toEqual([]);
+  });
+
+  it('requires an identity from the fixed hue and widget-type lists', () => {
+    const files = has('widgets/AWidget.tsx', 'seed.ts');
+    const without = good.replace(/\n {2}identity: \{[^}]*\},/, '');
+    expect(checkModule({ id: 'x', manifest: without, fileExists: files }).join()).toContain(
+      'identity',
+    );
+    const badHue = good.replace("hue: 'teal'", "hue: 'mauve'");
+    expect(checkModule({ id: 'x', manifest: badHue, fileExists: files }).join()).toContain(
+      'identity.hue "mauve"',
+    );
+    // Dropped in identity v3.1: the checker says so instead of ignoring the field.
+    const dropped = good.replace("hue: 'teal',", "hue: 'teal', widgetType: 'kpi',");
+    expect(checkModule({ id: 'x', manifest: dropped, fileExists: files }).join()).toContain(
+      'identity.widgetType was dropped',
+    );
+  });
+
+  it('requires the identity v3 fields (widget, head, signature) from their lists', () => {
+    const files = has('widgets/AWidget.tsx', 'seed.ts');
+    for (const [from, to, expected] of [
+      ["head: 'standard'", "head: 'banner'", 'identity.head "banner"'],
+      ["head: 'standard'", "head: 'figure'", 'identity.head "figure"'],
+      // Identity 4.0: a silhouette of identity v3 is no head variant any more; the stage is one.
+      ["head: 'standard'", "head: 'kennzahl'", 'identity.head "kennzahl"'],
+      ["widget: 'kennzahl'", "widget: 'chart'", 'identity.widget "chart"'],
+      ["signature: 'bankCard'", "signature: 'spaceship'", 'identity.signature "spaceship"'],
+      ["signature: 'bankCard'", "signature: 'bankCard', shape: 'blob'", 'identity.shape "blob"'],
+      ["signature: 'bankCard'", "signature: 'bankCard', hue2: 'pink'", 'identity.hue2 "pink"'],
+      ["signature: 'bankCard'", "signature: 'bankCard', hue2: 'teal'", 'identity.hue2 must differ'],
+    ] as const)
+      expect(
+        checkModule({ id: 'x', manifest: good.replace(from, to), fileExists: files }).join(),
+      ).toContain(expected);
+    expect(
+      checkModule({
+        id: 'x',
+        manifest: good.replace("head: 'standard'", "head: 'stage'"),
+        fileExists: files,
+      }),
+    ).toEqual(checkModule({ id: 'x', manifest: good, fileExists: files }));
+    for (const key of ['head', 'widget']) {
+      const missing = good.replace(new RegExp(`, ${key}: '[a-z]+'`), '');
+      expect(checkModule({ id: 'x', manifest: missing, fileExists: files }).join()).toContain(
+        `identity.${key} ""`,
+      );
+    }
+    // The retired v2 surface and the retired hues are no longer accepted.
+    expect(
+      checkModule({
+        id: 'x',
+        manifest: good.replace("hue: 'teal'", "hue: 'plum'"),
+        fileExists: files,
+      }).join(),
+    ).toContain('identity.hue "plum"');
   });
 
   it('fails without a widget (error, not a warning)', () => {
@@ -102,7 +190,7 @@ describe('checkModule: seed contract', () => {
 });
 
 describe('checkModule: retired modules', () => {
-  const retired = `const manifest = { id: 'x', retired: true, widgets: [], seed: { version: 1, dependsOn: [], none: 'retired' } };`;
+  const retired = `const manifest = { id: 'x', retired: true, maturity: 'stable', widgets: [], seed: { version: 1, dependsOn: [], none: 'retired' } };`;
 
   it('need no widget, layout or seed.ts', () => {
     expect(checkModule({ id: 'x', manifest: retired, fileExists: has() })).toEqual([]);
@@ -140,4 +228,134 @@ describe('checkSettingsSource', () => {
   it('rejects an unknown category', () => {
     expect(checkSettingsSource('x', "{ category: 'misc' }", categories)).toHaveLength(1);
   });
+});
+
+describe('checkSettingsFieldMeta', () => {
+  const groups = ['general', 'display'];
+  const levels = ['basic', 'advanced'];
+  it('accepts known groups and levels and sources without them', () => {
+    expect(
+      checkSettingsFieldMeta(
+        'x',
+        "fields: [{ key: 'a', group: 'display', level: 'advanced' }]",
+        groups,
+        levels,
+      ),
+    ).toEqual([]);
+    expect(checkSettingsFieldMeta('x', '{ fields: [] }', groups, levels)).toEqual([]);
+  });
+  it('rejects an unknown group or level', () => {
+    const field = (meta: string) => `fields: [{ key: 'a', type: 'text', ${meta} }]`;
+    expect(checkSettingsFieldMeta('x', field("group: 'misc'"), groups, levels)).toHaveLength(1);
+    expect(checkSettingsFieldMeta('x', field("level: 'pro'"), groups, levels)).toHaveLength(1);
+  });
+  it('ignores a setting that is itself named group or level', () => {
+    const source = [
+      "defaults: { group: 'family', level: 'pro' },",
+      'fields: [',
+      "  { key: 'group', type: 'select', options: [{ value: 'family', label: 'F' }] },",
+      "  { key: 'level', type: 'text', group: 'display' },",
+      '],',
+    ].join('\n');
+    expect(checkSettingsFieldMeta('x', source, groups, levels)).toEqual([]);
+  });
+});
+
+describe('checkDeleteSource', () => {
+  it('flags a direct repo removal without undo', () => {
+    expect(checkDeleteSource('x', 'components/E.tsx', 'await itemRepo.remove(id);')).toHaveLength(
+      1,
+    );
+    expect(checkDeleteSource('x', 'routes/P.tsx', 'void itemRepo.removeMany(ids);')).toHaveLength(
+      1,
+    );
+  });
+  it('accepts removals wrapped in the undo helpers', () => {
+    expect(
+      checkDeleteSource(
+        'x',
+        'components/E.tsx',
+        'await deleteWithUndo(() => itemRepo.remove(id));',
+      ),
+    ).toEqual([]);
+    expect(
+      checkDeleteSource(
+        'x',
+        'routes/P.tsx',
+        'undoableWithToast(a, b, () => itemRepo.removeMany(ids));',
+      ),
+    ).toEqual([]);
+  });
+  it('ignores files without a repo removal', () => {
+    expect(checkDeleteSource('x', 'routes/P.tsx', 'await deletePerson(id);')).toEqual([]);
+  });
+});
+
+describe('checkRowSource', () => {
+  const own = '<Card as="li"><button onClick={() => setTarget(s)}>x</button></Card>';
+  it('flags hand-made rows that open an editor', () => {
+    expect(checkRowSource('x', 'routes/P.tsx', own)).toHaveLength(1);
+  });
+  it('accepts ItemRow, or a stated reason', () => {
+    expect(checkRowSource('x', 'routes/P.tsx', `${own} <ItemRow />`)).toEqual([]);
+    expect(
+      checkRowSource('x', 'routes/P.tsx', `// comfort-custom-row: progress cards\n${own}`),
+    ).toEqual([]);
+  });
+  it('ignores lists that open nothing', () => {
+    expect(checkRowSource('x', 'routes/P.tsx', '<li>step</li>')).toEqual([]);
+  });
+});
+
+describe('checkAutomationSource', () => {
+  const ai = `export const aiSchema = {
+  actions: {
+    create: {
+      kind: 'create',
+      collection: 'task',
+    },
+    delete: {
+      kind: 'delete',
+      collection: 'task',
+    },
+  },
+};`;
+  const ok = `export const automation = { actions: ['create'] }; export default automation;`;
+
+  it('accepts a create action that exists', () => {
+    expect(checkAutomationSource('todos', ok, ai)).toEqual([]);
+  });
+  it('refuses delete, unknown ids and actions without ai.ts', () => {
+    expect(checkAutomationSource('todos', ok.replace('create', 'delete'), ai)).toEqual([
+      'todos: automation.actions "delete" deletes, which rules never do',
+    ]);
+    expect(checkAutomationSource('todos', ok.replace('create', 'ghost'), ai)).toEqual([
+      'todos: automation.actions "ghost" is not in ai.ts',
+    ]);
+    expect(checkAutomationSource('mail', ok, undefined)).toEqual([
+      'mail: automation.actions needs an ai.ts with aiSchema.actions',
+    ]);
+  });
+  it('allows reporting-only modules and wants both exports', () => {
+    expect(
+      checkAutomationSource('habits', `export const automation = {}; export default automation;`),
+    ).toEqual([]);
+    expect(checkAutomationSource('habits', `const automation = {};`)).toEqual([
+      'habits: automation.ts must export `automation` and a default',
+    ]);
+  });
+});
+
+it('module package S-b: the manifest of `device` holds no data and opts out of the data API and the assistant', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(
+    new URL('../../src/modules/device/manifest.ts', import.meta.url),
+    'utf8',
+  );
+  expect(src).toMatch(/dataSchema: \{ collections: \{\} \}/);
+  expect(src).toMatch(/dataApi: false/);
+  expect(src).not.toMatch(/aiSchema[,:]/);
+  expect(src).not.toMatch(/searchable|platforms:/);
+  expect(src).toMatch(/seed: \{ version: 1, dependsOn: \[\], none: 'live-data' \}/);
+  expect(checkMaturity('device', src)).toEqual([]);
 });

@@ -1,9 +1,12 @@
+import { ensureAiSchemas } from '@/core/ai/loadSchemas';
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
+import { builtinBeyondChat, localModelGap } from '@/core/ai/local/availability';
+import { readRamBytes } from '@/core/ai/local/device';
 import {
   findModelByFile,
   isVerifiable,
   LOCAL_MODELS,
-  modelCardUrl,
   type CatalogueModel,
 } from '@/core/ai/local/catalogue';
 import { useLocalPrefs, writeLocalPrefs } from '@/core/ai/local/prefs';
@@ -14,28 +17,27 @@ import { loadModuleStates } from '@/core/modules/activation';
 import { activeManifests } from '@/core/modules/contributions';
 import { getPlatform } from '@/core/platform';
 import { today } from '@/core/time/dates';
-import { t } from '@/strings';
-import { Badge, Button, Dialog, SettingRow, SettingsGroup, Switch } from '@/ui';
+import { BUILD_CHANNEL } from '@/core/update/buildInfo';
+import { STABLE_RELEASE_PAGE } from '@/core/update/github';
+import { tAi } from '@/strings.ai';
+import { tHelp } from '@/strings.help';
+import { Badge, Button, SettingRow, SettingsGroup, Switch } from '@/ui';
+import { ConsentDialog } from '../models/ConsentDialog';
+import { gib } from '../models/format';
+import { PendingSection } from './SettingsLayout';
 import styles from './settings.module.css';
 
-const l = t.ai.local;
-const gb = (bytes: number): string => (bytes / 1024 ** 3).toFixed(2).replace('.', ',');
-const gbShort = (bytes: number): string => (bytes / 1024 ** 3).toFixed(1).replace('.', ',');
+const l = tAi.local;
 
 /** The model's own words about this device: which profile fits the RAM. */
 function useRecommendedProfile(): 'standard' | 'light' | undefined {
   const [profile, setProfile] = useState<'standard' | 'light' | undefined>();
   useEffect(() => {
     let alive = true;
-    const system = getPlatform().system;
-    if (!system.supported) return;
-    void system
-      .info()
-      .then(
-        (info) =>
-          alive && setProfile(info.memory.totalBytes >= 12 * 1024 ** 3 ? 'standard' : 'light'),
-      )
-      .catch(() => undefined);
+    void readRamBytes().then(
+      (ram) =>
+        alive && ram !== undefined && setProfile(ram >= 12 * 1024 ** 3 ? 'standard' : 'light'),
+    );
     return () => {
       alive = false;
     };
@@ -43,55 +45,18 @@ function useRecommendedProfile(): 'standard' | 'light' | undefined {
   return profile;
 }
 
-function Consent({
-  model,
-  onConfirm,
-  onClose,
-}: {
-  model: CatalogueModel & { sha256: string };
-  onConfirm: () => void;
-  onClose: () => void;
-}) {
-  const c = l.consent;
-  return (
-    <Dialog
-      open
-      onClose={onClose}
-      title={c.title(model.label)}
-      footer={
-        <>
-          <Button onClick={onClose}>{l.cancel}</Button>
-          <Button
-            variant="primary"
-            onClick={onConfirm}
-            data-autofocus
-            data-testid="local-consent-confirm"
-          >
-            {c.confirm}
-          </Button>
-        </>
-      }
-    >
-      <p>{c.intro}</p>
-      <dl className={styles.facts} data-testid="local-consent">
-        <dt>{c.size}</dt>
-        <dd>{l.size(gb(model.bytes))}</dd>
-        <dt>{c.source}</dt>
-        <dd>
-          huggingface.co/{model.repo} · {model.file}
-        </dd>
-        <dt>{c.checksum}</dt>
-        <dd className={styles.mono}>{model.sha256}</dd>
-        <dt>{c.license}</dt>
-        <dd>
-          <a href={model.license.url} target="_blank" rel="noreferrer">
-            {model.license.name}
-          </a>
-        </dd>
-      </dl>
-      <p>{c.verify}</p>
-    </Dialog>
-  );
+/**
+ * The two or three models offered as the next step: verifiable ones of the profile that fits this
+ * device (Standard when unknown), in catalogue order (the catalogue lists the preferred first).
+ */
+function suggestedModels(
+  models: readonly CatalogueModel[],
+  profile: 'standard' | 'light' | undefined,
+): (CatalogueModel & { sha256: string })[] {
+  const want = profile ?? 'standard';
+  const usable = models.filter((m): m is CatalogueModel & { sha256: string } => isVerifiable(m));
+  const fit = usable.filter((m) => m.profile === want);
+  return (fit.length > 0 ? fit : usable).slice(0, 3);
 }
 
 /** Settings → KI → Lokales Modell: status, choice, download with consent, load, test. */
@@ -101,7 +66,8 @@ export function LocalModelSection({
   models?: readonly CatalogueModel[];
 }) {
   const prefs = useLocalPrefs();
-  const { status, busy, progress, error, refresh, download, cancelDownload, remove, load, unload } =
+  const navigate = useNavigate();
+  const { status, busy, progress, error, refresh, download, cancelDownload, load, unload } =
     useLocalModel();
   const recommended = useRecommendedProfile();
   const [asking, setAsking] = useState<(CatalogueModel & { sha256: string }) | undefined>();
@@ -119,6 +85,7 @@ export function LocalModelSection({
   async function runTest() {
     setTest({ state: 'running' });
     const started = performance.now();
+    await ensureAiSchemas();
     const manifests = writableModules(activeManifests(await loadModuleStates()));
     const proposal = await createLocalStage().propose(l.testSentence, {
       manifests,
@@ -140,24 +107,128 @@ export function LocalModelSection({
     );
   }
 
-  if (!status) return null;
-  const unavailable =
-    status.unavailable ?? (getPlatform().localModel.supported ? undefined : 'platform');
-  if (unavailable) {
+  // Until the shell has answered, the tab waits (`TabBody`) instead of showing the group a moment later and pushing
+  // everything below it down (layout shift 0.04–0.09 on "KI"); a failed read waits for nothing.
+  if (!status) return error ? null : <PendingSection />;
+  const gap = localModelGap(status, getPlatform().kind, BUILD_CHANNEL);
+  if (gap) {
     return (
-      <SettingsGroup
-        id="ai-local"
-        title={l.title}
-        description={l.description}
-        hint={t.help.aiLocal}
-      >
-        <p data-testid="local-unavailable">{l.unavailable[unavailable]}</p>
+      <SettingsGroup id="ai-local" title={l.title} description={l.description} hint={tHelp.aiLocal}>
+        <p data-testid="local-unavailable">{l.unavailable[gap]}</p>
+        {gap === 'testBuild' ? (
+          <p>
+            <Button
+              onClick={() => void getPlatform().app.openUrl(STABLE_RELEASE_PAGE)}
+              data-testid="local-get-stable"
+            >
+              {l.getStable}
+            </Button>
+          </p>
+        ) : null}
       </SettingsGroup>
     );
   }
 
+  // The phone: chat only (no entry stage, test or GPU); the models page does download and choice.
+  if (!builtinBeyondChat(getPlatform().kind)) {
+    return (
+      <SettingsGroup id="ai-local" title={l.title} description={l.phoneDescription}>
+        <SettingRow
+          id="ai-local--models"
+          label={tAi.models.title}
+          description={tAi.models.introPhone}
+        >
+          <Button onClick={() => void navigate('/models')} data-testid="local-open-models">
+            {tAi.models.open}
+          </Button>
+        </SettingRow>
+      </SettingsGroup>
+    );
+  }
+
+  const ready = Boolean(prefs.file && downloaded.has(prefs.file));
+  const downloading = busy === 'download' && progress !== undefined;
+  const suggestions = suggestedModels(
+    models.filter((m) => !downloaded.has(m.file)),
+    recommended,
+  );
+
   return (
-    <SettingsGroup id="ai-local" title={l.title} description={l.description} hint={t.help.aiLocal}>
+    <SettingsGroup id="ai-local" title={l.title} description={l.description} hint={tHelp.aiLocal}>
+      <SettingRow id="ai-local--models" label={tAi.models.title} description={tAi.models.intro}>
+        <Button onClick={() => void navigate('/models')} data-testid="local-open-models">
+          {tAi.models.open}
+        </Button>
+      </SettingRow>
+      <section aria-labelledby="ai-local-next" data-testid="local-next">
+        <h3 id="ai-local-next">{l.next.title}</h3>
+        {downloading ? (
+          // No live region: a status around a changing number reads every step aloud.
+          <div data-testid="local-progress">
+            <p>{l.next.downloading}</p>
+            <progress
+              value={progress.done}
+              max={progress.total}
+              aria-label={l.next.downloading}
+              aria-valuetext={l.progress(gib(progress.done, 2), gib(progress.total, 2))}
+            />{' '}
+            {l.progress(gib(progress.done, 2), gib(progress.total, 2))}{' '}
+            <Button variant="ghost" onClick={cancelDownload}>
+              {l.cancel}
+            </Button>
+          </div>
+        ) : ready ? (
+          <>
+            <p>{l.next.ready}</p>
+            <Button
+              variant="primary"
+              onClick={() => void runTest()}
+              disabled={busy !== undefined || test?.state === 'running'}
+              data-testid="local-next-test"
+            >
+              {l.next.ask}
+            </Button>
+          </>
+        ) : (
+          <>
+            <p>{l.next.pick}</p>
+            <ul className={styles.models} data-testid="local-suggestions">
+              {suggestions.map((m, i) => (
+                <li key={m.id} className={styles.model}>
+                  <div className={styles.modelHead}>
+                    <strong>{m.label}</strong>
+                    {recommended === m.profile ? (
+                      <Badge tone="accent">{l.recommended}</Badge>
+                    ) : null}
+                  </div>
+                  <p className={styles.modelMeta}>
+                    {l.size(gib(m.bytes, 2))} · {l.license(m.license.name)}
+                  </p>
+                  <div className={styles.modelActions}>
+                    <Button
+                      variant={i === 0 ? 'primary' : undefined}
+                      onClick={() => setAsking(m)}
+                      disabled={busy !== undefined}
+                      data-testid={`local-next-download-${m.id}`}
+                    >
+                      {l.download}
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {test && ready ? (
+          <p role="status" data-testid="local-test-result">
+            {test.state === 'running'
+              ? l.testRunning
+              : test.state === 'ok'
+                ? test.text
+                : l.testNone}
+          </p>
+        ) : null}
+      </section>
       <SettingRow
         id="ai-local--status"
         label={l.status}
@@ -166,7 +237,7 @@ export function LocalModelSection({
             ? l.loaded(
                 loadedModel?.label ?? loaded.file,
                 loaded.info.backend === 'gpu' ? l.backendGpu : l.backendCpu,
-                `${gbShort(loaded.info.fileBytes)} GB`,
+                `${gib(loaded.info.fileBytes)} GB`,
               )
             : busy === 'load'
               ? l.loading
@@ -189,7 +260,7 @@ export function LocalModelSection({
       </SettingRow>
       {error ? (
         <p role="alert" className={styles.error} data-testid="local-error">
-          {l.errors[error] ?? l.errors.fallback}
+          {tAi.models.errors[error] ?? l.errors[error] ?? l.errors.fallback}
         </p>
       ) : null}
 
@@ -223,75 +294,6 @@ export function LocalModelSection({
         />
       </SettingRow>
 
-      <h3>{l.models}</h3>
-      <ul className={styles.models} data-testid="local-models">
-        {models.map((m) => {
-          const has = downloaded.has(m.file);
-          const using = prefs.file === m.file;
-          const verifiable = isVerifiable(m);
-          return (
-            <li key={m.id} className={styles.model} data-testid={`local-model-${m.id}`}>
-              <div className={styles.modelHead}>
-                <strong>{m.label}</strong>
-                <Badge tone="neutral">{l.profile[m.profile]}</Badge>
-                {recommended === m.profile ? <Badge tone="accent">{l.recommended}</Badge> : null}
-                {has ? <Badge tone="neutral">{using ? l.inUse : l.downloaded}</Badge> : null}
-              </div>
-              <p className={styles.modelMeta}>
-                {l.size(gb(m.bytes))} ·{' '}
-                <a href={m.license.url} target="_blank" rel="noreferrer">
-                  {l.license(m.license.name)}
-                </a>{' '}
-                ·{' '}
-                <a href={modelCardUrl(m)} target="_blank" rel="noreferrer">
-                  {l.modelCard}
-                </a>
-              </p>
-              {!has && !verifiable ? <p className={styles.note}>{l.noChecksum}</p> : null}
-              <div className={styles.modelActions}>
-                {has ? (
-                  <>
-                    <Button
-                      onClick={() => {
-                        writeLocalPrefs({ file: m.file });
-                        if (loaded && loaded.file !== m.file) void unload();
-                      }}
-                      disabled={using}
-                    >
-                      {l.use}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      onClick={() => void remove(m.file)}
-                      disabled={busy !== undefined}
-                    >
-                      {l.remove}
-                    </Button>
-                  </>
-                ) : (
-                  <Button
-                    onClick={() => verifiable && setAsking(m)}
-                    disabled={!verifiable || busy !== undefined}
-                    data-testid={`local-download-${m.id}`}
-                  >
-                    {l.download}
-                  </Button>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      {busy === 'download' && progress ? (
-        <div role="status" data-testid="local-progress">
-          <progress value={progress.done} max={progress.total} />{' '}
-          {l.progress(gb(progress.done), gb(progress.total))}{' '}
-          <Button variant="ghost" onClick={cancelDownload}>
-            {l.cancel}
-          </Button>
-        </div>
-      ) : null}
-
       <SettingRow id="ai-local--folder" label={l.folder} description={status.folder}>
         {getPlatform().desktop.supported ? (
           <Button variant="ghost" onClick={() => void getPlatform().desktop.openDataDir()}>
@@ -313,20 +315,18 @@ export function LocalModelSection({
           {l.test}
         </Button>
       </SettingRow>
-      {test ? (
-        <p role="status" data-testid="local-test-result">
-          {test.state === 'running' ? l.testRunning : test.state === 'ok' ? test.text : l.testNone}
-        </p>
-      ) : null}
 
       {asking ? (
-        <Consent
+        <ConsentDialog
           model={asking}
+          freeBytes={status.freeBytes}
+          partBytes={status.partials?.find((p) => p.file === asking.file)?.bytes}
           onClose={() => setAsking(undefined)}
           onConfirm={() => {
             const model = asking;
             setAsking(undefined);
-            if (!prefs.file) writeLocalPrefs({ file: model.file });
+            // A choice whose file is gone (cancelled, failed, removed) is replaced by the new download.
+            if (!prefs.file || !downloaded.has(prefs.file)) writeLocalPrefs({ file: model.file });
             void download(model);
           }}
         />

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { LOCAL_MODELS } from '@/core/ai/local/catalogue';
 import { switchAiOff, switchAiOn } from '@/core/ai/switch';
@@ -10,12 +10,11 @@ import { db } from '@/core/db/db';
 import { setPlatform } from '@/core/platform';
 import { createFakeLocalModel } from '@/core/platform/fakeLocalModel';
 import { createWebPlatform } from '@/core/platform/web';
-import { t } from '@/strings';
+import { tOnboarding } from '@/strings.onboarding';
 import { tLegal } from '@/strings.legal';
 import { messageRepo, threadRepo } from '../repo';
-import ChatPage from '../routes/ChatPage';
-
-const c = t.chat;
+import ChatPage from '../routes/ChatView';
+import { tChat } from '@/strings.chat';
 const entry = LOCAL_MODELS[0]!;
 
 beforeEach(async () => {
@@ -41,10 +40,125 @@ const view = (path = '/chat') =>
   );
 
 describe('ChatPage', () => {
-  it('starts with an empty state and a way to begin', async () => {
+  it('creates no chat by itself in an empty profile: the example chat comes only from the seed (U38)', async () => {
     view();
-    expect(await screen.findByText(c.empty)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: c.emptyAction })).toBeInTheDocument();
+    expect(await screen.findByText(tChat.empty)).toBeInTheDocument();
+    expect(await threadRepo.active().count()).toBe(0);
+  });
+
+  it('keeps „Archivierte anzeigen“ in the page’s ⋯, not as a control above the list (QA 7 HD3)', async () => {
+    view();
+    await screen.findByText(tChat.empty);
+    expect(screen.queryByRole('checkbox', { name: tChat.showArchived })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: tOnboarding.pageMenu }));
+    const item = await screen.findByRole('menuitemcheckbox', { name: tChat.showArchived });
+    expect(item).toHaveAttribute('aria-checked', 'false');
+    await userEvent.click(item);
+    await userEvent.click(screen.getByRole('button', { name: tOnboarding.pageMenu }));
+    expect(
+      await screen.findByRole('menuitemcheckbox', { name: tChat.showArchived }),
+    ).toHaveAttribute('aria-checked', 'true');
+  });
+
+  const noModel = () =>
+    setPlatform({
+      ...createWebPlatform(),
+      localModel: createFakeLocalModel({ models: [], answer: () => '' }),
+    });
+  const aChat = (title: string) =>
+    threadRepo.create({
+      title,
+      autoTitle: false,
+      pinned: false,
+      archived: false,
+      engine: 'router',
+      contextModules: [],
+      tokensIn: 0,
+      tokensOut: 0,
+      costUsd: 0,
+    });
+
+  it('keeps the search one step below the setup hint, from the second chat on (U52, QA 8 D3 §4)', async () => {
+    noModel();
+    await aChat('Eins');
+    const { unmount } = view();
+    await screen.findByTestId('chat-setup-hint');
+    await screen.findByText('Eins');
+    // One chat: nothing to search yet.
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    unmount();
+    await aChat('Zwei');
+    view();
+    const hint = await screen.findByTestId('chat-setup-hint');
+    const search = await screen.findByRole('searchbox');
+    expect(search.closest('[data-after-hint]')).not.toBeNull();
+    // The order stays: the set-up step first, the search below it.
+    expect(hint.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('starts with an empty state that holds the one filled button; the head steps back (Identity 4.0, was C23)', async () => {
+    view();
+    const empty = await screen.findByTestId('chat-empty');
+    expect(within(empty).getByText(tChat.empty)).toBeInTheDocument();
+    const buttons = screen.getAllByRole('button', { name: new RegExp(tChat.newChat) });
+    expect(buttons).toHaveLength(2);
+    // One filled button on the view: the empty state's; "Neuer Chat" in the head is secondary meanwhile.
+    expect(buttons.filter((b) => b.getAttribute('data-variant') === 'primary')).toHaveLength(1);
+    expect(within(empty).getByRole('button', { name: tChat.newChat })).toHaveAttribute(
+      'data-variant',
+      'primary',
+    );
+  });
+
+  it('shows no „Neuer Chat“ while the set-up empty state is the one action (QA 8 T4-O21, was C23)', async () => {
+    noModel();
+    view();
+    const hint = await screen.findByTestId('chat-setup-hint');
+    expect(within(hint).getByText(tChat.setup.sentence)).toBeInTheDocument();
+    expect(within(hint).getByRole('button', { name: tChat.setup.action })).toHaveAttribute(
+      'data-variant',
+      'primary',
+    );
+    // Without an AI a chat could not answer: the action is not shown (no greyed button, no greyed plus).
+    expect(screen.queryByRole('button', { name: new RegExp(tChat.newChat) })).toBeNull();
+    expect(screen.queryByTestId('chat-empty')).toBeNull();
+  });
+
+  it('points „KI einrichten“ to the local model download until a model or provider is set up', async () => {
+    noModel();
+    render(
+      <MemoryRouter initialEntries={['/chat']}>
+        <Routes>
+          <Route path="/chat" element={<ChatPage />} />
+          <Route path="/chat/models" element={<p>models page</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const hint = await screen.findByTestId('chat-setup-hint');
+    await userEvent.click(within(hint).getByRole('button', { name: tChat.setup.action }));
+    expect(await screen.findByText('models page')).toBeInTheDocument();
+  });
+
+  it('without an AI: exactly one button to the AI set-up, none disabled, the example chat reachable', async () => {
+    noModel();
+    await aChat(tChat.seed.title);
+    view();
+    const hint = await screen.findByTestId('chat-setup-hint');
+    const setupButtons = screen.getAllByRole('button', { name: tChat.setup.action });
+    expect(setupButtons).toHaveLength(1);
+    expect(hint).toContainElement(setupButtons[0]!);
+    expect(screen.getAllByRole('button').filter((b) => b.hasAttribute('disabled'))).toEqual([]);
+    expect(await screen.findByRole('heading', { name: tChat.chats })).toBeInTheDocument();
+    await userEvent.click(await screen.findByText(tChat.seed.title));
+    // The chat opens: its own set-up line stands above it.
+    await waitFor(() => expect(screen.queryByRole('heading', { name: tChat.chats })).toBeNull());
+    expect(await screen.findByTestId('chat-setup-hint')).toBeInTheDocument();
+  });
+
+  it('shows no setup hint once a model is downloaded', async () => {
+    view();
+    expect(await screen.findByText(tChat.empty)).toBeInTheDocument();
+    expect(screen.queryByTestId('chat-setup-hint')).toBeNull();
   });
 
   it('shows a calm notice instead of the chat while "KI abschalten" is on', async () => {
@@ -62,8 +176,8 @@ describe('ChatPage', () => {
     await switchAiOff('device');
     try {
       view();
-      expect(await screen.findByText(c.aiOff)).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: c.newChat })).toBeNull();
+      expect(await screen.findByText(tChat.aiOff)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: tChat.newChat })).toBeNull();
     } finally {
       await switchAiOn();
     }
@@ -84,11 +198,11 @@ describe('ChatPage', () => {
     });
     view();
     await user.click(await screen.findByRole('button', { name: /Test/ }));
-    await user.type(await screen.findByPlaceholderText(c.placeholder), 'Hallo Welt');
-    await user.click(screen.getByRole('button', { name: c.send }));
+    await user.type(await screen.findByPlaceholderText(tChat.placeholder), 'Hallo Welt');
+    await user.click(screen.getByRole('button', { name: tChat.send }));
     const answer = await screen.findByTestId('msg-assistant');
     expect(within(answer).getByText('eine').tagName).toBe('STRONG');
-    expect(within(answer).getByText(c.stageLocal)).toBeInTheDocument();
+    expect(within(answer).getByText(tChat.stageLocal)).toBeInTheDocument();
     await waitFor(async () => expect((await messageRepo.active().toArray()).length).toBe(2));
   });
 
@@ -106,9 +220,9 @@ describe('ChatPage', () => {
       costUsd: 0,
     });
     view(`/chat?t=${thread.id}`);
-    await user.type(await screen.findByPlaceholderText(c.placeholder), 'Frage ohne Anbieter');
-    await user.click(screen.getByRole('button', { name: c.send }));
-    expect(await screen.findByTestId('chat-error')).toHaveTextContent(c.errors['no-engine']!);
+    await user.type(await screen.findByPlaceholderText(tChat.placeholder), 'Frage ohne Anbieter');
+    await user.click(screen.getByRole('button', { name: tChat.send }));
+    expect(await screen.findByTestId('chat-error')).toHaveTextContent(tChat.errors['no-engine']!);
     expect(await screen.findByText('Frage ohne Anbieter')).toBeInTheDocument();
   });
 
@@ -132,7 +246,7 @@ describe('ChatPage', () => {
     ).toBeInTheDocument();
     cleanup();
     view(`/chat?t=${local.id}`);
-    await screen.findByPlaceholderText(c.placeholder);
+    await screen.findByPlaceholderText(tChat.placeholder);
     expect(screen.queryByTestId('chat-cloud-hint')).toBeNull();
   });
 
@@ -150,7 +264,10 @@ describe('ChatPage', () => {
       costUsd: 0,
     });
     view(`/chat?t=${thread.id}`);
-    await user.click(await screen.findByRole('button', { name: c.delete }));
+    // Rarely used actions sit in the head's one ⋯ menu (the list page has a ⋯ of its own: wait for the chat).
+    await screen.findByRole('heading', { name: 'Weg damit' });
+    await user.click(screen.getByRole('button', { name: tChat.more }));
+    await user.click(await screen.findByRole('menuitem', { name: tChat.delete }));
     expect(await threadRepo.get(thread.id)).toBeDefined();
     await user.click(await screen.findByTestId('chat-delete-confirm'));
     await waitFor(async () => expect(await threadRepo.get(thread.id)).toBeUndefined());

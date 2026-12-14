@@ -1,0 +1,9 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Geht das?</title><link rel="stylesheet" href="mock.css"><script src="icons.js"></script><script src="cards.js"></script></head>
+<body><div class="gal" id="gal"></div>
+<script>
+/* "Geht das?" before buying: a dialog (max 480 px) on the desktop, a bottom sheet on the phone; three outcomes. */
+var V = [['geht', '1 · geht'], ['woche', '2 · die Woche trägt es'], ['mehr', '3 · mehr als frei ist']];
+document.getElementById('gal').innerHTML = '<h1>Geht das?</h1><div class="row3 shot" data-shot="all">' +
+  V.map(function (v) { return '<section class="state"><p class="lbl">' + v[1] + '</p><div data-shot="' + v[0] + '">' + M.check(v[0]) + '</div></section>'; }).join('') + '</div>';
+</script></body></html>

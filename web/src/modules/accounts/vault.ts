@@ -16,8 +16,10 @@ import {
   sealJson,
   serializeHeader,
   unlockKeychain,
+  vaultSealName,
   type KeychainHeader,
 } from '@/core/crypto';
+import { getPlatform } from '@/core/platform';
 import type { Stored } from '@/core/db/types';
 import { now } from '@/core/time/now';
 import { entryRepo, vaultRepo } from './repo';
@@ -84,7 +86,33 @@ export async function createVault(
   if ((await readHeader()).state !== 'none') throw new VaultError('exists');
   const { header, dek } = await createKeychain(password, kdf);
   await vaultRepo.upsert(VAULT_RECORD_ID, { header: serializeHeader(header) });
+  // After a reset the record is a tombstone: `upsert` replaces its data but keeps it deleted, so bring it back.
+  if (!(await vaultRepo.get(VAULT_RECORD_ID))) await vaultRepo.restore(VAULT_RECORD_ID);
   start(header, dek);
+}
+
+/** How many entries a reset deletes (ciphertext rows, readable while locked). */
+export const entryCount = (): Promise<number> => entryRepo.active().count();
+
+/**
+ * „Tresor zurücksetzen“ for a forgotten master password (or a vault that cannot be read): deletes every entry and the
+ * vault itself, as tombstones, so every synced device drops them too. It never opens anything: there is no way around
+ * the master password. The next `createVault` makes a new vault id and a new data key, so nothing of the old vault
+ * can be read with the new password (a restored old record stays `undecryptable`). Also drops this device's
+ * biometric seal and locks (which ends every browser-extension session).
+ */
+export async function resetVault(): Promise<void> {
+  const found = await readHeader();
+  lockVault();
+  resetAttempts();
+  if (found.state === 'ready') {
+    await getPlatform()
+      .biometrics.remove(vaultSealName(found.header.vaultId))
+      .catch(() => undefined);
+  }
+  const ids = (await entryRepo.active().toArray()).map((r) => r.id);
+  if (ids.length > 0) await entryRepo.removeMany(ids);
+  if (await vaultRepo.get(VAULT_RECORD_ID)) await vaultRepo.remove(VAULT_RECORD_ID);
 }
 
 export async function unlockVault(password: string): Promise<void> {
@@ -110,9 +138,20 @@ export function unlockWithDek(header: KeychainHeader, dek: CryptoKey): void {
   start(header, dek);
 }
 
-/** Drops the key and every reference to decrypted data. */
+/**
+ * Drops the key and every reference to decrypted data, and wipes a copied secret that is still on the
+ * clipboard (the user, idle auto-lock, the app lock, disabling the module).
+ *
+ * Not while the app is in the background: that is where a copied password gets pasted into another app.
+ * Every background lock (the vault's or the app lock's, at once or after the grace period, idle while
+ * away) leaves the clipboard to its own timer, as the copy toast promised.
+ */
 export function lockVault(): void {
   setSession({ status: 'locked' });
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+  void getPlatform()
+    .clipboard.clearSensitive()
+    .catch(() => undefined);
 }
 
 function requireSession(): UnlockedSession {
@@ -121,7 +160,13 @@ function requireSession(): UnlockedSession {
   return s;
 }
 
-/** Re-wraps the same data key with a key from the new password; entries are not touched. */
+/**
+ * Re-wraps the same data key with a key from the new password; entries are not touched.
+ *
+ * The rewrap takes a while (Argon2id). If the vault locks meanwhile (auto-lock, app lock, a reset on
+ * another device), nothing is saved and `locked` is thrown; if it locks after the save, the change
+ * stands but the vault stays locked. The session captured at the start is never put back.
+ */
 export async function changeMasterPassword(
   oldPassword: string,
   newPassword: string,
@@ -136,8 +181,9 @@ export async function changeMasterPassword(
     if (e instanceof CryptoError && e.code === 'wrong-key') throw new VaultError('wrong-password');
     throw e;
   }
+  if (getSession() !== session) throw new VaultError('locked');
   await vaultRepo.upsert(VAULT_RECORD_ID, { header: serializeHeader(header) });
-  setSession({ ...session, header });
+  if (getSession() === session) setSession({ ...session, header });
 }
 
 const aad = (vaultId: string, entryId: string) => `${vaultId}/${entryId}/${ENTRY_VERSION}`;

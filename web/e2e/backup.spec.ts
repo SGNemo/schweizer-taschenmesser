@@ -1,18 +1,29 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { openEditor } from './money-helpers';
 
 async function addTask(page: Page, title: string) {
   await page.goto('/todos?list=inbox');
-  await page.getByRole('textbox', { name: 'ToDo hinzufügen' }).fill(title);
-  await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+  // The phone's plus is the quick capture until the page has registered its own action: wait for that one.
+  const plus = page.locator(
+    '[data-page-action]:visible, [data-testid="bottom-plus"][data-plus="page"]:visible',
+  );
+  await plus.click();
+  await page.getByRole('dialog').getByLabel('Titel').fill(title);
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Aufgabe eintragen', exact: true })
+    .click();
   await expect(page.getByRole('checkbox', { name: title })).toBeVisible();
 }
 
 async function deleteTask(page: Page, title: string) {
   await page.goto('/todos?list=inbox');
-  await page.getByRole('button', { name: new RegExp(title) }).click();
+  await openEditor(page, page.getByRole('button', { name: new RegExp(title) }));
   await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0); // write finished
+  // the list has seen the delete: leaving the page earlier can cut the write off under load
+  await expect(page.getByRole('checkbox', { name: title })).toHaveCount(0);
 }
 
 async function titles(page: Page): Promise<string[]> {
@@ -170,5 +181,17 @@ test.describe('backup', () => {
       'Das Backup stammt aus einer neueren App-Version.',
     );
     await expect(page.getByRole('button', { name: 'Importieren' })).toHaveCount(0);
+  });
+
+  test('a backup saved as a file shows in the settings status (D07)', async ({ page }) => {
+    await page.goto('/settings');
+    await expect(page.getByTestId('overview-backup')).toContainText('Kein Backup');
+    await page.goto('/settings/sync');
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Backup herunterladen' }).click();
+    await download;
+    await expect(page.getByText('Backup heruntergeladen.')).toBeVisible();
+    await page.goto('/settings');
+    await expect(page.getByTestId('overview-backup')).toContainText('Als Datei:');
   });
 });

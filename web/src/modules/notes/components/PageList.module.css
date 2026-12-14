@@ -1,0 +1,199 @@
+.list {
+  flex: 0 0 20rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  min-height: 0;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.head > :first-child {
+  flex: 1;
+}
+.heading {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-caps);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.open {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: var(--space-2);
+}
+.openRow {
+  display: flex;
+  align-items: center;
+}
+.dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: var(--radius-full);
+  flex: none;
+}
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  /* The ⋯ keeps a gap to the row's edge (it sat flush against it and against the open page's recess). */
+  padding-inline-end: var(--space-1);
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+/* The open page: a recess and a weight, not the accent (B7). */
+.rowActive {
+  background: var(--surface-sunken);
+}
+.rowActive .title {
+  font-weight: var(--weight-semibold);
+}
+.main {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: var(--space-2) var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The ellipsis needs a block of its own: it does not apply to the text of a flex container. */
+.titleText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bookTag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
+.meta {
+  font-size: var(--text-meta);
+  color: var(--text-3);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.foot {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+}
+@media (max-width: 899px) {
+  .list {
+    flex: 1;
+    border-right: 0;
+  }
+}
+
+/* Cards view: page previews on little sheets (title in serif, up to four lines of text); the notebook is named by its
+   dot and its name, the sheet itself is neutral. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: var(--space-2);
+}
+.cards .row {
+  position: relative;
+  align-items: stretch;
+  /* The ⋯ sat in the sheet's rounded corner; this keeps it inside, clear of the edge. */
+  padding-block-start: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+.cards .rowActive {
+  background: var(--surface-sunken);
+}
+.cards .main {
+  justify-content: flex-start;
+  gap: var(--space-1);
+}
+.cards .title {
+  font-family: var(--font-serif);
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.cards .meta {
+  -webkit-line-clamp: 4;
+}
+
+/* The view switch takes the room of the row; search and menu stay at its end. */
+.viewSwitch {
+  min-width: 0;
+}
+
+/*
+ * Notebook tabs in one row that scrolls sideways instead of wrapping into three (U22: `FolderTabs nowrap`). Here the
+ * row keeps a thin scrollbar, and the padding keeps the focus ring inside the scroll box.
+ */
+.tabsRow > [role='group'] > div:first-child {
+  scrollbar-width: thin;
+  padding-top: var(--space-1);
+  padding-right: var(--space-1);
+}
+/* A row with the mark „Im Plan · Mi“: the button, then the mark's line under it (a link never nests in the button). */
+.stack {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.stack > .main {
+  flex: none;
+}
+.markLine {
+  min-width: 0;
+  padding: 0 var(--space-2) var(--space-2);
+}
+/* Z16: a block of rows (`inBlocks`, list view of a long list) off the screen is not styled, laid out or painted while
+   the page scrolls. Until shown its height is a guess from its rows (`--block-rows`, a row about 3.5rem); `auto` then
+   keeps the real one. The rows stay in the page, so search, focus and keys reach every one. Paint containment clips at
+   the padding box: the padding (taken back by the margin) leaves room for a row's focus ring. */
+.block {
+  content-visibility: auto;
+  contain-intrinsic-size: auto calc(var(--block-rows, 1) * 3.5rem);
+  margin: calc(-1 * var(--space-1));
+  padding: var(--space-1);
+}
+/* An open "⋯" menu reaches past the block: no containment while it is open (the block is on the screen then). */
+.block:has([role='menu']) {
+  content-visibility: visible;
+}

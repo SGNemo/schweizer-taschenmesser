@@ -1,0 +1,10 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planer – Übersicht Woche</title><link rel="stylesheet" href="mock.css">
+<script src="../../weather-scenes-2/mockups/palette.js"></script><script src="../../weather-scenes-2/mockups/scene.js"></script><script src="../../living-scenes/mockups/world.js"></script><script src="icons.js"></script><script src="shell.js"></script><script src="room.js"></script></head>
+<body>
+<!-- The overview „Woche“: today's planner page (web/.screens/planner-day-look/ist/planner-thu-*) with the five changes of the
+     day look: rows on today and later without a tick (glyph square, the row is a link, › before ⋯), „4 Routinen“ per tile,
+     the pass offer above the band, „Tag öffnen“ in the picked day's head. -->
+<script>
+document.body.innerHTML = Shell.page(Room.overview(), { figure: ['13 Min mehr als planbar', 'heute · 6 Dinge'] });
+</script></body></html>

@@ -1,0 +1,69 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.muted {
+  margin: 0;
+  color: var(--text-muted);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.card {
+  position: relative;
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+/* The open tab: a recess and a weight (no frame, no edge in the module colour). */
+.active {
+  background: var(--surface-sunken);
+  font-weight: var(--weight-semibold);
+}
+.pick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-weight: var(--weight-semibold);
+}
+.meta {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The × lies over the top right corner of the picture area (the card's padding plus a small inset), so title
+   and site keep the whole width. Its own surface keeps it readable over a picture; a 44 px target. */
+.close {
+  position: absolute;
+  top: calc(var(--space-2) + var(--space-1));
+  right: calc(var(--space-2) + var(--space-1));
+  display: flex;
+}
+.close > button {
+  width: var(--touch);
+  height: var(--touch);
+  min-height: var(--touch);
+}

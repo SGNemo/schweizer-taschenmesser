@@ -1,11 +1,13 @@
-import type { Strings } from '@/strings';
+import type { BackupStrings } from '@/strings.backup';
 
-export const backup: Strings['backup'] = {
+export const backup: BackupStrings = {
   deletedCount: (n: number) => ` (+${n} deleted)`,
   title: 'Backup',
   intro:
     'Save all your data as a file or restore a backup. Credentials (sync token, keys) are never included in a backup.',
   export: 'Download backup',
+  exportTitle: 'Save a backup',
+  exportPlain: 'Download without password',
   exported: 'Backup downloaded.',
   file: 'Backup file',
   mode: 'Restore',
@@ -25,8 +27,11 @@ export const backup: Strings['backup'] = {
       : `${records} ${records === 1 ? 'entry' : 'entries'} restored.`,
   encryptedExport: 'Export encrypted',
   encryptedExported: 'Encrypted backup downloaded.',
+  exporting: 'Saving …',
+  exportFailed:
+    'The backup could not be saved just now. Your data is unchanged – please try again in a moment.',
   exportHint:
-    'Recommended: export encrypted (Argon2id, AES-256). The normal backup holds all entries in plain text.',
+    'Recommended: back up with a password. The file is then encrypted and a change is noticed. Without a password, all entries are readable in the file.',
   exportPassphrase: 'Password for the backup',
   exportPassphraseHint:
     'At least 8 characters. Without this password the backup can’t be opened – there is no reset.',
@@ -42,14 +47,23 @@ export const backup: Strings['backup'] = {
   verifyExported: (when: string) => `Created on ${when}`,
   verifyTotals: (records: number, tombstones: number) =>
     `${records} ${records === 1 ? 'entry' : 'entries'}, ${tombstones} deletion ${tombstones === 1 ? 'marker' : 'markers'}`,
-  skippedOnRestore: (n: number) =>
-    n === 1
-      ? '1 table in the file is no longer known to this app version (e.g. old modules like shopping, packing lists or habits) and won’t be restored.'
-      : `${n} tables in the file are no longer known to this app version (e.g. old modules like shopping, packing lists or habits) and won’t be restored.`,
-  verifySkipped: (n: number) =>
-    n === 1
-      ? '1 table comes from a different app version and is skipped.'
-      : `${n} tables come from a different app version and are skipped.`,
+  droppedOnRestore:
+    'These areas no longer exist in this app version. Their entries won’t be restored:',
+  droppedInCheck:
+    'These areas no longer exist in this app version and would be skipped on restore:',
+  droppedRow: (name: string, n: number) => `${name}: ${n} ${n === 1 ? 'entry' : 'entries'}`,
+  droppedOlder: (name: string) => `${name} (earlier version)`,
+  droppedUnknown: (id: string) => `Unknown area “${id}”`,
+  retiredModules: {
+    birthdays: 'Birthdays',
+    contracts: 'Contracts & warranties',
+    gifts: 'Gifts',
+    launcher: 'Apps & links',
+    news: 'News',
+    packing: 'Packing lists',
+    reminders: 'Reminders',
+    shopping: 'Shopping list',
+  },
   steps: {
     format: 'File format',
     checksum: 'Checksum (SHA-256)',
@@ -67,7 +81,17 @@ export const backup: Strings['backup'] = {
     `Total: ${added} added, ${replaced} replaced, ${removed} deleted.`,
   previewNothing: 'Nothing changes.',
   safetyNote:
-    'First, the app automatically makes a safety copy of your current data. If anything goes wrong, everything stays as it was.',
+    'First, the app saves a safety copy of your current data. In the browser it arrives as a download in your Downloads folder (encrypted with the password if you entered one); in the app it goes into the data folder. If anything goes wrong, everything stays as it was.',
+  plainHint:
+    'Without a password: a readable file. The checksum catches damage and accidental edits, but not deliberate ones.',
+  filesNote:
+    'Not in the backup: document files (files in Documents). They stay on this device only.',
+  noChecksum:
+    'This file has no checksum (older version). There is no way to tell whether it was changed.',
+  newerApp:
+    'This backup comes from a newer app version. Fields this app version does not know are kept; areas it does not know are skipped. To bring in everything, update Nemo first.',
+  droppedNewer: 'This app version does not know these areas. Their entries won’t be restored:',
+  droppedNewerVersion: (name: string) => `${name} (newer version)`,
   restoring: 'Restoring …',
   autoTitle: 'Automatic backups',
   autoIntro:
@@ -100,8 +124,11 @@ export const backup: Strings['backup'] = {
     invalid: 'The backup file is damaged.',
     'passphrase-required': 'This backup is encrypted. Enter the password.',
     'wrong-passphrase': 'Wrong password – or the file was changed.',
-    'checksum-mismatch': 'The checksum doesn’t match: the file is damaged or incomplete.',
+    'checksum-mismatch':
+      'The checksum doesn’t match: the file is damaged, incomplete or was changed.',
     'restore-failed': 'The trial restore failed.',
+    'storage-full':
+      'The device storage is full, so the trial could not run. The file is not at fault. Free up space and check again.',
     'count-mismatch': 'Entries are missing after the trial restore.',
     'safety-failed': 'The safety copy couldn’t be created. Nothing was changed.',
     'safety-cancelled': 'No restore without a safety copy. Nothing was changed.',

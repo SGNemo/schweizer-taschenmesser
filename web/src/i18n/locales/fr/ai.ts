@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
 
 export const ai: Strings['ai'] = {
+  providerCustom: 'Fournisseur personnel (compatible OpenAI)',
   title: 'Assistant IA',
   off: {
     title: 'Désactiver l’IA',
@@ -122,6 +123,8 @@ export const ai: Strings['ai'] = {
     ask: 'Demander à l’assistant',
     write: 'Ajouter',
     writeButton: 'Ajouter avec l’IA',
+    writeSentence: 'Saisir une phrase',
+    askLocal: 'Poser une question',
     writePlaceholder: 'p. ex. Rechnung Stadtwerke 89,90 € fällig 15.10.',
   },
   tier: {
@@ -174,10 +177,22 @@ export const ai: Strings['ai'] = {
     title: 'Modèle local',
     description: 'Étape 1 lors de l’ajout : gratuit et hors ligne, avant le cloud.',
     unavailable: {
-      platform: 'Le modèle local n’existe que dans l’application Windows.',
+      browser: 'Dans le navigateur, il n’y a pas de modèle local. L’application Windows en a un.',
+      android:
+        'Sur Android, il n’y a pas de modèle local. L’application Windows en a un. Ici, l’IA répond via un fournisseur sous « Assistant IA ».',
+      testBuild:
+        'Le modèle local n’est pas intégré à la version de test. La version normale de Nemo l’a : là, vous téléchargez un modèle ici même.',
       build: 'Cette version a été compilée sans modèle local.',
       cpu: 'Votre processeur est trop ancien (il lui faut AVX2).',
     } as Record<string, string>,
+    getStable: 'Obtenir la version normale',
+    next: {
+      title: 'Étape suivante',
+      pick: 'Téléchargez l’un de ces modèles. Ensuite, il fonctionne hors ligne sur cet appareil.',
+      downloading: 'Le modèle est en cours de téléchargement.',
+      ready: 'Le modèle est là. Posez-lui une question de test.',
+      ask: 'Poser une question de test',
+    },
     status: 'Statut',
     loaded: (label: string, backend: string, memory: string) =>
       `Chargé : ${label} · ${backend} · ${memory}`,
@@ -195,7 +210,7 @@ export const ai: Strings['ai'] = {
     gpuNone: 'Aucune carte graphique détectée – cette version calcule avec le processeur.',
     backendCpu: 'Processeur',
     backendGpu: 'Carte graphique',
-    models: 'Modèles',
+    models: 'Tous les modèles',
     profile: { standard: 'Standard', light: 'Léger' } as Record<string, string>,
     recommended: 'Recommandé pour cet appareil',
     size: (gb: string) => `${gb} Go`,
@@ -276,6 +291,16 @@ export const ai: Strings['ai'] = {
         : `${n} entrées ont été ignorées, car elles ont changé.`,
     failed: 'Cela n’a pas pu être enregistré.',
     nothingReady: 'Il manque encore des informations.',
+    reminder: {
+      confirm: 'Enregistrer',
+      edit: 'Modifier',
+      notifies: 'Vous recevrez alors une notification.',
+      defaultTime: (time: string) =>
+        `Aucune heure indiquée – ${time} proposée. Vous pouvez la modifier.`,
+      rolledDay: 'Cette heure est déjà passée aujourd’hui, elle est donc proposée pour demain.',
+      past: 'Ce moment est déjà passé – il n’y aura pas de notification.',
+      askTitle: 'De quoi dois-je vous rappeler ?',
+    },
     recurrence: {
       daily: 'Tous les jours',
       weekly: 'Toutes les semaines',
@@ -380,6 +405,18 @@ export const ai: Strings['ai'] = {
       'not-configured': 'Configuration incomplète',
       'invalid-response': 'Réponse inutilisable',
     } as Record<string, string>,
+    advanced: 'Avancé : limites et prix',
+    ollamaHelpWeb: (origin: string) =>
+      `Démarrez Ollama et autorisez cette app : définissez la variable d’environnement OLLAMA_ORIGINS sur ${origin} et redémarrez Ollama. Puis « Tester la connexion ».`,
+    ollamaHelpNative:
+      'Ollama ne tourne pas ou n’est pas installé. Vous n’en avez pas forcément besoin : téléchargez le modèle local intégré dans Réglages → Modèle local. Ou installez Ollama et démarrez-le (port 11434), puis « Tester la connexion ».',
+    ollamaHelpNoLocal:
+      'Ollama ne tourne pas ou n’est pas installé. Installez Ollama et démarrez-le (port 11434), puis « Tester la connexion ».',
+    ollamaDownload: 'Télécharger Ollama',
+    statusRunning: 'En marche',
+    statusDown: 'Inaccessible',
+    statusModelMissing: (m: string) =>
+      `En marche, mais le modèle « ${m} » manque. Dans un terminal : ollama pull ${m}`,
     baseUrlInsecure:
       'L’adresse doit commencer par https://. http:// ne fonctionne que pour les serveurs sur cet appareil ou dans votre propre réseau (p. ex. localhost, 192.168.…).',
   },

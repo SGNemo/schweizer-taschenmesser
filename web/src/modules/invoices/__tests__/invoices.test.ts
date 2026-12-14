@@ -4,7 +4,7 @@ import { bus } from '@/core/events';
 import { collectCalendarItems, collectNotifications } from '@/core/modules/contributions';
 import { toEpoch } from '@/core/time/dates';
 import { markOpen, markPaid, saveInvoice } from '../actions';
-import { openTotal, sortInvoices } from '../logic';
+import { nextDueDate, openTotalText, sortInvoices } from '../logic';
 import manifest from '../manifest';
 import { listOpenInvoices, sumOpenInvoices } from '../public';
 import { invoiceRepo } from '../repo';
@@ -42,7 +42,7 @@ describe('invoices module', () => {
       c('soon', { dueDate: '2026-10-01' }),
     ]);
     expect(list.map((x) => x.id)).toEqual(['soon', 'late', 'paid-new', 'paid-old']);
-    expect(openTotal(list)).toBe(2 * 8990);
+    expect(openTotalText(list)).toContain('179,80');
   });
 
   it('markPaid announces the payment on the bus; markOpen announces the reopening', async () => {
@@ -111,5 +111,104 @@ describe('invoices module', () => {
     expect(due).toHaveLength(1);
     expect(due[0]).toMatchObject({ at, title: 'Rechnung fällig: Stadtwerke', url: '/invoices' });
     expect(await collectNotifications({ from: at, to: at + 3_600_000 }, [manifest])).toEqual([]);
+  });
+});
+
+describe('repeating invoices', () => {
+  const rent = (over: Record<string, unknown> = {}) =>
+    invoiceRepo.create(
+      inv({ payee: 'Vermieter', amountMinor: 120000, repeat: 'monthly', ...over }),
+    );
+
+  it('adds the period to the due date, clamped at the end of a short month', () => {
+    expect(nextDueDate('2026-10-05', 'monthly')).toBe('2026-11-05');
+    expect(nextDueDate('2026-10-05', 'quarterly')).toBe('2027-01-05');
+    expect(nextDueDate('2026-10-05', 'yearly')).toBe('2027-10-05');
+    expect(nextDueDate('2026-01-31', 'monthly')).toBe('2026-02-28');
+  });
+
+  it('paying brings the next open invoice with the same data, due one period later', async () => {
+    const first = await rent({ reference: 'MIETE', note: 'Wohnung' });
+    await markPaid(first.id, '2026-10-04');
+    const all = await invoiceRepo.active().toArray();
+    const next = all.find((i) => i.repeatOf === first.id)!;
+    expect(next).toMatchObject({
+      payee: 'Vermieter',
+      amountMinor: 120000,
+      dueDate: '2026-11-05',
+      status: 'open',
+      reference: 'MIETE',
+      note: 'Wohnung',
+      repeat: 'monthly',
+    });
+  });
+
+  it('never creates a second successor when the same invoice is paid again', async () => {
+    const first = await rent();
+    await markPaid(first.id);
+    await markPaid(first.id);
+    expect(
+      (await invoiceRepo.active().toArray()).filter((i) => i.repeatOf === first.id),
+    ).toHaveLength(1);
+  });
+
+  it('reopening takes the untouched next invoice away; paying again brings a fresh one', async () => {
+    const first = await rent();
+    await markPaid(first.id);
+    await markOpen(first.id);
+    expect(
+      (await invoiceRepo.active().toArray()).filter((i) => i.repeatOf === first.id),
+    ).toHaveLength(0);
+    await markPaid(first.id);
+    expect(
+      (await invoiceRepo.active().toArray()).filter((i) => i.repeatOf === first.id),
+    ).toHaveLength(1);
+  });
+
+  it('keeps a successor that was already paid when the first one is reopened', async () => {
+    const first = await rent();
+    await markPaid(first.id);
+    const next = (await invoiceRepo.active().toArray()).find((i) => i.repeatOf === first.id)!;
+    await markPaid(next.id);
+    await markOpen(first.id);
+    expect((await invoiceRepo.get(next.id))?.status).toBe('paid');
+  });
+
+  it('a series from the 31st comes back to the 31st after a short month', async () => {
+    let cur = await rent({ dueDate: '2026-01-31' });
+    const dues = [cur.dueDate];
+    for (let i = 0; i < 4; i++) {
+      await markPaid(cur.id, cur.dueDate);
+      cur = (await invoiceRepo.active().toArray()).find((x) => x.repeatOf === cur.id)!;
+      dues.push(cur.dueDate);
+    }
+    expect(dues).toEqual(['2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30', '2026-05-31']);
+  });
+
+  it('a normal invoice brings nothing', async () => {
+    const one = await invoiceRepo.create(inv());
+    await markPaid(one.id);
+    expect(await invoiceRepo.active().toArray()).toHaveLength(1);
+  });
+});
+
+describe('currencies', () => {
+  it('sums open invoices per currency; the default sum is the euro only', async () => {
+    await invoiceRepo.create(inv({ amountMinor: 1000 }));
+    await invoiceRepo.create(inv({ amountMinor: 5000, currency: 'MXN' }));
+    await invoiceRepo.create(inv({ amountMinor: 700, currency: 'MXN' }));
+    expect(await sumOpenInvoices()).toBe(1000);
+    expect(await sumOpenInvoices('MXN')).toBe(5700);
+    expect((await listOpenInvoices()).map((i) => i.currency).sort()).toEqual(['EUR', 'MXN', 'MXN']);
+  });
+
+  it('announces the currency when an invoice is paid and keeps it on the next one', async () => {
+    const seen = vi.fn();
+    bus.on('invoice.paid', seen);
+    const created = await invoiceRepo.create(inv({ currency: 'USD', repeat: 'monthly' }));
+    await markPaid(created.id, '2026-10-05');
+    expect(seen).toHaveBeenCalledWith(expect.objectContaining({ currency: 'USD' }));
+    const next = (await invoiceRepo.active().toArray()).find((i) => i.repeatOf === created.id);
+    expect(next?.currency).toBe('USD');
   });
 });

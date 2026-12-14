@@ -93,4 +93,33 @@ describe('notification scheduler', () => {
     expect(await checkDue({ ...s.deps, present })).toBe(1);
     expect(s.show).not.toHaveBeenCalled();
   });
+
+  it('after a long pause only the latest repeat of a reminder is shown', async () => {
+    const s = setup({
+      cursor: 0,
+      now: 100,
+      due: [n('a', 10), n('a:r1', 20), n('a:r2', 30), n('b', 40)],
+    });
+    expect(await checkDue(s.deps)).toBe(2);
+    // The tag is the reminder's own key: a later repeat replaces the earlier OS popup.
+    expect(s.show.mock.calls.map((c) => c[0].tag)).toEqual(['a', 'b']);
+    expect(s.show.mock.calls.map((c) => c[0].title)).toEqual(['a:r2', 'b']);
+  });
+});
+
+describe('cursor and tags', () => {
+  it('keeps the cursor when loading the due list fails, so the next check fires them', async () => {
+    const s = setup({ cursor: 1000, now: 2000, due: [n('a', 1500)] });
+    s.loadDue.mockRejectedValueOnce(new Error('db busy'));
+    await expect(checkDue(s.deps)).rejects.toThrow('db busy');
+    expect(s.cursor()).toBe(1000);
+    expect(await checkDue(s.deps)).toBe(1);
+    expect(s.cursor()).toBe(2000);
+  });
+
+  it('gives a repeat the tag of its reminder', async () => {
+    const s = setup({ cursor: 1000, now: 2000, due: [n('event:1:r2', 1500)] });
+    await checkDue(s.deps);
+    expect(s.show.mock.calls[0]![0].tag).toBe('event:1');
+  });
 });

@@ -5,6 +5,7 @@
  * Pure helpers here; storage and UI live in `service.ts`.
  */
 import { redactWith } from './redact';
+import { fetchWithTimeout } from './timeout';
 import { ConnectorError, type OAuthEndpoints } from './types';
 
 const b64url = (bytes: Uint8Array): string =>
@@ -72,12 +73,13 @@ async function tokenRequest(client: TokenClient, params: Record<string, string>)
   if (client.clientSecret) body.set('client_secret', client.clientSecret);
   let res: Response;
   try {
-    res = await client.fetch(client.endpoints.tokenUrl, {
+    res = await fetchWithTimeout(client.fetch, client.endpoints.tokenUrl, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body,
     });
   } catch (e) {
+    if (e instanceof ConnectorError) throw e;
     throw new ConnectorError(
       'network',
       redactWith(String(e), [client.clientId, client.clientSecret]),
@@ -96,6 +98,7 @@ async function tokenRequest(client: TokenClient, params: Record<string, string>)
     // invalid_grant = revoked, expired (7-day limit of unverified "testing" apps) or reused token.
     if (error === 'invalid_grant') throw new ConnectorError('expired', error);
     if (error === 'access_denied') throw new ConnectorError('denied', error);
+    if (error === 'invalid_client') throw new ConnectorError('bad-client', error);
     throw new ConnectorError(
       res.status >= 500 ? 'network' : 'bad-response',
       redactWith(`token endpoint: ${error}`, [client.clientId, client.clientSecret]),

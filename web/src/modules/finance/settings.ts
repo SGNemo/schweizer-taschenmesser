@@ -1,32 +1,41 @@
 import { z } from 'zod';
 import type { ModuleSettings } from '@/core/modules/types';
 import { t } from '@/strings';
+import { CHECK_READY } from './flags';
 
 export const settingsSchema = z.object({
-  includeOpenInvoices: z.boolean(),
-  includeSubscriptions: z.boolean(),
+  forecastHorizon: z.enum(['month', '30', '90']),
+  /** Book the due charges of subscriptions as expenses (off by default: bank imports usually bring them). */
+  bookSubscriptions: z.boolean(),
+  /** "Geht das?" on the card "Geld" (finance & saving package 2 shows the switch and the button). */
+  checkOnCard: z.boolean(),
 });
 
+export type FinanceSettings = z.output<typeof settingsSchema>;
+
+/*
+ * `includeOpenInvoices` / `includeSubscriptions` are gone: "Noch frei" always counts both (one formula, CONCEPT §8).
+ * Stored values are ignored (the schema drops unknown keys).
+ */
 export const settings: ModuleSettings = {
   schema: settingsSchema,
-  defaults: { includeOpenInvoices: true, includeSubscriptions: true },
-  fields: [
-    {
-      key: 'includeOpenInvoices',
-      get label() {
-        return t.finance.meta.settings.includeOpenInvoices;
-      },
-      type: 'boolean',
+  defaults: {
+    forecastHorizon: 'month',
+    bookSubscriptions: false,
+    checkOnCard: true,
+  },
+  blockTitles: {
+    get display() {
+      return t.finance.settings.group;
     },
-    {
-      key: 'includeSubscriptions',
-      get label() {
-        return t.finance.meta.settings.includeSubscriptions;
-      },
-      type: 'boolean',
-      get help() {
-        return t.finance.meta.settings.includeSubscriptionsHelp;
-      },
-    },
+  },
+  extra: [
+    // The link rows to the Merkliste's switches (and Budgets') right after "Geht das?".
+    { after: 'checkOnCard', component: () => import('./components/SpendHelpLinks') },
+    // "Ordner für Bank-Exporte" (package 4b, desktop only; the row draws nothing elsewhere).
+    { after: 'forecastHorizon', component: () => import('./components/BankFolderRow') },
+    // "Zahlungen aus Benachrichtigungen" (package 5, Android APK only; the row draws nothing elsewhere).
+    { after: 'forecastHorizon', component: () => import('./notes/NotesRow') },
   ],
+  fields: () => import('./settingsFields').then((m) => m.fields({ CHECK_READY })),
 };

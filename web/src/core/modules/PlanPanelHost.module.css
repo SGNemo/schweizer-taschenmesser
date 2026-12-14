@@ -1,0 +1,111 @@
+/* Plan panel parts (planner hub 2, hand-off 00 „Measures and tokens“): no border, no shadow, no new token. */
+.line {
+  margin: 0;
+  max-width: var(--measure);
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+.head {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-caps);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  /* `--text-3` on `--surface-2` is 4.5 : 1 by token (A11Y): no lighter colour inside a compartment. */
+  color: var(--text-3);
+}
+.head:first-child {
+  margin-top: 0;
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* „Schritt dazu“ (QA 7 W4): one field at the reading measure, just above the foot. */
+.stepAdd {
+  max-width: var(--measure);
+  margin-top: var(--space-2);
+}
+
+/* One row, at most three controls: the module's actions left, „Ganz öffnen“ last on the right. */
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.footStart {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-right: auto;
+}
+
+/* Phone: left-aligned, wraps. */
+@media (max-width: 700px) {
+  .foot {
+    justify-content: flex-start;
+  }
+  .footStart {
+    margin-right: 0;
+  }
+}
+
+/* Stays in sight at the bottom while it holds something (a send window's „Zurückziehen“ after „Senden“ far up). */
+.pageFoot {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+@media (max-width: 899px) {
+  /* Above the bottom bar (a later strip may live on the phone; mail's does not). */
+  .pageFoot {
+    bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
+  }
+}
+
+/* A ToDo's note: the first three lines (hand-off 04). */
+.note {
+  margin-bottom: var(--space-2);
+  white-space: pre-line;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+/* A module's text (`PanelText`): mail's sender · day, subject and first lines (package 4c). */
+.meta {
+  font-size: var(--text-meta);
+  color: var(--text-3);
+}
+.title {
+  font-weight: var(--weight-semibold);
+}
+.body {
+  margin-top: var(--space-2);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+  overflow: hidden;
+}
+@media (max-width: 1100px) {
+  .body {
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+  }
+}

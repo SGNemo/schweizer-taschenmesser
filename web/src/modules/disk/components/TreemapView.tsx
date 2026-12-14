@@ -1,3 +1,4 @@
+import { formatBytes } from '@/core/i18n/format';
 import {
   useEffect,
   useMemo,
@@ -9,21 +10,32 @@ import {
   type ReactNode,
 } from 'react';
 import type { DiskNode } from '@/core/platform/disk';
-import { t } from '@/strings';
-import { KIND_PATTERN, KIND_VAR, drawPattern, textOn } from '../logic/colors';
-import { formatBytes } from '../format';
+import { now } from '@/core/time/now';
+import { AGE_VAR, ageDays, ageIndex, lastUse } from '../logic/age';
+import {
+  KIND_PATTERN,
+  KIND_VAR,
+  drawPattern,
+  resolveColors,
+  textOn,
+  withAlpha,
+} from '../logic/colors';
+
 import { groupByParent, toLayoutNodes } from '../logic/tree';
-import { hitTest, layoutTree, type LaidOut } from '../logic/treemap';
+import { DEFAULT_LAYOUT, hitTest, layoutTree, type LaidOut } from '../logic/treemap';
 import { useThemeKey } from './useThemeKey';
 import styles from './TreemapView.module.css';
+import { tDisk } from '@/strings.disk';
 
-export type ColorMode = 'type' | 'depth';
+export type ColorMode = 'age' | 'type' | 'depth';
 
 interface Props {
   /** The folder shown; its entries (and their children) are `nodes`. */
   root: DiskNode;
   nodes: readonly DiskNode[];
   colorBy: ColorMode;
+  /** Age colours count from the last use (opened or changed) instead of the last change. */
+  byUse?: boolean;
   selectedId: number | null;
   /** Called with the canvas size whenever it changes (the parent fetches what fits). */
   onSize: (w: number, h: number) => void;
@@ -31,31 +43,58 @@ interface Props {
   onSelect: (node: DiskNode) => void;
   onUp: () => void;
   tooltip: (node: DiskNode) => ReactNode;
+  /** Shown over an empty map (default: "nothing uses space here"). */
+  emptyText?: string;
+  /** Accessible name of the map instead of the default one (the live view has no key actions). */
+  ariaLabel?: string;
+  testId?: string;
 }
 
 interface Palette {
   kinds: Record<string, string>;
+  ages: string[];
   surface: string;
   surface2: string;
   text: string;
+  /** Muted text: the dashed outline of entries the scan is still counting. */
+  muted: string;
   accent: string;
   focus: string;
+  /** The lightening and darkening overlays on a tile (`--tile-light`, `--tile-dark`). */
+  light: string;
+  dark: string;
   font: string;
 }
 
+/** Tokens the canvas paints with besides the palette. */
+const UI_VARS = [
+  '--surface',
+  '--surface-2',
+  '--text',
+  '--text-muted',
+  '--accent',
+  '--focus',
+  '--tile-light',
+  '--tile-dark',
+] as const;
+
+/** Reads the computed colours once per theme (palette + UI tokens), resolved to `#rrggbb` for the canvas. */
 const readPalette = (el: HTMLElement): Palette => {
-  const cs = getComputedStyle(el);
-  const v = (name: string) => cs.getPropertyValue(name).trim();
+  const c = resolveColors(el, [...Object.values(KIND_VAR), ...AGE_VAR, ...UI_VARS]);
   const kinds: Record<string, string> = {};
-  for (const [k, name] of Object.entries(KIND_VAR)) kinds[k] = v(name) || '#7a7f87';
+  for (const [k, name] of Object.entries(KIND_VAR)) kinds[k] = c[name]!;
   return {
     kinds,
-    surface: v('--surface') || '#ffffff',
-    surface2: v('--surface-2') || '#f0f0ed',
-    text: v('--text') || '#1c1d1f',
-    accent: v('--accent') || '#2f6f8f',
-    focus: v('--focus') || '#1a5fd0',
-    font: cs.fontFamily || 'sans-serif',
+    ages: AGE_VAR.map((name) => c[name]!),
+    surface: c['--surface']!,
+    surface2: c['--surface-2']!,
+    text: c['--text']!,
+    muted: c['--text-muted']!,
+    accent: c['--accent']!,
+    focus: c['--focus']!,
+    light: c['--tile-light']!,
+    dark: c['--tile-dark']!,
+    font: getComputedStyle(el).fontFamily || 'sans-serif',
   };
 };
 
@@ -75,12 +114,16 @@ export function TreemapView({
   root,
   nodes,
   colorBy,
+  byUse = false,
   selectedId,
   onSize,
   onZoom,
   onSelect,
   onUp,
   tooltip,
+  emptyText,
+  ariaLabel,
+  testId = 'treemap',
 }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -138,51 +181,120 @@ export function TreemapView({
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = p.surface2;
     ctx.fillRect(0, 0, size.w, size.h);
-    ctx.font = `12px ${p.font}`;
     ctx.textBaseline = 'top';
+
+    const nowMs = now();
+    const header = DEFAULT_LAYOUT.header;
+    // Live view: an entry the scan still counts gets a dashed outline next to the "…" in its label
+    // (shape and text, never colour alone).
+    const dashed = (x: number, y: number, w: number, h: number) => {
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = p.muted;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+      ctx.restore();
+    };
+    const colorOf = (n: DiskNode): string =>
+      colorBy === 'type'
+        ? (p.kinds[n.fileKind] ?? p.kinds.other!)
+        : colorBy === 'age'
+          ? p.ages[ageIndex(ageDays(lastUse(n, byUse), nowMs))]!
+          : p.accent;
 
     for (const tile of tiles) {
       const n = byId.get(tile.id);
       if (!n) continue;
       const { x, y, w, h } = tile.rect;
-      const kindColor = p.kinds[n.fileKind] ?? p.kinds.other!;
-      let fill: string;
-      let alpha: number;
-      if (colorBy === 'type') {
-        fill = kindColor;
-        alpha = tile.open ? 0.3 : n.kind === 'small' ? 0.6 : 1;
-      } else {
-        fill = p.accent;
-        alpha = tile.open
-          ? 0.18 + 0.12 * tile.depth
-          : n.kind === 'dir'
-            ? 0.75
-            : 0.5 + 0.1 * tile.depth;
-      }
-      ctx.fillStyle = p.surface;
-      ctx.fillRect(x, y, w, h);
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = fill;
-      ctx.fillRect(x, y, w, h);
-      ctx.globalAlpha = 1;
-      if (colorBy === 'type' && !tile.open) {
-        drawPattern(ctx, KIND_PATTERN[n.fileKind], x, y, w, h, 'rgba(255,255,255,0.28)');
-      }
-      ctx.strokeStyle = tile.open ? fill : p.surface;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+      const color = colorOf(n);
 
-      if (w > 56 && h > 18) {
-        const solid = !tile.open;
-        const ink = solid ? textOn(colorBy === 'type' ? kindColor : p.accent) : p.text;
-        ctx.fillStyle = ink;
-        const name = n.kind === 'small' ? t.disk.scan.smallFiles(n.files) : n.name;
-        const label = fit(ctx, name, w - 8);
-        if (label) ctx.fillText(label, x + 4, y + 3);
-        if (solid && h > 34) {
-          ctx.globalAlpha = 0.85;
-          const size = fit(ctx, formatBytes(n.bytes), w - 8);
-          if (size) ctx.fillText(size, x + 4, y + 18);
+      if (tile.open) {
+        // An open folder: a quiet tinted body and a stronger header band with its name and size.
+        ctx.fillStyle = p.surface;
+        ctx.fillRect(x, y, w, h);
+        ctx.globalAlpha = colorBy === 'depth' ? 0.1 + 0.08 * tile.depth : 0.14;
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, w, h);
+        const band = Math.min(header, h);
+        ctx.globalAlpha = colorBy === 'depth' ? 0.45 + 0.1 * tile.depth : 0.6;
+        ctx.fillRect(x, y, w, band);
+        ctx.globalAlpha = 1;
+        if (w > 40 && band >= 14) {
+          ctx.fillStyle = textOn(color);
+          ctx.font = `600 11px ${p.font}`;
+          const size = formatBytes(n.bytes);
+          const sizeW = ctx.measureText(size).width;
+          const room = w - 8 - (w > 120 ? sizeW + 8 : 0);
+          const label = fit(ctx, n.pending ? `${n.name} …` : n.name, room);
+          if (label) ctx.fillText(label, x + 4, y + 2);
+          if (w > 120) {
+            ctx.font = `11px ${p.font}`;
+            ctx.fillText(size, x + w - 4 - sizeW, y + 2);
+          }
+        }
+        if (n.pending) dashed(x, y, w, h);
+        continue;
+      }
+
+      // A leaf: a small gap to its neighbours, rounded corners and a soft cushion shading.
+      const gap = w > 6 && h > 6 ? 1 : 0;
+      const rx = x + gap;
+      const ry = y + gap;
+      const rw = w - 2 * gap;
+      const rh = h - 2 * gap;
+      const r = Math.min(3, rw / 4, rh / 4);
+      const shape = () => {
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') ctx.roundRect(rx, ry, rw, rh, r);
+        else ctx.rect(rx, ry, rw, rh);
+      };
+      shape();
+      ctx.fillStyle = p.surface;
+      ctx.fill();
+      ctx.globalAlpha =
+        colorBy === 'depth'
+          ? n.kind === 'dir'
+            ? 0.75
+            : 0.5 + 0.1 * tile.depth
+          : n.kind === 'small'
+            ? 0.65
+            : 1;
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      if (rw > 8 && rh > 8) {
+        const shade = ctx.createLinearGradient(rx, ry, rx + rw, ry + rh);
+        shade.addColorStop(0, withAlpha(p.light, 0.18));
+        shade.addColorStop(0.6, withAlpha(p.light, 0));
+        shade.addColorStop(1, withAlpha(p.dark, 0.12));
+        ctx.fillStyle = shade;
+        ctx.fill();
+      }
+      if (colorBy === 'type') {
+        drawPattern(ctx, KIND_PATTERN[n.fileKind], rx, ry, rw, rh, withAlpha(p.light, 0.22));
+      }
+      if (n.id === hoverId) {
+        shape();
+        ctx.fillStyle = withAlpha(p.light, 0.18);
+        ctx.fill();
+      }
+      if (n.pending) dashed(rx, ry, rw, rh);
+
+      if (rw > 50 && rh > 18) {
+        ctx.fillStyle = textOn(color);
+        ctx.font = `600 12px ${p.font}`;
+        const base = n.kind === 'small' ? tDisk.scan.smallFiles(n.files) : n.name;
+        const label = fit(ctx, n.pending ? `${base} …` : base, rw - 10);
+        if (label) ctx.fillText(label, rx + 5, ry + 4);
+        if (rh > 36) {
+          ctx.font = `11px ${p.font}`;
+          ctx.globalAlpha = 0.9;
+          const info =
+            colorBy === 'age'
+              ? `${formatBytes(n.bytes)} · ${tDisk.age.short(ageDays(lastUse(n, byUse), nowMs))}`
+              : formatBytes(n.bytes);
+          const line = fit(ctx, info, rw - 10);
+          if (line) ctx.fillText(line, rx + 5, ry + 20);
           ctx.globalAlpha = 1;
         }
       }
@@ -199,7 +311,7 @@ export function TreemapView({
     };
     outline(hoverId, p.text, 2);
     outline(selectedId, p.focus, 3);
-  }, [tiles, byId, colorBy, hoverId, selectedId, size, themeKey]);
+  }, [tiles, byId, colorBy, byUse, hoverId, selectedId, size, themeKey]);
 
   const pointer = (e: PointerEvent<HTMLCanvasElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -259,20 +371,22 @@ export function TreemapView({
   const hovered = hoverId !== null ? byId.get(hoverId) : undefined;
 
   return (
-    <div className={styles.wrap} ref={wrap} data-testid="treemap">
+    <div className={styles.wrap} ref={wrap} data-testid={testId}>
       <canvas
         ref={canvas}
         className={styles.canvas}
         tabIndex={0}
         role="img"
-        aria-label={t.disk.map.label(root.name, topLevel.length)}
+        aria-label={ariaLabel ?? tDisk.map.label(root.name, topLevel.length)}
         aria-describedby="disk-map-help"
         onPointerMove={onMove}
         onPointerLeave={() => setHoverId(null)}
         onClick={onClick}
         onKeyDown={onKey}
       />
-      {nodes.length === 0 ? <div className={styles.empty}>{t.disk.map.empty}</div> : null}
+      {nodes.length === 0 ? (
+        <div className={styles.empty}>{emptyText ?? tDisk.map.empty}</div>
+      ) : null}
       {hovered ? (
         <div
           className={styles.tip}

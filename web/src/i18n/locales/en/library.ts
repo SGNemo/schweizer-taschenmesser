@@ -14,4 +14,10 @@ export const library: Strings['library'] = {
   deleteData: 'Delete data',
   deleteDataHint: 'All entries of this module are removed.',
   devOnly: 'Developer',
+  pcOnly: 'PC only',
+  pcOnlyHint: 'Available in the Windows app.',
+  appOnlyTitle: 'Only in the Windows app',
+  appOnlyTitleBoth: 'Only in the Windows and Android apps',
+  appOnlyAddress: (name: string) => `“${name}” is only in the app, not in the browser.`,
+  appOnlyBack: 'Back to the library',
 };

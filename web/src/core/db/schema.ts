@@ -17,8 +17,25 @@ export const SYSTEM_TABLES = {
   _conflicts: { stores: '++id, at, status', synced: false },
   /** Registry of generated test data (Dev-Preview only writes it); sync and backup skip these rows. */
   _seeds: { stores: 'id, batchId, table', synced: false },
+  /** Automations: one row per rule run (also dry runs and skips); the log and the basis of "Rückgängig". Local only. */
+  _automationLog: { stores: '++id, at, ruleId, groupId', synced: false },
   _settings: { stores: 'id, updatedAt', synced: true },
   _modules: { stores: 'id, updatedAt', synced: true },
+  /**
+   * Links between entities of different modules, one row per link (`core/entitylinks`, its only writer
+   * and reader). The id is a hash – a record id travels in clear – and both refs are values.
+   */
+  _links: { stores: 'id, updatedAt, fromKey, toKey', synced: true },
+  /**
+   * Training examples of the AI entry stage (`core/ai/training`, its only writer and reader): the user's
+   * own data, synced and in the backup, never shared, never in a data API, never sent to a cloud model.
+   */
+  _aiTraining: { stores: 'id, updatedAt', synced: true },
+  /**
+   * "Später" entries of notifications, one row per entry (`core/notifications/snooze.ts`, its only writer
+   * and reader). Rows, not an array: two devices that snooze at once both keep their entry.
+   */
+  _snoozes: { stores: 'id, updatedAt', synced: true },
 } as const;
 
 export type SystemTableName = keyof typeof SYSTEM_TABLES;
@@ -48,6 +65,17 @@ export function buildStores(manifests: readonly ModuleManifest[]): Record<string
   return Object.fromEntries(Object.entries(stores).sort(([a], [b]) => a.localeCompare(b)));
 }
 
+/** Tables of `personal` collections (`CollectionDef.personal`): never shared with someone else, never counted. */
+export function personalTableNames(manifests: readonly ModuleManifest[]): Set<string> {
+  return new Set(
+    manifests.flatMap((m) =>
+      Object.entries(m.dataSchema.collections)
+        .filter(([, def]) => def.personal)
+        .map(([collection]) => tableName(m.id, collection)),
+    ),
+  );
+}
+
 /** Tables whose records travel through sync (module collections plus the synced system tables). */
 export function syncedTableNames(manifests: readonly ModuleManifest[]): string[] {
   const local = new Set(
@@ -63,3 +91,6 @@ export function syncedTableNames(manifests: readonly ModuleManifest[]): string[]
     return system ? system.synced : true;
   });
 }
+
+// Dependency-free so the service worker's sync code can use it too.
+export { DEVICE_ROW_PREFIX, isDeviceVersionRow } from './deviceRow';

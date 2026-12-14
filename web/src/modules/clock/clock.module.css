@@ -1,0 +1,429 @@
+/* Uhr: one row per place – handle, name with zone and context line, the time large, ⋯. Nothing moves but the drag. */
+/* Identity 4.0: the places are rows of one raised surface, parted by hairlines (no frame per row). */
+.list {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+/* No `overflow: hidden` on the surface (it would cut the row's "⋯" menu): the outer rows are rounded instead. */
+.list > :first-child {
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+.list > :last-child {
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+.list > :only-child {
+  border-radius: var(--radius-lg);
+}
+.list > * + * {
+  border-top: 1px solid var(--border);
+}
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-3);
+}
+/* Without a sky ("Aufgeräumt", "Bild zeigen" off) the night rows are quieter (QA round 7, T2#12): the sunken surface
+   and a lighter time, so day and night part at a glance; the words and the moon icon still say it. */
+.row:not(.skyRow)[data-band='night'] {
+  background: var(--surface-sunken);
+}
+.row:not(.skyRow)[data-band='night'] .time {
+  font-weight: var(--weight-light);
+}
+.body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hair);
+}
+.name {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+.zone {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.context {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+/* Wetter bei Orten (package 4): as quiet as the context line, icon with the word, never colour alone. A narrow row
+   wraps the words; the icon stays on the first line. */
+.weather {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.weather > svg {
+  flex-shrink: 0;
+  /* centred on the first line of the words */
+  margin-block-start: calc((1lh - 16px) / 2);
+}
+.time {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: var(--font-num);
+  white-space: nowrap;
+}
+.note {
+  margin: 0 0 var(--space-3);
+  color: var(--text-muted);
+}
+/* Search hits in the add dialog: one button per place, the zone and its time beside the name. */
+.hits {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.hit {
+  width: 100%;
+  min-height: var(--touch);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'name time' 'zone time';
+  align-items: center;
+  column-gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  /* A quiet area inside the dialog, no frame. */
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.hit:hover {
+  background: var(--surface-sunken);
+}
+.hitName {
+  grid-area: name;
+  font-weight: var(--weight-semibold);
+}
+.hitZone {
+  grid-area: zone;
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.hitTime {
+  grid-area: time;
+  font-variant-numeric: var(--font-num);
+}
+/* Phone: the time moves under the name, so a long name and a 12-hour time never squeeze each other. */
+@media (max-width: 30rem) {
+  .row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'handle body menu' 'handle time menu';
+  }
+  .row > :first-child {
+    grid-area: handle;
+  }
+  .body {
+    grid-area: body;
+  }
+  .time {
+    grid-area: time;
+    font-size: var(--text-xl);
+  }
+  .row > :last-child {
+    grid-area: menu;
+  }
+}
+/* "Erinnern um …": text, then the place's day and time side by side (stacked on the phone), then the local preview. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+@media (max-width: 30rem) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* The local time is the figure to check before saving: larger and strong, never coloured. */
+.preview {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+.banner a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+}
+
+/* Living scenes, package 5 (docs/design/living-scenes/modules/clock.md): the sky of the place's hour is the tile. The
+   grid and type are the catalogue's `kacheln` (ui/widgets/Bodies.module.css); the three lines stand on plain sky in
+   the sky's own ink, all in the full ink (no grey on a sky, A11Y §2). Nothing moves. */
+.skyKacheln {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.skyKachel {
+  min-width: 0;
+  display: flex;
+}
+.skyKachel:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.skyTile {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  border-radius: var(--radius-md);
+  color: var(--text);
+}
+.skyTile[data-ink='light'] {
+  color: var(--ink-light);
+}
+.skyTile[data-ink='dark'] {
+  color: var(--ink-dark);
+}
+.skyFace {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-hair);
+  padding: var(--space-2) var(--space-3);
+  border-radius: inherit;
+  color: inherit;
+}
+.skyValue {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: var(--font-num);
+  line-height: 1.1;
+}
+.skyLabel {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: break-word;
+}
+.skyState {
+  font-size: var(--text-meta);
+}
+
+/* The page: each row's right 40 % carries the sky as a flush panel of the row's height; the row's text stays on the
+   plain row left of it (mockup `.listRow.skyed`). */
+.list > * > .skyRow {
+  border-radius: inherit;
+}
+.skyRow {
+  position: relative;
+  padding-right: calc(40% + var(--space-3));
+}
+.skyPanel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 40%;
+  overflow: hidden;
+  border-top-right-radius: inherit;
+  border-bottom-right-radius: inherit;
+  pointer-events: none;
+}
+.skyPanelTile {
+  width: 100%;
+  height: 100%;
+}
+
+/* Meeting planner (package 3): choices on top, then the hour table (desktop) or the fitting hours (phone). */
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.planControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+.planPlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.planPlaces legend {
+  padding-block: 0;
+  padding-inline-start: 0;
+}
+.planPlaces .note {
+  flex-basis: 100%;
+  margin: 0;
+}
+.planDay {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+/* The table scrolls inside its own box on a narrow window; the page never does. */
+.planScroll {
+  min-width: 0;
+  overflow-x: auto;
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.planTable {
+  border-collapse: collapse;
+  font-variant-numeric: var(--font-num);
+  font-size: var(--text-sm);
+  width: 100%;
+  /* Even hour columns; the place names take a fixed first column. */
+  table-layout: fixed;
+  min-width: 40rem;
+}
+.planTable col:first-child,
+.planTable tr > :first-child {
+  width: 8rem;
+}
+.planTable th,
+.planTable td {
+  padding: var(--space-1);
+  text-align: center;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-weight: var(--weight-light);
+}
+.planTable tr + tr > *,
+.planTable tbody tr:first-child > *,
+.planTable tfoot tr > * {
+  border-top: 1px solid var(--border);
+}
+.planTable th[scope='row'] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  text-align: start;
+  padding-inline: var(--space-3) var(--space-2);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* In the working hours: weight and a soft ground, never the colour alone. */
+.planTable [data-work] {
+  color: var(--text);
+  font-weight: var(--weight-bold);
+  background: var(--accent-soft);
+}
+.planTable [data-minutes] {
+  font-size: var(--text-xs);
+  padding-inline: 0;
+}
+.planTable sup {
+  font-size: var(--text-xs);
+  margin-inline-start: 1px;
+}
+.planTable tfoot td {
+  color: var(--success-ink);
+}
+.planActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.planList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.planList > li + li {
+  border-top: 1px solid var(--border);
+}
+.planItem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-3);
+}
+.planBody {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hair);
+}
+.planLine {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.planOwn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+/* The view's first row: short and at the left, so on the phone the head's "⋯" lies beside it (`besideContent`). */
+.listHead,
+.planPlaces legend {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  margin: 0;
+  padding-inline-end: calc(var(--touch) + var(--space-3));
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+}
+.listHead {
+  color: var(--text-muted);
+}

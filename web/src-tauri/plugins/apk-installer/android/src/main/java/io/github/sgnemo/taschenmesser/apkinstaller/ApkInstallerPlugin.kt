@@ -32,9 +32,10 @@ class InstallArgs {
 }
 
 /**
- * Self-update helper: downloads a release APK into the app cache, verifies its SHA-256 and opens
- * the system package installer. Android additionally verifies the APK signature against the
- * installed app, so only builds signed with our keystore can replace it.
+ * Self-update helper: downloads a release APK into the app cache, verifies its SHA-256, checks that
+ * it carries this app's package name and opens the system package installer. Android additionally
+ * verifies the APK signature against the installed app, so only builds signed with our keystore can
+ * replace it.
  */
 @TauriPlugin
 class ApkInstallerPlugin(private val activity: Activity) : Plugin(activity) {
@@ -66,8 +67,9 @@ class ApkInstallerPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun download(invoke: Invoke) {
         val args = invoke.parseArgs(DownloadArgs::class.java)
-        if (!args.url.startsWith("https://")) {
-            invoke.reject("only https downloads are allowed")
+        // checked in Rust already (`validate.rs`); again here, where the request is made
+        if (!ReleaseHosts.isReleaseAsset(args.url)) {
+            invoke.reject("url-not-a-release-asset")
             return
         }
         downloaded.set(0)
@@ -88,12 +90,7 @@ class ApkInstallerPlugin(private val activity: Activity) : Plugin(activity) {
         val target = File(updatesDir, "Taschenmesser-update.apk")
         val partial = File(updatesDir, "Taschenmesser-update.apk.part")
 
-        val connection = URL(args.url).openConnection() as HttpURLConnection
-        connection.instanceFollowRedirects = true
-        connection.connectTimeout = 15_000
-        connection.readTimeout = 30_000
-        connection.setRequestProperty("User-Agent", "Taschenmesser-Updater")
-        connection.setRequestProperty("Accept", "application/octet-stream")
+        val connection = open(args.url)
         try {
             if (connection.responseCode !in 200..299) {
                 throw IllegalStateException("download failed: HTTP ${connection.responseCode}")
@@ -132,6 +129,28 @@ class ApkInstallerPlugin(private val activity: Activity) : Plugin(activity) {
         }
     }
 
+    /**
+     * Connects to the release asset and follows GitHub's redirect by hand: each hop must be https
+     * to one of GitHub's release download hosts ([ReleaseHosts]), at most [ReleaseHosts.MAX_REDIRECTS].
+     */
+    private fun open(start: String): HttpURLConnection {
+        var url = start
+        repeat(ReleaseHosts.MAX_REDIRECTS + 1) {
+            val connection = URL(url).openConnection() as HttpURLConnection
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = 15_000
+            connection.readTimeout = 30_000
+            connection.setRequestProperty("User-Agent", "Taschenmesser-Updater")
+            connection.setRequestProperty("Accept", "application/octet-stream")
+            val code = connection.responseCode
+            if (code !in 300..399) return connection
+            val next = ReleaseHosts.nextHop(url, connection.getHeaderField("Location"))
+            connection.disconnect()
+            url = next ?: throw IllegalStateException("redirect-not-allowed")
+        }
+        throw IllegalStateException("too-many-redirects")
+    }
+
     @Command
     fun install(invoke: Invoke) {
         val args = invoke.parseArgs(InstallArgs::class.java)
@@ -139,6 +158,16 @@ class ApkInstallerPlugin(private val activity: Activity) : Plugin(activity) {
         // Only files this plugin downloaded may be installed.
         if (!file.canonicalPath.startsWith(updatesDir.canonicalPath + File.separator) || !file.isFile) {
             invoke.reject("unknown update file")
+            return
+        }
+        // S13 way D (launch review 2026-11): Android checks the certificate only for an APK with this
+        // app's package name; an APK of another app (a changed release) would install as a second
+        // app after the user confirms. So the file must carry exactly this app's package name.
+        @Suppress("DEPRECATION") // the Int-flags overload works on every API level (minSdk 24)
+        val archivePackage = activity.packageManager.getPackageArchiveInfo(file.absolutePath, 0)?.packageName
+        if (archivePackage != activity.packageName) {
+            file.delete()
+            invoke.reject("wrong-app: ${archivePackage ?: "unreadable"}")
             return
         }
         val ret = JSObject()

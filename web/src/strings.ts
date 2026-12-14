@@ -1,5 +1,4 @@
 import { catalogChain } from '@/core/i18n/catalogs';
-import { formatNumber } from '@/core/i18n/format';
 import { localize } from '@/core/i18n/localize';
 import type { Shape } from '@/core/i18n/shape';
 
@@ -8,72 +7,68 @@ import type { Shape } from '@/core/i18n/shape';
  * `src/i18n/locales/<lang>/` with exactly the same shape (`Strings`, checked by the compiler).
  * Add new texts here (inside your module's block) and in every locale, then run `npm run check:i18n`.
  */
+const n1 = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
 export const de = {
   appName: 'Nemo',
   /** Building blocks for dates and durations (most wording comes from Intl). */
   time: {
     weekdayAndDistance: (weekday: string, distance: string) => `${weekday}, ${distance}`,
-    overdueSince: (days: number) => (days === 1 ? 'seit gestern' : `seit ${days} Tagen`),
+    /** An overdue date by its day, never a growing count (N08): "war am Di. fällig", "war am 17. Sep. fällig". */
+    overdueOn: (day: string) => `war am ${day} fällig`,
+    /** A ToDo's deadline that is today's matter, said beside its name (QA 8 H1, decision 2026-12-09; no red). */
+    dueToday: 'heute fällig',
+    /** A clock time inside a sentence; only German adds "Uhr". */
+    atClock: (time: string) => `${time} Uhr`,
+    /** "ab 29. Sep. 2026, 08:00 Uhr" */
+    startsFrom: (date: string, time: string) => `ab ${date}, ${time} Uhr`,
+    /** A duration in minutes, long form ("3 Std 5 Min", "45 Min"); see `formatMinutes`. */
+    duration: (h: number, m: number) => (h > 0 ? `${h} Std ${m} Min` : `${m} Min`),
+    /** The compact form for boards, bars and widget rows ("1 h 30", "3 h 02", "4 h", "45 Min"); minutes after hours always have two digits. */
+    durationCompact: (h: number, m: number) =>
+      h > 0 ? (m > 0 ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`) : `${m} Min`,
+    /** An uptime of a day or more, after „Läuft seit“ ("1 Tag, 4 Std", "3 Tagen, 0 Std"); see `formatUptime`. */
+    uptimeDays: (d: number, h: number) => `${d} ${d === 1 ? 'Tag' : 'Tagen'}, ${h} Std`,
   },
   about: {
-    title: 'Über Nemo',
-    tagline: 'Modulare, lokale Alltags-App',
-    version: 'Version',
-    build: 'Build',
-    commit: 'Commit',
-    channel: 'Kanal',
-    channelStable: 'Stable',
-    channelDev: 'Dev-Preview',
-    platform: 'Plattform',
-    platforms: { web: 'Browser', desktop: 'Windows-App', android: 'Android-App' },
-    install: 'Installationsart',
-    installKinds: {
-      portable: 'Portable (Ordner mit Daten)',
-      installed: 'Installiert',
-      apk: 'Android-App (APK)',
-      pwa: 'Installierte Web-App (PWA)',
-      browser: 'Browser-Tab',
+    changes: {
+      history: 'Was in den letzten Versionen passiert ist',
+      build: (n: number) => `Build ${n}`,
+      installed: 'installiert',
+      noChanges: 'keine Änderungen für dich',
+      showMore: 'Ältere Builds anzeigen',
+      unreleased: 'Unveröffentlicht',
+      unreleasedNote: 'Noch nicht veröffentlicht, nur in dieser Vorschau.',
+      highlights: 'Das Wichtigste',
+      breaking: 'Achtung: ',
+      older: 'Ältere Versionen',
+      fresh: 'Neu',
+      hint: 'Auf neue Änderungen hinweisen',
+      hintDescription:
+        'Zeigt ein kleines „Neu“, wenn es Änderungen gibt, die du noch nicht gesehen hast. Kein Pop-up.',
+      version: (version: string) => `Version ${version}`,
+      sinceUpdate: 'Seit deinem letzten Update',
+      range: (from: number, to: number) =>
+        from === to ? `Build ${to}` : `Build ${from} bis ${to}`,
+      allBuilds: 'Alle Builds anzeigen',
+      summaryView: 'Zusammenfassung anzeigen',
+      quietBuilds: (n: number) =>
+        n1(n, '1 Build ohne sichtbare Änderung', `${n} Builds ohne sichtbare Änderung`),
+      smallFixes: (n: number) => `${n} kleine Korrekturen`,
+      smallSpeedups: (n: number) => `${n} kleine Beschleunigungen`,
+      general: 'Allgemein',
+      more: (n: number) => `${n} weitere anzeigen`,
+      kinds: {
+        breaking: 'Wichtig vor dem Update',
+        highlight: 'Das Wichtigste',
+        added: 'Neu',
+        changed: 'Geändert',
+        removed: 'Entfernt',
+        security: 'Sicherheit',
+        fixed: 'Behoben',
+        performance: 'Schneller',
+      },
     },
-    dataDir: 'Datenordner',
-    openDataDir: 'Ordner öffnen',
-    openDataDirFailed: 'Der Ordner konnte nicht geöffnet werden.',
-    license: 'Lizenz',
-    licenseValue: 'MIT-Lizenz',
-    updates: {
-      title: 'Updates und Änderungen',
-      lastCheck: 'Letzte Prüfung',
-      never: 'Noch nie',
-      browser: 'Im Browser aktualisiert sich die App selbst.',
-      current: 'Änderungen dieser Version',
-      available: (version: string) => `Änderungen in Version ${version}`,
-      none: 'Zu dieser Version gibt es keine Angaben.',
-    },
-    packages: 'Verwendete Bibliotheken',
-    links: {
-      title: 'Links',
-      open: 'Öffnen',
-      repo: 'Quellcode auf GitHub',
-      releases: 'Versionen und Downloads',
-      docs: 'Dokumentation',
-      bugs: 'Fehler melden',
-    },
-    reset: {
-      title: 'Gerät zurücksetzen',
-      label: 'Alle Daten auf diesem Gerät löschen',
-      description:
-        'Löscht Einträge, Einstellungen und Schlüssel auf diesem Gerät. Daten auf dem Sync-Server und Backup-Dateien bleiben bestehen.',
-      dialogTitle: 'Alle Daten auf diesem Gerät löschen?',
-      warning:
-        'Das lässt sich nicht rückgängig machen. Lege vorher ein Backup an (Sync & Backup), wenn du die Daten noch brauchst.',
-      confirm: 'Endgültig löschen',
-    },
-    licenses: 'Lizenzhinweise',
-    licenseList: [
-      'Schrift „Inter“ – SIL Open Font License 1.1, © The Inter Project Authors.',
-      'Schriftzug „Nemo“ (Logo) in „Nunito“ – SIL Open Font License 1.1, © The Nunito Project Authors.',
-      'Icons „Lucide“ – ISC-Lizenz, © Lucide Contributors.',
-      'Das Nemo-Logo (Clownfisch) ist eine eigene Zeichnung dieses Projekts.',
-    ],
   },
   nav: {
     home: 'Übersicht',
@@ -84,6 +79,8 @@ export const de = {
     more: 'Mehr',
     main: 'Hauptnavigation',
     skipToContent: 'Zum Inhalt springen',
+    /** QA 8 M9: the quiet button above the phone's bottom bar on a long page. */
+    toTop: 'Nach oben',
     areas: {
       plan: 'Planen',
       money: 'Geld',
@@ -92,21 +89,44 @@ export const de = {
       vault: 'Tresor',
       system: 'System',
     },
-    areasHeading: 'Bereiche',
     favourites: 'Favoriten',
     areaTabs: (area: string) => `${area}: Module`,
+    /** Phone (QA 7 HD4): the title is the module switch; its name says both what is open and what it does. */
+    switchModule: (module: string) => `${module}, Modul wechseln`,
+    /** Phone: the overflow of a row of tabs, „Weitere ▾“; the bare „Mehr“ is the bottom bar only (QA 8 D4). */
+    overflow: 'Weitere',
+    /** Phone: the views that did not fit the row of tabs, behind „Weitere ▾“. */
+    moreViews: 'Weitere Ansichten',
     addFavourite: (name: string) => `${name} zu den Favoriten hinzufügen`,
     removeFavourite: (name: string) => `${name} aus den Favoriten entfernen`,
     collapseSidebar: 'Einklappen',
     expandSidebar: 'Seitenleiste ausklappen',
     toggleArea: (area: string) => `${area} auf- oder zuklappen`,
     create: 'Neu',
-    createAria: 'Neu: schnell hinzufügen',
+    createAria: 'Neu: etwas eintragen',
+    /** Plus in the phone's bottom bar: the name always contains the visible label (WCAG 2.5.3). */
+    plusCapture: 'Neu eintragen',
+    plusModule: (module: string) => `Neu: ${module}`,
+    /** The thing a page's action adds, where the module has no such noun yet (the text under the plus). */
+    plusThings: {
+      list: 'Liste',
+      budget: 'Limit',
+      link: 'Lesezeichen',
+      chat: 'Chat',
+      place: 'Ort',
+      route: 'Route',
+      session: 'Einheit',
+      meal: 'Mahlzeit',
+      feed: 'Feed',
+      page: 'Seite',
+    },
     tools: 'Werkzeuge',
     favouritesFull: 'Es sind höchstens 5 Favoriten möglich. Entferne zuerst einen anderen.',
   },
   ui: {
     selectRow: 'Auswählen',
+    /** The checkbox of a selectable row, named after the row so a screen reader says which one it ticks. */
+    selectRowNamed: (title: string) => `„${title}“ auswählen`,
     searchPlaceholder: 'Suchen …',
     retry: 'Erneut versuchen',
     loading: 'Wird geladen',
@@ -117,10 +137,57 @@ export const de = {
     grabHandle: 'Zum Schließen nach unten ziehen',
     undo: 'Rückgängig',
     undone: 'Rückgängig gemacht.',
+    rowMenu: 'Weitere Aktionen',
+    /** The text field of the title edited in the row (ItemRow `onRename`). */
+    renameRow: 'Titel bearbeiten',
+    /** The first entry of a ⋯ second level: back to the first one (← does the same). */
+    rowMenuBack: 'Zurück',
+    datePresetsLabel: 'Schnell wählen',
+    datePresets: { today: 'Heute', tomorrow: 'Morgen', nextWeek: 'Nächste Woche' },
+    deleted: 'Gelöscht.',
+    changed: 'Geändert.',
     undoFailed: 'Das ließ sich nicht mehr rückgängig machen.',
     nothingToUndo: 'Nichts zum Rückgängigmachen.',
     selection: 'Auswahl',
     selected: (n: number) => (n === 1 ? '1 ausgewählt' : `${n} ausgewählt`),
+    file: {
+      choose: 'Datei wählen',
+      chooseMany: 'Dateien wählen',
+      none: 'Keine Datei gewählt',
+      noneFolder: 'Kein Ordner gewählt',
+      /** Several files were picked (one shows its name). */
+      count: (n: number) => `${n} Dateien gewählt`,
+      remove: 'Entfernen',
+    },
+    /** The row pieces of package U0 (CONCEPT ui-ideas-2026-12 P4–P6): `LeadPlate`, `MetaChips`, `StepDots`, `DayDots`. */
+    rowPieces: {
+      /** The ring of a lead plate as text („Bilder: Aufgeräumt“ and the screen reader). */
+      percent: (n: number) => `${n} %`,
+      /** The visible overflow of `MetaChips`; the rest stands in the detail panel. */
+      more: (n: number) => `+${n}`,
+      moreLabel: (n: number) =>
+        n === 1 ? '1 weitere Angabe im Detail' : `${n} weitere Angaben im Detail`,
+      /** One sentence for a row of step dots: what is done first, then what is started or paused. */
+      steps: (s: { done: number; part: number; rest: number; total: number }) =>
+        [
+          `${s.done} von ${s.total} ${s.total === 1 ? 'Schritt' : 'Schritten'} erledigt`,
+          s.part > 0 ? `${s.part} angefangen` : '',
+          s.rest > 0 ? `${s.rest} pausiert` : '',
+        ]
+          .filter(Boolean)
+          .join(', '),
+      /** One sentence for a row of day dots (a week of a habit): never a loss, a rest day is a „Pause“. */
+      days: (s: { done: number; part: number; rest: number; total: number }) =>
+        [
+          `An ${s.done} von ${s.total} ${s.total === 1 ? 'Tag' : 'Tagen'} erledigt`,
+          s.part > 0 ? `an ${s.part} ${s.part === 1 ? 'Tag' : 'Tagen'} teilweise` : '',
+          s.rest > 0 ? `an ${s.rest} ${s.rest === 1 ? 'Tag' : 'Tagen'} Pause` : '',
+        ]
+          .filter(Boolean)
+          .join(', '),
+      /** A caller's name in front of the sentence („Lesen: An 3 von 7 Tagen erledigt“). */
+      named: (name: string, sentence: string) => `${name}: ${sentence}`,
+    },
   },
   groups: {
     overdue: 'Überfällig',
@@ -154,13 +221,19 @@ export const de = {
     hint: 'Einzelne Buchstaben wirken nur, wenn du nicht in einem Feld schreibst.',
     items: [
       { keys: ['Strg', 'K'], text: 'Suchen oder fragen' },
-      { keys: ['N'], text: 'Neu erfassen' },
+      { keys: ['Strg', '.'], text: 'Werkzeuge öffnen' },
+      { keys: ['N'], text: 'Neu eintragen' },
       { keys: ['G', 'dann H'], text: 'Zur Übersicht' },
       { keys: ['G', 'dann P / G / A / W / T'], text: 'Zu Planen, Geld, Haushalt, Wissen, Tresor' },
       { keys: ['J', 'K'], text: 'Nächste / vorherige Zeile (auch ↓ ↑)' },
       { keys: ['Enter'], text: 'Zeile öffnen' },
       { keys: ['E'], text: 'Zeile bearbeiten' },
+      {
+        keys: ['F2'],
+        text: 'Titel in der Zeile ändern (auch Doppelklick; Enter speichert, Esc verwirft)',
+      },
       { keys: ['Leertaste'], text: 'Zeile abhaken' },
+      { keys: ['Entf'], text: 'Fokussierte Zeile löschen (rückgängig mit Strg+Z)' },
       { keys: ['/'], text: 'Liste durchsuchen' },
       { keys: ['Strg', 'Z'], text: 'Letzte Aktion rückgängig machen' },
       { keys: ['Alt', 'L'], text: 'Lesehilfe ein- oder ausschalten' },
@@ -169,26 +242,101 @@ export const de = {
       { keys: ['?'], text: 'Diese Übersicht' },
     ],
   },
+  voice: {
+    title: 'Spracheingabe',
+    intro:
+      'Mit einer Taste sprichst du mit der Suche und der KI. Der erkannte Text landet im Eingabefeld; abschicken tust du selbst.',
+    enable: 'Spracheingabe nutzen',
+    enableHint: 'Aus, bis du sie einschaltest.',
+    unavailable:
+      'Hier nicht verfügbar: Dieses Gerät oder dieser Browser bietet keine Spracherkennung. Tippen geht wie immer.',
+    key: 'Taste in der App',
+    keyHint: 'Halten und sprechen, oder einmal tippen und zum Beenden noch einmal. Esc bricht ab.',
+    keyRecord: 'Taste ändern',
+    keyRecording: 'Taste drücken …',
+    keyOff: 'Keine Taste',
+    keyClear: 'Entfernen',
+    keyDefault: 'Standard',
+    keyInvalid: 'Nimm eine Taste von F1 bis F12 oder eine Taste mit Strg oder Alt.',
+    globalKey: 'Systemweite Taste',
+    globalHint:
+      'Gilt auch, wenn Nemo im Hintergrund ist: ein Druck startet, der nächste beendet die Aufnahme.',
+    noticeTitle: 'Spracheingabe einschalten?',
+    noticeText:
+      'Zum Erkennen schickt dein Browser oder dein System den Ton womöglich an den Anbieter, zum Beispiel Google oder Microsoft. Nemo speichert weder Ton noch erkannten Text, schreibt nichts in Protokolle und gibt nichts an die KI, bevor du selbst abschickst. Die Sprache folgt der App-Sprache.',
+    noticeConfirm: 'Einschalten',
+    noticeCancel: 'Lieber nicht',
+    button: 'Sprechen',
+    buttonStop: 'Aufnahme beenden',
+    listening: 'Ich höre zu …',
+    listeningHint: (key: string) => `Zum Beenden ${key} oder tippen. Esc bricht ab.`,
+    listeningHintNoKey: 'Zum Beenden tippen. Esc bricht ab.',
+    finishing: 'Einen Moment …',
+    shortcutText: 'Sprechen (halten oder tippen)',
+    notices: {
+      denied:
+        'Das Mikrofon ist nicht freigegeben. Du kannst es in den Browser-Einstellungen erlauben.',
+      silent: 'Ich habe nichts gehört. Versuch es gern noch einmal.',
+      failed: 'Spracheingabe klappt hier gerade nicht. Tippen geht wie immer.',
+    },
+    searchWords: ['Mikrofon', 'Diktat', 'Sprechen', 'Push-to-talk', 'Voice', 'Spracherkennung'],
+  },
   actions: {
     add: 'Hinzufügen',
-    quickAdd: 'Schnell hinzufügen',
     search: 'Suchen',
     cancel: 'Abbrechen',
     save: 'Speichern',
     delete: 'Löschen',
+    duplicate: 'Duplizieren',
+    duplicated: 'Dupliziert. Die Kopie ist offen.',
     edit: 'Bearbeiten',
     close: 'Schließen',
-    enable: 'Aktivieren',
+    // Planner day room 4 (L6): a back control while it leads to the plan's day.
+    backToPlan: 'Zurück zum Plan',
+    enable: 'Einschalten',
     disable: 'Deaktivieren',
     reload: 'Neu laden',
     update: 'Aktualisieren',
   },
+  assign: {
+    label: 'Für',
+    none: '– niemand –',
+    removed: '(Person entfernt)',
+    filter: 'Für wen',
+    all: 'Alle',
+    forName: (name: string) => `für ${name}`,
+  },
   home: {
     title: 'Übersicht',
     emptyTitle: 'Noch keine Module aktiv',
-    emptyText: 'Aktiviere Module in der Bibliothek, um hier Widgets zu sehen.',
-    toLibrary: 'Zur Bibliothek',
-    noWidgets: 'Die aktiven Module bieten keine Widgets an.',
+    emptyText: 'Aktiviere Module in der Bibliothek, um hier Karten zu sehen.',
+    toLibrary: 'Module auswählen',
+    noWidgets: 'Die aktiven Module bieten keine Karten an.',
+    /** QA round 7 H1: the one row of cards that are not set up yet (name + next step each). */
+    setupRow: {
+      title: 'Noch einzurichten',
+      hint: 'Diese Karten zeigen etwas, sobald ein Schritt getan ist.',
+    },
+    agenda: {
+      title: 'Heute · Morgen · diese Woche',
+      today: 'Heute',
+      tomorrow: 'Morgen',
+      week: 'Diese Woche',
+      empty: 'In den nächsten Tagen steht nichts an.',
+      emptyAction: 'Termin eintragen',
+      all: 'Alle Termine',
+    },
+    /** QA 8 T2: the head's morning lines of „Kurz“ (small label + plain text, one link each). */
+    lines: {
+      label: 'Der Tag',
+      today: 'Heute',
+      due: 'Fällig',
+      tomorrow: 'Morgen',
+      inMinutes: (n: number) => `in ${n} Min`,
+      /** A passed deadline, after the name: „Recherche (seit Di.)“ – the line's label says „fällig“; a day, never a growing count. */
+      since: (day: string) => `(seit ${day})`,
+      more: (n: number) => `${n} weitere`,
+    },
   },
   library: {
     title: 'Modul-Bibliothek',
@@ -204,6 +352,12 @@ export const de = {
     deleteData: 'Daten löschen',
     deleteDataHint: 'Alle Einträge dieses Moduls werden entfernt.',
     devOnly: 'Entwickler',
+    pcOnly: 'Nur am PC',
+    pcOnlyHint: 'Gibt es in der App für Windows.',
+    appOnlyTitle: 'Nur in der App für Windows',
+    appOnlyTitleBoth: 'Nur in der App für Windows und Android',
+    appOnlyAddress: (name: string) => `„${name}“ gibt es nur in der App, nicht im Browser.`,
+    appOnlyBack: 'Zur Bibliothek',
   },
   settings: {
     title: 'Einstellungen',
@@ -225,7 +379,9 @@ export const de = {
     notFoundTitle: 'Diese Kategorie gibt es nicht.',
     danger: {
       title: 'Gefahrenzone',
-      typePhrase: (phrase: string) => `Tippe „${phrase}“ zum Bestätigen`,
+      againTitle: 'Bist du sicher?',
+      againText: 'Das lässt sich nicht rückgängig machen. Bitte bestätige noch einmal.',
+      back: 'Zurück',
     },
     /** Extra search words per settings section (synonyms people type). */
     searchWords: {
@@ -239,12 +395,13 @@ export const de = {
         'Format',
         'Datum',
       ],
-      appearance: ['Theme', 'Dunkelmodus', 'Schrift', 'Animation'],
-      modules: ['Bibliothek', 'Modul aktivieren', 'Startdaten'],
+      appearance: ['Theme', 'Thema', 'Dunkelmodus', 'Schrift', 'Animation', 'Dichte', 'Ruhig'],
+      modules: ['Bibliothek', 'Modul aktivieren', 'Importieren'],
       tools: ['Werkzeugleiste', 'Reihenfolge'],
-      notifications: ['Push', 'Erlaubnis', 'Erinnerung'],
+      persona: ['Persona', 'Wegwerf-Mail', 'Fake-Daten', 'Anmeldung', 'Testdaten'],
+      notifications: ['Push', 'Erlaubnis', 'Erinnerung', 'Sperrbildschirm'],
       'browser-extension': ['Brave', 'Chrome', 'Autofill'],
-      sync: ['Server', 'Token', 'Geräte', 'Ende-zu-Ende', 'Passphrase'],
+      sync: ['Server', 'Token', 'Geräte', 'Ende-zu-Ende', 'Passwortsatz', 'Passphrase'],
       backup: ['Export', 'Import', 'Sicherung', 'Wiederherstellen', 'Automatisch'],
       'ai-switch': [
         'KI aus',
@@ -260,7 +417,7 @@ export const de = {
       'ai-stats': ['Statistik', 'Token', 'Kosten', 'Regeln', 'lokal', 'Cloud'],
       ai: ['Anbieter', 'Schlüssel', 'Limit', 'Cache', 'Zähler'],
       connectors: ['Google', 'Kalender', 'ICS', 'Gmail'],
-      localapi: ['API', 'MCP', 'Token', 'Schnittstelle', 'Port'],
+      localapi: ['API', 'MCP', 'Token', 'Schnittstelle', 'Port', 'KI-Zugriff', 'Lokale API'],
       quickcapture: ['Hotkey', 'Tastenkürzel', 'Tray', 'Autostart', 'Zwischenablage'],
       updates: ['Kanal', 'Beta', 'Stable', 'Prüfen'],
       developer: ['Testdaten', 'Seed', 'Zurücksetzen'],
@@ -276,7 +433,7 @@ export const de = {
     general: {
       title: 'Name und Region',
       name: 'Dein Name',
-      nameHint: 'Wird in der Begrüßung auf der Übersicht gezeigt.',
+      nameHint: 'Bleibt in deinen Daten. Die Begrüßung auf der Übersicht kommt ohne Namen aus.',
       namePlaceholder: 'Vorname',
       weekStart: 'Woche beginnt am',
       weekStartHint: 'Gilt für Kalender und Wochenansichten.',
@@ -286,15 +443,16 @@ export const de = {
         'Sprache der Oberfläche, nur auf diesem Gerät. Deine Einträge bleiben, wie du sie geschrieben hast.',
       languageSystem: (name: string) => `Wie das Gerät (${name})`,
       currency: 'Währung',
-      currencyValue: 'Euro (€)',
+      currencyHint:
+        'Neue Konten, Rechnungen, Abos und Budgets bekommen diese Währung, Beträge ohne eigene Währung (etwa Listenpreise) stehen in ihr. Bestehende Einträge behalten ihre Währung, umgerechnet wird nichts.',
       timeZone: 'Zeitzone',
       timeZoneHint: 'Folgt der Uhr dieses Geräts.',
       formats: 'Zahlen und Datum',
       formatsHint: 'Schreibweise von Datum, Uhrzeit und Zahlen, nur auf diesem Gerät.',
-      formatsAuto: (example: string) => `Wie die Sprache (${example})`,
-      formatsExample: (date: string, amount: string) => `${date}, ${amount}`,
-      formatsRegion: (region: string, example: string) => `${region}: ${example}`,
-      fixedHint: 'Fest eingestellt',
+      formatsAuto: (region: string) => `Wie die Sprache – ${region}`,
+      formatsSample: (date: string, time: string, amount: string) =>
+        `${date} · ${time} · ${amount}`,
+      formatsSampleLabel: 'Beispiel:',
     },
     rows: {
       themeHint: 'Folgt dem System oder bleibt fest hell oder dunkel.',
@@ -307,6 +465,44 @@ export const de = {
       leadingHint: 'Mehr Luft zwischen den Zeilen. Nur auf diesem Gerät.',
       homeViewHint:
         'Die ruhige Übersicht zeigt nur „Jetzt dran“, „Als Nächstes“ und „Heute & Morgen“. Alles andere ist ein Tipp entfernt.',
+    },
+    /** "Bilder" (living scenes, package 0; COPY §1). */
+    pictures: {
+      title: 'Bilder',
+      hint: 'Nemo kann den Stand deiner Module auch als Bild zeigen – oder ganz ohne Bilder bleiben. Texte und Zahlen sind immer da.',
+      tidy: 'Aufgeräumt',
+      tidyHint:
+        'Keine Bilder, keine Szenen, kein Farbhimmel. Nur Text, Zahlen und schlichte Karten.',
+      subtle: 'Dezent',
+      subtleHint: 'Der Himmel der Tageszeit hinter den Karten und kleine Zeichen. Keine Szenen.',
+      playful: 'Verspielt',
+      playfulHint:
+        'Dazu das große Bild „Mein Tag“ und Szenen wie Garten, See und Weg – höchstens sechs auf der Übersicht.',
+      module: 'Bild zeigen',
+      moduleHint: 'Zeigt das Bild dieses Moduls auf seiner Karte, seiner Seite und im großen Bild.',
+      weatherNote: '„Dezent“ oder „Aufgeräumt“ ist an: Das Wetter zeigt nur den schlichten Himmel.',
+    },
+    appearanceGroups: {
+      change: 'Ändern',
+      done: 'Fertig',
+      line: (name: string, value: string) => `${name}: ${value}`,
+      /** One named value in a group line (U54): „Textgröße normal“, not a bare „Normal“. */
+      named: (name: string, value: string) => `${name} ${value.toLocaleLowerCase()}`,
+      theme: 'Farbschema',
+      colors: 'Farben',
+      text: 'Schrift & Lesen',
+      motion: 'Bewegung',
+      other: 'Sonstiges',
+    },
+    moduleGroups: {
+      fields: 'Felder',
+      more: (n: number) => `+ ${n}`,
+    },
+    maturity: {
+      badge: 'In Arbeit',
+      show: 'In Arbeit anzeigen',
+      showHint:
+        'Listet auch Module, Werkzeuge, Widgets und Einstellungen, die noch nicht fertig sind, mit dem Hinweis „In Arbeit“; was du schon eingeschaltet hast, bleibt immer sichtbar.',
     },
     modulesOverview: {
       title: 'Module verwalten',
@@ -335,12 +531,12 @@ export const de = {
       },
       darstellung: {
         title: 'Darstellung',
-        description: 'Farbschema, Akzent, Textgröße, Dichte, Favoriten',
+        description: 'Farbschema, Akzent, Textgröße, Abstände, Favoriten',
         keywords: ['Theme', 'Dunkel', 'Hell', 'Schrift', 'Animation', 'Bewegung'],
       },
       module: {
         title: 'Module',
-        description: 'Einstellungen der Module und Startdaten',
+        description: 'Einstellungen der Module und Importieren',
         keywords: ['Erinnerung', 'Startdaten', 'Import'],
       },
       werkzeuge: {
@@ -402,6 +598,7 @@ export const de = {
     favouritesHint:
       'Bis zu 5 Module stehen oben in der Seitenleiste. Der Stern an einem Modul in der Seitenleiste macht dasselbe.',
     favouritesFull: 'Höchstens 5 Favoriten – entferne zuerst einen anderen.',
+    favouritesNone: 'Keine',
     theme: 'Farbschema',
     themeSystem: 'System',
     themeLight: 'Hell',
@@ -415,12 +612,14 @@ export const de = {
     },
     textSize: 'Textgröße',
     textSizeOptions: { small: 'Klein', normal: 'Normal', large: 'Groß', xlarge: 'Sehr groß' },
+    /** The type specimen on the text size tiles (CONCEPT S2). */
+    textSizeSpecimen: 'Aa',
     leading: 'Zeilenabstand',
     leadingOptions: { compact: 'Kompakt', normal: 'Normal', airy: 'Luftig' },
     color: 'Farben',
-    colorOptions: { full: 'Mit Bedeutung', calm: 'Ruhig' },
+    colorOptions: { full: 'Mit Bedeutung', calm: 'Wenig Farbe' },
     colorHint:
-      'Farbe zeigt nur Zustände und Kategorien. „Ruhig“ lässt nur Überfälliges und Heutiges farbig. Nur auf diesem Gerät.',
+      'Farbe zeigt nur Zustände und Kategorien. „Wenig Farbe“ lässt nur Überfälliges und Heutiges farbig. Nur auf diesem Gerät.',
     reading: {
       title: 'Lesen',
       description: 'Lesehilfe für längere Texte',
@@ -439,23 +638,19 @@ export const de = {
       coverHint:
         '25 %: nur Fließtext. 50 %: dazu Überschriften und Listen. 75 %: dazu Beschriftungen und Tabellen. 100 %: jeder Text, auch Schaltflächen und Navigation (nicht im Tresor und in Eingabefeldern).',
       shortcut: 'Tastenkürzel: Alt + L schaltet die Lesehilfe ein und aus.',
+      on: 'An',
+      off: 'Aus',
       preview: 'Vorschau',
       previewText: 'So sieht ein längerer Satz mit Lesehilfe aus: Wortanfänge tragen den Blick.',
-      hintTitle: 'Lesen fällt schwer?',
-      hintText:
-        'Die Lesehilfe hebt Wortanfänge hervor. Du kannst sie jederzeit in den Einstellungen abschalten.',
-      hintOn: 'Einschalten',
-      hintLater: 'Nicht jetzt',
       toastOn: 'Lesehilfe ist an',
       toastOff: 'Lesehilfe ist aus',
-      focusRead: 'Fokus-Lesen',
       focusReadExit: 'Fokus-Lesen beenden',
     },
     motion: 'Bewegung',
     motionOptions: { system: 'Wie das System', reduce: 'Weniger' },
     homeView: 'Übersicht',
-    homeViewOptions: { all: 'Alle Widgets', calm: 'Nur das Wichtigste' },
-    density: 'Dichte',
+    homeViewOptions: { all: 'Ausführlich', calm: 'Kurz' },
+    density: 'Abstände',
     densityOptions: { normal: 'Normal', compact: 'Kompakt' },
     modules: 'Module',
   },
@@ -466,17 +661,21 @@ export const de = {
     start: 'Einrichtung starten',
     resume: 'Einrichtung fortsetzen',
     open: 'Einrichtung öffnen',
+    openStep: 'Öffnen',
     paletteCommand: 'Einrichtung',
     welcomeTitle: 'Willkommen bei Nemo',
     welcomeText:
-      'Möchtest du die App Schritt für Schritt einrichten? Du kannst das auch später in den Einstellungen tun.',
+      'Ein paar kurze Fragen richten die App für dich ein. Alles lässt sich später in den Einstellungen ändern.',
     welcomeLater: 'Später',
+    welcomeBrowserNote:
+      'Deine Einträge bleiben in diesem Browser auf diesem Gerät. Ein Backup ab und zu (Einstellungen → Backup) schützt sie.',
+    welcomePlanDays: 'Tage einteilen',
     dialogTitle: 'Einrichtung',
-    stepOf: (n: number, total: number) => `Schritt ${n} von ${total}`,
+    stepsLabel: 'Alle Schritte sind freiwillig',
     progressLabel: 'Fortschritt der Einrichtung',
     back: 'Zurück',
     next: 'Weiter',
-    skip: 'Überspringen',
+    skip: 'Später',
     finish: 'Fertig',
     noSteps: 'Aktuell gibt es nichts einzurichten.',
     startTitle: 'Willkommen zurück',
@@ -495,25 +694,68 @@ export const de = {
     summaryTitle: 'Zusammenfassung',
     summaryIntro: 'So steht es um deine Einrichtung:',
     statusDone: 'Erledigt',
-    statusSkipped: 'Übersprungen',
+    statusSkipped: 'Später',
     statusOpen: 'Offen',
     isNew: 'Neu',
     showChecklist: 'Checkliste auf der Übersicht anzeigen',
-    checklistProgress: (done: number, total: number) => `${done} von ${total} Schritten erledigt`,
+    openNow: (names: string) => `Noch offen: ${names}`,
+    openNowMore: (names: string, n: number) => `Noch offen: ${names} und ${n} weitere`,
     moreOpen: (n: number) => `… und ${n} weitere`,
     hideChecklist: 'Ausblenden',
+    showSteps: 'Offene Schritte zeigen',
+    hideSteps: 'Schritte zuklappen',
+    restLater: 'Rest später',
+    allSteps: 'Alle Schritte ansehen',
+    questionOf: (n: number, total: number) => `Frage ${n} von ${total}`,
+    finishQuestions: 'Fragen abschließen',
+    overviewNow: 'Jetzt',
+    overviewQuestions: (n: number) => `Alle ${n} Fragen und was danach kommt`,
+    overviewSteps: 'Alle Schritte im Überblick',
+    overviewAfter:
+      'Nach der letzten Frage schließt sich die Einrichtung. Die übrigen Schritte sind freiwillig und stehen danach als Checkliste auf der Übersicht.',
+    quick: {
+      basics: {
+        title: 'Sprache und Textgröße',
+        description:
+          'Unter „Weitere Einstellungen“ folgen Farbschema und Wochenstart. Alles lässt sich später in den Einstellungen ändern.',
+      },
+      profiles: {
+        title: 'Was passt zu dir?',
+        description:
+          'Das Startpaket schaltet passende Module ein; was schon Einträge hat, bleibt an. Passt keins genau, wähle das nächste: Einzelne Module schaltest du danach unter Seitenleiste → Modul-Bibliothek ein oder aus. „Weiter“ ohne Auswahl lässt die Module, wie sie sind.',
+        descriptionPhone:
+          'Das Startpaket schaltet passende Module ein; was schon Einträge hat, bleibt an. Passt keins genau, wähle das nächste: Einzelne Module schaltest du danach unter Mehr → Modul-Bibliothek ein oder aus. „Weiter“ ohne Auswahl lässt die Module, wie sie sind.',
+      },
+      focus: {
+        title: 'Wie ruhig soll die App sein?',
+        description: 'Fünf Hilfen machen die App ruhiger. Alles lässt sich später ändern.',
+      },
+      ai: {
+        title: 'Soll eine KI helfen?',
+        description:
+          'Die KI sieht nie deine Daten. Du kannst das jederzeit in den Einstellungen ändern.',
+      },
+    },
     steps: {
+      look: {
+        title: 'Aussehen',
+        description:
+          'Mit Bildern oder aufgeräumt? Du kannst das jederzeit unter Einstellungen → Darstellung ändern.',
+      },
       basics: {
         title: 'Grundlagen',
-        description: 'Sprache, Name, Farbschema und Wochenstart. Alles lässt sich später ändern.',
-        name: 'Dein Name (optional)',
-        nameHint: 'Nur für Begrüßungen, bleibt in deinen Daten.',
+        description:
+          'Sprache, Region, Währung, Farbschema und Wochenstart. Alles lässt sich später ändern.',
         weekStart: 'Woche beginnt am',
         monday: 'Montag',
         sunday: 'Sonntag',
         fixedTitle: 'Feste Vorgaben',
         timezone: (zone: string) => `Zeitzone: ${zone} (Uhrzeiten bleiben lokale Wanduhrzeit)`,
-        currency: 'Währung: Euro (EUR)',
+        region: 'Zahlen und Datum',
+        currency: 'Währung',
+        currencyHint: 'Neue Beträge stehen in dieser Währung. Umgerechnet wird nichts.',
+        textSize: 'Textgröße',
+        more: 'Weitere Einstellungen',
       },
       sync: {
         title: 'Sync und Wiederherstellung',
@@ -524,16 +766,17 @@ export const de = {
         connect: 'Mit Sync-Server verbinden',
         connected: 'Dieses Gerät ist bereits mit einem Sync-Server verbunden.',
         afterConnect:
-          'Liefert der Server bereits Module und Daten, kannst du die Schritte Profil und Startdaten überspringen.',
+          'Liefert der Server bereits Module und Daten, kannst du die Schritte Startpaket und Importieren überspringen.',
       },
       profiles: {
-        title: 'Profil und Module',
+        title: 'Startpaket und Module',
         description:
-          'Ein Profil schaltet passende Module und Werkzeuge vor. Danach kannst du alles einzeln anpassen.',
-        currentState: 'Aktueller Zustand bleibt, bis du ein Profil wählst oder etwas umschaltest.',
-        choose: 'Profil wählen',
+          'Ein Startpaket schaltet passende Module und Werkzeuge vor. Danach kannst du alles einzeln anpassen.',
+        currentState:
+          'Aktueller Zustand bleibt, bis du ein Startpaket wählst oder etwas umschaltest.',
+        choose: 'Startpaket wählen',
         modules: 'Module',
-        requires: (names: string) => `Baut auf auf: ${names}`,
+        requires: (names: string) => `Setzt voraus: ${names}`,
         viaDependency: (names: string) => `Automatisch dabei wegen: ${names}`,
         diffTitle: 'Das ändert sich',
         diffNone: 'Keine Änderung.',
@@ -543,6 +786,44 @@ export const de = {
         toolsOn: (names: string) => `Werkzeuge an: ${names}`,
         toolsOff: (names: string) => `Werkzeuge aus: ${names}`,
         confirm: 'Ich habe die Änderungen geprüft und möchte sie übernehmen.',
+        needConfirm: 'Hake bei „Das ändert sich“ an, dass du die Änderungen geprüft hast.',
+        switchesOff: (names: string) => `Schaltet ab: ${names}.`,
+        switchesNothingOff: 'Schaltet nichts ab.',
+        keeps: (name: string) => `${name} bleibt an.`,
+        keepsCount: (name: string, n: number) =>
+          `${name} bleibt an: ${n === 1 ? '1 Eintrag' : `${n} Einträge`}.`,
+        keepsWithEntries: (name: string) => `${name} bleibt an: hat Einträge.`,
+        keepsMore: (n: number) =>
+          n === 1 ? '1 weiteres Modul bleibt an.' : `${n} weitere Module bleiben an.`,
+        dataKept: 'Daten bleiben erhalten, alles lässt sich wieder einschalten.',
+        pick: 'Wählen',
+        picked: 'Gewählt',
+      },
+      focus: {
+        title: 'Fokus-Hilfen',
+        description: 'Fünf Hilfen machen die App ruhiger.',
+        ways: 'Wie möchtest du die Hilfen einstellen?',
+        recommended: 'Empfohlen übernehmen',
+        recommendedHint:
+          'Weniger Bewegung, nur deine eigenen Erinnerungen, keine Serien, Hinweise bleiben stehen; die Lesehilfe bleibt, wie sie ist.',
+        custom: 'Einzeln einstellen',
+        customHint: 'Fünf Schalter, an heißt: Die Hilfe ist an.',
+        saveNote: 'Gespeichert wird erst beim Weitergehen.',
+        laterFull: '„Später“ ändert nichts.',
+        laterQuick: '„Rest später“ ändert nichts.',
+        motion: 'Bewegung reduzieren',
+        motionHint: 'Übergänge und Animationen sind aus, Inhalte erscheinen sofort.',
+        ownReminders: 'Nur eigene Erinnerungen',
+        ownRemindersHint:
+          'Ohne Morgen-Übersicht und Vorab-Erinnerungen; was du an einem Eintrag einstellst, kommt weiterhin.',
+        noCounts: 'Serien und Rückblicke ausblenden',
+        noCountsHint: 'Kein „n in Folge“, keine längste Serie und kein Wochenrückblick.',
+        toastStay: 'Hinweise bleiben stehen',
+        toastStayHint: 'Kurze Hinweise am unteren Rand bleiben, bis du sie schließt.',
+        readAid: 'Lesehilfe',
+        readAidHint: 'Wortanfänge in längeren Texten werden fett und führen den Blick.',
+        where:
+          'Später in den Einstellungen unter „Barrierefreiheit“, „Ruhige Erinnerungen“ und „Fokus & Aufmerksamkeit“.',
       },
       tools: {
         title: 'Werkzeugkasten',
@@ -556,6 +837,8 @@ export const de = {
         title: 'KI-Anbieter',
         description:
           'Optional. Ohne Anbieter bleibt die lokale Suche voll nutzbar. Es gehen nur deine Frage und ein kurzes Schema an die KI, nie deine Daten.',
+        localModelHint:
+          'Eingebautes lokales Modell: Die App bringt ein eigenes KI-Modell mit, das nur auf diesem Gerät läuft, offline und kostenlos. Du lädst es einmal unter Einstellungen → Lokales Modell herunter. Ein KI-Anbieter ist dafür nicht nötig.',
         existing: 'Bereits eingerichtet',
         none: 'Noch kein Anbieter eingerichtet.',
         usable: 'einsatzbereit',
@@ -575,6 +858,15 @@ export const de = {
         mayTrain: 'Dieser Anbieter kann Eingaben zum Verbessern seiner Modelle nutzen.',
         ollamaFound: 'Ollama läuft auf diesem Computer.',
         ollamaAdd: 'Ollama hinzufügen',
+        quickLocal: 'Ohne KI',
+        quickLocalHint:
+          'Suche und Schnellerfassung laufen auf diesem Gerät. KI-Knöpfe bleiben aus.',
+        quickLater: 'KI später einrichten',
+        quickLaterHint: 'Der Schritt „KI-Anbieter“ bleibt in der Checkliste.',
+        ollamaSearch: 'Auf diesem Computer nach Ollama suchen',
+        ollamaSearching: 'Suche …',
+        ollamaNone: 'Ollama wurde nicht gefunden.',
+        ollamaHint: 'Fragt nur localhost:11434 auf diesem Computer ab, sonst nichts.',
       },
       connectors: {
         title: 'Konten verknüpfen',
@@ -585,14 +877,92 @@ export const de = {
         noScopes: 'keine Anmeldung nötig',
         testingNote:
           'Ist dein Google-Projekt im Status „Testing“, läuft die Anmeldung nach 7 Tagen ab. Stelle es auf „In Produktion“.',
-        stepsNote: 'Schritte: docs/MANUAL-TESTS.md → „Google-Verbindung einrichten“.',
+        stepsNote:
+          'Schritte: In der Google Cloud Console ein Projekt anlegen, Google Calendar API und Gmail API aktivieren, eine OAuth-Client-ID (Typ Desktop-App) erstellen und unter Einstellungen → Verbindungen → Google eintragen.',
         none: 'In dieser Version gibt es keine Verbindungen.',
       },
+      migrate: {
+        title: 'Umzug von einer anderen App',
+        description:
+          'Du kommst von Google, Todoist, Obsidian, einer Bank-App oder Bitwarden? Wähle, woher du kommst: Nemo führt dich zum passenden Import. Alles bleibt auf deinem Gerät, du siehst vorher eine Vorschau, und jeder Import lässt sich rückgängig machen.',
+        optional:
+          'Alles hier ist freiwillig. „Weiter“ ohne Auswahl merkt den Schritt unter „Später“.',
+        chosen: 'Gewählt',
+        origins: {
+          google: {
+            title: 'Google (Kalender, Tasks, Keep)',
+            how: 'Hol die Daten bei Google Takeout (takeout.google.com): nur Kalender, Tasks und Keep anhaken. Die ZIP-Datei vorher entpacken.',
+          },
+          todoist: {
+            title: 'Todoist',
+            how: 'Menü (⋯) eines Projekts → „Als CSV exportieren“. Eine Datei pro Projekt.',
+          },
+          evernote: {
+            title: 'Evernote',
+            how: 'Exportiere deine Notizbücher in Evernote als .enex-Datei (Notizbuch → „Notizbuch exportieren“). Titel, Text, Listen und Schlagwörter bleiben erhalten; Bilder und Anhänge kann Nemo in Notizen nicht speichern.',
+          },
+          microsoft: {
+            title: 'Microsoft To Do',
+            how: 'Microsoft To Do hat keinen eigenen Export. Exportiere die Aufgaben über Outlook (Datei → Öffnen und Exportieren → In Datei exportieren → CSV → Aufgaben).',
+          },
+          obsidian: {
+            title: 'Obsidian / Markdown',
+            how: 'Wähle die .md-Dateien deines Ordners aus, auch mehrere auf einmal. Titel, Tags und Aufgabenlisten bleiben erhalten.',
+          },
+          bank: {
+            title: 'Bank (Kontoauszug)',
+            how: 'Lade im Online-Banking den Kontoauszug als CSV- oder CAMT-Datei herunter.',
+          },
+          bitwarden: {
+            title: 'Bitwarden',
+            how: 'Web-Tresor → Werkzeuge → Tresor exportieren → Dateiformat .csv. Der Import läuft bei den Passwörtern unter „Import, Export & Sicherheit“ und braucht dein Master-Passwort.',
+          },
+          paper: {
+            title: 'Papier / Kopf',
+            how: 'Dann fang mit der Schnellerfassung an.',
+          },
+        } as Record<string, { title: string; how: string }>,
+        actions: {
+          calendar: 'Kalender importieren',
+          tasks: 'ToDos importieren',
+          notes: 'Notizen importieren',
+          bank: 'Kontoauszug importieren',
+          vault: 'Bei den Passwörtern importieren',
+        } as Record<string, string>,
+        items: {
+          'google.calendar': 'Kalender (.ics) importiert',
+          'google.tasks': 'Tasks.json importiert',
+          'google.keep': 'Keep-Notizen importiert',
+          'google.subscription': 'Kalender als Abo verbinden (Einstellungen → Verbindungen)',
+          'todoist.tasks': 'Todoist-CSV importiert',
+          'evernote.notes': 'Evernote-Notizen importiert',
+          'microsoft.tasks': 'Microsoft-To-Do-Aufgaben (Outlook-CSV) importiert',
+          'obsidian.notes': 'Markdown-Notizen importiert',
+          'bank.statement': 'Kontoauszug importiert',
+          'bitwarden.vault': 'Bitwarden-CSV bei den Passwörtern importiert',
+        } as Record<string, string>,
+        /** The same points as a goal, while not done yet (B08, round 5). */
+        goals: {
+          'google.calendar': 'Kalender (.ics) importieren',
+          'google.tasks': 'Tasks.json importieren',
+          'google.keep': 'Keep-Notizen importieren',
+          'google.subscription': 'Kalender als Abo verbinden (Einstellungen → Verbindungen)',
+          'todoist.tasks': 'Todoist-CSV importieren',
+          'evernote.notes': 'Evernote-Notizen importieren',
+          'microsoft.tasks': 'Microsoft-To-Do-Aufgaben (Outlook-CSV) importieren',
+          'obsidian.notes': 'Markdown-Notizen importieren',
+          'bank.statement': 'Kontoauszug importieren',
+          'bitwarden.vault': 'Bitwarden-CSV bei den Passwörtern importieren',
+        } as Record<string, string>,
+        tick: 'Abhaken',
+        untick: 'Wieder öffnen',
+        subLabel: 'Was noch fehlt',
+      },
       startdata: {
-        title: 'Startdaten',
+        title: 'Importieren',
         description:
           'Trage erste Einträge ein oder importiere sie: per Text, Datei, Vorlage oder Verbindung. Vor dem Speichern siehst du immer eine Vorschau, und jeder Import lässt sich rückgängig machen.',
-        none: 'Aktive Module bieten keine Startdaten an.',
+        none: 'Aktive Module bieten keinen Import an.',
         handled: 'Schon bearbeitet',
         hints: {
           finance: 'Konten, Kategorien und Startsalden.',
@@ -605,7 +975,7 @@ export const de = {
         description:
           'Lass eine KI deiner Wahl Daten aufbereiten: Du kopierst das Schema, sie liefert JSON, du siehst eine Vorschau.',
         none: 'Kein aktives Modul unterstützt den JSON-Import.',
-        hint: 'Es wird nur das Schema kopiert, nie deine Daten. Den Tresor (Accounts) gibt es hier nie.',
+        hint: 'Es wird nur das Schema kopiert, nie deine Daten. Den Tresor (Passwörter) gibt es hier nie.',
         desktop:
           'Am Computer gibt es zusätzlich die lokale Schnittstelle (Einstellungen → Lokale Schnittstelle).',
       },
@@ -629,7 +999,7 @@ export const de = {
         description: 'Sicherung deiner Daten und der Update-Kanal.',
         backupNow: 'Backup jetzt speichern',
         autoNote:
-          'Automatische Backups richtest du später unter Einstellungen → Backup ein (in der Windows- und Android-App). Vor jedem Update legt die App außerdem eine Sicherungskopie an.',
+          'Automatische Backups richtest du später unter Einstellungen → Sync & Backup ein (in der Windows- und Android-App). Vor jedem Update legt die App außerdem eine Sicherungskopie an.',
         channel: 'Update-Kanal',
         stable: 'Stabil',
         beta: 'Beta',
@@ -639,15 +1009,15 @@ export const de = {
       support: {
         title: 'Nemo unterstützen (optional)',
         description: 'Ein kurzer Hinweis, ganz ohne Druck.',
-        text: 'Nemo ist kostenlos, alle Funktionen stehen dir offen. Wenn du magst, kannst du die Entwicklung freiwillig unterstützen und bekommst dafür kosmetische Extras (Danke-Abzeichen, Farbthemen). Du findest das jederzeit unter Einstellungen → Über Nemo → Supporter.',
+        text: 'Nemo ist kostenlos, alle Funktionen stehen dir offen. Wenn du magst, kannst du die Entwicklung freiwillig unterstützen und bekommst dafür kosmetische Extras (Danke-Abzeichen, Farbpaletten). Du findest das jederzeit unter Einstellungen → Über Nemo → Supporter.',
         open: 'Mehr erfahren',
         hide: 'Nicht mehr zeigen',
         hidden: 'Alles klar, dieser Hinweis erscheint nicht mehr.',
       },
       dashboard: {
         title: 'Übersicht',
-        description: 'Welche Widgets erscheinen und in welcher Reihenfolge. Ziehen oder Tastatur.',
-        empty: 'Die aktiven Module haben keine Widgets.',
+        description: 'Welche Karten erscheinen und in welcher Reihenfolge. Ziehen oder Tastatur.',
+        empty: 'Die aktiven Module haben keine Karten.',
         hide: (title: string) => `${title} anzeigen`,
         drag: (title: string) => `${title} verschieben`,
         instructions:
@@ -669,19 +1039,42 @@ export const de = {
         description: 'Aufgaben, Notizen, Kalender, Merkliste und Lesezeichen.',
       },
       minimal: { name: 'Minimal', description: 'Nur Kalender und Aufgaben.' },
+      family: {
+        name: 'Familie',
+        description: 'Kalender, Aufgaben, Einkauf, Vorräte, Geburtstage.',
+      },
+      papers: {
+        name: 'Papiere & Termine',
+        description: 'Unterlagen mit Fristen, Abos, Rechnungen und Kalender.',
+      },
+      study: {
+        name: 'Studium',
+        description: 'Aufgaben, Notizen, Kalender, Lesezeichen und Timer.',
+      },
     } as Record<string, { name: string; description: string }>,
   },
   palette: {
     /** Typing the start of the word for settings shows settings entries (first letters, lower case). */
     settingsPrefix: 'einst',
     recent: 'Zuletzt benutzt',
-    title: 'Befehlspalette',
+    title: 'Suchen',
     placeholder: 'Suchen, springen oder fragen …',
     empty: 'Keine Treffer',
-    hint: 'Ctrl+K',
+    nothingFound: 'Nichts gefunden',
+    hint: 'Strg+K',
     newEntry: (what: string) => `Neu: ${what}`,
-    nextReminder: 'Nächste Erinnerung',
-    randomReminder: 'Zufällige Erinnerung',
+    nextReminder: 'Nächste Erinnerung zeigen',
+    helpCommand: 'Hilfe und Anleitung öffnen',
+    shortcutsCommand: 'Tastenkürzel anzeigen',
+    randomReminder: 'Eine Erinnerung zeigen',
+    /** Free text that is no question: Enter hands it to quick capture. */
+    capture: 'Neu eintragen',
+    /** Nothing found: the first Enter only asks, the row names what a second Enter creates. */
+    captureConfirm: (text: string) => `Ja, ${text} neu eintragen`,
+    captureArmed: (text: string) => `Nichts gefunden. Noch einmal Enter trägt ${text} neu ein.`,
+    questionHint: 'Mit „?“ am Anfang oder Ende fragst du stattdessen.',
+    /** The toggle between "Aufgeräumt" and the last other value; `next` = the value it switches to. */
+    pictures: (next: string) => `Bilder: ${next}`,
   },
   share: {
     title: 'Teilen',
@@ -689,20 +1082,22 @@ export const de = {
     content: 'Geteilt',
     where: 'Ziele',
     nothing: 'Es wurde nichts geteilt. Nutze „Teilen“ in einer anderen App und wähle Nemo.',
-    enable: 'Modul einschalten',
     toBookmarks: 'In die Merkliste',
     toNote: 'Als Notiz',
     toTodo: 'Als ToDo',
+    toFeed: 'Als Feed abonnieren',
   },
   quickAdd: {
-    title: 'Schnell hinzufügen',
+    title: 'Neu eintragen',
     empty: 'Aktive Module bieten noch keine Schnellaktionen an.',
     others: 'Oder mit dem ganzen Formular',
   },
   quickCapture: {
     title: 'Schnell erfassen',
     inputLabel: 'Was möchtest du festhalten?',
-    placeholder: 'z. B. „morgen 15 Uhr Zahnarzt“',
+    placeholder: 'z. B. „Tanken 62,40, morgen 9 Uhr Kunde anrufen“',
+    /** The example without a booking, while the finance module is off (QA round 8 N4). */
+    placeholderNoMoney: 'z. B. „Brot kaufen, morgen 9 Uhr Kunde anrufen“',
     save: 'Speichern',
     book: 'Buchen',
     type: {
@@ -712,8 +1107,16 @@ export const de = {
       bookmark: 'Merkliste',
       list: 'Einkauf',
       finance: 'Ausgabe',
+      invoice: 'Rechnung',
       income: 'Einnahme',
+      subscription: 'Abo',
+      birthday: 'Geburtstag',
       note: 'Notiz',
+      plan: 'Plan',
+      meal: 'Mahlzeit',
+      workout: 'Training',
+      place: 'Ort',
+      break: 'Pause',
     },
     target: {
       todo: 'ToDos',
@@ -722,7 +1125,15 @@ export const de = {
       bookmark: 'Merkliste',
       list: 'Listen',
       finance: 'Finanzen',
+      invoice: 'Rechnungen',
+      subscription: 'Abos',
+      birthday: 'Personen',
       note: 'Notizen',
+      plan: 'Planer',
+      meal: 'Fitness',
+      workout: 'Fitness',
+      place: 'Uhr',
+      break: 'Planer (Pause)',
     },
     chip: {
       to: (name: string) => `Ziel: ${name}`,
@@ -731,9 +1142,17 @@ export const de = {
       pastDate: 'liegt in der Vergangenheit',
       approxTime: 'Uhrzeit ungefähr',
       ambiguousTime: 'Uhrzeit prüfen',
+      invalidDate: 'Datum gibt es nicht – bitte prüfen',
+      currency: (code: string) => `Betrag in ${code}`,
       allDay: 'ganztägig',
       income: 'Einnahme',
       expense: 'Ausgabe',
+      planPin: (day: string) => `festgenagelt: ${day}`,
+      planFrom: (day: string) => `ab ${day}`,
+      planDue: (day: string) => `Frist ${day}`,
+      priorityLow: 'Priorität niedrig',
+      priorityMid: 'Priorität mittel',
+      priorityHigh: 'Priorität hoch',
     },
     recurrence: {
       daily: 'täglich',
@@ -748,22 +1167,94 @@ export const de = {
       weekdays: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'],
       everyWeekday: (name: string) => `jeden ${name}`,
       monthDay: (d: number) => (d === -1 ? 'am letzten Tag des Monats' : `jeden ${d}. des Monats`),
+      onDays: (names: string) => `an: ${names}`,
+      until: (date: string) => `bis ${date}`,
     },
     chooseType: 'Bitte wähle, wohin der Eintrag soll.',
     inboxHint: (target: string) => `Landet in „${target}“. Sortieren geht später.`,
     fullFormHint: 'Strg+Enter öffnet das ganze Formular.',
-    financeConfirm: 'Finanzeinträge werden nur nach Bestätigung gebucht.',
+    /** Unfolds the type chips past the first six (decision #856); n = how many are folded. */
+    moreTypes: (n: number) => `Weitere (${n})`,
     saved: (name: string) => `Gespeichert in ${name}`,
     undo: 'Rückgängig',
     undone: 'Rückgängig gemacht.',
     empty: 'Bitte gib etwas ein.',
+    alertsOff: (saved: string) =>
+      `${saved}. Damit die Erinnerung klingelt: Einstellungen → Benachrichtigungen.`,
+    alertsBlocked: (saved: string) =>
+      `${saved}. Damit die Erinnerung klingelt: Benachrichtigungen in den Handy- oder Browser-Einstellungen erlauben.`,
+    field: {
+      /** The edit panel of the mail dialog: what the entry gets, field by field. */
+      legend: 'Felder',
+      title: 'Titel',
+      payee: 'Empfänger',
+      name: 'Name',
+      amount: 'Betrag',
+      due: 'Fällig am',
+      date: 'Datum',
+      time: 'Uhrzeit',
+      when: 'Tag',
+      reference: 'Referenz / Verwendungszweck',
+      rhythm: 'Rhythmus',
+      duration: 'Dauer (Minuten)',
+      deadline: 'Frist',
+      start: 'Beginn',
+      birthday: 'Geburtstag',
+      url: 'Link',
+      kcal: 'Kalorien (kcal)',
+      required: 'Bitte ausfüllen.',
+      amountInvalid: 'Bitte einen Betrag wie 12,50 eingeben.',
+      numberInvalid: 'Bitte eine Zahl eingeben.',
+      rhythmNone: 'Bitte wählen',
+      rhythmWeekly: 'wöchentlich',
+      rhythmMonthly: 'monatlich',
+      rhythmQuarterly: 'vierteljährlich',
+      rhythmYearly: 'jährlich',
+    },
     errors: {
       moduleOff: (name: string) => `Das Modul „${name}“ ist ausgeschaltet.`,
       invalid: 'Der Eintrag ist unvollständig. Prüfe Titel, Datum und Betrag.',
+      currency: (code: string) =>
+        `Betrag in ${code}: bitte im ganzen Formular in Finanzen buchen, dort passt das Konto.`,
       failed: 'Speichern fehlgeschlagen.',
     },
     todoTimeNote: (time: string) => `Uhrzeit: ${time}`,
+    dunningNote: (day: string, amount: string, due?: string) =>
+      `Mahnung vom ${day}: ${amount}${due ? ` bis ${due}` : ''}`,
     noTargets: 'Es ist kein Zielmodul eingeschaltet.',
+    multi: {
+      lineHint: 'Eine Zeile = ein Eintrag',
+      listLabel: (n: number) => `Vorschau: ${n} Einträge`,
+      /** The type chips with several lines: a pick holds for every line (QA round 8 N1). */
+      allLabel: 'Typ für alle Zeilen',
+      rowTarget: (text: string) => `Ziel für „${text}“`,
+      choose: 'Bitte wählen',
+      inbox: 'Eingang',
+      saveAll: (n: number) => `Alle speichern (${n})`,
+      saved: (n: number) => `${n} Dinge gespeichert. Sortiert wird später.`,
+      change: 'Ändern',
+      view: 'Ansehen',
+      bookExpense: 'Als Ausgabe buchen',
+      bookIncome: 'Als Einnahme buchen',
+      bookLine: (action: string, line: string) => `${action}: ${line}`,
+      calmHint: 'Eine Zeile = ein Eintrag. Sortiert wird später.',
+      /** Once a line with a time is in the batch and none says it (W25): the trigger word, named once. */
+      reminderHint: 'Für eine Erinnerung: „erinnere mich …“ in die Zeile.',
+      /** Above the rows when they go to more than one place: „ToDo 9 · Termin 3“ (typed order stays). */
+      kinds: (parts: string[]) => parts.join(' · '),
+      dunningMatch: (payee: string, due: string) =>
+        `Mahnung zu Rechnung ${payee}, fällig ${due} · vermerken`,
+      dunningCheck: (payee: string) => `Mahnung ${payee} prüfen`,
+      dunningChoose: (payee: string) =>
+        `Bei ${payee} ist nicht klar, welche Rechnung gemeint ist. Bitte ein Ziel wählen.`,
+      dunningWill: (payee: string, due: string) =>
+        `Wird bei Rechnung ${payee}, fällig ${due}, vermerkt.`,
+    },
+    trayToday: {
+      heading: 'Heute',
+      now: 'Jetzt dran anfangen',
+      timer: 'Timer 25 Minuten',
+    },
     tray: {
       capture: 'Erfassen',
       open: 'App öffnen',
@@ -771,7 +1262,7 @@ export const de = {
       tooltip: 'Nemo',
     },
     window: {
-      hint: 'Enter speichert · Tab wechselt den Typ · Esc schließt',
+      hint: 'Enter speichert · Umschalt+Enter neue Zeile · Tab wechselt den Typ · Esc schließt',
     },
     settings: {
       title: 'Schnellerfassung',
@@ -791,15 +1282,18 @@ export const de = {
       hotkeyOff: 'Aus',
       hotkeyClear: 'Tastenkürzel entfernen',
       hotkeyNeedsModifier: 'Bitte mindestens Strg, Alt oder Umschalt zusätzlich drücken.',
+      /** Key names inside a shown accelerator (`Ctrl+Shift+Space`); `Alt`, `Win` and letters stay as they are. */
+      hotkeyKeys: { ctrl: 'Strg', shift: 'Umschalt', space: 'Leertaste' },
       hotkeyErrors: {
         invalid: 'Diese Tastenkombination wird nicht unterstützt.',
         taken:
           'Diese Tastenkombination ist schon von einem anderen Programm belegt. Wähle eine andere.',
         failed: 'Das Tastenkürzel konnte nicht registriert werden.',
       },
-      hotkeyStartupError: (keys: string) =>
-        `Das Tastenkürzel ${keys} konnte nicht registriert werden.`,
       closeToTray: 'In den Tray minimieren statt beenden',
+      trayToday: 'Heute im Tray-Menü zeigen',
+      trayTodayHint:
+        'Bis zu 5 Dinge von heute (nur Titel und Uhrzeit, nie Beträge) im Menü des Tray-Symbols. Ein Klick öffnet den Eintrag.',
       autostart: 'Mit Windows starten',
       autostartPortable:
         'Die App läuft aus einem Ordner mit „data“ (z. B. USB-Stick). Der Autostart-Eintrag zeigt auf diesen Ort; ist der Stick beim Anmelden nicht da, startet nichts.',
@@ -815,11 +1309,15 @@ export const de = {
       suggestion: 'Vorschlag',
       saveAs: 'Speichern als',
       or: 'oder im Modul öffnen',
+      asNote: 'Text als Notiz',
     },
   },
   pwa: {
     updateAvailable: 'Eine neue Version ist verfügbar.',
     offlineReady: 'Bereit für die Offline-Nutzung.',
+    newVersionActive:
+      'Nemo wurde in einem anderen Fenster aktualisiert. Neu laden, damit alles zusammenpasst.',
+    staleChunk: 'Ein Teil der App konnte nicht geladen werden. Neu laden hilft meist.',
   },
   errors: {
     notFound: 'Seite nicht gefunden',
@@ -848,6 +1346,8 @@ export const de = {
     yearsUnit: 'Jahre',
     weekdays: 'Wochentage',
     monthDay: 'Tag des Monats',
+    /** Day of the month in a list; only German writes the ordinal dot. */
+    dayNumber: (d: number) => `${d}.`,
     lastDay: 'Letzter Tag',
     ends: 'Ende',
     endsNever: 'Nie',
@@ -857,6 +1357,24 @@ export const de = {
     count: 'Anzahl',
     /** Short weekday names, Monday first (used in rule descriptions). */
     weekdaysShort: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'],
+    /** Full weekday names, Monday first (n-th weekday rules). */
+    weekdaysLong: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'],
+    /** Choice in the day list: the n-th weekday of the month (pos -1 = the last). */
+    nthWeekday: (pos: number, weekday: string) =>
+      pos === -1 ? `Letzter ${weekday}` : `${pos}. ${weekday}`,
+    /** Several weekdays of which one counts ("Montag, Dienstag oder Mittwoch"). */
+    eitherOf: (items: string[]) =>
+      items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} oder ${items.at(-1)}`,
+    /** Groups of the day list of a monthly rule. */
+    weekdayGroup: 'Wochentag',
+    dateGroup: 'Datum',
+    /** Label of the day choice of a yearly rule. */
+    yearDay: 'Wiederholt am',
+    /** Yearly day choice: the start's date ("12. März"). */
+    yearlyDate: (day: number, month: string) => `${day}. ${month}`,
+    /** Yearly day choice after „Wiederholt am“ (dative): the n-th weekday in the start's month. */
+    nthWeekdayIn: (pos: number, weekday: string, month: string) =>
+      `${pos === -1 ? 'Letzten' : `${pos}.`} ${weekday} im ${month}`,
     months: [
       'Januar',
       'Februar',
@@ -881,123 +1399,26 @@ export const de = {
         n === 1 ? `Jeden ${day}. des Monats` : `Jeden ${day}. alle ${n} Monate`,
       monthlyOnLastDay: (n: number) =>
         n === 1 ? 'Jeden letzten des Monats' : `Jeden letzten alle ${n} Monate`,
+      monthlyOnNth: (pos: number, weekday: string, n: number) => {
+        const which = `Jeden ${pos === -1 ? 'letzten' : `${pos}.`} ${weekday}`;
+        return n === 1 ? `${which} im Monat` : `${which} alle ${n} Monate`;
+      },
       yearly: (n: number) => (n === 1 ? 'Jährlich' : `Alle ${n} Jahre`),
       yearlyOnDay: (day: number, month: string) => ` am ${day}. ${month}`,
       yearlyOnMonthEnd: (month: string) => ` am Monatsende ${month}`,
+      yearlyOnNth: (pos: number, weekday: string, month: string) =>
+        ` am ${pos === -1 ? 'letzten' : `${pos}.`} ${weekday} im ${month}`,
       times: (count: number) => `, ${count}×`,
       until: (date: string) => `, bis ${date}`,
     },
   },
   focus: {
-    settings: {
-      title: 'Fokus & Aufmerksamkeit',
-      description:
-        'Hilfen für Überblick, Anfangen und Dranbleiben. Jede lässt sich einzeln ausschalten.',
-      keywords: ['Fokus', 'Aufmerksamkeit', 'Timer', 'Ruhe', 'nächste Aufgabe', 'Tagesplan'],
-      nextOne: 'Nächste eine Sache',
-      nextOneHint: 'Zeigt oben auf der Übersicht eine einzige Aufgabe zum Anfangen.',
-      dayPlan: 'Tagesplan',
-      dayPlanHint: 'Eine kurze Liste für heute und wie viel schon erledigt ist.',
-      planLimit: 'Dinge im Tagesplan',
-      planLimitHint: 'Wie viele Aufgaben der Tagesplan zeigt.',
-      calmAttention: 'Ruhiges „Jetzt wichtig“',
-      calmAttentionHint:
-        'Fasst Wartendes in einem Hinweis zusammen und lässt Rot nur bei Geldfristen. Ohne Tageszähler.',
-      timeToNext: 'Zeit bis zum nächsten Termin',
-      timeToNextHint: 'Zeigt groß, wie lange es bis zum nächsten Termin ist.',
-      focusMinutes: 'Länge des Fokus-Timers',
-      focusMinutesHint: 'Gilt für neue Fokus-Runden. Im Fokus lässt sich die Zeit verlängern.',
-      focusMinutesOption: (n: number) => `${n} Min`,
-      focusSound: 'Sanfter Ton am Ende',
-      focusSoundHint: 'Der Hinweis erscheint immer. Der Ton ist zusätzlich und standardmäßig aus.',
-      focusIndicator: 'Fokus-Anzeige oben',
-      focusIndicatorHint: 'Zeigt oben in der Leiste, dass eine Fokus-Runde läuft.',
-      searchHistory: 'Verlauf in der Suche',
-      searchHistoryHint:
-        'Die Suche zeigt zuerst, was du zuletzt benutzt hast. Der Verlauf bleibt auf diesem Gerät.',
-      clearHistory: 'Verlauf löschen',
-      clearHistoryHint: 'Leert die zuletzt benutzten Einträge der Suche.',
-      historyCleared: 'Verlauf gelöscht.',
-      resumeCard: 'Woran war ich?',
-      resumeCardHint:
-        'Nach einer längeren Pause zeigt die Übersicht, wo du zuletzt warst. Mit einem Tipp geht es dort weiter.',
-      streaks: '„n in Folge“ bei Wiederholungen',
-      streaksHint:
-        'Zeigt bei wiederkehrenden ToDos, wie oft du sie nacheinander erledigt hast. Ein Pausentag bricht nichts ab, und es gibt nie einen Verlust.',
-      weekReview: 'Rückblick auf die Woche',
-      weekReviewHint:
-        'Ein freundlicher Blick darauf, was in den letzten sieben Tagen fertig wurde.',
-      eveningWrapUp: '„Tag abschließen“ am Abend',
-      eveningWrapUpHint:
-        'Ab dem späten Nachmittag lässt sich Übriges mit einem Tipp auf morgen schieben.',
-    },
-    reminders: {
-      title: 'Ruhige Erinnerungen',
-      description:
-        'Weniger Lärm, mehr Wirkung. Ausdrücklich gesetzte Erinnerungen bleiben immer so, wie du sie gesetzt hast.',
-      keywords: ['Ruhezeit', 'Limit', 'Staffel', 'Später', 'Nachfrage', 'Morgens', 'Übersicht'],
-      inAppPrompt: 'Erinnerungen in der App automatisch einblenden',
-      inAppPromptHint:
-        'Aus: Erinnerungen warten im Benachrichtigungs-Zentrum (Glocke oben) und du holst sie dir selbst. Ein: Ist die App offen, erscheint die Erinnerung zusätzlich als Karte mit „Erledigt“ und „Später“.',
-      inAppPosition: 'Position der Karte',
-      inAppPositions: { top: 'Oben rechts', bottom: 'Unten rechts' },
-      inAppSeconds: 'Anzeigedauer der Karte',
-      inAppSecondsOptions: { '0': 'Bis ich antworte', '10': '10 Sek.', '30': '30 Sek.' },
-      quietHours: 'Ruhezeit',
-      quietHoursHint:
-        'In dieser Zeit kommen keine automatischen Zusätze (gestaffelte Hinweise, Nachfrage, Morgen-Übersicht). Sie warten bis zum Ende der Ruhezeit.',
-      quietTimes: 'Ruhezeit von … bis …',
-      from: 'Von',
-      to: 'Bis',
-      maxPerHour: 'Höchstens pro Stunde',
-      maxPerHourHint: 'Alles darüber wird zu einem einzigen Hinweis zusammengefasst.',
-      noLimit: 'Aus',
-      staggered: 'Gestaffelte Erinnerung',
-      staggeredHint:
-        'Zusätzliche Hinweise vor einem Termin, zum Beispiel einen Tag und eine Stunde vorher.',
-      stages: 'Zusätzlich vorher',
-      stageLabel: (m: number) =>
-        m >= 1440
-          ? `${Math.round(m / 1440)} Tag`
-          : m >= 60
-            ? `${Math.round(m / 60)} Std`
-            : `${m} Min`,
-      followUp: 'Sanfte Nachfrage',
-      followUpHint:
-        'Eine einzige Nachfrage nach 30 Minuten, wenn eine Erinnerung nicht mit „Erledigt“ beantwortet wurde.',
-      todoDigest: 'ToDos am Morgen',
-      todoDigestHint:
-        'Ein Hinweis pro Tag, der die ToDos für heute nennt. Keine Einzelhinweise je Aufgabe.',
-      digestTime: 'Uhrzeit der Übersicht',
-    },
     resume: {
       title: 'Woran war ich?',
       last: (where: string) => `Zuletzt: ${where}`,
       focusRunning: (title: string) => `Fokus läuft: ${title}`,
       back: 'Weiter dort',
       dismiss: 'Nein, danke',
-    },
-    next: {
-      title: 'Jetzt dran',
-      start: 'Anfangen',
-      startMin: (n: number) => `Anfangen · ${n} Min`,
-      later: 'Später',
-      other: 'Etwas anderes',
-      laterDone: 'Auf morgen verschoben.',
-      about: (n: number) => `etwa ${n} Min`,
-      allDone: 'Alles erledigt. Zeit für etwas Schönes.',
-      nothingMore: 'Das war es für heute. Mehr findest du in den ToDos.',
-      resetSkipped: 'Vorschläge zurücksetzen',
-      empty: 'Noch nichts geplant. Eine Sache reicht.',
-      emptyAction: 'Aufgabe anlegen',
-      off: 'Die Vorschläge sind ausgeschaltet.',
-      offAction: 'Einstellungen öffnen',
-    },
-    waiting: {
-      text: (n: number) => (n === 1 ? '1 ToDo wartet noch.' : `${n} ToDos warten noch.`),
-      replan: 'Neu planen',
-      replanHint: 'Verteilt sie auf die nächsten Tage.',
-      replanned: 'Auf die nächsten Tage verteilt.',
     },
     mode: {
       title: 'Fokus',
@@ -1020,12 +1441,73 @@ export const de = {
       finished: 'Erledigt. Gut gemacht.',
       steps: 'Schritte',
       addStep: 'Schritt hinzufügen',
-      stepsSuggest: 'Vorschlag: 3 kleine Schritte',
+      stepsSuggest: 'Schritte aus einer Vorlage',
       stepsTemplate: [
         'Öffnen und Überblick verschaffen',
         'Den ersten Teil erledigen',
         'Prüfen und abschließen',
       ],
+      stepSets: [
+        {
+          words: [
+            'hausarbeit',
+            'referat',
+            'bericht',
+            'aufsatz',
+            'essay',
+            'präsentation',
+            'folien',
+            'schreiben',
+          ],
+          steps: [
+            'Gliederung in Stichpunkten aufschreiben',
+            'Den ersten Absatz schreiben',
+            'Lesen und eine Stelle verbessern',
+          ],
+        },
+        {
+          words: ['formular', 'antrag', 'steuer', 'anmeldung', 'kündig', 'versicher', 'bewerbung'],
+          steps: [
+            'Alle Unterlagen an einen Platz legen',
+            'Ausfüllen, Lücken markieren',
+            'Prüfen und abschicken',
+          ],
+        },
+        {
+          words: ['anrufen', 'telefon', 'termin vereinbaren', 'arzttermin'],
+          steps: ['Nummer und Anliegen aufschreiben', 'Anrufen', 'Ergebnis notieren'],
+        },
+        {
+          words: ['putzen', 'aufräumen', 'wäsche', 'spülen', 'müll', 'staub'],
+          steps: [
+            'Musik an, Timer stellen',
+            'Einen Bereich fertig machen',
+            'Müll und Wäsche wegbringen',
+          ],
+        },
+        {
+          words: ['einkaufen', 'besorgen', 'kaufen', 'bestellen', 'geschenk'],
+          steps: [
+            'Liste mit dem Nötigsten schreiben',
+            'Besorgen oder bestellen',
+            'Wegräumen und abhaken',
+          ],
+        },
+        {
+          words: ['lernen', 'klausur', 'prüfung', 'vokabel', 'vorlesung', 'kapitel'],
+          steps: [
+            'Material zusammenlegen',
+            'Ein Kapitel durcharbeiten',
+            'Drei Fragen dazu aufschreiben',
+          ],
+        },
+      ],
+      stepsPreview: 'Vorlage, nicht gespeichert:',
+      stepsTake: 'Übernehmen',
+      stepsDrop: 'Verwerfen',
+      replaceAsk: 'Neue Runde starten und die laufende ersetzen?',
+      replaceStart: 'Neue Runde starten',
+      replaceKeep: 'Bei der laufenden bleiben',
       missing: 'Diese Aufgabe gibt es nicht mehr.',
       missingAction: 'Zu den ToDos',
       notifyTitle: 'Fokus: Zeit ist um',
@@ -1033,34 +1515,17 @@ export const de = {
       indicatorAria: (title: string, time: string) => `Fokus: ${title}, ${time}. Zurück zum Fokus.`,
       otherRunning: (title: string) => `Gerade läuft eine Runde für „${title}“.`,
     },
-    plan: {
+    /** The card „Heute“ (QA round 7 H3): its title and the two groups the modules fill. */
+    todayCard: {
       title: 'Heute',
-      count: (n: number) => (n === 1 ? '1 Ding' : `${n} Dinge`),
-      doneToday: (n: number) => `Erledigt heute: ${n}`,
-      free: (n: number) => (n === 1 ? 'Noch Platz für eine Sache.' : `Noch Platz für ${n}.`),
-      full: (n: number) => `${n} Dinge reichen für heute.`,
-      choose: 'Aus den offenen wählen',
-      chooseTitle: 'Für heute einplanen',
-      chooseNone: 'Nichts Offenes. Das ist auch schön.',
-      add: 'Einplanen',
-      more: (n: number) => `+ ${n} weitere`,
-    },
-    progress: {
-      streak: (n: number) => `${n} in Folge`,
-      streakRest: (n: number) => `${n} in Folge (mit Pausentag)`,
-      weekTitle: 'Diese Woche',
-      weekDone: (n: number) => (n === 1 ? '1 Aufgabe erledigt' : `${n} Aufgaben erledigt`),
-      weekMore: (n: number) => `${n} mehr als in der Woche davor.`,
-      weekSame: 'So viel wie in der Woche davor.',
-      weekLess: 'Eine ruhigere Woche. Das darf sein.',
-      weekNone: 'Noch nichts erledigt. Eine kleine Sache reicht zum Anfangen.',
-      weekBest: (day: string, n: number) => `Bester Tag: ${day} mit ${n}.`,
-      wrapTitle: 'Tag abschließen',
-      wrapLeft: (n: number) =>
-        n === 1 ? 'Eine Sache ist noch offen.' : `${n} Sachen sind noch offen.`,
-      wrapAction: 'Auf morgen schieben',
-      wrapDone: 'Auf morgen geschoben. Schönen Abend!',
-      wrapClear: 'Alles für heute erledigt. Schönen Abend!',
+      due: 'Heute dran',
+      habits: 'Gewohnheiten',
+      plus: '+1',
+      mark: 'Erledigt',
+      plusFor: (name: string) => `+1 ${name}`,
+      markFor: (name: string) => `${name}: erledigt`,
+      reached: (name: string) => `${name}: für heute geschafft`,
+      ticked: (name: string) => `„${name}“ erledigt.`,
     },
   },
   todos: {
@@ -1068,75 +1533,18 @@ export const de = {
       name: 'ToDos',
       description: 'Aufgaben in Listen mit Prioritäten, Fälligkeitsdatum und Unteraufgaben.',
       route: 'ToDos',
-      widget: 'Offene ToDos',
       quickAdd: 'ToDo',
       settings: {
         showDone: 'Erledigte Aufgaben anzeigen',
       },
     },
-    title: 'ToDos',
-    add: 'ToDo hinzufügen',
-    addPlaceholder: 'Neue Aufgabe …',
-    markedDone: 'Als erledigt markiert.',
-    markedOpen: 'Wieder geöffnet.',
-    taskDeleted: 'ToDo gelöscht.',
-    empty: 'Nichts zu tun – gut so.',
-    someday: 'Irgendwann',
-    somedayLabel: 'Irgendwann (nicht in den offenen Listen zeigen)',
-    allOpen: 'Alle offenen',
-    newList: 'Neue Liste',
-    listName: 'Listenname',
-    renameList: 'Liste umbenennen',
-    deleteList: 'Liste löschen',
-    deleteListHint: 'Die Liste und alle ihre Aufgaben werden gelöscht.',
-    inbox: 'Eingang',
-    list: 'Liste',
-    priority: 'Priorität',
-    prio: ['Keine', 'Niedrig', 'Mittel', 'Hoch'],
-    due: 'Fällig am',
-    sort: {
-      title: 'Eingang sortieren',
-      open: (n: number) =>
-        n === 1 ? 'Eingang sortieren · 1 Ding' : `Eingang sortieren · ${n} Dinge`,
-      hint: (n: number) =>
-        n === 1 ? '1 Ding wartet auf einen Platz.' : `${n} Dinge warten auf einen Platz.`,
-      progress: (n: number, total: number) => `${n} von ${total}`,
-      today: 'Für heute',
-      skip: 'Überspringen',
-      toList: 'In eine Liste',
-      pickList: 'Liste wählen …',
-      done: 'Schon erledigt',
-      remove: 'Löschen',
-      empty: 'Der Eingang ist leer. Gut gemacht.',
-      skippedLeft: (n: number) =>
-        n === 1 ? '1 Ding hast du übersprungen.' : `${n} Dinge hast du übersprungen.`,
-      again: 'Nochmal ansehen',
-      close: 'Fertig',
-    },
-    digestTitle: (n: number) => (n === 1 ? 'Heute: 1 ToDo' : `Heute: ${n} ToDos`),
-    estimate: 'Dauer',
-    estimateNone: 'Offen',
-    estimateMin: (n: number) => `${n} Min`,
     estimateAbout: (n: number) => `etwa ${n} Min`,
-    planned: 'Geplant für',
-    planToday: 'Für heute einplanen',
-    planClear: 'Nicht einplanen',
-    subtasks: 'Unteraufgaben',
-    addSubtask: 'Unteraufgabe hinzufügen',
-    editTask: 'Aufgabe bearbeiten',
-    showDone: 'Erledigte anzeigen',
-    overdue: 'Überfällig',
-    openCount: (n: number) => (n === 1 ? '1 offene Aufgabe' : `${n} offene Aufgaben`),
-    widgetEmpty: 'Keine offenen Aufgaben',
-    progress: (done: number, total: number) => `${done}/${total}`,
   },
   calendar: {
-    dayLabel: (day: string, n: number) =>
-      n === 0 ? day : n === 1 ? `${day}, 1 Eintrag` : `${day}, ${n} Einträge`,
     meta: {
       name: 'Kalender',
       description:
-        'Termine in Monats-, Wochen- und Tagesansicht – zeigt auch Fälligkeiten und Fristen anderer Module (ToDos, Erinnerungen, Rechnungen, Abos, Verträge, Geburtstage, Vorräte).',
+        'Termine im Monat, in der Woche und am Tag – dazu Fristen aus ToDos, Rechnungen, Abos und Geburtstagen.',
       route: 'Kalender',
       widget: 'Heute & Morgen',
       quickAdd: 'Termin',
@@ -1148,86 +1556,35 @@ export const de = {
         defaultReminderTime: 'Standard-Uhrzeit für neue Erinnerungen',
         allDayNotifyTime: 'Uhrzeit der Benachrichtigung bei ganztägigen Terminen',
         timeHelp: 'Format HH:mm, z. B. 09:00',
+        holidayRegion: 'Feiertage anzeigen',
+        holidayHelp: 'Werden offline berechnet; „Aus“ blendet sie aus.',
       },
     },
-    title: 'Kalender',
-    today: 'Heute',
-    month: 'Monat',
-    week: 'Woche',
-    day: 'Tag',
-    view: 'Ansicht',
-    prev: 'Zurück',
-    next: 'Weiter',
-    newEvent: 'Neuer Termin',
-    editEvent: 'Termin bearbeiten',
+    year: 'Jahr',
+    holidayRegions: {
+      off: 'Aus',
+      de: 'Deutschland (bundesweit)',
+      'de-bw': 'Baden-Württemberg',
+      'de-by': 'Bayern',
+      'de-be': 'Berlin',
+      'de-bb': 'Brandenburg',
+      'de-hb': 'Bremen',
+      'de-hh': 'Hamburg',
+      'de-he': 'Hessen',
+      'de-mv': 'Mecklenburg-Vorpommern',
+      'de-ni': 'Niedersachsen',
+      'de-nw': 'Nordrhein-Westfalen',
+      'de-rp': 'Rheinland-Pfalz',
+      'de-sl': 'Saarland',
+      'de-sn': 'Sachsen',
+      'de-st': 'Sachsen-Anhalt',
+      'de-sh': 'Schleswig-Holstein',
+      'de-th': 'Thüringen',
+      at: 'Österreich',
+      ch: 'Schweiz',
+    },
     allDay: 'Ganztägig',
-    start: 'Beginn',
-    end: 'Ende',
-    location: 'Ort',
-    showOnMap: 'Auf der Karte zeigen',
-    nothing: 'Keine Einträge',
-    endBeforeStart: 'Das Ende darf nicht vor dem Beginn liegen.',
-    more: (n: number) => `+${n} weitere`,
     agenda: 'Agenda',
-    allDayRow: 'Ganztägig und ohne Uhrzeit',
-    timeGrid: 'Zeitraster',
-    widgetEmpty: 'Nichts geplant.',
-    stageBody: (minutes: number, time: string) =>
-      (minutes >= 1440
-        ? minutes === 1440
-          ? 'Morgen'
-          : `In ${Math.round(minutes / 1440)} Tagen`
-        : minutes >= 60
-          ? `In ${Math.round(minutes / 60)} Std`
-          : `In ${minutes} Min`) + ` · ${time}`,
-    followUpTitle: (title: string) => `Noch aktuell? ${title}`,
-    untilNext: {
-      empty: 'Heute ist nichts mehr geplant.',
-      off: 'Die Zeit bis zum nächsten Termin ist ausgeschaltet.',
-    },
-    reminders: {
-      title: 'Erinnerungen',
-      add: 'Erinnerung hinzufügen',
-      edit: 'Erinnerung bearbeiten',
-      empty: 'Noch keine Erinnerungen.',
-      next: 'Nächste',
-      ended: 'Beendet',
-      paused: 'Pausiert',
-      active: 'Aktiv',
-      widgetEmpty: 'Keine anstehenden Erinnerungen.',
-    },
-    notify: {
-      label: 'Benachrichtigen',
-      none: 'Nicht benachrichtigen',
-      atStart: 'Zum Beginn',
-      minutes: (n: number) => `${n} Minuten vorher`,
-      hour: '1 Stunde vorher',
-      day: '1 Tag vorher',
-    },
-    tabsLabel: 'Ansicht',
-    tabCalendar: 'Kalender',
-    tabReminders: 'Erinnerungen',
-    kinds: {
-      event: 'Termin',
-      task: 'ToDo',
-      reminder: 'Erinnerung',
-      invoice: 'Rechnung',
-      subscription: 'Abo',
-      cancel: 'Kündigung',
-      birthday: 'Geburtstag',
-      end: 'Vertragsende',
-      expiry: 'Ablauf',
-      external: 'Extern',
-    } as Record<string, string>,
-    external: {
-      title: 'Externer Termin',
-      readOnly:
-        'Dieser Termin kommt aus einem externen Kalender. Ändere ihn dort; hier ist er nur lesbar.',
-      open: 'Im Kalender-Dienst öffnen',
-      from: (source: string) => `Quelle: ${source}`,
-      sources: { google: 'Google Kalender', ics: 'Kalender-Abo (ICS)' } as Record<string, string>,
-      note: 'Notiz',
-    },
   },
 
   tools: {
@@ -1238,6 +1595,35 @@ export const de = {
     shortcut: 'Strg+.',
     none: 'Es sind keine Werkzeuge eingeschaltet.',
     manage: 'Werkzeuge verwalten',
+    panel: {
+      categories: {
+        rechnen: 'Rechnen',
+        zeit: 'Zeit',
+        erzeugen: 'Erzeugen',
+        medien: 'Bilder & Dateien',
+        text: 'Text',
+        entwickler: 'Entwickler',
+      },
+      searchHint: 'Name oder Aufgabe, Alt+1 bis 9 wechselt',
+      list: 'Werkzeugliste',
+      detach: 'In eigenem Fenster öffnen',
+      detachBlocked: 'Das Fenster wurde vom Browser blockiert. Erlaube Pop-ups für diese Seite.',
+      soloMissing: 'Dieses Werkzeug ist ausgeschaltet oder unbekannt.',
+      scratch: 'Schmierzettel',
+      scratchHint: 'Schmierzettel in Notizen',
+      number: (n: number) => `Alt+${n}`,
+    },
+    pin: {
+      add: 'An Übersicht anheften',
+      remove: 'Von Übersicht lösen',
+      added: (name: string) => `${name} steht jetzt oben in der Übersicht.`,
+      removed: (name: string) => `${name} ist von der Übersicht gelöst.`,
+      bar: 'Angeheftete Werkzeuge',
+      open: (name: string) => `${name} öffnen`,
+      moveHint: 'Ziehen oder Alt+Pfeiltaste ändert die Reihenfolge.',
+      moved: (name: string, place: number, count: number) =>
+        `${name} steht an Stelle ${place} von ${count}.`,
+    },
     library: {
       title: 'Werkzeuge',
       intro:
@@ -1253,14 +1639,19 @@ export const de = {
       up: (name: string) => `${name} nach oben`,
       down: (name: string) => `${name} nach unten`,
       open: (name: string) => `${name} öffnen`,
+      openShort: 'Öffnen',
+      rowMenu: (name: string) => `Aktionen für ${name}`,
+      moved: (name: string, place: number, total: number) =>
+        `${name} steht jetzt an Stelle ${place} von ${total} in der Werkzeugleiste.`,
     },
     calc: {
       percentOf: (percent: string, base: string, value: string) =>
         `${percent}% von ${base} = ${value}`,
       shareOf: (part: string, whole: string, value: string) => `${part} von ${whole} = ${value}%`,
       name: 'Rechner',
+      keywords: 'Taschenrechner, rechnen, Prozent, Mathe',
       description:
-        'Rechnen mit Klammern und Prozent, mit Verlauf, dazu Prozent/MwSt und Kosten teilen. „240 + 19 %“ rechnet 19 % dazu.',
+        'Rechnen mit Klammern, Funktionen und Variablen, dazu Programmierer-, Finanz-, Datums- und Einheitenrechner mit Verlauf. „240 + 19 %“ rechnet 19 % dazu.',
       input: 'Rechnung',
       placeholder: 'z. B. 12 * 3,5 oder 240 + 19 %',
       equals: 'Ergebnis',
@@ -1269,16 +1660,133 @@ export const de = {
       copy: 'Ergebnis kopieren',
       copied: 'Kopiert.',
       errors: {
-        syntax: 'Das kann ich nicht lesen. Erlaubt sind Zahlen, + − × ÷ ^, Klammern und %.',
+        syntax: 'Das kann ich nicht lesen. Prüfe Zahlen, Rechenzeichen und Klammern.',
+        unknown: 'Diesen Namen kenne ich nicht. Variablen legst du mit a = 5 an.',
+        unit: 'Diese Einheiten passen nicht zusammen oder sind unbekannt.',
+        offline:
+          'Für den Graphen fehlt noch die Rechenbibliothek. Sie wird beim ersten Öffnen mit Verbindung geladen.',
         'divide-by-zero': 'Durch null teilen geht nicht.',
         range: 'Das Ergebnis ist zu groß oder nicht definiert.',
         empty: 'Gib eine Rechnung ein.',
       } as Record<string, string>,
       modesLabel: 'Modus',
-      modes: { expr: 'Ausdruck', percent: 'Prozent & MwSt', split: 'Teilen' } as Record<
-        string,
-        string
-      >,
+      pro: {
+        plot: {
+          optional: 'optional, z. B. x^2 − 3',
+          xFrom: 'x von',
+          xTo: 'x bis',
+          yAuto: 'y-Bereich automatisch',
+          yFrom: 'y von',
+          yTo: 'y bis',
+          badRange: 'Der Bereich passt nicht: „von“ muss kleiner sein als „bis“.',
+          empty: 'Gib eine Funktion von x ein, zum Beispiel sin(x).',
+          noValues: 'In diesem Bereich hat die Funktion keine Werte.',
+          moveGroup: 'Ausschnitt verschieben und zoomen',
+          zoomIn: 'Hineinzoomen',
+          zoomOut: 'Herauszoomen',
+          left: 'Nach links',
+          right: 'Nach rechts',
+          up: 'Nach oben',
+          down: 'Nach unten',
+          reset: 'Zurücksetzen',
+          legend: 'Funktionen im Graphen',
+          hint: 'Funktionen von x, z. B. sin(x) oder x^2 − 3. Im Graphen: Pfeiltasten verschieben, + und − zoomen, 0 setzt zurück.',
+          chart: (xFrom: string, xTo: string, yFrom: string, yTo: string) =>
+            `Funktionsgraph, x von ${xFrom} bis ${xTo}, y von ${yFrom} bis ${yTo}`,
+        },
+        live: 'Ergebnis (live)',
+        angle: 'Winkel',
+        deg: 'Grad',
+        rad: 'Bogenmaß',
+        keys: 'Tasten',
+        pad: 'Zahlenblock',
+        ans: 'ans: Letztes Ergebnis einsetzen',
+        historySearch: 'Verlauf durchsuchen',
+        historyEmpty: 'Noch nichts gerechnet.',
+        noMatches: 'Nichts gefunden.',
+        toNote: 'In Notiz übernehmen',
+        noteTitle: 'Rechnungen',
+        basicOnly: 'Ohne Verbindung rechne ich nur mit den Grundrechenarten.',
+        sciHint:
+          'Funktionen: sin, cos, tan, log, ln, sqrt, Fakultät mit !, Konstanten pi und e. Mehrere Argumente trennst du mit ;.',
+        stdHint: 'Variablen: a = 19 %. „ans“ ist das letzte Ergebnis.',
+        programmer: {
+          word: 'Wortbreite',
+          signed: 'Mit Vorzeichen',
+          hex: 'Hex',
+          dec: 'Dez',
+          oct: 'Okt',
+          bin: 'Bin',
+          overflow: 'Der Wert passt nicht in diese Wortbreite. Die höheren Bits fallen weg.',
+          notInteger: 'Hier zählen nur ganze Zahlen.',
+          hint: 'Zahlen mit 0x…, 0b… oder 0o… eingeben. Operatoren: & | ^| ~ << >>',
+          input: 'Rechnung (ganze Zahlen)',
+        },
+        finance: {
+          tabs: {
+            percent: 'Prozent & MwSt',
+            discount: 'Rabatt',
+            interest: 'Zinseszins',
+            loan: 'Kredit',
+            split: 'Teilen & Trinkgeld',
+          },
+          discount: {
+            price: 'Preis',
+            percent: 'Rabatt in Prozent',
+            saving: 'Ersparnis',
+            final: 'Neuer Preis',
+          },
+          interest: {
+            principal: 'Startkapital',
+            rate: 'Zinssatz pro Jahr in Prozent',
+            years: 'Laufzeit in Jahren',
+            deposit: 'Sparrate pro Monat (optional)',
+            perYear: 'Zinsen gutgeschrieben',
+            perYearOptions: {
+              '1': 'jährlich',
+              '2': 'halbjährlich',
+              '4': 'vierteljährlich',
+              '12': 'monatlich',
+            },
+            final: 'Endkapital',
+            deposited: 'Eingezahlt',
+            interest: 'Zinsen',
+          },
+          loan: {
+            amount: 'Kreditbetrag',
+            rate: 'Sollzins pro Jahr in Prozent',
+            years: 'Laufzeit in Jahren',
+            monthly: 'Monatliche Rate',
+            total: 'Gesamtzahlung',
+            interest: 'Zinsen insgesamt',
+            note: 'Annuitätendarlehen mit gleichbleibender Rate. Gebühren und Sondertilgungen sind nicht enthalten.',
+          },
+        },
+        date: {
+          diff: 'Differenz',
+          add: 'Plus / Minus',
+          amount: 'Anzahl (minus geht zurück)',
+          unit: 'Einheit',
+          units: {
+            days: 'Tage',
+            weeks: 'Wochen',
+            months: 'Monate',
+            years: 'Jahre',
+            workdays: 'Arbeitstage',
+          },
+          workdays: 'Arbeitstage',
+          workdaysNote: 'Montag bis Freitag. Feiertage sind nicht berücksichtigt.',
+        },
+      },
+      modes: {
+        standard: 'Standard',
+        scientific: 'Wissenschaftlich',
+        programmer: 'Programmierer',
+        finance: 'Prozent & Finanzen',
+        date: 'Datum',
+        units: 'Einheiten',
+        plot: 'Plotter',
+      } as Record<string, string>,
       percent: {
         part: 'Prozentwert',
         partIntro: 'Wie viel sind …',
@@ -1313,11 +1821,15 @@ export const de = {
         perPerson: 'Pro Person',
         tipAmount: 'Trinkgeld',
         sum: 'Gesamt',
+        extraCents: 'Rest-Cent',
+        extraNote: (n: number, amount: string) =>
+          n === 1 ? `1 Person zahlt ${amount}` : `${n} Personen zahlen ${amount}`,
         invalid: 'Bitte Betrag und Personen prüfen.',
       },
     },
     currency: {
       name: 'Währung',
+      keywords: 'Devisen, Wechselkurs, Euro, Dollar, umrechnen',
       description: 'Rechnet Beträge mit den Referenzkursen der Europäischen Zentralbank um.',
       amount: 'Betrag',
       from: 'Von',
@@ -1334,7 +1846,8 @@ export const de = {
     },
     timer: {
       name: 'Timer & Stoppuhr',
-      description: 'Countdown, Stoppuhr und Pomodoro (25 Min. Arbeit, 5 Min. Pause).',
+      keywords: 'Countdown, Stoppuhr, Pomodoro, Wecker',
+      description: 'Countdown, Stoppuhr und Pomodoro (25 Min Arbeit, 5 Min Pause).',
       modes: { timer: 'Timer', stopwatch: 'Stoppuhr', pomodoro: 'Pomodoro' } as Record<
         string,
         string
@@ -1354,8 +1867,103 @@ export const de = {
       workDone: 'Arbeitsphase vorbei – Zeit für eine Pause.',
       restDone: 'Pause vorbei – weiter geht’s.',
     },
+    screenshot: {
+      name: 'Bildschirmfoto',
+      keywords: 'Screenshot, Bildschirm, aufnehmen, Aufnahme',
+      description:
+        'Bildschirm, Fenster oder Tab aufnehmen und als Bild speichern oder kopieren. Alles bleibt auf deinem Gerät.',
+      hint: 'Der Browser fragt, was aufgenommen werden soll. Das Bild bleibt auf dieser Seite, bis du es speicherst, kopierst oder verwirfst.',
+      take: 'Bildschirm aufnehmen',
+      again: 'Noch einmal aufnehmen',
+      cancelled: 'Nichts aufgenommen.',
+      failed: 'Die Aufnahme hat nicht geklappt. Probier es noch einmal.',
+      save: 'Speichern',
+      copy: 'Kopieren',
+      discard: 'Verwerfen',
+      copied: 'Bild kopiert.',
+      copyFailed: 'Kopieren geht in diesem Browser nicht. Nutze „Speichern“.',
+      alt: (w: number, h: number) => `Aufnahme von Bildschirm oder Fenster, ${w} × ${h} Pixel`,
+      unsupported:
+        'Die Aufnahme von Bildschirm oder Fenster gibt es auf diesem Gerät nicht. Am Telefon helfen die Tasten des Geräts.',
+      delay: (n: number) => `Nach ${n} Sekunden aufnehmen`,
+      countdown: (n: number) => `Aufnahme in ${n} …`,
+      stop: 'Abbrechen',
+      share: 'Teilen',
+      snipHint:
+        'Der Bildschirm friert ein: Ziehe einen Bereich auf oder klicke ein Fenster an. Das Bild liegt danach sofort in der Zwischenablage und hier auf der Seite. Nemo selbst ist nicht auf dem Bild, außer mit der Pause.',
+      snip: 'Ausschnitt aufnehmen',
+      snipAgain: 'Neuer Ausschnitt',
+      overlayIdle: 'Bereich aufziehen oder Fenster anklicken · Esc bricht ab',
+      overlayAdjust: 'Ecken und Kanten ziehen oder verschieben · Enter übernimmt · Esc bricht ab',
+      overlayConfirm: 'Übernehmen',
+      snipCopied: 'Aufgenommen und in die Zwischenablage kopiert.',
+      snipNotCopied: 'Aufgenommen. In die Zwischenablage ging es nicht, nutze „Kopieren“.',
+      keyLabel: 'Tastenkürzel für den Ausschnitt',
+      keyHint:
+        'Startet den Ausschnitt von überall, auch wenn Nemo im Hintergrund oder im Infobereich ist. Das Bild liegt danach in der Zwischenablage, ein Hinweis von Windows sagt Bescheid. Nemo selbst ist nicht auf dem Bild.',
+      keyCopied: 'Ausschnitt liegt in der Zwischenablage.',
+      keyNotCopied: 'Aufgenommen, aber die Zwischenablage war belegt. Probier es noch einmal.',
+    },
+    diff: {
+      name: 'Textvergleich',
+      keywords: 'Vergleich, Unterschied, Text vergleichen, diff',
+      description:
+        'Zwei Texte nebeneinander legen und sehen, was sich geändert hat. Alles bleibt auf deinem Gerät.',
+      before: 'Vorher',
+      after: 'Nachher',
+      ignoreSpace: 'Leerraum ignorieren',
+      result: 'Unterschiede',
+      changed: (n: number) => (n === 1 ? '1 Zeile geändert' : `${n} Zeilen geändert`),
+      identical: 'Kein Unterschied.',
+      empty: 'Füge links und rechts einen Text ein.',
+      tooLong: (max: string) =>
+        `Der Text ist zu lang (höchstens ${max} Zeichen je Seite). Kürze ihn oder vergleiche ihn in Teilen.`,
+      rough: 'Die Texte unterscheiden sich so stark, dass nur grob verglichen wird.',
+      copyDiff: 'Als Unified Diff kopieren',
+      copied: 'Unified Diff kopiert.',
+      added: 'hinzugefügt',
+      removed: 'entfernt',
+      same: 'unverändert',
+    },
+    regex: {
+      name: 'Regex-Tester',
+      keywords: 'Regex, regulärer Ausdruck, Muster, Treffer',
+      description:
+        'Ein Muster (reguläre Ausdrücke) an einem Text ausprobieren: Treffer, Gruppen und Ersetzen. Läuft nur auf deinem Gerät.',
+      pattern: 'Muster',
+      flags: 'Optionen',
+      flagNames: {
+        g: 'g – alle Treffer',
+        i: 'i – Groß-/Kleinschreibung ignorieren',
+        m: 'm – ^ und $ pro Zeile',
+        s: 's – Punkt trifft auch Zeilenumbruch',
+        u: 'u – Unicode',
+      } as Record<string, string>,
+      text: 'Testtext',
+      replacement: 'Ersetzen durch',
+      replacementHint: 'Mit $1 oder $<name> kannst du Gruppen einsetzen.',
+      highlighted: 'Treffer im Text',
+      matches: 'Treffer',
+      count: (n: number) => (n === 1 ? '1 Treffer' : `${n} Treffer`),
+      none: 'Kein Treffer.',
+      idle: 'Gib ein Muster und einen Text ein.',
+      invalid: 'Das Muster ist nicht gültig.',
+      tooSlow: 'Muster zu aufwendig. Die Prüfung wurde nach 1 Sekunde abgebrochen.',
+      tooLong: (max: string) => `Der Testtext ist zu lang (höchstens ${max} Zeichen). Kürze ihn.`,
+      capped: (max: string) => `Es werden nur die ersten ${max} Treffer gezeigt.`,
+      unsupported: 'Dieses Gerät kann den Tester nicht sicher ausführen.',
+      match: (n: number) => `Treffer ${n}`,
+      group: (n: number) => `Gruppe ${n}`,
+      named: (name: string) => `Gruppe „${name}“`,
+      notMatched: 'nicht beteiligt',
+      emptyMatch: '(leer)',
+      position: (at: number) => `ab Zeichen ${at}`,
+      preview: 'Vorschau der Ersetzung',
+      checking: 'Prüfe …',
+    },
     qr: {
       name: 'QR-Code',
+      keywords: 'QR, Code, Barcode, scannen, Link teilen',
       description: 'QR-Codes erzeugen und mit der Kamera lesen.',
       create: 'Erzeugen',
       scan: 'Lesen',
@@ -1407,6 +2015,7 @@ export const de = {
         kn: 'Knoten (kn)',
       } as Record<string, string>,
       name: 'Einheiten',
+      keywords: 'umrechnen, Länge, Gewicht, Temperatur, Meter, Kilo',
       description: 'Länge, Gewicht, Temperatur, Volumen und Geschwindigkeit umrechnen.',
       kind: 'Größe',
       kinds: {
@@ -1424,6 +2033,7 @@ export const de = {
     },
     dates: {
       name: 'Datumsrechner',
+      keywords: 'Datum, Tage, Kalenderwoche, Wochentag, Differenz',
       description: 'Abstand zwischen Daten, Tage addieren, Wochentag und Kalenderwoche.',
       diff: 'Abstand',
       add: 'Tage addieren',
@@ -1441,8 +2051,79 @@ export const de = {
       week: 'Kalenderwoche',
       invalid: 'Bitte gültige Daten wählen.',
     },
+    persona: {
+      stamp: 'Erfunden',
+      name: 'Anonyme Persona',
+      keywords: 'Fake, Pseudonym, Wegwerf, Anmeldung, erfundene Person',
+      description:
+        'Erfindet eine Persona für Anmeldungen, bei denen keine echten Angaben nötig sind, und für Tests. Mit Wegwerf-Mail-Link.',
+      intro: 'Erfundene Angaben. Keine echte Person, keine Ausweis-, Konto- oder Kartendaten.',
+      notice:
+        'Nur für Seiten, die keine echten Angaben verlangen. Nicht für Verträge, Banken, Behörden oder Zahlungsanbieter.',
+      noticeOk: 'Verstanden',
+      country: 'Land',
+      countries: {
+        de: 'Deutschland',
+        us: 'USA',
+        fr: 'Frankreich',
+        es: 'Spanien',
+        br: 'Brasilien',
+      },
+      age: 'Altersband',
+      ages: {
+        a18: '18–25 Jahre',
+        a26: '26–35 Jahre',
+        a36: '36–50 Jahre',
+        a51: '51–65 Jahre',
+      },
+      gender: 'Geschlecht',
+      genders: {
+        none: 'Keine Angabe',
+        any: 'Zufällig',
+        f: 'Weiblich',
+        m: 'Männlich',
+      },
+      bio: 'Kurzbio dazu',
+      symbols: 'Sonderzeichen im Passwort',
+      fields: {
+        firstName: 'Vorname',
+        lastName: 'Nachname',
+        username: 'Benutzername',
+        birth: 'Geburtsdatum',
+        gender: 'Geschlecht',
+        street: 'Straße und Hausnummer',
+        postcode: 'PLZ',
+        city: 'Stadt',
+        phone: 'Telefon',
+        bio: 'Kurzbio',
+        password: 'Passwort',
+      },
+      genderValues: {
+        f: 'weiblich',
+        m: 'männlich',
+      },
+      rerollAll: 'Neu würfeln',
+      copyAll: 'Alles kopieren',
+      saveNote: 'Als Notiz speichern',
+      saveVault: 'Im Tresor speichern',
+      noteTitle: 'Anonyme Persona',
+      noteWarn: 'Die Notiz enthält auch das Passwort und ist nicht verschlüsselt.',
+      mail: 'Wegwerf-Mail öffnen',
+      mailProvider: 'Wegwerf-Mail-Anbieter',
+      providers: {
+        guerrilla: 'Guerrilla Mail',
+        tempmail: 'Temp-Mail',
+        tenminute: '10 Minute Mail',
+      },
+      mailHint: 'Öffnet die Seite im Browser. Nemo ruft nichts von dort ab und füllt nichts aus.',
+      phoneNote:
+        'Telefonnummern liegen in Bereichen, die offiziell für Fiktion reserviert oder klar ungültig sind.',
+      copyField: (label: string) => `${label} kopieren`,
+      rerollField: (label: string) => `${label} neu würfeln`,
+    },
     dice: {
       name: 'Würfel & Zufall',
+      keywords: 'Würfel, Münze, Zufall, Los, auslosen',
       description: 'Würfeln, Münze werfen, Zufallszahl und Zufallsauswahl.',
       dice: 'Würfel',
       count: 'Anzahl',
@@ -1463,6 +2144,7 @@ export const de = {
     },
     text: {
       name: 'Text-Werkzeug',
+      keywords: 'Wörter zählen, Zeichen, Groß- und Kleinschreibung, Blindtext',
       description:
         'Wörter und Zeichen zählen, Groß-/Kleinschreibung ändern, Text aufräumen, Blindtext.',
       input: 'Text',
@@ -1474,7 +2156,7 @@ export const de = {
       sentences: 'Sätze',
       paragraphs: 'Absätze',
       reading: 'Lesezeit',
-      minutes: (n: number) => (n === 0 ? '–' : `ca. ${n} Min.`),
+      minutes: (n: number) => (n === 0 ? '–' : `ca. ${n} Min`),
       caseTitle: 'Groß-/Kleinschreibung',
       upper: 'GROSS',
       lower: 'klein',
@@ -1526,6 +2208,7 @@ export const de = {
         'America/Argentina/Buenos_Aires': 'Buenos Aires',
       } as Record<string, string>,
       name: 'Zeitzonen',
+      keywords: 'Zeitzone, Uhrzeit, Zeitverschiebung, Weltzeit',
       description: 'Eine Uhrzeit in andere Zeitzonen umrechnen, inklusive Sommerzeit.',
       date: 'Datum',
       time: 'Uhrzeit',
@@ -1542,8 +2225,10 @@ export const de = {
     },
     image: {
       name: 'Bilder verkleinern',
+      keywords: 'Bild, Foto, verkleinern, zuschneiden, JPG, PNG, WebP',
       description:
         'Bilder verkleinern, zuschneiden und in PNG, JPG oder WebP umwandeln – alles auf deinem Gerät.',
+      file: 'Bild',
       pick: 'Bild auswählen',
       source: (w: number, h: number, size: string) => `Original: ${w} × ${h} Pixel, ${size}`,
       format: 'Format',
@@ -1566,12 +2251,15 @@ export const de = {
     },
     pdf: {
       name: 'PDF-Werkzeug',
+      keywords: 'PDF, zusammenfügen, Seiten, drehen, entfernen',
       description:
         'PDFs zusammenfügen, Seiten behalten oder entfernen und drehen – auf deinem Gerät, ohne Hochladen.',
       mode: 'Was möchtest du tun?',
       merge: 'Zusammenfügen',
       pages: 'Seiten',
       rotate: 'Drehen',
+      fileMany: 'PDF-Dateien',
+      fileOne: 'PDF-Datei',
       pickMany: 'PDF-Dateien auswählen',
       pickOne: 'PDF-Datei auswählen',
       files: 'Reihenfolge',
@@ -1606,6 +2294,7 @@ export const de = {
     },
     dev: {
       name: 'Entwickler',
+      keywords: 'Base64, JSON, UUID, Hash, SHA, Entwickler',
       description: 'Base64 & URL, JSON, UUID und Prüfsummen (Hash) in einem Werkzeug.',
       tabsLabel: 'Funktion',
       tabs: { base64: 'Base64 & URL', json: 'JSON', uuid: 'UUID', hash: 'Hash' } as Record<
@@ -1651,8 +2340,13 @@ export const de = {
     center: {
       title: 'Erinnerungen',
       bell: (n: number) => (n === 0 ? 'Erinnerungen' : `Erinnerungen, ${n} offen`),
-      next: 'Nächste Erinnerung',
-      random: 'Zufällige Erinnerung',
+      next: 'Nächste Erinnerung zeigen',
+      random: 'Eine Erinnerung zeigen',
+      /** Under the two buttons: what they do (QA round 8, W4). */
+      modesHint:
+        'Zeigt die älteste offene Erinnerung oder eine beliebige, zum Erledigen oder Verschieben.',
+      /** Link to the settings; the settings page is called „Benachrichtigungen“ (dictionary D4), the panel „Erinnerungen“. */
+      settings: 'Benachrichtigungen einstellen',
       another: 'Noch eine',
       allRead: 'Alle gelesen',
       list: 'Offen',
@@ -1661,9 +2355,15 @@ export const de = {
       count: (n: number) => (n === 1 ? '1 offen' : `${n} offen`),
       doneAria: (title: string) => `${title}: erledigt`,
       doneToast: 'Erledigt.',
+      takenAria: (title: string) => `${title}: genommen`,
+      takenToast: 'Notiert.',
+      earlier: (n: number) => `Früher · ${n}`,
+      earlierLabel: 'Früher offen',
+      earlierClear: 'Früheres als gelesen markieren',
       allDoneToast: 'Alle als gelesen markiert.',
     },
     label: 'Erinnerung',
+    taken: 'Genommen',
     done: 'Erledigt',
     later: 'Später',
     open: 'Öffnen',
@@ -1685,47 +2385,9 @@ export const de = {
   },
   notifications: {
     summary: (count: number, titles: string[]) => ({
-      title: `Weitere Erinnerungen · ${count}`,
+      title: `${count} Erinnerungen`,
       body: titles.slice(0, 3).join(' · ') + (titles.length > 3 ? ' …' : ''),
     }),
-    title: 'Benachrichtigungen',
-    intro:
-      'Erinnerungen erscheinen als Benachrichtigung, solange die App geöffnet ist oder im Hintergrund läuft. Bei geschlossener App kommen sie nur mit Push (siehe unten).',
-    enable: 'Benachrichtigungen aktivieren',
-    granted: 'Aktiviert',
-    denied: 'Blockiert – bitte in den Browser-Einstellungen für diese Seite erlauben.',
-    default: 'Noch nicht aktiviert',
-    unsupported: 'Wird von diesem Browser nicht unterstützt.',
-    test: 'Testbenachrichtigung senden',
-    testBody: 'Es funktioniert.',
-    push: {
-      title: 'Push bei geschlossener App',
-      intro:
-        'Optional: Dein Sync-Server schickt Erinnerungen per Web Push, auch wenn die App geschlossen ist. Dafür lädt die App die anstehenden Benachrichtigungen der nächsten zwei Wochen (Titel und Text) zu deinem Server hoch – mit Ende-zu-Ende-Verschlüsselung nur verschlüsselt.',
-      state: {
-        unsupported: 'Dieser Browser unterstützt kein Web Push.',
-        'needs-sync':
-          'Push braucht die Verbindung zu deinem Sync-Server (Einstellungen → Synchronisation).',
-        denied: 'Benachrichtigungen sind blockiert – bitte in den Browser-Einstellungen erlauben.',
-        off: 'Aus',
-        on: 'Aktiv auf diesem Gerät',
-      } as Record<string, string>,
-      enable: 'Push aktivieren',
-      disable: 'Push deaktivieren',
-      test: 'Test über den Server senden',
-      testSent: 'Gesendet – die Benachrichtigung sollte gleich erscheinen.',
-      testFailed: 'Der Server konnte nicht senden (Push-Dienst nicht erreichbar?).',
-      errors: {
-        unauthorized: 'Das Token des Sync-Servers wurde abgelehnt.',
-        network: 'Der Sync-Server ist nicht erreichbar.',
-        server: 'Der Sync-Server hat einen Fehler gemeldet (ist er auf dem neuesten Stand?).',
-        'subscribe-failed':
-          'Das Abonnement konnte nicht angelegt werden. Push braucht HTTPS und einen Browser mit Push-Dienst.',
-        denied: 'Benachrichtigungen wurden nicht erlaubt.',
-        unsupported: 'Dieser Browser unterstützt kein Web Push.',
-        'needs-sync': 'Bitte zuerst mit dem Sync-Server verbinden.',
-      } as Record<string, string>,
-    },
   },
   attention: {
     title: 'Jetzt wichtig',
@@ -1734,12 +2396,20 @@ export const de = {
       n === 1 ? '1 Rechnung überfällig' : `${n} Rechnungen überfällig`,
     invoicesToday: (n: number) =>
       n === 1 ? '1 Rechnung heute fällig' : `${n} Rechnungen heute fällig`,
-    todosOverdue: (n: number) => (n === 1 ? '1 ToDo überfällig' : `${n} ToDos überfällig`),
-    todosToday: (n: number) => (n === 1 ? '1 ToDo heute fällig' : `${n} ToDos heute fällig`),
+    subscriptionPrice: (name: string, from: string, to: string) =>
+      `${name} kostet jetzt ${to} statt ${from}`,
+    subscriptionPriceSince: (date: string) => `Neuer Preis seit ${date}`,
+    todosToday: (n: number) => (n === 1 ? '1 ToDo für heute' : `${n} ToDos für heute`),
+    /** One name of today's ToDos in the context line, with its calm deadline mark: "Steuer (seit 2 Tagen fällig)". */
+    todoNamed: (name: string, mark?: string) => (mark ? `${name} (${mark})` : name),
+    /** The rest of today's ToDos after the named ones. */
+    todosMore: (n: number) => (n === 1 ? '1 weiteres' : `${n} weitere`),
     eventNext: (title: string) => title,
     eventAt: (time: string) => `heute um ${time}`,
     budgetOver: (name: string) => `Budget „${name}“ überschritten`,
     pantryExpired: (n: number) => (n === 1 ? '1 Vorrat abgelaufen' : `${n} Vorräte abgelaufen`),
+    pantryLow: (n: number) =>
+      n === 1 ? '1 Vorrat geht zur Neige' : `${n} Vorräte gehen zur Neige`,
     pantrySoon: (n: number) => (n === 1 ? '1 Vorrat läuft bald ab' : `${n} Vorräte laufen bald ab`),
     docsExpired: (n: number) => (n === 1 ? '1 Dokument abgelaufen' : `${n} Dokumente abgelaufen`),
     docsSoon: (n: number) =>
@@ -1748,10 +2418,16 @@ export const de = {
       n === 1 ? '1 Kündigungsfrist läuft bald ab' : `${n} Kündigungsfristen laufen bald ab`,
     driveFull: (name: string) => `Laufwerk ${name} fast voll`,
     updateAvailable: 'Update verfügbar',
-    waiting: (n: number) => `Wartet noch · ${n}`,
-    nothingNow: 'Nichts davon muss jetzt sein.',
-    todosWaiting: (n: number) => (n === 1 ? '1 ToDo wartet' : `${n} ToDos warten`),
-    todosWaitingDetail: 'Neu planen möglich',
+    backupTitle: 'Backup sichern',
+    backupNone: 'nur in diesem Browser, noch kein Backup',
+    backupLast: (date: string) => `nur in diesem Browser, letztes Backup am ${date}`,
+    contractsActToday: (n: number) =>
+      n === 1 ? '1 Kündigungsfrist endet heute' : `${n} Kündigungsfristen enden heute`,
+    canWait: (n: number) => `Kann warten · ${n}`,
+    canWaitNote: 'nichts davon muss heute sein.',
+    budgetsWarnFold: (n: number) =>
+      n === 1 ? '1 Budget fast aufgebraucht' : `${n} Budgets fast aufgebraucht`,
+    priceFold: (n: number) => (n === 1 ? '1 Abo mit neuem Preis' : `${n} Abos mit neuem Preis`),
   },
   widgets: {
     done: 'Erledigt',
@@ -1763,12 +2439,17 @@ export const de = {
     more: (n: number) => `+ ${n} weitere`,
     invoicesSummary: (sum: string, overdue: number) =>
       overdue > 0 ? `${sum} offen · ${overdue} überfällig` : `${sum} offen`,
-    subsSummary: (monthly: string, next?: string) =>
-      next ? `${monthly} pro Monat · nächste ${next}` : `${monthly} pro Monat`,
-    todosSummaryCalm: (open: number, waiting: number) =>
-      (open === 1 ? '1 offen' : `${open} offen`) + (waiting > 0 ? ` · ${waiting} warten` : ''),
+    /** Calm: what is due today or earlier is counted as „fällig“, never as „warten“ (QA 8 H1). */
+    todosSummaryCalm: (open: number, due: number) =>
+      (open === 1 ? '1 offen' : `${open} offen`) + (due > 0 ? ` · ${due} fällig` : ''),
     todosSummary: (open: number, overdue: number) =>
-      (open === 1 ? '1 offen' : `${open} offen`) + (overdue > 0 ? ` · ${overdue} überfällig` : ''),
+      (open === 1 ? '1 offen' : `${open} offen`) +
+      (overdue > 0 ? ` · ${overdue} ${overdue === 1 ? 'wartet' : 'warten'} noch` : ''),
+    /** The third part of the ToDos summary while its picture shows (living scenes, COPY §2); only for n ≥ 1. */
+    todosDoneToday: (n: number) => `${n} heute erledigt`,
+    /** The ToDo card (pictures round 2, COPY §1): the label over the open list, the count after „Heute“, the narrow card's link. */
+    todosAfter: 'Danach',
+    todosDoneShort: (n: number) => `${n} erledigt`,
     shoppingSummary: (open: number) => (open === 1 ? '1 Artikel offen' : `${open} Artikel offen`),
     budgetsSummary: (over: number) =>
       over === 0
@@ -1777,22 +2458,64 @@ export const de = {
           ? '1 Budget überschritten'
           : `${over} Budgets überschritten`,
     packingSummary: (packed: number, total: number) => `${packed} von ${total} gepackt`,
-    contractsSummary: (n: number) =>
-      n === 1 ? '1 Kündigungsfrist in Sicht' : `${n} Kündigungsfristen in Sicht`,
-    expirySummary: (expired: number, soon: number) =>
-      [expired ? `${expired} abgelaufen` : '', soon ? `${soon} bald` : '']
+    expirySummary: (expired: number, soon: number, low = 0) =>
+      [
+        expired ? `${expired} abgelaufen` : '',
+        soon ? `${soon} bald` : '',
+        low ? `${low} wenig` : '',
+      ]
         .filter(Boolean)
         .join(' · '),
-    kpiAvailable: (amount: string) => `${amount} verfügbar`,
-    kpiMonthNet: (amount: string) => `${amount} in diesem Monat`,
+    kpiSinceMonthEnd: (amount: string, month: string) => `${amount} seit Ende ${month}`,
     kpiSeries: 'Kontostand am Monatsende, letzte 6 Monate',
+    valueHidden: 'Ausgeblendet',
+    valueReveal: 'Zum Einblenden tippen',
+    valueRehide: 'Wieder ausblenden',
+  },
+  /** Shared charts (`ui/charts`): every visible value is also in the screen-reader table. */
+  charts: {
+    empty: 'Noch keine Werte.',
+    other: 'Sonstiges',
+    /** The folded rest when the data already has a category "Sonstiges". */
+    otherMore: 'Weitere',
+    total: 'Summe',
+    item: 'Eintrag',
+    value: 'Wert',
+    share: 'Anteil',
+    /** The mark on a bar (key and table column), unless the module names it ("Budget"). */
+    target: 'Geplant',
+    ofTarget: (target: string) => `von ${target}`,
+    over: (amount: string) => `${amount} drüber`,
+    overPlain: 'mehr als geplant',
+    /** Legend of a trend: the series' newest value with its label ("Nov. 2.300,00 €"). */
+    latest: (label: string, value: string) => `${label} ${value}`,
+    donutSummary: (n: number, top: string, share: string, total: string | null) =>
+      [
+        n === 1 ? `Ein Anteil: ${top}` : `${n} Anteile, am größten ${top} mit ${share}`,
+        total ? `Summe ${total}` : null,
+      ]
+        .filter(Boolean)
+        .join('. ') + '.',
+    barsSummary: (n: number, over: number) =>
+      `${n1(n, 'Ein Wert', `${n} Werte`)}${over > 0 ? `, davon ${over} mehr als geplant` : ''}.`,
+    trendSummary: (label: string, n: number, first: string | null, last: string | null) =>
+      n === 1
+        ? `${label}: ein Wert${last ? `, ${last}` : ''}.`
+        : `${label}: ${n} Werte${first && last ? `, von ${first} bis ${last}` : ''}.`,
   },
   homeEdit: {
-    calmNote: (n: number) =>
-      n === 1
-        ? 'Ruhige Ansicht: 1 Widget ist ausgeblendet.'
-        : `Ruhige Ansicht: ${n} Widgets sind ausgeblendet.`,
-    showAll: 'Alle Widgets zeigen',
+    showMore: (n: number) => (n === 1 ? 'Mehr anzeigen · 1 Karte' : `Mehr anzeigen · ${n} Karten`),
+    showLess: 'Weniger anzeigen',
+    pinStart: 'Karte hinzufügen…',
+    pin: (title: string) => `${title} hinzufügen`,
+    unpin: (title: string) => `${title} entfernen`,
+    pinned: 'Hinzugefügt',
+    pinNote: 'Hinzugefügte Karten bleiben auch in der kurzen Ansicht sichtbar.',
+    agendaCalm: '„Heute · Morgen · diese Woche“ auch in „Kurz“',
+    agendaCalmHint: 'Sonst stehen in „Kurz“ die Termine im Kopf oder in der Heute-Karte.',
+    dayLines: 'Der Tag im Kopf',
+    dayLinesHint:
+      'In „Kurz“ stehen unter dem Datum die Termine von heute, was fällig ist, und der erste Termin von morgen.',
     customize: 'Anpassen',
     done: 'Fertig',
     hide: 'Ausblenden',
@@ -1805,15 +2528,18 @@ export const de = {
     moved: (title: string, pos: number) => `${title} auf Position ${pos} verschoben.`,
     dropped: (title: string, pos: number) => `${title} auf Position ${pos} abgelegt.`,
     cancelled: 'Verschieben abgebrochen.',
-    widgets: 'Widgets',
-    widgetsTitle: 'Widgets der Übersicht',
+    areaOther: 'Weitere',
+    // Read after the count of an area head („Planen 6 Karten“); the fold state is `aria-expanded`.
+    areaCardsUnit: (n: number) => (n === 1 ? 'Karte' : 'Karten'),
+    widgets: 'Karten',
+    widgetsTitle: 'Karten der Übersicht',
     widgetsNote:
       'Ausblenden betrifft nur die Übersicht, das Modul bleibt aktiv. Deaktivieren kannst du Module in der Bibliothek.',
-    widgetsNone: 'Keine aktiven Module mit Widgets.',
+    widgetsNone: 'Keine aktiven Module mit Karten.',
     reset: 'Zurücksetzen',
     resetTitle: 'Übersicht zurücksetzen?',
     resetText:
-      'Reihenfolge, Größen und ausgeblendete Widgets gehen auf den Standard zurück. Deine Module und Daten bleiben unverändert.',
+      'Reihenfolge, Größen und ausgeblendete Karten gehen auf den Standard zurück. Deine Module und Daten bleiben unverändert.',
     resetConfirm: 'Auf Standard zurücksetzen',
     cancel: 'Abbrechen',
     size: (title: string) => `Größe von ${title}`,
@@ -1821,17 +2547,17 @@ export const de = {
   },
   homeEmpty: {
     bookmarks: 'Link merken',
-    budgets: 'Sparziel anlegen',
-    invoices: 'Rechnung anlegen',
+    budgets: 'Sparziel eintragen',
+    invoices: 'Rechnung eintragen',
     notes: 'Notiz schreiben',
     chat: 'Chat starten',
-    pantry: 'Vorrat hinzufügen',
-    subscriptions: 'Abo anlegen',
-    todos: 'Aufgabe anlegen',
-    people: 'Person anlegen',
-    vault: 'Unterlage hinzufügen',
-    calendar: 'Termin anlegen',
-    finance: 'Buchung anlegen',
+    pantry: 'Vorrat eintragen',
+    subscriptions: 'Abo eintragen',
+    todos: 'Aufgabe eintragen',
+    people: 'Person eintragen',
+    vault: 'Unterlage eintragen',
+    calendar: 'Termin eintragen',
+    planner: 'Etwas eintragen',
   },
   homeAuto: {
     entries: (n: number) => (n === 1 ? '1 Eintrag' : `${n} Einträge`),
@@ -1860,17 +2586,21 @@ export const de = {
     ram: 'Arbeitsspeicher',
     battery: 'Akku',
     charging: 'lädt',
+    high: 'stark ausgelastet',
+    normal: 'im normalen Bereich',
     open: 'Systeminfo öffnen',
     unavailable: 'Systemdaten sind hier nicht verfügbar.',
   },
   money: {
     amount: 'Betrag',
     invalidAmount: (sample: string) => `Bitte einen gültigen Betrag eingeben, z. B. ${sample}`,
+    currency: 'Währung',
+    currencyOther: 'Andere …',
+    currencyCode: 'Währungscode (3 Buchstaben)',
+    currencyInvalid: 'Bitte einen gültigen Währungscode eingeben, z. B. USD.',
+    currencyHint: 'Es wird nichts umgerechnet: Beträge bleiben in ihrer Währung.',
   },
   invoices: {
-    importDetail: (amount: string, due: string) => `${amount} · fällig ${due}`,
-    dueTitle: (payee: string) => `Rechnung fällig: ${payee}`,
-    dueBody: (amount: string, date: string) => `${amount} · fällig am ${date}`,
     meta: {
       name: 'Rechnungen',
       description:
@@ -1883,36 +2613,132 @@ export const de = {
         remindDaysBeforeHelp: '0 = am Fälligkeitstag',
         remindTime: 'Uhrzeit der Erinnerung',
         remindTimeHelp: 'Format HH:mm',
+        showInPlan: 'Im Plan zeigen',
+        showInPlanHelp:
+          'Offene Rechnungen stehen im Planer als „<Empfänger> bezahlen“ (10 Min, bis zur Fälligkeit). Bezahlt wird weiter hier. Nur bei eingeschaltetem Planer.',
+        bookWhenPaid: 'Bezahlte Rechnung als Ausgabe buchen',
+        bookWhenPaidHelp:
+          'Legt in Finanzen die Buchung an, sobald du eine Rechnung als bezahlt markierst. Ohne Finanz-Modul passiert nichts; eine wiederkehrende Buchung mit gleichem Empfänger und Betrag wird nicht doppelt gebucht.',
       },
     },
-    title: 'Rechnungen',
-    add: 'Rechnung hinzufügen',
-    edit: 'Rechnung bearbeiten',
-    payee: 'Empfänger',
-    reference: 'Verwendungszweck / Rechnungsnummer',
-    dueDate: 'Fällig am',
-    paidAt: 'Bezahlt am',
-    open: 'Offen',
-    paid: 'Bezahlt',
-    markPaid: 'Als bezahlt markieren',
-    markedPaid: 'Als bezahlt markiert.',
-    reopen: 'Wieder öffnen',
-    undo: 'Rückgängig',
-    empty: 'Keine offenen Rechnungen.',
-    emptyPaid: 'Noch keine bezahlten Rechnungen.',
-    openTotal: 'Offen gesamt',
-    overdue: 'Überfällig',
-    widgetEmpty: 'Keine offenen Rechnungen.',
-    openCount: (n: number) => (n === 1 ? '1 offene Rechnung' : `${n} offene Rechnungen`),
-    view: 'Status',
   },
   subscriptions: {
-    importDetail: (amount: string, rhythm: string, next: string) =>
-      `${amount} · ${rhythm} · nächste Abbuchung ${next}`,
-    cancelTitle: (name: string) => `Kündigungsfrist endet: ${name}`,
-    cancelBody: (last: string, amount: string, charge: string) =>
-      `Letzter Tag: ${last} – sonst ${amount} am ${charge}`,
-    cancelCalendar: (name: string) => `Kündigungsfrist: ${name}`,
+    ext: {
+      category: {
+        label: 'Art des Dienstes',
+        streaming: 'Streaming',
+        music: 'Musik',
+        software: 'Software',
+        cloud: 'Cloud & Speicher',
+        news: 'Nachrichten',
+        mobility: 'Mobilität',
+        sport: 'Sport',
+        insurance: 'Versicherung',
+        telecom: 'Telefon & Internet',
+        other: 'Sonstiges',
+      },
+      trial: {
+        label: 'Probezeit endet am',
+        hint: 'Du bekommst vorher eine Erinnerung.',
+        chip: 'Probezeit',
+        daysLeft: (n: number) =>
+          n === 0
+            ? 'Probezeit endet heute'
+            : n === 1
+              ? 'Probezeit endet morgen'
+              : `Probezeit endet in ${n} Tagen`,
+        reminderTitle: (name: string) => `Probezeit endet bald: ${name}`,
+        reminderBody: (date: string, price: string) => `Bis ${date}. Danach ${price}.`,
+        calendar: (name: string) => `Probezeit endet: ${name}`,
+        remindDaysBefore: 'Erinnerung vor Ende der Probezeit (Tage)',
+        remindDaysBeforeHelp: '0 = am letzten Tag der Probezeit',
+      },
+      status: { ended: 'Beendet' },
+      payment: { label: 'Bezahlt mit', placeholder: 'z. B. Lastschrift Girokonto' },
+      top: { title: 'Teuerste Abos', perYear: (amount: string) => `${amount} pro Jahr` },
+      head: {
+        /** The important part first: a line cut short on the phone still says the right thing. */
+        context: (n: number, soon: number) => {
+          const count = n === 1 ? '1 Abo' : `${n} Abos`;
+          return soon > 0
+            ? `${soon === 1 ? '1 Frist endet bald' : `${soon} Fristen enden bald`} · ${count}`
+            : count;
+        },
+        alsoMonthly: 'außerdem pro Monat',
+        unit: '/ Monat',
+        paused: (n: number) => (n === 1 ? '1 pausiert' : `${n} pausiert`),
+      },
+      overview: {
+        tab: 'Übersicht',
+        listTab: 'Abos',
+        tabsLabel: 'Ansicht',
+        sharesTitle: 'Wofür du zahlst',
+        sharesByCategory: 'Kosten pro Monat nach Art',
+        sharesByProvider: 'Kosten pro Monat nach Abo',
+        byLabel: 'Aufteilen nach',
+        byCategory: 'Art',
+        byProvider: 'Abo',
+        noCategory: 'Ohne Art',
+        perMonth: 'pro Monat',
+        nothingRunning: 'Gerade läuft kein Abo.',
+        otherCurrencies: (n: number) =>
+          n === 1
+            ? '1 Abo in einer anderen Währung ist nicht mitgerechnet.'
+            : `${n} Abos in anderen Währungen sind nicht mitgerechnet.`,
+        upcomingTitle: 'Nächste 30 Tage',
+        upcomingEmpty: 'In den nächsten 30 Tagen wird nichts abgebucht.',
+        upcomingSum: (n: number) =>
+          n === 1 ? '1 Abbuchung, zusammen' : `${n} Abbuchungen, zusammen`,
+        upcomingCount: (n: number) => (n === 1 ? '1 Abbuchung ·' : `${n} Abbuchungen ·`),
+        yearTitle: 'Was kostet mich das im Jahr',
+        moreInYear: (n: number, amount: string) =>
+          n === 1 ? `Dazu 1 weiteres Abo: ${amount}` : `Dazu ${n} weitere Abos: zusammen ${amount}`,
+      },
+      sort: {
+        label: 'Sortieren nach',
+        next: 'Fällig',
+        cost: 'Pro Jahr',
+        name: 'Name',
+      },
+      perYearShort: (amount: string) => `${amount} im Jahr`,
+      deadlines: {
+        title: 'Kündigungsfristen',
+        soonLabel: 'Fristen, die bald enden',
+        decide: 'Entscheiden',
+        none: 'In den nächsten 90 Tagen endet keine Kündigungsfrist.',
+        by: (date: string) => `Kündigen bis ${date}`,
+        otherwise: (amount: string, date: string) => `sonst ${amount} am ${date}`,
+        plan: 'In den Plan',
+        planFor: (name: string) => `${name} kündigen: in den Plan`,
+        planned: 'Im Plan',
+        plannedToast: (name: string) => `Im Plan: ${name} kündigen`,
+        later: (n: number) =>
+          n === 1 ? 'Eine weitere Frist bis 90 Tage' : `${n} weitere Fristen bis 90 Tage`,
+      },
+      prices: {
+        title: 'Preisänderungen',
+        change: (from: string, to: string, pct: number) =>
+          `${from} → ${to} (${pct > 0 ? '+' : ''}${pct} %)`,
+        since: (date: string) => `seit ${date}`,
+        perYear: (amount: string, up: boolean) =>
+          up ? `${amount} mehr im Jahr` : `${amount} weniger im Jahr`,
+      },
+      unused: {
+        title: 'Kaum genutzt',
+        mark: 'Kaum genutzt',
+        markHint: 'Die Übersicht zeigt dann, was es im Jahr kostet.',
+        menuMark: 'Als kaum genutzt markieren',
+        menuUnmark: 'Wird wieder genutzt',
+        sum: (n: number, amount: string) =>
+          n === 1 ? `1 Abo, ${amount} im Jahr` : `${n} Abos, zusammen ${amount} im Jahr`,
+      },
+      widgetSummary: (monthly: string, name: string, date: string) =>
+        `${monthly} pro Monat · nächste: ${name}, ${date}`,
+      suggest: {
+        apply: (amount: string) => `Preis übernehmen: ${amount}`,
+        seen: (amount: string) => `Zuletzt abgebucht: ${amount}`,
+      },
+    },
     meta: {
       name: 'Abos',
       description:
@@ -1925,29 +2751,136 @@ export const de = {
         cancelRemindDaysBeforeHelp: '0 = am letzten Tag der Frist',
         remindTime: 'Uhrzeit der Erinnerung',
         remindTimeHelp: 'Format HH:mm',
+        showInPlan: 'Im Plan zeigen',
+        showInPlanHelp:
+          'Kündigungsfristen stehen im Planer als „<Abo> kündigen“, das Ende einer Probezeit als „<Abo>: Probezeit endet“ (15 Min, bis zum letzten Tag der Frist). Gekündigt wird hier. Nur bei eingeschaltetem Planer.',
+        priceHint: 'Hinweis bei Preiserhöhung',
+        priceHintHelp:
+          'Zeigt einmal unter „Jetzt wichtig“, wenn ein Abo teurer geworden ist. Du kannst es jederzeit ausschalten.',
       },
     },
-    title: 'Abos',
-    add: 'Abo hinzufügen',
-    edit: 'Abo bearbeiten',
-    name: 'Name',
-    firstCharge: 'Abbuchung am',
-    noticeDays: 'Kündigungsfrist (Tage vor Abbuchung)',
-    noticeHint: 'Leer lassen, wenn jederzeit kündbar.',
-    active: 'Aktiv',
-    paused: 'Pausiert',
-    empty: 'Noch keine Abos.',
-    perMonth: 'Pro Monat',
-    perYear: 'Pro Jahr',
-    nextCharge: 'Nächste Abbuchung',
-    cancelBy: 'Kündigen bis',
-    ended: 'Beendet',
-    every: 'Intervall',
-    widgetEmpty: 'Keine aktiven Abos.',
-    monthlyCost: (v: string) => `≙ ${v} pro Monat`,
   },
   finance: {
-    chartLegend: 'Legende',
+    ext: {
+      detail: {
+        label: 'Buchung im Detail',
+        eyebrow: (day: string) => `Buchung · ${day}`,
+      },
+      weekly: 'Wöchentlich',
+      subPrice: {
+        title: (name: string, from: string, to: string) =>
+          `${name} bucht jetzt ${to} statt ${from}`,
+        detail: (since: string) => `Seit ${since} in deinen Buchungen. Im Abo übernehmen?`,
+      },
+      subBooked: (n: number) =>
+        n === 1 ? '1 Abo-Abbuchung gebucht.' : `${n} Abo-Abbuchungen gebucht.`,
+      transfer: {
+        title: 'Umbuchung',
+        button: 'Umbuchung',
+        from: 'Von Konto',
+        to: 'Auf Konto',
+        sameAccount: 'Wähle zwei verschiedene Konten.',
+        label: 'Umbuchung',
+        meta: (from: string, to: string) => `${from} → ${to}`,
+      },
+      split: {
+        toggle: 'Auf mehrere Kategorien aufteilen',
+        off: 'Aufteilung aufheben',
+        hint: 'Ein Beleg, mehrere Kategorien: Teile den Betrag auf.',
+        part: (n: number) => `Teil ${n}`,
+        add: 'Teil hinzufügen',
+        remove: 'Teil entfernen',
+        rest: (amount: string) => `Noch ${amount} zu verteilen`,
+        over: (amount: string) => `${amount} zu viel verteilt`,
+        balanced: 'Die Teile ergeben genau den Betrag.',
+        parts: (n: number) => `${n} Kategorien`,
+      },
+      duplicateHint: (payee: string, date: string) =>
+        `Sieht aus wie „${payee}“ vom ${date}. Du kannst trotzdem speichern.`,
+      accountKind: {
+        label: 'Art des Kontos',
+        checking: 'Girokonto',
+        savings: 'Sparkonto',
+        cash: 'Bargeld',
+        card: 'Karte',
+      },
+      category: {
+        parent: 'Oberkategorie',
+        noParent: 'Keine (Hauptkategorie)',
+        icon: 'Symbol',
+        iconAuto: 'Automatisch',
+        addSub: 'Unterkategorie',
+      },
+      filter: {
+        account: 'Konto',
+        allAccounts: 'Alle Konten',
+        category: 'Kategorie',
+        allCategories: 'Alle Kategorien',
+        minAmount: 'Betrag ab',
+        maxAmount: 'Betrag bis',
+        more: 'Mehr Filter',
+        reset: 'Filter zurücksetzen',
+        withTransfers: 'Umbuchungen zeigen',
+      },
+      period: {
+        label: 'Zeitraum',
+        month: 'Monat',
+        year: 'Jahr',
+        prevYear: 'Vorheriges Jahr',
+        nextYear: 'Nächstes Jahr',
+      },
+      year: {
+        savingsRate: (percent: string) => `${percent} % der Einnahmen übrig`,
+        noIncome: 'Keine Einnahmen in diesem Jahr',
+        topCategories: 'Wohin das Geld ging',
+        byMonth: 'Monate im Überblick',
+      },
+      compare: {
+        vsPrevious: (change: string) => `${change} zum Vormonat`,
+        unchanged: 'Wie im Vormonat',
+        /** Phone: the cards show arrow and amount only; this line names what they compare with, once. */
+        note: 'Pfeile: Änderung zum Vormonat',
+        none: 'Kein Vormonat zum Vergleichen',
+      },
+      forecast: {
+        title: 'Ausblick',
+        horizon: 'Zeitraum des Ausblicks',
+        month: 'Bis Monatsende',
+        d30: '30 Tage',
+        d90: '90 Tage',
+        lowest: (amount: string, date: string) => `Tiefster Stand: ${amount} am ${date}`,
+        nothing: 'Im Zeitraum ist nichts Geplantes eingetragen.',
+        note: 'Nur was eingetragen ist: wiederkehrende Buchungen, Abos und offene Rechnungen.',
+        chartLabel: 'Kontostand bis zum Ende des Zeitraums',
+        sources: {
+          repeat: 'Wiederkehrend',
+          scheduled: 'Geplant',
+          subscription: 'Abo',
+          invoice: 'Rechnung',
+        },
+      },
+      export: {
+        button: 'Als CSV exportieren',
+        header: ['Datum', 'Konto', 'Empfänger', 'Kategorie', 'Art', 'Betrag', 'Notiz'],
+        expense: 'Ausgabe',
+        income: 'Einnahme',
+        transfer: 'Umbuchung',
+        done: 'Export gespeichert.',
+        file: 'buchungen',
+      },
+      month: {
+        open: 'Was noch kommt',
+      },
+      settings: {
+        bookSubscriptions: 'Abo-Abbuchungen als Ausgabe buchen',
+        bookSubscriptionsHelp:
+          'Bucht die fälligen Abbuchungen der letzten 31 Tage, sofern keine passende Buchung (z. B. aus dem Bankimport) schon da ist. Standard: aus.',
+        forecastHorizon: 'Ausblick: Zeitraum',
+        month: 'Bis Monatsende',
+        d30: '30 Tage',
+        d90: '90 Tage',
+      },
+    },
     meta: {
       name: 'Finanzen',
       description:
@@ -1955,338 +2888,156 @@ export const de = {
       route: 'Finanzen',
       widget: 'Kontostand',
       quickAdd: 'Buchung',
-      settings: {
-        includeOpenInvoices: 'Offene Rechnungen vom verfügbaren Betrag abziehen',
-        includeSubscriptions: 'Abo-Abbuchungen bis Monatsende abziehen',
-        includeSubscriptionsHelp: 'Abos werden nicht automatisch gebucht',
+      settings: {},
+    },
+    free: {
+      label: 'Noch frei',
+      today: 'Heute',
+      week: 'Woche',
+      until: (date: string) => `bis ${date}`,
+      lineIncome: (income: string, date: string, amount: string, n: number) =>
+        `${income} kommt am ${date} · ${amount} für ${n === 1 ? '1 Tag' : `${n} Tage`}`,
+      lineNoIncome: (amount: string, n: number) =>
+        `${amount} für ${n === 1 ? '1 Tag' : `${n} Tage`}`,
+      lineLastDay: (income: string, amount: string) =>
+        `${income} kommt morgen · ${amount} für heute`,
+      lineLastDayNoIncome: (amount: string) => `Letzter Tag des Monats · ${amount} für heute`,
+      lineUsedUp: (amount: string) => `Heute ist nichts mehr frei · diese Woche noch ${amount}`,
+      lineUsedUpWeekEnd: (day: string) => `Heute ist nichts mehr frei · ab ${day} geht es weiter`,
+      /* QA 7 G1: the line speaks of the view the switch shows ("Woche", "bis …"). */
+      lineWeek: (day: string, amount: string) => `Bis ${day} · ${amount} am Tag`,
+      lineWeekFromTomorrow: (day: string) => `Bis ${day} · ab morgen geht es weiter`,
+      lineWeekUsedUp: (day: string) =>
+        `Diese Woche ist nichts mehr frei · ab ${day} geht es weiter`,
+      lineUntil: (income: string, date: string, n: number) =>
+        `${income} kommt am ${date} · für ${n === 1 ? '1 Tag' : `${n} Tage`}`,
+      lineUntilNoIncome: (n: number) =>
+        `Gerechnet bis Monatsende · für ${n === 1 ? '1 Tag' : `${n} Tage`}`,
+      /** QA 7 G2, QA 8 G1: the figure past 0, instead of a clamped 0,00 € („über“ read like „übrig“). */
+      over: (amount: string) => `${amount} fehlen`,
+      lineZero: (date: string) => `Bis zum ${date} ist alles verplant.`,
+      lineBelow: (date: string, amount: string) =>
+        `Bis zum ${date} ist ${amount} mehr verplant, als da ist.`,
+      waitingLabel: 'Noch da',
+      lineWaiting: 'Bis es gebucht ist, zählt nur, was da ist.',
+      payToday: (income: string) => `${income} von heute ist noch nicht gebucht.`,
+      payLate: (income: string, date: string) => `${income} vom ${date} ist noch nicht gebucht.`,
+      arrived: 'Ist da',
+      notYet: 'Kommt noch',
+      bookedToast: (income: string, amount: string) => `${income} gebucht · ${amount}`,
+      bookedToastHidden: (income: string) => `${income} gebucht`,
+      srFigure: (period: string, amount: string) => `Noch frei ${period}: ${amount}`,
+      srPeriodToday: 'heute',
+      srPeriodWeek: 'diese Woche',
+      srPeriodUntil: (date: string) => `bis zum ${date}`,
+      srWaiting: (amount: string, income: string) =>
+        `Noch da: ${amount}. ${income} ist noch nicht gebucht.`,
+      periodGroup: 'Zeitraum für Noch frei',
+      srSwitched: (period: string, amount: string) => `${period}: ${amount} frei`,
+      defaultIncome: 'Gehalt',
+      sheet: {
+        stale: (account: string, date: string) => `Stand: ${account} · letzte Buchung am ${date}`,
       },
     },
-    title: 'Finanzen',
-    balance: 'Kontostand',
-    available: 'Verfügbar',
-    tabs: {
-      overview: 'Übersicht',
-      transactions: 'Buchungen',
-      accounts: 'Konten',
-      categories: 'Kategorien',
+    card: {
+      title: 'Finanzen',
+      titleLink: 'Zu den Finanzen',
+      periodGroup: 'Noch frei',
+      howLink: 'So entsteht die Zahl',
+      left: (amount: string) => `noch ${amount}`,
+      over: (amount: string) => `${amount} über dem Budget`,
+      goal: (saved: string, target: string) => `${saved} von ${target}`,
+      empty: 'Noch kein Konto. Ein Kontostand reicht für die erste Zahl.',
+      emptyAction: 'Konto anlegen',
+      /** QA 8 G1: bookings, but no balance ever entered: one sentence and one button instead of the figure. */
+      noBalance: 'Noch kein Kontostand eingetragen. Mit ihm rechnet Nemo aus, was dir frei bleibt.',
+      noBalanceAction: 'Kontostand eintragen',
     },
-    tabsLabel: 'Bereich',
-    month: 'Monat',
-    currentMonth: 'Aktueller Monat',
-    prevMonth: 'Vorheriger Monat',
-    nextMonth: 'Nächster Monat',
-    income: 'Einnahmen',
-    expense: 'Ausgaben',
-    net: 'Saldo',
-    incomeOne: 'Einnahme',
-    expenseOne: 'Ausgabe',
-    kind: 'Art',
-    breakdown: (balance: string, invoices: string, subs: string) =>
-      [
-        `Kontostand ${balance}`,
-        invoices && `offene Rechnungen −${invoices}`,
-        subs && `Abos bis Monatsende −${subs}`,
-      ]
-        .filter(Boolean)
-        .join(' · '),
-    expensesByCategory: 'Ausgaben nach Kategorie',
-    trend: 'Einnahmen und Ausgaben der letzten 6 Monate',
-    showTable: 'Als Tabelle anzeigen',
-    showChart: 'Als Diagramm anzeigen',
-    tableShort: 'Tabelle',
-    chartShort: 'Diagramm',
-    addTransactionShort: 'Buchung',
-    noExpenses: 'Keine Ausgaben in diesem Monat.',
-    category: 'Kategorie',
-    amount: 'Betrag',
-    month_: 'Monat',
-    addTransaction: 'Buchung hinzufügen',
-    editTransaction: 'Buchung bearbeiten',
-    noTransactions: 'Keine Buchungen in diesem Monat.',
-    payee: 'Empfänger / Titel',
-    account: 'Konto',
-    noCategory: 'Ohne Kategorie',
-    fromInvoice: 'Automatisch aus einer bezahlten Rechnung gebucht.',
-    addAccount: 'Konto hinzufügen',
-    editAccount: 'Konto bearbeiten',
-    accountName: 'Kontoname',
-    openingBalance: 'Anfangssaldo',
-    deleteAccountHint: 'Löscht auch alle Buchungen dieses Kontos.',
-    noAccounts: 'Noch keine Konten.',
-    addCategory: 'Kategorie hinzufügen',
-    editCategory: 'Kategorie bearbeiten',
-    categoryName: 'Name',
-    expenseCategories: 'Ausgabenkategorien',
-    incomeCategories: 'Einnahmenkategorien',
-    deleteCategoryHint: 'Buchungen bleiben erhalten und zeigen „Ohne Kategorie“.',
+    settings: {
+      check: '„Passt das?“ auf der Karte',
+      checkHint: 'Ein Knopf neben „Erfassen“, um vor einem Kauf kurz nachzurechnen.',
+      group: 'Hilfen vor dem Ausgeben',
+      focusLink: 'Geld: „Passt das?“, Bedenkzeit und Sparvorschlag',
+      kept: 'Zeile „Zuletzt nicht gekauft“',
+      keptHint: 'Zeigt in der Merkliste das zuletzt Behaltene. Nie eine Summe.',
+      thinkReminder: 'Erinnern, wenn die Bedenkzeit vorbei ist',
+      thinkReminderHint: 'Eine leise Benachrichtigung, einmal. Sonst wartet die Liste einfach.',
+      /** The link rows of the group lead to the switch in the Merkliste's own settings. */
+      inBookmarks: 'In den Einstellungen der Merkliste',
+      inBudgets: 'In den Einstellungen von Budgets',
+    },
+    check: {
+      title: 'Passt das?',
+      amount: 'Betrag',
+      what: 'Wofür? (optional)',
+      chip: (category: string) => `${category}, ändern`,
+      categoryMenu: 'Kategorie',
+      prompt: 'Passt ein Kauf noch in „Noch frei“? Ein Betrag reicht für die Antwort.',
+      fits: (amount: string) => `Passt. Danach sind heute noch ${amount} frei.`,
+      week: (amount: string) =>
+        `Mehr als heute frei ist. Die Woche trägt es: danach bleiben ${amount}.`,
+      horizon: (date: string, amount: string) =>
+        `Mehr als heute frei ist. Bis zum ${date} bleiben danach ${amount}.`,
+      over: (date: string, amount: string) =>
+        `Das ist mehr, als bis zum ${date} frei ist. Es fehlen ${amount}.`,
+      waiting: (income: string) =>
+        `${income} ist noch nicht gebucht – gerechnet ist mit dem, was da ist.`,
+      waitingOver: (amount: string) => `Das ist mehr, als gerade da ist. Es fehlen ${amount}.`,
+      hiddenAnswer: 'Die Antwort enthält Beträge. Zum Einblenden tippen',
+      rowToday: 'Heute frei danach',
+      rowWeek: 'Diese Woche frei danach',
+      rowUntil: (date: string) => `Bis ${date} frei danach`,
+      rowBudget: (name: string) => `Budget ${name} danach`,
+      rowBudgetOver: (amount: string) => `${amount} darüber`,
+      rowWaiting: 'Danach noch da',
+      spend: 'Ausgeben und buchen',
+      think: 'Auf die Bedenkzeit-Liste',
+      asGoal: 'Oder als Sparziel anlegen',
+      srMinus: 'minus',
+    },
   },
   sync: {
     defaultDeviceName: 'Gerät',
-    title: 'Synchronisation',
-    intro:
-      'Optional: gleiche deine Daten über deinen eigenen Sync-Server ab (im LAN oder über Tailscale). Ohne Server bleibt alles lokal auf diesem Gerät.',
-    serverUrl: 'Server-Adresse',
-    serverUrlHint: 'z. B. https://mein-pc.tailnet.ts.net',
-    token: 'Zugangstoken',
-    deviceName: 'Gerätename',
-    deviceNameHint: 'So erscheint dieses Gerät in der Geräteliste.',
-    deviceNames: { desktop: 'Windows-App', android: 'Android-Handy', web: 'Browser' } as Record<
-      string,
-      string
-    >,
-    encrypt: 'Ende-zu-Ende-Verschlüsselung',
-    encryptHint:
-      'Werte werden auf dem Gerät verschlüsselt, der Server sieht nur Chiffretext. Nur auf einem leeren Server möglich.',
-    plainWarning:
-      'Ohne Ende-zu-Ende-Verschlüsselung liegen deine Daten auf dem Server im Klartext. Nutze sie, wenn der Server nicht nur dir gehört oder nicht verschlüsselt gespeichert wird.',
-    passphrase: 'Passphrase',
-    passphraseHint:
-      'Mindestens 12 Zeichen, am besten mehrere Wörter. Ohne die Passphrase sind die Daten nicht wiederherstellbar.',
-    passphraseJoinHint: 'Nur nötig, wenn der Server verschlüsselt ist.',
-    connect: 'Verbinden',
-    connecting: 'Verbinde …',
-    connected: (host: string) => `Verbunden mit ${host}`,
-    encryptedBadge: 'Verschlüsselt',
-    plainBadge: 'Unverschlüsselt',
-    lastSync: 'Zuletzt synchronisiert',
-    never: 'noch nicht',
     pending: (n: number) =>
       n === 0 ? 'Alles gesendet' : n === 1 ? '1 Änderung wartet' : `${n} Änderungen warten`,
-    syncNow: 'Jetzt synchronisieren',
-    disconnect: 'Trennen',
-    signOut: 'Dieses Gerät abmelden',
-    signOutHint:
-      'Sperrt das Token dieses Geräts auf dem Server und trennt es. Deine lokalen Daten bleiben erhalten.',
-    disconnectHint: 'Deine lokalen Daten bleiben erhalten; der Server wird nicht verändert.',
     state: { off: 'Aus', idle: 'Synchronisiert', syncing: 'Synchronisiere …', error: 'Fehler' },
     badge: (state: string) => `Synchronisation: ${state}`,
-    detailsTitle: 'Status',
-    lastResult: (pulled: number, pushed: number) =>
-      `Zuletzt: ${pulled} empfangen, ${pushed} gesendet`,
-    rejected: (n: number) =>
-      `${n} empfangene Änderungen konnten nicht entschlüsselt werden und wurden übersprungen.`,
-    failuresInRow: (n: number) => (n === 1 ? '1 Fehlversuch' : `${n} Fehlversuche in Folge`),
-    serverSize: 'Daten auf dem Server',
-    serverSizeValue: (records: number, kb: number) =>
-      `${records} Einträge, ${kb < 1024 ? `${kb} KB` : `${(kb / 1024).toFixed(1)} MB`}`,
-    devicesTitle: 'Geräte',
-    devicesIntro:
-      'Alle Geräte, die mit diesem Server synchronisieren. Ein gesperrtes Gerät kann nicht mehr synchronisieren; seine bereits gesendeten Daten bleiben erhalten.',
-    devicesUnsupported:
-      'Dieser Server kennt keine Geräteverwaltung (ältere Version). Aktualisiere den Server, um Geräte zu sperren.',
-    deviceThis: 'dieses Gerät',
-    deviceLastSeen: (when: string) => `Zuletzt aktiv: ${when}`,
-    deviceNever: 'noch nie',
-    deviceRevoked: (when: string) => `Gesperrt am ${when}`,
-    deviceStale: (days: number) =>
-      `Seit ${days} Tagen nicht aktiv. Sperre es, wenn du es nicht mehr nutzt: Sehr alte Geräte können gelöschte Einträge zurückbringen.`,
-    deviceLock: 'Sperren',
-    deviceLockTitle: (name: string) => `„${name}“ sperren?`,
-    deviceLockText:
-      'Das Gerät kann danach nicht mehr synchronisieren. Bereits gesendete Daten bleiben auf dem Server. Zum erneuten Verbinden braucht das Gerät das Server-Token.',
-    deviceLocked: 'Gerät gesperrt.',
-    deviceLockFailed: 'Das Gerät konnte nicht gesperrt werden.',
-    deviceId: (id: string) => `Geräte-ID: ${id}`,
-    rotateToken: 'Token dieses Geräts erneuern',
-    rotated: 'Token erneuert.',
-    conflictsTitle: 'Konflikte',
-    conflictsIntro:
-      'Wenn zwei Geräte dasselbe Feld gleichzeitig geändert haben, gewinnt die neuere Änderung. Der überschriebene Wert steht hier und lässt sich wiederherstellen.',
-    conflictsNone: 'Keine offenen Konflikte.',
-    conflictKept: {
-      remote: 'Die Änderung eines anderen Geräts hat deine überschrieben.',
-      local: 'Deine Änderung hat die eines anderen Geräts überschrieben.',
-    } as Record<string, string>,
-    conflictLost: 'Überschrieben',
-    conflictNow: 'Jetzt gilt',
-    conflictEmpty: '(leer)',
-    conflictDeleted: '(gelöscht)',
-    conflictTooLarge: 'Wert zu groß zum Aufbewahren',
-    conflictRestore: 'Wiederherstellen',
-    conflictDismiss: 'Verwerfen',
-    conflictDismissAll: 'Alle verwerfen',
-    conflictRestored: 'Wert wiederhergestellt.',
-    conflictOutcome: {
-      'already-current': 'Der Wert gilt bereits.',
-      'record-gone': 'Der Eintrag existiert nicht mehr.',
-      'not-restorable': 'Dieser Wert lässt sich nicht wiederherstellen.',
-    } as Record<string, string>,
-    errors: {
-      network: 'Server nicht erreichbar.',
-      revoked:
-        'Dieses Gerät wurde gesperrt. Trenne es und verbinde es neu, wenn du es wieder zulassen willst.',
-      'rate-limited': 'Zu viele Anfragen oder Fehlversuche – es wird automatisch erneut versucht.',
-      unauthorized: 'Der Server hat das Token abgelehnt.',
-      server: 'Der Server hat einen Fehler gemeldet.',
-      clock: 'Die Uhr dieses Geräts geht mehr als eine Stunde vor. Bitte Datum und Uhrzeit prüfen.',
-      decrypt: 'Entschlüsselung fehlgeschlagen – stimmt die Passphrase?',
-      'no-key':
-        'Die Daten auf dem Server sind verschlüsselt. Bitte trennen und neu mit Passphrase verbinden.',
-      unsupported: 'Nicht unterstützt.',
-      unknown: 'Unbekannter Fehler.',
-    } as Record<string, string>,
-    failures: {
-      'invalid-url': 'Bitte eine gültige Adresse mit http:// oder https:// eingeben.',
-      unreachable:
-        'Server nicht erreichbar. Wird die App per HTTPS geöffnet, muss auch der Server per HTTPS erreichbar sein (z. B. mit „tailscale serve“).',
-      unauthorized: 'Das Token wurde abgelehnt.',
-      'passphrase-required': 'Dieser Server ist verschlüsselt. Bitte die Passphrase eingeben.',
-      'passphrase-too-short': 'Die Passphrase braucht mindestens 12 Zeichen.',
-      'wrong-passphrase': 'Falsche Passphrase.',
-      'server-has-plain-data':
-        'Auf dem Server liegen bereits unverschlüsselte Daten. Verschlüsselung ist nur auf einem leeren Server möglich.',
-      revoked: 'Dieses Gerät ist auf dem Server gesperrt.',
-      'rate-limited': 'Zu viele Fehlversuche. Bitte in einer Minute erneut versuchen.',
-      'vault-outdated':
-        'Der Server nutzt noch das alte Verschlüsselungsformat. Setze den Server zurück, um es neu aufzubauen.',
-      'server-error': 'Der Server hat einen Fehler gemeldet.',
-    } as Record<string, string>,
-    resetServer: 'Server zurücksetzen und verschlüsselt neu aufbauen',
-    resetTitle: 'Server zurücksetzen?',
-    resetText:
-      'Alle Daten auf dem Server werden gelöscht. Deine lokalen Daten bleiben erhalten und werden erneut hochgeladen; andere Geräte laden ihre Daten beim nächsten Sync ebenfalls wieder hoch.',
-    resetConfirm: 'Zurücksetzen',
-  },
-  backup: {
-    deletedCount: (n: number) => ` (+${n} gelöscht)`,
-    title: 'Backup',
-    intro:
-      'Sichere alle Daten als Datei oder spiele ein Backup wieder ein. Zugangsdaten (Sync-Token, Schlüssel) sind nie im Backup enthalten.',
-    export: 'Backup herunterladen',
-    exported: 'Backup heruntergeladen.',
-    file: 'Backup-Datei',
-    mode: 'Wiederherstellung',
-    merge: 'Zusammenführen',
-    mergeHint: 'Es geht nichts verloren; bei Konflikten gewinnt die jeweils neuere Änderung.',
-    replace: 'Ersetzen',
-    replaceHint: 'Das Backup wird zum Stand: Einträge, die nicht im Backup sind, werden gelöscht.',
-    doImport: 'Importieren',
-    contains: (records: number, tables: number) => `${records} Einträge in ${tables} Tabellen`,
-    confirmTitle: 'Backup ersetzen?',
-    confirmText:
-      'Alle Einträge, die nicht im Backup stehen, werden gelöscht – auch auf anderen Geräten, sobald sie synchronisieren.',
-    done: (records: number, removed: number) =>
-      removed > 0
-        ? `${records} Einträge wiederhergestellt, ${removed} entfernt.`
-        : `${records} Einträge wiederhergestellt.`,
-    encryptedExport: 'Verschlüsselt exportieren',
-    encryptedExported: 'Verschlüsseltes Backup heruntergeladen.',
-    exportHint:
-      'Empfohlen: verschlüsselt exportieren (Argon2id, AES-256). Das normale Backup enthält alle Einträge im Klartext.',
-    exportPassphrase: 'Passwort für das Backup',
-    exportPassphraseHint:
-      'Mindestens 8 Zeichen. Ohne dieses Passwort lässt sich das Backup nicht öffnen – es gibt keine Rücksetzung.',
-    passphraseTooShort: 'Das Passwort braucht mindestens 8 Zeichen.',
-    openPassphrase: 'Passwort des Backups',
-    unlock: 'Öffnen',
-    verify: 'Backup prüfen',
-    verifyHint:
-      'Prüft die Datei und spielt sie zur Probe in eine temporäre Datenbank ein. Deine Daten bleiben unberührt.',
-    verifying: 'Prüfe …',
-    verifyOk: 'Das Backup ist in Ordnung und lässt sich wiederherstellen.',
-    verifyFailed: 'Das Backup ist nicht in Ordnung.',
-    verifyExported: (when: string) => `Erstellt am ${when}`,
-    verifyTotals: (records: number, tombstones: number) =>
-      `${records} Einträge, ${tombstones} gelöschte Markierungen`,
-    skippedOnRestore: (n: number) =>
-      n === 1
-        ? '1 Tabelle der Datei kennt diese App-Version nicht mehr (z. B. alte Module wie Einkauf, Packlisten oder Habits) und wird nicht wiederhergestellt.'
-        : `${n} Tabellen der Datei kennt diese App-Version nicht mehr (z. B. alte Module wie Einkauf, Packlisten oder Habits) und werden nicht wiederhergestellt.`,
-    verifySkipped: (n: number) =>
-      `${n} Tabellen stammen aus einer anderen App-Version und werden übersprungen.`,
-    steps: {
-      format: 'Dateiformat',
-      checksum: 'Prüfsumme (SHA-256)',
-      decrypt: 'Entschlüsselung',
-      structure: 'Inhalt gültig',
-      restore: 'Probe-Wiederherstellung',
-      counts: 'Anzahl je Modul stimmt',
-    } as Record<string, string>,
-    stepStatus: { ok: 'ok', failed: 'Fehler', skipped: '–' } as Record<string, string>,
-    core: 'Einstellungen',
-    previewTitle: 'Das passiert bei der Wiederherstellung',
-    previewRow: (module: string, added: number, replaced: number, removed: number) =>
-      `${module}: ${added} neu, ${replaced} ersetzt${removed > 0 ? `, ${removed} gelöscht` : ''}`,
-    previewTotals: (added: number, replaced: number, removed: number) =>
-      `Gesamt: ${added} kommen dazu, ${replaced} werden ersetzt, ${removed} werden gelöscht.`,
-    previewNothing: 'Es ändert sich nichts.',
-    safetyNote:
-      'Vorher legt die App automatisch eine Sicherheitskopie deiner aktuellen Daten an. Bricht etwas ab, bleibt alles unverändert.',
-    restoring: 'Stelle wieder her …',
-    autoTitle: 'Automatische Backups',
-    autoIntro:
-      'Die App sichert regelmäßig verschlüsselt in ihren Datenordner und behält die neuesten Kopien. Das Passwort liegt im Schlüsselspeicher des Geräts.',
-    autoUnsupported:
-      'Automatische Backups gibt es nur in der installierten App (Windows, Android).',
-    autoEnable: 'Automatisch sichern',
-    autoInterval: 'Rhythmus',
-    autoDaily: 'Täglich',
-    autoWeekly: 'Wöchentlich',
-    autoKeep: 'Anzahl Kopien',
-    autoPassphrase: 'Passwort für automatische Backups',
-    autoPassphraseSet: 'Passwort gespeichert. Neues Passwort eingeben, um es zu ersetzen.',
-    autoPassphraseHint:
-      'Mindestens 8 Zeichen. Notiere es dir: Ohne das Passwort lassen sich die Kopien nicht öffnen.',
-    autoSavePassphrase: 'Passwort speichern',
-    autoRunNow: 'Jetzt sichern',
-    autoLast: 'Letztes Backup',
-    autoNever: 'noch keins',
-    autoLastFailed: 'Das letzte Backup ist fehlgeschlagen.',
-    autoNeedPassphrase: 'Lege zuerst ein Passwort fest.',
-    autoCreated: 'Backup angelegt.',
-    autoFiles: 'Vorhandene Kopien',
-    autoNoFiles: 'Noch keine Kopien.',
-    autoUse: 'Öffnen',
-    autoSaveAs: 'Speichern unter …',
-    errors: {
-      'not-json': 'Die Datei ist keine gültige JSON-Datei.',
-      'wrong-format': 'Das ist keine Nemo-Backup-Datei.',
-      'newer-version': 'Das Backup stammt aus einer neueren App-Version.',
-      invalid: 'Die Backup-Datei ist beschädigt.',
-      'passphrase-required': 'Dieses Backup ist verschlüsselt. Gib das Passwort ein.',
-      'wrong-passphrase': 'Falsches Passwort – oder die Datei wurde verändert.',
-      'checksum-mismatch':
-        'Die Prüfsumme stimmt nicht: Die Datei ist beschädigt oder unvollständig.',
-      'restore-failed': 'Die Probe-Wiederherstellung ist fehlgeschlagen.',
-      'count-mismatch': 'Nach der Probe-Wiederherstellung fehlen Einträge.',
-      'safety-failed':
-        'Die Sicherheitskopie konnte nicht angelegt werden. Es wurde nichts geändert.',
-      'safety-cancelled':
-        'Ohne Sicherheitskopie wird nicht wiederhergestellt. Es wurde nichts geändert.',
-      'restore-error': 'Die Wiederherstellung ist fehlgeschlagen. Es wurde nichts geändert.',
-    } as Record<string, string>,
   },
   ai: {
-    title: 'KI-Assistent',
-    off: {
-      title: 'KI abschalten',
-      description: 'Entfernt jede KI-Anbindung aus der App, jederzeit umkehrbar',
-      switchLabel: 'KI komplett abschalten',
-      hint: 'Löscht gespeicherte Schlüssel, Zwischenspeicher und Statistik, sperrt den KI-Zugriff (lokale Schnittstelle) und blendet alle KI-Funktionen aus. Die normale Suche und der Taschenrechner bleiben.',
-      scope: 'Gilt für',
-      scopeOptions: { device: 'Nur dieses Gerät', all: 'Alle Geräte dieses Kontos' },
-      scopeHint:
-        'Bei „Alle Geräte“ schalten sich auch die anderen Geräte beim nächsten Abgleich ab und löschen ihre Schlüssel selbst.',
-      confirmTitle: 'KI wirklich abschalten?',
-      confirmText:
-        'Schlüssel, Zwischenspeicher und Statistik werden jetzt gelöscht, der KI-Zugriff wird gesperrt. Wenn du die KI später wieder einschaltest, richtest du sie neu ein.',
-      confirm: 'KI abschalten',
-      isOff: 'KI ist abgeschaltet',
-      isOffDevice:
-        'Auf diesem Gerät ist keine KI aktiv: kein Assistent, kein „Mit KI eintragen“, keine Anbieter.',
-      isOffAll: 'Auf allen Geräten dieses Kontos ist keine KI aktiv.',
-      on: 'KI wieder einschalten',
-      onHint: 'Danach ist die KI eingeschaltet, aber noch nichts eingerichtet.',
-      toastOff: 'KI ist abgeschaltet.',
-      toastOn: 'KI ist wieder eingeschaltet.',
-      statusOff: 'Aus',
-      setupSkip: 'Ich möchte keine KI nutzen',
-      setupSkipHint:
-        'Blendet alle KI-Funktionen aus. Du kannst das jederzeit unter Einstellungen → KI umkehren.',
+    /** Display name of a collection in search hits and answers (`module.collection`). */
+    collectionLabels: {
+      'bookmarks.item': 'Merkzettel',
+      'budgets.goal': 'Sparziel',
+      'calendar.event': 'Termin',
+      'calendar.external': 'Externer Termin',
+      'clock.place': 'Ort',
+      'example.entry': 'Eintrag',
+      'finance.transaction': 'Buchung',
+      'finance.account': 'Konto',
+      'finance.category': 'Kategorie',
+      'fitness.meal': 'Mahlzeit',
+      'fitness.session': 'Trainingseinheit',
+      'habits.goal': 'Gewohnheit',
+      'invoices.invoice': 'Rechnung',
+      'lists.list': 'Liste',
+      'lists.item': 'Eintrag',
+      'maps.place': 'Ort',
+      'maps.route': 'Route',
+      'notes.note': 'Notiz',
+      'pantry.item': 'Vorrat',
+      'people.person': 'Person',
+      'routines.routine': 'Routine',
+      'subscriptions.subscription': 'Abo',
+      'timetrack.job': 'Projekt',
+      'todos.task': 'Aufgabe',
+      'todos.list': 'Liste',
+      'vault.document': 'Unterlage',
     },
+    /** Name of the "bring your own endpoint" provider choice (brand names stay as they are). */
+    providerCustom: 'Eigener Anbieter (OpenAI-kompatibel)',
+    providerOllama: 'Ollama (auf diesem Rechner)',
     yes: 'Ja',
     no: 'Nein',
-    untitled: '(ohne Titel)',
     fieldLabels: {
       title: 'Titel',
       name: 'Name',
@@ -2350,19 +3101,6 @@ export const de = {
       tax: 'Steuer',
       health: 'Gesundheit',
     } as Record<string, string>,
-    countNote: (n: number) => (n === 1 ? '1 Eintrag' : `${n} Einträge`),
-    sumNote: (field: string, n: number) => `${field}, ${n === 1 ? '1 Eintrag' : `${n} Einträge`}`,
-    searchHeading: (text: string) => `Treffer für „${text}“`,
-    computed: {
-      openInvoices: 'Offene Rechnungen',
-      subsUntilMonthEnd: 'Abos bis Monatsende',
-      activeSubs: 'Aktive Abos',
-      perMonth: 'Pro Monat',
-      perYear: 'Pro Jahr',
-      openCount: 'Offene Rechnungen',
-      openTotal: 'Summe offen',
-      nextDue: 'Nächste Fälligkeit',
-    },
     palette: {
       enableModule: (name: string) => `Modul „${name}“ einschalten`,
       moduleEnabled: 'Eingeschaltet. Stelle deine Frage bitte noch einmal.',
@@ -2378,198 +3116,22 @@ export const de = {
       ask: 'Assistent fragen',
       write: 'Eintragen',
       writeButton: 'Mit KI eintragen',
+      writeSentence: 'Satz eintragen',
+      askLocal: 'Frage stellen',
       writePlaceholder: 'z. B. Rechnung Stadtwerke 89,90 € fällig 15.10.',
     },
-    tier: {
-      rule: 'Regeln · 0 Token',
-      local: 'Lokal · 0 Token',
-      cache: 'Aus dem Cache · 0 Token',
-      model: (input: number, output: number) => `KI · ${input} + ${output} Token`,
-    },
-    create: {
-      title: (label: string) => `${label} anlegen?`,
-      intro:
-        'Der Assistent schlägt diesen Eintrag vor. Es wird erst etwas gespeichert, wenn du bestätigst.',
-      confirm: 'Anlegen',
-      cancel: 'Abbrechen',
-      done: (label: string) => `${label} angelegt.`,
-      failed: 'Der Eintrag konnte nicht gespeichert werden.',
-    },
-    writeSettings: {
-      title: 'Eintragen per KI',
-      description: 'Sätze wie „Rechnung Stadtwerke 89,90 € fällig 15.10.“ werden zum Eintrag.',
-      enabled: 'Einträge per KI vorschlagen',
-      enabledHint: 'Aus: Der Assistent kann nur lesen.',
-      cloud: 'Cloud-Fallback erlauben',
-      cloudHint: 'Letzte Stufe, nur mit Satz, Datum und Feldnamen – nie mit deinen Einträgen.',
-      askMissing: 'Bei fehlenden Angaben nachfragen',
-      modules: 'Module',
-      modulesHint: 'Nur diese Module darf der Assistent ändern.',
-      noModules: 'Kein aktives Modul bietet KI-Aktionen an.',
-    },
-    stats: {
-      title: 'KI-Statistik',
-      description: 'Woher kamen die Antworten: Regeln und lokales Modell sind kostenlos.',
-      stage: { rule: 'Regeln', local: 'Lokales Modell', cloud: 'Cloud', cache: 'Cache' } as Record<
-        string,
-        string
-      >,
-      answers: (n: number) => (n === 1 ? '1 Antwort' : `${n} Antworten`),
-      share: (pct: number) => `${pct} %`,
-      noCloud: (pct: number) => `${pct} % ohne Cloud`,
-      tokens: (n: number) => `${n} Token`,
-      cost: (usd: string) => `${usd} $`,
-      today: 'Heute',
-      perDay: 'Pro Tag',
-      empty: 'Noch keine Antworten.',
-      reset: 'Statistik zurücksetzen',
-    },
-    local: {
-      title: 'Lokales Modell',
-      description: 'Stufe 1 beim Eintragen: kostenlos und offline, vor der Cloud.',
-      unavailable: {
-        platform: 'Das lokale Modell gibt es nur in der Windows-App.',
-        build: 'Diese Version wurde ohne lokales Modell gebaut.',
-        cpu: 'Dein Prozessor ist zu alt (er braucht AVX2).',
-      } as Record<string, string>,
-      status: 'Status',
-      loaded: (label: string, backend: string, memory: string) =>
-        `Geladen: ${label} · ${backend} · ${memory}`,
-      notLoaded: 'Nicht geladen',
-      loading: 'Wird geladen …',
-      load: 'Laden',
-      unload: 'Entladen',
-      first: 'Als erste Stufe verwenden',
-      firstHint: 'Fragt das Modell, bevor die Cloud ins Spiel kommt.',
-      autoLoad: 'Beim ersten Bedarf laden',
-      autoLoadHint:
-        'Laden dauert einige Sekunden und belegt Arbeitsspeicher; deshalb nicht beim Start.',
-      gpu: 'Grafikkarte nutzen',
-      gpuFound: (name: string) => `Erkannt: ${name}`,
-      gpuNone: 'Keine Grafikkarte erkannt – dieser Build rechnet mit dem Prozessor.',
-      backendCpu: 'Prozessor',
-      backendGpu: 'Grafikkarte',
-      models: 'Modelle',
-      profile: { standard: 'Standard', light: 'Leicht' } as Record<string, string>,
-      recommended: 'Empfohlen für dieses Gerät',
-      size: (gb: string) => `${gb} GB`,
-      license: (name: string) => `Lizenz: ${name}`,
-      source: 'Quelle',
-      modelCard: 'Modellkarte',
-      downloaded: 'Heruntergeladen',
-      inUse: 'Wird verwendet',
-      use: 'Verwenden',
-      download: 'Herunterladen …',
-      remove: 'Löschen',
-      noChecksum: 'Die Prüfsumme ist noch nicht eingetragen – der Download ist gesperrt.',
-      cancel: 'Abbrechen',
-      progress: (done: string, total: string) => `${done} von ${total} GB`,
-      consent: {
-        title: (label: string) => `${label} herunterladen?`,
-        intro:
-          'Das Modell läuft danach nur auf diesem Gerät, offline und ohne Telemetrie. Der Download ist die einzige Verbindung.',
-        size: 'Größe',
-        source: 'Quelle',
-        checksum: 'Prüfsumme (SHA-256)',
-        license: 'Lizenz',
-        verify:
-          'Nach dem Download wird die Prüfsumme geprüft; eine abweichende Datei wird gelöscht.',
-        confirm: 'Herunterladen',
-      },
-      folder: 'Speicherort',
-      openFolder: 'Ordner öffnen',
-      test: 'Testen',
-      testHint: 'Schickt einen Beispielsatz durch das Modell (nichts wird gespeichert).',
-      testRunning: 'Das Modell liest den Satz …',
-      testOk: (summary: string, seconds: string) => `Erkannt: ${summary} (${seconds} s)`,
-      testNone: 'Das Modell hat keine gültige Antwort geliefert.',
-      testSentence: 'Rechnung Telekom 39,99 € fällig 20.10.',
-      errors: {
-        checksum: 'Die Prüfsumme stimmt nicht – die Datei wurde gelöscht.',
-        size: 'Die Datei hat nicht die erwartete Größe – sie wurde gelöscht.',
-        network: 'Der Download ist fehlgeschlagen. Bist du online?',
-        cancelled: 'Abgebrochen.',
-        busy: 'Es läuft schon ein Download.',
-        io: 'Die Datei konnte nicht gespeichert werden (genug Platz?).',
-        'not-downloaded': 'Das Modell ist nicht heruntergeladen.',
-        'cpu-unsupported': 'Dein Prozessor ist zu alt (er braucht AVX2).',
-        fallback: 'Das hat nicht geklappt.',
-      } as Record<string, string>,
-      licensesTitle: 'Lizenzen der lokalen Modelle',
-      licensesIntro:
-        'Die Gewichte stammen von den Herstellern und stehen unter freien Lizenzen. Nemo lädt sie nur nach deiner Zustimmung herunter und liefert sie nicht mit.',
-    },
-    write: {
-      heading: (n: number) => (n === 1 ? 'Vorschlag' : `${n} Vorschläge`),
-      intro: 'Es wird erst etwas gespeichert oder geändert, wenn du bestätigst.',
-      confirmCreate: 'Eintragen',
-      confirmChange: 'Übernehmen',
-      confirmDelete: 'Löschen',
-      edit: 'Bearbeiten',
-      editDone: 'Fertig',
-      discard: 'Verwerfen',
-      include: (label: string) => `${label} übernehmen`,
-      missing: 'Noch offen',
-      chooseTarget: 'Welchen Eintrag meinst du?',
-      noTarget: 'Dazu habe ich keinen passenden Eintrag gefunden.',
-      willDelete: 'Wird gelöscht',
-      noChange: 'Dabei würde sich nichts ändern.',
-      question: 'Rückfrage',
-      choose: 'Bitte wählen',
-      done: (n: number) => (n === 1 ? '1 Änderung gespeichert.' : `${n} Änderungen gespeichert.`),
-      undo: 'Rückgängig',
-      undone: 'Rückgängig gemacht.',
-      undoKept: (n: number) =>
-        n === 1
-          ? '1 Eintrag blieb, weil er inzwischen geändert wurde.'
-          : `${n} Einträge blieben, weil sie inzwischen geändert wurden.`,
-      conflicts: (n: number) =>
-        n === 1
-          ? '1 Eintrag wurde übersprungen, weil er sich geändert hat.'
-          : `${n} Einträge wurden übersprungen, weil sie sich geändert haben.`,
-      failed: 'Das konnte nicht gespeichert werden.',
-      nothingReady: 'Es fehlen noch Angaben.',
-      recurrence: {
-        daily: 'Täglich',
-        weekly: 'Wöchentlich',
-        monthly: 'Monatlich',
-        yearly: 'Jährlich',
-      },
-    },
-    errors: {
-      'unknown-action': 'Diese Aktion gibt es in dem Modul nicht.',
-      auth: 'Der API-Schlüssel wurde abgelehnt. Bitte prüfe ihn in den Einstellungen.',
-      'rate-limit': 'Zu viele Anfragen – bitte in einer Minute noch einmal versuchen.',
-      network: 'Keine Verbindung zum KI-Dienst. Bist du online?',
-      'bad-request': 'Der KI-Dienst hat die Anfrage abgelehnt.',
-      server: 'Der KI-Dienst hat gerade ein Problem. Bitte später noch einmal versuchen.',
-      refusal: 'Dazu kann das Modell nichts sagen.',
-      aborted: 'Abgebrochen.',
-      unavailable:
-        'Das lokale Modell ist nicht erreichbar. Läuft Ollama und ist OLLAMA_ORIGINS gesetzt?',
-      'not-configured': 'Es ist noch kein KI-Modell eingerichtet (Einstellungen → KI-Assistent).',
-      'invalid-response': 'Der KI-Dienst hat in einem unbrauchbaren Format geantwortet.',
-      'limit-reached':
-        'Die eingestellten Limits aller KI-Anbieter sind erreicht (Einstellungen → KI-Assistent).',
-      exhausted:
-        'Kein KI-Anbieter konnte antworten (Limit, Fehler oder nicht erreichbar). Details in den Einstellungen → KI-Assistent.',
-      'inactive-module': 'Dafür muss das passende Modul eingeschaltet sein.',
-      'invalid-entry':
-        'Die Angaben reichen für einen Eintrag nicht aus. Nenne z. B. Titel und Datum genauer.',
-      'invalid-answer': 'Die Antwort des Modells war nicht brauchbar. Bitte anders formulieren.',
-      'no-answer': 'Dazu habe ich keine Antwort.',
-      fallback: 'Diese Frage konnte ich nicht sicher zuordnen. Bitte anders formulieren.',
-    } as Record<string, string>,
     settings: {
       intro:
         'Fragen wie „Was steht morgen an?“ beantwortet die App lokal und ohne Kosten. Nur für schwierigere Fragen kann sie KI-Anbieter fragen – der Reihe nach, bis einer antwortet.',
       privacy:
         'Datenschutz: An die Anbieter gehen nur deine Frage, das heutige Datum und die kurze Beschreibung der aktiven Module – niemals deine Daten (und nie der Passwort-Tresor). Die Antwort wird lokal berechnet.',
       providers: 'Anbieter (Reihenfolge = Priorität)',
-      noProviders: 'Noch kein Anbieter eingerichtet – die App beantwortet Fragen nur lokal.',
       addProvider: 'Anbieter hinzufügen',
       addPlaceholder: 'Anbieter wählen …',
-      tiers: { local: 'Lokal', free: 'Kostenlos', paid: 'Bezahlt' } as Record<string, string>,
+      tiers: { local: 'Auf diesem Rechner', free: 'Kostenlos', paid: 'Bezahlt' } as Record<
+        string,
+        string
+      >,
       trainingNotice: 'Eingaben können vom Anbieter für Training genutzt werden',
       browserNote:
         'Im Browser hängt die Erreichbarkeit vom CORS-Verhalten des Anbieters ab (ungetestet). Die installierte App (Windows/Android) hat diese Einschränkung nicht.',
@@ -2603,6 +3165,10 @@ export const de = {
       test: 'Verbindung testen',
       testing: 'Teste …',
       testOk: (ms: number) => `Verbindung funktioniert (${ms} ms).`,
+      /** `input`/`output` already formatted; left out when the provider reported no usage. */
+      testOkDetail: (ms: number, model: string, input?: string, output?: string) =>
+        `Verbindung steht · ${ms} ms · ${model}${input !== undefined ? ` · ${input} + ${output} Token` : ''}`,
+      testDetails: 'Meldung des Anbieters',
       testFailed: (reason: string) => `Test fehlgeschlagen: ${reason}`,
       coolingDown: (minutes: number) =>
         `Pausiert (noch ca. ${minutes} min), weil zuletzt ein Fehler auftrat.`,
@@ -2626,13 +3192,34 @@ export const de = {
         auth: 'Schlüssel abgelehnt',
         'rate-limit': 'Zu viele Anfragen',
         network: 'Nicht erreichbar',
+        blocked: 'Adresse nicht erlaubt',
         'bad-request': 'Anfrage abgelehnt (unterstützt das Modell Tool-Aufrufe?)',
         server: 'Serverfehler beim Anbieter',
         refusal: 'Antwort verweigert',
         unavailable: 'Nicht erreichbar',
         'not-configured': 'Unvollständig eingerichtet',
         'invalid-response': 'Unbrauchbare Antwort',
+        permission: 'Modell für diesen Schlüssel nicht freigeschaltet',
+        billing: 'Kein Guthaben beim Anbieter',
+        'model-not-found': 'Modell unbekannt',
+        overloaded: 'Anbieter überlastet',
+        timeout: 'Zeitüberschreitung',
+        'too-large': 'Anfrage zu groß',
+        truncated: 'Antwort abgeschnitten',
       } as Record<string, string>,
+      advanced: 'Erweitert: Limits und Preise',
+      ollamaHelpWeb: (origin: string) =>
+        `Starte Ollama und erlaube diese App: Setze die Umgebungsvariable OLLAMA_ORIGINS auf ${origin} und starte Ollama neu. Danach „Verbindung testen“.`,
+      ollamaHelpNative:
+        'Ollama läuft nicht oder ist nicht installiert. Du brauchst es nicht unbedingt: Das eingebaute lokale Modell lädst du unter Einstellungen → Lokales Modell herunter. Oder installiere Ollama und starte es (Port 11434), dann „Verbindung testen“.',
+      ollamaHelpNoLocal:
+        'Ollama läuft nicht oder ist nicht installiert. Installiere Ollama und starte es (Port 11434), dann „Verbindung testen“.',
+      ollamaDownload: 'Ollama herunterladen',
+      statusDown: 'Nicht erreichbar',
+      blockedNote:
+        'Du hast die Frage, ob Nemo diese Adresse erreichen darf, abgelehnt. Beim nächsten Start fragt Nemo noch einmal.',
+      statusModelMissing: (m: string) =>
+        `Läuft, aber das Modell „${m}“ fehlt. Im Terminal: ollama pull ${m}`,
       baseUrlInsecure:
         'Die Adresse muss mit https:// beginnen. http:// geht nur für Server auf diesem Gerät oder im eigenen Netz (z. B. localhost, 192.168.…).',
     },
@@ -2641,69 +3228,69 @@ export const de = {
     meta: {
       name: 'Merkliste',
       description:
-        'Links, Lesestoff, Filme, Orte und Ideen merken – mit Tags, Filtern und Erledigt-Status; oft gebrauchte Links als Lesezeichen-Kacheln. Auf dem Handy auch über „Teilen“ aus anderen Apps.',
+        'Was du dir noch anschauen, lesen, kaufen, ausprobieren oder besuchen willst – mit Tags und Status. Jeder Merkzettel hat ein Ende: erledigt oder weg.',
       route: 'Merkliste',
       widget: 'Merkliste',
       widgetLinks: 'Lesezeichen',
       quickAdd: 'Merkzettel',
+      settings: {
+        view: 'Ansicht',
+        viewHelp: 'Zeigt die Merkliste als Liste oder als Pinnwand mit Karten.',
+        sort: 'Sortierung',
+        sortHelp:
+          'Legt fest, was in jeder Gruppe oben steht: das Neueste, nach Titel, nach Art oder Angefangenes zuerst.',
+        groupBy: 'Gruppierung',
+        groupByHelp:
+          'Legt fest, wie die Merkliste unterteilt ist: nach Zeitpunkt, nach dem ersten Tag (wie Sammlungen) oder nach Art. Die Auswahl im Menü der Seite ändert dieselbe Einstellung.',
+        linkPreview: 'Linkvorschau laden',
+        linkPreviewHint:
+          'Holt bei jedem Speichern Titel, Beschreibung und ein kleines Bild direkt von der Seite des Links. Dabei erfährt diese Seite, dass du den Link gespeichert hast. Standard: aus. Einzeln geht es immer: im Menü „⋯“ eines Merkzettels oder beim Teilen vom Handy.',
+      },
     },
-    title: 'Merkliste',
-    add: 'Merken',
-    edit: 'Merkzettel bearbeiten',
-    url: 'Adresse (Link)',
-    urlInvalid: 'Bitte eine gültige http(s)-Adresse eingeben.',
-    kind: 'Art',
-    kinds: {
-      link: 'Link',
-      read: 'Lesen',
-      watch: 'Ansehen',
-      place: 'Ort',
-      idea: 'Idee',
-      other: 'Sonstiges',
-    } as Record<string, string>,
-    allKinds: 'Alle Arten',
-    tags: 'Tags',
-    tagsHint: 'Mit Komma trennen, z. B. Rezept, Urlaub',
-    filterTags: 'Nach Tag filtern',
-    search: 'Merkliste durchsuchen',
-    view: 'Status',
-    views: { open: 'Offen', done: 'Erledigt', all: 'Alle' },
-    tabsLabel: 'Ansicht',
-    tabList: 'Merkliste',
-    tabLinks: 'Lesezeichen',
-    addLink: 'Lesezeichen anlegen',
-    linksWidgetEmpty: 'Noch keine Lesezeichen.',
-    noGroup: 'Ohne Gruppe',
-    linksEmpty:
-      'Noch keine Lesezeichen. Lege Links an, die du oft brauchst – gruppiert über den ersten Tag.',
-    empty: 'Noch nichts gemerkt.',
-    emptyFiltered: 'Nichts gefunden.',
-    open: 'Link öffnen',
-    done: 'Erledigt',
-    widgetEmpty: 'Nichts gemerkt.',
-    openCount: (n: number) => (n === 1 ? '1 offener Merkzettel' : `${n} offene Merkzettel`),
+    groupings: { recent: 'Zuletzt hinzugefügt', tag: 'Erster Tag', kind: 'Art' },
+    viewList: 'Liste',
+    viewCards: 'Pinnwand',
+    sorts: {
+      newest: 'Neueste zuerst',
+      title: 'Titel A–Z',
+      kind: 'Nach Art',
+      status: 'Angefangenes zuerst',
+    },
+    reader: {
+      mode: 'Lesemodus',
+      open: 'Im Lesemodus öffnen',
+      loading: 'Seite wird geladen …',
+      failed: 'Diese Seite lässt sich nicht als Text lesen. Öffne sie stattdessen im Browser.',
+      back: 'Zur Merkliste',
+      note: 'Nemo lädt die Seite ohne Anmeldung und ohne Cookies.',
+      inBrowser: 'Im Browser öffnen',
+      noAddress: 'Keine Adresse zum Lesen.',
+      text: 'Lesetext',
+    },
   },
   notes: {
     meta: {
       name: 'Notizen',
       description:
-        'Schnelle Notizen mit Titel und Text, ein fester Zettel immer oben, wichtige Notizen anheften, mit Suche.',
+        'Ein Notizblock mit Formatierung, dem Schmierzettel immer oben, Anheften und Suche.',
       route: 'Notizen',
       widget: 'Notizen',
       quickAdd: 'Notiz',
+      settings: {
+        width: 'Breite des Schreibbereichs',
+        widthNarrow: 'Schmal (gut lesbar)',
+        widthMedium: 'Mittel',
+        widthFull: 'Volle Breite',
+        wordCount: 'Wortzahl anzeigen',
+        view: 'Ansicht der Seitenliste',
+        viewHelp: 'Zeigt die Seiten der Liste als Zeilen oder als Karten mit Textvorschau.',
+      },
     },
-    title: 'Notizen',
-    add: 'Notiz hinzufügen',
-    edit: 'Notiz bearbeiten',
-    body: 'Text',
-    pin: 'Oben anheften',
-    scratch: 'Zettel',
-    scratchHint: 'Für Zwischendurch, immer oben.',
-    scratchClear: 'Zettel leeren',
-    search: 'Notizen durchsuchen',
-    empty: 'Noch keine Notizen.',
-    emptyFiltered: 'Nichts gefunden.',
-    widgetEmpty: 'Noch keine Notizen.',
+    view: {
+      label: 'Ansicht',
+      list: 'Liste',
+      cards: 'Karten',
+    },
   },
 
   pantry: {
@@ -2719,47 +3306,13 @@ export const de = {
         remindDaysBefore: 'Erinnerung vor Ablauf (Tage)',
         remindTime: 'Uhrzeit der Erinnerung',
         remindTimeHelp: 'Format HH:mm',
+        autoRestock: 'Automatisch auf die Einkaufsliste, wenn der Mindestbestand erreicht ist',
+        autoRestockHelp: 'Nur wenn „Nachkaufen ab“ gesetzt ist und das Modul „Listen“ an ist.',
       },
     },
-    title: 'Vorräte',
-    add: 'Vorrat hinzufügen',
-    edit: 'Vorrat bearbeiten',
-    empty: 'Noch keine Vorräte. Lege an, was im Kühlschrank oder Vorratsschrank steht.',
-    name: 'Name',
-    place: 'Ort',
-    places: {
-      fridge: 'Kühlschrank',
-      freezer: 'Tiefkühler',
-      pantry: 'Vorratsschrank',
-      other: 'Sonstiges',
-    },
-    count: 'Vorrat (Anzahl)',
-    minCount: 'Nachkaufen ab (Anzahl, optional)',
-    minCountHint: 'Bei dieser Anzahl oder weniger wird „Auf die Einkaufsliste“ angeboten.',
-    expires: 'Haltbar bis (optional)',
-    badCount: 'Bitte eine ganze Zahl von 0 bis 9999 eingeben.',
-    filter: 'Filter',
-    filters: { all: 'Alle', expiring: 'Läuft bald ab', restock: 'Nachkaufen' },
-    noMatch: 'Nichts in dieser Ansicht.',
-    plus: (n: string) => `${n}: einer mehr`,
-    minus: (n: string) => `${n}: einer weniger`,
-    countOf: (n: number) => `${n} Stück`,
-    expired: (d: number) => (d === -1 ? 'Seit gestern abgelaufen' : `Seit ${-d} Tagen abgelaufen`),
-    today: 'Läuft heute ab',
-    inDays: (d: number) => (d === 1 ? 'Läuft morgen ab' : `Noch ${d} Tage`),
-    until: (date: string) => `Haltbar bis ${date}`,
-    restock: 'Auf die Einkaufsliste',
-    restocked: (n: string) => `„${n}“ an die Einkaufsliste gesendet.`,
-    shoppingOff: 'Dafür braucht es das Modul „Listen“, das gerade ausgeschaltet ist.',
-    lowStock: 'Wird knapp',
-    expiresNotice: (n: string) => `Läuft bald ab: ${n}`,
-    expiresBody: (date: string) => `Haltbar bis ${date}`,
-    widgetEmpty: 'Nichts läuft bald ab.',
   },
 
   people: {
-    turnsAge: (name: string, age: number) => `${name} wird ${age}`,
-    birthdayOf: (name: string) => `Geburtstag: ${name}`,
     meta: {
       name: 'Personen',
       description:
@@ -2772,554 +3325,198 @@ export const de = {
         remindDaysBeforeHelp: '0 = am Geburtstag selbst',
         remindTime: 'Uhrzeit der Erinnerung',
         remindTimeHelp: 'Format HH:mm',
+        showInPlan: 'Im Plan zeigen',
+        showInPlanHelp:
+          'Geschenke mit Datum stehen im Planer als „Geschenk für <Name>“ (20 Min, bis zum Anlass) – ohne zu verraten, was es ist. Nur bei eingeschaltetem Planer.',
       },
     },
-    title: 'Personen',
-    add: 'Person hinzufügen',
-    edit: 'Person bearbeiten',
-    name: 'Name',
-    hasBirthday: 'Geburtstag eintragen',
-    birthdayDate: 'Geburtsdatum',
-    yearUnknown: 'Geburtsjahr unbekannt',
-    noBirthday: 'Kein Geburtstag',
-    invalidDate: 'Bitte ein gültiges Datum eingeben.',
-    tags: 'Tags (mit Komma getrennt)',
-    note: 'Notiz (optional)',
-    turns: (age: number) => `wird ${age}`,
-    today: 'Heute',
-    inDays: (n: number) => `In ${n} Tagen`,
-    congratulate: (name: string) => `${name} per WhatsApp gratulieren`,
-    wish: (name: string) => `Alles Gute zum Geburtstag, ${name}! 🎂`,
-    search: 'Personen durchsuchen',
-    empty: 'Noch keine Personen. Lege Geburtstage und Geschenkideen an.',
-    emptyFiltered: 'Nichts gefunden.',
-    back: 'Alle Personen',
-    deleted: 'Person gelöscht.',
-    giftsOpen: (n: number) => (n === 1 ? '1 Geschenk offen' : `${n} Geschenke offen`),
-    giftsHeading: 'Geschenke',
-    giftsEmpty: 'Noch keine Geschenkideen für diese Person.',
-    addGift: 'Geschenkidee hinzufügen',
-    editGift: 'Geschenkidee bearbeiten',
-    gift: {
-      what: 'Idee',
-      occasion: 'Anlass (optional)',
-      date: 'Datum des Anlasses (optional)',
-      price: 'Preis in € (optional)',
-      badPrice: (sample: string) => `Bitte einen Betrag wie ${sample} eingeben.`,
-      url: 'Link (optional)',
-      note: 'Notiz (optional)',
-      status: 'Stand',
-      statuses: { idea: 'Idee', bought: 'Gekauft', given: 'Verschenkt' } as Record<string, string>,
-      openLink: 'Link öffnen',
-      total: (n: number, sum: string) => `${n} Geschenke gekauft oder verschenkt für ${sum}`,
-    },
-    calendarGift: (who: string, what: string) => `Geschenk für ${who}: ${what}`,
-    widgetEmpty: 'Noch keine Personen.',
-    widgetAction: 'Person anlegen',
-    widgetSummary: (n: number) => (n === 1 ? '1 Geschenk offen' : `${n} Geschenke offen`),
-  },
-  system: {
-    title: 'Systeminfo',
-    lead: 'Was steckt in diesem Computer und wie ausgelastet ist er? Die Werte werden nur angezeigt: nichts wird gespeichert oder gesendet.',
-    loading: 'Werte werden gelesen …',
-    failed: 'Die Werte konnten nicht gelesen werden.',
-    refresh: 'Alle 3 Sekunden aktualisiert.',
-    refreshNow: 'Jetzt aktualisieren',
-    system: 'System',
-    os: 'Betriebssystem',
-    uptime: 'Läuft seit',
-    uptimeValue: (d: number, h: number, m: number) =>
-      d > 0
-        ? `${d} ${d === 1 ? 'Tag' : 'Tage'}, ${h} Std.`
-        : h > 0
-          ? `${h} Std., ${m} Min.`
-          : `${m} Min.`,
-    cpu: 'Prozessor',
-    cores: (physical: number | null, threads: number) =>
-      physical ? `${physical} Kerne, ${threads} Threads` : `${threads} Threads`,
-    load: (p: number) => `Auslastung ${p} %`,
-    memory: 'Arbeitsspeicher',
-    memoryUsed: (used: string, total: string, p: number) => `${used} von ${total} belegt (${p} %)`,
-    battery: 'Akku',
-    batteryValue: (p: number | null, charging: boolean, plugged: boolean) =>
-      `${p === null ? 'Ladestand unbekannt' : `${p} %`}${charging ? ', wird geladen' : plugged ? ', am Netz' : ', im Akkubetrieb'}`,
-    gpu: 'Grafik',
-    noGpu: 'Keine Grafikkarte gefunden.',
-    network: 'Netzwerk (lokale Adressen)',
-    noNetwork: 'Keine Netzwerkverbindung gefunden.',
-    processes: 'Programme mit dem größten Speicherverbrauch',
-    processesHint: 'Nur zur Ansicht. Beenden kannst du Programme im Task-Manager von Windows.',
-    program: 'Programm',
-    instances: (n: number) => (n === 1 ? '1 Prozess' : `${n} Prozesse`),
-    live: 'Live',
-    clock: (mhz: number) =>
-      `${formatNumber(mhz / 1000, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} GHz`,
-    download: 'Empfangen',
-    upload: 'Senden',
-    tileNetwork: 'Netzwerk',
-    gpuOwn: (size: string) => `${size} Grafikspeicher`,
-    gpuShared: (size: string) => `bis zu ${size} geteilter Speicher`,
-    gpuActive: 'aktiv',
-    gpuDriver: (v: string) => `Treiber ${v}`,
-    gpuNote:
-      'Auslastung und Temperatur der Grafikkarte zeigt Windows ohne Zusatzprogramm nicht zuverlässig an.',
-    thisPc: 'Dieser Computer',
-    board: 'Mainboard',
-    bios: 'BIOS',
-    ram: 'Arbeitsspeicher-Riegel',
-    windowsBuild: 'Windows-Version',
-    lastBoot: 'Letzter Neustart',
-    displays: 'Bildschirme',
-    display: (w: number, h: number, hz: number, primary: boolean) =>
-      `${w} × ${h}, ${hz} Hz${primary ? ' (Hauptbildschirm)' : ''}`,
-    audio: 'Audio',
-    audioOut: (n: string) => `Ausgabe: ${n}`,
-    audioIn: (n: string) => `Eingabe: ${n}`,
-    cpuTemp: 'CPU-Temperatur',
-    cpuTempGap:
-      'nicht verfügbar – Windows gibt sie nur mit Administratorrechten oder Zusatztreibern heraus',
-    adapters: 'Netzwerk',
-    adapterKind: {
-      ethernet: 'Kabel',
-      wifi: 'WLAN',
-      virtual: 'virtuell',
-      other: 'Sonstiges',
-    } as Record<string, string>,
-    connected: 'verbunden',
-    disconnected: 'nicht verbunden',
-    ipv4: 'IPv4',
-    ipv6: 'IPv6',
-    showAll: 'Alle Adressen anzeigen',
-    hideAll: 'Weniger anzeigen',
-    ssid: 'Netz',
-    signal: (word: string, p: number) => `Signal ${word} (${p} %)`,
-    signalWords: { strong: 'stark', ok: 'mittel', weak: 'schwach' } as Record<string, string>,
-    virtualNote: 'Virtuelle Adapter (z. B. für WSL, Hyper-V oder VPN) sind gedämpft dargestellt.',
-    publicIp: 'Öffentliche IP-Adresse',
-    publicIpButton: 'Öffentliche IP abfragen',
-    publicIpNote:
-      'Fragt den Dienst api.ipify.org. Nur auf Knopfdruck; das Ergebnis wird nur angezeigt, nicht gespeichert.',
-    publicIpFailed: 'Die Abfrage hat nicht geklappt.',
-    cpuColumn: 'CPU',
-    openTaskManager: 'Im Task-Manager öffnen',
-    sparkCpu: 'Prozessorauslastung der letzten 5 Minuten',
-    sparkRam: 'Speicherbelegung der letzten 5 Minuten',
-    sparkNet: 'Empfangsrate der letzten 5 Minuten',
-    batteryTile: 'Akku',
   },
   disk: {
     meta: {
       name: 'Dieser PC',
       description:
-        'Laufwerke mit Scan der größten Ordner und Systeminfo (Prozessor, Speicher, Akku, Netzwerk) – nur zum Ansehen, nur am PC; der Scan verändert nichts.',
+        'Laufwerke mit Scan der größten Ordner, Aufräum-Vorschläge und Systeminfo – nur am PC. Gelöscht wird nur, was du bestätigst.',
       route: 'Dieser PC',
       route2: 'Datenträger-Scan',
       widget: 'Laufwerke',
       widget2: 'System',
     },
-    title: 'Dieser PC',
-    tabsLabel: 'Bereich',
-    tabs: { drives: 'Laufwerke', system: 'System' } as const,
-    lead: 'Was belegt den Platz? Scanne ein Laufwerk und erkunde die größten Ordner. Es wird nichts verändert oder hochgeladen.',
-    loading: 'Laufwerke werden gelesen …',
-    empty: 'Es wurden keine Laufwerke gefunden.',
-    failedDrives: 'Die Laufwerke konnten nicht gelesen werden.',
-    kind: {
-      ssd: 'SSD',
-      hdd: 'Festplatte (HDD)',
-      fixed: 'Festplatte',
-      removable: 'Wechseldatenträger / USB',
-      network: 'Netzlaufwerk',
-      ram: 'RAM-Disk',
-      unknown: 'Laufwerk',
-    },
-    driveName: (root: string, label: string) => (label ? `${root} (${label})` : root),
-    open: (name: string) => `${name} scannen`,
-    usedOf: (used: string, total: string) => `${used} von ${total} belegt`,
-    free: (free: string) => `${free} frei`,
-    percentUsed: (p: number) => `${p} % belegt`,
-    card: {
-      scan: 'Scannen',
-      systemDrive: 'Systemlaufwerk',
-      type: {
-        nvme: 'NVMe-SSD',
-        ssd: 'SSD',
-        hdd: 'Festplatte (HDD)',
-        usb: 'USB-Laufwerk',
-        network: 'Netzlaufwerk',
-        removable: 'Wechseldatenträger',
-        ram: 'RAM-Disk',
-        drive: 'Laufwerk',
-      } as Record<string, string>,
-      advice: {
-        ok: 'Genug Platz.',
-        tight: 'Wird knapp – bald aufräumen.',
-        full: 'Fast voll – Aufräumen empfohlen.',
-      } as Record<string, string>,
-      healthLabel: 'Zustand',
-      health: {
-        ok: 'In Ordnung',
-        warning: 'Das Laufwerk meldet Probleme – sichere deine Daten.',
-        needsAdmin: 'nicht verfügbar – Windows gibt den Wert nur mit Administratorrechten heraus',
-        unsupported: 'nicht verfügbar – dieses Laufwerk meldet ihn nicht',
-      } as Record<string, string>,
-      temperature: (c: number) => `${c} °C`,
-      helpSmart:
-        'SMART ist der Selbsttest, den moderne Laufwerke von sich aus melden. Nemo liest nur, was Windows ohne Administratorrechte herausgibt – oft ist das nur die Temperatur.',
-      lastScan: (when: string) => `Zuletzt gescannt: ${when}`,
-      neverScanned: 'Noch nicht gescannt',
-      growth: (delta: string) => `Belegt seit letztem Scan: ${delta}`,
-      history: 'Belegter Platz seit dem App-Start',
-      historyHint: 'Verlauf seit App-Start – er wird nicht gespeichert.',
-      io: (read: string, write: string) => `Lesen ${read} · Schreiben ${write}`,
-      model: 'Modell',
-    },
-    quick: {
-      title: 'Schnellübersicht',
-      lead: 'Das lässt sich oft schnell aufräumen – ohne neuen Scan. Die Größen sind ungefähr.',
-      recycle: 'Papierkorb',
-      recycleHint: 'Leere ihn im Explorer; Nemo löscht nichts endgültig von selbst.',
-      atLeast: (size: string) => `mindestens ${size}`,
-      biggest: 'Größte Ordner im letzten Scan',
-      biggestHint: 'Aus dem Scan dieser Sitzung.',
-    },
-    actions: {
-      reveal: 'Im Explorer zeigen',
-      copyPath: 'Pfad kopieren',
-      copied: 'Pfad kopiert.',
-      addBasket: 'Zum Korb',
-      inBasket: 'Im Korb',
-      remove: 'Aus dem Korb nehmen',
-      delete: 'Löschen …',
-      protectedTitle: 'Geschützt',
-      protectedText: (reason: string) =>
-        `Dieser Eintrag kann hier nicht gelöscht werden: ${reason}`,
-      heading: 'Aktionen',
-    },
-    deny: {
-      missing: 'Er ist nicht mehr da oder nicht mehr lesbar.',
-      'drive-root': 'Laufwerkswurzeln werden nie gelöscht.',
-      'system-folder': 'Er gehört zu Windows oder zu installierten Programmen.',
-      'user-profile':
-        'Es ist ein Benutzerordner (Profil). Öffne ihn und wähle darin einzelne Ordner.',
-      'app-data': 'Der Ordner „AppData“ und seine Hauptordner gehören den Programmen.',
-      'system-file': 'Es ist eine Systemdatei (Auslagerung, Ruhezustand).',
-      'own-app': 'Er gehört zu dieser App (Programm oder Daten) oder enthält sie.',
-      'running-program': 'Ein Programm, das gerade läuft, liegt darin.',
-      'scan-root': 'Der gescannte Ordner selbst kann nicht gelöscht werden.',
-      'not-an-entry': 'Zusammengefasste kleine Dateien sind kein einzelner Eintrag.',
-    },
-    basket: {
-      title: 'Auswahl-Korb',
-      empty: 'Noch nichts gesammelt. Lege Einträge mit „Zum Korb“ ab und lösche sie gemeinsam.',
-      total: (n: number, size: string) => `${n} Einträge, zusammen ${size}`,
-      clear: 'Korb leeren',
-      deleteAll: 'Alle löschen …',
-      remove: (name: string) => `${name} aus dem Korb nehmen`,
-    },
-    del: {
-      title: 'Löschen bestätigen',
-      titleDone: 'Ergebnis',
-      planning: 'Die Auswahl wird geprüft …',
-      planFailed: 'Die Auswahl konnte nicht geprüft werden.',
-      nothing: 'Nichts davon kann gelöscht werden.',
-      items: 'Das wird gelöscht',
-      total: (n: number, size: string, files: string) =>
-        `${n} Einträge · ${size} · ${files} Dateien`,
-      modeLabel: 'Wohin damit?',
-      modeTrash: 'In den Papierkorb verschieben (empfohlen)',
-      modePermanent: 'Endgültig löschen – ohne Papierkorb',
-      trashBtn: 'In den Papierkorb',
-      permBtn: 'Endgültig löschen',
-      typeLabel: (phrase: string) => `Tippe zur Bestätigung „${phrase}“ ein`,
-      typeHint: 'Damit nichts aus Versehen verschwindet.',
-      warnUser:
-        'Das liegt in deinen persönlichen Ordnern (Dokumente, Bilder, Desktop, Videos, Musik). Prüfe genau, ob du es wirklich nicht mehr brauchst.',
-      warnProgram:
-        'Das sieht nach einem Programm aus (ausführbare Dateien). Danach funktioniert das Programm nicht mehr.',
-      warnLarge: (files: string, size: string) => `Sehr große Löschung: ${files} Dateien, ${size}.`,
-      warnNoBin:
-        'Auf Netzlaufwerken und Wechseldatenträgern gibt es oft keinen Papierkorb. Dann wird nichts gelöscht, und du kannst danach bewusst „endgültig“ wählen.',
-      warnPermanent:
-        'Endgültig heißt: weg, ohne Papierkorb. Das lässt sich nicht rückgängig machen.',
-      notDeletable: 'Nicht löschbar (bleibt unberührt)',
-      running: 'Löschen läuft …',
-      progress: (done: number, total: number, files: string) =>
-        `Eintrag ${Math.min(done + 1, total)} von ${total} · ${files} Dateien gelöscht`,
-      cancel: 'Abbrechen',
-      stop: 'Stoppen',
-      close: 'Schließen',
-      errors: {
-        'confirmation-mismatch': 'Die Bestätigung stimmt nicht überein.',
-        'plan-expired': 'Die Prüfung ist abgelaufen. Bitte starte das Löschen noch einmal.',
-        'unknown-plan': 'Die Prüfung ist abgelaufen. Bitte starte das Löschen noch einmal.',
-        'already-running': 'Es läuft schon ein Löschvorgang.',
-        generic: 'Das Löschen konnte nicht gestartet werden.',
-      } as Record<string, string>,
-      report: {
-        freed: (size: string) => `${size} Speicher freigegeben`,
-        files: (n: string) => `${n} Dateien entfernt`,
-        cancelled: 'Das Löschen wurde abgebrochen. Was noch nicht dran war, bleibt unberührt.',
-        toBin: 'Die Einträge liegen jetzt im Papierkorb und können dort wiederhergestellt werden.',
-        permanent: 'Die Einträge sind endgültig gelöscht.',
-        outcome: {
-          deleted: 'Gelöscht',
-          partial: 'Teilweise gelöscht',
-          failed: 'Nicht gelöscht',
-          skipped: 'Übersprungen',
-          trashUnavailable: 'Papierkorb nicht möglich – nichts gelöscht',
-          cancelled: 'Abgebrochen',
-        },
-        reason: {
-          'in-use': 'Datei in Benutzung',
-          denied: 'Zugriff verweigert',
-          other: 'Unbekannter Fehler',
-          changed: 'Hat sich seit dem Scan verändert',
-        } as Record<string, string>,
-        moreErrors: (n: number) => `… und ${n} weitere Fehler`,
-        permanentInstead: 'Diese endgültig löschen …',
-        partialHint: 'Die Zahlen dieses Ordners können jetzt abweichen. Scanne ihn bei Bedarf neu.',
-      },
-    },
-    places: {
-      title: 'Aufräumen',
-      lead: 'Bekannte Ordner, in denen sich oft Ballast sammelt. Scanne sie und wähle selbst aus, was weg kann – nichts wird automatisch gelöscht.',
-      name: {
-        temp: 'Temporäre Dateien',
-        chrome: 'Chrome-Zwischenspeicher',
-        edge: 'Edge-Zwischenspeicher',
-        firefox: 'Firefox-Zwischenspeicher',
-        downloads: 'Downloads',
-        cache: 'Zwischenspeicher (.cache)',
-      } as Record<string, string>,
-      hint: {
-        downloads: 'Tipp: Mit dem Filter „Älter als“ findest du alte Downloads.',
-        temp: 'Programme können hier Dateien noch brauchen; Dateien in Benutzung bleiben stehen.',
-        chrome: 'Der Browser baut den Zwischenspeicher bei Bedarf neu auf.',
-        edge: 'Der Browser baut den Zwischenspeicher bei Bedarf neu auf.',
-        firefox: 'Der Browser baut den Zwischenspeicher bei Bedarf neu auf.',
-        cache: 'Programme bauen ihren Zwischenspeicher bei Bedarf neu auf.',
-      } as Record<string, string>,
-      scan: (name: string) => `${name} scannen`,
-    },
-    dupes: {
-      title: 'Doppelte Dateien',
-      search: 'Doppelte Dateien suchen',
-      searching: 'Suche läuft …',
-      stop: 'Suche abbrechen',
-      hint: 'Verglichen werden Dateien ab 1 MB in diesem Ordner: erst die Größe, dann ein Teil, dann der ganze Inhalt. Es wird nie automatisch etwas gelöscht.',
-      none: 'Keine doppelten Dateien gefunden.',
-      failed: 'Die Suche wurde abgebrochen oder ist fehlgeschlagen.',
-      group: (n: number, size: string, wasted: string) =>
-        `${n} gleiche Dateien à ${size} – ${wasted} sparbar`,
-      keepOne: 'Mindestens eine Datei bleibt.',
-      select: (name: string) => `${name} zum Korb legen`,
-    },
-    map: {
-      label: (name: string, n: number) =>
-        `Kartenansicht des Ordners ${name || 'Laufwerk'} mit ${n} Einträgen. Pfeiltasten wählen, Eingabe öffnet einen Ordner, Rücktaste geht eine Ebene hoch.`,
-      help: 'Jede Fläche ist ein Ordner oder eine Datei, ihre Größe zeigt den belegten Platz. Klick auf einen Ordner öffnet ihn, Umschalt+Klick wählt nur aus. Die Liste enthält dieselben Angaben als Text.',
-      empty: 'In diesem Ordner gibt es nichts, was Platz belegt.',
-      legend: 'Legende',
-      byType: 'Dateityp',
-      byDepth: 'Tiefe',
-      depthLegend: 'Je dunkler die Fläche, desto tiefer liegt der Ordner.',
-      colorBy: 'Farbe nach',
-      kind: {
-        video: 'Videos',
-        image: 'Bilder',
-        audio: 'Musik',
-        archive: 'Archive',
-        program: 'Programme',
-        document: 'Dokumente',
-        other: 'Sonstiges',
-      },
-    },
-    views: { label: 'Ansicht', map: 'Karte', list: 'Liste' },
-    nav: {
-      path: 'Pfad',
-      up: 'Eine Ebene höher',
-      open: 'Öffnen',
-      root: (root: string) => root,
-    },
-    filter: {
-      label: 'Schnellfilter',
-      none: 'Alle',
-      topDirs: 'Größte Ordner',
-      topFiles: 'Größte Dateien',
-      old: 'Älter als',
-      months: (n: number) => (n === 12 ? '1 Jahr' : n === 24 ? '2 Jahre' : `${n} Monate`),
-      type: 'Dateityp',
-      scope: 'Zeige',
-      dirs: 'Ordner',
-      files: 'Dateien',
-      empty: 'Leere Ordner',
-      dupes: 'Doppelte Dateien',
-      inFolder: (name: string) => `Innerhalb von ${name}`,
-      none_found: 'Keine Treffer.',
-      results: (n: number) => `${n} Treffer`,
-    },
-    list: {
-      name: 'Name',
-      size: 'Belegt',
-      share: 'Anteil',
-      files: 'Dateien',
-      modified: 'Geändert',
-      sortBy: (col: string) => `Nach ${col} sortieren`,
-      in: 'In',
-      empty: 'Keine Einträge.',
-      label: 'Einträge des Ordners',
-    },
-    details: {
-      title: 'Details',
-      folder: 'Ordner',
-      file: 'Datei',
-      aggregate: 'Kleinere Dateien (zusammengefasst)',
-      path: 'Pfad',
-      used: 'Belegt (auf Datenträger)',
-      fileSize: 'Dateigröße',
-      shareOfFolder: (name: string) => `Anteil an ${name || 'Laufwerk'}`,
-      files: 'Dateien',
-      modified: 'Zuletzt geändert',
-      modifiedFolder: 'Zuletzt geändert (neueste Datei darin)',
-      types: 'Dateitypen',
-      biggest: 'Größte Einträge hier',
-      open: 'Ordner öffnen',
-      percent: (p: number) => `${p} %`,
-    },
-    scan: {
-      back: 'Zurück zu den Laufwerken',
-      title: (root: string) => `Scan von ${root}`,
-      scanning: 'Scan läuft …',
-      paused: 'Scan pausiert',
-      files: 'Dateien',
-      folders: 'Ordner',
-      used: 'Belegt',
-      current: 'Aktueller Ordner',
-      cancel: 'Abbrechen',
-      pause: 'Pause',
-      resume: 'Fortsetzen',
-      cancelled: 'Der Scan wurde abgebrochen. Das Ergebnis ist unvollständig.',
-      failed: (reason: string) =>
-        reason === 'not-found'
-          ? 'Das Laufwerk oder der Ordner wurde nicht gefunden.'
-          : reason === 'denied'
-            ? 'Der Zugriff auf dieses Laufwerk wurde verweigert.'
-            : 'Der Scan ist fehlgeschlagen.',
-      done: 'Scan fertig',
-      totalUsed: 'Belegt (auf Datenträger)',
-      sizeHelp:
-        'Belegter Platz auf dem Datenträger: Jede Datei zählt in ganzen Zuordnungseinheiten (Clustern), deshalb liegt der Wert leicht über der reinen Dateigröße. Nur online verfügbare Cloud-Dateien zählen nicht mit.',
-      fileSize: 'Dateigröße gesamt',
-      cloud: (size: string) => `${size} liegen nur online (Cloud) und belegen hier keinen Platz.`,
-      links: (n: number) =>
-        n === 1
-          ? '1 Verknüpfung oder Online-Ordner wurde nicht betreten (keine doppelte Zählung).'
-          : `${n} Verknüpfungen oder Online-Ordner wurden nicht betreten (keine doppelte Zählung).`,
-      duration: (s: string) => `Dauer: ${s}`,
-      notRead: 'Nicht gelesen (Zugriff verweigert)',
-      notReadHint:
-        'Diese Ordner konnten ohne Administratorrechte nicht gelesen werden. Sie fehlen in der Summe.',
-      notReadMore: (n: number) => `… und ${n} weitere`,
-      reason: {
-        denied: 'Zugriff verweigert',
-        vanished: 'inzwischen gelöscht',
-        'too-deep': 'zu tief verschachtelt',
-        error: 'nicht lesbar',
-      },
-      smallFiles: (n: number) => `${n} kleinere Dateien`,
-    },
   },
 
   budgets: {
+    ext: {
+      period: {
+        label: 'Zeitraum',
+        month: 'Monat',
+        quarter: 'Quartal',
+        year: 'Jahr',
+        quarterLabel: (q: number, year: number) => `Q${q} ${year}`,
+      },
+      carry: {
+        label: 'Rest in den nächsten Zeitraum übernehmen',
+        hint: 'Was übrig bleibt, erweitert das nächste Limit; was zu viel war, verkleinert es (höchstens um ein Limit).',
+        plus: (amount: string) => `inkl. ${amount} Übertrag`,
+        minus: (amount: string) => `abzüglich ${amount} Übertrag`,
+      },
+      warn: {
+        label: 'Warnen ab (Prozent)',
+        hint: 'Leer = Standard aus den Einstellungen.',
+        title: (name: string, percent: number) => `${name}: ${percent} % des Budgets verbraucht`,
+      },
+      forecast: {
+        over: (amount: string) => `Im bisherigen Tempo: etwa ${amount} über dem Limit`,
+      },
+      history: {
+        title: 'Verlauf',
+        period: 'Zeitraum',
+        spent: 'Ausgaben',
+        limit: 'Limit',
+        bookings: 'Buchungen ansehen',
+      },
+      head: {
+        /** Names the figure (the head draws no label), then what matters; short enough for the phone's head. */
+        context: (over: number) => (over > 0 ? `Frei · ${over} darüber` : 'Frei · im Rahmen'),
+        ring: (n: number) => `Verteilung der Ausgaben auf ${n} Budgets`,
+      },
+      goal: {
+        rate: 'Geplante Rate pro Monat',
+        rateHint: 'Optional: Mit deiner Rate siehst du, wann das Ziel erreicht ist.',
+        start: 'Gespart seit',
+        startHint:
+          'Optional: Mit dem Beginn siehst du, wie viel du im Schnitt pro Monat zurücklegst.',
+        pace: (avg: string) => `Bisher legst du im Schnitt ${avg} pro Monat zurück.`,
+        paceReach: (date: string) => `Im bisherigen Tempo bist du im ${date} am Ziel.`,
+        plan: (rate: string, date: string) => `Mit ${rate} im Monat bist du im ${date} am Ziel.`,
+        late: (months: number) =>
+          months === 1
+            ? 'Das ist 1 Monat nach dem Zieldatum.'
+            : `Das sind ${months} Monate nach dem Zieldatum.`,
+      },
+      settings: {
+        warnAtPercent: 'Warnen ab (Prozent des Limits)',
+        warnAtPercentHelp:
+          'Ab diesem Anteil zeigt ein Limit „fast aufgebraucht“. Rot wird nur, was das Limit überschreitet.',
+        showForecast: 'Prognose bis Zeitraumende zeigen',
+        showForecastHelp:
+          'Eine Zeile je Limit: wo die Ausgaben im bisherigen Tempo landen, inklusive geplanter wiederkehrender Buchungen. Erst ab dem 10. Tag, vorher sagt das Tempo noch nichts.',
+        periodStart: 'Budget-Zeitraum',
+        periodStartHelp:
+          'Ab Zahltag laufen Limits, Übertrag und Prognose von Zahltag zu Zahltag – bis zum selben Tag wie „Noch frei“. Ohne monatliches Haupteinkommen gilt der Kalendermonat.',
+        periodStartMonth: 'Kalendermonat',
+        periodStartPayday: 'Ab Zahltag',
+        /** The days of a budget month from payday to payday, under the month switch. */
+        range: (from: string, to: string) => `${from} bis ${to}`,
+      },
+      charts: {
+        more: 'Verlauf und Verteilung',
+        target: 'Limit',
+        /** The accessible name of a card's bar (after the budget's name). */
+        cardBar: (spent: string, limit: string, pct: number) => `${spent} von ${limit}, ${pct} %`,
+        forecast: {
+          line: (projected: string, limit: string) =>
+            `Prognose Monatsende: ${projected} von ${limit}`,
+          under: (amount: string) => `etwa ${amount} bleiben übrig.`,
+          over: (amount: string) => `etwa ${amount} über dem Monatslimit.`,
+        },
+        trend: 'Verlauf der letzten 6 Monate',
+        trendContext:
+          'Ausgaben in Kategorien mit Limit. Quartals- und Jahreslimits zählen anteilig je Monat.',
+        spent: 'Ausgegeben',
+        planned: 'Limit je Monat',
+        donut: 'Wohin das Geld ging',
+        donutCentre: 'Ausgaben',
+        donutContext: (total: string, budgeted: string) =>
+          `Alle Ausgaben im Monat: ${total} · davon ${budgeted} in Kategorien mit Limit`,
+        donutEmpty: 'In diesem Monat noch keine Ausgaben.',
+        uncategorised: 'Ohne Kategorie',
+        example: {
+          title: 'Beispiel: ein Monat mit drei Limits',
+          caption: 'So sieht es aus, sobald Limits da sind: je Kategorie ausgegeben und geplant.',
+          food: 'Lebensmittel',
+          leisure: 'Freizeit',
+          transport: 'Unterwegs',
+        },
+        widgetTrend: 'Ausgaben mit Limit, letzte 6 Monate',
+        settings: {
+          showCharts: 'Diagramme unter den Limits zeigen',
+          showChartsHelp:
+            'Verlauf der letzten 6 Monate und wohin das Geld ging. Aus: nur die Karten mit ihren Balken.',
+        },
+      },
+    },
+    /** Finance & saving, package 3 (COPY §6, §10): where a goal's money lies, the proposal, the rest, progress. */
+    saving: {
+      goal: {
+        lies: (account: string) => `Liegt auf: ${account}`,
+        liesCounting: (account: string) => `Liegt auf: ${account} (zählt nicht als frei)`,
+        whereAsk: 'Wo liegt das Geld?',
+        whereHint: 'Bis dahin hält Nemo nichts dafür zurück.',
+        whereElsewhere: 'Woanders',
+        whereField: 'Wo liegt das Geld?',
+        progress: (saved: string, target: string) => `${saved} von ${target}`,
+        plan: (rate: string, month: string) => `${rate} im Monat · im ${month} erreicht`,
+        planYear: (rate: string, month: string, year: string) =>
+          `${rate} im Monat · im ${month} ${year} erreicht`,
+        planThisMonth: (rate: string) => `${rate} im Monat · diesen Monat erreicht`,
+        noRate: 'ohne festen Betrag',
+        withdraw: 'Etwas herausnehmen',
+        withdrawn: 'Aus dem Topf genommen',
+        reached: (target: string, goal: string) => `Geschafft. ${target} für ${goal}.`,
+        reachedGroup: 'Erreicht',
+        empty: 'Noch kein Sparziel. Ein Ziel reicht.',
+        emptyAction: 'Ziel anlegen',
+        /** The ⋯ of a goal card (A11Y open finding 8). */
+        more: (goal: string) => `${goal}: weitere Aktionen`,
+      },
+      deposit: {
+        open: 'Etwas dazulegen',
+        goal: 'Ziel',
+        transfer: (from: string, to: string) => `Auch als Umbuchung buchen (${from} → ${to})`,
+        /** The transfer line for screen readers: the arrow is hidden (A11Y open finding 10). */
+        transferSr: (from: string, to: string) =>
+          `Auch als Umbuchung buchen, von ${from} nach ${to}`,
+        save: 'Dazulegen',
+        toast: (amount: string, goal: string) => `${amount} zu ${goal} gelegt`,
+      },
+      propose: {
+        ask: (income: string, amount: string, goal: string) =>
+          `${income} ist da. ${amount} für ${goal} zurücklegen?`,
+        attention: (income: string, goal: string) =>
+          `${income} ist da. Etwas für ${goal} zurücklegen?`,
+        askHidden: (income: string, goal: string) =>
+          `${income} ist da. Etwas für ${goal} zurücklegen?`,
+        yes: 'Zurücklegen',
+        other: 'Anderer Betrag',
+        no: 'Diesen Monat nicht',
+        done: (amount: string, goal: string) => `${amount} für ${goal} zurückgelegt.`,
+      },
+      rest: {
+        ask: (amount: string) =>
+          `Seit dem letzten Geldeingang sind ${amount} übrig. In ein Ziel legen?`,
+        to: (goal: string) => `Für ${goal}`,
+        leave: 'Lassen',
+      },
+      settings: {
+        propose: (income: string) => `Sparvorschlag, wenn ${income} da ist`,
+        proposeHint: (income: string) =>
+          `Höchstens einmal im Monat, wenn ${income} da ist, ein Vorschlag für ein Ziel. „Diesen Monat nicht“ reicht als Antwort.`,
+        rest: 'Rest seit dem letzten Geldeingang anbieten',
+        restHint:
+          'Fragt beim nächsten Geldeingang, ob übrig gebliebenes Geld in ein Ziel soll. Nur auf dem Gerät, das ihn verbucht hat.',
+      },
+    },
     meta: {
-      name: 'Budgets & Sparziele',
+      name: 'Budgets',
       description:
-        'Monatslimits je Ausgabenkategorie (aus den Finanzen) und Sparziele mit Einzahlungen und Fortschritt.',
+        'Ausgabenlimits je Kategorie (aus den Finanzen) und Sparziele mit Einzahlungen und Fortschritt.',
       route: 'Budgets',
-      widget: 'Budgets & Sparziele',
+      widget: 'Budgets',
       quickAdd: 'Sparziel',
     },
-    title: 'Budgets & Sparziele',
-    tabs: 'Bereich',
-    tabBudgets: 'Budgets',
-    tabGoals: 'Sparziele',
-    addBudget: 'Budget hinzufügen',
-    editBudget: 'Budget bearbeiten',
-    addGoal: 'Sparziel hinzufügen',
-    editGoal: 'Sparziel bearbeiten',
-    category: 'Kategorie',
-    unknownCategory: 'Gelöschte Kategorie',
-    limit: 'Limit pro Monat',
-    needFinance: 'Budgets brauchen das Modul „Finanzen“.',
-    needFinanceHint:
-      'Aktiviere es in der Modul-Bibliothek – die Ausgaben je Kategorie kommen von dort.',
-    prevMonth: 'Vorheriger Monat',
-    nextMonth: 'Nächster Monat',
-    emptyBudgets: 'Noch keine Budgets. Lege ein Monatslimit für eine Ausgabenkategorie fest.',
-    emptyGoals: 'Noch keine Sparziele.',
-    spentOf: (spent: string, limit: string) => `${spent} von ${limit}`,
-    left: (amount: string) => `noch ${amount}`,
-    over: (amount: string) => `${amount} drüber`,
-    goalName: 'Wofür sparst du?',
-    target: 'Zielbetrag',
-    deadline: 'Bis (optional)',
-    until: (date: string) => `bis ${date}`,
-    remaining: 'Fehlt noch',
-    reached: 'Erreicht',
-    perMonth: (amount: string) => `Bis zur Frist: ${amount} pro Monat zurücklegen`,
-    deposit: 'Einzahlen',
-    depositTitle: (name: string) => `Einzahlung: ${name}`,
-    depositIn: 'Einzahlung',
-    depositOut: 'Entnahme',
-    kind: 'Art',
-    history: 'Verlauf',
-    historyTitle: (name: string) => `Verlauf: ${name}`,
-    noDeposits: 'Noch keine Einzahlungen.',
-    widgetEmpty: 'Nichts zu beachten.',
   },
   lists: {
     copyOf: (name: string) => `Kopie von ${name}`,
     templateDetail: (kind: string, n: number) => `${kind}, ${n}`,
-    routines: {
-      title: 'Aus Vorlage',
-      hint: 'Eine kleine Checkliste zum Abhaken. Nach dem Abhaken mit „Zurücksetzen“ ist sie wieder bereit.',
-      add: 'Liste anlegen',
-      created: 'Liste angelegt.',
-      morning: {
-        name: 'Morgenroutine',
-        items: [
-          'Aufstehen und ein Glas Wasser trinken',
-          'Frühstücken',
-          'Medikamente und Vitamine nehmen',
-          'Zähne putzen und anziehen',
-          'Kalender und „Jetzt dran“ ansehen',
-          'Schlüssel, Handy und Tasche prüfen',
-        ],
-      },
-      evening: {
-        name: 'Abendroutine',
-        items: [
-          'Geschirr wegräumen',
-          'Tasche für morgen packen',
-          'Kleidung rauslegen',
-          'Drei Dinge für morgen einplanen',
-          'Handy ans Ladegerät',
-          'Zähne putzen',
-        ],
-      },
-      week: {
-        name: 'Wochenplanung',
-        items: [
-          'Kalender der Woche ansehen',
-          'Offene ToDos durchgehen',
-          'Rechnungen und Fristen prüfen',
-          'Einkauf planen',
-          'Drei wichtige Dinge festlegen',
-          'Etwas Schönes einplanen',
-        ],
-      },
-    },
     meta: {
       name: 'Listen',
       description:
@@ -3328,53 +3525,12 @@ export const de = {
       widget: 'Einkauf',
       widgetPacking: 'Packlisten',
       quickAdd: 'Einkauf',
+      settings: {
+        showInPlan: 'Im Plan zeigen',
+        showInPlanHelp:
+          'Eine Packliste mit Reisedatum steht im Planer als „Packen: <Name>“ (20 Min, bis zum Tag vor der Reise). Der Einkauf kommt nur über „In den Plan“ dazu, als eine Zeile. Nur bei eingeschaltetem Planer.',
+      },
     },
-    title: 'Listen',
-    tabsLabel: 'Deine Listen',
-    defaultShopping: 'Einkauf',
-    newList: 'Neue Liste',
-    editList: 'Liste bearbeiten',
-    listName: 'Name der Liste',
-    kind: 'Art',
-    kinds: { shopping: 'Einkauf', packing: 'Packliste', checklist: 'Checkliste' } as Record<
-      string,
-      string
-    >,
-    note: 'Notiz (optional)',
-    addItem: 'Eintrag hinzufügen',
-    placeholder: {
-      shopping: 'z. B. 2 Milch',
-      packing: 'z. B. Sonnencreme',
-      checklist: 'Neuer Eintrag',
-    } as Record<string, string>,
-    empty: 'Diese Liste ist leer.',
-    editItem: 'Eintrag bearbeiten',
-    itemName: 'Name',
-    quantity: 'Menge (optional)',
-    markedDone: 'Abgehakt.',
-    markedOpen: 'Wieder offen.',
-    itemDeleted: 'Eintrag gelöscht.',
-    itemsDeleted: (n: number) => (n === 1 ? '1 Eintrag gelöscht.' : `${n} Einträge gelöscht.`),
-    listDeleted: 'Liste gelöscht.',
-    deleteList: 'Liste löschen',
-    clearBought: (n: number) => `Gekauftes entfernen (${n})`,
-    cleared: (n: number) => (n === 1 ? '1 Artikel entfernt.' : `${n} Artikel entfernt.`),
-    reset: 'Alles zurücksetzen',
-    resetDone: 'Liste zurückgesetzt.',
-    duplicate: 'Als Vorlage kopieren',
-    duplicated: 'Liste kopiert.',
-    progress: (done: number, total: number) => `${done} von ${total} erledigt`,
-    progressPacked: (done: number, total: number) => `${done} von ${total} gepackt`,
-    complete: 'Alles geschafft!',
-    completePacked: 'Alles gepackt!',
-    selectedDone: 'Abhaken',
-    selectedDelete: 'Löschen',
-    swipeDone: 'Abhaken',
-    widgetEmpty: 'Nichts einzukaufen.',
-    widgetAction: 'Eintrag anlegen',
-    packingEmpty: 'Keine Packliste unterwegs.',
-    packingAction: 'Packliste anlegen',
-    openCount: (n: number) => (n === 1 ? '1 Artikel offen' : `${n} Artikel offen`),
   },
 
   vault: {
@@ -3390,63 +3546,18 @@ export const de = {
         remindDaysBeforeDeadline: 'Erinnerung vor Kündigungsfrist (Tage)',
         remindTime: 'Uhrzeit der Erinnerung',
         remindTimeHelp: 'Format HH:mm',
+        showInPlan: 'Im Plan zeigen',
+        showInPlanHelp:
+          'Kündigungsfristen und Abläufe stehen im Planer als „Vertrag kündigen“ oder „Ausweis verlängern“ (15 Min, bis zum letzten Tag). Der Name der Unterlage steht nur auf der Planer-Seite. Nur bei eingeschaltetem Planer.',
       },
     },
-    title: 'Unterlagen',
-    add: 'Unterlage hinzufügen',
-    edit: 'Unterlage bearbeiten',
-    category: 'Kategorie',
-    allCategories: 'Alle',
-    categories: {
-      identity: 'Ausweise',
-      insurance: 'Versicherung',
-      contract: 'Verträge',
-      warranty: 'Garantien',
-      tax: 'Steuer',
-      health: 'Gesundheit',
-      other: 'Sonstiges',
-    } as Record<string, string>,
-    provider: 'Anbieter',
-    startDate: 'Beginn',
-    endDate: 'Ende / Ablauf',
-    noticeDays: 'Kündigungsfrist (Tage vor Ende)',
-    noticeHint: 'Leer lassen, wenn es keine Frist gibt (z. B. bei Ausweisen oder Garantien).',
-    invalid: 'Bitte die Angaben prüfen (das Ende darf nicht vor dem Beginn liegen).',
-    endLabel: 'Ende',
-    deadlineLabel: 'Kündigen bis',
-    endsOn: (title: string, category: string) =>
-      category === 'warranty'
-        ? `Garantie endet: ${title}`
-        : category === 'contract' || category === 'insurance'
-          ? `Vertragsende: ${title}`
-          : `Läuft ab: ${title}`,
-    cancelBy: (title: string) => `Kündigungsfrist: ${title}`,
-    remindBody: (date: string) => `Am ${date.split('-').reverse().join('.')}`,
-    file: 'Datei',
-    localOnly:
-      'Dateien bleiben nur auf diesem Gerät: Sie werden weder synchronisiert noch ins Backup geschrieben. Titel, Ablaufdatum und Notizen werden wie üblich synchronisiert.',
-    fileElsewhere: 'Datei nur auf einem anderen Gerät',
-    removeFile: 'Datei entfernen',
-    tooLarge: (max: string) => `Die Datei ist zu groß (höchstens ${max}).`,
-    download: 'Herunterladen',
-    search: 'Unterlagen durchsuchen',
-    status: {
-      expired: 'Abgelaufen',
-      'act-now': 'Jetzt kündigen',
-      soon: 'Bald',
-      ok: '',
-      'open-ended': '',
-    } as Record<string, string>,
-    empty: 'Noch keine Unterlagen.',
-    emptyFiltered: 'Nichts gefunden.',
-    widgetEmpty: 'Keine Fristen in Sicht.',
   },
   accounts: {
     meta: {
-      name: 'Accounts',
+      name: 'Passwörter',
       description:
-        'Passwort-Tresor: Zugangsdaten mit Master-Passwort verschlüsselt (Argon2id, AES-256), Generator, Einmalcodes (TOTP), Import/Export. Komplett von der KI ausgeschlossen.',
-      route: 'Accounts',
+        'Passwort-Tresor: Zugangsdaten mit einem Master-Passwort gesichert, dazu Passwort-Generator und Einmalcodes. Die KI sieht hier nie etwas.',
+      route: 'Passwörter',
       widget: 'Passwort-Tresor',
       settings: {
         keywords: ['Tresor', 'Passwort', 'Sperre', 'Auto-Lock', 'Browser-Erweiterung'],
@@ -3468,24 +3579,9 @@ export const de = {
         genLength_32: '32 Zeichen',
         genSymbols: 'Browser-Erweiterung: Sonderzeichen verwenden',
         genAvoidAmbiguous: 'Browser-Erweiterung: Ähnliche Zeichen vermeiden (Il1O0)',
+        breachCheck:
+          'Passwörter beim Prüfen mit bekannten Datenlecks abgleichen (sendet nur die ersten 5 Zeichen eines Hashes)',
       },
-    },
-    pickEntry: 'Zugang auswählen',
-    detail: 'Details',
-    title: 'Accounts',
-    setup: {
-      title: 'Tresor einrichten',
-      intro:
-        'Deine Zugangsdaten werden mit einem Master-Passwort verschlüsselt (Argon2id, AES-256). Das Master-Passwort und die Schlüssel verlassen dieses Gerät nie; Sync und Backup enthalten nur verschlüsselte Daten.',
-      warning:
-        'Das Master-Passwort kann nicht zurückgesetzt werden. Wenn du es vergisst, sind die Daten unwiederbringlich verloren.',
-      password: 'Master-Passwort',
-      confirm: 'Master-Passwort wiederholen',
-      create: 'Tresor erstellen',
-      creating: 'Schlüssel wird berechnet …',
-      mismatch: 'Die Passwörter stimmen nicht überein.',
-      tooShort: (n: number) => `Mindestens ${n} Zeichen.`,
-      exists: 'Es gibt bereits einen Tresor (z. B. von einem anderen Gerät).',
     },
     setupStep: {
       title: 'Tresor und Sicherheit',
@@ -3503,269 +3599,33 @@ export const de = {
       after30: 'Nach 30 Sekunden',
       corrupt: 'Der vorhandene Tresor ist beschädigt. Hier wird nichts verändert.',
     },
-    lock: {
-      title: 'Tresor gesperrt',
-      intro: 'Gib dein Master-Passwort ein, um deine Zugangsdaten zu sehen.',
-      password: 'Master-Passwort',
-      unlock: 'Entsperren',
-      unlocking: 'Wird entsperrt …',
-      wrong: 'Falsches Master-Passwort.',
-      throttled: (seconds: number) => `Zu viele Versuche. Bitte in ${seconds} s erneut versuchen.`,
-      corrupt: 'Der Tresor lässt sich nicht lesen (beschädigt oder unbekanntes Format).',
-      lockNow: 'Sperren',
-      locked: 'Tresor gesperrt.',
-    },
-    add: 'Zugang hinzufügen',
-    edit: 'Zugang bearbeiten',
-    search: 'Accounts durchsuchen',
-    empty: 'Noch keine Zugänge.',
-    emptyFiltered: 'Nichts gefunden.',
-    undecryptable: (n: number) =>
-      n === 1
-        ? '1 Eintrag lässt sich mit diesem Tresor nicht entschlüsseln (z. B. von einem zweiten, parallel angelegten Tresor).'
-        : `${n} Einträge lassen sich mit diesem Tresor nicht entschlüsseln (z. B. von einem zweiten, parallel angelegten Tresor).`,
-    removeBroken: 'Unlesbare Einträge löschen',
-    fields: {
-      title: 'Name',
-      username: 'Benutzername',
-      password: 'Passwort',
-      url: 'Website',
-      notes: 'Notizen',
-      tags: 'Ordner / Tags',
-      tagsHint: 'Mit Komma trennen.',
-      favorite: 'Favorit',
-      totp: 'Einmalcode (TOTP)',
-      totpHint: 'Geheimer Schlüssel (Base32) oder otpauth://-Link.',
-      totpInvalid: 'Kein gültiger TOTP-Schlüssel.',
-    },
-    copy: 'Kopieren',
-    copied: (what: string) => `${what} kopiert – wird nach 30 s aus der Zwischenablage gelöscht.`,
-    copyUser: 'Benutzername kopieren',
-    copyPassword: 'Passwort kopieren',
-    copyCode: 'Code kopieren',
-    shortcutsHint: 'Tasten: U Benutzername, P Passwort, T Code, O Website öffnen.',
-    show: 'Anzeigen',
-    hide: 'Verbergen',
-    openSite: 'Website öffnen',
-    codeExpires: (s: number) => `noch ${s} s`,
-    generator: {
-      title: 'Passwort-Generator',
-      open: 'Generator',
-      use: 'Übernehmen',
-      regenerate: 'Neu erzeugen',
-      mode: 'Art',
-      password: 'Zeichen',
-      passphrase: 'Wörter',
-      length: 'Länge',
-      lower: 'Kleinbuchstaben',
-      upper: 'Großbuchstaben',
-      digits: 'Ziffern',
-      symbols: 'Sonderzeichen',
-      ambiguous: 'Ähnliche Zeichen vermeiden (Il1O0)',
-      words: 'Anzahl Wörter',
-      separator: 'Trennzeichen',
-      capitalize: 'Großgeschrieben',
-      number: 'Zahl anhängen',
-      bits: (n: number) => `≈ ${Math.round(n)} Bit Entropie`,
-      needOne: 'Mindestens eine Zeichenart wählen.',
-      newPassword: 'Neues Passwort',
-      copyOnly: 'Nur kopieren',
-      saveAsAccount: 'Als Account speichern',
-      history: 'Zuletzt erzeugt',
-      historyHint: 'Nur im Arbeitsspeicher – beim Sperren weg.',
-    },
-    strength: {
-      label: 'Stärke',
-      levels: ['Sehr schwach', 'Schwach', 'Mittel', 'Stark', 'Sehr stark'] as string[],
-      crack: (time: string) => `Offline-Knackzeit ca. ${time}`,
-    },
-    biometric: {
-      title: 'Biometrisches Entsperren',
-      unlock: 'Mit Biometrie entsperren',
-      promptTitle: 'Tresor entsperren',
-      promptSubtitle: 'Bestätige mit Fingerabdruck, Gesicht oder Windows Hello.',
-      enable: 'Biometrisches Entsperren aktivieren',
-      disable: 'Biometrisches Entsperren deaktivieren',
-      enabledNote:
-        'Aktiv: Der Tresor lässt sich mit Biometrie entsperren. Das Master-Passwort bleibt jederzeit möglich.',
-      enterPassword: 'Master-Passwort zur Bestätigung',
-      enabled: 'Biometrisches Entsperren ist aktiv.',
-      disabled: 'Biometrisches Entsperren ist aus.',
-      cancelled: 'Abgebrochen.',
-      invalid:
-        'Biometrisches Entsperren ist nicht mehr gültig (z. B. wurden Fingerabdrücke geändert). Bitte mit dem Master-Passwort entsperren und neu aktivieren.',
-      unavailable:
-        'Nicht verfügbar: Dafür braucht es die installierte App (Windows Hello oder Fingerabdruck/Gesicht auf Android) mit eingerichteter Biometrie.',
-      windowsNote:
-        'Unter Windows fragt Windows Hello vor dem Öffnen nach; das schützt vor fremden Personen am entsperrten PC, ersetzt aber nicht das Master-Passwort.',
-    },
-    tools: {
-      open: 'Import, Export & Sicherheit',
-      title: 'Import, Export & Sicherheit',
-      import: 'Importieren',
-      export: 'Exportieren',
-      csvImport: 'Bitwarden-CSV importieren',
-      csvExport: 'Als Bitwarden-CSV exportieren (Klartext!)',
-      csvWarning:
-        'Die CSV-Datei enthält alle Passwörter unverschlüsselt. Bewahre sie nur so kurz wie nötig auf und lösche sie danach sicher.',
-      csvConfirm: 'Ich verstehe: Passwörter werden unverschlüsselt gespeichert.',
-      backupExport: 'Verschlüsseltes Backup exportieren',
-      backupImport: 'Verschlüsseltes Backup importieren',
-      backupPassword: 'Passwort für das Backup',
-      backupPasswordHint:
-        'Unabhängig vom Master-Passwort. Ohne dieses Passwort lässt sich die Datei nicht öffnen.',
-      backupPasswordImport: 'Passwort des Backups',
-      importDone: (added: number, duplicates: number, skipped: number) =>
-        `${added} importiert${duplicates ? `, ${duplicates} bereits vorhanden` : ''}${skipped ? `, ${skipped} übersprungen (nicht unterstützter Typ)` : ''}.`,
-      importFailedCsv: 'Das ist keine Bitwarden-CSV-Datei.',
-      importFailedBackup:
-        'Backup konnte nicht geöffnet werden (falsches Passwort oder beschädigte Datei).',
-      exported: 'Export gespeichert.',
-      changePassword: 'Master-Passwort ändern',
-      oldPassword: 'Aktuelles Master-Passwort',
-      newPassword: 'Neues Master-Passwort',
-      passwordChanged: 'Master-Passwort geändert.',
-      working: 'Wird berechnet …',
-    },
-    bridge: {
-      open: 'Browser-Erweiterung',
-      title: 'Browser-Erweiterung verbinden',
-      intro:
-        'Die Erweiterung für Brave (und andere Chromium-Browser) legt neue Zugänge in diesem Tresor an und füllt Logins aus. Sie hat keinen eigenen Tresor und speichert nichts. Ohne diese App und ohne entsperrten Tresor tut sie nichts.',
-      enable: 'Verbindung zur Browser-Erweiterung aktivieren',
-      enableHint:
-        'Trägt die App bei Brave, Chrome, Edge und Chromium als Gegenstelle ein (nur für dein Windows-Konto, ohne Administratorrechte).',
-      extensionId: 'Erwartete Erweiterungs-ID',
-      status: 'Status',
-      statusOff: 'Aus – nichts lauscht, nichts ist eingetragen.',
-      statusOn: 'Bereit. Die Erweiterung kann sich jetzt verbinden.',
-      browsers: 'Eingetragen für',
-      registered: 'ja',
-      notRegistered: 'nein',
-      stale:
-        'Der eingetragene Pfad passt nicht mehr zu dieser App (z. B. Ordner verschoben). Neu eintragen behebt das.',
-      reregister: 'Neu eintragen',
-      reregistered: 'Neu eingetragen.',
-      paired: 'Bestätigte Erweiterungen',
-      pairedNone: 'Noch keine Erweiterung bestätigt.',
-      disconnect: 'Trennen',
-      pairingTitle: 'Erweiterung verbinden?',
-      pairingText: (id: string) =>
-        `Eine Browser-Erweiterung mit der ID ${id} möchte auf diesen Tresor zugreifen. Verbinde nur, wenn der Code unten auch im Popup der Erweiterung steht.`,
-      pairingCode: 'Code',
-      pairingConfirm: 'Verbinden',
-      pairingDecline: 'Ablehnen',
-      pairingToast: 'Eine Browser-Erweiterung möchte sich verbinden.',
-      connected: 'Erweiterung verbunden.',
-      errors: {
-        'register-failed': 'Die App konnte sich nicht bei den Browsern eintragen.',
-        'channel-taken':
-          'Eine andere Nemo-Instanz belegt die Verbindung. Beende sie und versuche es erneut.',
-        failed: 'Die Verbindung konnte nicht gestartet werden.',
-      },
-      startErrors: {
-        'channel-taken':
-          'Die Verbindung zur Browser-Erweiterung ist von einer anderen Nemo-Instanz belegt.',
-        failed: 'Die Verbindung zur Browser-Erweiterung konnte nicht gestartet werden.',
-      },
-    },
   },
   help: {
     label: 'Hilfe',
-    sync: 'Der Sync-Server ist dein eigener kleiner Server, der die Daten mehrerer Geräte abgleicht. Auf Wunsch werden die Daten Ende-zu-Ende verschlüsselt: Der Server sieht dann nur unlesbare Werte, und die Passphrase kennen nur deine Geräte.',
-    aiLocal:
-      'Ein kleines Sprachmodell läuft nur auf diesem Gerät und versteht Sätze, die die festen Regeln nicht kennen – ohne Token, ohne Internet. Es wird erst nach deiner Zustimmung heruntergeladen (Größe, Quelle und Prüfsumme siehst du vorher) und prüft den Download selbst.',
-    aiWrite:
-      'Erkannte Einträge zeigt Nemo immer erst als Vorschau; gespeichert wird erst nach deiner Bestätigung. Hier legst du fest, ob und wo der Assistent Einträge vorschlagen darf.',
-    aiCloudWrite:
-      'Zuerst versucht Nemo es mit festen Regeln, dann (falls eingerichtet) mit dem lokalen Modell – beides kostet nichts und verlässt das Gerät nicht. Nur wenn beides nicht reicht und du das hier erlaubst, geht der Satz mit dem Datum und den Feldnamen der Module (nie deine Einträge) an einen KI-Anbieter.',
-    aiAskMissing:
-      'An: fehlt z. B. das Fälligkeitsdatum, fragt die Vorschau danach. Aus: solche Sätze werden nicht als Eintrag vorgeschlagen.',
-    aiRouter:
-      'Mehrere KI-Anbieter stehen in einer Reihenfolge. Die App fragt den ersten verfügbaren; ist er überlastet, nicht erreichbar oder sein Limit ist erreicht, springt sie zum nächsten. Es werden nur deine Frage und ein kurzes Schema gesendet, nie deine Daten.',
-    updateChannel:
-      '„Stabil“ bietet nur fertige Versionen an. „Beta“ zeigt auch Vorabversionen, die neue Funktionen früher, aber weniger erprobt enthalten. Vor jedem Update legt die App eine Sicherungskopie an.',
-    vault:
-      'Der Tresor ist mit deinem Master-Passwort verschlüsselt, das nirgends gespeichert wird. Vergisst du es, kann niemand die Einträge wiederherstellen – auch nicht wir. Lege es deshalb an einem sicheren Ort ab.',
-    startData:
-      'Der Assistent liest Text oder Dateien ein und zeigt zuerst eine Vorschau. Erst nach deiner Bestätigung wird gespeichert, und jeder Import lässt sich als Ganzes wieder rückgängig machen.',
-    localApi:
-      'Die Schnittstelle hört nur auf diesem Computer (127.0.0.1) und ist ohne Zugangsschlüssel nutzlos. Jeder Zugang bekommt nur die Rechte, die du ankreuzt. Importe landen zuerst als Vorschau in der App. Den Tresor (Accounts), Einstellungen und Schlüssel kann sie nie erreichen.',
-    connectors:
-      'Verbindungen lesen nur, sie ändern nichts bei dem Dienst. Zugangsdaten liegen im Schlüsselspeicher dieses Geräts und werden nie synchronisiert oder gesichert. E-Mails werden ausschließlich auf deinem Gerät ausgewertet und nie an eine KI geschickt.',
   },
   connectors: {
-    title: 'Verbindungen',
     errors: {
       expired: 'Die Verbindung ist abgelaufen. Bitte melde dich neu an.',
       'rate-limited': 'Der Dienst hat zu viele Anfragen gemeldet. Es wird später erneut versucht.',
       'not-configured': 'Es fehlen noch Zugangsdaten.',
       'no-proxy':
-        'Im Browser braucht dieser Abruf den Sync-Server (Einstellungen → Synchronisierung).',
+        'Im Browser braucht dieser Abruf den Sync-Server (Einstellungen → Sync & Backup).',
       network: 'Der Dienst ist gerade nicht erreichbar.',
       denied: 'Die Anmeldung wurde abgebrochen oder abgelehnt.',
       'bad-response': 'Der Dienst hat eine unerwartete Antwort geschickt.',
       unsupported: 'Das geht auf diesem Gerät nicht.',
+      'port-busy': 'Port belegt. Schließe das andere Programm und versuche das Verbinden erneut.',
+      'premium-required': 'Das Steuern braucht ein Premium-Konto.',
+      'no-callback':
+        'Der Browser hat keine Anmeldung zurückgemeldet. Prüfe beim Dienst die eingetragene Redirect-URI und ob dein Konto freigeschaltet ist, dann versuche es erneut.',
+      'bad-client': 'Der Dienst kennt diese Client-ID nicht. Prüfe die eingetragene ID.',
+      'no-browser': 'Der Browser für die Anmeldung konnte nicht geöffnet werden.',
     } as Record<string, string>,
     icsName: 'Kalender-Abo (ICS)',
     icsDescription:
       'Termine aus einer Kalender-Adresse übernehmen (nur lesen). Funktioniert mit Google Kalender, Outlook, Nextcloud und vielen anderen.',
-    intro:
-      'Hole Termine und Vorschläge aus Diensten ein, die du schon nutzt. Alles wird nur gelesen.',
-    statusLabel: 'Status',
-    status: {
-      disconnected: 'Nicht verbunden',
-      connected: 'Verbunden',
-      expired: 'Abgelaufen',
-      'rate-limited': 'Pausiert',
-      error: 'Fehler',
-    } as Record<string, string>,
-    lastSync: (when: string) => `Zuletzt abgeglichen: ${when}`,
-    events: (n: number) => (n === 1 ? '1 Termin übernommen' : `${n} Termine übernommen`),
-    connect: 'Verbinden',
-    reconnect: 'Neu anmelden',
-    cancelLogin: 'Anmeldung abbrechen',
-    connecting: 'Warte auf die Anmeldung im Browser …',
-    disconnect: 'Trennen',
-    syncNow: 'Jetzt abgleichen',
-    syncing: 'Wird abgeglichen …',
-    syncDone: (added: number, updated: number, removed: number) =>
-      `Fertig: ${added} neu, ${updated} geändert, ${removed} entfernt.`,
     desktopOnly:
       'Die Anmeldung funktioniert nur in der Windows-App. Auf dem Handy und im Browser kommen die Termine über die Synchronisierung oder über ein Kalender-Abo (ICS).',
-    features: 'Was soll gelesen werden?',
-    calendars: 'Kalender',
-    calendarsHint: 'Nur die angehakten Kalender werden übernommen.',
-    disconnectTitle: (name: string) => `${name} trennen?`,
-    disconnectBody:
-      'Der Zugriff wird beim Dienst widerrufen und die gespeicherten Anmeldedaten werden von diesem Gerät gelöscht.',
-    keepData: 'Übernommene Termine behalten',
-    deleteData: 'Übernommene Termine löschen',
-    client: {
-      title: 'Eigene Google-Anwendung',
-      intro:
-        'Für die Anmeldung brauchst du eine eigene „OAuth-Client-ID“ (Typ Desktop-App) aus der Google Cloud Console. Die Anleitung steht in der docs/MANUAL-TESTS.md unter „Anleitungen für Sven“.',
-      id: 'Client-ID',
-      secret: 'Client-Secret',
-      secretHint: 'Google verlangt es auch bei Desktop-Apps; es gilt dort nicht als vertraulich.',
-      save: 'Speichern',
-      saved: 'Zugangsdaten gespeichert.',
-      missing: 'Trage zuerst die Client-ID ein.',
-    },
-    scan: {
-      title: 'E-Mails durchsuchen',
-      intro:
-        'Die App liest von den letzten Mails nur Absender, Betreff, Datum und die Vorschauzeile und sucht darin lokal nach Rechnungen, Abos, Terminen und Verträgen. Gespeichert wird erst, was du in der Vorschau bestätigst; der Mailtext selbst wird nie gespeichert und nie an eine KI geschickt.',
-      period: 'Zeitraum',
-      months: (n: number) => (n === 1 ? 'Letzter Monat' : `Letzte ${n} Monate`),
-      start: 'Mails lesen',
-      reading: (done: number, total: number) => `Es werden Mails gelesen … ${done} von ${total}`,
-      summary: (n: number, months: number) =>
-        `${n} Mails aus den letzten ${months === 1 ? 'Monat' : `${months} Monaten`} gelesen (Absender, Betreff, Datum, Vorschauzeile).`,
-      notConnected:
-        'Verbinde zuerst Google unter Einstellungen → Verbindungen und schalte „E-Mails“ ein.',
-      none: 'In diesen Mails wurde nichts Passendes erkannt.',
-    },
     ics: {
       listLabel: 'Kalender-Abos',
       name: 'Name (optional)',
@@ -3776,20 +3636,28 @@ export const de = {
       add: 'Kalender hinzufügen',
       checking: 'Wird geprüft …',
       remove: (name: string) => `Kalender „${name}“ entfernen`,
-      badUrl: 'Das ist keine gültige Adresse (https://… oder webcal://…).',
+      badUrl:
+        'Das ist keine gültige öffentliche Adresse (https://… oder webcal://…). Adressen im eigenen Netz und mit Zugangsdaten sind nicht erlaubt.',
       notACalendar: 'Unter dieser Adresse liegt kein Kalender.',
       unreachable: 'Die Adresse ist nicht erreichbar.',
       noProxy:
-        'Im Browser braucht das den Sync-Server (Einstellungen → Synchronisierung), weil Kalender-Dienste den Abruf aus dem Browser blockieren.',
+        'Im Browser braucht das den Sync-Server (Einstellungen → Sync & Backup), weil Kalender-Dienste den Abruf aus dem Browser blockieren.',
     },
     google: {
       name: 'Google',
       description:
-        'Kalender lesen und E-Mails nach Rechnungen, Abos, Terminen und Verträgen durchsuchen. Nur lesend.',
+        'Kalender und E-Mails lesen. Verwalten und Senden von E-Mails sind eigene Berechtigungen, die du nur bei Bedarf einschaltest.',
       calendarFeature: 'Kalender',
       calendarFeatureHint: 'Termine aus deinen Google-Kalendern anzeigen.',
       mailFeature: 'E-Mails',
-      mailFeatureHint: 'Auf Knopfdruck nach Rechnungen, Abos, Terminen und Verträgen suchen.',
+      mailFeatureHint:
+        'E-Mails im Modul „E-Mail“ lesen und auf Knopfdruck nach Rechnungen, Abos, Terminen und Verträgen suchen. Es wird nur gelesen.',
+      modifyFeature: 'E-Mails verwalten',
+      modifyFeatureHint:
+        'Erlaubt Nemo, Mails als gelesen zu markieren, zu archivieren, zu beschriften, in den Papierkorb zu legen und Entwürfe zu speichern – jedes Mal erst nach deiner Bestätigung, nichts wird endgültig gelöscht. Hinweis: Google gibt mit dieser Berechtigung technisch auch das Senden frei; Nemo sendet trotzdem nur mit „E-Mails senden“ und nach deiner Bestätigung.',
+      sendFeature: 'E-Mails senden',
+      sendFeatureHint:
+        'Erlaubt Nemo, Mails in deinem Namen zu senden (neue Mail, Antwort, Weiterleiten) – nur wenn du „Senden“ bestätigst, mit kurzer Zeit zum Zurückziehen. Ohne diese Option sendet Nemo nichts.',
     },
   },
   pendingImport: {
@@ -3811,85 +3679,6 @@ export const de = {
     failed: 'Das hat nicht geklappt. Bitte erneut versuchen.',
   },
   localApi: {
-    title: 'KI-Zugriff',
-    intro:
-      'Eine lokale Schnittstelle, über die eine KI auf diesem Computer (z. B. Claude Code, Claude Desktop) Daten in deine Module schreiben und – wenn du es erlaubst – lesen kann. Sie ist nur von diesem Computer aus erreichbar.',
-    unsupported:
-      'Die Schnittstelle gibt es nur in der Windows-App. Im Browser und auf Android nutzt du „JSON einfügen“ unter Startdaten.',
-    enable: 'Lokale Schnittstelle aktivieren',
-    enableHint: 'Standardmäßig aus',
-    port: 'Port',
-    portHint: 'Zwischen 1024 und 65535. Standard: 47631.',
-    portInvalid: 'Bitte einen Port zwischen 1024 und 65535 angeben.',
-    applyPort: 'Port übernehmen',
-    statusLabel: 'Status',
-    status: {
-      off: 'Aus',
-      starting: 'Wird gestartet …',
-      running: (port: number) => `Läuft auf http://127.0.0.1:${port}`,
-      unsupported: 'Nicht verfügbar',
-    } as Record<string, string | ((port: number) => string)>,
-    startErrors: {
-      'port-in-use': 'Der Port ist schon belegt. Wähle einen anderen.',
-      'port-denied': 'Dieser Port darf nicht benutzt werden. Wähle einen anderen.',
-      'listen-failed': 'Die Schnittstelle konnte nicht gestartet werden.',
-    } as Record<string, string>,
-    copyPrompt: 'Anleitung für KI kopieren',
-    copyPromptHint:
-      'Fertiger Text für dein KI-Werkzeug (Adresse, Ablauf, Regeln) – ohne Schlüssel und ohne deine Daten. Mehr in docs/AI-IMPORT.md.',
-    promptCopied: 'Anleitung kopiert. Den Schlüssel gibst du der KI getrennt.',
-    tokens: 'Zugänge',
-    noTokens: 'Noch kein Zugang angelegt. Ohne Zugang ist nichts erreichbar.',
-    newToken: 'Zugang anlegen',
-    tokenName: 'Name',
-    tokenNameHint: 'Wofür? Zum Beispiel „Claude Code“.',
-    expiry: 'Gültig',
-    expiryDays: (n: number) => (n === 365 ? '1 Jahr' : `${n} Tage`),
-    expiryNever: 'Unbegrenzt',
-    rights: 'Rechte pro Modul',
-    rightsHint:
-      'Standard ist: nichts. „Lesen“ zeigt der KI deine Einträge – was sie liest, verarbeitet ihr Anbieter.',
-    read: 'Lesen',
-    write: 'Schreiben',
-    noModules: 'Kein passendes Modul eingeschaltet.',
-    autoCommit: 'Automatisch übernehmen',
-    autoCommitWarning:
-      'Achtung: Importe dieses Zugangs werden ohne deine Bestätigung gespeichert. Rückgängig machen bleibt möglich.',
-    create: 'Anlegen',
-    nameMissing: 'Bitte einen Namen angeben.',
-    rightsMissing: 'Bitte mindestens ein Recht vergeben.',
-    shownOnce: 'Dein neuer Zugangsschlüssel – er wird nur jetzt angezeigt:',
-    shownOnceHint:
-      'Trage ihn in dein KI-Werkzeug ein (als Bearer-Token). Die App speichert nur eine Prüfsumme; verlierst du ihn, lege einen neuen an.',
-    copy: 'Kopieren',
-    copied: 'Kopiert. Die Zwischenablage wird nach einer Minute geleert.',
-    done: 'Fertig',
-    revoke: 'Widerrufen',
-    revokeConfirm: (name: string) =>
-      `Zugang „${name}“ widerrufen? Die KI kann sich damit sofort nicht mehr anmelden.`,
-    revoked: 'Zugang widerrufen.',
-    renew: 'Neu erzeugen',
-    renewConfirm: (name: string) =>
-      `Für „${name}“ einen neuen Schlüssel erzeugen? Der alte gilt sofort nicht mehr.`,
-    created: (date: string) => `Angelegt ${date}`,
-    expires: (date: string) => `gültig bis ${date}`,
-    expired: 'Abgelaufen',
-    never: 'unbegrenzt gültig',
-    lastUsed: (date: string) => `zuletzt benutzt ${date}`,
-    unused: 'noch nie benutzt',
-    rightsSummary: (read: boolean, write: boolean) =>
-      [read ? 'lesen' : '', write ? 'schreiben' : ''].filter(Boolean).join(' + '),
-    imports: 'Importe über die Schnittstelle',
-    noImports: 'Noch keine.',
-    importState: {
-      pending: 'wartet auf Bestätigung',
-      committed: (n: number) => (n === 1 ? '1 Eintrag übernommen' : `${n} Einträge übernommen`),
-      rejected: 'abgelehnt',
-      undone: 'rückgängig gemacht',
-    },
-    log: 'Letzte Zugriffe',
-    noLog: 'Noch keine Zugriffe.',
-    clearLog: 'Liste leeren',
     errors: {
       disabled: 'Die Schnittstelle ist ausgeschaltet.',
       'token-invalid': 'Der Zugang ist ungültig, abgelaufen oder widerrufen.',
@@ -3909,6 +3698,7 @@ export const de = {
         'Zu viele Importe warten auf Bestätigung. Bitte zuerst in der App bestätigen oder ablehnen.',
       'idempotency-conflict':
         'Dieser Idempotency-Key wurde schon für einen anderen Inhalt verwendet.',
+      'app-not-ready': 'Die App ist noch nicht bereit. Bitte gleich noch einmal versuchen.',
       internal: 'Interner Fehler.',
     } as Record<string, string>,
     pendingText:
@@ -3939,10 +3729,11 @@ export const de = {
     yes: 'Ja',
     no: 'Nein',
     unknownField: (name: string) => `Unbekanntes Feld „${name}“.`,
-    badMoney: 'Betrag als Zahl in Euro mit höchstens zwei Nachkommastellen.',
-    badCurrency: 'Nur EUR wird unterstützt.',
+    badMoney: 'Betrag als Zahl mit höchstens zwei Nachkommastellen.',
+    badCurrency: (code: string) => `Nur ${code} wird hier angenommen (die Hauptwährung).`,
     keyNotFound: 'Kein Eintrag mit diesem key in der Sendung.',
     refSelf: 'Ein Eintrag kann nicht auf sich selbst verweisen.',
+    refNested: 'Verweist auf einen Eintrag, der selbst schon untergeordnet ist (nur eine Ebene).',
     refWrongCollection: (c: string) => `Der key gehört nicht zu „${c}“.`,
     refNotFound: (c: string) => `Kein Eintrag „${c}“ mit diesem Titel gefunden.`,
     refAmbiguous: (c: string) =>
@@ -3954,53 +3745,22 @@ export const de = {
     outOfRange: 'außerhalb des erlaubten Bereichs',
   },
   onboarding: {
-    button: 'Startdaten einrichten',
-    title: (module: string) => `Startdaten: ${module}`,
-    chooseIntro:
-      'Woher sollen die ersten Einträge kommen? Nichts wird gespeichert, bevor du die Vorschau bestätigt hast.',
-    skip: 'Überspringen',
-    skipHint: 'Später erreichst du den Assistenten wieder über die Einstellungen des Moduls.',
-    back: 'Zurück',
-    preview: 'Vorschau anzeigen',
-    parsing: 'Wird gelesen …',
-    chooseFile: 'Datei wählen …',
-    fileChosen: (name: string) => `Datei: ${name}`,
-    textLabel: 'Eine Zeile = ein Eintrag',
-    pickTemplates: 'Vorschläge auswählen',
-    noInput: 'Bitte gib etwas ein.',
-    nothingFound: 'Es wurden keine Einträge erkannt.',
-    fileTooLarge: 'Die Datei ist zu groß (höchstens 10 MB).',
-    readError: 'Die Datei konnte nicht gelesen werden.',
     previewTitle: 'Vorschau',
-    previewIntro:
-      'Hier siehst du, was gespeichert würde. Entferne das Häkchen bei Einträgen, die du nicht willst.',
     found: (n: number) => (n === 1 ? '1 Eintrag erkannt' : `${n} Einträge erkannt`),
+    previewCounts: (fresh: number, duplicates: number, invalid: number) =>
+      [
+        `${fresh} neu`,
+        duplicates ? `${duplicates} bereits gespeichert` : '',
+        invalid ? `${invalid} nicht lesbar` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
     selectAll: 'Alle auswählen',
     selectNone: 'Keine auswählen',
     duplicate: 'Schon vorhanden',
     change: 'Änderung',
     unchanged: 'Keine Änderung',
     invalid: 'Nicht importierbar',
-    importN: (n: number) => (n === 1 ? '1 Eintrag importieren' : `${n} Einträge importieren`),
-    importing: 'Wird gespeichert …',
-    imported: (n: number) =>
-      n === 1 ? '1 Eintrag wurde importiert.' : `${n} Einträge wurden importiert.`,
-    undo: 'Import rückgängig machen',
-    undone: (removed: number, kept: number) =>
-      kept > 0
-        ? `${removed} Einträge entfernt. ${kept} wurden inzwischen bearbeitet und bleiben erhalten.`
-        : `${removed} Einträge entfernt.`,
-    close: 'Schließen',
-    recent: 'Zuletzt importiert',
-    recentEntry: (source: string, n: number, date: string) => `${source} · ${n} Einträge · ${date}`,
-    recentUndone: 'rückgängig gemacht',
-    errors: {
-      'unknown-collection': 'Der Import passt nicht zu diesem Modul.',
-      'nothing-selected': 'Nichts ausgewählt.',
-      fallback: 'Das hat nicht geklappt.',
-    } as Record<string, string>,
-    add: 'Hinzufügen',
-    required: 'Bitte ausfüllen.',
 
     mail: {
       hint: 'Nur mit verbundenem Google-Konto (Einstellungen → Verbindungen). Vorschläge kommen aus Absender, Betreff, Datum und Vorschauzeile; du bestätigst jeden einzelnen.',
@@ -4016,19 +3776,9 @@ export const de = {
           ? '1 Rechnung ohne erkennbaren Betrag wurde übersprungen.'
           : `${n} Rechnungen ohne erkennbaren Betrag wurden übersprungen.`,
       noEnd: 'Vertragsende nicht erkannt',
+      endsOn: (date: string) => `Ende ${date}`,
       notice: (days: number) => `Kündigungsfrist ${days} Tage`,
     },
-    ics: {
-      exdate: (n: number) =>
-        `${n} wiederkehrende Termine hatten Ausnahmetage (einzelne ausgelassene Tage); diese Ausnahmen werden nicht übernommen.`,
-      rruleUnsupported: (n: number) =>
-        `${n} Termine haben eine Wiederholung, die diese App nicht kennt; sie werden als einzelner Termin importiert.`,
-      override: (n: number) => `${n} geänderte Einzeltermine einer Serie wurden übersprungen.`,
-      cancelled: (n: number) => `${n} abgesagte Termine wurden übersprungen.`,
-      invalid: (n: number) => `${n} Termine ohne gültiges Datum wurden übersprungen.`,
-    },
-    lines: (skipped: number) =>
-      skipped === 1 ? '1 Zeile wurde nicht erkannt.' : `${skipped} Zeilen wurden nicht erkannt.`,
     calendar: {
       ics: 'Kalenderdatei (.ics)',
       icsHint:
@@ -4040,6 +3790,37 @@ export const de = {
         'Füge eine Liste aus einer Notiz-App oder einer Nachricht ein: eine Zeile pro Aufgabe.',
       placeholder: 'Steuerunterlagen sortieren\nZahnarzt anrufen\nFahrrad reparieren',
       list: 'In diese Liste',
+      file: 'Aus Todoist, TickTick, Google Tasks oder Microsoft To Do',
+      fileHint:
+        'Wähle die Datei, die du dort selbst exportiert hast: Todoist-CSV, Google-Tasks-Datei (JSON) oder die CSV-Datei der Aufgaben aus Outlook (Microsoft To Do). Es wird nichts hochgeladen.',
+      perSource: 'Je Quell-Liste eine eigene Liste',
+      newList: 'Neue Liste',
+      includeDone: 'Erledigte Aufgaben',
+      doneNo: 'Nicht mitnehmen',
+      doneYes: 'Als erledigt mitnehmen',
+      repeatNote: (text: string) =>
+        `Wiederholung in der Quelle: ${text} (wird nicht automatisch wiederholt)`,
+      dueNote: (text: string) => `Fällig laut Quelle: ${text}`,
+      skippedDone: (n: number) =>
+        n === 1
+          ? '1 erledigte Aufgabe wurde nicht mitgenommen.'
+          : `${n} erledigte Aufgaben wurden nicht mitgenommen.`,
+      skippedOther: (n: number) =>
+        n === 1
+          ? '1 Eintrag (Abschnitt, gelöscht oder ohne Titel) wurde übersprungen.'
+          : `${n} Einträge (Abschnitte, gelöschte oder ohne Titel) wurden übersprungen.`,
+      repeats: (n: number) =>
+        n === 1
+          ? '1 Aufgabe wiederholt sich in der Quelle. Die Wiederholung steht nur als Hinweis in der Notiz; nichts wiederholt sich automatisch.'
+          : `${n} Aufgaben wiederholen sich in der Quelle. Die Wiederholung steht nur als Hinweis in der Notiz; nichts wiederholt sich automatisch.`,
+      tooMany: (max: number) => `Es werden die ersten ${max} Aufgaben gezeigt.`,
+      repeatsKept: (n: number) =>
+        n === 1
+          ? '1 Aufgabe wiederholt sich; die Wiederholung wurde übernommen.'
+          : `${n} Aufgaben wiederholen sich; die Wiederholung wurde übernommen.`,
+      estimate: (min: number) => `etwa ${min} Min`,
+      unknownFormat:
+        'Das Format wurde nicht erkannt. Gebraucht wird die Todoist-CSV, die TickTick-Sicherung (CSV), die Google-Tasks-Datei (JSON) oder die Outlook-CSV.',
     },
     reminders: {
       textDetail: 'heute, 09:00 Uhr',
@@ -4063,28 +3844,65 @@ export const de = {
       statements: ['Kontoauszüge prüfen', 'jeden Monat am 1.'],
     },
     finance: {
-      account: 'Konto mit Startsaldo anlegen',
+      account: 'Konto mit Startsaldo eintragen',
       accountHint:
         'Für ein weiteres Konto. Das vorhandene Konto änderst du unter Finanzen → Konten.',
       name: 'Kontoname',
       balance: 'Kontostand heute',
       balanceHint: (sample: string) => `z. B. ${sample} – bei einem Minus mit „-“.`,
       badBalance: (sample: string) => `Bitte einen Betrag wie ${sample} eingeben.`,
-      bank: 'Kontoauszug importieren (CSV oder CAMT)',
+      bank: 'Kontoauszug importieren (CSV, OFX, QIF oder CAMT)',
       bankHint:
-        'Im Online-Banking unter Umsätze exportieren (z. B. „CSV-CAMT“ oder „CAMT“) und die Datei hier auswählen. Die Datei wird nur auf diesem Gerät gelesen.',
+        'Im Online-Banking unter Umsätze exportieren (CSV, OFX, QIF oder CAMT) und die Datei hier auswählen. Bekannte Banken werden erkannt; bei einer unbekannten CSV ordnest du die Spalten einmal zu und die App merkt es sich. Die Datei wird nur auf diesem Gerät gelesen.',
       bankAccount: 'Buchen auf Konto',
       noAccounts: 'Lege zuerst ein Konto an.',
       bankFormat:
-        'Das Dateiformat wurde nicht erkannt. Erwartet wird eine CSV-Datei mit Buchungstag und Betrag oder eine CAMT-Datei (XML).',
+        'Das Dateiformat wurde nicht erkannt. Erwartet wird eine OFX-, QIF- oder CAMT-Datei oder eine CSV-Datei mit Datum und Betrag.',
+      bankBalanceHint:
+        'Stimmt der Kontostand danach nicht mit deiner Bank überein? Trag ihn unter Finanzen → Konten als „Kontostand heute laut Bank“ ein.',
       bankSkipped: (n: number) =>
         n === 1
           ? '1 Zeile ohne gültiges Datum oder Betrag wurde übersprungen.'
           : `${n} Zeilen ohne gültiges Datum oder Betrag wurden übersprungen.`,
-      bankTruncated: (n: number) => `Es werden nur die ersten ${n} Buchungen angezeigt.`,
+      /** Round 5 B10: the skipped rows by line, reason and payee (at most three named). */
+      bankSkippedNamed: (n: number, rows: string, more: number) =>
+        `${n === 1 ? '1 Zeile wurde' : `${n} Zeilen wurden`} übersprungen – ${rows}${more > 0 ? ` und ${more} weitere` : ''}.`,
+      bankSkippedRow: (line: number, label: string, why: string) =>
+        `Zeile ${line}${label ? ` (${label})` : ''}: ${why}`,
+      bankSkipWhy: {
+        date: (v: string) => (v ? `Datum „${v}“ nicht lesbar` : 'kein Datum'),
+        amount: (v: string) => (v ? `Betrag „${v}“ nicht lesbar` : 'kein Betrag'),
+        zero: 'Betrag 0',
+        pending: 'noch vorgemerkt, nicht gebucht',
+      },
+      bankDetected: (name: string) => `Erkannt: ${name}`,
+      bankRemembered: 'Erkannt: deine gemerkte Spaltenzuordnung',
+      bankNeedsMapping:
+        'Dieses Layout ist noch nicht bekannt. Ordne unten die Spalten zu – die App merkt es sich für den nächsten Import.',
+      bankCurrencySkipped: (n: number, from: string, to: string) =>
+        n === 1
+          ? `1 Buchung in ${from} wurde nicht übernommen: Dieses Konto führt ${to}. Wähle ein Konto in ${from}.`
+          : `${n} Buchungen in ${from} wurden nicht übernommen: Dieses Konto führt ${to}. Wähle ein Konto in ${from}.`,
     },
     invoices: {
-      form: 'Offene Rechnung erfassen',
+      /** Typical names offered while typing in the form (no prices). */
+      suggestions: [
+        'Strom',
+        'Gas',
+        'Wasser',
+        'Heizung',
+        'Internet',
+        'Handy',
+        'Rundfunkbeitrag',
+        'Miete',
+        'Nebenkosten',
+        'Hausverwaltung',
+        'Versicherung',
+        'Kfz-Steuer',
+        'Arzt',
+        'Finanzamt',
+      ] as string[],
+      form: 'Offene Rechnung eintragen',
       payee: 'Rechnungssteller',
       amount: 'Betrag',
       due: 'Fällig am',
@@ -4093,7 +3911,24 @@ export const de = {
       badDate: 'Bitte ein Datum wie 15.03.2026 eingeben.',
     },
     subscriptions: {
-      form: 'Abo erfassen',
+      /** Typical names offered while typing in the form (no prices). */
+      suggestions: [
+        'Deutschlandticket',
+        'Netflix',
+        'Disney+',
+        'Amazon Prime',
+        'Spotify',
+        'YouTube Premium',
+        'iCloud+',
+        'Handyvertrag',
+        'Internet',
+        'Fitnessstudio',
+        'Zeitung',
+        'Rundfunkbeitrag',
+        'Cloud-Speicher',
+        'Versicherung',
+      ] as string[],
+      form: 'Abo eintragen',
       name: 'Name',
       amount: 'Preis pro Abbuchung',
       rhythm: 'Rhythmus',
@@ -4122,10 +3957,41 @@ export const de = {
       textHint: 'Eine Zeile pro Link, optional mit Titel davor.',
       placeholder: 'https://example.org/artikel\nSchöne Wanderung https://example.org/wandern',
     },
+    notes: {
+      file: 'Markdown, Obsidian, Evernote oder Google Keep',
+      fileHint:
+        'Wähle .md-Dateien (z. B. aus deinem Obsidian-Ordner, mehrere auf einmal), eine ZIP-Datei mit einem Notizordner, eine Evernote-Datei (.enex) oder die .json-Dateien aus dem Google-Takeout (Keep). Titel, Checklisten und #Tags werden übernommen, Ordner werden zu Notizbüchern. Markdown-Notizen behalten ihr Datum (created:/modified: oder das Dateidatum). Anhänge (Bilder, Dateien) kann Nemo in Notizen nicht speichern; sie werden im Bericht gezählt.',
+      text: 'Markdown einfügen',
+      textHint: 'Der eingefügte Text wird eine Notiz; eine erste Überschrift wird zum Titel.',
+      textLabel: 'Markdown-Text',
+      placeholder: '# Wochenplan\n\n- Einkaufen #haushalt\n- Mama anrufen',
+    },
+    fitness: {
+      file: 'CSV aus einer Trainings- oder Ernährungs-App',
+      fileHint:
+        'Strong und Hevy (Training) oder Cronometer (Essen): exportiere dort die CSV-Datei und wähle sie hier. Sätze einer Übung werden zu einer Übung zusammengefasst, Doppeltes erkennt Nemo. Es wird nichts hochgeladen.',
+    },
+    feeds: {
+      file: 'OPML-Datei (Feeds und Podcasts)',
+      fileHint:
+        'Wähle die OPML-Datei, die deine Feed- oder Podcast-App exportiert hat. Gruppen („Ordner“) werden übernommen, Doppeltes erkennt Nemo. Es wird nichts hochgeladen.',
+      text: 'Adressen einfügen',
+      textHint: 'Eine Zeile pro Feed: die Adresse, davor optional ein Name.',
+      placeholder:
+        'Tagesbericht https://tagesbericht.example.org/feed.xml\nhttps://blog.example.org/feed.xml',
+    },
     birthdays: {
       text: 'Geburtstage einfügen',
       textHint: 'Eine Zeile pro Person: Name und Datum, mit oder ohne Jahr.',
       placeholder: 'Anna Beispiel 15.03.1985\nOnkel Max 02.11.\n24.12. Oma',
+      file: 'Aus Kontakte- oder Kalenderdatei',
+      fileHint:
+        'Eine .vcf-Datei (Kontakte-Export) oder eine .ics-Datei eines Geburtstagskalenders. Die Datei bleibt auf diesem Gerät.',
+      fileNone: 'In der Datei wurden keine Geburtstage gefunden.',
+      noBirthday: (n: number) =>
+        n === 1
+          ? '1 Kontakt ohne Geburtstag bleibt draußen.'
+          : `${n} Kontakte ohne Geburtstag bleiben draußen.`,
     },
     lists: {
       text: 'Einkaufsliste einfügen',
@@ -4188,6 +4054,84 @@ export const de = {
           'Lippenpflege',
         ],
       },
+      familyTrip: {
+        name: 'Urlaub mit Kindern',
+        note: 'Für Reisen mit kleinen Kindern',
+        items: [
+          'Kinderausweise oder Reisepässe',
+          'Lieblingskuscheltier',
+          'Windeln und Feuchttücher',
+          'Snacks für unterwegs',
+          'Wechselkleidung für die Kinder',
+          'Sonnencreme für Kinder',
+          'Kinderapotheke',
+          'Spielzeug und Bücher',
+          'Buggy oder Tragetuch',
+          'Impfpass',
+        ],
+      },
+      school: {
+        name: 'Schulranzen',
+        note: 'Abends kurz durchgehen',
+        items: [
+          'Federmappe',
+          'Hefte und Bücher',
+          'Stundenplan',
+          'Hausaufgabenheft',
+          'Trinkflasche',
+          'Pausenbrot',
+          'Sportbeutel',
+          'Elternbriefe',
+        ],
+      },
+      business: {
+        name: 'Geschäftsreise',
+        note: 'Ein bis drei Tage unterwegs',
+        items: [
+          'Laptop und Netzteil',
+          'Visitenkarten',
+          'Ausweis',
+          'Bahn- oder Flugticket',
+          'Hotelbuchung',
+          'Anzug oder Business-Kleidung',
+          'Ladekabel',
+          'Notizbuch und Stift',
+        ],
+      },
+    },
+    routines: {
+      label: 'Typische Routinen',
+      hint: 'Ankreuzen, was im Haushalt wiederkehrt. Die Routinen starten verteilt über die nächsten Tage und Wochen; Rhythmus, Raum und wer an der Reihe ist, lassen sich danach ändern.',
+      first: (day: string) => `erstes Mal ${day}`,
+      items: {
+        bath: { name: 'Bad putzen', room: 'Bad' },
+        vacuum: { name: 'Staubsaugen', room: '' },
+        kitchen: { name: 'Küche putzen', room: 'Küche' },
+        laundry: { name: 'Wäsche waschen', room: '' },
+        plants: { name: 'Pflanzen gießen', room: '' },
+        floors: { name: 'Böden wischen', room: '' },
+        bedding: { name: 'Bettwäsche wechseln', room: 'Schlafzimmer' },
+        dust: { name: 'Staub wischen', room: '' },
+        fridge: { name: 'Kühlschrank auswischen', room: 'Küche' },
+        windows: { name: 'Fenster putzen', room: '' },
+      },
+    },
+    papers: {
+      label: 'Wichtige Papiere',
+      hint: 'Dokumente, die man schnell finden will',
+      templatesHint:
+        'Ablaufdatum später nachtragen: dann erscheint die Frist unter „Fristen & Ablauf“.',
+      kind: 'Papiere',
+      items: {
+        passport: { name: 'Reisepass', category: 'identity' },
+        idCard: { name: 'Personalausweis', category: 'identity' },
+        license: { name: 'Führerschein', category: 'identity' },
+        vehicleInspection: { name: 'Fahrzeugschein und TÜV-Bericht', category: 'other' },
+        healthCard: { name: 'Krankenversicherungskarte', category: 'health' },
+        vaccination: { name: 'Impfpass', category: 'health' },
+        rental: { name: 'Mietvertrag', category: 'contract' },
+        policies: { name: 'Versicherungspolicen', category: 'insurance' },
+      },
     },
   },
   update: {
@@ -4213,6 +4157,12 @@ export const de = {
         'Die Programmdatei liegt in einem Ordner, in den die App nicht schreiben darf (schreibgeschützt oder ohne Berechtigung). Verschiebe die Programmdatei in einen normalen Ordner, z. B. in deinen Benutzerordner, und versuche es erneut.',
       'signature-invalid':
         'Die Signatur des Updates ist ungültig – es wurde deshalb nicht installiert.',
+      'version-not-newer':
+        'Das Update ist älter als deine installierte Version – es wurde deshalb nicht installiert.',
+      'wrong-app':
+        'Die heruntergeladene Datei gehört nicht zu dieser App – sie wurde deshalb nicht installiert.',
+      'version-unreadable':
+        'Die Version des Updates ließ sich nicht prüfen – es wurde deshalb nicht installiert. Lade die neue Version von der Website herunter.',
     } as Record<string, string>,
     settings: {
       intro:
@@ -4243,105 +4193,58 @@ export const de = {
   },
   chat: {
     meta: {
-      name: 'Chat',
+      name: 'KI-Chat',
       description:
-        'Gespräche mit dem eingebauten lokalen Modell oder deinen Anbietern; auf Wunsch mit Daten aus ausgewählten Modulen.',
-      route: 'Chat',
-      widget: 'Chat',
+        'Gespräche mit einer KI – eingebaut auf diesem Gerät oder bei deinem Anbieter. Auf Wunsch mit Daten aus Modulen, die du auswählst.',
+      route: 'KI-Chat',
+      widget: 'KI-Chat',
       quickAdd: 'Neuer Chat',
+      profiles: 'Playground',
     },
-    title: 'Chat',
-    newChat: 'Neuer Chat',
-    chats: 'Chats',
-    search: 'Chats durchsuchen',
-    empty: 'Noch kein Chat. Stell eine Frage – nichts wird gespeichert, bevor du sendest.',
-    emptyAction: 'Chat starten',
-    noThread: 'Wähle links einen Chat oder starte einen neuen.',
-    back: 'Zur Chat-Liste',
-    placeholder: 'Nachricht schreiben …',
-    send: 'Senden',
-    stop: 'Stoppen',
-    you: 'Du',
-    assistant: 'Assistent',
-    stageLocal: 'Lokal · 0 €',
-    stageCloud: 'Cloud',
-    engine: 'Antwortet mit',
     engineLocal: 'Lokales Modell',
     engineRouter: 'Meine Anbieter',
-    engineHintLocal: 'Läuft nur auf diesem Gerät, offline, ohne Kosten.',
-    engineHintRouter: 'Der Text dieses Chats geht an deinen eingestellten Anbieter.',
-    systemPrompt: 'Eigene Anweisung für diesen Chat',
-    systemPromptHint: 'Zum Beispiel: „Antworte kurz und in einfachen Sätzen.“',
-    rename: 'Umbenennen',
-    pin: 'Anheften',
-    unpin: 'Lösen',
-    archive: 'Archivieren',
-    unarchive: 'Wiederherstellen',
-    showArchived: 'Archivierte anzeigen',
-    delete: 'Chat löschen',
-    deleteTitle: 'Chat endgültig löschen?',
-    deleteBody: 'Alle Nachrichten dieses Chats werden gelöscht.',
-    deleteConfirm: 'Löschen',
-    cancel: 'Abbrechen',
-    export: 'Als Markdown exportieren',
-    copy: 'Kopieren',
-    copied: 'Kopiert.',
-    regenerate: 'Neu generieren',
-    edit: 'Bearbeiten',
-    editSave: 'Speichern und neu fragen',
-    retry: 'Erneut versuchen',
-    usage: (inTokens: number, outTokens: number, usd: number) =>
-      `${inTokens} Token gesendet · ${outTokens} empfangen${
-        usd > 0 ? ` · ca. ${usd.toFixed(4).replace('.', ',')} $` : ''
-      }`,
-    pinned: 'Angeheftet',
-    context: {
-      title: 'Daten aus Modulen',
-      hint: 'Standardmäßig sieht der Chat keine Daten aus der App. Wähle Module, aus denen er Fragen beantworten darf; du siehst vorher genau, was mitgeschickt wird.',
-      none: 'Keine',
-      attach: 'Daten anhängen',
-      attachHint: 'Sucht in den gewählten Modulen nach Daten zu deiner Frage.',
-      previewTitle: 'Das wird mitgeschickt',
-      previewIntro: (cloud: boolean) =>
-        cloud
-          ? 'Dieser Text geht zusammen mit deiner Frage an deinen Anbieter.'
-          : 'Dieser Text bleibt auf diesem Gerät.',
-      previewSend: 'Mit Daten senden',
-      previewWithout: 'Ohne Daten senden',
-      nothing: 'Zu dieser Frage wurden in den gewählten Modulen keine Daten gefunden.',
-      attached: 'Mit Daten aus der App',
+    agent: {
+      title: 'Agent-Optionen',
+      hint: 'Gelten nur für Antworten deiner Anbieter. Mehr Aufwand und Nachdenken geben gründlichere Antworten, kosten aber mehr Token.',
+      model: 'Modell',
+      modelHint:
+        'Leer = Modell aus den Einstellungen. Der Name muss zum Anbieter dieses Chats passen; die Kosten werden für dieses Modell geschätzt.',
+      modelDefault: 'Wie in den Einstellungen',
+      modelWrong: (model: string, provider: string) =>
+        `„${model}“ gibt es bei ${provider} nicht. Wähle ein Modell aus der Liste oder lass das Feld leer.`,
+      default: 'Standard',
+      effort: 'Aufwand',
+      effortHint: 'Nur Claude, bei Modellen, die es unterstützen.',
+      effortLevel: {
+        low: 'Niedrig',
+        medium: 'Mittel',
+        high: 'Hoch',
+        xhigh: 'Sehr hoch',
+        max: 'Maximal',
+      },
+      thinking: 'Nachdenken',
+      thinkingHint: 'Nur Claude: denkt vor der Antwort nach (braucht mindestens 8 192 Token).',
+      maxTokens: 'Länge einer Antwort',
+      maxTokensHint: 'Obergrenze an Token pro Antwort.',
+      tokens: (n: number) => `bis ${n} Token`,
     },
-    aiOff: 'KI ist abgeschaltet. Unter Einstellungen → KI kannst du sie wieder einschalten.',
-    errors: {
-      'ai-off': 'KI ist abgeschaltet. Unter Einstellungen → KI kannst du sie wieder einschalten.',
-      'no-engine':
-        'Es ist kein Anbieter eingerichtet. Richte einen unter Einstellungen → KI ein oder wähle das lokale Modell.',
-      'local-unavailable':
-        'Das lokale Modell ist nicht bereit. Lade es unter Einstellungen → KI → Lokales Modell.',
-      auth: 'Der Anbieter hat den Schlüssel abgelehnt.',
-      'rate-limit': 'Der Anbieter bremst gerade. Versuche es gleich noch einmal.',
-      network: 'Keine Verbindung zum Anbieter.',
-      'limit-reached': 'Deine Limits für heute oder diesen Monat sind erreicht.',
-      aborted: 'Abgebrochen.',
-      fallback: 'Das hat nicht geklappt.',
-    } as Record<string, string>,
+    keys: {
+      title: 'KI-Chat',
+      newChat: 'Neuer Chat',
+      stop: 'Antwort stoppen',
+      editLast: 'Letzte Frage bearbeiten (im leeren Eingabefeld)',
+    },
     settings: {
       defaultEngine: 'Neue Chats antworten mit',
       keepDays: 'Alte Chats löschen nach',
       keepForever: 'Nie',
       keepDaysOption: (n: number) => `${n} Tagen`,
       keepHint: 'Angeheftete Chats bleiben. Gelöscht wird beim Öffnen des Chat-Moduls.',
-    },
-    widget: {
-      empty: 'Noch kein Chat.',
-      link: 'Chat öffnen',
-      line: (n: number) => (n === 1 ? '1 Chat' : `${n} Chats`),
-    },
-    seed: {
-      title: 'Beispiel: Tipps für den Wochenplan',
-      question: 'Wie plane ich eine Woche mit drei Terminen und einem Einkauf?',
-      answer:
-        'Ein einfacher Ablauf:\n\n1. Trage zuerst die festen **Termine** ein.\n2. Lege den **Einkauf** auf einen Tag ohne Termine.\n3. Plane einen freien Abend ein.\n\nSo bleibt Platz für Unvorhergesehenes.',
+      defaultEffort: 'Aufwand neuer Chats',
+      defaultLength: 'Antwortlänge neuer Chats',
+      savingTips: 'Spartipps im Chat',
+      savingTipsHint:
+        'Kurze Hinweise, wenn eine Unterhaltung unnötig Token kostet. Nichts wird gesperrt.',
     },
   },
   example: {
@@ -4352,7 +4255,7 @@ export const de = {
     showDone: 'Erledigte anzeigen',
     addPlaceholder: 'Neuer Eintrag …',
     empty: 'Noch keine Einträge.',
-    add: 'Eintrag anlegen',
+    add: 'Beispiel eintragen',
     open: 'Beispiel öffnen',
   },
   supporter: {
@@ -4361,7 +4264,7 @@ export const de = {
       title: 'Supporter',
       keywords: ['Spende', 'Unterstützen', 'Kaffee', 'Danke', 'Code', 'Ko-fi'],
       intro:
-        'Nemo ist kostenlos und bleibt es: Alle Funktionen stehen allen offen. Wenn dir die App gefällt, kannst du freiwillig etwas beitragen, jeder Betrag hilft. Als kleines Dankeschön gibt es rein kosmetische Extras: ein „Danke“-Abzeichen und zusätzliche Farbthemen.',
+        'Nemo ist kostenlos und bleibt es: Alle Funktionen stehen allen offen. Wenn dir die App gefällt, kannst du freiwillig etwas beitragen, jeder Betrag hilft. Als kleines Dankeschön gibt es rein kosmetische Extras: ein „Danke“-Abzeichen und zusätzliche Farbpaletten.',
       donate: 'Freiwillig unterstützen',
       donateHint:
         'Öffnet die Zahlungsseite im Browser. Bezahlt wird nur dort, Nemo verarbeitet keine Zahlungsdaten.',
@@ -4373,7 +4276,7 @@ export const de = {
       pasteFailed: 'Einfügen war nicht möglich. Füge den Code direkt ins Feld ein.',
       save: 'Code übernehmen',
       invalid: 'Dieser Code passt leider nicht. Bitte prüfe, ob er vollständig kopiert wurde.',
-      accepted: 'Danke! Der Code wurde übernommen.',
+      accepted: 'Danke. Der Code wurde übernommen.',
       statusTitle: 'Dein Status',
       tierLabel: 'Stufe',
       nameLabel: 'Name',
@@ -4388,7 +4291,6 @@ export const de = {
       noMail: 'Nichts erhalten? Schau auch im Spam-Ordner nach.',
       resend: 'Code erneut senden',
       contact: 'Kontakt aufnehmen',
-      linkOpen: 'Öffnen',
     },
     aboutRow: {
       label: 'Nemo unterstützen',
@@ -4400,10 +4302,10 @@ export const de = {
       thanksName: (name: string) => `Danke, ${name}`,
     },
     palette: {
-      label: 'Farbthema',
+      label: 'Farbpalette',
       hintSupporter: 'Rein optisch, jederzeit zurück zum Standard.',
       hintLocked:
-        'Zusätzliche Farbthemen sind ein kleines Dankeschön für Unterstützer. Ausprobieren geht trotzdem: Ein Klick zeigt das Thema 30 Sekunden lang.',
+        'Zusätzliche Farbpaletten sind ein kleines Dankeschön für Unterstützer. Ausprobieren geht trotzdem: Ein Klick zeigt die Palette 30 Sekunden lang.',
       standard: 'Standard',
       names: {
         korallenriff: 'Korallenriff',
@@ -4412,15 +4314,15 @@ export const de = {
         nordlicht: 'Nordlicht',
         monochrom: 'Monochrom',
       },
-      choose: (name: string) => `Farbthema ${name} wählen`,
-      tryOut: (name: string) => `Farbthema ${name} 30 Sekunden ansehen`,
+      choose: (name: string) => `Farbpalette ${name} wählen`,
+      tryOut: (name: string) => `Farbpalette ${name} 30 Sekunden ansehen`,
       locked: 'Für Unterstützer',
       previewing: (name: string) => `Vorschau: ${name}`,
       previewEnd: 'Vorschau beenden',
-      accentFollows: 'Das Farbthema legt die Akzentfarbe fest.',
+      accentFollows: 'Die Farbpalette legt die Akzentfarbe fest.',
     },
     logo: {
-      label: 'Logo in Themenfarbe',
+      label: 'Logo in Palettenfarbe',
       hint: 'Der Fisch übernimmt die Akzentfarbe.',
       hintLocked: 'Für Unterstützer.',
     },
@@ -4428,45 +4330,45 @@ export const de = {
   /** Labels of AI actions and collections as the write preview shows them (the schema sent to the model stays German). */
   aiLabels: {
     actions: {
-      'bookmarks.create': 'Merkzettel anlegen',
+      'bookmarks.create': 'Merkzettel eintragen',
       'bookmarks.done': 'Merkzettel erledigt',
       'bookmarks.delete': 'Merkzettel löschen',
-      'budgets.create': 'Sparziel anlegen',
+      'budgets.create': 'Sparziel eintragen',
       'budgets.update': 'Sparziel ändern',
       'budgets.delete': 'Sparziel löschen',
-      'calendar.create': 'Termin anlegen',
+      'calendar.create': 'Termin eintragen',
       'calendar.update': 'Termin ändern',
       'calendar.delete': 'Termin löschen',
-      'example.create': 'Eintrag anlegen',
+      'example.create': 'Beispiel eintragen',
       'example.delete': 'Eintrag löschen',
-      'finance.create': 'Buchung anlegen',
+      'finance.create': 'Buchung eintragen',
       'finance.update': 'Buchung ändern',
       'finance.delete': 'Buchung löschen',
-      'invoices.create': 'Rechnung anlegen',
+      'invoices.create': 'Rechnung eintragen',
       'invoices.markPaid': 'Rechnung bezahlt',
       'invoices.update': 'Rechnung ändern',
       'invoices.delete': 'Rechnung löschen',
       'lists.create': 'Eintrag hinzufügen',
       'lists.check': 'Eintrag abhaken',
       'lists.delete': 'Eintrag löschen',
-      'notes.create': 'Notiz anlegen',
+      'notes.create': 'Notiz eintragen',
       'notes.update': 'Notiz ändern',
       'notes.delete': 'Notiz löschen',
-      'pantry.create': 'Vorrat anlegen',
+      'pantry.create': 'Vorrat eintragen',
       'pantry.update': 'Vorrat ändern',
       'pantry.delete': 'Vorrat löschen',
-      'people.create': 'Person anlegen',
+      'people.create': 'Person eintragen',
       'people.update': 'Person ändern',
       'people.delete': 'Person löschen',
-      'subscriptions.create': 'Abo anlegen',
+      'subscriptions.create': 'Abo eintragen',
       'subscriptions.cancel': 'Abo beenden',
       'subscriptions.update': 'Abo ändern',
       'subscriptions.delete': 'Abo löschen',
-      'todos.create': 'Aufgabe anlegen',
+      'todos.create': 'Aufgabe eintragen',
       'todos.complete': 'Aufgabe erledigen',
       'todos.update': 'Aufgabe ändern',
       'todos.delete': 'Aufgabe löschen',
-      'vault.create': 'Unterlage anlegen',
+      'vault.create': 'Unterlage eintragen',
       'vault.update': 'Unterlage ändern',
     } as Record<string, string>,
     collections: {
@@ -4489,6 +4391,846 @@ export const de = {
       'todos.list': 'Liste',
       'vault.document': 'Unterlage',
     } as Record<string, string>,
+  },
+  maps: {
+    meta: {
+      name: 'Karten & Orte',
+      description:
+        'Orte und Wege, die du oft brauchst: Karte, Ortssuche, gespeicherte Routen. Öffnet auch deine Karten-App.',
+      quickAdd: 'Karten & Orte: Ort eintragen',
+    },
+    settings: {
+      tileUrl: 'Kartenkacheln (Adresse)',
+      tileUrlHelp:
+        'Standard: OpenStreetMap. Nur https, mit {z}, {x} und {y}. Ein eigener Kartendienst ist möglich.',
+      searchUrl: 'Ortssuche (Adresse)',
+      searchUrlHelp: 'Ein Nominatim-kompatibler Dienst. Standard: OpenStreetMap.',
+      routingUrl: 'Routenberechnung (Adresse)',
+      routingUrlHelp:
+        'Ein OSRM-kompatibler Dienst; {profile} steht für foot, bike oder car. Standard: OpenStreetMap (FOSSGIS).',
+      transitUrl: 'Verbindungssuche (Adresse)',
+      transitUrlHelp: 'Ein MOTIS-kompatibler Dienst. Standard: Transitous (offene Fahrplandaten).',
+      offlineOnly: 'Nur eigene Karte (offline)',
+      offlineOnlyHelp:
+        'Zeigt nur die Karten, die du selbst erzeugt hast. Außerhalb bleibt die Fläche leer, nichts wird aus dem Internet geladen.',
+      overpassUrl: 'Kartendaten (Adresse)',
+      overpassUrlHelp:
+        'Ein Overpass-kompatibler Dienst, aus dem die eigene Karte entsteht. Standard: overpass-api.de (OpenStreetMap, nur für leichte Nutzung).',
+      showBuildProgress: 'Fortschritt unter der Karte zeigen',
+      showBuildProgressHelp:
+        'Eine ruhige Zeile, solange eine eigene Karte entsteht. Du kannst sie jederzeit ausschalten.',
+      regionUrl: 'Kartendatei (Adresse)',
+      regionUrlHelp:
+        'Eine vorgebaute Kartendatei (PMTiles) auf einem eigenen Server. Ist sie eingetragen, entstehen eigene Karten daraus statt aus dem Overpass-Dienst; nur https.',
+    },
+    widget: {
+      title: 'Orte & Routen',
+      empty: 'Noch keine Orte oder Routen.',
+      addPlace: 'Ort eintragen',
+    },
+  },
+  mail: {
+    meta: {
+      name: 'E-Mail',
+      description:
+        'Posteingang, Suche und Mails lesen – nur lesend, nichts geht an eine Online-KI. Nutzt dein Google-Konto aus den Verbindungen.',
+      quickAdd: 'E-Mail: Posteingang öffnen',
+      images: 'Bilder in Mails',
+      imagesHelp:
+        'Externe Bilder verraten dem Absender, dass du die Mail geöffnet hast. Standard: erst nach Klick laden.',
+      imagesAsk: 'Erst nach Klick laden',
+      imagesAlways: 'Immer laden',
+      cacheBodies: 'Geöffnete Mails zwischenspeichern',
+      cacheBodiesHelp:
+        'Verschlüsselt auf diesem Gerät, nicht im Sync und nicht in Backups. Ohne diese Option wird jede Mail beim Öffnen neu geladen.',
+      confirmMoves: 'Vor dem Archivieren und Beschriften fragen',
+      confirmMovesHelp:
+        'Der Papierkorb und das Senden fragen immer. Jede Änderung lässt sich danach einige Sekunden zurücknehmen.',
+      notify: 'Bei neuen Mails benachrichtigen',
+      notifyHelp:
+        'Aus. Nemo sieht im gewählten Abstand nach und meldet neue ungelesene Mails mit einer einzigen Benachrichtigung. Sie funktioniert nur, solange die App läuft, ändert nichts im Postfach und verlässt dieses Gerät nicht.',
+      notifyEvery: 'Wie oft nachsehen',
+      every5: 'Alle 5 Minuten',
+      every15: 'Alle 15 Minuten',
+      every30: 'Alle 30 Minuten',
+      every60: 'Jede Stunde',
+      notifyNames: 'Absender in der Benachrichtigung zeigen',
+      notifyNamesHelp: 'Aus: nur die Anzahl. Sonst steht der Name auch auf dem Sperrbildschirm.',
+      localAi: 'Lokales Modell darf Mails lesen',
+      localAiHelp:
+        'Aus. Wenn an, kann das lokale Modell (das eingebaute oder Ollama auf diesem Rechner) eine Mail zusammenfassen und Vorschläge für „Aus dieser Mail anlegen“ machen. Der Mailtext geht nie an ein Cloud-Modell und nie ins Netz; ist kein lokales Modell bereit, passiert nichts. Nichts davon wird gespeichert.',
+      offerPersonal: 'Filter „Persönlich“, „Rechnungen“, „Newsletter“ anbieten',
+      offerPersonalHelp:
+        'Über der Liste: nur Mails von Menschen, nur Rechnungen oder nur Newsletter. Erkannt an Kopfzeilen und Wörtern auf diesem Gerät, nicht immer treffsicher.',
+      waitingRule: 'Was in „Wartet auf mich“ steht',
+      waitingRuleHelp:
+        'Eine ruhige Liste der Mails, die etwas von dir wollen. Mit „Erledigt“ oder „Morgen wieder“ gehen sie aus der Liste; nur auf diesem Gerät.',
+      waitingReply: 'An mich, noch ohne Antwort, kein Newsletter',
+      waitingStarred: 'Mails mit Stern',
+      waitingOff: 'Aus',
+      offerPlanAll: '„Alle in den Plan…“ anbieten',
+      offerPlanAllHelp:
+        'Ein Knopf über der Liste legt die angehakten Mails mit Vorschau als ToDos in den Plan.',
+      offerInvoices: 'Rechnungen und Termine in der Liste erkennen',
+      offerInvoicesHelp:
+        'Unter einer Rechnungsmail stehen Empfänger, Betrag und Fälligkeit mit „Anlegen“; bei einer Mahnung zur offenen Rechnung „Mahnung vermerken“; unter einer Mail mit Termin dessen Tag, Uhrzeit und Ort. Gelesen wird nur auf diesem Gerät.',
+      showAnswered: '„Beantwortet?“ anzeigen',
+      showAnsweredHelp:
+        'Unter einer Mail im Plan, deren letzte Nachricht von dir ist, steht „Beantwortet? · Erledigt“. Nichts wird von selbst erledigt; geprüft wird nur auf diesem Gerät.',
+      shortcuts: 'Tastenkürzel wie in Gmail',
+      shortcutsHelp:
+        'c neue Mail · / suchen · u zurück zur Liste · o öffnen · x auswählen · e archivieren · # Papierkorb · ! Spam · s Stern · r antworten · a allen antworten · f weiterleiten · Umschalt+I gelesen · Umschalt+U ungelesen. J/K wählen die Zeile. Was sonst nachfragt, fragt auch hier.',
+    },
+    page: {
+      refresh: 'Aktualisieren',
+      labelsNav: 'Ordner',
+      pickThread: 'Wähle eine Mail aus der Liste.',
+      rowMenu: (from: string) => `Aktionen: ${from}`,
+      rowRead: 'Als gelesen markieren',
+      rowUnread: 'Als ungelesen markieren',
+      rowArchive: 'Archivieren',
+      rowStar: 'Mit Stern markieren',
+      rowUnstar: 'Stern entfernen',
+      starredMark: 'Mit Stern',
+      loading: 'Mails werden geladen …',
+      more: 'Mehr laden',
+      searchLabel: 'Suchen',
+      searchPlaceholder: 'Hier und im Postfach suchen …',
+      searchHint: 'Sucht zuerst auf diesem Gerät, dann im Postfach.',
+      searchEnd: 'Suche beenden',
+      account: 'Konto',
+      accountN: (n: number) => `Konto ${n}`,
+      label: 'Ordner',
+      empty: 'Keine Mails in dieser Ansicht.',
+      emptySearch: 'Nichts gefunden.',
+      settings: 'Mail-Einstellungen',
+      unread: (n: number) => (n === 1 ? '1 ungelesen' : `${n} ungelesen`),
+      messages: (n: number) => (n === 1 ? '1 Nachricht' : `${n} Nachrichten`),
+      demo: 'Beispiel-Mails (Testdaten). Verbinde Gmail, um deine eigenen zu sehen.',
+      cached: 'Kein Netz: gezeigt wird der zuletzt gespeicherte Stand.',
+      groups: {
+        today: 'Heute',
+        yesterday: 'Gestern',
+        week: 'Diese Woche',
+        older: 'Älter',
+      },
+      noSubject: '(ohne Betreff)',
+      labels: {
+        INBOX: 'Posteingang',
+        STARRED: 'Markiert',
+        IMPORTANT: 'Wichtig',
+        SENT: 'Gesendet',
+        DRAFT: 'Entwürfe',
+        TRASH: 'Papierkorb',
+        SPAM: 'Spam',
+      } as Record<string, string>,
+    },
+    /** The mail page's keys as the `?` sheet lists them (`contributions.shortcuts`, `useMailKeys.ts`). */
+    keys: {
+      title: 'E-Mail (auf der Mail-Seite)',
+      compose: 'Neue Mail',
+      search: 'Mails durchsuchen',
+      back: 'Zurück zur Liste',
+      select: 'Zeile auswählen',
+      open: 'Zeile öffnen',
+      archive: 'Archivieren',
+      trash: 'In den Papierkorb (fragt nach)',
+      spam: 'Als Spam melden (fragt nach)',
+      star: 'Stern setzen oder entfernen',
+      reply: 'Antworten',
+      replyAll: 'Allen antworten',
+      forward: 'Weiterleiten',
+      read: 'Als gelesen markieren',
+      unread: 'Als ungelesen markieren',
+    },
+    panel: {
+      title: 'Mail-Einstellungen',
+      accounts: 'Konten',
+      noAccounts: 'Kein Konto verbunden.',
+      accountsHint: 'Konten werden in den Verbindungen angemeldet und entfernt.',
+      manage: 'Verbindungen öffnen',
+      scopes: 'Berechtigung',
+      scopesBody:
+        'Standardmäßig wird nur gelesen („E-Mails“, gmail.readonly). Verwalten (markieren, archivieren, Papierkorb, Entwürfe) und Senden sind zwei weitere Berechtigungen, die du in den Verbindungen einzeln einschaltest und mit denen du dich neu anmeldest. Nemo ändert oder sendet nur nach deiner Bestätigung.',
+      cache: 'Zwischenspeicher',
+      cacheBody: (threads: number, bodies: number) =>
+        `${threads} Mail-Köpfe und ${bodies} geöffnete Mails, verschlüsselt auf diesem Gerät. Nicht im Sync, nicht in Backups.`,
+      clear: 'Zwischenspeicher leeren',
+      cleared: 'Zwischenspeicher gelöscht.',
+      clearTitle: 'Zwischenspeicher leeren?',
+      clearBody: 'Die Mails bleiben bei Google. Sie werden beim nächsten Öffnen neu geladen.',
+      notifications: 'Benachrichtigungen',
+      notificationsBody:
+        'Aus. Schalte sie unter Einstellungen → Module → E-Mail ein. Dann sieht Nemo im gewählten Abstand nach und meldet neue Mails mit einer Benachrichtigung.',
+      permissions: 'Berechtigungen pro Konto',
+      permRead: 'Lesen',
+      permManage: 'Verwalten',
+      permSend: 'Senden',
+      permOn: 'an',
+      permOff: 'aus',
+      notifyActive: (minutes: number) =>
+        `Aktiv: Nemo sieht alle ${minutes} Minuten nach, solange die App läuft.`,
+      notifyLabels: 'Diese Labels zählen',
+      notifyHow:
+        'Die Meldung wird wie andere Erinnerungen behandelt: Ruhezeiten, Pause und das Limit pro Stunde gelten auch hier.',
+      notifyQuiet: 'Ruhezeiten und Limit einstellen',
+      close: 'Schließen',
+    },
+    widget: {
+      inbox: 'Posteingang',
+      inboxTitle: (n: number) => (n === 0 ? 'Alles gelesen' : `${n} ungelesen`),
+      inboxNothingToCreate: 'Keine Rechnungen zum Anlegen',
+      inboxToCreate: (n: number) =>
+        n === 1 ? '1 Rechnung zum Anlegen' : `${n} Rechnungen zum Anlegen`,
+      empty: 'Noch keine Mails.',
+      emptyAction: 'E-Mail öffnen',
+      link: 'E-Mail öffnen',
+    },
+  },
+  browser: {
+    meta: {
+      name: 'Browser',
+      description:
+        'Einfacher Browser mit Tabs, Lesezeichen und privatem Modus. Läuft getrennt von deinen Nemo-Daten.',
+      widget: 'Browser-Lesezeichen',
+      widgetEmpty: 'Noch keine Lesezeichen.',
+      widgetContext: (n: number) =>
+        n === 1 ? '1 Lesezeichen im Browser' : `${n} Lesezeichen im Browser`,
+      widgetAction: 'Browser öffnen',
+    },
+    settings: {
+      tabPreview: 'Vorschaubilder für Tabs und Kacheln',
+      tabPreviewHelp:
+        'Nemo lädt jede Seite einmal mehr, ohne Anmeldung und Cookies, um ihr Vorschaubild zu lesen, und behält eine kleine Kopie auf diesem Gerät. Die Seite erfährt dadurch einen zweiten Aufruf. Private Tabs sind nie dabei. Standard: aus.',
+      engine: 'Suchmaschine',
+      engineCustom: 'Eigene Adresse',
+      customUrl: 'Eigene Such-Adresse',
+      customUrlHelp: 'https://… mit {q} an der Stelle des Suchbegriffs',
+      history: 'Verlauf speichern',
+      httpWarning: 'Vor unverschlüsselten Seiten (HTTP) warnen',
+      blocker: 'Werbe- und Tracker-Blocker',
+      hint: 'Hinweis zum Systembrowser zeigen',
+    },
+  },
+  downloads: {
+    meta: {
+      name: 'Downloads',
+      description:
+        'Lädt Dateien herunter: Fortschritt, Pausieren, Fortsetzen, Tempolimit und Prüfsumme. Nichts wird automatisch geöffnet.',
+      widget: 'Laufende Downloads',
+      widgetEmpty: 'Keine Downloads.',
+      widgetAction: 'Download eintragen',
+      widgetSummary: (running: number, waiting: number) =>
+        waiting > 0
+          ? `${running} laufen · ${waiting} warten oder sind pausiert`
+          : running === 1
+            ? '1 läuft'
+            : `${running} laufen`,
+    },
+    settings: {
+      limitKb: 'Tempolimit für alle Downloads (KB/s, 0 = unbegrenzt)',
+      torrentDht: 'Teilnehmer über das DHT-Netz suchen (nötig für Magnet-Links ohne Tracker)',
+      torrentUpnp: 'Port am Router automatisch öffnen (UPnP)',
+      torrentUpKb: 'Torrent: Upload-Limit (KB/s, 0 = unbegrenzt)',
+      torrentDownKb: 'Torrent: Download-Limit (KB/s, 0 = unbegrenzt)',
+      seedRatio: 'Teilen beenden bei diesem Verhältnis (0 = nie)',
+      seedMinutes: 'Teilen beenden nach so vielen Minuten (0 = nie)',
+    },
+    torrent: {
+      title: 'BitTorrent',
+      intro:
+        'Magnet-Links und .torrent-Dateien, die du selbst einfügst oder öffnest. Nemo sucht nichts und empfiehlt keine Seiten.',
+      hint: 'Nur für legale Inhalte. Beim Herunterladen lädst du zugleich hoch.',
+      off: {
+        body: 'Der Torrent-Teil ist ausgeschaltet. Der Schalter gilt nur auf diesem PC; deine Torrents bleiben gespeichert. Beim Einschalten kommt vorher ein kurzer Hinweis.',
+      },
+      deviceOnly:
+        'Torrent-Schalter und Ordner gelten nur auf diesem PC. Ein Schalter-Wechsel startet BitTorrent kurz neu.',
+      stopped:
+        'BitTorrent ist angehalten. Deine Torrents sind gespeichert und erscheinen nach dem Start wieder.',
+      restart: 'Wieder starten',
+      starting: 'Wird gestartet …',
+      launch: {
+        needModule: 'Dafür braucht es das Modul „Downloads“.',
+        title: 'Magnet-Links und Torrent-Dateien',
+        help: 'Nemo kann sich bei Windows als Programm für Magnet-Links und .torrent-Dateien eintragen. Nur für dich, ohne Admin-Rechte. Ein bestehender Standard wird nicht ersetzt: Wähle Nemo danach selbst unter „Standard-Apps“. Geöffnete Links füllen nur den Dialog vor, nichts startet von selbst.',
+        register: 'Bei Windows eintragen',
+        remove: 'Eintrag entfernen',
+        done: 'Nemo ist bei Windows eingetragen. Wähle es unter „Standard-Apps“ aus.',
+        removed: 'Eintrag entfernt',
+        failed: 'Der Eintrag ließ sich nicht ändern.',
+        pendingOff: 'Ein Magnet-Link wartet. Schalte den BitTorrent-Teil ein, dann geht es weiter.',
+      },
+      startFailed: 'Der Torrent-Teil konnte nicht starten.',
+      add: {
+        button: 'Torrent eintragen',
+        title: 'Torrent eintragen',
+        magnet: 'Magnet-Link',
+        magnetPlaceholder: 'magnet:?xt=urn:btih:…',
+        or: 'oder',
+        openFile: '.torrent-Datei öffnen',
+        chosen: 'Datei gewählt',
+        look: 'Dateien ansehen',
+        looking: 'Suche nach Quellen … das kann einen Moment dauern.',
+        files: 'Dateien',
+        all: 'Alle',
+        none: 'Keine',
+        selected: 'Ausgewählt',
+        pickOne: 'Wähle mindestens eine Datei.',
+        submit: 'Herunterladen',
+        back: 'Zurück',
+      },
+      errors: {
+        off: 'Der Torrent-Teil ist aus.',
+        file: 'Die Datei ist keine gültige .torrent-Datei (höchstens 10 MB).',
+        notMagnet: 'Das ist kein Magnet-Link.',
+        timeout: 'Keine Quellen gefunden. Prüfe den Link oder versuche es später noch einmal.',
+        alreadyAdded: 'Dieser Torrent ist schon in der Liste.',
+        dir: 'Nemo speichert nur in Ordnern, die du mit „Ordner wählen“ ausgesucht hast. Wähle den Ordner dort aus.',
+        badPath:
+          'Der Torrent enthält Dateinamen, die auf Windows an einer anderen Stelle landen könnten. Nemo lädt ihn nicht.',
+        networkPath:
+          'Nemo öffnet keine .torrent-Dateien über eine Netzwerkadresse (\\\\Server\\…). Kopiere die Datei zuerst auf diesen PC.',
+        shortcut:
+          'Der Torrent enthält Dateien wie .url, .lnk oder desktop.ini, die Windows schon beim Anzeigen des Ordners ausliest. Nemo lädt ihn nicht.',
+        tracker:
+          'Der Torrent nennt einen Tracker im Heimnetz oder auf diesem PC. Nemo lädt ihn nicht.',
+        space:
+          'Auf dem Laufwerk ist nicht genug Platz für die ausgewählten Dateien. Wähle weniger Dateien oder einen anderen Ordner.',
+        other: 'Das hat nicht geklappt.',
+      },
+      state: {
+        starting: 'Startet',
+        downloading: 'Lädt',
+        seeding: 'Teilt',
+        paused: 'Pausiert',
+        done: 'Fertig, Teilen beendet',
+        error: 'Fehler',
+      },
+      row: {
+        peers: (n: number) => (n === 1 ? '1 Verbindung' : `${n} Verbindungen`),
+        down: (speed: string) => `Laden ${speed}/s`,
+        up: (speed: string) => `Teilen ${speed}/s`,
+        ratio: (ratio: string) => `Verhältnis ${ratio}`,
+      },
+      actions: {
+        pause: 'Pausieren',
+        resume: 'Fortsetzen',
+        remove: 'Aus der Liste entfernen',
+        removeData: 'Mit Dateien löschen',
+      },
+      deleteData: {
+        title: 'Dateien löschen?',
+        body: (name: string) =>
+          `„${name}“ wird mit allen heruntergeladenen Dateien vom Datenträger gelöscht.`,
+        confirm: 'Löschen',
+      },
+      ip: {
+        title: 'Deine öffentliche IP-Adresse',
+        note: 'Beim Herunterladen sehen andere Teilnehmer deine IP-Adresse. Hier siehst du sie auch (eine Abfrage an api.ipify.org, nur auf Klick).',
+        button: 'IP-Adresse anzeigen',
+        failed: 'Die Abfrage hat nicht geklappt.',
+      },
+      empty: {
+        title: 'Noch keine Torrents',
+        body: 'Füge einen Magnet-Link oder eine .torrent-Datei hinzu, die du selbst hast.',
+      },
+    },
+  },
+  timetrack: {
+    meta: {
+      name: 'Zeiterfassung',
+      description:
+        'Zeit mit einem Klick starten und stoppen, je Projekt und Kunde. Dazu Stundensatz, Pausen, Auswertung pro Woche und Monat und Export als Tabelle.',
+      quickAdd: 'Zeit starten',
+      widget: 'Zeiterfassung',
+      settings: {
+        idleMinutes: 'Nachfrage bei Leerlauf (Minuten, 0 = aus)',
+        idleHelp:
+          'Läuft die Zeit und du warst so lange nicht am Gerät, fragt die App nach – sie ändert nie etwas von selbst.',
+      },
+    },
+  },
+  habits: {
+    meta: {
+      name: 'Gewohnheiten',
+      description:
+        'Ziele zum Zählen, täglich oder wöchentlich – ein Haken oder eine Zahl wie „8 Gläser“, mit Ringen, Pausentagen und Verlauf. Abläufe mit Schritten sind Routinen.',
+      quickAdd: 'Gewohnheit',
+      widget: 'Heute geschafft',
+      settings: {
+        remindersEnabled: 'Erinnerungen der Gewohnheiten',
+        remindersHelp: 'Aus: es kommen keine Erinnerungen, die Ringe bleiben.',
+      },
+    },
+  },
+  feeds: {
+    meta: {
+      name: 'Feeds',
+      description:
+        'Nachrichten, Blogs und Podcasts, die du verfolgst, an einem Ort – mit Vorschlägen zum Aussuchen. Nemo lädt sie nur, wenn du es willst.',
+      quickAdd: 'Feed eintragen',
+      settings: {
+        grouped: 'Nach Gruppen ordnen',
+        groupedHelp: 'Zeigt die Feeds unter ihren Gruppennamen; aus: eine alphabetische Liste.',
+      },
+    },
+  },
+  planner: {
+    meta: {
+      name: 'Planer',
+      description:
+        'Verteilt deine offenen ToDos auf die nächsten Tage, passend zur Zeit, die du hast, und zu den Fristen. Nichts rückt von selbst nach vorn; jede Verschiebung hat einen Grund.',
+      quickAdd: 'Eintragen',
+      widget: 'Wochenlast',
+      settings: {
+        availableWeekday: 'Verfügbare Zeit Mo–Fr (Minuten)',
+        availableWeekdayHelp:
+          'So viel Zeit planst du an einem Werktag ein, solange du für den Tag nichts anderes festlegst.',
+        availableSaturday: 'Verfügbare Zeit Samstag (Minuten)',
+        availableSaturdayHelp: '0 heißt: Samstag ist frei.',
+        availableSunday: 'Verfügbare Zeit Sonntag (Minuten)',
+        availableSundayHelp: '0 heißt: Sonntag ist frei.',
+        windowWeekday: 'Zeitfenster Mo–Fr',
+        windowWeekdayHelp:
+          'Zum Beispiel 09:00–17:00: geplante Dinge bekommen darin eine Uhrzeit und stehen im Kalender im Stundenraster. Leer heißt ohne Uhrzeit, wie bisher. Was zählt, bleibt die verfügbare Zeit.',
+        windowSaturday: 'Zeitfenster Samstag',
+        windowSaturdayHelp: 'Leer heißt: Samstag ohne Uhrzeit.',
+        windowSunday: 'Zeitfenster Sonntag',
+        windowSundayHelp: 'Leer heißt: Sonntag ohne Uhrzeit.',
+        dayEnd: 'Tagesende',
+        dayEndHelp:
+          'Zum Beispiel 23:00, gilt für jeden Tag. Eine halbe Stunde vorher steht im Planer „Bald ist Tagesende.“ Leer heißt: keins.',
+        bufferShare: 'Puffer',
+        bufferShareHelp:
+          'Dieser Anteil der freien Zeit bleibt ungeplant – für das, was zwischendurch kommt.',
+        bufferOption: (pct: number) => (pct === 0 ? 'Kein Puffer' : `${pct} %`),
+        horizonDays: 'Planungszeitraum',
+        horizonDaysHelp: 'So viele Tage im Voraus verteilt der Planer.',
+        horizonOption: (days: number) => `${days} Tage`,
+        maxSessionMin: 'Längste Sitzung',
+        maxSessionMinHelp: 'Längere Dinge werden in Teile dieser Länge geschnitten.',
+        minSessionMin: 'Kürzeste Sitzung (Minuten)',
+        minSessionMinHelp: 'Ein Teil ist nie kürzer als das.',
+        autoReplan: 'Plan von selbst aktuell halten',
+        calendarBlocks: 'Termine blocken Zeit',
+        calendarBlocksHelp: 'Termine mit Uhrzeit nehmen dem Tag ihre Dauer weg; Erinnerungen nie.',
+        suggestNew: 'Neues automatisch vorschlagen',
+        suggestNewHelp:
+          'Was du im Planer einträgst, liegt auf dem Tag, den du ansiehst. Neues aus anderen Bereichen liegt ohne Tag, außer es hat dort schon einen Termin; mit Frist bekommt es einen Vorschlag. An: auch ohne Frist. Verschoben wird nie von selbst.',
+        calendarChips: 'Plan im Kalender zeigen',
+        calendarChipsHelp:
+          'Ein Eintrag je Tag mit der geplanten Zeit; er führt zum Planer. Aus: der Kalender zeigt nur Termine.',
+        overloadToast: 'Überlast im Hinweis nennen',
+        overloadToastHelp:
+          'Einmal je Woche, sobald mehr zu tun ist, als Zeit frei ist: eine Zeile nach dem Eintragen. Die Zahl steht immer bei „Noch ohne Tag“.',
+        allDayBlocks: 'Ganztägige Termine blocken Zeit',
+        allDayBlocksHelp: 'Aus: ein ganztägiger Termin kostet keine planbare Zeit.',
+        // Planner hub 2, package 4a (COPY X15).
+        // Planner day room, package 1a (COPY R11, R12).
+        openWith: 'Planer öffnet mit',
+        openWithDay: 'Heute',
+        openWithWeek: 'Woche',
+        openWithHelp: 'Was ein Tipp auf „Planer“ zeigt: den Tag von heute oder die ganze Woche.',
+        passOffer: 'Durchgang anbieten',
+        passOfferHelp:
+          'Wenn einiges von vorher wartet, bietet der Planer einmal an, es durchzugehen.',
+        // Planner day room, package 5 (COPY D9, D10).
+        showDone: 'Geschafft im Tag zeigen',
+        showDoneHelp: 'Im Tag steht unten, was heute erledigt ist – nur für diesen Tag.',
+        closeOffer: 'Tag abschließen anbieten',
+        closeOfferHelp:
+          'Am Ende des Tages, oder wenn nichts mehr offen ist, bietet der Tag einmal an, ihn abzuschließen.',
+        // Daily check-in (gap review package 4).
+        checkIn: 'Tägliches Einchecken',
+        checkInHelp:
+          'Morgens fragt der Tag einmal kurz nach deiner Energie und gibt einen Tipp. Bei wenig Energie plant er weniger ein. Die Antworten bleiben auf diesem Gerät.',
+        checkInMeds: 'Nach dem Medikament fragen',
+        checkInMedsHelp:
+          'Das Einchecken fragt auch, ob du dein Medikament genommen hast. Nur für dich, auf diesem Gerät.',
+        lowEnergyShare: 'Bei wenig Energie rechnen mit',
+        lowEnergyShareHelp: 'So viel von der freien Zeit des Tages plant der Planer dann ein.',
+        lowEnergyOption: (pct: number) => `${pct} % der Zeit`,
+        expandRows: 'Zeilen aufklappen',
+        expandRowsHelp:
+          'Ein Tipp auf den Titel zeigt das Ding im Planer. Aus: der Titel öffnet es in seinem Modul.',
+        // Planner hub 2, package 3 (COPY K5).
+        kindsInField: 'Arten im Feld erkennen',
+        kindsInFieldHelp:
+          'Zeigt vor dem Eintragen, was aus der Zeile wird. Ohne die Zeile wird es eine Aufgabe.',
+        measurePropose: 'Aus gemessener Zeit vorschlagen',
+        measureProposeHelp:
+          'Ein neues Ding ohne Minuten bekommt die Zeit, die es die letzten Male mit „Fokus starten“ oder „Los“ gebraucht hat. Aus: nichts wird mehr gemessen, Gemessenes bleibt.',
+        // Planner hub 2, package 2 (COPY P10): one switch per area.
+        pileMoney: 'Stapel als eine Zeile: Finanzen',
+        pileMail: 'Stapel als eine Zeile: E-Mail',
+        pileHelp:
+          'Fasst Dinge aus einem Bereich zusammen, die noch keinen Tag haben. Einzeln legen kannst du sie weiter.',
+      },
+    },
+    // Collective rows (planner hub 2, package 2; COPY P1–P15).
+    pile: {
+      title: { money: 'Finanzen checken', mail: 'E-Mails durchgehen' },
+      area: { money: 'Finanzen', mail: 'E-Mail' },
+      invoices: (n: number) => (n === 1 ? '1 Rechnung' : `${n} Rechnungen`),
+      deadlines: (n: number) => (n === 1 ? '1 Frist' : `${n} Fristen`),
+      budgets: (n: number) => (n === 1 ? '1 Budget' : `${n} Budgets`),
+      waiting: (n: number) => (n === 1 ? '1 wartet' : `${n} warten`),
+      late: (n: number) => `Frist vorbei: ${n}`,
+      offer: (n: number, area: string) => `${n} Dinge aus ${area}`,
+      offerAction: 'Als eine Zeile zeigen',
+      offerClose: 'Nicht mehr anbieten',
+      toast: (area: string) => `${area} ist jetzt eine Zeile.`,
+      unpiled: (area: string) => `${area} steht wieder einzeln.`,
+      head: {
+        invoices: 'Rechnungen offen',
+        subscriptions: 'Kündigungsfristen',
+        budgets: 'Budgets über dem Rahmen',
+        vault: 'Unterlagen mit Frist',
+      },
+      jump: (module: string) => `In ${module} ansehen`,
+      nothing: 'nichts wartet',
+      unpile: 'Wieder einzeln zeigen',
+      things: (n: number) => (n === 1 ? '1 Ding' : `${n} Dinge`),
+      overFrame: 'über dem Rahmen',
+      planAll: (n: number) => `In den Plan … (${n})`,
+    },
+    row: {
+      part: (k: number, of: number) => `Teil ${k}/${of}`,
+      partAria: (k: number, of: number) => `Teil ${k} von ${of}`,
+      approx: (min: string) => `~${min}`,
+      why: 'Warum hier?',
+      whyFrom: (name: string) => `Aus ${name}`,
+      done: 'Erledigt',
+      later: 'Später',
+      /** QA 7 P27: the lock says what it does – the thing stays on its day. */
+      pin: (day: string) => `Bleibt am ${day}`,
+      move: 'Verschieben …',
+      moveTitle: (title: string) => `Verschieben: ${title}`,
+      moveHint: 'Es liegt dann an diesem Tag. Sonst bewegt sich nichts.',
+      moveAppointmentHint:
+        'Der Termin liegt dann an diesem Tag, die Uhrzeit bleibt. Der Kalender ändert ihn.',
+      moveQuick: 'Schnell wählen',
+      moveQuickDay: { today: 'Heute', tomorrow: 'Morgen', weekend: 'Wochenende' },
+      moveWeekPrev: 'Woche davor',
+      moveWeekNext: 'Woche danach',
+      unpin: 'Nicht mehr fest',
+      exclude: 'Nicht planen',
+      include: 'Wieder planen',
+      markDue: 'Als Frist markieren',
+      markDueOn: (day: string) => `Als Frist markieren: ${day}`,
+      unmarkDue: 'Frist aufheben',
+      excludedState: 'nicht im Plan',
+      open: 'Öffnen',
+      menu: (title: string) => `Aktionen für ${title}`,
+      due: (day: string) => `Frist ${day}`,
+      dueWas: (day: string) => `Frist war ${day}`,
+      /** QA 8 H2: laid after a deadline still ahead – one calm sentence, no colour, no blame. */
+      dueAfter: (day: string) => `Frist ${day} · davor war kein Platz`,
+      /** The same for a ToDo's own date, in the ToDos' word („fällig“, never „Frist“). */
+      dueAfterSoft: (day: string) => `fällig ${day} · davor war kein Platz`,
+      /** QA 8 H3: the plan rest of a passed day, on today. */
+      restFrom: (day: string) => `offen von ${day}`,
+      openNote: 'Zur Notiz',
+      openMail: 'Zur Mail',
+      blocker: 'Blocker',
+      doneName: (title: string) => `Erledigt: ${title}`,
+      fixed: 'bleibt',
+      lockName: (title: string) => `Bleibt an diesem Tag: ${title}`,
+      more: 'Weitere Aktionen',
+      /** QA 7 P14: the row ⋯'s second level. */
+      moreMenu: 'Mehr …',
+      focus: 'Fokus starten',
+      asBreak: 'Als Pause …',
+      asBreakTitle: (title: string) => `${title} als Pause`,
+      asBreakDay: 'Tag der Pause',
+      asBreakToday: 'Heute',
+      asBreakHint: (day: string) =>
+        `Wird am ${day} zur Pause. Das ToDo wird dafür entfernt; Rückgängig holt es zurück.`,
+      estimate: 'Dauer …',
+      estimateTitle: (title: string) => `Dauer: ${title}`,
+      dayPart: 'Tagesabschnitt …',
+      dayPartTitle: (title: string) => `Tagesabschnitt: ${title}`,
+      dayPartHint: 'Ordnet es im Tag ein. Der Tag bleibt derselbe.',
+      dayParts: {
+        morning: 'Vormittag',
+        afternoon: 'Nachmittag',
+        evening: 'Abend',
+        none: 'Ohne',
+      },
+      dayPartShort: {
+        morning: 'vormittags',
+        afternoon: 'nachmittags',
+        evening: 'abends',
+      },
+    },
+    reasons: {
+      pinned: 'festgenagelt',
+      deadline: (day: string) => `muss bis ${day} fertig sein`,
+      'deadline-buffer': (day: string) => `muss bis ${day} fertig sein – nutzt den Puffer`,
+      new: 'neu, nach Priorität',
+      kept: 'wie geplant',
+      carried: (day: string) => `weiter von ${day}`,
+      carriedEarlier: 'weiter von früher',
+      bumped: (names: string) => `Platz nahmen ${names}`,
+      'after-part': (part: string) => `folgt auf ${part}`,
+      pulled: (day: string) => `vorgezogen, muss bis ${day} fertig sein`,
+      capacity: 'der Tag hat weniger Zeit',
+      others: 'andere',
+      part: (part: string) => `${part}, wie gewählt`,
+    },
+    keys: {
+      title: 'Planer (auf der Planer-Seite)',
+      space: 'Leertaste',
+      rows: 'Nächste / vorige Zeile',
+      done: 'Zeile abhaken (Erledigt)',
+      open: 'Zeile aufklappen',
+      move: 'Verschieben … (Tag wählen, Pfeiltasten, Enter)',
+      next: 'Nächster Tag; in der Übersicht: nächste Woche (4 Wochen: die nächsten vier)',
+      prev: 'Voriger Tag; in der Übersicht: vorige Woche (4 Wochen: die vorigen vier)',
+      back: 'Vom Tag zurück zur Woche; in der Woche: zurück zum Tag, von dem sie kam',
+      week: 'Zwischen Tag und Woche wechseln',
+      today: 'Heute: in der Ansicht zu heute',
+    },
+    wait: {
+      suggestName: 'Vorschlag ansehen für alles noch ohne Tag',
+      selectName: 'Dinge noch ohne Tag auswählen',
+      title: 'Noch ohne Tag',
+      calm: 'Nichts davon muss heute sein.',
+      /** QA 8 H2: instead of „calm“ while something in it is due today or earlier (the ToDos' rule, `dueMark`). */
+      due: (n: number) => (n === 1 ? '1 davon ist fällig.' : `${n} davon sind fällig.`),
+      over: (min: string) => `${min} mehr zu tun, als Zeit frei ist`,
+      horizon: 'keine freie Zeit im Planungszeitraum',
+      'no-day': 'noch ohne Tag',
+      later: (day: string) => `liegt auf ${day}`,
+      laterTitle: 'Liegt weiter voraus',
+      'too-long': 'länger als jeder Tag',
+      'after-hard-due': 'erst nach der Frist möglich',
+    },
+    /** The mark „Im Plan · Mi“ on a thing in its own module (hub-2 COPY M1–M6, `core/entitylinks/PlanMark.tsx`). */
+    mark: {
+      /** M1 */
+      day: (day: string) => `Im Plan · ${day}`,
+      /** M2 */
+      locked: (day: string) => `Im Plan · ${day} · fest`,
+      /** M3 */
+      noDay: 'Im Plan · noch ohne Tag',
+      /** M4: plain text, never a tone. */
+      passed: (day: string) => `Im Plan · war ${day}`,
+      /** M5 (package 2: a member folded into a placed pile). */
+      inPile: (day: string, pile: string) => `Im Plan · ${day} · in „${pile}“`,
+      /** M6: the name for screen readers – the visible text, then the full date where there is one. */
+      name: (text: string, date: string) => `${text} – ${date}. Im Planer zeigen`,
+      nameNoDate: (text: string) => `${text}. Im Planer zeigen`,
+      today: 'heute',
+    },
+  },
+  fitness: {
+    meta: {
+      name: 'Fitness',
+      description: 'Training und Essen grob festhalten: Einheiten, Sätze, Gewichte und kcal.',
+      quickAddSession: 'Fitness: Einheit eintragen',
+      quickAddMeal: 'Fitness: Mahlzeit eintragen',
+      widget: 'Fitness',
+      settings: {
+        nutrition: 'Kalorien erfassen',
+        nutritionHelp:
+          'Aus: Die Ansicht „Essen“ und die kcal-Zeile im Widget verschwinden. Deine Einträge bleiben.',
+        kcalGoal: 'Tagesziel kcal',
+        kcalGoalHelp: '0 = kein Ziel. Unter „Essen“ → „Tagesziel“ kannst du es grob ausrechnen.',
+        weekSessions: 'Einheiten pro Woche',
+        weekSessionsHelp: '0 = kein Ziel, das Widget zählt dann nur.',
+        restSec: 'Pause zwischen Sätzen in Sekunden',
+        restSecHelp:
+          '0 = ohne Pausen-Timer. Er läuft nur bei „Einheit starten“ und endet leise, ohne Ton.',
+      },
+    },
+    line: {
+      setsReps: (sets: number, reps: number) => `${sets} × ${reps}`,
+      sets: (sets: number) => (sets === 1 ? '1 Satz' : `${sets} Sätze`),
+      reps: (reps: number) => `${reps} Wdh.`,
+      weight: (kg: string) => `${kg} kg`,
+      kcal: (kcal: string) => `${kcal} kcal`,
+      warmup: 'Aufwärmen',
+    },
+  },
+  clock: {
+    meta: {
+      name: 'Uhr',
+      description: 'Orte eintragen und ihre Uhrzeit immer sehen – mit Tag, Nacht und Zeitversatz.',
+      quickAdd: 'Uhr: Ort eintragen',
+      widget: 'Uhrzeit anderswo',
+      showZone: 'Zeitzone unter dem Ort zeigen',
+      showZoneHelp: 'Zeigt auf der Seite unter jedem Ort seine Zeitzone, zum Beispiel Asia/Tokyo.',
+      workFrom: 'Deine Arbeitszeit ab',
+      workTo: 'Deine Arbeitszeit bis',
+      workHelp:
+        'Der Besprechungsplaner sucht Stunden, die in deiner Arbeitszeit und in der Arbeitszeit jedes Ortes liegen.',
+      weather: 'Wetter bei Orten zeigen',
+      weatherHelp:
+        'Zeigt neben jedem Ort aus der Städteliste Temperatur und Wetter von jetzt. Dafür geht seine ungefähre Position (auf etwa 10 km gerundet) an open-meteo.com, nie der Name, den du ihm gibst. Höchstens einmal pro Stunde und nur, solange die Seite offen ist. Braucht den Schalter „Wetter auf der Übersicht“ unter Verbindungen → Wetter (ein Ort ist dort nicht nötig).',
+    },
+    weather: {
+      // no-break space before the dot: a narrow row wraps after it, never leaves it alone at a line end
+      now: (temp: string, word: string) => `${temp}\u00a0· ${word}`,
+      aria: (temp: string, word: string) => `Wetter: ${temp}, ${word}`,
+      none: 'Kein Wetter für diesen Ort',
+      unavailable: 'Wetter gerade nicht abrufbar',
+    },
+    title: 'Uhr',
+    here: 'Hier',
+    hereLine: (zone: string) => `Deine Zeit · ${zone}`,
+    add: 'Ort eintragen',
+    addFirst: 'Ersten Ort eintragen',
+    empty: 'Noch keine Orte',
+    full: (n: number) =>
+      `Es sind ${n} Orte eingetragen, mehr passen nicht. Entferne einen, um einen neuen einzutragen.`,
+    fullCapture: (n: number) => `Die Uhr hat schon ${n} Orte. Entferne einen auf der Uhr-Seite.`,
+    list: 'Deine Orte',
+    search: {
+      title: 'Ort eintragen',
+      label: 'Stadt oder Zeitzone',
+      placeholder: 'z. B. Tokio, New York, Asia/Kolkata',
+      hint: 'Funktioniert ohne Internet. Den Namen kannst du danach ändern.',
+      none: 'Nichts gefunden. Versuch eine größere Stadt in der Nähe oder die Zeitzone, z. B. Europe/Lisbon.',
+      results: 'Treffer',
+    },
+    rename: {
+      title: 'Ort bearbeiten',
+      label: 'Name',
+      hint: (zone: string) => `Zum Beispiel „Mama“ oder „Büro“. Zeitzone: ${zone}`,
+      workFrom: 'Arbeitszeit dort ab',
+      workTo: 'Arbeitszeit dort bis',
+      workHint: 'In der Uhrzeit des Ortes. Liegt „bis“ vor „ab“, geht sie über Mitternacht.',
+      workSame: 'Anfang und Ende dürfen nicht gleich sein.',
+    },
+    menu: {
+      label: (name: string) => `Aktionen für ${name}`,
+      rename: 'Bearbeiten',
+      up: 'Nach oben',
+      down: 'Nach unten',
+      remove: 'Entfernen',
+      remind: 'Erinnern um …',
+    },
+    /** The page's ⋯ menu in the head. */
+    more: 'Mehr zur Uhr',
+    timer: 'Timer',
+    remind: {
+      title: (place: string) => `Erinnern nach der Zeit in ${place}`,
+      text: 'Woran erinnern?',
+      textPlaceholder: 'z. B. Mama anrufen',
+      date: (place: string) => `Datum in ${place}`,
+      time: (place: string) => `Uhrzeit in ${place}`,
+      /** The preview under the fields: "Bei dir: Mi, 18. Nov. 11:00". */
+      here: (day: string, time: string) => `Bei dir: ${day} ${time}`,
+      past: 'Dieser Zeitpunkt ist schon vorbei.',
+      invalid: 'Bitte Datum und Uhrzeit prüfen.',
+      once: 'Einmalig. Die Erinnerung steht danach im Kalender unter „Erinnerungen“ und meldet sich wie jede andere.',
+      calendarOff:
+        'Erinnerungen liegen im Kalender, der gerade aus ist. Schalte ihn in der Bibliothek ein, dann geht es hier weiter.',
+      save: 'Erinnerung anlegen',
+      /** The reminder's title in the calendar: "Mama anrufen (19:00 in Tokio)". */
+      entry: (text: string, time: string, place: string) => `${text} (${time} in ${place})`,
+      saved: (day: string, time: string) => `Erinnerung für ${day} ${time} angelegt.`,
+    },
+    added: (name: string) => `${name} hinzugefügt.`,
+    removed: (name: string) => `${name} entfernt.`,
+    renamed: 'Ort geändert.',
+    moved: 'Reihenfolge geändert.',
+    /** The four day parts (COPY §3, the bands of the tile's sky): "Früh", not "Morgen" – the line carries "morgen". */
+    night: 'Nacht',
+    morning: 'Früh',
+    day: 'Tag',
+    evening: 'Abend',
+    tomorrow: 'morgen',
+    yesterday: 'gestern',
+    sameTime: 'gleiche Zeit',
+    /** Screen reader text of one place: "Tokio: 23:07, Nacht, morgen, 8 Stunden später". */
+    aria: (name: string, time: string, parts: string) => `${name}: ${time}, ${parts}`,
+    widget: {
+      empty: 'Noch keine Orte.',
+      add: 'Ort eintragen',
+    },
+    /** The page's two views (`?view=plan`). */
+    views: { label: 'Ansicht der Uhr', places: 'Orte', plan: 'Planen' },
+    /** Meeting planner (package 3): one hour that suits every chosen place. */
+    plan: {
+      places: 'Welche Orte?',
+      max: (n: number) => `Höchstens ${n} Orte auf einmal.`,
+      day: 'Tag',
+      hint: 'Fett heißt: in der Arbeitszeit. Die Arbeitszeit eines Ortes stellst du unter ⋯ → Bearbeiten ein, deine eigene in den Einstellungen.',
+      table: (day: string) => `Stunden am ${day}, in der Uhrzeit jedes Ortes`,
+      own: 'Bei dir',
+      fits: 'Passt überall',
+      fitsShort: 'passt',
+      inWork: 'in der Arbeitszeit',
+      outWork: 'außerhalb der Arbeitszeit',
+      nextDay: 'am nächsten Tag',
+      prevDay: 'am Vortag',
+      /** Screen reader text of one cell: "Tokio 22:00, am nächsten Tag, außerhalb der Arbeitszeit". */
+      cell: (place: string, time: string, parts: string) => `${place} ${time}, ${parts}`,
+      list: 'Stunden, die überall passen',
+      /** One line of the phone's list: "Tokio 23:00". */
+      at: (place: string, time: string) => `${place} ${time}`,
+      create: 'Termin anlegen',
+      createAt: (time: string) => `Termin anlegen um ${time}`,
+      none: 'An diesem Tag passt keine Stunde überall. Probier einen anderen Tag, weniger Orte oder andere Arbeitszeiten.',
+      pickOne: 'Wähle mindestens einen Ort.',
+      calendarOff:
+        'Termine liegen im Kalender, der gerade aus ist. Schalte ihn in der Bibliothek ein, dann geht es hier weiter.',
+      /** The new calendar entry's title: "Besprechung: Tokio, New York". */
+      title: (places: string) => `Besprechung: ${places}`,
+      endOfDay: 'Mitternacht',
+    },
+  },
+  remote: {
+    meta: {
+      name: 'Fernbedienung',
+      description:
+        'Steuere Medien, Lautstärke, Maus und Tastatur deines PCs vom Handy aus – im Heimnetz, sobald du es am PC erlaubt hast.',
+      widget: 'Fernbedienung',
+      haptics: 'Kurzes Vibrieren bei jedem Tastendruck',
+      hapticsHelp: 'Ein kurzer Tick bei jedem Tastendruck, damit du nicht hinsehen musst.',
+      keepAwake: 'Bildschirm anlassen',
+      keepAwakeHelp:
+        'Der Bildschirm bleibt an, solange die Fernbedienung offen ist. Auf dem Touchpad bleibt er immer an.',
+      volumeKeys: 'Lautstärketasten des Handys steuern den PC',
+      volumeKeysHelp:
+        'Nur solange die Fernbedienung mit dem PC verbunden ist. Sonst regeln die Tasten wie gewohnt das Handy.',
+      padSpeed: 'Zeigergeschwindigkeit auf dem Touchpad',
+      padSpeedHelp:
+        'Wie weit sich der Zeiger bei einer Wischbewegung bewegt. Die Zeigergeschwindigkeit von Windows kommt dazu.',
+      padSlow: 'Langsam',
+      padNormal: 'Normal',
+      padFast: 'Schnell',
+    },
+  },
+  routines: {
+    meta: {
+      name: 'Routinen',
+      description:
+        'Wiederkehrende Abläufe zum Abhaken, für den Tag und den Haushalt, auch reihum – ohne Rückstand. Ziele zum Zählen sind Gewohnheiten.',
+      quickAdd: 'Routine',
+      widget: 'Heute dran',
+    },
+  },
+  device: {
+    meta: {
+      name: 'Gerätestatus',
+      description:
+        'Backup, Sync, Speicher und Updates dieses Geräts auf einer Seite, dazu ein Backup zum Herunterladen. Die Seite sendet nichts.',
+    },
+  },
+  exchange: {
+    meta: {
+      name: 'Austausch',
+      description:
+        'Notizen, Links, Bilder und Dateien zwischen Handy und PC hin- und herschicken – im Heimnetz, über die bestehende Kopplung.',
+      widget: 'Austausch',
+      notify: 'Bei Eingang benachrichtigen',
+      notifyHelp:
+        'Nur am PC: eine ruhige Mitteilung, wenn vom Handy etwas ankommt – mehreres kurz hintereinander zählt als eine. Ohne Inhalte und Dateinamen.',
+    },
   },
 } as const;
 

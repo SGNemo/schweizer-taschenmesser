@@ -15,13 +15,13 @@
 }
 .result {
   font-size: var(--text-lg);
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
 }
 .big {
   font-size: 2.5rem;
   font-variant-numeric: tabular-nums;
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
   text-align: center;
   margin: 0;
 }
@@ -66,4 +66,91 @@
   max-height: 20rem;
   border-radius: var(--radius-md);
   background: #000;
+}
+
+/* Calculator key rows: buttons that insert text; wrap on narrow screens, 44 px hit areas. */
+.keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
+  gap: var(--space-2);
+}
+.keys > button {
+  min-width: 0;
+}
+.table {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.label {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Function plotter: lines differ by colour AND dash pattern, and the legend names them (colour is never alone). */
+.plot {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: var(--surface-sunken);
+  border-radius: var(--radius-md);
+  touch-action: none;
+}
+.plot:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.plotGrid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.plotAxis {
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+.plotLabel {
+  fill: var(--text-muted);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.plotLine {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.plotLine0 {
+  stroke: var(--accent);
+}
+.plotLine1 {
+  stroke: var(--text);
+  stroke-dasharray: 9 6;
+}
+.plotLine2 {
+  stroke: var(--text-muted);
+  stroke-dasharray: 2 5;
+  stroke-width: 3.5;
+}
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.legend svg {
+  flex: none;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }

@@ -16,7 +16,7 @@ import {
   type Intent,
 } from './query/schema';
 import type { ToolDef } from './providers/types';
-import { aiModules } from './scope';
+import { aiModules, aiSchemaOf } from './scope';
 
 function requiredFields(manifest: ModuleManifest, collection: string): Set<string> {
   const shape = manifest.dataSchema.collections[collection]?.schema.shape ?? {};
@@ -72,7 +72,7 @@ export function writableModules(
  */
 export function buildActionText(writable: readonly ModuleManifest[], withExample = true): string {
   const lines = writable.map((m) => {
-    const actions = Object.entries(m.aiSchema!.actions!).map(([id, a]) => {
+    const actions = Object.entries(aiSchemaOf(m)!.actions!).map(([id, a]) => {
       if (a.kind === 'delete') return `${id}[delete]`;
       if (a.kind === 'transition')
         return `${id}[sets ${Object.entries(a.set ?? {})
@@ -84,7 +84,7 @@ export function buildActionText(writable: readonly ModuleManifest[], withExample
     return `${m.id}: ${actions.join(' ')}`;
   });
   const sample = writable
-    .flatMap((m) => Object.entries(m.aiSchema!.actions!).map(([id, a]) => ({ m, id, a })))
+    .flatMap((m) => Object.entries(aiSchemaOf(m)!.actions!).map(([id, a]) => ({ m, id, a })))
     .find((x) => x.a.kind === 'create' && x.a.examples[0]);
   if (sample && withExample) {
     const e = sample.a.examples[0]!;
@@ -117,7 +117,7 @@ export function buildSystemPrompt(
     'Rules:',
     `- Call exactly one tool. run_query: list/filter/count/sum entries of one collection. show_agenda: what happens in a date range across modules (includes recurring items) – use it for "what is due/on today, this week, …". run_computed: a named computed view. ${write ? 'propose_actions: when the user asks to add, change, delete or mark entries (several entries = several ops).' : mode.off ? 'You cannot add or change entries.' : 'create_entry: only when the user asks to add or be reminded of something.'}`,
     '- Dates are YYYY-MM-DD; prefer range.relative when it fits. Times are HH:mm. Weeks run Monday-Sunday. Money is integer cents (12,50 EUR = 1250). Only use listed fields; values of enum fields must be listed ones.',
-    `- ${write ? "propose_actions: op = {module, action (listed below), data (only that action's fields; leave unknown ones out), target:{title} for update/delete/sets-actions = the words the user used for the entry, never invented}. The user confirms every op before anything is saved." : 'create_entry.data: only listed fields.'} recurrence = {freq: daily|weekly|monthly|yearly, interval?, byWeekday? (1=Mon..7=Sun), byMonthDay? (1-31, -1 = last day), monthOfYear? (1-12)}. Lists and accounts are filled in by the app.`,
+    `- ${write ? "propose_actions: op = {module, action (listed below), data (only that action's fields; leave unknown ones out), target:{title} for update/delete/sets-actions = the words the user used for the entry, never invented}. The user confirms every op before anything is saved." : 'create_entry.data: only listed fields.'} recurrence = {freq: daily|weekly|monthly|yearly, interval?, byWeekday? (1=Mon..7=Sun), byMonthDay? (1-31, -1 = last day), monthOfYear? (1-12), bySetPos? (monthly/yearly with one byWeekday: 1-5 = n-th, -1 = last weekday of the month)}. Lists and accounts are filled in by the app.`,
     ...(write ? ['Actions (! = required):', buildActionText(writable)] : []),
     '- If no tool fits, answer with one short German sentence and call no tool.',
   ].join('\n');

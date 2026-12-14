@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
 
 export const ai: Strings['ai'] = {
+  providerCustom: 'Proveedor propio (compatible con OpenAI)',
   title: 'Asistente de IA',
   off: {
     title: 'Desactivar la IA',
@@ -122,6 +123,8 @@ export const ai: Strings['ai'] = {
     ask: 'Preguntar al asistente',
     write: 'Añadir',
     writeButton: 'Añadir con IA',
+    writeSentence: 'Añadir una frase',
+    askLocal: 'Hacer una pregunta',
     writePlaceholder: 'p. ej. Rechnung Stadtwerke 89,90 € fällig 15.10.',
   },
   tier: {
@@ -173,10 +176,22 @@ export const ai: Strings['ai'] = {
     title: 'Modelo local',
     description: 'Paso 1 al añadir: gratis y sin conexión, antes de la nube.',
     unavailable: {
-      platform: 'El modelo local solo está disponible en la app de Windows.',
+      browser: 'En el navegador no hay modelo local. En la app de Windows sí.',
+      android:
+        'En Android no hay modelo local. En la app de Windows sí. Aquí la IA responde a través de un proveedor en «Asistente de IA».',
+      testBuild:
+        'La versión de prueba no incluye el modelo local. La versión normal de Nemo sí lo tiene: allí descargas un modelo aquí mismo.',
       build: 'Esta versión se compiló sin modelo local.',
       cpu: 'Tu procesador es demasiado antiguo (necesita AVX2).',
     } as Record<string, string>,
+    getStable: 'Obtener la versión normal',
+    next: {
+      title: 'Siguiente paso',
+      pick: 'Descarga uno de estos modelos. Después funciona sin conexión en este dispositivo.',
+      downloading: 'El modelo se está descargando.',
+      ready: 'El modelo ya está. Hazle una pregunta de prueba.',
+      ask: 'Hacer una pregunta de prueba',
+    },
     status: 'Estado',
     loaded: (label: string, backend: string, memory: string) =>
       `Cargado: ${label} · ${backend} · ${memory}`,
@@ -193,7 +208,7 @@ export const ai: Strings['ai'] = {
     gpuNone: 'No se detectó ninguna tarjeta gráfica: esta versión calcula con el procesador.',
     backendCpu: 'Procesador',
     backendGpu: 'Tarjeta gráfica',
-    models: 'Modelos',
+    models: 'Todos los modelos',
     profile: { standard: 'Estándar', light: 'Ligero' } as Record<string, string>,
     recommended: 'Recomendado para este dispositivo',
     size: (gb: string) => `${gb} GB`,
@@ -273,6 +288,15 @@ export const ai: Strings['ai'] = {
         : `${n} entradas se omitieron porque habían cambiado.`,
     failed: 'No se pudo guardar.',
     nothingReady: 'Aún faltan datos.',
+    reminder: {
+      confirm: 'Guardar',
+      edit: 'Cambiar',
+      notifies: 'Entonces recibirás una notificación.',
+      defaultTime: (time: string) => `No dijiste la hora – propongo las ${time}. Puedes cambiarla.`,
+      rolledDay: 'Esa hora ya pasó hoy, por eso se propone para mañana.',
+      past: 'Ese momento ya pasó – no habrá notificación.',
+      askTitle: '¿De qué quieres que te avise?',
+    },
     recurrence: {
       daily: 'Cada día',
       weekly: 'Cada semana',
@@ -375,6 +399,18 @@ export const ai: Strings['ai'] = {
       'not-configured': 'Configuración incompleta',
       'invalid-response': 'Respuesta inservible',
     } as Record<string, string>,
+    advanced: 'Avanzado: límites y precios',
+    ollamaHelpWeb: (origin: string) =>
+      `Inicia Ollama y permite esta app: define la variable de entorno OLLAMA_ORIGINS como ${origin} y reinicia Ollama. Después usa «Probar conexión».`,
+    ollamaHelpNative:
+      'Ollama no está en marcha o no está instalado. No lo necesitas por fuerza: descarga el modelo local integrado en Ajustes → Modelo local. O instala Ollama e inícialo (puerto 11434) y usa «Probar conexión».',
+    ollamaHelpNoLocal:
+      'Ollama no está en marcha o no está instalado. Instala Ollama e inícialo (puerto 11434) y usa «Probar conexión».',
+    ollamaDownload: 'Descargar Ollama',
+    statusRunning: 'En marcha',
+    statusDown: 'No accesible',
+    statusModelMissing: (m: string) =>
+      `En marcha, pero falta el modelo «${m}». En una terminal: ollama pull ${m}`,
     baseUrlInsecure:
       'La dirección debe empezar por https://. http:// solo funciona con servidores en este dispositivo o en tu propia red (p. ej., localhost, 192.168.…).',
   },

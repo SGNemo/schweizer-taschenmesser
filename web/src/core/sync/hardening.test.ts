@@ -4,6 +4,8 @@ import { createRepo, type Repo } from '@/core/db/repo';
 import { syncedTableNames } from '@/core/db/schema';
 import { allManifests } from '@/core/modules/registry';
 import { MAX_HLC_DRIFT_MS, formatHlc, parseHlc } from '@/core/db/hlc';
+import { getPlatform, setPlatform } from '@/core/platform';
+import type { SecretStore } from '@/core/secrets/types';
 import { DexieStorageAdapter } from '@/core/storage/dexie';
 import { setNow } from '@/core/time/now';
 import { createTestDb } from '@/test-utils';
@@ -21,8 +23,9 @@ import {
   connect,
   disconnect,
   fetchDevices,
-  loadSyncConfig,
+  loadServerConfig,
   lockDevice,
+  restoreDevice,
   rotateThisDeviceToken,
   runMaintenance,
   signOutThisDevice,
@@ -65,7 +68,22 @@ const params = { url: 'https://sync.example', token: 'right-token', encrypt: fal
 const sync = (d: Dev) => runSync({ storage: d.storage, adapter: server.adapter() });
 const titles = async (d: Dev) => (await d.repo.active().toArray()).map((e) => e.title).sort();
 
+/**
+ * Several devices share this process and so one secret store, where each real device has its own:
+ * a store that refuses keeps every device's token in its own record (the fallback the service has
+ * for a refusing store), so device A's token is never overwritten by device B's.
+ */
+const refusingSecrets: SecretStore = {
+  protection: 'device-key',
+  get: async () => undefined,
+  has: async () => false,
+  set: () => Promise.reject(new Error('refused')),
+  delete: async () => undefined,
+};
+const platform = getPlatform();
+
 beforeEach(() => {
+  setPlatform({ ...platform, secrets: refusingSecrets });
   clock = 1_800_000_000_000;
   setNow(() => (clock += 10));
   server = new MemoryServer();
@@ -82,6 +100,7 @@ beforeEach(() => {
   });
 });
 afterEach(async () => {
+  setPlatform(platform);
   setNow();
   for (const d of dbs.splice(0)) {
     d.close();
@@ -96,7 +115,7 @@ describe('devices', () => {
       ok: true,
       encrypted: false,
     });
-    const config = await loadSyncConfig(a.db);
+    const config = await loadServerConfig(a.db);
     expect(config?.deviceName).toBe('Laptop');
     expect(config?.deviceId).toBeTruthy();
     expect(config?.token).not.toBe('right-token');
@@ -111,17 +130,17 @@ describe('devices', () => {
     server.supportsDevices = false;
     const a = dev();
     await connect(params, a.deps);
-    expect((await loadSyncConfig(a.db))?.token).toBe('right-token');
+    expect((await loadServerConfig(a.db))?.token).toBe('right-token');
     expect(await fetchDevices(a.deps)).toBeUndefined();
   });
 
   it('connecting again with the same device rotates its token instead of failing', async () => {
     const a = dev();
     await connect(params, a.deps);
-    const first = (await loadSyncConfig(a.db))!.token;
+    const first = (await loadServerConfig(a.db))!.token;
     await disconnect(a.deps);
     expect((await connect(params, a.deps)).ok).toBe(true);
-    const second = (await loadSyncConfig(a.db))!.token;
+    const second = (await loadServerConfig(a.db))!.token;
     expect(second).not.toBe(first);
     expect(useSyncStatus.getState().phase).toBe('idle');
   });
@@ -131,7 +150,7 @@ describe('devices', () => {
     const b = dev();
     await connect({ ...params, deviceName: 'Handy' }, a.deps);
     await connect({ ...params, deviceName: 'Laptop' }, b.deps);
-    const phone = (await loadSyncConfig(a.db))!.deviceId!;
+    const phone = (await loadServerConfig(a.db))!.deviceId!;
     await a.repo.create({ title: 'lokal', done: false });
 
     expect(await lockDevice(phone, b.deps)).toBe(true);
@@ -144,7 +163,42 @@ describe('devices', () => {
     // the laptop is unaffected and sees the lock
     const list = await fetchDevices(b.deps);
     expect(list!.find((d) => d.id === phone)!.revokedAt).not.toBeNull();
+    // Connecting again with the shared token allows the device again, with a fresh own token.
     expect((await connect({ ...params, deviceName: 'Handy neu' }, a.deps)).ok).toBe(true);
+    expect(JSON.stringify((await loadServerConfig(a.db))!.token)).toMatch(/^"device-token-/);
+    expect((await fetchDevices(b.deps))!.find((d) => d.id === phone)!.revokedAt).toBeNull();
+  });
+
+  it('a lock-out is undone with the shared token only; the device syncs again as it was', async () => {
+    const a = dev();
+    const b = dev();
+    await connect({ ...params, deviceName: 'Handy' }, a.deps);
+    await connect({ ...params, deviceName: 'Laptop' }, b.deps);
+    const phone = (await loadServerConfig(a.db))!.deviceId!;
+    const phoneToken = (await loadServerConfig(a.db))!.token;
+    await lockDevice(phone, b.deps);
+    await syncNow(a.deps);
+    expect(useSyncStatus.getState().error).toBe('revoked');
+
+    expect(await restoreDevice(phone, 'wrong-token', b.deps)).toBe('wrong-token');
+    const laptopToken = (await loadServerConfig(b.db))!.token!;
+    expect(await restoreDevice(phone, laptopToken, b.deps)).toBe('wrong-token');
+    expect(await restoreDevice(phone, ' right-token ', b.deps)).toBe('ok');
+
+    expect((await loadServerConfig(a.db))!.token).toBe(phoneToken); // nothing to do on the phone
+    await syncNow(a.deps);
+    expect(useSyncStatus.getState()).toMatchObject({ phase: 'idle', error: undefined });
+    expect(await restoreDevice('nobody', 'right-token', b.deps)).toBe('failed');
+  });
+
+  it('says when the server cannot undo a lock-out', async () => {
+    const a = dev();
+    await connect(params, a.deps);
+    server.supportsDevices = false;
+    expect(await restoreDevice('phone', 'right-token', a.deps)).toBe('unsupported');
+    server.online = false;
+    server.supportsDevices = true;
+    expect(await restoreDevice('phone', 'right-token', a.deps)).toBe('failed');
   });
 
   it('signing out revokes the token on the server and disconnects', async () => {
@@ -152,18 +206,18 @@ describe('devices', () => {
     const b = dev();
     await connect(params, a.deps);
     await connect(params, b.deps);
-    const token = (await loadSyncConfig(a.db))!.token;
-    await signOutThisDevice(a.deps);
-    expect(await loadSyncConfig(a.db)).toBeUndefined();
+    const token = (await loadServerConfig(a.db))!.token;
+    expect(await signOutThisDevice(a.deps)).toBe('ok');
+    expect(await loadServerConfig(a.db)).toBeUndefined();
     await expect(server.remote(token).getVault()).rejects.toMatchObject({ code: 'revoked' });
   });
 
   it('rotating the token replaces it and the old one is dead', async () => {
     const a = dev();
     await connect(params, a.deps);
-    const old = (await loadSyncConfig(a.db))!.token;
+    const old = (await loadServerConfig(a.db))!.token;
     expect(await rotateThisDeviceToken(a.deps)).toBe(true);
-    expect((await loadSyncConfig(a.db))!.token).not.toBe(old);
+    expect((await loadServerConfig(a.db))!.token).not.toBe(old);
     await expect(server.remote(old).getVault()).rejects.toBeDefined();
     await syncNow(a.deps);
     expect(useSyncStatus.getState().phase).toBe('idle');
@@ -180,7 +234,8 @@ describe('vault v2 (Argon2id)', () => {
       ok: true,
       encrypted: true,
     });
-    expect(server.vault).toMatchObject({ v: 2, kdf: { alg: 'argon2id', m: 8, t: 1, p: 1 } });
+    // `v: 3`: the server knows `enc-v2`, so the new vault holds stamp-bound values only.
+    expect(server.vault).toMatchObject({ v: 3, kdf: { alg: 'argon2id', m: 8, t: 1, p: 1 } });
     expect(server.vault!.check.startsWith('enc:v1:')).toBe(true);
 
     await a.repo.create({ title: 'geheim', done: false });
@@ -202,7 +257,7 @@ describe('vault v2 (Argon2id)', () => {
       ok: false,
       reason: 'vault-outdated',
     });
-    expect(await loadSyncConfig(a.db)).toBeUndefined();
+    expect(await loadServerConfig(a.db)).toBeUndefined();
   });
 
   it('refuses KDF parameters that are too weak or absurdly expensive (hostile server)', async () => {
@@ -542,7 +597,7 @@ describe('no secrets in sync payloads', () => {
     await a.db.table('_secrets').put({ key: 'secret:ai.claude', value: 'sk-test-fake-key' });
     await a.repo.create({ title: 'normal', done: false });
     await syncNow(a.deps);
-    const token = (await loadSyncConfig(a.db))!.token;
+    const token = (await loadServerConfig(a.db))!.token;
     const wire = JSON.stringify(server.dump());
     for (const needle of [
       'sk-test-fake-key',

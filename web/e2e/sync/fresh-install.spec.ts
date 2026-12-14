@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { addTask, connect, newDevice, resetServer, serverDump, syncNow } from './helpers';
+import { backSettled, moduleSwitch } from '../helpers';
+import { openEditor } from '../money-helpers';
 
 /**
  * "Fresh install" run for the launch: empty database, setup assistant to the end, sync against the
@@ -14,36 +16,43 @@ test.beforeEach(async ({ request }) => {
 const wizard = (page: Page) => page.getByRole('dialog', { name: 'Einrichtung' });
 
 async function ready(page: Page, url: string) {
+  await backSettled(page);
+  await backSettled(page);
   await page.goto(url);
   await expect(page.locator('main h1')).toBeVisible();
 }
 
 async function save(page: Page) {
-  await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^(Speichern|.+ eintragen)$/ })
+    .click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
 async function finishSetup(page: Page) {
-  await ready(page, '/settings/ueber');
+  await ready(page, '/settings/setup');
   await page.getByRole('button', { name: 'Einrichtung starten' }).click();
   const dialog = wizard(page);
+  // A fresh installation opens the three questions; this run wants the full list.
+  await dialog.getByRole('button', { name: 'Alle Schritte ansehen' }).click();
   const summary = dialog.getByTestId('setup-summary');
-  const stepOf = dialog.getByText(/^Schritt \d+ von \d+$/);
+  const title = dialog.locator('h3').first();
   for (let i = 0; i < 40; i++) {
-    await expect(stepOf.or(summary)).toBeVisible();
+    await expect(title).toBeVisible();
     if (await summary.isVisible()) break;
-    const label = await stepOf.textContent();
-    await dialog.getByRole('button', { name: 'Überspringen' }).click();
-    await expect(stepOf.or(summary)).not.toHaveText(label ?? '');
+    const label = await title.textContent();
+    await dialog.getByRole('button', { name: 'Später', exact: true }).click();
+    await expect(title).not.toHaveText(label ?? '');
   }
   await dialog.getByRole('button', { name: 'Fertig' }).click();
   await expect(wizard(page)).toHaveCount(0);
-  await page.waitForFunction(() => !(history.state as { tmOverlay?: boolean } | null)?.tmOverlay);
+  await backSettled(page);
 }
 
 async function addInvoice(page: Page) {
   await ready(page, '/invoices?new=1');
-  const dialog = page.getByRole('dialog', { name: 'Rechnung hinzufügen' });
+  const dialog = page.getByRole('dialog', { name: 'Rechnung eintragen' });
   await dialog.getByLabel('Empfänger', { exact: true }).fill('Stadtwerke Beispiel');
   await dialog.getByLabel('Betrag').fill('89,90');
   await dialog.getByLabel('Fällig am').fill('2026-10-05');
@@ -52,7 +61,7 @@ async function addInvoice(page: Page) {
 
 async function addTransaction(page: Page) {
   await ready(page, '/finance?new=1');
-  const dialog = page.getByRole('dialog', { name: 'Buchung hinzufügen' });
+  const dialog = page.getByRole('dialog', { name: 'Buchung eintragen' });
   await dialog.getByRole('button', { name: 'Ausgabe', exact: true }).click();
   await dialog.getByLabel('Betrag').fill('12,50');
   await dialog.getByLabel('Kategorie').selectOption({ label: 'Lebensmittel' });
@@ -60,15 +69,20 @@ async function addTransaction(page: Page) {
 }
 
 async function addNote(page: Page) {
+  await backSettled(page);
   await page.goto('/library');
   const card = page.getByTestId('module-notes');
-  await card.getByRole('button', { name: 'Aktivieren' }).click();
+  await moduleSwitch(card).click();
   await expect(card.getByText('Aktiv', { exact: true })).toBeVisible();
   await ready(page, '/notes?new=1');
-  const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Titel').fill('Erste Notiz');
-  await dialog.getByLabel('Text').fill('Erfundener Text');
-  await save(page);
+  await expect(page.getByRole('textbox', { name: 'Text der Seite' })).toBeVisible(); // lazy editor
+  await page.getByLabel('Titel der Seite').fill('Erste Notiz');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Erfundener Text');
+  // Autosave: the page list shows the text once it is stored.
+  await expect(
+    page.getByRole('navigation', { name: 'Seiten' }).getByText('Erfundener Text'),
+  ).toBeVisible();
 }
 
 test('fresh install: setup, sync, one entry per core module, backup/restore, language, diagnostics', async ({
@@ -76,7 +90,7 @@ test('fresh install: setup, sync, one entry per core module, backup/restore, lan
   request,
 }, info) => {
   test.setTimeout(180_000);
-  const { page } = await newDevice(browser);
+  const { page, context } = await newDevice(browser);
   await page.clock.setFixedTime(new Date('2026-09-29T10:00:00'));
 
   // 1. a really empty app, setup assistant to the end
@@ -96,6 +110,7 @@ test('fresh install: setup, sync, one entry per core module, backup/restore, lan
   expect((await serverDump(request)).ops.length).toBeGreaterThan(0);
 
   // 4. backup, lose a task, restore (replace) → the task is back
+  await backSettled(page);
   await page.goto('/settings/sync');
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Backup herunterladen' }).click();
@@ -105,10 +120,12 @@ test('fresh install: setup, sync, one entry per core module, backup/restore, lan
   for (const table of ['todos_task', 'finance_transaction', 'invoices_invoice', 'notes_note']) {
     expect(backup.tables[table]?.length, table).toBeGreaterThan(0);
   }
+  await backSettled(page);
   await page.goto('/todos?list=inbox');
-  await page.getByRole('button', { name: /Brot kaufen/ }).click();
+  await openEditor(page, page.getByRole('button', { name: /Brot kaufen/ }));
   await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await backSettled(page);
   await page.goto('/settings/sync');
   await page.locator('#backup-file').setInputFiles(path);
   await page.getByRole('radio', { name: /Ersetzen/ }).check();
@@ -118,11 +135,13 @@ test('fresh install: setup, sync, one entry per core module, backup/restore, lan
     .getByRole('button', { name: 'Ersetzen', exact: true })
     .click();
   await expect(page.getByText(/Einträge wiederhergestellt|entfernt/).first()).toBeVisible();
+  await backSettled(page);
   await page.goto('/todos?list=inbox');
   await expect(page.getByRole('checkbox', { name: 'Brot kaufen' })).toBeVisible();
 
   // 5. the diagnostics file shows the sync state and counts, but no entry contents
-  await page.goto('/settings/ueber');
+  await backSettled(page);
+  await page.goto('/settings/about');
   await page.getByRole('button', { name: 'Diagnose exportieren' }).click();
   const preview = page.getByTestId('diagnostics-preview');
   await expect(preview).toContainText('Connected: true');
@@ -135,15 +154,21 @@ test('fresh install: setup, sync, one entry per core module, backup/restore, lan
   // 6. language switch (Settings → Allgemein): new texts follow, the choice survives a reload, and back
   const language = (name: string) =>
     page.getByRole('main').getByRole('combobox', { name, exact: true });
-  await page.goto('/settings/allgemein');
+  await backSettled(page);
+  await page.goto('/settings/general');
   await language('Sprache').selectOption('en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await page.goto('/settings/ueber');
+  await backSettled(page);
+  await page.goto('/settings/about');
   await expect(page.getByRole('heading', { name: 'Diagnostics and bug reports' })).toBeVisible();
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await page.goto('/settings/allgemein');
+  await backSettled(page);
+  await page.goto('/settings/general');
   await language('Language').selectOption('de');
-  await page.goto('/settings/ueber');
+  await backSettled(page);
+  await page.goto('/settings/about');
   await expect(page.getByRole('heading', { name: 'Diagnose und Fehler melden' })).toBeVisible();
+  // A context left open keeps syncing (every minute) into the servers of the tests that follow.
+  await context.close();
 });

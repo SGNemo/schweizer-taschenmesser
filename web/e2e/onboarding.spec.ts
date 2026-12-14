@@ -10,8 +10,10 @@ test('start-data wizard: paste lines → preview → import → undo', async ({ 
   await ready(page, '/todos');
   await expect(page.getByText('Nichts zu tun – gut so.')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Startdaten einrichten' }).click();
-  const dialog = page.getByRole('dialog', { name: /Startdaten/ });
+  // C23: import sits in the page's ⋯ menu, not on the empty page.
+  await page.getByRole('button', { name: 'Weitere Optionen', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Importieren' }).click();
+  const dialog = page.getByRole('dialog', { name: /Importieren/ });
   await dialog.getByRole('button', { name: /Aufgaben einfügen/ }).click();
   await dialog
     .getByLabel('Eine Zeile = ein Eintrag')
@@ -31,12 +33,12 @@ test('start-data wizard: paste lines → preview → import → undo', async ({ 
   await expect(page.getByRole('checkbox', { name: 'Fahrrad reparieren' })).toHaveCount(0);
 
   // The batch stays undoable from the "recently imported" list.
-  await page.goto('/settings/module');
+  await page.goto('/settings/modules/todos');
   await page
     .locator('section[aria-labelledby="module-todos"]')
-    .getByRole('button', { name: 'Startdaten einrichten' })
+    .getByRole('button', { name: 'Importieren' })
     .click();
-  const again = page.getByRole('dialog', { name: /Startdaten/ });
+  const again = page.getByRole('dialog', { name: /Importieren/ });
   await again.getByRole('button', { name: 'Import rückgängig machen' }).click();
   await expect(again.getByText('rückgängig gemacht')).toBeVisible();
   await page.goto('/todos');
@@ -47,8 +49,11 @@ test('JSON fallback: paste → preview with a bad entry → import → repeat is
   page,
 }) => {
   await ready(page, '/todos');
-  await page.getByRole('button', { name: 'Startdaten einrichten' }).click();
-  const dialog = page.getByRole('dialog', { name: /Startdaten/ });
+  // C23: import sits in the page's ⋯ menu, not on the empty page.
+  await page.getByRole('button', { name: 'Weitere Optionen', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Importieren' }).click();
+  const dialog = page.getByRole('dialog', { name: /Importieren/ });
+  await dialog.getByText('Erweitert', { exact: true }).click();
   await dialog.getByRole('button', { name: /JSON einfügen/ }).click();
   await expect(dialog.getByRole('button', { name: 'Schema für KI kopieren' })).toBeVisible();
 
@@ -68,12 +73,13 @@ test('JSON fallback: paste → preview with a bad entry → import → repeat is
   await expect(page.getByRole('checkbox', { name: 'Steuererklärung' })).toBeVisible();
 
   // The same data again is recognised.
-  await page.goto('/settings/module');
+  await page.goto('/settings/modules/todos');
   await page
     .locator('section[aria-labelledby="module-todos"]')
-    .getByRole('button', { name: 'Startdaten einrichten' })
+    .getByRole('button', { name: 'Importieren' })
     .click();
-  const again = page.getByRole('dialog', { name: /Startdaten/ });
+  const again = page.getByRole('dialog', { name: /Importieren/ });
+  await again.getByText('Erweitert', { exact: true }).click();
   await again.getByRole('button', { name: /JSON einfügen/ }).click();
   await again.getByLabel('JSON', { exact: true }).fill(json);
   await again.getByRole('button', { name: 'Vorschau anzeigen' }).click();

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { allTools } from '@/core/tools/registry';
+import { visibleTools } from '@/core/tools/state';
+import { useUiStore } from '@/stores/ui';
 import {
   DEFAULT_TOOLS,
   isEnabled,
@@ -12,6 +13,7 @@ import { setSettings, useSettings } from '@/core/settings/settings';
 import type { SetupStepProps } from '@/core/setup/types';
 import { t } from '@/strings';
 import { Button, Icon, patternStyles, Switch } from '@/ui';
+import styles from './steps.module.css';
 
 const s = t.setup.steps.tools;
 
@@ -20,6 +22,7 @@ export default function ToolsStep({ registerCommit }: SetupStepProps) {
   const [saved] = useSettings(TOOLS_SCOPE, toolsSettingsSchema, DEFAULT_TOOLS);
   const [draft, setDraft] = useState<typeof DEFAULT_TOOLS | undefined>();
   const [showDev, setShowDev] = useState(false);
+  const showPreview = useUiStore((s) => s.showPreview);
   const values = draft ?? saved;
 
   useEffect(() => {
@@ -28,20 +31,19 @@ export default function ToolsStep({ registerCommit }: SetupStepProps) {
   }, [registerCommit, draft]);
 
   if (!values) return null;
-  const ordered = orderTools(allTools, values);
+  // Preview tools only with "In Arbeit anzeigen" or when switched on explicitly (maturity filter).
+  const ordered = orderTools(visibleTools({ showPreview, saved: values }), values);
   const shown = ordered.filter((tool) => showDev || tool.group !== 'dev');
   const ids = ordered.map((tool) => tool.id);
   return (
     <>
-      <Switch label={s.showDev} checked={showDev} onChange={setShowDev} />
+      <Switch tone="neutral" label={s.showDev} checked={showDev} onChange={setShowDev} />
       <ul className={patternStyles.gridList}>
         {shown.map((tool) => (
-          <li
-            key={tool.id}
-            style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', minHeight: 44 }}
-          >
+          <li key={tool.id} className={styles.choice}>
             <span className={patternStyles.grow}>
               <Switch
+                tone="neutral"
                 label={`${tool.name} (${s.groups[tool.group]})`}
                 hint={tool.description}
                 checked={isEnabled(tool, values)}

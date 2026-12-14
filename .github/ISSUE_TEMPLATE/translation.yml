@@ -9,7 +9,7 @@ body:
     id: language
     attributes:
       label: Language
-      options: [Deutsch, English, Español, Français, Português (Brasil)]
+      options: [Deutsch, English]
     validations:
       required: true
   - type: input
@@ -35,4 +35,4 @@ body:
     id: version
     attributes:
       label: App version (optional)
-      description: Settings → App updates
+      description: Settings → Updates

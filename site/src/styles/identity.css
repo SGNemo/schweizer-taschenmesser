@@ -1,0 +1,38 @@
+/*
+ * Module colours on the website: the same selector as the app turns `data-hue` into --module-color, so the dot
+ * before a module's name needs no inline style (the CSP allows none). The values come from tokens.css;
+ * scripts/tokens.test.mjs pins the mapping. That dot is the only place a module colour appears on the site.
+ */
+[data-hue='lime'] {
+  --module-color: var(--mod-lime);
+}
+[data-hue='moss'] {
+  --module-color: var(--mod-moss);
+}
+[data-hue='fern'] {
+  --module-color: var(--mod-fern);
+}
+[data-hue='teal'] {
+  --module-color: var(--mod-teal);
+}
+[data-hue='ocean'] {
+  --module-color: var(--mod-ocean);
+}
+[data-hue='sky'] {
+  --module-color: var(--mod-sky);
+}
+[data-hue='cobalt'] {
+  --module-color: var(--mod-cobalt);
+}
+[data-hue='indigo'] {
+  --module-color: var(--mod-indigo);
+}
+[data-hue='violet'] {
+  --module-color: var(--mod-violet);
+}
+[data-hue='orchid'] {
+  --module-color: var(--mod-orchid);
+}
+[data-hue='slate'] {
+  --module-color: var(--mod-slate);
+}

@@ -1,13 +1,18 @@
+import { UserDocLink } from '@/core/help/UserDocLink';
 import { useEffect, useRef, useState } from 'react';
 import { getSettings, setSettings } from '@/core/settings/settings';
 import type { SetupStepProps } from '@/core/setup/types';
 import { t } from '@/strings';
+import { tHelp } from '@/strings.help';
 import { HelpHint, SelectField, Switch, TextField } from '@/ui';
 import { biometricStatus, enableBiometricUnlock } from '../biometric';
 import { defaultSettings, settingsSchema, type AccountsSettings } from '../settings';
 import { createVault, MIN_MASTER_LENGTH, readHeader, type HeaderState } from '../vault';
+import type { Score } from '../strength';
 import { StrengthMeter } from './StrengthMeter';
+import { isWeakScore, WeakPasswordHelp } from './WeakPasswordHelp';
 import styles from '../accounts.module.css';
+import { tAccounts } from '@/strings.accounts';
 
 const s = t.accounts.setupStep;
 
@@ -20,6 +25,8 @@ export default function VaultSetupStep({ registerCommit, setCanContinue }: Setup
   const [header, setHeader] = useState<HeaderState | undefined>();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [score, setScore] = useState<Score | undefined>();
+  const [weakOk, setWeakOk] = useState(false);
   const [wantBio, setWantBio] = useState(false);
   const [bioAvailable, setBioAvailable] = useState(false);
   const [prefs, setPrefs] = useState<AccountsSettings>(defaultSettings);
@@ -48,7 +55,12 @@ export default function VaultSetupStep({ registerCommit, setCanContinue }: Setup
   }, [password]);
 
   const creating = header?.state === 'none';
-  const valid = [...password].length >= MIN_MASTER_LENGTH && password === confirm;
+  // The strength is measured a moment after typing; until then "Weiter" waits. A weak password needs a yes.
+  const valid =
+    [...password].length >= MIN_MASTER_LENGTH &&
+    password === confirm &&
+    score !== undefined &&
+    (!isWeakScore(score) || weakOk);
   const ok = header?.state === 'ready' || (creating && valid);
   useEffect(() => setCanContinue(ok), [ok, setCanContinue]);
 
@@ -75,31 +87,48 @@ export default function VaultSetupStep({ registerCommit, setCanContinue }: Setup
       {creating ? (
         <>
           <p className={styles.intro}>
-            {t.accounts.setup.intro} <HelpHint text={t.help.vault} label={t.help.label} />
+            {tAccounts.setup.intro} <HelpHint text={tHelp.vault} label={t.help.label} />{' '}
+            <UserDocLink page="passwords" />
           </p>
           <p className={styles.warning} role="note">
-            {t.accounts.setup.warning}
+            {tAccounts.setup.warning}
           </p>
           <TextField
-            label={t.accounts.setup.password}
+            label={tAccounts.setup.password}
             type="password"
             autoComplete="new-password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setScore(undefined);
+              setWeakOk(false);
+            }}
             data-autofocus
           />
-          <StrengthMeter password={password} />
+          <StrengthMeter password={password} onMeasured={setScore} />
+          {isWeakScore(score) ? (
+            <WeakPasswordHelp
+              acknowledged={weakOk}
+              onAcknowledge={setWeakOk}
+              onSuggest={(phrase) => {
+                setPassword(phrase);
+                setConfirm(phrase);
+                setScore(undefined);
+                setWeakOk(false);
+              }}
+            />
+          ) : null}
           <TextField
-            label={t.accounts.setup.confirm}
+            label={tAccounts.setup.confirm}
             type="password"
             autoComplete="new-password"
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
             error={
               confirm && password !== confirm
-                ? t.accounts.setup.mismatch
+                ? tAccounts.setup.mismatch
                 : password && [...password].length < MIN_MASTER_LENGTH
-                  ? t.accounts.setup.tooShort(MIN_MASTER_LENGTH)
+                  ? tAccounts.setup.tooShort(MIN_MASTER_LENGTH)
                   : undefined
             }
           />

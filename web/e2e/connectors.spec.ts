@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ready, calendarEntry } from './helpers';
+import { ready, calendarEntry, openConnector } from './helpers';
 import { dismissNotices } from './helpers';
 
 test.beforeEach(({ page }) => dismissNotices(page));
@@ -71,28 +71,29 @@ test.describe('connectors', () => {
   test('settings list the connectors; Google needs the desktop app, ICS explains the missing proxy', async ({
     page,
   }) => {
-    await ready(page, '/settings/verbindungen');
+    await ready(page, '/settings/connections');
     const google = page.getByTestId('connector-google');
     await expect(google).toBeVisible();
     await expect(google.getByText('Nicht verbunden')).toBeVisible();
+    await openConnector(page, 'google');
     await expect(google.getByText(/nur in der Windows-App/)).toBeVisible();
     await expect(google.getByRole('button', { name: 'Verbinden' })).toHaveCount(0);
 
-    const ics = page.getByTestId('connector-ics');
+    const ics = await openConnector(page, 'ics');
     await ics.getByLabel('Adresse des Kalenders').fill('webcal://cal.example.test/verein.ics');
     await ics.getByRole('button', { name: 'Kalender hinzufügen' }).click();
     await expect(ics.getByRole('alert')).toContainText('Sync-Server');
     await ics.getByLabel('Adresse des Kalenders').fill('kein url');
     await ics.getByRole('button', { name: 'Kalender hinzufügen' }).click();
-    await expect(ics.getByRole('alert')).toContainText('keine gültige Adresse');
+    await expect(ics.getByRole('alert')).toContainText('keine gültige öffentliche Adresse');
   });
 
   test('an ICS subscription (through the sync server proxy) shows up in the calendar as read-only', async ({
     page,
   }) => {
     await useMockSyncServer(page);
-    await ready(page, '/settings/verbindungen');
-    const ics = page.getByTestId('connector-ics');
+    await ready(page, '/settings/connections');
+    const ics = await openConnector(page, 'ics');
     await ics.getByLabel('Name (optional)').fill('Verein');
     await ics.getByLabel('Adresse des Kalenders').fill('webcal://cal.example.test/verein.ics');
     await ics.getByRole('button', { name: 'Kalender hinzufügen' }).click();
@@ -110,7 +111,7 @@ test.describe('connectors', () => {
     await expect(dialog).toContainText('Vereinsheim');
     await expect(dialog).toContainText('Bitte Unterlagen mitbringen');
     await expect(dialog).toContainText('nur lesbar');
-    await expect(dialog.getByRole('button', { name: 'Speichern' })).toHaveCount(0);
+    await expect(dialog.getByRole('button', { name: /^(Speichern|.+ eintragen)$/ })).toHaveCount(0);
     await page.keyboard.press('Escape');
 
     // The question "what is tomorrow" sees it through the calendar contribution, without any network.
@@ -121,11 +122,8 @@ test.describe('connectors', () => {
     await expect(page.getByTestId('ai-answer')).toContainText('Vereinssitzung');
 
     // Removing the subscription removes its events again.
-    await page.goto('/settings/verbindungen');
-    await page
-      .getByTestId('connector-ics')
-      .getByRole('button', { name: /entfernen/ })
-      .click();
+    await page.goto('/settings/connections');
+    await (await openConnector(page, 'ics')).getByRole('button', { name: /entfernen/ }).click();
     await page.goto('/calendar?view=day&date=2026-09-30');
     await expect(calendarEntry(page, /Vereinssitzung/)).toHaveCount(0);
   });
@@ -184,12 +182,12 @@ test.describe('bank statement', () => {
     // The finance page creates its default account after the title is shown; the statement import
     // needs one ("Lege zuerst ein Konto an."), so do not leave before it exists.
     await waitForRows(page, 'finance_account');
-    await page.goto('/settings/module');
+    await page.goto('/settings/modules/finance');
     await page
       .locator('section[aria-labelledby="module-finance"]')
-      .getByRole('button', { name: 'Startdaten einrichten' })
+      .getByRole('button', { name: 'Importieren' })
       .click();
-    const dialog = page.getByRole('dialog', { name: /Startdaten/ });
+    const dialog = page.getByRole('dialog', { name: /Importieren/ });
     await dialog.getByRole('button', { name: /Kontoauszug importieren/ }).click();
     await expect(dialog.getByLabel('Buchen auf Konto')).toBeVisible();
     await uploadStatement(page, dialog);
@@ -202,12 +200,12 @@ test.describe('bank statement', () => {
     await expect(page.getByText('Filmfreund GmbH').first()).toBeVisible();
     await expect(page.getByText('Beispiel AG').first()).toBeVisible();
 
-    await page.goto('/settings/module');
+    await page.goto('/settings/modules/finance');
     await page
       .locator('section[aria-labelledby="module-finance"]')
-      .getByRole('button', { name: 'Startdaten einrichten' })
+      .getByRole('button', { name: 'Importieren' })
       .click();
-    const again = page.getByRole('dialog', { name: /Startdaten/ });
+    const again = page.getByRole('dialog', { name: /Importieren/ });
     await again.getByRole('button', { name: /Kontoauszug importieren/ }).click();
     await uploadStatement(page, again);
     await expect(again.getByText('Schon vorhanden')).toHaveCount(4, { timeout: 15_000 });
@@ -216,8 +214,10 @@ test.describe('bank statement', () => {
 
   test('recurring debits become subscription suggestions', async ({ page }) => {
     await ready(page, '/subscriptions');
-    await page.getByRole('button', { name: 'Startdaten einrichten' }).click();
-    const dialog = page.getByRole('dialog', { name: /Startdaten/ });
+    // C23: import sits in the page's ⋯ menu.
+    await page.getByRole('button', { name: 'Weitere Aktionen', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Importieren' }).click();
+    const dialog = page.getByRole('dialog', { name: /Importieren/ });
     await dialog.getByRole('button', { name: /Abos im Kontoauszug erkennen/ }).click();
     await uploadStatement(page, dialog);
     await expect(dialog.getByText('1 Eintrag erkannt')).toBeVisible({ timeout: 15_000 });

@@ -1,6 +1,5 @@
 import { onboarding } from './onboarding';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
 import { itemSchema } from './schema';
 import { settings } from './settings';
@@ -12,7 +11,15 @@ const manifest: ModuleManifest = {
     return t.bookmarks.meta.name;
   },
   icon: 'bookmark',
-  version: 1,
+  identity: {
+    hue: 'indigo',
+    hue2: 'cobalt',
+    widget: 'kacheln',
+    head: 'standard',
+    tabs: true,
+    signature: 'pinboard',
+  },
+  version: 6,
   get description() {
     return t.bookmarks.meta.description;
   },
@@ -25,10 +32,18 @@ const manifest: ModuleManifest = {
       nav: true,
       component: () => import('./routes/BookmarksPage'),
     },
+    {
+      path: '/bookmarks/read/:id',
+      get label() {
+        return t.bookmarks.reader.mode;
+      },
+      layout: 'content',
+      component: () => import('./routes/ReaderPage'),
+    },
   ],
   dataSchema: {
     collections: {
-      item: { schema: itemSchema, indexes: ['done', 'kind', '*tags'] },
+      item: { schema: itemSchema, indexes: ['kind'] },
     },
   },
   migrations,
@@ -52,14 +67,16 @@ const manifest: ModuleManifest = {
       component: () => import('./widgets/LinksWidget'),
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: false,
-  seed: { version: 2, dependsOn: [] },
+  maturity: 'stable',
+  seed: { version: 3, dependsOn: [] },
   layout: 'wide',
   order: 70,
   area: 'knowledge',
   contributions: {
+    linkTarget: () => import('./linkTarget'),
     onboarding: onboarding,
     quickAdd: [
       {
@@ -71,6 +88,11 @@ const manifest: ModuleManifest = {
       },
     ],
     services: () => import('./services'),
+    // "Bedenkzeit vorbei": a soft reminder, once per item, only with the switch on (off by default).
+    notifications: () => import('./notifications'),
+    plannable: () => import('./plannable'),
+    // Its panel under an expanded plan row (planner hub 2, package 4a); mounted by `core/modules/PlanPanelHost` only.
+    planPanel: () => import('./components/PlanPanel'),
   },
 };
 

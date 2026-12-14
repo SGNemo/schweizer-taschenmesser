@@ -1,0 +1,50 @@
+.strip {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-3);
+  --tone: var(--border);
+  border: 1px solid color-mix(in srgb, var(--tone) 40%, var(--border));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--tone) 8%, var(--surface));
+  color: var(--text);
+  text-decoration: none;
+}
+a.item:hover {
+  background: var(--surface-2);
+}
+/* Colour never stands alone: every item has an icon and text. Red only for overdue/exceeded. The tone is a fill and a hairline
+   all around, never an edge stripe (identity v3). */
+.item[data-tone='danger'] {
+  --tone: var(--danger);
+}
+.item[data-tone='accent'] {
+  --tone: var(--accent);
+}
+.item[data-tone='warning'] {
+  --tone: var(--warning);
+}
+.item[data-tone] svg {
+  color: var(--tone);
+}
+.text {
+  display: flex;
+  flex-direction: column;
+}
+.title {
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-sm);
+}
+.detail {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}

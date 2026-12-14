@@ -1,23 +1,67 @@
-.header {
-  margin-bottom: var(--space-4);
+/* Settings column: 44 rem as before, growing with very wide screens (set on the parts that share it). */
+.split,
+.search,
+.quick {
+  --settings-w: clamp(44rem, 50vw, 85rem);
 }
 .split {
   display: grid;
-  grid-template-columns: 16rem minmax(0, 44rem);
+  grid-template-columns: 16rem minmax(0, var(--settings-w));
   gap: var(--space-5);
   align-items: start;
 }
 .content {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  /* No gap: the head keeps the one room to the page under it (`--head-gap`, U41), like every page head. */
+  /* A page that is still loading must not collapse the column: the navigation beside it stays where it is. */
+  min-height: 70dvh;
 }
-.nav {
+.aside {
   position: sticky;
   top: var(--space-4);
   max-height: calc(100dvh - var(--space-6));
   overflow-y: auto;
 }
+/* Desktop: search on top of the category column (settings v3.1 package 3); the column sticks as one, the list
+   scrolls inside it, the search hits lie over the content. */
+.navCol {
+  position: sticky;
+  /* No offset: with one, the column sat a step lower on every page taller than itself and a step higher on a page
+     that is not (the start page since its status tiles are lines), so it jumped on the first click. It starts at the
+     content's top edge on every page and sticks there. */
+  top: 0;
+  z-index: var(--z-raised);
+  display: flex;
+  flex-direction: column;
+  /* As tall as the area that scrolls (`--settings-room`, scrollRoom.ts), never the window: taller, it slid up under
+     the top bar at the end of a long page and its last entries were out of reach. */
+  max-height: var(--settings-room, calc(100dvh - var(--space-6)));
+  min-width: 0;
+}
+.navCol .aside {
+  position: static;
+  max-height: none;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+.navSearch {
+  max-width: none;
+  margin-bottom: var(--space-3);
+}
+.resultsOverlay {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: min(36rem, 60vw);
+  max-height: 70dvh;
+  overflow-y: auto;
+  z-index: var(--z-hint);
+}
 .nav ul,
-.list ul {
+.list ul,
+.navGroup ul {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -40,15 +84,50 @@
   color: var(--text);
 }
 .navLink[aria-current='page'] {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: color-mix(in srgb, var(--module-color, var(--accent)) 16%, var(--surface));
+  color: var(--text);
   font-weight: var(--weight-semibold);
 }
+/* The status text sits on the tinted capsule: one step darker than --text-3 keeps 4.5:1 in both themes. */
+.navLink[aria-current='page'] .status {
+  color: var(--text-muted);
+}
+/* The category's icon on a small plate in its hue (identity v3); the active entry is a tinted capsule. */
 .icon {
   display: grid;
   place-items: center;
   flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--module-color, var(--accent)) 14%, var(--surface));
+  color: var(--module-color, var(--accent));
+}
+.changed {
+  margin-inline-start: var(--space-2);
+  /* The link's own ink: AA on the active and hovered row too. */
   color: inherit;
+  font-size: var(--text-meta);
+  font-weight: normal;
+}
+/* Small headings between the groups of the category list (like the sidebar's area blocks). */
+.navGroup + .navGroup,
+.nav ul + .navGroup {
+  margin-top: var(--space-3);
+}
+.groupHead {
+  margin: 0 0 var(--space-1);
+  padding: 0 var(--space-3);
+  color: var(--text-3);
+  font-size: var(--text-caps);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.listGroups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 .linkText {
   display: flex;
@@ -78,12 +157,11 @@
   width: 2.5rem;
   height: 2.5rem;
   border-radius: var(--radius-md);
-  background: var(--accent-soft);
-  color: var(--accent);
 }
-.list {
-  background: var(--surface);
-  border: 1px solid var(--border);
+/* The category list of the phone: rows of one raised surface, hairlines between them only (Identity 4.0). */
+.list,
+.navGroup ul.list {
+  background: var(--surface-raised);
   border-radius: var(--radius-lg);
   overflow: hidden;
 }
@@ -93,26 +171,52 @@
 .category {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
+  min-width: 0;
 }
-.categoryTitle {
-  font-size: var(--text-xl);
-  font-weight: var(--weight-semibold);
+/* Long addresses (model licences, links) wrap instead of widening the page. */
+.category a {
+  overflow-wrap: anywhere;
 }
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: var(--touch);
-  align-self: flex-start;
-  color: var(--accent);
-  text-decoration: none;
-  font-weight: var(--weight-medium);
+/* Touch: a plain text link of a tab is 44 px to hit (Identity 4.0; they were 20–26 px), also outside running text
+   (`ui/global.css` covers a link in a paragraph or list item everywhere); any touch screen, like `Segmented`. */
+@media (any-pointer: coarse) {
+  /* A hit strip, so the text flows as before (a link inside a sentence stays inside its line). */
+  .category a:not([class]) {
+    position: relative;
+  }
+  .category a:not([class])::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: var(--touch);
+    transform: translateY(-50%);
+  }
+}
+/* Phone: the search as an icon at the end of the title line (0b-E), drawn like the way back beside the title
+   (`components/SettingsTitle`): 44 px, no surface until hovered; open, it keeps a quiet surface. */
+.searchToggle {
+  display: inline-grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+.searchToggle:hover,
+.searchToggle[aria-expanded='true'] {
+  background: var(--surface-2);
 }
 .search {
   position: relative;
   margin-bottom: var(--space-4);
-  max-width: 44rem;
+  max-width: var(--settings-w);
 }
 .results {
   margin-top: var(--space-2);
@@ -140,6 +244,9 @@
 .result:hover {
   background: var(--accent-soft);
 }
+.resultQuick {
+  padding: 0 var(--space-3) var(--space-2);
+}
 .path {
   color: var(--text-3);
   font-size: var(--text-meta);
@@ -153,4 +260,277 @@
   color: var(--text-3);
   font-size: var(--text-meta);
   font-weight: normal;
+}
+/* Narrow nav column: when title and status do not fit side by side the status drops under the title (it overlapped the title: "Benachrichtigungen" + "Nicht erlaubt"). */
+.nav .navLink {
+  flex-wrap: wrap;
+  padding-block: var(--space-1);
+  column-gap: var(--space-3);
+}
+.nav .linkText {
+  flex: 1 1 auto;
+}
+.nav .status {
+  margin-left: auto;
+}
+/* The quick switches of the start page: one group on a raised tone, no frame (Identity 4.0). */
+.quick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.quickTitle {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+  font-weight: var(--weight-medium);
+}
+.quickItems {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+}
+.quickItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.quickLabel {
+  color: var(--text-3);
+  font-size: var(--text-meta);
+}
+.frequent {
+  margin-bottom: var(--space-3);
+}
+.frequentTitle {
+  margin: 0 0 var(--space-1);
+  padding: 0 var(--space-3);
+  color: var(--text-3);
+  font-size: var(--text-meta);
+  font-weight: var(--weight-medium);
+}
+.reset {
+  align-self: flex-start;
+}
+@media (max-width: 899px) {
+  /* The search stays within reach while a category scrolls. */
+  .search.stickySearch {
+    position: sticky;
+    /* Below the top bar (44 px target + its padding + the status-bar inset), never over it. */
+    top: calc(var(--touch) + 2 * var(--space-3) + env(safe-area-inset-top));
+    z-index: calc(var(--z-sticky, 1) - 1);
+    background: var(--bg);
+    padding-block: var(--space-2);
+    /* Moves with the top bar (same timing), so nothing hangs in the air while the bar is folded away. */
+    transition: transform var(--dur-fast) var(--ease);
+  }
+  /* The bar folds away while reading (useTopbarCollapse): the search follows it up to the status bar instead of
+     keeping the bar's place, which left a band of scrolling content showing above it. */
+  :global(body:has([data-topbar][data-collapsed='true'])) .search.stickySearch {
+    transform: translateY(calc(-1 * (var(--touch) + 2 * var(--space-3))));
+  }
+  :global(body:has([data-topbar][data-instant='true'])) .search.stickySearch {
+    transition: none;
+  }
+  /* Under the status bar (Android edge-to-edge: safe-area inset) the page background closes the strip above the
+     search, so no content shows through between the status bar and the field. Nothing without an inset. */
+  .search.stickySearch::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    height: env(safe-area-inset-top);
+    background: var(--bg);
+  }
+}
+
+/* "In Arbeit" mark above a preview section (only shown with "In Arbeit anzeigen"). */
+.previewBadge {
+  margin: 0 0 calc(-1 * var(--space-2));
+}
+
+/* Second level of the open category: the groups as pills above the content. */
+/* The groups of a category are tabs (Identity 4.0): the look of `ui/Tabs` – an underline on a hairline, no filled
+   pill. The markup stays a list of links with `aria-current="location"` (the guard `ui6-home-settings.seed` pins it). */
+.subnav {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+.subLink {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch);
+  min-width: var(--touch);
+  color: var(--text-muted);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.subLink:hover {
+  color: var(--text);
+}
+/* The current group: the accent and an underline on the hairline, as in every tab row. */
+.subLink[aria-current] {
+  color: var(--accent);
+}
+.subLink[aria-current]::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--accent);
+}
+
+/* Breadcrumb in the content. */
+.breadcrumb ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-3);
+  font-size: var(--text-meta);
+}
+.breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  color: var(--text-muted);
+}
+.breadcrumb [aria-current='page'] {
+  color: var(--text);
+  font-weight: var(--weight-medium);
+}
+.crumbSep {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Table of contents: a third column on very wide windows only. */
+.toc {
+  display: none;
+}
+@media (min-width: 1440px) {
+  .splitToc {
+    grid-template-columns: 16rem minmax(0, var(--settings-w)) 13rem;
+  }
+  .toc {
+    display: block;
+    position: sticky;
+    top: var(--space-4);
+    max-height: calc(var(--settings-room, calc(100dvh - var(--space-6))) - var(--space-4));
+    overflow-y: auto;
+  }
+  .toc ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .toc a {
+    display: flex;
+    align-items: center;
+    min-height: var(--touch);
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+    font-size: var(--text-meta);
+    text-decoration: none;
+  }
+  .toc a[aria-current='location'] {
+    background: var(--accent-soft);
+    color: var(--text);
+    font-weight: var(--weight-medium);
+  }
+}
+.tocTitle {
+  margin: 0 0 var(--space-1);
+  padding: 0 var(--space-3);
+  color: var(--text-3);
+  font-size: var(--text-meta);
+  font-weight: var(--weight-medium);
+}
+.overview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* Reset row under a section: only present while something differs from the default. */
+.changedRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* "Erweitert": the rarely needed sections of a category behind one fold. */
+.advanced {
+  background: var(--surface-raised);
+  border-radius: var(--radius-lg);
+}
+.advancedSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+  font-weight: var(--weight-semibold);
+}
+.advancedHint {
+  color: var(--text-3);
+  font-size: var(--text-meta);
+  font-weight: normal;
+}
+.advancedBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+/* A section with its scope line and reset row: close together, so the line reads as this section's. */
+.sectionFrame {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+/* The one link of a "not found" state: 44 px to hit. */
+.emptyLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+}
+/* The sections of a tab: out of sight until all of them are there. */
+.tabBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+/* While it waits it takes no room and shows nothing, but it is laid out (a deep link and the layout guards measure
+   it); `inert` and `aria-hidden` on the element keep it out of the tab order and the accessibility tree. */
+.tabBody[data-shown='false'] {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.tabWait {
+  min-height: 100dvh;
 }

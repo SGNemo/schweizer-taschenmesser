@@ -51,6 +51,9 @@ export const vault: Strings['vault'] = {
   fileElsewhere: 'Archivo solo en otro dispositivo',
   removeFile: 'Quitar archivo',
   tooLarge: (max: string) => `El archivo es demasiado grande (como máximo ${max}).`,
+  renew: 'Renovado +1 año',
+  renewAria: (title: string) => `${title}: renovar 1 año`,
+  renewed: (title: string, date: string) => `«${title}» ahora vale hasta ${date}.`,
   download: 'Descargar',
   search: 'Buscar en documentos',
   status: {
@@ -63,4 +66,31 @@ export const vault: Strings['vault'] = {
   empty: 'Aún no hay documentos.',
   emptyFiltered: 'No se encontró nada.',
   widgetEmpty: 'No hay plazos a la vista.',
+  figureLabel: 'Archivo',
+  stateTabs: 'Filtrar por estado',
+  stateGroups: {
+    expired: 'Caducado',
+    due: 'Plazo a la vista',
+    ok: 'En orden',
+  },
+  privacyLine:
+    'Los archivos se quedan en este dispositivo y fuera de la copia de seguridad · títulos, plazos y notas se sincronizan',
+  docCount: (n: number) => (n === 1 ? '1 documento' : `${n} documentos`),
+  widgetRest: (due: number, total: number) =>
+    [
+      due > 0 ? `${due} con plazo a la vista` : '',
+      total === 1 ? '1 documento en total' : `${total} documentos en total`,
+    ]
+      .filter(Boolean)
+      .join(' · '),
+  figureUnit: 'documentos',
+  figureDetail: (expired: number, due: number) =>
+    [
+      expired > 0 ? `${expired} caducado${expired === 1 ? '' : 's'}` : '',
+      due > 0 ? `${due} con plazo a la vista` : '',
+    ]
+      .filter(Boolean)
+      .join(' · '),
+  widgetSummary: (n: number) =>
+    n === 1 ? '1 documento necesita atención' : `${n} documentos necesitan atención`,
 };

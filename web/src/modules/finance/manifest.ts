@@ -1,10 +1,13 @@
 import { onboarding } from './onboarding';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
 import { accountSchema, categorySchema, transactionSchema } from './schema';
 import { settings } from './settings';
 import { t } from '@/strings';
+import { CHECK_READY } from './flags';
+
+/** The eye "Werte ausblenden" in the head of both money cards (`WidgetDef.headAction`). */
+const hideValuesButton = () => import('./components/HideValuesButton');
 
 const manifest: ModuleManifest = {
   id: 'finance',
@@ -12,7 +15,15 @@ const manifest: ModuleManifest = {
     return t.finance.meta.name;
   },
   icon: 'wallet',
-  version: 1,
+  identity: {
+    hue: 'teal',
+    hue2: 'ocean',
+    widget: 'kennzahl',
+    head: 'standard',
+    tabs: true,
+    signature: 'bankCard',
+  },
+  version: 5,
   get description() {
     return t.finance.meta.description;
   },
@@ -28,13 +39,25 @@ const manifest: ModuleManifest = {
   ],
   dataSchema: {
     collections: {
-      account: { schema: accountSchema, indexes: ['order'] },
-      category: { schema: categorySchema, indexes: ['kind'] },
-      transaction: { schema: transactionSchema, indexes: ['accountId', 'date', 'categoryId'] },
+      account: { schema: accountSchema, indexes: [] },
+      category: { schema: categorySchema, indexes: [] },
+      transaction: { schema: transactionSchema, indexes: ['accountId', 'date'] },
     },
   },
   migrations,
   widgets: [
+    {
+      // "Geld" (finance & saving, direction A): "Noch frei", recording in one grip, budget and goal rows. It took
+      // the place of "Diesen Monat" (`finance:month` → `finance:free` in `home/layout.ts`).
+      id: 'free',
+      get title() {
+        return t.finance.card.title;
+      },
+      defaultSize: 's',
+      sizes: ALL_WIDGET_SIZES,
+      component: () => import('./widgets/FreeWidget'),
+      headAction: hideValuesButton,
+    },
     {
       id: 'balance',
       get title() {
@@ -43,13 +66,15 @@ const manifest: ModuleManifest = {
       defaultSize: 's',
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/BalanceWidget'),
+      headAction: hideValuesButton,
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: true,
-  seed: { version: 1, dependsOn: [] },
-  layout: 'wide',
+  maturity: 'stable',
+  seed: { version: 4, dependsOn: [] },
+  layout: 'split',
   order: 40,
   area: 'money',
   contributions: {
@@ -62,8 +87,24 @@ const manifest: ModuleManifest = {
         },
         to: '/finance?tab=transactions&new=1',
       },
+      // "Geht das?" comes with package 2 (`flags.ts`).
+      ...(CHECK_READY
+        ? [
+            {
+              id: 'check',
+              get label() {
+                return t.finance.check.title;
+              },
+              to: '/finance?check=',
+              // A check, not a new entry: Strg+K shows „Passt das?“ without „Neu:“.
+              notNewEntry: true,
+            },
+          ]
+        : []),
     ],
+    attention: () => import('./attention'),
     services: () => import('./services'),
+    headline: () => import('./headline'),
     aiCreateDefaults: () => import('./aiDefaults'),
     aiComputed: () => import('./aiComputed'),
   },

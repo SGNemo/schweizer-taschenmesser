@@ -24,4 +24,24 @@ impl<R: Runtime> ShareIntent<R> {
         let shared: SharedContent = self.0.run_mobile_plugin("takePending", ())?;
         Ok((!shared.is_empty()).then_some(shared))
     }
+
+    pub fn take_pending_file(&self) -> Result<PendingFile> {
+        Ok(self.0.run_mobile_plugin("takePendingFile", ())?)
+    }
+
+    pub fn read_file(&self, path: String) -> Result<FileData> {
+        Ok(self.0.run_mobile_plugin("readFile", PathArgs { path })?)
+    }
+
+    /// Copies the held exchange files into `request.dir` (Rust only: no permission grants the web
+    /// view this command). Blocks until the copies are written.
+    pub fn copy_shared(&self, request: CopyRequest) -> Result<Copied> {
+        Ok(self.0.run_mobile_plugin("copyShared", request)?)
+    }
+
+    pub fn release_file(&self, path: String) -> Result<()> {
+        self.0
+            .run_mobile_plugin::<serde_json::Value>("releaseFile", PathArgs { path })?;
+        Ok(())
+    }
 }

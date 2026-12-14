@@ -13,6 +13,12 @@ export const connectors: Strings['connectors'] = {
     denied: 'O login foi cancelado ou recusado.',
     'bad-response': 'O serviço enviou uma resposta inesperada.',
     unsupported: 'Isso não funciona neste dispositivo.',
+    'port-busy': 'Porta em uso. Feche o outro programa e tente conectar de novo.',
+    'premium-required': 'Controlar a reprodução exige uma conta Premium.',
+    'no-callback':
+      'O navegador não retornou nenhum login. Verifique no serviço o URI de redirecionamento cadastrado e se a sua conta está liberada, depois tente de novo.',
+    'bad-client': 'O serviço não reconhece este ID de cliente. Verifique o ID informado.',
+    'no-browser': 'Não foi possível abrir o navegador para o login.',
   } as Record<string, string>,
   icsName: 'Assinatura de calendário (ICS)',
   icsDescription:
@@ -47,6 +53,15 @@ export const connectors: Strings['connectors'] = {
     'O acesso é revogado no serviço e os dados de login salvos são apagados deste dispositivo.',
   keepData: 'Manter eventos importados',
   deleteData: 'Excluir eventos importados',
+  accounts: 'Contas',
+  accountsHint:
+    'Você pode usar várias contas do Google. Cada uma entra separadamente e pode ser removida separadamente.',
+  addAccount: 'Adicionar outra conta',
+  accountUnnamed: (n: number) => `Conta ${n}`,
+  removeAccount: 'Remover conta',
+  removeAccountTitle: (name: string) => `Remover ${name}?`,
+  removeAccountBody:
+    'O acesso desta conta é revogado no serviço e os dados de login dela são apagados deste dispositivo. As outras contas continuam.',
   client: {
     title: 'Aplicativo Google próprio',
     intro:
@@ -82,7 +97,8 @@ export const connectors: Strings['connectors'] = {
     add: 'Adicionar calendário',
     checking: 'Verificando…',
     remove: (name: string) => `Remover calendário “${name}”`,
-    badUrl: 'Este não é um endereço válido (https://… ou webcal://…).',
+    badUrl:
+      'Este não é um endereço público válido (https://… ou webcal://…). Endereços da sua rede local ou com credenciais não são permitidos.',
     notACalendar: 'Não há calendário neste endereço.',
     unreachable: 'O endereço está inacessível.',
     noProxy:
@@ -91,10 +107,17 @@ export const connectors: Strings['connectors'] = {
   google: {
     name: 'Google',
     description:
-      'Ler calendários e vasculhar e-mails em busca de faturas, assinaturas, eventos e contratos. Somente leitura.',
+      'Ler calendários e e-mails. Gerenciar e enviar e-mails são permissões separadas, que você ativa só quando precisar.',
     calendarFeature: 'Calendário',
     calendarFeatureHint: 'Mostrar eventos dos seus calendários do Google.',
     mailFeature: 'E-mails',
-    mailFeatureHint: 'Procurar faturas, assinaturas, eventos e contratos com um clique.',
+    mailFeatureHint:
+      'Ler e-mails no módulo «E-mail» e procurar sob demanda faturas, assinaturas, compromissos e contratos. Somente leitura.',
+    modifyFeature: 'Gerenciar e-mails',
+    modifyFeatureHint:
+      'Permite que o Nemo marque e-mails como lidos, arquive, etiquete, mova para a lixeira e salve rascunhos – cada vez só depois da sua confirmação, nada é apagado de vez. Observação: com esta permissão o Google tecnicamente também libera o envio; o Nemo só envia com «Enviar e-mails» ativado e depois da sua confirmação.',
+    sendFeature: 'Enviar e-mails',
+    sendFeatureHint:
+      'Permite que o Nemo envie e-mails em seu nome (novo, resposta, encaminhamento) – só quando você confirma «Enviar», com um curto prazo para desfazer. Sem esta opção o Nemo não envia nada.',
   },
 };

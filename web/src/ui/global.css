@@ -32,6 +32,22 @@
   box-sizing: border-box;
 }
 
+/* Scrollbars (identity v3): the same everywhere. Thin and transparent; the thumb shows while the pointer is over the area or
+   while it scrolls (core/shell/scrollbars.ts sets data-scrolling). A classic scrollbar no longer sits next to the text all day. */
+:root {
+  --scroll-thumb: color-mix(in srgb, var(--text) 40%, transparent);
+  scrollbar-color: transparent transparent;
+}
+* {
+  scrollbar-width: thin;
+}
+:hover {
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+[data-scrolling='true'] {
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+
 html {
   -webkit-text-size-adjust: 100%;
 }
@@ -60,6 +76,12 @@ h1 {
 h1 {
   font-size: var(--text-h1);
 }
+/* Phone: the page title is one step smaller, so the first entry starts higher. */
+@media (max-width: 899px) {
+  h1 {
+    font-size: var(--text-2xl);
+  }
+}
 h2 {
   font-size: var(--text-xl);
 }
@@ -69,9 +91,31 @@ h3 {
 p {
   margin: 0;
 }
+/* B7: links are neutral and underlined (tokens.css `--link*`); hovering firms the line up. */
 a {
-  color: var(--accent);
-  text-underline-offset: 0.18em;
+  color: var(--link);
+  text-decoration-line: var(--link-line);
+  text-decoration-color: var(--link-line-color);
+  text-underline-offset: var(--link-line-offset);
+}
+a:hover {
+  text-decoration-color: currentColor;
+}
+/* Touch (any touch screen, like `Segmented`): a plain link inside running text is 44 px to hit without growing – a
+   hit strip over its line, so the sentence flows as before (0b-E; design-rules "Touch targets"). A link with a class of
+   its own sizes its own target; links stacked in a list are not running text (their strips would cover each other). */
+@media (any-pointer: coarse) {
+  :where(p, dd, figcaption) > a:not([class]) {
+    position: relative;
+  }
+  :where(p, dd, figcaption) > a:not([class])::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    height: var(--touch);
+    transform: translateY(-50%);
+  }
 }
 ::selection {
   background: var(--accent-soft);
@@ -102,14 +146,32 @@ textarea {
   white-space: nowrap;
   border: 0;
 }
+/* The same on a phone only: a button's word gives way to its icon there and stays its name (the one
+   copy of these rules for the shell; a container query still needs its own, see finance.module.css). */
+@media (max-width: 40rem) {
+  .sr-only-phone {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
 
+/* Reduced motion: transitions are switched off (`none`), not shortened. A 0.01 ms duration turned the default
+   `transition: all 0s` into a real transition of every changed property, thousands on each size or font change;
+   no code listens to transition events, so nothing waits for them. Animations keep the short duration. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }
@@ -118,6 +180,26 @@ textarea {
 :root[data-motion='reduce'] *::after {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
+  transition: none !important;
   scroll-behavior: auto !important;
+}
+
+/* Deep-link target outside the settings page (library card, tool tile); see ui/useHashTarget.ts. */
+[data-hash-target='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Phone: the page scrolls under the top bar and the tabs of a module head that stay below it (layout/AreaFrame);
+   what is scrolled into view (keyboard focus, a search hit) stops below them. The page sets the attribute
+   (layout/pageMark.ts). */
+/* Phone: the document is the scroller; what is scrolled into view stops above a shown toast (`--toast-space`,
+   ui/Misc.tsx). The page's own bottom padding makes the room for it (layout/AppShell.module.css). */
+@media (max-width: 899px) {
+  html {
+    scroll-padding-bottom: var(--toast-space, 0px);
+  }
+  html[data-page-head='standard'] {
+    scroll-padding-top: calc(2 * var(--touch) + 2 * var(--space-3) + var(--space-4));
+  }
 }

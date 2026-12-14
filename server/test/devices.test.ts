@@ -172,6 +172,33 @@ describe('devices', () => {
     ).toBe(404);
   });
 
+  it('a lock-out can be undone with the shared token only; the device token works again', async () => {
+    await boot();
+    const phone = await register('phone01', 'Handy');
+    const thief = await register('laptop01', 'Laptop');
+    const restore = (id: string, headers: Record<string, string>) =>
+      app.inject({ method: 'POST', url: `/v1/devices/${id}/restore`, headers });
+    // A stolen device token locks the phone out ...
+    await app.inject({ method: 'DELETE', url: '/v1/devices/phone01', headers: bearer(thief) });
+    // ... but cannot restore anybody, itself included once it is locked.
+    expect((await restore('phone01', bearer(thief))).statusCode).toBe(403);
+    expect(
+      (await app.inject({ method: 'GET', url: '/v1/info', headers: auth })).json().features,
+    ).toContain('device-restore');
+
+    expect((await restore('phone01', auth)).json()).toEqual({ ok: true });
+    expect(
+      (await app.inject({ method: 'GET', url: '/v1/pull', headers: bearer(phone) })).statusCode,
+    ).toBe(200);
+    expect(store.getDevice('phone01')!.revokedAt).toBeNull();
+    // Restoring twice is harmless; an unknown id is 404.
+    expect((await restore('phone01', auth)).statusCode).toBe(200);
+    expect((await restore('nobody', auth)).statusCode).toBe(404);
+
+    await app.inject({ method: 'DELETE', url: '/v1/devices/laptop01', headers: auth });
+    expect((await restore('phone01', bearer(thief))).statusCode).toBe(401);
+  });
+
   it('rotates a token: the old one stops working, only admin or the device itself may rotate', async () => {
     await boot();
     const old = await register();
@@ -215,7 +242,7 @@ describe('devices', () => {
 });
 
 describe('failed-login limiter', () => {
-  it('blocks an address after too many failures, even for a valid token, and recovers', async () => {
+  it('slows an address down after too many wrong tokens, never a valid one, and recovers', async () => {
     await boot({ authFailureLimit: 3 });
     const bad = () =>
       app.inject({ method: 'GET', url: '/v1/pull', headers: bearer('wrong-token-xxxxxxxxxxxx') });
@@ -225,14 +252,20 @@ describe('failed-login limiter', () => {
     const blocked = await bad();
     expect(blocked.statusCode).toBe(429);
     expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
-    expect((await app.inject({ method: 'GET', url: '/v1/pull', headers: auth })).statusCode).toBe(
-      429,
-    );
-
-    clock += 61_000;
+    // The right token still works from the same address (a noisy neighbour cannot lock it out) ...
     expect((await app.inject({ method: 'GET', url: '/v1/pull', headers: auth })).statusCode).toBe(
       200,
     );
+    // ... and a device token as well, while wrong guesses stay blocked.
+    const deviceToken = await register();
+    expect(
+      (await app.inject({ method: 'GET', url: '/v1/pull', headers: bearer(deviceToken) }))
+        .statusCode,
+    ).toBe(200);
+    expect((await bad()).statusCode).toBe(429);
+
+    clock += 61_000;
+    expect((await bad()).statusCode).toBe(401); // the window is over: counted again
   });
 
   it('successful requests never count as failures', async () => {
@@ -312,6 +345,42 @@ describe('vault v2, status, logging', () => {
     const status = (await app.inject({ method: 'GET', url: '/v1/status', headers: auth })).json();
     expect(status).toMatchObject({ fields: 3, records: 2, devices: 0 });
     expect(status.bytes).toBeGreaterThan(0);
+  });
+
+  it('counts stored bytes, caches per change and starts over after a reset', async () => {
+    await boot();
+    const status = async () =>
+      (await app.inject({ method: 'GET', url: '/v1/status', headers: auth })).json();
+    await app.inject({
+      method: 'POST',
+      url: '/v1/push',
+      headers: auth,
+      payload: { ops: [op('a', hlc(1), 'ää', 'r1')] },
+    });
+    // JSON "ää" = 2 quotes + 2 × 2 bytes.
+    expect((await status()).bytes).toBe(6);
+    expect((await status()).bytes).toBe(6); // served from the cache, same answer
+    await app.inject({
+      method: 'POST',
+      url: '/v1/push',
+      headers: auth,
+      payload: { ops: [op('a', hlc(2), 'ä', 'r1'), op('b', hlc(2), 1, 'r2')] },
+    });
+    expect(await status()).toMatchObject({ fields: 2, records: 2, bytes: 5 });
+    await app.inject({
+      method: 'POST',
+      url: '/v1/reset',
+      headers: auth,
+      payload: { confirm: 'RESET' },
+    });
+    // Back at the same seq as before the reset (3), different data: the cache must not answer.
+    await app.inject({
+      method: 'POST',
+      url: '/v1/push',
+      headers: auth,
+      payload: { ops: ['a', 'b', 'c'].map((f) => op(f, hlc(3), 1, 'r1')) },
+    });
+    expect(await status()).toMatchObject({ fields: 3, records: 1, bytes: 3 });
   });
 
   it('keeps feed URLs out of the log', () => {

@@ -1,0 +1,14 @@
+﻿Datum von:;="01.10.2026"
+Datum bis:;="31.10.2026"
+Kategorie:;="Alle"
+Konto:;="CH0000000000000000000"
+Währung:;="CHF"
+
+Datum;Bewegungstyp;Avisierungstext;Gutschrift in CHF;Lastschrift in CHF;Label;Kategorie
+
+03.10.2026;Belastung;Filmfreund GmbH;;-9.99;;
+01.10.2026;Gutschrift;Beispiel AG;2345.67;;;
+02.10.2026;Belastung;Marktkauf Mustertal;;-23.40;;
+
+Disclaimer:
+Dies ist kein Dokument der Bank.

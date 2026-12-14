@@ -1,0 +1,120 @@
+/* M1: a card on the pinboard, shaped by its kind. One surface, no frame, no pin (P2: no decoration). */
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+.media {
+  overflow: hidden;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  display: grid;
+  place-items: center;
+  height: 6rem;
+  background: var(--surface-2);
+}
+.image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* A film is a poster: taller, cut to fill. */
+.card[data-shape='poster'] .media {
+  height: 11rem;
+}
+/* A book stands upright: the whole cover, on the quiet area. */
+.card[data-shape='upright'] .media {
+  height: 9rem;
+  padding: var(--space-2) 0;
+}
+.card[data-shape='upright'] .image {
+  /* the height holds the cover; its width follows from its own shape */
+  width: auto;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+}
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-3) 0;
+  min-width: 0;
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.link {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  min-height: var(--touch);
+}
+.link:hover .name {
+  text-decoration: underline;
+}
+/* the whole card is the hit area of the link */
+.link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+/* QA 8 M10: up to three lines; a long word („Sendungsverfolgung“) breaks inside the card – hyphenated by the app's
+   `lang` where the browser knows the language, else anywhere – instead of running out of it. */
+.name {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.meta,
+.description {
+  margin: 0;
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
+/* the plan mark is a link of its own: above the card's hit area */
+.meta a {
+  position: relative;
+  z-index: var(--z-raised);
+}
+.description {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--text-3);
+}
+/* The foot: the done verb at the start, "⋯" at the end; both above the card's hit area. */
+.foot {
+  position: relative;
+  z-index: var(--z-raised);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 var(--space-1) var(--space-1) var(--space-2);
+}
+.menu {
+  margin-inline-start: auto;
+}
+.card[data-status='done'] .name {
+  text-decoration: line-through;
+  color: var(--text-3);
+}

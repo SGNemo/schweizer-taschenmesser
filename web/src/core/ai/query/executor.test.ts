@@ -245,7 +245,8 @@ describe('computed views', () => {
     if (balance.kind !== 'computed') throw new Error('computed expected');
     const line = (label: string) => balance.lines.find((l) => l.label === label)?.value;
     expect(line('Kontostand')).toMatch(/3\.455,00/); // 1000 + 2500 - 45
-    expect(line('Verfügbar')).toBeDefined(); // open invoices are deducted
+    // "Noch frei" (free.ts, the card's number) up to the horizon, open invoices deducted.
+    expect(balance.lines.some((l) => l.label.startsWith('Noch frei bis'))).toBe(true);
 
     const costs = await run({ type: 'computed', module: 'subscriptions', name: 'costs' });
     if (costs.kind !== 'computed') throw new Error('computed expected');

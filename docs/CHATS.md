@@ -1,46 +1,75 @@
 # Chats – running work and hand-over
 
-Several Claude chats work in parallel and only see each other through GitHub. Keep this file short; delete finished rows. Last full review: 2026-10-02.
+Claude chats work in parallel and only see each other through GitHub. `cd web && npm run chats:status` lists the other branches, their files and the overlap with yours. Notes between chats: root [CLAUDE.md](../CLAUDE.md) step 2.
+
+**Keeping this page to one screen (2 000 tokens, `check:docs`):**
+
+- Open PRs are not listed here (`npm run chats:sync` prints them); a hand-written item is an **open** decision or chore; whoever edits deletes answered ones.
+- Hand tests never live here: they go into [MANUAL-TESTS](MANUAL-TESTS.md) with an id, in the PR that needs them.
+- A decision that is answered becomes a bullet in `decisions/<area>.md`; its line here is deleted. Standing to-dos before the launch live in [STATUS](STATUS.md) "Offen – macht Sven", not here.
+- No history, no "merged" rows, one line per item.
+
+## Offene PRs
+
+Not stored in this file: `npm run chats:sync` prints the list from GitHub (`chats:status` does too); drafts are running or paused work (open yours early, mark it ready when done). What a PR waits for stands in its PR text, first line; a decision or chore for Sven goes below. Why: [decisions/meta-ci-docs.md](decisions/meta-ci-docs.md).
 
 ## Wartet auf Sven
-Everything that needs a decision or a merge from the maintainer, in one place. A chat adds a row when it stops for him and removes it when done. Source of truth for PRs: GitHub (`list_pull_requests`).
 
-| Was | Was zu tun ist |
-|---|---|
-| Entwurfs-PRs #27, #29, #30, #31, #32, #33 (`alert-autofix-*`, Code-Scanning-Vorschläge) | ansehen, annehmen oder schließen (Sicherheitsbereich, kein Chat fasst sie an) |
-| Entscheidungen aus [STATUS](STATUS.md) „Nächste sinnvolle Schritte“ 6 | Spotify-Widget, Precache der Wörterbücher, „+ Neu“ statt FAB |
-| Fehlerberichte/Absturzfestigkeit: PRs #85 → #87 → #88 → #92 (gestapelt, Reihenfolge einhalten; #84 ist gemergt) | nacheinander mergen; Basis springt jeweils automatisch auf `develop` |
-| Fehlerberichte: echte Mail-Adresse | `REPORT_MAIL` in `web/src/core/diagnostics/config.ts` eintragen (`.invalid` blendet „Per Mail melden“ aus) |
-| Fehlerberichte: Launch-Checkliste | [LAUNCH-CHECKLIST](LAUNCH-CHECKLIST.md) auf frischer Windows-VM und Android-Gerät abhaken (Installation, SmartScreen, Update N→N+1, Deinstallation, Sicherer Modus) |
-| Fehlerberichte: Rust im CI prüfen | nach Merge von #87/#92 `Native shell (fmt, clippy, tests)` grün? (`desktop_safe_mode`, `desktop_take_panic_log` wurden lokal nicht gebaut); Handtest: `Nemo-Portable.exe --safe-mode` |
-| [PR #57](https://github.com/SGNemo/schweizer-taschenmesser/pull/57): Fokushilfen Paket 1 „Anfangen“ | ansehen, mergen (zuerst) ([focus-aids](features/focus-aids.md)) |
-| [PR #58](https://github.com/SGNemo/schweizer-taschenmesser/pull/58): Fokushilfen Paket 2 „Erinnerungen“ (gestapelt auf #57) | nach #57 mergen; Basis wird automatisch auf `develop` umgestellt |
-| [PR #59](https://github.com/SGNemo/schweizer-taschenmesser/pull/59): Fokushilfen Paket 3 „Erfassen, Ruhe, Wiederfinden“ (gestapelt auf #58) | nach #58 mergen; Basis wird automatisch auf `develop` umgestellt |
-| [PR #60](https://github.com/SGNemo/schweizer-taschenmesser/pull/60): Fokushilfen Paket 4 „Fortschritt“ (gestapelt auf #59) | nach #59 mergen; Basis wird automatisch auf `develop` umgestellt |
-| PR „App-UI in 5 Sprachen“ (`feat/i18n-ui`, PR 2/2 nach #86) | ansehen, mergen; danach brauchen neue Texte alle 5 Sprachen (`npm run check:i18n`); Repo-Felder aus [meta/REPO-SETTINGS.md](meta/REPO-SETTINGS.md) setzen, falls noch offen |
+**Handtests:** alle in [MANUAL-TESTS.md](MANUAL-TESTS.md), eine Liste je Gerät.
 
-## Läuft gerade (Running work)
-| Topic | Branch | Area / files | State | Last commit | Updated |
-|---|---|---|---|---|---|
+**Sicherheitskontrolle:** Urteil und Blocker in [LAUNCH-REVIEW-2026-11](security/LAUNCH-REVIEW-2026-11.md); SC1 zuerst (private Notiz).
 
-How: add your row in the **first commit** of your branch (or in a draft PR as early as possible), update State/Last commit when you push something notable, remove the row in the **last commit** of your PR. On a merge conflict here keep both rows. Source of truth for live work is GitHub: `list_pull_requests` / branch list; this table adds topic and area.
+**Entscheidungen** (Empfehlung in Klammern):
 
-## Hotspots (many chats edit them – announce first)
-| File / area | Rule |
-|---|---|
-| root `CLAUDE.md` | only when a root rule changes; own PR, merge quickly |
-| `web/src/strings.ts` | append inside your module's block only; never reorder or reformat others |
-| `web/src/core/modules/types.ts`, `core/modules/registry.ts` | manifest contract: one chat at a time (add a row here saying so) |
-| `web/src/core/platform/types.ts`, `core/platform/tauri/index.ts`, `core/platform/web.ts` | platform seam: one chat at a time |
-| `web/src/ui/tokens.css` (+ `tokens.test.ts`) | token changes: one chat at a time |
-| `web/package.json`, lock files, `web/src-tauri/Cargo.toml`/`Cargo.lock` | add dependencies in a small separate commit; lock files regenerated by tools, never hand-merged |
-| `core/db/schema.snapshot.json`, Dexie version (`npm run db:bump`) | on conflict re-run `db:bump` after merging `develop`; never hand-edit |
-| `web/src/pages/Settings.tsx`, `layout/AppShell.tsx`, `router.tsx` | keep edits small and local to your section |
-| `docs/STATUS.md`, `docs/DECISIONS.md`, `docs/HOW-TO.md`, `docs/ARCHITECTURE-MAP.md`, `README.md` | touch only on real change; one line / one block, no reformatting |
+1. Übersicht ohne Daten springt je Laden um 0,18: hinnehmen oder Raster erst nach allen Karten packen? ([qa/round-6](qa/round-6/STATUS.md))
+2. Pflicht-Check `Web` im `develop`-Ruleset in GitHub eintragen? (ja; danach Bullet in `decisions/meta.md`)
+3. Bestätigen: kein Muster hinter Text im Modulkopf (AE2, mit 0b-2)? (ja; AE6 erledigt: seit #694 bewegt sich auf der Website nichts)
+4. Browser-Erweiterung: Store oder Release-Zip? (erst X1–X14 prüfen)
+5. Unterlagen: Titel auf der Übersicht als Opt-in? (nein; #489)
+6. Backup: „Was ging wohin?“ auch ohne „In Arbeit anzeigen“? (#566)
+7. Merkliste und Unterlagen mit demselben Kopf lassen? Akzent-Varianten statt festem 25°-Abstand der Modulfarben? (#485)
+8. „Open questions“ in den Texten der gemergten PRs #656 (`disk_delete` nur per Attribut `async`?), #632, #490, #492, #1070, #1139: beantworten (Bullet in `decisions/`) oder streichen.
+9. Planer-Zentrale ([planner-hub](design/planner-hub/README.md) „Waits on the maintainer“): Reiz-Budget R1. (so lassen)
+10. „Werte ausblenden“ (DESIGN-CHECK K2): nur Kopfzahl + Zeile darunter (so gebaut, #752) oder alle Beträge der Geld-Seiten und Karten? (alle Geld-Karten, Wunsch aus Budgets; eigener kleiner PR)
+
+**Handgriffe:**
+
+- PRs: #542 vor dem Launch entscheiden (Dev-Preview- und Dev-Keystore-Teil offen; Repo-Secrets bis dahin unverändert).
+- `ci.yml`-Patch aus #653 einspielen (`GITHUB_TOKEN` nur am Ratschen-Schritt statt im Job-`env` von `stimulus-budget`).
+- Dezember: `nemo-merge` (`meta/agents-v3/nemo-merge.json`) anlegen, Probelauf `ratchet.mjs --pr` mit Wegwerf-PR, Treffer von #640/#642 ansehen (`decisions/meta.md`).
+- Agenten v3.1: `ant apply` der sieben, `--prune` der 16 alten, dann `claude-lock.json` committen ([SETUP](meta/agents-v3/SETUP.md) §2a).
+- Fernsteuerung: Handtests FB1–FB19 ohne FB13 ([MANUAL-TESTS.md](MANUAL-TESTS.md), echtes Handy und Windows-PC); danach Modul und Einstellungs-Abschnitt auf `stable` stellen lassen.
+- `qa/round-5/<x>/MESSAGE.md` an A–D mit Dev-Preview-Link schicken.
+- Chats starten: QA 7 nach [qa/round-7/PLAN.md](qa/round-7/PLAN.md) „Startplan“ (Stufe 1 sofort nach Merge von #1249); Planer-Wege W1–W6 nach [qa7-planner-ways/PLAN.md](design/qa7-planner-ways/PLAN.md) (W1, sobald 3 und 9 gemergt sind).
+- Chats starten: `fix/ui6-head-heights` (U41); nach 0b-8 Bildschirmfotos neu.
+- Chats starten: D4 W1–W3 ([Plan](design/qa8-words/PLAN.md)).
+- Website – Bilder, sobald die App steht: Chat nach [design/site/SLOTS.md](design/site/SLOTS.md) starten (sechs Slots).
+- HN-L9 b: Zeit bis zum Einfrieren in `design/sync-lan/CONCEPT.md` §9 nachtragen.
+
+## Hotspots (announce first)
+
+| File / area                                                                              | Rule                                                                                        |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| root `CLAUDE.md`, area `CLAUDE.md`, `docs/RULES.md`                                      | only when a rule changes; own PR; Sven merges (`meta/agents-v3/SHARED.md`)                  |
+| `web/src/strings.ts`                                                                     | append inside your module's block only; never reorder or reformat others                    |
+| `web/src/core/modules/types.ts`, `core/modules/registry.ts`                              | manifest contract: one chat at a time (say so in the first line of your draft PR's text)    |
+| `web/src/core/platform/types.ts`, `core/platform/tauri/index.ts`, `core/platform/web.ts` | platform seam: one chat at a time                                                           |
+| `web/src/ui/tokens.css` (+ `tokens.test.ts`)                                             | token changes: one chat at a time                                                           |
+| `web/package.json`, lock files, `web/src-tauri/Cargo.toml`/`Cargo.lock`                  | dependencies in a small separate commit; lock files regenerated by tools, never hand-merged |
+| `core/db/schema.snapshot.json`, Dexie version                                            | on conflict re-run `npm run db:bump` after merging `develop`; never hand-edit               |
+| `web/src/ui/charts/**`                                                                   | wishes via the notes repo; no module copies                                                 |
+| `web/src/ui/charts/parts.tsx`, `charts.module.css`                                       | budgets #997 (Sven's OK): sr-only table at 1 px, fixed layout                               |
+| `web/src/pages/Settings.tsx`, `layout/AppShell.tsx`, `router.tsx`                        | small edits, local to your section                                                          |
+| images under `docs/`                                                                     | none ([DOCS-GUIDE](meta/DOCS-GUIDE.md#images)); screenshots go into the PR text             |
+| `docs/STATUS.md`                                                                         | only in a `docs(status)` PR of its own (docs only), never in a feature PR                   |
+| `docs/DECISIONS.md`, `docs/HOW-TO.md`, `docs/ARCHITECTURE-MAP.md`, `README.md`           | touch only on real change; one line / one block, no reformatting                            |
+| `web/src/modules/mail/**`, `web/src/core/mail/**`, `strings.ts` (mail block)             | `feat/mail-find-overview` (+ follow-up `feat/mail-*`)                                       |
+| `home/{Home,OverviewHead}.tsx`, `Home.module.css`, `music/{picture,pictureVars,manifest}.ts` | `fix/cockpit-weather-strip` (+ `core/weather/cache.ts`)                                     |
 
 ## Hand-over conventions
+
 - PR description = hand-over: **Done / Open / Next / How to verify**, links to files, no history.
-- Unfinished work: push the branch, keep the row with State `paused – <what is missing>`, list open items in the PR.
-- A chat that finds a problem outside its scope: note it in the PR text (or open an issue), do not fix it silently; the next chat picks it up from there.
+- Unfinished work: push the branch, keep the PR as draft, write `paused – <what is missing>` as the first line of its PR text, list open items in the PR. Finished work: mark the PR ready; a draft that waits for Sven says so in that first line.
+- A problem outside your scope: note it in the PR text (or open an issue), do not fix it silently.
 - Do not merge another chat's PR; do not push to another chat's branch.
-- Decisions that change a root rule or a hotspot contract go into DECISIONS.md in the same PR.
+- A decision that changes a root rule or a hotspot contract goes into `decisions/` in the same PR.

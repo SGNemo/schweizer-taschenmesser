@@ -1,7 +1,7 @@
 import type { IconName } from '@/ui/icons';
 import { t } from '@/strings';
 import type { ModuleStates } from './activation';
-import { AREAS, type AreaId, type ModuleManifest } from './types';
+import { AREAS, type AreaId, type ModuleHue, type ModuleManifest } from './types';
 
 /** Path of each area page; it redirects to the module last used there (see `areaTarget`). */
 export const AREA_PATHS: Record<AreaId, string> = {
@@ -34,6 +34,8 @@ export interface NavItem {
   moduleId?: string;
   /** Area of the module; drives the icon colour (`data-area`). */
   area?: AreaId;
+  /** Module hue (`manifest.identity`): the active item's icon takes it (`data-hue`). */
+  hue?: ModuleHue;
 }
 
 export interface NavArea {
@@ -65,6 +67,7 @@ export function moduleNavItems(manifests: readonly ModuleManifest[], states: Mod
             icon: m.icon,
             moduleId: m.id,
             area: m.area!,
+            hue: m.identity?.hue,
           } satisfies NavItem,
         })),
     );
@@ -127,15 +130,27 @@ export function rememberAreaModule(area: AreaId, to: string): void {
   }
 }
 
-/** Where an area page leads: the module last used there if still enabled, else the first one. */
+/**
+ * An area whose page always opens one module while it is on (QA round 7, P1): „Planen“ opens the planner, the hub of
+ * the area, not whatever was looked at last (the calendar is a favourite of its own).
+ */
+const AREA_HOME: Partial<Record<AreaId, string>> = { plan: 'planner' };
+
+/** Where an area page leads: its home module if on, else the module last used there if still enabled, else the first one. */
 export function areaTarget(area: NavArea): string {
+  const home = area.items.find(
+    (i) => i.moduleId !== undefined && i.moduleId === AREA_HOME[area.id],
+  );
+  if (home) return home.to;
   const last = readLast()[area.id];
   return area.items.find((i) => i.to === last)?.to ?? area.items[0]!.to;
 }
 
-/** The area an enabled module path belongs to (longest prefix match), if any. */
+/** Whether `pathname` is `to` or lies below it. */
+export const isUnder = (pathname: string, to: string) =>
+  pathname === to || pathname.startsWith(`${to}/`);
+
+/** The area an enabled module path belongs to (the first area with an item at or above the path), if any. */
 export function areaOfPath(tree: NavTree, pathname: string): NavArea | undefined {
-  return tree.areas.find((a) =>
-    a.items.some((i) => pathname === i.to || pathname.startsWith(`${i.to}/`)),
-  );
+  return tree.areas.find((a) => a.items.some((i) => isUnder(pathname, i.to)));
 }

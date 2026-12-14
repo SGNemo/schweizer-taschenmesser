@@ -1,0 +1,19 @@
+import { z } from 'zod';
+import type { ModuleSettings } from '@/core/modules/types';
+import { tWeatherMeta } from '@/strings.weatherMeta';
+
+/**
+ * The place and the switch belong to the shared `weather` scope (Einstellungen → Verbindungen), which also feeds the
+ * overview widget. The module's own settings hold what only the page and the notifications use.
+ */
+export const settingsSchema = z.object({
+  /** One notification for severe weather at the main place (storm, heavy rain, heat, frost). Off until chosen. */
+  warnNotify: z.boolean(),
+});
+export type WeatherPrefs = z.output<typeof settingsSchema>;
+
+export const settings: ModuleSettings = {
+  schema: settingsSchema,
+  defaults: { warnNotify: false } satisfies WeatherPrefs,
+  fields: () => import('./settingsFields').then((m) => m.fields({ tWeatherMeta })),
+};

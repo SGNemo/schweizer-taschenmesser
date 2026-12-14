@@ -3,11 +3,14 @@
 Recipes for the other extension points. Index: [HOW-TO](../HOW-TO.md). Commands run in `web/` unless stated.
 
 ## New tool
-Tools are not modules (no own data, no cross-imports; see `tools/isolation.test.ts`).
-1. Create `web/src/tools/<id>/` with `manifest.ts` (copy `tools/uuid/manifest.ts`: `id`, `name`, `icon`, `description`, `group` `basis|extra|dev`, `offline`, `defaultEnabled`, `order`, `component: () => import('./Tool')`), `Tool.tsx`, optional pure `logic.ts` + `logic.test.ts`.
+Tools are not modules (no own data, no cross-imports; see `tools/isolation.test.ts`). Identity (colour, signature, category, keywords) and the panel: [new-tool.md](new-tool.md).
+1. Create `web/src/tools/<id>/` with `manifest.ts` (copy `tools/dice/manifest.ts`, e.g. `id`, `name`, `icon`, `description`, `group` `basis|extra|dev`, `category`, `identity`, `keywords` (all required, `check:tools`), `offline`, `defaultEnabled` (= off but listed), `maturity: 'stable' | 'preview'` (required, `check:modules`; `preview` = hidden from toolbox, library, palette and settings until "In Arbeit anzeigen"), `order`, `component: () => import('./Tool')`), a thin `Tool.tsx` (`export default lazyOnline(() => import('./View'))`, `core/net/OnlineChunk`) and the tool itself in `View.tsx` (loads on first use, not precached: `perf/COLD-START-2026-10.md`), optional pure `logic.ts` + `logic.test.ts`.
 2. Strings under `t.tools.<id>` in `src/strings.ts`. Discovery is automatic (`core/tools/registry.ts` glob).
 3. Persist anything through `useSettings` (scope `tools.<id>`); do not import modules, connectors, `core/db`, `core/ai`.
 4. No generator exists (`gen:module` is modules only).
+
+### Register a search-bar expression for a tool
+A tool can answer a line typed into the search bar ("timer 10m", "umrechnen 5 km"). Add `expression(query)` to its `manifest.ts` (`ToolManifest.expression`, type `ToolAnswer` in `core/tools/types.ts`): a cheap pure parse (put it in `tools/<id>/expression.ts` with a test; it runs on every keystroke) that returns `{ text, copy? , run? }` or `undefined` for everything it does not recognise. `text` is the result line; Enter copies `copy` (plain number with a dot) or calls `run` (start heavy things with a dynamic `import()` inside `run`, like `tools/timer/manifest.ts`). It is offered only while the tool is switched on. Keywords people type stay in the German source (like the calculator phrases); the answer text goes through `strings.comfort.ts` in all five languages.
 
 ## New connector
 1. `web/src/connectors/<id>/index.ts` default-exporting a `ConnectorDef` (`core/connectors/types.ts`; model: `connectors/ics/index.ts`, OAuth model: `connectors/google/`). Auto-discovered via glob `connectors/*/index.ts`.

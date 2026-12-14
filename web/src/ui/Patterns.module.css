@@ -6,8 +6,48 @@
   gap: var(--space-3);
   margin-bottom: var(--space-4);
 }
+.header[data-in-head='true'] {
+  /* Phone, inside the module frame: title and views are in the head and the page's action is the plus of the bottom
+     bar; what is left of the actions (a "⋯" menu, a switch) keeps this row, on the right. */
+  justify-content: flex-start;
+}
+/* `besideContent`: the row takes no height; its menu floats at the right edge of the page's first row. Only the
+   menu itself takes clicks, the row below stays reachable. */
+.header[data-in-head='true'][data-beside-content='true'] {
+  position: relative;
+  z-index: var(--z-raised);
+  height: var(--touch);
+  /* The row takes no room: the page's first row keeps the head's one gap (`--head-gap`, U41). */
+  margin-bottom: calc(-1 * var(--touch));
+  pointer-events: none;
+}
+.header[data-in-head='true'][data-beside-content='true'] .headerEnd > * {
+  pointer-events: auto;
+}
+/* Nothing left (the page's only action was the one the plus took over): no empty row. */
+.header[data-in-head='true']:not(:has(button, a, input, select, label)) {
+  display: none;
+}
+.headerEnd {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-left: auto;
+}
+/* The last two actions (primary + "⋯") wrap as one (U34). */
+.headerGroup {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: var(--space-3);
+  /* A long primary label shrinks on a 320–360 px phone instead of widening the header. */
+  min-width: 0;
+  max-width: 100%;
+}
 .headerViews {
-  flex: 1;
+  /* Wraps under the title instead of being squeezed (a cut-off switch on a phone); the segment itself never scrolls. */
+  flex: 1 1 14rem;
   display: flex;
   min-width: 0;
 }
@@ -21,39 +61,81 @@
 }
 .segment {
   display: inline-flex;
+  /* The desktop wraps instead of cutting a switch off; a wrapped switch gets rounded corners instead of a pill. */
+  flex-wrap: wrap;
   /* Pages are flex columns: keep the switch as wide as its buttons. */
   align-self: flex-start;
   max-width: 100%;
-  overflow-x: auto;
   gap: var(--space-hair);
-  padding: 3px;
-  border-radius: var(--radius-full);
-  background: var(--surface-2);
+  /* On the 4-px grid (U28). */
+  padding: var(--space-1);
+  border-radius: var(--radius-xl);
+  /* A recess with the chosen option raised out of it: tone steps, no shadow (Identity 4.0). */
+  background: var(--surface-sunken);
+}
+/* Phone (QA 8 M7): wraps like the desktop instead of scrolling sideways, so no option hides behind the edge (settings ›
+   KI cut „Alle Geräte dieses Kontos“ at 360 px). A strip that still has to scroll (one row in the head's tab row,
+   layout/AreaFrame) fades out at the right edge while it overflows. */
+@media (max-width: 899px) {
+  .segment[data-overflow='true'] {
+    mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
+  }
 }
 .segment button {
   min-height: 2rem;
+  /* An option wider than the whole strip breaks its label into lines instead of running past the edge (the head's tab
+     row overrides this: layout/AreaFrame.module.css). */
+  max-width: 100%;
   padding: 0 var(--space-4);
   border: 0;
   border-radius: var(--radius-full);
   background: none;
   color: var(--text-muted);
   font-weight: var(--weight-medium);
-  white-space: nowrap;
   cursor: pointer;
 }
-/* Touch devices get the full 44 px target (track 38 px for the mouse). */
-@media (pointer: coarse) {
+/* Phone: 12 px beside the label instead of 16, so three short options („Heute · Woche · bis 30. Sept.“) stay one row at
+   360 px; a short label still gets its 44 px from the strip below. */
+@media (max-width: 899px) {
   .segment button {
-    min-height: calc(var(--touch) - 6px);
+    padding-inline: var(--space-3);
   }
+}
+/* Any touch screen gets the full 44 px target (track 40 px for a mouse alone): the button looks 36 px and
+   its hit strip reaches over the 4 px track padding (C09; the padding alone took no taps). `any-pointer`, like the
+   sidebar's exception: a touch laptop's primary pointer is fine, but a finger reaches the options too (0b-8, F4). */
+@media (any-pointer: coarse) {
+  /* A wrapped strip: the rows lie as far apart as their strips reach, so each option keeps its 44 px (a mouse alone
+     keeps the desktop's density). */
+  .segment {
+    row-gap: calc(2 * var(--space-1));
+  }
+  .segment button {
+    position: relative;
+    /* A short label still makes a 44 px wide option, so the strip never reaches over a neighbour. */
+    min-width: var(--touch);
+    min-height: calc(var(--touch) - 2 * var(--space-1));
+  }
+  .segment button::after {
+    content: '';
+    position: absolute;
+    /* 44 px (--touch) centred on the option, over the track padding: the strip of ui/Button.module.css. */
+    inset-block: calc((100% - var(--touch)) / 2);
+    inset-inline: 0;
+  }
+}
+.segment.segmentTouch button {
+  min-height: var(--touch);
 }
 .segment button:hover:not([aria-pressed='true']) {
   color: var(--text);
 }
+/* B7: a filter's chosen option is a raised surface and a heavier weight, not the accent (that is the main action and
+   the open tab). */
 .segment button[aria-pressed='true'] {
-  background: var(--surface);
-  color: var(--accent);
-  box-shadow: var(--shadow-1);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-weight: var(--weight-semibold);
 }
 .split {
   display: flex;
@@ -63,15 +145,31 @@
   flex: 1;
   min-width: 0;
 }
-.actions {
+/* FormActions: its own class names. A shared `.actions` with the row actions below (opacity 0 until the
+   row is hovered) made every form's save button invisible on devices with a mouse. */
+.formActions {
   display: flex;
   justify-content: space-between;
   gap: var(--space-2);
   flex-wrap: wrap;
 }
-.actionsEnd {
+.formActionsEnd {
   display: flex;
   gap: var(--space-2);
+}
+/* Sheet foot (UI audit 2026-11, B10): in a dialog on the phone the form's actions stay at the lower edge while the
+   fields scroll, so "Speichern" is never below the fold. A hairline tells the foot from the fields. */
+@media (max-width: 899px) {
+  dialog .formActions {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: var(--z-sticky);
+    flex-wrap: nowrap;
+    margin-block-end: calc(-1 * var(--space-2));
+    padding-block: var(--space-2);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
 }
 .form {
   display: flex;
@@ -100,16 +198,13 @@
 .item {
   min-width: 0;
 }
-/* List layout: one grouped surface, rows divided by hairlines. */
+/* List layout: the rows lie on a `ListSurface` (tone step, hairlines between the rows: ui/ListSurface). The
+   surface's padding is restated here because `.list` above resets it and the two stylesheets have no fixed order. */
 .rows {
+  /* the tone of the row the detail panel shows (see `.current` below) */
+  --row-current: var(--surface-sunken);
   gap: 0;
   padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-1);
-}
-.rows > .item + .item {
-  border-top: 1px solid var(--border);
 }
 .rows > .item {
   border-radius: var(--radius-sm);
@@ -117,6 +212,31 @@
 .rows > .item:hover,
 .rows > .item:focus-within {
   background: var(--surface-2);
+}
+/* Master–detail: the row whose entry the detail panel shows. A tone and a weight, no accent (B7): the sunken tone
+   on a light surface. In the dark theme that token is darker than the page and made the row a black box, so the
+   tone is a step lighter there (mixed from the text colour; 4 % keeps the row's meta text at AA, 8 % did not). */
+.rows > .current,
+.rows > .current:hover {
+  background: var(--row-current);
+  border-radius: var(--radius-md);
+}
+:global(:root[data-theme='dark']) .rows {
+  --row-current: color-mix(in srgb, var(--text) 4%, var(--surface-raised));
+}
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme='light'])) .rows {
+    --row-current: color-mix(in srgb, var(--text) 4%, var(--surface-raised));
+  }
+}
+/* Rows under a row (subtasks) lie on the row's own surface: no second surface inside it. */
+.item .rows {
+  padding: 0;
+  background: none;
+  border-radius: 0;
+}
+.current :is(.title) {
+  font-weight: var(--weight-semibold);
 }
 .rows > .selected,
 .rows > .selected:hover {
@@ -126,19 +246,20 @@
 .grid > .item {
   padding: var(--space-4);
   border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-1);
+  background: var(--surface-raised);
 }
 .grid > .selected {
   background: var(--accent-soft);
 }
-/* Tiles of one band are equally tall; the row fills the tile and centres checkbox, text and actions. */
+/* Tiles of one band are equally tall; the row fills the tile. Checkbox, text and actions sit at the top, so the
+   titles of one band line up whatever the meta below them holds (U20, DESIGN-SPEC §4b "Kanten fluchten"). */
 .grid > .item {
   display: flex;
 }
 .grid .row {
   flex: 1;
   flex-wrap: nowrap;
+  align-items: flex-start;
 }
 .grid .main {
   min-width: 0;
@@ -167,13 +288,62 @@
   color: inherit;
   font: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   min-height: var(--touch);
   justify-content: center;
 }
+/* A row with a line under its title (`below`): title and line stack in the main column; the line is no part of the
+   title's button (its own controls are its own tab stops). */
+.stack {
+  flex: 1 1 9rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
 .rows .main {
   min-width: 0;
   min-height: var(--row-h);
+}
+/* Phone: the text keeps at least 9 rem; status, amount and actions drop to a second line (right-aligned)
+   instead of squeezing the title and meta to one letter per line. */
+@media (max-width: 40rem) {
+  .rows .row {
+    flex-wrap: wrap;
+    padding-block: var(--space-1);
+  }
+  .rows .main {
+    flex: 1 1 9rem;
+    min-width: 9rem;
+  }
+  .rows .main + * {
+    margin-left: auto;
+  }
+}
+/* Master–detail: beside the detail panel the list is narrow whatever the window is (a 1280-px laptop leaves it
+   about 590 px), and the phone's rule above follows the window, not the list. The text of a row keeps 9 rem there;
+   only if status, amount and actions leave it less do they drop to a second line. */
+.splitMain .rows .row {
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
+}
+.splitMain .rows .main {
+  flex: 1 1 9rem;
+  min-width: 9rem;
+}
+.splitMain .rows .main + * {
+  margin-left: auto;
+}
+/* After the list rules and stronger than them: inside the stack the main element takes no flex basis (it would be a
+   height in a column) and the line under it is not pushed to the end like a row's status. */
+.row .stack > .main.main {
+  flex: none;
+  min-width: 0;
+}
+.row .stack > .below.below {
+  min-width: 0;
+  margin-left: 0;
+  padding-bottom: var(--space-2);
 }
 .static {
   cursor: default;
@@ -185,30 +355,57 @@
   line-clamp: var(--clamp-lines);
   overflow: hidden;
   max-width: 100%;
+  /* Long compounds ("Haftpflichtversicherung") hyphenate at a syllable (the document's lang) instead of
+     breaking at any letter (U57); a word still too long for the row breaks as a last resort. */
   overflow-wrap: break-word;
+  hyphens: auto;
+}
+/* The title edited in the row (ItemRow `onRename`): the same line, size and weight as the title, a field frame. */
+.renameInput {
+  width: 100%;
+  min-height: var(--touch);
+  padding: 0 var(--space-2);
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+.renameInput:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+/* Full wrap: the text is the point of the row (shopping list); long words hyphenate, never overflow (max-width above). */
+.titleFull {
+  display: block;
+  overflow: visible;
 }
 .grid .title {
   font-weight: var(--weight-semibold);
 }
+/* Quiet text, shown in full. Row meta carries facts ("Kündigen bis …", file notes) that must stay readable on a phone, so it wraps instead of ending in "…"; only row titles are clamped. */
 .muted {
   color: var(--text-muted);
   font-size: var(--text-sm);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: var(--clamp-lines);
-  line-clamp: var(--clamp-lines);
-  overflow: hidden;
   max-width: 100%;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 /* Row meta: 13 px, tertiary. */
 .rows .muted {
   color: var(--text-3);
   font-size: var(--text-meta);
 }
-.done .title {
+/* Only the done row's own title: an open subtask nested in a done row (its `children`) keeps a plain title (U02).
+   Clear but calm: a thin, half-strength line through quiet ink; its meta line and lead icon go quiet with it. */
+.done > .row .title {
   color: var(--text-3);
   text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentcolor 55%, transparent);
+}
+.done > .row .muted,
+.done > .row > [aria-hidden='true'] {
+  color: var(--text-3);
 }
 /* Row actions appear on hover and focus; without hover (touch) they stay visible. */
 .actions {
@@ -218,7 +415,8 @@
   opacity: 0;
 }
 .item:hover .actions,
-.item:focus-within .actions {
+.item:focus-within .actions,
+.actionsOpen {
   opacity: 1;
 }
 @media (hover: none) {
@@ -226,10 +424,40 @@
     opacity: 1;
   }
 }
+/* `controls="always"`: the actions stay in sight at rest. */
+.actionsAlways {
+  opacity: 1;
+}
+/* `weight="next"`: the row to do first says so by weight alone. */
+.next > .row .title {
+  font-weight: var(--weight-semibold);
+}
+/* `recessed`: a fixed block among the rows. One tone step down, no hairline above or below it, no hover tone. */
+.rows > .recessed,
+.rows > .recessed:hover,
+.rows > .recessed:focus-within {
+  background: var(--surface-sunken);
+  border-radius: var(--radius-md);
+  border-top-color: transparent;
+}
+.rows > .recessed + * {
+  border-top-color: transparent;
+}
+.recessed > .row .title {
+  font-weight: normal;
+}
+/* The row's enter animation makes every row its own layer: the row with an open menu must sit above the rows below it. */
+.item:has(.actionsOpen) {
+  position: relative;
+  z-index: var(--z-hint);
+}
 .chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  /* A wrapped row keeps the 44 px hit strips (below) apart: the chip is 2rem, so the rows stand
+     --touch minus that apart, never less than the column gap. */
+  row-gap: max(var(--space-2), calc(var(--touch) - 2rem));
 }
 .chip {
   position: relative;
@@ -247,19 +475,23 @@
 button.chip {
   cursor: pointer;
 }
-/* 32 px to look at, 44 px to hit. */
+/* 32 px to look at, 44 px to hit (--touch; the strip of ui/Button.module.css, the one source of the formula). */
 button.chip::after {
   content: '';
   position: absolute;
-  inset: -6px 0;
+  inset-block: calc((100% - var(--touch)) / 2);
+  inset-inline: min(0px, calc((100% - var(--touch)) / 2));
 }
 button.chip:hover:not([aria-pressed='true']) {
   color: var(--text);
 }
+/* B7: a chosen filter chip is told by its fill, its weight and a ring (no blur: a line, not a shadow), not by the
+   accent. */
 button.chip[aria-pressed='true'] {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--surface-sunken);
+  color: var(--text);
   font-weight: var(--weight-semibold);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
 }
 .stat {
   display: flex;
@@ -281,10 +513,14 @@ button.chip[aria-pressed='true'] {
   background: var(--surface-2);
   overflow: hidden;
 }
+.progressThin {
+  height: 4px;
+}
 .progressBar {
   height: 100%;
   width: 100%;
-  background: var(--accent);
+  /* Identity v3.1 (C01): the fill is the module's hue where there is one; the accent stays the primary action. */
+  background: var(--module-color, var(--accent));
   border-radius: inherit;
   /* Filled via scaleX (see Progress) so the change animates on the compositor only. */
   transform-origin: left center;
@@ -295,6 +531,19 @@ button.chip[aria-pressed='true'] {
 }
 .progressWarn {
   background: var(--warning);
+}
+/* An overrun in the bar's own hue: hatched, so it is told from a full bar without a second colour. */
+.progressHatch {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--module-color, var(--accent)) 0 3px,
+    color-mix(in srgb, var(--module-color, var(--accent)) 35%, transparent) 3px 6px
+  );
+}
+/* A real border (it survives forced colours); the fill keeps the track's rounding. */
+.progressOutline {
+  box-sizing: border-box;
+  border: 1px solid var(--border-strong);
 }
 .overdue {
   color: var(--danger);
@@ -353,7 +602,7 @@ button.chip[aria-pressed='true'] {
 }
 .splitView {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(22rem, 30%, 30rem);
+  grid-template-columns: minmax(0, 1fr) var(--split-detail);
   gap: var(--space-5);
   align-items: stretch;
   flex: 1 0 auto;
@@ -369,6 +618,10 @@ button.chip[aria-pressed='true'] {
   display: flex;
   flex-direction: column;
 }
+/* SplitView without its panel: the wrappers stay (the main content keeps its elements and its focus), without layout. */
+.splitOff {
+  display: contents;
+}
 .splitAside {
   position: relative;
   min-width: 0;
@@ -378,44 +631,6 @@ button.chip[aria-pressed='true'] {
   position: absolute;
   inset: 0;
   overflow-y: auto;
-}
-
-/* Lists and card grids fade in with a tiny stagger (first six items only). */
-.list > *,
-.grid > * {
-  animation: itemIn var(--dur) var(--ease-out) both;
-}
-.list > :nth-child(2),
-.grid > :nth-child(2) {
-  animation-delay: 30ms;
-}
-.list > :nth-child(3),
-.grid > :nth-child(3) {
-  animation-delay: 60ms;
-}
-.list > :nth-child(4),
-.grid > :nth-child(4) {
-  animation-delay: 90ms;
-}
-.list > :nth-child(5),
-.grid > :nth-child(5) {
-  animation-delay: 120ms;
-}
-.list > :nth-child(n + 6),
-.grid > :nth-child(n + 6) {
-  animation-delay: 150ms;
-}
-@keyframes itemIn {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .list > *,
-  .grid > * {
-    animation-delay: 0ms;
-  }
 }
 
 /* Layout utilities for module pages (replace one-off inline styles). */
@@ -549,16 +764,45 @@ button.chip[aria-pressed='true'] {
 /* Swipe rows (touch): the row slides over a coloured action layer. */
 .swipeable {
   position: relative;
-  overflow: hidden;
+  /* Only the sideways action layer is clipped; a row menu may open upwards or downwards over it. */
+  clip-path: inset(-100vh 0);
 }
+/* The sliding row is opaque (it covers the action layer): it repeats the tone it lies on, the list surface, and
+   the rounding of its row. */
 .swipeable > .row {
   position: relative;
-  background: var(--surface);
+  background: var(--surface-raised);
+  border-radius: inherit;
   touch-action: pan-y;
 }
 .rows > .swipeable:hover > .row,
 .rows > .swipeable:focus-within > .row {
   background: var(--surface-2);
+}
+/* Rows under a row (subtasks) repeat the tone of the row they lie in: hovered, or the panel's row. */
+.rows > .item:hover,
+.rows > .item:focus-within {
+  --row-under: var(--surface-2);
+}
+.rows > .current,
+.rows > .current:hover,
+.rows > .current:focus-within {
+  --row-under: var(--row-current);
+}
+.item .rows > .swipeable > .row {
+  background: var(--row-under, var(--surface-raised));
+}
+/* … and the tone of the panel's row. */
+.rows > .current.swipeable > .row,
+.rows > .current.swipeable:hover > .row,
+.rows > .current.swipeable:focus-within > .row {
+  background: var(--row-current);
+}
+/* … and the sunken tone of a recessed block that can be swiped (a fixed training with its tick). */
+.rows > .recessed.swipeable > .row,
+.rows > .recessed.swipeable:hover > .row,
+.rows > .recessed.swipeable:focus-within > .row {
+  background: var(--surface-sunken);
 }
 .reveal {
   position: absolute;
@@ -579,24 +823,60 @@ button.chip[aria-pressed='true'] {
   color: var(--accent);
 }
 
-/* Urgency stripe at the left edge of a row (the colour never stands alone: the row carries a badge or text). */
+/* Urgency on a row is a quiet fill (the colour never stands alone: the row carries a badge or text); no edge stripe (identity v3). */
 .item[data-tone] {
-  position: relative;
-}
-.item[data-tone]::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 25%;
-  bottom: 25%;
-  width: 3px;
-  border-radius: var(--radius-full);
-  background: var(--stripe, var(--danger));
+  background: color-mix(in srgb, var(--danger) 6%, transparent);
+  border-radius: var(--radius-sm);
 }
 .item[data-tone='today'] {
-  --stripe: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+/* The opaque sliding row and the rows under it repeat the fill (same mix, on the list surface). */
+.item[data-tone] {
+  --row-under: color-mix(in srgb, var(--danger) 6%, var(--surface-raised));
+}
+.item[data-tone='today'] {
+  --row-under: color-mix(in srgb, var(--accent) 7%, var(--surface-raised));
+}
+.rows > .item[data-tone].swipeable > .row {
+  background: var(--row-under);
+}
+/* The row the detail panel shows keeps its mark on an urgent row too: its tone wins over the fill (the
+   badge and the group heading still say "overdue"). */
+.rows > .current[data-tone],
+.rows > .current[data-tone]:hover {
+  --row-under: var(--row-current);
+  background: var(--row-current);
 }
 /* Done rows keep the reading-aid emphasis as quiet as the rest of the row. */
-.done [data-rr] {
+.done > .row [data-rr] {
   color: inherit;
+}
+
+/* Stands where a page title was in a header row, so the row's actions keep their place after the title moved into the module head. */
+.titleSpacer {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* The disclosure chevron after a row's title (planner hub 2, package 4a): 16 px, muted, pointing down; drawn only on
+   the open row and – desktop – under the mouse or keyboard focus of a closed one. */
+.chevron {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: var(--space-1);
+  color: var(--text-3);
+}
+/* An expanded row (`disclosure`): its compartment lies inside the item, so the hover and focus tone sits on the row
+   line only – on the whole item it would swallow the compartment's own surface. */
+.rows > .item[data-expanded]:hover,
+.rows > .item[data-expanded]:focus-within {
+  background: none;
+}
+.rows > .item[data-expanded] > .row {
+  border-radius: var(--radius-sm);
+}
+.rows > .item[data-expanded] > .row:hover,
+.rows > .item[data-expanded] > .row:focus-within {
+  background: var(--surface-2);
 }

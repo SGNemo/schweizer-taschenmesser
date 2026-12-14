@@ -3,11 +3,13 @@ import { db } from '@/core/db/db';
 import { commitImport, undoImport } from '@/core/importer/batches';
 import { buildPreview } from '@/core/importer/plan';
 import { allManifests, getManifest, visibleManifests } from '@/core/modules/registry';
+import { applyMainCurrency } from '@/core/money';
 import { setNow } from '@/core/time/now';
+import { t } from '@/strings';
 import { buildExample } from './example';
 import { describeCollection, itemJsonSchema } from './format';
-import { createJsonRuntime } from './importer';
-import { importersOf } from './onboarding';
+import { createJsonRuntime, JSON_IMPORTER_ID } from './importer';
+import { importersOf, runtimeFor } from './onboarding';
 import { buildOpenApi } from './openapi';
 import { ImportJsonError } from './parse';
 import { apiCollections, apiModules, isDataApiModule } from './scope';
@@ -25,7 +27,7 @@ async function run(moduleId: string, json: unknown, batchId = 'b1') {
     { today: '2026-09-29', options: {}, batchId },
   );
   const rows = await buildPreview(manifest, runtime, parsed.candidates);
-  return { manifest, rows };
+  return { manifest, rows, parsed };
 }
 
 beforeEach(async () => {
@@ -60,6 +62,18 @@ describe('scope', () => {
       (m) => m.id,
     );
     expect(names).toEqual(['todos']);
+  });
+});
+
+describe('strict schema loading', () => {
+  it('the JSON import refuses when the schema cannot load – no guessed title fields', async () => {
+    const broken = {
+      ...getManifest('notes')!,
+      aiSchema: () => Promise.reject(new Error('chunk')),
+    };
+    await expect(runtimeFor(broken, JSON_IMPORTER_ID)).rejects.toThrow(
+      /aiSchema not loaded: notes/,
+    );
   });
 });
 
@@ -132,6 +146,42 @@ describe('parsing', () => {
     for (const r of rows.slice(1)) expect(r.invalid).not.toContain('geheimwort');
   });
 
+  it('takes the main currency: a new invoice gets it, a money field confirms only it', async () => {
+    applyMainCurrency('CHF');
+    try {
+      const { rows } = await run('invoices', [
+        { collection: 'invoice', payee: 'Stadtwerke', amount: 84.3, dueDate: '2026-10-15' },
+        {
+          collection: 'invoice',
+          payee: 'Verlag',
+          amount: 10,
+          dueDate: '2026-10-15',
+          currency: 'EUR',
+        },
+      ]);
+      expect(rows[0]!.invalid).toBeUndefined();
+      expect(rows[0]!.candidate.data).toMatchObject({ amountMinor: 8430, currency: 'CHF' });
+      expect(rows[1]!.candidate.data).toMatchObject({ currency: 'EUR' });
+      const tx = {
+        collection: 'transaction',
+        accountId: 'Konto',
+        kind: 'expense',
+        amount: 1,
+        date: '2026-09-01',
+      };
+      const finance = await run('finance', [
+        { collection: 'account', name: 'Konto' },
+        { ...tx, currency: 'CHF' },
+        { ...tx, currency: 'EUR' },
+      ]);
+      expect(finance.rows[0]!.candidate.data).toMatchObject({ currency: 'CHF' });
+      expect(finance.rows[1]!.invalid).toBeUndefined();
+      expect(finance.rows[2]!.invalid).toContain('currency');
+    } finally {
+      applyMainCurrency('EUR');
+    }
+  });
+
   it('rejects text that is not JSON or not a list', async () => {
     await expect(run('todos', 'nope')).rejects.toBeInstanceOf(ImportJsonError);
     await expect(run('todos', '{"a":1}')).rejects.toBeInstanceOf(ImportJsonError);
@@ -163,6 +213,58 @@ describe('parsing', () => {
       accountId: rows[0]!.candidate.id,
     });
     expect(rows[3]!.invalid).toContain('accountId');
+  });
+
+  it('advertises the strict input format for recurrence fields', () => {
+    const field = describeCollection(getManifest('calendar')!, 'event').fields.find(
+      (f) => f.name === 'recurrence',
+    )!;
+    expect(field.recurrence).toBe(true);
+    const props = field.schema.properties as Record<string, Record<string, unknown>>;
+    expect(props.bySetPos).toBeDefined();
+  });
+
+  it('a recurrence rule from outside keeps only known keys (the stored schema keeps unknown ones)', async () => {
+    const { rows, parsed } = await run('calendar', [
+      {
+        collection: 'event',
+        title: 'Letzter Freitag',
+        startDate: '2026-12-25',
+        recurrence: { freq: 'monthly', byWeekday: [5], bySetPos: -1, invented: 'x' },
+      },
+      {
+        collection: 'event',
+        title: 'Falsch',
+        startDate: '2026-12-25',
+        recurrence: { freq: 'weekly', bySetPos: 1 },
+      },
+    ]);
+    const data = parsed.candidates[0]!.data as { recurrence: Record<string, unknown> };
+    expect(data.recurrence).toEqual({ freq: 'monthly', interval: 1, byWeekday: [5], bySetPos: -1 });
+    expect(rows[1]!.invalid).toContain(`recurrence: ${t.dataApi.badFormat}`);
+  });
+
+  it('rejects impossible calendar dates as entry errors (X19)', async () => {
+    const { rows } = await run('calendar', [
+      { collection: 'event', title: 'Feb', startDate: '2026-02-30' },
+      { collection: 'event', title: 'Nov', startDate: '2026-11-31' },
+      { collection: 'event', title: 'Schalttag', startDate: '2028-02-29' },
+      {
+        collection: 'event',
+        title: 'Serie',
+        startDate: '2026-11-02',
+        recurrence: { freq: 'weekly', until: '2026-11-31' },
+      },
+    ]);
+    expect(rows[0]!.invalid).toContain(`startDate: ${t.dataApi.badFormat}`);
+    expect(rows[1]!.invalid).toContain(`startDate: ${t.dataApi.badFormat}`);
+    expect(rows[2]!.invalid).toBeUndefined();
+    expect(rows[3]!.invalid).toContain(`recurrence: ${t.dataApi.badFormat}`);
+    const tasks = await run('todos', [{ collection: 'task', title: 'X', dueDate: '2026-04-31' }]);
+    expect(tasks.rows[0]!.invalid).toContain(`dueDate: ${t.dataApi.badFormat}`);
+    // Years before 1000 (X29): `new Date` would read them as 19xx.
+    const old = await run('todos', [{ collection: 'task', title: 'Y', dueDate: '0001-01-01' }]);
+    expect(old.rows[0]!.invalid).toContain(`dueDate: ${t.dataApi.badFormat}`);
   });
 
   it('fills the default list for tasks without one', async () => {

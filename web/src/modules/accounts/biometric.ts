@@ -16,13 +16,14 @@ import {
 import { getPlatform, type BiometricPromptText } from '@/core/platform';
 import { t } from '@/strings';
 import { readHeader, unlockWithDek, VaultError } from './vault';
+import { tAccounts } from '@/strings.accounts';
 
 /** Shared with the device reset (`core/reset`), which must drop the seal without importing this module. */
 export const sealName = vaultSealName;
 
 const prompt = (): BiometricPromptText => ({
-  title: t.accounts.biometric.promptTitle,
-  subtitle: t.accounts.biometric.promptSubtitle,
+  title: tAccounts.biometric.promptTitle,
+  subtitle: tAccounts.biometric.promptSubtitle,
   cancel: t.actions.cancel,
 });
 

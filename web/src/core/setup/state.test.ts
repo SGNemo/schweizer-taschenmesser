@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
 import {
   completeSetup,
+  continueOutcome,
+  countedSteps,
   dismissSetup,
   initialState,
   markStepDone,
@@ -10,6 +12,7 @@ import {
   pauseSetup,
   readSetupState,
   resumeStep,
+  resumeTarget,
   setChecklistHidden,
   SETUP_STATE_KEY,
   stepProgress,
@@ -96,5 +99,84 @@ describe('setup state', () => {
     const state = { ...initialState(), doneSteps: ['a'] };
     expect(newSteps(steps, state).map((s) => s.id)).toEqual(['n']);
     expect(newSteps(steps, { ...state, version: SETUP_VERSION + 1 })).toEqual([]);
+  });
+});
+
+describe('honest progress', () => {
+  it('counts "Weiter" as done only when something was written or the default is the answer', () => {
+    expect(continueOutcome({}, true, undefined)).toBe('done');
+    expect(continueOutcome({}, false, undefined)).toBe('skipped');
+    expect(continueOutcome({ settledByContinue: true }, false, undefined)).toBe('done');
+    expect(continueOutcome({}, true, 'skipped')).toBe('skipped');
+    expect(continueOutcome({ settledByContinue: true }, true, 'skipped')).toBe('skipped');
+  });
+
+  it('never counts hint steps, so the wizard and the card show the same total', () => {
+    const steps = [{ id: 'a' }, { id: 'b', hint: true }, { id: 'c' }];
+    expect(countedSteps(steps).map((x) => x.id)).toEqual(['a', 'c']);
+  });
+});
+
+describe('A01: resume exactly where the setup was paused', () => {
+  const steps = [
+    { id: 'core.basics', since: 1 },
+    { id: 'core.sync', since: 1 },
+    { id: 'core.profiles', since: 1 },
+  ];
+
+  it('remembers the step and the question mode of the pause', async () => {
+    await markStepDone('core.basics');
+    const s = await pauseSetup(undefined, { step: 'core.profiles', quick: true });
+    expect(s).toMatchObject({ status: 'inProgress', pausedAt: 'core.profiles', pausedQuick: true });
+  });
+
+  it('resumes at the paused step, not at the first open one', () => {
+    const state = {
+      ...initialState('inProgress'),
+      doneSteps: ['core.basics'],
+      pausedAt: 'core.profiles',
+      pausedQuick: true,
+    };
+    expect(resumeStep(steps, state)?.id).toBe('core.sync');
+    expect(resumeTarget(steps, state)).toEqual({ step: steps[2], quick: true });
+  });
+
+  it('answering a step or ending the setup forgets the pause', async () => {
+    await pauseSetup(undefined, { step: 'core.profiles', quick: true });
+    expect((await markStepDone('core.profiles')).pausedAt).toBeUndefined();
+    await pauseSetup(undefined, { step: 'core.sync', quick: false });
+    expect((await pauseSetup()).pausedAt).toBeUndefined();
+  });
+
+  it('falls back to the first open step once the paused one is handled', () => {
+    const state = {
+      ...initialState('inProgress'),
+      doneSteps: ['core.basics', 'core.profiles'],
+      pausedAt: 'core.profiles',
+    };
+    expect(resumeTarget(steps, state)).toEqual({ step: steps[1], quick: false });
+  });
+});
+
+describe('QA round 8, E2: one measure, and a reload continues at the same question', () => {
+  const steps = [
+    { id: 'core.basics', since: 1 },
+    { id: 'core.sync', since: 1 },
+    { id: 'core.look', since: 1 },
+    { id: 'core.profiles', since: 1 },
+  ];
+
+  it('an answered question notes the next one, so "Fortsetzen" opens it as a question', async () => {
+    await markStepDone('core.basics', undefined, { step: 'core.look', quick: true });
+    const s = await markStepSkipped('core.look', undefined, { step: 'core.profiles', quick: true });
+    expect(s).toMatchObject({ pausedAt: 'core.profiles', pausedQuick: true });
+    // Not the first open step of the whole list ("Schritt 2 von 14"), but question 3.
+    expect(resumeStep(steps, s)?.id).toBe('core.sync');
+    expect(resumeTarget(steps, s)).toEqual({ step: steps[3], quick: true });
+  });
+
+  it('a step answered outside the questions notes nothing', async () => {
+    await markStepDone('core.basics', undefined, { step: 'core.look', quick: true });
+    expect((await markStepDone('core.sync')).pausedAt).toBeUndefined();
   });
 });

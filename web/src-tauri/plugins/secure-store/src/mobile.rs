@@ -41,6 +41,12 @@ impl<R: Runtime> SecureStore<R> {
         self.0.run_mobile_plugin("get", request).map_err(Into::into)
     }
 
+    /// Kotlin answers `{ present }` only; the value stays on the Kotlin side.
+    pub fn has(&self, request: NameRequest) -> Result<HasResponse> {
+        validate_name(&request.name).map_err(Error::Invalid)?;
+        self.0.run_mobile_plugin("has", request).map_err(Into::into)
+    }
+
     pub fn delete(&self, request: NameRequest) -> Result<()> {
         validate_name(&request.name).map_err(Error::Invalid)?;
         self.0
@@ -74,11 +80,21 @@ impl<R: Runtime> SecureStore<R> {
             .map_err(Into::into)
     }
 
-    pub fn biometric_delete(&self, request: NameRequest) -> Result<()> {
+    pub async fn biometric_delete(&self, request: NameRequest) -> Result<()> {
         validate_name(&request.name).map_err(Error::Invalid)?;
         self.0
             .run_mobile_plugin::<Value>("biometricDelete", request)
             .map(drop)
+            .map_err(Into::into)
+    }
+
+    /// Asks the person to prove they are there (fingerprint, face or the device's PIN/pattern),
+    /// without a key and without storing anything. For Rust callers only: there is no plugin
+    /// command for it, so the webview cannot raise or answer this prompt.
+    pub async fn confirm_user(&self, request: ConfirmRequest) -> Result<ConfirmResponse> {
+        self.0
+            .run_mobile_plugin_async("confirmUser", request)
+            .await
             .map_err(Into::into)
     }
 

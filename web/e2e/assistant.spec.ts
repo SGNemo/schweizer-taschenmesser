@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { dismissNotices } from './helpers';
+import { addAiPreset, dismissNotices } from './helpers';
 
 test.beforeEach(({ page }) => dismissNotices(page));
 
@@ -161,7 +161,7 @@ test.describe('KI-Suche Stufe 1 (lokal, 0 Token)', () => {
 
     await ask(page, 'Was steht heute an?');
     await expect(page.getByTestId('ai-answer').getByText('Milch kaufen')).toBeVisible();
-    await expect(page.getByTestId('ai-tier')).toHaveText('Lokal · 0 Token');
+    await expect(page.getByTestId('ai-tier')).toHaveText('Auf diesem Gerät · 0 Token');
     await page.keyboard.press('Escape');
 
     await ask(page, 'offene Rechnungen');
@@ -192,8 +192,12 @@ test.describe('KI-Suche Stufe 1 (lokal, 0 Token)', () => {
       .getByTestId('ai-answer')
       .getByRole('button', { name: /Vodafone/ })
       .click();
+    // the answer row deep-links to the record: the invoice opens in its dialog (?open=<id>)
     await expect(page).toHaveURL(/\/invoices$/);
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: /Rechnung/ })).toBeVisible();
+    await expect(page.getByRole('dialog').getByLabel('Empfänger', { exact: true })).toHaveValue(
+      /Vodafone/,
+    );
   });
 
   test('shows live full text hits while typing', async ({ page }) => {
@@ -270,12 +274,12 @@ const toolUse = (
 
 /** Adds a provider from its preset in the settings; returns its card. */
 async function addProvider(page: Page, presetLabel: string, id: string, key: string) {
-  await page.goto('/settings/ki');
+  await page.goto('/settings/ai');
   const section = page.locator('section[aria-labelledby="ai"]');
-  await section.getByLabel('Anbieter hinzufügen').selectOption({ label: presetLabel });
+  await addAiPreset(section, presetLabel);
   const card = section.getByTestId(`provider-${id}`);
   await card.getByLabel('API-Schlüssel').fill(key);
-  await card.getByRole('button', { name: 'Speichern' }).click();
+  await card.getByRole('button', { name: /^(Speichern|.+ eintragen)$/ }).click();
   await expect(card.getByText('Gespeichert.')).toBeVisible();
   return card;
 }
@@ -310,7 +314,7 @@ test.describe('KI-Assistent Stufe 2 (Claude, gemockt)', () => {
     // Privacy: the request carries the key header, the date, the question and schemas – no data.
     expect(mock.requests).toHaveLength(1);
     const sent = mock.requests[0]!;
-    expect(sent.headers['x-api-key']).toBe('sk-ant-e2e-key');
+    expect(sent.headers['authorization']).toBe('Bearer sk-ant-e2e-key');
     expect(sent.headers['anthropic-dangerous-direct-browser-access']).toBe('true');
     const payload = JSON.stringify(sent.body);
     expect(payload).toContain('Heute: 2026-09-29 (Dienstag)');
@@ -338,7 +342,7 @@ test.describe('KI-Assistent Stufe 2 (Claude, gemockt)', () => {
     expect(mock.requests).toHaveLength(1);
 
     // Usage is accounted in the settings.
-    await page.goto('/settings/ki');
+    await page.goto('/settings/ai');
     const usage = page.getByTestId('ai-usage');
     await expect(usage).toContainText('1 KI-Anfrage');
     await expect(usage).toContainText('1 Antwort aus dem Cache');
@@ -549,7 +553,7 @@ test.describe('KI-Anbieter mit Fallback (gemockt)', () => {
     const box = await openPalette(page);
     await box.fill('Einstellung: KI-Assistent');
     await box.press('Enter');
-    await expect(page).toHaveURL(/\/settings\/ki/);
+    await expect(page).toHaveURL(/\/settings\/ai/);
     const section = page.locator('section[aria-labelledby="ai"]');
     await expect(section.getByTestId('stats-groq')).toContainText('0 Anfragen · 1 Fehler');
     await expect(section.getByTestId('stats-openrouter')).toContainText(
@@ -573,7 +577,7 @@ test.describe('KI-Anbieter mit Fallback (gemockt)', () => {
     await mockOpenAi(page, GROQ, () => ({ body: { choices: [{ message: { content: 'ok' } }] } }));
     const card = await addProvider(page, 'Groq', 'groq', 'gsk-test');
     await card.getByRole('button', { name: 'Verbindung testen' }).click();
-    await expect(card.getByTestId('test-groq')).toContainText('Verbindung funktioniert');
+    await expect(card.getByTestId('test-groq')).toContainText('Verbindung steht');
   });
 
   test('a saved key is not readable in the stored settings', async ({ page }) => {

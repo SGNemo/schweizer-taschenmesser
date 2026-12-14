@@ -7,6 +7,9 @@ export const attention: Strings['attention'] = {
     n === 0 || n === 1 ? `${n} fatura atrasada` : `${n} faturas atrasadas`,
   invoicesToday: (n: number) =>
     n === 0 || n === 1 ? `${n} fatura vence hoje` : `${n} faturas vencem hoje`,
+  subscriptionPrice: (name: string, from: string, to: string) =>
+    `${name} agora custa ${to} em vez de ${from}`,
+  subscriptionPriceSince: (date: string) => `Novo preço desde ${date}`,
   todosOverdue: (n: number) =>
     n === 0 || n === 1 ? `${n} tarefa atrasada` : `${n} tarefas atrasadas`,
   todosToday: (n: number) =>
@@ -16,6 +19,8 @@ export const attention: Strings['attention'] = {
   budgetOver: (name: string) => `Orçamento “${name}” ultrapassado`,
   pantryExpired: (n: number) =>
     n === 0 || n === 1 ? `${n} item da despensa vencido` : `${n} itens da despensa vencidos`,
+  pantryLow: (n: number) =>
+    n === 1 ? '1 item da despensa acabando' : `${n} itens da despensa acabando`,
   pantrySoon: (n: number) =>
     n === 0 || n === 1
       ? `${n} item da despensa vence em breve`
@@ -32,6 +37,7 @@ export const attention: Strings['attention'] = {
   updateAvailable: 'Atualização disponível',
   waiting: (n: number) => `Ainda esperando · ${n}`,
   nothingNow: 'Nada disso precisa ser agora.',
+  waitingExplain: 'Aberto há algum tempo, mas não urgente. Você pode replanejar.',
   todosWaiting: (n: number) =>
     n === 0 || n === 1 ? `${n} tarefa esperando` : `${n} tarefas esperando`,
   todosWaitingDetail: 'Dá para replanejar',

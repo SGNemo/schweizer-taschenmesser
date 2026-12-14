@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { AboutStrings } from '@/strings.about';
 
-export const about: Strings['about'] = {
+export const about: Strings['about'] & AboutStrings = {
   title: 'About Nemo',
   tagline: 'Modular, local everyday app',
   version: 'Version',
@@ -33,12 +34,49 @@ export const about: Strings['about'] = {
     available: (version: string) => `Changes in version ${version}`,
     none: 'There are no notes for this version.',
   },
+  changes: {
+    history: 'What happened in the latest versions',
+    build: (n: number) => `Build ${n}`,
+    installed: 'installed',
+    noChanges: 'no changes for you',
+    showMore: 'Show older builds',
+    unreleased: 'Unreleased',
+    unreleasedNote: 'Not released yet, only in this preview.',
+    highlights: 'Highlights',
+    breaking: 'Heads-up: ',
+    older: 'Older versions',
+    fresh: 'New',
+    hint: 'Point out new changes',
+    hintDescription: 'Shows a small “New” when there are changes you have not seen yet. No pop-up.',
+    version: (version: string) => `Version ${version}`,
+    sinceUpdate: 'Since your last update',
+    range: (from: number, to: number) => (from === to ? `Build ${to}` : `Builds ${from} to ${to}`),
+    allBuilds: 'Show all builds',
+    summaryView: 'Show summary',
+    quietBuilds: (n: number) =>
+      n === 1 ? '1 build with no visible change' : `${n} builds with no visible change`,
+    smallFixes: (n: number) => `${n} small fixes`,
+    smallSpeedups: (n: number) => `${n} small speed-ups`,
+    general: 'General',
+    more: (n: number) => `Show ${n} more`,
+    kinds: {
+      breaking: 'Before you update',
+      highlight: 'Highlights',
+      added: 'New',
+      changed: 'Changed',
+      removed: 'Removed',
+      security: 'Security',
+      fixed: 'Fixed',
+      performance: 'Faster',
+    },
+  },
   packages: 'Libraries used',
   links: {
     title: 'Links',
     open: 'Open',
     repo: 'Source code on GitHub',
     releases: 'Versions and downloads',
+    changelog: 'All changes (changelog)',
     docs: 'Documentation',
     bugs: 'Report a bug',
   },
@@ -50,12 +88,29 @@ export const about: Strings['about'] = {
     dialogTitle: 'Delete all data on this device?',
     warning:
       'This can’t be undone. Make a backup first (Sync & backup) if you still need the data.',
+    alsoAll:
+      'Also gone: codes for “Share with partner” and, if set up, push reminders on the sync server.',
+    alsoDesktop: 'On this PC also:',
+    alsoDesktopItems: [
+      'Home-network sync, paired devices and their permissions',
+      'List of downloads and torrents (the files stay)',
+      'The built-in browser’s data',
+      'Error log',
+      'The browser extension’s registration',
+      'Which folder is watched for bank exports (the folder and its files stay)',
+    ],
+    pcCare:
+      'Changes that “This PC” can still undo are kept. To undo one, do it first under This PC → History.',
+    alsoAndroid:
+      'On this phone also: the pairing with the PC and the messages and links received from the PC.',
+    models: 'Also delete downloaded AI models',
+    modelsHint: 'The files are large. If you leave this unticked, they stay.',
+    busy: 'Deleting …',
     confirm: 'Delete for good',
   },
   licenses: 'Licence notices',
   licenseList: [
     'Font “Inter” – SIL Open Font License 1.1, © The Inter Project Authors.',
-    'Wordmark “Nemo” (logo) in “Nunito” – SIL Open Font License 1.1, © The Nunito Project Authors.',
     'Icons “Lucide” – ISC Licence, © Lucide Contributors.',
     'The Nemo logo (clownfish) is an original drawing of this project.',
   ],

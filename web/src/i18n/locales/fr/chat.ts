@@ -14,7 +14,6 @@ export const chat: Strings['chat'] = {
   chats: 'Chats',
   search: 'Rechercher dans les chats',
   empty: 'Aucun chat pour l’instant. Posez une question – rien n’est enregistré avant l’envoi.',
-  emptyAction: 'Démarrer un chat',
   noThread: 'Choisissez un chat à gauche ou démarrez-en un nouveau.',
   back: 'Vers la liste des chats',
   placeholder: 'Écrire un message…',
@@ -45,6 +44,9 @@ export const chat: Strings['chat'] = {
   export: 'Exporter en Markdown',
   copy: 'Copier',
   copied: 'Copié.',
+  saveAsNote: 'Enregistrer comme note',
+  noteOff: 'Le module Notes est désactivé. Activez-le dans la bibliothèque.',
+  noteFailed: "Impossible de l'enregistrer comme note.",
   regenerate: 'Régénérer',
   edit: 'Modifier',
   editSave: 'Enregistrer et redemander',
@@ -69,6 +71,15 @@ export const chat: Strings['chat'] = {
     previewWithout: 'Envoyer sans données',
     nothing: 'Aucune donnée n’a été trouvée pour cette question dans les modules choisis.',
     attached: 'Avec des données de l’app',
+  },
+  setup: {
+    title: 'Aucune IA configurée',
+    bodyLocal:
+      'Le chat a besoin d’un modèle. Le modèle local intégré fonctionne uniquement sur cet appareil, hors ligne et gratuitement ; vous le téléchargez une fois. Cet avis disparaît dès que c’est configuré.',
+    bodyProviders:
+      'Le chat a besoin d’un fournisseur d’IA. Configurez-en un dans Réglages → Assistant IA. Cet avis disparaît dès que c’est configuré.',
+    openLocal: 'Télécharger le modèle local',
+    openProviders: 'Configurer un fournisseur d’IA',
   },
   aiOff: 'L’IA est désactivée. Vous pouvez la réactiver dans Paramètres → IA.',
   errors: {
@@ -96,6 +107,8 @@ export const chat: Strings['chat'] = {
     empty: 'Aucun chat pour l’instant.',
     link: 'Ouvrir le chat',
     line: (n: number) => (n <= 1 ? `${n} chat` : `${n} chats`),
+    context: (n: number, when: string) =>
+      `${n === 1 ? '1 discussion' : `${n} discussions`} · dernière ${when}`,
   },
   seed: {
     title: 'Exemple : conseils pour le planning de la semaine',

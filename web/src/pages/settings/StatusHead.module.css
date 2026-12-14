@@ -1,0 +1,26 @@
+/* Status lines of the settings start page (Identity 4.0, package 0b-6b; since U41 the page's first card, not the head):
+   the grid of the status lines; the line itself is `core/status/StatusLineLink` (shared with the page "Gerätestatus").
+   Tokens only. */
+.card {
+  margin-bottom: var(--space-4);
+}
+.tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  /* Six states in three columns beside the navigation (the cards of the overview below use the same columns). */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* The lines bleed one step into the gap for their hover surface: the gap is two steps, so neighbours never overlap. */
+  gap: 0 var(--space-4);
+}
+.tiles > li {
+  min-width: 0;
+}
+@media (max-width: 899px) {
+  /* Phone: two columns of lines, so the head stays a strip, not a screen of its own (name and state wrap onto two
+     lines where one is too short). */
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

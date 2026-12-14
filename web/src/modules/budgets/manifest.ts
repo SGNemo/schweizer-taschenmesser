@@ -1,6 +1,5 @@
 import { noOnboarding } from '@/core/importer/types';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
-import { aiSchema } from './ai';
 import { migrations } from './migrations';
 import { budgetSchema, depositSchema, goalSchema } from './schema';
 import { settings } from './settings';
@@ -13,7 +12,15 @@ const manifest: ModuleManifest = {
     return t.budgets.meta.name;
   },
   icon: 'piggy',
-  version: 1,
+  identity: {
+    hue: 'lime',
+    hue2: 'moss',
+    widget: 'fortschritt',
+    head: 'standard',
+    tabs: true,
+    signature: 'envelope',
+  },
+  version: 5,
   get description() {
     return t.budgets.meta.description;
   },
@@ -29,9 +36,9 @@ const manifest: ModuleManifest = {
   ],
   dataSchema: {
     collections: {
-      budget: { schema: budgetSchema, indexes: ['categoryId'] },
-      goal: { schema: goalSchema, indexes: ['deadline'] },
-      deposit: { schema: depositSchema, indexes: ['goalId', 'date'] },
+      budget: { schema: budgetSchema, indexes: [] },
+      goal: { schema: goalSchema, indexes: [] },
+      deposit: { schema: depositSchema, indexes: ['goalId'] },
     },
   },
   migrations,
@@ -46,15 +53,21 @@ const manifest: ModuleManifest = {
       component: () => import('./widgets/OverviewWidget'),
     },
   ],
-  aiSchema,
+  aiSchema: () => import('./ai').then((m) => m.aiSchema),
   settings,
   defaultEnabled: false,
-  seed: { version: 1, dependsOn: ['finance'] },
+  maturity: 'stable',
+  seed: { version: 3, dependsOn: ['finance'] },
   layout: 'wide',
   order: 130,
   area: 'money',
   contributions: {
     attention: () => import('./attention'),
+    reserves: () => import('./reserves'),
+    moneyRows: () => import('./moneyRows'),
+    pile: () => import('./pile'),
+    pileAreas: ['money'],
+    planPanel: () => import('./components/PlanPanel'),
     onboarding: noOnboarding,
     quickAdd: [
       {

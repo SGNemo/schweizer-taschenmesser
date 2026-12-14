@@ -1,0 +1,15 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zahlungen aus Benachrichtigungen</title><link rel="stylesheet" href="mock.css"><script src="icons.js"></script><script src="cards.js"></script><script src="cards3.js"></script></head>
+<body><div class="gal narrow" id="gal"></div>
+<script>
+/* Android only: the explaining sheet in four steps, the suggestions (with a possible double), hidden values, the settings row. */
+var s = function (id, lbl, html) { return '<section class="state"><p class="lbl">' + lbl + '</p><div class="shot" data-shot="' + id + '">' + html + '</div></section>'; };
+var N = P3.notesRows(), col = function (h) { return '<div class="pageCol" data-hue="teal" style="gap:var(--space-3)">' + h + '</div>'; };
+document.getElementById('gal').innerHTML = '<h1>Zahlungen aus Benachrichtigungen</h1><div class="row4">' +
+  [['1', '1 · was erlaubt wird, was bleibt'], ['2', '2 · welche Apps'], ['3', '3 · Zugriff erlauben, mit Hilfe'], ['4', '4 · eingeschaltet']].map(function (v) {
+    return '<section class="state"><p class="lbl">' + v[1] + '</p><div data-shot="step' + v[0] + '">' + P3.notesStep(+v[0]) + '</div></section>'; }).join('') + '</div>' +
+  s('suggest', '5 · Vorschläge, einer vielleicht doppelt', col(P3.suggest())) +
+  s('hidden', '6 · Werte ausgeblendet', col(P3.suggest({ hide: true }))) +
+  s('rows', '7 · Einstellungen: aus · an', col(N.off + N.on)) +
+  s('switchedOff', '8 · ausgeschaltet, Android gewährt den Zugriff noch', col(N.switchedOff));
+</script></body></html>

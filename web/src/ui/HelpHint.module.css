@@ -30,7 +30,7 @@
 
 .bubble {
   position: absolute;
-  z-index: 30;
+  z-index: var(--z-hint);
   top: calc(100% + var(--space-1));
   left: 50%;
   margin-left: calc(min(18rem, 80vw) / -2);
@@ -42,7 +42,7 @@
   color: var(--text);
   box-shadow: var(--shadow-2);
   font-size: var(--text-sm);
-  font-weight: 400;
+  font-weight: normal;
   line-height: 1.4;
   text-align: left;
   white-space: normal;

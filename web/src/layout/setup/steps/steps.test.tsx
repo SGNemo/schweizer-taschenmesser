@@ -8,7 +8,7 @@ import { visibleManifests } from '@/core/modules/registry';
 import { CORE_SCOPE, coreSettingsSchema, DEFAULT_CORE } from '@/core/settings/core';
 import { getSettings, setSettings } from '@/core/settings/settings';
 import { tableName } from '@/core/db/schema';
-import { disableModule } from '@/core/modules/activation';
+import { disableModule, enableModule } from '@/core/modules/activation';
 import type { SetupCtx, SetupStepProps } from '@/core/setup/types';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
@@ -44,25 +44,28 @@ describe('basics step', () => {
     const h = harness();
     const user = userEvent.setup();
     render(<BasicsStep {...h.props} />);
-    await user.type(await screen.findByLabelText(t.setup.steps.basics.name), 'Erika');
-    await user.selectOptions(screen.getByLabelText(t.setup.steps.basics.weekStart), 'sun');
+    await user.selectOptions(await screen.findByLabelText(t.setup.steps.basics.weekStart), 'sun');
     await user.selectOptions(screen.getByLabelText(t.settings.theme), 'dark');
     // Nothing written yet (cancelling here would lose exactly this draft).
     expect(await getSettings(CORE_SCOPE, coreSettingsSchema, DEFAULT_CORE)).toEqual(DEFAULT_CORE);
     expect(useUiStore.getState().theme).toBe('system');
     await h.run();
     expect(await getSettings(CORE_SCOPE, coreSettingsSchema, DEFAULT_CORE)).toMatchObject({
-      displayName: 'Erika',
       weekStart: 'sun',
     });
     expect(useUiStore.getState().theme).toBe('dark');
   });
 
-  it('shows the current values of an existing installation', async () => {
+  it('shows the current values of an existing installation, and keeps a stored name (no name field, E4)', async () => {
     await setSettings(CORE_SCOPE, { displayName: 'Max', weekStart: 'sun' });
-    render(<BasicsStep {...harness().props} />);
-    expect(await screen.findByLabelText(t.setup.steps.basics.name)).toHaveValue('Max');
-    expect(screen.getByLabelText(t.setup.steps.basics.weekStart)).toHaveValue('sun');
+    const h = harness();
+    render(<BasicsStep {...h.props} />);
+    expect(await screen.findByLabelText(t.setup.steps.basics.weekStart)).toHaveValue('sun');
+    expect(screen.queryByRole('textbox')).toBeNull();
+    await h.run();
+    expect(await getSettings(CORE_SCOPE, coreSettingsSchema, DEFAULT_CORE)).toMatchObject({
+      displayName: 'Max',
+    });
   });
 });
 
@@ -97,6 +100,29 @@ describe('profiles step', () => {
     expect(active.sort()).toEqual(['calendar', 'todos']);
     expect(await db.table(todoTable).get('t1')).toBeDefined();
     await db.table(todoTable).delete('t1');
+  });
+
+  it('QA round 8, E1: a profile leaves on what holds entries and the planner, and its card says so', async () => {
+    const h = harness();
+    const user = userEvent.setup();
+    const byId = (id: string) => visibleManifests.find((m) => m.id === id)!;
+    for (const id of ['todos', 'planner', 'finance']) await enableModule(byId(id));
+    const txTable = tableName('finance', 'transaction');
+    const rows = [crypto.randomUUID(), crypto.randomUUID()];
+    for (const id of rows) await db.table(txTable).put({ id });
+    // An app-made default (fixed readable id) is no entry of the person's.
+    await db.table(txTable).put({ id: 'acc-main-opening' });
+    render(<ProfilesStep {...h.props} />);
+    await user.click(await screen.findByTestId('profile-minimal'));
+    const kept = screen.getAllByTestId('profile-minimal-kept').map((p) => p.textContent);
+    expect(kept).toContain(s.keepsCount(byId('finance').name, 2));
+    expect(kept).toContain(s.keeps(byId('planner').name));
+    expect(await screen.findByTestId('profile-diff')).not.toHaveTextContent(byId('finance').name);
+    if (screen.queryByLabelText(s.confirm)) await user.click(screen.getByLabelText(s.confirm));
+    await h.run();
+    const states = await loadModuleStates();
+    for (const id of ['finance', 'planner', 'todos', 'calendar']) expect(states[id], id).toBe(true);
+    for (const id of [...rows, 'acc-main-opening']) await db.table(txTable).delete(id);
   });
 
   it('adds what a module builds on when it is switched on', async () => {

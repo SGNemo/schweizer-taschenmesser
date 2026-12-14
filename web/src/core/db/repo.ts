@@ -13,7 +13,8 @@ import { db as defaultDb, type TaschenmesserDB } from './db';
 import { tableName } from './schema';
 import { getDeviceContext, type DeviceContext } from './device';
 import { recordWrite, type UndoStep } from './recorder';
-import { maxHlc } from './hlc';
+import { hasWriteListener, signalWrite, type WriteSignal } from './writeHook';
+import { maxHlc, parseHlc } from './hlc';
 import { ENVELOPE_KEYS, type Stored } from './types';
 import { deepEqual, randomId } from './util';
 
@@ -36,8 +37,14 @@ export interface Repo<T> {
    * already exists (also as a tombstone) is skipped – the call is idempotent. Validation happens
    * before anything is written, so one invalid item rejects the whole batch.
    */
-  createMany(items: { data: T; id?: string }[]): Promise<Stored<T>[]>;
+  createMany(items: { data: T; id?: string; at?: ImportDates }[]): Promise<Stored<T>[]>;
   update(id: string, patch: Partial<T>): Promise<Stored<T>>;
+  /**
+   * Like `update`, but the patch is computed from the record as stored inside the write transaction
+   * (`fn` is pure, no awaits): read-modify-write such as counters, so two quick taps never both start
+   * from the same stale value.
+   */
+  updateWith(id: string, fn: (current: Stored<T>) => Partial<T>): Promise<Stored<T>>;
   /** Create with a fixed id, or replace all data fields of the existing record. */
   upsert(id: string, data: T): Promise<Stored<T>>;
   /** Soft delete (tombstone). */
@@ -48,12 +55,69 @@ export interface Repo<T> {
   purge(ids: string[]): Promise<void>;
 }
 
+/** Reports a write to `core/automation`; builds the signal (a row copy) only when someone listens. */
+const notify = (make: () => WriteSignal): void => {
+  if (hasWriteListener()) signalWrite(make());
+};
+
 export const notDeleted = (r: { deletedAt: number | null }): boolean => r.deletedAt === null;
 
 const envelope = new Set<string>(ENVELOPE_KEYS);
 
 function dataOf(record: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(record).filter(([k]) => !envelope.has(k)));
+}
+
+/**
+ * Dates an import brings along (a note's `created:` / `modified:`): only the local envelope
+ * `createdAt` / `updatedAt` take them. Field stamps (`_f`, HLC) stay "now", so sync and
+ * last-write-wins see a fresh write. Out-of-range values fall back to now (never in the future,
+ * `updatedAt` never before `createdAt`; a missing `updatedAt` = `createdAt`). Other devices derive both from the stamps (`mergeOps`).
+ */
+export interface ImportDates {
+  createdAt: number;
+  updatedAt?: number;
+}
+
+/** The envelope times for a new row: `at` within (0, ts], `updatedAt` within [createdAt, ts]. */
+function envelopeTimes(ts: number, at?: ImportDates): { createdAt: number; updatedAt: number } {
+  const ok = (v: number | undefined): v is number =>
+    typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= ts;
+  if (!at || !ok(at.createdAt)) return { createdAt: ts, updatedAt: ts };
+  const createdAt = Math.floor(at.createdAt);
+  // Missing = never changed since created. An imported change date stays below the creation
+  // stamp's wall time (≤ now − 1 ms), else import undo would read the row as edited
+  // (`untouchedSinceCreated`); out of range (future, clock skew) = just before now.
+  const latest = Math.max(createdAt, ts - 1);
+  const updatedAt =
+    at.updatedAt === undefined
+      ? createdAt
+      : ok(at.updatedAt)
+        ? Math.min(latest, Math.max(createdAt, Math.floor(at.updatedAt)))
+        : latest;
+  return { createdAt, updatedAt };
+}
+
+/**
+ * Nobody touched the record since it was created: every field still carries the one creation stamp,
+ * and `updatedAt` is either `createdAt` (a plain create) or older than that stamp (imported dates).
+ * An edit, delete or restore stamps again; a remote change or a replace-mode backup restore sets
+ * `updatedAt` to the stamp's own wall time while `createdAt` stays – so all of them count as touched.
+ * Doubtful cases count as touched: import undo then keeps the record.
+ */
+export function untouchedSinceCreated(row: {
+  createdAt: number;
+  updatedAt: number;
+  _f: Record<string, string>;
+}): boolean {
+  const stamps = [...new Set(Object.values(row._f))];
+  if (stamps.length !== 1) return false;
+  if (row.updatedAt === row.createdAt) return true;
+  try {
+    return row.updatedAt < parseHlc(stamps[0]!).wall;
+  } catch {
+    return false; // a malformed stamp: doubtful, so the record is kept
+  }
 }
 
 export interface RepoOptions {
@@ -94,17 +158,17 @@ export function createRepo<T extends Record<string, unknown>>(
   }
 
   /** Pure row builders: no I/O, so they can never break a Dexie transaction. */
-  function buildCreated(ctx: DeviceContext, data: T, id: string): Row {
+  function buildCreated(ctx: DeviceContext, data: T, id: string, at?: ImportDates): Row {
     const values = parse(data);
-    const ts = now();
+    const { createdAt, updatedAt } = envelopeTimes(now(), at);
     const stamp = ctx.clock.tick();
     const _f: Record<string, string> = { deletedAt: stamp };
     for (const k of Object.keys(values)) _f[k] = stamp;
     return {
       ...values,
       id,
-      createdAt: ts,
-      updatedAt: ts,
+      createdAt,
+      updatedAt,
       deviceId: ctx.deviceId,
       deletedAt: null,
       _f,
@@ -200,6 +264,8 @@ export function createRepo<T extends Record<string, unknown>>(
       changed = rows.map((r) => r.id);
     });
     if (changed.length > 0) recordWrite(() => setDeletedMany(changed, !deleted));
+    for (const id of changed)
+      notify(() => ({ table: name, kind: deleted ? 'deleted' : 'restored', id }));
   };
 
   /** Data fields of `existing` that `next` changes, with their previous values (for undo). */
@@ -212,6 +278,41 @@ export function createRepo<T extends Record<string, unknown>>(
     const prev: Record<string, unknown> = {};
     for (const k of keys) if (!deepEqual(current[k], next[k])) prev[k] = current[k];
     return Object.keys(prev).length > 0 ? prev : undefined;
+  }
+
+  /** `update` and `updateWith`: the patch is computed inside the write transaction. */
+  async function patchRecord(
+    id: string,
+    fn: (current: Stored<T>) => Partial<T>,
+  ): Promise<Stored<T>> {
+    let undo: UndoStep | undefined;
+    let changedBefore: Record<string, unknown> | undefined;
+    const row = await write(async (ctx) => {
+      const existing = await table().get(id);
+      if (!existing || !notDeleted(existing)) throw new Error(`${name}: record "${id}" not found`);
+      const changes = fn(existing as unknown as Stored<T>);
+      const next = parse({
+        ...dataOf(existing as unknown as Record<string, unknown>),
+        ...changes,
+      });
+      const updated = buildUpdated(ctx, existing, next);
+      if (!updated) return existing;
+      const prev = previousValues(existing, next);
+      if (prev) undo = () => repo.update(id, prev as Partial<T>).then(() => undefined);
+      changedBefore = prev;
+      await saveAll([updated]);
+      return updated;
+    });
+    if (undo) recordWrite(undo);
+    if (changedBefore)
+      notify(() => ({
+        table: name,
+        kind: 'updated',
+        id,
+        data: dataOf(row),
+        before: changedBefore,
+      }));
+    return row;
   }
 
   const repo: Repo<T> = {
@@ -231,6 +332,7 @@ export function createRepo<T extends Record<string, unknown>>(
         return created;
       });
       recordWrite(() => setDeletedMany([row.id], true));
+      notify(() => ({ table: name, kind: 'created', id: row.id, data: dataOf(row) }));
       return row;
     },
     async createMany(items) {
@@ -240,7 +342,7 @@ export function createRepo<T extends Record<string, unknown>>(
         const created: Row[] = [];
         items.forEach((item, i) => {
           if (existing[i]) return;
-          created.push(buildCreated(ctx, item.data, ids[i]!));
+          created.push(buildCreated(ctx, item.data, ids[i]!, item.at));
         });
         await saveAll(created);
         return created;
@@ -252,31 +354,24 @@ export function createRepo<T extends Record<string, unknown>>(
             true,
           ),
         );
+      for (const r of rows)
+        notify(() => ({ table: name, kind: 'created', id: r.id, data: dataOf(r) }));
       return rows;
     },
-    async update(id, patch) {
-      let undo: UndoStep | undefined;
-      const row = await write(async (ctx) => {
-        const existing = await table().get(id);
-        if (!existing || !notDeleted(existing))
-          throw new Error(`${name}: record "${id}" not found`);
-        const next = parse({ ...dataOf(existing as unknown as Record<string, unknown>), ...patch });
-        const updated = buildUpdated(ctx, existing, next);
-        if (!updated) return existing;
-        const prev = previousValues(existing, next);
-        if (prev) undo = () => repo.update(id, prev as Partial<T>).then(() => undefined);
-        await saveAll([updated]);
-        return updated;
-      });
-      if (undo) recordWrite(undo);
-      return row;
+    update(id, patch) {
+      return patchRecord(id, () => patch);
+    },
+    updateWith(id, fn) {
+      return patchRecord(id, fn);
     },
     async upsert(id, data) {
       let undo: UndoStep | undefined;
+      let signal: WriteSignal | undefined;
       const row = await write(async (ctx) => {
         const existing = await table().get(id);
         if (!existing) {
           undo = () => setDeletedMany([id], true);
+          signal = { table: name, kind: 'created', id };
           const created = buildCreated(ctx, data, id);
           await saveAll([created]);
           return created;
@@ -286,10 +381,17 @@ export function createRepo<T extends Record<string, unknown>>(
         if (!updated) return existing;
         const before = dataOf(existing as unknown as Record<string, unknown>) as T;
         undo = () => repo.upsert(id, before).then(() => undefined);
+        signal = {
+          table: name,
+          kind: 'updated',
+          id,
+          before: previousValues(existing, next),
+        };
         await saveAll([updated]);
         return updated;
       });
       if (undo) recordWrite(undo);
+      if (signal) notify(() => ({ ...signal!, data: dataOf(row) }));
       return row;
     },
     remove: (id) => setDeletedMany([id], true),

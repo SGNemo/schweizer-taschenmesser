@@ -9,12 +9,12 @@ import { tableName } from '@/core/db/schema';
 import { visibleManifests } from '@/core/modules/registry';
 import type { AiActionDef, ModuleManifest } from '@/core/modules/types';
 import { setNow } from '@/core/time/now';
-import { aiModules } from '../scope';
 import { TODAY, clearAll, useFixedClock } from '../testing';
 import { commitOps, undoGroup } from './commit';
 import { prepareOp } from './prepare';
 import { parseWrite } from './rules/parse';
 import type { ProposedOp } from './types';
+import { aiModules, aiSchemaOf, loadAiSchemas } from '../scope';
 
 beforeEach(async () => {
   useFixedClock();
@@ -28,6 +28,7 @@ const manifests = visibleManifests;
 const ctx = () => ({ manifests, known: manifests, database: db, today: TODAY });
 const rules = () => ({ manifests, database: db, now: NOW, today: TODAY });
 
+await loadAiSchemas(visibleManifests);
 const cases = aiModules(manifests).flatMap((m) =>
   Object.entries(m.aiSchema.actions ?? {}).flatMap(([id, def]) =>
     def.examples.map((example, n) => ({ m, id, def, example, name: `${m.id}.${id}#${n}` })),
@@ -36,7 +37,7 @@ const cases = aiModules(manifests).flatMap((m) =>
 
 /** Creates the entry a non-create example talks about, through the collection's own create example. */
 async function ensureTarget(m: ModuleManifest, def: AiActionDef): Promise<void> {
-  const create = Object.values(m.aiSchema!.actions!).find(
+  const create = Object.values(aiSchemaOf(m)!.actions!).find(
     (a) => a.kind === 'create' && a.collection === def.collection,
   );
   expect(create, `${m.id}.${def.collection} needs a create action for its examples`).toBeDefined();
@@ -72,7 +73,7 @@ describe('registry of AI actions', () => {
   it('never gives the password vault or the disk module actions', () => {
     for (const id of ['accounts', 'disk']) {
       const m = manifests.find((x) => x.id === id);
-      if (m) expect(m.aiSchema?.actions).toBeUndefined();
+      if (m) expect(m.aiSchema).toBeUndefined();
     }
   });
 

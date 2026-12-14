@@ -1,0 +1,109 @@
+.card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 18.75rem;
+  max-width: 100%;
+  aspect-ratio: 1.586;
+  padding: var(--space-4) var(--space-4);
+  border-radius: var(--radius-lg);
+  /* Text colour for both themes: the card is dark in light and light in dark. The gradient ends at the second
+     hue itself (no white mixed in) and the shine moves away from the ink, so the text keeps 4.5:1 at every
+     point of the card, for every hue (ui/tokens.test.ts). */
+  color: var(--card-ink, var(--surface));
+  --card-shine: color-mix(in srgb, black 8%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--module-color) 88%, black),
+    var(--module-color) 58%,
+    var(--module-color-2, var(--module-color))
+  );
+  box-shadow: var(--shadow-2);
+}
+:global(:root[data-theme='dark']) .card {
+  --card-ink: var(--bg);
+  --card-shine: color-mix(in srgb, white 14%, transparent);
+}
+/* The same for "System" on a dark device (no data-theme attribute then). */
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme='light'])) .card {
+    --card-ink: var(--bg);
+    --card-shine: color-mix(in srgb, white 14%, transparent);
+  }
+}
+.card::before {
+  content: '';
+  position: absolute;
+  right: -2.5rem;
+  top: -3.75rem;
+  width: 14rem;
+  aspect-ratio: 1;
+  border-radius: var(--radius-full);
+  background: var(--card-shine);
+}
+.name {
+  position: relative;
+  font-size: var(--text-caps);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.balance {
+  position: relative;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.02em;
+  font-variant-numeric: var(--font-num);
+}
+.foot {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-meta);
+}
+.compact {
+  width: 100%;
+  aspect-ratio: auto;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  gap: var(--space-1);
+  box-shadow: var(--shadow-1);
+  margin-bottom: var(--space-3);
+}
+.compact .balance {
+  font-size: var(--text-xl);
+}
+.compact .name {
+  font-size: var(--text-xs);
+}
+:global(:root[data-color='calm']) .card,
+:global(:root[data-module-colors='off']) .card {
+  background: color-mix(in srgb, var(--text-3) 85%, black);
+}
+/* Dark: the ink is dark, so the grey stays as light as it is (darkened it would fall under 4.5:1). */
+:global(:root[data-theme='dark'][data-color='calm']) .card,
+:global(:root[data-theme='dark'][data-module-colors='off']) .card {
+  background: var(--text-3);
+}
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme='light'])[data-color='calm']) .card,
+  :global(:root:not([data-theme='light'])[data-module-colors='off']) .card {
+    background: var(--text-3);
+  }
+}
+/* Calm (after the rules above, so it wins for calm alone): the grey without a cast, `--calm-ink`, by the same lightness rule. */
+:global(:root[data-color='calm']) .card {
+  background: color-mix(in srgb, var(--calm-ink) 85%, black);
+}
+:global(:root[data-theme='dark'][data-color='calm']) .card {
+  background: var(--calm-ink);
+}
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme='light'])[data-color='calm']) .card {
+    background: var(--calm-ink);
+  }
+}

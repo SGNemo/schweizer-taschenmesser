@@ -1,16 +1,17 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
-import { setPlatform, type PlatformService } from '@/core/platform';
+import { getPlatform, setPlatform, type PlatformService } from '@/core/platform';
 import { createWebPlatform } from '@/core/platform/web';
 import { setNow } from '@/core/time/now';
 import { externalRepo } from '@/modules/calendar/repo';
-import { forgetAccessToken } from './context';
+import { createContext, forgetAccessToken } from './context';
 import { challengeOf } from './oauth';
 import {
   connectOAuth,
   describeError,
   disconnect,
+  hasClient,
   saveClient,
   selectCalendars,
   syncCalendars,
@@ -38,6 +39,9 @@ let waitOutcome: 'code' | 'denied' | 'timeout' | 'pending' = 'code';
 let release: () => void = () => {};
 let tokenResponse: () => Response;
 let revoked = 0;
+const startOpts: ({ preferredPort?: number } | undefined)[] = [];
+let startFails: string | undefined;
+let openFails = false;
 
 const jsonResponse = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers });
@@ -63,13 +67,22 @@ function installPlatform() {
     secrets: {
       protection: 'device-key',
       get: async (name) => secrets.get(name),
+      has: async (name) => Boolean(secrets.get(name)),
       set: async (name, value) => void secrets.set(name, value),
       delete: async (name) => void secrets.delete(name),
     },
-    app: { ...web.app, openUrl: async (url) => void opened.push(url) },
+    app: {
+      ...web.app,
+      async openUrl(url) {
+        if (openFails) throw new Error('forbidden url');
+        opened.push(url);
+      },
+    },
     oauth: {
       supported: true,
-      async start() {
+      async start(opts) {
+        startOpts.push(opts);
+        if (startFails) throw startFails;
         return {
           redirectUri: 'http://127.0.0.1:5555/callback',
           async wait(state) {
@@ -136,6 +149,9 @@ beforeEach(async () => {
   tokenBodies.length = 0;
   syncCalls.length = 0;
   revoked = 0;
+  startOpts.length = 0;
+  startFails = undefined;
+  openFails = false;
   waited = {};
   waitOutcome = 'code';
   tokenResponse = () =>
@@ -183,6 +199,48 @@ describe('connectOAuth', () => {
     expect(new URL(opened[0]!).searchParams.get('scope')).toBe('cal.readonly mail.readonly');
   });
 
+  it('asks the platform for the fixed port of the provider, and only then', async () => {
+    await saveClient('testco', { clientId: 'client-abc-123' });
+    await connectOAuth(def, ['calendar']);
+    await connectOAuth({ ...def, oauth: { ...ENDPOINTS, preferredPort: 38417 } }, ['calendar']);
+    expect(startOpts).toEqual([{ preferredPort: undefined }, { preferredPort: 38417 }]);
+  });
+
+  it('reports a busy fixed port as such and opens no browser', async () => {
+    await saveClient('testco', { clientId: 'client-abc-123' });
+    startFails = 'port-busy: Address already in use';
+    const status = await connectOAuth({ ...def, oauth: { ...ENDPOINTS, preferredPort: 38417 } }, [
+      'calendar',
+    ]);
+    expect(status.state).toBe('error');
+    expect(status.message).toBe(describeError(new ConnectorError('port-busy')));
+    expect(opened).toEqual([]);
+    // Any other start failure stays a generic connection problem.
+    startFails = 'listen-failed: nope';
+    expect((await connectOAuth(def, ['calendar'])).message).toBe(
+      describeError(new ConnectorError('network')),
+    );
+  });
+
+  it('reports a browser that could not be opened as such, and stores nothing', async () => {
+    await saveClient('testco', { clientId: 'client-abc-123' });
+    openFails = true;
+    const status = await connectOAuth(def, ['calendar']);
+    expect(status.state).toBe('error');
+    expect(status.message).toBe(describeError(new ConnectorError('no-browser')));
+    expect(secrets.has('oauth:testco:refresh')).toBe(false);
+  });
+
+  it('tells whether a client id is saved without reading any secret', async () => {
+    const platform = getPlatform();
+    const get = vi.fn();
+    setPlatform({ ...platform, secrets: { ...platform.secrets, get } });
+    expect(await hasClient('testco')).toBe(false);
+    await saveClient('testco', { clientId: 'client-abc-123', clientSecret: 'shh' });
+    expect(await hasClient('testco')).toBe(true);
+    expect(get).not.toHaveBeenCalled();
+  });
+
   it('asks for the client id first', async () => {
     const status = await connectOAuth(def, ['calendar']);
     expect(status.state).toBe('error');
@@ -195,7 +253,10 @@ describe('connectOAuth', () => {
     waitOutcome = 'denied';
     expect((await connectOAuth(def, ['calendar'])).state).toBe('disconnected');
     waitOutcome = 'timeout';
-    expect((await connectOAuth(def, ['calendar'])).state).toBe('error');
+    const timedOut = await connectOAuth(def, ['calendar']);
+    expect(timedOut.state).toBe('error');
+    // No redirect arrived: say so (provider error page, wrong redirect URI), not "not reachable".
+    expect(timedOut.message).toBe(describeError(new ConnectorError('no-callback')));
     expect(secrets.has('oauth:testco:refresh')).toBe(false);
   });
 
@@ -253,6 +314,40 @@ describe('syncCalendars', () => {
     await saveClient('testco', { clientId: 'client-abc-123' });
     await connectOAuth(def, ['calendar']);
   }
+
+  it('runs one sync per connector at a time; a second request joins the running one', async () => {
+    await connected();
+    let release: () => void = () => {};
+    nextSync = () =>
+      new Promise<CalendarSyncResult>((resolve) => {
+        release = () => resolve({ events: [event('a', 'Zahnarzt')], removedIds: [], full: true });
+      });
+    const first = syncCalendars(def);
+    const second = syncCalendars(def);
+    await vi.waitFor(() => expect(syncCalls).toHaveLength(1));
+    release();
+    expect(await first).toEqual({ added: 1, updated: 0, removed: 0 });
+    expect(await second).toEqual({ added: 1, updated: 0, removed: 0 });
+    expect(syncCalls).toHaveLength(1);
+    // Once finished, the next request syncs again.
+    nextSync = () => ({ events: [], removedIds: [], full: false });
+    await syncCalendars(def);
+    expect(syncCalls).toHaveLength(2);
+  });
+
+  it('shares one token refresh between parallel callers of the same account', async () => {
+    await connected();
+    forgetAccessToken('testco');
+    tokenBodies.length = 0;
+    const a = createContext(def);
+    const b = createContext(def);
+    const tokens = await Promise.all([a.accessToken(), b.accessToken(), a.accessToken()]);
+    expect(tokens).toEqual(['AT-1', 'AT-1', 'AT-1']);
+    expect(tokenBodies).toHaveLength(1);
+    // A forced refresh while one is running joins it as well; afterwards a new one starts.
+    await Promise.all([a.accessToken({ refresh: true }), b.accessToken({ refresh: true })]);
+    expect(tokenBodies).toHaveLength(2);
+  });
 
   it('copies the primary calendar into the calendar module and remembers the sync token', async () => {
     await connected();
@@ -384,5 +479,26 @@ describe('disconnect', () => {
     await connectOAuth(def, ['calendar']);
     await disconnect(def, { keepData: false });
     expect(await externalRepo.active().count()).toBe(0);
+  });
+
+  it('forgets the last now-playing reading of a media connector', async () => {
+    const media: ConnectorDef = {
+      ...def,
+      nowPlaying: { read: async () => undefined, control: async () => {} },
+    };
+    localStorage.setItem(
+      'tm-spotify-now',
+      '{"at":1,"value":{"title":"T","artist":"A","playing":true}}',
+    );
+    localStorage.setItem('tm-spotify-no-premium', '5');
+    localStorage.setItem(
+      'tm-spotify-focus',
+      '{"mode":"playlist","playlistId":"37i9dQZF1DX","pauseAtEnd":true}',
+    );
+    await disconnect(media, { keepData: true });
+    expect(localStorage.getItem('tm-spotify-now')).toBeNull();
+    expect(localStorage.getItem('tm-spotify-no-premium')).toBeNull();
+    // The focus-round music choice belonged to that account too.
+    expect(localStorage.getItem('tm-spotify-focus')).toBeNull();
   });
 });

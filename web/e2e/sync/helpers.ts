@@ -78,8 +78,14 @@ export interface ConnectOptions {
 /** Fills the connection form and submits it; the caller asserts the outcome. */
 export async function submitConnect(page: Page, o: ConnectOptions = {}): Promise<void> {
   await openSettings(page);
-  await page.getByLabel('Server-Adresse').fill(o.url ?? SERVER);
-  await page.getByLabel('Zugangstoken').fill(o.token ?? TOKEN);
+  // Nothing connected yet: the form sits behind the "Eigener Server" tile. Wait for either (right after „Trennen“
+  // the page still shows the connected state for a moment), then open the tile if the form is not out yet.
+  const serverTile = page.getByTestId('sync-path-server');
+  const url = page.getByLabel('Server-Adresse', { exact: true });
+  await expect(serverTile.or(url).first()).toBeVisible();
+  if (!(await url.isVisible())) await serverTile.click();
+  await url.fill(o.url ?? SERVER);
+  await page.getByLabel('Zugangstoken', { exact: true }).fill(o.token ?? TOKEN);
   if (o.deviceName) await page.getByLabel('Gerätename').fill(o.deviceName);
   // Encryption is on by default; tests that want a plain server switch it off explicitly.
   const encrypt = page.getByRole('switch', { name: /Ende-zu-Ende/ });
@@ -87,7 +93,7 @@ export async function submitConnect(page: Page, o: ConnectOptions = {}): Promise
   if ((await encrypt.getAttribute('aria-checked')) !== wanted) await encrypt.click();
   if (o.passphrase !== undefined) {
     // The field appears with the switch or after the server asked for a passphrase.
-    await page.getByLabel('Passphrase').fill(o.passphrase);
+    await page.getByLabel('Passwortsatz').fill(o.passphrase);
   }
   await page.getByRole('button', { name: 'Verbinden', exact: true }).click();
 }
@@ -114,8 +120,12 @@ export async function syncNow(page: Page): Promise<void> {
 
 export async function addTask(page: Page, title: string): Promise<void> {
   await page.goto('/todos');
-  await page.getByRole('textbox', { name: 'ToDo hinzufügen' }).fill(title);
-  await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+  await page.locator('[data-page-action]:visible, [data-testid="bottom-plus"]:visible').click();
+  await page.getByRole('dialog').getByLabel('Titel').fill(title);
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Aufgabe eintragen', exact: true })
+    .click();
   await expect(page.getByRole('checkbox', { name: title })).toBeVisible();
   // The write is finished when the entry shows up; wait for the outbox to include it.
   await expect.poll(() => outboxCount(page)).toBeGreaterThan(0);

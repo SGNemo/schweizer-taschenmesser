@@ -1,0 +1,153 @@
+/* R1: routines as step cards in a grid, rooms as tiles. One surface each, no frame, no shadow (two levels). */
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--grid-gap);
+}
+.cell {
+  display: flex;
+  min-width: 0;
+}
+.card {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-3) var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.title {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  cursor: pointer;
+}
+.title:hover .name {
+  text-decoration: underline;
+}
+/* The whole card is the hit area of the title (the form); the foot and the links sit above it. */
+.title::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.title:focus-visible {
+  outline: none;
+}
+.title:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.meta,
+.dots {
+  margin: 0;
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
+.meta a {
+  position: relative;
+  z-index: var(--z-raised);
+}
+/* The foot: the state word at the start, the one action at the end; above the card's hit area. */
+.foot {
+  position: relative;
+  z-index: var(--z-raised);
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.when {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+  font-variant-numeric: var(--font-num);
+}
+
+/* "Alle nach Raum": the rooms as tiles above the cards; a pressed tile shows only its room. */
+.rooms {
+  display: grid;
+  /* two tiles side by side on a phone */
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+/* Small and muted like a group heading of the list below. */
+.roomsHead {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  margin: 0;
+  font-size: var(--text-meta);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+}
+.room {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: var(--touch);
+  padding: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* A chosen filter is a surface and a weight (B7), never a frame; `aria-pressed` says it to a screen reader. */
+.room[aria-pressed='true'] {
+  background: var(--surface-sunken);
+}
+.room[aria-pressed='true'] .roomName {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.roomText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.roomName {
+  font-weight: var(--weight-semibold);
+}
+.roomCount,
+.roomNext {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
+.roomNext {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

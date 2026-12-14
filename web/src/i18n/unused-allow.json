@@ -1,0 +1,13 @@
+{
+  "$comment": "Texts picked by a computed key (`t.x[`${name}Hint`]`, a library's warning code): the unused-text report cannot see them. `a.b.*` allows a whole group.",
+  "allow": [
+    "backup.replaceHint",
+    "accounts.strength.warnings.*",
+    "settings.pictures.playfulHint",
+    "settings.pictures.subtleHint",
+    "settings.pictures.tidyHint",
+    "setup.steps.focus.noCountsHint",
+    "setup.steps.focus.ownRemindersHint",
+    "setup.steps.focus.readAidHint"
+  ]
+}

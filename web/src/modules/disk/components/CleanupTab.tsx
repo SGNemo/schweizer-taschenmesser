@@ -1,0 +1,241 @@
+import { useEffect, useRef, useState } from 'react';
+import { formatBytes, formatTimestamp } from '@/core/i18n/format';
+import { getPlatform } from '@/core/platform';
+import type { CleanupPlace } from '@/core/platform/optimize';
+import { Button, Card, Checkbox, EmptyState } from '@/ui';
+import { useCleanupStore } from '../cleanupStore';
+
+import {
+  restBytes,
+  restIds,
+  restSelected,
+  selectedBytes,
+  selectedIds,
+  totalBytes,
+  type Selection,
+} from '../logic/cleanup';
+import { DeleteDialog } from './DeleteDialog';
+import { PlaceTiles, TabHead, useRecycleSize } from './QuickOverview';
+import styles from './CleanupTab.module.css';
+import { tDisk } from '@/strings.disk';
+
+const day = (sec: number): string =>
+  sec > 0 ? formatTimestamp(sec * 1000, { day: 'numeric', month: 'numeric', year: 'numeric' }) : '';
+
+const nameOf = (p: CleanupPlace): string =>
+  tDisk.tidy.placeName(tDisk.tidy.category[p.category]!, tDisk.tidy.source[p.source] ?? '');
+
+interface Props {
+  /** "Genauer ansehen": the ordinary scan of that folder. */
+  onScan: (path: string) => void;
+  /** To the drives tab (duplicates and large old files live in a drive's scan). */
+  onDrives: () => void;
+  /** Came here from "Optimieren" ("Aufräumen öffnen"): the tab's heading takes the focus. */
+  focusHeading?: boolean;
+}
+
+/**
+ * Tab "Aufräumen": looks through the well-known clean-up places on request and lists what could
+ * go, with size and a preview. Nothing here deletes: "Aufräumen …" opens the one delete dialog
+ * with the ticked node ids (block list, recycle bin by default, second confirmation natively).
+ * What Windows handles more safely itself (recycle bin, update leftovers) is only linked.
+ */
+export function CleanupTab({ onScan, onDrives, focusHeading = false }: Props) {
+  const phase = useCleanupStore((s) => s.phase);
+  const progress = useCleanupStore((s) => s.progress);
+  const places = useCleanupStore((s) => s.places);
+  const cancelled = useCleanupStore((s) => s.cancelled);
+  const search = useCleanupStore((s) => s.search);
+  const cancel = useCleanupStore((s) => s.cancel);
+  const refresh = useCleanupStore((s) => s.refresh);
+  const [deleting, setDeleting] = useState<{ scanId: number; ids: number[] } | null>(null);
+  const x = tDisk.tidy;
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (focusHeading) heading.current?.focus();
+  }, [focusHeading]);
+
+  const status =
+    phase === 'searching'
+      ? progress
+        ? x.searchingStep(progress.done + 1, progress.total, x.category[progress.category]!)
+        : x.searching
+      : phase === 'failed'
+        ? x.failed
+        : phase === 'done' && places.length > 0
+          ? x.summary(places.length, formatBytes(totalBytes(places)))
+          : '';
+
+  return (
+    <div className={styles.tab}>
+      <TabHead id="disk-tidy" title={tDisk.tabs.tidy} help={x.lead} headingRef={heading} />
+      <div className={styles.bar}>
+        {/* One status region for searching, the result figure and a failure: it changes in place. */}
+        <p className={styles.status} role="status">
+          {status}
+        </p>
+        {phase === 'searching' ? (
+          <Button onClick={() => void cancel()}>{x.cancel}</Button>
+        ) : (
+          <Button
+            variant={phase === 'idle' ? 'primary' : 'secondary'}
+            onClick={() => void search()}
+          >
+            {phase === 'idle' ? x.search : x.again}
+          </Button>
+        )}
+      </div>
+      {phase === 'done' && cancelled ? <p className={styles.note}>{x.cancelledNote}</p> : null}
+      {phase === 'done' && places.length === 0 && !cancelled ? (
+        <EmptyState title={x.none}>
+          <p>{x.noneHint}</p>
+          <Button onClick={onDrives}>{x.toDrives}</Button>
+        </EmptyState>
+      ) : null}
+      {places.length > 0 ? (
+        <ul className={styles.list} aria-label={x.listLabel}>
+          {places.map((p) => (
+            <li key={p.scanId}>
+              <Suggestion
+                place={p}
+                onClean={(ids) => setDeleting({ scanId: p.scanId, ids })}
+                onScan={() => onScan(p.path)}
+              />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <WindowsTools />
+      {deleting ? (
+        <DeleteDialog
+          key={`${deleting.scanId}:${deleting.ids.join(',')}`}
+          scanId={deleting.scanId}
+          nodeIds={deleting.ids}
+          onClose={(changed) => {
+            const { scanId } = deleting;
+            setDeleting(null);
+            if (changed) void refresh(scanId);
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+const EMPTY: Selection = new Set();
+
+/** One suggestion: what it is, how much, the preview with ticks, and the two ways on. */
+function Suggestion({
+  place,
+  onClean,
+  onScan,
+}: {
+  place: CleanupPlace;
+  onClean: (ids: number[]) => void;
+  onScan: () => void;
+}) {
+  const selection = useCleanupStore((s) => s.selection[place.scanId]) ?? EMPTY;
+  const toggle = useCleanupStore((s) => s.toggle);
+  const toggleRest = useCleanupStore((s) => s.toggleRest);
+  const toggleAll = useCleanupStore((s) => s.toggleAll);
+  const x = tDisk.tidy;
+  const name = nameOf(place);
+  const ids = selectedIds(place, selection);
+  const rest = restIds(place);
+  const allTicked = ids.length === place.ids.length;
+  return (
+    <Card as="div" className={styles.card}>
+      <div className={styles.head}>
+        <h2 className={styles.name}>{name}</h2>
+        <span className={styles.size}>{formatBytes(place.totalBytes)}</span>
+      </div>
+      <p className={styles.muted}>{x.what[place.category]}</p>
+      {place.busy ? <p className={styles.note}>{x.busy(x.source[place.source] ?? name)}</p> : null}
+      <details className={styles.preview} open={!place.preselected || place.busy}>
+        <summary>{x.preview(place.ids.length)}</summary>
+        <Button size="sm" variant="ghost" onClick={() => toggleAll(place.scanId, !allTicked)}>
+          {allTicked ? x.noneSelected : x.all}
+        </Button>
+        <ul className={styles.items}>
+          {place.items.map((n) => (
+            <li key={n.id} className={styles.item}>
+              <Checkbox
+                label={x.selectItem(n.name)}
+                labelHidden
+                checked={selection.has(n.id)}
+                onChange={() => toggle(place.scanId, n.id)}
+              />
+              <span className={styles.itemName} title={n.name}>
+                {n.name}
+              </span>
+              <span className={styles.itemMeta}>
+                {n.modified > 0 ? x.changed(day(n.modified)) : ''}
+              </span>
+              <span className={styles.itemSize}>{formatBytes(n.bytes)}</span>
+            </li>
+          ))}
+          {rest.length > 0 ? (
+            <li className={styles.item}>
+              <Checkbox
+                label={x.rest(rest.length, formatBytes(restBytes(place)))}
+                checked={restSelected(place, selection)}
+                onChange={(e) => toggleRest(place.scanId, e.currentTarget.checked)}
+              />
+            </li>
+          ) : null}
+        </ul>
+      </details>
+      <div className={styles.foot}>
+        <span className={styles.selected}>
+          {ids.length > 0
+            ? x.selected(formatBytes(selectedBytes(place, selection)))
+            : x.nothingSelected}
+        </span>
+        <div className={styles.actions}>
+          <Button variant="ghost" aria-label={x.lookLabel(name)} onClick={onScan}>
+            {x.look}
+          </Button>
+          <Button
+            aria-label={x.cleanLabel(name)}
+            disabled={ids.length === 0}
+            onClick={() => onClean(ids)}
+          >
+            {x.clean}
+          </Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+/** What Windows tidies up itself: the page only opens the right place (fixed list, checked natively). */
+function WindowsTools() {
+  const optimize = getPlatform().disk.optimize;
+  const recycle = useRecycleSize();
+  const w = tDisk.tidy.windows;
+  // Other systems have none of these tools: nothing to show.
+  if (!optimize.windows) return null;
+  return (
+    <section className={styles.windows} aria-labelledby="disk-tidy-windows">
+      <TabHead id="disk-tidy-windows" title={w.title} help={w.lead} />
+      <PlaceTiles
+        label={w.title}
+        places={[
+          {
+            id: 'recycle',
+            icon: 'trash',
+            name: w.recycle,
+            ...(recycle === null ? {} : { detail: formatBytes(recycle) }),
+            open: () => optimize.openTool('recycleBin'),
+          },
+          {
+            id: 'updates',
+            icon: 'download',
+            name: w.updates,
+            open: () => optimize.openTool('storageSettings'),
+          },
+        ]}
+      />
+    </section>
+  );
+}

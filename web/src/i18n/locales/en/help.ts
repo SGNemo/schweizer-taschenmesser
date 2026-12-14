@@ -1,7 +1,9 @@
 import type { Strings } from '@/strings';
+import type { HelpStrings } from '@/strings.help';
 
-export const help: Strings['help'] = {
+export const help: Strings['help'] & HelpStrings = {
   label: 'Help',
+  guide: 'Open the guide',
   sync: 'The sync server is your own small server that keeps the data of several devices in step. If you like, the data is end-to-end encrypted: the server then only sees unreadable values, and only your devices know the passphrase.',
   aiLocal:
     'A small language model runs only on this device and understands sentences the fixed rules don’t know – no token, no internet. It is only downloaded after you agree (you see size, source and checksum first) and checks the download itself.',
@@ -20,7 +22,7 @@ export const help: Strings['help'] = {
   startData:
     'The assistant reads text or files and shows a preview first. Nothing is saved until you confirm, and every import can be undone as a whole.',
   localApi:
-    'The interface only listens on this computer (127.0.0.1) and is useless without an access key. Each access only gets the rights you tick. Imports land in the app as a preview first. It can never reach the vault (Passwords), settings or keys.',
+    'The interface only listens on this computer (127.0.0.1) and is useless without an access key. Each access only gets the rights you tick. Imports land in the app as a preview first. It can never reach the password vault, settings or keys.',
   connectors:
     'Connections only read; they change nothing at the service. Login details are kept in this device’s key store and are never synced or backed up. Emails are only analysed on your device and never sent to an AI.',
 };

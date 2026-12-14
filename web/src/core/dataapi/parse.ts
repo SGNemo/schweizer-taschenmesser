@@ -8,7 +8,9 @@ import type { ZodIssue } from 'zod';
 import type { CandidateUpdate, ImportCandidate, ImportParseResult } from '@/core/importer/types';
 import type { ModuleManifest } from '@/core/modules/types';
 import { deepEqual } from '@/core/db/util';
-import { CURRENCY, formatMoney, parseMoney } from '@/core/money';
+import { formatMoney, mainCurrency, parseMoney, withCurrency } from '@/core/money';
+import { recurrenceInputSchema } from '@/core/recurrence/types';
+import { DATE_RE, isCalendarDate } from '@/core/time/dates';
 import { t } from '@/strings';
 import { describeCollection, hasMoney, type CollectionFormat, type FieldFormat } from './format';
 import { apiCollections } from './scope';
@@ -236,12 +238,20 @@ export async function buildCandidates(
       else Object.assign(data, existing);
     }
     const refIds = new Map<string, string>();
+    // An entry of this batch it points at: it is written only together with that one.
+    let dependsOn: string | undefined;
+    // Accounts and invoices have a real `currency` field (a new one without gets the main currency); elsewhere it
+    // only confirms the main currency.
+    const ownCurrency = format.fields.some((f) => f.name === 'currency');
 
     for (const [name, value] of Object.entries(draft.raw)) {
-      if (META_KEYS.includes(name) || name === 'id' || value === undefined) continue;
+      const own = name === 'currency' && ownCurrency;
+      if ((META_KEYS.includes(name) && !own) || name === 'id' || value === undefined) continue;
       const field = format.fields.find((f) => f.name === name);
       if (!field) {
-        errors.push(t.dataApi.unknownField(name));
+        // Technical fields (`order`, `.meta({ internal: true })` such as a ToDo's `planMark`) are not part
+        // of the format: a sender that carries one gets it stripped, never stored.
+        if (!format.internal.includes(name)) errors.push(t.dataApi.unknownField(name));
         continue;
       }
       if (value === null) {
@@ -263,18 +273,43 @@ export async function buildCandidates(
           batchTitles,
           entriesOf,
         );
+        const nested =
+          typeof resolved !== 'string' &&
+          field.refCollection === collection &&
+          (await pointsToChild(resolved.id, field, drafts, collection, opts.lookup));
         if (typeof resolved === 'string') errors.push(`${name}: ${resolved}`);
+        else if (nested) errors.push(`${name}: ${t.dataApi.refNested}`);
         else {
           data[field.storeName] = resolved.id;
           refIds.set(field.storeName, resolved.id);
+          // Only a new entry of the batch (a change to an existing one is no dependency); the parent
+          // of a subtask wins over its list, a missing parent would leave it pointing at nothing.
+          const target = drafts.find(
+            (d) => d !== draft && d.id === resolved.id && d.collection === field.refCollection,
+          );
+          const stored =
+            target?.updateId !== undefined &&
+            (await opts.lookup.record(target.collection!, target.updateId)) !== undefined;
+          if (target && !stored && (!dependsOn || field.refCollection === collection))
+            dependsOn = target.id;
         }
       } else {
-        data[field.storeName] = value;
+        // The schemas check only the shape of a date; 2026-02-30 must not get in (X19).
+        if (hasImpossibleDate(value)) errors.push(`${name}: ${t.dataApi.badFormat}`);
+        // A rule from outside keeps only the keys the app knows (the stored schema keeps unknown ones).
+        const rule = field.recurrence ? recurrenceInputSchema.safeParse(value) : undefined;
+        if (rule && !rule.success) errors.push(`${name}: ${t.dataApi.badFormat}`);
+        data[field.storeName] = rule?.success ? rule.data : value;
       }
     }
-    if ('currency' in draft.raw && draft.raw.currency !== null) {
-      if (!hasMoney(format) || draft.raw.currency !== CURRENCY)
-        errors.push(`currency: ${t.dataApi.badCurrency}`);
+    if (!ownCurrency && 'currency' in draft.raw && draft.raw.currency !== null) {
+      if (!hasMoney(format) || draft.raw.currency !== mainCurrency())
+        errors.push(`currency: ${t.dataApi.badCurrency(mainCurrency())}`);
+    }
+    const currencyField = format.fields.find((f) => f.name === 'currency');
+    if (currencyField && !existing && data[currencyField.storeName] === undefined) {
+      const main = withCurrency(mainCurrency()).currency;
+      if (main) data[currencyField.storeName] = main;
     }
 
     // Values the sender cannot know (default list, main account) – only for missing fields.
@@ -320,6 +355,7 @@ export async function buildCandidates(
       label: label.length > 0 ? label : collection,
       detail: format.label,
       dedupeKey,
+      ...(dependsOn ? { dependsOn } : {}),
       ...(update ? { update } : {}),
       error:
         errors.length > 0
@@ -328,6 +364,36 @@ export async function buildCandidates(
     });
   }
   return { candidates, notes: [] };
+}
+
+/**
+ * A reference within one collection (a subtask's `parentId`) may only point at an entry that has no
+ * such reference itself: the list shows one level, and a cycle or a third level would never be seen.
+ */
+async function pointsToChild(
+  id: string,
+  field: FieldFormat,
+  drafts: Draft[],
+  collection: string,
+  lookup: RefLookup,
+): Promise<boolean> {
+  const inBatch = drafts.find((d) => d.id === id && d.collection === collection);
+  if (inBatch && inBatch.raw[field.name] !== undefined && inBatch.raw[field.name] !== null)
+    return true;
+  if (inBatch && !inBatch.updateId) return false;
+  // A change in the batch to a stored entry keeps that entry's own reference unless it sets one.
+  const stored = await lookup.record(collection, inBatch?.updateId ?? id);
+  return stored?.[field.storeName] !== undefined && stored[field.storeName] !== null;
+}
+
+/** A 'YYYY-MM-DD' text anywhere in the value (also nested, e.g. `recurrence.until`) that is no real day. */
+function hasImpossibleDate(value: unknown): boolean {
+  // Years before 1000 too: `new Date` reads them as 19xx (X29).
+  if (typeof value === 'string')
+    return DATE_RE.test(value) && (!isCalendarDate(value) || value < '1000');
+  if (Array.isArray(value)) return value.some(hasImpossibleDate);
+  if (value && typeof value === 'object') return Object.values(value).some(hasImpossibleDate);
+  return false;
 }
 
 function invalid(draft: Draft, collection: string, error: string): ImportCandidate {

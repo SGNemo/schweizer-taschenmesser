@@ -1,4 +1,5 @@
 import { getPlatform } from '@/core/platform';
+import { now as clock } from '@/core/time/now';
 
 /**
  * Safe mode: the app starts with every module switched off, so a module that crashes at start can
@@ -52,7 +53,7 @@ export function setSafeModeForTests(on: boolean, isForced = false): void {
 }
 
 /** Three clicks within `windowMs`: calls `onTriple`. */
-export function createTripleTap(onTriple: () => void, windowMs = 900, now = () => Date.now()) {
+export function createTripleTap(onTriple: () => void, windowMs = 900, now = clock) {
   let taps: number[] = [];
   return () => {
     const t = now();

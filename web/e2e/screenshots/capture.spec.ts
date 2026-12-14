@@ -4,9 +4,9 @@ import { bootDev, SEED_TODAY, seedApp } from '../seed/helpers';
 
 /**
  * Layout screenshots with the shared, seeded test data of the Dev-Preview build (src/core/seed). Not part of CI (see playwright.screens.config.ts).
- * Output directory: SCREENS_DIR (default test-results/screens/current).
+ * Output directory: SCREENS_DIR (default .screens/current).
  */
-const OUT = process.env.SCREENS_DIR ?? 'test-results/screens/current';
+const OUT = process.env.SCREENS_DIR ?? '.screens/current';
 const VIEWPORTS = [
   { name: '1280x720', width: 1280, height: 720 },
   { name: '1920x1080', width: 1920, height: 1080 },
@@ -24,12 +24,19 @@ const MASTER = 'nemo-demo-tresor'; // gitleaks:allow (invented demo value)
 /** Size of the shared test data (src/core/seed): `small` is what E2E uses, screenshots look better with `medium`. */
 const SCALE = (process.env.SCREENS_SCALE as 'small' | 'medium' | 'large' | undefined) ?? 'medium';
 
-const PAGES: { name: string; path: string }[] = [
+const PAGES: { name: string; path: string; pcOnly?: boolean }[] = [
   { name: 'dashboard', path: '/' },
+  { name: 'cockpit', path: '/?cockpit=1' },
   { name: 'calendar-month', path: `/calendar?view=month&date=${SEED_TODAY}` },
   { name: 'calendar-week', path: `/calendar?view=week&date=${SEED_TODAY}` },
   { name: 'calendar-day', path: `/calendar?view=day&date=${SEED_TODAY}` },
+  { name: 'calendar-agenda', path: `/calendar?view=agenda&date=${SEED_TODAY}` },
+  // Phone (QA 8 K1): `day` shows „Woche“ with that day. The year is a PC view; on the phone it is the month picker
+  // behind the title (K2), so `?view=year` would only repeat the month there.
+  { name: 'calendar-year', path: `/calendar?view=year&date=${SEED_TODAY}`, pcOnly: true },
   { name: 'todos', path: '/todos' },
+  { name: 'todos-today', path: '/todos?view=today' },
+  { name: 'todos-board', path: '/todos?view=board' },
   { name: 'reminders', path: '/calendar?tab=reminders' },
   { name: 'finance-overview', path: '/finance?tab=overview' },
   { name: 'finance-transactions', path: '/finance?tab=transactions' },
@@ -43,26 +50,32 @@ const PAGES: { name: string; path: string }[] = [
   { name: 'vault', path: '/vault' },
   { name: 'pantry', path: '/pantry' },
   { name: 'people', path: '/people' },
+  { name: 'habits', path: '/habits' },
+  { name: 'habits-history', path: '/habits?view=history' },
+  { name: 'timetrack', path: '/timetrack' },
+  { name: 'timetrack-report', path: '/timetrack?view=report' },
+  { name: 'maps', path: '/maps' },
   ...(process.env.SCREENS_DESKTOP
     ? [
         { name: 'system', path: '/disk?tab=system' },
         { name: 'disk', path: '/disk' },
+        { name: 'mail', path: '/mail' },
       ]
     : []),
   { name: 'components', path: '/dev/components' },
   { name: 'library', path: '/library' },
   { name: 'settings', path: '/settings' },
-  { name: 'settings-allgemein', path: '/settings/allgemein' },
-  { name: 'settings-darstellung', path: '/settings/darstellung' },
-  { name: 'settings-module', path: '/settings/module' },
-  { name: 'settings-sicherheit', path: '/settings/sicherheit' },
+  { name: 'settings-allgemein', path: '/settings/general' },
+  { name: 'settings-darstellung', path: '/settings/appearance' },
+  { name: 'settings-module', path: '/settings/modules' },
+  { name: 'settings-sicherheit', path: '/settings/security' },
   { name: 'settings-sync', path: '/settings/sync' },
-  { name: 'settings-ki', path: '/settings/ki' },
-  { name: 'settings-verbindungen', path: '/settings/verbindungen' },
-  { name: 'settings-ueber', path: '/settings/ueber' },
+  { name: 'settings-ki', path: '/settings/ai' },
+  { name: 'settings-verbindungen', path: '/settings/connections' },
+  { name: 'settings-ueber', path: '/settings/about' },
 ];
 
-/** The desktop-only module is off by default: switch it on in IndexedDB (the app has opened the DB by now). */
+/** The desktop-only modules are off by default: switch them on in IndexedDB (the app has opened the DB by now). */
 async function enableDisk(page: Page) {
   await page.evaluate(
     () =>
@@ -72,16 +85,17 @@ async function enableDisk(page: Page) {
         open.onsuccess = () => {
           const db = open.result;
           const tx = db.transaction('_modules', 'readwrite');
-          tx.objectStore('_modules').put({
-            id: 'disk',
-            enabled: true,
-            dataPolicy: null,
-            createdAt: 1,
-            updatedAt: 1,
-            deviceId: 'screens',
-            deletedAt: null,
-            _f: {},
-          });
+          for (const id of ['disk', 'mail'])
+            tx.objectStore('_modules').put({
+              id,
+              enabled: true,
+              dataPolicy: null,
+              createdAt: 1,
+              updatedAt: 1,
+              deviceId: 'screens',
+              deletedAt: null,
+              _f: {},
+            });
           tx.oncomplete = () => {
             db.close();
             resolve();
@@ -120,6 +134,7 @@ test('capture layout screenshots', async ({ browser }) => {
     await seedApp(page, SCALE);
     if (process.env.SCREENS_DESKTOP) await enableDisk(page);
     for (const p of PAGES.filter((x) => !ONLY_PAGES || ONLY_PAGES.test(x.name))) {
+      if (p.pcOnly && vp.width < 640) continue;
       await page.goto(p.path);
       await expect(page.locator('main')).toBeVisible();
       // Design experiments: SCREENS_CSS=<file> injects a stylesheet (token overrides) before the shot.
@@ -142,7 +157,7 @@ test('capture layout screenshots', async ({ browser }) => {
     await page.waitForTimeout(300);
     await page.getByLabel('Master-Passwort').fill(MASTER);
     await page.getByRole('button', { name: 'Entsperren' }).click();
-    await expect(page.getByRole('button', { name: 'Zugang hinzufügen' })).toBeVisible({
+    await expect(page.getByRole('button', { name: 'Zugang eintragen', exact: true })).toBeVisible({
       timeout: 30_000,
     });
     await page.screenshot({ path: `${OUT}/${vp.name}--accounts.png` });
@@ -171,7 +186,7 @@ test('capture notification centre', async ({ browser }) => {
     await page.getByTestId('notification-bell').click();
     await page.waitForTimeout(600);
     await page.screenshot({ path: `${OUT}/${vp.name}--notification-centre.png` });
-    await page.getByRole('dialog').getByRole('button', { name: 'Zufällige Erinnerung' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Eine Erinnerung zeigen' }).click();
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${OUT}/${vp.name}--notification-centre-random.png` });
     await context.close();
