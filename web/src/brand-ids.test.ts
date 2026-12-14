@@ -57,7 +57,7 @@ describe('internal identifiers stay unchanged', () => {
     ]);
     // The full public key: a different key would make every installed app reject the next update.
     expect(tauri.plugins.updater.pubkey).toBe(
-      'dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDNDREU2NEMxNEY0OTI3N0UKUldSK0owbFB3V1RlUEVQL2lDS28rdk1ud3BTdEU1bElzQjlOQWVCTUpINVZaL24yMWpuV2lDREIK',
+      'dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEMyRDM5QjZBRjBCMTg4MUEKUldRYWlMSHdhcHZUd24xRmhSZHYxMHdJb1V0NSsySGtZQm80aHl3c1Jrclp3RUtxRWZaWThDUHQK',
     );
   });
 

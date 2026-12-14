@@ -468,6 +468,9 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
   const system = setup;
   const asked = await askEngine(thread, system, turns, opts);
   if (!asked.ok) return asked;
+  // Stopped while the engine was still working (a provider that ignores the signal): nothing is stored, so a
+  // late answer never lands in the chat after the user has moved on.
+  if (opts.signal?.aborted) return { ok: false, error: 'aborted' };
   const { answer } = asked;
   const { usage } = answer;
 

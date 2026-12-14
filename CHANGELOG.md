@@ -8,7 +8,7 @@ Generated from the change notes (`.changes/`) at release time; German version: [
 - **App:** Data of the old 0.3.x modules (shopping, packing lists, apps & links, birthdays, gifts, contracts, reminders, habits, time tracking, news) is not carried over.
 - **App:** The database moves to a new version; no older app can open this data afterwards. Bring all devices connected by sync to the same version.
 - **Downloads:** After the update the torrent part is off: switch it on again once on each PC, and UPnP too; choose your download folder there again. A DHT you switched off stays off.
-- **Installation:** Installations up to 0.2.x can no longer update themselves and must be reinstalled.
+- **Installation:** Installations up to 0.3.x can no longer update themselves and must be reinstalled.
 - **Installation:** Android: the 0.3.x app cannot be updated. Save a backup in the app first, uninstall, install again and restore the backup.
 - **Planner:** Please update all devices before planning – a device on the old version keeps reshuffling. Things with a deadline and things dated in ToDos sit under “No day yet” for now.
 - **Sync:** Own sync server – access from other addresses (CORS) is now off by default; if you don't load the PWA from the server, set CORS_ORIGINS.

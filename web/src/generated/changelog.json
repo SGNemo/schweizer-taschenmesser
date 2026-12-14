@@ -6735,8 +6735,8 @@
           "area": "platform",
           "breaking": true,
           "highlight": false,
-          "de": "Installationen bis 0.2.x können sich nicht mehr selbst aktualisieren und müssen neu installiert werden.",
-          "en": "Installations up to 0.2.x can no longer update themselves and must be reinstalled."
+          "de": "Installationen bis 0.3.x können sich nicht mehr selbst aktualisieren und müssen neu installiert werden.",
+          "en": "Installations up to 0.3.x can no longer update themselves and must be reinstalled."
         },
         {
           "type": "changed",
