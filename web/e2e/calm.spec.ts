@@ -109,6 +109,9 @@ test.describe('Calm display, capture and finding things again', () => {
     const toggle = more.getByTestId('home-calm-toggle');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await pageSettled(page);
+    // on a phone the button can sit half below the bottom edge (welcome card above it) and the click would
+    // scroll it into view first, so centre it before measuring
+    await toggle.evaluate((el) => el.scrollIntoView({ block: 'center' }));
     const before = await toggle.boundingBox();
     await toggle.click();
     await expect(toggle).toHaveText('Weniger anzeigen');
