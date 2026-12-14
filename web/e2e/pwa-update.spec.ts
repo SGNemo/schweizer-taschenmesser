@@ -185,14 +185,10 @@ test('a lazy part that fails to load offers a reload', async ({ page }) => {
     history.pushState(null, '', '/tools/calc');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
-  // Known gap (2026-12-13): the failed import also reaches the app's error boundary, which in some runs replaces the
-  // calm „Neu laden“ toast with the error screen – that screen offers „Neu laden“ as well. Pinned here: a reload is
-  // offered either way and no data is touched; the toast alone is pinned in src/pwa/updateFlow.test.ts.
-  const toastOffer = toast(page, 'Ein Teil der App konnte nicht geladen werden.');
-  const screenOffer = page
-    .getByRole('alert')
-    .filter({ hasText: 'Deine Daten wurden nicht verändert.' });
-  await expect(
-    toastOffer.or(screenOffer).getByRole('button', { name: 'Neu laden' }).first(),
-  ).toBeVisible();
+  // The toast itself (the live region of the toasts): the tool's place may show the same line as a card.
+  const offer = toast(page, 'Ein Teil der App konnte nicht geladen werden.').and(
+    page.locator('[aria-live="polite"]'),
+  );
+  await expect(offer.getByRole('button', { name: 'Neu laden' })).toBeVisible();
+  await expect(page.getByTestId('fatal-error')).toHaveCount(0);
 });

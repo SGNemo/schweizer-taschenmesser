@@ -5,6 +5,7 @@ import { reportBug } from '@/core/diagnostics/report';
 import { createTripleTap, requestSafeModeOnce } from '@/core/safemode/safeMode';
 import { tDiag } from '@/strings.diagnostics';
 import { Button, Card, Logo } from '@/ui';
+import { isLoadError, PageLoadingCard } from './PageLoadingCard';
 import styles from './RecoveryScreen.module.css';
 
 /**
@@ -62,6 +63,16 @@ export class RootErrorBoundary extends Component<{ children: ReactNode }, { erro
   }
 
   override render() {
-    return this.state.error ? <FatalErrorScreen error={this.state.error} /> : this.props.children;
+    const { error } = this.state;
+    if (!error) return this.props.children;
+    // A lazy part whose code did not arrive (stale page after an update) is no crash: the calm card with
+    // „Neu laden“, as inside the app (layout/LoadErrorBoundary). Real errors keep the error screen.
+    if (isLoadError(error))
+      return (
+        <main className={styles.page}>
+          <PageLoadingCard failed text={t.pwa.staleChunk} />
+        </main>
+      );
+    return <FatalErrorScreen error={error} />;
   }
 }
