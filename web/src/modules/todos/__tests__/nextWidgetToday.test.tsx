@@ -73,8 +73,8 @@ describe('the card „Heute“ with the modules’ groups', () => {
     expect(within(habits).getAllByRole('button', { name: / \+1$/ })).toHaveLength(Math.min(n, 3));
     if (n > 3) {
       // a count, not a link to the module's page (DESIGN-SPEC §4a)
-      expect(within(due).getByText('2 weitere')).toBeInTheDocument();
-      expect(within(habits).getByText('2 weitere')).toBeInTheDocument();
+      expect(within(due).getByText('+ 2 weitere')).toBeInTheDocument();
+      expect(within(habits).getByText('+ 2 weitere')).toBeInTheDocument();
       expect(within(due).queryByRole('link')).toBeNull();
       expect(within(habits).queryByRole('link')).toBeNull();
     } else expect(screen.queryByText(/weitere/)).toBeNull();

@@ -178,7 +178,9 @@ export default function NextWidget() {
   const dayRowsAll = listAppointments ? appointments.shown.filter((a) => a !== untilShown) : [];
   // „Termine“ holds at most three rows like every group of the card (QA round 7 H3); the rest is counted, not linked
   const dayRows = dayRowsAll.slice(0, TODAY_GROUP_ROWS);
-  const moreHidden = appointments.hidden + (dayRowsAll.length - dayRows.length);
+  const moreHidden = listAppointments
+    ? appointments.hidden + (dayRowsAll.length - dayRows.length)
+    : 0;
   const noTasks = all.length === 0;
   // the size s card stays the one line it is
   const showGroups = size !== 's' && hasTodayRows(groups);
@@ -311,7 +313,7 @@ export default function NextWidget() {
               </p>
             ) : null}
 
-            {dayRows.length > 0 ? (
+            {dayRows.length > 0 || moreHidden > 0 ? (
               <p className={styles.groupHead}>
                 <span className={styles.caps}>{tFocus.today.appointments}</span>
                 {/* the rest as a count on the heading's line (QA round 7 H3: the card stays short); no inner link to
@@ -339,9 +341,6 @@ export default function NextWidget() {
                   </li>
                 ))}
               </ul>
-            ) : null}
-            {listAppointments && moreHidden > 0 && dayRows.length === 0 ? (
-              <p className={styles.hint}>{t.widgets.more(moreHidden)}</p>
             ) : null}
 
             {settings.nextOne && planLeads ? (

@@ -112,11 +112,6 @@
   color: var(--text-muted);
   font-variant-numeric: var(--font-num);
 }
-.sumLine a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch);
-}
 
 .linkButton {
   min-height: var(--touch);

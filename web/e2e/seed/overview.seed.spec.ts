@@ -84,7 +84,7 @@ for (const [device, viewport] of [
           }));
           // What the blocks list one by one: the agenda's entries of today and the "Heute" card's rows.
           const agendaToday = all('[data-testid="agenda-today"] a span:last-child').map(text);
-          const card = all('[data-testid="today-appointments"] a').map(text);
+          const card = all('[data-testid="today-appointments"] li > :first-child').map(text);
           const until = text(document.querySelector('[data-testid="today-until"]') ?? document.body)
             .split(' · ')
             .slice(1)

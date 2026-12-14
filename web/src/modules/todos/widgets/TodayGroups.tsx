@@ -20,7 +20,7 @@ export const hasTodayRows = (g: TodayGroups | undefined): boolean =>
 function More({ rows }: { rows: readonly TodayEntry[] }) {
   const n = rows.length - TODAY_GROUP_ROWS;
   if (n <= 0) return null;
-  return <span className={styles.headRest}>{t.focus.todayCard.more(n)}</span>;
+  return <span className={styles.headRest}>{t.widgets.more(n)}</span>;
 }
 
 /**

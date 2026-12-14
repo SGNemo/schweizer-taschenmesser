@@ -1521,7 +1521,6 @@ export const de = {
       markFor: (name: string) => `${name}: erledigt`,
       reached: (name: string) => `${name}: für heute geschafft`,
       ticked: (name: string) => `„${name}“ erledigt.`,
-      more: (n: number) => (n === 1 ? '1 weitere' : `${n} weitere`),
     },
   },
   todos: {
