@@ -9,10 +9,11 @@ import type { Finding } from './audit';
 /**
  * SHA-256 of the release signing certificate: public, it ships inside every published `Nemo.apk`
  * (`keytool -printcert -jarfile Nemo.apk`). Changes only if the release keystore ever changes, which
- * must not happen (installed apps could no longer be updated).
+ * must not happen (installed apps could no longer be updated). Replaced once for 1.0.0 (2026-12-14): the
+ * 0.3.1 keystore was lost, so 0.3.x Android installs reinstall (see CHANGELOG 1.0.0).
  */
 export const STABLE_APK_CERT_SHA256 =
-  '8834e6267eb34f076f13bfd4036272a58fb9554a157b92cf010205d9687b3630';
+  'dded2fd5da21e5c685a93c9e2a28051de882584ec695e8b9bcc7b2c0d49dfc23';
 
 /**
  * Every certificate digest apksigner prints, including source-stamp and rotated (v3.1) signers: any
