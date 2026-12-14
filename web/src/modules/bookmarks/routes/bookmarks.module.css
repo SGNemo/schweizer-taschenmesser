@@ -69,3 +69,7 @@ div.groupBlock {
   margin: calc(-1 * var(--space-1));
   padding: var(--space-1);
 }
+/* An open "⋯" menu reaches past the block: no containment while it is open (the block is on the screen then). */
+div.groupBlock:has([role='menu']) {
+  content-visibility: visible;
+}
