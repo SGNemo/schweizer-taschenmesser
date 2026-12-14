@@ -91,3 +91,45 @@ describe('extractSection', () => {
     expect(extractSection(md, '9.9.9')).toBe('');
   });
 });
+
+describe('shortenSection', () => {
+  const md = [
+    '## [1.0.0] – 2026-12-14',
+    '',
+    '### Breaking changes',
+    '- **A:** must reinstall',
+    '',
+    '### Highlights',
+    '- **B:** big thing',
+    '',
+    '### Added',
+    '- **C:** one',
+    '- **D:** two',
+    '',
+    '### Fixed',
+    '- **E:** three',
+  ].join('\n');
+  const opts = { keep: ['Breaking changes', 'Highlights'], more: (n: number) => `… and ${n} more` };
+
+  it('leaves a short section alone', async () => {
+    const { shortenSection } = await import('./changelogRelease');
+    expect(shortenSection(md, { ...opts, limit: 10_000 })).toBe(md);
+  });
+
+  it('keeps title, breaking notes and highlights and counts the rest', async () => {
+    const { shortenSection } = await import('./changelogRelease');
+    expect(shortenSection(md, { ...opts, limit: 50 })).toBe(
+      [
+        '## [1.0.0] – 2026-12-14',
+        '',
+        '### Breaking changes',
+        '- **A:** must reinstall',
+        '',
+        '### Highlights',
+        '- **B:** big thing',
+        '',
+        '… and 3 more',
+      ].join('\n'),
+    );
+  });
+});
