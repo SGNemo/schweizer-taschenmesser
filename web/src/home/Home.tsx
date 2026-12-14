@@ -152,6 +152,9 @@ interface Entry extends WidgetDef {
   HeadAction?: ReturnType<typeof lazyComponent>;
 }
 
+/** The head's phone rule (`OverviewHead.module.css`): the day lines stand in the head, under the date. */
+const LINES_IN_HEAD_QUERY = '(max-width: 40rem)';
+
 /** Lazy components are created once per widget, not per render. */
 const componentCache = new Map<string, Entry['Component']>();
 const componentFor = (key: string, load: WidgetDef['component']) => {
@@ -261,6 +264,12 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     setMore(false);
   }
   const expanded = calm && more;
+  // The day lines stand in the head on a phone (under the date, the tools below them), else in the full row under the
+  // greeting and the tools (P5 B: in „Kurz“ the main zone's first block). The head's own phone rule is 40 rem.
+  const linesInHead = useMediaQuery(LINES_IN_HEAD_QUERY);
+  // „Jetzt wichtig“ shows something (`AttentionStrip`, reported before the paint): only then „Kurz“ gives it the
+  // aside beside the cards; without it the main zone takes the full width (`Home.module.css`, `.split`).
+  const [stripShows, setStripShows] = useState(true);
   // „Noch einzurichten“ (QA round 7 H1): widgets that say they are not set up yet (`WidgetDef.setup`) stand in one row
   // under the cards instead of as an empty card – on the overview outside the edit mode; the cockpit keeps its cards.
   const probed = cockpit ? [] : ordered.filter((e) => e.setup && !layout.hidden.includes(e.key));
@@ -390,6 +399,20 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // turned on later must never empty the grid, which would unmount every card.
   if (blocksReady && !waited) setWaited(true);
   const desktop = useMediaQuery(WIDE_QUERY);
+  // Which of the strip's two forms stands (render below): its reserve, or the strip itself.
+  const stripReserved =
+    stripOn &&
+    layoutRead &&
+    (!blocksReady || attention === undefined || linesHeld) &&
+    stripReserve !== undefined;
+  const stripLive = stripOn && layoutRead && !stripReserved && blocksReady;
+  // „Kurz“ in two zones (P5 B): the strip in the aside, one card wide, from the 3-column rows on (CSS). On a first start
+  // (nothing noted for this view and width) the aside stands while the strip's entries are still read: they come late
+  // (after the blocks' cap at 4× CPU), and the zones appearing then would narrow the lines and the cards. With a note
+  // and no strip in it, the strip had nothing to show last time: the main zone takes the full width at once.
+  const stripPending =
+    memory.sizes === undefined && stripOn && layoutRead && attention === undefined;
+  const aside = calm && (stripReserved || (stripLive && stripShows) || stripPending);
   // The cards mount once the module states and the saved layout are read, while the blocks above still read their
   // data: they wait (`data-wait`: their shells paint, their content under still lines; `useGridBuildUp` releases
   // nothing before `blocksReady`), and their own data loads beside the blocks' instead of after them (QA 8, Z1: at 4×
@@ -402,6 +425,9 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     (!editing &&
       layoutRead &&
       states !== undefined &&
+      // which cards are not set up yet (they stand in the row under the grid instead): a card mounted before its
+      // answer would stand as a placeholder and then leave the page
+      setupKnown &&
       (cockpit || (setup !== undefined && hasEntries !== undefined)));
   const shownAll = !cardsReady
     ? []
@@ -590,9 +616,11 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     grouped ? styles.sectioned : '',
     cockpit && layout.dense ? styles.dense : '',
     calm && (expanded ? calmLead.length : shown.length) === 1 ? styles.single : '',
+    // the main zone beside the strip: one column less (its own class keys the packer's cache apart)
+    aside ? styles.zoned : '',
   ].join(' ');
-  // The frame's rows of layout steps (`Home.module.css`): the calm view's reading column, the dense cockpit's or the
-  // standard ones.
+  // The frame's rows of layout steps (`Home.module.css`): the dense cockpit's or the standard ones (also „Kurz“, whose
+  // class adds its zones).
   const frameClass = [
     styles.frame,
     calm
@@ -606,6 +634,12 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // the class is the grid's shape (the cockpit's columns, sections): a change re-packs before the paint. Every card
   // stands from the start (a placeholder until it mounts), so the last band is packed as it will stay.
   usePackedGrid(gridEl, !editing, true, probeEl, gridClass, noteCard);
+  // The opened rest of „Kurz“ (P5 B): a grid of its own under both zones, the full frame wide, packed like the first
+  // (its own probe: it is wider than the main zone beside the strip).
+  const [restEl, setRestEl] = useState<HTMLDivElement | null>(null);
+  const [restProbeEl, setRestProbeEl] = useState<HTMLDivElement | null>(null);
+  const restClass = [styles.grid, styles.sectioned, styles.restGrid].join(' ');
+  usePackedGrid(restEl, expanded, true, restProbeEl, restClass, noteCard);
   const wideOf = (e: Entry) => isWidePlace(effectiveSize(e, e.key, layout), pageWide, desktop);
 
   const sensors = useSensors(
@@ -721,6 +755,31 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
       </div>
     ) : null;
 
+  // „Der Tag im Kopf“: the lines, or their reserve while they are read
+  const linesEl =
+    linesInput && linesShown ? (
+      <HeadLines input={linesInput} onHeight={noteLines} />
+    ) : !linesInput && (linesOn || !layoutRead) && linesNoted !== undefined ? (
+      <HeadLinesReserve height={linesNoted} />
+    ) : null;
+  const renderSections = (sections: NonNullable<typeof grouped>['sections']) =>
+    sections.flatMap((x) => {
+      const cards = x.entries;
+      const open = isOpen(x.id);
+      return [
+        // no colon: never equal to a widget key (`module:widget`)
+        <AreaHead
+          key={`area-head-${x.id}`}
+          id={x.id}
+          titles={x.entries.map((e) => e.title)}
+          open={open}
+          locked={editing}
+          onToggle={() => toggleSection(x.id)}
+        />,
+        ...(open ? cards.map(renderCard) : []),
+      ];
+    });
+
   const editTools =
     entries.length > 0 && editing ? (
       <>
@@ -766,13 +825,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
           weather={layoutRead && !!states?.weather && !weatherCard}
           panorama={!calmView && !editing && pictures === 'playful'}
           compactTools={!editing}
-          lines={
-            linesInput && linesShown ? (
-              <HeadLines input={linesInput} onHeight={noteLines} />
-            ) : !linesInput && (linesOn || !layoutRead) && linesNoted !== undefined ? (
-              <HeadLinesReserve height={linesNoted} />
-            ) : null
-          }
+          lines={linesInHead ? linesEl : null}
           tools={
             entries.length > 0 ? (
               <>
@@ -834,105 +887,112 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
         </>
       )}
       {cockpit && !editing && layout.stats ? <CockpitStats /> : null}
-      {/* A known reserve stands as soon as the layout is read, before the page's other answers are in (P5 A). */}
-      {stripOn && layoutRead ? (
-        // the lines decide what the strip leaves out: held with them
-        (!blocksReady || attention === undefined || linesHeld) && stripReserve !== undefined ? (
-          <AttentionReserve height={stripReserve} />
-        ) : blocksReady ? (
-          <AttentionStrip covers={covers} items={attention} onHeight={noteStrip} />
-        ) : null
-      ) : null}
-      {agendaOn && layoutRead ? (
-        (!blocksReady || agendaItems === undefined) && agendaReserve !== undefined ? (
-          <AgendaReserve height={agendaReserve} />
-        ) : blocksReady ? (
-          <AgendaBlock items={agendaItems} onHeight={noteAgenda} />
-        ) : null
-      ) : null}
+      {/* „Kurz“ (P5 B): lines, strip and cards in one wrapper, the main zone and the aside from the 3-column rows on
+          (`Home.module.css`); in the other views it has no box. */}
+      <div className={calm ? [styles.calmZone, aside ? styles.split : ''].join(' ') : styles.zone}>
+        {!linesInHead && linesEl ? <div className={styles.linesZone}>{linesEl}</div> : null}
+        {/* A known reserve stands as soon as the layout is read, before the page's other answers are in (P5 A). */}
+        {stripReserved || stripLive ? (
+          // the lines decide what the strip leaves out: held with them
+          <div className={calm ? styles.aside : styles.zone}>
+            {stripReserved && stripReserve !== undefined ? (
+              <AttentionReserve height={stripReserve} />
+            ) : (
+              <AttentionStrip
+                covers={covers}
+                items={attention}
+                onHeight={noteStrip}
+                onShown={setStripShows}
+              />
+            )}
+          </div>
+        ) : null}
+        {agendaOn && layoutRead ? (
+          (!blocksReady || agendaItems === undefined) && agendaReserve !== undefined ? (
+            <AgendaReserve height={agendaReserve} />
+          ) : blocksReady ? (
+            <AgendaBlock items={agendaItems} onHeight={noteAgenda} />
+          ) : null
+        ) : null}
 
-      {states && availableManifests().every((m) => !states[m.id]) ? (
-        // Empty states of the overview: the motif, one sentence and one verb (the next step).
-        <>
-          {cockpit ? null : <ChecklistCard />}
-          <EmptyState title={t.home.emptyTitle} testId="home-empty">
-            <p>{t.home.emptyText}</p>
-            <Button variant="primary" onClick={() => void navigate('/library')}>
-              {t.home.toLibrary}
-            </Button>
-          </EmptyState>
-        </>
-      ) : states && entries.length === 0 ? (
-        <>
-          {cockpit ? null : <ChecklistCard />}
-          <EmptyState title={t.home.noWidgets} testId="home-no-cards">
-            <Button variant="primary" onClick={() => void navigate('/library')}>
-              {t.home.toLibrary}
-            </Button>
-          </EmptyState>
-        </>
-      ) : (
-        <DndContext
-          sensors={sensors}
-          collisionDetection={overviewCollision}
-          onDragEnd={onDragEnd}
-          accessibility={{
-            announcements,
-            screenReaderInstructions: { draggable: t.homeEdit.instructions },
-          }}
-        >
-          {editing ? <p className={styles.hint}>{t.homeEdit.pinNote}</p> : null}
-          <div ref={setProbeEl} className={styles.widthProbe} aria-hidden="true" />
-          <OverviewBlocksContext.Provider value={blocks}>
-            <HiddenWidgetsContext.Provider value={layout.hidden}>
-              <SortableContext items={shown.map((e) => e.key)} strategy={rectSortingStrategy}>
-                <div
-                  ref={gridRef}
-                  className={gridClass}
-                  data-testid={cockpit ? 'cockpit-grid' : 'home-grid'}
-                  // The blocks above do not stand yet: `useGridBuildUp` releases nothing. With every block's height
-                  // known (reserved above) the cards paint; with one unknown (a first start, a new width) the grid
-                  // waits unpainted for it as before (`unknown`), else the block would push every card down.
-                  data-hold={holdUnknown && !built ? 'unknown' : blocksReady ? undefined : ''}
-                >
-                  {/* One flat list of keyed children in both shapes (headings are siblings of the cards, no wrapper per
+        {states && availableManifests().every((m) => !states[m.id]) ? (
+          // Empty states of the overview: the motif, one sentence and one verb (the next step).
+          <>
+            {cockpit ? null : <ChecklistCard />}
+            <EmptyState title={t.home.emptyTitle} testId="home-empty">
+              <p>{t.home.emptyText}</p>
+              <Button variant="primary" onClick={() => void navigate('/library')}>
+                {t.home.toLibrary}
+              </Button>
+            </EmptyState>
+          </>
+        ) : states && entries.length === 0 ? (
+          <>
+            {cockpit ? null : <ChecklistCard />}
+            <EmptyState title={t.home.noWidgets} testId="home-no-cards">
+              <Button variant="primary" onClick={() => void navigate('/library')}>
+                {t.home.toLibrary}
+              </Button>
+            </EmptyState>
+          </>
+        ) : (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={overviewCollision}
+            onDragEnd={onDragEnd}
+            accessibility={{
+              announcements,
+              screenReaderInstructions: { draggable: t.homeEdit.instructions },
+            }}
+          >
+            {editing ? <p className={styles.hint}>{t.homeEdit.pinNote}</p> : null}
+            <div ref={setProbeEl} className={styles.widthProbe} aria-hidden="true" />
+            <OverviewBlocksContext.Provider value={blocks}>
+              <HiddenWidgetsContext.Provider value={layout.hidden}>
+                <SortableContext items={shown.map((e) => e.key)} strategy={rectSortingStrategy}>
+                  <div
+                    ref={gridRef}
+                    className={gridClass}
+                    data-testid={cockpit ? 'cockpit-grid' : 'home-grid'}
+                    // The blocks above do not stand yet: `useGridBuildUp` releases nothing. With every block's height
+                    // known (reserved above) the cards paint; with one unknown (a first start, a new width) the grid
+                    // waits unpainted for it as before (`unknown`), else the block would push every card down.
+                    data-hold={holdUnknown && !built ? 'unknown' : blocksReady ? undefined : ''}
+                  >
+                    {/* One flat list of keyed children in both shapes (headings are siblings of the cards, no wrapper per
                       section): a card keeps its instance when the sections come or go (cockpit, "Ruhig"). */}
-                  {grouped
-                    ? [
-                        ...leadCards.map(renderCard),
-                        setupLine,
-                        moreRow,
-                        ...restFront.map(renderCard),
-                        ...grouped.sections.flatMap((x) => {
-                          const cards = x.entries;
-                          const open = isOpen(x.id);
-                          return [
-                            // no colon: never equal to a widget key (`module:widget`)
-                            <AreaHead
-                              key={`area-head-${x.id}`}
-                              id={x.id}
-                              titles={x.entries.map((e) => e.title)}
-                              open={open}
-                              locked={editing}
-                              onToggle={() => toggleSection(x.id)}
-                            />,
-                            ...(open ? cards.map(renderCard) : []),
-                          ];
-                        }),
-                      ]
-                    : [...shown.map(renderCard), setupLine, moreRow]}
-                </div>
-              </SortableContext>
-            </HiddenWidgetsContext.Provider>
-          </OverviewBlocksContext.Provider>
-        </DndContext>
-      )}
+                    {grouped
+                      ? [
+                          ...leadCards.map(renderCard),
+                          setupLine,
+                          moreRow,
+                          // opened „Kurz“: the rest stands in its own grid below (P5 B)
+                          ...(expanded
+                            ? []
+                            : [...restFront.map(renderCard), ...renderSections(grouped.sections)]),
+                        ]
+                      : [...shown.map(renderCard), setupLine, moreRow]}
+                  </div>
+                  {expanded && grouped ? (
+                    <>
+                      <div ref={setRestProbeEl} className={styles.restProbe} aria-hidden="true" />
+                      <div ref={setRestEl} className={restClass} data-testid="home-grid-rest">
+                        {[...restFront.map(renderCard), ...renderSections(grouped.sections)]}
+                      </div>
+                    </>
+                  ) : null}
+                </SortableContext>
+              </HiddenWidgetsContext.Provider>
+            </OverviewBlocksContext.Provider>
+          </DndContext>
+        )}
 
-      {setupItems.length > 0 && !staged ? (
-        <div className={styles.after}>
-          <SetupRow items={setupItems} />
-        </div>
-      ) : null}
+        {setupItems.length > 0 && !staged ? (
+          <div className={styles.after}>
+            <SetupRow items={setupItems} />
+          </div>
+        ) : null}
+      </div>
       {probed.map((e) => (
         <SetupProbe key={e.key} widgetKey={e.key} load={e.setup!} onState={onSetupState} />
       ))}
@@ -1196,8 +1256,8 @@ function WidgetFallback() {
     // Not a live region: one per card would speak once per card.
     <div aria-busy="true" className={styles.fallback}>
       <span className="sr-only">{t.ui.loading}</span>
-      {/* one shared skeleton (the build-up reads it as "still loading", `masonry.ts`); the other lines are still:
-          every moving skeleton is a layer of its own */}
+      {/* one shared skeleton (the build-up reads it as "still loading", `masonry.ts`); every line stands still on the
+          overview (`Home.module.css`: a moving skeleton is a compositor layer of its own) */}
       <Skeleton width="60%" height="1.25rem" />
       <span className={styles.waitLine} data-w="2" aria-hidden="true" />
       <span className={styles.waitLine} data-w="3" aria-hidden="true" />

@@ -5,9 +5,10 @@ import misc from '@/ui/Misc.module.css';
  * The heights the overview stood at last time on this device (P5 A, replaces `attentionReserve.ts`): per view and window
  * width, the blocks above the grid ("Der Tag im Kopf", "Jetzt wichtig", the agenda) and every card by its entry key. The
  * overview reserves them while their content loads (placeholders in their final size, `Home.tsx`), so what arrives
- * fills its space and nothing below it moves. Unknown (a first start, another width, a new card): the blocks wait as
+ * fills its space and nothing below it moves. Unknown (a first start, a width far from every note, a new card): the blocks wait as
  * before, a card takes the default of its size class (`Home.module.css`). Only numbers in this device's storage:
- * nothing of the entries, never synced, bounded (`MAX_HEIGHT`, `MAX_WIDTHS`, `MAX_CARDS`).
+ * nothing of the entries, never synced, bounded (`MAX_HEIGHT`, `MAX_WIDTHS`, `MAX_CARDS`). A width without a note of
+ * its own takes the nearest one of the same view close by (`NEAR_WIDTH`, P5 B): a resized window is not unknown.
  */
 const KEY = 'tm-overview-sizes';
 /** The strip's note before (`attentionReserve.ts`): simply ignored, removed with the first write. */
@@ -75,14 +76,32 @@ export function readSizeStore(): Bucket[] {
   }
 }
 
-/** The heights noted for this view and width, if any. */
+/**
+ * How far (window px) a remembered width may lie from the current one and still stand in for it (P5 B). The overview's
+ * rows of layout steps (`Home.module.css`) are 72–141 px of page width apart, so a width this close is almost always in
+ * the same row or the one beside it with the same column count (cards of about the same height); only within 96 px of
+ * a column-count step (page 1112 / 1501 px) can it take the other count's heights, which the packer then corrects once
+ * – still better than holding the grid unpainted. Farther away (another device form, a halved window) it is unknown.
+ */
+export const NEAR_WIDTH = 96;
+
+/**
+ * The heights noted for this view and width: the exact width's, else those of the nearest width of the same view
+ * within `NEAR_WIDTH` (the more recent one on a tie), else none.
+ */
 export function sizesOf(
   store: readonly Bucket[],
   view: SizeView,
   width: number,
 ): Sizes | undefined {
-  const b = store.find((x) => x.view === view && x.w === width);
-  return b ? { blocks: b.blocks, cards: b.cards } : undefined;
+  let best: Bucket | undefined;
+  for (const x of store) {
+    if (x.view !== view) continue;
+    const d = Math.abs(x.w - width);
+    // the store lists the most recent last: `<=` lets it win a tie
+    if (d <= NEAR_WIDTH && (!best || d <= Math.abs(best.w - width))) best = x;
+  }
+  return best ? { blocks: best.blocks, cards: best.cards } : undefined;
 }
 
 /** Notes heights for this view and width (merged into what is kept); the bucket becomes the newest. */

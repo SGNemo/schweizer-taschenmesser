@@ -214,3 +214,16 @@
   line-clamp: 2;
   overflow: hidden;
 }
+/* Phone (P5 B): the label above its line, the text in the full width (a label column took 68 of 380 px); the label
+   takes the room the padding had, so „Jetzt dran“ stays in the first screen. Each line keeps the touch height. */
+@container page (max-width: 43.99rem) {
+  .line {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding-block: var(--space-1);
+  }
+  .lineLabel {
+    flex: none;
+  }
+}

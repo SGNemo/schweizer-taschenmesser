@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router';
 import { rankAttention, useAttentionItems } from '@/core/modules/contributions';
 import { useLiveAttention } from '@/core/modules/liveAttention';
@@ -139,6 +139,11 @@ interface Props {
    * (`sizeMemory.ts`).
    */
   onHeight?: (height: number | undefined) => void;
+  /**
+   * Whether the strip shows anything (before the paint): the calm view gives it a column of its own beside the cards
+   * only then (`Home.tsx`).
+   */
+  onShown?: (shown: boolean) => void;
 }
 
 /**
@@ -146,7 +151,7 @@ interface Props {
  * waits in one line, "Kann warten · n", that opens the folded cards below the strip (`foldAttention`). With the focus setting
  * "ruhiges Jetzt wichtig" off every entry is a card.
  */
-export function AttentionStrip({ covers, items: given, onHeight }: Props = {}) {
+export function AttentionStrip({ covers, items: given, onHeight, onShown }: Props = {}) {
   const own = useAttentionItems();
   const items = given ?? own;
   const core = useCoreItems();
@@ -165,6 +170,8 @@ export function AttentionStrip({ covers, items: given, onHeight }: Props = {}) {
   }, [empty, onHeight]);
   // the opened "Kann warten" list is not how the strip stands at the next start
   const strip = useNoteHeight<HTMLElement>(open || empty ? undefined : onHeight);
+  const shown = all.length > 0;
+  useLayoutEffect(() => onShown?.(shown), [shown, onShown]);
   if (all.length === 0) return null;
 
   const { visible, waiting } = foldAttention(all, focus.calmAttention);

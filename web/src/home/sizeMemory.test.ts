@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   MAX_CARDS,
   MAX_WIDTHS,
+  NEAR_WIDTH,
   readSizeStore,
   rememberSizes,
   sizesOf,
@@ -38,13 +39,37 @@ describe('size memory: storage', () => {
     });
   });
 
-  it('keys by view and width: another view or another width knows nothing', () => {
+  it('keys by view and width: another view or a width far away knows nothing', () => {
     rememberSizes('all', 800, { blocks: { agenda: 300 } });
     expect(sizesOf(readSizeStore(), 'calm', 800)).toBeUndefined();
     expect(sizesOf(readSizeStore(), 'all', 1024)).toBeUndefined();
+    expect(sizesOf(readSizeStore(), 'all', 800 + NEAR_WIDTH + 1)).toBeUndefined();
     rememberSizes('dense', 800, { cards: { 'clock:places': 200 } });
     expect(sizesOf(readSizeStore(), 'cockpit', 800)).toBeUndefined();
     expect(sizesOf(readSizeStore(), 'dense', 800)?.cards).toEqual({ 'clock:places': 200 });
+  });
+
+  it('a width without a note takes the nearest one of the same view within NEAR_WIDTH (P5 B)', () => {
+    rememberSizes('calm', 1920, { blocks: { strip: 300 }, cards: { a: 400 } });
+    rememberSizes('calm', 1366, { blocks: { strip: 200 } });
+    rememberSizes('all', 1900, { blocks: { strip: 999 } });
+    const store = readSizeStore();
+    // a resized window near a remembered one: not unknown (the grid is not held)
+    expect(sizesOf(store, 'calm', 1900)).toEqual({ blocks: { strip: 300 }, cards: { a: 400 } });
+    expect(sizesOf(store, 'calm', 1920 + NEAR_WIDTH)?.blocks.strip).toBe(300);
+    expect(sizesOf(store, 'calm', 1400)?.blocks.strip).toBe(200);
+    // the exact width wins over a nearer neighbour of another view, and never mixes views
+    expect(sizesOf(store, 'all', 1900)?.blocks.strip).toBe(999);
+    expect(sizesOf(store, 'cockpit', 1900)).toBeUndefined();
+    // between two notes: the nearer one
+    expect(sizesOf(store, 'calm', 1700)).toBeUndefined();
+    rememberSizes('calm', 1760, { blocks: { strip: 250 } });
+    expect(sizesOf(readSizeStore(), 'calm', 1830)?.blocks.strip).toBe(250);
+    expect(sizesOf(readSizeStore(), 'calm', 1860)?.blocks.strip).toBe(300);
+    // a tie: the more recently written one
+    rememberSizes('calm', 1000, { blocks: { strip: 10 } });
+    rememberSizes('calm', 1100, { blocks: { strip: 20 } });
+    expect(sizesOf(readSizeStore(), 'calm', 1050)?.blocks.strip).toBe(20);
   });
 
   it('merges into what is kept; a block set to null is forgotten', () => {

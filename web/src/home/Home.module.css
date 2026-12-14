@@ -16,12 +16,6 @@
   --span-l: 1 / -1;
   --probe-step: 0px;
 }
-/* "Ruhig" (identity 4.0): head, strip and the "Heute" card share one reading column, centred like a `reading` page. It
-   takes no step of the table but the first (two columns from 44 rem). */
-.calm {
-  max-width: var(--page-reading);
-  margin-inline: auto;
-}
 /* The frame of the overview and the cockpit (`Home.tsx`): the standard rows of the table. `--step-gap`: the gap the frame's width is counted with, the grid's own (`.cockpit`, `.dense` set it on the grid). */
 .steps {
   --step-gap: var(--grid-gap);
@@ -29,6 +23,11 @@
 .stepsCockpit {
   composes: steps;
   --step-gap: var(--space-3);
+}
+/* "Kurz" (P5 B): the standard rows of the table, left aligned like "Ausführlich", so switching the view does not move
+   the head. Its zones (main zone and aside) are at `.calmZone` below the table. */
+.calm {
+  composes: steps;
 }
 /* The frame of the cockpit's dense grid: the dense rows of the table. */
 .stepsDense {
@@ -438,6 +437,81 @@
   }
 }
 /* ══ end of the layout steps ══════════════════════════════════════════════════════════════════════════════════════ */
+/* ── "Kurz" in zones (P5 B) ──
+   Day lines, "Jetzt wichtig" and the cards stand in one wrapper (`.zone`, no box in the other views). Below the 3-column
+   rows it has no box: lines, strip, cards are the frame's rows, each the full row. From the 3-column rows on (the frame's own
+   width, the thresholds of the columns rules above) and while the strip shows something (`.split`), it is a grid of two
+   zones: the main zone (all columns but one: the lines, then the cards and the "Mehr anzeigen" row) and the aside (one
+   card wide, the frame's last column: the strip, stacked). The opened rest (`.restGrid`) and the setup row span the full
+   frame below both. Rows 1–4 take the main zone's blocks in DOM order (lines, agenda, probe, cards; the aside spans
+   them); row 5 (`1fr`) takes what the aside is taller than them, so a tall strip never pulls the cards apart. DOM and
+   tab order stay lines → strip → cards; the places are grid lines only. */
+.zone {
+  display: contents;
+}
+/* Below the 3-column rows no box, as in the other views: its children are the frame's own rows (a box moving as a
+   whole when a block above it comes counts as a layout shift of its full height). From those rows on always a grid,
+   one column until the strip shows: its `display` changes with the frame's width only, never when the strip comes (a
+   box that switched from flex to grid while the page built up left Chrome with stale old rects of the icons inside,
+   counted as a 700 px layout shift when the cards moved later). */
+.calmZone {
+  display: contents;
+}
+/* the strip's own container: it lays out by the aside's width, as on a narrow page (`AttentionStrip.module.css`) */
+.aside {
+  container: page / inline-size;
+}
+/* The day lines outside the head (from 40 rem, `Home.tsx`): the full row under the greeting and the tools. */
+.linesZone {
+  margin: calc(-1 * var(--space-3)) 0 var(--space-4);
+}
+@container page (min-width: 67.5rem) {
+  .calmZone {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+  .calmZone.split {
+    grid-template-columns: minmax(0, 1fr) calc((100% - 2 * var(--grid-gap)) / 3);
+    grid-template-rows: auto auto auto auto 1fr;
+    column-gap: var(--grid-gap);
+    align-items: start;
+  }
+  .calmZone.split > * {
+    grid-column: 1;
+  }
+  .calmZone.split > .aside {
+    grid-column: 2;
+    grid-row: 1 / 6;
+    container-name: page aside;
+  }
+  .calmZone.split > .restGrid,
+  .calmZone.split > .restProbe,
+  .calmZone.split > .after > * {
+    grid-column: 1 / -1;
+  }
+}
+@container page (min-width: 91rem) {
+  .calmZone.split {
+    grid-template-columns: minmax(0, 1fr) calc((100% - 3 * var(--grid-gap)) / 4);
+  }
+}
+/* The cards in the main zone: one column less than the row (`masonry.ts` reads them; the grid's class `.zoned` keys the
+   packer's cache apart from the full-width grid at the same probe step). */
+@container page (min-width: 67.5rem) {
+  .calm .zoned {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container page (min-width: 91rem) {
+  .calm .zoned {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* The opened rest's width probe: as the other one, zero high, as wide as its grid. */
+.restProbe {
+  composes: widthProbe;
+}
 /* Edit mode in the cockpit: the tools sit in a small row where the page header would be. */
 .cockpitTools {
   display: flex;
@@ -550,6 +624,15 @@ span.areaToggle {
 }
 .hidden {
   opacity: 0.55;
+}
+/* Every skeleton on the overview stands still (P5 B): the shared one's shimmer (`ui/Misc.module.css`, a translating
+   `::after`) is a compositor layer of its own per line, and while the page builds up the cards' loading bodies drew
+   dozens of them (Layerize 193 → 453 ms in P5 A). The build-up still reads the class as "loading" (`masonry.ts`). Matched
+   by the local name in the scoped class (as `ui6-home-settings.seed.spec.ts` finds them): an import of the class
+   (`:import`) would copy all of `Misc.module.css` into this chunk. Other "skeleton" classes have no `::after`. */
+.frame [class*='skeleton']::after {
+  animation: none;
+  display: none;
 }
 /* A card's body while it loads (`WidgetFallback`, `Home.tsx`): a few skeleton lines, the reserve keeps the height. */
 .fallback {
@@ -672,6 +755,14 @@ span.areaToggle {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+/* Phone (P5 B): both side by side while each has 10 rem (a word per line wraps inside the button), else one under the
+   other as before; each keeps the touch height. */
+@container page (max-width: 43.99rem) {
+  .moreRow > * {
+    flex: 1 1 10rem;
+    min-width: 0;
+  }
 }
 .pinnedTag {
   font-size: var(--text-sm);

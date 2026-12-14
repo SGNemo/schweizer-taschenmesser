@@ -99,6 +99,13 @@
     grid-column: span 2;
   }
 }
+/* In the calm view's aside (one card wide beside the cards, `Home.module.css`): its cards one per row, "Kann warten"
+   under them. The aside is the strip's `page` container there, so the rule above leaves the fold one row wide. */
+@container aside (max-width: 30rem) {
+  .list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .fold {
   display: flex;
   align-items: center;
