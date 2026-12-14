@@ -259,6 +259,11 @@
   gap: var(--space-4);
   margin-top: var(--space-6);
 }
+.historyBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
 .historyTitle {
   margin: 0;
   font-size: var(--text-xl);

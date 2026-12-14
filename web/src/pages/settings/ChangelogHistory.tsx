@@ -1,4 +1,7 @@
-/** Settings → Updates: the changes of the latest versions, newest first, all open (scroll instead of click). */
+/**
+ * Settings → Updates: the changes of the latest versions, newest first, all open (scroll instead of click) once the
+ * toggle is clicked. Nothing loads before: the changelog is hundreds of KB and a thousand entries.
+ */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { loadChangelog } from '@/core/changelog/load';
 import { devBuildNumber, newToken, selectChangelog } from '@/core/changelog/select';
@@ -22,6 +25,26 @@ const PAGE = 30;
 const CHANGELOG_URL = 'https://github.com/SGNemo/schweizer-taschenmesser/blob/main/CHANGELOG.md';
 
 export function ChangelogHistory({ version }: { version: string }) {
+  const [shown, setShown] = useState(false);
+  const c = t.about.changes;
+  return (
+    <section className={styles.history} aria-label={c.history}>
+      <h3 className={styles.historyTitle}>{c.history}</h3>
+      <div className={styles.row}>
+        <Button
+          aria-expanded={shown}
+          data-testid="changelog-history-toggle"
+          onClick={() => setShown((v) => !v)}
+        >
+          {c.open}
+        </Button>
+      </div>
+      {shown ? <HistoryNotes version={version} /> : null}
+    </section>
+  );
+}
+
+function HistoryNotes({ version }: { version: string }) {
   const lang = useLang();
   const [data, setData] = useState<ChangelogData | undefined>();
   const [limit, setLimit] = useState(PAGE);
@@ -126,8 +149,7 @@ export function ChangelogHistory({ version }: { version: string }) {
   const rest = rows.length - shownRows.length;
 
   return (
-    <section className={styles.history} aria-label={c.history} data-testid="changelog-history">
-      <h3 className={styles.historyTitle}>{c.history}</h3>
+    <div className={styles.historyBody} data-testid="changelog-history">
       {hasSummary && !showBuilds ? (
         <Card title={c.sinceUpdate} data-testid="history-summary">
           <SummaryRange summary={summary} />
@@ -181,6 +203,6 @@ export function ChangelogHistory({ version }: { version: string }) {
           {tAbout.links.changelog}
         </Button>
       </div>
-    </section>
+    </div>
   );
 }

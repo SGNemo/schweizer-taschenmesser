@@ -27,7 +27,15 @@ const data: ChangelogData = {
     { version: '0.3.1', date: '2026-10-01', entries: [e('old note', 'alte Notiz')] },
   ],
 };
-vi.mock('@/core/changelog/load', () => ({ loadChangelog: async () => data }));
+const loads = vi.hoisted(() => ({ n: 0 }));
+vi.mock('@/core/changelog/load', () => ({
+  loadChangelog: async () => {
+    loads.n++;
+    return data;
+  },
+}));
+/** The history stays closed (and unloaded) until the toggle is clicked. */
+const show = () => userEvent.click(screen.getByTestId('changelog-history-toggle'));
 
 const withBuilds: ChangelogData = {
   areas: data.areas,
@@ -45,6 +53,22 @@ const withBuilds: ChangelogData = {
     data.versions[2]!,
   ],
 };
+
+describe('ChangelogHistory toggle', () => {
+  it('loads nothing until the toggle is clicked', async () => {
+    loads.n = 0;
+    render(<ChangelogHistory version="1.0.0" />);
+    const toggle = screen.getByTestId('changelog-history-toggle');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(loads.n).toBe(0);
+    expect(screen.queryByTestId('changelog-history')).toBeNull();
+    await show();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    await waitFor(() => expect(screen.getByTestId('history-1.0.0')).toBeTruthy());
+    expect(loads.n).toBe(1);
+  });
+});
 
 describe('ChangelogHistory every build number', () => {
   it('has a row for every build, a quiet line where there is no note, and loads 30 more on request', async () => {
@@ -68,6 +92,7 @@ describe('ChangelogHistory every build number', () => {
     vi.doMock('@/core/changelog/load', () => ({ loadChangelog: async () => many }));
     const { ChangelogHistory: History } = await import('./ChangelogHistory');
     render(<History version="1.0.0-dev.744+abc" />);
+    await show();
     await waitFor(() => expect(screen.getByTestId('changelog-history')).toBeTruthy());
     await userEvent.click(screen.getByTestId('changelog-view-toggle'));
     const box = screen.getByTestId('changelog-history');
@@ -91,6 +116,7 @@ describe('ChangelogHistory per build', () => {
     vi.resetModules();
     const { ChangelogHistory: History } = await import('./ChangelogHistory');
     render(<History version="1.0.0-dev.683+abc1234" />);
+    await show();
     await waitFor(() => expect(screen.getByTestId('changelog-history')).toBeTruthy());
     await userEvent.click(screen.getByTestId('changelog-view-toggle'));
     const ids = within(screen.getByTestId('changelog-history'))
@@ -113,6 +139,7 @@ describe('ChangelogHistory per build', () => {
 describe('ChangelogHistory', () => {
   it('lists the latest versions newest first, all open, without versions newer than the build', async () => {
     render(<ChangelogHistory version="1.0.0" />);
+    await show();
     await waitFor(() => expect(screen.getByTestId('changelog-history')).toBeTruthy());
     await userEvent.click(screen.getByTestId('changelog-view-toggle'));
     const cards = within(screen.getByTestId('changelog-history')).getAllByTestId(/^history-/);
@@ -155,6 +182,7 @@ describe('ChangelogHistory since the last update', () => {
     await db.table('_meta').put({ key: 'changelog.builds', value: { current: 683 } });
     const { ChangelogHistory: History } = await import('./ChangelogHistory');
     render(<History version="1.0.0-dev.686+abc1234" />);
+    await show();
     await waitFor(() => expect(screen.getByTestId('history-summary')).toBeTruthy());
   }
 

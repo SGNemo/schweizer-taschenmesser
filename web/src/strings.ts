@@ -33,6 +33,7 @@ export const de = {
   about: {
     changes: {
       history: 'Was in den letzten Versionen passiert ist',
+      open: 'Änderungen anzeigen',
       build: (n: number) => `Build ${n}`,
       installed: 'installiert',
       noChanges: 'keine Änderungen für dich',

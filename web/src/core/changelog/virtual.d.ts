@@ -3,3 +3,8 @@ declare module 'virtual:changelog' {
   const data: ChangelogData;
   export default data;
 }
+declare module 'virtual:changelog-token' {
+  import type { ChangelogTokenData } from './token';
+  const data: ChangelogTokenData;
+  export default data;
+}

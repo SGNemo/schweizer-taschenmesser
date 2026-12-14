@@ -39,6 +39,9 @@ export default defineConfig({
       'virtual:changelog': fileURLToPath(
         new URL('./src/core/changelog/emptyData.ts', import.meta.url),
       ),
+      'virtual:changelog-token': fileURLToPath(
+        new URL('./src/core/changelog/emptyToken.ts', import.meta.url),
+      ),
       zod: fileURLToPath(new URL('./node_modules/zod', import.meta.url)),
       tldts: fileURLToPath(new URL('./node_modules/tldts', import.meta.url)),
       '@nemo/vault-core': fileURLToPath(

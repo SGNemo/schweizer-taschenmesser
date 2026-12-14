@@ -36,6 +36,7 @@ export const about: Strings['about'] & AboutStrings = {
   },
   changes: {
     history: 'What happened in the latest versions',
+    open: 'Show changes',
     build: (n: number) => `Build ${n}`,
     installed: 'installed',
     noChanges: 'no changes for you',

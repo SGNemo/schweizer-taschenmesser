@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { getPlatform } from '@/core/platform';
-import { loadChangelog } from './load';
-import { newToken, selectChangelog } from './select';
+import tokenData from 'virtual:changelog-token';
+import { tokenFor } from './token';
 import { SEEN_EVENT, isUnread, loadHint, loadSeen } from './seen';
 
 /**
  * True while there are changes of this build the user has not opened yet (and the quiet "new" mark is
- * on). Reads only the embedded data and device-local `_meta`; any failure means "nothing new".
+ * on). Reads only the tiny embedded token data (never the full changelog, which loads only when the patch notes
+ * are opened) and device-local `_meta`; any failure means "nothing new".
  */
 export function useNewChangelog(): boolean {
   const [fresh, setFresh] = useState(false);
@@ -14,13 +15,12 @@ export function useNewChangelog(): boolean {
     let alive = true;
     const check = async () => {
       try {
-        const [version, data, seen, hint] = await Promise.all([
+        const [version, seen, hint] = await Promise.all([
           getPlatform().app.version(),
-          loadChangelog(),
           loadSeen(),
           loadHint(),
         ]);
-        if (alive) setFresh(hint && isUnread(seen, newToken(selectChangelog(data, version))));
+        if (alive) setFresh(hint && isUnread(seen, tokenFor(tokenData, version)));
       } catch {
         if (alive) setFresh(false);
       }
