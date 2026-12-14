@@ -64,6 +64,10 @@ export const focusSettingsSchema = z.object({
   leaveHint: z.boolean(),
   /** Minutes added to the travel time before the notice (shoes, keys, finding the bus stop). */
   leaveBuffer: z.number().int().min(0).max(60),
+  /**
+   * „Backup sichern“ in „Jetzt wichtig“ of the browser app when nothing else keeps a copy (`core/backup/reminder.ts`).
+   */
+  backupHint: z.boolean(),
   /** Calm note when notifications are not allowed: appointment editor and quick-capture reminder toast. */
   leadHint: z.boolean(),
   /**
@@ -132,6 +136,7 @@ export const DEFAULT_FOCUS: FocusSettings = {
   eventLead: null,
   leaveHint: true,
   leaveBuffer: 10,
+  backupHint: true,
   leadHint: true,
   notifyChannels: {},
   todoDigest: true,

@@ -13,6 +13,8 @@ export const setup: Strings['setup'] = {
   welcomeText:
     'A few short questions set the app up for you. You can change everything later in Settings.',
   welcomeLater: 'Later',
+  welcomeBrowserNote:
+    'Your entries stay in this browser on this device. A backup now and then (Settings → Backup) keeps them safe.',
   welcomePlanDays: 'Plan my days',
   dialogTitle: 'Setup',
   stepsLabel: 'All steps are optional',

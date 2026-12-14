@@ -3,6 +3,7 @@ import { useAppHasEntries, useSetupState } from '@/core/setup/hooks';
 import { dismissSetup, type SetupState } from '@/core/setup/state';
 import { enableModule, loadModuleStates, useModuleStates } from '@/core/modules/activation';
 import { getManifest } from '@/core/modules/registry';
+import { getPlatform } from '@/core/platform';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { Suspense, useEffect, useState } from 'react';
@@ -84,6 +85,9 @@ export function WelcomeOffer({
       <Card>
         <h2>{t.setup.welcomeTitle}</h2>
         <p className={styles.text}>{t.setup.welcomeText}</p>
+        {getPlatform().isNative ? null : (
+          <p className={styles.text}>{t.setup.welcomeBrowserNote}</p>
+        )}
         <div className={styles.buttons}>
           <Button variant="primary" onClick={() => open()}>
             {t.setup.start}

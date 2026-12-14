@@ -169,6 +169,7 @@ export const REMINDER_RESET_KEYS = [
   'leaveHint',
   'leaveBuffer',
   'leadHint',
+  'backupHint',
   'todoDigest',
   'todoDigestTime',
   'restReminder',

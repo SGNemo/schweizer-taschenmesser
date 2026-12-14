@@ -24,6 +24,9 @@ export const attention: Strings['attention'] = {
     n === 1 ? '1 notice period ending soon' : `${n} notice periods ending soon`,
   driveFull: (name: string) => `Drive ${name} almost full`,
   updateAvailable: 'Update available',
+  backupTitle: 'Save a backup',
+  backupNone: 'only in this browser, no backup yet',
+  backupLast: (date: string) => `only in this browser, last backup on ${date}`,
   contractsActToday: (n: number) =>
     n === 1 ? '1 notice period ends today' : `${n} notice periods end today`,
   canWait: (n: number) => `Can wait · ${n}`,

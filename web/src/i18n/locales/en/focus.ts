@@ -118,6 +118,9 @@ export const focus: Strings['focus'] & FocusStrings = {
     leaveBuffer: 'Buffer',
     leaveBufferHint: 'Time for shoes, keys and the door, on top of the travel time.',
     leaveBufferOption: (m: number) => (m === 0 ? 'None' : `${m} min`),
+    backupHint: 'Backup reminder in the browser',
+    backupHintHint:
+      'Without sync and without a backup for two weeks, “Important now” calmly shows “Save a backup”. Browser app only.',
     leadHintTitle: 'Note when notifications are off',
     leadHintHint:
       'Shows one calm sentence in the event form and after saving a reminder when notifications are not allowed.',
