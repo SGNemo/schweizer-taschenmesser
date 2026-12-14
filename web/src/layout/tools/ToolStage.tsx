@@ -5,6 +5,7 @@ import { toolWindowPath } from '@/core/tools/window';
 import { t } from '@/strings';
 import { Button, HeadSurface, Icon, SkeletonRows } from '@/ui';
 import { SignatureMark } from '@/ui/identity';
+import { LoadErrorBoundary } from '../LoadErrorBoundary';
 import { ToolBody } from './lazyTools';
 import { ToolPlate } from './ToolPlate';
 import styles from './ToolStage.module.css';
@@ -82,9 +83,11 @@ export const ToolStage = ({ tool, heading = false, onDetach, pin }: StageProps) 
       ) : null}
     </header>
     <div className={styles.body}>
-      <Suspense fallback={<SkeletonRows />}>
-        <ToolBody tool={tool} />
-      </Suspense>
+      <LoadErrorBoundary>
+        <Suspense fallback={<SkeletonRows />}>
+          <ToolBody tool={tool} />
+        </Suspense>
+      </LoadErrorBoundary>
     </div>
   </HeadSurface>
 );
