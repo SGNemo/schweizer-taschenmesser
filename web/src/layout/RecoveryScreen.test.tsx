@@ -2,7 +2,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setSafeModeForTests } from '@/core/safemode/safeMode';
-import { FatalErrorScreen } from './FatalErrorScreen';
+import { errorDetails, FatalErrorScreen } from './FatalErrorScreen';
 import { RecoveryScreen } from './RecoveryScreen';
 
 const h = vi.hoisted(() => ({
@@ -17,6 +17,15 @@ const h = vi.hoisted(() => ({
   replaceWithEmptyDb: vi.fn(async () => undefined),
   keepBrokenCopy: vi.fn(async (): Promise<string> => 'kept'),
   restoreIntoFreshDb: vi.fn(),
+  writeText: vi.fn(async (_text: string) => undefined),
+  openUrl: vi.fn(async (_url: string) => undefined),
+}));
+vi.mock('@/core/platform', () => ({
+  getPlatform: () => ({
+    kind: 'web',
+    app: { version: async () => '0.3.1', openUrl: h.openUrl },
+    clipboard: { writeText: h.writeText },
+  }),
 }));
 vi.mock('@/core/db/health', () => ({
   dumpDb: h.dumpDb,
@@ -139,5 +148,47 @@ describe('FatalErrorScreen', () => {
     expect(localStorage.getItem('tm-safe-mode-once')).toBeNull();
     fireEvent.click(logo);
     expect(localStorage.getItem('tm-safe-mode-once')).toBe('1');
+  });
+
+  it('copies the whole stack with file, line and column but no origin or mail address', async () => {
+    const error = new Error('Transaction committed too early');
+    error.name = 'PrematureCommitError';
+    error.stack = [
+      'PrematureCommitError: Transaction committed too early',
+      '    at r (https://develop.nemo-app.pages.dev/assets/global-F4Nj8nn1.js:9:1234)',
+      'From previous:',
+      '    at holdsData (https://develop.nemo-app.pages.dev/assets/index-abc.js:3:77) erika@example.test',
+    ].join('\n');
+    render(<FatalErrorScreen error={error} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Details kopieren' }));
+    await screen.findByRole('button', { name: 'Kopiert' });
+    const text = h.writeText.mock.calls[0]![0];
+    expect(text).toContain('PrematureCommitError: Transaction committed too early');
+    expect(text).toContain('/assets/global-F4Nj8nn1.js:9:1234');
+    expect(text).toContain('From previous:');
+    expect(text).not.toContain('nemo-app.pages.dev');
+    expect(text).not.toContain('erika@example.test');
+  });
+
+  it('shows the details for a screenshot when the clipboard refuses', async () => {
+    h.writeText.mockRejectedValueOnce(new Error('denied'));
+    render(<FatalErrorScreen error={new Error('boom')} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Details kopieren' }));
+    expect(await screen.findByTestId('fatal-details')).toHaveTextContent('Error: boom');
+  });
+
+  it('opens the report form right in the click once the facts are read', async () => {
+    render(<FatalErrorScreen error={new Error('boom')} />);
+    // The facts are read ahead on mount; the click then opens without waiting (a later window is blocked).
+    await new Promise((r) => setTimeout(r, 0));
+    fireEvent.click(screen.getByRole('button', { name: 'Fehler melden' }));
+    expect(h.openUrl).toHaveBeenCalledTimes(1);
+    expect(h.openUrl.mock.calls[0]![0]).toContain('/issues/new?');
+  });
+
+  it('keeps the message line once even without a stack', () => {
+    const error = new Error('x');
+    error.stack = undefined;
+    expect(errorDetails(error, 'v1 web')).toBe('Error: x\nBuild: v1 web');
   });
 });

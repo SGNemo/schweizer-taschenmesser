@@ -80,6 +80,9 @@ export const tDiag = defineBundle(
       reload: 'Neu laden',
       safeMode: 'Im Sicheren Modus starten',
       safeHint: 'Startet mit allen Modulen aus. Beim nächsten normalen Start ist alles wieder da.',
+      copyDetails: 'Details kopieren',
+      copied: 'Kopiert',
+      copyFailed: 'Kopieren ging nicht',
     },
     safe: {
       banner: 'Sicherer Modus: Alle Module sind aus. Es wurde nichts verändert.',
@@ -183,6 +186,9 @@ export const tDiag = defineBundle(
         reload: 'Reload',
         safeMode: 'Start in safe mode',
         safeHint: 'Starts with all modules off. The next normal start brings everything back.',
+        copyDetails: 'Copy details',
+        copied: 'Copied',
+        copyFailed: 'Could not copy',
       },
       safe: {
         banner: 'Safe mode: all modules are off. Nothing was changed.',

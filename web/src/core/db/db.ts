@@ -1,9 +1,14 @@
 import Dexie from 'dexie';
 import { allManifests } from '@/core/modules/registry';
+import { BUILD_CHANNEL } from '@/core/update/buildInfo';
 import { buildStores } from './schema';
 import snapshot from './schema.snapshot.json';
 
 export const DB_NAME = 'taschenmesser';
+
+// Dev-Preview: Dexie keeps long async stacks, so a failed transaction (e.g. "committed too early") names the
+// code that started it in „Details kopieren“ on the error screen. Stable builds keep Dexie's fast default.
+if (BUILD_CHANNEL === 'dev') Dexie.debug = true;
 
 export class TaschenmesserDB extends Dexie {
   constructor(name: string = DB_NAME) {
