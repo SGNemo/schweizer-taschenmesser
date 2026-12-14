@@ -1,0 +1,7 @@
+Kontonummer:;0000 00000000.0;
+IBAN:;CH00 0000 0000 0000 0000 0;
+
+Abschlussdatum;Abschlusszeit;Buchungsdatum;Valutadatum;Währung;Belastung;Gutschrift;Einzelbetrag;Saldo;Transaktions-Nr.;Beschreibung1;Beschreibung2;Beschreibung3;Fussnoten
+03.10.2026;10:12:00;03.10.2026;03.10.2026;CHF;9.99;;;1000.00;9930000000000001;Filmfreund GmbH;Streaming Monatsbeitrag Oktober;;
+01.10.2026;08:00:00;01.10.2026;01.10.2026;CHF;;2'345.67;;3345.67;9930000000000002;Beispiel AG;Gehalt Oktober;;
+02.10.2026;17:45:00;02.10.2026;02.10.2026;CHF;-23.40;;;3322.27;9930000000000003;Marktkauf Mustertal;Einkauf;;

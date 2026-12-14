@@ -1,5 +1,11 @@
 import { parseDateInput } from '@/core/io/dates';
-import { formatMoney, parseMoney, formatMoneyInput } from '@/core/money';
+import {
+  formatMoney,
+  formatMoneyInput,
+  mainCurrency,
+  parseMoney,
+  withCurrency,
+} from '@/core/money';
 import type { ImporterRuntime, ImportParseResult, ImportInput } from '@/core/importer/types';
 import { formatDay } from '@/core/time/dates';
 import { mailCandidates } from '@/core/importer/mail';
@@ -18,7 +24,14 @@ function fromMail(input: ImportInput): ImportParseResult {
     const due = f.date ?? f.mailDate;
     return {
       collection: 'invoice',
-      data: { payee: f.title, amountMinor: f.amountMinor, dueDate: due, status: 'open', note },
+      data: {
+        payee: f.title,
+        amountMinor: f.amountMinor,
+        ...withCurrency(mainCurrency()),
+        dueDate: due,
+        status: 'open',
+        note,
+      },
       label: f.title,
       detail: tInvoices.importDetail(formatMoney(f.amountMinor), formatDay(due, 'd. MMM yyyy')),
       dedupeKey: keyOf(f.title, f.amountMinor, due),
@@ -48,6 +61,7 @@ const runtime: ImporterRuntime = {
           data: {
             payee,
             amountMinor: amount,
+            ...withCurrency(mainCurrency()),
             dueDate: due,
             status: 'open',
             ...(reference ? { reference } : {}),
