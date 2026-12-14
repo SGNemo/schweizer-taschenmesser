@@ -652,6 +652,21 @@
         "label": "Tag abschließen anbieten",
         "default": true
       },
+      "checkIn": {
+        "type": "boolean",
+        "label": "Tägliches Einchecken",
+        "default": false
+      },
+      "checkInMeds": {
+        "type": "boolean",
+        "label": "Nach dem Medikament fragen",
+        "default": false
+      },
+      "lowEnergyShare": {
+        "type": "select",
+        "label": "Bei wenig Energie rechnen mit",
+        "default": "60"
+      },
       "expandRows": {
         "type": "boolean",
         "label": "Zeilen aufklappen",
