@@ -29,7 +29,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.6",
-    "@lhci/cli": "^0.16.0",
+    "@lhci/cli": "^0.16.1",
     "axe-core": "^4.14.0",
     "linkinator": "^8.1.0",
     "playwright-core": "^1.63.0",
