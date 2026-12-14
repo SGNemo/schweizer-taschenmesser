@@ -5,10 +5,13 @@ import { useState, type FormEvent } from 'react';
 import type { Stored } from '@/core/db/types';
 import {
   currencyOf,
+  editCurrency,
   formatMoney,
   formatMoneyInput,
   isCurrencyCode,
+  mainCurrency,
   parseMoney,
+  storedCurrency,
 } from '@/core/money';
 import { formatDay, today } from '@/core/time/dates';
 import { copyData } from '@/core/db/copy';
@@ -234,7 +237,9 @@ function TransactionForm({
       />
       <TextField
         label={
-          accountCurrency === 'EUR' ? t.money.amount : `${t.money.amount} (${accountCurrency})`
+          accountCurrency === mainCurrency()
+            ? t.money.amount
+            : `${t.money.amount} (${accountCurrency})`
         }
         inputMode="decimal"
         placeholder="0,00"
@@ -446,7 +451,7 @@ function AccountForm({
   const [opening, setOpening] = useState(
     existing ? formatMoneyInput(existing.openingBalanceMinor) : '0,00',
   );
-  const [currency, setCurrency] = useState(currencyOf(existing));
+  const [currency, setCurrency] = useState(editCurrency(existing));
   // Only for an account with bookings: "what the bank app says today" sets the opening balance.
   const finance = useFinanceData();
   const accountTxs = existing
@@ -487,7 +492,7 @@ function AccountForm({
       setError(t.money.invalidAmount(formatMoneyInput(1250)));
       return;
     }
-    const stored = currency === 'EUR' ? undefined : currency;
+    const stored = storedCurrency(currency);
     if (existing)
       await accountRepo.update(
         existing.id,

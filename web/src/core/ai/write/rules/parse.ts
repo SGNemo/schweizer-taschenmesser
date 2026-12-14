@@ -7,6 +7,7 @@
  */
 import type { TaschenmesserDB } from '@/core/db/db';
 import type { AiActionDef, AiRole, ModuleManifest } from '@/core/modules/types';
+import { mainCurrency } from '@/core/money';
 import { extractEstimate } from '@/quickCapture/parser/estimate';
 import { extractFacts, type ExtractedFacts } from '@/quickCapture/parser/extract';
 import { fold } from '../../text';
@@ -311,8 +312,9 @@ async function segmentToOp(
   // "fällig 31.11.": a date that does not exist is no rule answer; never fall back to today (X20).
   const check = extractFacts(segment, { now });
   if (check.notes.includes('invalid-date')) return undefined;
-  // "12 USD": a booking in another currency is no rule answer, never euro in the main account (X21).
-  if (check.currency) return undefined;
+  // "12 USD": a booking in another currency than the main one is no rule answer, never booked into the main
+  // account (X21).
+  if (check.currency && check.currency !== mainCurrency()) return undefined;
 
   const dropVerbs = (list: Word[], verbs: readonly string[]): Word[] =>
     list.filter((w) => !startsWithAny(w, verbs));

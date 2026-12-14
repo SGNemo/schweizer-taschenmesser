@@ -1,14 +1,20 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
+  applyMainCurrency,
+  byMainCurrency,
   currencyOf,
+  editCurrency,
   formatMoney,
   formatMoneyAxis,
   formatMoneyInput,
   formatTotals,
   isCurrencyCode,
+  mainCurrency,
   parseMoney,
+  storedCurrency,
   sumByCurrency,
   sumMinor,
+  withCurrency,
 } from './money';
 
 describe('parseMoney', () => {
@@ -115,5 +121,51 @@ describe('currencies', () => {
   it('parses an amount typed with a currency symbol', () => {
     expect(parseMoney('$12,50')).toBe(1250);
     expect(parseMoney('12.50 £')).toBe(1250);
+  });
+});
+
+describe('main currency', () => {
+  afterEach(() => applyMainCurrency('EUR'));
+
+  it('is the euro until another one is picked, and ignores codes that are no currency', () => {
+    expect(mainCurrency()).toBe('EUR');
+    applyMainCurrency('CHF');
+    expect(mainCurrency()).toBe('CHF');
+    applyMainCurrency('nonsense');
+    expect(mainCurrency()).toBe('EUR');
+  });
+
+  it('never changes what a stored record without a code means', () => {
+    applyMainCurrency('CHF');
+    expect(currencyOf({})).toBe('EUR');
+    expect(currencyOf({ currency: 'CHF' })).toBe('CHF');
+    // A new record starts in the main currency, an existing one in its own.
+    expect(editCurrency(undefined)).toBe('CHF');
+    expect(editCurrency({})).toBe('EUR');
+    // What gets stored: nothing for the euro (as before), the code for anything else.
+    expect(storedCurrency('EUR')).toBeUndefined();
+    expect(storedCurrency('CHF')).toBe('CHF');
+    expect(withCurrency('EUR')).toEqual({});
+    expect(withCurrency('CHF')).toEqual({ currency: 'CHF' });
+  });
+
+  it('formats amounts without a currency of their own in it and puts it first in sums', () => {
+    applyMainCurrency('CHF');
+    expect(formatMoney(1234)).toContain('CHF');
+    expect(formatTotals(new Map())).toContain('CHF');
+    const totals = sumByCurrency([
+      { amountMinor: 250 },
+      { amountMinor: 100, currency: 'CHF' },
+      { amountMinor: 900, currency: 'BRL' },
+    ]);
+    expect([...totals.keys()]).toEqual(['CHF', 'BRL', 'EUR']);
+    expect(['USD', 'CHF', 'EUR'].sort(byMainCurrency)).toEqual(['CHF', 'EUR', 'USD']);
+  });
+
+  it('reads amounts typed with a currency code or the Swiss "Fr."', () => {
+    expect(parseMoney('CHF 12.50', { decimal: '.' })).toBe(1250);
+    expect(parseMoney("1'234.50 CHF", { decimal: '.' })).toBe(123450);
+    expect(parseMoney('12,50 Fr.', { decimal: ',' })).toBe(1250);
+    expect(parseMoney('CHF', { decimal: '.' })).toBeUndefined();
   });
 });

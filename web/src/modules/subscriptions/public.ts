@@ -2,7 +2,7 @@
  * Read-only API for modules that are allowed to look at subscriptions (finance).
  */
 import { compareText } from '@/core/i18n/format';
-import { currencyOf, DEFAULT_CURRENCY } from '@/core/money';
+import { currencyOf, mainCurrency } from '@/core/money';
 import { today } from '@/core/time/dates';
 import { getSettings } from '@/core/settings/settings';
 import { subscriptionRepo } from './repo';
@@ -27,7 +27,7 @@ export interface SubscriptionCharge {
 export async function listSubscriptionCharges(
   from: string,
   to: string,
-  currency: string = DEFAULT_CURRENCY,
+  currency: string = mainCurrency(),
 ): Promise<SubscriptionCharge[]> {
   const subs = (await subscriptionRepo.active().toArray()).filter(
     (s) => s.active && currencyOf(s) === currency,
@@ -49,7 +49,7 @@ export async function listSubscriptionCharges(
 
 /** Monthly and yearly cost of the active subscriptions in `currency` (default euro), in cents. */
 export async function subscriptionTotals(
-  currency: string = DEFAULT_CURRENCY,
+  currency: string = mainCurrency(),
 ): Promise<{ monthly: number; yearly: number }> {
   const subs = (await subscriptionRepo.active().toArray()).filter(
     (s) => currencyOf(s) === currency,

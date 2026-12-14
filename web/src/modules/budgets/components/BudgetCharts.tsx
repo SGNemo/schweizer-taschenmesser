@@ -159,7 +159,7 @@ export function BudgetCharts({
 /** The empty view's example: three made-up limits, so the first budget's look is known before it exists. */
 export function ExampleBars() {
   const e = t.budgets.ext.charts.example;
-  const money = (cents: number) => formatMoney(cents, 'EUR');
+  const money = (cents: number) => formatMoney(cents);
   return (
     <div className={styles.example} data-testid="budgets-example">
       <Bars

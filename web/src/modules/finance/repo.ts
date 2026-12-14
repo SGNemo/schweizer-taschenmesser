@@ -1,6 +1,6 @@
 import { createRepo } from '@/core/db/repo';
 import { tableName } from '@/core/db/schema';
-import { currencyOf, DEFAULT_CURRENCY } from '@/core/money';
+import { currencyOf, mainCurrency, withCurrency } from '@/core/money';
 import { inSettingsOrder, settingsRepo } from '@/core/settings/settings';
 import { accountSchema, categorySchema, transactionSchema } from './schema';
 
@@ -44,7 +44,7 @@ export async function ensureDefaults(): Promise<void> {
     (await accountRepo.active().count()) === 0
   ) {
     await accountRepo.create(
-      { name: 'Girokonto', openingBalanceMinor: 0, order: 0 },
+      { name: 'Girokonto', openingBalanceMinor: 0, order: 0, ...withCurrency(mainCurrency()) },
       { id: DEFAULT_ACCOUNT_ID },
     );
   }
@@ -74,15 +74,17 @@ function stripEnvelope(row: Record<string, unknown>): Record<string, unknown> {
 }
 
 /**
- * The account new automatic bookings go to: the first one in `currency` (the euro by default);
- * creates/revives the default if none exists. Another currency without an account gets one named
- * after its code, so nothing is ever booked in the wrong currency.
+ * The account new automatic bookings go to: the first one in `currency` (the main currency by default);
+ * creates/revives the default account (when it is in that currency, or for the main currency when it is gone). Another currency without an account gets one named after its code, so nothing is ever booked in the
+ * wrong currency.
  */
-export async function primaryAccountId(currency: string = DEFAULT_CURRENCY): Promise<string> {
+export async function primaryAccountId(currency: string = mainCurrency()): Promise<string> {
   const accounts = await accountRepo.active().sortBy('order');
   const match = accounts.find((a) => currencyOf(a) === currency);
   if (match) return match.id;
-  if (currency !== DEFAULT_CURRENCY) {
+  const existing = await accountRepo.table.get(DEFAULT_ACCOUNT_ID);
+  const defaultFits = existing ? currencyOf(existing) === currency : currency === mainCurrency();
+  if (!defaultFits) {
     const created = await accountRepo.create({
       name: currency,
       openingBalanceMinor: 0,
@@ -91,13 +93,12 @@ export async function primaryAccountId(currency: string = DEFAULT_CURRENCY): Pro
     });
     return created.id;
   }
-  const existing = await accountRepo.table.get(DEFAULT_ACCOUNT_ID);
   if (existing) {
     await accountRepo.restore(DEFAULT_ACCOUNT_ID);
     return DEFAULT_ACCOUNT_ID;
   }
   await accountRepo.create(
-    { name: 'Girokonto', openingBalanceMinor: 0, order: 0 },
+    { name: 'Girokonto', openingBalanceMinor: 0, order: 0, ...withCurrency(currency) },
     { id: DEFAULT_ACCOUNT_ID },
   );
   return DEFAULT_ACCOUNT_ID;

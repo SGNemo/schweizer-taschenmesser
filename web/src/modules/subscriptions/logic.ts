@@ -1,5 +1,5 @@
 import { compareText } from '@/core/i18n/format';
-import { currencyOf, DEFAULT_CURRENCY } from '@/core/money';
+import { byMainCurrency, currencyOf } from '@/core/money';
 import { firstOnOrAfter, occurrencesBetween } from '@/core/recurrence/expand';
 import { minusNotice, plusNotice, type NoticeValue } from '@/core/deadline/notice';
 import { addDaysStr, daysBetween } from '@/core/time/dates';
@@ -63,7 +63,7 @@ export function totals(subs: Sub[], today?: string): CostTotals {
 }
 
 /**
- * Totals per currency (the euro first, then by code); a subscription without a currency is in euro.
+ * Totals per currency (the main currency first, then by code); a subscription without a currency is in euro.
  * Currencies without any counted subscription are left out.
  * Nothing is converted, so amounts of different currencies are never added.
  */
@@ -78,9 +78,7 @@ export function totalsByCurrency(subs: Sub[], today?: string): Map<string, CostT
       .map(([c, list]) => [c, totals(list, today)] as const)
       // A currency with nothing active in it (only paused ones) adds no "0" to the totals.
       .filter(([, sum]) => sum.yearly > 0)
-      .sort(([a], [b]) =>
-        a === DEFAULT_CURRENCY ? -1 : b === DEFAULT_CURRENCY ? 1 : a.localeCompare(b),
-      ),
+      .sort(([a], [b]) => byMainCurrency(a, b)),
   );
 }
 

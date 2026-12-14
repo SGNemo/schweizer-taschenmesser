@@ -11,6 +11,7 @@
  * the planner's. Two kinds sure at once: the first of Rechnung, Termin, Liste (the exact name of a list: its row into the
  * plan), Einkaufsliste, Link, Notiz, Aufgabe mit Schritten. German only, like the parser.
  */
+import { mainCurrency } from '@/core/money';
 import { trimTrailing, webAddress } from '@/core/net/webAddress';
 import { parseInstruction, type InstructionItem } from '@/core/plan/instructions';
 import { parseCapture, type CaptureFields } from '@/quickCapture/parser';
@@ -105,7 +106,7 @@ function invoiceOf(text: string, ctx: FieldKindContext): FieldKind | undefined {
   const r = parseCapture(line, { now: ctx.now, defaultType: 'todo' });
   const f = r.fields;
   if (r.type !== 'invoice' || f.dunning || !f.amountMinor || f.amountMinor < 1) return undefined;
-  if (!f.title.trim() || (f.currency && f.currency !== 'EUR') || !f.date) return undefined;
+  if (!f.title.trim() || (f.currency && f.currency !== mainCurrency()) || !f.date) return undefined;
   // The deadline the invoice gets is on the line: a said one (past the planned days it is not a thing of the plan yet,
   // a rolled or impossible one is unsure – no line), or the capture's usual 14 days, at most the last planned day so
   // the plan lists it.

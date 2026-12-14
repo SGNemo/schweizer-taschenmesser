@@ -443,7 +443,8 @@ export const de = {
         'Sprache der Oberfläche, nur auf diesem Gerät. Deine Einträge bleiben, wie du sie geschrieben hast.',
       languageSystem: (name: string) => `Wie das Gerät (${name})`,
       currency: 'Währung',
-      currencyValue: 'Euro (€)',
+      currencyHint:
+        'Neue Konten, Rechnungen, Abos und Budgets bekommen diese Währung, Beträge ohne eigene Währung (etwa Listenpreise) stehen in ihr. Bestehende Einträge behalten ihre Währung, umgerechnet wird nichts.',
       timeZone: 'Zeitzone',
       timeZoneHint: 'Folgt der Uhr dieses Geräts.',
       formats: 'Zahlen und Datum',
@@ -452,7 +453,6 @@ export const de = {
       formatsSample: (date: string, time: string, amount: string) =>
         `${date} · ${time} · ${amount}`,
       formatsSampleLabel: 'Beispiel:',
-      fixedHint: 'Fest eingestellt',
     },
     rows: {
       themeHint: 'Folgt dem System oder bleibt fest hell oder dunkel.',
@@ -742,13 +742,16 @@ export const de = {
       },
       basics: {
         title: 'Grundlagen',
-        description: 'Sprache, Farbschema und Wochenstart. Alles lässt sich später ändern.',
+        description:
+          'Sprache, Region, Währung, Farbschema und Wochenstart. Alles lässt sich später ändern.',
         weekStart: 'Woche beginnt am',
         monday: 'Montag',
         sunday: 'Sonntag',
         fixedTitle: 'Feste Vorgaben',
         timezone: (zone: string) => `Zeitzone: ${zone} (Uhrzeiten bleiben lokale Wanduhrzeit)`,
-        currency: 'Währung: Euro (EUR)',
+        region: 'Zahlen und Datum',
+        currency: 'Währung',
+        currencyHint: 'Neue Beträge stehen in dieser Währung. Umgerechnet wird nichts.',
         textSize: 'Textgröße',
         more: 'Weitere Einstellungen',
       },
@@ -3723,8 +3726,8 @@ export const de = {
     yes: 'Ja',
     no: 'Nein',
     unknownField: (name: string) => `Unbekanntes Feld „${name}“.`,
-    badMoney: 'Betrag als Zahl in Euro mit höchstens zwei Nachkommastellen.',
-    badCurrency: 'Nur EUR wird unterstützt.',
+    badMoney: 'Betrag als Zahl mit höchstens zwei Nachkommastellen.',
+    badCurrency: (code: string) => `Nur ${code} wird hier angenommen (die Hauptwährung).`,
     keyNotFound: 'Kein Eintrag mit diesem key in der Sendung.',
     refSelf: 'Ein Eintrag kann nicht auf sich selbst verweisen.',
     refNested: 'Verweist auf einen Eintrag, der selbst schon untergeordnet ist (nur eine Ebene).',

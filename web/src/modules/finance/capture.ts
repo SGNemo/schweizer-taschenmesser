@@ -3,7 +3,7 @@
  * capture's parser (`$` prefix = finance), the import's category order and the categories used most lately.
  */
 import { compareText } from '@/core/i18n/format';
-import { DEFAULT_CURRENCY } from '@/core/money';
+import { mainCurrency } from '@/core/money';
 import { addDaysStr, parseDate } from '@/core/time/dates';
 import { parseCapture } from '@/quickCapture/parser';
 import { keywordCategory } from './categoryHints';
@@ -23,7 +23,7 @@ export function readCapture(text: string, today: string): CaptureRead {
   const r = parseCapture(`$ ${raw}`, { now: parseDate(today), defaultType: 'finance' });
   const f = r.fields;
   if (!f.amountMinor || f.amountMinor < 1) return { ok: false, reason: 'unreadable' };
-  if (f.currency && f.currency !== DEFAULT_CURRENCY)
+  if (f.currency && f.currency !== mainCurrency())
     return { ok: false, reason: 'currency', currency: f.currency };
   // Without a word the parser falls back to the whole text as its title: that is no payee.
   const title = f.title.trim();

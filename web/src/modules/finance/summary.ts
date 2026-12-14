@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { useModuleStates } from '@/core/modules/activation';
 import { useSharedLiveQuery } from '@/core/modules/sharedQuery';
 import { availableManifests } from '@/core/modules/available';
-import { DEFAULT_CURRENCY, sumMinor } from '@/core/money';
+import { mainCurrency, sumMinor } from '@/core/money';
 import { endOfMonthStr, today } from '@/core/time/dates';
 // Sanctioned cross-module read access (see CLAUDE.md): only the public.ts of these two modules.
 import { listOpenInvoices } from '@/modules/invoices/public';
@@ -37,7 +37,7 @@ export function useFree(): { input: FreeInput; free: FreeResult } | undefined {
   // The bookings come from the shared finance query (read once for every finance view); only the small extras
   // (charges, open invoices, reserves, week start) have their own live query.
   const data = useFinanceData();
-  const currency = data ? (currenciesOf(data.accounts)[0] ?? DEFAULT_CURRENCY) : undefined;
+  const currency = data ? (currenciesOf(data.accounts)[0] ?? mainCurrency()) : undefined;
   const extras = useSharedLiveQuery(
     `finance|free-extras|${day}|${currency ?? ''}`,
     async () => (currency ? loadFreeExtras(day, currency) : undefined),
@@ -60,7 +60,7 @@ const preloadReserves = () =>
  * Every open invoice counts, whatever its due date; a module that is switched off counts nothing.
  */
 export function useOpenUntilMonthEnd(
-  currency: string = DEFAULT_CURRENCY,
+  currency: string = mainCurrency(),
 ): { invoices: number; subscriptions: number; invoicesOn: boolean; subsOn: boolean } | undefined {
   // A module that is switched off counts nothing; the number always counts both (one formula, CONCEPT §8).
   const states = useModuleStates();

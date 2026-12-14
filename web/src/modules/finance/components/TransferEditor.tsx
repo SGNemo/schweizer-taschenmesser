@@ -3,7 +3,7 @@ import { changedFields } from '@/core/db/patch';
 import { useState, type FormEvent } from 'react';
 import type { Stored } from '@/core/db/types';
 import { randomId } from '@/core/db/util';
-import { currencyOf, formatMoneyInput, parseMoney } from '@/core/money';
+import { currencyOf, formatMoneyInput, mainCurrency, parseMoney } from '@/core/money';
 import { today } from '@/core/time/dates';
 import { deleteWithUndo } from '@/core/undo/withToast';
 import { t } from '@/strings';
@@ -138,7 +138,9 @@ function TransferForm({
       </div>
       <div className={styles.split}>
         <TextField
-          label={fromCurrency === 'EUR' ? t.money.amount : `${t.money.amount} (${fromCurrency})`}
+          label={
+            fromCurrency === mainCurrency() ? t.money.amount : `${t.money.amount} (${fromCurrency})`
+          }
           inputMode="decimal"
           placeholder="0,00"
           value={amount}

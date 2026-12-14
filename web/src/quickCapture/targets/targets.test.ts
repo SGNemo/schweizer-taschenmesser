@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
+import { applyMainCurrency } from '@/core/money';
 import { setNow } from '@/core/time/now';
 import { visibleManifests } from '@/core/modules/registry';
 import { bookmarkKindFromText } from './adapters';
@@ -213,6 +214,23 @@ describe('saveCapture', () => {
     const monthly = { ...usd, recurrence: { freq: 'monthly' as const, interval: 1 } };
     expect(TARGETS.subscription.build(monthly, ctx)).toMatchObject({ currency: 'USD' });
     expect(TARGETS.invoice.build({ ...usd, currency: undefined }, ctx).currency).toBeUndefined();
+  });
+
+  it('follows the main currency: an unmarked amount is in it, a euro amount is foreign then', () => {
+    const ctx = { today: '2026-09-30' };
+    applyMainCurrency('CHF');
+    try {
+      const plain = { title: 'Kaffee', amountMinor: 450 };
+      expect(TARGETS.invoice.build(plain, ctx)).toMatchObject({ currency: 'CHF' });
+      expect(TARGETS.finance.build({ ...plain, currency: 'CHF' }, ctx)).toMatchObject({
+        amountMinor: 450,
+      });
+      expect(() => TARGETS.finance.build({ ...plain, currency: 'EUR' }, ctx)).toThrow(CaptureError);
+      // The euro stays stored as before: without a code.
+      expect(TARGETS.invoice.build({ ...plain, currency: 'EUR' }, ctx).currency).toBeUndefined();
+    } finally {
+      applyMainCurrency('EUR');
+    }
   });
 
   it('rejects an invoice without an amount or payee', async () => {

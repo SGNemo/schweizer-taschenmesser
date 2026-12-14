@@ -3,6 +3,7 @@ import { db } from '@/core/db/db';
 import { commitImport, undoImport } from '@/core/importer/batches';
 import { buildPreview } from '@/core/importer/plan';
 import { allManifests, getManifest, visibleManifests } from '@/core/modules/registry';
+import { applyMainCurrency } from '@/core/money';
 import { setNow } from '@/core/time/now';
 import { t } from '@/strings';
 import { buildExample } from './example';
@@ -143,6 +144,42 @@ describe('parsing', () => {
     expect(rows[3]!.invalid).toBeDefined();
     expect(rows[4]!.invalid).toContain('id');
     for (const r of rows.slice(1)) expect(r.invalid).not.toContain('geheimwort');
+  });
+
+  it('takes the main currency: a new invoice gets it, a money field confirms only it', async () => {
+    applyMainCurrency('CHF');
+    try {
+      const { rows } = await run('invoices', [
+        { collection: 'invoice', payee: 'Stadtwerke', amount: 84.3, dueDate: '2026-10-15' },
+        {
+          collection: 'invoice',
+          payee: 'Verlag',
+          amount: 10,
+          dueDate: '2026-10-15',
+          currency: 'EUR',
+        },
+      ]);
+      expect(rows[0]!.invalid).toBeUndefined();
+      expect(rows[0]!.candidate.data).toMatchObject({ amountMinor: 8430, currency: 'CHF' });
+      expect(rows[1]!.candidate.data).toMatchObject({ currency: 'EUR' });
+      const tx = {
+        collection: 'transaction',
+        accountId: 'Konto',
+        kind: 'expense',
+        amount: 1,
+        date: '2026-09-01',
+      };
+      const finance = await run('finance', [
+        { collection: 'account', name: 'Konto' },
+        { ...tx, currency: 'CHF' },
+        { ...tx, currency: 'EUR' },
+      ]);
+      expect(finance.rows[0]!.candidate.data).toMatchObject({ currency: 'CHF' });
+      expect(finance.rows[1]!.invalid).toBeUndefined();
+      expect(finance.rows[2]!.invalid).toContain('currency');
+    } finally {
+      applyMainCurrency('EUR');
+    }
   });
 
   it('rejects text that is not JSON or not a list', async () => {

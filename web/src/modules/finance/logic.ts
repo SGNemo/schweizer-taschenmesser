@@ -6,7 +6,7 @@ import {
   formatDay,
   monthOf,
 } from '@/core/time/dates';
-import { currencyOf, DEFAULT_CURRENCY, formatMoneyInput, sumMinor } from '@/core/money';
+import { byMainCurrency, currencyOf, formatMoneyInput, mainCurrency, sumMinor } from '@/core/money';
 import type { Account, BookingRepeat, Split, Transaction } from './schema';
 
 type Tx = Pick<Transaction, 'accountId' | 'categoryId' | 'kind' | 'amountMinor' | 'date'> &
@@ -302,13 +302,11 @@ export function planRepeats(
   return { create, clear };
 }
 
-/** Currencies of the accounts, the euro first; the euro when there are no accounts. */
+/** Currencies of the accounts, the main currency first; the main currency when there are no accounts. */
 export function currenciesOf(accounts: Pick<Account, 'currency'>[]): string[] {
   const set = new Set(accounts.map((a) => currencyOf(a)));
-  if (set.size === 0) return [DEFAULT_CURRENCY];
-  return [...set].sort((a, b) =>
-    a === DEFAULT_CURRENCY ? -1 : b === DEFAULT_CURRENCY ? 1 : a.localeCompare(b),
-  );
+  if (set.size === 0) return [mainCurrency()];
+  return [...set].sort((a, b) => byMainCurrency(a, b));
 }
 
 /** Only the accounts in `currency` and their bookings; amounts of different currencies are never mixed. */

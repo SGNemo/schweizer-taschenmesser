@@ -12,7 +12,7 @@ import { useModuleStates } from '@/core/modules/activation';
 import { useMoneyRows } from '@/core/modules/contributions';
 import { whenServicesSettled } from '@/core/modules/servicesReady';
 import type { MoneyRow } from '@/core/modules/types';
-import { formatMoney, formatMoneyInput, parseMoney } from '@/core/money';
+import { formatMoney, formatMoneyInput, mainCurrency, parseMoney } from '@/core/money';
 import { undoEntry } from '@/core/undo';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
@@ -214,7 +214,7 @@ function CheckBody({
 
   const amountMinor = parseMoney(amountText);
   const amount = amountMinor !== undefined && amountMinor > 0 ? amountMinor : undefined;
-  const currency = res?.input.currency ?? 'EUR';
+  const currency = res?.input.currency ?? mainCurrency();
   const money = (m: number) => formatMoney(m, currency);
   const expense = useMemo(
     () => (data?.categories ?? []).filter((c) => c.kind === 'expense'),

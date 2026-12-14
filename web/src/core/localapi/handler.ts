@@ -73,7 +73,7 @@ class ApiError extends Error {
 const HINTS = [
   'Sende Einträge mit POST /v1/{module}/import als {"items":[…]}; zuerst mit ?dryRun=true prüfen.',
   'Jeder Eintrag braucht "collection". Keine "id" und keine Zeitstempel senden – die App vergibt sie.',
-  'Beträge als Zahl in Euro, Datum JJJJ-MM-TT, Uhrzeit HH:mm.',
+  'Beträge als Zahl in der Hauptwährung der App (oder der Währung des Eintrags), Datum JJJJ-MM-TT, Uhrzeit HH:mm.',
   'Verweise: vorhandene ID, Titel eines vorhandenen Eintrags oder "@key" eines Eintrags derselben Sendung.',
   'Fehler werden je Eintrag gemeldet; korrigiere nur diese und sende erneut. Gleiche Daten erzeugen keine Doppelten.',
   'Importe erscheinen in der App zur Bestätigung; einzelne Einträge lassen sich über die API nicht löschen.',

@@ -64,7 +64,7 @@ export interface CaptureFields {
   recurrence?: CaptureRecurrence;
   /** Integer cents, always positive; `kind` gives the direction. */
   amountMinor?: number;
-  /** ISO 4217 code of an amount in another currency ("12 USD", "¥500"); absent means euro. */
+  /** ISO 4217 code of an amount in another currency ("12 USD", "¥500"); absent means the main currency (`mainCurrency()`). */
   currency?: string;
   kind?: 'expense' | 'income';
   url?: string;

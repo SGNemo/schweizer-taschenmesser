@@ -1,4 +1,4 @@
-import { formatMoney } from '@/core/money';
+import { formatMoney, mainCurrency } from '@/core/money';
 import { formatMinutes, formatNumber } from '@/core/i18n/format';
 import { daysBetween, formatDay, relativeDayLabel } from '@/core/time/dates';
 import { t } from '@/strings';
@@ -158,8 +158,13 @@ export function previewChips(
   }
   if ((type === 'invoice' || type === 'subscription') && fields.amountMinor)
     chips.push({ id: 'amount', label: formatMoney(fields.amountMinor, fields.currency) });
-  // An amount in another currency is never shown as euro and never passes unseen (X21).
-  if (fields.currency && fields.amountMinor && usesMoney(type))
+  // An amount in another currency is never shown as the main one and never passes unseen (X21).
+  if (
+    fields.currency &&
+    fields.currency !== mainCurrency() &&
+    fields.amountMinor &&
+    usesMoney(type)
+  )
     chips.push({
       id: 'currency',
       label: t.quickCapture.chip.currency(fields.currency),

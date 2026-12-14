@@ -2,13 +2,14 @@
  * The import format, derived from the collection's Zod schema – there is no second, hand-kept
  * schema. `z.toJSONSchema(…, { io: 'input' })` gives the field list; a few generic conventions turn
  * the stored shape into something an AI can produce easily:
- *  - `fooMinor` (integer cents) becomes `foo`, a number in euro (plus an optional `currency`).
+ *  - `fooMinor` (integer cents) becomes `foo`, a number in the main currency (plus an optional `currency`).
  *  - `fooId` refers to another collection of the module (or the collection itself for `parentId`);
  *    it takes an existing id, the title of an existing entry, or `@key` of an entry in the same batch.
  *  - technical fields (`order`, or `.meta({ internal: true })`) are not part of the format.
  *  - `id` and the sync envelope are never accepted – the app assigns them.
  */
 import { z } from 'zod';
+import { mainCurrency } from '@/core/money';
 import type { ModuleManifest } from '@/core/modules/types';
 import { recurrenceInputSchema, recurrenceSchema } from '@/core/recurrence/types';
 import { aiSchemaOf, declaresAiSchema } from '@/core/ai/scope';
@@ -133,7 +134,7 @@ export function describeCollection(manifest: ModuleManifest, collection: string)
           type: 'number',
           multipleOf: 0.01,
           description:
-            `${typeof clean.description === 'string' ? `${clean.description} ` : ''}Betrag in Euro, höchstens zwei Nachkommastellen.`.trim(),
+            `${typeof clean.description === 'string' ? `${clean.description} ` : ''}Betrag in ${mainCurrency()} (oder der Währung des Eintrags), höchstens zwei Nachkommastellen.`.trim(),
         },
       });
     } else if (refCollection) {
@@ -197,7 +198,8 @@ export function itemJsonSchema(format: CollectionFormat): JsonObject {
   };
   for (const f of format.fields) properties[f.name] = f.schema;
   if (hasMoney(format) && !format.fields.some((f) => f.name === 'currency')) {
-    properties.currency = { const: 'EUR', description: 'Währung der Beträge; nur EUR.' };
+    const main = mainCurrency();
+    properties.currency = { const: main, description: `Währung der Beträge; nur ${main}.` };
   }
   return {
     type: 'object',
@@ -208,7 +210,7 @@ export function itemJsonSchema(format: CollectionFormat): JsonObject {
   };
 }
 
-/** A stored record in the import format (for reading): euro amounts, ISO time of the last change. */
+/** A stored record in the import format (for reading): amounts as numbers, ISO time of the last change. */
 export function toImportItem(
   format: CollectionFormat,
   record: Record<string, unknown> & { id: string; updatedAt: number },

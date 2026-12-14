@@ -9,16 +9,37 @@ import { markChangelogReadOnFreshInstall } from '@/core/changelog/freshInstall';
 import { decideFreshStart, ensureSetupState } from '@/core/setup/detect';
 import { startAutomation } from '@/core/automation/start';
 import { startHistory } from '@/core/settings/history';
+import { liveQuery } from 'dexie';
+import { applyMainCurrency, isCurrencyCode, STORED_CURRENCY } from '@/core/money';
+import { settingsRepo } from '@/core/settings/settings';
 import { startAppLock } from '@/core/applock/start';
 import { startScreenGuard } from '@/core/security/screen';
 import { startProfileScheduler } from '@/core/settings/profiles';
 import { useUiStore } from '@/stores/ui';
 
 let stopHistory: (() => void) | undefined;
+let stopCurrency: (() => void) | undefined;
 let stopScheduler: (() => void) | undefined;
 let stopAutomation: (() => void) | undefined;
 let stopAppLock: (() => void) | undefined;
 let stopScreenGuard: (() => void) | undefined;
+
+/**
+ * The main currency lives in the synced `core` settings (`currency`), so every device of a person shows and books the
+ * same one; `core/money.ts` keeps a synchronous copy for formatting. Here, not in `core/settings/currency.ts`, so the
+ * start path loads no extra file.
+ */
+function startMainCurrency(): () => void {
+  const sub = liveQuery(() => settingsRepo.get('core')).subscribe({
+    next: (row) => {
+      const code = (row as { currency?: unknown } | undefined)?.currency;
+      // No row or no choice yet: the euro, the app's currency before it could be chosen.
+      applyMainCurrency(typeof code === 'string' && isCurrencyCode(code) ? code : STORED_CURRENCY);
+    },
+    error: () => undefined,
+  });
+  return () => sub.unsubscribe();
+}
 
 /**
  * One-time app start work: storage persistence and pending module migrations. `start` is the "fresh
@@ -29,6 +50,8 @@ export async function initCore(
 ): Promise<void> {
   // The change history listens from the very start, so a change made while the app is still waking up counts too.
   if (!stopHistory && typeof localStorage !== 'undefined') stopHistory = startHistory();
+  // The main currency (synced setting) follows into `core/money.ts` from the start, also when another device changes it.
+  if (!stopCurrency && typeof indexedDB !== 'undefined') stopCurrency = startMainCurrency();
   // The app lock (device-local, off by default) arms its idle and background timers; the locked state at
   // start is already set before the first render (`core/applock/state.ts`).
   if (!stopAppLock && typeof document !== 'undefined') stopAppLock = startAppLock();

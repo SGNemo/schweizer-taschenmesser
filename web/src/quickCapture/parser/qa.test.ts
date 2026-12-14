@@ -178,14 +178,13 @@ describe('amounts in another currency keep their code (X21)', () => {
     expect(r.fields).toMatchObject({ amountMinor: cents, currency, title });
   });
 
-  it('the euro, EUR, Euro and no marker stay as they are', () => {
-    for (const text of [
-      'Kaffee 12 €',
-      'Kaffee 12 EUR',
-      'Kaffee 12 Euro',
-      '$12 Kaffee',
-      '$ 12 Kaffee',
-    ]) {
+  it('the euro, EUR and Euro are marked as the euro; no marker stays without a code (the main currency)', () => {
+    for (const text of ['Kaffee 12 €', 'Kaffee 12 EUR', 'Kaffee 12 Euro']) {
+      const r = parse(text);
+      expect(r.fields.amountMinor, text).toBe(1200);
+      expect(r.fields.currency, text).toBe('EUR');
+    }
+    for (const text of ['$12 Kaffee', '$ 12 Kaffee']) {
       const r = parse(text);
       expect(r.fields.amountMinor, text).toBe(1200);
       expect(r.fields.currency, text).toBeUndefined();

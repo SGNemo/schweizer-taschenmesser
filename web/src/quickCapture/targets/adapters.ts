@@ -1,5 +1,5 @@
 import { getLang } from '@/core/i18n/lang';
-import { DEFAULT_CURRENCY, formatMoney } from '@/core/money';
+import { currencyOf, formatMoney, mainCurrency, withCurrency } from '@/core/money';
 import { randomId } from '@/core/db/util';
 import { now } from '@/core/time/now';
 import { resolvePlace } from '@/core/time/placeSearch';
@@ -207,8 +207,7 @@ const finance: CaptureTarget = {
   build: (f, ctx) => {
     if (!f.amountMinor || f.amountMinor < 1) throw new CaptureError('invalid');
     // The account's currency is not known here: an amount in another one goes to the full form.
-    if (f.currency && f.currency !== DEFAULT_CURRENCY)
-      throw new CaptureError('currency', f.currency);
+    if (f.currency && f.currency !== mainCurrency()) throw new CaptureError('currency', f.currency);
     return {
       kind: f.kind ?? 'expense',
       amountMinor: f.amountMinor,
@@ -234,7 +233,7 @@ const invoices: CaptureTarget = {
     return {
       payee: f.title.trim(),
       amountMinor: f.amountMinor,
-      ...(f.currency ? { currency: f.currency } : {}),
+      ...withCurrency(f.currency ?? mainCurrency()),
       dueDate: date(f.date ?? ctx.today),
       status: 'open',
       ...(f.reference?.trim() ? { reference: f.reference.trim() } : {}),
@@ -286,7 +285,7 @@ async function amendInvoice(
     return { ...base, amended: true, existed: true, undo: async () => undefined };
   const level = Math.min(3, (before.level ?? 0) + 1);
   // The invoice's own currency and today's rest when the line names no amount (never the preview's).
-  const currency = f.currency ?? (row.currency as string | undefined);
+  const currency = f.currency ?? currencyOf(row.currency as string | undefined);
   const line = t.quickCapture.dunningNote(
     formatDay(day, 'dd.MM.yyyy'),
     formatMoney(f.amountMinor ?? openRest(row), currency),
@@ -402,7 +401,7 @@ const subscriptions: CaptureTarget = {
     return {
       name: title(f),
       amountMinor: f.amountMinor,
-      ...(f.currency ? { currency: f.currency } : {}),
+      ...withCurrency(f.currency ?? mainCurrency()),
       recurrence: f.recurrence,
       startDate: date(f.date ?? ctx.today),
     };
