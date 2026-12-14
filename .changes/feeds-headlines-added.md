@@ -2,7 +2,6 @@
 type: added
 area: feeds
 breaking: false
-highlight: true
 pr: 1424
 de: Ein Tipp auf eine Feed-Kachel öffnet den Feed mit den neuesten Schlagzeilen als Artikelkarten; der neueste Artikel ist die große Hauptkarte. Die Website liegt unter „⋯“.
 en: Tapping a feed tile now opens the feed with its newest headlines as article cards; the newest article is the large lead. The website is under "⋯".

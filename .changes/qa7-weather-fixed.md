@@ -2,7 +2,6 @@
 type: changed
 area: weather
 breaking: false
-highlight: true
 de: Den Wetter-Ort suchst du jetzt direkt auf der Wetterseite, und unter „Nächste Stunden“ steht das Wochenende mit Regen in Prozent.
 en: You now search for your weather place right on the weather page, and the weekend with its chance of rain sits under "Next hours".
 ---

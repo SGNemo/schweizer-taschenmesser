@@ -2,7 +2,6 @@
 type: changed
 area: settings
 breaking: false
-highlight: true
 pr: 392
 de: Neue Einstellungen: Übersichtskarten, zweistufige Navigation, eine Seite je Modul, bessere Suche und ein Bereich „Erweitert“.
 en: New settings: overview cards, two-level navigation, a page per module, better search and an “Advanced” fold.

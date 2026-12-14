@@ -2,7 +2,6 @@
 type: performance
 area: browser
 breaking: false
-highlight: true
 de: Der Browser öffnet und navigiert mit langem Verlauf deutlich schneller (bei 20 000 Seiten von etwa 2,1 auf 0,3 Sekunden), und „Zuletzt besucht“ zeigt wirklich das Neueste zuerst.
 en: The browser opens and navigates much faster with a long history (with 20,000 pages from about 2.1 to 0.3 seconds), and "Recently visited" really shows the newest first.
 ---
@@ -19,7 +18,6 @@ en: Page titles now end up on the right history entry.
 type: changed
 area: browser
 breaking: false
-highlight: true
 de: Neues Browser-Layout: Startansicht mit Kacheln für Lesezeichen und zuletzt besuchte Seiten und einem Adressfeld, Tabs in einer Reihe mit „+“ und „⋯“ und eine Seitenleiste neben der Seite.
 en: New browser layout: a start view with tiles for bookmarks and recently visited pages and one address field, tabs in one row with "+" and "⋯", and a side panel next to the page.
 ---

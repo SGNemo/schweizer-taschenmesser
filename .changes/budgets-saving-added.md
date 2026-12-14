@@ -2,7 +2,6 @@
 type: added
 area: budgets
 breaking: false
-highlight: true
 pr: 1150
 de: Sparziele wissen, auf welchem Konto ihr Geld liegt; liegt es auf einem Ausgabekonto, zählt es nicht mehr als „Noch frei“.
 en: Savings goals know which account their money is in; money on a spending account no longer counts as "Left to spend".

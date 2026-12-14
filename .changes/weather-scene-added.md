@@ -2,7 +2,6 @@
 type: added
 area: weather
 breaking: false
-highlight: true
 de: Der Wetter-Kopf zeigt das Wetter als Bild – Himmel, Tageszeit, Wolken, Regen oder Schnee, Wind und Frost über einer Berglandschaft; beim Öffnen bewegt es sich fünf Sekunden, dann steht es still.
 en: The weather head shows the weather as a picture – sky, time of day, clouds, rain or snow, wind and frost over a mountain landscape; it moves for five seconds when opened, then stands still.
 ---
