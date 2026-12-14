@@ -402,7 +402,7 @@ a{color:inherit}
       today: 'Heute', upNext: 'Als Nächstes', pill: 'Start · 5 min', later: 'Später heute · {n}', rain: 'Regen ab 16 Uhr',
       liveRow: '{m} an: 1 Zeile im Planer', liveSec: '{m} an: eigener Abschnitt', liveWx: '{m} an: Landschaft im Planer',
       liveOff: '{m} aus', livePreset: '{p}: {c} von {t} an', liveCalmOn: 'Ruhe an', liveCalmOff: 'Ruhe aus',
-      off: 'Aus', bandOff: '{m} – Aus-Schalter', shotAria: 'Zeichnung: {m}',
+      shotAria: 'Zeichnung: {m}',
       baseH: 'Vier Schalter ohne Aus.',
       baseP: 'Offline, lokal, ohne Konto und ohne Tracking ist Nemo immer, egal was du sonst schaltest.',
       b2: 'Lokal', b3: 'Kein Konto', b4: 'Kein Tracking',
@@ -436,7 +436,7 @@ a{color:inherit}
       today: 'Today', upNext: 'Up next', pill: 'Start · 5 min', later: 'Later today · {n}', rain: 'Rain from 4 pm',
       liveRow: '{m} on: 1 row in the planner', liveSec: '{m} on: own section', liveWx: '{m} on: landscape in the planner',
       liveOff: '{m} off', livePreset: '{p}: {c} of {t} on', liveCalmOn: 'Calm on', liveCalmOff: 'Calm off',
-      off: 'Off', bandOff: '{m} – off switch', shotAria: 'Drawing: {m}',
+      shotAria: 'Drawing: {m}',
       baseH: 'Four switches with no off.',
       baseP: 'Offline, local, no account and no tracking: Nemo is always that, whatever else you switch.',
       b2: 'Local', b3: 'No account', b4: 'No tracking',
@@ -779,8 +779,8 @@ a{color:inherit}
     s.setAttribute('aria-labelledby', 'b-' + m.id);
     s.style.setProperty('--hue', 'var(--' + m.h + ')');
     s.innerHTML = '<div class="band-top"><span class="lbl">' + esc(t('area_' + m.a)) + '</span>' +
-      '<button type="button" class="sw sw--band" role="switch" aria-checked="true" data-off="' + m.id + '" aria-label="' + esc(t('bandOff', { m: nm(m) })) + '">' +
-      '<span class="sw-label">' + esc(t('off')) + '</span><span class="track" aria-hidden="true"><span class="knob"></span></span></button></div>' +
+      '<button type="button" class="sw sw--band" role="switch" aria-checked="true" data-off="' + m.id + '">' +
+      '<span class="sr-only">' + esc(nm(m)) + ' </span><span class="sw-label">' + esc(t('on')) + '</span><span class="track" aria-hidden="true"><span class="knob"></span></span></button></div>' +
       '<h2 id="b-' + m.id + '">' + esc(nm(m)) + '</h2>' +
       '<div class="band-body"><p>' + esc(m.s[L]) + '</p><figure class="shot" data-shot="' + m.id + '">' + shotHTML(m) + '</figure></div>';
     return s;
