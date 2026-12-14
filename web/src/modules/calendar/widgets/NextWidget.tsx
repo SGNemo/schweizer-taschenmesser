@@ -10,6 +10,8 @@ import { Button, KpiWidget, WidgetBody } from '@/ui';
 import { kindLabel } from '../components/ItemRow';
 import { useTitleLabel } from '../components/ItemTitle';
 import { minutesUntil, nextToday, untilLabel } from '../until';
+import { leaveState } from '../leave';
+import { LeaveLine } from '../components/LeaveLine';
 import styles from './widgets.module.css';
 import { tCalendar } from '@/strings.calendar';
 
@@ -33,16 +35,31 @@ export default function NextWidget() {
     );
 
   const next = items ? nextToday(items, hhmm) : undefined;
+  // „Losgehen“: with a travel time the figure counts down to leaving, not to the start (waiting mode until then).
+  const leave =
+    next && next.travelMinutes && settings.leaveHint
+      ? leaveState(hhmm, next.time!, next.travelMinutes, settings.leaveBuffer)
+      : undefined;
+  const context = next ? `${next.time} ${label(next.title)} · ${kindLabel(next.kind)}` : undefined;
   return (
     <>
       <KpiWidget
         loading={!items}
-        label={t.widgets.next}
-        value={next ? untilLabel(minutesUntil(day, hhmm, next.time!)) : undefined}
-        context={next ? `${next.time} ${label(next.title)} · ${kindLabel(next.kind)}` : undefined}
+        label={leave?.phase === 'go' ? tCalendar.leave.now : t.widgets.next}
+        value={
+          next
+            ? untilLabel(
+                leave?.phase === 'wait' ? leave.minutes : minutesUntil(day, hhmm, next.time!),
+              )
+            : undefined
+        }
+        context={leave ? `${tCalendar.leave.at(leave.leaveAt)} · ${context}` : context}
         empty={tCalendar.untilNext.empty}
         emptyAction={{ label: t.homeEmpty.calendar, to: '/calendar?new=1' }}
       />
+      {leave && next?.travelMinutes ? (
+        <LeaveLine state={leave} travel={next.travelMinutes} />
+      ) : null}
       <div className={styles.reminderButtons}>
         <Button size="sm" onClick={() => openReminderCenter('next')}>
           {t.reminder.center.next}

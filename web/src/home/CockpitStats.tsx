@@ -12,6 +12,8 @@ import { Icon } from '@/ui';
 import { useLiveAttention } from '@/core/modules/liveAttention';
 import { now, pad2, today } from '@/core/time/now';
 import { tCockpit } from '@/strings.cockpit';
+import { useFocusSettings } from '@/core/settings/focus';
+import { leaveState } from '@/core/time/leave';
 import styles from './CockpitStats.module.css';
 import { minutesUntil, nextAppointment } from './cockpitAppointment';
 
@@ -41,6 +43,12 @@ export function CockpitStats() {
   const day = today();
   const items = useCalendarItems({ from: day, to: day });
   const next = nextAppointment(items ?? [], hhmm);
+  const [focus] = useFocusSettings();
+  // „Losgehen“: with a travel time the context names when to leave instead of the plain countdown.
+  const leave =
+    next?.travelMinutes && focus.leaveHint
+      ? leaveState(hhmm, next.time!, next.travelMinutes, focus.leaveBuffer)
+      : undefined;
   const attention = useAttentionItems();
   const live = useLiveAttention((s) => s.bySource);
   const open = rankAttention([...(attention ?? []), ...Object.values(live).flat()]).length;
@@ -60,7 +68,12 @@ export function CockpitStats() {
               {next.time}
             </Link>
             <span className={styles.context}>
-              {next.title} · {tx.nextIn(minutesUntil(next.time!, hhmm))}
+              {next.title} ·{' '}
+              {leave?.phase === 'wait'
+                ? tx.nextLeave(leave.leaveAt)
+                : leave?.phase === 'go'
+                  ? tx.nextGo
+                  : tx.nextIn(minutesUntil(next.time!, hhmm))}
             </span>
           </>
         ) : (

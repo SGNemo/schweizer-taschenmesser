@@ -92,6 +92,7 @@ const calendar: CaptureTarget = {
       allDay: !f.time,
       ...(f.time ? { startTime: f.time } : {}),
       ...(f.time && f.endTime ? { endTime: f.endTime } : {}),
+      ...(f.time && f.travelMin ? { travelMinutes: f.travelMin } : {}),
       ...(overnight ? { endDate: addDaysStr(startDate, 1) } : {}),
       ...(f.recurrence ? { recurrence: f.recurrence } : {}),
       ...noteOf(f.note),

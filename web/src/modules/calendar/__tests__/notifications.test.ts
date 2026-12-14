@@ -209,3 +209,46 @@ describe('whole-day leads across a clock change', () => {
     }
   });
 });
+
+describe('„Losgehen“: a notice at the leave time', () => {
+  const appointment = (over: Record<string, unknown> = {}) =>
+    eventRepo.create({
+      title: 'Zahnarzt',
+      allDay: false,
+      startDate: '2026-10-05',
+      startTime: '14:00',
+      travelMinutes: 25,
+      ...over,
+    } as never);
+
+  it('fires once at start − travel − buffer, also without a lead of its own, and is not soft', async () => {
+    const e = await appointment();
+    const out = await source(range);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({
+      key: `event:${e.id}:2026-10-05T14:00:go`,
+      at: toEpoch('2026-10-05', '13:25'),
+      title: 'Zeit zum Losgehen: Zahnarzt',
+      body: 'Termin um 14:00, 25 Min Weg.',
+    });
+    expect(out[0]!.soft).toBeUndefined();
+  });
+
+  it('comes on top of the own lead and follows the buffer setting', async () => {
+    await patchFocusSettings({ leaveBuffer: 0 });
+    const e = await appointment({ notify: { enabled: true, minutesBefore: 60 } });
+    const out = await source(range);
+    const base = `event:${e.id}:2026-10-05T14:00`;
+    expect(out.map((n) => n.key).sort()).toEqual([base, `${base}:go`]);
+    expect(out.find((n) => n.key.endsWith(':go'))?.at).toBe(toEpoch('2026-10-05', '13:35'));
+  });
+
+  it('stays silent when switched off, for all-day entries and without a travel time', async () => {
+    await appointment({ title: 'Ganztägig', allDay: true, startTime: undefined });
+    await appointment({ title: 'Ohne Weg', travelMinutes: undefined });
+    expect(await keys()).toEqual([]);
+    await patchFocusSettings({ leaveHint: false });
+    await appointment();
+    expect(await keys()).toEqual([]);
+  });
+});

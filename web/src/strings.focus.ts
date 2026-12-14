@@ -120,6 +120,12 @@ export const deFocus = {
         : m >= 60
           ? `${Math.round(m / 60)} Std`
           : `${m} Min`,
+    leaveHint: 'Losgehen',
+    leaveHintHint:
+      'Bei Terminen mit Wegzeit: ein Hinweis „Zeit zum Losgehen“ und bis dahin, was noch reinpasst.',
+    leaveBuffer: 'Puffer',
+    leaveBufferHint: 'Zeit für Schuhe, Schlüssel und Tür, zusätzlich zur Wegzeit.',
+    leaveBufferOption: (m: number) => (m === 0 ? 'Keiner' : `${m} Min`),
     leadHintTitle: 'Hinweis, wenn Benachrichtigungen aus sind',
     leadHintHint:
       'Zeigt ruhig einen Satz im Terminformular und nach dem Speichern einer Erinnerung, wenn Benachrichtigungen nicht erlaubt sind.',
@@ -173,6 +179,9 @@ export const deFocus = {
     inMinutes: (n: number) => `in ${n} Min`,
     inHours: (h: number, m: number) => (m === 0 ? `in ${h} Std` : `in ${h} Std ${m} Min`),
     appointments: 'Termine',
+    /** „Losgehen“: the next appointment has a travel time; the figure counts down to leaving. */
+    leaveAt: (at: string) => `Losgehen ${at}`,
+    leaveNow: 'Zeit zum Losgehen',
   },
   plan: {
     planned: 'Für heute eingeplant.',

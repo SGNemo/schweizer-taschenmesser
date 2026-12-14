@@ -17,6 +17,7 @@ import { now, pad2, toDateString } from '@/core/time/now';
 import { undoableWithToast } from '@/core/undo/withToast';
 import { t } from '@/strings';
 import { tFocus } from '@/strings.focus';
+import { leaveState } from '@/core/time/leave';
 import { markAct } from '@/ui/scene';
 import {
   Button,
@@ -175,6 +176,15 @@ export default function NextWidget() {
   // the head's line „Heute“ of „Kurz“ names the time to the next appointment (QA 8 T2): not a second time here
   const untilOn = settings.timeToNext && blocks?.includes('dayLines') !== true;
   const untilShown = untilOn ? until?.item : undefined;
+  const leave =
+    until?.item.travelMinutes && settings.leaveHint
+      ? leaveState(
+          `${pad2(clock.getHours())}:${pad2(clock.getMinutes())}`,
+          until.item.time!,
+          until.item.travelMinutes,
+          settings.leaveBuffer,
+        )
+      : undefined;
   const dayRowsAll = listAppointments ? appointments.shown.filter((a) => a !== untilShown) : [];
   // „Termine“ holds at most three rows like every group of the card (QA round 7 H3); the rest is counted, not linked
   const dayRows = dayRowsAll.slice(0, TODAY_GROUP_ROWS);
@@ -307,7 +317,13 @@ export default function NextWidget() {
           <div className={styles.main}>
             {untilOn && until ? (
               <p className={styles.until} data-testid="today-until">
-                <strong>{untilText(until.minutes)}</strong>
+                {/* „Losgehen“: with a travel time the figure counts down to leaving (same rule as the calendar). */}
+                <strong>
+                  {leave?.phase === 'go'
+                    ? tFocus.today.leaveNow
+                    : untilText(leave ? leave.minutes : until.minutes)}
+                </strong>
+                {leave?.phase === 'wait' ? ` · ${tFocus.today.leaveAt(leave.leaveAt)}` : ''}
                 {` · ${until.item.time} `}
                 {mask(until.item.title)}
               </p>

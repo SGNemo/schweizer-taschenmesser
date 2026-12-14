@@ -1,4 +1,5 @@
 import {
+  LEAVE_BUFFERS,
   MAX_PER_HOUR,
   PROMPT_SECONDS,
   REPEAT_MAX,
@@ -25,7 +26,7 @@ type BoolKey = {
 
 /**
  * Settings → Benachrichtigungen → "Ruhige Erinnerungen": quiet hours, limit, stages, digest (synced
- * scope `focus`), as six folded lines with the current choice ("Ruhezeit: 22:00–07:00 · Ändern").
+ * scope `focus`), as folded lines with the current choice ("Ruhezeit: 22:00–07:00 · Ändern").
  */
 export function CalmRemindersSection() {
   const [v, patch] = useFocusSettings();
@@ -163,6 +164,31 @@ export function CalmRemindersSection() {
                   />
                 ))}
               </Chips>
+            </SettingRow>
+          ) : null}
+        </>,
+      )}
+      {group(
+        'leave',
+        s.leaveHint,
+        v.leaveHint ? [s.on, s.leaveBufferOption(v.leaveBuffer)] : [s.off],
+        <>
+          {toggle('leaveHint', s.leaveHint, s.leaveHintHint)}
+          {v.leaveHint ? (
+            <SettingRow
+              id="calm-reminders--leaveBuffer"
+              label={s.leaveBuffer}
+              description={s.leaveBufferHint}
+            >
+              <Segmented<string>
+                label={s.leaveBuffer}
+                value={String(v.leaveBuffer)}
+                options={LEAVE_BUFFERS.map((n) => ({
+                  value: String(n),
+                  label: s.leaveBufferOption(n),
+                }))}
+                onChange={(x) => void patch({ leaveBuffer: Number(x) })}
+              />
             </SettingRow>
           ) : null}
         </>,
