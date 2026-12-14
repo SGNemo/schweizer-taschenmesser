@@ -65,7 +65,7 @@ export class RootErrorBoundary extends Component<{ children: ReactNode }, { erro
   override render() {
     const { error } = this.state;
     if (!error) return this.props.children;
-    // A lazy part whose code did not arrive (stale page after an update, offline) is no crash: the calm card with
+    // A lazy part whose code did not arrive (stale page after an update) is no crash: the calm card with
     // „Neu laden“, as inside the app (layout/LoadErrorBoundary). Real errors keep the error screen.
     if (isLoadError(error))
       return (

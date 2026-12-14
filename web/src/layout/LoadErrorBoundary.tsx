@@ -20,6 +20,7 @@ export class LoadErrorBoundary extends Component<{ children: ReactNode }, { erro
     const { error } = this.state;
     if (error === undefined) return this.props.children;
     if (!isLoadError(error)) throw error;
-    return <PageLoadingCard failed text={t.pwa.staleChunk} />;
+    // Not a live region: the toast (pwa/UpdatePrompt) already announces the same line.
+    return <PageLoadingCard failed live={false} text={t.pwa.staleChunk} />;
   }
 }

@@ -83,7 +83,7 @@ export const ToolStage = ({ tool, heading = false, onDetach, pin }: StageProps) 
       ) : null}
     </header>
     <div className={styles.body}>
-      <LoadErrorBoundary>
+      <LoadErrorBoundary key={tool.id}>
         <Suspense fallback={<SkeletonRows />}>
           <ToolBody tool={tool} />
         </Suspense>
