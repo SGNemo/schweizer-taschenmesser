@@ -15,3 +15,4 @@ New decisions go into the matching topic file as one bullet (not into this index
 - [plan-rethink](plan-rethink.md) – The plan is laid, not computed: placements stay, the engine proposes on request, tab „Noch offen“, lock on the row, one-time migration
 - [plan-tag-kippt](plan-tag-kippt.md) – Use case „Tag kippt“: „Plan einfügen“, „Nur das hier …“ with „Nächste Wochen“ and the start line, „Kleiner machen …“, the goal line, „Plan als Text kopieren“, „heute nur …“
 - [plan-day-room](plan-day-room.md) – Day room: overview and room as two modes, routines as a folding group, the re-entry pass with bulk „schon erledigt“, done-today and closing a day
+- [plan-check-in](plan-check-in.md) – Daily check-in: energy (and medication on request) in today's room; „Wenig“ makes today count with less time; answers device-local, never in AI context

@@ -62,6 +62,15 @@ export const planner: Strings['planner'] & PlannerStrings = {
       closeOffer: 'Offer to close the day',
       closeOfferHelp:
         'At the end of the day, or when nothing is open any more, the day offers once to close it.',
+      checkIn: 'Daily check-in',
+      checkInHelp:
+        'In the morning the day asks once about your energy and gives one tip. With little energy it plans less. Your answers stay on this device.',
+      checkInMeds: 'Ask about medication',
+      checkInMedsHelp:
+        'The check-in also asks whether you have taken your medication. Just for you, on this device.',
+      lowEnergyShare: 'With little energy, count on',
+      lowEnergyShareHelp: 'This much of the day’s free time is what the planner then plans.',
+      lowEnergyOption: (pct: number) => `${pct} % of the time`,
       expandRows: 'Expand rows',
       expandRowsHelp:
         'A tap on the title shows the thing in the planner. Off: the title opens it in its module.',
@@ -907,6 +916,31 @@ export const planner: Strings['planner'] & PlannerStrings = {
     replan: 'Suggestion applied',
     reshuffle: 'Reshuffled from scratch',
     split: (title: string) => `${title} in parts`,
+  },
+  checkIn: {
+    offer: 'Quick check-in? Two questions, then the day fits you.',
+    offerNoMeds: 'Quick check-in? One question, then the day fits you.',
+    open: 'Check in',
+    notToday: 'Not today',
+    title: 'How are you today?',
+    meds: 'Medication taken?',
+    medsOptions: { taken: 'Yes', later: 'Not yet', none: 'None today' },
+    energy: 'Energy today',
+    energyOptions: { low: 'Low', mid: 'Medium', high: 'High' },
+    save: 'Done',
+    close: 'Got it',
+    private: 'Stays on this device. The AI does not see it.',
+    tipTitle: 'Tip for today',
+    tip: {
+      low: 'Less is enough today. The planner counts with less time – start with the smallest thing.',
+      mid: 'One thing after another. The next one is at the top.',
+      high: 'A good day for what you have been putting off – one is enough.',
+      medsLater: 'Put your medication where you will pass by in a moment.',
+    },
+    lowLine: (pct: number) => `Low energy: today the planner counts with ${pct} % of your time.`,
+    change: 'Change',
+    medsOpen: 'Medication still open?',
+    medsTaken: 'Taken',
   },
   weekLink: {
     label: 'Times of this week · 2 steps',

@@ -11,6 +11,7 @@ import { addDays } from '@/core/plan/dates';
 import { validWindow } from '@/core/plan/windows';
 import type { PlanBlocker, PlanDay, PlanItem } from '@/core/plan/types';
 import { isoWeekday } from '@/core/time/dates';
+import { withShare } from './checkIn';
 import type { PlanDayRow } from './schema';
 import { defaultAvailable, defaultWindow, type PlannerSettings } from './settings';
 
@@ -37,6 +38,11 @@ export function planDays(input: {
   calendar: readonly CalendarItem[];
   /** Blocks of time modules keep free; missing = none. */
   blocks?: readonly PlanBlockEntry[];
+  /**
+   * Little energy today (the daily check-in, `checkIn.ts`): that day counts with `share` of its time. Missing = the
+   * whole time. Applied here, so the board, the run and every proposal count the same minutes.
+   */
+  energy?: { date: string; share: number };
 }): BuiltDay[] {
   const rows = new Map(input.dayRows.map((r) => [r.date, r]));
   const cal = input.settings.calendarBlocks
@@ -79,9 +85,11 @@ export function planDays(input: {
     ];
     const own = validWindow(row);
     const window = own ?? defaultWindow(input.settings, isoWeekday(date));
+    const available = row?.availableMin ?? defaultAvailable(input.settings, isoWeekday(date));
     return {
       date,
-      availableMin: row?.availableMin ?? defaultAvailable(input.settings, isoWeekday(date)),
+      availableMin:
+        input.energy?.date === date ? withShare(available, input.energy.share) : available,
       blockers,
       ...(window ? { window } : {}),
       ...(own ? { ownWindow: true } : {}),

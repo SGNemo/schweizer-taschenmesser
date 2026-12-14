@@ -12,6 +12,8 @@ export const HORIZONS = ['7', '14', '28'] as const;
 export const MAX_SESSIONS = ['45', '60', '90', '120'] as const;
 /** „Planer öffnet mit“: today's room (default) or this week's overview. */
 export const OPEN_WITH = ['day', 'week'] as const;
+/** „Bei wenig Energie rechnen mit“: percent of today's time the planner counts with after „Wenig“ (`checkIn.ts`). */
+export const LOW_ENERGY_SHARES = ['50', '60', '75'] as const;
 
 /** A window setting: '9-17' reads back as '09:00–17:00'; anything else stays as typed (and is no window). */
 const windowField = () =>
@@ -115,6 +117,16 @@ export const plannerSettingsSchema = z.object({
   showDone: z.boolean().optional(),
   /** „Tag abschließen anbieten“ (planner day room 5; COPY D10): the room's hint to close the day. `undefined` = on. */
   closeOffer: z.boolean().optional(),
+  /**
+   * „Tägliches Einchecken“ (gap review package 4, `checkIn.ts`): today's room asks once „Energie heute“ and gives one tip;
+   * with „Wenig“ the planner counts with `lowEnergyShare` of today's time. `undefined` = off (an aid nobody chose stays
+   * away). Only the switches are synced; the answers stay on the device.
+   */
+  checkIn: z.boolean().optional(),
+  /** „Nach dem Medikament fragen“: the check-in also asks „Medikament genommen?“. `undefined` = off. */
+  checkInMeds: z.boolean().optional(),
+  /** Percent of today's time after „Wenig Energie“. `undefined` = 60. */
+  lowEnergyShare: z.enum(LOW_ENERGY_SHARES).optional(),
 });
 export type PlannerSettings = z.output<typeof plannerSettingsSchema>;
 
@@ -143,6 +155,9 @@ export const DEFAULT_PLANNER_SETTINGS: PlannerSettings = {
   passOffer: true,
   showDone: true,
   closeOffer: true,
+  checkIn: false,
+  checkInMeds: false,
+  lowEnergyShare: '60',
 };
 
 /** The day end of the settings as 'HH:mm'; `undefined` = none (empty or not readable). */
@@ -191,6 +206,6 @@ export const settings: ModuleSettings = {
   extra: { after: 'measurePropose', component: () => import('./components/PlannerSettingsExtra') },
   fields: () =>
     import('./settingsFields').then((m) =>
-      m.fields({ formatMinutes, BUFFER_SHARES, HORIZONS, MAX_SESSIONS }),
+      m.fields({ formatMinutes, BUFFER_SHARES, HORIZONS, MAX_SESSIONS, LOW_ENERGY_SHARES }),
     ),
 };

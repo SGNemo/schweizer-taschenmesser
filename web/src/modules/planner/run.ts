@@ -80,6 +80,8 @@ export interface RunDeps {
   writer?: SourceWriter;
   calendar?: CalendarItem[];
   blocks?: PlanBlockEntry[];
+  /** Little energy today (the daily check-in, `checkIn.ts`): today counts with this share of its time. */
+  energy?: { date: string; share: number };
 }
 
 export interface RunInputs {
@@ -192,6 +194,7 @@ export async function buildInputs(deps: RunDeps, repos: PlannerRepos): Promise<R
     dayRows: await repos.day.active().toArray(),
     calendar,
     blocks,
+    ...(deps.energy ? { energy: deps.energy } : {}),
   }).map(({ date, availableMin, blockers, window }) => ({
     date,
     availableMin,

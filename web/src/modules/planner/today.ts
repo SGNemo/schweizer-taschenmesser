@@ -11,6 +11,7 @@ import { addDays } from '@/core/plan/dates';
 import { today } from '@/core/time/now';
 import { boardInputs, SOURCE_REACH } from './assemble';
 import { buildBoard } from './board';
+import { loadCheckIn } from './checkIn';
 import { pileAreas } from './piles';
 import { getPlannerSettings } from './prefs';
 import { assignmentRepo, dayRepo, itemRepo } from './repo';
@@ -28,13 +29,14 @@ export default async function planToday(): Promise<PlanToday | undefined> {
   const day = today();
   // The same reach as every board reader (`SOURCE_REACH`): a thing laid on today but due later stays listed.
   const ctx = { today: day, until: addDays(day, SOURCE_REACH - 1) };
-  const [manifests, settings, dayRows, itemRows, assignments, last] = await Promise.all([
+  const [manifests, settings, dayRows, itemRows, assignments, last, checkIn] = await Promise.all([
     activeSources(),
     getPlannerSettings(),
     dayRepo.active().toArray(),
     itemRepo.active().toArray(),
     assignmentRepo.active().toArray(),
     getMeta<LastRun>(LAST_RUN_KEY),
+    loadCheckIn(),
   ]);
   const areas = pileAreas(settings);
   const [entries, calendar, blocks, parts, done] = await Promise.all([
@@ -50,7 +52,7 @@ export default async function planToday(): Promise<PlanToday | undefined> {
   const { input, last: lastRun } = boardInputs({
     day,
     settings,
-    own: { dayRows, itemRows, assignments, last },
+    own: { dayRows, itemRows, assignments, last, checkIn },
     entries,
     calendar,
     blocks,

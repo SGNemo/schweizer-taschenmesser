@@ -16,6 +16,7 @@ import { today } from '@/core/time/now';
 import type { Folded } from '@/core/modules/pile';
 import { boardInputs, SOURCE_REACH } from './assemble';
 import { buildBoard, withDone, type Board } from './board';
+import { CHECK_IN_KEY } from './checkIn';
 import { OFFER_FROM, pileOfferDismissed } from './pileSwitch';
 import { foldRows, pickOffer, pileAreas, pileUnasked } from './piles';
 import type { PileArea } from '@/core/modules/types';
@@ -34,6 +35,7 @@ const readOwn = async () => ({
   itemRows: await itemRepo.active().toArray(),
   assignments: await assignmentRepo.active().toArray(),
   last: (await getMeta<LastRun>(LAST_RUN_KEY)) ?? null,
+  checkIn: (await getMeta<unknown>(CHECK_IN_KEY)) ?? null,
 });
 
 /**
