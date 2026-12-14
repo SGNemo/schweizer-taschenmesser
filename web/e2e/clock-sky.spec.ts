@@ -58,8 +58,8 @@ async function worstContrast(page: Page, width: number) {
     const base = lis[0]!.closest('[data-testid="widget-clock:places"]')!.getBoundingClientRect();
     return lis.map((li) => {
       const tile = li.querySelector('[data-testid="sky-tile"]')!;
-      const link = tile.querySelector('a')!;
-      const spans = Array.from(link.children) as HTMLElement[];
+      const face = tile.querySelector(':scope > :not(svg)')!;
+      const spans = Array.from(face.children) as HTMLElement[];
       const rects = spans.flatMap((s) => {
         const r = document.createRange();
         r.selectNodeContents(s);
