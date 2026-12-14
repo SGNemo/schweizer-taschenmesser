@@ -118,20 +118,19 @@ a{color:inherit}
   .wall{position:sticky;top:var(--hh);z-index:10;background:var(--paper);display:flex;flex-direction:column;gap:4px;padding:4px 0;border-top:3px solid var(--ink);border-bottom:3px solid var(--ink)}
   .tabs{display:flex;gap:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 12px;border-bottom:2px solid var(--ink)}
   .tabs::-webkit-scrollbar{display:none}
-  .tab{appearance:none;font:inherit;flex:none;display:inline-flex;align-items:center;gap:5px;min-height:44px;min-width:44px;padding:0 11px;background:var(--paper);color:var(--ink);border:0;border-radius:0;font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+  .tab{appearance:none;font:inherit;flex:none;position:relative;display:inline-flex;align-items:center;gap:5px;min-height:44px;min-width:44px;padding:0 11px;background:var(--paper);color:var(--ink);border:0;border-radius:0;font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
   .tab .n{font-size:.6875rem;font-weight:800;min-width:1.5em;padding:1px 4px;border:1.5px solid currentColor;line-height:1.2;text-align:center;letter-spacing:0}
   .tab[aria-selected="true"]{background:var(--ink);color:var(--paper)}
   .panel{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;padding:0 12px;scrollbar-width:none}
   .panel::-webkit-scrollbar{display:none}
   .panel:focus-visible{outline-offset:-3px}
-  .mod{flex:none;border:2px solid var(--ink);padding:2px 6px 2px 9px;white-space:nowrap;min-height:44px;gap:6px}
-  .mod .sw-label{font-size:.9375rem}
+  .mod{position:relative;flex:none;border:2px solid var(--ink);padding:2px 6px 2px 8px;white-space:nowrap;min-height:44px;gap:6px}
+  .mod .sw-label{font-size:.875rem}
   .tsup{font-size:.5625rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;vertical-align:super;margin-left:3px;line-height:0}
-  .mod .st{font-size:.6875rem}
-  .mod .st-w{display:none}
-  .mod .track{width:38px;height:24px;border-radius:12px}
-  .mod .knob{width:14px;height:14px}
-  .mod[aria-checked="true"] .knob{transform:translateX(14px)}
+  .mod .st{display:none}
+  .mod .track{width:34px;height:22px;border-radius:11px}
+  .mod .knob{width:12px;height:12px}
+  .mod[aria-checked="true"] .knob{transform:translateX(12px)}
   .col{padding:16px 12px 0;min-width:0}
   .band{margin-left:-12px;margin-right:-12px}
 }
