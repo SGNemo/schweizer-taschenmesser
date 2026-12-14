@@ -54,7 +54,7 @@ Die alte installierte Version kann sich nicht selbst auf die portable Datei aktu
 > (Export in der PWA, Import in der App) oder einfach über den Sync-Server.
 
 ## Als PWA installieren
-Die Web-Adresse von Nemo öffnen (dein eigener Sync-Server oder die öffentliche Web-App, sobald sie online ist), dann:
+Nemo im Browser öffnen: die öffentliche Web-App unter <https://app.nemo-adhd-helper.online> (immer die neueste stabile Version) oder dein eigener Sync-Server. Dann:
 
 - **Chrome/Edge (Windows, Mac, Linux, Android):** „App installieren“ in der Adressleiste oder im Menü.
 - **iPhone/iPad (Safari):** auf **Teilen** tippen (Quadrat mit Pfeil) → **„Zum Home-Bildschirm“** → **„Als Web-App

@@ -1,6 +1,6 @@
 ---
-/** The two download buttons, the version line, the sentence about the install warning and the way to /install. */
-import { RELEASES_URL } from '../config.js';
+/** The two download buttons, the web app button, the version line, the sentence about the install warning and the way to /install. */
+import { RELEASES_URL, WEB_APP_URL } from '../config.js';
 import { routes, t, type Locale } from '../i18n';
 import { release, formatSize, formatDate, assetUrl } from '../lib/release';
 import Icon from './Icon.astro';
@@ -22,6 +22,10 @@ const buttons = [
         <span>{b.label}<span class="sub">{b.sub} · {formatSize(r.assets[b.key].size, locale)}</span></span>
       </a>
     ))}
+    <a class="btn btn-secondary" href={WEB_APP_URL} rel="noopener">
+      <Icon name="globe" size={22} />
+      <span>{s.web}<span class="sub">{s.webSub}</span></span>
+    </a>
   </div>
   <p class="note-line">
     {r.version && <span>{s.version(r.version, formatDate(r.publishedAt, locale))}. </span>}

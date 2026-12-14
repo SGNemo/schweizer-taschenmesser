@@ -6,7 +6,7 @@ export const de = {
   meta: {
     title: "Nemo – die ruhige Alltags-App für PC und Android",
     description:
-      "Kalender, Aufgaben, Finanzen und Passwörter in einer App für Windows und Android. Deine Daten bleiben bei dir, ohne Konto und ohne Cloud. Open Source, kostenlos.",
+      "Kalender, Aufgaben, Finanzen und Passwörter in einer App für Windows, Android und den Browser. Deine Daten bleiben bei dir, ohne Konto und ohne Cloud. Open Source, kostenlos.",
   },
   nav: {
     modules: "Module",
@@ -40,6 +40,8 @@ export const de = {
     android: "Für Android herunterladen",
     windowsSub: "Portable",
     androidSub: "APK",
+    web: "Im Browser öffnen",
+    webSub: "iPhone, Mac, Linux",
     version: (v: string, d: string) => `Version ${v} vom ${d}`,
     warn: "Windows und Android fragen beim ersten Start nach. Das ist im Moment normal.",
     guide: "Schritt für Schritt installieren",
@@ -53,7 +55,7 @@ export const de = {
   home: {
     h1: "Eine Sache zuerst.",
     lead: "Nemo ist eine ruhige App für das, was im Alltag anfällt: Termine, Aufgaben, Geld, Listen, Passwörter. Sie zeigt dir, was jetzt dran ist. Der Rest wartet.",
-    sub: "Für Windows und Android. Ohne Konto. Deine Daten liegen auf deinem Gerät; ins Netz geht nur, was du einrichtest.",
+    sub: "Für Windows, Android und im Browser, auch auf dem iPhone. Ohne Konto. Deine Daten liegen auf deinem Gerät; ins Netz geht nur, was du einrichtest.",
     now: {
       alt: "Skizze der Karte „Jetzt dran“: eine Aufgabe, darunter der Knopf „Anfangen, 5 Min“ und die Wege „Später“ und „Etwas anderes“. Dahinter zwei eingeklappte Zeilen mit „Wartet noch“. Gezeichnet, kein Bild aus der App.",
       label: "Jetzt dran",
@@ -245,7 +247,7 @@ export const de = {
   installPage: {
     title: "Installieren, Schritt für Schritt",
     description:
-      "Nemo auf Windows und Android installieren: was die Warnungen von Windows SmartScreen und Android bedeuten, welche Knöpfe du drückst und wie du die Datei prüfst.",
+      "Nemo auf Windows, Android und dem iPhone installieren: was die Warnungen von Windows SmartScreen und Android bedeuten, welche Knöpfe du drückst und wie du die Datei prüfst.",
     lead: "Windows und Android warnen beim ersten Start. Das ist bei Nemo im Moment normal. Hier steht, warum, und genau welche Knöpfe du drückst.",
     downloads: {
       title: "Herunterladen",
@@ -323,6 +325,19 @@ export const de = {
         "Kommt die Meldung „Von der automatischen Blockierung blockiert“: Auf neueren Samsung-Geräten verhindert diese Funktion Apps außerhalb der Stores. Einstellungen → Sicherheit und Datenschutz → Automatische Blockierung → aus, Nemo installieren, danach wieder einschalten. Solange sie an ist, kann Nemo auch seine eigenen Updates nicht installieren.",
       after:
         "Danach kannst du „Von dieser Quelle zulassen“ für den Browser wieder ausschalten. Beim ersten Update aus der App fragt Android einmal, ob Nemo Updates installieren darf.",
+    },
+    web: {
+      title: "iPhone, iPad und Browser",
+      steps: [
+        { text: "Die Web-App in Safari öffnen (Link oben). Sie läuft sofort, ohne Download und ohne Warnung.", ui: [] },
+        { text: "Unten auf Teilen tippen (Quadrat mit Pfeil), dann", ui: ["Zum Home-Bildschirm"] },
+        { text: "„Als Web-App öffnen“ eingeschaltet lassen, dann", ui: ["Hinzufügen"] },
+        { text: "Nemo ab jetzt über das Symbol auf dem Home-Bildschirm starten. Auf Mac, Linux und Chromebook: in Chrome oder Edge in der Adressleiste", ui: ["App installieren"] },
+      ],
+      storage:
+        "Die Daten der Home-Bildschirm-App sind von Safari getrennt. Richte Nemo dort ein, nicht in einem Safari-Tab: Safari kann Daten von Seiten löschen, die du einige Tage nicht geöffnet hast, Apps auf dem Home-Bildschirm nicht. Mitteilungen gibt es auf dem iPhone nur für die Home-Bildschirm-App.",
+      backup:
+        "Die Browser-Version macht keine automatischen Backups. Ab und zu Einstellungen → Backup, oder Sync mit einem eigenen Server.",
     },
     firstStart: {
       title: "Beim ersten Start",

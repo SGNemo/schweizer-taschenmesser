@@ -53,7 +53,7 @@ The old installed version cannot update itself to the portable file; the switch 
 > (export in the PWA, import in the app) or simply via the sync server.
 
 ## Installing as a PWA
-Open Nemo's web address (your own sync server, or the public web app once it is online), then:
+Open Nemo in the browser: the public web app at <https://app.nemo-adhd-helper.online> (always the latest stable version) or your own sync server. Then:
 
 - **Chrome/Edge (Windows, Mac, Linux, Android):** "Install app" in the address bar or the menu.
 - **iPhone/iPad (Safari):** tap the **Share** button (square with an arrow) → **"Add to Home Screen"** →

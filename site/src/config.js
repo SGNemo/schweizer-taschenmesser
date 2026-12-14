@@ -29,4 +29,7 @@ export const DEV_PREVIEW = {
   windows: `${REPO_URL}/releases/download/dev-preview/Nemo-Portable-dev.exe`,
   android: `${REPO_URL}/releases/download/dev-preview/Nemo-dev.apk`,
 };
+/** The hosted PWA of the latest stable release (docs/howto/web-app-hosting.md). */
+export const WEB_APP_URL = 'https://app.nemo-adhd-helper.online';
+
 export const downloadUrl = (name) => `${REPO_URL}/releases/latest/download/${name}`;
