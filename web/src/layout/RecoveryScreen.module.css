@@ -53,3 +53,9 @@
   background: none;
   cursor: default;
 }
+
+.stack {
+  max-height: 16rem;
+  overflow: auto;
+  white-space: pre-wrap;
+}
