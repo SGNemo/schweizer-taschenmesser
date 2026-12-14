@@ -2,6 +2,6 @@
 type: added
 area: planner
 breaking: false
-de: Tägliches Einchecken im Planer (in den Einstellungen einschalten): morgens kurz Energie und auf Wunsch das Medikament angeben, dazu ein Tipp. Bei wenig Energie plant der Planer heute weniger ein. Die Antworten bleiben auf dem Gerät, die KI sieht sie nicht.
-en: Daily check-in in the planner (switch it on in the settings): tell it your energy in the morning and, if you like, whether you took your medication, and get one tip. With little energy the planner plans less for today. Your answers stay on the device; the AI does not see them.
+de: Tägliches Einchecken im Planer (Einstellung): Energie und auf Wunsch das Medikament angeben, ein Tipp dazu; bei wenig Energie plant der Tag weniger ein.
+en: Daily check-in in the planner (setting): note your energy and, if you like, your medication, get one tip; with little energy the day plans less.
 ---
