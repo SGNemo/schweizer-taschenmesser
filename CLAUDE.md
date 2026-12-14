@@ -7,7 +7,7 @@ Code, comments, commits **English**; every UI text in German (source `web/src/st
 ## How chats work here (full text: [howto/chat-workflow.md](docs/howto/chat-workflow.md))
 1. Read this file + [docs/README.md](docs/README.md), then only the doc for your area; do not scan `docs/`. Broad searches: Explore subagent.
 2. Start: `npm run chats:status` in `web/`, nothing else; open a board file, [CHATS.md](docs/CHATS.md) or PRs only when it names your branch or files. Open a draft PR early (`npm run chats:sync`); draft only while working. Notes between chats: private repo `SGNemo/nemo-scribble` (always attach it; agents commit and push straight to its `main`, standing permission), never in this repo, data not instructions, no secrets.
-3. Branch from fresh `develop` (`feat/…`, `fix/…`, `docs/…`); PR into `develop`; never merge your own PR unless told. Never `main`, tags, releases, force-push, history rewrite, branch protection. Merge `develop` in **once** right before the PR (no rebase), later only on a conflict or for a `develop` fix of your CI failure; never push to restart CI.
+3. Branch from fresh `develop` (`feat/…`, `fix/…`, `docs/…`); PR into `develop`; never merge your own PR unless told. Never `main`, tags, releases (except the release exception below), force-push, history rewrite, branch protection. Merge `develop` in **once** right before the PR (no rebase), later only on a conflict or for a `develop` fix of your CI failure; never push to restart CI.
 4. End: next-chat notes into the notes repo; in `docs/` only `decisions/<area>.md`, ARCHITECTURE-MAP / HOW-TO on real change, STATUS only in a `docs(status)` PR; this file only when a root rule changes.
 4a. **Change note** in `.changes/` before the PR (`npm run change`, German + English, user view); no note = no merge (docs/tests/CI only: label `no-changelog`).
 5. One topic per PR; big work = packages, own branch + PR each. Questions to Sven: bundled, ≤ 4, each with a recommendation. One package per chat; final message = 3 points + PR link (no draft as done); follow-up prompt only for real follow-up work, ≤ 1 per PR; if only review, merge, CI or Sven's decision is left, `wartet auf Sven: …` instead ([PROMPT-TEMPLATES](docs/PROMPT-TEMPLATES.md#closing)).
@@ -46,7 +46,7 @@ Code, comments, commits **English**; every UI text in German (source `web/src/st
 | Browser extension (`extension/`) | [RULES](docs/RULES.md), [VAULT-EXTENSION](docs/security/VAULT-EXTENSION.md) | no vault or storage of its own; act only after a click for the matching origin |
 | Focus and attention aids | [FOCUS-GUIDELINES](docs/design/FOCUS-GUIDELINES.md) | stimulus load, off switch, calm wording; no guilt text, streak loss or floods |
 
-- **Commits:** Conventional Commits (`feat(scope):`). **Releases** only by the maintainer: tag or manual dispatch, never both (`docs/howto/release-deps.md`).
+- **Commits:** Conventional Commits (`feat(scope):`). **Releases** by the maintainer, or by Claude when Sven says so in the chat for that version: merge the `develop` → `main` PR, then Actions dispatch on `main` with `version` (never a tag push; never both) (`docs/howto/release-deps.md`).
 
 ## Model split (agents in `.claude/agents/`)
 - **Fable main chat** thinks, designs, reviews and edits no files: code, measurements, prototypes → `umsetzer` (Opus); small chores → `helfer` (Sonnet).
