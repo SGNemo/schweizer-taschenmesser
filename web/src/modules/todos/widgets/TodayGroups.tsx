@@ -1,4 +1,3 @@
-import { Link } from 'react-router';
 import { useAmountMask } from '@/core/focus/maskAmounts';
 import { tapTodayRow, type TodayEntry, type TodayGroups } from '@/core/modules/contributions';
 import { undoableWithToast } from '@/core/undo/withToast';
@@ -7,7 +6,7 @@ import { DoneTick } from '@/ui';
 import { markAct } from '@/ui/scene';
 import styles from './NextWidget.module.css';
 
-/** At most this many rows (chips) per group on the card „Heute“ (QA round 7 H3); the rest is one link away. */
+/** At most this many rows (chips) per group on the card „Heute“ (QA round 7 H3); the rest is counted. */
 export const TODAY_GROUP_ROWS = 3;
 
 /** The module card each group stands for: hidden there („Ausblenden“), the group stays away from the card „Heute“. */
@@ -17,15 +16,11 @@ export const GROUP_CARD = { due: 'routines:due', habits: 'habits:today' } as con
 export const hasTodayRows = (g: TodayGroups | undefined): boolean =>
   (g?.due?.length ?? 0) > 0 || (g?.habits?.length ?? 0) > 0;
 
-/** „1 weitere“ under a group: the module's page, where the rest stands. */
+/** „1 weitere“ under a group: a count only; the module's own card and page hold the rest (no inner link, DESIGN-SPEC §4a). */
 function More({ rows }: { rows: readonly TodayEntry[] }) {
   const n = rows.length - TODAY_GROUP_ROWS;
   if (n <= 0) return null;
-  return (
-    <Link to={`/${rows[0]!.moduleId}`} className={styles.headLink}>
-      {t.focus.todayCard.more(n)}
-    </Link>
-  );
+  return <span className={styles.headRest}>{t.widgets.more(n)}</span>;
 }
 
 /**

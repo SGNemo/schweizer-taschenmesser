@@ -17,7 +17,6 @@ export const widgets: Strings['widgets'] = {
   todosDoneToday: (n: number) => `${n} done today`,
   todosAfter: 'After that',
   todosDoneShort: (n: number) => `${n} done`,
-  todosAll: 'All to-dos',
   shoppingSummary: (open: number) => (open === 1 ? '1 item open' : `${open} items open`),
   budgetsSummary: (over: number) =>
     over === 0

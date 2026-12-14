@@ -176,9 +176,11 @@ export default function NextWidget() {
   const untilOn = settings.timeToNext && blocks?.includes('dayLines') !== true;
   const untilShown = untilOn ? until?.item : undefined;
   const dayRowsAll = listAppointments ? appointments.shown.filter((a) => a !== untilShown) : [];
-  // „Termine“ holds at most three rows like every group of the card (QA round 7 H3); „Alle Termine“ leads to the rest
+  // „Termine“ holds at most three rows like every group of the card (QA round 7 H3); the rest is counted, not linked
   const dayRows = dayRowsAll.slice(0, TODAY_GROUP_ROWS);
-  const moreAppointments = appointments.hidden > 0 || dayRowsAll.length > dayRows.length;
+  const moreHidden = listAppointments
+    ? appointments.hidden + (dayRowsAll.length - dayRows.length)
+    : 0;
   const noTasks = all.length === 0;
   // the size s card stays the one line it is
   const showGroups = size !== 's' && hasTodayRows(groups);
@@ -264,14 +266,11 @@ export default function NextWidget() {
       toast(t.widgets.done, { label: t.widgets.undo, run: () => void tickAfter(id, false) });
   };
   const after = card.after;
-  // Beside the modules' groups the summary and „Alle ToDos“ stand on „Jetzt dran“'s heading line (QA round 7 H3).
+  // Beside the modules' groups the summary stands on „Jetzt dran“'s heading line (QA round 7 H3).
   const sumInHead =
     showGroups && !planLeads && settings.nextOne && !noTasks && (summary || doneLong) ? (
       <span className={styles.headRest} data-testid="todos-summary">
-        <span>{[summary, doneLong].filter(Boolean).join(' · ')}</span>
-        <Link to="/todos" className={styles.headLink}>
-          {t.widgets.todosAll}
-        </Link>
+        {[summary, doneLong].filter(Boolean).join(' · ')}
       </span>
     ) : undefined;
 
@@ -314,14 +313,13 @@ export default function NextWidget() {
               </p>
             ) : null}
 
-            {dayRows.length > 0 ? (
+            {dayRows.length > 0 || moreHidden > 0 ? (
               <p className={styles.groupHead}>
                 <span className={styles.caps}>{tFocus.today.appointments}</span>
-                {/* the rest one link away, on the heading's line (QA round 7 H3: the card stays short) */}
-                {moreAppointments ? (
-                  <Link to="/calendar" className={styles.headLink}>
-                    {t.home.agenda.all}
-                  </Link>
+                {/* the rest as a count on the heading's line (QA round 7 H3: the card stays short); no inner link to
+                    another page (DESIGN-SPEC §4a) */}
+                {moreHidden > 0 ? (
+                  <span className={styles.headRest}>{t.widgets.more(moreHidden)}</span>
                 ) : null}
               </p>
             ) : null}
@@ -329,9 +327,14 @@ export default function NextWidget() {
               <ul className={styles.dayRows} data-testid="today-appointments">
                 {dayRows.map((a) => (
                   <li key={`${a.source}:${a.id}`} className={styles.row}>
-                    <Link to={a.to ?? '/calendar'} className={styles.dayLink}>
-                      {mask(a.title)}
-                    </Link>
+                    {/* an entry link (like the timeline's): an appointment without its own target is plain text */}
+                    {a.to ? (
+                      <Link to={a.to} className={styles.dayLink}>
+                        {mask(a.title)}
+                      </Link>
+                    ) : (
+                      <span className={styles.dayLink}>{mask(a.title)}</span>
+                    )}
                     <span className={styles.est}>
                       {a.allDay || !a.time ? t.calendar.allDay : a.time}
                     </span>
@@ -339,25 +342,16 @@ export default function NextWidget() {
                 ))}
               </ul>
             ) : null}
-            {listAppointments && moreAppointments && dayRows.length === 0 ? (
-              <Link to="/calendar" className={styles.allLink}>
-                {t.home.agenda.all}
-              </Link>
-            ) : null}
 
             {settings.nextOne && planLeads ? (
               <div className={styles.card} data-testid="next-card" data-from="plan">
                 <span className={styles.caps}>{tFocus.next.title}</span>
                 {fromPlan.next ? (
                   <>
-                    <Link
-                      className={`${styles.title} ${styles.planLink}`}
-                      to={`${roomPath}&item=${encodeURIComponent(fromPlan.next.key)}`}
-                    >
-                      {/* The name is the masked title plus where it goes – never the raw title (amounts stay hidden). */}
-                      <span id={planTitleId}>{mask(fromPlan.next.title)}</span>
-                      <span className="sr-only">{`. ${tFocus.next.planOpens}`}</span>
-                    </Link>
+                    {/* the masked title, never the raw one (amounts stay hidden); „Anfangen“ is the one action */}
+                    <span className={styles.title} id={planTitleId}>
+                      {mask(fromPlan.next.title)}
+                    </span>
                     {planNextDue ? (
                       <span className={styles.meta} data-testid="next-due">
                         {planNextDue}
@@ -379,11 +373,21 @@ export default function NextWidget() {
                     </div>
                   </>
                 ) : (
-                  // Only routines open: the next step's place names them (CONCEPT §3), one tap to the room.
-                  <Link to={roomPath} className={`${styles.title} ${styles.planLink}`}>
-                    {tFocus.next.planRoutines(fromPlan.routinesOpen)}
-                    <span className="sr-only">{`. ${tFocus.next.planOpens}`}</span>
-                  </Link>
+                  // Only routines open: the next step's place names them (CONCEPT §3); one action opens the room.
+                  <>
+                    <span className={styles.title} id={planTitleId}>
+                      {tFocus.next.planRoutines(fromPlan.routinesOpen)}
+                    </span>
+                    <div className={styles.actions}>
+                      <Button
+                        variant={startVariant}
+                        aria-describedby={planTitleId}
+                        onClick={() => void navigate(roomPath)}
+                      >
+                        {tFocus.next.openDay}
+                      </Button>
+                    </div>
+                  </>
                 )}
                 {(() => {
                   // The count under the step: today's things, and the routines when a step stands above them.
@@ -394,13 +398,9 @@ export default function NextWidget() {
                       : undefined,
                   ].filter(Boolean);
                   return count.length > 0 ? (
-                    <Link
-                      to={roomPath}
-                      className={`${styles.meta} ${styles.planLink}`}
-                      data-testid="plan-count"
-                    >
+                    <span className={styles.meta} data-testid="plan-count">
                       {count.join(' · ')}
-                    </Link>
+                    </span>
                   ) : null;
                 })()}
               </div>
@@ -408,7 +408,10 @@ export default function NextWidget() {
 
             {noTasks && planSteps === 0 ? (
               <p className={styles.hint}>
-                {tFocus.next.empty} <Link to="/todos?new=1">{tFocus.next.emptyAction}</Link>
+                {tFocus.next.empty}{' '}
+                <Button variant="ghost" onClick={() => void navigate('/todos?new=1')}>
+                  {tFocus.next.emptyAction}
+                </Button>
               </p>
             ) : null}
 
@@ -461,14 +464,11 @@ export default function NextWidget() {
                   <span className={styles.title}>
                     {openCount === 0 ? tFocus.next.allDone : tFocus.next.nothingMore}
                   </span>
-                  {openCount > 0 ? (
+                  {openCount > 0 && (skipped?.length ?? 0) > 0 ? (
                     <div className={styles.actions}>
-                      <Link to="/todos">{tTodos.title}</Link>
-                      {(skipped?.length ?? 0) > 0 ? (
-                        <Button variant="ghost" onClick={() => void resetSkipped()}>
-                          {tFocus.next.resetSkipped}
-                        </Button>
-                      ) : null}
+                      <Button variant="ghost" onClick={() => void resetSkipped()}>
+                        {tFocus.next.resetSkipped}
+                      </Button>
                     </div>
                   ) : null}
                 </div>
@@ -489,8 +489,7 @@ export default function NextWidget() {
 
             {compact && !noTasks && (summary || doneLong) && !(sumInHead && next) ? (
               <p className={styles.sumLine} data-testid="todos-summary">
-                <span>{[summary, doneLong].filter(Boolean).join(' · ')}</span>
-                <Link to="/todos">{t.widgets.todosAll}</Link>
+                {[summary, doneLong].filter(Boolean).join(' · ')}
               </p>
             ) : null}
 

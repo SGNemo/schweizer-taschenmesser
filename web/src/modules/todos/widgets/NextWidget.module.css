@@ -30,8 +30,7 @@
    day's appointments (the lead-in) */
 .plan:first-child,
 .until + .plan,
-.dayRows + .plan,
-.allLink + .plan {
+.dayRows + .plan {
   margin-top: 0;
   padding-top: 0;
   border-top: 0;
@@ -113,11 +112,6 @@
   color: var(--text-muted);
   font-variant-numeric: var(--font-num);
 }
-.sumLine a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch);
-}
 
 .linkButton {
   min-height: var(--touch);
@@ -141,12 +135,6 @@
   color: var(--text);
   font-weight: var(--weight-semibold);
 }
-.allLink {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch);
-  margin-bottom: var(--space-3);
-}
 /* Today's appointments on the card (calm overview, where the agenda block is not on the page). */
 .dayRows {
   composes: rows;
@@ -161,19 +149,7 @@
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-/* The plan's lines on the card (planner day room 4): links with a 44 px target, underlined on hover and focus. */
-.planLink {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch);
-  color: inherit;
-  text-decoration: none;
-}
-.planLink:hover,
-.planLink:focus-visible {
-  text-decoration: underline;
-}
-.dayLink:hover {
+a.dayLink:hover {
   text-decoration: underline;
 }
 
@@ -266,14 +242,4 @@ button.chip:hover {
   font-size: var(--text-sm);
   color: var(--text-muted);
   font-variant-numeric: var(--font-num);
-}
-/* a 44 px target that does not make the heading line taller */
-.headLink {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch);
-  margin-block: calc((var(--touch) - 1lh) / -2);
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  white-space: nowrap;
 }

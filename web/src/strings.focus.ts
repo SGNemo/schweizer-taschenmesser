@@ -149,8 +149,8 @@ export const deFocus = {
     // Planner day room 4 (L7, LOOK §5): today's plan on the card.
     planCount: (n: number) => (n === 1 ? '1 Ding heute' : `${n} Dinge heute`),
     planRoutines: (n: number) => (n === 1 ? 'Routinen · 1 offen' : `Routinen · ${n} offen`),
-    // Read after the step's (masked) title: where the link goes.
-    planOpens: 'Öffnet den Tag.',
+    // The one action when only routines are open: opens the day in the planner.
+    openDay: 'Tag öffnen',
     later: 'Später',
     other: 'Etwas anderes',
     laterDone: 'Auf morgen verschoben.',
