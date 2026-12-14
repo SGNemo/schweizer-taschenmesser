@@ -131,7 +131,9 @@ for (const id of readdirSync(modulesDir).sort()) {
   for (const sub of ['components', 'routes']) {
     const dir = join(modulesDir, id, sub);
     if (!existsSync(dir)) continue;
-    for (const f of readdirSync(dir).filter((n) => /\.tsx?$/.test(n) && !/\.test\./.test(n))) {
+    // Recursive: a page split into a folder (`planner/routes/planner/`) stays under the contract.
+    const files = readdirSync(dir, { recursive: true }).map(String);
+    for (const f of files.filter((n) => /\.tsx?$/.test(n) && !/\.test\./.test(n))) {
       const src = readFileSync(join(dir, f), 'utf8');
       errors.push(...checkDeleteSource(id, `${sub}/${f}`, src));
       if (sub === 'routes') errors.push(...checkRowSource(id, `${sub}/${f}`, src));

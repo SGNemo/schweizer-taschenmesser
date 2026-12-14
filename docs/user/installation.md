@@ -53,8 +53,18 @@ The old installed version cannot update itself to the portable file; the switch 
 > (export in the PWA, import in the app) or simply via the sync server.
 
 ## Installing as a PWA
-Open Chrome/Edge (Windows) or Chrome (Android) → "Install app". Service worker and installation need
-HTTPS (or `localhost`).
+Open Nemo's web address (your own sync server, or the public web app once it is online), then:
+
+- **Chrome/Edge (Windows, Mac, Linux, Android):** "Install app" in the address bar or the menu.
+- **iPhone/iPad (Safari):** tap the **Share** button (square with an arrow) → **"Add to Home Screen"** →
+  keep **"Open as Web App"** switched on → **"Add"**. Since iOS 16.4 Chrome and Edge on the iPhone can do the same
+  from their share menu.
+
+Then always start Nemo from the Home Screen icon: it opens without the browser bar, and on the iPhone only the Home
+Screen app may show notifications. Its data is separate from Safari's, so set it up there, not in a Safari tab.
+Safari can delete data of websites you have not opened for a few days; Home Screen apps are exempt, but make a
+backup (*Settings → Backup*) from time to time anyway, since the browser version has no automatic backups.
+Service worker and installation need HTTPS (or `localhost`).
 
 ## Moving from another app
 **Settings → Sync & backup → Move from another app → Start moving** (also from the command palette, "Import from another app"). Three steps on one sheet:

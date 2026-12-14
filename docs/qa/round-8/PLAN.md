@@ -140,6 +140,7 @@ Reihenfolge Stufe 1: 6 und 2 zuerst (Vorführ-Stand, A-Fund), dann 3, 5, 7, 8, 1
 | D2  | `design/qa8-calendar-phone` | M2                                                            | 2                | Sechs Ansichten auf 412 px, Wischen, Tageszelle als Ziel: neue Aufteilung, kein Einzelfix · Entwurf: [design/qa8-calendar-phone](../../design/qa8-calendar-phone/README.md)                           |
 | D3  | `design/qa8-weak-pages`     | O4 · O13 · M10 · Budgets-Balken (T4 §4)                       | 3                | Die fünf schwächsten Seiten aus T4 (Budgets, Vorräte, Passwörter gesperrt, Chat, Merkliste) berühren entschiedene Identität · Entwurf: [design/qa8-weak-pages](../../design/qa8-weak-pages/README.md) |
 | D4  | `design/qa8-words`          | W1 · „lokal“ (T5-F8) · Umbenennungen T5 §5 · Fachwörter T6 §2 | 2                | Ein Wörterbuch für die ganze App ([GLOSSARY](../../i18n/GLOSSARY.md)); jede Umbenennung trifft de und en und die Doku → [Wörterbuch und Pakete W1–W4](../../design/qa8-words/README.md)               |
+| D5  | `claude/project-thread-8jpgx7` | T7-17 (M9, zweite Hälfte)                                     | 3                | Eine schwebende Leiste bricht „kein schwebender Knopf“ (Identity 4.0); drei Richtungen gemessen · Entwurf: [design/qa8-thumb-zone](../../design/qa8-thumb-zone/README.md)                             |
 
 ## Tempo
 

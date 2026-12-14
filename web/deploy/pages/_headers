@@ -1,0 +1,24 @@
+# Cloudflare Pages headers for the hosted PWA. add-headers.mjs copies this file into dist/ and appends the
+# sha256 of every inline script to script-src (.github/workflows/web-app.yml).
+# The CSP mirrors the desktop shell's (web/src-tauri/tauri.conf.json) minus the Tauri IPC origins;
+# hostingHeaders.test.ts fails when the two drift apart. connect-src stays open for https because
+# AI providers, sync servers and connectors are user-chosen hosts; plain http only to loopback.
+
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; base-uri 'self'; object-src 'none'; form-action 'none'; frame-src 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000
+  Cache-Control: no-cache
+
+# Hashed bundles never change under the same name.
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+# The service worker and the manifest must be revalidated on every visit, or updates stall.
+/sw.js
+  ! Cache-Control
+  Cache-Control: no-cache, no-store, must-revalidate
