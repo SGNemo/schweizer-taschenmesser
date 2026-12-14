@@ -22,7 +22,10 @@
 <p align="center">
   <a href="https://github.com/SGNemo/schweizer-taschenmesser/releases/latest/download/Nemo-Portable.exe"><img src="https://img.shields.io/badge/Windows-download_portable-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Windows: download the portable version"></a>
   <a href="https://github.com/SGNemo/schweizer-taschenmesser/releases/latest/download/Nemo.apk"><img src="https://img.shields.io/badge/Android-download_APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android: download the APK"></a>
+  <a href="https://app.nemo-adhd-helper.online"><img src="https://img.shields.io/badge/Browser-open_web_app-F97316?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Browser: open the web app"></a>
 </p>
+
+<p align="center"><a href="https://nemo-adhd-helper.online/en">Website</a> · <a href="https://app.nemo-adhd-helper.online">Web app</a> · <a href="https://develop.nemo-app.pages.dev">Dev web app</a> (untested, own data)</p>
 
 > **Stable or Dev preview?** The buttons give you the latest **stable** version. Beta versions and all changes are on the [Releases](https://github.com/SGNemo/schweizer-taschenmesser/releases) page. The Dev preview (see *Details* below) is an untested build of the development branch: a separate app with its own data.
 

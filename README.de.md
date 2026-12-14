@@ -22,7 +22,10 @@
 <p align="center">
   <a href="https://github.com/SGNemo/schweizer-taschenmesser/releases/latest/download/Nemo-Portable.exe"><img src="https://img.shields.io/badge/Windows-portabel_herunterladen-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Windows: portable Version herunterladen"></a>
   <a href="https://github.com/SGNemo/schweizer-taschenmesser/releases/latest/download/Nemo.apk"><img src="https://img.shields.io/badge/Android-APK_herunterladen-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android: APK herunterladen"></a>
+  <a href="https://app.nemo-adhd-helper.online"><img src="https://img.shields.io/badge/Browser-Web--App_öffnen-F97316?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Browser: Web-App öffnen"></a>
 </p>
+
+<p align="center"><a href="https://nemo-adhd-helper.online">Website</a> · <a href="https://app.nemo-adhd-helper.online">Web-App</a> · <a href="https://develop.nemo-app.pages.dev">Dev-Web-App</a> (ungetestet, eigene Daten)</p>
 
 > **Stabil oder Dev-Preview?** Die Buttons laden die neueste **stabile** Version. Betaversionen und alle Änderungen stehen auf der Seite [Releases](https://github.com/SGNemo/schweizer-taschenmesser/releases). Die Dev-Preview (siehe *Details* unten) ist ein ungetesteter Stand des Entwicklungszweigs: eine eigene App mit eigenen Daten.
 
