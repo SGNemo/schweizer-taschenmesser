@@ -6,6 +6,7 @@ import {
 import type { PileEntry } from '@/core/modules/pile';
 import type { CalendarItem } from '@/core/modules/types';
 import type { BoardInput } from './board';
+import { dayEnergy } from './checkIn';
 import { foldRows, pileAreas } from './piles';
 import type { LastRun } from './run';
 import type { AssignmentRow, PlanDayRow, PlanItemRow } from './schema';
@@ -23,6 +24,11 @@ export interface OwnRows {
   itemRows: readonly (PlanItemRow & { id: string })[];
   assignments: readonly (AssignmentRow & { id: string })[];
   last: LastRun | null | undefined;
+  /**
+   * Today's check-in as stored (`_meta`, `checkIn.ts`): little energy makes today count with less time. Left out by a
+   * reader that must not carry it (the plan as chat context).
+   */
+  checkIn?: unknown;
 }
 
 /**
@@ -47,6 +53,7 @@ export function boardInputs(r: {
     r.own.assignments.map((a) => a.itemKey),
   );
   const last = r.own.last ?? undefined;
+  const energy = dayEnergy(r.settings, r.own.checkIn, r.day);
   const titles: Record<string, string> = { ...last?.titles };
   for (const e of r.entries) titles[`${e.moduleId}:${e.id}`] = e.title;
   const input: Omit<BoardInput, 'today' | 'span' | 'from' | 'unplaced'> = {
@@ -59,6 +66,7 @@ export function boardInputs(r: {
     blocks: r.blocks,
     titles,
     piles: { folded, idle },
+    ...(energy ? { energy } : {}),
     // The window of the read that produced `entries` – a list kept while a wider read loads is never checked against
     // days it was not read for. Without one: the old rule only.
     ...(r.entries.window

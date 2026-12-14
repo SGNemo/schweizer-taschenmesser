@@ -4835,6 +4835,16 @@ export const de = {
         closeOffer: 'Tag abschließen anbieten',
         closeOfferHelp:
           'Am Ende des Tages, oder wenn nichts mehr offen ist, bietet der Tag einmal an, ihn abzuschließen.',
+        // Daily check-in (gap review package 4).
+        checkIn: 'Tägliches Einchecken',
+        checkInHelp:
+          'Morgens fragt der Tag einmal kurz nach deiner Energie und gibt einen Tipp. Bei wenig Energie plant er weniger ein. Die Antworten bleiben auf diesem Gerät.',
+        checkInMeds: 'Nach dem Medikament fragen',
+        checkInMedsHelp:
+          'Das Einchecken fragt auch, ob du dein Medikament genommen hast. Nur für dich, auf diesem Gerät.',
+        lowEnergyShare: 'Bei wenig Energie rechnen mit',
+        lowEnergyShareHelp: 'So viel von der freien Zeit des Tages plant der Planer dann ein.',
+        lowEnergyOption: (pct: number) => `${pct} % der Zeit`,
         expandRows: 'Zeilen aufklappen',
         expandRowsHelp:
           'Ein Tipp auf den Titel zeigt das Ding im Planer. Aus: der Titel öffnet es in seinem Modul.',

@@ -2,8 +2,9 @@
  * PlannerBoard, stage: The room: its start, hints, empty states, routines group and body.
  * Code moved verbatim from `PlannerPage.tsx`; each stage takes the stages before it and hands on what later ones use.
  */
-import type { ReactNode } from 'react';
-import { deleteMeta, setMeta } from '@/core/db/metaKv';
+import { useState, type ReactNode } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { deleteMeta, getMeta, setMeta } from '@/core/db/metaKv';
 import { addDaysStr } from '@/core/time/dates';
 import { today } from '@/core/time/now';
 import { Button, Icon, type RowMenuItem } from '@/ui';
@@ -26,6 +27,8 @@ import {
 } from '../../room';
 import { DayRoom, HintLine, RoomHint, RoundLine } from '../../components/DayRoom';
 import { storeClosedDay } from '../../closeDay';
+import { CHECK_IN_KEY, checkInOf, checkInOffered, energyShare, storeCheckIn } from '../../checkIn';
+import { CheckInDialog } from '../../components/CheckIn';
 import { CLOSE_OFFER_KEY, closeOffered, closedToday } from '../../close';
 import { capacityState, compact } from '../../components/capacity';
 import styles from '../planner.module.css';
@@ -94,9 +97,70 @@ export function useBoardRoom(c: BoardContext) {
     waitingBlock,
   } = c;
 
+  // The daily check-in (gap review package 4): today's answer, live, device-local; the dialog opened from its line.
+  const checkInRaw = useLiveQuery(async () => (await getMeta<unknown>(CHECK_IN_KEY)) ?? null, []);
+  const [checkingIn, setCheckingIn] = useState(false);
+  const checkInSettings = data?.settings;
+  const checkInDay = data?.today ?? today();
+  const checkIn = checkInRaw === undefined ? undefined : checkInOf(checkInRaw, checkInDay);
+  const askMeds = checkInSettings?.checkInMeds === true;
+  const lowShare = checkInSettings
+    ? energyShare(checkInSettings, checkInRaw, checkInDay)
+    : undefined;
+  const checkInCandidates: (HintCandidate<ReactNode> | false | undefined)[] =
+    checkInSettings && checkInRaw !== undefined && shownDay?.isToday
+      ? [
+          checkInOffered(checkInSettings, checkInRaw, checkInDay) && {
+            rank: HINT_RANK.checkIn,
+            id: 'checkIn',
+            value: (
+              <HintLine
+                icon="sunrise"
+                testId="check-in-offer"
+                text={askMeds ? tPlanner.checkIn.offer : tPlanner.checkIn.offerNoMeds}
+                action={{ label: tPlanner.checkIn.open, onClick: () => setCheckingIn(true) }}
+                close={{
+                  label: tPlanner.checkIn.notToday,
+                  onClick: () => void storeCheckIn({ date: checkInDay, skipped: true }),
+                }}
+              />
+            ),
+          },
+          // „Noch nicht“ in the morning: one quiet line until „Genommen“ (no notification, no counter).
+          askMeds &&
+            checkIn?.meds === 'later' && {
+              rank: HINT_RANK.medsOpen,
+              id: 'medsOpen',
+              value: (
+                <HintLine
+                  icon="heart"
+                  testId="check-in-meds-open"
+                  text={tPlanner.checkIn.medsOpen}
+                  action={{
+                    label: tPlanner.checkIn.medsTaken,
+                    onClick: () => void storeCheckIn({ ...checkIn, meds: 'taken' }),
+                  }}
+                />
+              ),
+            },
+          lowShare !== undefined && {
+            rank: HINT_RANK.lowEnergy,
+            id: 'lowEnergy',
+            value: (
+              <HintLine
+                icon="battery"
+                testId="check-in-low"
+                text={tPlanner.checkIn.lowLine(Math.round(lowShare * 100))}
+                action={{ label: tPlanner.checkIn.change, onClick: () => setCheckingIn(true) }}
+              />
+            ),
+          },
+        ]
+      : [];
   const roomHints: (HintCandidate<ReactNode> | false | undefined)[] =
     room && shownDay
       ? [
+          ...checkInCandidates,
           // A round not shown here (another thing's, or folded with Esc): one line above the next step (COPY L4).
           !!session &&
             !roundShown &&
@@ -440,7 +504,24 @@ export function useBoardRoom(c: BoardContext) {
       <DayPageLoading />
     );
 
-  return { ...c, roomBody };
+  const checkInDialog =
+    checkingIn && checkInSettings ? (
+      <CheckInDialog
+        day={checkInDay}
+        askMeds={askMeds}
+        {...(checkIn ? { initial: checkIn } : {})}
+        onClose={() => setCheckingIn(false)}
+      />
+    ) : null;
+  return {
+    ...c,
+    roomBody: (
+      <>
+        {roomBody}
+        {checkInDialog}
+      </>
+    ),
+  };
 }
 
 export type BoardRoom = ReturnType<typeof useBoardRoom>;
