@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { ChangelogData } from '@/core/changelog/types';
@@ -41,32 +41,31 @@ vi.mock('@/core/changelog/load', () => ({
 const show = () => userEvent.click(screen.getByTestId('changelog-toggle'));
 
 describe('ChangelogList', () => {
-  it('shows exactly the running version, unreleased on top, older folded, newer hidden', async () => {
+  it('shows the running version and older ones by week, open notes included, newer versions hidden', async () => {
     render(<ChangelogList version="1.0.0" />);
     await show();
-    await waitFor(() => expect(screen.getByTestId('changelog-1.0.0')).toBeTruthy());
-    expect(screen.getByTestId('changelog-1.0.0').textContent).toContain('running note');
-    expect(screen.getByTestId('changelog-unreleased').textContent).toContain('open note');
-    expect(screen.getByTestId('changelog-0.3.1').textContent).toContain('old note');
+    await waitFor(() => expect(screen.getByTestId('changelog-weeks')).toBeTruthy());
+    const box = screen.getByTestId('changelog-weeks');
+    expect(box.textContent).toContain('de running note');
+    expect(box.textContent).toContain('de open note');
+    expect(box.textContent).toContain('de old note');
     expect(screen.queryByText(/newer than running/)).toBeNull();
+    expect(within(box).getAllByTestId(/^week-\d/)).toHaveLength(3);
   });
-  it('marks the newest notes new until you leave or open a version, and remembers it', async () => {
+  it('marks the newest week new until you leave the list, and remembers it', async () => {
     const { unmount } = render(<ChangelogList version="1.0.0" />);
     await show();
     await waitFor(() => expect(screen.getByTestId('changelog-new')).toBeTruthy());
-    // The unreleased notes are the newest and open; the mark sits on them.
-    expect(
-      screen.getByTestId('changelog-unreleased').contains(screen.getByTestId('changelog-new')),
-    ).toBe(true);
-    await userEvent.click(screen.getByText(/Version 1\.0\.0/));
-    await waitFor(async () => expect(await loadSeen()).toContain('1.0.0'));
+    // The open notes are the newest; the mark sits on their week.
+    const first = within(screen.getByTestId('changelog-weeks')).getAllByTestId(/^week-\d/)[0]!;
+    expect(first.contains(screen.getByTestId('changelog-new'))).toBe(true);
     unmount();
     await waitFor(async () =>
       expect((await loadSeen()).some((x) => x.startsWith('unreleased:'))).toBe(true),
     );
     render(<ChangelogList version="1.0.0" />);
     await show();
-    await waitFor(() => expect(screen.getByTestId('changelog-1.0.0')).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId('changelog-weeks')).toBeTruthy());
     expect(screen.queryByTestId('changelog-new')).toBeNull();
   });
   it('loads nothing until the toggle is clicked, then shows the notes', async () => {
@@ -77,7 +76,7 @@ describe('ChangelogList', () => {
     expect(screen.getAllByText(c.hint).length).toBeGreaterThan(0); // the "new" switch is there without opening
     await new Promise((r) => setTimeout(r, 50));
     expect(gate.loads).toBe(0);
-    expect(screen.queryByTestId('changelog-1.0.0')).toBeNull();
+    expect(screen.queryByTestId('changelog-weeks')).toBeNull();
     await db.table('_meta').delete('changelog.seen');
     unmount(); // never shown: nothing counts as seen
     await new Promise((r) => setTimeout(r, 50));
@@ -85,7 +84,7 @@ describe('ChangelogList', () => {
     render(<ChangelogList version="1.0.0" />);
     await show();
     expect(screen.getByTestId('changelog-toggle').getAttribute('aria-expanded')).toBe('true');
-    await waitFor(() => expect(screen.getByTestId('changelog-1.0.0')).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId('changelog-weeks')).toBeTruthy());
     expect(gate.loads).toBe(1);
   });
 });

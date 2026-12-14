@@ -270,12 +270,6 @@
   font-weight: var(--weight-semibold);
 }
 
-.emptyBuild {
-  margin: calc(var(--space-2) * -1) 0;
-  padding: var(--space-1) var(--space-4);
-  font-size: var(--text-sm);
-  color: var(--text-3);
-}
 /* Schnellerfassung (settings identity v3.1): status card with the live sample, then the groups with space between. */
 .quickStack {
   display: flex;
