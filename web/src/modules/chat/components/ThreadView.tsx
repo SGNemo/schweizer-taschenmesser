@@ -152,6 +152,10 @@ export function ThreadView({
   const identity = useModuleIdentity();
   const setup = useThreadSetup(thread);
   const controller = useRef<AbortController | undefined>(undefined);
+  /** An answer is being fetched (set at once, unlike `busy` which only shows after a render). */
+  const replying = useRef(false);
+  /** A question is being stored and answered: a second send meanwhile is ignored. */
+  const asking = useRef(false);
   const [prefs, patchPrefs] = useSettings('module.chat', settings.schema, settings.defaults);
   const tipsOn = (prefs as { savingTips?: boolean } | undefined)?.savingTips === true;
   const hiddenTips = useHiddenTips(threadId);
@@ -249,29 +253,42 @@ export function ThreadView({
 
   /** `model`: "Mit anderem Modell neu generieren" – for this one answer, same provider. */
   async function reply(model?: string) {
+    // One answer at a time: a second call while one runs (double tap, Enter + click) would write the same answer twice.
+    if (replying.current) return;
+    replying.current = true;
     const ctl = new AbortController();
     controller.current = ctl;
     setBusy(true);
     setError(undefined);
     setStreaming('');
     setStreamed(false);
+    // „Stoppen“ must free the chat even when a step that does not watch the signal (schemas, config, the shell)
+    // hangs: the stop wins the race, the late result of the work is dropped (the engine stores nothing after a stop).
+    const stopped = new Promise<ReplyResult>((resolve) => {
+      const done = () => resolve({ ok: false, error: 'aborted' });
+      if (ctl.signal.aborted) done();
+      else ctl.signal.addEventListener('abort', done, { once: true });
+    });
     // A throw before or around the engine (config, router, local model) must not leave the chat „busy“.
-    let result: ReplyResult;
-    try {
+    const work = (async (): Promise<ReplyResult> => {
       await useLocalModel.getState().refresh();
       const provider = await createRouterProvider(await loadAiConfig());
-      result = await generateReply(threadId, {
+      return generateReply(threadId, {
         provider,
         signal: ctl.signal,
         ...(model ? { model } : {}),
         onToken: (piece) => {
+          if (ctl.signal.aborted) return;
           setStreaming((s) => s + piece);
           setStreamed(true);
         },
       });
-    } catch (e) {
-      result = thrown(e, ctl.signal);
+    })().catch((e: unknown) => thrown(e, ctl.signal));
+    let result: ReplyResult;
+    try {
+      result = await Promise.race([work, stopped]);
     } finally {
+      replying.current = false;
       setBusy(false);
       setStreaming('');
     }
@@ -321,11 +338,18 @@ export function ThreadView({
   async function ask(question: string, context?: string, contextEngine?: Thread['engine']) {
     // A tip that was shown while this question was written has had its turn.
     if (tip === 'pricey-setup') hiddenTips.hide('pricey-setup');
-    await addQuestion(threadId, question, context, contextEngine);
-    setText('');
-    // The switch keeps the user's choice (off stays off); without a ticked module there is nothing to attach.
-    setAttach((a) => a && thread!.contextModules.length > 0);
-    await reply();
+    // The same question twice (Enter and click, two taps) is stored and answered once.
+    if (asking.current || replying.current) return;
+    asking.current = true;
+    try {
+      await addQuestion(threadId, question, context, contextEngine);
+      setText('');
+      // The switch keeps the user's choice (off stays off); without a ticked module there is nothing to attach.
+      setAttach((a) => a && thread!.contextModules.length > 0);
+      await reply();
+    } finally {
+      asking.current = false;
+    }
   }
 
   async function send() {

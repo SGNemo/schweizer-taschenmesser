@@ -5,23 +5,31 @@ import { isUnread, loadSeen } from './seen';
 import { newToken, selectChangelog } from './select';
 import type { ChangelogData } from './types';
 
-const entry = {
-  type: 'added' as const,
-  area: 'app',
-  breaking: false,
-  highlight: false,
-  de: 'd',
-  en: 'e',
-};
-const data: ChangelogData = {
-  areas: {},
-  versions: [
-    { version: '1.0.0', date: '2026-11-10', entries: [entry] },
-    { version: '1.1.0', date: '2026-12-01', entries: [entry] },
-  ],
-};
+const data: ChangelogData = vi.hoisted(() => {
+  const entry = {
+    type: 'added' as const,
+    area: 'app',
+    breaking: false,
+    highlight: false,
+    de: 'd',
+    en: 'e',
+  };
+  return {
+    areas: {},
+    versions: [
+      { version: '1.0.0', date: '2026-11-10', entries: [entry] },
+      { version: '1.1.0', date: '2026-12-01', entries: [entry] },
+    ],
+  };
+});
 let running = '1.0.0';
-vi.mock('./load', () => ({ loadChangelog: async () => data }));
+const load = vi.hoisted(() => vi.fn());
+// Only the small token module is read; the full changelog stays unloaded.
+vi.mock('./load', () => ({ loadChangelog: load }));
+vi.mock('virtual:changelog-token', async () => {
+  const { changelogTokenData: build } = await import('./tokenData');
+  return { default: build(data) };
+});
 vi.mock('@/core/platform', () => ({
   getPlatform: () => ({ app: { version: async () => running } }),
 }));
@@ -41,6 +49,7 @@ describe('QA 8 R3: "Neu" only after an update', () => {
     running = '1.1.0';
     await markChangelogReadOnFreshInstall(false);
     expect(isUnread(await loadSeen(), token('1.1.0'))).toBe(true);
+    expect(load).not.toHaveBeenCalled();
   });
 
   it('an installation with data keeps its unread changes', async () => {

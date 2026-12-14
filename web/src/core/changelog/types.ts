@@ -11,6 +11,8 @@ export interface ChangelogEntry {
   pr?: number;
   /** Preview builds only: the build number the note came with. */
   build?: number;
+  /** 'YYYY-MM-DD' the change note was added (build time, from git); else the version date. */
+  date?: string;
 }
 export interface ChangelogVersion {
   /** 'x.y.z', a pre-release, or 'unreleased'. */
