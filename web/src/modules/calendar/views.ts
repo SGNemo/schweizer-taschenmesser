@@ -165,6 +165,7 @@ export function expandEvent(
         ...(!first && !e.allDay && e.startTime ? { timedSpan: true as const } : {}),
         allDay: !timed,
         ...(e.personId ? { personId: e.personId } : {}),
+        ...(timed && e.travelMinutes ? { travelMinutes: e.travelMinutes } : {}),
         to: `/calendar?view=day&date=${date}`,
       });
     }

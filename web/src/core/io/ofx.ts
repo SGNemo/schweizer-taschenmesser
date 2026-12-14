@@ -66,7 +66,8 @@ export function parseOfx(text: string): BankParseResult {
   for (const statement of statements) {
     const chunks = statement.split(/<STMTTRN>/i);
     const head = leaves(chunks[0] ?? '');
-    const currency = (head.get('CURDEF') ?? 'EUR').toUpperCase();
+    // No CURDEF: unknown, the rows take the target account's currency.
+    const currency = (head.get('CURDEF') ?? '').toUpperCase();
     const accountId = (head.get('IBAN') ?? head.get('ACCTID') ?? '').replace(/\s/g, '');
     for (const raw of chunks.slice(1)) {
       const end = raw.search(/<\/STMTTRN>|<\/BANKTRANLIST>|<LEDGERBAL>|<\/STMTRS>|<\/CCSTMTRS>/i);

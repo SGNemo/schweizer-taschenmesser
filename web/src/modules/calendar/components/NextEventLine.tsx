@@ -9,6 +9,7 @@ import { usePageWidthAtLeast } from '@/ui/pageWidth';
 import { kindLabel } from './ItemRow';
 import { useTitleLabel } from './ItemTitle';
 import { minutesUntil, nextToday, untilLabel } from '../until';
+import { leaveState } from '../leave';
 import styles from '../routes/calendar.module.css';
 import { tCalendar } from '@/strings.calendar';
 
@@ -51,13 +52,22 @@ export function NextEventLine() {
   const next = nextToday(todays, hhmm);
   if (next?.time) {
     if (narrow || !settings.timeToNext) return null;
+    // „Losgehen“: with a travel time the line counts down to leaving („Losgehen 13:35 · in 20 Min“).
+    const leave =
+      next.travelMinutes && settings.leaveHint
+        ? leaveState(hhmm, next.time, next.travelMinutes, settings.leaveBuffer)
+        : undefined;
     return (
       <HeroSlot area="figure">
         <div data-testid="calendar-next">
           <HeroFigure
             value={next.time}
             detail={[
-              untilLabel(minutesUntil(day, hhmm, next.time)),
+              ...(leave?.phase === 'wait'
+                ? [tCalendar.leave.at(leave.leaveAt), untilLabel(leave.minutes)]
+                : leave?.phase === 'go'
+                  ? [tCalendar.leave.now]
+                  : [untilLabel(minutesUntil(day, hhmm, next.time))]),
               label(next.title),
               kindLabel(next.kind),
             ].join(' · ')}

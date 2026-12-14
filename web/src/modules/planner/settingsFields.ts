@@ -2,7 +2,7 @@
 import type { SettingField } from '@/core/modules/types';
 import type { formatMinutes } from '@/core/i18n/format';
 import { t } from '@/strings';
-import type { BUFFER_SHARES, HORIZONS, MAX_SESSIONS } from './settings';
+import type { BUFFER_SHARES, HORIZONS, LOW_ENERGY_SHARES, MAX_SESSIONS } from './settings';
 
 const s = () => t.planner.meta.settings;
 
@@ -12,6 +12,7 @@ export interface FieldDeps {
   BUFFER_SHARES: typeof BUFFER_SHARES;
   HORIZONS: typeof HORIZONS;
   MAX_SESSIONS: typeof MAX_SESSIONS;
+  LOW_ENERGY_SHARES: typeof LOW_ENERGY_SHARES;
 }
 
 export const fields = ({
@@ -19,6 +20,7 @@ export const fields = ({
   BUFFER_SHARES,
   HORIZONS,
   MAX_SESSIONS,
+  LOW_ENERGY_SHARES,
 }: FieldDeps): SettingField[] => [
   {
     key: 'availableWeekday',
@@ -190,6 +192,42 @@ export const fields = ({
     },
     get help() {
       return s().closeOfferHelp;
+    },
+  },
+  {
+    key: 'checkIn',
+    type: 'boolean',
+    get label() {
+      return s().checkIn;
+    },
+    get help() {
+      return s().checkInHelp;
+    },
+  },
+  {
+    key: 'checkInMeds',
+    type: 'boolean',
+    get label() {
+      return s().checkInMeds;
+    },
+    get help() {
+      return s().checkInMedsHelp;
+    },
+  },
+  {
+    key: 'lowEnergyShare',
+    type: 'select',
+    get label() {
+      return s().lowEnergyShare;
+    },
+    get help() {
+      return s().lowEnergyShareHelp;
+    },
+    get options() {
+      return LOW_ENERGY_SHARES.map((pct) => ({
+        value: pct,
+        label: s().lowEnergyOption(Number(pct)),
+      }));
     },
   },
   {

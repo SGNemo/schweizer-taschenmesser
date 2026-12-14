@@ -64,6 +64,12 @@ describe('parseBankCsv', () => {
     });
   });
 
+  it('a file without a currency column leaves the currency to the target account', () => {
+    const text =
+      'Buchungstag;Verwendungszweck;Empfänger;Betrag\n05.10.2026;Miete;Vermieter;-650,00';
+    expect(parseBankCsv(text).transactions[0]!.currency).toBe('');
+  });
+
   it('rejects files without date and amount columns', () => {
     expect(() => parseBankCsv('a;b\n1;2')).toThrow(BankFormatError);
   });

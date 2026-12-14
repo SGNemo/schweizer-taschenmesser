@@ -48,6 +48,7 @@ import {
   type RunInputs,
   type RunOutcome,
 } from './run';
+import { dayEnergy, loadCheckIn } from './checkIn';
 import { ensureAutoReplanOff } from './migrateModel';
 import { getPlannerSettings } from './prefs';
 import { CLOSE_PATH } from './close';
@@ -89,14 +90,18 @@ export async function activeSources(): Promise<readonly ModuleManifest[]> {
 /** `wait`: a background run lets a running sync round end first; a user action never waits. */
 async function depsNow(wait: boolean): Promise<RunDeps> {
   const gen = generation;
-  const [settings, focus, manifests, settled] = await Promise.all([
+  const [settings, focus, manifests, settled, checkIn] = await Promise.all([
     getPlannerSettings(),
     getFocusSettings(),
     activeSources(),
     syncSettled(undefined, { wait }),
+    loadCheckIn(),
   ]);
+  const day = today();
+  const energy = dayEnergy(settings, checkIn, day);
   return {
-    today: today(),
+    today: day,
+    ...(energy ? { energy } : {}),
     manifests,
     settings,
     planLimit: focus.planLimit,

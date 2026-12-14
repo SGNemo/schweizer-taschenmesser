@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useModuleStates } from '@/core/modules/activation';
 import { useAdvanced } from '@/core/settings/comfort';
-import { DEFAULT_CURRENCY } from '@/core/money';
+import { mainCurrency } from '@/core/money';
 import { formatMonth, addMonthsToMonth, monthOf, today } from '@/core/time/dates';
 import { YearView } from '../components/YearView';
 import { t } from '@/strings';
@@ -153,13 +153,10 @@ export default function FinancePage() {
         : true,
   );
   // Accounts in several currencies: one currency at a time, nothing is converted or mixed.
-  const currencies = useMemo(
-    () => (data ? currenciesOf(data.accounts) : [DEFAULT_CURRENCY]),
-    [data],
-  );
+  const currencies = useMemo(() => (data ? currenciesOf(data.accounts) : [mainCurrency()]), [data]);
   const rawCur = params.get('cur');
   const currency =
-    rawCur && currencies.includes(rawCur) ? rawCur : (currencies[0] ?? DEFAULT_CURRENCY);
+    rawCur && currencies.includes(rawCur) ? rawCur : (currencies[0] ?? mainCurrency());
   // One filtered copy per data read and currency: a new object on every render made every figure below recompute.
   const view = useMemo(
     () => (data && currencies.length > 1 ? filterByCurrency(data, currency) : data),

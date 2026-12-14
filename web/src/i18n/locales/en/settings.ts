@@ -76,7 +76,8 @@ export const settings: Strings['settings'] = {
       'Language of the interface, on this device only. Your entries stay as you wrote them.',
     languageSystem: (name: string) => `Same as device (${name})`,
     currency: 'Currency',
-    currencyValue: 'Euro (€)',
+    currencyHint:
+      'New accounts, invoices, subscriptions and budgets get this currency, and amounts without a currency of their own (such as list prices) are shown in it. Existing entries keep their currency; nothing is converted.',
     timeZone: 'Time zone',
     timeZoneHint: 'Follows this device’s clock.',
     formats: 'Numbers and dates',
@@ -84,7 +85,6 @@ export const settings: Strings['settings'] = {
     formatsAuto: (region: string) => `Same as language – ${region}`,
     formatsSample: (date: string, time: string, amount: string) => `${date} · ${time} · ${amount}`,
     formatsSampleLabel: 'Example:',
-    fixedHint: 'Fixed',
   },
   rows: {
     themeHint: 'Follows the system or stays light or dark.',

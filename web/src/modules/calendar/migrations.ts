@@ -17,4 +17,6 @@ export const migrations: ModuleManifest['migrations'] = {
   6: async () => {},
   // 7: recurrence gained the optional `bySetPos` (n-th weekday, „letzter Freitag“) and keeps unknown keys. Nothing to rewrite.
   7: async () => {},
+  // 8: events gained the optional `travelMinutes` („Wegzeit“, leave-on-time aid). Nothing to rewrite.
+  8: async () => {},
 };

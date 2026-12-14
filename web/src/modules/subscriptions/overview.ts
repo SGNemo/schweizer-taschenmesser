@@ -4,7 +4,7 @@
  * the page names the groups. Only running subscriptions count (active, a charge still ahead), as in `totals`.
  */
 import { compareText } from '@/core/i18n/format';
-import { currencyOf, DEFAULT_CURRENCY } from '@/core/money';
+import { byMainCurrency, currencyOf, mainCurrency as appCurrency } from '@/core/money';
 import { addDaysStr } from '@/core/time/dates';
 import {
   annualCost,
@@ -26,12 +26,12 @@ export const isRunning = (s: Sub, today: string): boolean =>
   s.active && nextCharge(s, today) !== undefined;
 
 /**
- * The currency the charts are drawn in: the euro when anything runs in it, else the first by code. Amounts of
+ * The currency the charts are drawn in: the app's main currency when anything runs in it, else the first by code. Amounts of
  * other currencies are never added to it (the page says how many are left out).
  */
 export function mainCurrency(subs: readonly Sub[], today: string): string | undefined {
   const codes = [...new Set(subs.filter((s) => isRunning(s, today)).map((s) => currencyOf(s)))];
-  if (codes.includes(DEFAULT_CURRENCY)) return DEFAULT_CURRENCY;
+  if (codes.includes(appCurrency())) return appCurrency();
   return codes.sort()[0];
 }
 
@@ -122,17 +122,13 @@ export function byDay<T extends { date: string }>(
   return out;
 }
 
-/** Sum of charges per currency, the euro first; nothing is converted. */
+/** Sum of charges per currency, the main currency first; nothing is converted. */
 export function sumByCurrency(
   charges: readonly { amountMinor: number; currency: string }[],
 ): Map<string, number> {
   const sums = new Map<string, number>();
   for (const c of charges) sums.set(c.currency, (sums.get(c.currency) ?? 0) + c.amountMinor);
-  return new Map(
-    [...sums].sort(([a], [b]) =>
-      a === DEFAULT_CURRENCY ? -1 : b === DEFAULT_CURRENCY ? 1 : a.localeCompare(b),
-    ),
-  );
+  return new Map([...sums].sort(([a], [b]) => byMainCurrency(a, b)));
 }
 
 /** „Was kostet mich das im Jahr“: every running subscription in `currency`, by yearly cost (rounded), largest first. */
@@ -156,7 +152,7 @@ export const isSortKey = (v: string | null): v is SortKey =>
 
 /**
  * The list in the chosen order; paused and ended ones always come last (they cost nothing now).
- * `cost`: by yearly cost, largest first, grouped by currency (the euro first) so amounts of different currencies
+ * `cost`: by yearly cost, largest first, grouped by currency (the main currency first) so amounts of different currencies
  * are never ranked against each other. `next`: by next charge (`sortSubscriptions`). `name`: alphabetical.
  */
 export function sortList<T extends Sub>(list: readonly T[], today: string, key: SortKey): T[] {
@@ -164,7 +160,7 @@ export function sortList<T extends Sub>(list: readonly T[], today: string, key: 
   const rank = (s: T) => (isRunning(s, today) ? 0 : 1);
   const cur = (s: T) => {
     const c = currencyOf(s);
-    return c === DEFAULT_CURRENCY ? '' : c;
+    return c === appCurrency() ? '' : c;
   };
   return [...list].sort(
     (a, b) =>

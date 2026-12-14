@@ -1,5 +1,4 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Link } from 'react-router';
 import { t } from '@/strings';
 import { WidgetBody } from '@/ui';
 import { displayTitle, excerpt } from '../logic';
@@ -24,10 +23,11 @@ export default function RecentNotesWidget() {
       emptyAction={{ label: t.homeEmpty.notes, to: '/notes?new=1' }}
     >
       {scratchText ? (
-        <Link to="/notes" className={styles.sheet}>
+        // no inner link: the card's title leads to the notes (DESIGN-SPEC §4a)
+        <div className={styles.sheet}>
           <span className={styles.title}>{tNotes.scratch}</span>
           <span className={styles.text}>{scratchText}</span>
-        </Link>
+        </div>
       ) : null}
       {recent.length > 0 ? (
         <ul className={styles.list}>

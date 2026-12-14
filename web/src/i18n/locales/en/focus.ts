@@ -112,6 +112,12 @@ export const focus: Strings['focus'] & FocusStrings = {
         : m >= 60
           ? `${Math.round(m / 60)} h`
           : `${m} min`,
+    leaveHint: 'Leaving',
+    leaveHintHint:
+      'For events with a travel time: one notice “Time to leave” and, until then, what still fits in.',
+    leaveBuffer: 'Buffer',
+    leaveBufferHint: 'Time for shoes, keys and the door, on top of the travel time.',
+    leaveBufferOption: (m: number) => (m === 0 ? 'None' : `${m} min`),
     leadHintTitle: 'Note when notifications are off',
     leadHintHint:
       'Shows one calm sentence in the event form and after saving a reminder when notifications are not allowed.',
@@ -145,7 +151,7 @@ export const focus: Strings['focus'] & FocusStrings = {
     startMin: (n: number) => `Start · ${n} min`,
     planCount: (n: number) => (n === 1 ? '1 thing today' : `${n} things today`),
     planRoutines: (n: number) => (n === 1 ? 'Routines · 1 open' : `Routines · ${n} open`),
-    planOpens: 'Opens the day.',
+    openDay: 'Open the day',
     later: 'Later',
     other: 'Something else',
     laterDone: 'Moved to tomorrow.',
@@ -230,6 +236,8 @@ export const focus: Strings['focus'] & FocusStrings = {
     inMinutes: (n: number) => `in ${n} min`,
     inHours: (h: number, m: number) => (m === 0 ? `in ${h} h` : `in ${h} h ${m} min`),
     appointments: 'Events',
+    leaveAt: (at: string) => `Leave ${at}`,
+    leaveNow: 'Time to leave',
   },
   todayCard: {
     title: 'Today',
@@ -241,7 +249,6 @@ export const focus: Strings['focus'] & FocusStrings = {
     markFor: (name: string) => `${name}: done`,
     reached: (name: string) => `${name}: done for today`,
     ticked: (name: string) => `“${name}” done.`,
-    more: (n: number) => (n === 1 ? '1 more' : `${n} more`),
   },
   plan: {
     planned: 'Planned for today.',

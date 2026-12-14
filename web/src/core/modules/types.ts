@@ -648,6 +648,8 @@ export interface CalendarItem {
   /** Colour of an external calendar ('#rrggbb'). */
   color?: string;
   location?: string;
+  /** Travel time to the appointment in minutes („Wegzeit“, own calendar events only): the leave-on-time aid reads it. */
+  travelMinutes?: number;
   /** Link that opens the item in the service it came from. */
   url?: string;
   /** The person or client the entry is for (id of a People record), if the source knows one. */

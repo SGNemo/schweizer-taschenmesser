@@ -14,7 +14,7 @@
  * through the sheet (random id) is known only on the device that filed it (its link row is device-local).
  */
 import { createCollectionRepo } from '@/core/db/repo';
-import { formatMoney } from '@/core/money';
+import { formatMoney, mainCurrency } from '@/core/money';
 import { readInvoiceMail, type InvoiceRead } from '@/core/mail/heuristics';
 import { mailWebUrl } from '@/core/mail/service';
 import type { MailAccountRef, MailAddress } from '@/core/mail/types';
@@ -247,6 +247,10 @@ async function holdsRead(
     status: 'open',
     ...(level ? { dunningLevel: level, dunnedAt: read.mailDate } : {}),
     ...(legacyNote && row.note === legacyNote ? { note: legacyNote } : {}),
+    // „Anlegen“ stores the main currency (none for the euro); another one was set in the editor.
+    ...(typeof row.currency === 'string' && row.currency === mainCurrency()
+      ? { currency: row.currency }
+      : {}),
   };
   const keys = Object.keys(row).filter((k) => !ENVELOPE.has(k) && row[k] !== undefined);
   return keys.length === Object.keys(expected).length && keys.every((k) => row[k] === expected[k]);

@@ -262,9 +262,14 @@ export interface HintCandidate<T> {
   value: T;
 }
 export const HINT_RANK = {
+  // The daily check-in (gap review package 4): the morning's offer first – it changes what the day counts with – then
+  // a medication answered „Noch nicht“; the low-energy line after the overload line (which it explains).
+  checkIn: 0.5,
+  medsOpen: 0.6,
   pass: 1,
   dayOff: 2,
   overload: 3,
+  lowEnergy: 3.5,
   dayEnd: 4,
   // Package 2a: the one-time offer of daily routines not in the plan – before the passed trainings, whose candidate
   // stands on every today (it draws nothing when none passed) and would hide it.

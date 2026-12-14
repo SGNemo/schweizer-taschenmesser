@@ -16,7 +16,7 @@ export interface ExtractedFacts {
   /** Integer cents, positive. */
   amountMinor?: number;
   kind?: 'expense' | 'income';
-  /** ISO 4217 code of an amount in another currency; absent means euro. */
+  /** ISO 4217 code of an amount in another currency; absent means the main currency (`mainCurrency()`). */
   currency?: string;
   /** 'YYYY-MM-DD' */
   date?: string;

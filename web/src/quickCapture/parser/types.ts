@@ -64,12 +64,14 @@ export interface CaptureFields {
   recurrence?: CaptureRecurrence;
   /** Integer cents, always positive; `kind` gives the direction. */
   amountMinor?: number;
-  /** ISO 4217 code of an amount in another currency ("12 USD", "¥500"); absent means euro. */
+  /** ISO 4217 code of an amount in another currency ("12 USD", "¥500"); absent means the main currency (`mainCurrency()`). */
   currency?: string;
   kind?: 'expense' | 'income';
   url?: string;
   /** Effort in minutes; only set for ToDos ("Formular ausfüllen 15 min"). */
   estimateMin?: number;
+  /** Travel time in minutes; only set for a timed appointment ("Zahnarzt 14 Uhr, 20 Min Weg"). */
+  travelMin?: number;
   /** Plan captures: not before this day („ab Do“, the ToDo's `startDate`), 'YYYY-MM-DD'. */
   startDate?: string;
   /** Plan captures: nailed to this day (a plain day without „ab“ or a deadline word), 'YYYY-MM-DD'. */

@@ -6,17 +6,22 @@ import { SelectField, TextField } from './Fields';
 const OTHER = 'other';
 
 /**
- * Currency of an account or invoice: a short list plus "Andere …" for any other ISO 4217 code. The
+ * Currency of an account or invoice (or the main currency): a short list plus "Andere …" for any other ISO 4217 code. The
  * value is always the code; the parent checks it with `isCurrencyCode` before saving.
  */
 export function CurrencyField({
   label,
   value,
   onChange,
+  labelHidden,
+  hint = t.money.currencyHint,
 }: {
   label: string;
   value: string;
   onChange: (code: string) => void;
+  labelHidden?: boolean;
+  /** Defaults to "nothing is converted"; `null` shows none. */
+  hint?: string | null;
 }) {
   const known = (CURRENCY_CHOICES as readonly string[]).includes(value);
   const [custom, setCustom] = useState(!known);
@@ -26,7 +31,8 @@ export function CurrencyField({
     <>
       <SelectField
         label={label}
-        hint={t.money.currencyHint}
+        labelHidden={labelHidden}
+        hint={hint ?? undefined}
         value={custom ? OTHER : value}
         onChange={(e) => {
           if (e.target.value === OTHER) {

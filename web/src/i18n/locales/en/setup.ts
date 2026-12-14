@@ -86,13 +86,16 @@ export const setup: Strings['setup'] = {
     },
     basics: {
       title: 'Basics',
-      description: 'Language, colour scheme and week start. You can change all of it later.',
+      description:
+        'Language, region, currency, colour scheme and week start. You can change all of it later.',
       weekStart: 'Week starts on',
       monday: 'Monday',
       sunday: 'Sunday',
       fixedTitle: 'Fixed defaults',
       timezone: (zone: string) => `Time zone: ${zone} (times stay local wall-clock time)`,
-      currency: 'Currency: euro (EUR)',
+      region: 'Numbers and dates',
+      currency: 'Currency',
+      currencyHint: 'New amounts are in this currency. Nothing is converted.',
       textSize: 'Text size',
       more: 'More settings',
     },

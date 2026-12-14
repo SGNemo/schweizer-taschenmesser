@@ -8,7 +8,7 @@ import type { ZodIssue } from 'zod';
 import type { CandidateUpdate, ImportCandidate, ImportParseResult } from '@/core/importer/types';
 import type { ModuleManifest } from '@/core/modules/types';
 import { deepEqual } from '@/core/db/util';
-import { CURRENCY, formatMoney, parseMoney } from '@/core/money';
+import { formatMoney, mainCurrency, parseMoney, withCurrency } from '@/core/money';
 import { recurrenceInputSchema } from '@/core/recurrence/types';
 import { DATE_RE, isCalendarDate } from '@/core/time/dates';
 import { t } from '@/strings';
@@ -240,7 +240,8 @@ export async function buildCandidates(
     const refIds = new Map<string, string>();
     // An entry of this batch it points at: it is written only together with that one.
     let dependsOn: string | undefined;
-    // Accounts and invoices have a real `currency` field; elsewhere it only confirms the euro.
+    // Accounts and invoices have a real `currency` field (a new one without gets the main currency); elsewhere it
+    // only confirms the main currency.
     const ownCurrency = format.fields.some((f) => f.name === 'currency');
 
     for (const [name, value] of Object.entries(draft.raw)) {
@@ -302,8 +303,13 @@ export async function buildCandidates(
       }
     }
     if (!ownCurrency && 'currency' in draft.raw && draft.raw.currency !== null) {
-      if (!hasMoney(format) || draft.raw.currency !== CURRENCY)
-        errors.push(`currency: ${t.dataApi.badCurrency}`);
+      if (!hasMoney(format) || draft.raw.currency !== mainCurrency())
+        errors.push(`currency: ${t.dataApi.badCurrency(mainCurrency())}`);
+    }
+    const currencyField = format.fields.find((f) => f.name === 'currency');
+    if (currencyField && !existing && data[currencyField.storeName] === undefined) {
+      const main = withCurrency(mainCurrency()).currency;
+      if (main) data[currencyField.storeName] = main;
     }
 
     // Values the sender cannot know (default list, main account) – only for missing fields.

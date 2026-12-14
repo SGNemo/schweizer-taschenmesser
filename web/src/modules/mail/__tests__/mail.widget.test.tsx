@@ -49,11 +49,10 @@ describe('mail inbox widget', () => {
       screen.getByText(/Stadtwerke Musterstadt: Ihre Rechnung für Oktober/),
     ).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
-    // „Kopf leer“ 3b: the old count got a verb – the invoices still to add, as the way to the list. The
-    // debit mail (nothing to add) does not count; the invoice and the reminder without an open invoice do.
-    expect(await screen.findByRole('link', { name: '2 Rechnungen zum Anlegen' })).toHaveAttribute(
-      'href',
-      '/mail',
-    );
+    // „Kopf leer“ 3b: the old count got a verb – the invoices still to add, as context. The debit mail
+    // (nothing to add) does not count; the invoice and the reminder without an open invoice do. No inner link:
+    // the card's title leads to the mail (DESIGN-SPEC §4a).
+    expect(await screen.findByText('2 Rechnungen zum Anlegen')).toBeInTheDocument();
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
   });
 });

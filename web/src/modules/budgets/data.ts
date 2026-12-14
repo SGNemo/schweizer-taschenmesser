@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { Stored } from '@/core/db/types';
-import { currencyOf, DEFAULT_CURRENCY } from '@/core/money';
+import { currencyOf, mainCurrency } from '@/core/money';
 import { useModuleStates } from '@/core/modules/activation';
 import { getSettings } from '@/core/settings/settings';
 import { addMonthsToMonth, monthOf, today as todayStr, toDateString } from '@/core/time/dates';
@@ -221,9 +221,9 @@ export async function loadHistory(
   );
 }
 
-/** The currency the head and the charts speak in: euro when a budget uses it, else the first budget's. */
+/** The currency the head and the charts speak in: the main currency when a budget uses it, else the first budget's. */
 export function mainCurrencyOf(budgets: readonly Pick<Budget, 'currency'>[]): string | undefined {
-  if (budgets.some((b) => currencyOf(b) === DEFAULT_CURRENCY)) return DEFAULT_CURRENCY;
+  if (budgets.some((b) => currencyOf(b) === mainCurrency())) return mainCurrency();
   return budgets[0] && currencyOf(budgets[0]);
 }
 

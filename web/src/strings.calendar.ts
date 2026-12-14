@@ -139,6 +139,29 @@ export const deCalendar = {
     empty: 'Heute ist nichts mehr geplant.',
     off: 'Die Zeit bis zum nächsten Termin ist ausgeschaltet.',
   },
+  /** „Losgehen“: travel time at an appointment, the notice to leave and the waiting line until then. */
+  leave: {
+    travel: 'Wegzeit',
+    travelNone: 'Keine',
+    travelOption: (m: number) =>
+      m < 60 ? `${m} Min` : m % 60 ? `${Math.floor(m / 60)} Std ${m % 60}` : `${m / 60} Std`,
+    /** Under the field: when the app will say „Zeit zum Losgehen“. */
+    editorHint: (at: string, buffer: number) =>
+      buffer > 0 ? `Losgehen um ${at}, mit ${buffer} Min Puffer.` : `Losgehen um ${at}.`,
+    editorHintOff: 'Der Hinweis zum Losgehen ist in den Einstellungen ausgeschaltet.',
+    summary: (travel: string) => `Weg ${travel}`,
+    /** Notification at the leave time. */
+    title: (title: string) => `Zeit zum Losgehen: ${title}`,
+    body: (time: string, travel: number) => `Termin um ${time}, ${travel} Min Weg.`,
+    /** Widget and head: context of the next appointment. */
+    at: (at: string) => `Losgehen ${at}`,
+    now: 'Zeit zum Losgehen',
+    /** The waiting line until it is time to go. */
+    fitsTask: 'Passt noch rein:',
+    fitsStep: (m: number) => `Passt noch rein: etwas für ${m} Min.`,
+    fitsNothing: 'Zeit zum Fertigmachen.',
+    goLine: (travel: number) => `Jetzt losgehen, der Weg dauert ${travel} Min.`,
+  },
   reminders: {
     title: 'Erinnerungen',
     add: 'Erinnerung eintragen',

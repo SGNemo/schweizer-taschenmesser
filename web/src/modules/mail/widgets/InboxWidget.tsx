@@ -1,4 +1,3 @@
-import { Link } from 'react-router';
 import { useModuleStates } from '@/core/modules/activation';
 import { useSettings } from '@/core/settings/settings';
 import { t } from '@/strings';
@@ -14,7 +13,8 @@ const NO_THREADS: never[] = [];
 
 /**
  * "Posteingang" (`notiz`, identity v3.1): the stamp with the unread count, two subject lines (sender name and subject
- * only, never mail text) and, as a context line that is the way there, the invoices still to add from the list
+ * only, never mail text) and, as a context line, the invoices still to add from the list – no inner link, the card's title leads
+ * to the mail (DESIGN-SPEC §4a)
  * („Kopf leer“ 3b). Reads the local cache only.
  */
 export default function InboxWidget() {
@@ -43,11 +43,7 @@ export default function InboxWidget() {
               .map((th) => `${personName(th.from)}: ${subjectOf(th.subject)}`)}
             meta={calm ? t.mail.widget.inboxNothingToCreate : undefined}
           />
-          {open > 0 ? (
-            <p className={styles.foot}>
-              <Link to="/mail">{t.mail.widget.inboxToCreate(open)}</Link>
-            </p>
-          ) : null}
+          {open > 0 ? <p className={styles.foot}>{t.mail.widget.inboxToCreate(open)}</p> : null}
         </>
       ) : null}
     </WidgetBody>

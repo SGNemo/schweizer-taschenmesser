@@ -2,7 +2,7 @@
  * Read-only API for modules that are allowed to look at invoices (finance).
  * Everything else must use the event bus (`invoice.paid`, `invoice.unpaid`).
  */
-import { currencyOf, DEFAULT_CURRENCY, sumMinor } from '@/core/money';
+import { currencyOf, mainCurrency, sumMinor } from '@/core/money';
 import { toDateString } from '@/core/time/now';
 import { addDaysStr } from '@/core/time/dates';
 import { getSettings } from '@/core/settings/settings';
@@ -64,8 +64,8 @@ export async function listOpenInvoices(): Promise<OpenInvoice[]> {
   );
 }
 
-/** Open invoices in one currency (the euro by default); other currencies never count into it. */
-export async function sumOpenInvoices(currency: string = DEFAULT_CURRENCY): Promise<number> {
+/** Open invoices in one currency (the main currency by default); other currencies never count into it. */
+export async function sumOpenInvoices(currency: string = mainCurrency()): Promise<number> {
   return sumMinor(
     (await listOpenInvoices()).filter((i) => i.currency === currency).map((i) => i.amountMinor),
   );

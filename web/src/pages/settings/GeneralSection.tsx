@@ -7,12 +7,21 @@ import {
   useFormatPref,
   type FormatPref,
 } from '@/core/i18n/format';
-import { formatMoney } from '@/core/money';
+import { formatMoney, useMainCurrency } from '@/core/money';
+import { setMainCurrency } from '@/core/settings/currency';
 import { useLang } from '@/core/i18n/lang';
 import { CORE_SCOPE, coreSettingsSchema, DEFAULT_CORE } from '@/core/settings/core';
 import { useSettings } from '@/core/settings/settings';
 import { t } from '@/strings';
-import { Segmented, SelectField, SettingRow, SettingSample, SettingsGroup, TextField } from '@/ui';
+import {
+  CurrencyField,
+  Segmented,
+  SelectField,
+  SettingRow,
+  SettingSample,
+  SettingsGroup,
+  TextField,
+} from '@/ui';
 import { LanguageSelect } from './LanguageSelect';
 
 /** The last evening of 2026 at half past two: a fixed moment, written as the app writes it right now. */
@@ -35,14 +44,15 @@ function liveSample(): string {
 }
 
 /**
- * Name and week start (synced scope `core`); language and number/date formats are per device;
- * currency and time zone are shown as facts. A row is its label and control; the sentence sits in its "?" (CONCEPT P8).
+ * Name, week start and main currency (synced scope `core`); language and number/date formats are per device;
+ * the time zone is shown as a fact. A row is its label and control; the sentence sits in its "?" (CONCEPT P8).
  * "Zahlen und Datum" is a short region select with one live sample under it (P9).
  */
 export function GeneralSection() {
   const [values, patch] = useSettings(CORE_SCOPE, coreSettingsSchema, DEFAULT_CORE);
   const lang = useLang();
   const formatPref = useFormatPref();
+  const currency = useMainCurrency();
   if (!values) return null;
   const s = t.settings.general;
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -93,8 +103,14 @@ export function GeneralSection() {
           <SettingSample label={s.formatsSampleLabel}>{liveSample()}</SettingSample>
         </div>
       </SettingRow>
-      <SettingRow id="general--currency" label={s.currency} hint={s.fixedHint}>
-        <span>{s.currencyValue}</span>
+      <SettingRow id="general--currency" label={s.currency} hint={s.currencyHint}>
+        <CurrencyField
+          label={s.currency}
+          labelHidden
+          hint={null}
+          value={currency}
+          onChange={(code) => void setMainCurrency(code)}
+        />
       </SettingRow>
       <SettingRow id="general--timeZone" label={s.timeZone} hint={s.timeZoneHint}>
         <span>{zone}</span>

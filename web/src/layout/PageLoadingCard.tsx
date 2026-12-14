@@ -44,13 +44,18 @@ export function retryPage(inPlace?: () => void): void {
  * `failed`: the page's code did not arrive (the error boundary), so nothing is loading any more. Offline the card
  * then promises a reload once online instead of "it continues here", and when the connection comes back it says so
  * and points at the button instead of "still loading".
+ *
+ * `text`: the line shown while nothing waits for the network, in place of "Die Seite lädt noch" (a part of the app
+ * whose code did not arrive, layout/LoadErrorBoundary).
  */
 export function PageLoadingCard({
   live = true,
   failed = false,
+  text: shownText,
 }: {
   live?: boolean;
   failed?: boolean;
+  text?: string;
 }) {
   const texts = tLoading.use();
   const offline = tOffline.use();
@@ -77,7 +82,7 @@ export function PageLoadingCard({
       : offline.part
     : failed && networked && cameBack
       ? offline.pageBack
-      : texts.still;
+      : (shownText ?? texts.still);
   return (
     <div className={styles.wrap}>
       <div

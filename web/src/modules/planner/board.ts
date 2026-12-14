@@ -199,6 +199,8 @@ export interface BoardInput {
   calendar: readonly CalendarItem[];
   /** Blocks of time modules keep free (habits, S4). */
   blocks?: readonly PlanBlockEntry[];
+  /** Little energy today (the daily check-in): the day counts with this share of its time (`planDays`). */
+  energy?: { date: string; share: number };
   unplaced: readonly Unplaced[];
   titles?: Record<string, string>;
   /**
@@ -415,6 +417,7 @@ export function buildBoard(input: BoardInput): Board {
     dayRows: input.dayRows,
     calendar: input.calendar,
     ...(input.blocks ? { blocks: input.blocks } : {}),
+    ...(input.energy ? { energy: input.energy } : {}),
   });
   const days: BoardDay[] = built.map(({ date, availableMin, blockers, row, window, ownWindow }) => {
     const cap = capacity({ date, availableMin, blockers }, { bufferShare });

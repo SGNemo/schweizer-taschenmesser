@@ -1,7 +1,14 @@
 import { useSubmitOnce } from '@/core/forms/submitOnce';
 import { useState, type FormEvent } from 'react';
 import type { Stored } from '@/core/db/types';
-import { currencyOf, formatMoneyInput, isCurrencyCode, parseMoney } from '@/core/money';
+import {
+  editCurrency,
+  formatMoneyInput,
+  isCurrencyCode,
+  mainCurrency,
+  parseMoney,
+  storedCurrency,
+} from '@/core/money';
 import { addMonthsStr, today } from '@/core/time/dates';
 import { deleteBlob, putBlob } from '@/core/blobs';
 import { copyData } from '@/core/db/copy';
@@ -79,7 +86,7 @@ function Form({
   const [dueDate, setDueDate] = useState(existing?.dueDate ?? today());
   const [issueDate, setIssueDate] = useState(existing?.issueDate ?? '');
   const [paidAt, setPaidAt] = useState(existing?.paidAt ?? '');
-  const [currency, setCurrency] = useState(currencyOf(existing));
+  const [currency, setCurrency] = useState(editCurrency(existing));
   const [reference, setReference] = useState(existing?.reference ?? '');
   const [note, setNote] = useState(existing?.note ?? '');
   const [repeat, setRepeat] = useState<InvoiceRepeat | ''>(existing?.repeat ?? '');
@@ -127,7 +134,7 @@ function Form({
       {
         payee: payee.trim(),
         amountMinor,
-        currency: currency === 'EUR' ? undefined : currency,
+        currency: storedCurrency(currency),
         dueDate,
         issueDate: issueDate || undefined,
         status: existing?.status ?? 'open',
@@ -207,7 +214,7 @@ function Form({
           !!reference ||
           !!issueDate ||
           !!note ||
-          currencyOf(existing) !== 'EUR' ||
+          editCurrency(existing) !== mainCurrency() ||
           !!iban ||
           Number(dunning) > 0 ||
           !!existing?.attachment
@@ -256,7 +263,7 @@ function Form({
                   reference,
                   amountMinor: parseMoney(amount) ?? existing?.amountMinor ?? 0,
                   payments: existing?.payments,
-                  currency: currency === 'EUR' ? undefined : currency,
+                  currency: storedCurrency(currency),
                 })
               }
             >

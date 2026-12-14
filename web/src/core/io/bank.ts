@@ -68,6 +68,13 @@ const short = (s: string) => (s.length > 40 ? `${s.slice(0, 39)}…` : s);
 export interface BankColumnNames {
   date: readonly string[];
   amount: readonly string[];
+  /**
+   * A column each for money in and money out (PostFinance „Gutschrift in CHF“ / „Lastschrift in CHF“, UBS „Gutschrift“ /
+   * „Belastung“), read when the row's `amount` is empty or the file has none. Money out counts negative whatever its
+   * sign in the file.
+   */
+  credit?: readonly string[];
+  debit?: readonly string[];
   payee: readonly string[];
   purpose: readonly string[];
   currency?: readonly string[];
@@ -91,7 +98,10 @@ export interface BankCsvLayout {
   payeeIn?: readonly string[];
   /** Decimal mark of the amounts; unset = the app's region, then any usual notation. */
   decimal?: '.' | ',';
-  /** Currency when the file has no currency column. */
+  /**
+   * Currency when the file has no currency column. Unset = unknown: the rows take the target account's currency (a
+   * file without a currency is never set aside as foreign).
+   */
   currency?: string;
   /** Booking text that holds the payee and the purpose ("Auftraggeber: … Buchungstext: …"). */
   textSplit?: 'comdirect';
@@ -175,7 +185,11 @@ export function locateHeader(
 const acceptsLayout =
   (layout: BankCsvLayout) =>
   (keys: Set<string>): boolean =>
-    hasColumn(keys, layout.columns.date) && hasColumn(keys, layout.columns.amount);
+    hasColumn(keys, layout.columns.date) && hasAmount(keys, layout.columns);
+
+/** An amount column, or a column for money in or out. */
+export const hasAmount = (keys: Set<string>, c: BankColumnNames): boolean =>
+  hasColumn(keys, c.amount) || hasColumn(keys, c.credit) || hasColumn(keys, c.debit);
 
 /** Splits comdirect's "Auftraggeber: X Buchungstext: Y Ref. Z" and drops the reference. */
 function splitComdirect(text: string): { payee: string; purpose: string } {
@@ -219,12 +233,14 @@ export function parseBankCsvWith(text: string, layout: BankCsvLayout): BankParse
     if (transfers.size > 0 && transfers.has(normalizeHeader(pick(rec, c.bookingText)))) continue;
     const rawDate = pick(rec, c.date);
     const date = parseDateInput(rawDate);
-    const raw = pick(rec, c.amount);
-    const amountMinor =
-      parseMoney(raw, {
+    const read = (text: string) =>
+      parseMoney(text, {
         allowNegative: true,
         ...(layout.decimal ? { decimal: layout.decimal } : {}),
-      }) ?? parseLooseAmount(raw);
+      }) ?? parseLooseAmount(text);
+    const { raw, amountMinor } = readAmount(rec, c, read);
+    // A line with neither a date nor an amount is no booking (PostFinance's closing "Disclaimer:" text): not counted.
+    if (!date && !raw) continue;
     if (!date) {
       skip(index, rec, 'date', rawDate);
       continue;
@@ -251,7 +267,7 @@ export function parseBankCsvWith(text: string, layout: BankCsvLayout): BankParse
     transactions.push({
       date,
       amountMinor,
-      currency: (pick(rec, c.currency) || layout.currency || 'EUR').toUpperCase(),
+      currency: (pick(rec, c.currency) || layout.currency || '').toUpperCase(),
       payee: oneLine(payee),
       purpose: oneLine(purpose),
       ...(accountIban ? { accountIban } : {}),
@@ -259,6 +275,26 @@ export function parseBankCsvWith(text: string, layout: BankCsvLayout): BankParse
     });
   }
   return { transactions, skipped, ...(skipped > 0 ? { skippedRows } : {}), format: 'csv' };
+}
+
+/**
+ * The row's amount: its `amount` column, else money in (positive) or money out (always negative). `raw` is the text
+ * the skip list names.
+ */
+function readAmount(
+  rec: Record<string, string>,
+  c: BankColumnNames,
+  read: (text: string) => number | undefined,
+): { raw: string; amountMinor: number | undefined } {
+  const single = pick(rec, c.amount);
+  if (single || (!c.credit && !c.debit)) return { raw: single, amountMinor: read(single) };
+  const credit = pick(rec, c.credit);
+  const debit = pick(rec, c.debit);
+  const inMinor = credit ? read(credit) : 0;
+  const outMinor = debit ? read(debit) : 0;
+  if (inMinor === undefined || outMinor === undefined)
+    return { raw: credit || debit, amountMinor: undefined };
+  return { raw: credit || debit, amountMinor: Math.abs(inMinor ?? 0) - Math.abs(outMinor ?? 0) };
 }
 
 /** Bank CSV in the usual layouts of the German banks (generic column names). */
@@ -422,7 +458,7 @@ export function parseCamt(xml: string): BankParseResult {
     transactions.push({
       date,
       amountMinor: debit ? -value : value,
-      currency: (amt?.getAttribute('Ccy') ?? 'EUR').toUpperCase(),
+      currency: (amt?.getAttribute('Ccy') ?? '').toUpperCase(),
       payee: oneLine(name),
       purpose: oneLine(remittance || child(ntry, 'AddtlNtryInf')?.textContent || ''),
       ...(iban ? { accountIban: iban } : {}),

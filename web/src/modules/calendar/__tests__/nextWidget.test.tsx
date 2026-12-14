@@ -58,3 +58,48 @@ describe('calendar "Als Nächstes" widget', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('„Losgehen“ in "Als Nächstes"', () => {
+  it('counts down to leaving and names the leave time and what still fits in', async () => {
+    await patchFocusSettings({ leaveBuffer: 10 });
+    await eventRepo.create({
+      title: 'Zahnarzt',
+      allDay: false,
+      startDate: '2026-10-02',
+      startTime: '11:00',
+      travelMinutes: 20,
+    });
+    draw();
+    // Leave at 10:30, now 10:00: 30 minutes of waiting.
+    expect(await screen.findByText('in 30 Min')).toBeInTheDocument();
+    expect(screen.getByText(/Losgehen 10:30/)).toBeInTheDocument();
+    expect(await screen.findByText('Passt noch rein: etwas für 30 Min.')).toBeInTheDocument();
+  });
+
+  it('says it is time to go once the leave time has come', async () => {
+    await eventRepo.create({
+      title: 'Zahnarzt',
+      allDay: false,
+      startDate: '2026-10-02',
+      startTime: '10:30',
+      travelMinutes: 30,
+    });
+    draw();
+    expect(await screen.findByText('Zeit zum Losgehen')).toBeInTheDocument();
+    expect(screen.getByText('Jetzt losgehen, der Weg dauert 30 Min.')).toBeInTheDocument();
+  });
+
+  it('keeps the plain countdown when the aid is off', async () => {
+    await patchFocusSettings({ leaveHint: false });
+    await eventRepo.create({
+      title: 'Zahnarzt',
+      allDay: false,
+      startDate: '2026-10-02',
+      startTime: '11:00',
+      travelMinutes: 20,
+    });
+    draw();
+    expect(await screen.findByText('in 1 Std')).toBeInTheDocument();
+    expect(screen.queryByTestId('leave-line')).toBeNull();
+  });
+});

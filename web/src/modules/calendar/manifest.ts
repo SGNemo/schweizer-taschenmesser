@@ -19,7 +19,7 @@ const manifest: ModuleManifest = {
     tabs: true,
     signature: 'calendarLeaf',
   },
-  version: 7,
+  version: 8,
   get description() {
     return t.calendar.meta.description;
   },
@@ -70,7 +70,7 @@ const manifest: ModuleManifest = {
   settings,
   defaultEnabled: true,
   maturity: 'stable',
-  seed: { version: 4, dependsOn: [] },
+  seed: { version: 5, dependsOn: [] },
   layout: 'full',
   order: 10,
   area: 'plan',

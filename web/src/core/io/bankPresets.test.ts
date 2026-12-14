@@ -22,9 +22,45 @@ const CASES: [id: string, file: string, name: string][] = [
   ['paypal', 'paypal.csv', 'PayPal'],
 ];
 
+// The same three bookings in francs, in the layouts of Swiss banks (built from published descriptions).
+const SWISS: [id: string, file: string, name: string][] = [
+  ['postfinance', 'postfinance.csv', 'PostFinance'],
+  ['ubs', 'ubs.csv', 'UBS'],
+];
+
 describe('bank presets', () => {
   it('has one fixture per preset', () => {
-    expect(CASES.map((c) => c[0]).sort()).toEqual(BANK_PRESETS.map((p) => p.id).sort());
+    expect([...CASES.map((c) => c[0]), ...SWISS.map((c) => c[0])].sort()).toEqual(
+      BANK_PRESETS.map((p) => p.id).sort(),
+    );
+  });
+
+  it.each(SWISS)(
+    '%s (Switzerland): money in and out in two columns, francs, no footer counted',
+    (id, file, name) => {
+      const text = read(file);
+      const preset = detectBankPreset(text);
+      expect(preset?.id).toBe(id);
+      expect(preset?.name).toBe(name);
+      const { transactions, skipped } = parseBankFile(text, { layout: preset!.layout });
+      expect(skipped).toBe(0);
+      expect(transactions.map((t) => [t.date, t.amountMinor, t.payee, t.currency])).toEqual([
+        ['2026-10-03', -999, 'Filmfreund GmbH', 'CHF'],
+        ['2026-10-01', 234567, 'Beispiel AG', 'CHF'],
+        ['2026-10-02', -2340, 'Marktkauf Mustertal', 'CHF'],
+      ]);
+    },
+  );
+
+  it('German presets without a currency column stay in euro', () => {
+    for (const file of ['dkb-neu.csv', 'dkb-alt.csv', 'comdirect.csv']) {
+      const text = read(file);
+      const { transactions } = parseBankFile(text, { layout: detectBankPreset(text)!.layout });
+      expect(
+        transactions.every((t) => t.currency === 'EUR'),
+        file,
+      ).toBe(true);
+    }
   });
 
   it.each(CASES)('%s: recognised from the header and read correctly', (id, file, name) => {

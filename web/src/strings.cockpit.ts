@@ -25,6 +25,9 @@ export const tCockpit = defineBundle(
     nextAt: (time: string) => `um ${time}`,
     nextIn: (minutes: number) =>
       minutes < 1 ? 'jetzt' : minutes === 1 ? 'in 1 Minute' : `in ${minutes} Minuten`,
+    /** „Losgehen“: the next appointment has a travel time. */
+    nextLeave: (at: string) => `losgehen um ${at}`,
+    nextGo: 'Zeit zum Losgehen',
     attention: 'Jetzt wichtig',
     attentionNone: 'Nichts offen',
     attentionCount: (n: number) => (n === 1 ? '1 Punkt' : `${n} Punkte`),
@@ -58,6 +61,8 @@ export const tCockpit = defineBundle(
       nextAt: (time: string) => `at ${time}`,
       nextIn: (minutes: number) =>
         minutes < 1 ? 'now' : minutes === 1 ? 'in 1 minute' : `in ${minutes} minutes`,
+      nextLeave: (at: string) => `leave at ${at}`,
+      nextGo: 'Time to leave',
       attention: 'Needs attention',
       attentionNone: 'Nothing open',
       attentionCount: (n: number) => (n === 1 ? '1 item' : `${n} items`),
