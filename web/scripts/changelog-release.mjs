@@ -26,7 +26,8 @@ const web = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const root = resolve(web, '..');
 const argv = process.argv.slice(2);
 const flag = (n) => argv.includes(`--${n}`);
-const opt = (n) => argv[argv.indexOf(`--${n}`) + 1];
+// Absent option = undefined (indexOf -1 would read argv[0], the version, and drop it).
+const opt = (n) => (argv.includes(`--${n}`) ? argv[argv.indexOf(`--${n}`) + 1] : undefined);
 const version = argv.find((a) => !a.startsWith('--') && a !== opt('date'))?.replace(/^v/, '');
 
 if (flag('unreleased')) {
