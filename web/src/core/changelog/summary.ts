@@ -28,6 +28,8 @@ export interface SummaryItem {
   areaLabel: string;
   text: string;
   build?: number;
+  /** 'YYYY-MM-DD' the change came (its note's date, else its version's); undefined where unknown. */
+  date?: string;
 }
 export interface SummaryGroup {
   area: string;
@@ -97,6 +99,7 @@ export function itemsFromEntries(
     areaLabel: areas[e.area]?.[l] ?? e.area,
     text: l === 'de' ? e.de : e.en,
     ...(e.build !== undefined ? { build: e.build } : {}),
+    ...(e.date ? { date: e.date } : {}),
   }));
 }
 
@@ -127,6 +130,7 @@ export function itemsFromSections(
           areaLabel: label,
           text: it.text,
           ...(sec.build !== undefined ? { build: sec.build } : {}),
+          ...(sec.date ? { date: sec.date } : {}),
         });
       }
     }
@@ -141,7 +145,8 @@ export interface SummaryOptions {
   lang: string;
 }
 
-const rankOf = (area: string, states: Readonly<Record<string, boolean>> = {}): 0 | 1 | 2 =>
+/** 0 = an active module, 1 = app-wide (no module id here), 2 = a module that is off here. */
+export const rankOf = (area: string, states: Readonly<Record<string, boolean>> = {}): 0 | 1 | 2 =>
   !(area in states) ? 1 : states[area] ? 0 : 2;
 
 export function summarize(items: readonly SummaryItem[], opts: SummaryOptions): ChangeSummary {
