@@ -2443,7 +2443,6 @@ export const de = {
     /** The ToDo card (pictures round 2, COPY §1): the label over the open list, the count after „Heute“, the narrow card's link. */
     todosAfter: 'Danach',
     todosDoneShort: (n: number) => `${n} erledigt`,
-    todosAll: 'Alle ToDos',
     shoppingSummary: (open: number) => (open === 1 ? '1 Artikel offen' : `${open} Artikel offen`),
     budgetsSummary: (over: number) =>
       over === 0

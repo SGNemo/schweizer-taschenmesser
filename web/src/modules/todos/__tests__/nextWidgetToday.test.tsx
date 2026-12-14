@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * QA round 7 H3: the card „Heute“ shows the modules' groups „Heute dran“ and „Gewohnheiten“ (through core, no module
- * import) – at most three rows each, the rest one link away, no group while its module is off or has nothing today.
+ * import) – at most three rows each, the rest counted, no group while its module is off or has nothing today.
  */
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
@@ -72,14 +72,11 @@ describe('the card „Heute“ with the modules’ groups', () => {
     expect(within(due).getAllByRole('checkbox')).toHaveLength(Math.min(n, 3));
     expect(within(habits).getAllByRole('button', { name: / \+1$/ })).toHaveLength(Math.min(n, 3));
     if (n > 3) {
-      expect(within(due).getByRole('link', { name: '2 weitere' })).toHaveAttribute(
-        'href',
-        '/routines',
-      );
-      expect(within(habits).getByRole('link', { name: '2 weitere' })).toHaveAttribute(
-        'href',
-        '/habits',
-      );
+      // a count, not a link to the module's page (DESIGN-SPEC §4a)
+      expect(within(due).getByText('2 weitere')).toBeInTheDocument();
+      expect(within(habits).getByText('2 weitere')).toBeInTheDocument();
+      expect(within(due).queryByRole('link')).toBeNull();
+      expect(within(habits).queryByRole('link')).toBeNull();
     } else expect(screen.queryByText(/weitere/)).toBeNull();
     // no percent, no „0 von n“
     expect(habits.textContent).not.toMatch(/%|von/);

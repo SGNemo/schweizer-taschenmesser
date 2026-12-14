@@ -68,7 +68,7 @@ afterEach(() => {
 });
 
 describe('the „Heute“ card reads today’s plan', () => {
-  it('the next step may be an invoice: its title opens the room at it, „Anfangen“ starts the round there', async () => {
+  it('the next step may be an invoice: its title is text, „Anfangen“ starts the round in the room (no inner link, §4a)', async () => {
     plan = {
       next: { key: 'invoices:i1', title: 'Stadtwerke bezahlen' },
       rows: 3,
@@ -78,22 +78,20 @@ describe('the „Heute“ card reads today’s plan', () => {
     const card = await screen.findByTestId('next-card');
     expect(card).toHaveAttribute('data-from', 'plan');
     expect(card).not.toHaveTextContent('Formular ausfüllen');
-    const title = within(card).getByRole('link', { name: /Stadtwerke bezahlen/ });
-    expect(title).toHaveAttribute('href', `/planner?day=${TODAY}&item=invoices%3Ai1`);
+    expect(within(card).queryByRole('link')).toBeNull();
+    expect(card).toHaveTextContent('Stadtwerke bezahlen');
     expect(within(card).getByTestId('plan-count')).toHaveTextContent(
       '3 Dinge heute · Routinen · 2 offen',
     );
-    expect(within(card).getByTestId('plan-count')).toHaveAttribute('href', `/planner?day=${TODAY}`);
     const start = within(card).getByRole('button', { name: 'Anfangen · 5 Min' });
     expect(start).toHaveAccessibleDescription('Stadtwerke bezahlen');
-    expect(title).toHaveAccessibleName('Stadtwerke bezahlen. Öffnet den Tag.');
     fireEvent.click(start);
     expect(screen.getByTestId('where')).toHaveTextContent(
       `/planner?day=${TODAY}&item=invoices%3Ai1&run=1`,
     );
   });
 
-  it('a routine chosen as next step leads too; only routines open: the count alone', async () => {
+  it('a routine chosen as next step leads too; only routines open: the count and „Tag öffnen“', async () => {
     plan = { next: { key: 'routines:r1:2026-10-02', title: 'Lüften' }, rows: 1, routinesOpen: 0 };
     draw();
     expect(await screen.findByTestId('next-card')).toHaveTextContent('Lüften');
@@ -103,9 +101,12 @@ describe('the „Heute“ card reads today’s plan', () => {
     const card = await screen.findByTestId('next-card');
     expect(within(card).queryByRole('button', { name: /Anfangen/ })).toBeNull();
     // The routines stand in the step's place (CONCEPT §3), once.
-    expect(
-      within(card).getByRole('link', { name: 'Routinen · 2 offen. Öffnet den Tag.' }),
-    ).toHaveAttribute('href', `/planner?day=${TODAY}`);
+    // one action opens the room; the routines' words describe it
+    const open = within(card).getByRole('button', { name: 'Tag öffnen' });
+    expect(open).toHaveAccessibleDescription('Routinen · 2 offen');
+    expect(within(card).queryByRole('link')).toBeNull();
+    fireEvent.click(open);
+    expect(screen.getByTestId('where')).toHaveTextContent(`/planner?day=${TODAY}`);
     expect(within(card).queryByTestId('plan-count')).toBeNull();
   });
 
@@ -152,10 +153,9 @@ describe('the „Heute“ card reads today’s plan', () => {
     };
     draw();
     const card = await screen.findByTestId('next-card');
-    const title = await within(card).findByRole('link', { name: /Öffnet den Tag/ });
-    await waitFor(() => expect(title).not.toHaveTextContent('87,40'));
-    expect(title.getAttribute('aria-label')).toBeNull();
-    expect(title).not.toHaveAccessibleName(/87,40/);
+    await waitFor(() => expect(card).not.toHaveTextContent('87,40'));
+    const start = within(card).getByRole('button', { name: 'Anfangen · 5 Min' });
+    expect(start).not.toHaveAccessibleDescription(/87,40/);
   });
 
   it('with „Jetzt dran“ off, the plan’s next ToDo stays in the fold (no step above it)', async () => {

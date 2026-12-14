@@ -162,7 +162,7 @@ describe('NextWidget (Jetzt dran)', () => {
     await waitFor(async () => expect((await taskRepo.active().toArray())[0]!.done).toBe(true));
   });
 
-  it('narrow: the line, „Jetzt dran“ and one summary line with „Alle ToDos“; no lists', async () => {
+  it('narrow: the line, „Jetzt dran“ and one summary line, no link to the ToDos page (§4a); no lists', async () => {
     await taskRepo.create({ ...base, title: 'Eins', dueDate: '2026-10-02' });
     await taskRepo.create({ ...base, title: 'Zwei', plannedFor: '2026-10-02' });
     const d = await taskRepo.create({ ...base, title: 'Fertig' });
@@ -172,12 +172,23 @@ describe('NextWidget (Jetzt dran)', () => {
     const line = screen.getByTestId('todos-summary');
     // QA 8 H1: what is due today or earlier is „fällig“, never „warten“
     expect(line).toHaveTextContent('2 offen · 1 fällig · 1 heute erledigt');
-    expect(within(line).getByRole('link', { name: 'Alle ToDos' })).toHaveAttribute(
-      'href',
-      '/todos',
-    );
+    // the card's title leads to the module (DESIGN-SPEC §4a): no inner „Alle ToDos“
+    expect(within(line).queryByRole('link')).toBeNull();
     expect(screen.queryByTestId('day-plan')).toBeNull();
     expect(screen.queryByTestId('todos-after')).toBeNull();
+  });
+
+  it('DESIGN-SPEC §4a: no inner link to a page – the card’s title leads to the module', async () => {
+    await taskRepo.create({ ...base, title: 'Eins', dueDate: '2026-10-02' });
+    await taskRepo.create({ ...base, title: 'Zwei', plannedFor: '2026-10-02' });
+    for (let i = 0; i < 8; i++)
+      await taskRepo.create({ ...base, order: i + 1, title: `Mehr ${i}` });
+    for (const wide of [true, false]) {
+      renderWidget({ wide });
+      await screen.findByTestId('next-card');
+      expect(screen.queryAllByRole('link')).toHaveLength(0);
+      cleanup();
+    }
   });
 
   it('QA 8 H1: „Jetzt dran“ names the deadline of today before a plan rest and says it in words, no red', async () => {
