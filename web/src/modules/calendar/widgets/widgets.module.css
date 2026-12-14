@@ -16,3 +16,9 @@
   flex: 1;
   min-width: 0;
 }
+
+/* "Als Nächstes" with a travel time: the calm waiting line („Passt noch rein: …“) under the figure. */
+.leaveLine {
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+}

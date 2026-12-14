@@ -30,6 +30,11 @@ export const eventSchema = z
     endDate: z.string().regex(DATE_RE).optional(),
     endTime: z.string().regex(TIME_RE).optional(),
     location: z.string().optional(),
+    /**
+     * Travel time to the appointment in minutes („Wegzeit“). With it the app works out when to leave (start − travel −
+     * the buffer from the focus settings), shows a waiting line until then and one notice „Zeit zum Losgehen“.
+     */
+    travelMinutes: z.number().int().min(1).max(600).optional(),
     note: z.string().optional(),
     /** The person or client the entry is for (People module); only the id, never sent to an AI. */
     personId: z.string().optional().meta({ internal: true }),

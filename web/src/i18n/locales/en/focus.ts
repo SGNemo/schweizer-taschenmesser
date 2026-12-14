@@ -112,6 +112,12 @@ export const focus: Strings['focus'] & FocusStrings = {
         : m >= 60
           ? `${Math.round(m / 60)} h`
           : `${m} min`,
+    leaveHint: 'Leaving',
+    leaveHintHint:
+      'For events with a travel time: one notice “Time to leave” and, until then, what still fits in.',
+    leaveBuffer: 'Buffer',
+    leaveBufferHint: 'Time for shoes, keys and the door, on top of the travel time.',
+    leaveBufferOption: (m: number) => (m === 0 ? 'None' : `${m} min`),
     leadHintTitle: 'Note when notifications are off',
     leadHintHint:
       'Shows one calm sentence in the event form and after saving a reminder when notifications are not allowed.',

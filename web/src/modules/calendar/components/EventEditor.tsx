@@ -14,7 +14,7 @@ import { copyData } from '@/core/db/copy';
 import { PersonField } from '@/core/people/PersonField';
 import { addDaysStr, formatDay } from '@/core/time/dates';
 import { describeRecurrence } from '@/core/recurrence/describe';
-import { getFocusSettings } from '@/core/settings/focus';
+import { getFocusSettings, useFocusSettings } from '@/core/settings/focus';
 import { t } from '@/strings';
 import { tDraft } from '@/strings.draft';
 import {
@@ -43,6 +43,7 @@ import {
   splitSeries,
 } from '../split';
 import { recentSlots } from '../recentSlots';
+import { TRAVEL_OPTIONS, leaveClock } from '../leave';
 import { endsNextDay, newStartTime } from '../startTime';
 import { eventRepo } from '../repo';
 import { useCalendars } from './CalendarsBar';
@@ -152,6 +153,7 @@ function Form({
       endDate: existing?.endDate ?? '',
       endTime: existing?.endTime ?? ('draft' in target ? (target.draft.endTime ?? '') : ''),
       location: existing?.location ?? '',
+      travel: existing?.travelMinutes ? String(existing.travelMinutes) : '',
       note: existing?.note ?? '',
       personId: existing?.personId ?? '',
       recurrence: existing?.recurrence as Recurrence | undefined,
@@ -168,7 +170,8 @@ function Form({
   );
   const { title, allDay, startDate, startTime, endDate, endTime, location, note, personId } =
     draft.values;
-  const { recurrence, notifyChoice, active, taken, calendarId, extra } = draft.values;
+  const { recurrence, notifyChoice, active, taken, calendarId, extra, travel } = draft.values;
+  const [focus] = useFocusSettings();
   const calendars = useCalendars();
   const setTitle = (v: string) => draft.set('title', v);
   const setAllDay = (v: boolean) => draft.set('allDay', v);
@@ -235,6 +238,8 @@ function Form({
       endDate: overnight ? addDaysStr(startDate, 1) : endDate || undefined,
       endTime: allDay ? undefined : endTime || undefined,
       location: location.trim() || undefined,
+      // „Wegzeit“ belongs to a timed appointment only; an all-day entry or a reminder drops it.
+      travelMinutes: !reminder && !allDay && travel ? Number(travel) : undefined,
       note: note.trim() || undefined,
       personId: personId || undefined,
       recurrence,
@@ -441,6 +446,7 @@ function Form({
         hasData={
           !!existing ||
           !!location ||
+          !!travel ||
           !!calendarId ||
           !!personId ||
           !!endDate ||
@@ -455,6 +461,9 @@ function Form({
               notifyChoice === 'none'
                 ? tCalendar.moreSummary.noReminder
                 : tCalendar.moreSummary.reminder(leadLabel(Number(notifyChoice))),
+              ...(travel && !allDay
+                ? [tCalendar.leave.summary(tCalendar.leave.travelOption(Number(travel)))]
+                : []),
             ]
         ).join(' · ')}
       >
@@ -485,6 +494,35 @@ function Form({
               {tCalendar.saveAsPlace}
             </Button>
           </div>
+        ) : null}
+        {!reminder && !allDay ? (
+          <SelectField
+            label={tCalendar.leave.travel}
+            value={travel}
+            onChange={(e) => draft.set('travel', e.target.value)}
+            hint={
+              travel && startTime
+                ? focus.leaveHint
+                  ? tCalendar.leave.editorHint(
+                      leaveClock(startTime, Number(travel), focus.leaveBuffer),
+                      focus.leaveBuffer,
+                    )
+                  : tCalendar.leave.editorHintOff
+                : undefined
+            }
+            data-testid="event-travel"
+          >
+            <option value="">{tCalendar.leave.travelNone}</option>
+            {/* A travel time synced from another device that is not in the list stays selectable. */}
+            {(TRAVEL_OPTIONS as readonly number[]).includes(Number(travel)) || !travel ? null : (
+              <option value={travel}>{tCalendar.leave.travelOption(Number(travel))}</option>
+            )}
+            {TRAVEL_OPTIONS.map((m) => (
+              <option key={m} value={m}>
+                {tCalendar.leave.travelOption(m)}
+              </option>
+            ))}
+          </SelectField>
         ) : null}
         {!reminder && calendars && calendars.length > 0 ? (
           <SelectField

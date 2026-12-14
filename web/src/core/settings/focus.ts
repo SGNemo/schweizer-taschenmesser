@@ -18,6 +18,8 @@ export const PROMPT_SECONDS = [0, 10, 30] as const;
 /** "Ruhige Erinnerungen": gap in minutes between repeats and the most repeats per reminder. */
 export const REPEAT_MINUTES = [10, 30, 60] as const;
 export const REPEAT_MAX = [3, 6, 10] as const;
+/** „Losgehen“: buffer in minutes on top of an appointment's travel time. */
+export const LEAVE_BUFFERS = [0, 5, 10, 15] as const;
 
 export const focusSettingsSchema = z.object({
   /** "Jetzt dran": one suggested next task on the home screen. */
@@ -55,6 +57,13 @@ export const focusSettingsSchema = z.object({
   repeatMax: z.number().int().min(1).max(20),
   /** Remembered "Erinnern" choice of the appointment editor (minutes before); null = none. Only preselects, never switches anything on. */
   eventLead: z.number().int().min(0).max(10080).nullable(),
+  /**
+   * „Losgehen“: for an appointment with a travel time („Wegzeit“) one notice „Zeit zum Losgehen“ and, until then, a
+   * waiting line („Bis zum Losgehen … · passt noch rein“). Only appointments with a travel time take part.
+   */
+  leaveHint: z.boolean(),
+  /** Minutes added to the travel time before the notice (shoes, keys, finding the bus stop). */
+  leaveBuffer: z.number().int().min(0).max(60),
   /** Calm note when notifications are not allowed: appointment editor and quick-capture reminder toast. */
   leadHint: z.boolean(),
   /**
@@ -121,6 +130,8 @@ export const DEFAULT_FOCUS: FocusSettings = {
   repeatMinutes: 30,
   repeatMax: 6,
   eventLead: null,
+  leaveHint: true,
+  leaveBuffer: 10,
   leadHint: true,
   notifyChannels: {},
   todoDigest: true,

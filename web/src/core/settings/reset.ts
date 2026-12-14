@@ -166,6 +166,8 @@ export const REMINDER_RESET_KEYS = [
   'stages',
   'followUp',
   'eventLead',
+  'leaveHint',
+  'leaveBuffer',
   'leadHint',
   'todoDigest',
   'todoDigestTime',

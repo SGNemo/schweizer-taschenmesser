@@ -214,6 +214,8 @@ interface Base {
   end?: string;
   endDay?: number;
   location?: string;
+  /** Travel time in minutes („Wegzeit“: shows the leave-on-time aid). */
+  travel?: number;
   note?: string;
   recurrence?: Record<string, unknown>;
   /** Skip the occurrence one week after `day` (shows the "only this one removed" case). */
@@ -236,6 +238,7 @@ const BASE: Base[] = [
     time: '15:30',
     end: '16:15',
     location: 'Zahnarztpraxis Lindenblick, Gartenweg 4, 80469 München',
+    travel: 20,
   },
   {
     title: 'Sport: Schwimmen',
@@ -333,6 +336,7 @@ function toRow(ctx: SeedContext, key: number, b: Base): SeedRow {
   if (b.end) data.endTime = b.end;
   if (b.endDay !== undefined && b.endDay > b.day) data.endDate = ctx.day(b.endDay);
   if (b.location) data.location = b.location;
+  if (b.travel) data.travelMinutes = b.travel;
   if (b.note) data.note = tr(ctx, b.note);
   if (b.recurrence) data.recurrence = b.recurrence;
   if (b.recurrence && b.skipNextWeek) data.exdates = [ctx.day(b.day + 7)];

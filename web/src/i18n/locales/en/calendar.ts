@@ -166,6 +166,24 @@ export const calendar: Strings['calendar'] & CalendarStrings = {
     empty: 'Nothing else is planned for today.',
     off: 'Time until the next event is turned off.',
   },
+  leave: {
+    travel: 'Travel time',
+    travelNone: 'None',
+    travelOption: (m: number) =>
+      m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h`,
+    editorHint: (at: string, buffer: number) =>
+      buffer > 0 ? `Leave at ${at}, with a ${buffer} min buffer.` : `Leave at ${at}.`,
+    editorHintOff: 'The leave notice is turned off in the settings.',
+    summary: (travel: string) => `Travel ${travel}`,
+    title: (title: string) => `Time to leave: ${title}`,
+    body: (time: string, travel: number) => `Event at ${time}, ${travel} min away.`,
+    at: (at: string) => `Leave ${at}`,
+    now: 'Time to leave',
+    fitsTask: 'Still fits in:',
+    fitsStep: (m: number) => `Still fits in: something for ${m} min.`,
+    fitsNothing: 'Time to get ready.',
+    goLine: (travel: number) => `Time to go, the way takes ${travel} min.`,
+  },
   reminders: {
     title: 'Reminders',
     add: 'Add reminder',
