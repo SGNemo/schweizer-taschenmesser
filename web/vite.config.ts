@@ -163,7 +163,10 @@ function gitSha(): string {
 function changelogData(): Plugin {
   const ids = ['virtual:changelog', 'virtual:changelog-token'];
   let serve = false;
-  const read = () =>
+  let built: ReturnType<typeof buildChangelogData> | undefined;
+  // One git pass per production build (both ids read it); the dev server re-reads for new notes.
+  const read = () => (!serve && built) || (built = build());
+  const build = () =>
     buildChangelogData({
       webDir: fileURLToPath(new URL('.', import.meta.url)),
       rootDir: fileURLToPath(new URL('..', import.meta.url)),
