@@ -148,3 +148,30 @@ export function extractSection(markdown: string, version: string): string {
     .join('\n')
     .trim();
 }
+
+/**
+ * GitHub refuses release bodies over 125 000 characters. A section past `limit` keeps its title and
+ * the subsections named in `keep` (breaking notes, highlights), then one line that counts the
+ * entries left out and points to the full changelog.
+ */
+export function shortenSection(
+  section: string,
+  opts: { limit: number; keep: string[]; more: (count: number) => string },
+): string {
+  if (section.length <= opts.limit) return section;
+  const lines = section.split('\n');
+  const out: string[] = [];
+  let keeping = true;
+  let dropped = 0;
+  for (const line of lines) {
+    const sub = /^###\s+(.*)$/.exec(line);
+    if (sub) keeping = opts.keep.includes(sub[1]!.trim());
+    if (keeping || line.startsWith('## ')) out.push(line);
+    else if (line.startsWith('- ')) dropped++;
+  }
+  if (dropped > 0) out.push('', opts.more(dropped));
+  return out
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}

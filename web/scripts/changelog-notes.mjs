@@ -9,7 +9,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { extractSection } from './lib/changelogRelease.ts';
+import { extractSection, shortenSection } from './lib/changelogRelease.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const argv = process.argv.slice(2);
@@ -27,7 +27,10 @@ if (!de || !en) {
   );
   process.exit(1);
 }
-const notes = `${de}\n\n---\n\n${en}\n`;
+// GitHub caps a release body at 125 000 characters; each language gets at most 60 000.
+const link = 'https://github.com/SGNemo/schweizer-taschenmesser/blob/main';
+const short = (text, keep, more) => shortenSection(text, { limit: 60_000, keep, more });
+const notes = `${short(de, ['Wichtig vor dem Update', 'Highlights'], (n) => `… und ${n} weitere Änderungen: [vollständiges Änderungsprotokoll](${link}/CHANGELOG.de.md)`)}\n\n---\n\n${short(en, ['Breaking changes', 'Highlights'], (n) => `… and ${n} more changes: [full changelog](${link}/CHANGELOG.md)`)}\n`;
 const out = argv.indexOf('--out');
 if (out !== -1) writeFileSync(argv[out + 1], notes);
 else process.stdout.write(notes);
