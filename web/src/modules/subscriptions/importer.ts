@@ -2,7 +2,13 @@ import { BankFormatError, parseBankFile } from '@/core/io/bank';
 import { detectBankPreset } from '@/core/io/bankPresets';
 import { parseDateInput } from '@/core/io/dates';
 import { detectSubscriptions, type DetectedSubscription } from '@/core/io/subscriptionDetect';
-import { formatMoney, parseMoney, formatMoneyInput } from '@/core/money';
+import {
+  formatMoney,
+  formatMoneyInput,
+  mainCurrency,
+  parseMoney,
+  withCurrency,
+} from '@/core/money';
 import { describeRecurrence } from '@/core/recurrence/describe';
 import type { Recurrence } from '@/core/recurrence/types';
 import type { ImportInput, ImporterRuntime, ImportParseResult } from '@/core/importer/types';
@@ -38,6 +44,7 @@ function fromMail(input: ImportInput): ImportParseResult {
       data: {
         name: f.title,
         amountMinor: f.amountMinor,
+        ...withCurrency(mainCurrency()),
         recurrence,
         startDate: start,
         active: true,
@@ -75,6 +82,7 @@ function parseBank(input: ImportInput): ImportParseResult {
         data: {
           name: d.payee,
           amountMinor: d.amountMinor,
+          ...withCurrency(mainCurrency()),
           recurrence,
           startDate: d.nextDate,
           active: true,
@@ -114,6 +122,7 @@ const runtime: ImporterRuntime = {
           data: {
             name,
             amountMinor: amount,
+            ...withCurrency(mainCurrency()),
             recurrence,
             startDate: next,
             active: true,

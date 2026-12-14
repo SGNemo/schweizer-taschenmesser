@@ -4,7 +4,7 @@
  * dots, punctuation = one space). A preset is recognised from the header row alone; the file's own
  * order of rows and the lines above the header do not matter.
  */
-import { locateHeader, type BankCsvLayout } from './bank';
+import { hasAmount, locateHeader, type BankCsvLayout } from './bank';
 import type { Delimiter } from './csv';
 
 export interface BankPreset {
@@ -22,6 +22,51 @@ const WAEHRUNG = ['waehrung', 'wahrung'] as const;
 
 /** Most specific first: the first preset whose signature fits wins. */
 export const BANK_PRESETS: readonly BankPreset[] = [
+  {
+    // PostFinance E-Finance "Bewegungen" (Switzerland): a few "Datum von:" lines above the header, money in and out in
+    // a column each. Built from published descriptions of the export; the rows in the fixture are invented.
+    id: 'postfinance',
+    name: 'PostFinance',
+    encoding: 'utf-8',
+    signature: ['datum', 'avisierungstext', 'gutschrift in chf', 'lastschrift in chf'],
+    layout: {
+      delimiter: ';',
+      decimal: '.',
+      currency: 'CHF',
+      columns: {
+        date: ['datum'],
+        amount: [],
+        credit: ['gutschrift in chf'],
+        debit: ['lastschrift in chf'],
+        // The notice text holds the other party and the purpose in one: it becomes the payee.
+        payee: ['avisierungstext'],
+        purpose: [],
+        bookingText: ['bewegungstyp'],
+      },
+    },
+  },
+  {
+    // UBS "Kontobewegungen" (Switzerland): currency column, debit ("Belastung") and credit ("Gutschrift") apart.
+    id: 'ubs',
+    name: 'UBS',
+    encoding: 'utf-8',
+    signature: ['abschlussdatum', 'buchungsdatum', 'belastung', 'gutschrift'],
+    layout: {
+      delimiter: ';',
+      decimal: '.',
+      columns: {
+        date: ['buchungsdatum'],
+        amount: [],
+        credit: ['gutschrift'],
+        debit: ['belastung'],
+        currency: WAEHRUNG,
+        payee: ['beschreibung 1', 'beschreibung1'],
+        purpose: ['beschreibung 2', 'beschreibung2'],
+        balance: ['saldo'],
+        reference: ['transaktions nr'],
+      },
+    },
+  },
   {
     id: 'volksbank',
     name: 'Volksbank / GLS',
@@ -50,6 +95,8 @@ export const BANK_PRESETS: readonly BankPreset[] = [
     layout: {
       delimiter: ';',
       decimal: ',',
+      // German accounts without a currency column: the euro, so a file never lands in an account of another one.
+      currency: 'EUR',
       pendingValues: ['vorgemerkt'],
       // One column per party: the other side of the booking is the payee, whatever the direction.
       payeeOut: ['zahlungsempfanger in'],
@@ -72,6 +119,7 @@ export const BANK_PRESETS: readonly BankPreset[] = [
     layout: {
       delimiter: ';',
       decimal: ',',
+      currency: 'EUR',
       columns: {
         date: ['buchungstag'],
         amount: ['betrag eur'],
@@ -110,6 +158,7 @@ export const BANK_PRESETS: readonly BankPreset[] = [
       decimal: ',',
       // The payee and the purpose are both inside the booking text.
       textSplit: 'comdirect',
+      currency: 'EUR',
       columns: {
         date: ['buchungstag'],
         amount: ['umsatz in eur'],
@@ -237,7 +286,7 @@ export function detectBankPreset(text: string): BankPreset | undefined {
       (keys) =>
         preset.signature.every((k) => keys.has(k)) &&
         preset.layout.columns.date.some((k) => keys.has(k)) &&
-        preset.layout.columns.amount.some((k) => keys.has(k)),
+        hasAmount(keys, preset.layout.columns),
       preset.layout.delimiter,
     );
     if (hit) return preset;
