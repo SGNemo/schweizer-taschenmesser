@@ -19,5 +19,28 @@ export class TaschenmesserDB extends Dexie {
   }
 }
 
+/**
+ * Dev-Preview: a failed transaction names the code that opened it. Dexie's own stack of e.g. "Transaction committed
+ * too early" only shows its internals, so the opener's stack goes onto the error as `txStack` (shown by „Details
+ * kopieren“ on the error screen). Exported for its test; stable builds never patch anything.
+ */
+export function traceTransactions(proto: { transaction: (...args: never[]) => unknown }): void {
+  const original = proto.transaction as (this: unknown, ...args: unknown[]) => PromiseLike<unknown>;
+  (proto as { transaction: unknown }).transaction = function (this: unknown, ...args: unknown[]) {
+    const opened = new Error('transaction opened here').stack;
+    const result = original.apply(this, args) as Promise<unknown>;
+    return result.catch((e: unknown) => {
+      if (e && typeof e === 'object' && !('txStack' in e))
+        try {
+          Object.defineProperty(e, 'txStack', { value: opened, configurable: true });
+        } catch {
+          // a frozen error keeps its own stack only
+        }
+      throw e;
+    });
+  };
+}
+if (BUILD_CHANNEL === 'dev') traceTransactions(TaschenmesserDB.prototype);
+
 /** App-wide database instance. Feature modules must go through createRepo(). */
 export const db = new TaschenmesserDB();

@@ -186,6 +186,17 @@ describe('FatalErrorScreen', () => {
     expect(h.openUrl.mock.calls[0]![0]).toContain('/issues/new?');
   });
 
+  it('adds where a failed transaction was opened (Dev-Preview)', () => {
+    const error = Object.assign(new Error('Transaction committed too early'), {
+      txStack:
+        'Error: transaction opened here\n    at decide (https://develop.nemo-app.pages.dev/assets/index-abc.js:3:77)',
+    });
+    error.stack = undefined;
+    expect(errorDetails(error, 'v1 web')).toBe(
+      'Error: Transaction committed too early\nBuild: v1 web\n\nTransaction opened:\n    at decide (/assets/index-abc.js:3:77)',
+    );
+  });
+
   it('keeps the message line once even without a stack', () => {
     const error = new Error('x');
     error.stack = undefined;
