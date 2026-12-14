@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from 'react';
 import { Link } from 'react-router';
 import { rankAttention, useAttentionItems } from '@/core/modules/contributions';
 import { useLiveAttention } from '@/core/modules/liveAttention';
@@ -6,6 +13,15 @@ import type { AttentionCover, AttentionItem } from '@/core/modules/types';
 import { maskAmounts, useAmountMask } from '@/core/focus/maskAmounts';
 import { useFocusSettings } from '@/core/settings/focus';
 import { useUpdateStore } from '@/core/update/controller';
+import { lastBackupVersion, subscribeLastBackup } from '@/core/backup/lastBackup';
+import { backupReminderDue, loadBackupReminderState } from '@/core/backup/reminder';
+import { dateTimeFormat } from '@/core/i18n/format';
+import { getPlatform } from '@/core/platform';
+import { settingsPath } from '@/core/settings/registry/paths';
+import { appHasEntries } from '@/core/setup/detect';
+import { availableManifests } from '@/core/modules/available';
+import { useSyncStatus } from '@/core/sync/status';
+import { now } from '@/core/time/now';
 import { t } from '@/strings';
 import { Icon } from '@/ui';
 import { moduleOfPath, splitFigure } from './attentionCard';
@@ -13,23 +29,70 @@ import { coveredIds, foldAttention, foldPhrases } from './attentionFold';
 import { rememberAttentionReserve } from './attentionReserve';
 import styles from './AttentionStrip.module.css';
 
+/**
+ * „Ein Backup sichern“ in the browser app (`core/backup/reminder.ts`): read once when the strip mounts and again
+ * after a backup was saved; never in the desktop or Android app, never with sync on, off with `focus.backupHint`.
+ * Not due today, so the calm strip folds it into „Kann warten“.
+ */
+function useBackupItem(): AttentionItem | undefined {
+  const [focus] = useFocusSettings();
+  const syncOn = useSyncStatus((s) => s.phase !== 'off');
+  const native = getPlatform().isNative;
+  const recorded = useSyncExternalStore(subscribeLastBackup, lastBackupVersion);
+  const enabled = focus.backupHint && !native && !syncOn;
+  const [item, setItem] = useState<AttentionItem | undefined>();
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    void (async () => {
+      const hasEntries = await appHasEntries(undefined, availableManifests());
+      const { since, last } = await loadBackupReminderState(hasEntries);
+      const at = now();
+      const due = backupReminderDue({ enabled, native, syncOn, hasEntries, since, last, at });
+      if (!live) return;
+      setItem(
+        due
+          ? {
+              id: 'core:backup',
+              tone: 'accent',
+              icon: 'cloud',
+              title: t.attention.backupTitle,
+              detail: last?.ok
+                ? t.attention.backupLast(
+                    dateTimeFormat({ day: 'numeric', month: 'short' }).format(last.at),
+                  )
+                : t.attention.backupNone,
+              to: settingsPath('sync', 'backup'),
+              rank: 10,
+            }
+          : undefined,
+      );
+    })().catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [enabled, native, syncOn, recorded]);
+  return enabled ? item : undefined;
+}
+
 /** Core items that do not belong to a module. */
 function useCoreItems(): AttentionItem[] {
   const update = useUpdateStore((s) => s.state);
-  return update.phase === 'available'
-    ? [
-        {
-          id: 'core:update',
-          tone: 'accent',
-          icon: 'download',
-          title: t.attention.updateAvailable,
-          detail: update.info.version,
-          to: '/settings#updates',
-          rank: 0,
-          due: 'today',
-        },
-      ]
-    : [];
+  const backup = useBackupItem();
+  const items: AttentionItem[] = [];
+  if (update.phase === 'available')
+    items.push({
+      id: 'core:update',
+      tone: 'accent',
+      icon: 'download',
+      title: t.attention.updateAvailable,
+      detail: update.info.version,
+      to: '/settings#updates',
+      rank: 0,
+      due: 'today',
+    });
+  if (backup) items.push(backup);
+  return items;
 }
 
 /**

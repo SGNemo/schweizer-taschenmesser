@@ -126,6 +126,9 @@ export const deFocus = {
     leaveBuffer: 'Puffer',
     leaveBufferHint: 'Zeit für Schuhe, Schlüssel und Tür, zusätzlich zur Wegzeit.',
     leaveBufferOption: (m: number) => (m === 0 ? 'Keiner' : `${m} Min`),
+    backupHint: 'Backup-Erinnerung im Browser',
+    backupHintHint:
+      'Ohne Sync und ohne Backup seit zwei Wochen steht unter „Jetzt wichtig“ ruhig „Backup sichern“. Nur in der Browser-App.',
     leadHintTitle: 'Hinweis, wenn Benachrichtigungen aus sind',
     leadHintHint:
       'Zeigt ruhig einen Satz im Terminformular und nach dem Speichern einer Erinnerung, wenn Benachrichtigungen nicht erlaubt sind.',

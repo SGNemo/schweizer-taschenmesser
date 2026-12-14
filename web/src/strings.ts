@@ -667,6 +667,8 @@ export const de = {
     welcomeText:
       'Ein paar kurze Fragen richten die App für dich ein. Alles lässt sich später in den Einstellungen ändern.',
     welcomeLater: 'Später',
+    welcomeBrowserNote:
+      'Deine Einträge bleiben in diesem Browser auf diesem Gerät. Ein Backup ab und zu (Einstellungen → Backup) schützt sie.',
     welcomePlanDays: 'Tage einteilen',
     dialogTitle: 'Einrichtung',
     stepsLabel: 'Alle Schritte sind freiwillig',
@@ -2416,6 +2418,9 @@ export const de = {
       n === 1 ? '1 Kündigungsfrist läuft bald ab' : `${n} Kündigungsfristen laufen bald ab`,
     driveFull: (name: string) => `Laufwerk ${name} fast voll`,
     updateAvailable: 'Update verfügbar',
+    backupTitle: 'Backup sichern',
+    backupNone: 'nur in diesem Browser, noch kein Backup',
+    backupLast: (date: string) => `nur in diesem Browser, letztes Backup am ${date}`,
     contractsActToday: (n: number) =>
       n === 1 ? '1 Kündigungsfrist endet heute' : `${n} Kündigungsfristen enden heute`,
     canWait: (n: number) => `Kann warten · ${n}`,

@@ -194,6 +194,12 @@ export function CalmRemindersSection() {
         </>,
       )}
       {group(
+        'backupHint',
+        s.backupHint,
+        [v.backupHint ? s.on : s.off],
+        toggle('backupHint', s.backupHint, s.backupHintHint),
+      )}
+      {group(
         'leadHint',
         s.leadHintTitle,
         [v.leadHint ? s.on : s.off],

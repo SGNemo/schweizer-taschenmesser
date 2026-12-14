@@ -685,6 +685,12 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
         },
       },
       {
+        key: 'backupHint',
+        get label() {
+          return tFocus.reminders.backupHint;
+        },
+      },
+      {
         key: 'followUp',
         get label() {
           return tFocus.reminders.followUp;
