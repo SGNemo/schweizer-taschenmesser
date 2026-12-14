@@ -7,7 +7,8 @@ import { loadChangelog } from '@/core/changelog/load';
 import { devBuildNumber, newToken, selectChangelog } from '@/core/changelog/select';
 import { noteRunningBuild } from '@/core/changelog/lastBuild';
 import { markSeen } from '@/core/changelog/seen';
-import { itemsFromEntries, summarize } from '@/core/changelog/summary';
+import { itemsFromEntries } from '@/core/changelog/summary';
+import { useNewChangelog } from '@/core/changelog/useNewChangelog';
 import type { ChangelogData } from '@/core/changelog/types';
 import { datedEntries, groupByWeek } from '@/core/changelog/weeks';
 import { useLang } from '@/core/i18n/lang';
@@ -26,6 +27,8 @@ const CHANGELOG_URL = 'https://github.com/SGNemo/schweizer-taschenmesser/blob/ma
 
 export function ChangelogHistory({ version }: { version: string }) {
   const [shown, setShown] = useState(false);
+  // The quiet "Neu" from the token alone: the changelog itself stays unloaded until the toggle is clicked.
+  const fresh = useNewChangelog();
   const c = t.about.changes;
   return (
     <section className={styles.history} aria-label={c.history}>
@@ -36,8 +39,13 @@ export function ChangelogHistory({ version }: { version: string }) {
           data-testid="changelog-history-toggle"
           onClick={() => setShown((v) => !v)}
         >
-          {c.open}
+          {shown ? c.hide : c.open}
         </Button>
+        {fresh && !shown ? (
+          <span data-testid="changelog-history-new">
+            <Badge>{c.fresh}</Badge>
+          </span>
+        ) : null}
       </div>
       {shown ? <HistoryNotes version={version} /> : null}
     </section>
@@ -102,17 +110,13 @@ function HistoryNotes({ version }: { version: string }) {
     installed !== undefined && previous !== undefined && previous < installed
       ? items.filter((i) => i.build !== undefined && i.build > previous && i.build <= installed)
       : [];
-  const range = summarize(since, {
-    builds: installed !== undefined && previous !== undefined ? [previous + 1, installed] : [],
-    lang,
-  });
   if (weeks.length === 0) return null;
 
   return (
     <div className={styles.historyBody} data-testid="changelog-history">
       {since.length > 0 ? (
         <Card title={c.sinceUpdate} data-testid="history-summary">
-          <SummaryRange summary={range} after={<Badge>{c.installed}</Badge>} />
+          <SummaryRange from={previous! + 1} to={installed!} after={<Badge>{c.installed}</Badge>} />
           <WeekSections weeks={groupByWeek(since, opts)} limit={TOP} />
         </Card>
       ) : null}

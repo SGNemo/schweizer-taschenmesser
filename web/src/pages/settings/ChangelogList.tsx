@@ -11,6 +11,7 @@ import {
   saveHint,
 } from '@/core/changelog/seen';
 import { itemsFromEntries } from '@/core/changelog/summary';
+import { useNewChangelog } from '@/core/changelog/useNewChangelog';
 import type { ChangelogData } from '@/core/changelog/types';
 import { datedEntries, groupByWeek } from '@/core/changelog/weeks';
 import { useLang } from '@/core/i18n/lang';
@@ -19,7 +20,7 @@ import { today } from '@/core/time/now';
 import { WeekList } from '@/layout/ChangeSummary';
 import { t } from '@/strings';
 import { tAbout } from '@/strings.about';
-import { Button, SettingRow, Switch } from '@/ui';
+import { Badge, Button, SettingRow, Switch } from '@/ui';
 import styles from './settings.module.css';
 
 /**
@@ -29,6 +30,8 @@ import styles from './settings.module.css';
 export function ChangelogList({ version }: { version: string }) {
   const [shown, setShown] = useState(false);
   const [hint, setHint] = useState(true);
+  // The quiet "Neu" from the token alone: the changelog itself stays unloaded until the toggle is clicked.
+  const fresh = useNewChangelog();
   useEffect(() => {
     let alive = true;
     void loadHint().then((h) => alive && setHint(h));
@@ -45,8 +48,13 @@ export function ChangelogList({ version }: { version: string }) {
           data-testid="changelog-toggle"
           onClick={() => setShown((v) => !v)}
         >
-          {c.open}
+          {shown ? c.hide : c.open}
         </Button>
+        {fresh && hint && !shown ? (
+          <span data-testid="changelog-toggle-new">
+            <Badge>{c.fresh}</Badge>
+          </span>
+        ) : null}
       </div>
       {shown ? <ChangelogNotes version={version} hint={hint} /> : null}
       <SettingRow id="about-updates--hint" label={c.hint} description={c.hintDescription}>

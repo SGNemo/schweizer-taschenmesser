@@ -37,22 +37,41 @@ vi.mock('@/core/changelog/load', () => ({
   },
 }));
 
+// The startup token: the running version has unread notes.
+vi.mock('virtual:changelog-token', () => ({
+  default: { unreleased: 'unreleased:test', versions: [] },
+}));
+
 /** The notes stay closed (and unloaded) until the toggle is clicked. */
 const show = () => userEvent.click(screen.getByTestId('changelog-toggle'));
 
 describe('ChangelogList', () => {
   it('shows the running version and older ones by week, open notes included, newer versions hidden', async () => {
-    render(<ChangelogList version="1.0.0" />);
+    const { unmount } = render(<ChangelogList version="1.0.0" />);
     await show();
     await waitFor(() => expect(screen.getByTestId('changelog-weeks')).toBeTruthy());
     const box = screen.getByTestId('changelog-weeks');
+    expect(screen.getByTestId('changelog-toggle')).toHaveTextContent(c.hide);
+    // A closed week is one row: its notes enter the page only once it is opened.
+    expect(box.textContent).not.toContain('de running note');
+    for (const row of within(box)
+      .getAllByTestId(/^week-\d/)
+      .slice(1))
+      await userEvent.click(row.querySelector('summary')!);
     expect(box.textContent).toContain('de running note');
     expect(box.textContent).toContain('de open note');
     expect(box.textContent).toContain('de old note');
     expect(screen.queryByText(/newer than running/)).toBeNull();
     expect(within(box).getAllByTestId(/^week-\d/)).toHaveLength(3);
+    unmount(); // leaving marks the notes seen: let that land before the next test starts clean
+    await waitFor(async () => expect((await loadSeen()).length).toBeGreaterThan(0));
   });
   it('marks the newest week new until you leave the list, and remembers it', async () => {
+    await db.table('_meta').delete('changelog.seen');
+    const { unmount: closed } = render(<ChangelogList version="1.0.0" />);
+    // Closed list: the quiet "Neu" sits next to the toggle (from the token, without loading the changelog).
+    await waitFor(() => expect(screen.getByTestId('changelog-toggle-new')).toBeTruthy());
+    closed();
     const { unmount } = render(<ChangelogList version="1.0.0" />);
     await show();
     await waitFor(() => expect(screen.getByTestId('changelog-new')).toBeTruthy());

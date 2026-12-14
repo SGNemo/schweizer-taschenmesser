@@ -38,7 +38,9 @@ export function buildChangelogData(opts: {
       stdio: ['ignore', 'pipe', 'ignore'],
     });
   const dates = noteDates(git);
-  const today = opts.today ?? new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const local = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const today = opts.today ?? local;
   data = withDates(data, dates);
   if (opts.includeUnreleased) {
     const loaded = loadChanges(join(opts.rootDir, '.changes'));

@@ -75,7 +75,7 @@ describe('ChangelogHistory by calendar week', () => {
     setNow();
   });
 
-  it('shows 5 relevant changes per week, the rest on request, the minor ones folded', async () => {
+  it('shows 5 relevant changes per week, 5 more per click, the minor ones folded by area', async () => {
     const week: ChangelogData = {
       areas: data.areas,
       versions: [
@@ -83,7 +83,7 @@ describe('ChangelogHistory by calendar week', () => {
           version: '1.0.0',
           date: '2026-10-07',
           entries: [
-            ...['a', 'b', 'c', 'd', 'e', 'f'].map((x) => e(x, `neu ${x}`)),
+            ...'abcdefghijkl'.split('').map((x) => e(x, `neu ${x}`)),
             { ...e('fix', 'Korrektur'), type: 'fixed' as const },
             { ...e('fast', 'Schneller'), type: 'performance' as const },
           ],
@@ -97,9 +97,21 @@ describe('ChangelogHistory by calendar week', () => {
     await show();
     await waitFor(() => expect(screen.getByTestId('changelog-weeks')).toBeTruthy());
     expect(within(screen.getByTestId('summary-top')).getAllByRole('listitem')).toHaveLength(5);
-    expect(screen.getByTestId('week-minor')).toHaveTextContent('2 kleinere Änderungen');
-    await userEvent.click(screen.getByRole('button', { name: '1 weitere anzeigen' }));
-    expect(within(screen.getByTestId('summary-top')).getAllByRole('listitem')).toHaveLength(6);
+    expect(screen.getByTestId('changelog-history-toggle')).toHaveTextContent(
+      'Änderungen ausblenden',
+    );
+    const minor = screen.getByTestId('week-minor');
+    expect(minor).toHaveTextContent('2 kleinere Änderungen');
+    expect(screen.queryByTestId('week-minor-area')).toBeNull(); // closed: not in the page yet
+    await userEvent.click(minor.querySelector('summary')!);
+    // One closed line per area with its count.
+    expect(screen.getByTestId('week-minor-area')).toHaveTextContent('Kalender · 2 Änderungen');
+    expect(screen.getByTestId('week-minor-area')).not.toHaveAttribute('open');
+    // "More" pages in steps of 5: 12 relevant → 5, 10, 12.
+    await userEvent.click(screen.getByRole('button', { name: '5 weitere anzeigen' }));
+    expect(within(screen.getByTestId('summary-top')).getAllByRole('listitem')).toHaveLength(10);
+    await userEvent.click(screen.getByRole('button', { name: '2 weitere anzeigen' }));
+    expect(within(screen.getByTestId('summary-top')).getAllByRole('listitem')).toHaveLength(12);
     vi.doUnmock('@/core/changelog/load');
   });
 

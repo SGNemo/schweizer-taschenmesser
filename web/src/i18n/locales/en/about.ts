@@ -37,6 +37,7 @@ export const about: Strings['about'] & AboutStrings = {
   changes: {
     history: 'What’s new',
     open: 'Show changes',
+    hide: 'Hide changes',
     week: (n: number, range: string) => `Week ${n} · ${range}`,
     thisWeek: 'This week',
     count: (n: number) => (n === 1 ? '1 change' : `${n} changes`),

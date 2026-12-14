@@ -151,3 +151,7 @@
   color: var(--text);
   font-variant-numeric: var(--font-num);
 }
+/* An area inside the minor changes: one step in. */
+.fold .fold {
+  padding-left: var(--space-4);
+}

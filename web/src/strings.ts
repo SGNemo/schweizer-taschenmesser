@@ -34,6 +34,7 @@ export const de = {
     changes: {
       history: 'Was ist neu',
       open: 'Änderungen anzeigen',
+      hide: 'Änderungen ausblenden',
       /** A calendar week: „KW 51 · 14.–20. Dez.“ (the range comes formatted). */
       week: (n: number, range: string) => `KW ${n} · ${range}`,
       thisWeek: 'Diese Woche',

@@ -3,7 +3,7 @@
  * changes, a few at a time, and the minor ones behind one count. Little text at once (FOCUS-GUIDELINES).
  */
 import { useState, type ReactNode } from 'react';
-import type { ChangeSummary, SummaryItem } from '@/core/changelog/summary';
+import type { SummaryItem } from '@/core/changelog/summary';
 import type { CalendarWeek, WeekGroup } from '@/core/changelog/weeks';
 import { dateTimeFormat } from '@/core/i18n/format';
 import { today } from '@/core/time/now';
@@ -35,14 +35,41 @@ export function weekTitle(week: CalendarWeek, now = today()): string {
 export const isThisWeek = (week: CalendarWeek, now = today()): boolean =>
   week.start <= now && now <= week.end;
 
-/** "Build 640 bis 687" for a summary that has build numbers; nothing otherwise. */
-export function SummaryRange({ summary, after }: { summary: ChangeSummary; after?: ReactNode }) {
-  if (summary.from === undefined || summary.to === undefined) return null;
+/** "Build 640 bis 687"; `after` follows on the same line. */
+export function SummaryRange({ from, to, after }: { from: number; to: number; after?: ReactNode }) {
   return (
     <p className={styles.range} data-testid="summary-range">
-      {t.about.changes.range(summary.from, summary.to)}
+      {t.about.changes.range(from, to)}
       {after ? <> {after}</> : null}
     </p>
+  );
+}
+
+/** A `<details>` whose content enters the DOM only once it was opened (a closed week costs one row). */
+function Fold({
+  open = false,
+  className,
+  summary,
+  children,
+  ...rest
+}: {
+  open?: boolean;
+  className: string | undefined;
+  summary: ReactNode;
+  children: () => ReactNode;
+  'data-testid'?: string;
+}) {
+  const [opened, setOpened] = useState(open);
+  return (
+    <details
+      className={className}
+      open={open || undefined}
+      onToggle={(e) => e.currentTarget.open && setOpened(true)}
+      {...rest}
+    >
+      <summary>{summary}</summary>
+      {opened ? children() : null}
+    </details>
   );
 }
 
@@ -61,41 +88,48 @@ export function SummaryItems({ items }: { items: readonly SummaryItem[] }) {
   );
 }
 
-/** The minor changes of a week: one closed line with their count, inside grouped by area. */
+/** The minor changes of a week: one closed line with their count; inside, one closed line per area. */
 export function MinorChanges({ week }: { week: WeekGroup }) {
   const c = t.about.changes;
   if (week.minorCount === 0) return null;
   return (
-    <details className={styles.fold} data-testid="week-minor">
-      <summary>{c.minor(week.minorCount)}</summary>
-      {week.minor.map((g) => (
-        <div key={g.area} className={styles.group}>
-          <p className={styles.groupLabel}>{g.areaLabel || c.general}</p>
-          <ul className={styles.list}>
-            {g.items.map((i, n) => (
-              <li key={n} className={styles.item}>
-                {i.text}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-    </details>
+    <Fold className={styles.fold} summary={c.minor(week.minorCount)} data-testid="week-minor">
+      {() =>
+        week.minor.map((g) => (
+          <Fold
+            key={g.area}
+            className={styles.fold}
+            summary={`${g.areaLabel || c.general} · ${c.count(g.items.length)}`}
+            data-testid="week-minor-area"
+          >
+            {() => (
+              <ul className={styles.list}>
+                {g.items.map((i, n) => (
+                  <li key={n} className={styles.item}>
+                    {i.text}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Fold>
+        ))
+      }
+    </Fold>
   );
 }
 
-/** One week's changes: the first `limit` relevant ones, the rest on request, then the minor ones folded. */
+/** One week's changes: the first `limit` relevant ones, `limit` more per click, then the minor ones folded. */
 export function WeekChanges({ week, limit }: { week: WeekGroup; limit: number }) {
-  const [all, setAll] = useState(false);
-  const shown = all ? week.relevant : week.relevant.slice(0, limit);
+  const [n, setN] = useState(limit);
+  const shown = week.relevant.slice(0, n);
   const rest = week.relevant.length - shown.length;
   return (
     <div className={styles.week}>
       {shown.length > 0 ? <SummaryItems items={shown} /> : null}
       {rest > 0 ? (
         <div>
-          <Button variant="ghost" onClick={() => setAll(true)}>
-            {t.about.changes.more(rest)}
+          <Button variant="ghost" onClick={() => setN(n + limit)}>
+            {t.about.changes.more(Math.min(limit, rest))}
           </Button>
         </div>
       ) : null}
@@ -124,20 +158,22 @@ export function WeekList({
   return (
     <div className={styles.weeks} data-testid="changelog-weeks">
       {shown.map((w, i) => (
-        <details
+        <Fold
           key={w.key}
           className={styles.weekRow}
-          open={i === 0 || undefined}
+          open={i === 0}
           data-testid={`week-${w.key}`}
+          summary={
+            <>
+              <span className={styles.weekTitle}>{weekTitle(w, now)}</span>
+              {isThisWeek(w, now) ? <Badge>{c.thisWeek}</Badge> : null}
+              {i === 0 ? mark : null}
+              <span className={styles.weekCount}>{c.count(w.count)}</span>
+            </>
+          }
         >
-          <summary>
-            <span className={styles.weekTitle}>{weekTitle(w, now)}</span>
-            {isThisWeek(w, now) ? <Badge>{c.thisWeek}</Badge> : null}
-            {i === 0 ? mark : null}
-            <span className={styles.weekCount}>{c.count(w.count)}</span>
-          </summary>
-          <WeekChanges week={w} limit={limit} />
-        </details>
+          {() => <WeekChanges week={w} limit={limit} />}
+        </Fold>
       ))}
       {weeks.length > shown.length ? (
         <div>
