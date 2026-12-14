@@ -36,10 +36,10 @@ export const SOUND_NOTES: Record<ReminderSound, ToneNote[]> = {
  * (1 + 0.35), so `1.35 * HEADROOM` stays below 1 (no clipping). Same value as `HEADROOM` in
  * `src-tauri/crates/system-info/src/tone.rs`.
  */
-export const HEADROOM = 0.7;
+const HEADROOM = 0.7;
 
 /** A note holds its level for this share of its length, then fades out (same as `HOLD` in `tone.rs`). */
-export const HOLD = 0.45;
+const HOLD = 0.45;
 
 /**
  * 0–100 → 0–1 (a gentle curve, so the lower half is not too quiet to tell apart: the default 40
@@ -81,6 +81,8 @@ export async function playReminderTone(
 }
 
 const RESUME_WAIT_MS = 250;
+/** Points of the fade-out curve per note. */
+const FADE_POINTS = 32;
 
 let ctx: AudioContext | undefined;
 
@@ -107,12 +109,21 @@ async function playWeb(notes: ToneNote[], gain: number): Promise<boolean> {
     osc.frequency.value = n.hz;
     const peak = Math.max(0.0001, HEADROOM * gain * n.gain);
     const dur = n.durMs / 1000;
+    const holdAt = at + Math.max(0.008, dur * HOLD);
     amp.gain.setValueAtTime(0.0001, at);
     amp.gain.linearRampToValueAtTime(peak, at + 0.008);
-    // Hold the level, then fade over the rest of the note (a plain exponential decay over the whole
-    // note was inaudible after a third of it).
-    amp.gain.setValueAtTime(peak, at + Math.max(0.008, dur * HOLD));
-    amp.gain.exponentialRampToValueAtTime(0.0001, end);
+    // Hold the level, then fade over the rest of the note with the same curve as the native player
+    // (`(1 - q)^2`, see `tone.rs`); an exponential ramp was near-silent long before the end.
+    amp.gain.setValueAtTime(peak, holdAt);
+    if (end > holdAt) {
+      amp.gain.setValueCurveAtTime(
+        Float32Array.from({ length: FADE_POINTS }, (_, k) =>
+          Math.max(0.0001, peak * (1 - k / (FADE_POINTS - 1)) ** 2),
+        ),
+        holdAt,
+        end - holdAt,
+      );
+    }
     osc.connect(amp).connect(ctx.destination);
     osc.start(at);
     osc.stop(end + 0.02);

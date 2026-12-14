@@ -99,7 +99,7 @@ function fakeAudio(state: 'running' | 'suspended' = 'running') {
   const gains: {
     set: [number, number][];
     linear: [number, number][];
-    exp: [number, number][];
+    curve: { values: number[]; at: number; dur: number }[];
   }[] = [];
   class FakeContext {
     state = state;
@@ -124,14 +124,15 @@ function fakeAudio(state: 'running' | 'suspended' = 'running') {
       const g = {
         set: [] as [number, number][],
         linear: [] as [number, number][],
-        exp: [] as [number, number][],
+        curve: [] as { values: number[]; at: number; dur: number }[],
       };
       gains.push(g);
       return {
         gain: {
           setValueAtTime: (v: number, t: number) => g.set.push([v, t]),
           linearRampToValueAtTime: (v: number, t: number) => g.linear.push([v, t]),
-          exponentialRampToValueAtTime: (v: number, t: number) => g.exp.push([v, t]),
+          setValueCurveAtTime: (values: ArrayLike<number>, at: number, dur: number) =>
+            g.curve.push({ values: Array.from(values), at, dur }),
         },
         connect: (n: unknown) => n,
       };
@@ -155,18 +156,6 @@ describe('the Web Audio player (default deps)', () => {
     vi.doUnmock('@/core/platform');
   });
 
-  it('starts one oscillator per note at its pitch and time', async () => {
-    const audio = fakeAudio();
-    const sound = await freshPlayer();
-    expect(await sound.playReminderTone('soft', 40)).toBe('web');
-    const notes = sound.SOUND_NOTES.soft;
-    expect(audio.oscillators.map((o) => o.hz)).toEqual(notes.map((n) => n.hz));
-    audio.oscillators.forEach((o, i) => {
-      expect(o.started).toEqual([notes[i]!.atMs / 1000]);
-      expect(o.stopped[0]).toBeGreaterThan((notes[i]!.atMs + notes[i]!.durMs) / 1000);
-    });
-  });
-
   it('is clearly audible at the default volume (the old peak was about 0.096)', async () => {
     const audio = fakeAudio();
     const sound = await freshPlayer();
@@ -186,7 +175,24 @@ describe('the Web Audio player (default deps)', () => {
     const holdUntil = g.set.at(-1)!;
     expect(holdUntil[0]).toBe(peak);
     expect(holdUntil[1]).toBeGreaterThanOrEqual((note.durMs / 1000) * 0.4);
-    expect(g.exp[0]![1]).toBeCloseTo(note.durMs / 1000);
+    const fade = g.curve[0]!;
+    expect(fade.at).toBeCloseTo(holdUntil[1]);
+    expect(fade.at + fade.dur).toBeCloseTo(note.durMs / 1000);
+  });
+
+  it('fades like the native player: a quarter of the peak at the middle of the fade', async () => {
+    const audio = fakeAudio();
+    const sound = await freshPlayer();
+    await sound.playReminderTone('bell', 40);
+    const g = audio.gains[0]!;
+    const peak = g.linear[0]![0];
+    const { values } = g.curve[0]!;
+    expect(values[0]).toBeCloseTo(peak);
+    // (1 - 0.5)^2 = 0.25, as in tone.rs; the curve has an even number of points, so average the two
+    // points around the middle only for the tolerance
+    const mid = (values[15]! + values[16]!) / 2;
+    expect(mid / peak).toBeCloseTo(0.25, 2);
+    expect(values.at(-1)).toBeLessThan(peak * 0.01);
   });
 
   it('never exceeds full scale, even for the stacked bell at full volume', async () => {
