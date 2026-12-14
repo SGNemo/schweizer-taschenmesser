@@ -31,10 +31,23 @@ export const SOUND_NOTES: Record<ReminderSound, ToneNote[]> = {
   drop: [note(880, 0, 160), note(587.33, 140, 420)],
 };
 
-/** 0–100 → 0–1 (a gentle curve, so the lower half is not too quiet to tell apart). */
+/**
+ * Peak of the mix at full volume, as a share of full scale. The loudest tune stacks two notes
+ * (1 + 0.35), so `1.35 * HEADROOM` stays below 1 (no clipping). Same value as `HEADROOM` in
+ * `src-tauri/crates/system-info/src/tone.rs`.
+ */
+const HEADROOM = 0.7;
+
+/** A note holds its level for this share of its length, then fades out (same as `HOLD` in `tone.rs`). */
+const HOLD = 0.45;
+
+/**
+ * 0–100 → 0–1 (a gentle curve, so the lower half is not too quiet to tell apart: the default 40
+ * gives 0.32, with squaring it was 0.16 and the tone barely audible).
+ */
 export const toGain = (volume: number): number => {
   const v = Math.min(100, Math.max(0, volume)) / 100;
-  return v * v;
+  return v ** 1.25;
 };
 
 export interface ToneDeps {
@@ -68,6 +81,8 @@ export async function playReminderTone(
 }
 
 const RESUME_WAIT_MS = 250;
+/** Points of the fade-out curve per note. */
+const FADE_POINTS = 32;
 
 let ctx: AudioContext | undefined;
 
@@ -92,9 +107,23 @@ async function playWeb(notes: ToneNote[], gain: number): Promise<boolean> {
     const at = start + n.atMs / 1000;
     const end = at + n.durMs / 1000;
     osc.frequency.value = n.hz;
+    const peak = Math.max(0.0001, HEADROOM * gain * n.gain);
+    const dur = n.durMs / 1000;
+    const holdAt = at + Math.max(0.008, dur * HOLD);
     amp.gain.setValueAtTime(0.0001, at);
-    amp.gain.linearRampToValueAtTime(Math.max(0.0001, 0.6 * gain * n.gain), at + 0.008);
-    amp.gain.exponentialRampToValueAtTime(0.0001, end);
+    amp.gain.linearRampToValueAtTime(peak, at + 0.008);
+    // Hold the level, then fade over the rest of the note with the same curve as the native player
+    // (`(1 - q)^2`, see `tone.rs`); an exponential ramp was near-silent long before the end.
+    amp.gain.setValueAtTime(peak, holdAt);
+    if (end > holdAt) {
+      amp.gain.setValueCurveAtTime(
+        Float32Array.from({ length: FADE_POINTS }, (_, k) =>
+          Math.max(0.0001, peak * (1 - k / (FADE_POINTS - 1)) ** 2),
+        ),
+        holdAt,
+        end - holdAt,
+      );
+    }
     osc.connect(amp).connect(ctx.destination);
     osc.start(at);
     osc.stop(end + 0.02);
