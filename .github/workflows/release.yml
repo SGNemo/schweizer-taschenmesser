@@ -67,6 +67,10 @@ jobs:
   prepare:
     needs: secret-scan
     name: Version, changelog, signing check
+    # SC1: the stable signing secrets live only in the environment `release-signing` (deployment refs: branch main
+    # and tags v*.*.*; never repository secrets), so a workflow on any other branch cannot read them. Requested
+    # only by a publishing run (tag push, or dispatch with `version`); dry runs get no environment and no key.
+    environment: ${{ (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.version != '')) && 'release-signing' || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
@@ -191,6 +195,7 @@ jobs:
   windows:
     name: Windows (portable)
     needs: prepare
+    environment: ${{ needs.prepare.outputs.publish == 'true' && 'release-signing' || '' }} # SC1, see prepare
     runs-on: windows-latest
     # A publishing build starts cold (no cache, SC4): more time than a cached dry run.
     timeout-minutes: ${{ needs.prepare.outputs.publish == 'true' && 120 || 45 }}
@@ -335,6 +340,7 @@ jobs:
   android:
     name: Android APK
     needs: prepare
+    environment: ${{ needs.prepare.outputs.publish == 'true' && 'release-signing' || '' }} # SC1, see prepare
     runs-on: ubuntu-latest
     timeout-minutes: ${{ needs.prepare.outputs.publish == 'true' && 90 || 40 }}
     defaults:
@@ -472,6 +478,7 @@ jobs:
     name: GitHub Release
     needs: [prepare, windows, android]
     if: needs.prepare.outputs.publish == 'true'
+    environment: release-signing # SC1, see prepare (also holds CF_PAGES_DEPLOY_HOOK)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
