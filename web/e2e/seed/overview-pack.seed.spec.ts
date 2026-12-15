@@ -148,6 +148,13 @@ async function openView(page: Page, phone: boolean, view: View = 'all') {
   if (view === 'cockpit') await expect(grid).toBeVisible({ timeout: 15_000 });
   else await expect(page.locator('main h1')).toBeVisible();
   await expect(grid).not.toHaveAttribute('data-settling', { timeout: 15_000 });
+  // every card mounted and showing its content: a placeholder or a card that waits paints its shell already (P5 A)
+  await expect(grid.locator('> [data-placeholder], > [data-wait], > [data-loading]')).toHaveCount(
+    0,
+    {
+      timeout: 15_000,
+    },
+  );
   await expect(grid.locator('[class*="skeleton"]')).toHaveCount(0, { timeout: 15_000 });
   // every card mounted, its content and pictures in place
   await pageSettled(page);

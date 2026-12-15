@@ -16,12 +16,6 @@
   --span-l: 1 / -1;
   --probe-step: 0px;
 }
-/* "Ruhig" (identity 4.0): head, strip and the "Heute" card share one reading column, centred like a `reading` page. It
-   takes no step of the table but the first (two columns from 44 rem). */
-.calm {
-  max-width: var(--page-reading);
-  margin-inline: auto;
-}
 /* The frame of the overview and the cockpit (`Home.tsx`): the standard rows of the table. `--step-gap`: the gap the frame's width is counted with, the grid's own (`.cockpit`, `.dense` set it on the grid). */
 .steps {
   --step-gap: var(--grid-gap);
@@ -29,6 +23,11 @@
 .stepsCockpit {
   composes: steps;
   --step-gap: var(--space-3);
+}
+/* "Kurz" (P5 B): the standard rows of the table, left aligned like "Ausführlich", so switching the view does not move
+   the head. Its zones (main zone and aside) are at `.calmZone` below the table. */
+.calm {
+  composes: steps;
 }
 /* The frame of the cockpit's dense grid: the dense rows of the table. */
 .stepsDense {
@@ -70,15 +69,36 @@
   align-self: stretch;
   outline-offset: var(--probe-step, 0px);
 }
-/* Build-up (`masonry.ts`): a card that mounts is laid out but not painted until every card of its step has its
-   content, so they appear together at their own heights; nothing inside may set `visibility: visible`. The row
-   of „Mehr anzeigen“ is a child of the grid and waits like the cards. Cards that mount before the blocks above stand
-   hold the whole grid (`data-hold`): its own box would count as shifted when the blocks push it. No motion: they are
+/* Build-up (`masonry.ts`, P5 A): every card paints at once – its shell (surface, chip, title) and, while its content
+   is not shown yet, a few still lines. A card of the next step that is not mounted yet stands as a placeholder of the
+   same shell (`data-placeholder`), so the page has its full length from the start. Until its step is released
+   (`data-wait`) or it mounts, and after a release by the cap until its content is there (`data-loading`), a card holds
+   its reserve: the height it stood at last time on this device, view and width (`--reserve`, `sizeMemory.ts`), else
+   the default of its size class below (the median settled height of the seed's cards, 2026-12: s 229 px, m 315 px,
+   l 450 px). Only a minimum: content that is taller grows. The packer measures with it (its own inline `min-height`,
+   the stretch, is off while it measures), and a released step drops its reserves in one go and re-packs once. While
+   its step waits, a card's content is laid out under its lines and painted with the step (below at `.waitCover`): the
+   shell always shows, content that comes in parts never moves on screen. Only the row under the grid waits unpainted
+   while a step settles, and the whole grid while a block above has no known height (below). No motion: things are
    simply there. */
-.grid > [data-wait],
-.grid[data-hold],
-.grid[data-settling] ~ .after {
+/* A block above whose height is not known yet (a first start, a new width): the grid waits unpainted until the blocks
+   stand (`data-hold="unknown"`, `Home.tsx`), else the block would push every card down when it comes. */
+.grid[data-settling] ~ .after,
+.grid[data-hold='unknown'] {
   visibility: hidden;
+}
+.grid > .widget:is([data-wait], [data-loading], [data-placeholder]) {
+  min-height: var(--reserve, 14rem);
+}
+.grid > .m:is([data-wait], [data-loading], [data-placeholder]) {
+  min-height: var(--reserve, 19.5rem);
+}
+.grid > .l:is([data-wait], [data-loading], [data-placeholder]) {
+  min-height: var(--reserve, 28rem);
+}
+/* The card's surface fills its reserve (also unpacked, on one column). */
+.grid > .widget:is([data-wait], [data-loading], [data-placeholder]) > section {
+  flex-grow: 1;
 }
 /* Size classes are widths only, by the frame's step: `m` spans `--span-m` columns, `l` takes `--span-l` (the fluid rows);
    the stepped rows set the spans on the classes themselves (table below). */
@@ -417,6 +437,81 @@
   }
 }
 /* ══ end of the layout steps ══════════════════════════════════════════════════════════════════════════════════════ */
+/* ── "Kurz" in zones (P5 B) ──
+   Day lines, "Jetzt wichtig" and the cards stand in one wrapper (`.zone`, no box in the other views). Below the 3-column
+   rows it has no box: lines, strip, cards are the frame's rows, each the full row. From the 3-column rows on (the frame's own
+   width, the thresholds of the columns rules above) and while the strip shows something (`.split`), it is a grid of two
+   zones: the main zone (all columns but one: the lines, then the cards and the "Mehr anzeigen" row) and the aside (one
+   card wide, the frame's last column: the strip, stacked). The opened rest (`.restGrid`) and the setup row span the full
+   frame below both. Rows 1–4 take the main zone's blocks in DOM order (lines, agenda, probe, cards; the aside spans
+   them); row 5 (`1fr`) takes what the aside is taller than them, so a tall strip never pulls the cards apart. DOM and
+   tab order stay lines → strip → cards; the places are grid lines only. */
+.zone {
+  display: contents;
+}
+/* Below the 3-column rows no box, as in the other views: its children are the frame's own rows (a box moving as a
+   whole when a block above it comes counts as a layout shift of its full height). From those rows on always a grid,
+   one column until the strip shows: its `display` changes with the frame's width only, never when the strip comes (a
+   box that switched from flex to grid while the page built up left Chrome with stale old rects of the icons inside,
+   counted as a 700 px layout shift when the cards moved later). */
+.calmZone {
+  display: contents;
+}
+/* the strip's own container: it lays out by the aside's width, as on a narrow page (`AttentionStrip.module.css`) */
+.aside {
+  container: page / inline-size;
+}
+/* The day lines outside the head (from 40 rem, `Home.tsx`): the full row under the greeting and the tools. */
+.linesZone {
+  margin: calc(-1 * var(--space-3)) 0 var(--space-4);
+}
+@container page (min-width: 67.5rem) {
+  .calmZone {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+  .calmZone.split {
+    grid-template-columns: minmax(0, 1fr) calc((100% - 2 * var(--grid-gap)) / 3);
+    grid-template-rows: auto auto auto auto 1fr;
+    column-gap: var(--grid-gap);
+    align-items: start;
+  }
+  .calmZone.split > * {
+    grid-column: 1;
+  }
+  .calmZone.split > .aside {
+    grid-column: 2;
+    grid-row: 1 / 6;
+    container-name: page aside;
+  }
+  .calmZone.split > .restGrid,
+  .calmZone.split > .restProbe,
+  .calmZone.split > .after > * {
+    grid-column: 1 / -1;
+  }
+}
+@container page (min-width: 91rem) {
+  .calmZone.split {
+    grid-template-columns: minmax(0, 1fr) calc((100% - 3 * var(--grid-gap)) / 4);
+  }
+}
+/* The cards in the main zone: one column less than the row (`masonry.ts` reads them; the grid's class `.zoned` keys the
+   packer's cache apart from the full-width grid at the same probe step). */
+@container page (min-width: 67.5rem) {
+  .calm .zoned {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container page (min-width: 91rem) {
+  .calm .zoned {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* The opened rest's width probe: as the other one, zero high, as wide as its grid. */
+.restProbe {
+  composes: widthProbe;
+}
 /* Edit mode in the cockpit: the tools sit in a small row where the page header would be. */
 .cockpitTools {
   display: flex;
@@ -530,6 +625,60 @@ span.areaToggle {
 .hidden {
   opacity: 0.55;
 }
+/* Every skeleton on the overview stands still (P5 B): the shared one's shimmer (`ui/Misc.module.css`, a translating
+   `::after`) is a compositor layer of its own per line, and while the page builds up the cards' loading bodies drew
+   dozens of them (Layerize 193 → 453 ms in P5 A). The build-up still reads the class as "loading" (`masonry.ts`). Matched
+   by the local name in the scoped class (as `ui6-home-settings.seed.spec.ts` finds them): an import of the class
+   (`:import`) would copy all of `Misc.module.css` into this chunk. Other "skeleton" classes have no `::after`. */
+.frame [class*='skeleton']::after {
+  animation: none;
+  display: none;
+}
+/* A card's body while it loads (`WidgetFallback`, `Home.tsx`): a few skeleton lines, the reserve keeps the height. */
+.fallback {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+/* A card's body while it is not shown yet (`WaitBody`): a placeholder's, and over the content of a card whose step
+   waits. Still lines in the skeleton's tone, no motion. */
+.waitBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.waitLine {
+  display: block;
+  height: 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.waitLine[data-w='1'] {
+  width: 60%;
+  height: 1.25rem;
+}
+.waitLine[data-w='2'] {
+  width: 90%;
+}
+.waitLine[data-w='3'] {
+  width: 75%;
+}
+/* The content of a mounted card (a wrapper without a box) and the lines over it: the lines take no space of their own
+   (zero high, drawn over the hidden content below them) and stand only while the card's step waits. */
+.body {
+  display: contents;
+}
+.waitCover {
+  display: none;
+  height: 0;
+  overflow: visible;
+}
+.grid > .widget:is([data-wait], [data-loading]) .waitCover {
+  display: block;
+}
+.grid > .widget:is([data-wait], [data-loading]) .body {
+  visibility: hidden;
+}
 .dragging {
   z-index: var(--z-raised);
   opacity: 0.9;
@@ -606,6 +755,14 @@ span.areaToggle {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+/* Phone (P5 B): both side by side while each has 10 rem (a word per line wraps inside the button), else one under the
+   other as before; each keeps the touch height. */
+@container page (max-width: 43.99rem) {
+  .moreRow > * {
+    flex: 1 1 10rem;
+    min-width: 0;
+  }
 }
 .pinnedTag {
   font-size: var(--text-sm);

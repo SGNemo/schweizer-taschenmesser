@@ -122,6 +122,16 @@
   height: 168px;
   border-radius: var(--radius-lg);
 }
+/* While the picture is held (the overview builds up, `ui/scene/hold.ts`) its box shows the calm base it stands on: the
+   sunken surface, toned like the page with the day's sky when there is one (`Pictures.css`). The scene covers it. */
+.panorama,
+.panoramaPhone {
+  background-color: color-mix(
+    in srgb,
+    var(--tone, var(--surface-sunken)) var(--tone-mix, 0%),
+    var(--surface-sunken)
+  );
+}
 
 /* The cockpit's strip (maintainer 2026-12-02): the same head on the same panorama, lower for the cockpit's density –
    the date and the weather line (with the place) in one row on the picture's quiet third, no greeting, no tools. */
@@ -203,4 +213,17 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
+}
+/* Phone (P5 B): the label above its line, the text in the full width (a label column took 68 of 380 px); the label
+   takes the room the padding had, so „Jetzt dran“ stays in the first screen. Each line keeps the touch height. */
+@container page (max-width: 43.99rem) {
+  .line {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding-block: var(--space-1);
+  }
+  .lineLabel {
+    flex: none;
+  }
 }

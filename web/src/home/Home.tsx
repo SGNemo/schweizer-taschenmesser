@@ -17,6 +17,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
+  memo,
   startTransition,
   Suspense,
   useCallback,
@@ -25,6 +26,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
@@ -87,11 +89,10 @@ import {
   WidgetSizeContext,
 } from '@/ui';
 import { widgetsOf } from './AutoWidget';
-import { AgendaBlock } from './AgendaBlock';
+import { AgendaBlock, AgendaReserve } from './AgendaBlock';
 import { overviewCollision } from './collision';
 import { agendaRange } from './agenda';
 import { AttentionReserve, AttentionStrip } from './AttentionStrip';
-import { readAttentionReserve } from './attentionReserve';
 import {
   activeCovers,
   AGENDA_KEY,
@@ -101,7 +102,7 @@ import {
 } from './attentionFold';
 import { CockpitStats } from './CockpitStats';
 import { OverviewHead } from './OverviewHead';
-import { HeadLines } from './HeadLines';
+import { HeadLines, HeadLinesReserve } from './HeadLines';
 import { buildHeadLines, clockOf, nowTodoOf } from './dayLines';
 import { ResumeCard } from './ResumeCard';
 import { SetupProbe } from './setupProbe';
@@ -115,6 +116,7 @@ import {
 } from './areaSections';
 import { PinnedTools } from './PinnedTools';
 import { gridColumns, SETTLE_CAP_MS, stagedCards, useGridBuildUp, usePackedGrid } from './masonry';
+import { useSizeMemory, type SizeView } from './sizeMemory';
 
 import styles from './Home.module.css';
 import {
@@ -149,6 +151,9 @@ interface Entry extends WidgetDef {
   /** The optional head control (`WidgetDef.headAction`), lazy like the widget. */
   HeadAction?: ReturnType<typeof lazyComponent>;
 }
+
+/** The head's phone rule (`OverviewHead.module.css`): the day lines stand in the head, under the date. */
+const LINES_IN_HEAD_QUERY = '(max-width: 40rem)';
 
 /** Lazy components are created once per widget, not per render. */
 const componentCache = new Map<string, Entry['Component']>();
@@ -259,6 +264,12 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     setMore(false);
   }
   const expanded = calm && more;
+  // The day lines stand in the head on a phone (under the date, the tools below them), else in the full row under the
+  // greeting and the tools (P5 B: in „Kurz“ the main zone's first block). The head's own phone rule is 40 rem.
+  const linesInHead = useMediaQuery(LINES_IN_HEAD_QUERY);
+  // „Jetzt wichtig“ shows something (`AttentionStrip`, reported before the paint): only then „Kurz“ gives it the
+  // aside beside the cards; without it the main zone takes the full width (`Home.module.css`, `.split`).
+  const [stripShows, setStripShows] = useState(true);
   // „Noch einzurichten“ (QA round 7 H1): widgets that say they are not set up yet (`WidgetDef.setup`) stand in one row
   // under the cards instead of as an empty card – on the overview outside the edit mode; the cockpit keeps its cards.
   const probed = cockpit ? [] : ordered.filter((e) => e.setup && !layout.hidden.includes(e.key));
@@ -303,18 +314,35 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // „Der Tag im Kopf“ (QA 8 T2): the morning lines under the date, only in „Kurz“ (never while editing, never the
   // cockpit); they read the same shared queries as the strip and the agenda.
   const linesOn = calm && layoutRead && layout.dayLines;
-  // The strip's height at the last start on this device and width (QA 8, Z1): known, the cards neither wait for the
-  // strip's sources (the slowest data of the start) nor share the main thread with them; the sources start once the
-  // first cards stand, and the strip fills the held space. Read once per visit; not in the cockpit (other widths), not
-  // for the morning lines (they need the items to draw).
-  const [reserveRead] = useState(readAttentionReserve);
-  const reserve = cockpit || linesOn ? undefined : reserveRead;
   // Build-up state (see below at `useGridBuildUp`): true once the first cards stand.
   const [built, setBuilt] = useState(false);
-  // without cards (an empty state) nothing builds up: the sources run at once
+  // both steps have shown: a card that mounts later (another view, a new card) shows at once
+  const [stepsDone, setStepsDone] = useState(false);
+  // The heights the blocks and the cards stood at last time on this device, for this view and width (P5 A,
+  // `sizeMemory.ts`): read once per visit, written once the page has built up. A block with a known height is reserved
+  // (a quiet placeholder of that height) and the cards do not wait for it; the cards hold theirs while they load.
+  const sizeView: SizeView = cockpit ? (layout.dense ? 'dense' : 'cockpit') : calm ? 'calm' : 'all';
+  const memory = useSizeMemory(sizeView, stepsDone);
+  const { noteBlock, noteCard } = memory;
+  const stripReserve = memory.sizes?.blocks.strip;
+  const agendaReserve = memory.sizes?.blocks.agenda;
+  // noted in this view: the lines were on last time, so their reserve stands already before the layout is read (the
+  // head paints first, its tools would move for them)
+  const linesNoted = calm ? memory.sizes?.blocks.lines : undefined;
+  const linesReserve = linesOn ? linesNoted : undefined;
+  const noteStrip = useCallback((h: number | undefined) => noteBlock('strip', h), [noteBlock]);
+  const noteAgenda = useCallback((h: number) => noteBlock('agenda', h), [noteBlock]);
+  const noteLines = useCallback((h: number) => noteBlock('lines', h), [noteBlock]);
+  // The strip's sources (the slowest data of the start, QA 8 Z1) start once the first cards stand when the strip has a
+  // reserve: the cards neither wait for them nor share the main thread with them. Not with the morning lines (the
+  // „Heute“ card leaves out what they name: they are read at once, as before). Without cards (an empty state) nothing
+  // builds up: the sources run at once.
   const attention = useAttentionItems(
     undefined,
-    reserve === undefined || built || (states !== undefined && entries.length === 0),
+    stripReserve === undefined ||
+      linesOn ||
+      built ||
+      (states !== undefined && entries.length === 0),
   );
   const day = today();
   const agendaItems = useCalendarItems(agendaRange(day));
@@ -339,8 +367,16 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // above everything, so one that comes after the cap (a strip that was drawn short) moves the whole page, and on a
   // slow device "Jetzt wichtig" took longer than `SETTLE_CAP_MS` (overview build-up spec, CLS 0.29 from the strip).
   const [waited, setWaited] = useState(false);
+  // the cap itself has run out (`waited` is also set once the blocks are ready)
+  const [capped, setCapped] = useState(false);
+  // the lines' input is all read (else, with a reserve, the reserve stands in their place)
+  const linesData = attention !== undefined && agendaItems !== undefined && planDay !== undefined;
+  const linesHeld = linesOn && !linesData && linesReserve !== undefined;
   useEffect(() => {
-    const id = window.setTimeout(() => setWaited(true), BLOCKS_CAP_MS);
+    const id = window.setTimeout(() => {
+      setWaited(true);
+      setCapped(true);
+    }, BLOCKS_CAP_MS);
     return () => window.clearTimeout(id);
   }, []);
   const blocksReady =
@@ -350,17 +386,37 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
       ((cockpit || (setup !== undefined && hasEntries !== undefined)) &&
         hideValuesRead &&
         setupKnown &&
-        (!stripOn || attention !== undefined || reserve !== undefined) &&
-        (!agendaOn || agendaItems !== undefined) &&
-        (!linesOn ||
-          (attention !== undefined && agendaItems !== undefined && planDay !== undefined))));
+        (!stripOn || attention !== undefined || stripReserve !== undefined) &&
+        (!agendaOn || agendaItems !== undefined || agendaReserve !== undefined) &&
+        (!linesOn || linesData || linesReserve !== undefined)));
+  // A block that will show but whose height is not known (P5 A): the grid waits unpainted for the blocks, as before.
+  // After the blocks' cap it waits on until the first step shows, as its cards did before (they had a step to wait).
+  const holdUnknown =
+    (stripOn && stripReserve === undefined && attention === undefined) ||
+    (agendaOn && agendaReserve === undefined && agendaItems === undefined) ||
+    (linesOn && linesReserve === undefined && !linesData);
   // Once ready, the page does not wait again: switching the cockpit (one instance, other conditions) or a block
   // turned on later must never empty the grid, which would unmount every card.
   if (blocksReady && !waited) setWaited(true);
   const desktop = useMediaQuery(WIDE_QUERY);
+  // Which of the strip's two forms stands (render below): its reserve, or the strip itself.
+  const stripReserved =
+    stripOn &&
+    layoutRead &&
+    (!blocksReady || attention === undefined || linesHeld) &&
+    stripReserve !== undefined;
+  const stripLive = stripOn && layoutRead && !stripReserved && blocksReady;
+  // „Kurz“ in two zones (P5 B): the strip in the aside, one card wide, from the 3-column rows on (CSS). On a first start
+  // (nothing noted for this view and width) the aside stands while the strip's entries are still read: they come late
+  // (after the blocks' cap at 4× CPU), and the zones appearing then would narrow the lines and the cards. With a note
+  // and no strip in it, the strip had nothing to show last time: the main zone takes the full width at once.
+  const stripPending =
+    memory.sizes === undefined && stripOn && layoutRead && attention === undefined;
+  const aside = calm && (stripReserved || (stripLive && stripShows) || stripPending);
   // The cards mount once the module states and the saved layout are read, while the blocks above still read their
-  // data: they wait hidden (`data-wait`, `useGridBuildUp` releases nothing before `blocksReady`), and their own data
-  // loads beside the blocks' instead of after them (QA 8, Z1: at 4× the first cards' data came 1.5 s after the blocks).
+  // data: they wait (`data-wait`: their shells paint, their content under still lines; `useGridBuildUp` releases
+  // nothing before `blocksReady`), and their own data loads beside the blocks' instead of after them (QA 8, Z1: at 4×
+  // the first cards' data came 1.5 s after the blocks).
   // Not before the welcome card's answer: the card above would push the grid holding them down (the blocks' cap ends
   // that wait too).
   const cardsReady =
@@ -369,6 +425,9 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     (!editing &&
       layoutRead &&
       states !== undefined &&
+      // which cards are not set up yet (they stand in the row under the grid instead): a card mounted before its
+      // answer would stand as a placeholder and then leave the page
+      setupKnown &&
       (cockpit || (setup !== undefined && hasEntries !== undefined)));
   const shownAll = !cardsReady
     ? []
@@ -439,7 +498,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const cardShown = cardLists && shown.some((e) => e.key === TODAY_KEY);
   // The lines' input, and which of them stand now (the covers below): the lines keep their own clock for the rest.
   const linesInput =
-    linesOn && blocksReady
+    linesOn && blocksReady && !linesHeld
       ? {
           items: agendaItems ?? [],
           attention: attention ?? [],
@@ -458,6 +517,17 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const linesNow = linesInput ? buildHeadLines({ ...linesInput, nowHhmm: clockOf(now()) }) : {};
   const linesToday = !!linesNow.today;
   const linesDue = !!linesNow.due;
+  const linesShown = !!(linesNow.today || linesNow.due || linesNow.tomorrow);
+  // the lines had nothing to say once all was read: the next start waits for them again instead of reserving space
+  const linesNone = !!linesInput && linesData && !linesShown;
+  useEffect(() => {
+    if (linesNone) noteBlock('lines', undefined);
+  }, [linesNone, noteBlock]);
+  // the lines turned off: their note is forgotten, or every later start would paint its reserve until the layout is read
+  const linesOffNoted = calm && layoutRead && !layout.dayLines && linesNoted !== undefined;
+  useEffect(() => {
+    if (linesOffNoted) noteBlock('lines', undefined);
+  }, [linesOffNoted, noteBlock]);
   const covers = useMemo(
     () => activeCovers(layout, view, cardShown, { today: linesToday, due: linesDue }),
     [layout, view, cardShown, linesToday, linesDue],
@@ -477,8 +547,6 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // they have their content (`masonry.ts`). A card is placed by the cards before it only, so nothing shown moves.
   // Mounting only the first ones first gives them the main thread (mounted beside the rest they came a second later).
   const [firstStep, setFirstStep] = useState(0);
-  // both steps have shown: a card that mounts later (another view, a new card) shows at once
-  const [stepsDone, setStepsDone] = useState(false);
   // pictures wait until the page stands (A11Y §4): the strip, the agenda and the cards get the main thread first
   useHoldPictures(!built);
   // The edit mode shows every card at once; afterwards the page does not build up again.
@@ -495,11 +563,12 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const buildRef = useGridBuildUp<HTMLDivElement>(
     mounted.map((e) => e.key).join('|'),
     !editing,
-    blocksReady && (!staged || firstStep > 0),
+    // with the morning lines the cards' content depends on them (`covers`): released once they are read (or the cap)
+    blocksReady && (!linesOn || linesData || capped) && (!staged || firstStep > 0),
     // The rest of the cards mount in a transition (QA 8, Z1): in one go it was a long task (0.5 s at 4× CPU) right
     // after the first cards showed, the page frozen meanwhile; in slices the shown cards stay live and paint at once.
-    // Those cards wait hidden until they have their content and show together (the second step), so the first step's
-    // paint before them moves nothing.
+    // Those cards (placeholders until then) wait until they have their content and show together (the second step),
+    // so the first step's paint before them moves nothing.
     () => {
       if (!built && staged) startTransition(() => setBuilt(true));
       else {
@@ -552,9 +621,11 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     grouped ? styles.sectioned : '',
     cockpit && layout.dense ? styles.dense : '',
     calm && (expanded ? calmLead.length : shown.length) === 1 ? styles.single : '',
+    // the main zone beside the strip: one column less (its own class keys the packer's cache apart)
+    aside ? styles.zoned : '',
   ].join(' ');
-  // The frame's rows of layout steps (`Home.module.css`): the calm view's reading column, the dense cockpit's or the
-  // standard ones.
+  // The frame's rows of layout steps (`Home.module.css`): the dense cockpit's or the standard ones (also „Kurz“, whose
+  // class adds its zones).
   const frameClass = [
     styles.frame,
     calm
@@ -565,8 +636,15 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
           ? styles.stepsCockpit
           : styles.steps,
   ].join(' ');
-  // the class is the grid's shape (the cockpit's columns, sections): a change re-packs before the paint
-  usePackedGrid(gridEl, !editing, mounted.length === shown.length, probeEl, gridClass);
+  // the class is the grid's shape (the cockpit's columns, sections): a change re-packs before the paint. Every card
+  // stands from the start (a placeholder until it mounts), so the last band is packed as it will stay.
+  usePackedGrid(gridEl, !editing, true, probeEl, gridClass, noteCard);
+  // The opened rest of „Kurz“ (P5 B): a grid of its own under both zones, the full frame wide, packed like the first
+  // (its own probe: it is wider than the main zone beside the strip).
+  const [restEl, setRestEl] = useState<HTMLDivElement | null>(null);
+  const [restProbeEl, setRestProbeEl] = useState<HTMLDivElement | null>(null);
+  const restClass = [styles.grid, styles.sectioned, styles.restGrid].join(' ');
+  usePackedGrid(restEl, expanded, true, restProbeEl, restClass, noteCard);
   const wideOf = (e: Entry) => isWidePlace(effectiveSize(e, e.key, layout), pageWide, desktop);
 
   const sensors = useSensors(
@@ -628,33 +706,43 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   );
 
   const mountedKeys = new Set(mounted.map((e) => e.key));
-  const renderCard = (e: Entry) => (
-    <SortableWidget
-      key={e.key}
-      entry={e}
-      editing={editing}
-      size={effectiveSize(e, e.key, layout)}
-      hidden={layout.hidden.includes(e.key)}
-      kind={kinds[e.key] ?? 'none'}
-      widePlace={wideOf(e)}
-      pinned={layout.pinned.includes(e.key)}
-      onTogglePinned={() => void updateLayout(togglePinned(layout, e.key), scope)}
-      onToggleHidden={() => void updateLayout({ hidden: toggleHidden(layout, e.key) }, scope)}
-      onSize={(size) =>
-        void updateLayout({ sizes: withSize(layout, e.key, size, e.defaultSize) }, scope)
-      }
-    />
-  );
+  // A card of the next step stands as a placeholder of its shell (same key, same place) until it mounts (P5 A).
+  const renderCard = (e: Entry) =>
+    mountedKeys.has(e.key) ? (
+      <SortableWidget
+        key={e.key}
+        reserve={memory.sizes?.cards[e.key]}
+        entry={e}
+        editing={editing}
+        size={effectiveSize(e, e.key, layout)}
+        hidden={layout.hidden.includes(e.key)}
+        kind={kinds[e.key] ?? 'none'}
+        widePlace={wideOf(e)}
+        pinned={layout.pinned.includes(e.key)}
+        onTogglePinned={() => void updateLayout(togglePinned(layout, e.key), scope)}
+        onToggleHidden={() => void updateLayout({ hidden: toggleHidden(layout, e.key) }, scope)}
+        onSize={(size) =>
+          void updateLayout({ sizes: withSize(layout, e.key, size, e.defaultSize) }, scope)
+        }
+      />
+    ) : (
+      <CardPlaceholder
+        key={e.key}
+        entry={e}
+        size={effectiveSize(e, e.key, layout)}
+        reserve={memory.sizes?.cards[e.key]}
+      />
+    );
 
   // The setup line stands under the card „Heute“ (row 1), not above the day; the row of „Mehr anzeigen“ stays
   // right under the calm cards. Both are full-width rows of the grid, so they keep their place when the rest opens.
-  const frontKeys = grouped ? grouped.front.filter((e) => mountedKeys.has(e.key)) : [];
+  const frontKeys = grouped ? grouped.front : [];
   const leadCards = expanded ? frontKeys.filter((e) => calmLeadKeys.has(e.key)) : frontKeys;
   const restFront = expanded ? frontKeys.filter((e) => !calmLeadKeys.has(e.key)) : [];
-  const setupLine = !cockpit && blocksReady && !staged ? <ChecklistCard key="setup-line" /> : null;
-  // Not between the two steps: the second would push it down.
+  // Both stand from the start: the cards after them are there as placeholders, so nothing pushes them down later.
+  const setupLine = !cockpit && blocksReady ? <ChecklistCard key="setup-line" /> : null;
   const moreRow =
-    calm && folded > 0 && !staged ? (
+    calm && folded > 0 ? (
       <div key="more-row" className={styles.moreRow} data-testid="home-calm-more">
         <Button
           variant="secondary"
@@ -671,6 +759,31 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
         </Button>
       </div>
     ) : null;
+
+  // „Der Tag im Kopf“: the lines, or their reserve while they are read
+  const linesEl =
+    linesInput && linesShown ? (
+      <HeadLines input={linesInput} onHeight={noteLines} />
+    ) : !linesInput && (linesOn || !layoutRead) && linesNoted !== undefined ? (
+      <HeadLinesReserve height={linesNoted} />
+    ) : null;
+  const renderSections = (sections: NonNullable<typeof grouped>['sections']) =>
+    sections.flatMap((x) => {
+      const cards = x.entries;
+      const open = isOpen(x.id);
+      return [
+        // no colon: never equal to a widget key (`module:widget`)
+        <AreaHead
+          key={`area-head-${x.id}`}
+          id={x.id}
+          titles={x.entries.map((e) => e.title)}
+          open={open}
+          locked={editing}
+          onToggle={() => toggleSection(x.id)}
+        />,
+        ...(open ? cards.map(renderCard) : []),
+      ];
+    });
 
   const editTools =
     entries.length > 0 && editing ? (
@@ -717,11 +830,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
           weather={layoutRead && !!states?.weather && !weatherCard}
           panorama={!calmView && !editing && pictures === 'playful'}
           compactTools={!editing}
-          lines={
-            linesInput && (linesNow.today || linesNow.due || linesNow.tomorrow) ? (
-              <HeadLines input={linesInput} />
-            ) : null
-          }
+          lines={linesInHead ? linesEl : null}
           tools={
             entries.length > 0 ? (
               <>
@@ -783,97 +892,112 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
         </>
       )}
       {cockpit && !editing && layout.stats ? <CockpitStats /> : null}
-      {blocksReady && stripOn ? (
-        attention === undefined && reserve !== undefined ? (
-          <AttentionReserve height={reserve} />
+      {/* „Kurz“ (P5 B): lines, strip and cards in one wrapper, the main zone and the aside from the 3-column rows on
+          (`Home.module.css`); in the other views it has no box. */}
+      <div className={calm ? [styles.calmZone, aside ? styles.split : ''].join(' ') : styles.zone}>
+        {!linesInHead && linesEl ? <div className={styles.linesZone}>{linesEl}</div> : null}
+        {/* A known reserve stands as soon as the layout is read, before the page's other answers are in (P5 A). */}
+        {stripReserved || stripLive ? (
+          // the lines decide what the strip leaves out: held with them
+          <div className={calm ? styles.aside : styles.zone}>
+            {stripReserved && stripReserve !== undefined ? (
+              <AttentionReserve height={stripReserve} />
+            ) : (
+              <AttentionStrip
+                covers={covers}
+                items={attention}
+                onHeight={noteStrip}
+                onShown={setStripShows}
+              />
+            )}
+          </div>
+        ) : null}
+        {agendaOn && layoutRead ? (
+          (!blocksReady || agendaItems === undefined) && agendaReserve !== undefined ? (
+            <AgendaReserve height={agendaReserve} />
+          ) : blocksReady ? (
+            <AgendaBlock items={agendaItems} onHeight={noteAgenda} />
+          ) : null
+        ) : null}
+
+        {states && availableManifests().every((m) => !states[m.id]) ? (
+          // Empty states of the overview: the motif, one sentence and one verb (the next step).
+          <>
+            {cockpit ? null : <ChecklistCard />}
+            <EmptyState title={t.home.emptyTitle} testId="home-empty">
+              <p>{t.home.emptyText}</p>
+              <Button variant="primary" onClick={() => void navigate('/library')}>
+                {t.home.toLibrary}
+              </Button>
+            </EmptyState>
+          </>
+        ) : states && entries.length === 0 ? (
+          <>
+            {cockpit ? null : <ChecklistCard />}
+            <EmptyState title={t.home.noWidgets} testId="home-no-cards">
+              <Button variant="primary" onClick={() => void navigate('/library')}>
+                {t.home.toLibrary}
+              </Button>
+            </EmptyState>
+          </>
         ) : (
-          <AttentionStrip covers={covers} items={attention} remember={!cockpit} />
-        )
-      ) : null}
-      {blocksReady && agendaOn ? <AgendaBlock items={agendaItems} /> : null}
-
-      {states && availableManifests().every((m) => !states[m.id]) ? (
-        // Empty states of the overview: the motif, one sentence and one verb (the next step).
-        <>
-          {cockpit ? null : <ChecklistCard />}
-          <EmptyState title={t.home.emptyTitle} testId="home-empty">
-            <p>{t.home.emptyText}</p>
-            <Button variant="primary" onClick={() => void navigate('/library')}>
-              {t.home.toLibrary}
-            </Button>
-          </EmptyState>
-        </>
-      ) : states && entries.length === 0 ? (
-        <>
-          {cockpit ? null : <ChecklistCard />}
-          <EmptyState title={t.home.noWidgets} testId="home-no-cards">
-            <Button variant="primary" onClick={() => void navigate('/library')}>
-              {t.home.toLibrary}
-            </Button>
-          </EmptyState>
-        </>
-      ) : (
-        <DndContext
-          sensors={sensors}
-          collisionDetection={overviewCollision}
-          onDragEnd={onDragEnd}
-          accessibility={{
-            announcements,
-            screenReaderInstructions: { draggable: t.homeEdit.instructions },
-          }}
-        >
-          {editing ? <p className={styles.hint}>{t.homeEdit.pinNote}</p> : null}
-          <div ref={setProbeEl} className={styles.widthProbe} aria-hidden="true" />
-          <OverviewBlocksContext.Provider value={blocks}>
-            <HiddenWidgetsContext.Provider value={layout.hidden}>
-              <SortableContext items={mounted.map((e) => e.key)} strategy={rectSortingStrategy}>
-                <div
-                  ref={gridRef}
-                  className={gridClass}
-                  data-testid={cockpit ? 'cockpit-grid' : 'home-grid'}
-                  // cards mounted before the blocks above stand: the grid's own box would count as shifted when they push it
-                  data-hold={blocksReady ? undefined : ''}
-                >
-                  {/* One flat list of keyed children in both shapes (headings are siblings of the cards, no wrapper per
+          <DndContext
+            sensors={sensors}
+            collisionDetection={overviewCollision}
+            onDragEnd={onDragEnd}
+            accessibility={{
+              announcements,
+              screenReaderInstructions: { draggable: t.homeEdit.instructions },
+            }}
+          >
+            {editing ? <p className={styles.hint}>{t.homeEdit.pinNote}</p> : null}
+            <div ref={setProbeEl} className={styles.widthProbe} aria-hidden="true" />
+            <OverviewBlocksContext.Provider value={blocks}>
+              <HiddenWidgetsContext.Provider value={layout.hidden}>
+                <SortableContext items={shown.map((e) => e.key)} strategy={rectSortingStrategy}>
+                  <div
+                    ref={gridRef}
+                    className={gridClass}
+                    data-testid={cockpit ? 'cockpit-grid' : 'home-grid'}
+                    // The blocks above do not stand yet: `useGridBuildUp` releases nothing. With every block's height
+                    // known (reserved above) the cards paint; with one unknown (a first start, a new width) the grid
+                    // waits unpainted for it as before (`unknown`), else the block would push every card down.
+                    data-hold={holdUnknown && !built ? 'unknown' : blocksReady ? undefined : ''}
+                  >
+                    {/* One flat list of keyed children in both shapes (headings are siblings of the cards, no wrapper per
                       section): a card keeps its instance when the sections come or go (cockpit, "Ruhig"). */}
-                  {grouped
-                    ? [
-                        ...leadCards.map(renderCard),
-                        setupLine,
-                        moreRow,
-                        ...restFront.map(renderCard),
-                        ...grouped.sections.flatMap((x) => {
-                          const cards = x.entries.filter((e) => mountedKeys.has(e.key));
-                          // a heading shows with its cards, or once the page is complete (no late shift)
-                          if (cards.length === 0 && mounted.length !== shown.length) return [];
-                          const open = isOpen(x.id);
-                          return [
-                            // no colon: never equal to a widget key (`module:widget`)
-                            <AreaHead
-                              key={`area-head-${x.id}`}
-                              id={x.id}
-                              titles={x.entries.map((e) => e.title)}
-                              open={open}
-                              locked={editing}
-                              onToggle={() => toggleSection(x.id)}
-                            />,
-                            ...(open ? cards.map(renderCard) : []),
-                          ];
-                        }),
-                      ]
-                    : [...mounted.map(renderCard), setupLine, moreRow]}
-                </div>
-              </SortableContext>
-            </HiddenWidgetsContext.Provider>
-          </OverviewBlocksContext.Provider>
-        </DndContext>
-      )}
+                    {grouped
+                      ? [
+                          ...leadCards.map(renderCard),
+                          setupLine,
+                          moreRow,
+                          // opened „Kurz“: the rest stands in its own grid below (P5 B)
+                          ...(expanded
+                            ? []
+                            : [...restFront.map(renderCard), ...renderSections(grouped.sections)]),
+                        ]
+                      : [...shown.map(renderCard), setupLine, moreRow]}
+                  </div>
+                  {expanded && grouped ? (
+                    <>
+                      <div ref={setRestProbeEl} className={styles.restProbe} aria-hidden="true" />
+                      <div ref={setRestEl} className={restClass} data-testid="home-grid-rest">
+                        {[...restFront.map(renderCard), ...renderSections(grouped.sections)]}
+                      </div>
+                    </>
+                  ) : null}
+                </SortableContext>
+              </HiddenWidgetsContext.Provider>
+            </OverviewBlocksContext.Provider>
+          </DndContext>
+        )}
 
-      {setupItems.length > 0 && !staged ? (
-        <div className={styles.after}>
-          <SetupRow items={setupItems} />
-        </div>
-      ) : null}
+        {setupItems.length > 0 && !staged ? (
+          <div className={styles.after}>
+            <SetupRow items={setupItems} />
+          </div>
+        ) : null}
+      </div>
       {probed.map((e) => (
         <SetupProbe key={e.key} widgetKey={e.key} load={e.setup!} onState={onSetupState} />
       ))}
@@ -1075,18 +1199,81 @@ function AreaHead({
   );
 }
 
+/**
+ * A card's calm body while its content is not shown yet (P5 A): a few still lines at its top; the card's reserve
+ * (`Home.module.css`) keeps its height. Not the shared `Skeleton`: the build-up reads that one as "still loading"
+ * (`masonry.ts`), and these lines stand over content that may be there already. Decoration only.
+ */
+function WaitBody() {
+  return (
+    <div className={styles.waitBody} aria-hidden="true">
+      <span className={styles.waitLine} data-w="1" />
+      <span className={styles.waitLine} data-w="2" />
+      <span className={styles.waitLine} data-w="3" />
+    </div>
+  );
+}
+
+/**
+ * A card of the next step, not mounted yet (P5 A): the same wrapper (classes, size, data attributes: the same place in
+ * the grid) with its shell – chip and title from the manifest – and still lines, at its reserve (`Home.module.css`).
+ * Never the widget's code; out of the tab order (`inert`). Memoised: the overview renders often while it builds up,
+ * a placeholder only when its card changes. Its card mounts in its place (same key).
+ */
+const CardPlaceholder = memo(function CardPlaceholder({
+  entry,
+  size,
+  reserve,
+}: {
+  entry: Entry;
+  size: WidgetSize;
+  reserve: number | undefined;
+}) {
+  const manifest = availableManifests().find((m) => m.id === entry.moduleId);
+  return (
+    <div
+      className={[styles.widget, SIZE_CLASS[size]].join(' ')}
+      style={reserve === undefined ? undefined : ({ '--reserve': `${reserve}px` } as CSSProperties)}
+      data-placeholder=""
+      inert
+      data-testid={`widget-${entry.key}`}
+      data-hue={manifest?.identity.hue}
+      data-area={manifest?.area}
+      data-size={size}
+    >
+      <Card>
+        <div className={styles.head}>
+          {manifest ? (
+            <span className={styles.chip} aria-hidden="true">
+              <Icon name={manifest.icon} size={16} />
+            </span>
+          ) : null}
+          <h2 className={styles.title}>{entry.title}</h2>
+        </div>
+        <WaitBody />
+      </Card>
+    </div>
+  );
+});
+
 function WidgetFallback() {
   return (
     // Not a live region: one per card would speak once per card.
-    <div aria-busy="true">
+    <div aria-busy="true" className={styles.fallback}>
       <span className="sr-only">{t.ui.loading}</span>
+      {/* one shared skeleton (the build-up reads it as "still loading", `masonry.ts`); every line stands still on the
+          overview (`Home.module.css`: a moving skeleton is a compositor layer of its own) */}
       <Skeleton width="60%" height="1.25rem" />
+      <span className={styles.waitLine} data-w="2" aria-hidden="true" />
+      <span className={styles.waitLine} data-w="3" aria-hidden="true" />
     </div>
   );
 }
 
 interface WidgetProps {
   entry: Entry;
+  /** The height this card stood at last time (`sizeMemory.ts`): held while it has no content (`--reserve`). */
+  reserve: number | undefined;
   editing: boolean;
   size: WidgetSize;
   hidden: boolean;
@@ -1102,6 +1289,7 @@ interface WidgetProps {
 
 function SortableWidget({
   entry,
+  reserve,
   editing,
   size,
   hidden,
@@ -1152,7 +1340,13 @@ function SortableWidget({
   return (
     <div
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
+      style={
+        {
+          transform: CSS.Transform.toString(transform),
+          transition,
+          '--reserve': reserve === undefined ? undefined : `${reserve}px`,
+        } as CSSProperties
+      }
       className={[
         styles.widget,
         SIZE_CLASS[size],
@@ -1248,7 +1442,19 @@ function SortableWidget({
             </>
           ) : null}
         </div>
-        {hidden && editing ? <p className={styles.hint}>{t.homeEdit.hidden}</p> : body}
+        {hidden && editing ? (
+          <p className={styles.hint}>{t.homeEdit.hidden}</p>
+        ) : (
+          <>
+            {/* While its step waits (`data-wait`, or `data-loading` after the cap) the card shows its shell and these
+                lines; its content is laid out (the reserve, the packer) but painted once the step is released, so
+                content that comes in parts never moves on screen (`Home.module.css`). */}
+            <div className={styles.waitCover}>
+              <WaitBody />
+            </div>
+            <div className={styles.body}>{body}</div>
+          </>
+        )}
       </Card>
     </div>
   );

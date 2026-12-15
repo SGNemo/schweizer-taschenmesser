@@ -38,7 +38,9 @@ const rules = [...css.matchAll(STEP)].map((m) => {
 });
 /** Rows: one frame class (`.frame`, `.steps`, `.stepsCockpit`, `.stepsDense`); columns rules: `.<frame kind> .<consumer>`. */
 const rows = rules.filter((r) => /^\.[\w-]+$/.test(r.selector));
-const columns = rules.filter((r) => /^\.[\w-]+ \.[\w-]+$/.test(r.selector));
+/** „Kurz“ in zones (P5 B): the cards of the main zone, one column less than the row (`.calm .zoned`). */
+const zoned = rules.filter((r) => r.selector === '.calm .zoned');
+const columns = rules.filter((r) => /^\.[\w-]+ \.[\w-]+$/.test(r.selector) && !zoned.includes(r));
 const stepped = rows.filter((r) => /(^|\s)width: calc\(/.test(r.body));
 /** Above the last row: the frame as wide as the page again (fluid). */
 const filling = rows.filter((r) => /(^|\s)width: 100%;/.test(r.body));
@@ -271,5 +273,56 @@ describe('layout steps of the overview', () => {
           '--text-3xl': undefined,
         });
     }
+  });
+});
+
+describe('„Kurz“ in zones (P5 B)', () => {
+  /** The columns of the main zone's grid at a frame width: the standard grid's, overridden by `.calm .zoned`. */
+  const zonedCols = (width: number) => {
+    let cols = at(['.steps', '.calm'], width).cols;
+    for (const r of zoned.filter((z) => z.x <= width)) {
+      const d = decls(r.body, '.calm .zoned');
+      if (d) cols = prop(d, 'grid-template-columns');
+    }
+    return Number(/repeat\((\d+)/.exec(cols ?? '')?.[1] ?? 1);
+  };
+  /** The thresholds (frame width) at which the standard grid's column count changes. */
+  const colSteps = columns
+    .filter((r) => r.selector.startsWith('.steps ') && decls(r.body, '.steps .grid'))
+    .map((r) => r.x);
+
+  it('the main zone has one column less than the row from the 3-column rows on, the rows below keep theirs', () => {
+    expect(zoned.length).toBeGreaterThan(0);
+    for (const gap of GAPS['.steps'] ?? []) {
+      for (const r of stepped.filter((x) => x.selector === '.steps')) {
+        const { n, width } = frameWidth(r.body, gap);
+        expect(zonedCols(width), `${r.x}rem gap ${gap}rem`).toBe(n >= 3 ? n - 1 : n);
+      }
+    }
+  });
+
+  it('its columns, the zones and the aside switch at the thresholds of the standard columns rules', () => {
+    // the zoned grid: from the 3-column rule on (the first `.steps .grid` rule is the 2-column one at 44 rem)
+    expect(zoned.map((r) => r.x)).toEqual(colSteps.slice(1));
+    // the zone wrapper's grid (two zones, aside one card wide) at the same thresholds
+    const split = rules.filter((r) => decls(r.body, '.calmZone.split'));
+    expect(split.map((r) => r.x)).toEqual(colSteps.slice(1));
+    // a box (a grid) only from the first of them on, whatever the strip does: never a change of `display` on load
+    expect(
+      rules.filter((r) => /display:/.test(decls(r.body, '.calmZone') ?? '')).map((r) => r.x),
+    ).toEqual([colSteps[1]]);
+    expect(/\.calmZone\s*\{\s*display:\s*contents;\s*\}/.test(css)).toBe(true);
+    for (const r of split) {
+      const cols = prop(decls(r.body, '.calmZone.split') ?? '', 'grid-template-columns');
+      const n = r.x >= 91 ? 4 : 3;
+      expect(cols, `${r.x}rem`).toBe(
+        `minmax(0, 1fr) calc((100% - ${n - 1} * var(--grid-gap)) / ${n})`,
+      );
+    }
+  });
+
+  it('the calm frame takes the standard rows (no reading column of its own)', () => {
+    expect(/\.calm\s*\{\s*composes:\s*steps;\s*\}/.test(css)).toBe(true);
+    expect(css).not.toMatch(/page-reading/);
   });
 });

@@ -138,9 +138,16 @@ test.describe('UI round 6 – desktop 1920', () => {
       .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().right));
     const grid = await page.getByTestId('home-grid').boundingBox();
     expect(list && grid).toBeTruthy();
-    // The cards share the full width: the last one ends where the card below ends.
+    // P5 B: at 1920 the strip stands in the aside right of the cards, its cards one per row, and ends where the frame
+    // ends; the "Heute" card alone fills the main zone (`.single`).
     expect(cards.length).toBeGreaterThan(0);
-    expect(Math.abs(Math.max(...cards) - grid!.x - grid!.width)).toBeLessThan(2);
+    expect(list!.x).toBeGreaterThan(grid!.x + grid!.width);
+    const frameRight = await page
+      .getByTestId('home-grid')
+      .evaluate((g) => g.closest('[data-view]')!.getBoundingClientRect().right);
+    expect(Math.abs(Math.max(...cards) - frameRight)).toBeLessThan(2);
+    const card = await widgets.first().boundingBox();
+    expect(Math.abs(card!.width - grid!.width)).toBeLessThan(2);
     // The "Heute" card comes first.
     await expect(widgets.first()).toHaveAttribute('data-testid', 'widget-todos:next');
   });
