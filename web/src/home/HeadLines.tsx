@@ -104,6 +104,6 @@ export function HeadLines({
 }
 
 /** The lines' space while the strip's and the agenda's data are read: their height last time (`sizeMemory.ts`). */
-export function HeadLinesReserve({ height }: { height: number }) {
+export function HeadLinesReserve({ height }: { height: number | string }) {
   return <BlockReserve height={height} className={styles.lines} testId="head-lines-reserve" />;
 }

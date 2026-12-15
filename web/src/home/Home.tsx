@@ -121,9 +121,11 @@ import {
   cardReserve,
   linesReserveOf,
   useSizeMemory,
+  type BlockId,
   type CardPlace,
   type SizeView,
 } from './sizeMemory';
+import { defaultBlockHeight } from './blockDefaults';
 
 import styles from './Home.module.css';
 import {
@@ -331,19 +333,33 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const sizeView: SizeView = cockpit ? (layout.dense ? 'dense' : 'cockpit') : calm ? 'calm' : 'all';
   const memory = useSizeMemory(sizeView, stepsDone);
   const { noteBlock, noteCard } = memory;
-  const stripReserve = memory.sizes?.blocks.strip;
-  const agendaReserve = memory.sizes?.blocks.agenda;
+  // A first start (nothing noted for this view near this width, P5 b): each block that is on reserves its smallest
+  // form (`blockDefaults.ts`) instead of holding the grid unpainted; the blocks swap to their real form together
+  // (`blocksReady`), the one correction. A view and width with a note but no height for a block keeps the note's
+  // meaning: the block had nothing to show last time, no reserve.
+  const cold = memory.sizes === undefined;
+  // Wide windows only (`desktop` is `WIDE_QUERY`, the page's phone query): in the phone form the blocks stand over
+  // the whole width above every card and their real heights lie far from the defaults (seed, CPU 4×, cold CLS 0.20
+  // „Ausführlich“ / 0.15 „Kurz“ at 412 px against ≤ 0.04 when wide): there the grid still waits unpainted for them.
+  const desktop = useMediaQuery(WIDE_QUERY);
+  const coldDefault = (block: BlockId) =>
+    cold && desktop ? defaultBlockHeight(block, sizeView, false) : undefined;
+  const stripNoted = memory.sizes?.blocks.strip;
+  const stripReserve = stripNoted ?? coldDefault('strip');
+  const agendaNoted = memory.sizes?.blocks.agenda;
+  const agendaReserve = agendaNoted ?? coldDefault('agenda');
   // Where „Kurz“'s lines and cards stand (`CardPlace`): beside the aside (`zone`) or over the full width. Set in a layout
   // effect below (after the commit that changed the grid's class, before any measurement of it), so a height is noted
   // under the place it was measured in.
   const placeRef = useRef<CardPlace>('');
   // at start the aside is expected exactly when the strip has a note (`aside` below)
-  const zoneAtStart = calm && stripReserve !== undefined;
+  const zoneAtStart = calm && stripNoted !== undefined;
   // noted in this view: the lines were on last time, so their reserve stands already before the layout is read (the
   // head paints first, its tools would move for them), in the place they are expected in (beside the aside when the
   // strip has a note)
   const linesNoted = calm ? linesReserveOf(memory.sizes, zoneAtStart) : undefined;
-  const linesReserve = linesOn ? linesNoted : undefined;
+  // the default only once the layout says the lines are on (`linesOn`)
+  const linesReserve = linesOn ? (linesNoted ?? coldDefault('lines')) : undefined;
   const noteStrip = useCallback((h: number | undefined) => noteBlock('strip', h), [noteBlock]);
   const noteAgenda = useCallback((h: number) => noteBlock('agenda', h), [noteBlock]);
   const noteLines = useCallback(
@@ -367,12 +383,11 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // reserve: the cards neither wait for them nor share the main thread with them. Not with the morning lines (the
   // „Heute“ card leaves out what they name: they are read at once, as before). Without cards (an empty state) nothing
   // builds up: the sources run at once.
+  // The remembered height, not the first start's default: without a note the sources start at once, so the strip's
+  // correction comes early.
   const attention = useAttentionItems(
     undefined,
-    stripReserve === undefined ||
-      linesOn ||
-      built ||
-      (states !== undefined && entries.length === 0),
+    stripNoted === undefined || linesOn || built || (states !== undefined && entries.length === 0),
   );
   const day = today();
   const agendaItems = useCalendarItems(agendaRange(day));
@@ -416,10 +431,13 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
       ((cockpit || (setup !== undefined && hasEntries !== undefined)) &&
         hideValuesRead &&
         setupKnown &&
-        (!stripOn || attention !== undefined || stripReserve !== undefined) &&
-        (!agendaOn || agendaItems !== undefined || agendaReserve !== undefined) &&
-        (!linesOn || linesData || linesReserve !== undefined)));
-  // A block that will show but whose height is not known (P5 A): the grid waits unpainted for the blocks, as before.
+        // a remembered height stands in for the data; a first start's default does not: the blocks wait for their
+        // data under their defaults and swap all together, one correction instead of one per block
+        (!stripOn || attention !== undefined || stripNoted !== undefined) &&
+        (!agendaOn || agendaItems !== undefined || agendaNoted !== undefined) &&
+        (!linesOn || linesData || linesNoted !== undefined)));
+  // A block that will show but has no reserve (P5 A; a first start has its default): the grid waits unpainted for the
+  // blocks, as before.
   // After the blocks' cap it waits on until the first step shows, as its cards did before (they had a step to wait).
   const holdUnknown =
     (stripOn && stripReserve === undefined && attention === undefined) ||
@@ -428,7 +446,6 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // Once ready, the page does not wait again: switching the cockpit (one instance, other conditions) or a block
   // turned on later must never empty the grid, which would unmount every card.
   if (blocksReady && !waited) setWaited(true);
-  const desktop = useMediaQuery(WIDE_QUERY);
   // Which of the strip's two forms stands (render below): its reserve, or the strip itself.
   const stripReserved =
     stripOn &&
@@ -798,12 +815,13 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
       </div>
     ) : null;
 
-  // „Der Tag im Kopf“: the lines, or their reserve while they are read
+  // „Der Tag im Kopf“: the lines, or their reserve while they are read (the note already before the layout is read)
+  const linesStand = layoutRead ? linesReserve : linesNoted;
   const linesEl =
     linesInput && linesShown ? (
       <HeadLines input={linesInput} onHeight={noteLines} />
-    ) : !linesInput && (linesOn || !layoutRead) && linesNoted !== undefined ? (
-      <HeadLinesReserve height={linesNoted} />
+    ) : !linesInput && linesStand !== undefined ? (
+      <HeadLinesReserve height={linesStand} />
     ) : null;
   const renderSections = (
     sections: NonNullable<typeof grouped>['sections'],
