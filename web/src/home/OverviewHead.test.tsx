@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReadAidContext } from '@/core/text/ReadableText';
@@ -8,6 +8,20 @@ import { dayPart } from '@/strings.overview';
 
 const weather = vi.hoisted(() => ({ value: undefined as unknown }));
 vi.mock('@/core/weather/useWeather', () => ({ useWeather: () => weather.value }));
+/** The lazy picture's code arrives only when the test opens the gate. */
+const pictureGate = vi.hoisted(() => {
+  let open = () => {};
+  const arrived = new Promise<void>((r) => (open = r));
+  return { arrived, open: () => open() };
+});
+vi.mock('@/ui/scene/Panorama', async () => {
+  await pictureGate.arrived;
+  return {
+    Panorama: ({ className }: { className?: string }) => (
+      <div data-testid="panorama" className={className} />
+    ),
+  };
+});
 
 import { OverviewHead } from './OverviewHead';
 
@@ -125,23 +139,43 @@ describe('OverviewHead', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('wide: while the picture’s code loads, greeting and tools already stand in the picture’s box', () => {
-    const { container } = draw(<OverviewHead panorama tools={<button type="button">x</button>} />);
-    const header = container.querySelector('header[data-panorama="wide"]')!;
-    const box = header.querySelector('[data-testid="panorama-box"]');
-    // the box of the loaded form (same class, so the same height from CSS), the head's content inside it
-    expect(box).not.toBeNull();
-    expect(header.firstElementChild).toBe(box);
-    expect(box!.querySelector('h1')).not.toBeNull();
-    expect(box!.querySelector('button')).not.toBeNull();
-  });
-
   it('the cockpit strip without the picture ("Aufgeräumt") is the plain line', async () => {
     weather.value = sunny;
     const { container } = draw(<OverviewHead cockpit weather panorama={false} />);
-    expect(container.querySelector('[data-testid="panorama-box"]')).toBeNull();
     expect(container.querySelector('[data-testid="panorama"]')).toBeNull();
     expect(container.querySelector('header')?.hasAttribute('data-panorama')).toBe(false);
     expect(await screen.findByRole('link', { name: /^Wetter: Bern · 14°/ })).toBeTruthy();
+  });
+
+  it('keeps the tools the same nodes, with their focus, while the picture loads and across a change of view', async () => {
+    const tools = <button type="button">Kurz</button>;
+    const { rerender } = draw(<OverviewHead panorama tools={tools} />);
+    const button = screen.getByRole('button', { name: 'Kurz' });
+    // the picture's box stands before its code: the picture layer lands in it, beside the text and tools
+    const box = screen.getByTestId('overview-head').firstElementChild;
+    expect(screen.queryByTestId('panorama')).toBeNull();
+    button.focus();
+    await act(async () => pictureGate.open());
+    const picture = await screen.findByTestId('panorama');
+    expect(picture.parentElement).toBe(box);
+    expect(screen.getByRole('button', { name: 'Kurz' })).toBe(button);
+    expect(document.activeElement).toBe(button);
+    // "Kurz" ↔ "Ausführlich": the head's form changes, its controls stay
+    rerender(
+      <MemoryRouter>
+        <OverviewHead tools={tools} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByTestId('panorama')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Kurz' })).toBe(button);
+    expect(document.activeElement).toBe(button);
+    rerender(
+      <MemoryRouter>
+        <OverviewHead panorama tools={tools} />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByTestId('panorama')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Kurz' })).toBe(button);
+    expect(document.activeElement).toBe(button);
   });
 });

@@ -62,8 +62,21 @@
   display: block;
 }
 .panorama {
+  position: relative;
+  overflow: hidden;
   height: 160px;
   border-radius: var(--radius-lg);
+}
+/* The picture (lazy, `ui/scene/Panorama`) is a layer behind the head's text and tools: the box, the text and the tools
+   stand before its code arrives and stay the same nodes after (`OverviewHead.tsx`). Two classes: above `.picture`. */
+.panorama > .pictureLayer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+/* Off the wide picture the box and the text layer are no boxes: lead and tools are the head's own flex items. */
+.flat {
+  display: contents;
 }
 .onPicture {
   position: relative;
@@ -78,10 +91,10 @@
   /* the quiet third: the text box the picture keeps plain (no star under it) */
   flex: 0 1 33%;
 }
-.panorama[data-ink='light'] .onPicture .lead {
+.pictureLayer[data-ink='light'] ~ .onPicture .lead {
   color: var(--ink-light);
 }
-.panorama[data-ink='dark'] .onPicture .lead {
+.pictureLayer[data-ink='dark'] ~ .onPicture .lead {
   color: var(--ink-dark);
 }
 .onPicture .meta,
@@ -115,7 +128,7 @@
   align-items: stretch;
 }
 /* in a column the lead's row basis (18 rem) would become a height */
-.head[data-panorama='phone'] > * {
+.head[data-panorama='phone'] .flat > * {
   flex: none;
 }
 .panoramaPhone {
