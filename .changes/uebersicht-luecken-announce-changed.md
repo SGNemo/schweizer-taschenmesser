@@ -11,3 +11,9 @@ breaking: false
 de: Screenreader: Die Übersicht sagt einmal an, wenn Karten noch laden, und wenn sie fertig geladen ist.
 en: Screen readers: the overview announces once that cards are loading and when it is done.
 ---
+type: fixed
+area: home
+breaking: false
+de: Übersicht auf dem Handy: Beim ersten Start springen die Karten nicht mehr nach unten, wenn „Jetzt wichtig“ spät lädt.
+en: Overview on the phone: on a first start the cards no longer jump down when “Jetzt wichtig” loads late.
+---
