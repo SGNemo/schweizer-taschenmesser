@@ -18,6 +18,8 @@ export interface ChangeEntry {
   pr?: number;
   /** Dev-Preview only: the build (commit count) the note came with; never read from a file. */
   build?: number;
+  /** Build time only: 'YYYY-MM-DD' the note was added (git), else the version date; never read from a file. */
+  date?: string;
 }
 
 type Label = { de: string; en: string };

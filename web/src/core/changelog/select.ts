@@ -6,6 +6,9 @@ import {
   type ChangelogEntry,
   type ChangelogVersion,
 } from './types';
+import { stripBuild, unreleasedToken } from './token';
+
+export { stripBuild };
 
 export interface ChangelogView {
   /** Notes not yet released (Dev-Preview / pre-release builds only; the data holds them only there). */
@@ -15,9 +18,6 @@ export interface ChangelogView {
   /** Earlier released versions, newest first. */
   older: ChangelogVersion[];
 }
-
-/** "1.2.0-dev.57+abc1234" → "1.2.0-dev.57"; "v1.2.0" → "1.2.0". */
-export const stripBuild = (v: string): string => v.trim().replace(/^v/, '').replace(/\+.*$/, '');
 
 export function selectChangelog(data: ChangelogData, runningVersion: string): ChangelogView {
   const running = stripBuild(runningVersion);
@@ -72,12 +72,7 @@ export const entryText = (e: ChangelogEntry, lang: string): string => (lang === 
  * new note makes it "new" again), else the running version when the data has it.
  */
 export function newToken(view: ChangelogView): string | undefined {
-  if (view.unreleased) {
-    let h = 0;
-    for (const ch of view.unreleased.entries.map((e) => e.en).join('\n'))
-      h = (h * 31 + ch.charCodeAt(0)) | 0;
-    return `unreleased:${(h >>> 0).toString(36)}`;
-  }
+  if (view.unreleased) return unreleasedToken(view.unreleased.entries);
   if (view.current && view.current.entries.length > 0) return view.current.version;
   return undefined;
 }

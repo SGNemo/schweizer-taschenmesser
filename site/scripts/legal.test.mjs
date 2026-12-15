@@ -28,7 +28,6 @@ test('local and preview builds keep working with a visible note', () => {
 test('a production build on Cloudflare Pages fails without the details', () => {
   const prod = { CF_PAGES: '1', CF_PAGES_BRANCH: 'main' };
   assert.throws(() => provider(prod), /IMPRESSUM_NAME, IMPRESSUM_STREET, IMPRESSUM_POSTCODE_CITY/);
-  assert.throws(() => provider({ CF_PAGES: '1', CF_PAGES_BRANCH: 'develop' }), /IMPRESSUM_NAME/);
   assert.throws(() => provider({ ...prod, IMPRESSUM_NAME: 'X' }), /IMPRESSUM_STREET/);
   assert.doesNotThrow(() => provider({ ...prod, ...ALL }));
 });
@@ -40,9 +39,8 @@ test('the failure names the branch and where the variables belong (it is what th
   );
 });
 
-test('a Preview environment with PRODUCTION_BRANCH=develop builds main without the details', () => {
-  assert.doesNotThrow(() => provider({ CF_PAGES: '1', CF_PAGES_BRANCH: 'main', PRODUCTION_BRANCH: 'develop' }));
-  assert.throws(() => provider({ CF_PAGES: '1', CF_PAGES_BRANCH: 'develop', PRODUCTION_BRANCH: 'develop' }), /IMPRESSUM_NAME/);
+test('develop builds as a Preview without the details (production branch is main)', () => {
+  assert.doesNotThrow(() => provider({ CF_PAGES: '1', CF_PAGES_BRANCH: 'develop' }));
 });
 
 test('the production branch can be changed', () => {

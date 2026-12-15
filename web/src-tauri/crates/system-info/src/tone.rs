@@ -13,6 +13,13 @@ const MIN_HZ: f32 = 100.0;
 const MAX_HZ: f32 = 4_000.0;
 /// Fade in/out so the tone never clicks.
 const FADE_MS: f32 = 8.0;
+/// A note holds its level for this share of its length, then fades out over the rest. (A plain
+/// decay over the whole note left most of it inaudible.)
+const HOLD: f32 = 0.45;
+/// Peak of the mix at full volume, as a share of full scale. The loudest tune stacks two notes
+/// (1.0 + 0.35), so `1.35 * HEADROOM` stays below 1: no clipping. Same value as `HEADROOM` in
+/// `core/notifications/sound.ts`.
+const HEADROOM: f32 = 0.7;
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -58,15 +65,21 @@ pub fn render_wav(notes: &[Note], volume: f32) -> Option<Vec<u8>> {
                 break;
             };
             let t = i as f32 / RATE as f32;
-            // Quick attack, then an exponential-looking decay to the end of the note.
+            // Quick attack, a steady hold, then a smooth fade to the end of the note.
             let attack = (i as f32 / fade).min(1.0);
-            let decay = 1.0 - i as f32 / len as f32;
+            let pos = i as f32 / len as f32;
+            let release = if pos < HOLD {
+                1.0
+            } else {
+                let q = (pos - HOLD) / (1.0 - HOLD);
+                (1.0 - q) * (1.0 - q)
+            };
             let wave = (std::f32::consts::TAU * n.hz * t).sin();
-            *slot += wave * gain * attack * decay * decay;
+            *slot += wave * gain * attack * release;
         }
     }
     // Leave headroom: several notes may overlap.
-    let scale = volume * 0.6 * f32::from(i16::MAX);
+    let scale = volume * HEADROOM * f32::from(i16::MAX);
     let data: Vec<u8> = mix
         .iter()
         .flat_map(|s| ((s * scale).clamp(-32_767.0, 32_767.0) as i16).to_le_bytes())
@@ -163,6 +176,59 @@ mod tests {
         assert!(peak(1.0) > peak(0.3) * 2);
         // a volume above 1 is clamped, never louder than full
         assert_eq!(peak(5.0), peak(1.0));
+    }
+
+    #[test]
+    fn full_volume_stays_below_full_scale_even_for_stacked_notes() {
+        // The loudest tune: a bell with a quieter fifth on top, from the same note list as the web.
+        let bell = [
+            Note {
+                hz: 784.0,
+                at_ms: 0,
+                dur_ms: 900,
+                gain: 1.0,
+            },
+            Note {
+                hz: 1176.0,
+                at_ms: 0,
+                dur_ms: 700,
+                gain: 0.35,
+            },
+        ];
+        let wav = render_wav(&bell, 1.0).unwrap();
+        let peak = wav[44..]
+            .chunks_exact(2)
+            .map(|b| i16::from_le_bytes([b[0], b[1]]).unsigned_abs())
+            .max()
+            .unwrap();
+        assert!(peak < 32_767, "clipped: {peak}");
+        // clearly audible: a single full-gain note reaches most of the headroom
+        let single = render_wav(&[note(440.0, 0, 400)], 1.0).unwrap();
+        let single_peak = single[44..]
+            .chunks_exact(2)
+            .map(|b| i16::from_le_bytes([b[0], b[1]]).unsigned_abs())
+            .max()
+            .unwrap();
+        assert!(single_peak > 20_000, "too quiet: {single_peak}");
+    }
+
+    #[test]
+    fn a_note_keeps_its_level_for_most_of_its_length() {
+        let wav = render_wav(&[note(440.0, 0, 400)], 1.0).unwrap();
+        let samples: Vec<u32> = wav[44..]
+            .chunks_exact(2)
+            .map(|b| u32::from(i16::from_le_bytes([b[0], b[1]]).unsigned_abs()))
+            .collect();
+        let window_peak = |from: f32, to: f32| {
+            let (a, b) = (
+                (samples.len() as f32 * from) as usize,
+                (samples.len() as f32 * to) as usize,
+            );
+            *samples[a..b].iter().max().unwrap()
+        };
+        // the first 40 % are as loud as the start; the tail fades out
+        assert!(window_peak(0.3, 0.4) > window_peak(0.0, 0.1) * 9 / 10);
+        assert!(window_peak(0.9, 1.0) < window_peak(0.0, 0.1) / 4);
     }
 
     #[test]

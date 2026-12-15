@@ -8,24 +8,23 @@
  *   IMPRESSUM_POSTCODE_CITY postcode and city
  *   IMPRESSUM_COUNTRY       optional, default "Deutschland" / "Germany" (language of the page)
  *
- * A production build on Cloudflare Pages (branch `develop` or `main`, or the one named in
+ * A production build on Cloudflare Pages (branch `main`, or the one named in
  * `PRODUCTION_BRANCH`) fails when one of the three is missing, so the site can never go live with an empty imprint. Local, CI and preview builds
  * show a visible note instead and keep working.
  *
- * Cloudflare's own "Production" is `develop`; a push to `main` is built in the *Preview* environment but
- * counts as production here. So the three variables belong into Production AND Preview, or Preview gets
- * `PRODUCTION_BRANCH=develop` instead (then `main` previews keep working without the address).
+ * Cloudflare's "Production" is `main` (since 1.0.0, 2026-12-14: the site goes live with each release);
+ * `develop` and PR branches build as *Preview* and show the note, so the three variables are needed in
+ * Production only.
  */
 const REQUIRED = ['IMPRESSUM_NAME', 'IMPRESSUM_STREET', 'IMPRESSUM_POSTCODE_CITY'];
 
 /** @returns {{ name: string, street: string, postcodeCity: string, country: { de: string, en: string }, complete: boolean }} */
 export function provider(env = process.env) {
   const missing = REQUIRED.filter((key) => !env[key]?.trim());
-  const branches = env.PRODUCTION_BRANCH ? [env.PRODUCTION_BRANCH] : ['develop', 'main'];
+  const branches = env.PRODUCTION_BRANCH ? [env.PRODUCTION_BRANCH] : ['main'];
   const production = env.CF_PAGES === '1' && branches.includes(env.CF_PAGES_BRANCH);
   if (missing.length > 0 && production) {
-    // Cloudflare builds `main` in the Preview environment and `develop` in Production: the variables
-    // must exist in the environment that builds the branch named here.
+    // The variables must exist in the environment that builds the branch named here (Production for `main`).
     throw new Error(
       `Imprint details missing in the build of branch "${env.CF_PAGES_BRANCH}": set ${missing.join(', ')} in the Cloudflare Pages environment variables of the environment that builds this branch (Production for the production branch, otherwise Preview; see site/README.md).`,
     );

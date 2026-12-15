@@ -80,8 +80,8 @@ scripts/               fetch-release, copy-brand, check-links, check-downloads, 
 ## Deployment on Cloudflare Pages (recommended: build from the repository)
 1. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git** → choose
    `SGNemo/schweizer-taschenmesser`.
-2. Build settings: **Production branch** `develop` (the site lives there; release data comes from
-   the GitHub API, not from the branch) · **Framework preset** Astro ·
+2. Build settings: **Production branch** `main` (the site goes live with each release; release data
+   comes from the GitHub API, not from the branch) · **Framework preset** Astro ·
    **Root directory** `site` · **Build command** `npm ci && npm run build` ·
    **Build output directory** `dist`.
 3. Environment variables:
@@ -89,14 +89,11 @@ scripts/               fetch-release, copy-brand, check-links, check-downloads, 
      file CI uses). `NODE_VERSION` = `22` is only a fallback if the build log shows another version.
    - `SITE_URL` defaults to `https://nemo-adhd-helper.online` (`src/config.js`); previews use
      Cloudflare's own URL.
-   - **Imprint details in Production AND Preview:** `IMPRESSUM_NAME`, `IMPRESSUM_STREET`,
+   - **Imprint details in Production:** `IMPRESSUM_NAME`, `IMPRESSUM_STREET`,
      `IMPRESSUM_POSTCODE_CITY` (optional `IMPRESSUM_COUNTRY`). They are read by `src/legal.js` and are
-     deliberately not in the repository. `develop` builds in Production, but a push to `main` builds in
-     Preview and still counts as production there, so with the variables only in Production every `main`
-     build is red. A build without them stops with `Imprint details missing in the build of branch …`
+     deliberately not in the repository. Only `main` (Production) counts as production; `develop` and PR
+     previews show a visible note instead. A `main` build without them stops with `Imprint details missing in the build of branch …`
      (first line to look for in the Cloudflare log; checklist: [docs/howto/cloudflare-checks.md](../docs/howto/cloudflare-checks.md)).
-     Alternative that keeps the address off the PR previews: variables in Production only, plus
-     `PRODUCTION_BRANCH` = `develop` in Preview.
    - A new postal address = edit the variables, then redeploy (no commit).
 4. Save and deploy. Preview deployments for pull requests are on by default
    (Settings → Builds & deployments → Preview branches: all non-production branches). Optional,
@@ -107,7 +104,7 @@ scripts/               fetch-release, copy-brand, check-links, check-downloads, 
    DNS is at Cloudflare the CNAME is created for you; otherwise create `CNAME <host> →
    <project>.pages.dev` at your registrar. Certificates are automatic.
 6. **Rebuild after each release:** Settings → Builds & deployments → **Deploy hooks → Add deploy
-   hook** (name `release`, branch `develop`). Store the URL as the GitHub secret
+   hook** (name `release`, branch `main`). Store the URL as the GitHub secret
    `CF_PAGES_DEPLOY_HOOK` (repository → Settings → Secrets and variables → Actions). The
    `release` job of `.github/workflows/release.yml` calls it as its last step ("Rebuild the
    website"); the step is a no-op while the secret is empty.
@@ -136,8 +133,9 @@ triggered by `workflow_run` on the release workflow. Needs secrets in GitHub, so
 
 ## Offen – macht Sven
 - Imprint: `IMPRESSUM_NAME`, `IMPRESSUM_STREET`, `IMPRESSUM_POSTCODE_CITY` are set in the Cloudflare Pages
-  environment variables for **Production** (2026-11-04). Set them for **Preview** too (step 3), otherwise
-  every `main` build stays red (it is built as a Preview).
+  environment variables for **Production** (2026-11-04); Production branch is `main` since 2026-12-14.
+- Deploy hook `release` must build branch `main` (it was `develop`); its URL goes into the secret
+  `CF_PAGES_DEPLOY_HOOK` of the GitHub environment `release-signing`.
 - Cloudflare Pages project, custom domain `nemo-adhd-helper.online` (+ `www` redirect) and the
   deploy-hook secret `CF_PAGES_DEPLOY_HOOK` (steps above).
 - `public/.well-known/security.txt`: renew `Expires` before 2027-10-01.
