@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import misc from '@/ui/Misc.module.css';
+import type { CalmFrame } from './calmBand';
 
 /**
  * The heights the overview stood at last time on this device (P5 A, replaces `attentionReserve.ts`): per view and window
@@ -72,6 +73,14 @@ function parseBucket(raw: unknown): Bucket | null {
       if (valid(h)) out.cards[key] = h;
   return out;
 }
+
+/**
+ * The place of „Kurz“'s main grid (its cards and the day lines): beside the aside (`zone`) only where the zones stand –
+ * the grid carries the `zoned` class and the frame stands in the band or wider (`calmBand.ts`). Below the band the
+ * page has no zones: everything stands over the full width and is noted under that place only (P5c).
+ */
+export const mainCardPlace = (zoned: boolean, frame: CalmFrame | null): CardPlace =>
+  zoned && frame !== 'narrow' ? 'zone' : '';
 
 /** The key a card's height is kept under for its place. */
 export const placedKey = (key: string, place: CardPlace): string =>

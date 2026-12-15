@@ -40,8 +40,9 @@ type HeldMark = 'data-wait' | 'data-loading';
 
 /**
  * Sets or removes a card's wait mark (`data-wait`, `data-loading`) and, in the same step, `inert` on its content
- * wrapper (`[data-card-body]`, `Home.tsx`): while either mark stands, the laid-out but hidden content is neither
- * focusable nor announced (`Home.module.css`); with the last mark gone it is live again.
+ * wrapper (`[data-card-body]`, `Home.tsx`) and `aria-busy` on the card: while either mark stands, the laid-out but
+ * hidden content is neither focusable nor announced (`Home.module.css`) and the card says it is loading (WCAG 4.1.3);
+ * with the last mark gone both go and it is live again.
  */
 export function setHeld(el: HTMLElement, mark: HeldMark, on: boolean): void {
   if (on) el.setAttribute(mark, '');
@@ -50,6 +51,10 @@ export function setHeld(el: HTMLElement, mark: HeldMark, on: boolean): void {
   if (!body) return;
   const held = el.hasAttribute('data-wait') || el.hasAttribute('data-loading');
   if (held !== body.hasAttribute('inert')) body.toggleAttribute('inert', held);
+  if (held !== el.hasAttribute('aria-busy')) {
+    if (held) el.setAttribute('aria-busy', 'true');
+    else el.removeAttribute('aria-busy');
+  }
 }
 
 /**
@@ -190,6 +195,9 @@ export function clearPack(grid: HTMLElement): void {
   }
 }
 
+/** Marks an area heading among the grid's children (`Home.tsx`). */
+export const AREA_HEADING = 'data-area-heading';
+
 /** A child's span by its CSS (size class, `1 / -1` of a heading), from its computed `grid-column-start/end`. */
 export function cssSpan(start: string, end: string): Pick<PackItem, 'span' | 'full'> {
   if (end.trim() === '-1') return { span: 1, full: true };
@@ -236,7 +244,7 @@ function writePlaces(
 /** The natural layout a pack works from: the shown children, their CSS spans and the grid's columns. */
 interface Natural {
   kids: HTMLElement[];
-  natural: Pick<PackItem, 'span' | 'full'>[];
+  natural: Pick<PackItem, 'span' | 'full' | 'heading'>[];
   cols: number;
 }
 
@@ -249,7 +257,7 @@ interface Natural {
  * reads everything again.
  */
 const KEPT_KEYS = 12;
-type ChildRead = { shown: boolean } & Pick<PackItem, 'span' | 'full'>;
+type ChildRead = { shown: boolean } & Pick<PackItem, 'span' | 'full' | 'heading'>;
 const gridReads = new WeakMap<HTMLElement, Map<string, number>>();
 const childReads = new WeakMap<HTMLElement, Map<string, ChildRead>>();
 const childKey = (base: string, el: HTMLElement) =>
@@ -279,7 +287,7 @@ function cachedNatural(grid: HTMLElement, children: readonly HTMLElement[], base
     if (!c) return null;
     if (!c.shown) continue;
     read.kids.push(el);
-    read.natural.push({ span: c.span, full: c.full });
+    read.natural.push({ span: c.span, full: c.full, heading: c.heading });
   }
   return read;
 }
@@ -296,7 +304,13 @@ function readNatural(grid: HTMLElement, children: readonly HTMLElement[], base: 
   const read: Natural = { kids: [], natural: [], cols: 1 };
   const reads = children.map((el) => {
     const cs = getComputedStyle(el);
-    return { shown: cs.display !== 'none', ...cssSpan(cs.gridColumnStart, cs.gridColumnEnd) };
+    const span = cssSpan(cs.gridColumnStart, cs.gridColumnEnd);
+    // an area heading (`data-area-heading`, `Home.tsx`): only above one is a band's end closed (`packGrid`)
+    return {
+      shown: cs.display !== 'none',
+      ...span,
+      heading: span.full && el.hasAttribute(AREA_HEADING),
+    };
   });
   reads.forEach(({ shown, ...span }, i) => {
     if (!shown) return;

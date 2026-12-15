@@ -105,7 +105,8 @@ import { CockpitStats } from './CockpitStats';
 import { OverviewHead } from './OverviewHead';
 import { HeadLines, HeadLinesReserve } from './HeadLines';
 import { buildHeadLines, clockOf, nowTodoOf } from './dayLines';
-import { useCalmBand } from './calmBand';
+import { useCalmFrame } from './calmBand';
+import { useLoadStatus } from './loadStatus';
 import { ResumeCard } from './ResumeCard';
 import { SetupProbe } from './setupProbe';
 import { SetupRow, type SetupRowItem } from './SetupRow';
@@ -121,6 +122,7 @@ import { gridColumns, SETTLE_CAP_MS, stagedCards, useGridBuildUp, usePackedGrid 
 import {
   cardReserve,
   linesReserveOf,
+  mainCardPlace,
   useSizeMemory,
   type BlockId,
   type CardPlace,
@@ -201,8 +203,11 @@ const SIZE_CLASS: Record<WidgetSize, string> = { s: '', m: styles.m!, l: styles.
 /** How long the overview waits for its blocks ("Jetzt wichtig", the agenda) before it paints without them. */
 export const BLOCKS_CAP_MS = 2 * SETTLE_CAP_MS;
 /**
- * A first start's block defaults swap together (P5 b): this long after mount at most, a block whose data is there no
- * longer waits for the others (a source that never answers must not pin them).
+ * The last cap of a first start (nothing noted for this view and width), this long after mount at most; a source that
+ * never answers must not pin the page:
+ * - wide windows: the blocks' defaults swap together (P5 b); after it a block whose data is there no longer waits for
+ *   the others;
+ * - the phone form: the grid waits unpainted for the blocks' data (P5 c) up to it instead of `BLOCKS_CAP_MS`.
  */
 export const COLD_SWAP_CAP_MS = 4 * BLOCKS_CAP_MS;
 
@@ -339,14 +344,14 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const sizeView: SizeView = cockpit ? (layout.dense ? 'dense' : 'cockpit') : calm ? 'calm' : 'all';
   const memory = useSizeMemory(sizeView, stepsDone);
   const { noteBlock, noteCard } = memory;
-  // A first start (nothing noted for this view near this width, P5 b): each block that is on reserves its smallest
-  // form (`blockDefaults.ts`) instead of holding the grid unpainted; the blocks swap to their real form together
-  // (`blocksReady`), the one correction. A view and width with a note but no height for a block keeps the note's
+  // A first start (nothing noted for this view near this width, P5 b): on wide windows each block that is on reserves
+  // its smallest form (`blockDefaults.ts`) instead of holding the grid unpainted; the blocks swap to their real form
+  // together (`blocksReady`), the one correction. A view and width with a note but no height for a block keeps the note's
   // meaning: the block had nothing to show last time, no reserve.
   const cold = memory.sizes === undefined;
-  // Wide windows only (`desktop` is `WIDE_QUERY`, the page's phone query): in the phone form the blocks stand over
-  // the whole width above every card and their real heights lie far from the defaults (seed, CPU 4×, cold CLS 0.20
-  // „Ausführlich“ / 0.15 „Kurz“ at 412 px against ≤ 0.04 when wide): there the grid still waits unpainted for them.
+  // Wide windows only (`desktop` is `WIDE_QUERY`, the page's phone query): in the phone form the blocks stand over the
+  // whole width above every card, and no fixed default fits their real heights (`blockDefaults.ts`): there the grid
+  // waits unpainted for the blocks' data instead (`blocksCapMs` below).
   const desktop = useMediaQuery(WIDE_QUERY);
   // The welcome card of an empty app lies above them: its answer (shown or not) is waited for too.
   const setup = useSetupState();
@@ -367,12 +372,15 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // effect below (after the commit that changed the grid's class, before any measurement of it), so a height is noted
   // under the place it was measured in.
   const placeRef = useRef<CardPlace>('');
-  // „Kurz“'s zone wrapper, and whether its frame lies in the band where the aside holds the lines too (`calmBand.ts`)
+  // „Kurz“'s zone wrapper, and the step its frame stands in (`calmBand.ts`): in the band the aside holds the lines too;
+  // below it there are no zones at all (everything stands over the full width, noted under that place only)
   const [calmZoneEl, setCalmZoneEl] = useState<HTMLDivElement | null>(null);
-  const calmBand = useCalmBand(calm ? calmZoneEl : null);
+  const calmFrame = useCalmFrame(calm ? calmZoneEl : null);
+  const calmBand = calmFrame === 'band';
+  const zonesStand = calmFrame !== 'narrow';
   // at start the aside is expected exactly when the strip has a note (`aside` below); in the band the lines always
   // stand in it
-  const zoneAtStart = calm && (stripNoted !== undefined || calmBand);
+  const zoneAtStart = calm && zonesStand && (stripNoted !== undefined || calmBand);
   // noted in this view: the lines were on last time, so their reserve stands already before the layout is read (the
   // head paints first, its tools would move for them), in the place they are expected in (beside the aside when the
   // strip has a note)
@@ -432,13 +440,27 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // the lines' input is all read (else, with a reserve, the reserve stands in their place)
   const linesData = attention !== undefined && agendaItems !== undefined && planDay !== undefined;
   const linesHeld = linesOn && !linesData && linesReserve !== undefined;
+  // A first start in the phone form (P5 c) has no block defaults, the grid waits unpainted for the blocks. Released at
+  // `BLOCKS_CAP_MS`, it stood without „Jetzt wichtig“: at 4× CPU the strip's data came 0.5–4.8 s after that cap and
+  // pushed every card down by 346 px (seed, 412 px, „Kurz“: cold CLS 0.27). There the grid waits for the blocks' data
+  // up to `COLD_SWAP_CAP_MS` and is released together with them (cold CLS ≤ 0.03 with the seed, without the strip's
+  // entries and with one; the first card ≈ 0.5 s later with the seed). Warm starts and wide windows keep
+  // `BLOCKS_CAP_MS`.
+  const blocksCapMs = cold && !desktop ? COLD_SWAP_CAP_MS : BLOCKS_CAP_MS;
+  // counted from the mount, also when the cap changes on the way (the size memory or the width read later)
+  const mountedAt = useRef<number | null>(null);
   useEffect(() => {
-    const id = window.setTimeout(() => {
-      setWaited(true);
-      setCapped(true);
-    }, BLOCKS_CAP_MS);
+    mountedAt.current ??= performance.now();
+    const left = blocksCapMs - (performance.now() - mountedAt.current);
+    const id = window.setTimeout(
+      () => {
+        setWaited(true);
+        setCapped(true);
+      },
+      Math.max(0, left),
+    );
     return () => window.clearTimeout(id);
-  }, []);
+  }, [blocksCapMs]);
   const blocksReady =
     layoutRead &&
     states !== undefined &&
@@ -705,10 +727,12 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // The main grid beside the aside: the strip's aside (from the 3-column rows on and in the band), and in the band also
   // the lines' (`calmBand.ts`: there the aside holds them and stands while they stand).
   const zoned = aside || (calmBand && linesInZone);
-  // the place of the main grid's cards and the lines from this commit on (before the packer measures in it)
+  // The place of the main grid's cards and the lines (`CardPlace`): beside the aside only where the zones stand (the
+  // `zoned` class alone changes nothing below the band). From this commit on, before the packer measures in it.
+  const mainPlace = mainCardPlace(zoned, calmFrame);
   useLayoutEffect(() => {
-    placeRef.current = zoned ? 'zone' : '';
-  }, [zoned]);
+    placeRef.current = mainPlace;
+  }, [mainPlace]);
   // Skyline packing on two columns and more (`masonry.ts`, `pack.ts`): no holes beside a taller card; the edit mode
   // drags on the plain CSS grid. The last band is widened only once every card is mounted.
   const gridClass = [
@@ -737,6 +761,8 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // the class is the grid's shape (the cockpit's columns, sections): a change re-packs before the paint. Every card
   // stands from the start (a placeholder until it mounts), so the last band is packed as it will stay.
   usePackedGrid(gridEl, !editing, true, probeEl, gridClass, noteMainCard);
+  // the overview's one polite status: said only when cards still wait 1 s after the grid mounted (`loadStatus.ts`)
+  const loadPhase = useLoadStatus(gridEl);
   // The opened rest of „Kurz“ (P5 B): a grid of its own under both zones, the full frame wide, packed like the first
   // (its own probe: it is wider than the main zone beside the strip).
   const [restEl, setRestEl] = useState<HTMLDivElement | null>(null);
@@ -806,7 +832,6 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const mountedKeys = new Set(mounted.map((e) => e.key));
   // A card of the next step stands as a placeholder of its shell (same key, same place) until it mounts (P5 A).
   // its reserve: the height noted for the place it stands in (`cardReserve`)
-  const mainPlace: CardPlace = zoned ? 'zone' : '';
   const renderCardAt = (place: CardPlace) => (e: Entry) =>
     mountedKeys.has(e.key) ? (
       <SortableWidget
@@ -1111,6 +1136,14 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
       {probed.map((e) => (
         <SetupProbe key={e.key} widgetKey={e.key} load={e.setup!} onState={onSetupState} />
       ))}
+      {/* WCAG 4.1.3: whether the cards still load, said once (an empty region on a fast start); out of the frame's rows */}
+      <p className="sr-only" role="status" data-testid="home-load-status">
+        {loadPhase === 'loading'
+          ? t.home.cardsLoading
+          : loadPhase === 'loaded'
+            ? t.home.cardsLoaded
+            : null}
+      </p>
 
       <Dialog open={sheetOpen} onClose={() => setSheetOpen(false)} title={t.homeEdit.widgetsTitle}>
         <p className={styles.hint}>{t.homeEdit.widgetsNote}</p>
@@ -1290,7 +1323,12 @@ function AreaHead({
     </>
   );
   return (
-    <div className={styles.areaHead} data-testid={`home-area-${id}`} data-open={open}>
+    <div
+      className={styles.areaHead}
+      data-testid={`home-area-${id}`}
+      data-open={open}
+      data-area-heading=""
+    >
       <h2 className={styles.areaTitle}>
         {locked ? (
           <span className={styles.areaToggle}>{inner}</span>

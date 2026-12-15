@@ -4,6 +4,7 @@ import { act, render, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import misc from '@/ui/Misc.module.css';
 import {
+  AREA_HEADING,
   clearPack,
   gridColumns,
   PACK_ROUNDS,
@@ -285,6 +286,30 @@ describe('packElement: rows always come from heights measured at the written spa
     expect(packElement(grid, true)).toBe(PACK_ROUNDS + 1);
     expect(kids.map(spanOf)).toEqual(['span 2', 'span 1', 'span 1']);
     grid.remove();
+  });
+
+  it('flags an area heading (`data-area-heading`): only above one is the band end closed', () => {
+    for (const heading of [true, false]) {
+      // two cards (40 and 60 px) and a full row under them: an area heading, or a row like "Mehr anzeigen"
+      const { grid, kids } = gridOf([() => 40, () => 60, () => 30]);
+      if (heading) kids[2]!.setAttribute(AREA_HEADING, '');
+      const original = window.getComputedStyle;
+      vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+        const cs = original(el, pseudo);
+        const i = kids.indexOf(el as HTMLDivElement);
+        if (i < 0) return cs;
+        return {
+          ...cs,
+          gridColumnStart: i === 2 ? '1' : 'auto',
+          gridColumnEnd: i === 2 ? '-1' : 'span 1',
+          display: 'block',
+        } as CSSStyleDeclaration;
+      });
+      packElement(grid, true);
+      expect(rowsOf(kids[0]!)).toBe(heading ? 60 : 40);
+      vi.restoreAllMocks();
+      grid.remove();
+    }
   });
 });
 

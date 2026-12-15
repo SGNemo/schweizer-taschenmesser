@@ -551,18 +551,19 @@ describe('placeholders in final size instead of hidden cards (P5 A)', () => {
     for (const s of withPlaceholders) expect(s.map((c) => c.key)).toEqual(final);
   });
 
-  it('a waiting card’s content is inert exactly while the card waits, live once it is released', async () => {
+  it('a waiting card’s content is inert and the card busy exactly while it waits, live once released', async () => {
     const { Home } = await import('./Home');
     const { useUiStore } = await import('@/stores/ui');
     useUiStore.setState({ homeView: 'all', homeEditing: false });
     // every state of every mounted card: held (data-wait / data-loading) and whether its body is inert
-    const states: { held: boolean; inert: boolean }[] = [];
+    const states: { held: boolean; inert: boolean; busy: boolean }[] = [];
     const watch = new MutationObserver(() => {
       for (const body of Array.from(document.querySelectorAll('[data-card-body]'))) {
         const card = body.closest('[data-testid^="widget-"]')!;
         states.push({
           held: card.hasAttribute('data-wait') || card.hasAttribute('data-loading'),
           inert: body.hasAttribute('inert'),
+          busy: card.getAttribute('aria-busy') === 'true',
         });
       }
     });
@@ -587,8 +588,9 @@ describe('placeholders in final size instead of hidden cards (P5 A)', () => {
     watch.disconnect();
     for (const body of Array.from(grid.querySelectorAll('[data-card-body]')))
       expect(body).not.toHaveAttribute('inert');
-    // never one without the other (the mark and `inert` change in the same step)
-    for (const s of states) expect(s.inert).toBe(s.held);
+    expect(grid.querySelector(':scope > [aria-busy]')).toBeNull();
+    // never one without the other (the mark, `inert` and `aria-busy` change in the same step)
+    for (const s of states) expect([s.inert, s.busy]).toEqual([s.held, s.held]);
   });
 
   it('a first start’s block defaults swap together: the agenda’s data alone swaps nothing (P5 b)', async () => {
@@ -658,4 +660,116 @@ describe('placeholders in final size instead of hidden cards (P5 A)', () => {
       wide.matches = false;
     }
   }, 20_000);
+
+  describe('a phone start waits for the blocks’ data (P5 c)', () => {
+    // the phone form: no wide query matches
+    const phone = () =>
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener() {},
+        removeEventListener() {},
+      }));
+    const grid = () => document.querySelector('[data-testid="home-grid"]');
+    const held = () => grid()?.getAttribute('data-hold') === 'unknown';
+    const strip = () => document.querySelector('[data-testid="attention"]') !== null;
+    // Fake time moves only here, in small steps, with IndexedDB and React let through between them (both run outside
+    // the faked timers).
+    const advance = async (ms: number, until?: () => boolean) => {
+      for (let t = 0; t < ms; t += 50) {
+        if (until?.()) return;
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(50);
+          await new Promise((r) => setImmediate(r));
+        });
+      }
+    };
+    const start = async () => {
+      const { taskRepo } = await import('@/modules/todos/repo');
+      const { useUiStore } = await import('@/stores/ui');
+      await taskRepo.create({
+        listId: 'inbox',
+        done: false,
+        priority: 0,
+        order: 0,
+        title: 'Steuer',
+        dueDate: '2020-01-01',
+      });
+      useUiStore.setState({ homeView: 'all', homeEditing: false });
+      phone();
+      attentionGate.held = true;
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+      const { Home } = await import('./Home');
+      render(
+        <MemoryRouter>
+          <Home />
+        </MemoryRouter>,
+      );
+      // mounted and every other answer read, all at fake time 0
+      await vi.waitFor(() => expect(grid()).not.toBeNull(), { timeout: 8000 });
+      await vi.waitFor(
+        () => expect(grid()!.querySelector('[data-testid^="widget-"]')).not.toBeNull(),
+        {
+          timeout: 8000,
+        },
+      );
+    };
+    afterEach(() => {
+      vi.useRealTimers();
+      attentionGate.held = false;
+    });
+
+    it('a first start: held past the blocks’ cap while the strip’s data is missing, released together with the strip', async () => {
+      const { BLOCKS_CAP_MS } = await import('./Home');
+      const states: string[] = [];
+      const mo = new MutationObserver(() => {
+        const s = `${held() ? 'H' : 'h'}${strip() ? 'S' : 's'}`;
+        if (states.at(-1) !== s) states.push(s);
+      });
+      mo.observe(document.body, { childList: true, subtree: true, attributes: true });
+      try {
+        await start();
+        expect(held()).toBe(true);
+        // well past the short cap and the cards’ build-up after it (released by that cap, the grid stands before this)
+        await advance(BLOCKS_CAP_MS + 5000);
+        // the grid still waits unpainted, no strip
+        expect(held()).toBe(true);
+        expect(strip()).toBe(false);
+        // the entries come: the grid and the strip stand
+        act(() => {
+          attentionGate.held = false;
+          for (const fn of attentionGate.wake) fn();
+        });
+        await advance(3000, () => !held() && strip());
+        expect(held()).toBe(false);
+        expect(strip()).toBe(true);
+        // never a painted grid without the strip above it
+        expect(states.filter((x) => x === 'hs')).toEqual([]);
+      } finally {
+        mo.disconnect();
+      }
+    }, 30_000);
+
+    it('a first start: released at `COLD_SWAP_CAP_MS` at the latest (a source that never answers)', async () => {
+      const { COLD_SWAP_CAP_MS } = await import('./Home');
+      await start();
+      await advance(COLD_SWAP_CAP_MS - 500);
+      expect(held()).toBe(true);
+      await advance(2000, () => !held());
+      expect(held()).toBe(false);
+      expect(strip()).toBe(false);
+    }, 30_000);
+
+    it('a warm start (a note for this view and width) keeps the blocks’ short cap', async () => {
+      const { BLOCKS_CAP_MS } = await import('./Home');
+      const { rememberSizes } = await import('./sizeMemory');
+      rememberSizes('all', window.innerWidth, { cards: { 'todos:next': 321 } });
+      await start();
+      await advance(BLOCKS_CAP_MS - 500);
+      expect(held()).toBe(true);
+      await advance(2000, () => !held());
+      expect(held()).toBe(false);
+      expect(strip()).toBe(false);
+    }, 30_000);
+  });
 });
