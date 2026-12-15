@@ -81,6 +81,12 @@ export const WIDE_BAND = 12;
 export const SEARCH_NODES = 2000;
 /** A hole the stretch cannot close costs this many times its size in the search. */
 export const RESIDUAL_COST = 12;
+/**
+ * Most open space (px) at a band's end that the stretch closes above an area heading: a card with nothing under it
+ * grows down to the band's end when the gap is at most this; larger gaps stay open (P5c, variant B). A row is a px
+ * and both the card's rows and the band's end include one gap, so this is the visible gap beyond the usual one.
+ */
+export const BAND_CLOSE_MAX = 72;
 
 export interface PackOptions {
   /**
@@ -92,7 +98,10 @@ export interface PackOptions {
   search?: boolean;
   /** Dead-space widening: a card takes the empty columns to its right (see `packGrid`). Default true. */
   deadSpace?: boolean;
-  /** Stretch: a card grows down to the next card under it, never to the band's end (see `packGrid`). Default true. */
+  /**
+   * Stretch: a card grows down to the next card under it; with none, only above an area heading and by at most
+   * `BAND_CLOSE_MAX` to the band's end (see `packGrid`). Default true.
+   */
   stretch?: boolean;
 }
 
@@ -107,8 +116,10 @@ export interface PackOptions {
  *    span (see `usePackedGrid`).
  * 3. Stretch: a card with a card of its band under it grows down to it (the highest of its columns' next tops), so no
  *    hole is left between cards; `rows` then is more than `packedRows(height)` and the caller gives the card that
- *    height (its own height is still measured without it). A card with nothing under it keeps its height: the band's
- *    end stays ragged, never pulled to its row's tallest card (QA round 7 Ü2, maintainer 2026-12-09).
+ *    height (its own height is still measured without it). A card with nothing under it keeps its height (the band's
+ *    end stays ragged, never pulled to its row's tallest card: QA round 7 Ü2, maintainer 2026-12-09), except in a band
+ *    above an area heading: there it grows down to the band's end when the open gap is at most `BAND_CLOSE_MAX` px
+ *    (small band ends closed, P5c variant B). The page's last band never closes ("Kurz" has no headings).
  */
 export function packGrid(
   items: readonly PackItem[],
@@ -170,17 +181,19 @@ function packFresh(
       }
     }
   };
-  const stretchDown = (band: number[]) => {
+  const stretchDown = (band: number[], closeEnd: boolean) => {
     const end = Math.max(...heights);
     for (const i of band) {
       const p = places[i]!;
-      // only down to the next card under it: with none (the band's end) it keeps its own height
+      // down to the next card under it; with none (the band's end) it keeps its own height, unless the band stands
+      // above an area heading and the gap to the band's end is small
       let target = Infinity;
       for (const j of band) {
         const q = places[j]!;
         if (j !== i && q.row >= p.row + p.rows && q.col < p.col + p.span && p.col < q.col + q.span)
           target = Math.min(target, q.row);
       }
+      if (target === Infinity && closeEnd && end - (p.row + p.rows) <= BAND_CLOSE_MAX) target = end;
       if (target !== Infinity && target > p.row + p.rows) p.rows = target - p.row;
     }
     for (let c = 0; c < n; c++) heights[c] = end;
@@ -194,7 +207,7 @@ function packFresh(
       put(i, at.col, at.row, spans[i]!);
     }
     if (deadSpace && settled) widenDead(band);
-    if (stretch && settled && band.length > 0) stretchDown(band);
+    if (stretch && settled && band.length > 0) stretchDown(band, !last);
   };
   let band: number[] = [];
   items.forEach((it, i) => {
@@ -229,7 +242,7 @@ function skyline(heights: readonly number[], span: number): { col: number; row: 
  * The band's order with the least cost, DOM order first and kept on a tie. A sliding window: of the next
  * `SEARCH_WINDOW` cards left (in DOM order) every order is tried (branch-and-bound, at most `SEARCH_NODES`), the first
  * card of the best one is placed, and the window moves on. Cost: every hole over a card (px over columns; the stretch
- * closes it) and the ragged band end (left open since 2026-12-09, counted as before), a hole `RESIDUAL_COST` times
+ * closes it) and the ragged band end (left open since 2026-12-09 except small ones above a heading, counted as before), a hole `RESIDUAL_COST` times
  * more where it stands under a card that something stops earlier in another of its columns (a wide card's L-shaped
  * gap, also at the band's end) or right under the band's start, plus `MOVE_COST` per place a card moves away from its
  * DOM position.

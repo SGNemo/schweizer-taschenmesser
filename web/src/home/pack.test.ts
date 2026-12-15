@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { packGrid, packedRows, widenedSpans, type PackItem, type PackPlace } from './pack';
+import {
+  BAND_CLOSE_MAX,
+  packGrid,
+  packedRows,
+  widenedSpans,
+  type PackItem,
+  type PackPlace,
+} from './pack';
 
 const card = (height: number, span = 1): PackItem => ({ span, height, full: false });
 const head = (height = 44): PackItem => ({ span: 1, height, full: true });
@@ -40,7 +47,7 @@ describe('packGrid', () => {
   it('a wide card takes the start column with the lowest top', () => {
     const places = packGrid([card(300), card(100), card(100), card(50, 2)], 3, 10);
     // columns 1 and 2 end at 110: the wide card goes there, not under the tall one; nothing stands under it, so it
-    // keeps its own height (never pulled to the band's end, 310)
+    // keeps its own height (the page's last band is never pulled to its end, 310)
     expect(places[3]).toEqual({ col: 1, row: 110, rows: 60, span: 2 });
     const items = [card(300), card(100), card(100), card(50, 2)];
     expect(packGrid(items, 3, 10, { stretch: false })[3]).toEqual({
@@ -99,7 +106,8 @@ describe('packGrid', () => {
 
   it('widened cards are packed with their new span', () => {
     const places = packGrid([card(200, 2), card(100), head(), card(80)], 4, 16);
-    // the widened card keeps its own 116 rows beside its 216-row neighbour: nothing stands under it in the band
+    // the widened card keeps its own 116 rows beside its 216-row neighbour: nothing stands under it in the band, and
+    // the 100 px gap to the band's end is more than `BAND_CLOSE_MAX`
     expect(places[1]).toEqual({ col: 2, row: 0, rows: 116, span: 2 });
     expect(places[3]).toEqual({ col: 0, row: 216 + 60, rows: 96, span: 4 });
   });
@@ -165,9 +173,9 @@ describe('packGrid', () => {
     ]);
   });
 
-  it('stretch: a card reaches down to the card under it, never to the band end (QA round 7 Ü2)', () => {
+  it('stretch: a card reaches down to the card under it; a large band end stays ragged (QA round 7 Ü2)', () => {
     const items = [
-      card(300),
+      card(500),
       card(100),
       card(100),
       card(50, 2),
@@ -187,7 +195,7 @@ describe('packGrid', () => {
             .map((p) => p.row + p.rows),
         ),
       );
-    // the band ends stay ragged: no card is pulled down to the tallest column
+    // the band ends stay ragged where the gap is more than `BAND_CLOSE_MAX` (above the heading) or in the last band
     expect(new Set(bandEnds([0, 1, 2, 3, 4], places)).size).toBeGreaterThan(1);
     expect(new Set(bandEnds([6, 7], places)).size).toBeGreaterThan(1);
     // a card with a card under it reaches down to it; one with nothing under it keeps its own rows
@@ -212,6 +220,46 @@ describe('packGrid', () => {
       }
     // the heading of the next band stands below everything before it
     expect(places[5]!.row).toBe(Math.max(...bandEnds([0, 1, 2, 3, 4], places)));
+  });
+
+  it('stretch: above a heading a band end of at most BAND_CLOSE_MAX px closes, a larger one stays open', () => {
+    expect(BAND_CLOSE_MAX).toBe(72);
+    // gap 10: the 200 px card takes 210 rows; a 128 px card (138 rows) leaves exactly 72 px open, 127 px leaves 73
+    const closes = packGrid([card(200), card(128), head()], 2, 10);
+    expect(closes[1]).toEqual({ col: 1, row: 0, rows: 210, span: 1 });
+    expect(closes[2]!.row).toBe(210);
+    const stays = packGrid([card(200), card(127), head()], 2, 10);
+    expect(stays[1]).toEqual({ col: 1, row: 0, rows: 137, span: 1 });
+    expect(stays[2]!.row).toBe(210);
+    // its own height is still measured without the stretch: the card's natural rows are unchanged
+    expect(packedRows(128, 10)).toBe(138);
+  });
+
+  it("stretch: the page's last band never closes its end ('Kurz' has no headings)", () => {
+    expect(packGrid([card(200), card(128)], 2, 10)[1]).toEqual({
+      col: 1,
+      row: 0,
+      rows: 138,
+      span: 1,
+    });
+    // the last band after a heading neither
+    const places = packGrid([card(50), head(), card(200), card(180)], 2, 10);
+    expect(places[3]).toMatchObject({ col: 1, rows: 190 });
+  });
+
+  it('stretch: a wide card with nothing under it closes a small band end over all its columns', () => {
+    // 3 columns: a 200 px card and a 2-column card of 150 px (gap 50); the wide one grows to the band's end
+    const places = packGrid([card(200), card(150, 2), head()], 3, 10);
+    expect(places[1]).toEqual({ col: 1, row: 0, rows: 210, span: 2 });
+    expect(places[2]!.row).toBe(210);
+    noOverlap(places);
+    // 100 px open: it keeps its own rows
+    expect(packGrid([card(200), card(100, 2), head()], 3, 10)[1]).toEqual({
+      col: 1,
+      row: 0,
+      rows: 110,
+      span: 2,
+    });
   });
 
   it('adding or removing a card still packs without holes', () => {
