@@ -242,7 +242,7 @@ export function AttentionStrip({ covers, items: given, onHeight, onShown }: Prop
 
 /** The strip's space while its entries are read: the height it stood at last time (`sizeMemory.ts`), its heading
  * over empty cards. */
-export function AttentionReserve({ height }: { height: number }) {
+export function AttentionReserve({ height }: { height: number | string }) {
   return (
     <BlockReserve
       height={height}

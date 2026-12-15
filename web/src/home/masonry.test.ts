@@ -384,6 +384,36 @@ describe('usePackedGrid with a width probe', () => {
     expect(frames).toHaveLength(0);
   });
 
+  it('a new shape (the zones of „Kurz“ come or go) packs in its own commit, nothing is left for a later frame', () => {
+    const grid = document.body.appendChild(document.createElement('div'));
+    grid.style.gridTemplateColumns = '100px 100px 100px';
+    const probe = document.body.appendChild(document.createElement('div'));
+    const kids = [120, 80].map((h) => {
+      const el = grid.appendChild(document.createElement('div'));
+      el.getBoundingClientRect = () => ({ height: h }) as DOMRect;
+      return el;
+    });
+    const { rerender } = renderHook(
+      ({ shape }: { shape: string }) => usePackedGrid(grid, true, true, probe, shape),
+      { initialProps: { shape: 'grid' } },
+    );
+    nextFrame();
+    // the aside comes: the main grid gets its class and one column less in the same commit
+    grid.removeAttribute('data-pack-rounds');
+    grid.className = 'grid zoned';
+    grid.style.gridTemplateColumns = '100px 100px';
+    rerender({ shape: 'grid zoned' });
+    expect(grid.hasAttribute('data-pack-rounds')).toBe(true);
+    // that layout's notifications (still before the paint): the probe's new width packs at once, the cards stand at
+    // their stretch; no pack waits for the next frame
+    observer(2)([]);
+    observer(1)([entry(kids[0]!, 120), entry(kids[1]!, 80)]);
+    grid.removeAttribute('data-pack-rounds');
+    nextFrame();
+    expect(frames).toHaveLength(0);
+    expect(grid.hasAttribute('data-pack-rounds')).toBe(false);
+  });
+
   it('content that gets shorter inside a stretched card packs in the next frame', () => {
     const { grid, kids } = setup();
     const card = kids[0]!.appendChild(document.createElement('section'));

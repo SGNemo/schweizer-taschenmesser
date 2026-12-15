@@ -496,6 +496,54 @@
     grid-template-columns: minmax(0, 1fr) calc((100% - 3 * var(--grid-gap)) / 4);
   }
 }
+/* The last 2-column row (frame 65 rem, a 1366 px window; `calmBand.ts`): two zones as well, so „Kurz“ fits a 768 px
+   screen (P5 b; over the full row it ended 189 px below). The main zone is 44 rem, the cards' wide place
+   (`widePlace.ts`: „Heute“ keeps its two inner columns, narrower it stacked them and grew 75 px), and keeps the row's two
+   columns; the aside takes the rest (19.5 rem): the day lines and under them „Jetzt wichtig“, while either stands
+   (`.lined`: the lines or their reserve; `.split`: the strip). The cards start right under the head. Row 1 takes a
+   pinned agenda, in the main zone's column as in the 3-column rows; rows 2–4 hold the zones (row 4 `1fr` takes the taller one's rest), the
+   opened rest and the setup row follow in rows of their own. Places are grid lines only, the DOM order stays. */
+@container page (64rem <= width < 67.5rem) {
+  .calmZone {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+  .calmZone:is(.split, .lined) {
+    grid-template-columns: minmax(0, 1fr) calc(100% - 44rem - var(--grid-gap));
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: var(--grid-gap);
+    align-items: start;
+  }
+  .calmZone:is(.split, .lined) > * {
+    grid-column: 1;
+  }
+  .calmZone:is(.split, .lined) > .linesZone {
+    grid-column: 2;
+    grid-row: 2;
+    margin-bottom: var(--space-2);
+  }
+  .calmZone:is(.split, .lined) > .aside {
+    grid-column: 2;
+    grid-row: 3 / 5;
+    container-name: page aside;
+  }
+  .calmZone:is(.split, .lined) > :is(.widthProbe, .grid) {
+    grid-row: 2 / 5;
+  }
+  .calmZone:is(.split, .lined) > .restProbe {
+    grid-column: 1 / -1;
+    grid-row: 5;
+  }
+  .calmZone:is(.split, .lined) > .restGrid {
+    grid-column: 1 / -1;
+    grid-row: 6;
+  }
+  .calmZone:is(.split, .lined) > .after > * {
+    grid-column: 1 / -1;
+    grid-row: 7;
+  }
+}
 /* The cards in the main zone: one column less than the row (`masonry.ts` reads them; the grid's class `.zoned` keys the
    packer's cache apart from the full-width grid at the same probe step). */
 @container page (min-width: 67.5rem) {
@@ -676,8 +724,14 @@ span.areaToggle {
 .grid > .widget:is([data-wait], [data-loading]) .waitCover {
   display: block;
 }
-.grid > .widget:is([data-wait], [data-loading]) .body {
-  visibility: hidden;
+/* Hidden down to the last descendant: content that sets `visibility: visible` itself (the chart labels,
+   `ui/charts/charts.module.css`) would otherwise paint through the still lines. `!important` on purpose: the waiting
+   body must win over any widget's own rule, whatever its specificity, and only while the card waits. The wrapper is
+   `inert` meanwhile too (`masonry.ts`), so nothing inside is focused or announced. Layout stays: the packer measures
+   the hidden content. */
+.grid > .widget:is([data-wait], [data-loading]) .body,
+.grid > .widget:is([data-wait], [data-loading]) .body * {
+  visibility: hidden !important;
 }
 .dragging {
   z-index: var(--z-raised);

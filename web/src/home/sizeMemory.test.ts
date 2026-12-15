@@ -2,6 +2,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  cardReserve,
+  linesReserveOf,
   MAX_CARDS,
   MAX_WIDTHS,
   NEAR_WIDTH,
@@ -146,6 +148,54 @@ describe('size memory: storage', () => {
     expect(kept[`m:${MAX_CARDS + 4}`]).toBe(100 + MAX_CARDS + 4);
   });
 
+  it('keeps a card per place under its own key (P5 B: zone, full width, opened rest)', () => {
+    rememberSizes('calm', 800, {
+      blocks: { lines: 60, linesZone: 92 },
+      cards: { 'todos:next': 300, 'zone:todos:next': 380, 'rest:notes:recent': 250 },
+    });
+    const sizes = sizesOf(readSizeStore(), 'calm', 800);
+    expect(sizes).toEqual({
+      blocks: { lines: 60, linesZone: 92 },
+      cards: { 'todos:next': 300, 'zone:todos:next': 380, 'rest:notes:recent': 250 },
+    });
+    expect(cardReserve(sizes, 'todos:next', '')).toBe(300);
+    expect(cardReserve(sizes, 'todos:next', 'zone')).toBe(380);
+    expect(cardReserve(sizes, 'notes:recent', 'rest')).toBe(250);
+    expect(linesReserveOf(sizes, false)).toBe(60);
+    expect(linesReserveOf(sizes, true)).toBe(92);
+  });
+
+  it('a place without a note takes the other place of its grid; the rest falls back to the full width', () => {
+    const zoneOnly = { blocks: { linesZone: 92 }, cards: { 'zone:a:b': 380 } };
+    expect(cardReserve(zoneOnly, 'a:b', '')).toBe(380);
+    expect(cardReserve(zoneOnly, 'a:b', 'zone')).toBe(380);
+    // the rest is the full frame wide: never a zone height
+    expect(cardReserve(zoneOnly, 'a:b', 'rest')).toBeUndefined();
+    expect(linesReserveOf(zoneOnly, false)).toBe(92);
+    const plainOnly = { blocks: { lines: 60 }, cards: { 'a:b': 300, 'rest:a:b': 250 } };
+    expect(cardReserve(plainOnly, 'a:b', 'zone')).toBe(300);
+    expect(cardReserve(plainOnly, 'a:b', '')).toBe(300);
+    expect(cardReserve({ blocks: {}, cards: { 'a:b': 300 } }, 'a:b', 'rest')).toBe(300);
+    // a rest note never stands in for the main grid
+    expect(cardReserve({ blocks: {}, cards: { 'rest:a:b': 250 } }, 'a:b', '')).toBeUndefined();
+    expect(linesReserveOf(plainOnly, true)).toBe(60);
+    expect(cardReserve(undefined, 'a:b', '')).toBeUndefined();
+    expect(linesReserveOf({ blocks: {}, cards: {} }, true)).toBeUndefined();
+  });
+
+  it('the cap counts every place: the oldest placed keys go first', () => {
+    const cards: Record<string, number> = {};
+    for (let i = 0; i < MAX_CARDS; i++) cards[`zone:m:${i}`] = 100 + i;
+    rememberSizes('calm', 800, { cards });
+    rememberSizes('calm', 800, { cards: { 'm:0': 90, 'rest:m:1': 80 } });
+    const kept = sizesOf(readSizeStore(), 'calm', 800)!.cards;
+    expect(Object.keys(kept)).toHaveLength(MAX_CARDS);
+    expect(kept['zone:m:0']).toBeUndefined();
+    expect(kept['zone:m:1']).toBeUndefined();
+    expect(kept['m:0']).toBe(90);
+    expect(kept['rest:m:1']).toBe(80);
+  });
+
   it('ignores the strip note of before and removes it with the first write', () => {
     localStorage.setItem('tm-attention-reserve', JSON.stringify({ w: 800, h: 120 }));
     expect(sizesOf(readSizeStore(), 'all', 800)).toBeUndefined();
@@ -197,6 +247,22 @@ describe('size memory: notes', () => {
       vi.advanceTimersByTime(WRITE_DELAY_MS);
     });
     expect(sizesOf(readSizeStore(), 'all', 800)?.blocks).toEqual({});
+  });
+
+  it('notes a card under its place', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useSizeMemory('calm', true));
+    act(() => {
+      result.current.noteCard(card('todos:next'), 320, 'zone');
+      result.current.noteCard(card('todos:next'), 300);
+      result.current.noteCard(card('notes:recent'), 250, 'rest');
+      result.current.noteBlock('linesZone', 92);
+      vi.advanceTimersByTime(WRITE_DELAY_MS);
+    });
+    expect(sizesOf(readSizeStore(), 'calm', 800)).toEqual({
+      blocks: { linesZone: 92 },
+      cards: { 'zone:todos:next': 320, 'todos:next': 300, 'rest:notes:recent': 250 },
+    });
   });
 
   it('reads once at mount, for the width the page was opened at', () => {

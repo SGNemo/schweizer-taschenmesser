@@ -144,7 +144,7 @@ export function AgendaBlock({
 }
 
 /** The agenda's space while its days are read: its height last time (`sizeMemory.ts`). */
-export function AgendaReserve({ height }: { height: number }) {
+export function AgendaReserve({ height }: { height: number | string }) {
   return (
     <BlockReserve
       height={height}

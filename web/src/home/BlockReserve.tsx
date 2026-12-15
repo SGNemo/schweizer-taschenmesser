@@ -26,15 +26,21 @@ export function BlockReserve({
   testId,
   shape = { kind: 'lines' },
 }: {
-  height: number;
+  /** px as a number; a CSS length (a first start's default in rem, `blockDefaults.ts`) as a string. */
+  height: number | string;
   /** The block's own class (its margins and padding). */
   className?: string;
   testId: string;
   shape?: Shape;
 }) {
-  const style = { '--block-reserve': `${height}px` } as CSSProperties;
+  const style = {
+    '--block-reserve': typeof height === 'number' ? `${height}px` : height,
+  } as CSSProperties;
+  // only for how many lines and rows of cards it draws: a length in rem counts 16 px to the rem
+  const px =
+    typeof height === 'number' ? height : parseFloat(height) * (height.endsWith('rem') ? 16 : 1);
   if (shape.kind === 'lines') {
-    const lines = Math.max(1, Math.min(3, Math.floor(height / 48)));
+    const lines = Math.max(1, Math.min(3, Math.floor(px / 48)));
     return (
       <div
         className={`${className ?? ''} ${styles.reserve}`}
@@ -52,7 +58,7 @@ export function BlockReserve({
   // The strip's cards stand in rows of about their least height (3.75 rem + the gap, under a heading of about 1.6
   // rem), so a tall strip (a phone's 2-up rows, the calm view's aside) reads as rows of cards, not a few tall boxes.
   // The agenda's day cards stand in one row.
-  const rows = shape.kind === 'cards' ? Math.max(1, Math.floor((height - 14) / 72)) : 1;
+  const rows = shape.kind === 'cards' ? Math.max(1, Math.floor((px - 14) / 72)) : 1;
   return (
     <div
       className={`${className ?? ''} ${styles.reserve}`}
