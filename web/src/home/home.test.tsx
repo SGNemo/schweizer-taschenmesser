@@ -593,71 +593,87 @@ describe('placeholders in final size instead of hidden cards (P5 A)', () => {
     for (const s of states) expect([s.inert, s.busy]).toEqual([s.held, s.held]);
   });
 
-  it('a first start’s block defaults swap together: the agenda’s data alone swaps nothing (P5 b)', async () => {
-    const { Home, BLOCKS_CAP_MS } = await import('./Home');
-    const { useUiStore } = await import('@/stores/ui');
-    const { taskRepo } = await import('@/modules/todos/repo');
-    // a wide window (the defaults are reserved there only)
-    const wide = { matches: true };
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      get matches() {
-        return query === '(min-width: 900px)' && wide.matches;
-      },
-      media: query,
-      addEventListener() {},
-      removeEventListener() {},
-    }));
-    await taskRepo.create({
-      listId: 'inbox',
-      done: false,
-      priority: 0,
-      order: 0,
-      title: 'Steuer',
-      dueDate: '2020-01-01',
-    });
-    useUiStore.setState({ homeView: 'all', homeEditing: false });
-    attentionGate.held = true;
-    // every DOM state of the two blocks: reserve (true) or real (false)
-    const states: string[] = [];
-    const mo = new MutationObserver(() => {
-      const agenda = document.querySelector('[data-testid="agenda-reserve"]') !== null;
-      const strip = document.querySelector('[data-testid="attention-reserve"]') !== null;
-      const s = `${agenda ? 'A' : 'a'}${strip ? 'S' : 's'}`;
-      if (states.at(-1) !== s) states.push(s);
-    });
-    mo.observe(document.body, { childList: true, subtree: true });
-    try {
-      render(
-        <MemoryRouter>
-          <Home />
-        </MemoryRouter>,
-      );
-      // past the blocks' cap: the agenda has its data (before, it swapped here), the strip's entries do not come
-      await new Promise((r) => setTimeout(r, BLOCKS_CAP_MS + 300));
-      expect(screen.getByTestId('agenda-reserve')).toBeInTheDocument();
-      expect(screen.getByTestId('attention-reserve')).toBeInTheDocument();
-      expect(screen.queryByTestId('agenda')).toBeNull();
-      // the cards are released all the same (by the blocks' cap, as before), the blocks keep their reserves
-      await vi.waitFor(
-        () => expect(screen.getByTestId('home-grid').querySelector('[data-wait]')).toBeNull(),
-        { timeout: 4000 },
-      );
-      expect(screen.getByTestId('agenda-reserve')).toBeInTheDocument();
-      expect(screen.getByTestId('attention-reserve')).toBeInTheDocument();
-      // the entries come: both blocks are real in the same commit
-      act(() => {
-        attentionGate.held = false;
-        for (const fn of attentionGate.wake) fn();
+  it.each([
+    ['a wide window', true, { strip: '6.6rem', agenda: '9.9rem' }],
+    ['the phone form (P5 c)', false, { strip: '15.25rem', agenda: '24rem' }],
+  ] as const)(
+    'a first start’s block defaults swap together: the agenda’s data alone swaps nothing (P5 b), %s',
+    async (_form, isWide, heights) => {
+      const { Home, BLOCKS_CAP_MS } = await import('./Home');
+      const { useUiStore } = await import('@/stores/ui');
+      const { taskRepo } = await import('@/modules/todos/repo');
+      // the page's form: a wide window or the phone form, each with its own defaults (`blockDefaults.ts`)
+      const wide = { matches: isWide };
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        get matches() {
+          return query === '(min-width: 900px)' && wide.matches;
+        },
+        media: query,
+        addEventListener() {},
+        removeEventListener() {},
+      }));
+      await taskRepo.create({
+        listId: 'inbox',
+        done: false,
+        priority: 0,
+        order: 0,
+        title: 'Steuer',
+        dueDate: '2020-01-01',
       });
-      expect(await screen.findByTestId('agenda', {}, { timeout: 8000 })).toBeInTheDocument();
-      expect(await screen.findByTestId('attention', {}, { timeout: 8000 })).toBeInTheDocument();
-      expect(screen.queryByTestId('attention-reserve')).toBeNull();
-      expect(states.filter((x) => x === 'aS' || x === 'As')).toEqual([]);
-      expect(states.at(-1)).toBe('as');
-    } finally {
-      mo.disconnect();
-      attentionGate.held = false;
-      wide.matches = false;
-    }
-  }, 20_000);
+      useUiStore.setState({ homeView: 'all', homeEditing: false });
+      attentionGate.held = true;
+      // every DOM state of the two blocks: reserve (true) or real (false)
+      const states: string[] = [];
+      const mo = new MutationObserver(() => {
+        const agenda = document.querySelector('[data-testid="agenda-reserve"]') !== null;
+        const strip = document.querySelector('[data-testid="attention-reserve"]') !== null;
+        const s = `${agenda ? 'A' : 'a'}${strip ? 'S' : 's'}`;
+        if (states.at(-1) !== s) states.push(s);
+      });
+      mo.observe(document.body, { childList: true, subtree: true });
+      try {
+        render(
+          <MemoryRouter>
+            <Home />
+          </MemoryRouter>,
+        );
+        // past the blocks' cap: the agenda has its data (before, it swapped here), the strip's entries do not come
+        await new Promise((r) => setTimeout(r, BLOCKS_CAP_MS + 300));
+        expect(screen.getByTestId('agenda-reserve')).toBeInTheDocument();
+        expect(screen.getByTestId('attention-reserve')).toBeInTheDocument();
+        expect(screen.queryByTestId('agenda')).toBeNull();
+        // each at its form's default
+        expect(screen.getByTestId('attention-reserve').getAttribute('style')).toContain(
+          `--block-reserve: ${heights.strip}`,
+        );
+        expect(screen.getByTestId('agenda-reserve').getAttribute('style')).toContain(
+          `--block-reserve: ${heights.agenda}`,
+        );
+        // the cards are released all the same (by the blocks' cap, as before), the blocks keep their reserves; the grid
+        // never waits unpainted for a block without a height (also not in the phone form)
+        await vi.waitFor(
+          () => expect(screen.getByTestId('home-grid').querySelector('[data-wait]')).toBeNull(),
+          { timeout: 4000 },
+        );
+        expect(screen.getByTestId('home-grid')).not.toHaveAttribute('data-hold', 'unknown');
+        expect(screen.getByTestId('agenda-reserve')).toBeInTheDocument();
+        expect(screen.getByTestId('attention-reserve')).toBeInTheDocument();
+        // the entries come: both blocks are real in the same commit
+        act(() => {
+          attentionGate.held = false;
+          for (const fn of attentionGate.wake) fn();
+        });
+        expect(await screen.findByTestId('agenda', {}, { timeout: 8000 })).toBeInTheDocument();
+        expect(await screen.findByTestId('attention', {}, { timeout: 8000 })).toBeInTheDocument();
+        expect(screen.queryByTestId('attention-reserve')).toBeNull();
+        expect(states.filter((x) => x === 'aS' || x === 'As')).toEqual([]);
+        expect(states.at(-1)).toBe('as');
+      } finally {
+        mo.disconnect();
+        attentionGate.held = false;
+        wide.matches = false;
+      }
+    },
+    20_000,
+  );
 });

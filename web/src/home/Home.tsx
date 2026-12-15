@@ -341,14 +341,15 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const sizeView: SizeView = cockpit ? (layout.dense ? 'dense' : 'cockpit') : calm ? 'calm' : 'all';
   const memory = useSizeMemory(sizeView, stepsDone);
   const { noteBlock, noteCard } = memory;
-  // A first start (nothing noted for this view near this width, P5 b): each block that is on reserves its smallest
-  // form (`blockDefaults.ts`) instead of holding the grid unpainted; the blocks swap to their real form together
+  // A first start (nothing noted for this view near this width, P5 b): each block that is on reserves its default
+  // height (`blockDefaults.ts`, per form) instead of holding the grid unpainted; the blocks swap to their real form together
   // (`blocksReady`), the one correction. A view and width with a note but no height for a block keeps the note's
   // meaning: the block had nothing to show last time, no reserve.
   const cold = memory.sizes === undefined;
-  // Wide windows only (`desktop` is `WIDE_QUERY`, the page's phone query): in the phone form the blocks stand over
-  // the whole width above every card and their real heights lie far from the defaults (seed, CPU 4×, cold CLS 0.20
-  // „Ausführlich“ / 0.15 „Kurz“ at 412 px against ≤ 0.04 when wide): there the grid still waits unpainted for them.
+  // The defaults differ by form (`desktop` is `WIDE_QUERY`, the page's phone query): in the phone form the blocks stand
+  // over the whole width above every card, so their defaults are their full forms (`blockDefaults.ts`, P5 c). Without
+  // them the grid waited unpainted there and the blocks' cap released it without a strip that came later and pushed
+  // every card down (seed, 412 px, CPU 4×: cold CLS 0.27 in about every second load).
   const desktop = useMediaQuery(WIDE_QUERY);
   // The welcome card of an empty app lies above them: its answer (shown or not) is waited for too.
   const setup = useSetupState();
@@ -358,8 +359,8 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // from the last 2-column row on) holding reserves would move as a whole (seed-less profile, 1366, cold CLS 0.10). No
   // card stands before it either (`cardsReady`).
   const coldDefault = (block: BlockId) =>
-    cold && desktop && (cockpit || (setup !== undefined && hasEntries !== undefined))
-      ? defaultBlockHeight(block, sizeView)
+    cold && (cockpit || (setup !== undefined && hasEntries !== undefined))
+      ? defaultBlockHeight(block, sizeView, desktop ? 'wide' : 'phone')
       : undefined;
   const stripNoted = memory.sizes?.blocks.strip;
   const stripReserve = stripNoted ?? coldDefault('strip');
@@ -466,22 +467,21 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // Once ready, the page does not wait again: switching the cockpit (one instance, other conditions) or a block
   // turned on later must never empty the grid, which would unmount every card.
   if (blocksReady && !waited) setWaited(true);
-  // A first start's defaults (wide windows, `coldDefault`): every block keeps its reserve until all blocks that are on
+  // A first start's defaults (`coldDefault`): every block keeps its reserve until all blocks that are on
   // have their data, then all swap in one commit, one correction (before: the agenda at the blocks' cap, the strip when
   // its entries came, 6.7 s at 4× CPU). The cards are released by `blocksReady` as before, also by its cap. After
   // `COLD_SWAP_CAP_MS` each block follows its own data again.
   const [coldSwapCapped, setColdSwapCapped] = useState(false);
-  const coldSwap = cold && desktop;
   useEffect(() => {
-    if (!coldSwap) return;
+    if (!cold) return;
     const id = window.setTimeout(() => setColdSwapCapped(true), COLD_SWAP_CAP_MS);
     return () => window.clearTimeout(id);
-  }, [coldSwap]);
+  }, [cold]);
   const blocksData =
     (!stripOn || attention !== undefined) &&
     (!agendaOn || agendaItems !== undefined) &&
     (!linesOn || linesData);
-  const swapHeld = coldSwap && !coldSwapCapped && !blocksData;
+  const swapHeld = cold && !coldSwapCapped && !blocksData;
   // Which of the strip's two forms stands (render below): its reserve, or the strip itself.
   const stripReserved =
     stripOn &&
