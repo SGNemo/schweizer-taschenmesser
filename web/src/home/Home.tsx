@@ -200,6 +200,11 @@ const SIZE_CLASS: Record<WidgetSize, string> = { s: '', m: styles.m!, l: styles.
  */
 /** How long the overview waits for its blocks ("Jetzt wichtig", the agenda) before it paints without them. */
 export const BLOCKS_CAP_MS = 2 * SETTLE_CAP_MS;
+/**
+ * A first start's block defaults swap together (P5 b): this long after mount at most, a block whose data is there no
+ * longer waits for the others (a source that never answers must not pin them).
+ */
+export const COLD_SWAP_CAP_MS = 4 * BLOCKS_CAP_MS;
 
 /** The routines' card: hidden, the „Heute“ card leaves out its routines group too (`todos/widgets/TodayGroups`). */
 const ROUTINES_CARD = 'routines:due';
@@ -343,8 +348,17 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // the whole width above every card and their real heights lie far from the defaults (seed, CPU 4×, cold CLS 0.20
   // „Ausführlich“ / 0.15 „Kurz“ at 412 px against ≤ 0.04 when wide): there the grid still waits unpainted for them.
   const desktop = useMediaQuery(WIDE_QUERY);
+  // The welcome card of an empty app lies above them: its answer (shown or not) is waited for too.
+  const setup = useSetupState();
+  // the welcome card and the setup line hide once modules hold entries: their answer is waited for too (no shift)
+  const hasEntries = useAppHasEntries();
+  // ... and the defaults stand only once that answer is in: the card comes above them, and „Kurz“'s zone wrapper (a box
+  // from the last 2-column row on) holding reserves would move as a whole (seed-less profile, 1366, cold CLS 0.10). No
+  // card stands before it either (`cardsReady`).
   const coldDefault = (block: BlockId) =>
-    cold && desktop ? defaultBlockHeight(block, sizeView, false) : undefined;
+    cold && desktop && (cockpit || (setup !== undefined && hasEntries !== undefined))
+      ? defaultBlockHeight(block, sizeView, false)
+      : undefined;
   const stripNoted = memory.sizes?.blocks.strip;
   const stripReserve = stripNoted ?? coldDefault('strip');
   const agendaNoted = memory.sizes?.blocks.agenda;
@@ -398,10 +412,6 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const agendaItems = useCalendarItems(agendaRange(day));
   // the planner's step under „Jetzt dran“ (the card's own shared query): „Fällig“ does not name it again
   const planDay = usePlanToday();
-  // The welcome card of an empty app lies above them: its answer (shown or not) is waited for too.
-  const setup = useSetupState();
-  // the welcome card and the setup line hide once modules hold entries: their answer is waited for too (no shift)
-  const hasEntries = useAppHasEntries();
   // „Noch einzurichten“ leaves out what the setup line above already names (QA round 7 H1)
   const checklist = useChecklist();
   const lineSteps =
@@ -451,11 +461,27 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // Once ready, the page does not wait again: switching the cockpit (one instance, other conditions) or a block
   // turned on later must never empty the grid, which would unmount every card.
   if (blocksReady && !waited) setWaited(true);
+  // A first start's defaults (wide windows, `coldDefault`): every block keeps its reserve until all blocks that are on
+  // have their data, then all swap in one commit, one correction (before: the agenda at the blocks' cap, the strip when
+  // its entries came, 6.7 s at 4× CPU). The cards are released by `blocksReady` as before, also by its cap. After
+  // `COLD_SWAP_CAP_MS` each block follows its own data again.
+  const [coldSwapCapped, setColdSwapCapped] = useState(false);
+  const coldSwap = cold && desktop;
+  useEffect(() => {
+    if (!coldSwap) return;
+    const id = window.setTimeout(() => setColdSwapCapped(true), COLD_SWAP_CAP_MS);
+    return () => window.clearTimeout(id);
+  }, [coldSwap]);
+  const blocksData =
+    (!stripOn || attention !== undefined) &&
+    (!agendaOn || agendaItems !== undefined) &&
+    (!linesOn || linesData);
+  const swapHeld = coldSwap && !coldSwapCapped && !blocksData;
   // Which of the strip's two forms stands (render below): its reserve, or the strip itself.
   const stripReserved =
     stripOn &&
     layoutRead &&
-    (!blocksReady || attention === undefined || linesHeld) &&
+    (!blocksReady || attention === undefined || linesHeld || swapHeld) &&
     stripReserve !== undefined;
   const stripLive = stripOn && layoutRead && !stripReserved && blocksReady;
   // „Kurz“ in two zones (P5 B): the strip in the aside, one card wide, from the 3-column rows on (CSS). On a first start
@@ -666,10 +692,12 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const pageWide = usePageWide(probeEl ?? gridEl);
   // „Der Tag im Kopf“: the lines, or their reserve while they are read (the note already before the layout is read)
   const linesStand = layoutRead ? linesReserve : linesNoted;
+  // (a first start's default also while the other blocks' data is read, `swapHeld`; the card already leaves out what
+  // the lines name)
   const linesEl =
-    linesInput && linesShown ? (
+    linesInput && linesShown && !swapHeld ? (
       <HeadLines input={linesInput} onHeight={noteLines} />
-    ) : !linesInput && linesStand !== undefined ? (
+    ) : (!linesInput || swapHeld) && linesStand !== undefined ? (
       <HeadLinesReserve height={linesStand} />
     ) : null;
   // the lines stand outside the head, in „Kurz“'s zone wrapper
@@ -992,7 +1020,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
           </div>
         ) : null}
         {agendaOn && layoutRead ? (
-          (!blocksReady || agendaItems === undefined) && agendaReserve !== undefined ? (
+          (!blocksReady || agendaItems === undefined || swapHeld) && agendaReserve !== undefined ? (
             <AgendaReserve height={agendaReserve} />
           ) : blocksReady ? (
             <AgendaBlock items={agendaItems} onHeight={noteAgenda} />

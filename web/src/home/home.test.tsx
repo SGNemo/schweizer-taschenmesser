@@ -1,13 +1,33 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
 import { getManifest } from '@/core/modules/registry';
+import type * as Contributions from '@/core/modules/contributions';
 import type { ModuleManifest } from '@/core/modules/types';
 import { settingsRepo } from '@/core/settings/settings';
 import { AutoWidgetBody, countableCollections, widgetsOf } from './AutoWidget';
 import { COCKPIT_SCOPE, HOME_SCOPE, loadLayout, resetLayout, updateLayout } from './layout';
+
+// „Jetzt wichtig“'s entries can be held back (`attentionGate.held`): a slow source on a first start (P5 b)
+const attentionGate = vi.hoisted(() => ({ held: false, wake: new Set<() => void>() }));
+vi.mock('@/core/modules/contributions', async (importOriginal) => {
+  const m = await importOriginal<typeof Contributions>();
+  const { useSyncExternalStore } = await import('react');
+  const subscribe = (fn: () => void) => {
+    attentionGate.wake.add(fn);
+    return () => attentionGate.wake.delete(fn);
+  };
+  return {
+    ...m,
+    useAttentionItems: (...args: Parameters<typeof m.useAttentionItems>) => {
+      const items = m.useAttentionItems(...args);
+      const held = useSyncExternalStore(subscribe, () => attentionGate.held);
+      return held ? undefined : items;
+    },
+  };
+});
 
 beforeEach(async () => {
   await db.table('_settings').clear();
@@ -570,4 +590,72 @@ describe('placeholders in final size instead of hidden cards (P5 A)', () => {
     // never one without the other (the mark and `inert` change in the same step)
     for (const s of states) expect(s.inert).toBe(s.held);
   });
+
+  it('a first start’s block defaults swap together: the agenda’s data alone swaps nothing (P5 b)', async () => {
+    const { Home, BLOCKS_CAP_MS } = await import('./Home');
+    const { useUiStore } = await import('@/stores/ui');
+    const { taskRepo } = await import('@/modules/todos/repo');
+    // a wide window (the defaults are reserved there only)
+    const wide = { matches: true };
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      get matches() {
+        return query === '(min-width: 900px)' && wide.matches;
+      },
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    await taskRepo.create({
+      listId: 'inbox',
+      done: false,
+      priority: 0,
+      order: 0,
+      title: 'Steuer',
+      dueDate: '2020-01-01',
+    });
+    useUiStore.setState({ homeView: 'all', homeEditing: false });
+    attentionGate.held = true;
+    // every DOM state of the two blocks: reserve (true) or real (false)
+    const states: string[] = [];
+    const mo = new MutationObserver(() => {
+      const agenda = document.querySelector('[data-testid="agenda-reserve"]') !== null;
+      const strip = document.querySelector('[data-testid="attention-reserve"]') !== null;
+      const s = `${agenda ? 'A' : 'a'}${strip ? 'S' : 's'}`;
+      if (states.at(-1) !== s) states.push(s);
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
+    try {
+      render(
+        <MemoryRouter>
+          <Home />
+        </MemoryRouter>,
+      );
+      // past the blocks' cap: the agenda has its data (before, it swapped here), the strip's entries do not come
+      await new Promise((r) => setTimeout(r, BLOCKS_CAP_MS + 300));
+      expect(screen.getByTestId('agenda-reserve')).toBeInTheDocument();
+      expect(screen.getByTestId('attention-reserve')).toBeInTheDocument();
+      expect(screen.queryByTestId('agenda')).toBeNull();
+      // the cards are released all the same (by the blocks' cap, as before), the blocks keep their reserves
+      await vi.waitFor(
+        () => expect(screen.getByTestId('home-grid').querySelector('[data-wait]')).toBeNull(),
+        { timeout: 4000 },
+      );
+      expect(screen.getByTestId('agenda-reserve')).toBeInTheDocument();
+      expect(screen.getByTestId('attention-reserve')).toBeInTheDocument();
+      // the entries come: both blocks are real in the same commit
+      act(() => {
+        attentionGate.held = false;
+        for (const fn of attentionGate.wake) fn();
+      });
+      expect(await screen.findByTestId('agenda', {}, { timeout: 8000 })).toBeInTheDocument();
+      expect(await screen.findByTestId('attention', {}, { timeout: 8000 })).toBeInTheDocument();
+      expect(screen.queryByTestId('attention-reserve')).toBeNull();
+      expect(states.filter((x) => x === 'aS' || x === 'As')).toEqual([]);
+      expect(states.at(-1)).toBe('as');
+    } finally {
+      mo.disconnect();
+      attentionGate.held = false;
+      wide.matches = false;
+    }
+  }, 20_000);
 });
