@@ -103,12 +103,16 @@ export function OverviewHead({
   if (panorama)
     return (
       <header className={styles.head} {...mark} data-panorama="wide">
+        {/* While the picture's code loads the head already stands in its box (same classes, the base tone): the
+            blocks below never move when it arrives, as on the phone. */}
         <Suspense
           fallback={
-            <>
-              {lead}
-              {toolRow}
-            </>
+            <div className={styles.panorama} data-testid="panorama-box">
+              <div className={styles.onPicture}>
+                {lead}
+                {toolRow}
+              </div>
+            </div>
           }
         >
           <Panorama className={styles.panorama}>

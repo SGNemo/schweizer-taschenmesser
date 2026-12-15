@@ -125,9 +125,21 @@ describe('OverviewHead', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
+  it('wide: while the picture’s code loads, greeting and tools already stand in the picture’s box', () => {
+    const { container } = draw(<OverviewHead panorama tools={<button type="button">x</button>} />);
+    const header = container.querySelector('header[data-panorama="wide"]')!;
+    const box = header.querySelector('[data-testid="panorama-box"]');
+    // the box of the loaded form (same class, so the same height from CSS), the head's content inside it
+    expect(box).not.toBeNull();
+    expect(header.firstElementChild).toBe(box);
+    expect(box!.querySelector('h1')).not.toBeNull();
+    expect(box!.querySelector('button')).not.toBeNull();
+  });
+
   it('the cockpit strip without the picture ("Aufgeräumt") is the plain line', async () => {
     weather.value = sunny;
     const { container } = draw(<OverviewHead cockpit weather panorama={false} />);
+    expect(container.querySelector('[data-testid="panorama-box"]')).toBeNull();
     expect(container.querySelector('[data-testid="panorama"]')).toBeNull();
     expect(container.querySelector('header')?.hasAttribute('data-panorama')).toBe(false);
     expect(await screen.findByRole('link', { name: /^Wetter: Bern · 14°/ })).toBeTruthy();
