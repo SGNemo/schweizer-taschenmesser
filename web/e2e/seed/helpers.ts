@@ -143,6 +143,24 @@ export async function mainSettled(page: Page) {
   );
 }
 
+/**
+ * Waits until the overview has finished its build-up (`home/masonry.ts` `useGridBuildUp`): no card of the grid is still
+ * a placeholder (`data-placeholder`, replaced by a new node when the card mounts), waits (`data-wait`) or loads
+ * (`data-loading`). Scrolling to, measuring or clicking a card before that can hit a node that is replaced meanwhile.
+ * The grid first stands empty and held (`data-hold`) while the overview head already shows, so it waits for a card.
+ */
+export async function overviewBuilt(page: Page) {
+  const grid = page.getByTestId('home-grid');
+  await expect(grid).not.toHaveAttribute('data-hold', { timeout: 30_000 });
+  await expect(grid.locator('> [data-testid^="widget-"]').first()).toBeAttached({
+    timeout: 30_000,
+  });
+  await expect(grid.locator('> :is([data-placeholder], [data-wait], [data-loading])')).toHaveCount(
+    0,
+    { timeout: 30_000 },
+  );
+}
+
 /** One layout shift as the shift recorder of a spec writes it (`window.__shifts`). */
 export interface Shift {
   at: number;

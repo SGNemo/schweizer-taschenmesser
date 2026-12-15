@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { test } from './helpers';
+import { overviewBuilt, test } from './helpers';
 import { DESKTOP, PHONE, startSeeded } from './guards';
 
 /**
@@ -24,6 +24,7 @@ async function overview(page: Page) {
   });
   await page.goto('/');
   await expect(page.getByTestId('overview-head')).toBeVisible();
+  await overviewBuilt(page);
 }
 
 for (const [name, size] of [
@@ -80,6 +81,7 @@ for (const [name, size] of [
       await page.evaluate(() => localStorage.setItem('tm-pictures', 'tidy'));
       await page.reload();
       await expect(page.getByTestId('overview-head')).toBeVisible();
+      await overviewBuilt(page);
       const week = page.getByTestId('widget-planner:week');
       await expect(week.getByTestId('signature-mark')).toBeVisible();
       await expect(page.getByTestId('card-sign')).toHaveCount(0);
