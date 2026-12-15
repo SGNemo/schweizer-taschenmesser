@@ -395,6 +395,34 @@ describe('„Der Tag im Kopf“: the morning lines of „Kurz“ (QA 8 T2)', () 
     expect(screen.queryByTestId('head-lines-reserve')).toBeNull();
   });
 
+  it('in the last 2-column row the lines stand in the aside: read from that place’s note, also without a strip (P5 b)', async () => {
+    const { rememberSizes } = await import('./sizeMemory');
+    rememberSizes('calm', window.innerWidth, { blocks: { lines: 60, linesZone: 92 } });
+    // the zone wrapper as wide as the band's frame (65 rem); jsdom lays nothing out
+    const rect = HTMLElement.prototype.getBoundingClientRect;
+    const spy = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        return String(this.className).includes('calmZone')
+          ? ({ width: 1040, height: 0, top: 0, left: 0, right: 1040, bottom: 0 } as DOMRect)
+          : rect.call(this);
+      });
+    try {
+      await drawHome();
+      expect(
+        screen.getByTestId('head-lines-reserve').style.getPropertyValue('--block-reserve'),
+      ).toBe('92px');
+      await head();
+      expect(screen.getByTestId('head-lines').closest('[class*="calmZone"]')?.className).toMatch(
+        /lined/,
+      );
+      // the cards stand in the main zone beside it
+      expect((await screen.findByTestId('home-grid')).className).toMatch(/zoned/);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('the lines turned off: their noted height is forgotten once the layout is read', async () => {
     const { rememberSizes, readSizeStore, sizesOf } = await import('./sizeMemory');
     rememberSizes('calm', window.innerWidth, { blocks: { lines: 96 } });

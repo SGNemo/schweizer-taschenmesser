@@ -105,6 +105,7 @@ import { CockpitStats } from './CockpitStats';
 import { OverviewHead } from './OverviewHead';
 import { HeadLines, HeadLinesReserve } from './HeadLines';
 import { buildHeadLines, clockOf, nowTodoOf } from './dayLines';
+import { useCalmBand } from './calmBand';
 import { ResumeCard } from './ResumeCard';
 import { SetupProbe } from './setupProbe';
 import { SetupRow, type SetupRowItem } from './SetupRow';
@@ -352,8 +353,12 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // effect below (after the commit that changed the grid's class, before any measurement of it), so a height is noted
   // under the place it was measured in.
   const placeRef = useRef<CardPlace>('');
-  // at start the aside is expected exactly when the strip has a note (`aside` below)
-  const zoneAtStart = calm && stripNoted !== undefined;
+  // „Kurz“'s zone wrapper, and whether its frame lies in the band where the aside holds the lines too (`calmBand.ts`)
+  const [calmZoneEl, setCalmZoneEl] = useState<HTMLDivElement | null>(null);
+  const calmBand = useCalmBand(calm ? calmZoneEl : null);
+  // at start the aside is expected exactly when the strip has a note (`aside` below); in the band the lines always
+  // stand in it
+  const zoneAtStart = calm && (stripNoted !== undefined || calmBand);
   // noted in this view: the lines were on last time, so their reserve stands already before the layout is read (the
   // head paints first, its tools would move for them), in the place they are expected in (beside the aside when the
   // strip has a note)
@@ -460,10 +465,6 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const stripPending =
     memory.sizes === undefined && stripOn && layoutRead && attention === undefined;
   const aside = calm && (stripReserved || (stripLive && stripShows) || stripPending);
-  // the place of the main grid's cards and the lines from this commit on (before the packer measures in it)
-  useLayoutEffect(() => {
-    placeRef.current = aside ? 'zone' : '';
-  }, [aside]);
   // The cards mount once the module states and the saved layout are read, while the blocks above still read their
   // data: they wait (`data-wait`: their shells paint, their content under still lines; `useGridBuildUp` releases
   // nothing before `blocksReady`), and their own data loads beside the blocks' instead of after them (QA 8, Z1: at 4×
@@ -663,6 +664,23 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // sidebar change packs before the paint and the grid's own height never feeds back.
   const [probeEl, setProbeEl] = useState<HTMLDivElement | null>(null);
   const pageWide = usePageWide(probeEl ?? gridEl);
+  // „Der Tag im Kopf“: the lines, or their reserve while they are read (the note already before the layout is read)
+  const linesStand = layoutRead ? linesReserve : linesNoted;
+  const linesEl =
+    linesInput && linesShown ? (
+      <HeadLines input={linesInput} onHeight={noteLines} />
+    ) : !linesInput && linesStand !== undefined ? (
+      <HeadLinesReserve height={linesStand} />
+    ) : null;
+  // the lines stand outside the head, in „Kurz“'s zone wrapper
+  const linesInZone = !linesInHead && linesEl !== null;
+  // The main grid beside the aside: the strip's aside (from the 3-column rows on and in the band), and in the band also
+  // the lines' (`calmBand.ts`: there the aside holds them and stands while they stand).
+  const zoned = aside || (calmBand && linesInZone);
+  // the place of the main grid's cards and the lines from this commit on (before the packer measures in it)
+  useLayoutEffect(() => {
+    placeRef.current = zoned ? 'zone' : '';
+  }, [zoned]);
   // Skyline packing on two columns and more (`masonry.ts`, `pack.ts`): no holes beside a taller card; the edit mode
   // drags on the plain CSS grid. The last band is widened only once every card is mounted.
   const gridClass = [
@@ -672,8 +690,9 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     grouped ? styles.sectioned : '',
     cockpit && layout.dense ? styles.dense : '',
     calm && (expanded ? calmLead.length : shown.length) === 1 ? styles.single : '',
-    // the main zone beside the strip: one column less (its own class keys the packer's cache apart)
-    aside ? styles.zoned : '',
+    // the main zone beside the aside: one column less from the 3-column rows on (its own class keys the packer's cache
+    // apart)
+    zoned ? styles.zoned : '',
   ].join(' ');
   // The frame's rows of layout steps (`Home.module.css`): the dense cockpit's or the standard ones (also „Kurz“, whose
   // class adds its zones).
@@ -759,7 +778,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const mountedKeys = new Set(mounted.map((e) => e.key));
   // A card of the next step stands as a placeholder of its shell (same key, same place) until it mounts (P5 A).
   // its reserve: the height noted for the place it stands in (`cardReserve`)
-  const mainPlace: CardPlace = aside ? 'zone' : '';
+  const mainPlace: CardPlace = zoned ? 'zone' : '';
   const renderCardAt = (place: CardPlace) => (e: Entry) =>
     mountedKeys.has(e.key) ? (
       <SortableWidget
@@ -815,14 +834,6 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
       </div>
     ) : null;
 
-  // „Der Tag im Kopf“: the lines, or their reserve while they are read (the note already before the layout is read)
-  const linesStand = layoutRead ? linesReserve : linesNoted;
-  const linesEl =
-    linesInput && linesShown ? (
-      <HeadLines input={linesInput} onHeight={noteLines} />
-    ) : !linesInput && linesStand !== undefined ? (
-      <HeadLinesReserve height={linesStand} />
-    ) : null;
   const renderSections = (
     sections: NonNullable<typeof grouped>['sections'],
     render: (e: Entry) => ReactNode = renderCard,
@@ -953,7 +964,16 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
       {cockpit && !editing && layout.stats ? <CockpitStats /> : null}
       {/* „Kurz“ (P5 B): lines, strip and cards in one wrapper, the main zone and the aside from the 3-column rows on
           (`Home.module.css`); in the other views it has no box. */}
-      <div className={calm ? [styles.calmZone, aside ? styles.split : ''].join(' ') : styles.zone}>
+      <div
+        ref={setCalmZoneEl}
+        className={
+          calm
+            ? [styles.calmZone, aside ? styles.split : '', linesInZone ? styles.lined : ''].join(
+                ' ',
+              )
+            : styles.zone
+        }
+      >
         {!linesInHead && linesEl ? <div className={styles.linesZone}>{linesEl}</div> : null}
         {/* A known reserve stands as soon as the layout is read, before the page's other answers are in (P5 A). */}
         {stripReserved || stripLive ? (
