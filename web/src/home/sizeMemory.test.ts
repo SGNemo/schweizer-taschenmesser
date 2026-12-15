@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   cardReserve,
   linesReserveOf,
+  mainCardPlace,
   MAX_CARDS,
   MAX_WIDTHS,
   NEAR_WIDTH,
@@ -263,6 +264,23 @@ describe('size memory: notes', () => {
       blocks: { linesZone: 92 },
       cards: { 'zone:todos:next': 320, 'todos:next': 300, 'rest:notes:recent': 250 },
     });
+  });
+
+  it('below the band no zone exists: the zoned grid is noted over the full width only (P5c)', () => {
+    // seed, „Kurz“ at 1024 px (frame below 64 rem, the strip shows): before, a card was noted under both keys
+    expect(mainCardPlace(true, 'narrow')).toBe('');
+    expect(mainCardPlace(true, 'band')).toBe('zone');
+    expect(mainCardPlace(true, 'wide')).toBe('zone');
+    expect(mainCardPlace(false, 'wide')).toBe('');
+    // another view: no wrapper, never zoned
+    expect(mainCardPlace(false, null)).toBe('');
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useSizeMemory('calm', true));
+    act(() => {
+      result.current.noteCard(card('todos:next'), 300, mainCardPlace(true, 'narrow'));
+      vi.advanceTimersByTime(WRITE_DELAY_MS);
+    });
+    expect(sizesOf(readSizeStore(), 'calm', 800)?.cards).toEqual({ 'todos:next': 300 });
   });
 
   it('reads once at mount, for the width the page was opened at', () => {

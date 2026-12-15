@@ -551,18 +551,19 @@ describe('placeholders in final size instead of hidden cards (P5 A)', () => {
     for (const s of withPlaceholders) expect(s.map((c) => c.key)).toEqual(final);
   });
 
-  it('a waiting card’s content is inert exactly while the card waits, live once it is released', async () => {
+  it('a waiting card’s content is inert and the card busy exactly while it waits, live once released', async () => {
     const { Home } = await import('./Home');
     const { useUiStore } = await import('@/stores/ui');
     useUiStore.setState({ homeView: 'all', homeEditing: false });
     // every state of every mounted card: held (data-wait / data-loading) and whether its body is inert
-    const states: { held: boolean; inert: boolean }[] = [];
+    const states: { held: boolean; inert: boolean; busy: boolean }[] = [];
     const watch = new MutationObserver(() => {
       for (const body of Array.from(document.querySelectorAll('[data-card-body]'))) {
         const card = body.closest('[data-testid^="widget-"]')!;
         states.push({
           held: card.hasAttribute('data-wait') || card.hasAttribute('data-loading'),
           inert: body.hasAttribute('inert'),
+          busy: card.getAttribute('aria-busy') === 'true',
         });
       }
     });
@@ -587,8 +588,9 @@ describe('placeholders in final size instead of hidden cards (P5 A)', () => {
     watch.disconnect();
     for (const body of Array.from(grid.querySelectorAll('[data-card-body]')))
       expect(body).not.toHaveAttribute('inert');
-    // never one without the other (the mark and `inert` change in the same step)
-    for (const s of states) expect(s.inert).toBe(s.held);
+    expect(grid.querySelector(':scope > [aria-busy]')).toBeNull();
+    // never one without the other (the mark, `inert` and `aria-busy` change in the same step)
+    for (const s of states) expect([s.inert, s.busy]).toEqual([s.held, s.held]);
   });
 
   it('a first start’s block defaults swap together: the agenda’s data alone swaps nothing (P5 b)', async () => {

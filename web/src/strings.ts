@@ -297,6 +297,9 @@ export const de = {
     emptyText: 'Aktiviere Module in der Bibliothek, um hier Karten zu sehen.',
     toLibrary: 'Module auswählen',
     noWidgets: 'Die aktiven Module bieten keine Karten an.',
+    /** P5c (WCAG 4.1.3): the overview's one polite status, only when cards still wait 1 s after the grid mounted. */
+    cardsLoading: 'Karten werden geladen …',
+    cardsLoaded: 'Übersicht ist geladen.',
     /** QA round 7 H1: the one row of cards that are not set up yet (name + next step each). */
     setupRow: {
       title: 'Noch einzurichten',

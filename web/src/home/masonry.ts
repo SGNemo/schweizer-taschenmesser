@@ -40,8 +40,9 @@ type HeldMark = 'data-wait' | 'data-loading';
 
 /**
  * Sets or removes a card's wait mark (`data-wait`, `data-loading`) and, in the same step, `inert` on its content
- * wrapper (`[data-card-body]`, `Home.tsx`): while either mark stands, the laid-out but hidden content is neither
- * focusable nor announced (`Home.module.css`); with the last mark gone it is live again.
+ * wrapper (`[data-card-body]`, `Home.tsx`) and `aria-busy` on the card: while either mark stands, the laid-out but
+ * hidden content is neither focusable nor announced (`Home.module.css`) and the card says it is loading (WCAG 4.1.3);
+ * with the last mark gone both go and it is live again.
  */
 export function setHeld(el: HTMLElement, mark: HeldMark, on: boolean): void {
   if (on) el.setAttribute(mark, '');
@@ -50,6 +51,10 @@ export function setHeld(el: HTMLElement, mark: HeldMark, on: boolean): void {
   if (!body) return;
   const held = el.hasAttribute('data-wait') || el.hasAttribute('data-loading');
   if (held !== body.hasAttribute('inert')) body.toggleAttribute('inert', held);
+  if (held !== el.hasAttribute('aria-busy')) {
+    if (held) el.setAttribute('aria-busy', 'true');
+    else el.removeAttribute('aria-busy');
+  }
 }
 
 /**

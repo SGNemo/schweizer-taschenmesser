@@ -3,7 +3,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { CALM_BAND_END_REM, CALM_BAND_REM, inCalmBand, useCalmBand } from './calmBand';
+import {
+  CALM_BAND_END_REM,
+  CALM_BAND_REM,
+  calmFrameOf,
+  inCalmBand,
+  useCalmFrame,
+} from './calmBand';
 import { WIDE_PAGE_REM } from './widePlace';
 
 /** „Kurz“ in the last 2-column row (P5 b): CSS (`Home.module.css`) and `calmBand.ts` name the same band. */
@@ -43,16 +49,16 @@ describe('calm band', () => {
     expect(65 - WIDE_PAGE_REM - 1.5).toBeGreaterThanOrEqual(18.5);
   });
 
-  it('reads the zone wrapper before the first paint; no wrapper, no band', () => {
+  it('reads the zone wrapper before the first paint; no wrapper, no step', () => {
     const el = document.createElement('div');
     el.getBoundingClientRect = () => ({ width: 1040 }) as DOMRect;
-    expect(renderHook(() => useCalmBand(el)).result.current).toBe(true);
-    // 3-column rows (1112 px) and a wrapper without a box (below the band)
+    expect(renderHook(() => useCalmFrame(el)).result.current).toBe('band');
+    // 3-column rows (1112 px) and a wrapper without a box (below the band: no zones)
     el.getBoundingClientRect = () => ({ width: 1112 }) as DOMRect;
-    expect(renderHook(() => useCalmBand(el)).result.current).toBe(false);
+    expect(renderHook(() => useCalmFrame(el)).result.current).toBe('wide');
     el.getBoundingClientRect = () => ({ width: 0 }) as DOMRect;
-    expect(renderHook(() => useCalmBand(el)).result.current).toBe(false);
-    expect(renderHook(() => useCalmBand(null)).result.current).toBe(false);
+    expect(renderHook(() => useCalmFrame(el)).result.current).toBe('narrow');
+    expect(renderHook(() => useCalmFrame(null)).result.current).toBeNull();
   });
 
   it('follows a new root font size (the text size setting) at the same px width', () => {
@@ -72,14 +78,14 @@ describe('calm band', () => {
       root.style.fontSize = '16px';
       const el = document.createElement('div');
       el.getBoundingClientRect = () => ({ width: 1040 }) as DOMRect;
-      const { result, unmount } = renderHook(() => useCalmBand(el));
-      expect(result.current).toBe(true); // 65 rem
+      const { result, unmount } = renderHook(() => useCalmFrame(el));
+      expect(result.current).toBe('band'); // 65 rem
       root.style.fontSize = '17px'; // 1040 px = 61.2 rem: below the band
       const entry = { contentRect: { width: 1040 } } as ResizeObserverEntry;
       act(() => {
         for (const cb of callbacks) cb([entry], {} as ResizeObserver);
       });
-      expect(result.current).toBe(false);
+      expect(result.current).toBe('narrow');
       unmount();
     } finally {
       root.style.fontSize = '';
@@ -92,6 +98,9 @@ describe('calm band', () => {
     expect(inCalmBand(64)).toBe(true);
     expect(inCalmBand(65)).toBe(true);
     expect(inCalmBand(67.5)).toBe(false);
+    expect(calmFrameOf(63.99)).toBe('narrow');
+    expect(calmFrameOf(64)).toBe('band');
+    expect(calmFrameOf(67.5)).toBe('wide');
   });
 
   it('places the lines and the strip in the aside, the main grid from the top of the zones', () => {

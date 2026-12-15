@@ -105,7 +105,8 @@ import { CockpitStats } from './CockpitStats';
 import { OverviewHead } from './OverviewHead';
 import { HeadLines, HeadLinesReserve } from './HeadLines';
 import { buildHeadLines, clockOf, nowTodoOf } from './dayLines';
-import { useCalmBand } from './calmBand';
+import { useCalmFrame } from './calmBand';
+import { useLoadStatus } from './loadStatus';
 import { ResumeCard } from './ResumeCard';
 import { SetupProbe } from './setupProbe';
 import { SetupRow, type SetupRowItem } from './SetupRow';
@@ -121,6 +122,7 @@ import { gridColumns, SETTLE_CAP_MS, stagedCards, useGridBuildUp, usePackedGrid 
 import {
   cardReserve,
   linesReserveOf,
+  mainCardPlace,
   useSizeMemory,
   type BlockId,
   type CardPlace,
@@ -367,12 +369,15 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // effect below (after the commit that changed the grid's class, before any measurement of it), so a height is noted
   // under the place it was measured in.
   const placeRef = useRef<CardPlace>('');
-  // „Kurz“'s zone wrapper, and whether its frame lies in the band where the aside holds the lines too (`calmBand.ts`)
+  // „Kurz“'s zone wrapper, and the step its frame stands in (`calmBand.ts`): in the band the aside holds the lines too;
+  // below it there are no zones at all (everything stands over the full width, noted under that place only)
   const [calmZoneEl, setCalmZoneEl] = useState<HTMLDivElement | null>(null);
-  const calmBand = useCalmBand(calm ? calmZoneEl : null);
+  const calmFrame = useCalmFrame(calm ? calmZoneEl : null);
+  const calmBand = calmFrame === 'band';
+  const zonesStand = calmFrame !== 'narrow';
   // at start the aside is expected exactly when the strip has a note (`aside` below); in the band the lines always
   // stand in it
-  const zoneAtStart = calm && (stripNoted !== undefined || calmBand);
+  const zoneAtStart = calm && zonesStand && (stripNoted !== undefined || calmBand);
   // noted in this view: the lines were on last time, so their reserve stands already before the layout is read (the
   // head paints first, its tools would move for them), in the place they are expected in (beside the aside when the
   // strip has a note)
@@ -705,10 +710,12 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // The main grid beside the aside: the strip's aside (from the 3-column rows on and in the band), and in the band also
   // the lines' (`calmBand.ts`: there the aside holds them and stands while they stand).
   const zoned = aside || (calmBand && linesInZone);
-  // the place of the main grid's cards and the lines from this commit on (before the packer measures in it)
+  // The place of the main grid's cards and the lines (`CardPlace`): beside the aside only where the zones stand (the
+  // `zoned` class alone changes nothing below the band). From this commit on, before the packer measures in it.
+  const mainPlace = mainCardPlace(zoned, calmFrame);
   useLayoutEffect(() => {
-    placeRef.current = zoned ? 'zone' : '';
-  }, [zoned]);
+    placeRef.current = mainPlace;
+  }, [mainPlace]);
   // Skyline packing on two columns and more (`masonry.ts`, `pack.ts`): no holes beside a taller card; the edit mode
   // drags on the plain CSS grid. The last band is widened only once every card is mounted.
   const gridClass = [
@@ -737,6 +744,8 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // the class is the grid's shape (the cockpit's columns, sections): a change re-packs before the paint. Every card
   // stands from the start (a placeholder until it mounts), so the last band is packed as it will stay.
   usePackedGrid(gridEl, !editing, true, probeEl, gridClass, noteMainCard);
+  // the overview's one polite status: said only when cards still wait 1 s after the grid mounted (`loadStatus.ts`)
+  const loadPhase = useLoadStatus(gridEl);
   // The opened rest of „Kurz“ (P5 B): a grid of its own under both zones, the full frame wide, packed like the first
   // (its own probe: it is wider than the main zone beside the strip).
   const [restEl, setRestEl] = useState<HTMLDivElement | null>(null);
@@ -806,7 +815,6 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const mountedKeys = new Set(mounted.map((e) => e.key));
   // A card of the next step stands as a placeholder of its shell (same key, same place) until it mounts (P5 A).
   // its reserve: the height noted for the place it stands in (`cardReserve`)
-  const mainPlace: CardPlace = zoned ? 'zone' : '';
   const renderCardAt = (place: CardPlace) => (e: Entry) =>
     mountedKeys.has(e.key) ? (
       <SortableWidget
@@ -1111,6 +1119,14 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
       {probed.map((e) => (
         <SetupProbe key={e.key} widgetKey={e.key} load={e.setup!} onState={onSetupState} />
       ))}
+      {/* WCAG 4.1.3: whether the cards still load, said once (an empty region on a fast start); out of the frame's rows */}
+      <p className="sr-only" role="status" data-testid="home-load-status">
+        {loadPhase === 'loading'
+          ? t.home.cardsLoading
+          : loadPhase === 'loaded'
+            ? t.home.cardsLoaded
+            : null}
+      </p>
 
       <Dialog open={sheetOpen} onClose={() => setSheetOpen(false)} title={t.homeEdit.widgetsTitle}>
         <p className={styles.hint}>{t.homeEdit.widgetsNote}</p>
