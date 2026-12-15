@@ -23,7 +23,7 @@ function list(query: string): MediaQueryList {
  */
 const rootListeners = new Set<() => void>();
 let rootObserver: ResizeObserver | null = null;
-function onRootResize(cb: () => void): () => void {
+export function onRootResize(cb: () => void): () => void {
   if (typeof ResizeObserver !== 'function') return () => undefined;
   rootListeners.add(cb);
   if (!rootObserver) {

@@ -357,7 +357,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // card stands before it either (`cardsReady`).
   const coldDefault = (block: BlockId) =>
     cold && desktop && (cockpit || (setup !== undefined && hasEntries !== undefined))
-      ? defaultBlockHeight(block, sizeView, false)
+      ? defaultBlockHeight(block, sizeView)
       : undefined;
   const stripNoted = memory.sizes?.blocks.strip;
   const stripReserve = stripNoted ?? coldDefault('strip');
@@ -993,7 +993,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
       {/* „Kurz“ (P5 B): lines, strip and cards in one wrapper, the main zone and the aside from the 3-column rows on
           (`Home.module.css`); in the other views it has no box. */}
       <div
-        ref={setCalmZoneEl}
+        ref={calm ? setCalmZoneEl : undefined}
         className={
           calm
             ? [styles.calmZone, aside ? styles.split : '', linesInZone ? styles.lined : ''].join(

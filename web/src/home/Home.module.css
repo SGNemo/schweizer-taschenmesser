@@ -500,10 +500,10 @@
    screen (P5 b; over the full row it ended 189 px below). The main zone is 44 rem, the cards' wide place
    (`widePlace.ts`: „Heute“ keeps its two inner columns, narrower it stacked them and grew 75 px), and keeps the row's two
    columns; the aside takes the rest (19.5 rem): the day lines and under them „Jetzt wichtig“, while either stands
-   (`.lined`: the lines or their reserve; `.split`: the strip). The cards start right under the head. Row 1 takes what
-   stands above both zones (a pinned agenda); rows 2–4 hold the zones (row 4 `1fr` takes the taller one's rest), the
+   (`.lined`: the lines or their reserve; `.split`: the strip). The cards start right under the head. Row 1 takes a
+   pinned agenda, in the main zone's column as in the 3-column rows; rows 2–4 hold the zones (row 4 `1fr` takes the taller one's rest), the
    opened rest and the setup row follow in rows of their own. Places are grid lines only, the DOM order stays. */
-@container page (min-width: 64rem) and (max-width: 67.49rem) {
+@container page (64rem <= width < 67.5rem) {
   .calmZone {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
 import { CALM_BAND_END_REM, CALM_BAND_REM, inCalmBand, useCalmBand } from './calmBand';
 import { WIDE_PAGE_REM } from './widePlace';
 
 /** „Kurz“ in the last 2-column row (P5 b): CSS (`Home.module.css`) and `calmBand.ts` name the same band. */
 const css = readFileSync(join(__dirname, 'Home.module.css'), 'utf8');
 
-const BAND = /@container page \(min-width: ([\d.]+)rem\) and \(max-width: ([\d.]+)rem\)\s*\{/g;
+const BAND = /@container page \(([\d.]+)rem <= width < ([\d.]+)rem\)\s*\{/g;
 const bands = [...css.matchAll(BAND)];
 /** The standard columns rules' thresholds (frame width) at which the grid's column count changes. */
 const colSteps = [
@@ -29,9 +29,8 @@ describe('calm band', () => {
   it('the CSS band is the one of calmBand.ts, ending at the 3-column rule', () => {
     expect(bands).toHaveLength(1);
     expect(Number(bands[0]![1])).toBe(CALM_BAND_REM);
-    // the max-width lies just below the 3-column threshold (frames are stepped: none lies in between)
-    expect(Number(bands[0]![2])).toBeLessThan(CALM_BAND_END_REM);
-    expect(Number(bands[0]![2])).toBeGreaterThan(CALM_BAND_END_REM - 0.05);
+    // the same half-open range as `inCalmBand`: it ends where the 3-column rule starts
+    expect(Number(bands[0]![2])).toBe(CALM_BAND_END_REM);
     expect(colSteps[1]).toBe(CALM_BAND_END_REM);
   });
 
@@ -54,6 +53,38 @@ describe('calm band', () => {
     el.getBoundingClientRect = () => ({ width: 0 }) as DOMRect;
     expect(renderHook(() => useCalmBand(el)).result.current).toBe(false);
     expect(renderHook(() => useCalmBand(null)).result.current).toBe(false);
+  });
+
+  it('follows a new root font size (the text size setting) at the same px width', () => {
+    const callbacks: ResizeObserverCallback[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb: ResizeObserverCallback) {
+          callbacks.push(cb);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const root = document.documentElement;
+    try {
+      root.style.fontSize = '16px';
+      const el = document.createElement('div');
+      el.getBoundingClientRect = () => ({ width: 1040 }) as DOMRect;
+      const { result, unmount } = renderHook(() => useCalmBand(el));
+      expect(result.current).toBe(true); // 65 rem
+      root.style.fontSize = '17px'; // 1040 px = 61.2 rem: below the band
+      const entry = { contentRect: { width: 1040 } } as ResizeObserverEntry;
+      act(() => {
+        for (const cb of callbacks) cb([entry], {} as ResizeObserver);
+      });
+      expect(result.current).toBe(false);
+      unmount();
+    } finally {
+      root.style.fontSize = '';
+      vi.unstubAllGlobals();
+    }
   });
 
   it('is a range of frame widths', () => {
