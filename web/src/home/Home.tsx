@@ -23,6 +23,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -116,7 +117,13 @@ import {
 } from './areaSections';
 import { PinnedTools } from './PinnedTools';
 import { gridColumns, SETTLE_CAP_MS, stagedCards, useGridBuildUp, usePackedGrid } from './masonry';
-import { useSizeMemory, type SizeView } from './sizeMemory';
+import {
+  cardReserve,
+  linesReserveOf,
+  useSizeMemory,
+  type CardPlace,
+  type SizeView,
+} from './sizeMemory';
 
 import styles from './Home.module.css';
 import {
@@ -326,13 +333,36 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const { noteBlock, noteCard } = memory;
   const stripReserve = memory.sizes?.blocks.strip;
   const agendaReserve = memory.sizes?.blocks.agenda;
+  // Where „Kurz“'s lines and cards stand (`CardPlace`): beside the aside (`zone`) or over the full width. Set in a layout
+  // effect below (after the commit that changed the grid's class, before any measurement of it), so a height is noted
+  // under the place it was measured in.
+  const placeRef = useRef<CardPlace>('');
+  // at start the aside is expected exactly when the strip has a note (`aside` below)
+  const zoneAtStart = calm && stripReserve !== undefined;
   // noted in this view: the lines were on last time, so their reserve stands already before the layout is read (the
-  // head paints first, its tools would move for them)
-  const linesNoted = calm ? memory.sizes?.blocks.lines : undefined;
+  // head paints first, its tools would move for them), in the place they are expected in (beside the aside when the
+  // strip has a note)
+  const linesNoted = calm ? linesReserveOf(memory.sizes, zoneAtStart) : undefined;
   const linesReserve = linesOn ? linesNoted : undefined;
   const noteStrip = useCallback((h: number | undefined) => noteBlock('strip', h), [noteBlock]);
   const noteAgenda = useCallback((h: number) => noteBlock('agenda', h), [noteBlock]);
-  const noteLines = useCallback((h: number) => noteBlock('lines', h), [noteBlock]);
+  const noteLines = useCallback(
+    (h: number) => noteBlock(placeRef.current === 'zone' ? 'linesZone' : 'lines', h),
+    [noteBlock],
+  );
+  // the lines have nothing to show (or are off): forgotten in both places
+  const forgetLines = useCallback(() => {
+    noteBlock('lines', undefined);
+    noteBlock('linesZone', undefined);
+  }, [noteBlock]);
+  const noteMainCard = useCallback(
+    (el: HTMLElement, h: number) => noteCard(el, h, placeRef.current),
+    [noteCard],
+  );
+  const noteRestCard = useCallback(
+    (el: HTMLElement, h: number) => noteCard(el, h, 'rest'),
+    [noteCard],
+  );
   // The strip's sources (the slowest data of the start, QA 8 Z1) start once the first cards stand when the strip has a
   // reserve: the cards neither wait for them nor share the main thread with them. Not with the morning lines (the
   // „Heute“ card leaves out what they name: they are read at once, as before). Without cards (an empty state) nothing
@@ -413,6 +443,10 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const stripPending =
     memory.sizes === undefined && stripOn && layoutRead && attention === undefined;
   const aside = calm && (stripReserved || (stripLive && stripShows) || stripPending);
+  // the place of the main grid's cards and the lines from this commit on (before the packer measures in it)
+  useLayoutEffect(() => {
+    placeRef.current = aside ? 'zone' : '';
+  }, [aside]);
   // The cards mount once the module states and the saved layout are read, while the blocks above still read their
   // data: they wait (`data-wait`: their shells paint, their content under still lines; `useGridBuildUp` releases
   // nothing before `blocksReady`), and their own data loads beside the blocks' instead of after them (QA 8, Z1: at 4×
@@ -521,13 +555,13 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // the lines had nothing to say once all was read: the next start waits for them again instead of reserving space
   const linesNone = !!linesInput && linesData && !linesShown;
   useEffect(() => {
-    if (linesNone) noteBlock('lines', undefined);
-  }, [linesNone, noteBlock]);
+    if (linesNone) forgetLines();
+  }, [linesNone, forgetLines]);
   // the lines turned off: their note is forgotten, or every later start would paint its reserve until the layout is read
   const linesOffNoted = calm && layoutRead && !layout.dayLines && linesNoted !== undefined;
   useEffect(() => {
-    if (linesOffNoted) noteBlock('lines', undefined);
-  }, [linesOffNoted, noteBlock]);
+    if (linesOffNoted) forgetLines();
+  }, [linesOffNoted, forgetLines]);
   const covers = useMemo(
     () => activeCovers(layout, view, cardShown, { today: linesToday, due: linesDue }),
     [layout, view, cardShown, linesToday, linesDue],
@@ -638,13 +672,13 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   ].join(' ');
   // the class is the grid's shape (the cockpit's columns, sections): a change re-packs before the paint. Every card
   // stands from the start (a placeholder until it mounts), so the last band is packed as it will stay.
-  usePackedGrid(gridEl, !editing, true, probeEl, gridClass, noteCard);
+  usePackedGrid(gridEl, !editing, true, probeEl, gridClass, noteMainCard);
   // The opened rest of „Kurz“ (P5 B): a grid of its own under both zones, the full frame wide, packed like the first
   // (its own probe: it is wider than the main zone beside the strip).
   const [restEl, setRestEl] = useState<HTMLDivElement | null>(null);
   const [restProbeEl, setRestProbeEl] = useState<HTMLDivElement | null>(null);
   const restClass = [styles.grid, styles.sectioned, styles.restGrid].join(' ');
-  usePackedGrid(restEl, expanded, true, restProbeEl, restClass, noteCard);
+  usePackedGrid(restEl, expanded, true, restProbeEl, restClass, noteRestCard);
   const wideOf = (e: Entry) => isWidePlace(effectiveSize(e, e.key, layout), pageWide, desktop);
 
   const sensors = useSensors(
@@ -707,11 +741,13 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
 
   const mountedKeys = new Set(mounted.map((e) => e.key));
   // A card of the next step stands as a placeholder of its shell (same key, same place) until it mounts (P5 A).
-  const renderCard = (e: Entry) =>
+  // its reserve: the height noted for the place it stands in (`cardReserve`)
+  const mainPlace: CardPlace = aside ? 'zone' : '';
+  const renderCardAt = (place: CardPlace) => (e: Entry) =>
     mountedKeys.has(e.key) ? (
       <SortableWidget
         key={e.key}
-        reserve={memory.sizes?.cards[e.key]}
+        reserve={cardReserve(memory.sizes, e.key, place)}
         entry={e}
         editing={editing}
         size={effectiveSize(e, e.key, layout)}
@@ -730,9 +766,11 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
         key={e.key}
         entry={e}
         size={effectiveSize(e, e.key, layout)}
-        reserve={memory.sizes?.cards[e.key]}
+        reserve={cardReserve(memory.sizes, e.key, place)}
       />
     );
+  const renderCard = renderCardAt(mainPlace);
+  const renderRestCard = renderCardAt('rest');
 
   // The setup line stands under the card „Heute“ (row 1), not above the day; the row of „Mehr anzeigen“ stays
   // right under the calm cards. Both are full-width rows of the grid, so they keep their place when the rest opens.
@@ -767,7 +805,10 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     ) : !linesInput && (linesOn || !layoutRead) && linesNoted !== undefined ? (
       <HeadLinesReserve height={linesNoted} />
     ) : null;
-  const renderSections = (sections: NonNullable<typeof grouped>['sections']) =>
+  const renderSections = (
+    sections: NonNullable<typeof grouped>['sections'],
+    render: (e: Entry) => ReactNode = renderCard,
+  ) =>
     sections.flatMap((x) => {
       const cards = x.entries;
       const open = isOpen(x.id);
@@ -781,7 +822,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
           locked={editing}
           onToggle={() => toggleSection(x.id)}
         />,
-        ...(open ? cards.map(renderCard) : []),
+        ...(open ? cards.map(render) : []),
       ];
     });
 
@@ -982,7 +1023,10 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
                     <>
                       <div ref={setRestProbeEl} className={styles.restProbe} aria-hidden="true" />
                       <div ref={setRestEl} className={restClass} data-testid="home-grid-rest">
-                        {[...restFront.map(renderCard), ...renderSections(grouped.sections)]}
+                        {[
+                          ...restFront.map(renderRestCard),
+                          ...renderSections(grouped.sections, renderRestCard),
+                        ]}
                       </div>
                     </>
                   ) : null}

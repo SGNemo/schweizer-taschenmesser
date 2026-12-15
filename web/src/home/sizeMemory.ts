@@ -3,7 +3,8 @@ import misc from '@/ui/Misc.module.css';
 
 /**
  * The heights the overview stood at last time on this device (P5 A, replaces `attentionReserve.ts`): per view and window
- * width, the blocks above the grid ("Der Tag im Kopf", "Jetzt wichtig", the agenda) and every card by its entry key. The
+ * width, the blocks above the grid ("Der Tag im Kopf", "Jetzt wichtig", the agenda) and every card by its entry key and
+ * its place (`CardPlace`: in „Kurz“ beside the aside, over the full width or in the opened rest). The
  * overview reserves them while their content loads (placeholders in their final size, `Home.tsx`), so what arrives
  * fills its space and nothing below it moves. Unknown (a first start, a width far from every note, a new card): the blocks wait as
  * before, a card takes the default of its size class (`Home.module.css`). Only numbers in this device's storage:
@@ -24,7 +25,17 @@ export const WRITE_DELAY_MS = 1000;
 
 /** `dense`: the cockpit's dense grid (other columns than the cockpit's). */
 export type SizeView = 'all' | 'calm' | 'cockpit' | 'dense';
-export type BlockId = 'lines' | 'strip' | 'agenda';
+/**
+ * `lines`: the day lines over the full width (or in the head); `linesZone`: in the main zone beside the aside of „Kurz“
+ * (narrower, so taller). Which one a start reads is decided like a card's place (`placeOf`).
+ */
+export type BlockId = 'lines' | 'linesZone' | 'strip' | 'agenda';
+/**
+ * Where a card stood when it was measured („Kurz“, P5 B): `''` the full-width grid (and every other view), `zone` the
+ * main grid beside the aside (one column less), `rest` the opened „Mehr anzeigen“ grid. Its height differs by place,
+ * so each place keeps its own note (`zone:<key>`, `rest:<key>`; the plain key for `''`).
+ */
+export type CardPlace = '' | 'zone' | 'rest';
 
 export interface Sizes {
   blocks: Partial<Record<BlockId, number>>;
@@ -41,7 +52,7 @@ export interface SizePatch {
 }
 
 const VIEWS: readonly SizeView[] = ['all', 'calm', 'cockpit', 'dense'];
-const BLOCKS: readonly BlockId[] = ['lines', 'strip', 'agenda'];
+const BLOCKS: readonly BlockId[] = ['lines', 'linesZone', 'strip', 'agenda'];
 
 const valid = (h: unknown): h is number => typeof h === 'number' && h > 0 && h < MAX_HEIGHT;
 const rounded = (h: number) => Math.round(h * 100) / 100;
@@ -60,6 +71,35 @@ function parseBucket(raw: unknown): Bucket | null {
     for (const [key, h] of Object.entries(cards as Record<string, unknown>).slice(-MAX_CARDS))
       if (valid(h)) out.cards[key] = h;
   return out;
+}
+
+/** The key a card's height is kept under for its place. */
+export const placedKey = (key: string, place: CardPlace): string =>
+  place === '' ? key : `${place}:${key}`;
+
+/**
+ * The height a card stood at in this place last time: its own place's note; else, in the main grid, the other place of
+ * the same grid (full width ↔ beside the aside: the closest there is, as before the places were kept apart); the rest
+ * grid falls back to the full-width note. `undefined`: none (the size-class default holds).
+ */
+export function cardReserve(
+  sizes: Sizes | undefined,
+  key: string,
+  place: CardPlace,
+): number | undefined {
+  if (!sizes) return undefined;
+  const { cards } = sizes;
+  return cards[placedKey(key, place)] ?? cards[place === '' ? placedKey(key, 'zone') : key];
+}
+
+/**
+ * The day lines' noted height for the place they will stand in (`linesZone` beside the aside, else `lines`), the
+ * other place's as the fallback (as for a card); `undefined`: none.
+ */
+export function linesReserveOf(sizes: Sizes | undefined, zone: boolean): number | undefined {
+  if (!sizes) return undefined;
+  const { lines, linesZone } = sizes.blocks;
+  return zone ? (linesZone ?? lines) : (lines ?? linesZone);
 }
 
 /** Every bucket this device keeps (none when the storage is blocked or holds something else). */
@@ -154,8 +194,8 @@ export function stillReserved(el: HTMLElement): boolean {
 export interface SizeMemory {
   /** What was noted for this view at the width the page was opened at (read once, at mount). */
   sizes: Sizes | undefined;
-  /** A card's natural height (the packer's read phase, or its own size on one column). */
-  noteCard: (el: HTMLElement, height: number) => void;
+  /** A card's natural height (the packer's read phase, or its own size on one column), kept for its place. */
+  noteCard: (el: HTMLElement, height: number, place?: CardPlace) => void;
   /** A block's height; `undefined`: it has nothing to show (forgotten, the next start waits for it). */
   noteBlock: (id: BlockId, height: number | undefined) => void;
 }
@@ -197,11 +237,11 @@ export function useSizeMemory(view: SizeView, settled: boolean): SizeMemory {
     return p.patch;
   }, []);
   const noteCard = useCallback(
-    (el: HTMLElement, height: number) => {
+    (el: HTMLElement, height: number, place: CardPlace = '') => {
       const key = cardKey(el);
       if (key === null || stillReserved(el) || !valid(height)) return;
       const patch = patchFor();
-      (patch.cards ??= {})[key] = height;
+      (patch.cards ??= {})[placedKey(key, place)] = height;
       schedule();
     },
     [patchFor, schedule],
