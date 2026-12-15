@@ -9,7 +9,10 @@ import {
 } from './pack';
 
 const card = (height: number, span = 1): PackItem => ({ span, height, full: false });
-const head = (height = 44): PackItem => ({ span: 1, height, full: true });
+/** An area heading. */
+const head = (height = 44): PackItem => ({ span: 1, height, full: true, heading: true });
+/** A full row that is no heading ("Mehr anzeigen", the setup line). */
+const fullRow = (height = 44): PackItem => ({ span: 1, height, full: true });
 
 function overlaps(a: PackPlace, b: PackPlace): boolean {
   return (
@@ -222,17 +225,24 @@ describe('packGrid', () => {
     expect(places[5]!.row).toBe(Math.max(...bandEnds([0, 1, 2, 3, 4], places)));
   });
 
-  it('stretch: above a heading a band end of at most BAND_CLOSE_MAX px closes, a larger one stays open', () => {
+  it('stretch: above a heading a card at most BAND_CLOSE_MAX px (gap included) above the band end closes', () => {
     expect(BAND_CLOSE_MAX).toBe(72);
-    // gap 10: the 200 px card takes 210 rows; a 128 px card (138 rows) leaves exactly 72 px open, 127 px leaves 73
-    const closes = packGrid([card(200), card(128), head()], 2, 10);
+    // gap 10: the 200 px card takes 210 rows and its bottom edge is at 200. A 138 px card ends at 138: 72 px to the
+    // band's end (210, the heading's top) with the gap; a 137 px card is 73 px away
+    const closes = packGrid([card(200), card(138), head()], 2, 10);
     expect(closes[1]).toEqual({ col: 1, row: 0, rows: 210, span: 1 });
     expect(closes[2]!.row).toBe(210);
-    const stays = packGrid([card(200), card(127), head()], 2, 10);
-    expect(stays[1]).toEqual({ col: 1, row: 0, rows: 137, span: 1 });
+    const stays = packGrid([card(200), card(137), head()], 2, 10);
+    expect(stays[1]).toEqual({ col: 1, row: 0, rows: 147, span: 1 });
     expect(stays[2]!.row).toBe(210);
     // its own height is still measured without the stretch: the card's natural rows are unchanged
-    expect(packedRows(128, 10)).toBe(138);
+    expect(packedRows(138, 10)).toBe(148);
+  });
+
+  it('stretch: a band above a full row that is no heading ("Mehr anzeigen") stays ragged', () => {
+    const places = packGrid([card(200), card(138), fullRow()], 2, 10);
+    expect(places[1]).toEqual({ col: 1, row: 0, rows: 148, span: 1 });
+    expect(places[2]!.row).toBe(210);
   });
 
   it("stretch: the page's last band never closes its end ('Kurz' has no headings)", () => {

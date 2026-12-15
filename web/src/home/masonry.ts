@@ -195,6 +195,9 @@ export function clearPack(grid: HTMLElement): void {
   }
 }
 
+/** Marks an area heading among the grid's children (`Home.tsx`). */
+export const AREA_HEADING = 'data-area-heading';
+
 /** A child's span by its CSS (size class, `1 / -1` of a heading), from its computed `grid-column-start/end`. */
 export function cssSpan(start: string, end: string): Pick<PackItem, 'span' | 'full'> {
   if (end.trim() === '-1') return { span: 1, full: true };
@@ -241,7 +244,7 @@ function writePlaces(
 /** The natural layout a pack works from: the shown children, their CSS spans and the grid's columns. */
 interface Natural {
   kids: HTMLElement[];
-  natural: Pick<PackItem, 'span' | 'full'>[];
+  natural: Pick<PackItem, 'span' | 'full' | 'heading'>[];
   cols: number;
 }
 
@@ -254,7 +257,7 @@ interface Natural {
  * reads everything again.
  */
 const KEPT_KEYS = 12;
-type ChildRead = { shown: boolean } & Pick<PackItem, 'span' | 'full'>;
+type ChildRead = { shown: boolean } & Pick<PackItem, 'span' | 'full' | 'heading'>;
 const gridReads = new WeakMap<HTMLElement, Map<string, number>>();
 const childReads = new WeakMap<HTMLElement, Map<string, ChildRead>>();
 const childKey = (base: string, el: HTMLElement) =>
@@ -284,7 +287,7 @@ function cachedNatural(grid: HTMLElement, children: readonly HTMLElement[], base
     if (!c) return null;
     if (!c.shown) continue;
     read.kids.push(el);
-    read.natural.push({ span: c.span, full: c.full });
+    read.natural.push({ span: c.span, full: c.full, heading: c.heading });
   }
   return read;
 }
@@ -301,7 +304,13 @@ function readNatural(grid: HTMLElement, children: readonly HTMLElement[], base: 
   const read: Natural = { kids: [], natural: [], cols: 1 };
   const reads = children.map((el) => {
     const cs = getComputedStyle(el);
-    return { shown: cs.display !== 'none', ...cssSpan(cs.gridColumnStart, cs.gridColumnEnd) };
+    const span = cssSpan(cs.gridColumnStart, cs.gridColumnEnd);
+    // an area heading (`data-area-heading`, `Home.tsx`): only above one is a band's end closed (`packGrid`)
+    return {
+      shown: cs.display !== 'none',
+      ...span,
+      heading: span.full && el.hasAttribute(AREA_HEADING),
+    };
   });
   reads.forEach(({ shown, ...span }, i) => {
     if (!shown) return;

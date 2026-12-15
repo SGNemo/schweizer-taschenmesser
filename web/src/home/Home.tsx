@@ -1323,7 +1323,12 @@ function AreaHead({
     </>
   );
   return (
-    <div className={styles.areaHead} data-testid={`home-area-${id}`} data-open={open}>
+    <div
+      className={styles.areaHead}
+      data-testid={`home-area-${id}`}
+      data-open={open}
+      data-area-heading=""
+    >
       <h2 className={styles.areaTitle}>
         {locked ? (
           <span className={styles.areaToggle}>{inner}</span>
