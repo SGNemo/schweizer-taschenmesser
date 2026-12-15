@@ -36,6 +36,22 @@ export function stillLoading(cards: readonly HTMLElement[], skeleton: string): b
   return cards.some((el) => el.querySelector(skeleton) !== null);
 }
 
+type HeldMark = 'data-wait' | 'data-loading';
+
+/**
+ * Sets or removes a card's wait mark (`data-wait`, `data-loading`) and, in the same step, `inert` on its content
+ * wrapper (`[data-card-body]`, `Home.tsx`): while either mark stands, the laid-out but hidden content is neither
+ * focusable nor announced (`Home.module.css`); with the last mark gone it is live again.
+ */
+export function setHeld(el: HTMLElement, mark: HeldMark, on: boolean): void {
+  if (on) el.setAttribute(mark, '');
+  else el.removeAttribute(mark);
+  const body = el.querySelector<HTMLElement>('[data-card-body]');
+  if (!body) return;
+  const held = el.hasAttribute('data-wait') || el.hasAttribute('data-loading');
+  if (held !== body.hasAttribute('inert')) body.toggleAttribute('inert', held);
+}
+
 /**
  * The overview grid's build-up and its empty-card mark. Where the cards stand is `usePackedGrid` (below), or plain CSS
  * flow on one column and in the edit mode. A card whose body is only the
@@ -69,7 +85,7 @@ export function useGridBuildUp<T extends HTMLElement>(
       // without a ResizeObserver (old WebViews, jsdom) holds nothing either: the page counts as shown.
       for (const el of Array.from(grid.children)) {
         seen.add(el as HTMLElement);
-        el.removeAttribute('data-loading');
+        setHeld(el as HTMLElement, 'data-loading', false);
       }
       if (enabled) shownRef.current?.();
       return;
@@ -80,7 +96,7 @@ export function useGridBuildUp<T extends HTMLElement>(
       if (empty !== el.hasAttribute('data-empty')) el.toggleAttribute('data-empty', empty);
       // a card released still loading keeps its reserve until its content is there (then alone, `data-loading`)
       if (el.hasAttribute('data-loading') && !stillLoading([el], skeleton))
-        el.removeAttribute('data-loading');
+        setHeld(el, 'data-loading', false);
     };
     const children = () => Array.from(grid.children) as HTMLElement[];
     for (const el of children()) {
@@ -88,7 +104,7 @@ export function useGridBuildUp<T extends HTMLElement>(
       // A placeholder (a card of the next step, not mounted yet) is not taken in: it is when its card mounts.
       if (!seen.has(el) && !el.hasAttribute('data-placeholder')) {
         seen.add(el);
-        if (holdNew) el.setAttribute('data-wait', '');
+        if (holdNew) setHeld(el, 'data-wait', true);
       }
     }
     const waiting = () => children().filter((el) => el.hasAttribute('data-wait'));
@@ -97,9 +113,10 @@ export function useGridBuildUp<T extends HTMLElement>(
       window.clearTimeout(cap);
       cap = 0;
       for (const el of waiting()) {
-        el.removeAttribute('data-wait');
         // released by the cap while its content still loads: it keeps its reserve (`Home.module.css`) until it is there
-        if (stillLoading([el], skeleton)) el.setAttribute('data-loading', '');
+        // (the mark is set first: the body stays `inert` without a gap)
+        if (stillLoading([el], skeleton)) setHeld(el, 'data-loading', true);
+        setHeld(el, 'data-wait', false);
       }
       grid.removeAttribute('data-settling');
       grid.removeAttribute('aria-busy');
@@ -138,7 +155,7 @@ export function useGridBuildUp<T extends HTMLElement>(
       // A card still waiting is taken in again by the next run (same commit, nothing is painted between); with the
       // grid disabled (edit mode) it shows.
       for (const el of waiting()) {
-        el.removeAttribute('data-wait');
+        setHeld(el, 'data-wait', false);
         seen.delete(el);
       }
       grid.removeAttribute('data-settling');

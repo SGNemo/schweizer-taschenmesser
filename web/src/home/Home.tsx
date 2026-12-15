@@ -1452,7 +1452,10 @@ function SortableWidget({
             <div className={styles.waitCover}>
               <WaitBody />
             </div>
-            <div className={styles.body}>{body}</div>
+            {/* `data-card-body`: `inert` while the card waits (`masonry.ts`, `setHeld`) */}
+            <div className={styles.body} data-card-body="">
+              {body}
+            </div>
           </>
         )}
       </Card>

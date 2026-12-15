@@ -502,4 +502,44 @@ describe('placeholders in final size instead of hidden cards (P5 A)', () => {
     expect(withPlaceholders.length).toBeGreaterThan(0);
     for (const s of withPlaceholders) expect(s.map((c) => c.key)).toEqual(final);
   });
+
+  it('a waiting card’s content is inert exactly while the card waits, live once it is released', async () => {
+    const { Home } = await import('./Home');
+    const { useUiStore } = await import('@/stores/ui');
+    useUiStore.setState({ homeView: 'all', homeEditing: false });
+    // every state of every mounted card: held (data-wait / data-loading) and whether its body is inert
+    const states: { held: boolean; inert: boolean }[] = [];
+    const watch = new MutationObserver(() => {
+      for (const body of Array.from(document.querySelectorAll('[data-card-body]'))) {
+        const card = body.closest('[data-testid^="widget-"]')!;
+        states.push({
+          held: card.hasAttribute('data-wait') || card.hasAttribute('data-loading'),
+          inert: body.hasAttribute('inert'),
+        });
+      }
+    });
+    watch.observe(document.body, { childList: true, subtree: true, attributes: true });
+    render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>,
+    );
+    const grid = await screen.findByTestId('home-grid', {}, { timeout: 8000 });
+    await vi.waitFor(() => expect(states.some((s) => s.held && s.inert)).toBe(true), {
+      timeout: 8000,
+    });
+    // released: no card waits, no body is inert
+    await vi.waitFor(
+      () => {
+        expect(grid.querySelector('[data-placeholder],[data-wait],[data-loading]')).toBeNull();
+        expect(grid.querySelectorAll('[data-card-body]').length).toBeGreaterThan(2);
+      },
+      { timeout: 8000 },
+    );
+    watch.disconnect();
+    for (const body of Array.from(grid.querySelectorAll('[data-card-body]')))
+      expect(body).not.toHaveAttribute('inert');
+    // never one without the other (the mark and `inert` change in the same step)
+    for (const s of states) expect(s.inert).toBe(s.held);
+  });
 });
