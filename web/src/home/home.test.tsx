@@ -395,6 +395,18 @@ describe('„Der Tag im Kopf“: the morning lines of „Kurz“ (QA 8 T2)', () 
     expect(screen.queryByTestId('head-lines-reserve')).toBeNull();
   });
 
+  it('the lines turned off: their noted height is forgotten once the layout is read', async () => {
+    const { rememberSizes, readSizeStore, sizesOf } = await import('./sizeMemory');
+    rememberSizes('calm', window.innerWidth, { blocks: { lines: 96 } });
+    await updateLayout({ dayLines: false });
+    await drawHome();
+    await vi.waitFor(
+      () =>
+        expect(sizesOf(readSizeStore(), 'calm', window.innerWidth)?.blocks.lines).toBeUndefined(),
+      { timeout: 8000 },
+    );
+  });
+
   it('the switch sits under „Anpassen“ → „Karten“, on by default, and writes the synced layout', async () => {
     const user = (await import('@testing-library/user-event')).default.setup();
     const { useUiStore } = await import('@/stores/ui');

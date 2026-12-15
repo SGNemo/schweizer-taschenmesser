@@ -128,6 +128,14 @@ describe('size memory: storage', () => {
     expect(store.map((b) => b.w)).toEqual([403, 404, 405, 406, 407, 402]);
   });
 
+  it('caps the widths per view: another view keeps its notes', () => {
+    rememberSizes('calm', 800, { blocks: { lines: 90 } });
+    for (let i = 0; i < MAX_WIDTHS + 1; i++) rememberSizes('all', 400 + i, { cards: { a: 100 } });
+    const store = readSizeStore();
+    expect(store.filter((b) => b.view === 'all')).toHaveLength(MAX_WIDTHS);
+    expect(sizesOf(store, 'calm', 800)).toEqual({ blocks: { lines: 90 }, cards: {} });
+  });
+
   it('keeps a bounded number of cards per width (the oldest go)', () => {
     const cards: Record<string, number> = {};
     for (let i = 0; i < MAX_CARDS + 5; i++) cards[`m:${i}`] = 100 + i;

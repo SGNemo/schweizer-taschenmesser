@@ -15,7 +15,7 @@ const KEY = 'tm-overview-sizes';
 const OLD_KEY = 'tm-attention-reserve';
 /** Anything this tall is not a card or a block that stood closed; not trusted. */
 export const MAX_HEIGHT = 3000;
-/** Window widths kept per device (the most recently written last). */
+/** Window widths kept per view on this device (the most recently written last). */
 export const MAX_WIDTHS = 6;
 /** Cards kept per width (the most recently measured last). */
 export const MAX_CARDS = 64;
@@ -68,7 +68,7 @@ export function readSizeStore(): Bucket[] {
     const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
     if (!Array.isArray(saved)) return [];
     return saved
-      .slice(-MAX_WIDTHS)
+      .slice(-MAX_WIDTHS * VIEWS.length)
       .map(parseBucket)
       .filter((b): b is Bucket => b !== null);
   } catch {
@@ -125,7 +125,10 @@ export function rememberSizes(view: SizeView, width: number, patch: SizePatch): 
     const keys = Object.keys(bucket.cards);
     for (const key of keys.slice(0, Math.max(0, keys.length - MAX_CARDS))) delete bucket.cards[key];
     store.push(bucket);
-    localStorage.setItem(KEY, JSON.stringify(store.slice(-MAX_WIDTHS)));
+    // the cap holds per view: only the oldest bucket of this view goes, never another view's
+    const same = store.filter((x) => x.view === view);
+    const drop = new Set(same.slice(0, Math.max(0, same.length - MAX_WIDTHS)));
+    localStorage.setItem(KEY, JSON.stringify(store.filter((x) => !drop.has(x))));
     localStorage.removeItem(OLD_KEY);
   } catch {
     // storage blocked: the next start reserves the defaults, as without a note

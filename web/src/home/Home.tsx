@@ -523,6 +523,11 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   useEffect(() => {
     if (linesNone) noteBlock('lines', undefined);
   }, [linesNone, noteBlock]);
+  // the lines turned off: their note is forgotten, or every later start would paint its reserve until the layout is read
+  const linesOffNoted = calm && layoutRead && !layout.dayLines && linesNoted !== undefined;
+  useEffect(() => {
+    if (linesOffNoted) noteBlock('lines', undefined);
+  }, [linesOffNoted, noteBlock]);
   const covers = useMemo(
     () => activeCovers(layout, view, cardShown, { today: linesToday, due: linesDue }),
     [layout, view, cardShown, linesToday, linesDue],
