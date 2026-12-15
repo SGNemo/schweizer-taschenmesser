@@ -145,5 +145,17 @@ export function AgendaBlock({
 
 /** The agenda's space while its days are read: its height last time (`sizeMemory.ts`). */
 export function AgendaReserve({ height }: { height: number }) {
-  return <BlockReserve height={height} className={styles.block} testId="agenda-reserve" />;
+  return (
+    <BlockReserve
+      height={height}
+      className={styles.block}
+      testId="agenda-reserve"
+      shape={{
+        kind: 'columns',
+        heading: t.home.agenda.title,
+        headingClassName: styles.heading,
+        gridClassName: styles.days,
+      }}
+    />
+  );
 }

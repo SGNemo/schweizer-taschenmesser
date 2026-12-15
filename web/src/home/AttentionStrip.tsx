@@ -240,7 +240,20 @@ export function AttentionStrip({ covers, items: given, onHeight, onShown }: Prop
   );
 }
 
-/** The strip's space while its entries are read: the height it stood at last time (`sizeMemory.ts`). */
+/** The strip's space while its entries are read: the height it stood at last time (`sizeMemory.ts`), its heading
+ * over empty cards. */
 export function AttentionReserve({ height }: { height: number }) {
-  return <BlockReserve height={height} className={styles.strip} testId="attention-reserve" />;
+  return (
+    <BlockReserve
+      height={height}
+      className={styles.strip}
+      testId="attention-reserve"
+      shape={{
+        kind: 'cards',
+        heading: t.attention.title,
+        headingClassName: styles.heading,
+        gridClassName: styles.list,
+      }}
+    />
+  );
 }

@@ -1,7 +1,6 @@
-/* A block's space while its data is read (`BlockReserve.tsx`): the height it stood at last time, with a few quiet
-   still lines at its top in the skeleton's tone (no motion: a moving skeleton is a layer of its own, and the page has
-   enough to do while it starts). The caller's class gives the block's own margins, so the reserve stands exactly
-   where the block will. */
+/* A block's space while its data is read (`BlockReserve.tsx`): the height it stood at last time, in the block's shape
+   and the skeleton's tone (no motion: a moving skeleton is a layer of its own, and the page has enough to do while it
+   starts). The caller's class gives the block's own margins, so the reserve stands exactly where the block will. */
 .reserve {
   display: flex;
   flex-direction: column;
@@ -10,8 +9,44 @@
   box-sizing: border-box;
   height: var(--block-reserve);
 }
+/* With a heading (strip, agenda) the heading's own margin spaces it, as in the block. */
+.reserve[data-shape] {
+  gap: 0;
+}
+/* The surfaces take the rest of the reserved height. The block's grid class sets the columns, as for the block's
+   cards; the rows the height has room for (`--reserve-rows`) share it, and the surfaces past them get no height and
+   are cut off, so the count follows the width and the height. */
+.reserve .fill {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  grid-template-rows: repeat(var(--reserve-rows, 1), minmax(0, 1fr));
+  grid-auto-rows: 0;
+  /* the rows past the height take no gap either; the strip's cards keep their row spacing with a margin below */
+  row-gap: 0;
+}
+/* The card surface of the strip's cards and the agenda's day cards (a tone step, no frame). */
+.surface {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.surface[data-shape='cards'] {
+  margin-block-end: var(--space-3);
+}
+.surface[data-shape='columns'] {
+  padding: var(--space-3) var(--space-4);
+}
 .line {
   display: block;
+  flex: none;
   height: 1rem;
   width: 40%;
   border-radius: var(--radius-sm);
