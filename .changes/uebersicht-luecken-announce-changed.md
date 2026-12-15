@@ -15,5 +15,5 @@ type: fixed
 area: home
 breaking: false
 de: Übersicht auf dem Handy: Beim ersten Start springen die Karten nicht mehr nach unten, wenn „Jetzt wichtig“ spät lädt.
-en: Overview on the phone: on a first start the cards no longer jump down when “Jetzt wichtig” loads late.
+en: Overview on the phone: on a first start the cards no longer jump down when “Important now” loads late.
 ---

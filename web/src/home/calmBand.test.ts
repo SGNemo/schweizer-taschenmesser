@@ -3,13 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import {
-  CALM_BAND_END_REM,
-  CALM_BAND_REM,
-  calmFrameOf,
-  inCalmBand,
-  useCalmFrame,
-} from './calmBand';
+import { CALM_BAND_END_REM, CALM_BAND_REM, calmFrameOf, useCalmFrame } from './calmBand';
 import { WIDE_PAGE_REM } from './widePlace';
 
 /** „Kurz“ in the last 2-column row (P5 b): CSS (`Home.module.css`) and `calmBand.ts` name the same band. */
@@ -35,13 +29,13 @@ describe('calm band', () => {
   it('the CSS band is the one of calmBand.ts, ending at the 3-column rule', () => {
     expect(bands).toHaveLength(1);
     expect(Number(bands[0]![1])).toBe(CALM_BAND_REM);
-    // the same half-open range as `inCalmBand`: it ends where the 3-column rule starts
+    // the same half-open range as the `band` of `calmFrameOf`: it ends where the 3-column rule starts
     expect(Number(bands[0]![2])).toBe(CALM_BAND_END_REM);
     expect(colSteps[1]).toBe(CALM_BAND_END_REM);
   });
 
   it('holds exactly the widest 2-column frame, with a 44 rem main zone and an aside of at least 18.5 rem', () => {
-    const inBand = frames.filter((f) => inCalmBand(f.width));
+    const inBand = frames.filter((f) => calmFrameOf(f.width) === 'band');
     expect(inBand).toEqual([{ n: 2, width: 65 }]);
     const body = css.slice(bands[0]!.index);
     expect(body).toContain(`calc(100% - ${WIDE_PAGE_REM}rem - var(--grid-gap))`);
@@ -94,12 +88,10 @@ describe('calm band', () => {
   });
 
   it('is a range of frame widths', () => {
-    expect(inCalmBand(63.99)).toBe(false);
-    expect(inCalmBand(64)).toBe(true);
-    expect(inCalmBand(65)).toBe(true);
-    expect(inCalmBand(67.5)).toBe(false);
     expect(calmFrameOf(63.99)).toBe('narrow');
     expect(calmFrameOf(64)).toBe('band');
+    expect(calmFrameOf(65)).toBe('band');
+    expect(calmFrameOf(67.49)).toBe('band');
     expect(calmFrameOf(67.5)).toBe('wide');
   });
 

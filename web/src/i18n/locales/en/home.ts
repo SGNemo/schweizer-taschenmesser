@@ -7,7 +7,7 @@ export const home: Strings['home'] = {
   toLibrary: 'Choose modules',
   noWidgets: 'The active modules offer no cards.',
   cardsLoading: 'Loading cards …',
-  cardsLoaded: 'Overview loaded.',
+  cardsLoaded: 'Overview is ready.',
   setupRow: {
     title: 'Still to set up',
     hint: 'These cards show something once one step is done.',

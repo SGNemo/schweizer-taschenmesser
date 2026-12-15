@@ -20,9 +20,6 @@ export type CalmFrame = 'narrow' | 'band' | 'wide';
 export const calmFrameOf = (widthRem: number): CalmFrame =>
   widthRem < CALM_BAND_REM ? 'narrow' : widthRem < CALM_BAND_END_REM ? 'band' : 'wide';
 
-/** Whether a frame `widthRem` wide lies in that band. */
-export const inCalmBand = (widthRem: number): boolean => calmFrameOf(widthRem) === 'band';
-
 /**
  * The step (`CalmFrame`) „Kurz“'s zone wrapper `el` (`.calmZone`: a grid as wide as the frame from the band on, no box
  * below it) stands in; `null` without a wrapper (another view). Read once in the layout phase before the first paint

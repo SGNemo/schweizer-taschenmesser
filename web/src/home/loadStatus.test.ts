@@ -75,6 +75,31 @@ describe('overview load status (WCAG 4.1.3, P5c)', () => {
     expect(result.current).toBe('loaded');
   });
 
+  it('a held grid (`data-hold`, no card waiting yet) at 1 s: loading; released with its cards built: loaded', async () => {
+    vi.useFakeTimers();
+    const g = grid([]);
+    g.setAttribute('data-hold', 'unknown');
+    const { result } = renderHook(() => useLoadStatus(g));
+    act(() => vi.advanceTimersByTime(LOAD_ANNOUNCE_MS));
+    expect(result.current).toBe('loading');
+    // released: the grid's own attribute change is seen
+    await act(async () => {
+      g.removeAttribute('data-hold');
+      await Promise.resolve();
+    });
+    expect(result.current).toBe('loaded');
+  });
+
+  it('a grid released within the delay stays quiet (a fast start)', () => {
+    vi.useFakeTimers();
+    const g = grid([]);
+    g.setAttribute('data-hold', '');
+    const { result } = renderHook(() => useLoadStatus(g));
+    g.removeAttribute('data-hold');
+    act(() => vi.advanceTimersByTime(LOAD_ANNOUNCE_MS));
+    expect(result.current).toBe('quiet');
+  });
+
   it('a held card is aria-busy exactly while its body is inert', () => {
     const g = grid([]);
     const card = g.firstElementChild as HTMLElement;

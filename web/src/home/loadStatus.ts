@@ -21,7 +21,9 @@ export function useLoadStatus(grid: HTMLElement | null): LoadPhase {
   const [done, setDone] = useState(false);
   useEffect(() => {
     if (!grid || done) return;
-    const waits = () => grid.querySelector(WAITING) !== null;
+    // a held grid (`data-hold`, `Home.tsx`: the blocks above it do not stand yet, up to 12 s on a cold phone start)
+    // counts as waiting, else its start would be taken for a fast one and the load would go unsaid
+    const waits = () => grid.hasAttribute('data-hold') || grid.querySelector(WAITING) !== null;
     if (phase === 'quiet') {
       const timer = window.setTimeout(() => {
         if (waits()) setPhase('loading');
@@ -38,7 +40,7 @@ export function useLoadStatus(grid: HTMLElement | null): LoadPhase {
     watch.observe(grid, {
       childList: true,
       subtree: true,
-      attributeFilter: ['data-wait', 'data-loading', 'data-placeholder'],
+      attributeFilter: ['data-hold', 'data-wait', 'data-loading', 'data-placeholder'],
     });
     check();
     return () => watch.disconnect();

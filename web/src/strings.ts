@@ -299,7 +299,8 @@ export const de = {
     noWidgets: 'Die aktiven Module bieten keine Karten an.',
     /** P5c (WCAG 4.1.3): the overview's one polite status, only when cards still wait 1 s after the grid mounted. */
     cardsLoading: 'Karten werden geladen …',
-    cardsLoaded: 'Übersicht ist geladen.',
+    // must not contain "geladen": the e2e click probe reads a status with it as still loading
+    cardsLoaded: 'Übersicht ist bereit.',
     /** QA round 7 H1: the one row of cards that are not set up yet (name + next step each). */
     setupRow: {
       title: 'Noch einzurichten',
