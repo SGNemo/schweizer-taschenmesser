@@ -35,8 +35,14 @@ test.describe('Module identity', () => {
   test('"Modulfarben: Aus" keeps chip and edge but greys them; the calm colour mode does the same', async ({
     page,
   }) => {
+    // The overview first stands a placeholder for each card (`CardPlaceholder`, `data-placeholder`); the card mounts
+    // as a new node in its place. Read styles only from the mounted card: a read on the placeholder can land on a node
+    // that was just detached, whose computed style is empty.
+    const card = page.getByTestId('widget-finance:balance');
+    const mounted = () => expect(card).not.toHaveAttribute('data-placeholder');
     await ready(page, '/');
-    const chip = page.getByTestId('widget-finance:balance').locator('[aria-hidden="true"]').first();
+    await mounted();
+    const chip = card.locator('[aria-hidden="true"]').first();
     const colored = await chip.evaluate((el) => getComputedStyle(el).color);
 
     await ready(page, '/settings/appearance');
@@ -45,12 +51,13 @@ test.describe('Module identity', () => {
     await group.getByRole('button', { name: 'Aus' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-module-colors', 'off');
     await ready(page, '/');
+    await mounted();
     await expect(chip).toBeVisible();
     const grey = await chip.evaluate((el) => getComputedStyle(el).color);
     expect(grey).not.toBe(colored);
-    const muted = await page
-      .getByTestId('widget-finance:balance')
-      .evaluate((el) => getComputedStyle(el).getPropertyValue('--text-3').trim());
+    const muted = await card.evaluate((el) =>
+      getComputedStyle(el).getPropertyValue('--text-3').trim(),
+    );
     expect(muted.length).toBeGreaterThan(0);
 
     await page.reload();
@@ -67,6 +74,7 @@ test.describe('Module identity', () => {
       .getByRole('button', { name: 'Wenig Farbe' })
       .click();
     await ready(page, '/');
+    await mounted();
     const calm = await chip.evaluate((el) => getComputedStyle(el).color);
     expect(calm).toBe(grey);
   });
