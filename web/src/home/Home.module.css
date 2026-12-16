@@ -675,9 +675,11 @@ span.areaToggle {
    next step, wrapping on a narrow card. The packer puts it in its band's closing rows (`pack.ts`); on one column it
    stays in its place. The signature mark stays (module identity, N05): at the row's right end, centred on the title's
    line (the first line when the row wraps): every item stands at its line's top in a box of the touch height, and the
-   mark is placed in such a box at the card's top right. The gear and the widget's head action step out; the title
-   link and the next step keep their 44 px targets. No reserve and no still lines while it waits: it never stands
-   taller first. */
+   mark is placed in such a box at the card's top right. The context gear stays (the module settings are reachable
+   whether the widget has content or not): as on a full card, with a mouse it appears on hover or focus in the mark's
+   box (the mark steps back), on touch it stands always after the mark. The widget's head action steps out; the title
+   link, the gear and the next step keep their 44 px targets. No reserve and no still lines while it waits: it never
+   stands taller first. */
 .widget[data-compact] > section {
   position: relative;
   display: flex;
@@ -705,12 +707,30 @@ span.areaToggle {
   height: var(--touch);
   align-items: center;
 }
-.widget[data-compact] :is(.gear, .headAction) {
+.widget[data-compact] .headAction {
   display: none;
 }
-/* The gear is out, so the mark does not step back for it on hover (below). */
-.widget[data-compact]:is(:hover, :focus-within) .withGear .mark {
-  opacity: 1;
+.widget[data-compact] .gear {
+  position: absolute;
+  top: var(--space-2);
+  inset-inline-end: calc(var(--card-pad) + (var(--space-5) - var(--touch)) / 2);
+  height: var(--touch);
+  align-items: center;
+  margin-top: 0;
+}
+/* Touch: the gear is always there, at the row's right end, the mark before it. */
+@media not (hover: hover) {
+  .widget[data-compact] > section:has(.withGear) {
+    padding-inline-end: calc(
+      var(--card-pad) + var(--touch) + var(--space-1) + var(--space-5) + var(--space-2)
+    );
+  }
+  .widget[data-compact] .gear {
+    inset-inline-end: var(--card-pad);
+  }
+  .widget[data-compact] .withGear .mark {
+    inset-inline-end: calc(var(--card-pad) + var(--touch) + var(--space-1));
+  }
 }
 .widget[data-compact] [data-empty] {
   flex: 1 1 12rem;
