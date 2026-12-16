@@ -60,7 +60,11 @@ describe('habits in the plan', () => {
   it('a weekly goal: one turn on today while the week is short, with „{m} von {n}“; reached earlier – gone', async () => {
     const g = await goal('Laufen', { period: 'week', weeklyTimes: 2 });
     const [turn] = await list();
-    expect(turn).toMatchObject({ id: `${g.id}:w${MON}`, day: MON, week: { done: 0, of: 2 } });
+    expect(turn).toMatchObject({
+      id: `${g.id}:w${MON}`,
+      day: MON,
+      week: { done: 0, of: 2, until: '2026-11-15' },
+    });
     expect(turn!.durationMin).toBeUndefined();
     // Reached before today (two days of last week do not count; two of this week do).
     setNow(() => new Date(2026, 10, 11, 10, 0).getTime());

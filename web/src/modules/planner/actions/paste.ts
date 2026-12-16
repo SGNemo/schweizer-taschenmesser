@@ -1,4 +1,5 @@
 /** „Plan einfügen“: known things for the preview, the pasted plan written, the day's goal. */
+import { bus } from '@/core/events';
 import {
   activeManifests,
   plannableSource,
@@ -96,6 +97,7 @@ export async function pasteKnown(): Promise<Known[]> {
       ...(remindOf(key, date) ? { remindAt: remindOf(key, date)! } : {}),
       ...(e.day ? { dated: true } : {}),
       ...(e.fixed ? { fixed: true } : {}),
+      ...(e.week ? { weekly: e.week.of } : {}),
       ...(resizable
         ? { resizable: true as const, ...(shown !== undefined ? { minutes: shown } : {}) }
         : e.fixed
@@ -182,7 +184,11 @@ export async function applyPaste(
   for (const date of goal?.dates ?? [])
     if ((await dayRepo.get(date))?.note !== goal!.text) goalDates.push(date);
   // Everything is like that already: no action, no toast, no undo entry.
-  if (!goalDates.length && toLater.length === 0 && lines.every((l) => l.change === 'same'))
+  if (
+    !goalDates.length &&
+    toLater.length === 0 &&
+    lines.every((l) => l.change === 'same' || l.unavailable)
+  )
     return false;
   const toLaterAny =
     toLater.length > 0 || lines.some((l) => l.change !== 'same' && l.to.kind === 'later');
@@ -193,7 +199,13 @@ export async function applyPaste(
     async () => {
       const touched: string[] = [];
       for (const line of lines) {
-        if (line.change === 'same') continue;
+        if (line.change === 'same' || line.unavailable) continue;
+        // „McFit 3× pro Woche“: the habits module makes (or updates) the weekly goal; its turn comes with the next run.
+        if (line.change === 'goal') {
+          if (line.weekly)
+            await bus.emit('habit.requested', { name: line.title, weeklyTimes: line.weekly });
+          continue;
+        }
         const ref = line.known
           ? refOf(line.known.key)
           : await saveCapture('todo', {

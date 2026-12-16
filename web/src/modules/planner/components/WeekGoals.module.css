@@ -1,0 +1,35 @@
+/* „Diese Woche“ under the week band (Wochenziele, package C): one quiet line, it wraps on a phone. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-2);
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
+.head {
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+.list {
+  display: contents;
+  list-style: none;
+}
+.goal {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  color: var(--text);
+}
+.count {
+  font-family: var(--font-num);
+  color: var(--text-muted);
+}
+.due {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+.left {
+  margin: 0;
+}

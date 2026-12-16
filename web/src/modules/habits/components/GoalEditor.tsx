@@ -109,8 +109,11 @@ function Fields({
   );
   const [keepOther, setKeepOther] = useState(String(existing?.minutes ?? 45));
   const [keepError, setKeepError] = useState('');
-  // „Im Plan zeigen“ (G8, planner day room 2b): off until switched on; only offered while the planner is on.
-  const [inPlan, setInPlan] = useState(existing?.planner === true);
+  // „Im Plan zeigen“ (G8, planner day room 2b): only offered while the planner is on. A stored goal keeps its choice; a
+  // new one starts on for „pro Woche“ (Wochenziele, package C: a weekly goal is what the plan should carry) and off for
+  // a daily one, until he flips the switch himself.
+  const [inPlanSet, setInPlan] = useState<boolean>();
+  const inPlan = inPlanSet ?? (existing ? existing.planner === true : period === 'week');
   const plannerOn = useModuleStates()?.planner === true;
 
   function template(id: TemplateId) {
