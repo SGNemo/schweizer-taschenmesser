@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import misc from '@/ui/Misc.module.css';
 import {
   AREA_HEADING,
+  COMPACT,
   clearPack,
   gridColumns,
   PACK_ROUNDS,
@@ -310,6 +311,25 @@ describe('packElement: rows always come from heights measured at the written spa
       vi.restoreAllMocks();
       grid.remove();
     }
+  });
+
+  it('reads `data-compact` fresh on every pack: such a card closes its band in a row of its own', () => {
+    // three one-column cards on three columns: b shows only its empty state
+    const { grid, kids } = gridOf([() => 100, () => 30, () => 60]);
+    withNaturalSpans(kids, [1, 1, 1]);
+    const colOf = (el: HTMLElement) => el.style.gridColumnStart;
+    const rowOf = (el: HTMLElement) => el.style.gridRowStart;
+    packElement(grid, true);
+    expect(kids.map(colOf)).toEqual(['1', '2', '3']);
+    kids[1]!.setAttribute(COMPACT, '');
+    packElement(grid, true);
+    // a and c share the row (2 + 1 columns), b stands under the band over the full width
+    expect(kids.map(spanOf)).toEqual(['span 1', 'span 3', 'span 2']);
+    expect([colOf(kids[1]!), rowOf(kids[1]!)]).toEqual(['1', '101']);
+    kids[1]!.removeAttribute(COMPACT);
+    packElement(grid, true);
+    expect(kids.map(colOf)).toEqual(['1', '2', '3']);
+    grid.remove();
   });
 });
 

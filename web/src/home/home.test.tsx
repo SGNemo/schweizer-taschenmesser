@@ -593,6 +593,38 @@ describe('placeholders in final size instead of hidden cards (P5 A)', () => {
     for (const s of states) expect([s.inert, s.busy]).toEqual([s.held, s.held]);
   });
 
+  it('a card that shows only its empty state is compact (`data-compact`), never while editing (2026-12-16)', async () => {
+    const { Home } = await import('./Home');
+    const { useUiStore } = await import('@/stores/ui');
+    useUiStore.setState({ homeView: 'all', homeEditing: false });
+    render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>,
+    );
+    const grid = await screen.findByTestId('home-grid', {}, { timeout: 8000 });
+    const cards = () =>
+      Array.from(grid.querySelectorAll<HTMLElement>(':scope > [data-testid^="widget-"]'));
+    const emptyBody = (el: HTMLElement) =>
+      el.querySelector('[data-card-body] [data-empty]') !== null;
+    await vi.waitFor(
+      () => {
+        expect(grid.querySelector('[data-placeholder],[data-wait],[data-loading]')).toBeNull();
+        expect(cards().some(emptyBody)).toBe(true);
+      },
+      { timeout: 8000 },
+    );
+    // the mark follows the widget's own empty state, card by card
+    for (const el of cards())
+      expect(el.hasAttribute('data-compact'), el.dataset.testid).toBe(emptyBody(el));
+    // the edit mode keeps every card in its normal form
+    act(() => useUiStore.setState({ homeEditing: true }));
+    await vi.waitFor(() => expect(grid.querySelector('[data-compact]')).toBeNull());
+    expect(cards().some(emptyBody)).toBe(true);
+    act(() => useUiStore.setState({ homeEditing: false }));
+    await vi.waitFor(() => expect(grid.querySelector('[data-compact]')).not.toBeNull());
+  });
+
   it('a first start’s block defaults swap together: the agenda’s data alone swaps nothing (P5 b)', async () => {
     const { Home, BLOCKS_CAP_MS } = await import('./Home');
     const { useUiStore } = await import('@/stores/ui');
