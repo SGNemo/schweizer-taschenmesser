@@ -887,9 +887,10 @@ export interface PlannableItem {
   recurring?: true;
   /**
    * A weekly turn (a habit „3× pro Woche“, planner day room 2b): this week's count against its target. The planner
-   * shows such turns under „Diese Woche“ with „{done} von {of}“, formatted when drawn.
+   * shows such turns under „Diese Woche“ with „{done} von {of}“, formatted when drawn. `until`: the week's last day
+   * ('YYYY-MM-DD', by the person's week start), so the planner can say how many days are left.
    */
-  week?: { done: number; of: number };
+  week?: { done: number; of: number; until?: string };
 }
 
 /** At most this many steps of one thing (CONCEPT-ROWS idea 5); a longer list is dropped by `collectPlannable`. */

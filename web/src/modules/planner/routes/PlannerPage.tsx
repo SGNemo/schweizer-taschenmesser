@@ -15,6 +15,7 @@ import { LateRow } from '../components/LateGroup';
 import { PassedTrainings } from '../components/PassedTrainings';
 import { WeekBand } from '../components/WeekBand';
 import { WeekGrid } from '../components/WeekGrid';
+import { WeekGoals } from '../components/WeekGoals';
 import { DragGhost } from '../components/DragGhost';
 import { DaySetup } from '../components/DaySetup';
 import { DaySheet } from '../components/DaySheet';
@@ -326,6 +327,13 @@ function PlannerBoard() {
                                 })}
                           />
                         )}
+                        {/* Wochenziele (package C): this week's weekly goals, while the band shows today. */}
+                        {bandTiles.some((d) => d.isToday) ? (
+                          <WeekGoals
+                            goals={days?.find((d) => d.isToday)?.weekGoals ?? []}
+                            today={data.today}
+                          />
+                        ) : null}
                       </>
                     ) : (
                       <div className={styles.bandPending} aria-hidden="true" />

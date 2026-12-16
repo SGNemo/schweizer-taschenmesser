@@ -124,6 +124,13 @@ export interface EventMap {
    * steps, every week from today, unless a routine of that name exists; the list itself stays as it is.
    */
   'routine.requested': { name: string; steps: string[] };
+  /**
+   * A weekly goal should exist and stand in the plan (the planner's „Plan einfügen“: „McFit 3× pro Woche“). The habits
+   * module adds a yes/no goal of that name, `weeklyTimes` a week, shown in the plan; a goal of that name (ignoring case,
+   * not archived) gets this count and is shown in the plan instead of a second one. Nothing happens while the habits
+   * module is off. Only the name and the count travel.
+   */
+  'habit.requested': { name: string; weeklyTimes: number };
   /** Something becomes a to-do (a checklist item in a note). The todos module adds it to the inbox. */
   'todo.requested': {
     title: string;

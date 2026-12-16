@@ -75,6 +75,8 @@ const manifest: ModuleManifest = {
     notifications: () => import('./notifications'),
     // Blocks only (planner hub S4, concept H1): a goal with „Zeit im Plan freihalten“ keeps its time free.
     plannable: () => import('./plannable'),
+    // „McFit 3× pro Woche“ pasted into the planner (`habit.requested`).
+    services: () => import('./services'),
     quickAdd: [
       {
         id: 'new',

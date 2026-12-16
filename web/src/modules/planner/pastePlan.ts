@@ -18,6 +18,8 @@ export interface PastedThing {
   minutes?: number;
   /** A leading clock time („16:30 Pfand“, „9:00–10:00 …“ → its start): „Erinnern um“ on a pasted day ('HH:mm'). */
   time?: string;
+  /** „McFit 3× pro Woche“ (Wochenziele, package C): a weekly goal of the habits module, this many times a week. */
+  weekly?: number;
 }
 
 export interface PastedPlan {
@@ -264,6 +266,36 @@ function clean(title: string): string {
     .slice(0, MAX_TITLE);
 }
 
+const TIMES_WORDS: Record<string, number> = {
+  ein: 1,
+  zwei: 2,
+  drei: 3,
+  vier: 4,
+  fünf: 5,
+  fuenf: 5,
+  sechs: 6,
+  sieben: 7,
+  once: 1,
+  twice: 2,
+};
+/**
+ * „3× pro Woche“, „3x die Woche“, „(2 mal/Woche)“, „einmal pro Woche“, „3 times a week“, „twice a week“ at a title's end.
+ */
+const WEEKLY_RE =
+  /\s*[-–,(]?\s*(?:([1-7])\s*(?:×|x|mal\b|times\b)|(ein|zwei|drei|vier|fünf|fuenf|sechs|sieben)mal\b|(once|twice)\b)\s*(?:\/\s*|pro\s+|die\s+|in\s+der\s+|diese\s+|jede\s+|a\s+|per\s+|each\s+|this\s+)?(?:woche|week)\)?\s*$/i;
+
+/** A weekly goal at a title's end („McFit 3× pro Woche“ → „McFit“, 3); none when nothing is left as the title. */
+export function readWeekly(title: string): { title: string; times: number } | undefined {
+  const m = WEEKLY_RE.exec(title);
+  if (!m) return undefined;
+  const times = m[1] ? Number(m[1]) : TIMES_WORDS[(m[2] ?? m[3])!.toLowerCase()];
+  const rest = title
+    .slice(0, m.index)
+    .replace(/[\s:–-]+$/, '')
+    .trim();
+  return times && rest ? { title: rest, times } : undefined;
+}
+
 /** The clock time a line starts with („16:30 Pfand“, „9:05 Uhr …“, „18:00–19:30 …“ → its start), as 'HH:mm'. */
 export function leadingTime(line: string): string | undefined {
   const m = /^(\d{1,2}):(\d{2})(?!\d)/.exec(line.trim());
@@ -332,6 +364,12 @@ function readText(text: string, today: string): PastedPlan {
     const title = literal !== undefined ? literal.replace(/\s+/g, ' ').trim() : clean(rest);
     if (!title) continue;
     const time = literal !== undefined ? undefined : leadingTime(item);
+    // „McFit 3× pro Woche“: a weekly goal, wherever it stands (no day, no time, no length for it).
+    const weekly = literal !== undefined ? undefined : readWeekly(title);
+    if (weekly) {
+      things.push({ title: weekly.title, when: { kind: 'week' }, weekly: weekly.times });
+      continue;
+    }
     things.push({ title, when, ...(minutes ? { minutes } : {}), ...(time ? { time } : {}) });
   }
   return {
@@ -383,6 +421,8 @@ export interface Known {
   lengthStays?: { minutes?: number; parts?: true };
   /** „Erinnern um“ of its row on its day, if any. */
   remindAt?: string;
+  /** A weekly goal's turn (habits „3× pro Woche“): its count a week. */
+  weekly?: number;
 }
 
 /** One line of the preview: a pasted thing, the thing it is (if any) and where it goes. */
@@ -396,9 +436,14 @@ export interface PasteLine {
   /**
    * `same`: it already is there (nothing is written for it). `resize`: it stays where it is with other minutes (a
    * „move“ may carry other minutes too: `minutes` against `known.minutes`). `time`: it stays where it is with another
-   * „Erinnern um“.
+   * „Erinnern um“. `goal`: a weekly goal („McFit 3× pro Woche“) is made, or an existing one takes the count and stands in
+   * the plan (`habit.requested`); never a thing of the plan itself.
    */
-  change: 'new' | 'move' | 'resize' | 'time' | 'same';
+  change: 'new' | 'move' | 'resize' | 'time' | 'same' | 'goal';
+  /** `goal`: times a week. */
+  weekly?: number;
+  /** `goal` while the habits module is off: shown, never ticked or written. */
+  unavailable?: true;
   /** „Erinnern um“ read from the line (`PastedThing.time`), only for a line that goes to a day. */
   remindAt?: string;
   /** The pasted day lay in the past (the preview's one question decided `to`). */
@@ -454,6 +499,8 @@ export function matchPaste(
   known: readonly Known[],
   today: string,
   past: 'today' | 'none',
+  /** Weekly goals can be made (the habits module is on). */
+  weeklyOk = true,
 ): PastePreview {
   const byTitle = new Map<string, Known>();
   for (const k of known) {
@@ -464,7 +511,23 @@ export function matchPaste(
   }
   const used = new Set<string>();
   let hasPast = false;
+  const weeklyByTitle = new Map(
+    known.flatMap((k) => (k.weekly ? [[sameTitle(k.title), k.weekly] as const] : [])),
+  );
   const lines: PasteLine[] = plan.things.map((thing) => {
+    if (thing.weekly) {
+      // A weekly goal is no thing of the plan: never matched to a ToDo of the same title. Its turn already counting
+      // this many times a week changes nothing.
+      const had = weeklyByTitle.get(sameTitle(thing.title));
+      return {
+        id: `goal:${sameTitle(thing.title)}`,
+        title: thing.title,
+        to: { kind: 'week' },
+        weekly: thing.weekly,
+        change: had === thing.weekly ? 'same' : 'goal',
+        ...(weeklyOk ? {} : { unavailable: true as const }),
+      };
+    }
     const hit = byTitle.get(sameTitle(thing.title));
     const k = hit && !used.has(hit.key) ? hit : undefined;
     if (k) used.add(k.key);
