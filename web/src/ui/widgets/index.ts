@@ -23,3 +23,4 @@ export {
   useHiddenWidgets,
   type WidgetSizeName,
 } from './size';
+export { WidgetEmptyReport, useReportEmpty } from './emptyReport';

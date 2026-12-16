@@ -332,3 +332,73 @@ describe('packGrid', () => {
     expect(places.map((p) => p.span)).toEqual([1, 2, 2, 2]);
   });
 });
+
+/** A card that shows only its empty state (`data-compact`). */
+const compact = (height = 60, span = 1): PackItem => ({ span, height, full: false, compact: true });
+
+describe('packGrid: compact (empty) cards', () => {
+  it('stand in a closing row under the band; the other cards widen as if they were not there', () => {
+    // Haushalt on 4 columns: Einkauf and Packlisten with content, Heute dran and Fitness empty
+    const items = [head(), card(300), compact(), card(200), compact(), head()];
+    const places = packGrid(items, 4, 10);
+    noOverlap(places);
+    expect(places[1]).toMatchObject({ col: 0, row: 54, span: 2 });
+    expect(places[3]).toMatchObject({ col: 2, row: 54, span: 2 });
+    // the shorter card keeps its height (ragged end, 100 px over `BAND_CLOSE_MAX`)
+    expect(places[3]!.rows).toBe(210);
+    // the closing row starts at the band's lowest point, left to right in DOM order, sharing the width
+    expect(places[2]).toEqual({ col: 0, row: 364, rows: 70, span: 2 });
+    expect(places[4]).toEqual({ col: 2, row: 364, rows: 70, span: 2 });
+    // the next heading stands under the closing row
+    expect(places[5]).toMatchObject({ col: 0, row: 434, span: 4 });
+  });
+
+  it('wraps at the column count, each row filling the width', () => {
+    const items = [card(200), compact(60), compact(80), compact(), compact(), compact(50, 2)];
+    const places = packGrid(items, 4, 10);
+    noOverlap(places);
+    expect(places[0]).toMatchObject({ col: 0, row: 0, span: 4 });
+    expect(places.slice(1, 5).map((p) => [p.col, p.row, p.span])).toEqual([
+      [0, 210, 1],
+      [1, 210, 1],
+      [2, 210, 1],
+      [3, 210, 1],
+    ]);
+    // a row's cards are as high as its tallest (90 rows); the size class does not count, span 1 each
+    expect(places[1]!.rows).toBe(90);
+    expect(places[5]).toEqual({ col: 0, row: 300, rows: 60, span: 4 });
+    expect(widenedSpans(items, 4)).toEqual([4, 1, 1, 1, 1, 4]);
+  });
+
+  it("shares a row's free columns from its last card backwards", () => {
+    expect(widenedSpans([compact(), compact(), compact()], 4)).toEqual([1, 1, 2]);
+    expect(widenedSpans([card(1, 1), compact(), card(1, 1)], 4)).toEqual([2, 4, 2]);
+  });
+
+  it('a band of compact cards only is just its rows', () => {
+    const items = [card(100, 4), head(), compact(), compact(), compact(), head(), card(100)];
+    const places = packGrid(items, 4, 10);
+    noOverlap(places);
+    expect(places.slice(2, 5).map((p) => [p.col, p.row, p.span, p.rows])).toEqual([
+      [0, 164, 1, 70],
+      [1, 164, 1, 70],
+      [2, 164, 2, 70],
+    ]);
+    expect(places[5]).toMatchObject({ row: 234 });
+  });
+
+  it('keeps its own height without the stretch', () => {
+    const places = packGrid([compact(60), compact(80)], 2, 10, { stretch: false });
+    expect(places.map((p) => p.rows)).toEqual([70, 90]);
+  });
+
+  it('is not moved out of a band that still builds up', () => {
+    const items = [card(300), compact(60, 2), card(100)];
+    const places = packGrid(items, 4, 10, { complete: false });
+    expect(places.map((p) => [p.col, p.row, p.span])).toEqual([
+      [0, 0, 1],
+      [1, 0, 2],
+      [3, 0, 1],
+    ]);
+  });
+});

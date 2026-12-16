@@ -87,6 +87,7 @@ import {
   useMediaQuery,
   HiddenWidgetsContext,
   WidePlaceContext,
+  WidgetEmptyReport,
   WidgetSizeContext,
 } from '@/ui';
 import { widgetsOf } from './AutoWidget';
@@ -1461,6 +1462,16 @@ function SortableWidget({
     disabled: !editing,
   });
   const Widget = entry.Component;
+  // The widget's shared empty state reports itself (`useReportEmpty`, `@/ui`): a card that shows only its empty state
+  // is one slim row outside the edit mode (`data-compact`, `Home.module.css`; the packer puts it in its band's closing
+  // rows, `pack.ts`). Set in the report's layout effect, so the card is compact before its paint; it is withdrawn as
+  // soon as the widget has content.
+  const [empties, setEmpties] = useState(0);
+  const reportEmpty = useCallback(() => {
+    setEmpties((n) => n + 1);
+    return () => setEmpties((n) => n - 1);
+  }, []);
+  const compact = !editing && empties > 0;
   // The body is one element per entry, size, place and picture: the overview re-renders its cards whenever one of its
   // sources answers (a way back to the hidden overview, `AppShell.tsx`, re-reads them all), and the widgets below only
   // when what they are given changes (docs/perf/FEEL-2026-12.md).
@@ -1473,7 +1484,9 @@ function SortableWidget({
               <PictureKindContext.Provider value={kind}>
                 {/* "Werte ausblenden": one tap shows the amounts of this card only. */}
                 <RevealScope>
-                  <Widget />
+                  <WidgetEmptyReport.Provider value={reportEmpty}>
+                    <Widget />
+                  </WidgetEmptyReport.Provider>
                 </RevealScope>
               </PictureKindContext.Provider>
             </WidePlaceContext.Provider>
@@ -1481,7 +1494,7 @@ function SortableWidget({
         </Suspense>
       </WidgetErrorBoundary>
     ),
-    [entry.key, Widget, size, widePlace, kind],
+    [entry.key, Widget, size, widePlace, kind, reportEmpty],
   );
   const manifest = availableManifests().find((m) => m.id === entry.moduleId);
   const settingsTo = manifest ? moduleSettingsPath(manifest) : undefined;
@@ -1509,6 +1522,7 @@ function SortableWidget({
       data-picture={kind === 'none' ? undefined : kind}
       data-wide-place={widePlace ? '' : undefined}
       data-picture-wide={entry.picture?.wide}
+      data-compact={compact ? '' : undefined}
     >
       <Card>
         <div className={[styles.head, !editing && settingsTo ? styles.withGear : ''].join(' ')}>

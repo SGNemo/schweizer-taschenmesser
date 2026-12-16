@@ -670,6 +670,38 @@ span.areaToggle {
 .widget [data-empty-mark] {
   display: none;
 }
+/* A card that shows only its empty state (`data-compact`, set outside the edit mode from the widget's report,
+   `Home.tsx`; maintainer 2026-12-16): one slim row – chip and title (the link to the module), the empty line and its
+   next step, wrapping on a narrow card. The packer puts it in its band's closing rows (`pack.ts`); on one column it
+   stays in its place. The head's own controls (mark, gear, the widget's head action) step out; the title link and the
+   next step keep their 44 px targets. No reserve and no still lines while it waits: it never stands taller first. */
+.widget[data-compact] > section {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-4);
+  row-gap: 0;
+  padding-block: var(--space-2);
+}
+.widget[data-compact] .head {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-bottom: 0;
+}
+.widget[data-compact] :is(.mark, .gear, .headAction) {
+  display: none;
+}
+.widget[data-compact] [data-empty] {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: 0;
+}
+.grid > .widget[data-compact]:is([data-wait], [data-loading], [data-placeholder]) {
+  min-height: 0;
+}
+.grid > .widget[data-compact]:is([data-wait], [data-loading]) .waitCover {
+  display: none;
+}
 .hidden {
   opacity: 0.55;
 }

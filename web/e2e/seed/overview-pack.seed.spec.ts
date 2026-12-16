@@ -13,7 +13,8 @@ import { startSeeded } from './guards';
  * - no hole: in every column two vertically consecutive items are exactly one gap apart (1 px tolerance), also a
  *   card above a heading or a multi-column card;
  * - band ends may stay open (a card is stretched only down to the card below it, never to the band's end): the next
- *   band's heading sits below the deepest band end (no overlap), and every column holds an item;
+ *   band's heading sits below the deepest band end (no overlap), and every column holds an item; cards that show only
+ *   their empty state (`data-compact`) close their band in full rows one gap below its deepest card;
  * - no dead space: no card has an empty column directly to its right over its whole height;
  * - the layout survives a resize (1280 → 1920 → 1280), hiding / showing a card, a size change and a height change of
  *   a card (the grid re-packs on ResizeObserver).
@@ -59,6 +60,8 @@ function measure({ unpacked, testId }: { unpacked: boolean; testId: string }): R
       return {
         id: el.getAttribute('data-testid') ?? el.tagName,
         head: (el.getAttribute('data-testid') ?? '').startsWith('home-area-'),
+        // a card that shows only its empty state: a slim row in its band's closing rows (`pack.ts`, rule 4)
+        compact: el.hasAttribute('data-compact'),
         top: r.top,
         bottom: r.bottom,
         left: r.left,
@@ -78,8 +81,11 @@ function measure({ unpacked, testId }: { unpacked: boolean; testId: string }): R
       if (a !== b && xOver(a, b) && yOver(a, b)) problems.push(`${a.id} overlaps ${b.id}`);
   }
   for (const a of items) {
-    // nothing floats: at the grid's top, or one gap under an item over it
-    const above = items.filter((b) => b !== a && xOver(a, b) && b.bottom <= a.top + 1);
+    // nothing floats: at the grid's top, or one gap under an item over it (a closing row of compact cards: under the
+    // deepest item of its band, in any column)
+    const above = items.filter(
+      (b) => b !== a && (xOver(a, b) || a.compact) && b.bottom <= a.top + 1,
+    );
     const flush =
       Math.abs(a.top - g.top) <= 1 || above.some((b) => Math.abs(a.top - b.bottom - gap) <= 1);
     if (!flush) problems.push(`${a.id} floats`);
@@ -116,8 +122,8 @@ function measure({ unpacked, testId }: { unpacked: boolean; testId: string }): R
     if (stack.length === 0) problems.push(`col ${c}: no item`);
     for (let i = 1; i < stack.length; i++) {
       const hole = stack[i]!.top - stack[i - 1]!.bottom - gap;
-      if (stack[i]!.head) {
-        // a band end: it may stay open, but the heading must not overlap it
+      if (stack[i]!.head || (stack[i]!.compact && !stack[i - 1]!.compact)) {
+        // a band end (a heading or the band's closing row of compact cards): it may stay open, but nothing overlaps it
         if (hole < -1) problems.push(`col ${c}: ${stack[i]!.id} overlaps ${stack[i - 1]!.id}`);
         continue;
       }
@@ -137,12 +143,43 @@ function measure({ unpacked, testId }: { unpacked: boolean; testId: string }): R
 type View = 'all' | 'calm' | 'cockpit';
 const gridId = (view: View) => (view === 'cockpit' ? 'cockpit-grid' : 'home-grid');
 
-async function openView(page: Page, phone: boolean, view: View = 'all') {
+/** Empties every collection of the given modules (their widgets then show only their empty state). */
+async function emptyModules(page: Page, ids: readonly string[]) {
+  await page.evaluate(
+    (list) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('taschenmesser');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const names = Array.from(db.objectStoreNames).filter((n) =>
+            list.some((id) => n.startsWith(`${id}_`)),
+          );
+          const tx = db.transaction(names, 'readwrite');
+          for (const n of names) tx.objectStore(n).clear();
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+    ids,
+  );
+}
+
+async function openView(
+  page: Page,
+  phone: boolean,
+  view: View = 'all',
+  empty: readonly string[] = [],
+) {
   await page.addInitScript((v) => {
     localStorage.setItem('tm-home-view', v === 'calm' ? 'calm' : 'all');
     if (v === 'cockpit') localStorage.setItem('tm-cockpit', '1');
   }, view);
   await startSeeded(page, { phone });
+  if (empty.length > 0) await emptyModules(page, empty);
   await page.goto('/');
   const grid = page.getByTestId(gridId(view));
   if (view === 'cockpit') await expect(grid).toBeVisible({ timeout: 15_000 });
@@ -229,6 +266,51 @@ for (const view of ['calm', 'cockpit'] as const)
         await check(page, 2, true, view);
       });
     });
+
+for (const vp of [
+  { width: 1700, height: 1000, phone: false },
+  { width: 2560, height: 1440, phone: false },
+  { width: 412, height: 915, phone: true },
+])
+  test.describe(`overview packing – empty cards are slim rows (${vp.width})`, () => {
+    test.use({
+      viewport: { width: vp.width, height: vp.height },
+      seeded: { scale: 'medium', desktop: !vp.phone, preview: true },
+    });
+    test('they close their band in full rows, the other cards keep their rules', async ({
+      page,
+    }) => {
+      // Haushalt and Planen get cards with and without content side by side (maintainer 2026-12-16)
+      await openView(page, vp.phone, 'all', ['routines', 'fitness', 'feeds', 'people']);
+      await check(page, vp.phone ? 1 : 2, false);
+      const compact = page.getByTestId('home-grid').locator('> [data-compact]');
+      await expect(compact.first()).toBeVisible();
+      const sizes = await compact.evaluateAll((els) =>
+        els.map((el) => {
+          const r = el.getBoundingClientRect();
+          const title = el.querySelector('h2 a');
+          return {
+            id: el.getAttribute('data-testid'),
+            height: Math.round(r.height),
+            title: title ? Math.round(title.getBoundingClientRect().height) : 0,
+            empty: el.querySelector('[data-card-body] [data-empty]') !== null,
+          };
+        }),
+      );
+      for (const s of sizes) {
+        // one slim row: about the head's height (two lines where a narrow card wraps), the title link a full target
+        expect(s.height, s.id!).toBeLessThanOrEqual(vp.phone ? 120 : 100);
+        expect(s.title, s.id!).toBeGreaterThanOrEqual(44);
+        expect(s.empty, s.id!).toBe(true);
+      }
+      // the edit mode keeps the cards in their normal form
+      await page.getByRole('button', { name: 'Anpassen', exact: true }).click();
+      await expect(page.getByTestId('home-grid').locator('> [data-compact]')).toHaveCount(0);
+      await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+      await expect(compact.first()).toBeVisible();
+      await check(page, vp.phone ? 1 : 2, false);
+    });
+  });
 
 test.describe('overview packing – changing the cards re-packs without holes (1920)', () => {
   test.use({

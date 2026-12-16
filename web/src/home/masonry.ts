@@ -197,6 +197,8 @@ export function clearPack(grid: HTMLElement): void {
 
 /** Marks an area heading among the grid's children (`Home.tsx`). */
 export const AREA_HEADING = 'data-area-heading';
+/** Marks a card that shows only its empty state, drawn as one slim row (`Home.tsx`; `pack.ts`, rule 4). */
+export const COMPACT = 'data-compact';
 
 /** A child's span by its CSS (size class, `1 / -1` of a heading), from its computed `grid-column-start/end`. */
 export function cssSpan(start: string, end: string): Pick<PackItem, 'span' | 'full'> {
@@ -383,10 +385,17 @@ function packRun(
     return 0;
   }
   const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+  // A card that shows only its empty state (`data-compact`, `Home.tsx`): read fresh on every pack (an attribute, no
+  // layout), never kept with the natural layout; it is part of `packGrid`'s input and so of its cache key.
+  const compact = kids.map((el) => el.hasAttribute(COMPACT));
   const measure = () => kids.map((el) => el.getBoundingClientRect().height);
   const pack = (heights: number[], deadSpace = true) =>
     packGrid(
-      kids.map((_, i) => ({ ...natural[i]!, height: heights[i]! })),
+      kids.map((_, i) => ({
+        ...natural[i]!,
+        height: heights[i]!,
+        ...(compact[i] ? { compact: true } : {}),
+      })),
       cols,
       gap,
       { complete, deadSpace },
@@ -590,8 +599,9 @@ export function usePackedGrid(
       });
     if (widths && probe) widths.observe(probe);
     // A card released still loading (`data-loading`, `useGridBuildUp`) drops its reserve alone once its content is
-    // there: the same observer watches that attribute on each child, so the grid re-packs before that paint.
-    const loading = { attributes: true, attributeFilter: ['data-loading'] };
+    // there, and a card turns compact or back (`data-compact`, its widget's empty state): the same observer watches
+    // those attributes on each child, so the grid re-packs before that paint.
+    const loading = { attributes: true, attributeFilter: ['data-loading', COMPACT] };
     const mutations = new MutationObserver((records) => {
       for (const r of records) {
         for (const n of Array.from(r.addedNodes))
