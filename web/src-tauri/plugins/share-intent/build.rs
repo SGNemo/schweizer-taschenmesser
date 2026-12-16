@@ -1,6 +1,7 @@
 const COMMANDS: &[&str] = &[
     "take_pending",
     "take_pending_file",
+    "take_answers",
     "read_file",
     "release_file",
 ];

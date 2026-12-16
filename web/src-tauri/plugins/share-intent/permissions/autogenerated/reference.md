@@ -1,11 +1,12 @@
 ## Default Permission
 
-Read (and clear) the text, link or bank file another app shared with this one; read and delete the app's own private copy of a shared bank file.
+Read (and clear) the text, link or bank file another app shared with this one; read and delete the app's own private copy of a shared bank file; read (and clear) the reminder buttons tapped.
 
 #### This default permission set includes the following:
 
 - `allow-take-pending`
 - `allow-take-pending-file`
+- `allow-take-answers`
 - `allow-read-file`
 - `allow-release-file`
 
@@ -66,6 +67,32 @@ Enables the release_file command without any pre-configured scope.
 <td>
 
 Denies the release_file command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`share-intent:allow-take-answers`
+
+</td>
+<td>
+
+Enables the take_answers command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`share-intent:deny-take-answers`
+
+</td>
+<td>
+
+Denies the take_answers command without any pre-configured scope.
 
 </td>
 </tr>

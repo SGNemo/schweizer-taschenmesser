@@ -6,7 +6,17 @@ import { addDaysStr, formatDay, isoWeekday } from '@/core/time/dates';
 import { DAY_PARTS, type DayPart } from '@/core/plan/types';
 import { now as clockNow, today } from '@/core/time/now';
 import { t } from '@/strings';
-import { Button, Chip, Chips, Dialog, Icon, IconButton, Segmented, TextField } from '@/ui';
+import {
+  Button,
+  Checkbox,
+  Chip,
+  Chips,
+  Dialog,
+  Icon,
+  IconButton,
+  Segmented,
+  TextField,
+} from '@/ui';
 import {
   asBreak,
   BREAK_CHOICES,
@@ -40,7 +50,7 @@ export type RowChoiceState =
   | { kind: 'smaller'; entry: PlannableEntry; estimate: boolean; whole?: number }
   | { kind: 'part'; entry: PlannableEntry; current?: DayPart }
   /** „Erinnern um …“: the row's day and its time, if it has one. */
-  | { kind: 'remind'; entry: PlannableEntry; date: string; current?: string }
+  | { kind: 'remind'; entry: PlannableEntry; date: string; current?: string; loud?: true }
   /** „Verschieben …“: `on` = the day the row lies on (none while it has no day). */
   | { kind: 'move'; entry: PlannableEntry; on?: string }
   /** „Verschieben …“ of an appointment (QA 7 P28): the calendar moves its own event from `on`. */
@@ -240,6 +250,7 @@ export function RowChoice({
         entry={choice.entry}
         date={choice.date}
         current={choice.current}
+        loud={choice.loud === true}
         titles={titles}
         onClose={onClose}
       />
@@ -501,28 +512,32 @@ const REMIND_QUICK = [15, 30, 60] as const;
 
 /**
  * „Erinnern um …“: a time field (the current time or empty) and one button; on today's row also „In 15 / 30 / 60 Min“,
- * one tap acts. A row with a time offers „Keine Erinnerung“. Enter submits.
+ * one tap acts. A row with a time offers „Keine Erinnerung“. Enter submits. „Deutlicher erinnern“ lets the reminder
+ * vibrate as well (Android); off by default (FOCUS-GUIDELINES: no new stimulus unasked).
  */
 function RemindDialog({
   entry,
   date,
   current,
+  loud: wasLoud,
   titles,
   onClose,
 }: {
   entry: PlannableEntry;
   date: string;
   current: string | undefined;
+  loud: boolean;
   titles: Record<string, string>;
   onClose: () => void;
 }) {
   const r = tPlanner.remind;
   const [time, setTime] = useState(current ?? '');
+  const [loud, setLoud] = useState(wasLoud);
   const ok = /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
   const pick = (value: string | undefined) => {
     onClose();
-    if (value === current) return;
-    void setRemind(entry, value, date, titles);
+    if (value === current && (value === undefined || loud === wasLoud)) return;
+    void setRemind(entry, value, date, titles, loud);
   };
   const quick =
     date === today()
@@ -546,6 +561,12 @@ function RemindDialog({
       }
     >
       <p className={styles.capacity}>{r.hint}</p>
+      <Checkbox
+        label={r.loud}
+        description={r.loudHint}
+        checked={loud}
+        onChange={(e) => setLoud(e.target.checked)}
+      />
       {quick.length > 0 ? (
         <Chips label={r.title(entry.title)}>
           {quick.map((q) => (

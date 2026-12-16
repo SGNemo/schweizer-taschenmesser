@@ -855,6 +855,17 @@ export interface ShareService {
   readFile?(path: string): Promise<Uint8Array>;
   /** Deletes the held copy once its line is answered (only the app's own intake folder). */
   releaseFile?(path: string): Promise<void>;
+  /**
+   * The reminder buttons tapped on Android notices since the last call („Erledigt“, „+15 Min“), oldest first, each
+   * with the reminder key it belongs to; taps whose key this device no longer knows are left out.
+   */
+  takeAnswers?(): Promise<NoticeAnswer[]>;
+}
+
+/** A tapped button of an answerable reminder (`ScheduledNotification.answer`). */
+export interface NoticeAnswer {
+  key: string;
+  answer: 'done' | 'later15';
 }
 
 /** A bank file in the watched folder, keyed for "seen" by all three (finance, package 4b). */

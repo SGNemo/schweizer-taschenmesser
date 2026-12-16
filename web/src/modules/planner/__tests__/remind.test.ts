@@ -209,4 +209,31 @@ describe('Erinnern um (planner)', () => {
       [],
     );
   });
+
+  it('„Deutlicher erinnern“ makes the minute’s notice vibrate, survives a reshuffle and „Später“, and goes with the time', async () => {
+    await setRemind(PFAND, '16:30', MON, {}, true);
+    await runsSettled();
+    expect(await row('p2')).toMatchObject({ remindAt: '16:30', remindLoud: true });
+    await runUser('plan', async () => undefined, { reshuffle: true });
+    await runsSettled();
+    expect(await row('p2')).toMatchObject({ remindAt: '16:30', remindLoud: true });
+    const first = (await source(wholeDay(MON))).find((n) => n.key === remindKey(MON, '16:30'));
+    expect(first).toMatchObject({ exact: true, loud: true });
+    await answerReminder({
+      key: remindKey(MON, '16:30'),
+      answer: 'later',
+      until: at(MON, '17:00'),
+    });
+    expect(await row('p2')).toMatchObject({ remindAt: '17:00', remindLoud: true });
+    // The same time without it: back to a plain popup.
+    await setRemind(PFAND, '17:00', MON, {});
+    await runsSettled();
+    expect((await row('p2'))?.remindLoud).toBeUndefined();
+    await setRemind(PFAND, '17:00', MON, {}, true);
+    await setRemind(PFAND, undefined, MON, {});
+    await runsSettled();
+    const r = await row('p2');
+    expect(r?.remindAt).toBeUndefined();
+    expect(r?.remindLoud).toBeUndefined();
+  });
 });

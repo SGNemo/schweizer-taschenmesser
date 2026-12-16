@@ -858,6 +858,8 @@ export const dePlanner = {
     inMin: (min: number) => `In ${min} Min`,
     toastSet: (time: string) => `Erinnerung um ${time}.`,
     toastOff: 'Erinnerung entfernt.',
+    loud: 'Deutlicher erinnern',
+    loudHint: 'Auf dem Handy vibriert die Erinnerung zusätzlich.',
     /** The row's chip: „16:30“, read as „Erinnerung um 16:30“. */
     chip: (time: string) => time,
     chipLabel: (time: string) => `Erinnerung um ${time}`,

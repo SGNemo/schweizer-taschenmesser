@@ -119,6 +119,8 @@ export const assignmentSchema = z.object({
    * calmly while unanswered (`reminders.ts`). Setting it makes the row „fest“, so no proposal moves it off its day.
    */
   remindAt: z.string().regex(TIME_RE).optional(),
+  /** „Deutlicher erinnern“ (v11): the reminder at `remindAt` also vibrates (Android). Only with `remindAt`. */
+  remindLoud: z.literal(true).optional(),
 });
 
 /**

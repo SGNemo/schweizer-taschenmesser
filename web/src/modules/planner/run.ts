@@ -348,9 +348,11 @@ export interface RunOutcome {
   prevOverflowMin?: number;
 }
 
-/** The row's „Erinnern um“ while it stays on its day. */
+/** The row's „Erinnern um“ (and „Deutlicher erinnern“) while it stays on its day. */
 const remindKept = (prev: AssignmentRow | undefined, date: string) =>
-  prev?.remindAt && prev.date === date ? { remindAt: prev.remindAt } : {};
+  prev?.remindAt && prev.date === date
+    ? { remindAt: prev.remindAt, ...(prev.remindLoud ? { remindLoud: true as const } : {}) }
+    : {};
 
 /**
  * Writes the engine's assignments in place. A row is taken away only for a thing the person took out of the plan

@@ -8,6 +8,9 @@
 //! other files for the device exchange (package 3) are held as URIs; `take_pending` only counts
 //! them, and the shell (never the web view: `copy_shared` is no command here) has them copied into
 //! the folder it names. On other platforms the plugin reports nothing.
+//! A tapped reminder button (planner „Erinnern um“: `done`, `later15`) opens the app; the Kotlin side keeps the
+//! notification id and the button until `take_answers` (the notification plugin's own event can come before the
+//! page listens).
 
 use tauri::{
     plugin::{Builder, TauriPlugin},
@@ -47,6 +50,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
         .invoke_handler(tauri::generate_handler![
             commands::take_pending,
             commands::take_pending_file,
+            commands::take_answers,
             commands::read_file,
             commands::release_file
         ])

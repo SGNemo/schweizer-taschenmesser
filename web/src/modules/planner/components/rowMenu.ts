@@ -214,6 +214,7 @@ export function useRowMenu(ctx: {
                   entry: e,
                   date: ahead,
                   ...('remindAt' in row && row.remindAt ? { current: row.remindAt } : {}),
+                  ...('remindLoud' in row && row.remindLoud ? { loud: true as const } : {}),
                 }),
             },
           ]),
