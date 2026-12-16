@@ -673,27 +673,51 @@ span.areaToggle {
 /* A card that shows only its empty state (`data-compact`, set outside the edit mode from the widget's report,
    `Home.tsx`; maintainer 2026-12-16): one slim row – chip and title (the link to the module), the empty line and its
    next step, wrapping on a narrow card. The packer puts it in its band's closing rows (`pack.ts`); on one column it
-   stays in its place. The head's own controls (mark, gear, the widget's head action) step out; the title link and the
-   next step keep their 44 px targets. No reserve and no still lines while it waits: it never stands taller first. */
+   stays in its place. The signature mark stays (module identity, N05): at the row's right end, centred on the title's
+   line (the first line when the row wraps): every item stands at its line's top in a box of the touch height, and the
+   mark is placed in such a box at the card's top right. The gear and the widget's head action step out; the title
+   link and the next step keep their 44 px targets. No reserve and no still lines while it waits: it never stands
+   taller first. */
 .widget[data-compact] > section {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   column-gap: var(--space-4);
   row-gap: 0;
   padding-block: var(--space-2);
+  padding-inline-end: calc(var(--card-pad) + var(--space-5) + var(--space-2));
 }
 .widget[data-compact] .head {
+  position: static;
   flex: 0 1 auto;
   min-width: 0;
+  min-height: var(--touch);
   margin-bottom: 0;
 }
-.widget[data-compact] :is(.mark, .gear, .headAction) {
+.widget[data-compact] .title {
+  display: flex;
+}
+.widget[data-compact] .mark {
+  position: absolute;
+  top: var(--space-2);
+  inset-inline-end: var(--card-pad);
+  height: var(--touch);
+  align-items: center;
+}
+.widget[data-compact] :is(.gear, .headAction) {
   display: none;
+}
+/* The gear is out, so the mark does not step back for it on hover (below). */
+.widget[data-compact]:is(:hover, :focus-within) .withGear .mark {
+  opacity: 1;
 }
 .widget[data-compact] [data-empty] {
   flex: 1 1 12rem;
   min-width: 0;
+  min-height: var(--touch);
+  align-items: center;
+  align-content: center;
   padding: 0;
 }
 .grid > .widget[data-compact]:is([data-wait], [data-loading], [data-placeholder]) {

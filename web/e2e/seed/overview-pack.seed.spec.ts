@@ -289,7 +289,14 @@ for (const vp of [
         els.map((el) => {
           const r = el.getBoundingClientRect();
           const title = el.querySelector('h2 a');
+          const h2 = el.querySelector('h2')!.getBoundingClientRect();
+          const mark = el.querySelector('[data-testid="signature-mark"]')?.getBoundingClientRect();
           return {
+            // the signature mark stays: at the row's right end, centred on the title's line
+            markOff: mark
+              ? Math.abs(h2.top + h2.height / 2 - (mark.top + mark.height / 2)) +
+                (mark.width > 0 && mark.left >= h2.right - 1 && r.right - mark.right < 40 ? 0 : 100)
+              : 0,
             id: el.getAttribute('data-testid'),
             height: Math.round(r.height),
             title: title ? Math.round(title.getBoundingClientRect().height) : 0,
@@ -302,6 +309,7 @@ for (const vp of [
         expect(s.height, s.id!).toBeLessThanOrEqual(vp.phone ? 120 : 100);
         expect(s.title, s.id!).toBeGreaterThanOrEqual(44);
         expect(s.empty, s.id!).toBe(true);
+        expect(s.markOff, s.id!).toBeLessThanOrEqual(1);
       }
       // the edit mode keeps the cards in their normal form
       await page.getByRole('button', { name: 'Anpassen', exact: true }).click();
