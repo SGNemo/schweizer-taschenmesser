@@ -19,6 +19,8 @@ import type { ModuleManifest } from '@/core/modules/types';
  * v8 (package 11): the collection `topic`. A new collection starts empty: no row is rewritten.
  * v9 (planner day room 2a): optional item field `asThing` (the day a routine's turn was made „Als Nächstes“). Lossless:
  * an old row has none and its turn stays in the routines group, so no row is rewritten.
+ * v10: optional assignment field `remindAt` („Erinnern um“). Lossless: an old row has none and reminds of nothing, so
+ * no row is rewritten.
  */
 export const migrations: ModuleManifest['migrations'] = {
   2: async () => {},
@@ -29,4 +31,5 @@ export const migrations: ModuleManifest['migrations'] = {
   7: async () => {},
   8: async () => {},
   9: async () => {},
+  10: async () => {},
 };

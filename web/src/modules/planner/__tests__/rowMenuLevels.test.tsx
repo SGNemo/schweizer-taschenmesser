@@ -76,11 +76,12 @@ describe('QA 7 P14: the row ⋯ in two levels', () => {
     const before = menuOf({ tick: true, steps: true });
     const shown = withLinks(before, [], [link]);
     const first = shown.map((i) => i.label);
-    expect(first).toEqual(['Los', 'Verschieben …', 'Später', 'Dauer …', 'Aufteilen …', 'Mehr …']);
+    expect(first).toEqual(['Los', 'Verschieben …', 'Erinnern um …', 'Später', 'Dauer …', 'Mehr …']);
     expect(first.length).toBeLessThanOrEqual(6);
     // Every entry of the flat list (and the link) is reachable: first level or behind „Mehr …“.
     expect(flat(shown).sort()).toEqual([...before.map((i) => i.label), link.label].sort());
     expect(shown.at(-1)!.items!.map((i) => i.label)).toEqual([
+      'Aufteilen …',
       'Thema …',
       'Tagesabschnitt …',
       'Bleibt am Mo',
@@ -98,10 +99,10 @@ describe('QA 7 P14: the row ⋯ in two levels', () => {
     const shown = withLinks(menuOf({ tick: false, steps: false }), [], []);
     expect(shown.map((i) => i.label)).toEqual([
       'Verschieben …',
+      'Erinnern um …',
       'Erledigt',
       'Später',
       'Dauer …',
-      'Aufteilen …',
       'Mehr …',
     ]);
   });

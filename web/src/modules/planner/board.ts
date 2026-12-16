@@ -30,6 +30,8 @@ export interface BoardRow {
   /** No estimate on the source: shown as „~30 Min“. */
   approx: boolean;
   pinned: boolean;
+  /** „Erinnern um“: the person's own time on this row's day (`reminders.ts`). */
+  remindAt?: string;
   hardDue?: string;
   /** The deadline's hour ('HH:mm', package 5b), only next to `hardDue`. */
   hardDueTime?: string;
@@ -348,6 +350,7 @@ export function buildBoard(input: BoardInput): Board {
         a.minutes === DEFAULT_MIN,
       // „fest“: the lock lives on the row (planner rethink), no proposal takes the thing from this day.
       pinned: a.locked === true,
+      ...(a.remindAt ? { remindAt: a.remindAt } : {}),
       // A deadline marked in the plan, or one the source holds as hard (an invoice, a cancellation).
       ...(item?.due?.hard ? dueOf(item.due, entry?.due) : entry?.due?.hard ? dueOf(entry.due) : {}),
       ...(a.late &&

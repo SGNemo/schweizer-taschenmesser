@@ -201,6 +201,22 @@ export function useRowMenu(ctx: {
                 }),
             },
           ]),
+      // „Erinnern um …“ (planner reminders): a time on the row's day; a waiting thing is laid on today with it.
+      ...(excluded
+        ? []
+        : [
+            {
+              id: 'remind',
+              label: tPlanner.remind.menu,
+              onSelect: () =>
+                setChoice({
+                  kind: 'remind',
+                  entry: e,
+                  date: ahead,
+                  ...('remindAt' in row && row.remindAt ? { current: row.remindAt } : {}),
+                }),
+            },
+          ]),
       ...(abilities.canDone(e.moduleId) && !opts.tick
         ? [{ id: 'done', label: t.planner.row.done, onSelect: () => void markDone(e, titles) }]
         : []),
@@ -223,6 +239,10 @@ export function useRowMenu(ctx: {
             },
           ]
         : []),
+    ];
+    const more: RowMenuItem[] = [
+      // „Aufteilen …“ leads „Mehr“ since „Erinnern um …“ took its place on the first level (planner reminders: the
+      // first level keeps at most six entries, QA 7 P14).
       // „Aufteilen …“ (use case „Tag kippt“, P1; was „Kleiner machen …“): the first step today, the rest its own thing.
       ...(abilities.canSplit(e.moduleId)
         ? [
@@ -240,9 +260,7 @@ export function useRowMenu(ctx: {
             },
           ]
         : []),
-    ];
-    const more: RowMenuItem[] = [
-      // T12 „Thema: Umzug“ and T1 „Thema …“ (package 11) lead „Mehr“.
+      // T12 „Thema: Umzug“ and T1 „Thema …“ (package 11) follow.
       ...(ctx.topic?.(e) ?? []),
       // „Tagesabschnitt …“ (package 4b; behind „Mehr …“ since QA 7 P14): one entry, the choice opens in `RowChoice`; only on a row of a day
       // (a waiting row has no day to order in yet).

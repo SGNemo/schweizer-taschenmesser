@@ -40,13 +40,14 @@ export function pickUpcoming(
     .sort((a, b) => tier(a) - tier(b) || a.at - b.at)
     .slice(0, MAX_SCHEDULED)
     .sort((a, b) => a.at - b.at)
-    .map(({ key, at, title, body, url, quiet }) => ({
+    .map(({ key, at, title, body, url, quiet, exact }) => ({
       key,
       at,
       title,
       body,
       url,
       ...(quiet ? { quiet: true } : {}),
+      ...(exact && !quiet ? { popup: true } : {}),
     }));
 }
 

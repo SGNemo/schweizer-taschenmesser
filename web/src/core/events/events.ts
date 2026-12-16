@@ -229,4 +229,11 @@ export interface EventMap {
    */
   'module.disabling': { moduleId: string; policy: DataPolicy };
   'module.disabled': { moduleId: string; policy: DataPolicy };
+  /**
+   * A reminder with `ownAnswer` was answered (in-app card or notification centre). `key` is the reminder's own key
+   * (no repeat suffix). „Erledigt“: the source ticks the thing; „Später“: the source moves the thing's time to
+   * `until` (epoch ms) – no snooze entry is written for it. Emitted after the answer was acknowledged.
+   */
+  'reminder.answered':
+    { key: string; answer: 'done' } | { key: string; answer: 'later'; until: number };
 }

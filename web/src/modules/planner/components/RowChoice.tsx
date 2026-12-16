@@ -4,7 +4,7 @@ import type { PlannableEntry } from '@/core/modules/contributions';
 import { dayName } from '@/core/plan/explain';
 import { addDaysStr, formatDay, isoWeekday } from '@/core/time/dates';
 import { DAY_PARTS, type DayPart } from '@/core/plan/types';
-import { today } from '@/core/time/now';
+import { now as clockNow, today } from '@/core/time/now';
 import { t } from '@/strings';
 import { Button, Chip, Chips, Dialog, Icon, IconButton, Segmented, TextField } from '@/ui';
 import {
@@ -21,6 +21,7 @@ import {
   type RestTarget,
   setEstimate,
   setPart,
+  setRemind,
 } from '../actions';
 import { BOARD_DAYS } from '../calendar';
 import { measureKey, recordsOf } from '../measure';
@@ -38,6 +39,8 @@ export type RowChoiceState =
   /** „Kleiner machen …“ (use case „Tag kippt“, P1): the first step today, the rest its own thing. */
   | { kind: 'smaller'; entry: PlannableEntry; estimate: boolean; whole?: number }
   | { kind: 'part'; entry: PlannableEntry; current?: DayPart }
+  /** „Erinnern um …“: the row's day and its time, if it has one. */
+  | { kind: 'remind'; entry: PlannableEntry; date: string; current?: string }
   /** „Verschieben …“: `on` = the day the row lies on (none while it has no day). */
   | { kind: 'move'; entry: PlannableEntry; on?: string }
   /** „Verschieben …“ of an appointment (QA 7 P28): the calendar moves its own event from `on`. */
@@ -229,6 +232,17 @@ export function RowChoice({
           }}
         />
       </Dialog>
+    );
+  if (choice.kind === 'remind')
+    return (
+      <RemindDialog
+        key={`${choice.entry.moduleId}:${choice.entry.id}:${choice.date}`}
+        entry={choice.entry}
+        date={choice.date}
+        current={choice.current}
+        titles={titles}
+        onClose={onClose}
+      />
     );
   if (choice.kind === 'moveMany') {
     const heading = tPlanner.open.moveManyTitle(choice.entries.length);
@@ -467,6 +481,90 @@ function SmallerDialog({
             { value: 'later', label: m.later },
           ]}
           onChange={setRest}
+        />
+      </form>
+    </Dialog>
+  );
+}
+
+/** The time `min` minutes from now, rounded up to the next five minutes ('HH:mm'); undefined past midnight. */
+export function inMinutes(at: number, min: number): string | undefined {
+  const d = new Date(at + min * 60_000);
+  const rounded = Math.ceil(d.getMinutes() / 5) * 5;
+  d.setMinutes(rounded, 0, 0);
+  if (d.getDate() !== new Date(at).getDate()) return undefined;
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/** The quick choices of „Erinnern um …“ on today's row: in 15, 30, 60 minutes. */
+const REMIND_QUICK = [15, 30, 60] as const;
+
+/**
+ * „Erinnern um …“: a time field (the current time or empty) and one button; on today's row also „In 15 / 30 / 60 Min“,
+ * one tap acts. A row with a time offers „Keine Erinnerung“. Enter submits.
+ */
+function RemindDialog({
+  entry,
+  date,
+  current,
+  titles,
+  onClose,
+}: {
+  entry: PlannableEntry;
+  date: string;
+  current: string | undefined;
+  titles: Record<string, string>;
+  onClose: () => void;
+}) {
+  const r = tPlanner.remind;
+  const [time, setTime] = useState(current ?? '');
+  const ok = /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+  const pick = (value: string | undefined) => {
+    onClose();
+    if (value === current) return;
+    void setRemind(entry, value, date, titles);
+  };
+  const quick =
+    date === today()
+      ? REMIND_QUICK.flatMap((min) => {
+          const at = inMinutes(clockNow(), min);
+          return at ? [{ min, at }] : [];
+        })
+      : [];
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={r.title(entry.title)}
+      footer={
+        <>
+          {current ? <Button onClick={() => pick(undefined)}>{r.none}</Button> : null}
+          <Button variant="primary" disabled={!ok} onClick={() => pick(time)}>
+            {r.set}
+          </Button>
+        </>
+      }
+    >
+      <p className={styles.capacity}>{r.hint}</p>
+      {quick.length > 0 ? (
+        <Chips label={r.title(entry.title)}>
+          {quick.map((q) => (
+            <Chip key={q.min} label={r.inMin(q.min)} onClick={() => pick(q.at)} />
+          ))}
+        </Chips>
+      ) : null}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (ok) pick(time);
+        }}
+      >
+        <TextField
+          label={r.field}
+          type="time"
+          value={time}
+          onChange={(e) => setTime(e.target.value)}
+          data-autofocus
         />
       </form>
     </Dialog>

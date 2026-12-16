@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ackNotification } from '@/core/notifications/ack';
+import { answerDone, answerLater } from '@/core/notifications/answer';
 import { baseKey } from '@/core/notifications/policy';
 import { useReminderPrompts, type InAppPrompt } from '@/core/notifications/inapp';
-import { snoozeNotification, snoozeOptions, type SnoozeOption } from '@/core/notifications/snooze';
+import { snoozeOptions, type SnoozeOption } from '@/core/notifications/snooze';
 import { getPlatform } from '@/core/platform';
 import { useFocusSettings } from '@/core/settings/focus';
 import { now } from '@/core/time/now';
@@ -57,16 +58,21 @@ export function ReminderPrompt() {
   );
   if (!current) return status;
 
-  const options = snoozeOptions(now(), getPlatform().kind);
+  const options = snoozeOptions(now(), getPlatform().kind, current.ownAnswer === true);
   const done = async () => {
+    await answerDone(current);
+    setChoosing(false);
+    dismiss(current.key);
+  };
+  // „Öffnen“ answers the reminder but ticks nothing: the person goes to look, the thing stays open.
+  const opened = async () => {
     await ackNotification(baseKey(current.key));
     setChoosing(false);
     dismiss(current.key);
   };
   const later = async (option: SnoozeOption) => {
-    await snoozeNotification({ ...current, title: current.baseTitle ?? current.title }, option);
-    // "Später" ends the repeats of the original on every device, like "Erledigt".
-    await ackNotification(baseKey(current.key));
+    // A snooze entry, or the source moves its own time (`ownAnswer`); either way the repeats end everywhere.
+    await answerLater(current, option);
     setChoosing(false);
     dismiss(current.key);
     toast(t.reminder.snoozed[option]);
@@ -108,7 +114,7 @@ export function ReminderPrompt() {
             </Button>
             <Button onClick={() => setChoosing(true)}>{t.reminder.later}</Button>
             {current.url ? (
-              <Link to={current.url} onClick={() => void done()}>
+              <Link to={current.url} onClick={() => void (current.ownAnswer ? opened() : done())}>
                 {t.reminder.open}
               </Link>
             ) : null}

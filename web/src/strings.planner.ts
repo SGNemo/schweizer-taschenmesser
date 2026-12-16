@@ -847,6 +847,26 @@ export const dePlanner = {
     notifyBody: 'Ansehen, was geschafft ist, und das Offene ablegen.',
     nothing: 'Für heute bleibt nur, was fest auf heute liegt.',
   },
+  /** „Erinnern um“ (planner reminders): a time on a row of a day, a notification at that minute. */
+  remind: {
+    menu: 'Erinnern um …',
+    title: (title: string) => `Erinnern an „${title}“`,
+    hint: 'Um diese Uhrzeit kommt eine Erinnerung. Verpasst? Sie meldet sich alle 15 Minuten nach, höchstens 4-mal.',
+    field: 'Uhrzeit',
+    set: 'Erinnern',
+    none: 'Keine Erinnerung',
+    inMin: (min: number) => `In ${min} Min`,
+    toastSet: (time: string) => `Erinnerung um ${time}.`,
+    toastOff: 'Erinnerung entfernt.',
+    /** The row's chip: „16:30“, read as „Erinnerung um 16:30“. */
+    chip: (time: string) => time,
+    chipLabel: (time: string) => `Erinnerung um ${time}`,
+    notifyBody: (time: string) => `${time} · Planer`,
+    notifyBodyMany: (time: string, n: number) => `${time} · ${n} Dinge im Planer`,
+    repeatTitle: (title: string) => `Noch offen: ${title}`,
+    repeatLast: 'Das war die letzte Erinnerung. Es bleibt im Planer offen.',
+    moved: (time: string) => `Erinnerung jetzt um ${time}.`,
+  },
   // QA 7 P15: the one word for every proposal, only where something can be distributed.
   suggest: {
     look: 'Vorschlag ansehen',

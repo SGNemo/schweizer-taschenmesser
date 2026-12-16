@@ -357,6 +357,12 @@ export default function start(): () => void {
   // The ToDo widget's evening action: the planner opens its own preview of the evening ops (nothing moves yet).
   // The evening button of the card (package 5): opens the sheet to close the day, in the room of today.
   const offRest = bus.on('plan.restRequested', (req) => req.open(CLOSE_PATH));
+  // „Erledigt“ / „Später“ on an „Erinnern um“ reminder (`reminders.ts`): tick the things or move their time.
+  const offAnswered = bus.on('reminder.answered', (answer) =>
+    import('./actions')
+      .then((m) => m.answerReminder(answer))
+      .then(() => undefined, logError('planner.remind')),
+  );
   const offDisabling = bus.on('module.disabling', async ({ moduleId, policy }) => {
     if (moduleId !== MODULE_ID) return;
     stopped = true;
@@ -364,6 +370,7 @@ export default function start(): () => void {
     offRequested();
     offUnrequested();
     offRest();
+    offAnswered();
     clearTimeout(timer);
     clearTimeout(midnight);
     sub?.unsubscribe();
@@ -388,6 +395,7 @@ export default function start(): () => void {
     offRequested();
     offUnrequested();
     offRest();
+    offAnswered();
     offDisabling();
   };
 }

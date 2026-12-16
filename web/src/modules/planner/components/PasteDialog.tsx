@@ -93,7 +93,7 @@ function detailOf(line: PasteLine): string {
   const what =
     line.change === 'new'
       ? p.isNew
-      : line.change === 'same' || line.change === 'resize'
+      : line.change === 'same' || line.change === 'resize' || line.change === 'time'
         ? (ignored ?? p.stays)
         : from?.kind === 'day'
           ? p.from(dayLabel(from.date))
@@ -102,6 +102,8 @@ function detailOf(line: PasteLine): string {
             : p.fromWeek;
   return [
     what,
+    // „Erinnern um“ read from the line's leading time.
+    line.remindAt ? tPlanner.remind.chipLabel(line.remindAt) : undefined,
     line.known?.fixed
       ? p.fixedTime
       : line.known?.locked

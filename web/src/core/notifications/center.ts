@@ -11,7 +11,8 @@ import { ackNotification, loadAcked } from './ack';
 import { collectDue } from './collect';
 import { baseKey } from './policy';
 import { MAX_CATCH_UP_MS } from './scheduler';
-import { snoozeNotification, type SnoozeOption } from './snooze';
+import { answerDone, answerLater } from './answer';
+import type { SnoozeOption } from './snooze';
 
 export { baseKey };
 
@@ -85,15 +86,16 @@ export async function loadUpcoming(at: number = clockNow()): Promise<DueNotifica
   return [...due].sort((a, b) => a.at - b.at)[0];
 }
 
-export const markDone = (n: Pick<DueNotification, 'key'>): Promise<void> =>
-  ackNotification(baseKey(n.key));
+/** „Erledigt“ on one reminder: a source that answers itself (a planner time) ticks its thing too (`answer.ts`). */
+export const markDone = (n: Pick<DueNotification, 'key' | 'ownAnswer'>): Promise<void> =>
+  answerDone(n);
 
+/** „Alle gelesen“: read, not done – only the acknowledgement; no thing is ticked. */
 export async function markAllDone(open: readonly DueNotification[]): Promise<void> {
-  for (const n of open) await markDone(n);
+  for (const n of open) await ackNotification(baseKey(n.key));
 }
 
-/** "Später": a new reminder at the chosen time; the original leaves the open list. */
+/** "Später": a new reminder at the chosen time (or the source moves its own time); the original leaves the open list. */
 export async function snoozeOpen(n: DueNotification, option: SnoozeOption): Promise<void> {
-  await snoozeNotification({ ...n, title: n.baseTitle ?? n.title }, option);
-  await markDone(n);
+  await answerLater(n, option);
 }
