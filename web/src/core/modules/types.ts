@@ -736,6 +736,8 @@ export interface DueNotification {
    * time instead of writing a snooze entry, "Erledigt" ticks the thing. The answer is acknowledged as usual.
    */
   ownAnswer?: true;
+  /** With `exact`: the person asked this time to vibrate as well (Android: its own channel); a `quiet` notice stays quiet. */
+  loud?: true;
 }
 
 export type NotificationSource = (range: {

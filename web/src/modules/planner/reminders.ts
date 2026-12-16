@@ -34,6 +34,8 @@ export interface RemindGroup {
   time: string;
   keys: string[];
   titles: string[];
+  /** One of its rows asked for „Deutlicher erinnern“: the minute's notice vibrates. */
+  loud?: true;
 }
 
 /**
@@ -41,7 +43,13 @@ export interface RemindGroup {
  * source and not done) with their titles; every other row is left out. Pure.
  */
 export function remindGroups(
-  rows: readonly { itemKey: string; date: string; order: number; remindAt?: string | undefined }[],
+  rows: readonly {
+    itemKey: string;
+    date: string;
+    order: number;
+    remindAt?: string | undefined;
+    remindLoud?: true | undefined;
+  }[],
   open: ReadonlyMap<string, string>,
 ): RemindGroup[] {
   const groups = new Map<string, RemindGroup>();
@@ -55,6 +63,7 @@ export function remindGroups(
     if (g.keys.includes(r.itemKey)) continue;
     g.keys.push(r.itemKey);
     g.titles.push(title);
+    if (r.remindLoud) g.loud = true;
     groups.set(key, g);
   }
   return [...groups.values()].sort((a, b) =>
@@ -84,7 +93,7 @@ export function remindNotices(
     const body = g.keys.length > 1 ? r.notifyBodyMany(g.time, g.keys.length) : r.notifyBody(g.time);
     const common = { url: REMIND_PATH, local: true as const, ownAnswer: true as const };
     if (at > range.from && at <= range.to)
-      out.push({ key, at, title, body, exact: true, ...common });
+      out.push({ key, at, title, body, exact: true, ...(g.loud ? { loud: true } : {}), ...common });
     if (!repeat) continue;
     for (const n of repeatSeries(
       { key, at, url: REMIND_PATH, title },

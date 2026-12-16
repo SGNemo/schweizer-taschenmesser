@@ -25,6 +25,10 @@ impl<R: Runtime> ShareIntent<R> {
         Ok((!shared.is_empty()).then_some(shared))
     }
 
+    pub fn take_answers(&self) -> Result<Answers> {
+        Ok(self.0.run_mobile_plugin("takeAnswers", ())?)
+    }
+
     pub fn take_pending_file(&self) -> Result<PendingFile> {
         Ok(self.0.run_mobile_plugin("takePendingFile", ())?)
     }

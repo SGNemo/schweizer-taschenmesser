@@ -14,13 +14,15 @@ import { act, layOn, rowOf, rowsOf } from './run';
 /**
  * Sets (`time`) or removes (`undefined`) the reminder of a thing on the day `on`. The rows on `on` carry it – a thing
  * without a row there (a dated turn, a waiting thing, the plan rest of a passed day) is laid on `on` first. A time makes the row „fest“: a proposal never takes a thing
- * with a time off its day. Removing it leaves „fest“ as it is. One undoable action with its toast.
+ * with a time off its day. Removing it leaves „fest“ as it is. `loud`: the reminder also vibrates („Deutlicher
+ * erinnern“). One undoable action with its toast.
  */
 export function setRemind(
   e: PlannableEntry,
   time: string | undefined,
   on: string,
   titles: Record<string, string>,
+  loud = false,
 ): Promise<boolean> {
   const r = tPlanner.remind;
   return act(
@@ -38,12 +40,15 @@ export function setRemind(
       }
       // A thing in parts on several days: only the parts of that day carry the time.
       for (const row of (await rowsOf(key)).filter((x) => x.date === on)) {
-        const { remindAt: _was, ...rest } = rowOf(row);
+        const { remindAt: _was, remindLoud: _loud, ...rest } = rowOf(row);
         void _was;
+        void _loud;
         await putRow(
           assignmentRepo,
           row.id,
-          time ? { ...rest, remindAt: time, locked: true } : rest,
+          time
+            ? { ...rest, remindAt: time, locked: true, ...(loud ? { remindLoud: true } : {}) }
+            : rest,
         );
       }
       // Only a thing that got its row here is news for the run (its source hears the day).

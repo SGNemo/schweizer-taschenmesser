@@ -21,6 +21,8 @@ import type { ModuleManifest } from '@/core/modules/types';
  * an old row has none and its turn stays in the routines group, so no row is rewritten.
  * v10: optional assignment field `remindAt` („Erinnern um“). Lossless: an old row has none and reminds of nothing, so
  * no row is rewritten.
+ * v11: optional assignment field `remindLoud` („Deutlicher erinnern“). Lossless: an old row has none and its reminder
+ * stays as it was, so no row is rewritten.
  */
 export const migrations: ModuleManifest['migrations'] = {
   2: async () => {},
@@ -32,4 +34,5 @@ export const migrations: ModuleManifest['migrations'] = {
   8: async () => {},
   9: async () => {},
   10: async () => {},
+  11: async () => {},
 };

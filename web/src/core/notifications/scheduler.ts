@@ -65,6 +65,7 @@ export async function checkDue(deps: SchedulerDeps): Promise<number> {
           url: n.url,
           ...(n.quiet ? { quiet: true } : {}),
           ...(n.exact && !n.quiet ? { popup: true } : {}),
+          ...(n.exact && n.loud && !n.quiet ? { loud: true } : {}),
         });
       }
       shown++;

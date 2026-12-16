@@ -27,6 +27,8 @@ import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { watchScrollbarWidth, watchScrolling } from '@/core/shell/scrollbars';
 import { watchKeyboard } from '@/core/shell/keyboardInset';
+import { getPlatform } from '@/core/platform';
+import { watchNoticeAnswers } from '@/core/notifications/nativeAnswers';
 import { BottomNav, BOTTOM_AREA_SLOTS } from './BottomNav';
 import { MoreSheet } from './MoreSheet';
 import { useNavTree } from './useNavItems';
@@ -70,6 +72,8 @@ export function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
   useNativeShare();
+  // Android: „Erledigt“ / „+15 Min“ tapped on a reminder notice (core/notifications/nativeAnswers.ts).
+  useEffect(() => watchNoticeAnswers(getPlatform().share), []);
   useLaunchOpen();
   useShortcuts();
   useVoiceKey();

@@ -142,6 +142,9 @@ const TARGET: Record<string, Figures> = {
  */
 const PRICE: Record<string, Record<string, number>> = {
   'T3 Montag – letzter Stand, neu legen': { taps: 1 },
+  // „Erinnern um …“ (alarm-clock use case, 2026-12-16) took the first-level place of „Aufteilen …“, which moved to
+  // the head of „Mehr …“ (the first level stays at six entries): one tap more for P1.
+  'T1 Samstag 16:00 – ab jetzt neu': { smallerTaps: 1 },
 };
 
 const base = { createdAt: 1, updatedAt: 1, deviceId: 'e2e', deletedAt: null, _f: {} };
@@ -560,6 +563,9 @@ test('T1 Samstag 16:00 – ab jetzt neu', async ({ page }, info) => {
   await small.tap(
     page.getByRole('button', { name: 'Aktionen für Pfand wegbringen', exact: true }).first(),
   );
+  // Behind „Mehr …“ since „Erinnern um …“ took its place on the first level (planner „Erinnern um“): one tap more.
+  const more = page.getByRole('menuitem', { name: 'Mehr …' });
+  if (await more.count()) await small.tap(more);
   const entry = page.getByRole('menuitem', { name: 'Aufteilen …' });
   let smaller = 'nein';
   if (await entry.count()) {

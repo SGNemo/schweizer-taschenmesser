@@ -970,6 +970,8 @@ export const planner: Strings['planner'] & PlannerStrings = {
     inMin: (min: number) => `In ${min} min`,
     toastSet: (time: string) => `Reminder at ${time}.`,
     toastOff: 'Reminder removed.',
+    loud: 'Remind more clearly',
+    loudHint: 'On the phone the reminder also vibrates.',
     chip: (time: string) => time,
     chipLabel: (time: string) => `Reminder at ${time}`,
     notifyBody: (time: string) => `${time} · Planner`,

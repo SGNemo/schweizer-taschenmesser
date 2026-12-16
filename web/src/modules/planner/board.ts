@@ -32,6 +32,8 @@ export interface BoardRow {
   pinned: boolean;
   /** „Erinnern um“: the person's own time on this row's day (`reminders.ts`). */
   remindAt?: string;
+  /** „Deutlicher erinnern“: the reminder at `remindAt` also vibrates. */
+  remindLoud?: true;
   hardDue?: string;
   /** The deadline's hour ('HH:mm', package 5b), only next to `hardDue`. */
   hardDueTime?: string;
@@ -351,6 +353,7 @@ export function buildBoard(input: BoardInput): Board {
       // „fest“: the lock lives on the row (planner rethink), no proposal takes the thing from this day.
       pinned: a.locked === true,
       ...(a.remindAt ? { remindAt: a.remindAt } : {}),
+      ...(a.remindAt && a.remindLoud ? { remindLoud: true as const } : {}),
       // A deadline marked in the plan, or one the source holds as hard (an invoice, a cancellation).
       ...(item?.due?.hard ? dueOf(item.due, entry?.due) : entry?.due?.hard ? dueOf(entry.due) : {}),
       ...(a.late &&
