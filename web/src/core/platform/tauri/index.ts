@@ -105,11 +105,14 @@ async function createNotifications(kind: PlatformKind): Promise<NotificationServ
       state = result === 'granted' ? 'granted' : result === 'denied' ? 'denied' : 'default';
       return state;
     },
-    async show({ title, body, quiet }) {
+    async show({ title, body, quiet, popup }) {
       // Android needs a monochrome status-bar icon (`res/drawable/ic_notification`, rendered by
       // gen-icons); the launcher icon would appear as a white square. Desktop uses the app icon.
       // "Stumm" on Android: the low-importance channel shows it without sound.
-      const channelId = kind === 'android' ? await channelFor(quiet === true) : undefined;
+      const channelId =
+        kind === 'android'
+          ? await channelFor(quiet === true ? 'quiet' : popup === true ? 'popup' : 'normal')
+          : undefined;
       sendNotification(
         kind === 'android'
           ? { title, body, ...ANDROID_ICON, ...(channelId ? { channelId } : {}) }
@@ -140,18 +143,31 @@ const ANDROID_ICON = { icon: 'ic_notification', iconColor: '#b5430c' } as const;
 const QUIET_CHANNEL = 'nemo-quiet';
 const QUIET_HIDDEN_CHANNEL = 'nemo-quiet-hidden';
 const HIDDEN_CHANNEL = 'nemo-hidden';
+/**
+ * A time the person set to the minute (planner „Erinnern um“, `ScheduledNotification.popup`): high importance, so
+ * Android shows it as a popup over the open app. Still no vibration (FOCUS-GUIDELINES); the lock screen as above.
+ */
+const POPUP_CHANNEL = 'nemo-popup';
+const POPUP_HIDDEN_CHANNEL = 'nemo-popup-hidden';
 const channels = new Map<string, Promise<void>>();
 
+type ChannelKind = 'normal' | 'quiet' | 'popup';
+
 /** The channel for a notice now: `undefined` = the plugin's default channel. */
-async function channelFor(quiet: boolean): Promise<string | undefined> {
+async function channelFor(kind: ChannelKind): Promise<string | undefined> {
   const hidden = lockScreenVisibility() === -1;
-  const id = quiet
-    ? hidden
-      ? QUIET_HIDDEN_CHANNEL
-      : QUIET_CHANNEL
-    : hidden
-      ? HIDDEN_CHANNEL
-      : undefined;
+  const id =
+    kind === 'quiet'
+      ? hidden
+        ? QUIET_HIDDEN_CHANNEL
+        : QUIET_CHANNEL
+      : kind === 'popup'
+        ? hidden
+          ? POPUP_HIDDEN_CHANNEL
+          : POPUP_CHANNEL
+        : hidden
+          ? HIDDEN_CHANNEL
+          : undefined;
   if (!id) return undefined;
   if (!channels.has(id))
     channels.set(
@@ -163,8 +179,17 @@ async function channelFor(quiet: boolean): Promise<string | undefined> {
             ? tComfort.get().mute.channel
             : id === QUIET_HIDDEN_CHANNEL
               ? tNotifications.channelQuietHidden
-              : tNotifications.channelHidden,
-        importance: quiet ? Importance.Low : Importance.Default,
+              : id === POPUP_CHANNEL
+                ? tNotifications.channelPopup
+                : id === POPUP_HIDDEN_CHANNEL
+                  ? tNotifications.channelPopupHidden
+                  : tNotifications.channelHidden,
+        importance:
+          kind === 'quiet'
+            ? Importance.Low
+            : kind === 'popup'
+              ? Importance.High
+              : Importance.Default,
         // no new stimulus: like the plugin's default channel, it does not vibrate (FOCUS-GUIDELINES)
         vibration: false,
         visibility: hidden ? -1 : 0,
@@ -208,11 +233,14 @@ function writeAlarms(entries: Iterable<AlarmEntry>): void {
   }
 }
 
+const channelOf = (id: string | undefined) => (id ? { channelId: id } : {});
+
 /** Replaces the pending OS notifications with `items`. */
 async function scheduleUpcoming(items: ScheduledNotification[]): Promise<void> {
   const wanted = new Map(items.map((n) => [notificationId(n.key), n]));
-  const normalId = await channelFor(false);
-  const quietId = items.some((n) => n.quiet) ? await channelFor(true) : normalId;
+  const normalId = await channelFor('normal');
+  const quietId = items.some((n) => n.quiet) ? await channelFor('quiet') : normalId;
+  const popupId = items.some((n) => n.popup && !n.quiet) ? await channelFor('popup') : normalId;
   const listed = await pending().then(
     (list) => list.map((p) => p.id),
     () => [] as number[],
@@ -239,7 +267,7 @@ async function scheduleUpcoming(items: ScheduledNotification[]): Promise<void> {
       extra: { url: n.url ?? '/' },
       ...ANDROID_ICON,
       // NS6: the channel decides what a locked phone shows (see `channelFor`)
-      ...((n.quiet ? quietId : normalId) ? { channelId: n.quiet ? quietId : normalId } : {}),
+      ...channelOf(n.quiet ? quietId : n.popup ? popupId : normalId),
     });
   }
 }

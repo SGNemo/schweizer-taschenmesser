@@ -8,6 +8,8 @@ export interface InAppPrompt {
   /** The reminder's own title (a repeat shows "Noch offen: …"); "Später" keeps this one. */
   baseTitle?: string;
   taken?: boolean;
+  /** The source answers itself (`DueNotification.ownAnswer`): „Später“ moves its time, „Erledigt“ ticks it. */
+  ownAnswer?: true;
   body?: string;
   url?: string;
 }

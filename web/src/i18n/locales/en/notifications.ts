@@ -16,6 +16,8 @@ export const notifications: Strings['notifications'] & NotificationsStrings = {
   lockScreen: 'Show content on the lock screen',
   channelHidden: 'Notifications (hidden on the lock screen)',
   channelQuietHidden: 'Pause (hidden on the lock screen)',
+  channelPopup: 'Remind at (set time)',
+  channelPopupHidden: 'Remind at (hidden on the lock screen)',
   lockScreenHint:
     'Off (Android 8 and later): on a locked phone Nemo’s notifications do not appear – they still sound (except in “Pause” and game mode) and are in the notification shade after unlocking. On: Android shows them the way you set up its lock screen. Applies to this device only.',
   enable: 'Turn on notifications',

@@ -8,6 +8,8 @@ export interface ShowNotification {
   url?: string;
   /** "Stumm": show without sound or vibration. */
   quiet?: boolean;
+  /** A time the person set to the minute (`DueNotification.exact`): shown as a popup (Android: its own channel). */
+  popup?: boolean;
 }
 
 /** A notification the operating system should show at `at` (epoch ms), even while the app is closed. */
@@ -20,6 +22,8 @@ export interface ScheduledNotification {
   url?: string;
   /** "Stumm": show without sound or vibration. */
   quiet?: boolean;
+  /** A time the person set to the minute: shown as a popup (Android: its own channel). */
+  popup?: boolean;
 }
 
 /** Abstraction over the platform's notifications (browser API, native plugin). */

@@ -132,7 +132,8 @@ export function applyQuiet(
 
 /**
  * At most `max` notifications per local clock hour: the first `max - 1` stay, everything else of
- * that hour becomes one summary ("Weitere Erinnerungen · 3"). Nothing is lost, nothing floods.
+ * that hour becomes one summary ("Weitere Erinnerungen · 3"). Nothing is lost, nothing floods. A reminder at a
+ * time the person set to the minute (`exact`) stays outside the count; its repeats do not.
  */
 export function applyLimit(
   items: readonly DueNotification[],
@@ -140,13 +141,15 @@ export function applyLimit(
   summary: (count: number, titles: string[]) => { title: string; body?: string },
 ): DueNotification[] {
   if (max <= 0) return [...items];
+  // A time the person set to the minute (`exact`) is never folded: it arrives on its own and does not count.
+  const exact = items.filter((n) => n.exact && !isRepeatKey(n.key));
   const byHour = new Map<number, DueNotification[]>();
-  for (const n of [...items].sort((a, b) => a.at - b.at)) {
+  for (const n of [...items].filter((x) => !exact.includes(x)).sort((a, b) => a.at - b.at)) {
     // Start of the local clock hour (not the UTC hour: half-hour zones would shift the cap).
     const bucket = new Date(n.at).setMinutes(0, 0, 0);
     byHour.set(bucket, [...(byHour.get(bucket) ?? []), n]);
   }
-  const out: DueNotification[] = [];
+  const out: DueNotification[] = [...exact];
   for (const [bucket, list] of byHour) {
     if (list.length <= max) {
       out.push(...list);

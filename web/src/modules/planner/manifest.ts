@@ -31,7 +31,7 @@ const manifest: ModuleManifest = {
     signature: 'weekBars',
     type: 'sans',
   },
-  version: 9,
+  version: 10,
   get description() {
     return t.planner.meta.description;
   },

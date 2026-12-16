@@ -16,6 +16,8 @@ export interface PastedThing {
   when: PasteWhen;
   /** Effort in minutes („15 Minuten“, „20–30 Min“ → 30: the upper bound). */
   minutes?: number;
+  /** A leading clock time („16:30 Pfand“, „9:00–10:00 …“ → its start): „Erinnern um“ on a pasted day ('HH:mm'). */
+  time?: string;
 }
 
 export interface PastedPlan {
@@ -262,6 +264,16 @@ function clean(title: string): string {
     .slice(0, MAX_TITLE);
 }
 
+/** The clock time a line starts with („16:30 Pfand“, „9:05 Uhr …“, „18:00–19:30 …“ → its start), as 'HH:mm'. */
+export function leadingTime(line: string): string | undefined {
+  const m = /^(\d{1,2}):(\d{2})(?!\d)/.exec(line.trim());
+  if (!m) return undefined;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (h > 23 || min > 59) return undefined;
+  return `${String(h).padStart(2, '0')}:${m[2]}`;
+}
+
 /** Trailing emoji and symbols („Viel Erfolg! 💪“) do not hide that a line is a sentence. */
 const withoutSymbols = (line: string) => line.replace(/[\p{Extended_Pictographic}\p{S}\s]+$/u, '');
 
@@ -319,7 +331,8 @@ function readText(text: string, today: string): PastedPlan {
     const { rest, minutes } = literal !== undefined ? after! : readDuration(item);
     const title = literal !== undefined ? literal.replace(/\s+/g, ' ').trim() : clean(rest);
     if (!title) continue;
-    things.push({ title, when, ...(minutes ? { minutes } : {}) });
+    const time = literal !== undefined ? undefined : leadingTime(item);
+    things.push({ title, when, ...(minutes ? { minutes } : {}), ...(time ? { time } : {}) });
   }
   return {
     format: 'text',
@@ -368,6 +381,8 @@ export interface Known {
    * plan shows (in parts: the sum), so the preview can say a pasted one does not change it.
    */
   lengthStays?: { minutes?: number; parts?: true };
+  /** „Erinnern um“ of its row on its day, if any. */
+  remindAt?: string;
 }
 
 /** One line of the preview: a pasted thing, the thing it is (if any) and where it goes. */
@@ -380,9 +395,12 @@ export interface PasteLine {
   known?: Known;
   /**
    * `same`: it already is there (nothing is written for it). `resize`: it stays where it is with other minutes (a
-   * „move“ may carry other minutes too: `minutes` against `known.minutes`).
+   * „move“ may carry other minutes too: `minutes` against `known.minutes`). `time`: it stays where it is with another
+   * „Erinnern um“.
    */
-  change: 'new' | 'move' | 'resize' | 'same';
+  change: 'new' | 'move' | 'resize' | 'time' | 'same';
+  /** „Erinnern um“ read from the line (`PastedThing.time`), only for a line that goes to a day. */
+  remindAt?: string;
   /** The pasted day lay in the past (the preview's one question decided `to`). */
   past?: boolean;
 }
@@ -465,18 +483,23 @@ export function matchPaste(
     // A thing its source dates stays on a day: „ohne Tag“ or later would come back by itself.
     if (k?.dated && to.kind !== 'day') to = k.place;
     if (k?.fixed) to = k.place;
+    // A time only for a day (a thing without a day has no minute to be reminded at); a timed block keeps its own.
+    const remindAt = to.kind === 'day' && thing.time && !k?.fixed ? thing.time : undefined;
     const change: PasteLine['change'] = !k
       ? 'new'
       : !samePlace(k.place, to)
         ? 'move'
         : resized(k, thing.minutes)
           ? 'resize'
-          : 'same';
+          : remindAt && remindAt !== k.remindAt
+            ? 'time'
+            : 'same';
     return {
       id: k ? k.key : `new:${sameTitle(thing.title)}`,
       title: k ? k.title : thing.title,
       to,
       ...(thing.minutes ? { minutes: thing.minutes } : {}),
+      ...(remindAt ? { remindAt } : {}),
       ...(k ? { known: k } : {}),
       change,
       ...(wasPast ? { past: true } : {}),

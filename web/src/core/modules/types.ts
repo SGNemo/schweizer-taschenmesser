@@ -725,6 +725,17 @@ export interface DueNotification {
    * few alarms (Android, `nativeSchedule.ts`), single reminders and appointments go first.
    */
   series?: true;
+  /**
+   * A time the person set to the minute ("Erinnern um 16:30" in the planner): never folded into the hour's summary
+   * and shown as a popup on Android (its own channel). Its repeats are ordinary repeats (capped, folded, dropped at
+   * night).
+   */
+  exact?: true;
+  /**
+   * The source answers "Erledigt" and "Später" itself (event `reminder.answered`): "Später" moves the thing's own
+   * time instead of writing a snooze entry, "Erledigt" ticks the thing. The answer is acknowledged as usual.
+   */
+  ownAnswer?: true;
 }
 
 export type NotificationSource = (range: {

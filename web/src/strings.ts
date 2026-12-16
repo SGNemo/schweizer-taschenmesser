@@ -2359,6 +2359,7 @@ export const de = {
     more: (n: number) => (n === 1 ? '+ 1 weitere' : `+ ${n} weitere`),
     laterOptions: {
       '10min': 'In 10 Min',
+      '15min': '+15 Min',
       '1h': 'In 1 Std',
       evening: 'Heute Abend',
       tomorrow: 'Morgen früh',
@@ -2366,6 +2367,7 @@ export const de = {
     },
     snoozed: {
       '10min': 'Okay, in 10 Minuten.',
+      '15min': 'Okay, in 15 Minuten.',
       '1h': 'Okay, in einer Stunde.',
       evening: 'Okay, heute Abend.',
       tomorrow: 'Okay, morgen früh.',

@@ -96,7 +96,7 @@ export function NotificationCenter() {
     setFocused(random ? randomOpen(open, focused?.key) : nextOpen(open));
   };
 
-  const options = snoozeOptions(now(), getPlatform().kind);
+  const options = snoozeOptions(now(), getPlatform().kind, focused?.ownAnswer === true);
   const todayStart = new Date(now()).setHours(0, 0, 0, 0);
   const today = open.filter((n) => n.at >= todayStart);
   const earlier = open.filter((n) => n.at < todayStart);

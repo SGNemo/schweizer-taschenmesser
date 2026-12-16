@@ -346,6 +346,14 @@ export function ThingRow({
   // Without the lock control (a row of „Frist vorbei“) the state is said in the meta; with it, the control says it.
   else if (row.pinned && !lock)
     facts.push(<span className={styles.chipFest}>{t.planner.row.fixed}</span>);
+  // „Erinnern um“ first: the time the person set is what this row is about today. A bell with the time, never a colour.
+  if (row.remindAt)
+    facts.unshift(
+      <span className={styles.remindFact} aria-label={tPlanner.remind.chipLabel(row.remindAt)}>
+        <Icon name="bell" size={12} />
+        {tPlanner.remind.chip(row.remindAt)}
+      </span>,
+    );
   if (was) facts.push(<span>{tPlanner.open.was(dayName(was))}</span>);
   // A pile (package 2): its parts (P3), late money (P4), the earliest deadline; on the phone P12 „{n} Dinge“ instead
   // of the parts. Muted text like every fact – never a badge, never a colour.

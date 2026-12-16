@@ -348,6 +348,10 @@ export interface RunOutcome {
   prevOverflowMin?: number;
 }
 
+/** The row's „Erinnern um“ while it stays on its day. */
+const remindKept = (prev: AssignmentRow | undefined, date: string) =>
+  prev?.remindAt && prev.date === date ? { remindAt: prev.remindAt } : {};
+
 /**
  * Writes the engine's assignments in place. A row is taken away only for a thing the person took out of the plan
  * („Nicht planen“) or for late money (`removeKeys`): a thing that is done or not listed right now (its module is
@@ -394,6 +398,8 @@ export async function writeRows(
       ...(a.bumpedBy?.length ? { bumpedBy: a.bumpedBy } : {}),
       ...(a.late ? { late: true } : {}),
       ...(a.from && a.to ? { from: a.from, to: a.to } : {}),
+      // „Erinnern um“ belongs to the row on its day: kept by every run; a row a run laid elsewhere leaves it behind.
+      ...remindKept(inputs.prevRows.get(a.id), a.date),
     };
     if (await putRow(repos.assignment, a.id, data)) n++;
   }

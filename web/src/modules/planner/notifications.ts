@@ -5,7 +5,7 @@
  * „Ruhige Erinnerungen“); once a day (key `planner:rest:<date>`), never repeated (no `…:r` series), no count.
  * When 20:00 falls into the quiet hours or a running „Stumm“ pause it is left out, never moved to the morning (a
  * morning one would be noise). Device-local (`local: true`). Nothing moves: the notification only opens the sheet
- * „Tag abschließen“ (`CLOSE_PATH`).
+ * „Tag abschließen“ (`CLOSE_PATH`). The same source carries the „Erinnern um“ reminders (`reminders.ts`).
  */
 import type { DueNotification, NotificationSource } from '@/core/modules/types';
 import { getMute } from '@/core/notifications/mute';
@@ -13,9 +13,17 @@ import { inQuiet } from '@/core/notifications/policy';
 import { getFocusSettings, type FocusSettings } from '@/core/settings/focus';
 import { eachDay, toDateString, toEpoch } from '@/core/time/dates';
 import { assignmentRepo } from './repo';
+import type { AssignmentRow } from './schema';
 import { getMeta } from '@/core/db/metaKv';
 import { CLOSE_PATH, CLOSED_DAY_KEY, closedToday } from './close';
 import { tPlanner } from '@/strings.planner';
+import { collectPlannable } from '@/core/modules/contributions';
+import { loadAcked } from '@/core/notifications/ack';
+import { today } from '@/core/time/now';
+import { remindGroups, remindNotices } from './reminders';
+import { itemKeyOf, itemRepo } from './repo';
+import { requestedIds } from './run';
+import { activeSources } from './services';
 
 /** The hour of „Tag abschließen?“: before the default quiet hours (22–07). */
 export const REST_REMINDER_TIME = '20:00';
@@ -56,17 +64,42 @@ export function restNotices(
   return out;
 }
 
+/**
+ * „Erinnern um“ (`reminders.ts`): the rows of today and later with a time, for the things their sources still list
+ * open. The sources are read only when some row has a time.
+ */
+async function timedNotices(
+  range: { from: number; to: number },
+  rows: readonly AssignmentRow[],
+  repeat: boolean,
+): Promise<DueNotification[]> {
+  const day = today();
+  const timed = rows.filter((r) => r.remindAt && r.date >= day);
+  if (timed.length === 0) return [];
+  const until = timed.reduce((max, r) => (r.date > max ? r.date : max), day);
+  const [manifests, itemRows] = await Promise.all([activeSources(), itemRepo.active().toArray()]);
+  const listed = await collectPlannable({ today: day, until }, manifests, requestedIds(itemRows));
+  const open = new Map(
+    listed.filter((e) => !e.done).map((e) => [itemKeyOf(e.moduleId, e.id), e.title] as const),
+  );
+  return remindNotices(remindGroups(timed, open), range, await loadAcked(), repeat);
+}
+
 const source: NotificationSource = async (range) => {
   const focus = await getFocusSettings();
-  if (!focus.restReminder) return [];
   const rows = await assignmentRepo.active().toArray();
+  const timed = await timedNotices(range, rows, focus.followUp);
+  if (!focus.restReminder) return timed;
   const closed = await getMeta<unknown>(CLOSED_DAY_KEY);
   // A thing that is „fest“ on the day stays there: it alone is no reason to ask; a day closed here is not asked again.
-  return restNotices(
-    range,
-    focus,
-    (date) => !closedToday(closed, date) && rows.some((r) => r.date === date && !r.locked),
-  );
+  return [
+    ...timed,
+    ...restNotices(
+      range,
+      focus,
+      (date) => !closedToday(closed, date) && rows.some((r) => r.date === date && !r.locked),
+    ),
+  ];
 };
 
 export default source;
