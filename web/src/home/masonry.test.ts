@@ -4,7 +4,6 @@ import { act, render, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import misc from '@/ui/Misc.module.css';
 import {
-  AREA_HEADING,
   COMPACT,
   clearPack,
   gridColumns,
@@ -289,28 +288,25 @@ describe('packElement: rows always come from heights measured at the written spa
     grid.remove();
   });
 
-  it('flags an area heading (`data-area-heading`): only above one is the band end closed', () => {
-    for (const heading of [true, false]) {
-      // two cards (40 and 60 px) and a full row under them: an area heading, or a row like "Mehr anzeigen"
-      const { grid, kids } = gridOf([() => 40, () => 60, () => 30]);
-      if (heading) kids[2]!.setAttribute(AREA_HEADING, '');
-      const original = window.getComputedStyle;
-      vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
-        const cs = original(el, pseudo);
-        const i = kids.indexOf(el as HTMLDivElement);
-        if (i < 0) return cs;
-        return {
-          ...cs,
-          gridColumnStart: i === 2 ? '1' : 'auto',
-          gridColumnEnd: i === 2 ? '-1' : 'span 1',
-          display: 'block',
-        } as CSSStyleDeclaration;
-      });
-      packElement(grid, true);
-      expect(rowsOf(kids[0]!)).toBe(heading ? 60 : 40);
-      vi.restoreAllMocks();
-      grid.remove();
-    }
+  it('closes a band end above any full row (an area heading or "Mehr anzeigen")', () => {
+    // two cards (40 and 60 px) and a full row under them: the shorter card grows to the band's end
+    const { grid, kids } = gridOf([() => 40, () => 60, () => 30]);
+    const original = window.getComputedStyle;
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+      const cs = original(el, pseudo);
+      const i = kids.indexOf(el as HTMLDivElement);
+      if (i < 0) return cs;
+      return {
+        ...cs,
+        gridColumnStart: i === 2 ? '1' : 'auto',
+        gridColumnEnd: i === 2 ? '-1' : 'span 1',
+        display: 'block',
+      } as CSSStyleDeclaration;
+    });
+    packElement(grid, true);
+    expect(rowsOf(kids[0]!)).toBe(60);
+    vi.restoreAllMocks();
+    grid.remove();
   });
 
   it('reads `data-compact` fresh on every pack: such a card closes its band in a row of its own', () => {
@@ -396,15 +392,15 @@ describe('usePackedGrid with a width probe', () => {
     expect(grid.hasAttribute('data-packed')).toBe(true);
     // the content observer, the card observer, the probe's
     expect(callbacks).toHaveLength(3);
-    // two columns: both cards stand side by side with nothing under them; each keeps its own height (never pulled to
-    // the band's end, the taller card's 120 px)
-    expect(kids.map((k) => k.style.minHeight)).toEqual(['120px', '80px']);
+    // two columns: both cards stand side by side with nothing under them; the shorter one grows to the band's end
+    // (the taller card's 120 px)
+    expect(kids.map((k) => k.style.minHeight)).toEqual(['120px', '120px']);
   });
 
   it('a card that is as high as its stretch (inline min-height) schedules no pack', () => {
     const { kids } = setup();
     nextFrame();
-    observer(1)([entry(kids[0]!, 120), entry(kids[1]!, 80.5)]);
+    observer(1)([entry(kids[0]!, 120), entry(kids[1]!, 120.5)]);
     expect(frames).toHaveLength(0);
   });
 
@@ -452,7 +448,7 @@ describe('usePackedGrid with a width probe', () => {
     // that layout's notifications (still before the paint): the probe's new width packs at once, the cards stand at
     // their stretch; no pack waits for the next frame
     observer(2)([]);
-    observer(1)([entry(kids[0]!, 120), entry(kids[1]!, 80)]);
+    observer(1)([entry(kids[0]!, 120), entry(kids[1]!, 120)]);
     grid.removeAttribute('data-pack-rounds');
     nextFrame();
     expect(frames).toHaveLength(0);
