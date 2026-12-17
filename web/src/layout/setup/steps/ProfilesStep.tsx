@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { logLine } from '@/core/diagnostics/errorLog';
 import { deselectInSetup, enableModule, useModuleStates } from '@/core/modules/activation';
 import { availableManifests, isVisible } from '@/core/modules/available';
 import { setSettings, useSettings } from '@/core/settings/settings';
@@ -111,12 +112,15 @@ export default function ProfilesStep({
       return;
     }
     registerCommit(async () => {
+      // Module ids only (no values): which switch a failing commit stopped at, for the diagnostics export.
       for (const id of modDiff.enable) {
         const m = availableManifests().find((x) => x.id === id);
+        logLine('info', 'setup', `profiles: enable ${id}`);
         if (m) await enableModule(m);
       }
       for (const id of modDiff.disable) {
         const m = availableManifests().find((x) => x.id === id);
+        logLine('info', 'setup', `profiles: deselect ${id}`);
         if (m) await deselectInSetup(m);
       }
       if (toolDiff.enable.length + toolDiff.disable.length > 0) {
