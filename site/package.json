@@ -28,11 +28,11 @@
     "sharp": "^0.35.5"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.6",
-    "@lhci/cli": "^0.16.0",
+    "@astrojs/check": "^0.9.12",
+    "@lhci/cli": "^0.17.0",
     "axe-core": "^4.14.0",
     "linkinator": "^8.1.0",
-    "playwright-core": "^1.63.0",
+    "playwright-core": "^1.66.0",
     "typescript": "^5.9.0"
   }
 }
