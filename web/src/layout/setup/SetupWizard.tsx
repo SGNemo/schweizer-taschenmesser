@@ -38,6 +38,7 @@ import {
 } from '@/ui';
 import { Ring } from '@/ui/identity';
 import { PageContainer, PageFallback } from '../PageContainer';
+import { recordError } from '@/core/diagnostics/errorLog';
 import { openLine } from './openLine';
 import { StepPrimaryContext } from './stepPrimary';
 import styles from './SetupWizard.module.css';
@@ -295,8 +296,10 @@ export function SetupWizard({ onClose, stepId, steps = allSetupSteps }: Props) {
     const committed = commit.current !== null;
     try {
       outcome = await commit.current?.();
-    } catch {
-      // Deliberately generic: a failing step must never echo values (or secrets) into the UI.
+    } catch (e) {
+      // Deliberately generic: a failing step must never echo values (or secrets) into the UI. The diagnostics log
+      // keeps the error, sanitized (no values; Settings → Über Nemo → Diagnose exportieren).
+      recordError(`setup ${step.id}`, e);
       setError(true);
       setBusy(false);
       return;
@@ -315,7 +318,8 @@ export function SetupWizard({ onClose, stepId, steps = allSetupSteps }: Props) {
       if (continueOutcome(step, committed, outcome) === 'skipped')
         await markStepSkipped(step.id, undefined, at);
       else await markStepDone(step.id, undefined, at);
-    } catch {
+    } catch (e) {
+      recordError(`setup ${step.id} progress`, e);
       setError(true);
       return;
     }
@@ -336,7 +340,8 @@ export function SetupWizard({ onClose, stepId, steps = allSetupSteps }: Props) {
     if (!step) return;
     try {
       await markStepSkipped(step.id);
-    } catch {
+    } catch (e) {
+      recordError(`setup ${step.id} skip`, e);
       setError(true);
       return;
     }
