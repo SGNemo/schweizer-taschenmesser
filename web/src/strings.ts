@@ -995,14 +995,6 @@ export const de = {
         auto: 'Automatisch nach Updates suchen',
         browser: 'Im Browser aktualisiert sich die App selbst (Seite neu laden).',
       },
-      support: {
-        title: 'Nemo unterstützen (optional)',
-        description: 'Ein kurzer Hinweis, ganz ohne Druck.',
-        text: 'Nemo ist kostenlos, alle Funktionen stehen dir offen. Wenn du magst, kannst du die Entwicklung freiwillig unterstützen und bekommst dafür kosmetische Extras (Danke-Abzeichen, Farbpaletten). Du findest das jederzeit unter Einstellungen → Über Nemo → Supporter.',
-        open: 'Mehr erfahren',
-        hide: 'Nicht mehr zeigen',
-        hidden: 'Alles klar, dieser Hinweis erscheint nicht mehr.',
-      },
       dashboard: {
         title: 'Übersicht',
         description: 'Welche Karten erscheinen und in welcher Reihenfolge. Ziehen oder Tastatur.',
