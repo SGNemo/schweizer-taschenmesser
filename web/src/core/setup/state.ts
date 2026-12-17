@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import { rwTransaction } from '@/core/db/tx';
 import { db as defaultDb, type TaschenmesserDB } from '@/core/db/db';
+import { logLine } from '@/core/diagnostics/errorLog';
 import { SETUP_VERSION } from './types';
 
 export const SETUP_STATE_KEY = 'setup.state';
@@ -43,33 +44,45 @@ export function initialState(status: SetupStatus = 'notStarted'): SetupState {
 const meta = (database: TaschenmesserDB) =>
   database.table<{ key: string; value: unknown }, string>('_meta');
 
+/** The stored state of a `_meta` row's value; `null` when missing or unreadable. */
+function parseState(value: unknown): SetupState | null {
+  const parsed = setupStateSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
 /** `null` when never written (or unreadable – then the migration writes a fresh one). */
 export async function readSetupState(
   database: TaschenmesserDB = defaultDb,
 ): Promise<SetupState | null> {
-  const row = await meta(database).get(SETUP_STATE_KEY);
-  const parsed = setupStateSchema.safeParse(row?.value);
-  return parsed.success ? parsed.data : null;
+  return parseState((await meta(database).get(SETUP_STATE_KEY))?.value);
 }
 
 /**
- * Read-modify-write in one transaction, so every change of progress is atomic. Only Dexie calls
- * happen inside (`update` is synchronous).
+ * Read-modify-write in one transaction, so every change of progress is atomic. Only Dexie promises are awaited inside
+ * (`update` is synchronous). Brave on the PC can end the transaction before its write ("Transaction committed too
+ * early", as in `detect.ts`); the same read and write then run without it: one device-local row, so the only loss is
+ * the guarantee against a write in between. Without that fallback every "Weiter" and "Später fortsetzen" of the
+ * assistant failed there and left it stuck (2026-12-17).
  */
 export async function updateSetupState(
   update: (state: SetupState) => SetupState,
   database: TaschenmesserDB = defaultDb,
 ): Promise<SetupState> {
   const table = meta(database);
-  return rwTransaction(database, [table], async () => {
-    const current = (await readSetupState(database)) ?? initialState();
-    const next = setupStateSchema.parse(update(current));
+  const write = (row: { value: unknown } | undefined) => {
+    const next = setupStateSchema.parse(update(parseState(row?.value) ?? initialState()));
     // A cleared pause leaves no empty keys behind: the row holds only what is set.
     for (const key of Object.keys(next) as (keyof SetupState)[])
       if (next[key] === undefined) delete next[key];
-    await table.put({ key: SETUP_STATE_KEY, value: next });
-    return next;
-  });
+    return table.put({ key: SETUP_STATE_KEY, value: next }).then(() => next);
+  };
+  try {
+    return await rwTransaction(database, [table], () => table.get(SETUP_STATE_KEY).then(write));
+  } catch (e) {
+    if ((e as { name?: unknown } | null)?.name !== 'PrematureCommitError') throw e;
+    logLine('warn', 'db', 'updateSetupState: transaction committed too early, write without it');
+    return write(await table.get(SETUP_STATE_KEY));
+  }
 }
 
 /** Marks progress on the first change so an app that is closed mid-way offers to resume. */
