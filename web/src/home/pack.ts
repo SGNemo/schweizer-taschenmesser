@@ -1,12 +1,12 @@
 /**
  * Skyline packing of the overview grid (fix "home tiles"): the cards stay in their DOM order and as high as their
- * content or taller, and no hole is left between cards (a band's end may be ragged). Pure: the hook in `masonry.ts` measures and writes.
+ * content or taller, and no hole is left between cards or at a band's end. Pure: the hook in `masonry.ts` measures and writes.
  *
  * The grid works in px rows (`grid-auto-rows: 1px`, no row gap): an item takes `ceil(height + gap)` rows, the gap
  * being its bottom margin. A `full` item (an area heading, anything spanning `1 / -1`) starts a new band below
  * everything before it, so no card of a later band ever stands above its heading. A card goes to the start column
  * where it stands highest (the lowest top over the columns it covers; ties: the leftmost); `packGrid` lists the three
- * rules that close what that leaves (order search, dead-space widening, stretch).
+ * rules that close what that leaves (order search, dead-space widening, stretch) and the closing rows of compact cards.
  */
 export interface PackItem {
   /** Columns the item spans by its size class (clamped to the grid's columns). */
@@ -15,6 +15,11 @@ export interface PackItem {
   height: number;
   /** Spans the whole row (an area heading, `1 / -1`): starts a band of its own. */
   full: boolean;
+  /**
+   * A card that shows only its empty state, drawn as one slim row (`data-compact`, `Home.tsx`): in a settled band it
+   * stands after the band's other cards in closing rows (see `packGrid`, rule 4), never in their order search.
+   */
+  compact?: boolean;
 }
 
 export interface PackPlace {
@@ -39,18 +44,18 @@ export function packedRows(height: number, gap: number): number {
  * free columns go one at a time to its cards, from the last card backwards (cyclically), until the band fills the row.
  * It depends on the spans only, never on heights, so a re-pack after a widened card grew never changes it again.
  * `widenLast = false` leaves the last band as it is (it may still grow while the page builds up).
+ * Compact cards (`PackItem.compact`) are left out of their band's widening (the other cards widen as if they were not
+ * there); they take span 1 each in rows of `cols` in DOM order, and each such row shares its free columns out the same
+ * way, so every closing row fills the width (`packGrid`, rule 4). Not in a band left as it is.
  */
 export function widenedSpans(
-  items: readonly Pick<PackItem, 'span' | 'full'>[],
+  items: readonly Pick<PackItem, 'span' | 'full' | 'compact'>[],
   cols: number,
   widenLast = true,
 ): number[] {
   const spans = items.map((it) => (it.full ? cols : clamp(it.span, cols)));
-  let start = 0;
-  const band = (end: number, last: boolean) => {
-    const idx: number[] = [];
-    for (let i = start; i < end; i++) idx.push(i);
-    if (idx.length === 0 || (last && !widenLast)) return;
+  const widen = (idx: readonly number[]) => {
+    if (idx.length === 0) return;
     let free = cols - idx.reduce((sum, i) => sum + spans[i]!, 0);
     for (let k = idx.length - 1; free > 0; k = (k - 1 + idx.length) % idx.length) {
       const i = idx[k]!;
@@ -58,6 +63,19 @@ export function widenedSpans(
         spans[i] = spans[i]! + 1;
         free -= 1;
       }
+    }
+  };
+  let start = 0;
+  const band = (end: number, last: boolean) => {
+    const idx: number[] = [];
+    for (let i = start; i < end; i++) idx.push(i);
+    if (idx.length === 0 || (last && !widenLast)) return;
+    widen(idx.filter((i) => !items[i]!.compact));
+    const tail = idx.filter((i) => items[i]!.compact);
+    for (let s = 0; s < tail.length; s += cols) {
+      const row = tail.slice(s, s + cols);
+      for (const i of row) spans[i] = 1;
+      widen(row);
     }
   };
   items.forEach((it, i) => {
@@ -81,7 +99,6 @@ export const WIDE_BAND = 12;
 export const SEARCH_NODES = 2000;
 /** A hole the stretch cannot close costs this many times its size in the search. */
 export const RESIDUAL_COST = 12;
-
 export interface PackOptions {
   /**
    * False while the page still builds up: the last band keeps its cards as they are (DOM order, no widening, no
@@ -92,7 +109,7 @@ export interface PackOptions {
   search?: boolean;
   /** Dead-space widening: a card takes the empty columns to its right (see `packGrid`). Default true. */
   deadSpace?: boolean;
-  /** Stretch: a card grows down to the next card under it, never to the band's end (see `packGrid`). Default true. */
+  /** Stretch: a card grows down to the next card under it, or with none to its band's end (see `packGrid`). Default true. */
   stretch?: boolean;
 }
 
@@ -107,8 +124,14 @@ export interface PackOptions {
  *    span (see `usePackedGrid`).
  * 3. Stretch: a card with a card of its band under it grows down to it (the highest of its columns' next tops), so no
  *    hole is left between cards; `rows` then is more than `packedRows(height)` and the caller gives the card that
- *    height (its own height is still measured without it). A card with nothing under it keeps its height: the band's
- *    end stays ragged, never pulled to its row's tallest card (QA round 7 Ü2, maintainer 2026-12-09).
+ *    height (its own height is still measured without it). A card with nothing under it grows down to the band's end,
+ *    so every band closes flush (maintainer 2026-12-17: a card with some empty space beats a hole beside it; replaces
+ *    the ragged ends of 2026-12-09 and the 72 px cap of P5c). The last band closes only once the page is complete.
+ * 4. Compact cards (`PackItem.compact`, a card that shows only its empty state; maintainer 2026-12-16): rules 1–3 run on
+ *    the band's other cards as if they were not there; then they stand in closing rows below the band's lowest point,
+ *    left to right in DOM order, `cols` to a row, each row sharing its free columns (`widenedSpans`), each card as high
+ *    as its row (with the stretch). No search of their own. A band that is not settled (the last one while the page
+ *    builds up) places them like any card.
  */
 export function packGrid(
   items: readonly PackItem[],
@@ -174,27 +197,46 @@ function packFresh(
     const end = Math.max(...heights);
     for (const i of band) {
       const p = places[i]!;
-      // only down to the next card under it: with none (the band's end) it keeps its own height
-      let target = Infinity;
+      // down to the next card under it; with none, down to the band's end (the band closes flush)
+      let target = end;
       for (const j of band) {
         const q = places[j]!;
         if (j !== i && q.row >= p.row + p.rows && q.col < p.col + p.span && p.col < q.col + q.span)
           target = Math.min(target, q.row);
       }
-      if (target !== Infinity && target > p.row + p.rows) p.rows = target - p.row;
+      if (target > p.row + p.rows) p.rows = target - p.row;
     }
     for (let c = 0; c < n; c++) heights[c] = end;
   };
+  /** Rule 4: the compact cards in rows from the band's lowest point (their spans fill each row, `widenedSpans`). */
+  const closingRows = (tail: readonly number[]) => {
+    let top = Math.max(...heights);
+    for (let s = 0; s < tail.length; s += n) {
+      const row = tail.slice(s, s + n);
+      let col = 0;
+      let bottom = top;
+      for (const i of row) {
+        put(i, col, top, spans[i]!);
+        col += spans[i]!;
+        bottom = Math.max(bottom, top + rows[i]!);
+      }
+      if (stretch) for (const i of row) places[i]!.rows = bottom - top;
+      top = bottom;
+    }
+    heights.fill(top);
+  };
   const doBand = (band: number[], last: boolean) => {
     const settled = !last || complete;
+    const main = settled ? band.filter((i) => !items[i]!.compact) : band;
     const order =
-      search && settled && band.length > 1 ? bestOrder(band, spans, rows, heights, n) : band;
+      search && settled && main.length > 1 ? bestOrder(main, spans, rows, heights, n) : main;
     for (const i of order) {
       const at = skyline(heights, spans[i]!);
       put(i, at.col, at.row, spans[i]!);
     }
-    if (deadSpace && settled) widenDead(band);
-    if (stretch && settled && band.length > 0) stretchDown(band);
+    if (deadSpace && settled) widenDead(main);
+    if (stretch && settled && main.length > 0) stretchDown(main);
+    if (settled && main.length < band.length) closingRows(band.filter((i) => items[i]!.compact));
   };
   let band: number[] = [];
   items.forEach((it, i) => {
@@ -229,7 +271,7 @@ function skyline(heights: readonly number[], span: number): { col: number; row: 
  * The band's order with the least cost, DOM order first and kept on a tie. A sliding window: of the next
  * `SEARCH_WINDOW` cards left (in DOM order) every order is tried (branch-and-bound, at most `SEARCH_NODES`), the first
  * card of the best one is placed, and the window moves on. Cost: every hole over a card (px over columns; the stretch
- * closes it) and the ragged band end (left open since 2026-12-09, counted as before), a hole `RESIDUAL_COST` times
+ * closes it) and the ragged band end (closed by the stretch since 2026-12-17 with empty card space, still counted), a hole `RESIDUAL_COST` times
  * more where it stands under a card that something stops earlier in another of its columns (a wide card's L-shaped
  * gap, also at the band's end) or right under the band's start, plus `MOVE_COST` per place a card moves away from its
  * DOM position.

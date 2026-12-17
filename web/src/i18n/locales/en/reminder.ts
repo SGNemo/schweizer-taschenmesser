@@ -31,6 +31,7 @@ export const reminder: Strings['reminder'] = {
   more: (n: number) => `+ ${n} more`,
   laterOptions: {
     '10min': 'In 10 min',
+    '15min': '+15 min',
     '1h': 'In 1 hour',
     evening: 'This evening',
     tomorrow: 'Tomorrow morning',
@@ -38,6 +39,7 @@ export const reminder: Strings['reminder'] = {
   },
   snoozed: {
     '10min': 'Okay, in 10 minutes.',
+    '15min': 'Okay, in 15 minutes.',
     '1h': 'Okay, in an hour.',
     evening: 'Okay, this evening.',
     tomorrow: 'Okay, tomorrow morning.',

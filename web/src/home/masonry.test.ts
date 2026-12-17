@@ -4,6 +4,7 @@ import { act, render, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import misc from '@/ui/Misc.module.css';
 import {
+  COMPACT,
   clearPack,
   gridColumns,
   PACK_ROUNDS,
@@ -59,9 +60,12 @@ describe('build-up: cards of a step show together, once', () => {
     ready?: boolean;
     onShown?: () => void;
     holdNew?: boolean;
+    /** Cards of the next step, not mounted yet (`data-placeholder`, `Home.tsx`). */
+    placeholders?: string[];
   }): ReactNode {
+    // the build-up is keyed by the mounted cards (`Home.tsx`): a placeholder is not one
     const ref = useGridBuildUp<HTMLDivElement>(
-      props.keys.join('|'),
+      props.keys.filter((k) => !props.placeholders?.includes(k)).join('|'),
       true,
       props.ready ?? true,
       props.onShown,
@@ -74,6 +78,7 @@ describe('build-up: cards of a step show together, once', () => {
         createElement('div', {
           key: k,
           'data-k': k,
+          'data-placeholder': props.placeholders?.includes(k) ? '' : undefined,
           dangerouslySetInnerHTML: {
             __html: props.loading.includes(k)
               ? skeleton
@@ -159,6 +164,37 @@ describe('build-up: cards of a step show together, once', () => {
     expect(waits(getByTestId('grid'))).toEqual(['a', 'b']);
     act(() => vi.advanceTimersByTime(20));
     expect(waits(getByTestId('grid'))).toEqual([]);
+  });
+
+  it('never takes in a placeholder; its card waits with the step it mounts in, in the same element', async () => {
+    const { getByTestId, rerender } = render(
+      createElement(Grid, { keys: ['a', 'b'], loading: ['b'], placeholders: ['b'] }),
+    );
+    const grid = getByTestId('grid');
+    const b = grid.querySelector('[data-k="b"]');
+    // the placeholder's skeleton never holds the step
+    expect(waits(grid)).toEqual([]);
+    rerender(createElement(Grid, { keys: ['a', 'b'], loading: ['b'] }));
+    expect(grid.querySelector('[data-k="b"]')).toBe(b);
+    expect(waits(grid)).toEqual(['b']);
+    rerender(createElement(Grid, { keys: ['a', 'b'], loading: [] }));
+    await frame();
+    expect(waits(grid)).toEqual([]);
+  });
+
+  it('a card released by the cap while it loads keeps its reserve (`data-loading`) until it has its content', async () => {
+    const { getByTestId, rerender } = render(
+      createElement(Grid, { keys: ['a', 'b'], loading: ['b'] }),
+    );
+    const grid = getByTestId('grid');
+    const b = () => grid.querySelector('[data-k="b"]')!;
+    act(() => vi.advanceTimersByTime(SETTLE_CAP_MS + 10));
+    expect(waits(grid)).toEqual([]);
+    expect(b()).toHaveAttribute('data-loading');
+    expect(grid.querySelector('[data-k="a"]')).not.toHaveAttribute('data-loading');
+    rerender(createElement(Grid, { keys: ['a', 'b'], loading: [] }));
+    await frame();
+    expect(b()).not.toHaveAttribute('data-loading');
   });
 
   it('marks a card whose body is an empty state, by its data attribute, not a style class', () => {
@@ -251,6 +287,46 @@ describe('packElement: rows always come from heights measured at the written spa
     expect(kids.map(spanOf)).toEqual(['span 2', 'span 1', 'span 1']);
     grid.remove();
   });
+
+  it('closes a band end above any full row (an area heading or "Mehr anzeigen")', () => {
+    // two cards (40 and 60 px) and a full row under them: the shorter card grows to the band's end
+    const { grid, kids } = gridOf([() => 40, () => 60, () => 30]);
+    const original = window.getComputedStyle;
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+      const cs = original(el, pseudo);
+      const i = kids.indexOf(el as HTMLDivElement);
+      if (i < 0) return cs;
+      return {
+        ...cs,
+        gridColumnStart: i === 2 ? '1' : 'auto',
+        gridColumnEnd: i === 2 ? '-1' : 'span 1',
+        display: 'block',
+      } as CSSStyleDeclaration;
+    });
+    packElement(grid, true);
+    expect(rowsOf(kids[0]!)).toBe(60);
+    vi.restoreAllMocks();
+    grid.remove();
+  });
+
+  it('reads `data-compact` fresh on every pack: such a card closes its band in a row of its own', () => {
+    // three one-column cards on three columns: b shows only its empty state
+    const { grid, kids } = gridOf([() => 100, () => 30, () => 60]);
+    withNaturalSpans(kids, [1, 1, 1]);
+    const colOf = (el: HTMLElement) => el.style.gridColumnStart;
+    const rowOf = (el: HTMLElement) => el.style.gridRowStart;
+    packElement(grid, true);
+    expect(kids.map(colOf)).toEqual(['1', '2', '3']);
+    kids[1]!.setAttribute(COMPACT, '');
+    packElement(grid, true);
+    // a and c share the row (2 + 1 columns), b stands under the band over the full width
+    expect(kids.map(spanOf)).toEqual(['span 1', 'span 3', 'span 2']);
+    expect([colOf(kids[1]!), rowOf(kids[1]!)]).toEqual(['1', '101']);
+    kids[1]!.removeAttribute(COMPACT);
+    packElement(grid, true);
+    expect(kids.map(colOf)).toEqual(['1', '2', '3']);
+    grid.remove();
+  });
 });
 
 describe('usePackedGrid with a width probe', () => {
@@ -316,15 +392,15 @@ describe('usePackedGrid with a width probe', () => {
     expect(grid.hasAttribute('data-packed')).toBe(true);
     // the content observer, the card observer, the probe's
     expect(callbacks).toHaveLength(3);
-    // two columns: both cards stand side by side with nothing under them; each keeps its own height (never pulled to
-    // the band's end, the taller card's 120 px)
-    expect(kids.map((k) => k.style.minHeight)).toEqual(['120px', '80px']);
+    // two columns: both cards stand side by side with nothing under them; the shorter one grows to the band's end
+    // (the taller card's 120 px)
+    expect(kids.map((k) => k.style.minHeight)).toEqual(['120px', '120px']);
   });
 
   it('a card that is as high as its stretch (inline min-height) schedules no pack', () => {
     const { kids } = setup();
     nextFrame();
-    observer(1)([entry(kids[0]!, 120), entry(kids[1]!, 80.5)]);
+    observer(1)([entry(kids[0]!, 120), entry(kids[1]!, 120.5)]);
     expect(frames).toHaveLength(0);
   });
 
@@ -347,6 +423,36 @@ describe('usePackedGrid with a width probe', () => {
     // the only frame asked for is the one that ends the pack's own frame, no second pack
     nextFrame();
     expect(frames).toHaveLength(0);
+  });
+
+  it('a new shape (the zones of „Kurz“ come or go) packs in its own commit, nothing is left for a later frame', () => {
+    const grid = document.body.appendChild(document.createElement('div'));
+    grid.style.gridTemplateColumns = '100px 100px 100px';
+    const probe = document.body.appendChild(document.createElement('div'));
+    const kids = [120, 80].map((h) => {
+      const el = grid.appendChild(document.createElement('div'));
+      el.getBoundingClientRect = () => ({ height: h }) as DOMRect;
+      return el;
+    });
+    const { rerender } = renderHook(
+      ({ shape }: { shape: string }) => usePackedGrid(grid, true, true, probe, shape),
+      { initialProps: { shape: 'grid' } },
+    );
+    nextFrame();
+    // the aside comes: the main grid gets its class and one column less in the same commit
+    grid.removeAttribute('data-pack-rounds');
+    grid.className = 'grid zoned';
+    grid.style.gridTemplateColumns = '100px 100px';
+    rerender({ shape: 'grid zoned' });
+    expect(grid.hasAttribute('data-pack-rounds')).toBe(true);
+    // that layout's notifications (still before the paint): the probe's new width packs at once, the cards stand at
+    // their stretch; no pack waits for the next frame
+    observer(2)([]);
+    observer(1)([entry(kids[0]!, 120), entry(kids[1]!, 120)]);
+    grid.removeAttribute('data-pack-rounds');
+    nextFrame();
+    expect(frames).toHaveLength(0);
+    expect(grid.hasAttribute('data-pack-rounds')).toBe(false);
   });
 
   it('content that gets shorter inside a stretched card packs in the next frame', () => {

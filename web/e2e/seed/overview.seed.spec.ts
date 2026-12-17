@@ -310,4 +310,42 @@ test.describe('overview – head and frame', () => {
         'right edge: content near the bar end',
       ).toBeLessThanOrEqual(edges.rem + 1);
     });
+
+  test('desktop 1920: „Kurz“ is as wide as „Ausführlich“, „Jetzt wichtig“ stands right of the „Heute“ card (P5 B)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    const frameOf = () =>
+      page.evaluate(() => {
+        const box = (sel: string) => document.querySelector(sel)?.getBoundingClientRect() ?? null;
+        const frame = document.querySelector('[data-testid="home-grid"]')!.closest('[data-view]')!;
+        const f = frame.getBoundingClientRect();
+        return {
+          frame: [f.left, f.width],
+          head: box('[data-testid="overview-head"]')?.top,
+          grid: box('[data-testid="home-grid"]'),
+          strip: box('[data-testid="attention"]'),
+          today: box('[data-testid="widget-todos:next"]'),
+        };
+      });
+    await openOverview(page, 'all', false);
+    const all = await frameOf();
+    await page
+      .getByRole('group', { name: 'Übersicht' })
+      .getByRole('button', { name: 'Kurz' })
+      .click();
+    await expect(page.getByTestId('home-calm-more')).toBeVisible();
+    await mainSettled(page);
+    const calm = await frameOf();
+    // the same frame and head: switching the view moves nothing of it
+    expect(calm.frame[0]).toBeCloseTo(all.frame[0]!, 0);
+    expect(calm.frame[1]).toBeCloseTo(all.frame[1]!, 0);
+    expect(calm.head).toBeCloseTo(all.head!, 0);
+    // the aside: one card wide at the frame's right end, beside (not above) the card „Heute“
+    const { strip, today, grid } = calm;
+    expect(strip!.left, 'strip right of „Heute“').toBeGreaterThanOrEqual(today!.right);
+    expect(strip!.top, 'strip beside „Heute“, not above it').toBeLessThan(today!.bottom);
+    expect(strip!.right).toBeCloseTo(calm.frame[0]! + calm.frame[1]!, 0);
+    expect(grid!.right, 'cards in the main zone').toBeLessThan(strip!.left);
+  });
 });

@@ -316,6 +316,14 @@ export const dePlanner = {
     saidWeek: (day: string) => `Woche vom ${day}`,
   },
   // Planner day room 2a: the routines group (COPY G1–G12).
+  /** Wochenziele (package C): the line under the week band. */
+  weekGoals: {
+    title: 'Diese Woche',
+    count: (done: number, of: number) => `${done} von ${of}`,
+    reached: 'geschafft',
+    due: 'heute dran',
+    left: (n: number) => (n === 1 ? 'noch 1 Tag' : `noch ${n} Tage`),
+  },
   routines: {
     title: 'Routinen',
     state: (open: number, done: number) => `${open} offen · ${done} erledigt`,
@@ -516,7 +524,7 @@ export const dePlanner = {
     menu: 'Plan einfügen …',
     title: 'Plan einfügen',
     label: 'Plan aus einem Chat oder als JSON',
-    hint: 'Überschriften wie „Samstag“, „So 29.11.“ oder „Nächste Wochen“, darunter die Dinge. Was angehakt ist, wird übernommen. Gelesen wird nur auf diesem Gerät.',
+    hint: 'Überschriften wie „Samstag“, „So 29.11.“ oder „Nächste Wochen“, darunter die Dinge. „McFit 3× pro Woche“ wird ein Wochenziel. Was angehakt ist, wird übernommen. Gelesen wird nur auf diesem Gerät.',
     reading: 'Wird gelesen …',
     empty: 'Darin stehen noch keine Dinge.',
     skipped: 'Sätze aus dem Chat bleiben weg.',
@@ -532,6 +540,11 @@ export const dePlanner = {
     tomorrow: (day: string) => `Morgen · ${day}`,
     week: 'Diese Woche, ohne Tag',
     later: 'Nächste Wochen',
+    /** Wochenziele (package C): „McFit 3× pro Woche“ pasted. */
+    weeklyGroup: 'Wochenziele',
+    weekly: (n: number) => `${n}× pro Woche`,
+    weeklyInPlan: 'als Wochenziel im Plan',
+    weeklyOff: 'Wochenziele gibt es mit dem Modul „Gewohnheiten“',
     isNew: 'neu',
     stays: 'bleibt',
     from: (where: string) => `war ${where}`,
@@ -846,6 +859,28 @@ export const dePlanner = {
     notifyTitle: 'Tag abschließen?',
     notifyBody: 'Ansehen, was geschafft ist, und das Offene ablegen.',
     nothing: 'Für heute bleibt nur, was fest auf heute liegt.',
+  },
+  /** „Erinnern um“ (planner reminders): a time on a row of a day, a notification at that minute. */
+  remind: {
+    menu: 'Erinnern um …',
+    title: (title: string) => `Erinnern an „${title}“`,
+    hint: 'Um diese Uhrzeit kommt eine Erinnerung. Verpasst? Sie meldet sich alle 15 Minuten nach, höchstens 4-mal.',
+    field: 'Uhrzeit',
+    set: 'Erinnern',
+    none: 'Keine Erinnerung',
+    inMin: (min: number) => `In ${min} Min`,
+    toastSet: (time: string) => `Erinnerung um ${time}.`,
+    toastOff: 'Erinnerung entfernt.',
+    loud: 'Deutlicher erinnern',
+    loudHint: 'Auf dem Handy vibriert die Erinnerung zusätzlich.',
+    /** The row's chip: „16:30“, read as „Erinnerung um 16:30“. */
+    chip: (time: string) => time,
+    chipLabel: (time: string) => `Erinnerung um ${time}`,
+    notifyBody: (time: string) => `${time} · Planer`,
+    notifyBodyMany: (time: string, n: number) => `${time} · ${n} Dinge im Planer`,
+    repeatTitle: (title: string) => `Noch offen: ${title}`,
+    repeatLast: 'Das war die letzte Erinnerung. Es bleibt im Planer offen.',
+    moved: (time: string) => `Erinnerung jetzt um ${time}.`,
   },
   // QA 7 P15: the one word for every proposal, only where something can be distributed.
   suggest: {

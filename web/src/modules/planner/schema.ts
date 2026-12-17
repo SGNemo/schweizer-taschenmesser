@@ -114,6 +114,13 @@ export const assignmentSchema = z.object({
   /** Start and end inside the day's window (package 5); missing without a window or when the session does not fit. */
   from: z.string().regex(TIME_RE).optional(),
   to: z.string().regex(TIME_RE).optional(),
+  /**
+   * „Erinnern um 16:30“ (v10): the person's own time on this row's day – a notification at that minute, repeated
+   * calmly while unanswered (`reminders.ts`). Setting it makes the row „fest“, so no proposal moves it off its day.
+   */
+  remindAt: z.string().regex(TIME_RE).optional(),
+  /** „Deutlicher erinnern“ (v11): the reminder at `remindAt` also vibrates (Android). Only with `remindAt`. */
+  remindLoud: z.literal(true).optional(),
 });
 
 /**

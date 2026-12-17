@@ -725,6 +725,19 @@ export interface DueNotification {
    * few alarms (Android, `nativeSchedule.ts`), single reminders and appointments go first.
    */
   series?: true;
+  /**
+   * A time the person set to the minute ("Erinnern um 16:30" in the planner): never folded into the hour's summary
+   * and shown as a popup on Android (its own channel). Its repeats are ordinary repeats (capped, folded, dropped at
+   * night).
+   */
+  exact?: true;
+  /**
+   * The source answers "Erledigt" and "Später" itself (event `reminder.answered`): "Später" moves the thing's own
+   * time instead of writing a snooze entry, "Erledigt" ticks the thing. The answer is acknowledged as usual.
+   */
+  ownAnswer?: true;
+  /** With `exact`: the person asked this time to vibrate as well (Android: its own channel); a `quiet` notice stays quiet. */
+  loud?: true;
 }
 
 export type NotificationSource = (range: {
@@ -874,9 +887,10 @@ export interface PlannableItem {
   recurring?: true;
   /**
    * A weekly turn (a habit „3× pro Woche“, planner day room 2b): this week's count against its target. The planner
-   * shows such turns under „Diese Woche“ with „{done} von {of}“, formatted when drawn.
+   * shows such turns under „Diese Woche“ with „{done} von {of}“, formatted when drawn. `until`: the week's last day
+   * ('YYYY-MM-DD', by the person's week start), so the planner can say how many days are left.
    */
-  week?: { done: number; of: number };
+  week?: { done: number; of: number; until?: string };
 }
 
 /** At most this many steps of one thing (CONCEPT-ROWS idea 5); a longer list is dropped by `collectPlannable`. */

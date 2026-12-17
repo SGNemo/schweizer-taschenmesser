@@ -16,6 +16,10 @@ export const deNotifications = {
   lockScreen: 'Inhalt auf dem Sperrbildschirm zeigen',
   channelHidden: 'Benachrichtigungen (Sperrbildschirm verborgen)',
   channelQuietHidden: 'Pause (Sperrbildschirm verborgen)',
+  channelPopup: 'Erinnern um (Uhrzeit)',
+  channelPopupHidden: 'Erinnern um (Sperrbildschirm verborgen)',
+  channelLoud: 'Erinnern um, mit Vibration',
+  channelLoudHidden: 'Erinnern um, mit Vibration (Sperrbildschirm verborgen)',
   lockScreenHint:
     'Aus (ab Android 8): Auf dem gesperrten Handy erscheinen Nemo-Benachrichtigungen nicht – sie klingen trotzdem (außer bei „Pause“ und im Spielmodus) und stehen nach dem Entsperren in der Benachrichtigungsleiste. An: Android zeigt sie so, wie du es für den Sperrbildschirm eingestellt hast. Gilt nur für dieses Gerät.',
   enable: 'Benachrichtigungen aktivieren',

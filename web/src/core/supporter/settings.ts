@@ -15,7 +15,10 @@ export const supporterSettingsSchema = z.object({
   addedAt: z.string().max(10),
   /** Show the thank-you badge next to the logo in the sidebar (off by default). */
   showSidebarBadge: z.boolean(),
-  /** "Don't show again" for the optional hint at the end of the setup assistant. */
+  /**
+   * "Don't show again" of the former supporter hint in the setup assistant (removed 2026-12-17). Kept so stored rows
+   * still parse, and for a later hint after longer use that respects an earlier "no".
+   */
   hideSetupHint: z.boolean(),
 });
 export type SupporterSettings = z.infer<typeof supporterSettingsSchema>;

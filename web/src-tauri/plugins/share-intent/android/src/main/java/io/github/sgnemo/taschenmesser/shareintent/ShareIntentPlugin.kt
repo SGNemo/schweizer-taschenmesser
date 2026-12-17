@@ -32,6 +32,18 @@ internal const val EXTRA_OPEN = "io.github.sgnemo.taschenmesser.shareintent.OPEN
 internal const val OPEN_CAPTURE = "capture"
 private val OPEN_TARGETS = setOf(OPEN_CAPTURE, "search", "today")
 
+/**
+ * A button of a Nemo reminder (planner „Erinnern um“) opens the app with the notification plugin's extras: the
+ * notification's id and the button's id. Only these two buttons are kept; the plugin's own `tap`/`dismiss` are not.
+ */
+private const val NOTIFICATION_ID_EXTRA = "NotificationId"
+private const val NOTIFICATION_ACTION_EXTRA = "NotificationUserAction"
+private val ANSWER_ACTIONS = setOf("done", "later15")
+/** Marks an intent whose answer was kept, so a reload of the page does not keep it twice. */
+private const val ANSWER_TAKEN = "io.github.sgnemo.taschenmesser.shareintent.ANSWER_TAKEN"
+/** Answers waiting for the web app at most (one tap each; more would be a stuck page). */
+private const val MAX_ANSWERS = 20
+
 @InvokeArg
 class PathArgs {
     lateinit var path: String
@@ -66,11 +78,17 @@ class CopyArgs {
  * the room the exchange queue has left; each file is copied off the main thread as `<32 hex>` plus
  * `<32 hex>.name`, a copy over the room is deleted, and Rust queues the tokens. A new share replaces the held
  * URIs; the app's end forgets them.
+ *
+ * Reminder buttons („Erledigt“, „+15 Min“): tauri-plugin-notification opens the activity with the notification's
+ * id and the button's id. That plugin hands them only to a listener the page has not registered yet on a cold
+ * start, so they are kept here too (id and button only, in memory) until the web app takes them with
+ * `takeAnswers`; the page maps the id back to its reminder.
  */
 @TauriPlugin
 class ShareIntentPlugin(private val activity: Activity) : Plugin(activity) {
     private var pending: JSObject? = null
     private var pendingOpen: String? = null
+    private val answers = ArrayDeque<JSObject>()
     private val files = ArrayDeque<JSObject>()
     private val lock = Any()
     @Volatile private var copying = 0
@@ -93,6 +111,7 @@ class ShareIntentPlugin(private val activity: Activity) : Plugin(activity) {
 
     private fun remember(intent: Intent?) {
         if (intent == null) return
+        if (rememberAnswer(intent)) return
         val open = intent.getStringExtra(EXTRA_OPEN)
         if (open != null) {
             // Consumed like a share, so recreating the activity does not open the screen again.
@@ -127,6 +146,23 @@ class ShareIntentPlugin(private val activity: Activity) : Plugin(activity) {
             put("title", title)
             put("text", text)
         }
+    }
+
+    private fun rememberAnswer(intent: Intent): Boolean {
+        val action = intent.getStringExtra(NOTIFICATION_ACTION_EXTRA) ?: return false
+        val id = intent.getIntExtra(NOTIFICATION_ID_EXTRA, Int.MIN_VALUE)
+        if (action !in ANSWER_ACTIONS || id == Int.MIN_VALUE) return false
+        // The plugin's extras stay: its own handler still dismisses the notification.
+        if (intent.getBooleanExtra(ANSWER_TAKEN, false)) return true
+        intent.putExtra(ANSWER_TAKEN, true)
+        synchronized(lock) {
+            if (answers.size >= MAX_ANSWERS) answers.removeFirst()
+            answers.addLast(JSObject().apply {
+                put("id", id)
+                put("action", action)
+            })
+        }
+        return true
     }
 
     @Suppress("DEPRECATION")
@@ -317,6 +353,17 @@ class ShareIntentPlugin(private val activity: Activity) : Plugin(activity) {
         pending = null
         pendingOpen = null
         invoke.resolve(shared)
+    }
+
+    /** The reminder buttons tapped since the last call, oldest first (`answers`: id and button). */
+    @Command
+    fun takeAnswers(invoke: Invoke) {
+        val list = JSArray()
+        synchronized(lock) {
+            answers.forEach { list.put(it) }
+            answers.clear()
+        }
+        invoke.resolve(JSObject().apply { put("answers", list) })
     }
 
     /** The oldest waiting bank file (`file`), or `waiting` while a copy still runs. */

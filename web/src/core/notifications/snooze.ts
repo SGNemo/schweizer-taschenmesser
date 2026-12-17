@@ -14,7 +14,7 @@ import { baseKey, DAY_TURN_HOUR } from './policy';
 import { sourceOf } from './source';
 
 export const REMINDERS_SCOPE = 'reminders';
-export const SNOOZE_OPTIONS = ['10min', '1h', 'evening', 'tomorrow', 'pc'] as const;
+export const SNOOZE_OPTIONS = ['10min', '15min', '1h', 'evening', 'tomorrow', 'pc'] as const;
 export type SnoozeOption = (typeof SNOOZE_OPTIONS)[number];
 
 const MINUTE = 60_000;
@@ -44,6 +44,8 @@ export function snoozeUntil(option: SnoozeOption, at: number): number {
   switch (option) {
     case '10min':
       return at + 10 * MINUTE;
+    case '15min':
+      return at + 15 * MINUTE;
     case '1h':
       return at + 60 * MINUTE;
     case 'evening':
@@ -58,15 +60,25 @@ export function snoozeUntil(option: SnoozeOption, at: number): number {
   }
 }
 
-/** The options that make sense right now: "Heute Abend" only during the day, "Am PC" only away from it. */
-export function snoozeOptions(at: number, platform: PlatformKind): SnoozeOption[] {
+/**
+ * The options that make sense right now: "Heute Abend" only during the day, "Am PC" only away from it. A reminder
+ * whose source moves its own time (`ownAnswer`, a planner time) offers "+15 Min" instead of "In 10 Min" and no
+ * "Am PC" (the time belongs to a day, not to a device); every other reminder keeps the options it had.
+ */
+export function snoozeOptions(
+  at: number,
+  platform: PlatformKind,
+  ownAnswer = false,
+): SnoozeOption[] {
   return SNOOZE_OPTIONS.filter((o) => {
+    if (o === '10min') return !ownAnswer;
+    if (o === '15min') return ownAnswer;
     // Before 4:00 the night still belongs to yesterday: "Heute Abend" would come after "Morgen früh".
     if (o === 'evening') {
       const h = new Date(at).getHours();
       return h >= DAY_TURN_HOUR && h < EVENING_HOUR - 1;
     }
-    if (o === 'pc') return platform !== 'desktop';
+    if (o === 'pc') return !ownAnswer && platform !== 'desktop';
     return true;
   });
 }

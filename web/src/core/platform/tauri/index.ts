@@ -26,6 +26,7 @@ import {
   Importance,
   isPermissionGranted,
   pending,
+  registerActionTypes,
   requestPermission,
   Schedule,
   sendNotification,
@@ -33,6 +34,8 @@ import {
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { tNotifications } from '@/strings.notifications';
 import { tComfort } from '@/strings.comfort';
+import { t } from '@/strings';
+import { rememberAnswerKeys } from './answerKeys';
 import type {
   NotificationPermissionState,
   NotificationService,
@@ -105,11 +108,12 @@ async function createNotifications(kind: PlatformKind): Promise<NotificationServ
       state = result === 'granted' ? 'granted' : result === 'denied' ? 'denied' : 'default';
       return state;
     },
-    async show({ title, body, quiet }) {
+    async show({ title, body, quiet, popup, loud }) {
       // Android needs a monochrome status-bar icon (`res/drawable/ic_notification`, rendered by
       // gen-icons); the launcher icon would appear as a white square. Desktop uses the app icon.
       // "Stumm" on Android: the low-importance channel shows it without sound.
-      const channelId = kind === 'android' ? await channelFor(quiet === true) : undefined;
+      const channelId =
+        kind === 'android' ? await channelFor(kindOf({ quiet, popup, loud })) : undefined;
       sendNotification(
         kind === 'android'
           ? { title, body, ...ANDROID_ICON, ...(channelId ? { channelId } : {}) }
@@ -140,18 +144,66 @@ const ANDROID_ICON = { icon: 'ic_notification', iconColor: '#b5430c' } as const;
 const QUIET_CHANNEL = 'nemo-quiet';
 const QUIET_HIDDEN_CHANNEL = 'nemo-quiet-hidden';
 const HIDDEN_CHANNEL = 'nemo-hidden';
+/**
+ * A time the person set to the minute (planner „Erinnern um“, `ScheduledNotification.popup`): high importance, so
+ * Android shows it as a popup over the open app. Still no vibration (FOCUS-GUIDELINES); the lock screen as above.
+ */
+const POPUP_CHANNEL = 'nemo-popup';
+const POPUP_HIDDEN_CHANNEL = 'nemo-popup-hidden';
+/**
+ * A set time the person asked to vibrate („Deutlicher erinnern“ in the planner): a popup that vibrates. Opt-in per
+ * time, never the default (FOCUS-GUIDELINES); the lock screen as above. Its sound plays as a notification, not as an
+ * alarm clock: it does not loop and Do Not Disturb still holds it back.
+ */
+const LOUD_CHANNEL = 'nemo-loud';
+const LOUD_HIDDEN_CHANNEL = 'nemo-loud-hidden';
 const channels = new Map<string, Promise<void>>();
 
+type ChannelKind = 'normal' | 'quiet' | 'popup' | 'loud';
+
+/** Quiet wins over everything, then a vibrating popup, then a popup. */
+const kindOf = (n: { quiet?: boolean; popup?: boolean; loud?: boolean }): ChannelKind =>
+  n.quiet === true ? 'quiet' : n.loud === true ? 'loud' : n.popup === true ? 'popup' : 'normal';
+
+/** The action type of an answerable reminder (`ScheduledNotification.answer`); its button ids are read in Kotlin. */
+const REMIND_ACTIONS = 'nemo-remind';
+let actionsReady: Promise<void> | undefined;
+
+/** Registers „Erledigt“ / „+15 Min“ once per start (in the current language; Android keeps the last one). */
+function remindActions(): Promise<void> {
+  actionsReady ??= registerActionTypes([
+    {
+      id: REMIND_ACTIONS,
+      actions: [
+        { id: 'done', title: t.reminder.done },
+        { id: 'later15', title: t.reminder.laterOptions['15min'] },
+      ],
+    },
+  ]).catch(() => {
+    actionsReady = undefined;
+  });
+  return actionsReady;
+}
+
 /** The channel for a notice now: `undefined` = the plugin's default channel. */
-async function channelFor(quiet: boolean): Promise<string | undefined> {
+async function channelFor(kind: ChannelKind): Promise<string | undefined> {
   const hidden = lockScreenVisibility() === -1;
-  const id = quiet
-    ? hidden
-      ? QUIET_HIDDEN_CHANNEL
-      : QUIET_CHANNEL
-    : hidden
-      ? HIDDEN_CHANNEL
-      : undefined;
+  const id =
+    kind === 'quiet'
+      ? hidden
+        ? QUIET_HIDDEN_CHANNEL
+        : QUIET_CHANNEL
+      : kind === 'popup'
+        ? hidden
+          ? POPUP_HIDDEN_CHANNEL
+          : POPUP_CHANNEL
+        : kind === 'loud'
+          ? hidden
+            ? LOUD_HIDDEN_CHANNEL
+            : LOUD_CHANNEL
+          : hidden
+            ? HIDDEN_CHANNEL
+            : undefined;
   if (!id) return undefined;
   if (!channels.has(id))
     channels.set(
@@ -163,10 +215,24 @@ async function channelFor(quiet: boolean): Promise<string | undefined> {
             ? tComfort.get().mute.channel
             : id === QUIET_HIDDEN_CHANNEL
               ? tNotifications.channelQuietHidden
-              : tNotifications.channelHidden,
-        importance: quiet ? Importance.Low : Importance.Default,
-        // no new stimulus: like the plugin's default channel, it does not vibrate (FOCUS-GUIDELINES)
-        vibration: false,
+              : id === POPUP_CHANNEL
+                ? tNotifications.channelPopup
+                : id === POPUP_HIDDEN_CHANNEL
+                  ? tNotifications.channelPopupHidden
+                  : id === LOUD_CHANNEL
+                    ? tNotifications.channelLoud
+                    : id === LOUD_HIDDEN_CHANNEL
+                      ? tNotifications.channelLoudHidden
+                      : tNotifications.channelHidden,
+        importance:
+          kind === 'quiet'
+            ? Importance.Low
+            : kind === 'popup' || kind === 'loud'
+              ? Importance.High
+              : Importance.Default,
+        // no new stimulus: like the plugin's default channel, it does not vibrate (FOCUS-GUIDELINES); only a time the
+        // person asked to vibrate does
+        vibration: kind === 'loud',
         visibility: hidden ? -1 : 0,
       }).catch(() => undefined),
     );
@@ -208,11 +274,20 @@ function writeAlarms(entries: Iterable<AlarmEntry>): void {
   }
 }
 
+const channelOf = (id: string | undefined) => (id ? { channelId: id } : {});
+
 /** Replaces the pending OS notifications with `items`. */
 async function scheduleUpcoming(items: ScheduledNotification[]): Promise<void> {
   const wanted = new Map(items.map((n) => [notificationId(n.key), n]));
-  const normalId = await channelFor(false);
-  const quietId = items.some((n) => n.quiet) ? await channelFor(true) : normalId;
+  const normalId = await channelFor('normal');
+  const quietId = items.some((n) => n.quiet) ? await channelFor('quiet') : normalId;
+  const popupId = items.some((n) => n.popup && !n.quiet) ? await channelFor('popup') : normalId;
+  const loudId = items.some((n) => n.loud && !n.quiet) ? await channelFor('loud') : popupId;
+  const answerable = items.filter((n) => n.answer);
+  if (answerable.length > 0) {
+    await remindActions();
+    rememberAnswerKeys(answerable.map((n) => [notificationId(n.key), n.key, n.at]));
+  }
   const listed = await pending().then(
     (list) => list.map((p) => p.id),
     () => [] as number[],
@@ -237,9 +312,11 @@ async function scheduleUpcoming(items: ScheduledNotification[]): Promise<void> {
       body: n.body,
       schedule: Schedule.at(new Date(n.at), false, true),
       extra: { url: n.url ?? '/' },
+      // „Erledigt“ / „+15 Min“: a tap opens the app, the share-intent plugin keeps it (`takeAnswers`)
+      ...(n.answer ? { actionTypeId: REMIND_ACTIONS } : {}),
       ...ANDROID_ICON,
       // NS6: the channel decides what a locked phone shows (see `channelFor`)
-      ...((n.quiet ? quietId : normalId) ? { channelId: n.quiet ? quietId : normalId } : {}),
+      ...channelOf(n.quiet ? quietId : n.loud ? loudId : n.popup ? popupId : normalId),
     });
   }
 }

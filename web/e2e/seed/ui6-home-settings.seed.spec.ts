@@ -53,17 +53,18 @@ test.describe('UI round 6 – desktop 1920', () => {
     seeded: { scale: 'small', desktop: true, preview: true },
   });
 
-  test('U19 + QA round 7 Ü2: a card is stretched only to close the hole under it, never to its row', async ({
+  test('U19 + 2026-12-17: a card is stretched only down to the card under it or to its band end', async ({
     page,
   }) => {
     await page.addInitScript(() => localStorage.setItem('tm-home-view', 'all'));
     await start(page, '/');
     const grid = page.getByTestId('home-grid');
     await expect(grid).not.toHaveAttribute('data-settling');
-    // Ü2 (QA round 7): half-empty cards were pulled to their row's tallest card (300–600 px). The dense packing
-    // (2026-12, docs/decisions/ui-shell-identity-40-overview.md) stretches a card only down to the next card or the
-    // band's end, after the order search left the least hole: a few rows at most. Where the cards sit is pinned by
-    // overview-pack.seed.spec.ts; here: the grid aligns at the start and no frame is far taller than its content.
+    // Ü2 (QA round 7) had half-empty cards pulled past their band. Since 2026-12-17 (maintainer: no gaps, "zur Not
+    // Module mit leerem Platz"; docs/decisions/ui-shell-identity-40-overview.md) a card may grow by more than a few
+    // rows only to close its band: its bottom then is the band's lowest bottom. Where the cards sit is pinned by
+    // overview-pack.seed.spec.ts; here: the grid aligns at the start and a card that is far taller than its content
+    // ends exactly at its band's end.
     // Lazy widgets load late: poll until the grid has settled.
     const pulled = () =>
       grid.evaluate((g) => {
@@ -79,15 +80,32 @@ test.describe('UI round 6 – desktop 1920', () => {
           return (card ?? k).getBoundingClientRect().height;
         });
         off.remove();
+        // the band of each child: the area headings (`home-area-…`) split the grid
+        let band = 0;
+        const bandOf = kids.map((k) =>
+          (k.getAttribute('data-testid') ?? '').startsWith('home-area-') ? ++band : band,
+        );
+        const bottom = kids.map((k) => k.getBoundingClientRect().bottom);
+        const bandEnd = (b: number) =>
+          Math.max(
+            ...kids
+              .filter(
+                (k, j) =>
+                  bandOf[j] === b &&
+                  !(k.getAttribute('data-testid') ?? '').startsWith('home-area-'),
+              )
+              .map((k) => k.getBoundingClientRect().bottom),
+          );
         return {
           alignItems: getComputedStyle(g).alignItems,
           pulled: kids
             .map((k, i) => ({
               id: k.getAttribute('data-testid'),
               by: Math.round(frame[i]! - content[i]!),
+              short: Math.round(bandEnd(bandOf[i]!) - bottom[i]!),
             }))
-            .filter((x) => x.by > 64)
-            .map((x) => `${x.id} +${x.by}`),
+            .filter((x) => x.by > 64 && Math.abs(x.short) > 1)
+            .map((x) => `${x.id} +${x.by}, ${x.short} px above its band end`),
         };
       });
     await expect.poll(pulled, { timeout: 15_000 }).toEqual({ alignItems: 'start', pulled: [] });
@@ -138,9 +156,16 @@ test.describe('UI round 6 – desktop 1920', () => {
       .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().right));
     const grid = await page.getByTestId('home-grid').boundingBox();
     expect(list && grid).toBeTruthy();
-    // The cards share the full width: the last one ends where the card below ends.
+    // P5 B: at 1920 the strip stands in the aside right of the cards, its cards one per row, and ends where the frame
+    // ends; the "Heute" card alone fills the main zone (`.single`).
     expect(cards.length).toBeGreaterThan(0);
-    expect(Math.abs(Math.max(...cards) - grid!.x - grid!.width)).toBeLessThan(2);
+    expect(list!.x).toBeGreaterThan(grid!.x + grid!.width);
+    const frameRight = await page
+      .getByTestId('home-grid')
+      .evaluate((g) => g.closest('[data-view]')!.getBoundingClientRect().right);
+    expect(Math.abs(Math.max(...cards) - frameRight)).toBeLessThan(2);
+    const card = await widgets.first().boundingBox();
+    expect(Math.abs(card!.width - grid!.width)).toBeLessThan(2);
     // The "Heute" card comes first.
     await expect(widgets.first()).toHaveAttribute('data-testid', 'widget-todos:next');
   });

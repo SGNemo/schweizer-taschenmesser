@@ -297,6 +297,10 @@ export const de = {
     emptyText: 'Aktiviere Module in der Bibliothek, um hier Karten zu sehen.',
     toLibrary: 'Module auswählen',
     noWidgets: 'Die aktiven Module bieten keine Karten an.',
+    /** P5c (WCAG 4.1.3): the overview's one polite status, only when cards still wait 1 s after the grid mounted. */
+    cardsLoading: 'Karten werden geladen …',
+    // must not contain "geladen": the e2e click probe reads a status with it as still loading
+    cardsLoaded: 'Übersicht ist bereit.',
     /** QA round 7 H1: the one row of cards that are not set up yet (name + next step each). */
     setupRow: {
       title: 'Noch einzurichten',
@@ -990,14 +994,6 @@ export const de = {
         beta: 'Beta',
         auto: 'Automatisch nach Updates suchen',
         browser: 'Im Browser aktualisiert sich die App selbst (Seite neu laden).',
-      },
-      support: {
-        title: 'Nemo unterstützen (optional)',
-        description: 'Ein kurzer Hinweis, ganz ohne Druck.',
-        text: 'Nemo ist kostenlos, alle Funktionen stehen dir offen. Wenn du magst, kannst du die Entwicklung freiwillig unterstützen und bekommst dafür kosmetische Extras (Danke-Abzeichen, Farbpaletten). Du findest das jederzeit unter Einstellungen → Über Nemo → Supporter.',
-        open: 'Mehr erfahren',
-        hide: 'Nicht mehr zeigen',
-        hidden: 'Alles klar, dieser Hinweis erscheint nicht mehr.',
       },
       dashboard: {
         title: 'Übersicht',
@@ -2355,6 +2351,7 @@ export const de = {
     more: (n: number) => (n === 1 ? '+ 1 weitere' : `+ ${n} weitere`),
     laterOptions: {
       '10min': 'In 10 Min',
+      '15min': '+15 Min',
       '1h': 'In 1 Std',
       evening: 'Heute Abend',
       tomorrow: 'Morgen früh',
@@ -2362,6 +2359,7 @@ export const de = {
     },
     snoozed: {
       '10min': 'Okay, in 10 Minuten.',
+      '15min': 'Okay, in 15 Minuten.',
       '1h': 'Okay, in einer Stunde.',
       evening: 'Okay, heute Abend.',
       tomorrow: 'Okay, morgen früh.',

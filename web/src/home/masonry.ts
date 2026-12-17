@@ -36,16 +36,38 @@ export function stillLoading(cards: readonly HTMLElement[], skeleton: string): b
   return cards.some((el) => el.querySelector(skeleton) !== null);
 }
 
+type HeldMark = 'data-wait' | 'data-loading';
+
+/**
+ * Sets or removes a card's wait mark (`data-wait`, `data-loading`) and, in the same step, `inert` on its content
+ * wrapper (`[data-card-body]`, `Home.tsx`) and `aria-busy` on the card: while either mark stands, the laid-out but
+ * hidden content is neither focusable nor announced (`Home.module.css`) and the card says it is loading (WCAG 4.1.3);
+ * with the last mark gone both go and it is live again.
+ */
+export function setHeld(el: HTMLElement, mark: HeldMark, on: boolean): void {
+  if (on) el.setAttribute(mark, '');
+  else el.removeAttribute(mark);
+  const body = el.querySelector<HTMLElement>('[data-card-body]');
+  if (!body) return;
+  const held = el.hasAttribute('data-wait') || el.hasAttribute('data-loading');
+  if (held !== body.hasAttribute('inert')) body.toggleAttribute('inert', held);
+  if (held !== el.hasAttribute('aria-busy')) {
+    if (held) el.setAttribute('aria-busy', 'true');
+    else el.removeAttribute('aria-busy');
+  }
+}
+
 /**
  * The overview grid's build-up and its empty-card mark. Where the cards stand is `usePackedGrid` (below), or plain CSS
  * flow on one column and in the edit mode. A card whose body is only the
  * compact empty state (it carries `data-empty`, never found by a style class) is marked `data-empty` too. Measurements only write attributes (no React state).
  * `enabled = false` (the overview's edit mode) shows every card at once and holds nothing back.
- * Build-up (decision "Overview builds up in grid order"): a card that mounts waits hidden (`data-wait`,
- * `visibility: hidden` in `Home.module.css`) until every waiting card has its content, or `SETTLE_CAP_MS` after the
- * step could start; then they show together and `onShown` runs (the overview then mounts its next step). Grid
- * placement puts a card by the cards before it only, so cards that show later never move one already shown. Until
- * that, the grid is `data-settling` (its "Mehr anzeigen" row is a child and waits too) and, the first time, `aria-busy`.
+ * Build-up (decision "Overview builds up in grid order"): a card that mounts waits (`data-wait`: painted, its shell
+ * and a skeleton body, held at its remembered or default height, `Home.module.css`) until every waiting card has its
+ * content, or `SETTLE_CAP_MS` after the step could start; then the step is released in one go (its reserves end, the
+ * packer re-packs once) and `onShown` runs (the overview then mounts its next step in the places of its placeholders,
+ * `data-placeholder`, which are never taken in themselves). Until that, the grid is `data-settling` and, the first
+ * time, `aria-busy`.
  */
 export function useGridBuildUp<T extends HTMLElement>(
   keys: string,
@@ -66,20 +88,28 @@ export function useGridBuildUp<T extends HTMLElement>(
     if (!enabled || typeof ResizeObserver === 'undefined') {
       // Edit mode shows every card at once: they count as taken in, so leaving it holds none of them back. An engine
       // without a ResizeObserver (old WebViews, jsdom) holds nothing either: the page counts as shown.
-      for (const el of Array.from(grid.children)) seen.add(el as HTMLElement);
+      for (const el of Array.from(grid.children)) {
+        seen.add(el as HTMLElement);
+        setHeld(el as HTMLElement, 'data-loading', false);
+      }
       if (enabled) shownRef.current?.();
       return;
     }
+    const skeleton = `.${misc.skeleton}`;
     const mark = (el: HTMLElement) => {
       const empty = el.querySelector('[data-empty]') !== null;
       if (empty !== el.hasAttribute('data-empty')) el.toggleAttribute('data-empty', empty);
+      // a card released still loading keeps its reserve until its content is there (then alone, `data-loading`)
+      if (el.hasAttribute('data-loading') && !stillLoading([el], skeleton))
+        setHeld(el, 'data-loading', false);
     };
     const children = () => Array.from(grid.children) as HTMLElement[];
     for (const el of children()) {
       mark(el);
-      if (!seen.has(el)) {
+      // A placeholder (a card of the next step, not mounted yet) is not taken in: it is when its card mounts.
+      if (!seen.has(el) && !el.hasAttribute('data-placeholder')) {
         seen.add(el);
-        if (holdNew) el.setAttribute('data-wait', '');
+        if (holdNew) setHeld(el, 'data-wait', true);
       }
     }
     const waiting = () => children().filter((el) => el.hasAttribute('data-wait'));
@@ -87,7 +117,12 @@ export function useGridBuildUp<T extends HTMLElement>(
     const release = () => {
       window.clearTimeout(cap);
       cap = 0;
-      for (const el of waiting()) el.removeAttribute('data-wait');
+      for (const el of waiting()) {
+        // released by the cap while its content still loads: it keeps its reserve (`Home.module.css`) until it is there
+        // (the mark is set first: the body stays `inert` without a gap)
+        if (stillLoading([el], skeleton)) setHeld(el, 'data-loading', true);
+        setHeld(el, 'data-wait', false);
+      }
       grid.removeAttribute('data-settling');
       grid.removeAttribute('aria-busy');
       settled.add(grid);
@@ -97,7 +132,7 @@ export function useGridBuildUp<T extends HTMLElement>(
       if (!ready || !grid.hasAttribute('data-settling')) return;
       const held = waiting();
       // Nothing to wait for (a calm view without the "Heute" card): the row below the grid may show.
-      if (held.length === 0 || !stillLoading(held, `.${misc.skeleton}`)) release();
+      if (held.length === 0 || !stillLoading(held, skeleton)) release();
       // The step can start: its cap runs from now (from the mount of its cards, not from the page load).
       else if (!cap) cap = window.setTimeout(release, SETTLE_CAP_MS);
     };
@@ -125,7 +160,7 @@ export function useGridBuildUp<T extends HTMLElement>(
       // A card still waiting is taken in again by the next run (same commit, nothing is painted between); with the
       // grid disabled (edit mode) it shows.
       for (const el of waiting()) {
-        el.removeAttribute('data-wait');
+        setHeld(el, 'data-wait', false);
         seen.delete(el);
       }
       grid.removeAttribute('data-settling');
@@ -159,6 +194,9 @@ export function clearPack(grid: HTMLElement): void {
     el.style.removeProperty(FILL_PROP);
   }
 }
+
+/** Marks a card that shows only its empty state, drawn as one slim row (`Home.tsx`; `pack.ts`, rule 4). */
+export const COMPACT = 'data-compact';
 
 /** A child's span by its CSS (size class, `1 / -1` of a heading), from its computed `grid-column-start/end`. */
 export function cssSpan(start: string, end: string): Pick<PackItem, 'span' | 'full'> {
@@ -309,15 +347,20 @@ export function packElement(
   grid: HTMLElement,
   complete: boolean,
   probe: HTMLElement | null = null,
+  onHeight?: HeightNote,
 ): number {
-  return packRun(grid, complete, probe, null);
+  return packRun(grid, complete, probe, null, onHeight);
 }
+
+/** A card's natural height (no stretch) at the span it was placed with, as a pack measured it. */
+export type HeightNote = (el: HTMLElement, height: number) => void;
 
 function packRun(
   grid: HTMLElement,
   complete: boolean,
   probe: HTMLElement | null,
   parts: Element[] | null,
+  onHeight?: HeightNote,
 ): number {
   const children = Array.from(grid.children) as HTMLElement[];
   // Write first: heights are read without the stretch; the final write puts it back (same task, never painted
@@ -334,16 +377,27 @@ function packRun(
     return 0;
   }
   const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+  // A card that shows only its empty state (`data-compact`, `Home.tsx`): read fresh on every pack (an attribute, no
+  // layout), never kept with the natural layout; it is part of `packGrid`'s input and so of its cache key.
+  const compact = kids.map((el) => el.hasAttribute(COMPACT));
   const measure = () => kids.map((el) => el.getBoundingClientRect().height);
   const pack = (heights: number[], deadSpace = true) =>
     packGrid(
-      kids.map((_, i) => ({ ...natural[i]!, height: heights[i]! })),
+      kids.map((_, i) => ({
+        ...natural[i]!,
+        height: heights[i]!,
+        ...(compact[i] ? { compact: true } : {}),
+      })),
       cols,
       gap,
       { complete, deadSpace },
     );
   const write = (places: readonly PackPlace[], final = false) =>
     writePlaces(grid, kids, places, final ? gap : undefined);
+  // the heights the final places were packed with: measured at their spans, before the last write (no layout read)
+  const note = (heights: readonly number[]) => {
+    if (onHeight) kids.forEach((el, i) => onHeight(el, heights[i]!));
+  };
   let heights = measure();
   const plain = pack(heights, false);
   let measuredAt = spansOf(plain);
@@ -371,13 +425,16 @@ function packRun(
       heights = atWritten.heights;
       continue;
     }
+    if (agreed) note(heights);
     write(places, agreed);
     if (agreed) return round;
     measuredAt = spans;
     heights = measure();
   }
   write(plain);
-  write(pack(measure(), false), true);
+  const last = measure();
+  note(last);
+  write(pack(last, false), true);
   return PACK_ROUNDS + 1;
 }
 
@@ -423,8 +480,9 @@ function packSettled(
   complete: boolean,
   probe: HTMLElement | null,
   parts: Element[] | null = null,
+  onHeight?: HeightNote,
 ) {
-  const rounds = String(packRun(grid, complete, probe, parts));
+  const rounds = String(packRun(grid, complete, probe, parts, onHeight));
   if (grid.getAttribute('data-pack-rounds') !== rounds)
     grid.setAttribute('data-pack-rounds', rounds);
 }
@@ -455,12 +513,19 @@ export function usePackedGrid(
   // The grid's shape (its classes): a change (the overview turning into the cockpit, sections on or off) re-packs in
   // the same commit; the observers below would only catch a column change a frame later, after a paint.
   shape = '',
+  // Each child's natural height, as the packs measure it anyway (the overview's size memory, `sizeMemory.ts`); on
+  // one column (no pack) as the children's own observer reports it. No read of its own.
+  onHeight?: HeightNote,
 ) {
+  const heightRef = useRef(onHeight);
+  useLayoutEffect(() => {
+    heightRef.current = onHeight;
+  });
   const packedShape = useRef(shape);
   useLayoutEffect(() => {
     if (packedShape.current === shape) return;
     packedShape.current = shape;
-    if (grid && enabled) packSettled(grid, complete, probe);
+    if (grid && enabled) packSettled(grid, complete, probe, null, heightRef.current);
   }, [grid, enabled, complete, probe, shape]);
   useLayoutEffect(() => {
     if (!grid) return;
@@ -469,7 +534,7 @@ export function usePackedGrid(
       return;
     }
     if (typeof ResizeObserver === 'undefined') {
-      packSettled(grid, complete, probe);
+      packSettled(grid, complete, probe, null, heightRef.current);
       return () => clearPack(grid);
     }
     let frame = 0;
@@ -491,12 +556,18 @@ export function usePackedGrid(
     const pack = () => {
       // the content to watch is collected in the pack's read phase (no read after its last write)
       const parts: Element[] = [];
-      packSettled(grid, complete, probe, parts);
+      packSettled(grid, complete, probe, parts, heightRef.current);
       for (const part of parts) content.observe(part);
       if (!fresh) fresh = requestAnimationFrame(() => (fresh = 0));
     };
     pack();
     const resizes = new ResizeObserver((entries) => {
+      // One column (no pack, no stretch): a child's own size is its natural height.
+      const note = heightRef.current;
+      if (note && !grid.hasAttribute('data-packed'))
+        for (const e of entries)
+          if (e.target.parentElement === grid)
+            note(e.target as HTMLElement, e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height);
       if (frame) return;
       // With the probe the width is handled there; a card that is as high as the cell it was given (its stretch)
       // changed through the pack itself (span, stretch) and needs no second pack in the next frame. Only a card that
@@ -519,9 +590,17 @@ export function usePackedGrid(
         pack();
       });
     if (widths && probe) widths.observe(probe);
+    // A card released still loading (`data-loading`, `useGridBuildUp`) drops its reserve alone once its content is
+    // there, and a card turns compact or back (`data-compact`, its widget's empty state): the same observer watches
+    // those attributes on each child, so the grid re-packs before that paint.
+    const loading = { attributes: true, attributeFilter: ['data-loading', COMPACT] };
     const mutations = new MutationObserver((records) => {
       for (const r of records) {
-        for (const n of Array.from(r.addedNodes)) if (n instanceof Element) resizes.observe(n);
+        for (const n of Array.from(r.addedNodes))
+          if (n instanceof Element) {
+            resizes.observe(n);
+            mutations.observe(n, loading);
+          }
         for (const n of Array.from(r.removedNodes)) if (n instanceof Element) resizes.unobserve(n);
       }
       // A step that shows (`useGridBuildUp` ends `data-settling`) packs before its paint: a card whose body swapped
@@ -529,12 +608,30 @@ export function usePackedGrid(
       // the next pack shrank it a frame after it showed (QA 8: „Mehr anzeigen“ moved up 37 px under load).
       if (records.some((r) => r.type === 'childList') || !grid.hasAttribute('data-settling'))
         pack();
+      else if (records.some((r) => r.type === 'attributes' && r.target !== grid)) pack();
+      // One column: a step that shows (or a card that has loaded) ends reserves; observed afresh, each card reports its
+      // natural height after the next layout (no read here), also one that stood exactly at its reserve.
+      if (heightRef.current && !grid.hasAttribute('data-packed'))
+        for (const r of records) {
+          if (r.type !== 'attributes') continue;
+          const els =
+            r.target === grid
+              ? grid.hasAttribute('data-settling')
+                ? []
+                : Array.from(grid.children)
+              : [r.target as Element];
+          for (const el of els) {
+            resizes.unobserve(el);
+            resizes.observe(el);
+          }
+        }
     });
     mutations.observe(grid, {
       childList: true,
       attributes: true,
       attributeFilter: ['data-settling'],
     });
+    for (const el of Array.from(grid.children)) mutations.observe(el, loading);
     return () => {
       resizes.disconnect();
       widths?.disconnect();

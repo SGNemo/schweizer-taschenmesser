@@ -1100,6 +1100,15 @@ section.sheet .headEnd button[aria-expanded='true'],
   grid-row: 1;
 }
 /* „fest“ as a pill (direction A), before the minutes. */
+/* „Erinnern um“ on a row: a bell and the time, muted text like every fact. */
+.remindFact {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
 .chipFest {
   display: inline-flex;
   align-items: center;

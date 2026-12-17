@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { EmptyState, Skeleton } from './Misc';
 import miscStyles from './Misc.module.css';
 import styles from './Patterns.module.css';
+import { useReportEmpty } from './widgets/emptyReport';
 
 export interface WidgetEntry {
   key: string;
@@ -13,7 +14,8 @@ export interface WidgetEntry {
 
 /**
  * Standard dashboard widget body: optional headline (+ subline), a few entries and a link to the
- * module. Loading shows skeleton lines, an empty module the compact empty state.
+ * module. Loading shows skeleton lines, an empty module the compact empty state (reported to the container,
+ * `useReportEmpty`).
  */
 export function WidgetList({
   loading,
@@ -39,6 +41,7 @@ export function WidgetList({
    */
   emptyAction?: { label: string; to: string };
 }) {
+  useReportEmpty(!loading && entries.length === 0 && !!empty);
   if (loading)
     return (
       // Not a live region: a dashboard full of loading cards would speak once per card. The text

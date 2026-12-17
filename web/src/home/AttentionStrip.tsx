@@ -1,11 +1,4 @@
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type CSSProperties,
-} from 'react';
+import { useEffect, useId, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router';
 import { rankAttention, useAttentionItems } from '@/core/modules/contributions';
 import { useLiveAttention } from '@/core/modules/liveAttention';
@@ -26,7 +19,8 @@ import { t } from '@/strings';
 import { Icon } from '@/ui';
 import { moduleOfPath, splitFigure } from './attentionCard';
 import { coveredIds, foldAttention, foldPhrases } from './attentionFold';
-import { rememberAttentionReserve } from './attentionReserve';
+import { BlockReserve } from './BlockReserve';
+import { useNoteHeight } from './sizeMemory';
 import styles from './AttentionStrip.module.css';
 
 /**
@@ -140,8 +134,16 @@ interface Props {
    * first paint instead of one step later, which would push the cards below it.
    */
   items?: readonly AttentionItem[];
-  /** Notes the closed strip's height on this device: the overview reserves it at the next start (`attentionReserve`). */
-  remember?: boolean;
+  /**
+   * Notes the closed strip's height (`undefined`: it has nothing to show): the overview reserves it at the next start
+   * (`sizeMemory.ts`).
+   */
+  onHeight?: (height: number | undefined) => void;
+  /**
+   * Whether the strip shows anything (before the paint): the calm view gives it a column of its own beside the cards
+   * only then (`Home.tsx`).
+   */
+  onShown?: (shown: boolean) => void;
 }
 
 /**
@@ -149,7 +151,7 @@ interface Props {
  * waits in one line, "Kann warten · n", that opens the folded cards below the strip (`foldAttention`). With the focus setting
  * "ruhiges Jetzt wichtig" off every entry is a card.
  */
-export function AttentionStrip({ covers, items: given, remember = false }: Props = {}) {
+export function AttentionStrip({ covers, items: given, onHeight, onShown }: Props = {}) {
   const own = useAttentionItems();
   const items = given ?? own;
   const core = useCoreItems();
@@ -161,23 +163,15 @@ export function AttentionStrip({ covers, items: given, remember = false }: Props
   const ranked = [...core, ...rankAttention([...(items ?? []), ...Object.values(live).flat()])];
   const covered = covers ? coveredIds(covers, ranked) : undefined;
   const all = covered ? ranked.filter((i) => !covered.has(i.id)) : ranked;
-  const strip = useRef<HTMLElement>(null);
   // nothing to show once the entries are read: the next start waits for the strip again instead of reserving space
   const empty = items !== undefined && all.length === 0;
   useEffect(() => {
-    if (!remember) return;
-    if (empty) {
-      rememberAttentionReserve(undefined);
-      return;
-    }
-    const el = strip.current;
-    // the opened "Kann warten" list is not how the strip stands at the next start
-    if (!el || open || typeof ResizeObserver === 'undefined') return;
-    const note = () => rememberAttentionReserve(el.getBoundingClientRect().height);
-    const observer = new ResizeObserver(note);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [remember, empty, open]);
+    if (empty) onHeight?.(undefined);
+  }, [empty, onHeight]);
+  // the opened "Kann warten" list is not how the strip stands at the next start
+  const strip = useNoteHeight<HTMLElement>(open || empty ? undefined : onHeight);
+  const shown = all.length > 0;
+  useLayoutEffect(() => onShown?.(shown), [shown, onShown]);
   if (all.length === 0) return null;
 
   const { visible, waiting } = foldAttention(all, focus.calmAttention);
@@ -246,14 +240,20 @@ export function AttentionStrip({ covers, items: given, remember = false }: Props
   );
 }
 
-/** The strip's space while its entries are read: the height it stood at last time (`attentionReserve.ts`). */
-export function AttentionReserve({ height }: { height: number }) {
+/** The strip's space while its entries are read: the height it stood at last time (`sizeMemory.ts`), its heading
+ * over empty cards. */
+export function AttentionReserve({ height }: { height: number | string }) {
   return (
-    <div
-      className={`${styles.strip} ${styles.reserve}`}
-      style={{ '--attention-reserve': `${height}px` } as CSSProperties}
-      aria-hidden="true"
-      data-testid="attention-reserve"
+    <BlockReserve
+      height={height}
+      className={styles.strip}
+      testId="attention-reserve"
+      shape={{
+        kind: 'cards',
+        heading: t.attention.title,
+        headingClassName: styles.heading,
+        gridClassName: styles.list,
+      }}
     />
   );
 }

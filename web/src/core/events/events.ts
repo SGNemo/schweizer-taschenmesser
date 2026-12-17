@@ -124,6 +124,13 @@ export interface EventMap {
    * steps, every week from today, unless a routine of that name exists; the list itself stays as it is.
    */
   'routine.requested': { name: string; steps: string[] };
+  /**
+   * A weekly goal should exist and stand in the plan (the planner's „Plan einfügen“: „McFit 3× pro Woche“). The habits
+   * module adds a yes/no goal of that name, `weeklyTimes` a week, shown in the plan; a goal of that name (ignoring case,
+   * not archived) gets this count and is shown in the plan instead of a second one. Nothing happens while the habits
+   * module is off. Only the name and the count travel.
+   */
+  'habit.requested': { name: string; weeklyTimes: number };
   /** Something becomes a to-do (a checklist item in a note). The todos module adds it to the inbox. */
   'todo.requested': {
     title: string;
@@ -229,4 +236,11 @@ export interface EventMap {
    */
   'module.disabling': { moduleId: string; policy: DataPolicy };
   'module.disabled': { moduleId: string; policy: DataPolicy };
+  /**
+   * A reminder with `ownAnswer` was answered (in-app card or notification centre). `key` is the reminder's own key
+   * (no repeat suffix). „Erledigt“: the source ticks the thing; „Später“: the source moves the thing's time to
+   * `until` (epoch ms) – no snooze entry is written for it. Emitted after the answer was acknowledged.
+   */
+  'reminder.answered':
+    { key: string; answer: 'done' } | { key: string; answer: 'later'; until: number };
 }

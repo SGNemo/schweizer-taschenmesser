@@ -44,6 +44,23 @@ describe('pickUpcoming', () => {
     expect(picked[0]).toEqual({ key: 'a', at: NOW + 10, title: 'T a', body: 'b', url: '/x' });
   });
 
+  it('a set time is a popup, vibrates when asked and carries its buttons; quiet stays quiet', () => {
+    const own = { exact: true as const, ownAnswer: true as const };
+    const [loud, quiet, plain] = pickUpcoming(
+      [
+        { ...due('loud', NOW + 10), ...own, loud: true },
+        { ...due('quiet', NOW + 20), ...own, loud: true, quiet: true },
+        due('plain', NOW + 30),
+      ],
+      NOW,
+    );
+    expect(loud).toMatchObject({ popup: true, loud: true, answer: true });
+    expect(quiet).toMatchObject({ quiet: true, answer: true });
+    expect(quiet).not.toHaveProperty('loud');
+    expect(quiet).not.toHaveProperty('popup');
+    expect(plain).not.toHaveProperty('answer');
+  });
+
   it('caps the number of OS alarms at the earliest ones', () => {
     const many = Array.from({ length: MAX_SCHEDULED + 50 }, (_, i) => due(`k${i}`, NOW + 1000 - i));
     const picked = pickUpcoming(many, NOW);

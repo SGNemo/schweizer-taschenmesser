@@ -1,4 +1,5 @@
 /** „Plan einfügen“: known things for the preview, the pasted plan written, the day's goal. */
+import { bus } from '@/core/events';
 import {
   activeManifests,
   plannableSource,
@@ -53,6 +54,9 @@ export async function pasteKnown(): Promise<Known[]> {
     if (better) first.set(r.itemKey, r.date);
     if (r.locked) locked.add(r.itemKey);
   }
+  // „Erinnern um“ of the row on the thing's place day.
+  const remindOf = (key: string, date: string | undefined) =>
+    rowsByKey.get(key)?.find((r) => r.date === date && r.remindAt)?.remindAt;
   const out: Known[] = [];
   const canLater = new Set<string>();
   for (const m of manifests) {
@@ -90,8 +94,10 @@ export async function pasteKnown(): Promise<Known[]> {
       place: date ? { kind: 'day', date } : { kind: 'week' },
       canLater: canLater.has(e.moduleId),
       ...(locked.has(key) ? { locked: true } : {}),
+      ...(remindOf(key, date) ? { remindAt: remindOf(key, date)! } : {}),
       ...(e.day ? { dated: true } : {}),
       ...(e.fixed ? { fixed: true } : {}),
+      ...(e.week ? { weekly: e.week.of } : {}),
       ...(resizable
         ? { resizable: true as const, ...(shown !== undefined ? { minutes: shown } : {}) }
         : e.fixed
@@ -148,6 +154,19 @@ export async function placeAt(
   if (to.kind === 'later') await s?.onLater?.(ref.id, true);
 }
 
+/** A pasted clock time: „Erinnern um“ on the thing's rows of that day, which become „fest“ (as `setRemind`). */
+async function remindOn(
+  ref: { moduleId: string; id: string },
+  date: string,
+  time: string,
+): Promise<void> {
+  const key = itemKeyOf(ref.moduleId, ref.id);
+  if ((await rowsOf(key)).every((r) => r.date !== date)) await layOn(ref, date);
+  for (const r of await rowsOf(key))
+    if (r.date === date)
+      await putRow(assignmentRepo, r.id, rowOf({ ...r, remindAt: time, locked: true }));
+}
+
 /**
  * „Übernehmen“ of „Plan einfügen“: every ticked line that changes something – a new thing becomes a ToDo (through the
  * quick-capture target, as the field does), a known one moves – plus the missing things he sent to „Nächste Wochen“.
@@ -165,7 +184,11 @@ export async function applyPaste(
   for (const date of goal?.dates ?? [])
     if ((await dayRepo.get(date))?.note !== goal!.text) goalDates.push(date);
   // Everything is like that already: no action, no toast, no undo entry.
-  if (!goalDates.length && toLater.length === 0 && lines.every((l) => l.change === 'same'))
+  if (
+    !goalDates.length &&
+    toLater.length === 0 &&
+    lines.every((l) => l.change === 'same' || l.unavailable)
+  )
     return false;
   const toLaterAny =
     toLater.length > 0 || lines.some((l) => l.change !== 'same' && l.to.kind === 'later');
@@ -176,7 +199,13 @@ export async function applyPaste(
     async () => {
       const touched: string[] = [];
       for (const line of lines) {
-        if (line.change === 'same') continue;
+        if (line.change === 'same' || line.unavailable) continue;
+        // „McFit 3× pro Woche“: the habits module makes (or updates) the weekly goal; its turn comes with the next run.
+        if (line.change === 'goal') {
+          if (line.weekly)
+            await bus.emit('habit.requested', { name: line.title, weeklyTimes: line.weekly });
+          continue;
+        }
         const ref = line.known
           ? refOf(line.known.key)
           : await saveCapture('todo', {
@@ -188,8 +217,10 @@ export async function applyPaste(
         if (line.known && line.minutes && resized(line.known, line.minutes))
           await writeLength(ref, line.minutes);
         // A length the preview says stays: `layOn` falls back to the source's own length.
-        if (line.change !== 'resize')
+        if (line.change !== 'resize' && line.change !== 'time')
           await placeAt(ref, line.to, line.known?.lengthStays ? undefined : line.minutes);
+        if (line.remindAt && line.to.kind === 'day')
+          await remindOn(ref, line.to.date, line.remindAt);
         touched.push(itemKeyOf(ref.moduleId, ref.id));
       }
       for (const k of toLater) {

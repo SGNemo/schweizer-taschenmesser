@@ -1,8 +1,10 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 
 const invoke = vi.hoisted(() => vi.fn(async (_cmd: string): Promise<unknown> => null));
 vi.mock('@tauri-apps/api/core', () => ({ invoke }));
 
+import { rememberAnswerKeys } from './answerKeys';
 import { createShare } from './share';
 
 describe('share service', () => {
@@ -72,5 +74,23 @@ describe('share service', () => {
     expect(invoke).toHaveBeenLastCalledWith('plugin:share-intent|release_file', {
       path: '/data/x/files/intake/a',
     });
+  });
+
+  it('hands over reminder taps with their key; unknown ids and buttons are left out', async () => {
+    const key = 'planner:at:2027-01-15T1630';
+    rememberAnswerKeys([[42, key, 1_800_000_000_000]]);
+    const s = createShare(true);
+    invoke.mockResolvedValueOnce({
+      answers: [
+        { id: 42, action: 'later15' },
+        { id: 42, action: 'tap' },
+        { id: 12345, action: 'done' },
+        { id: 'x', action: 'done' },
+      ],
+    });
+    expect(await s.takeAnswers!()).toEqual([{ key, answer: 'later15' }]);
+    expect(invoke).toHaveBeenLastCalledWith('plugin:share-intent|take_answers');
+    invoke.mockResolvedValueOnce(null);
+    expect(await s.takeAnswers!()).toEqual([]);
   });
 });

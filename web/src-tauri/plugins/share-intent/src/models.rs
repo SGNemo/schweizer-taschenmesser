@@ -141,3 +141,17 @@ mod tests {
         assert!(!shortcut.is_empty());
     }
 }
+
+/// A tapped reminder button: the notification's id (the page's own hash of the reminder key) and the button.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Answer {
+    pub id: i32,
+    pub action: String,
+}
+
+/// Answer of `take_answers`: the taps since the last call, oldest first.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Answers {
+    #[serde(default)]
+    pub answers: Vec<Answer>,
+}

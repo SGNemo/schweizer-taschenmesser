@@ -12,8 +12,8 @@ import { OverviewShownContext } from './shown';
 /** Loaded only with the weather module on: its texts and the forecast hook stay off the start path. */
 const WeatherGlance = lazyComponent(() => import('./WeatherGlance'));
 /**
- * Only with "Ausführlich" under "Bilder: Verspielt": the scene kit (~30 KB gzip) stays off the start path. Until it
- * is loaded the head shows its plain layout (fallback), never an empty frame.
+ * Only with "Ausführlich" under "Bilder: Verspielt": the scene kit (~30 KB gzip) stays off the start path. Only the
+ * picture layer is lazy: the head's box, text and tools render at once and stay the same nodes when it arrives.
  */
 const Panorama = lazyComponent(() =>
   import('@/ui/scene/Panorama').then((m) => ({ default: m.Panorama as ComponentType })),
@@ -89,40 +89,34 @@ export function OverviewHead({
   const mark = cockpit
     ? { 'data-testid': 'cockpit-head', 'data-cockpit': '' }
     : { 'data-testid': 'overview-head' };
-  if (panorama && phone)
-    return (
-      <header className={styles.head} {...mark} data-panorama="phone">
-        {lead}
-        <Suspense fallback={null}>
-          <Panorama phone className={styles.panoramaPhone} />
-        </Suspense>
-        {toolRow}
-      </header>
-    );
-  if (panorama)
-    return (
-      <header className={styles.head} {...mark} data-panorama="wide">
-        <Suspense
-          fallback={
-            <>
-              {lead}
-              {toolRow}
-            </>
-          }
-        >
-          <Panorama className={styles.panorama}>
-            <div className={styles.onPicture}>
-              {lead}
-              {toolRow}
-            </div>
-          </Panorama>
-        </Suspense>
-      </header>
-    );
+  const wide = panorama && !phone;
+  // One tree for every form (plain, wide picture, phone picture): `lead` and `toolRow` keep their place, so a change of
+  // view ("Kurz" ↔ "Ausführlich") or the picture's code arriving never replaces the head's controls – a click or the
+  // keyboard focus on them is never lost. Off the wide picture the two wrappers are `display: contents`.
   return (
-    <header className={styles.head} {...mark}>
-      {lead}
-      {toolRow}
+    <header
+      className={styles.head}
+      {...mark}
+      data-panorama={panorama ? (phone ? 'phone' : 'wide') : undefined}
+    >
+      {/* the picture's box stands from the first paint (no shift of the head); only its picture layer is lazy */}
+      <div className={wide ? styles.panorama : styles.flat}>
+        {wide ? (
+          <Suspense fallback={null}>
+            <Panorama className={styles.pictureLayer} />
+          </Suspense>
+        ) : null}
+        <div className={wide ? styles.onPicture : styles.flat}>
+          {lead}
+          {panorama && phone ? (
+            // its box stands while the picture's code loads: the tools below never move for it
+            <Suspense fallback={<div className={styles.panoramaPhone} aria-hidden="true" />}>
+              <Panorama phone className={styles.panoramaPhone} />
+            </Suspense>
+          ) : null}
+          {toolRow}
+        </div>
+      </div>
     </header>
   );
 }

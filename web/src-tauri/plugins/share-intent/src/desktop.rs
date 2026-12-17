@@ -19,6 +19,10 @@ impl<R: Runtime> ShareIntent<R> {
         Ok(None)
     }
 
+    pub fn take_answers(&self) -> Result<Answers> {
+        Ok(Answers::default())
+    }
+
     pub fn take_pending_file(&self) -> Result<PendingFile> {
         Ok(PendingFile::default())
     }

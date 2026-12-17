@@ -8,6 +8,10 @@ export interface ShowNotification {
   url?: string;
   /** "Stumm": show without sound or vibration. */
   quiet?: boolean;
+  /** A time the person set to the minute (`DueNotification.exact`): shown as a popup (Android: its own channel). */
+  popup?: boolean;
+  /** A popup the person asked to vibrate (`DueNotification.loud`; Android: its own channel). */
+  loud?: boolean;
 }
 
 /** A notification the operating system should show at `at` (epoch ms), even while the app is closed. */
@@ -20,6 +24,15 @@ export interface ScheduledNotification {
   url?: string;
   /** "Stumm": show without sound or vibration. */
   quiet?: boolean;
+  /** A time the person set to the minute: shown as a popup (Android: its own channel). */
+  popup?: boolean;
+  /** A popup the person asked to vibrate (Android: its own channel). */
+  loud?: boolean;
+  /**
+   * The source answers itself (`DueNotification.ownAnswer`): the Android notice carries „Erledigt“ and „+15 Min“,
+   * whose taps come back through `ShareService.takeAnswers`.
+   */
+  answer?: boolean;
 }
 
 /** Abstraction over the platform's notifications (browser API, native plugin). */

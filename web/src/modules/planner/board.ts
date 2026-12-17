@@ -17,6 +17,18 @@ import { addDaysStr as addDaysIso, isoWeekday, toEpoch } from '@/core/time/dates
 
 export type BoardBlocker = DayBlocker;
 
+/** A weekly goal as the line under the week band says it: „McFit 1 von 3“. */
+export interface WeekGoal {
+  itemKey: string;
+  title: string;
+  done: number;
+  of: number;
+  /** The week's last day, when the source says it. */
+  until?: string;
+  /** Its turn was done today. */
+  doneToday?: true;
+}
+
 export interface BoardRow {
   unitId: string;
   itemKey: string;
@@ -30,6 +42,10 @@ export interface BoardRow {
   /** No estimate on the source: shown as „~30 Min“. */
   approx: boolean;
   pinned: boolean;
+  /** „Erinnern um“: the person's own time on this row's day (`reminders.ts`). */
+  remindAt?: string;
+  /** „Deutlicher erinnern“: the reminder at `remindAt` also vibrates. */
+  remindLoud?: true;
   hardDue?: string;
   /** The deadline's hour ('HH:mm', package 5b), only next to `hardDue`. */
   hardDueTime?: string;
@@ -107,6 +123,12 @@ export interface BoardDay {
   routines: BoardRow[];
   /** Turns of the routines group done on this day (today only: a source lists them `done`, package 2a). */
   routinesDone?: number;
+  /**
+   * Wochenziele (package C), today only: every weekly turn the sources list for today (a habit „3× pro Woche“ still
+   * short this week, or done today), with this week's count – done today ones too, so the line under the band keeps
+   * them. In the sources' order.
+   */
+  weekGoals?: WeekGoal[];
   /**
    * „Geschafft“ (planner day room 5, CONCEPT §5): the things finished on this day, from the sources' `listDone` – today
    * only, read live with the board (`withDone`). Nothing is stored for it; the count is of this day alone.
@@ -348,6 +370,8 @@ export function buildBoard(input: BoardInput): Board {
         a.minutes === DEFAULT_MIN,
       // „fest“: the lock lives on the row (planner rethink), no proposal takes the thing from this day.
       pinned: a.locked === true,
+      ...(a.remindAt ? { remindAt: a.remindAt } : {}),
+      ...(a.remindAt && a.remindLoud ? { remindLoud: true as const } : {}),
       // A deadline marked in the plan, or one the source holds as hard (an invoice, a cancellation).
       ...(item?.due?.hard ? dueOf(item.due, entry?.due) : entry?.due?.hard ? dueOf(entry.due) : {}),
       ...(a.late &&
@@ -410,6 +434,17 @@ export function buildBoard(input: BoardInput): Board {
   const doneTurns = new Map<string, number>();
   for (const e of entries.values())
     if (e.recurring && e.done && e.day) doneTurns.set(e.day, (doneTurns.get(e.day) ?? 0) + 1);
+  const weekGoals: WeekGoal[] = [];
+  for (const [key, e] of entries)
+    if (e.week && e.day === input.today)
+      weekGoals.push({
+        itemKey: key,
+        title: e.title,
+        done: e.week.done,
+        of: e.week.of,
+        ...(e.week.until ? { until: e.week.until } : {}),
+        ...(e.done ? { doneToday: true as const } : {}),
+      });
   const built = planDays({
     today: input.from ?? input.today,
     span: input.span,
@@ -474,6 +509,7 @@ export function buildBoard(input: BoardInput): Board {
       rows: ordered,
       routines,
       ...(doneTurns.get(date) ? { routinesDone: doneTurns.get(date) } : {}),
+      ...(date === input.today && weekGoals.length > 0 ? { weekGoals } : {}),
       hints,
     };
   });

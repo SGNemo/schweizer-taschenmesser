@@ -38,6 +38,7 @@ import {
 } from '@/ui';
 import { Ring } from '@/ui/identity';
 import { PageContainer, PageFallback } from '../PageContainer';
+import { recordError } from '@/core/diagnostics/errorLog';
 import { openLine } from './openLine';
 import { StepPrimaryContext } from './stepPrimary';
 import styles from './SetupWizard.module.css';
@@ -295,8 +296,10 @@ export function SetupWizard({ onClose, stepId, steps = allSetupSteps }: Props) {
     const committed = commit.current !== null;
     try {
       outcome = await commit.current?.();
-    } catch {
-      // Deliberately generic: a failing step must never echo values (or secrets) into the UI.
+    } catch (e) {
+      // Deliberately generic: a failing step must never echo values (or secrets) into the UI. The diagnostics log
+      // keeps the error, sanitized (no values; Settings → Über Nemo → Diagnose exportieren).
+      recordError(`setup ${step.id}`, e);
       setError(true);
       setBusy(false);
       return;
@@ -310,9 +313,16 @@ export function SetupWizard({ onClose, stepId, steps = allSetupSteps }: Props) {
         ? quickSteps.slice(quickIndex + 1).find((q) => stepProgress(state, q.id) === 'open')
         : undefined;
     const at = nextQuick ? { step: nextQuick.id, quick: true } : undefined;
-    if (continueOutcome(step, committed, outcome) === 'skipped')
-      await markStepSkipped(step.id, undefined, at);
-    else await markStepDone(step.id, undefined, at);
+    // A failed progress write keeps the step with the error and "Weiter" usable (it used to fail silently: stuck).
+    try {
+      if (continueOutcome(step, committed, outcome) === 'skipped')
+        await markStepSkipped(step.id, undefined, at);
+      else await markStepDone(step.id, undefined, at);
+    } catch (e) {
+      recordError(`setup ${step.id} progress`, e);
+      setError(true);
+      return;
+    }
     if (view === 'quick') nextQuestion();
     else go(index + 1);
   }
@@ -328,7 +338,13 @@ export function SetupWizard({ onClose, stepId, steps = allSetupSteps }: Props) {
 
   async function onSkip() {
     if (!step) return;
-    await markStepSkipped(step.id);
+    try {
+      await markStepSkipped(step.id);
+    } catch (e) {
+      recordError(`setup ${step.id} skip`, e);
+      setError(true);
+      return;
+    }
     go(index + 1);
   }
 
@@ -342,18 +358,33 @@ export function SetupWizard({ onClose, stepId, steps = allSetupSteps }: Props) {
     setView('step');
   }
 
+  /**
+   * Leaving always closes, also when the pause cannot be saved: the dialog never stays open with `cancelled` set (every
+   * "Weiter" would then do nothing, 2026-12-17). Unsaved, "Fortsetzen" opens at the last saved step.
+   */
   async function leave(kind: 'later' | 'end') {
     cancelled.current = true;
     // The step on screen (also behind the "Unterbrechen?" question) is where "Fortsetzen" opens.
     const onScreen = view === 'step' || view === 'quick' || view === 'confirm' ? step : undefined;
-    if (kind === 'later')
-      await pauseSetup(undefined, onScreen ? { step: onScreen.id, quick: inQuestions } : undefined);
-    else await dismissSetup();
+    try {
+      if (kind === 'later')
+        await pauseSetup(
+          undefined,
+          onScreen ? { step: onScreen.id, quick: inQuestions } : undefined,
+        );
+      else await dismissSetup();
+    } catch {
+      // nothing to show: the dialog closes all the same
+    }
     onClose();
   }
 
   async function finish() {
-    await completeSetup();
+    try {
+      await completeSetup();
+    } catch {
+      // the checklist offers the rest again; the dialog closes all the same
+    }
     onClose();
   }
 

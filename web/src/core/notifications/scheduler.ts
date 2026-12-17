@@ -64,6 +64,8 @@ export async function checkDue(deps: SchedulerDeps): Promise<number> {
           tag: notificationTag(n.key),
           url: n.url,
           ...(n.quiet ? { quiet: true } : {}),
+          ...(n.exact && !n.quiet ? { popup: true } : {}),
+          ...(n.exact && n.loud && !n.quiet ? { loud: true } : {}),
         });
       }
       shown++;
@@ -98,6 +100,7 @@ function defaultDeps(): SchedulerDeps {
         body: n.body,
         url: n.url,
         taken: n.taken,
+        ...(n.ownAnswer ? { ownAnswer: true as const } : {}),
       });
       return true;
     },

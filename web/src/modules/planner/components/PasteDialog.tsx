@@ -3,6 +3,7 @@ import { formatMinutes } from '@/core/i18n/format';
 import { dayName } from '@/core/plan/explain';
 import { addDaysStr, formatDay } from '@/core/time/dates';
 import { today } from '@/core/time/now';
+import { useModuleStates } from '@/core/modules/activation';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { Button, Checkbox, Dialog, Icon, Segmented, TextArea } from '@/ui';
@@ -79,9 +80,18 @@ function Fold({
 const offByDefault = (line: PasteLine) =>
   line.known?.locked === true && (line.change === 'move' || line.change === 'resize');
 
+/** Weekly goals („McFit 3× pro Woche“) fold together after every place: they are no thing of a day. */
+const GOALS_KEY = '3:goals';
+const lineKey = (line: PasteLine) => (line.weekly ? GOALS_KEY : placeKey(line.to));
+
 /** The quiet second line of a preview line: new, stays, or where it was – plus the effort read from the text. */
 function detailOf(line: PasteLine): string {
   const p = tPlanner.paste;
+  if (line.weekly)
+    return [
+      p.weekly(line.weekly),
+      line.unavailable ? p.weeklyOff : line.change === 'same' ? p.stays : p.weeklyInPlan,
+    ].join(' · ');
   const from = line.known?.place;
   // Pasted minutes the thing cannot take (in parts, a routine's turn, a source without an estimate): said calmly.
   const ignored =
@@ -93,7 +103,7 @@ function detailOf(line: PasteLine): string {
   const what =
     line.change === 'new'
       ? p.isNew
-      : line.change === 'same' || line.change === 'resize'
+      : line.change === 'same' || line.change === 'resize' || line.change === 'time'
         ? (ignored ?? p.stays)
         : from?.kind === 'day'
           ? p.from(dayLabel(from.date))
@@ -102,6 +112,8 @@ function detailOf(line: PasteLine): string {
             : p.fromWeek;
   return [
     what,
+    // „Erinnern um“ read from the line's leading time.
+    line.remindAt ? tPlanner.remind.chipLabel(line.remindAt) : undefined,
     line.known?.fixed
       ? p.fixedTime
       : line.known?.locked
@@ -175,6 +187,8 @@ export function PasteDialog({
   // The paste's goal line (P2): on by default, for the days the paste names (else today).
   const [goalOn, setGoalOn] = useState(true);
   const day = today();
+  // „McFit 3× pro Woche“ becomes a weekly goal only with the habits module on.
+  const habitsOn = useModuleStates()?.habits === true;
 
   useEffect(() => {
     let live = true;
@@ -189,10 +203,12 @@ export function PasteDialog({
 
   const plan = useMemo(() => readPastedPlan(text, day), [text, day]);
   const preview = useMemo(
-    () => (known ? matchPaste(plan, known, day, past) : undefined),
-    [plan, known, day, past],
+    () => (known ? matchPaste(plan, known, day, past, habitsOn) : undefined),
+    [plan, known, day, past, habitsOn],
   );
-  const ticked = (line: PasteLine) => offByDefault(line) === flipped.has(line.id);
+  // A weekly goal while the habits module is off: shown with why, never ticked.
+  const ticked = (line: PasteLine) =>
+    !line.unavailable && offByDefault(line) === flipped.has(line.id);
   const chosen = preview?.lines.filter(ticked) ?? [];
   // „fest“ things stay out of the box; it is offered when every other missing thing can go to later.
   const movable = preview?.missing.filter((k) => !k.locked) ?? [];
@@ -216,14 +232,16 @@ export function PasteDialog({
     chosen.filter((l) => l.change !== 'same').length + toLater.length + (goal && goalNew ? 1 : 0);
 
   const groups = useMemo(() => {
-    const out = new Map<string, { place: Place; lines: PasteLine[] }>();
+    const out = new Map<string, { key: string; place: Place; lines: PasteLine[] }>();
     for (const line of preview?.lines ?? []) {
-      const key = placeKey(line.to);
-      if (!out.has(key)) out.set(key, { place: line.to, lines: [] });
+      const key = lineKey(line);
+      if (!out.has(key)) out.set(key, { key, place: line.to, lines: [] });
       out.get(key)!.lines.push(line);
     }
     return [...out.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, g]) => g);
   }, [preview]);
+  const groupLabel = (g: { key: string; place: Place }) =>
+    g.key === GOALS_KEY ? p.weeklyGroup : placeLabel(g.place, day);
 
   const apply = async () => {
     if (!preview || writes === 0) return;
@@ -233,7 +251,7 @@ export function PasteDialog({
       // Read the plan again right before writing: what a sync or another tab changed meanwhile counts – a thing that
       // became „fest“ is left out unless he ticked it, a missing thing goes to later only if it still is one he saw.
       const fresh = await pasteKnown();
-      const now = matchPaste(plan, fresh, day, past);
+      const now = matchPaste(plan, fresh, day, past, habitsOn);
       const ids = new Set(chosen.map((l) => l.id));
       const lines = now.lines.filter((l) => ids.has(l.id) && ticked(l));
       const seen = new Set(toLater.map((k) => k.key));
@@ -286,7 +304,7 @@ export function PasteDialog({
   // he opened or closed stays so while he edits the text. „Steht nicht im Text“ is folded unless he opens it.
   // The target open first is the first one read; editing the text later does not close it behind his back.
   const [firstKey, setFirstKey] = useState<string>();
-  if (firstKey === undefined && groups[0]) setFirstKey(placeKey(groups[0].place));
+  if (firstKey === undefined && groups[0]) setFirstKey(groups[0].key);
   const isOpen = (key: string) => (key === firstKey) !== toggled.has(key);
   const toggle = (key: string) =>
     setToggled((prev) => {
@@ -352,14 +370,16 @@ export function PasteDialog({
         <div className={styles.folds}>
           {groups.map((g) => (
             <Fold
-              key={placeKey(g.place)}
-              id={`paste-${placeKey(g.place).replace(':', '-')}`}
-              title={`${placeLabel(g.place, day)} · ${p.things(g.lines.length)}`}
-              open={isOpen(placeKey(g.place))}
-              onToggle={() => toggle(placeKey(g.place))}
+              key={g.key}
+              id={`paste-${g.key.replace(':', '-')}`}
+              title={`${groupLabel(g)} · ${p.things(g.lines.length)}`}
+              open={isOpen(g.key)}
+              onToggle={() => toggle(g.key)}
             >
-              {g.place.kind === 'later' ? <p className={styles.note}>{p.laterHint}</p> : null}
-              <ul className={styles.list} aria-label={placeLabel(g.place, day)}>
+              {g.key !== GOALS_KEY && g.place.kind === 'later' ? (
+                <p className={styles.note}>{p.laterHint}</p>
+              ) : null}
+              <ul className={styles.list} aria-label={groupLabel(g)}>
                 {g.lines.map((line) => (
                   <li key={line.id}>
                     {/* One line per thing (W5): „Pfand wegbringen · neu“ – the detail after the title, one row high. */}
@@ -367,6 +387,7 @@ export function PasteDialog({
                       label={`${line.title} · ${detailOf(line)}`}
                       tone="neutral"
                       checked={ticked(line)}
+                      disabled={line.unavailable === true}
                       onChange={() =>
                         setFlipped((prev) => {
                           const next = new Set(prev);

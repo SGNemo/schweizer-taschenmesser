@@ -345,14 +345,6 @@ export const setup: Strings['setup'] = {
       auto: 'Check for updates automatically',
       browser: 'In the browser the app updates itself (reload the page).',
     },
-    support: {
-      title: 'Support Nemo (optional)',
-      description: 'A short note, no pressure at all.',
-      text: 'Nemo is free, and every feature is open to you. If you like, you can support development voluntarily and get cosmetic extras in return (thank-you badge, colour palettes). You’ll find this any time under Settings → About Nemo → Supporter.',
-      open: 'Learn more',
-      hide: 'Don’t show again',
-      hidden: 'All right, this note won’t appear again.',
-    },
     dashboard: {
       title: 'Overview',
       description: 'Which cards appear and in what order. Drag or use the keyboard.',

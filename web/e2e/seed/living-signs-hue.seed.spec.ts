@@ -1,5 +1,5 @@
 import { expect, type Locator } from '@playwright/test';
-import { test } from './helpers';
+import { overviewBuilt, test } from './helpers';
 import { DESKTOP, PHONE, startSeeded } from './guards';
 
 /**
@@ -46,6 +46,7 @@ for (const [name, size] of [
       });
       await page.goto('/');
       await expect(page.getByTestId('overview-head')).toBeVisible();
+      await overviewBuilt(page);
       for (const [key, sign] of FALLBACKS) {
         const card = page.getByTestId(`widget-${key}`);
         await card.scrollIntoViewIfNeeded();

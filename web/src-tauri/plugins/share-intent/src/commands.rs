@@ -8,6 +8,12 @@ pub(crate) async fn take_pending<R: Runtime>(app: AppHandle<R>) -> Result<Option
     app.share_intent().take_pending()
 }
 
+/// The reminder buttons („Erledigt“, „+15 Min“) tapped since the last call, oldest first. Returns each tap once.
+#[command]
+pub(crate) async fn take_answers<R: Runtime>(app: AppHandle<R>) -> Result<Answers> {
+    app.share_intent().take_answers()
+}
+
 /// The oldest bank file shared with the app (or `waiting` while its copy still runs).
 #[command]
 pub(crate) async fn take_pending_file<R: Runtime>(app: AppHandle<R>) -> Result<PendingFile> {

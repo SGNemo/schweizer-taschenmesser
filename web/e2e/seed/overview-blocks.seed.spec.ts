@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { pageSettled, test } from './helpers';
+import { overviewBuilt, pageSettled, test } from './helpers';
 import { startSeeded } from './guards';
 
 /**
@@ -66,6 +66,7 @@ for (const scheme of ['light', 'dark'] as const)
     await startSeeded(page);
     await page.goto('/');
     await expect(page.getByTestId('home-grid')).toBeVisible();
+    await overviewBuilt(page);
     expect(await cards(page), 'overview').toEqual([]);
     await page.getByTestId('cockpit-enter').click();
     await expect(page.getByTestId('cockpit-grid')).toBeVisible();

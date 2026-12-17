@@ -136,6 +136,13 @@ async function open(page: Page, size: { width: number; height: number }, reduced
   await page.goto('/');
   await expect(page.locator(GRID)).toBeVisible();
   await expect(page.locator('[data-settling]')).toHaveCount(0);
+  // The build-up is over (`home/masonry.ts` `useGridBuildUp`): no card of the next step is still a placeholder (between
+  // the first step's release and the mount of the rest nothing waits yet), none waits and none keeps its reserve while
+  // loading. Waiting cards hold their reserved height, so the rects stand still meanwhile, and a jump that lands there
+  // counts their release as layout steps. A card that mounts is marked `data-wait` in the same commit (layout effect).
+  await expect(
+    page.locator(`${GRID} > :is([data-placeholder], [data-wait], [data-loading])`),
+  ).toHaveCount(0);
   await page.evaluate(install);
   // No pack step for 700 ms: eight equal reads 100 ms apart.
   await settled(async () => (await read(page)).steps, { times: 8, interval: 100 });

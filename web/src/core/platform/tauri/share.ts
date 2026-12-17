@@ -1,6 +1,13 @@
 import { invoke } from '@tauri-apps/api/core';
 import { webShare } from '../web';
-import type { ShareService, SharedContent, SharedFile, ShortcutTarget } from '../types';
+import type {
+  NoticeAnswer,
+  ShareService,
+  SharedContent,
+  SharedFile,
+  ShortcutTarget,
+} from '../types';
+import { answerKeyOf } from './answerKeys';
 
 const SHORTCUT_TARGETS: readonly ShortcutTarget[] = ['capture', 'search', 'today'];
 
@@ -48,6 +55,17 @@ export function createShare(supported: boolean): ShareService {
       if (countOf(files)) out.files = Math.min(countOf(files), 20);
       if (countOf(left)) out.left = countOf(left);
       return out;
+    },
+    async takeAnswers() {
+      const raw = await invoke<{ answers?: unknown } | null>('plugin:share-intent|take_answers');
+      const list = Array.isArray(raw?.answers) ? (raw.answers as unknown[]) : [];
+      return list.flatMap((a): NoticeAnswer[] => {
+        if (typeof a !== 'object' || a === null) return [];
+        const { id, action } = a as { id?: unknown; action?: unknown };
+        if (!Number.isInteger(id) || (action !== 'done' && action !== 'later15')) return [];
+        const key = answerKeyOf(id as number);
+        return key ? [{ key, answer: action }] : [];
+      });
     },
     async takePendingFile() {
       const raw = await invoke<RawPendingFile | null>('plugin:share-intent|take_pending_file');

@@ -226,7 +226,11 @@ export function goalTurns(
         id: `${g.id}:${weekPart(day, weekStart)}`,
         day,
         // G5 „{m} von {n}“, formatted by the planner when drawn. Never minutes: a weekly goal keeps no block.
-        week: { done: week.done, of },
+        week: {
+          done: week.done,
+          of,
+          until: addDaysStr(startOfWeekStr(day, weekStart), 6),
+        },
         ...(doneToday ? { done: true } : {}),
       });
       continue;

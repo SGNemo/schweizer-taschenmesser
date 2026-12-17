@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
 import {
   completeSetup,
@@ -28,6 +28,21 @@ describe('setup state', () => {
   it('is empty until written and starts as notStarted', async () => {
     expect(await readSetupState()).toBeNull();
     expect(initialState()).toMatchObject({ status: 'notStarted', doneSteps: [], skippedSteps: [] });
+  });
+
+  it('writes without the transaction when the browser commits it too early (Brave on the PC)', async () => {
+    const early = Object.assign(new Error('Transaction committed too early'), {
+      name: 'PrematureCommitError',
+    });
+    const tx = vi.spyOn(db, 'transaction').mockRejectedValueOnce(early);
+    await markStepDone('core.basics');
+    expect(tx).toHaveBeenCalledTimes(1);
+    tx.mockRestore();
+    expect((await readSetupState())?.doneSteps).toEqual(['core.basics']);
+    // any other failure still fails
+    const other = vi.spyOn(db, 'transaction').mockRejectedValueOnce(new Error('quota'));
+    await expect(markStepDone('core.look')).rejects.toThrow('quota');
+    other.mockRestore();
   });
 
   it('records a step immediately and moves notStarted to inProgress', async () => {

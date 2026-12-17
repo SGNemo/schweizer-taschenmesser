@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   sendNotification: vi.fn(),
   pending: vi.fn(async () => [] as { id: number }[]),
   cancel: vi.fn(async (_ids: number[]) => undefined),
+  registerActionTypes: vi.fn(async (_types: unknown) => undefined),
   openUrl: vi.fn(async (_u: string) => undefined),
   invoke: vi.fn(async (_cmd: string, _args?: unknown): Promise<unknown> => undefined),
 }));
@@ -55,8 +56,9 @@ vi.mock('@tauri-apps/plugin-notification', () => ({
   requestPermission: mocks.requestPermission,
   sendNotification: mocks.sendNotification,
   createChannel: mocks.createChannel,
-  Importance: { Low: 2, Default: 3 },
+  Importance: { Low: 2, Default: 3, High: 4 },
   pending: mocks.pending,
+  registerActionTypes: mocks.registerActionTypes,
   cancel: mocks.cancel,
   Schedule: {
     at: (date: Date, repeating: boolean, allowWhileIdle: boolean) => ({
@@ -69,6 +71,7 @@ vi.mock('@tauri-apps/plugin-opener', () => ({ openUrl: mocks.openUrl }));
 import { setLockScreenContent } from '@/core/notifications/lockScreen';
 import { setNow } from '@/core/time/now';
 import { ALARM_IDS_KEY, createTauriPlatform, notificationId } from './index';
+import { answerKeyOf } from './answerKeys';
 
 beforeEach(() => {
   vi.restoreAllMocks(); // spies such as the faked user agent
@@ -331,6 +334,51 @@ describe('tauri platform', () => {
     } finally {
       setLockScreenContent(false);
     }
+  });
+
+  it('an answerable reminder carries „Erledigt“ / „+15 Min“ and its id is remembered for the tap', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 14)');
+    const p = await createTauriPlatform();
+    const key = 'planner:at:2027-01-15T1630';
+    await p.notifications.scheduleUpcoming!([
+      { key, at: 1_800_000_000_000, title: 'Pfand', popup: true, answer: true },
+      { key: 'plain', at: 1_800_000_000_000, title: 'Arzt' },
+    ]);
+    expect(mocks.registerActionTypes).toHaveBeenCalledWith([
+      expect.objectContaining({
+        id: 'nemo-remind',
+        actions: [
+          expect.objectContaining({ id: 'done' }),
+          expect.objectContaining({ id: 'later15' }),
+        ],
+      }),
+    ]);
+    const [answerable, plain] = mocks.sendNotification.mock.calls.slice(-2).map((c) => c[0]);
+    expect(answerable).toMatchObject({
+      actionTypeId: 'nemo-remind',
+      channelId: 'nemo-popup-hidden',
+    });
+    expect(plain).not.toHaveProperty('actionTypeId');
+    expect(answerKeyOf(notificationId(key))).toBe(key);
+    expect(answerKeyOf(notificationId('plain'))).toBeUndefined();
+  });
+
+  it('a time asked to vibrate goes through the vibrating channel; quiet wins over it', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 14)');
+    const p = await createTauriPlatform();
+    await p.notifications.scheduleUpcoming!([
+      { key: 'a', at: 1_800_000_000_000, title: 'A', popup: true, loud: true },
+      { key: 'b', at: 1_800_000_000_000, title: 'B', quiet: true, loud: true },
+    ]);
+    expect(mocks.createChannel).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'nemo-loud-hidden', vibration: true, importance: 4 }),
+    );
+    const sent = mocks.sendNotification.mock.calls.slice(-2).map((c) => c[0].channelId);
+    expect(sent).toEqual(['nemo-loud-hidden', 'nemo-quiet-hidden']);
+    await p.notifications.show({ title: 'C', tag: 'c', popup: true });
+    expect(mocks.sendNotification).toHaveBeenLastCalledWith(
+      expect.objectContaining({ channelId: 'nemo-popup-hidden' }),
+    );
   });
 
   it('derives stable, distinct 31-bit ids', () => {

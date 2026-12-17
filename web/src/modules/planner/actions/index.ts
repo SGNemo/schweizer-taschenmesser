@@ -12,6 +12,7 @@ export type { SourceAbility } from './requested';
 export { leadDay, addFromField, addKindFromField, roomOn, dayWithRoom } from './field';
 export type { FieldLead, FieldTopic } from './field';
 export { markDone, doneMany, reopenDone, markStep, addStep, finishSteps } from './done';
+export { answerReminder, setRemind } from './remind';
 export type { StepRan } from './done';
 export {
   later,

@@ -62,8 +62,21 @@
   display: block;
 }
 .panorama {
+  position: relative;
+  overflow: hidden;
   height: 160px;
   border-radius: var(--radius-lg);
+}
+/* The picture (lazy, `ui/scene/Panorama`) is a layer behind the head's text and tools: the box, the text and the tools
+   stand before its code arrives and stay the same nodes after (`OverviewHead.tsx`). Two classes: above `.picture`. */
+.panorama > .pictureLayer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+/* Off the wide picture the box and the text layer are no boxes: lead and tools are the head's own flex items. */
+.flat {
+  display: contents;
 }
 .onPicture {
   position: relative;
@@ -78,10 +91,10 @@
   /* the quiet third: the text box the picture keeps plain (no star under it) */
   flex: 0 1 33%;
 }
-.panorama[data-ink='light'] .onPicture .lead {
+.pictureLayer[data-ink='light'] ~ .onPicture .lead {
   color: var(--ink-light);
 }
-.panorama[data-ink='dark'] .onPicture .lead {
+.pictureLayer[data-ink='dark'] ~ .onPicture .lead {
   color: var(--ink-dark);
 }
 .onPicture .meta,
@@ -115,12 +128,22 @@
   align-items: stretch;
 }
 /* in a column the lead's row basis (18 rem) would become a height */
-.head[data-panorama='phone'] > * {
+.head[data-panorama='phone'] .flat > * {
   flex: none;
 }
 .panoramaPhone {
   height: 168px;
   border-radius: var(--radius-lg);
+}
+/* While the picture is held (the overview builds up, `ui/scene/hold.ts`) its box shows the calm base it stands on: the
+   sunken surface, toned like the page with the day's sky when there is one (`Pictures.css`). The scene covers it. */
+.panorama,
+.panoramaPhone {
+  background-color: color-mix(
+    in srgb,
+    var(--tone, var(--surface-sunken)) var(--tone-mix, 0%),
+    var(--surface-sunken)
+  );
 }
 
 /* The cockpit's strip (maintainer 2026-12-02): the same head on the same panorama, lower for the cockpit's density –
@@ -203,4 +226,17 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
+}
+/* Phone (P5 B): the label above its line, the text in the full width (a label column took 68 of 380 px); the label
+   takes the room the padding had, so „Jetzt dran“ stays in the first screen. Each line keeps the touch height. */
+@container page (max-width: 43.99rem) {
+  .line {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding-block: var(--space-1);
+  }
+  .lineLabel {
+    flex: none;
+  }
 }
