@@ -58,14 +58,14 @@ jobs:
       - name: Lighthouse (thresholds 95, warnings only)
         continue-on-error: true
         run: npm run lighthouse
-      # Cloudflare builds develop (Production) and main (Preview) with CF_PAGES=1, and site/src/legal.js then
-      # refuses to build without the imprint details. Those live only in Cloudflare (never in the repo), so
+      # Cloudflare builds main (Production) and develop (Preview) with CF_PAGES=1, and site/src/legal.js then
+      # refuses a production build without the imprint details. Those live only in Cloudflare (never in the repo), so
       # these two steps pin both halves with invented values: the guard still fires, and the production path
       # builds when the details exist. They run last because they overwrite dist/.
       - name: Production build without imprint details must fail (guard)
         env:
           CF_PAGES: '1'
-          CF_PAGES_BRANCH: develop
+          CF_PAGES_BRANCH: main
           NO_RELEASE_FETCH: '1'
         run: |
           if npm run build > "$RUNNER_TEMP/guard.log" 2>&1; then
@@ -77,7 +77,7 @@ jobs:
       - name: Production build as Cloudflare runs it (invented imprint details)
         env:
           CF_PAGES: '1'
-          CF_PAGES_BRANCH: develop
+          CF_PAGES_BRANCH: main
           NO_RELEASE_FETCH: '1'
           IMPRESSUM_NAME: CI Dummy
           IMPRESSUM_STREET: Teststrasse 1
