@@ -131,6 +131,22 @@ describe('setup wizard', () => {
     expect(await readSetupState()).toBeNull();
   });
 
+  it('a progress write that fails keeps "Weiter" working; leaving closes even when the pause cannot be saved', async () => {
+    const put = vi.spyOn(db.table('_meta'), 'put').mockRejectedValueOnce(new Error('write failed'));
+    const { user, onClose } = await open();
+    await screen.findByText('Inhalt a');
+    await user.click(screen.getByRole('button', { name: s.next }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(s.commitFailed);
+    // the second try goes through: no dead button
+    await user.click(screen.getByRole('button', { name: s.next }));
+    expect(await screen.findByText('Inhalt b')).toBeInTheDocument();
+    put.mockRejectedValueOnce(new Error('write failed'));
+    await user.click(screen.getByRole('button', { name: t.actions.close }));
+    await user.click(await screen.findByRole('button', { name: s.later }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    put.mockRestore();
+  });
+
   it('offers to resume where the user stopped, or to look at everything again', async () => {
     await markStepDone('a');
     const { user } = await open();

@@ -195,8 +195,6 @@ export function clearPack(grid: HTMLElement): void {
   }
 }
 
-/** Marks an area heading among the grid's children (`Home.tsx`). */
-export const AREA_HEADING = 'data-area-heading';
 /** Marks a card that shows only its empty state, drawn as one slim row (`Home.tsx`; `pack.ts`, rule 4). */
 export const COMPACT = 'data-compact';
 
@@ -246,7 +244,7 @@ function writePlaces(
 /** The natural layout a pack works from: the shown children, their CSS spans and the grid's columns. */
 interface Natural {
   kids: HTMLElement[];
-  natural: Pick<PackItem, 'span' | 'full' | 'heading'>[];
+  natural: Pick<PackItem, 'span' | 'full'>[];
   cols: number;
 }
 
@@ -259,7 +257,7 @@ interface Natural {
  * reads everything again.
  */
 const KEPT_KEYS = 12;
-type ChildRead = { shown: boolean } & Pick<PackItem, 'span' | 'full' | 'heading'>;
+type ChildRead = { shown: boolean } & Pick<PackItem, 'span' | 'full'>;
 const gridReads = new WeakMap<HTMLElement, Map<string, number>>();
 const childReads = new WeakMap<HTMLElement, Map<string, ChildRead>>();
 const childKey = (base: string, el: HTMLElement) =>
@@ -289,7 +287,7 @@ function cachedNatural(grid: HTMLElement, children: readonly HTMLElement[], base
     if (!c) return null;
     if (!c.shown) continue;
     read.kids.push(el);
-    read.natural.push({ span: c.span, full: c.full, heading: c.heading });
+    read.natural.push({ span: c.span, full: c.full });
   }
   return read;
 }
@@ -306,13 +304,7 @@ function readNatural(grid: HTMLElement, children: readonly HTMLElement[], base: 
   const read: Natural = { kids: [], natural: [], cols: 1 };
   const reads = children.map((el) => {
     const cs = getComputedStyle(el);
-    const span = cssSpan(cs.gridColumnStart, cs.gridColumnEnd);
-    // an area heading (`data-area-heading`, `Home.tsx`): only above one is a band's end closed (`packGrid`)
-    return {
-      shown: cs.display !== 'none',
-      ...span,
-      heading: span.full && el.hasAttribute(AREA_HEADING),
-    };
+    return { shown: cs.display !== 'none', ...cssSpan(cs.gridColumnStart, cs.gridColumnEnd) };
   });
   reads.forEach(({ shown, ...span }, i) => {
     if (!shown) return;
