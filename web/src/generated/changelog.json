@@ -171,6 +171,190 @@
   },
   "versions": [
     {
+      "version": "1.1.0",
+      "date": "2026-12-18",
+      "entries": [
+        {
+          "type": "fixed",
+          "area": "finance",
+          "breaking": false,
+          "highlight": false,
+          "de": "Finanzen: Das Erfassen-Feld der Karte ist nicht mehr so breit wie die ganze Karte, und die Buchungssuche hat Abstand zum Filter darunter.",
+          "en": "Finance: The capture field of the card no longer spans the whole card, and the booking search keeps its distance to the filter below."
+        },
+        {
+          "type": "fixed",
+          "area": "chat",
+          "breaking": false,
+          "highlight": false,
+          "de": "Chat: Eine doppelt ausgelöste Frage (Enter und Klick) wird nur einmal gestellt und beantwortet, und „Stoppen“ gibt den Chat auch dann wieder frei, wenn eine Antwort hängt.",
+          "en": "Chat: A question triggered twice at once (Enter and click) is asked and answered only once, and \"Stop\" frees the chat again even when an answer hangs."
+        },
+        {
+          "type": "fixed",
+          "area": "settings",
+          "breaking": false,
+          "highlight": false,
+          "de": "Der Testton und der Erinnerungston im Spielmodus (Einstellungen → Benachrichtigungen → Ruhe) sind am PC jetzt lauter und klingen länger, sodass man sie bei der Standard-Lautstärke deutlich hört.",
+          "en": "The test tone and the game-mode reminder tone (Settings → Notifications → Ruhe) are now louder and last longer on the PC, so they are clearly audible at the default volume.",
+          "pr": 1635
+        },
+        {
+          "type": "changed",
+          "area": "home",
+          "breaking": false,
+          "highlight": false,
+          "de": "Leere Karten in der Übersicht sind jetzt schmale Zeilen am Ende ihres Bereichs, so bleibt neben vollen Karten keine leere Fläche; mit Inhalt sind sie wieder groß.",
+          "en": "Empty cards on the overview are now slim rows at the end of their section, so no empty space is left beside full cards; with content they are full size again."
+        },
+        {
+          "type": "fixed",
+          "area": "home",
+          "breaking": false,
+          "highlight": false,
+          "de": "Auch eine leere, schmale Karte in der Übersicht hat wieder das Zahnrad, das direkt zu den Einstellungen ihres Moduls führt.",
+          "en": "An empty slim card on the overview has its gear again, which leads straight to its module's settings."
+        },
+        {
+          "type": "fixed",
+          "area": "home",
+          "breaking": false,
+          "highlight": false,
+          "de": "Übersicht: Keine großen Lücken mehr neben kurzen Karten. Jeder Bereich schließt bündig ab; eine kürzere Karte reicht dafür bis zum Ende des Bereichs.",
+          "en": "Overview: No more large gaps beside short cards. Every area ends flush; a shorter card reaches down to the end of its area."
+        },
+        {
+          "type": "fixed",
+          "area": "home",
+          "breaking": false,
+          "highlight": false,
+          "de": "Die Schaltflächen im Kopf der Übersicht verlieren keinen Klick und keinen Tastaturfokus mehr, während das Bild lädt.",
+          "en": "The controls in the overview head no longer lose a click or the keyboard focus while the picture loads."
+        },
+        {
+          "type": "changed",
+          "area": "home",
+          "breaking": false,
+          "highlight": false,
+          "de": "Die Übersicht steht beim Öffnen sofort in ihrer endgültigen Größe: Karten zeigen zuerst einen ruhigen Platzhalter und füllen sich dann, statt leere Flächen zu lassen und zu springen.",
+          "en": "The overview now opens at its final size: cards first show a calm placeholder and then fill in, instead of leaving empty areas and jumping around."
+        },
+        {
+          "type": "changed",
+          "area": "home",
+          "breaking": false,
+          "highlight": false,
+          "de": "Die Ansicht „Kurz“ nutzt auf dem PC die ganze Breite der Seite („Jetzt wichtig“ steht neben „Heute“), und auf dem Handy haben die Tageszeilen mehr Platz.",
+          "en": "On a PC, the “Brief” view uses the full width of the page (“Important now” sits next to “Today”), and on a phone the day rows have more room."
+        },
+        {
+          "type": "fixed",
+          "area": "home",
+          "breaking": false,
+          "highlight": false,
+          "de": "Übersicht: Nach „Mehr anzeigen“ klebt die Buttonreihe nicht mehr an der nächsten Karte, und auf dem Handy bricht „Karte hinzufügen…“ nicht mehr um.",
+          "en": "Overview: After \"Show more\" the button row no longer sits flush on the next card, and on a phone \"Add card…\" no longer breaks into two lines."
+        },
+        {
+          "type": "fixed",
+          "area": "pantry",
+          "breaking": false,
+          "highlight": false,
+          "de": "Vorräte: Auf dem Handy liegt das „⋯“-Menü nicht mehr auf dem ersten Eintrag.",
+          "en": "Pantry: On a phone the \"⋯\" menu no longer sits on the first item."
+        },
+        {
+          "type": "changed",
+          "area": "app",
+          "breaking": false,
+          "highlight": false,
+          "de": "Die Neuigkeiten sind jetzt nach Kalenderwoche sortiert: Wichtiges oben, Kleinigkeiten eingeklappt. Sie laden erst, wenn du sie öffnest.",
+          "en": "What's new is now sorted by calendar week: the important things on top, small ones folded away. It only loads when you open it.",
+          "pr": 1636
+        },
+        {
+          "type": "added",
+          "area": "planner",
+          "breaking": false,
+          "highlight": false,
+          "de": "Planer: „Erinnern um …“ erinnert zur Minute, meldet sich alle 15 Min nach; „Erledigt“ hakt ab, „Später“ verschiebt die Uhrzeit.",
+          "en": "Planner: “Remind at …” reminds at the minute and comes back every 15 min; “Done” ticks it off, “Later” moves the time."
+        },
+        {
+          "type": "added",
+          "area": "planner",
+          "breaking": false,
+          "highlight": false,
+          "de": "Planer, „Erinnern um“ auf dem Handy: Die Benachrichtigung hat die Knöpfe „Erledigt“ und „+15 Min“, und mit „Deutlicher erinnern“ vibriert sie zusätzlich.",
+          "en": "Planner, \"Remind at\" on the phone: the notification has the buttons \"Done\" and \"+15 min\", and with \"Remind more clearly\" it also vibrates."
+        },
+        {
+          "type": "added",
+          "area": "planner",
+          "breaking": false,
+          "highlight": false,
+          "de": "Planer: „McFit 3× pro Woche“ in „Plan einfügen“ legt ein Wochenziel an, und unter dem Wochenband steht, wie weit du diese Woche bist.",
+          "en": "Planner: \"Gym 3x a week\" in \"Paste plan\" sets up a weekly goal, and below the week band you see how far you are this week."
+        },
+        {
+          "type": "changed",
+          "area": "settings",
+          "breaking": false,
+          "highlight": false,
+          "de": "Einrichtung: Scheitert ein Schritt, steht der Fehler jetzt ohne deine Daten im Diagnose-Export (Einstellungen → Über Nemo).",
+          "en": "Setup: When a step fails, the error now appears in the diagnostics export (Settings → About Nemo), without your data."
+        },
+        {
+          "type": "changed",
+          "area": "settings",
+          "breaking": false,
+          "highlight": false,
+          "de": "Einrichtung: Der Schritt „Nemo unterstützen“ ist weg. Supporter findest du weiter unter Einstellungen → Über Nemo.",
+          "en": "Setup: The \"Support Nemo\" step is gone. Supporter stays under Settings → About Nemo."
+        },
+        {
+          "type": "fixed",
+          "area": "settings",
+          "breaking": false,
+          "highlight": false,
+          "de": "Einrichtung: „Weiter“ geht nach mehrmaligem Öffnen und Schließen wieder. Klappt das Speichern nicht, erscheint eine Meldung, und „Später fortsetzen“ schließt immer.",
+          "en": "Setup: \"Next\" works again after opening and closing it several times. If saving fails, a message appears, and \"Continue later\" always closes."
+        },
+        {
+          "type": "changed",
+          "area": "home",
+          "breaking": false,
+          "highlight": false,
+          "de": "Übersicht „Ausführlich“: Endet eine Kartenspalte knapp über einer Bereichsüberschrift, reicht die letzte Karte bis dorthin; kleine Lücken sind geschlossen, große bleiben offen.",
+          "en": "Overview “Detailed”: if a card column ends just above an area heading, its last card now reaches it; small gaps are closed, large ones stay open."
+        },
+        {
+          "type": "changed",
+          "area": "home",
+          "breaking": false,
+          "highlight": false,
+          "de": "Screenreader: Die Übersicht sagt einmal an, wenn Karten noch laden, und wenn sie fertig geladen ist.",
+          "en": "Screen readers: the overview announces once that cards are loading and when it is done."
+        },
+        {
+          "type": "fixed",
+          "area": "home",
+          "breaking": false,
+          "highlight": false,
+          "de": "Übersicht auf dem Handy: Beim ersten Start springen die Karten nicht mehr nach unten, wenn „Jetzt wichtig“ spät lädt.",
+          "en": "Overview on the phone: on a first start the cards no longer jump down when “Important now” loads late."
+        },
+        {
+          "type": "changed",
+          "area": "home",
+          "breaking": false,
+          "highlight": false,
+          "de": "Übersicht: Beim ersten Start stehen auf breiten Fenstern sofort Platzhalter, „Kurz“ passt bei 1366×768 ohne Scrollen, und ladende Karten zeigen keinen durchscheinenden Inhalt mehr.",
+          "en": "Overview: On first start, wide windows show placeholders right away, “Brief” fits 1366×768 without scrolling, and loading cards no longer show content shining through."
+        }
+      ]
+    },
+    {
       "version": "1.0.0",
       "date": "2026-12-14",
       "entries": [
