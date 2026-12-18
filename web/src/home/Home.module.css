@@ -560,6 +560,11 @@
 .restProbe {
   composes: widthProbe;
 }
+/* The opened rest below the „Mehr anzeigen“ row: one gap apart, as the cards are (the packed grid above takes its last
+   gap back, so without it the row stood flush on the first card). */
+.restGrid {
+  margin-top: var(--grid-gap);
+}
 /* Edit mode in the cockpit: the tools sit in a small row where the page header would be. */
 .cockpitTools {
   display: flex;
@@ -886,12 +891,14 @@ span.areaToggle {
   flex-wrap: wrap;
   gap: var(--space-2);
 }
-/* Phone (P5 B): both side by side while each has 10 rem (a word per line wraps inside the button), else one under the
-   other as before; each keeps the touch height. */
+/* Phone (P5 B): both side by side while both labels fit on one line, else one under the other, each the full row;
+   each keeps the touch height. */
 @container page (max-width: 43.99rem) {
   .moreRow > * {
-    flex: 1 1 10rem;
+    flex: 1 1 auto;
     min-width: 0;
+    /* a label never breaks inside the button (the icon stood beside two lines); the row wraps instead */
+    white-space: nowrap;
   }
 }
 .pinnedTag {

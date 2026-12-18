@@ -186,7 +186,7 @@ export function TransactionsTab({
   const dayFormat = searching ? 'EEEE, d. MMMM yyyy' : 'EEEE, d. MMMM';
   return (
     <div>
-      <div className={intake ? styles.searchRow : undefined}>
+      <div className={intake ? styles.searchRow : styles.searchBox}>
         <TextField
           label={tFinance.searchBookings}
           type="search"
