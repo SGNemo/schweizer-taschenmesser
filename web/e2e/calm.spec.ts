@@ -121,6 +121,10 @@ test.describe('Calm display, capture and finding things again', () => {
     // the button did not move, the cards opened below it, and the view is still „Kurz“ (nothing was stored)
     const after = await toggle.boundingBox();
     expect(Math.round(after!.y)).toBe(Math.round(before!.y));
+    // the opened cards keep a gap to the button row (they stood flush on it)
+    const rowBox = await more.boundingBox();
+    const restBox = await page.getByTestId('home-grid-rest').boundingBox();
+    expect(restBox!.y - (rowBox!.y + rowBox!.height)).toBeGreaterThanOrEqual(8);
     expect(await page.evaluate(() => localStorage.getItem('tm-home-view'))).toBeNull();
     await expect(
       page.getByRole('group', { name: 'Übersicht' }).getByRole('button', { name: 'Kurz' }),

@@ -479,8 +479,15 @@
   gap: var(--space-2) var(--space-3);
 }
 
+/* The search keeps its distance to the kind switch below it (it stood flush on it). */
+.searchRow,
+.searchBox {
+  margin-bottom: var(--space-3);
+}
+
+/* 14 rem: on a phone the field keeps the row and „Datei einlesen“ moves below, instead of the field's label wrapping. */
 .searchRow > :first-child {
-  flex: 1 1 10rem;
+  flex: 1 1 14rem;
 }
 
 /* The drop on the finance page (desktop): an outline only while a file is dragged over it. */

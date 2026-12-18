@@ -82,9 +82,12 @@
   align-items: flex-start;
   gap: var(--space-3);
 }
+/* A short line of text („Tanken 62,40“): on a wide card it does not run over the full width, the amount sign and
+   „Erfassen“ stay next to what is typed. */
 .captureField {
   flex: 1 1 12rem;
   min-width: 0;
+  max-width: 28rem;
 }
 .captureActs {
   display: flex;
