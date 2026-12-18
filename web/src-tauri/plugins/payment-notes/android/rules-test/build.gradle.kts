@@ -1,7 +1,7 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
-    kotlin("jvm") version "2.2.20"
+    kotlin("jvm") version "2.5.0"
 }
 
 // One bytecode level for Java and Kotlin, whatever JDK runs Gradle (the CI runner's is newer than Kotlin knows).
