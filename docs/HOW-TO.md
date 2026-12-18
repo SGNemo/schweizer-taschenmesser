@@ -56,6 +56,7 @@ How to read it:
 | [howto/new-setting.md](howto/new-setting.md)                 | settings registry: add a module setting or a section, categories, deep links; "Offer a setting with a context link (gear)", quick switch, reset, search words |
 | [howto/ai-actions.md](howto/ai-actions.md)                   | define AI actions for a module (`aiSchema.actions`), parse hints, handlers, extend the eval set (`npm run ai:eval`)                                           |
 | [howto/money-finance.md](howto/money-finance.md)             | Finanzen: transfers, splits, sub-categories, year view, outlook, export (money group package 1)                                                               |
+| [howto/payment-note-parser.md](howto/payment-note-parser.md) | Payment notifications: add an app (samples first, parser, `<queries>`, allow-list); none listed yet |
 | [howto/money-invoices.md](howto/money-invoices.md) | Rechnungen: part payments, reminder levels, payment data, attachment, receipt signature (money group package 2) |
 | [howto/money-subscriptions.md](howto/money-subscriptions.md) | Abos: service tiles, trial end, category, price hint from bookings, bookings from charges (money group package 3) |
 | [howto/money-budgets.md](howto/money-budgets.md) | Budgets: periods, carry-over, warning level, forecast, history, goal plan (money group package 4) |
