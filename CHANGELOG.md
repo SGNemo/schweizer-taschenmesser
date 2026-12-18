@@ -2,6 +2,36 @@
 
 Generated from the change notes (`.changes/`) at release time; German version: [CHANGELOG.de.md](CHANGELOG.de.md). What came after the latest release lives as notes in `.changes/`.
 
+## [1.1.0] – 2026-12-18
+
+### Added
+- **Planner:** Planner: “Remind at …” reminds at the minute and comes back every 15 min; “Done” ticks it off, “Later” moves the time.
+- **Planner:** Planner, "Remind at" on the phone: the notification has the buttons "Done" and "+15 min", and with "Remind more clearly" it also vibrates.
+- **Planner:** Planner: "Gym 3x a week" in "Paste plan" sets up a weekly goal, and below the week band you see how far you are this week.
+
+### Changed
+- **App:** What's new is now sorted by calendar week: the important things on top, small ones folded away. It only loads when you open it.
+- **Home:** Empty cards on the overview are now slim rows at the end of their section, so no empty space is left beside full cards; with content they are full size again.
+- **Home:** The overview now opens at its final size: cards first show a calm placeholder and then fill in, instead of leaving empty areas and jumping around.
+- **Home:** On a PC, the “Brief” view uses the full width of the page (“Important now” sits next to “Today”), and on a phone the day rows have more room.
+- **Home:** Overview “Detailed”: if a card column ends just above an area heading, its last card now reaches it; small gaps are closed, large ones stay open.
+- **Home:** Screen readers: the overview announces once that cards are loading and when it is done.
+- **Home:** Overview: On first start, wide windows show placeholders right away, “Brief” fits 1366×768 without scrolling, and loading cards no longer show content shining through.
+- **Settings:** Setup: When a step fails, the error now appears in the diagnostics export (Settings → About Nemo), without your data.
+- **Settings:** Setup: The "Support Nemo" step is gone. Supporter stays under Settings → About Nemo.
+
+### Fixed
+- **Chat:** Chat: A question triggered twice at once (Enter and click) is asked and answered only once, and "Stop" frees the chat again even when an answer hangs.
+- **Finance:** Finance: The capture field of the card no longer spans the whole card, and the booking search keeps its distance to the filter below.
+- **Home:** An empty slim card on the overview has its gear again, which leads straight to its module's settings.
+- **Home:** Overview: No more large gaps beside short cards. Every area ends flush; a shorter card reaches down to the end of its area.
+- **Home:** The controls in the overview head no longer lose a click or the keyboard focus while the picture loads.
+- **Home:** Overview: After "Show more" the button row no longer sits flush on the next card, and on a phone "Add card…" no longer breaks into two lines.
+- **Home:** Overview on the phone: on a first start the cards no longer jump down when “Important now” loads late.
+- **Pantry:** Pantry: On a phone the "⋯" menu no longer sits on the first item.
+- **Settings:** The test tone and the game-mode reminder tone (Settings → Notifications → Ruhe) are now louder and last longer on the PC, so they are clearly audible at the default volume.
+- **Settings:** Setup: "Next" works again after opening and closing it several times. If saving fails, a message appears, and "Continue later" always closes.
+
 ## [1.0.0] – 2026-12-14
 
 ### Breaking changes

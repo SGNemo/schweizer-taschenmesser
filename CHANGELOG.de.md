@@ -2,6 +2,36 @@
 
 Aus den Änderungsnotizen (`.changes/`) beim Release erzeugt; englische Fassung: [CHANGELOG.md](CHANGELOG.md). Was seit dem letzten Release dazukam, steht als Notizen in `.changes/`.
 
+## [1.1.0] – 2026-12-18
+
+### Neu
+- **Planer:** Planer: „Erinnern um …“ erinnert zur Minute, meldet sich alle 15 Min nach; „Erledigt“ hakt ab, „Später“ verschiebt die Uhrzeit.
+- **Planer:** Planer, „Erinnern um“ auf dem Handy: Die Benachrichtigung hat die Knöpfe „Erledigt“ und „+15 Min“, und mit „Deutlicher erinnern“ vibriert sie zusätzlich.
+- **Planer:** Planer: „McFit 3× pro Woche“ in „Plan einfügen“ legt ein Wochenziel an, und unter dem Wochenband steht, wie weit du diese Woche bist.
+
+### Geändert
+- **App:** Die Neuigkeiten sind jetzt nach Kalenderwoche sortiert: Wichtiges oben, Kleinigkeiten eingeklappt. Sie laden erst, wenn du sie öffnest.
+- **Einstellungen:** Einrichtung: Scheitert ein Schritt, steht der Fehler jetzt ohne deine Daten im Diagnose-Export (Einstellungen → Über Nemo).
+- **Einstellungen:** Einrichtung: Der Schritt „Nemo unterstützen“ ist weg. Supporter findest du weiter unter Einstellungen → Über Nemo.
+- **Übersicht:** Leere Karten in der Übersicht sind jetzt schmale Zeilen am Ende ihres Bereichs, so bleibt neben vollen Karten keine leere Fläche; mit Inhalt sind sie wieder groß.
+- **Übersicht:** Die Übersicht steht beim Öffnen sofort in ihrer endgültigen Größe: Karten zeigen zuerst einen ruhigen Platzhalter und füllen sich dann, statt leere Flächen zu lassen und zu springen.
+- **Übersicht:** Die Ansicht „Kurz“ nutzt auf dem PC die ganze Breite der Seite („Jetzt wichtig“ steht neben „Heute“), und auf dem Handy haben die Tageszeilen mehr Platz.
+- **Übersicht:** Übersicht „Ausführlich“: Endet eine Kartenspalte knapp über einer Bereichsüberschrift, reicht die letzte Karte bis dorthin; kleine Lücken sind geschlossen, große bleiben offen.
+- **Übersicht:** Screenreader: Die Übersicht sagt einmal an, wenn Karten noch laden, und wenn sie fertig geladen ist.
+- **Übersicht:** Übersicht: Beim ersten Start stehen auf breiten Fenstern sofort Platzhalter, „Kurz“ passt bei 1366×768 ohne Scrollen, und ladende Karten zeigen keinen durchscheinenden Inhalt mehr.
+
+### Behoben
+- **Chat:** Chat: Eine doppelt ausgelöste Frage (Enter und Klick) wird nur einmal gestellt und beantwortet, und „Stoppen“ gibt den Chat auch dann wieder frei, wenn eine Antwort hängt.
+- **Einstellungen:** Der Testton und der Erinnerungston im Spielmodus (Einstellungen → Benachrichtigungen → Ruhe) sind am PC jetzt lauter und klingen länger, sodass man sie bei der Standard-Lautstärke deutlich hört.
+- **Einstellungen:** Einrichtung: „Weiter“ geht nach mehrmaligem Öffnen und Schließen wieder. Klappt das Speichern nicht, erscheint eine Meldung, und „Später fortsetzen“ schließt immer.
+- **Finanzen:** Finanzen: Das Erfassen-Feld der Karte ist nicht mehr so breit wie die ganze Karte, und die Buchungssuche hat Abstand zum Filter darunter.
+- **Übersicht:** Auch eine leere, schmale Karte in der Übersicht hat wieder das Zahnrad, das direkt zu den Einstellungen ihres Moduls führt.
+- **Übersicht:** Übersicht: Keine großen Lücken mehr neben kurzen Karten. Jeder Bereich schließt bündig ab; eine kürzere Karte reicht dafür bis zum Ende des Bereichs.
+- **Übersicht:** Die Schaltflächen im Kopf der Übersicht verlieren keinen Klick und keinen Tastaturfokus mehr, während das Bild lädt.
+- **Übersicht:** Übersicht: Nach „Mehr anzeigen“ klebt die Buttonreihe nicht mehr an der nächsten Karte, und auf dem Handy bricht „Karte hinzufügen…“ nicht mehr um.
+- **Übersicht:** Übersicht auf dem Handy: Beim ersten Start springen die Karten nicht mehr nach unten, wenn „Jetzt wichtig“ spät lädt.
+- **Vorrat:** Vorräte: Auf dem Handy liegt das „⋯“-Menü nicht mehr auf dem ersten Eintrag.
+
 ## [1.0.0] – 2026-12-14
 
 ### Wichtig vor dem Update
