@@ -84,4 +84,11 @@
   .first {
     padding-inline-end: calc(var(--touch) + var(--space-2));
   }
+  /* A place heading is as high as that menu: as the first row it no longer lets the menu sit on the first item. */
+  .placeHead {
+    display: flex;
+    align-items: center;
+    min-height: var(--touch);
+    padding-inline-end: calc(var(--touch) + var(--space-2));
+  }
 }

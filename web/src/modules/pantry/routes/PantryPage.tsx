@@ -215,7 +215,7 @@ export default function PantryPage() {
             aria-label={tPantry.places[place]}
             className={styles.section}
           >
-            <h2>{tPantry.places[place]}</h2>
+            <h2 className={lamp.placeHead}>{tPantry.places[place]}</h2>
             <ItemList label={tPantry.places[place]} layout="grid">
               {group.map((i) => {
                 const state = expiryState(i, day, soonDays);
