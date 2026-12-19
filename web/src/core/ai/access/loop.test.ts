@@ -1,0 +1,198 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { visibleManifests } from '@/core/modules/registry';
+import { setNow } from '@/core/time/now';
+import type { CompletionRequest, CompletionResult } from '@/core/ai/providers/types';
+import { clearAll, seed, TODAY, useFixedClock } from '@/core/ai/testing';
+import { askWithAccess, DATA_HEADER, DECLINED, MAX_ROUNDS, type AccessInput } from './loop';
+import type { Lookup } from './lookups';
+import { visibleFrom } from './visible';
+
+beforeEach(async () => {
+  useFixedClock();
+  await clearAll();
+  await seed();
+});
+afterEach(() => setNow());
+
+type Answer = Partial<CompletionResult>;
+
+/** A scripted engine: answer n for request n, then plain text. */
+function engine(answers: Answer[]) {
+  const requests: CompletionRequest[] = [];
+  const complete = (req: CompletionRequest): Promise<CompletionResult> => {
+    requests.push(structuredClone({ ...req, signal: undefined }));
+    const a = answers[requests.length - 1] ?? { text: 'Fertig.' };
+    return Promise.resolve({
+      toolCalls: [],
+      text: '',
+      usage: { inputTokens: 10, outputTokens: 5 },
+      model: 'fake',
+      ...a,
+    });
+  };
+  return { requests, complete };
+}
+
+const tasks = { name: 'run_query', input: { module: 'todos', collection: 'task' } };
+
+function input(
+  ids: string[],
+  e: ReturnType<typeof engine>,
+  extra: Partial<AccessInput> = {},
+): AccessInput {
+  return {
+    question: 'Was ist offen?',
+    set: visibleFrom(visibleManifests, ids),
+    today: TODAY,
+    complete: e.complete,
+    approve: () => Promise.resolve(true),
+    budget: 8000,
+    ...extra,
+  };
+}
+
+describe('askWithAccess', () => {
+  it('an answer without tool calls ends after one request', async () => {
+    const e = engine([{ text: 'Hallo.' }]);
+    const out = await askWithAccess(input(['todos'], e, { system: 'Base prompt.' }));
+    expect(out).toMatchObject({ text: 'Hallo.', rounds: [] });
+    expect(out.results).toHaveLength(1);
+    expect(e.requests[0]!.system).toMatch(/^Base prompt\.\n\nApp access:/);
+    expect(e.requests[0]!.system).toContain('todos: ');
+    expect(e.requests[0]!.user).toContain('Frage: Was ist offen?');
+  });
+
+  it('one round: calls as an assistant turn, results as a quoted block after approval', async () => {
+    const e = engine([{ toolCalls: [tasks] }, { text: 'Milch kaufen ist offen.' }]);
+    const seen: Lookup[][] = [];
+    const out = await askWithAccess(
+      input(['todos'], e, {
+        approve: (r) => {
+          seen.push([...r]);
+          return Promise.resolve(true);
+        },
+        request: { pin: { providerId: 'p1' } },
+      }),
+    );
+    expect(out.text).toBe('Milch kaufen ist offen.');
+    expect(out.rounds).toHaveLength(1);
+    expect(seen).toEqual(out.rounds);
+    const second = e.requests[1]!;
+    expect(second.history).toEqual([
+      { role: 'user', content: e.requests[0]!.user },
+      { role: 'assistant', content: expect.stringMatching(/^Nachschlagen: run_query /) },
+    ]);
+    expect(second.user.startsWith(DATA_HEADER)).toBe(true);
+    expect(second.user).toContain('Milch kaufen');
+    expect(second.pin).toEqual({ providerId: 'p1' });
+    expect(second.tools.length).toBeGreaterThan(0);
+    expect(out.capped).toBeUndefined();
+  });
+
+  it(`at most ${MAX_ROUNDS} rounds: the last request offers no tools`, async () => {
+    const e = engine([{ toolCalls: [tasks] }, { toolCalls: [tasks] }, { toolCalls: [tasks] }]);
+    const out = await askWithAccess(input(['todos'], e));
+    expect(out.rounds).toHaveLength(MAX_ROUNDS);
+    expect(e.requests).toHaveLength(MAX_ROUNDS + 1);
+    expect(e.requests[MAX_ROUNDS]!.tools).toEqual([]);
+    expect(e.requests[MAX_ROUNDS]!.user).toMatch(/answer now/);
+    expect(out.capped).toBe('rounds');
+  });
+
+  it('the character budget ends the lookups', async () => {
+    const e = engine([{ toolCalls: [tasks, tasks] }]);
+    const out = await askWithAccess(input(['todos'], e, { budget: 30 }));
+    expect(out.capped).toBe('chars');
+    expect(out.rounds[0]![0]!.text.length).toBeLessThanOrEqual(30);
+    expect(out.rounds[0]![1]).toMatchObject({ failed: true });
+    expect(e.requests[1]!.tools).toEqual([]);
+  });
+
+  it('a failed lookup does not end the question', async () => {
+    const e = engine([
+      { toolCalls: [{ name: 'run_query', input: { module: 'invoices', collection: 'invoice' } }] },
+      { text: 'Dazu habe ich keinen Zugriff.' },
+    ]);
+    const out = await askWithAccess(input(['todos'], e));
+    expect(out.rounds[0]![0]).toMatchObject({ failed: true });
+    expect(out.text).toBe('Dazu habe ich keinen Zugriff.');
+    expect(e.requests[1]!.user).toContain('Nachschlagen nicht möglich');
+  });
+
+  it('a declined round sends only "declined" and no more tools', async () => {
+    const e = engine([{ toolCalls: [tasks] }, { text: 'Ohne Daten.' }]);
+    const out = await askWithAccess(input(['todos'], e, { approve: () => Promise.resolve(false) }));
+    expect(out.declined).toBe(true);
+    expect(e.requests[1]!.user).toBe(DECLINED);
+    expect(e.requests[1]!.tools).toEqual([]);
+  });
+
+  it('propose_actions ends the loop as a validated write intent, nothing is written', async () => {
+    const call = {
+      name: 'propose_actions',
+      input: { ops: [{ module: 'todos', action: 'create', data: { title: 'Brot' } }] },
+    };
+    const e = engine([{ toolCalls: [call], text: 'Vorschlag:' }]);
+    const out = await askWithAccess(input(['todos'], e, { write: true }));
+    expect(out.proposal).toMatchObject({
+      type: 'write',
+      ops: [{ module: 'todos', action: 'create' }],
+    });
+    expect(out.text).toBe('Vorschlag:');
+    expect(e.requests).toHaveLength(1);
+    expect(e.requests[0]!.tools.map((t) => t.name)).toContain('propose_actions');
+  });
+
+  it('a write proposal outside the writable modules or with too many ops is invalid', async () => {
+    const op = { module: 'invoices', action: 'create', data: {} };
+    const outside = await askWithAccess(
+      input(
+        ['todos'],
+        engine([{ toolCalls: [{ name: 'propose_actions', input: { ops: [op] } }] }]),
+        {
+          write: true,
+        },
+      ),
+    );
+    expect(outside).toMatchObject({ invalidProposal: true });
+    expect(outside.proposal).toBeUndefined();
+    const off = await askWithAccess(
+      input(
+        ['todos'],
+        engine([
+          {
+            toolCalls: [{ name: 'propose_actions', input: { ops: [{ ...op, module: 'todos' }] } }],
+          },
+        ]),
+        { write: true, writeOff: ['todos'] },
+      ),
+    );
+    expect(off.proposal).toBeUndefined();
+    const many = Array.from({ length: 11 }, () => ({
+      module: 'todos',
+      action: 'create',
+      data: {},
+    }));
+    const tooMany = await askWithAccess(
+      input(
+        ['todos'],
+        engine([{ toolCalls: [{ name: 'propose_actions', input: { ops: many } }] }]),
+        {
+          write: true,
+        },
+      ),
+    );
+    expect(tooMany).toMatchObject({ invalidProposal: true });
+  });
+
+  it('the local engine reads the schema on demand', async () => {
+    const e = engine([
+      { toolCalls: [{ name: 'describe_module', input: { module: 'todos' } }] },
+      { text: 'ok' },
+    ]);
+    await askWithAccess(input(['todos'], e, { local: true }));
+    expect(e.requests[0]!.tools.map((t) => t.name)).toContain('describe_module');
+    expect(e.requests[0]!.system).toContain('describe_module');
+    expect(e.requests[1]!.user).toContain('todos: ');
+  });
+});

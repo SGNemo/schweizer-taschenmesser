@@ -1261,6 +1261,11 @@ export interface ChatContextSource {
     today: string;
     options: readonly string[];
     budget: number;
+    /**
+     * The chat's visible modules. When given, a source that collects from other modules reads only from these ids
+     * (its own data stays); absent = today's behaviour.
+     */
+    visible?: readonly string[];
   }): Promise<{ text: string; dropped?: string } | undefined>;
   /** Answer-format instructions appended to the chat system prompt while this module is attached (no user data). */
   instructions?: () => string;
