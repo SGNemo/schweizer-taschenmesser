@@ -340,9 +340,16 @@ mod tests {
         code_only.extend_from_slice(&FIXED_STRUC_VERSION.to_le_bytes());
         code_only.extend_from_slice(&[9u8; 16]);
         assert_eq!(payload_version(&code_only), None);
-        // this test binary contains the constants and the code, but no version resource
+        // this test binary contains the constants and the code; since tauri-build 2.8 it may also carry
+        // the crate's version resource, and that resource is the only version it may report
         let own = std::fs::read(std::env::current_exe().unwrap()).unwrap();
-        assert_eq!(payload_version(&own), None);
+        let crate_version = [
+            env!("CARGO_PKG_VERSION_MAJOR").parse::<u16>().unwrap(),
+            env!("CARGO_PKG_VERSION_MINOR").parse::<u16>().unwrap(),
+            env!("CARGO_PKG_VERSION_PATCH").parse::<u16>().unwrap(),
+        ];
+        let found = payload_version(&own);
+        assert!(found.is_none() || found == Some(crate_version), "{found:?}");
     }
 
     #[test]
