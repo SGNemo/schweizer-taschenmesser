@@ -15,12 +15,10 @@ import { getPreset } from '@/core/ai/providers/presets';
 import { EFFORTS, type Effort } from '@/core/ai/providers/types';
 import { testConnection, type ConnectionTest } from '@/core/ai/testConnection';
 import { downloadTextFile } from '@/core/backup/download';
-import { availableManifests } from '@/core/modules/available';
 import { activeManifests } from '@/core/modules/contributions';
 import { loadModuleStates } from '@/core/modules/activation';
 import type { Stored } from '@/core/db/types';
 import { now } from '@/core/time/now';
-import { today } from '@/core/time/dates';
 import { settingsPath } from '@/core/settings/registry/paths';
 import { t } from '@/strings';
 import { tLegal } from '@/strings.legal';
@@ -38,27 +36,28 @@ import {
   TextField,
 } from '@/ui';
 import { useModuleIdentity } from '@/core/modules/identityContext';
-import { buildAttachment, contextModules } from '../context';
+import { contextModules } from '../context';
 import { CHAT_CONTEXT_NEVER, useChatContext } from '@/core/modules/chatContext';
 import type { ModuleManifest } from '@/core/modules/types';
-import { estimateCostUsd } from '@/core/ai/usage';
 import {
   addQuestion,
+  attachForLocal,
   chooseProvider,
   deleteThread,
   dropLastAnswer,
   editQuestion,
   generateReply,
   messagesOf,
+  resumeReply,
   summarizeToNewChat,
   type ReplyFailure,
   type ReplyResult,
 } from '../engine';
 import { engineOf, gateOf, hasLocalRuntime, listProfiles } from '../profile';
-import { CONTEXT_NOT_REPEATED, exportMarkdown } from '../logic';
+import { exportMarkdown } from '../logic';
 import { entryOfThread, fittingModel } from '../providerChoice';
 import { profileRepo, threadRepo } from '../repo';
-import type { ChatEngine, Message, Thread } from '../schema';
+import type { ChatEngine, Message, PendingRound, Thread } from '../schema';
 import styles from '../chat.module.css';
 import { MAX_TOKEN_OPTIONS as MAX_TOKEN_STRINGS } from '../settings';
 import { chatKeyAction } from '../keys';
@@ -67,7 +66,6 @@ import { useStickToBottom } from '../scroll';
 import { ChatError, type ChatFailure } from './ChatError';
 import { MessageView } from './MessageView';
 import { ChatBalance } from './ChatBalance';
-import { formatUsd } from './AnswerFigures';
 import { SavingTip, useHiddenTips } from './SavingTip';
 import { SetupBadges } from './SetupBadges';
 import { TakeExampleDialog } from './TakeExampleDialog';
@@ -80,7 +78,7 @@ import { useSettings } from '@/core/settings/settings';
 import { numberFormat } from '@/core/i18n/format';
 import { useUiStore } from '@/stores/ui';
 import { settings } from '../settings';
-import { answerFigures, estimateTokens, savingTips } from '../tokens';
+import { answerFigures, savingTips } from '../tokens';
 
 /** What the error card needs from a failed answer or summary. */
 const failureOf = (result: ReplyFailure): ChatFailure => ({
@@ -104,13 +102,10 @@ export function ThreadView({
   onNewChat,
   onOpenThread,
   initialDraft,
-  initialAttach = false,
 }: {
   threadId: string;
   /** Text put into the composer when the chat opens (never sent by itself). */
   initialDraft?: string;
-  /** „Daten anhängen“ starts on (a module opened this chat with its data attached). */
-  initialAttach?: boolean;
   onBack: () => void;
   /** Starts a new chat (offered when a conversation got too long for the model). */
   onNewChat?: () => void;
@@ -122,19 +117,16 @@ export function ThreadView({
   const navigate = useNavigate();
   const messages = useLiveQuery(() => messagesOf(threadId), [threadId]);
   const [text, setText] = useState(initialDraft ?? '');
-  const [attach, setAttach] = useState(initialAttach);
   const [busy, setBusy] = useState(false);
   const [streaming, setStreaming] = useState('');
   const [error, setError] = useState<ChatFailure>();
-  const [preview, setPreview] = useState<{
-    question: string;
-    context: string;
-    /** What a module's budget left out („Weggelassen, damit es passt: …“). */
-    dropped: string[];
-    /** Modules whose data could not be read just now (not „nothing found“). */
-    failed: string[];
-    /** The engine this preview was shown for: the data goes only there. */
-    engine: Thread['engine'];
+  /**
+   * A round of lookups waiting for „Senden“ / „Nicht senden“: `resolve` answers the running loop; without it the
+   * round was stored before a reload and is finished with `resumeReply`.
+   */
+  const [round, setRound] = useState<{
+    pending: PendingRound;
+    resolve?: (send: boolean) => void;
   }>();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -251,8 +243,23 @@ export function ThreadView({
   /** A chat with a profile that cannot answer here (or not yet known): read-only, never another engine. */
   const readOnly = gate.kind !== 'none' && gate.kind !== 'ready';
 
-  /** `model`: "Mit anderem Modell neu generieren" – for this one answer, same provider. */
-  async function reply(model?: string) {
+  /** Shows a round of lookups before it is sent (temporary dialog; resolves `false` on a stop). */
+  function approveRound(pending: PendingRound, signal: AbortSignal): Promise<boolean> {
+    return new Promise((resolve) => {
+      const done = (send: boolean) => {
+        setRound(undefined);
+        resolve(send);
+      };
+      signal.addEventListener('abort', () => done(false), { once: true });
+      setRound({ pending, resolve: done });
+    });
+  }
+
+  /**
+   * `model`: "Mit anderem Modell neu generieren" – for this one answer, same provider. `resume`: finish a round that
+   * waited across a reload (`true` = send it).
+   */
+  async function reply(model?: string, resume?: boolean) {
     // One answer at a time: a second call while one runs (double tap, Enter + click) would write the same answer twice.
     if (replying.current) return;
     replying.current = true;
@@ -273,16 +280,22 @@ export function ThreadView({
     const work = (async (): Promise<ReplyResult> => {
       await useLocalModel.getState().refresh();
       const provider = await createRouterProvider(await loadAiConfig());
-      return generateReply(threadId, {
+      const options = {
         provider,
         signal: ctl.signal,
         ...(model ? { model } : {}),
-        onToken: (piece) => {
+        onToken: (piece: string) => {
           if (ctl.signal.aborted) return;
           setStreaming((s) => s + piece);
           setStreamed(true);
         },
-      });
+        // The model's words before a round of lookups are not the answer.
+        onRound: () => setStreaming(''),
+        approve: (pending: PendingRound) => approveRound(pending, ctl.signal),
+      };
+      return resume === undefined
+        ? generateReply(threadId, options)
+        : resumeReply(threadId, resume, options);
     })().catch((e: unknown) => thrown(e, ctl.signal));
     let result: ReplyResult;
     try {
@@ -344,8 +357,6 @@ export function ThreadView({
     try {
       await addQuestion(threadId, question, context, contextEngine);
       setText('');
-      // The switch keeps the user's choice (off stays off); without a ticked module there is nothing to attach.
-      setAttach((a) => a && thread!.contextModules.length > 0);
       await reply();
     } finally {
       asking.current = false;
@@ -355,23 +366,11 @@ export function ThreadView({
   async function send() {
     const question = text.trim();
     if (!question || busy || readOnly) return;
-    if (attach && thread!.contextModules.length > 0) {
-      const states = await loadModuleStates();
-      const attachment = await buildAttachment(question, thread!.contextModules, {
-        manifests: activeManifests(states),
-        known: availableManifests(),
-        today: today(),
-        engine: engineOf(thread!),
-        options: thread!.contextOptions ?? {},
-      });
-      // Nothing is sent before the user has seen it.
-      setPreview({
-        question,
-        context: attachment?.text ?? '',
-        dropped: attachment?.dropped ?? [],
-        failed: attachment?.failed ?? [],
-        engine: engineOf(thread!),
-      });
+    // A local chat takes the data of its visible modules along (it stays on the device); a router chat looks data
+    // up through the access layer, every round with user data shown before it is sent.
+    if (engineOf(thread!) === 'local' && thread!.contextModules.length > 0) {
+      const attached = await attachForLocal(thread!, question);
+      await ask(question, attached?.context, attached?.contextEngine);
       return;
     }
     await ask(question);
@@ -455,8 +454,8 @@ export function ThreadView({
         messageCount: messages.length,
         lastAnswer,
         draft: text,
-        // Data about to be attached: not a short question (its size shows in the preview).
-        attachmentChars: attach && thread.contextModules.length > 0 ? [0] : [],
+        // Data about to be taken along (local chats): not a short question.
+        attachmentChars: engine === 'local' && thread.contextModules.length > 0 ? [0] : [],
         price: setup.price,
         effort: setup.effort?.level,
       }).find((x) => x !== 'big-attachments' && !hiddenTips.isHidden(x))
@@ -466,16 +465,6 @@ export function ThreadView({
     lastFigures?.kind === 'real' && lastFigures.split && lastFigures.input > 0
       ? lastFigures.split.history / lastFigures.input
       : 0;
-  const bigAttachment =
-    tipsOn &&
-    !!preview?.context &&
-    !hiddenTips.isHidden('big-attachments') &&
-    savingTips({
-      engine,
-      messageCount: messages.length,
-      draft: preview.question,
-      attachmentChars: [preview.context.length],
-    }).includes('big-attachments');
   const priceySetup =
     tip === 'pricey-setup' && setup.model
       ? tChat.tips.priceySetup(
@@ -486,32 +475,11 @@ export function ThreadView({
         )
       : undefined;
 
-  /**
-   * The preview's estimate before sending: this question, its attachment and the chat so far (chars / 3.5, two
-   * significant digits); the price only for a known one, input only.
-   */
-  const estimateLine = (() => {
-    if (!preview) return undefined;
-    const chars =
-      preview.question.length +
-      preview.context.length +
-      // Earlier attachments are not sent again, only a short marker (`toTurns`).
-      messages.reduce(
-        (n, m) => n + m.content.length + (m.context ? CONTEXT_NOT_REPEATED.length : 0),
-        0,
-      );
-    const tokens = Number((chars / 3.5).toPrecision(2));
-    const n = numberFormat({ maximumFractionDigits: 0 }).format(tokens);
-    if (engine === 'local') return tChat.context.estimateLocal(n);
-    const cost =
-      setup.model && setup.price ? estimateCostUsd(setup.model, tokens, 0, setup.price) : undefined;
-    return cost !== undefined
-      ? tChat.context.estimateCloud(n, tChat.usageMonths.usd(formatUsd(cost)))
-      : tChat.context.estimate(n);
-  })();
-
   const last = messages[messages.length - 1];
   const awaitingReply = last?.role === 'user' && !busy;
+  /** A round stored before a reload, with no loop waiting for it. */
+  const storedRound = awaitingReply && !round ? last.pendingRound : undefined;
+  const shownRound = round?.pending ?? storedRound;
   const lastAnswerId = last?.role === 'assistant' ? last.id : undefined;
 
   return (
@@ -740,13 +708,6 @@ export function ThreadView({
             onOff={tipsOff}
           />
         ) : null}
-        {thread.contextModules.length > 0 ? (
-          <Checkbox
-            label={`${tChat.context.attach} – ${tChat.context.attachHint}`}
-            checked={attach}
-            onChange={(e) => setAttach(e.target.checked)}
-          />
-        ) : null}
         {engine === 'router' ? (
           <div className={styles.usage} data-testid="chat-cloud-hint">
             <span>
@@ -763,78 +724,37 @@ export function ThreadView({
         <ChatBalance thread={thread} />
       </form>
 
-      {preview ? (
+      {shownRound ? (
+        // Temporary preview of a round of lookups (part 2 replaces it with a card in the chat).
         <Dialog
           open
-          onClose={() => setPreview(undefined)}
+          onClose={() => (round?.resolve ? round.resolve(false) : void reply(undefined, false))}
           title={tChat.context.previewTitle}
           footer={
             <>
-              <Button onClick={() => setPreview(undefined)}>{tChat.cancel}</Button>
               <Button
-                onClick={() => {
-                  const q = preview.question;
-                  setPreview(undefined);
-                  void ask(q);
-                }}
+                onClick={() =>
+                  round?.resolve ? round.resolve(false) : void reply(undefined, false)
+                }
               >
                 {tChat.context.previewWithout}
               </Button>
-              {preview.context ? (
-                <Button
-                  variant="primary"
-                  data-autofocus
-                  onClick={() => {
-                    const { question, context, engine: previewEngine } = preview;
-                    setPreview(undefined);
-                    void ask(question, context, previewEngine);
-                  }}
-                >
-                  {tChat.context.previewSend}
-                </Button>
-              ) : null}
+              <Button
+                variant="primary"
+                data-autofocus
+                onClick={() => (round?.resolve ? round.resolve(true) : void reply(undefined, true))}
+              >
+                {tChat.context.previewSend}
+              </Button>
             </>
           }
         >
-          {preview.context || preview.failed.length === 0 ? (
-            <p>
-              {preview.context
-                ? tChat.context.previewIntro(preview.engine === 'router')
-                : tChat.context.nothing}
-            </p>
-          ) : null}
-          {preview.failed.map((name) => (
-            <p key={name} data-testid="chat-context-failed">
-              {tChat.context.failed(name)}
-            </p>
-          ))}
-          {preview.context ? (
-            <pre className={styles.contextBox} data-testid="chat-context-preview">
-              {preview.context}
+          <p>{tChat.context.previewIntro(true)}</p>
+          {shownRound.lookups.map((l, i) => (
+            <pre key={i} className={styles.contextBox} data-testid="chat-context-preview">
+              {l.text}
             </pre>
-          ) : null}
-          {preview.dropped.length > 0 ? (
-            <p className={styles.usage} data-testid="chat-context-dropped">
-              {tChat.context.dropped(preview.dropped.join(', '))}
-            </p>
-          ) : null}
-          {estimateLine ? (
-            <p className={styles.usage} data-testid="chat-context-estimate">
-              {estimateLine}
-            </p>
-          ) : null}
-          {bigAttachment ? (
-            <SavingTip
-              tip="big-attachments"
-              body={tChat.tips.bigBody(
-                numberFormat({ maximumFractionDigits: 0 }).format(
-                  estimateTokens(preview.context.length),
-                ),
-              )}
-              onHide={() => hiddenTips.hide('big-attachments')}
-              onOff={tipsOff}
-            />
-          ) : null}
+          ))}
         </Dialog>
       ) : null}
 
@@ -951,7 +871,6 @@ export function ThreadView({
               : undefined
           }
           onClose={() => setSettingsOpen(false)}
-          onTicked={() => setAttach(true)}
         />
       ) : null}
 
@@ -1125,7 +1044,6 @@ function ollamaHostOf(entry: ProviderEntry | undefined): string | undefined {
 function ThreadSettings({
   thread,
   onClose,
-  onTicked,
   localData,
   empty,
   profileName,
@@ -1142,7 +1060,6 @@ function ThreadSettings({
   onNewChat?: () => void;
   onClose: () => void;
   /** A module was ticked: the composer's „Daten anhängen“ turns on. */
-  onTicked: () => void;
 }) {
   useLoadedAiSchemas(true); // lazy assistant schemas (core/ai/scope.ts): load now, re-render once they arrived
   const states = useLiveQuery(() => loadModuleStates(), []);
@@ -1283,7 +1200,6 @@ function ThreadSettings({
                 label={m.name}
                 checked={thread.contextModules.includes(m.id)}
                 onChange={(e) => {
-                  if (e.target.checked) onTicked();
                   void threadRepo.update(thread.id, {
                     contextModules: e.target.checked
                       ? [...thread.contextModules, m.id]

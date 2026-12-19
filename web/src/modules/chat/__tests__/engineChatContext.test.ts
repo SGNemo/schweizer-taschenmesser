@@ -80,21 +80,21 @@ afterEach(() => setPlatform(undefined));
 describe('attachHint', () => {
   it('names the modules, nothing else', () => {
     expect(attachHint(['Kalender', 'Planer'])).toContain(
-      'Modules that can be attached: Kalender, Planer.',
+      'Modules this chat can see: Kalender, Planer.',
     );
-    expect(attachHint([])).not.toContain('Modules that can be attached');
+    expect(attachHint([])).not.toContain('Modules this chat can see');
   });
 
-  it('points at the real labels: the settings section and the composer switch', () => {
+  it('points at the real label: the modules button at the message field', () => {
     const hint = attachHint([]);
-    expect(hint).toContain(`under „${tChat.context.title}“`);
-    expect(hint).toContain(`„${tChat.context.attach}“ is switched on`);
+    expect(hint).toContain(`the button „${tChat.context.title}“ at the message field`);
+    expect(hint).not.toContain(tChat.context.attach);
     expect(tChat.context.title).toBe('Daten aus Modulen');
   });
 });
 
 describe('system prompt with the planner attached', () => {
-  it('cloud: the plan instructions are in, no user data, tools stay empty, the answer limit is the cloud one', async () => {
+  it('cloud: the plan instructions are in, no user data, attached data is not sent, the planner is a lookup, the answer limit is the cloud one', async () => {
     const thread = await threadRepo.create({ ...base, contextModules: ['planner'] });
     await addQuestion(thread.id, 'Plane meine Woche', 'Heute: Montag 2026-12-07.', 'router');
     const p = provider();
@@ -106,8 +106,10 @@ describe('system prompt with the planner attached', () => {
     // The attach hint is for chats without a module only.
     expect(req.system).not.toContain(tChat.context.title);
     expect(req.system).not.toContain('Modules that can be attached');
-    expect(req.user).toContain('Heute: Montag 2026-12-07.');
-    expect(req.tools).toEqual([]);
+    // A router chat looks data up itself: data attached to a question never goes along.
+    expect(req.user).not.toContain('Heute: Montag 2026-12-07.');
+    expect(req.user).toContain('Frage: Plane meine Woche');
+    expect(req.tools.map((t) => t.name)).toContain('module_context');
     expect(req.maxTokens).toBe(16_000);
   });
 
@@ -125,23 +127,22 @@ describe('system prompt with the planner attached', () => {
     expect(req.prompt).toContain(PLAN_INSTRUCTIONS);
     expect(req.maxTokens).toBe(MAX_TOKENS_LOCAL_CONTEXT);
     for (const secret of USER_DATA) expect(req.prompt).not.toContain(secret);
-    expect(req.prompt).not.toContain('Modules that can be attached');
+    expect(req.prompt).not.toContain('Modules this chat can see');
   });
 });
 
 describe('system prompt without an attachment', () => {
-  it('cloud: the attach hint names the modules (including the planner) and carries no plan text', async () => {
+  it('cloud: the access layer says no module is visible; no attach hint, no plan text, no data tools', async () => {
     const thread = await threadRepo.create(base);
     await addQuestion(thread.id, 'Was steht diese Woche an?');
     const p = provider();
     await generateReply(thread.id, { provider: p });
     const { system, tools } = p.seen[0]!;
-    expect(system).toContain(`tick the module under „${tChat.context.title}“`);
-    expect(system).toContain(`„${tChat.context.attach}“`);
-    expect(system).toMatch(/Modules that can be attached: [^.]*Planer/);
+    expect(system).toContain('no module of the app is visible in this chat');
+    expect(system).not.toContain('Modules this chat can see');
     expect(system).not.toContain(PLAN_INSTRUCTIONS);
     expect(system).not.toMatch(/frei: \d+ Min|Heute: /);
-    expect(tools).toEqual([]);
+    expect(tools.map((t) => t.name).sort()).toEqual(['app_help', 'open']);
   });
 
   it('local: the same hint, the short answer limit', async () => {
@@ -151,18 +152,20 @@ describe('system prompt without an attachment', () => {
     await addQuestion(thread.id, 'Was steht diese Woche an?');
     await generateReply(thread.id, {});
     const req = fake.requests[0]!;
-    expect(req.prompt).toMatch(/Modules that can be attached: [^.]*Planer/);
+    expect(req.prompt).toContain(`the button „${tChat.context.title}“ at the message field`);
+    expect(req.prompt).toMatch(/Modules this chat can see: [^.]*Planer/);
     expect(req.prompt).not.toContain(PLAN_INSTRUCTIONS);
     expect(req.maxTokens).toBe(800);
   });
 
-  it('a chat that lists the planner while the module is switched off gets neither the instructions nor the name', async () => {
+  it('a chat that lists the planner while the module is switched off gets neither the instructions, the name nor its tool', async () => {
     await disableModule(plannerManifest, 'keep');
     const thread = await threadRepo.create({ ...base, contextModules: ['planner'] });
     await addQuestion(thread.id, 'Plane meine Woche');
     const p = provider();
     await generateReply(thread.id, { provider: p });
     expect(p.seen[0]!.system).not.toContain(PLAN_INSTRUCTIONS);
-    expect(p.seen[0]!.system).not.toMatch(/Modules that can be attached: [^.]*Planer/);
+    expect(p.seen[0]!.system).not.toMatch(/Planer/);
+    expect(p.seen[0]!.tools.map((t) => t.name)).not.toContain('module_context');
   });
 });

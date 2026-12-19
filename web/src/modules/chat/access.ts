@@ -1,0 +1,396 @@
+/**
+ * The chat's side of the app access layer (`core/ai/access`, concept `docs/features/ai-app-access.md`).
+ *
+ * - Router chats: `answerWithAccess` runs `askWithAccess` with the chat's visible set; every round with user data
+ *   is shown first (`approve`, fail closed: absent = not sent) and waits as `pendingRound` on the question, so it
+ *   survives a reload (`resumeAnswer`). Nothing a lookup returned is sent again with a later question.
+ * - Local chats: `attachForLocal` builds the data of the visible modules on send, no dialog (it stays on the device).
+ * - Proposals are stored with their state; nothing here writes to a module.
+ */
+import { DECLINED, askWithAccess, buildAccessPrompt, dataBlock } from '@/core/ai/access/loop';
+import type { Lookup } from '@/core/ai/access/lookups';
+import { buildUpfront } from '@/core/ai/access/upfront';
+import { CLOUD_CONTEXT_CHARS, visibleSet, type VisibleSet } from '@/core/ai/access/visible';
+import { buildUserMessage, writableModules } from '@/core/ai/prompt';
+import type { ChatTurn, CompletionResult } from '@/core/ai/providers/types';
+import { aiModules } from '@/core/ai/scope';
+import { cloudAllowed, loadAiWriteSettings } from '@/core/ai/write/settings';
+import type { Stored } from '@/core/db/types';
+import { loadModuleStates } from '@/core/modules/activation';
+import { availableManifests } from '@/core/modules/available';
+import { activeManifests } from '@/core/modules/contributions';
+import { today } from '@/core/time/now';
+import {
+  bookCloud,
+  cloudRequest,
+  failureOf,
+  sumAnswers,
+  type CloudOptions,
+  type EngineAnswer,
+  type ReplyFailure,
+} from './cloud';
+import { buildAttachment } from './context';
+import { byTime, toTurns } from './logic';
+import { messageRepo } from './repo';
+import {
+  LOOKUP_TEXT_MAX,
+  LOOKUPS_MAX,
+  type Message,
+  type PendingRound,
+  type StoredLookup,
+  type Thread,
+} from './schema';
+
+/** Options of an answer that may look data up (router chats). */
+export interface AccessReplyOptions extends CloudOptions {
+  /**
+   * Shown to the person before a round with user data goes to the provider; `true` = send. Absent = not sent (fail
+   * closed: nothing leaves the device unseen).
+   */
+  approve?: (round: PendingRound) => Promise<boolean>;
+  /** A round of lookups ended: live text of that round (the model's words before its calls) is not the answer. */
+  onRound?: () => void;
+}
+
+/** What an answer built through the access layer stores besides its text. */
+export interface AccessExtras {
+  lookups?: StoredLookup[];
+  dataEngine?: Thread['engine'];
+  proposal?: Message['proposal'];
+  invalidProposal?: boolean;
+  capped?: 'rounds' | 'chars';
+  declined?: boolean;
+}
+
+export interface AccessAnswer {
+  ok: true;
+  answer: EngineAnswer;
+  extras: AccessExtras;
+  /** Turns of the stored chat that went along (for `inputChars`). */
+  turns: ChatTurn[];
+  /** Result characters of the lookups that were sent. */
+  lookupChars: number;
+}
+
+/** Tools whose results carry no user data (fixed help, a link, a module's schema). */
+const NO_DATA_TOOLS: readonly string[] = ['app_help', 'open', 'describe_module'];
+
+/** Whether a lookup's result is user data (anything but help, a link, a schema or a failure line). Pure. */
+const carriesData = (l: { tool: string; failed?: boolean }): boolean =>
+  !l.failed && !NO_DATA_TOOLS.includes(l.tool);
+
+/**
+ * Whether a round must be shown before it is sent: `false` only when no lookup in it carries user data (help, a
+ * link, a schema, failures). Pure.
+ */
+export function needsPreview(lookups: readonly { tool: string; failed?: boolean }[]): boolean {
+  return lookups.some(carriesData);
+}
+
+/**
+ * The assistant turn that stands for a round of tool calls. The same text as `roundTurn` in `core/ai/access/loop.ts`
+ * (not exported there): duplicated so a round can be finished after a reload. Keep both in step.
+ */
+export function roundTurnOf(result: Pick<CompletionResult, 'text' | 'toolCalls'>): string {
+  const named = result.toolCalls.map(
+    (c) => `${c.name} ${JSON.stringify(c.input ?? {}).slice(0, 300)}`,
+  );
+  return [result.text.trim(), `Nachschlagen: ${named.join('; ')}`].filter(Boolean).join('\n');
+}
+
+/** Lookups as stored (capped like the schema). */
+function stored(lookups: readonly Lookup[], round: number, sent: boolean): StoredLookup[] {
+  return lookups.slice(0, LOOKUPS_MAX).map((l) => ({
+    round,
+    tool: l.tool,
+    modules: [...l.modules],
+    text: l.text.slice(0, LOOKUP_TEXT_MAX),
+    ...(l.more !== undefined ? { more: l.more } : {}),
+    ...(l.link ? { link: l.link } : {}),
+    ...(l.failed ? { failed: true } : {}),
+    sent,
+  }));
+}
+
+/** Characters of the sent lookups that carry data. */
+const sentChars = (lookups: readonly StoredLookup[]) =>
+  lookups.filter((l) => l.sent).reduce((n, l) => n + l.text.length, 0);
+
+/** The answer was built on data that went to `engine`. */
+const dataEngineOf = (lookups: readonly StoredLookup[], engine: Thread['engine']) =>
+  lookups.some((l) => l.sent && carriesData(l)) ? { dataEngine: engine } : {};
+
+/** The chat's visible set now (active modules ∩ `contextModules`, never the vault). */
+async function visibleOf(thread: Pick<Thread, 'contextModules'>): Promise<VisibleSet> {
+  const states = await loadModuleStates().catch(() => undefined);
+  return visibleSet(activeManifests(states), thread.contextModules);
+}
+
+/** Writing through this provider: AI writing on and the cloud allowed for it. */
+async function writeOf(): Promise<{ write: boolean; writeOff: readonly string[] }> {
+  const settings = await loadAiWriteSettings();
+  return {
+    write: settings.enabled && cloudAllowed(settings, false),
+    writeOff: settings.modulesOff,
+  };
+}
+
+/** The last question (the one a request answers). */
+const lastQuestionOf = (messages: readonly Stored<Message>[]) =>
+  [...messages]
+    .sort(byTime)
+    .filter((m) => m.role === 'user')
+    .at(-1);
+
+/** `aborted` once the signal fires. */
+function untilAborted(signal: AbortSignal | undefined): Promise<false> | undefined {
+  if (!signal) return undefined;
+  return new Promise((resolve) => {
+    if (signal.aborted) resolve(false);
+    else signal.addEventListener('abort', () => resolve(false), { once: true });
+  });
+}
+
+/**
+ * A router answer through the access layer: no attached data is sent; the model looks data up in the chat's visible
+ * modules, each round with user data is shown first. Every provider call is booked; nothing is stored in the chat
+ * but the question's `pendingRound` while a preview waits.
+ */
+export async function answerWithAccess(
+  thread: Stored<Thread>,
+  system: string,
+  messages: readonly Stored<Message>[],
+  opts: AccessReplyOptions,
+): Promise<AccessAnswer | ReplyFailure> {
+  const question = lastQuestionOf(messages);
+  if (!question) return { ok: false, error: 'no-engine', detail: 'no question' };
+  const target = await cloudRequest(thread, opts);
+  if (!target.ok) return target;
+  const provider = opts.provider!;
+  // No question carries attached data here (the layer looks it up); answers are checked against the router.
+  const turns = toTurns(messages, null, 'router');
+  const last = turns[turns.length - 1];
+  if (!last || last.role !== 'user')
+    return { ok: false, error: 'no-engine', detail: 'no question' };
+  const set = await visibleOf(thread);
+  const { write, writeOff } = await writeOf();
+
+  const answers: EngineAnswer[] = [];
+  const lookups: StoredLookup[] = [];
+  let latest: CompletionResult | undefined;
+  let round = 0;
+  try {
+    const output = await askWithAccess({
+      question: last.content,
+      history: turns.slice(0, -1),
+      set,
+      today: today(),
+      system,
+      options: thread.contextOptions,
+      budget: CLOUD_CONTEXT_CHARS,
+      write,
+      writeOff,
+      request: target.request,
+      complete: async (req) => {
+        // After the first response the chat is pinned: later calls of this question go to the same provider.
+        const pin = thread.providerId
+          ? { providerId: thread.providerId, ref: thread.providerRef }
+          : req.pin;
+        const response = await provider.complete({ ...req, pin });
+        answers.push(await bookCloud(thread, response, provider));
+        latest = response;
+        if (req.tools && req.tools.length > 0 && response.toolCalls.length > 0) opts.onRound?.();
+        return response;
+      },
+      approve: async (results) => {
+        round += 1;
+        if (!needsPreview(results)) {
+          lookups.push(...stored(results, round, true));
+          return true;
+        }
+        if (!opts.approve) {
+          lookups.push(...stored(results, round, false));
+          return false;
+        }
+        const pending: PendingRound = {
+          engine: 'router',
+          turn: roundTurnOf(latest ?? { text: '', toolCalls: [] }),
+          lookups: stored(results, round, false),
+          round,
+        };
+        // Before the person decides: stored on the question, so a reload still shows it (and never sends it).
+        await messageRepo.update(question.id, { pendingRound: pending });
+        let send: boolean;
+        try {
+          const aborted = untilAborted(opts.signal);
+          const answer = await (aborted
+            ? Promise.race([opts.approve(pending), aborted])
+            : opts.approve(pending));
+          // A stop while the preview was open is „Nicht senden“.
+          send = answer === true && !opts.signal?.aborted;
+        } finally {
+          await messageRepo.update(question.id, { pendingRound: undefined });
+        }
+        lookups.push(...stored(results, round, send));
+        return send;
+      },
+    });
+    if (answers.length === 0) return { ok: false, error: 'no-engine', detail: 'no answer' };
+    const answer = sumAnswers(answers, output.text);
+    const capped = lookups.slice(0, LOOKUPS_MAX);
+    return {
+      ok: true,
+      answer,
+      turns,
+      lookupChars: sentChars(capped),
+      extras: {
+        ...(capped.length > 0 ? { lookups: capped } : {}),
+        ...dataEngineOf(capped, 'router'),
+        ...(output.proposal
+          ? {
+              proposal: {
+                // Stored as JSON: the validated intent, nothing resolved or written.
+                intent: JSON.parse(JSON.stringify(output.proposal)) as unknown,
+                state: 'open' as const,
+              },
+            }
+          : {}),
+        ...(output.invalidProposal ? { invalidProposal: true } : {}),
+        ...(output.capped ? { capped: output.capped } : {}),
+        ...(output.declined ? { declined: true } : {}),
+      },
+    };
+  } catch (e) {
+    return failureOf(e, thread, opts, target.askedModel);
+  }
+}
+
+/**
+ * Finishes a round that waited for the person when its loop is gone (a reload): checked again first. The engine
+ * must still be the one the preview was for (else nothing is sent and the round is dropped), and a lookup goes only
+ * while all its modules are still visible; with none left, or `send: false`, the model gets `declined`. One
+ * provider call without tools.
+ */
+export async function resumeAnswer(
+  thread: Stored<Thread>,
+  system: string,
+  messages: readonly Stored<Message>[],
+  engine: Thread['engine'],
+  send: boolean,
+  opts: AccessReplyOptions,
+): Promise<AccessAnswer | ReplyFailure> {
+  const question = lastQuestionOf(messages);
+  const pending = question?.pendingRound;
+  if (!question || !pending) return { ok: false, error: 'no-engine', detail: 'no pending round' };
+  if (pending.engine !== engine || engine !== 'router') {
+    await messageRepo.update(question.id, { pendingRound: undefined });
+    return { ok: false, error: 'no-engine', detail: 'engine-changed' };
+  }
+  const target = await cloudRequest(thread, opts);
+  if (!target.ok) return target;
+  const provider = opts.provider!;
+  const set = await visibleOf(thread);
+  const still = (l: StoredLookup) => l.modules.every((id) => set.ids.includes(id));
+  const kept = pending.lookups.filter(still);
+  const go = send && kept.some(carriesData);
+  const { write, writeOff } = await writeOf();
+  const writable = write ? aiModules(writableModules(set.query, writeOff)) : [];
+  const upfront = buildUpfront(set, { writable });
+  const fullSystem = [
+    system.trim(),
+    buildAccessPrompt(set, upfront, { write: writable.length > 0 }),
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+  const turns = toTurns(messages, null, 'router');
+  const last = turns[turns.length - 1];
+  if (!last || last.role !== 'user')
+    return { ok: false, error: 'no-engine', detail: 'no question' };
+  // Only this round's own turn is known after a reload (an earlier round's data is not stored for re-sending).
+  const history: ChatTurn[] = [
+    ...turns.slice(0, -1),
+    { role: 'user', content: buildUserMessage(last.content, today()) },
+    { role: 'assistant', content: pending.turn },
+  ];
+  const lookups = pending.lookups.map((l) => ({ ...l, sent: go && kept.includes(l) }));
+  await messageRepo.update(question.id, { pendingRound: undefined });
+  try {
+    const response = await provider.complete({
+      ...target.request,
+      system: fullSystem,
+      history,
+      user: go
+        ? dataBlock(
+            kept.map((l) => ({ ...l, failed: l.failed ? (true as const) : undefined })),
+            true,
+          )
+        : DECLINED,
+      tools: [],
+    });
+    const answer = await bookCloud(thread, response, provider);
+    return {
+      ok: true,
+      answer,
+      turns,
+      lookupChars: sentChars(lookups),
+      extras: {
+        lookups,
+        ...dataEngineOf(lookups, 'router'),
+        ...(go ? {} : { declined: true }),
+      },
+    };
+  } catch (e) {
+    return failureOf(e, thread, opts, target.askedModel);
+  }
+}
+
+/** A new or edited question: a waiting round is not sent and an open proposal is cancelled. */
+export async function settleOpen(threadId: string): Promise<void> {
+  const rows = await messageRepo.table.where('threadId').equals(threadId).toArray();
+  for (const m of rows) {
+    if (m.deletedAt) continue;
+    if (m.pendingRound) await messageRepo.update(m.id, { pendingRound: undefined });
+    if (m.proposal?.state === 'open') {
+      await messageRepo.update(m.id, { proposal: { ...m.proposal, state: 'cancelled' } });
+    }
+  }
+}
+
+/** What the person did with a proposal's card (`confirmed`: operations written). */
+export async function setProposalState(
+  messageId: string,
+  state: 'confirmed' | 'cancelled',
+  confirmed?: number,
+): Promise<void> {
+  const m = await messageRepo.get(messageId);
+  if (!m?.proposal) return;
+  await messageRepo.update(messageId, {
+    proposal: {
+      intent: m.proposal.intent,
+      state,
+      ...(state === 'confirmed' && confirmed !== undefined ? { confirmed } : {}),
+    },
+  });
+}
+
+/**
+ * The data a local chat's question takes along, built on send without a dialog (it stays on the device): the query
+ * layer's answer and the `chatContext` texts of the chat's visible modules. `undefined` when the chat sees no module
+ * or nothing was found. Store the result on the question (`addQuestion(…, context, 'local')`).
+ */
+export async function attachForLocal(
+  thread: Pick<Thread, 'contextModules' | 'contextOptions'>,
+  question: string,
+): Promise<{ context: string; contextEngine: 'local' } | undefined> {
+  if (thread.contextModules.length === 0) return undefined;
+  const states = await loadModuleStates().catch(() => undefined);
+  const attachment = await buildAttachment(question, thread.contextModules, {
+    manifests: activeManifests(states),
+    known: availableManifests(),
+    today: today(),
+    engine: 'local',
+    options: thread.contextOptions ?? {},
+  });
+  const text = attachment?.text.trim();
+  return text ? { context: text, contextEngine: 'local' } : undefined;
+}

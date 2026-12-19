@@ -20,4 +20,7 @@ export const migrations: ModuleManifest['migrations'] = {
   // Chat profiles: threads gained the optional `profileId`; the new `profile` collection stays on the device.
   // Nothing is written, as for version 2.
   7: () => Promise.resolve(),
+  // App access in the chat: answers gained the optional `lookups`, `dataEngine`, `proposal`, `invalidProposal`,
+  // `capped` and `declined`, questions the optional `pendingRound`. Nothing is written, as for version 2.
+  8: () => Promise.resolve(),
 };

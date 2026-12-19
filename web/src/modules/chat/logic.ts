@@ -53,14 +53,44 @@ function lastQuestionOf<T extends Pick<Stored<Message>, 'createdAt' | 'role'>>(
     .at(-1);
 }
 
+/** What an earlier answer built on app data carries when the history goes to another engine (English, no data). */
+export const ANSWER_NOT_REPEATED = '[An answer built on data from the app is not repeated.]';
+
+/**
+ * An answer as the model sees it in the history: the fixed marker when it was built on app data for another engine
+ * than `target` (or no target is known), and one line for a confirmed or cancelled proposal (never its entry or
+ * target).
+ */
+export function assistantContent(
+  message: Pick<Message, 'content' | 'dataEngine' | 'proposal'>,
+  target: ChatEngine | null,
+): string {
+  const text =
+    message.dataEngine && message.dataEngine !== target ? ANSWER_NOT_REPEATED : message.content;
+  const p = message.proposal;
+  const line =
+    p?.state === 'confirmed'
+      ? `[propose_actions: confirmed ${p.confirmed ?? 0}]`
+      : p?.state === 'cancelled'
+        ? '[propose_actions: cancelled]'
+        : '';
+  return [text.trim() ? text : '', line].filter(Boolean).join('\n');
+}
+
 /**
  * The stored messages as strictly alternating turns that start and end with the user (providers
  * reject anything else): neighbours of the same role are joined, a leading answer is dropped. Only
  * the last question carries its attached data (`userContent`), and only when `engine` (the one the request goes to)
  * is the engine it was previewed for (`contextGoesTo`); otherwise it keeps the fixed marker. `null`: no question
- * carries its data (a summary for a new chat).
+ * carries its data (a summary for a new chat, or a router request: the access layer looks data up itself).
+ * `target`: the engine the request goes to, for the answers (default `engine`): an answer built on app data for
+ * another engine keeps a fixed marker (`assistantContent`).
  */
-export function toTurns(messages: readonly Stored<Message>[], engine: ChatEngine | null): Turn[] {
+export function toTurns(
+  messages: readonly Stored<Message>[],
+  engine: ChatEngine | null,
+  target: ChatEngine | null = engine,
+): Turn[] {
   const sorted = [...messages].sort(byTime);
   const lastQuestion = lastQuestionOf(sorted);
   const turns: Turn[] = [];
@@ -68,7 +98,7 @@ export function toTurns(messages: readonly Stored<Message>[], engine: ChatEngine
     const content =
       m.role === 'user'
         ? userContent(m, m === lastQuestion && contextGoesTo(m, engine))
-        : m.content;
+        : assistantContent(m, target);
     const last = turns[turns.length - 1];
     if (last && last.role === m.role) last.content += `\n\n${content}`;
     else turns.push({ role: m.role, content });
@@ -92,13 +122,17 @@ export function inputCharsOf(
   >[],
   turns: readonly Pick<Turn, 'content'>[],
   engine: ChatEngine | null,
+  /** Result characters of the lookups sent for this answer (router: they count as attachments). */
+  lookupChars = 0,
 ): InputChars {
   // The same last question as `toTurns`; its data counts only when it was sent (`contextGoesTo`).
   const lastQuestion = lastQuestionOf(messages);
   const attachments =
-    lastQuestion && contextGoesTo(lastQuestion, engine) ? (lastQuestion.context?.length ?? 0) : 0;
+    (lastQuestion && contextGoesTo(lastQuestion, engine)
+      ? (lastQuestion.context?.length ?? 0)
+      : 0) + lookupChars;
   const question = lastQuestion?.content.length ?? 0;
-  const total = turns.reduce((n, turn) => n + turn.content.length, 0);
+  const total = turns.reduce((n, turn) => n + turn.content.length, 0) + lookupChars;
   return {
     system: system.length,
     history: Math.max(0, total - attachments - question),
