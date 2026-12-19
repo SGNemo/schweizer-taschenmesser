@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { ready } from '../helpers';
+import { animationsDone, ready } from '../helpers';
 
 /**
  * "Bilder" (living scenes, package 0) for the PR text: the three choices in Settings → Darstellung and in the setup
@@ -44,7 +44,7 @@ for (const [w, h] of VIEWPORTS)
       await expect(dialog.getByRole('heading', { name: 'Grundlagen' })).toBeVisible();
       await dialog.getByRole('button', { name: 'Weiter' }).click();
       await expect(dialog.getByRole('heading', { name: 'Aussehen' })).toBeVisible();
-      await page.waitForTimeout(300);
+      await animationsDone(page);
       await page.screenshot({ path: `${OUT}/setup-${w}-${scheme}.png` });
       await context.close();
     });

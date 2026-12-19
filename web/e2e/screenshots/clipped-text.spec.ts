@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { pageSettled } from '../helpers';
 import { bootDev, seedApp } from '../seed/helpers';
 import { weekGridTextFaults } from '../seed/weekGridText';
 
@@ -54,7 +55,7 @@ test('clipped text by region, phone and desktop', async ({ page }) => {
     for (const url of PAGES) {
       await page.goto(url);
       await expect(page.locator('main h1').first()).toBeVisible();
-      await page.waitForTimeout(1000);
+      await pageSettled(page);
       const found = await page.evaluate(() => {
         const regions: Record<string, Set<string>> = {};
         for (const el of document.querySelectorAll<HTMLElement>('main *, aside *')) {

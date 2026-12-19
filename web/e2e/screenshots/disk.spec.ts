@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { animationsDone } from '../helpers';
 
 /**
  * Screenshots of the disk module with the invented folder tree of `core/platform/fakeDisk.ts`.
@@ -47,11 +48,11 @@ test('disk module screenshots', async ({ page }) => {
   // The live map while the scan runs (paused half-way so the picture holds still).
   await page.getByRole('button', { name: 'Pause' }).click();
   await expect(page.getByTestId('live-map')).toBeVisible();
-  await page.waitForTimeout(700);
+  await animationsDone(page);
   await page.screenshot({ path: `${OUT}/1b-scan-live.png` });
   await page.getByRole('button', { name: 'Fortsetzen' }).click();
   await expect(page.getByTestId('treemap')).toBeVisible();
-  await page.waitForTimeout(400);
+  await animationsDone(page);
   await page.screenshot({ path: `${OUT}/2-treemap.png` });
 
   // The same map coloured by file type, and the clean-up list of long unchanged entries.
@@ -59,7 +60,7 @@ test('disk module screenshots', async ({ page }) => {
     .getByRole('group', { name: 'Farbe nach' })
     .getByRole('button', { name: 'Dateityp' })
     .click();
-  await page.waitForTimeout(200);
+  await animationsDone(page);
   await page.screenshot({ path: `${OUT}/2b-treemap-dateityp.png` });
   await page
     .getByTestId('details')

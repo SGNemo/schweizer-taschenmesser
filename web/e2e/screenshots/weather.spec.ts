@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { ready } from '../helpers';
+import { pageSettled, ready } from '../helpers';
 
 /**
  * Weather pictures for PR texts (manual tooling, not CI; howto: docs/howto/pr-screenshots.md). Every situation is
@@ -453,7 +453,7 @@ for (const raw of SCENARIOS.filter((x) => !ONLY || ONLY.test(x.id)))
             .first()
             .waitFor({ timeout: 5000 })
             .catch(() => undefined);
-          await page.waitForTimeout(400);
+          await pageSettled(page);
           if (PARTS.has('overview')) await page.screenshot({ path: name('overview') });
           // The whole card (the frame's `[data-widget]` cell), not only its body.
           const widget = page.locator('[data-widget]:has([data-testid="weather-widget"])');
@@ -468,13 +468,13 @@ for (const raw of SCENARIOS.filter((x) => !ONLY || ONLY.test(x.id)))
             .locator('[data-testid="cockpit-grid"], [data-testid="cockpit-stats"]')
             .first()
             .waitFor({ timeout: 10_000 });
-          await page.waitForTimeout(1500);
+          await pageSettled(page);
           await page.screenshot({ path: name('cockpit') });
           await page.keyboard.press('Escape');
         }
         await ready(page, '/weather');
         await expect(page.getByTestId('weather-keys')).toBeVisible();
-        await page.waitForTimeout(400);
+        await pageSettled(page);
         if (PARTS.has('head')) {
           // The head plus whatever went under it (late or extra hints).
           const fr = (await page.getByTestId('module-frame').boundingBox())!;

@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { bootDev, SEED_TODAY, seedApp } from '../seed/helpers';
+import { pageSettled } from '../helpers';
+import { bootDev, overviewBuilt, SEED_TODAY, seedApp } from '../seed/helpers';
 import { mockSpotify, seedConnected } from '../spotify-mock';
 import { mockWeather, pickWeatherPlace } from '../weather-mock';
 
@@ -44,7 +45,6 @@ const LOCAL: [string, string][] = (process.env.SCREENS_LOCAL ?? '')
     return [kv.slice(0, i), kv.slice(i + 1)];
   });
 const ONLY_PAGES = process.env.SCREENS_PAGES ? new RegExp(process.env.SCREENS_PAGES) : undefined;
-const WAIT = Number(process.env.SCREENS_WAIT ?? 900);
 /** Demo vault passphrase of the seed (modules/accounts/seed.ts). */
 const MASTER = 'nemo-demo-tresor'; // gitleaks:allow (invented demo value)
 const SCALE = (process.env.SCREENS_SCALE as 'small' | 'medium' | 'large' | undefined) ?? 'medium';
@@ -229,7 +229,7 @@ async function settle(page: Page) {
   // The one-time Dev-Preview notice appears after every full load: close it for the shot.
   const notice = page.getByRole('button', { name: 'Schließen', exact: true });
   if (await notice.count()) await notice.first().click();
-  await page.waitForTimeout(WAIT);
+  await pageSettled(page);
 }
 
 async function cropAll(page: Page, selector: string, file: (i: number, key: string) => string) {
@@ -309,8 +309,11 @@ test('identity v3: capture and measure', async ({ browser }) => {
         const shot = async (name: string, path: string, opts: Omit<Shot, 'name' | 'path'> = {}) => {
           await page.goto(path);
           await settle(page);
-          // The overview loads its widgets lazily (skeletons first): give it twice the time before the crops.
-          if (opts.widgets) await page.waitForTimeout(WAIT * 2);
+          // The overview loads its widgets lazily (placeholders and skeletons first): wait for the built grid.
+          if (opts.widgets) {
+            await overviewBuilt(page);
+            await pageSettled(page);
+          }
           measures[name] = await measure(page);
           if (opts.full && !vp.mobile) {
             // Desktop: `main` scrolls, not the document, so a full-page shot needs a viewport as tall as the page.
@@ -324,7 +327,7 @@ test('identity v3: capture and measure', async ({ browser }) => {
               width: vp.width,
               height: Math.max(vp.height, Math.ceil(height)),
             });
-            await page.waitForTimeout(300);
+            await pageSettled(page);
             await page.screenshot({ path: `${dir}/${vp.name}--${name}.png` });
             await page.setViewportSize({ width: vp.width, height: vp.height });
           } else {
@@ -385,7 +388,7 @@ test('identity v3: capture and measure', async ({ browser }) => {
         if (!ONLY_PAGES || ONLY_PAGES.test('accounts')) {
           // Unlocked vault list (the session key is in memory only, so use client-side navigation).
           await page.goto('/accounts');
-          await page.waitForTimeout(300);
+          await expect(page.getByLabel('Master-Passwort')).toBeVisible();
           await page.getByLabel('Master-Passwort').fill(MASTER);
           await page.getByRole('button', { name: 'Entsperren' }).click();
           await expect(
@@ -393,7 +396,7 @@ test('identity v3: capture and measure', async ({ browser }) => {
           ).toBeVisible({
             timeout: 30_000,
           });
-          await page.waitForTimeout(WAIT);
+          await pageSettled(page);
           measures.accounts = await measure(page);
           await page.screenshot({ path: `${dir}/${vp.name}--accounts.png` });
           const frame = page.getByTestId('module-frame');

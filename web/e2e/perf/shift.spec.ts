@@ -89,6 +89,7 @@ async function measure(page: Page, path: string): Promise<Sample> {
   let since = Date.now();
   const began = Date.now();
   while (Date.now() - since < SETTLE && Date.now() - began < 20_000) {
+    // fixed wait on purpose: poll interval of the quiet-window loop, quiet is defined by time
     await page.waitForTimeout(100);
     const n = await page.evaluate(
       () => (window as unknown as { __shifts: Shift[] }).__shifts.length,
