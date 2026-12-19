@@ -271,6 +271,18 @@ export function parseRrule(value: string): Recurrence | undefined {
   const unsupported = ['BYWEEKNO', 'BYYEARDAY', 'BYHOUR', 'BYMINUTE', 'BYSECOND', 'RSCALE'];
   if (unsupported.some((k) => k in rule)) return undefined;
 
+  // "The last of the days 28 … n" (BYMONTHDAY=28,29,30,31;BYSETPOS=-1): the n-th, or the month's last
+  // day when it is shorter. That is the app's own clamping rule, as its export writes it (icsExport.ts).
+  let clamps = false;
+  const clampDays = /^28(?:,29(?:,30(?:,31)?)?)?$/.exec(rule.BYMONTHDAY ?? '');
+  if (clampDays && rule.BYMONTHDAY !== '28' && rule.BYSETPOS === '-1' && !rule.BYDAY) {
+    clamps = true;
+    rule.BYMONTHDAY = rule.BYMONTHDAY!.slice(-2);
+    delete rule.BYSETPOS;
+    // Yearly: the day comes from DTSTART, as in the app's own yearly rules.
+    if (freq === 'yearly') delete rule.BYMONTHDAY;
+  }
+
   const out: Record<string, unknown> = {
     freq,
     interval: rule.INTERVAL ? Number(rule.INTERVAL) : 1,
@@ -304,7 +316,7 @@ export function parseRrule(value: string): Recurrence | undefined {
     return undefined;
   if (rule.COUNT) out.count = Number(rule.COUNT);
   // RFC 5545: a month day the month lacks (Feb 29, the 31st) is skipped, not moved (X18).
-  if (freq === 'monthly' || freq === 'yearly') out.skipMissingDays = true;
+  if ((freq === 'monthly' || freq === 'yearly') && !clamps) out.skipMissingDays = true;
   if (rule.UNTIL) {
     const until = parseWhen(rule.UNTIL, {});
     if (!until) return undefined;

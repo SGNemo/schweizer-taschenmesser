@@ -50,6 +50,8 @@ import { RemindersTab } from '../components/RemindersTab';
 import { DayView, MonthView, WeekStrip, WeekView } from '../components/Views';
 import { isReminder } from '../reminders';
 import { eventRepo } from '../repo';
+import { buildIcs } from '../icsExport';
+import { getPlatform } from '@/core/platform';
 import { settings } from '../settings';
 import {
   eventIdOf,
@@ -280,6 +282,21 @@ export default function CalendarPage() {
           : []),
       ]
     : [];
+  // The way out (local first): the own events as one .ics file any calendar app reads.
+  const exportItem: RowMenuItem = {
+    id: 'export-ics',
+    label: tCalendar.exportIcs.menu,
+    onSelect: () => void exportIcs(),
+  };
+  async function exportIcs() {
+    const toast = useUiStore.getState().toast;
+    const events = await eventRepo.active().toArray();
+    if (!events.length) return toast(tCalendar.exportIcs.empty);
+    const data = buildIcs(events, tCalendar.exportIcs.fileTitle);
+    const fileName = `nemo-kalender-${today()}.ics`;
+    if ((await getPlatform().saveFile({ fileName, data, mime: 'text/calendar' })) === 'saved')
+      toast(tCalendar.exportIcs.saved(events.length));
+  }
   // „Heute“ on the phone only while the shown period does not hold today (FOCUS 9: nothing that says nothing).
   const now = today();
   const holdsToday =
@@ -305,7 +322,7 @@ export default function CalendarPage() {
           <Icon name="plus" size={18} />
           {tCalendar.newEvent}
         </PageAction>
-        <StartDataMenu moduleId="calendar" items={[...phoneItems, advancedItem]} />
+        <StartDataMenu moduleId="calendar" items={[...phoneItems, exportItem, advancedItem]} />
       </PageHeader>
       <NextEventLine />
       <NowStrip modules={['calendar']} />

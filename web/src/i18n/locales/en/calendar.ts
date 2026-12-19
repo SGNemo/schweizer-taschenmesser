@@ -265,6 +265,12 @@ export const calendar: Strings['calendar'] & CalendarStrings = {
   } as Record<string, string>,
   planLink: 'Plan',
   planMenu: 'View in the planner',
+  exportIcs: {
+    menu: 'Export events (.ics)',
+    fileTitle: 'Nemo calendar',
+    saved: (n: number) => plural(n, { one: '# event saved.', other: '# events saved.' }),
+    empty: 'No events of your own to export yet.',
+  },
   monthPicker: {
     open: 'Choose month',
     title: 'Choose month',

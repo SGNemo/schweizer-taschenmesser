@@ -251,6 +251,14 @@ export const deCalendar = {
   planLink: 'Plan',
   /** QA 8 K1, phone: „Plan“ is an entry of the page menu, not a view. */
   planMenu: 'Im Planer ansehen',
+  /** The page menu's export of the own events as one `.ics` file (ROADMAP M2). */
+  exportIcs: {
+    menu: 'Termine exportieren (.ics)',
+    fileTitle: 'Nemo Kalender',
+    saved: (n: number) =>
+      plural(n, { one: '# Termin gespeichert.', other: '# Termine gespeichert.' }),
+    empty: 'Noch keine eigenen Termine zum Exportieren.',
+  },
   /** QA 8 K2, phone: the title opens this sheet; it replaces the year view there. */
   monthPicker: {
     open: 'Monat wählen',
