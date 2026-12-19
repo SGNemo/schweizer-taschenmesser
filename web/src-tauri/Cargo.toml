@@ -22,12 +22,12 @@ local-llm = ["dep:taschenmesser-local-llm"]
 local-llm-vulkan = ["local-llm", "taschenmesser-local-llm/vulkan"]
 
 [build-dependencies]
-tauri-build = { version = "2.7", features = [] }
+tauri-build = { version = "2.8", features = [] }
 
 [dependencies]
 # `tray-icon`: the capture tray menu (src/capture.rs). `unstable`: child webviews for the built-in
 # browser (src/browser.rs, `Window::add_child`); revisit when Tauri stabilises multiwebview.
-tauri = { version = "2.12", features = ["tray-icon", "unstable"] }
+tauri = { version = "2.13", features = ["tray-icon", "unstable"] }
 tauri-plugin-notification = "2.8"
 # The page's fetch (src/net.rs, replaces tauri-plugin-http): public addresses only, checked after
 # the name lookup and on every redirect; this device and the home network only where the user allowed.
@@ -36,8 +36,8 @@ taschenmesser-net-guard = { path = "crates/net-guard" }
 percent-encoding = "2"
 # Abort handles and the body lock of the page's fetch (src/net.rs), on every platform.
 tokio = { version = "1", features = ["sync", "rt"] }
-tauri-plugin-dialog = "2.8"
-tauri-plugin-fs = "2.7"
+tauri-plugin-dialog = "2.9"
+tauri-plugin-fs = "2.8"
 tauri-plugin-clipboard-manager = "2.5"
 tauri-plugin-opener = "2.7"
 tauri-plugin-apk-installer = { path = "plugins/apk-installer" }
@@ -101,7 +101,7 @@ tauri-plugin-single-instance = "2"
 # "cancel" can be the default button and Escape stays a no (the plugin maps Cancel to a label).
 # Same version as tauri-plugin-dialog's. `common-controls-v6` is required: without it rfd uses
 # MessageBoxW, which knows no custom buttons, and every widening on Windows would be refused.
-rfd = { version = "0.16", default-features = false, features = ["common-controls-v6"] }
+rfd = { version = "0.18", default-features = false, features = ["common-controls-v6"] }
 # Local AI import API (loopback only, off by default; src/local_api.rs).
 taschenmesser-local-api = { path = "crates/local-api" }
 # Home-network sync hub (desktop only; package 1 = the field store, see docs/design/sync-lan).

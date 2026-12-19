@@ -112,7 +112,7 @@ mod tests {
         }
     }
 
-    /// What tauri-plugin-dialog 2.8 does with rfd's result (`desktop.rs`, `show_message_dialog`).
+    /// What tauri-plugin-dialog 2.9 does with rfd's result (`desktop.rs`, `show_message_dialog`).
     fn plugin_maps(
         result: rfd::MessageDialogResult,
         buttons: &MessageDialogButtons,
