@@ -7,7 +7,13 @@
  * write intent for the caller's preview. Nothing in this file writes user data or calls a provider by itself.
  */
 import type { TaschenmesserDB } from '@/core/db/db';
-import { planLookups } from '@/core/ai/local/lookupPlanner';
+import {
+  LOCAL_LOOKUP_ROWS,
+  planLookups,
+  type LocalGenerate,
+  type LookupPlan,
+} from '@/core/ai/local/lookupPlanner';
+import { localAnswerPrompt } from '@/core/ai/local/prompts/lookup';
 import { buildUserMessage, intentFromToolCall, writableModules } from '@/core/ai/prompt';
 import type {
   ChatTurn,
@@ -52,8 +58,10 @@ export interface AccessInput {
   write?: boolean;
   /** Modules switched off for writing (`ai.write` `modulesOff`). */
   writeOff?: readonly string[];
-  /** The engine is the local model (schema on demand, `planLookups`). */
+  /** The engine is the local model: the two-step plan (`planLookups`), one lookup, then the answer without tools. */
   local?: boolean;
+  /** The local model's grammar-bound steps (default: the built-in model); tests pass a scripted one. */
+  localGenerate?: LocalGenerate;
   /** The chat's own system prompt; the layer's part follows it. */
   system?: string;
   /** The chat's switches per `chatContext` module. */
@@ -79,6 +87,8 @@ export interface AccessOutput {
   declined?: true;
   /** The final answer (offered no tools) still asked for lookups; they were not run, so `text` may be empty. */
   droppedCalls?: true;
+  /** The local flow's plan (only with `local`): why it answered without data, or the one lookup it ran. */
+  plan?: Exclude<LookupPlan, { kind: 'none' }>;
 }
 
 /** The layer's part of the system prompt (English, like the chat's base prompt). No user data. */
@@ -159,8 +169,16 @@ export function validateWrite(
 /** Answers one question with at most `MAX_ROUNDS` rounds of lookups. */
 export async function askWithAccess(input: AccessInput): Promise<AccessOutput> {
   const { set, today } = input;
-  // The local seam: a stub plan for now (`none`), so the local model runs the same loop.
-  if (input.local) await planLookups({ question: input.question, set, today });
+  if (input.local) {
+    const plan = await planLookups({
+      question: input.question,
+      set,
+      today,
+      generate: input.localGenerate,
+      signal: input.request?.signal,
+    });
+    if (plan.kind !== 'none') return answerLocal(input, plan);
+  }
   const writable: AiModule[] = input.write
     ? aiModules(writableModules(set.query, input.writeOff))
     : [];
@@ -240,4 +258,46 @@ export async function askWithAccess(input: AccessInput): Promise<AccessOutput> {
     offer = out.capped === undefined;
     user = dataBlock(lookups, !offer);
   }
+}
+
+/**
+ * The local flow after its plan: the one lookup (5 rows, within the budget) passes `approve` like a cloud round,
+ * then one request without tools answers with the quoted result in the same user message.
+ */
+async function answerLocal(
+  input: AccessInput,
+  plan: Exclude<LookupPlan, { kind: 'none' }>,
+): Promise<AccessOutput> {
+  const { set, today } = input;
+  const out: Omit<AccessOutput, 'text'> = { rounds: [], results: [], plan };
+  let user = buildUserMessage(input.question, today);
+  if (plan.kind === 'lookup') {
+    const lookup = await runLookup(plan.call, {
+      set,
+      today,
+      database: input.database,
+      rows: LOCAL_LOOKUP_ROWS,
+      maxChars: Math.min(LOOKUP_CHARS, input.budget),
+      options: input.options,
+    });
+    out.rounds.push([lookup]);
+    if (await input.approve([lookup])) user = `${user}\n\n${dataBlock([lookup], true)}`;
+    else out.declined = true;
+  }
+  const system = [
+    input.system?.trim(),
+    localAnswerPrompt({ visible: set.ids.length > 0, header: DATA_HEADER }),
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+  const result = await input.complete({
+    ...input.request,
+    system,
+    history: [...(input.history ?? [])],
+    user,
+    tools: [],
+  });
+  out.results.push(result);
+  if (result.toolCalls.length > 0) out.droppedCalls = true;
+  return { ...out, text: result.text };
 }

@@ -7,7 +7,8 @@ import { settings } from './settings';
  * Music (Spotify): a module with a page of its own (the former player dialog), built on the module frame. The connection lives in
  * Einstellungen → Verbindungen (connector `spotify`, `connectors/spotify`); the module has no collections: what plays, your playlists
  * and the queue are read from Spotify on request and kept only while the page is open (hidden songs: ids only, on this device).
- * Preview like the connector; switch it on in the library (Wissen). No `aiSchema`, `dataApi: false`.
+ * Preview like the connector; switch it on in the library (Wissen). No `aiSchema`, `dataApi: false`; a chat reads what plays
+ * through `chatContext`.
  */
 const manifest: ModuleManifest = {
   id: 'music',
@@ -70,6 +71,8 @@ const manifest: ModuleManifest = {
     onboarding: noOnboarding,
     // The sleep timer runs while the module is on, also with no page or widget open.
     services: () => import('./services'),
+    // Read-only context of a chat, only where the person made it visible (concept docs/features/ai-app-access.md).
+    chatContext: () => import('./chatContext'),
   },
 };
 
