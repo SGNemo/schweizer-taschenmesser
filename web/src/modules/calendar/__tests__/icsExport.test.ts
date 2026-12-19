@@ -93,6 +93,7 @@ describe('buildIcs: the export reads back through the importer (roundtrip)', () 
       ['2026-06-03', { freq: 'yearly', interval: 1, monthOfYear: 6 }],
       ['2026-11-26', { freq: 'yearly', interval: 1, monthOfYear: 11, byWeekday: [4], bySetPos: 4 }],
       ['2026-12-31', { freq: 'monthly', interval: 1, skipMissingDays: true }],
+      ['2027-02-28', { freq: 'yearly', interval: 1, monthOfYear: 2, byMonthDay: -1 }],
     ];
     const events = rules.map(([startDate, recurrence], i) =>
       ev({ title: `Serie ${i}`, startDate, startTime: '08:00', recurrence }),
@@ -140,6 +141,43 @@ describe('buildIcs: the export reads back through the importer (roundtrip)', () 
     expect(text).toContain('TRIGGER:PT0M');
     expect(text).toContain('TRIGGER:-PT60M');
     expect(back[0]).not.toHaveProperty('note');
+  });
+
+  it('times all-day alarms from the all-day notify time, not from midnight', () => {
+    const text = buildIcs(
+      [
+        ev({
+          title: 'Müll',
+          allDay: true,
+          startDate: '2026-12-20',
+          notify: { enabled: true, minutesBefore: 1440 },
+        }),
+      ],
+      'Nemo',
+      '08:30',
+    );
+    // 08:30 the day before = 15 h 30 min before midnight.
+    expect(text).toContain('TRIGGER:-PT930M');
+  });
+});
+
+describe('parseIcs: the clamped month-day form from other apps', () => {
+  const read = (rrule: string, start: string) =>
+    parseIcs(
+      `BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:x\r\nSUMMARY:S\r\nDTSTART;VALUE=DATE:${start}\r\nRRULE:${rrule}\r\nEND:VEVENT\r\nEND:VCALENDAR`,
+    ).events[0]!;
+
+  it('reads "the last of Feb 28/29" as Feb 29 in leap years, whatever the start day', () => {
+    const e = read('FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1', '20270228');
+    expect(occurrencesBetween(e.recurrence!, e.startDate, '2027-01-01', '2028-12-31')).toEqual([
+      '2027-02-28',
+      '2028-02-29',
+    ]);
+  });
+
+  it('leaves a yearly form without BYMONTH unsupported', () => {
+    const e = read('FREQ=YEARLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1', '20261231');
+    expect(e.recurrence).toBeUndefined();
   });
 });
 

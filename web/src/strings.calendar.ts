@@ -258,6 +258,8 @@ export const deCalendar = {
     saved: (n: number) =>
       plural(n, { one: '# Termin gespeichert.', other: '# Termine gespeichert.' }),
     empty: 'Noch keine eigenen Termine zum Exportieren.',
+    fileName: (day: string) => `nemo-kalender-${day}.ics`,
+    failed: 'Die Datei konnte nicht gespeichert werden. Bitte noch einmal versuchen.',
   },
   /** QA 8 K2, phone: the title opens this sheet; it replaces the year view there. */
   monthPicker: {

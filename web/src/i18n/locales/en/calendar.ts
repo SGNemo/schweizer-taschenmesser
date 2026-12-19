@@ -270,6 +270,8 @@ export const calendar: Strings['calendar'] & CalendarStrings = {
     fileTitle: 'Nemo calendar',
     saved: (n: number) => plural(n, { one: '# event saved.', other: '# events saved.' }),
     empty: 'No events of your own to export yet.',
+    fileName: (day: string) => `nemo-calendar-${day}.ics`,
+    failed: 'The file could not be saved. Please try again.',
   },
   monthPicker: {
     open: 'Choose month',

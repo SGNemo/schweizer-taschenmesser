@@ -286,14 +286,19 @@ export default function CalendarPage() {
   const exportItem: RowMenuItem = {
     id: 'export-ics',
     label: tCalendar.exportIcs.menu,
-    onSelect: () => void exportIcs(),
+    onSelect: () =>
+      void exportIcs().catch(() => useUiStore.getState().toast(tCalendar.exportIcs.failed)),
   };
   async function exportIcs() {
     const toast = useUiStore.getState().toast;
     const events = await eventRepo.active().toArray();
     if (!events.length) return toast(tCalendar.exportIcs.empty);
-    const data = buildIcs(events, tCalendar.exportIcs.fileTitle);
-    const fileName = `nemo-kalender-${today()}.ics`;
+    const data = buildIcs(
+      events,
+      tCalendar.exportIcs.fileTitle,
+      (prefs as { allDayNotifyTime?: string } | undefined)?.allDayNotifyTime,
+    );
+    const fileName = tCalendar.exportIcs.fileName(today());
     if ((await getPlatform().saveFile({ fileName, data, mime: 'text/calendar' })) === 'saved')
       toast(tCalendar.exportIcs.saved(events.length));
   }

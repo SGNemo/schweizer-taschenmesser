@@ -96,11 +96,10 @@ export function rruleOf(
     if (days.length === 1) parts.push(`BYDAY=${setPos}${days[0]}`);
     else parts.push(`BYDAY=${days.join(',')}`, `BYSETPOS=${setPos}`);
   } else if (monthly) {
-    const want = rule.freq === 'monthly' ? (rule.byMonthDay ?? startDay) : startDay;
+    const want = rule.byMonthDay ?? startDay;
     if (want !== -1 && want > 28 && !rule.skipMissingDays)
       parts.push(`BYMONTHDAY=${dayRange(28, want)}`, 'BYSETPOS=-1');
-    else if (rule.freq === 'monthly' && rule.byMonthDay !== undefined)
-      parts.push(`BYMONTHDAY=${rule.byMonthDay}`);
+    else if (rule.byMonthDay !== undefined) parts.push(`BYMONTHDAY=${rule.byMonthDay}`);
   }
 
   if (rule.count) parts.push(`COUNT=${rule.count}`);
@@ -110,7 +109,13 @@ export function rruleOf(
   return parts.join(';');
 }
 
-function eventLines(ev: ExportEvent): string[] {
+/** Minutes of an `HH:mm` time since midnight. */
+const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+
+/** TRIGGER relative to DTSTART; `minutes` > 0 is after it. */
+const trigger = (minutes: number) => `${minutes < 0 ? '-' : ''}PT${Math.abs(minutes)}M`;
+
+function eventLines(ev: ExportEvent, allDayNotifyTime: string): string[] {
   const timed = !ev.allDay && !!ev.startTime;
   const lines = [
     'BEGIN:VEVENT',
@@ -139,12 +144,14 @@ function eventLines(ev: ExportEvent): string[] {
   }
   if (ev.notify?.enabled) {
     const leads = [ev.notify.minutesBefore, ...(ev.notify.extraMinutes ?? [])];
+    // An all-day event's DTSTART is midnight; the app notifies at its all-day time (09:00) instead.
+    const base = timed ? 0 : minutesOf(allDayNotifyTime);
     for (const minutes of [...new Set(leads)])
       lines.push(
         'BEGIN:VALARM',
         'ACTION:DISPLAY',
         `DESCRIPTION:${escapeText(ev.title)}`,
-        `TRIGGER:${minutes === 0 ? 'PT0M' : `-PT${minutes}M`}`,
+        `TRIGGER:${trigger(base - minutes)}`,
         'END:VALARM',
       );
   }
@@ -153,7 +160,12 @@ function eventLines(ev: ExportEvent): string[] {
 }
 
 /** The whole calendar file (CRLF line ends, folded lines). Deleted events are the caller's to leave out. */
-export function buildIcs(events: readonly ExportEvent[], calendarName: string): string {
+export function buildIcs(
+  events: readonly ExportEvent[],
+  calendarName: string,
+  /** The module's notify time for all-day events (`allDayNotifyTime`). */
+  allDayNotifyTime = '09:00',
+): string {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -161,7 +173,7 @@ export function buildIcs(events: readonly ExportEvent[], calendarName: string): 
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     `X-WR-CALNAME:${escapeText(calendarName)}`,
-    ...events.flatMap(eventLines),
+    ...events.flatMap((ev) => eventLines(ev, allDayNotifyTime)),
     'END:VCALENDAR',
   ];
   return `${lines.map(foldLine).join('\r\n')}\r\n`;

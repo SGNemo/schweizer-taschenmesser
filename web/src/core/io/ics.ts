@@ -275,12 +275,13 @@ export function parseRrule(value: string): Recurrence | undefined {
   // day when it is shorter. That is the app's own clamping rule, as its export writes it (icsExport.ts).
   let clamps = false;
   const clampDays = /^28(?:,29(?:,30(?:,31)?)?)?$/.exec(rule.BYMONTHDAY ?? '');
-  if (clampDays && rule.BYMONTHDAY !== '28' && rule.BYSETPOS === '-1' && !rule.BYDAY) {
+  // Yearly only with one BYMONTH (without, BYSETPOS would pick among the days of the whole year).
+  const oneMonth =
+    freq === 'monthly' || (freq === 'yearly' && /^\d{1,2}$/.test(rule.BYMONTH ?? ''));
+  if (clampDays && rule.BYMONTHDAY !== '28' && rule.BYSETPOS === '-1' && !rule.BYDAY && oneMonth) {
     clamps = true;
     rule.BYMONTHDAY = rule.BYMONTHDAY!.slice(-2);
     delete rule.BYSETPOS;
-    // Yearly: the day comes from DTSTART, as in the app's own yearly rules.
-    if (freq === 'yearly') delete rule.BYMONTHDAY;
   }
 
   const out: Record<string, unknown> = {
@@ -304,7 +305,8 @@ export function parseRrule(value: string): Recurrence | undefined {
   } else if (rule.BYSETPOS) return undefined;
   if (rule.BYMONTHDAY) {
     const days = rule.BYMONTHDAY.split(',');
-    if (days.length !== 1 || freq !== 'monthly') return undefined;
+    // Yearly: one day of the one BYMONTH ("every Feb 29"), as the app's own yearly rules hold it.
+    if (days.length !== 1 || !oneMonth) return undefined;
     out.byMonthDay = Number(days[0]);
   }
   if (rule.BYMONTH) {
