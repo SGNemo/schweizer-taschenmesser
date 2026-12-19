@@ -134,16 +134,14 @@ export const settings: Strings['settings'] = {
       'Also lists modules, tools, widgets and settings that are not finished yet, marked “In progress”; what you already switched on always stays visible.',
   },
   modulesOverview: {
-    title: 'Manage modules',
-    description:
-      'Turn modules on and off in the module library. Here you find the settings of active modules.',
+    title: 'Modules',
+    description: 'Turn on what you need. Modules that are on have settings of their own.',
     active: (n: number) => (n === 1 ? '1 active module' : `${n} active modules`),
-    library: 'Open module library',
     none: 'Active modules have no settings of their own.',
   },
   tools: {
     title: 'Tools',
-    description: 'Which tools are in the toolbar and in what order.',
+    description: 'Turn on what you need. The order here is the order in the toolbar.',
     moveUp: (name: string) => `Move ${name} up`,
     moveDown: (name: string) => `Move ${name} down`,
   },
@@ -165,7 +163,7 @@ export const settings: Strings['settings'] = {
     },
     module: {
       title: 'Modules',
-      description: 'Module settings and import',
+      description: 'Turn modules on and off, settings per module',
       keywords: ['Reminder', 'Starter data', 'Import'],
     },
     werkzeuge: {

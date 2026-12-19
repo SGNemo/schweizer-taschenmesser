@@ -4,7 +4,7 @@
 
 ## Übersicht
 
-In der **Modul-Bibliothek** schaltest du Module ein und aus (beim Ausschalten: Daten behalten oder löschen).
+In der **Modul-Bibliothek** oder unter **Einstellungen → Module** schaltest du Module ein und aus (beim Ausschalten: Daten behalten oder löschen).
 
 <!-- modules:start -->
 

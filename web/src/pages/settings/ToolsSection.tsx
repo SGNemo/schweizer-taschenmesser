@@ -1,7 +1,9 @@
+import { Link } from 'react-router';
 import { getPlatform } from '@/core/platform';
 import { useTools } from '@/core/tools/state';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
+import { tSettings2 } from '@/strings.settings2';
 import { SettingsGroup } from '@/ui';
 import { SortableList } from '@/ui/SortableList';
 import { applySnipHotkey, useSnipHotkey, writeSnipHotkey } from '@/tools/screenshot/hotkey';
@@ -11,14 +13,15 @@ import styles from './settings.module.css';
 
 /**
  * Which tools are on and their order: the same setters as the tools sheet (synced scope `tools`) and the same row
- * as on `/tools` (`ToolRow`, Identity 4.0). The list is the toolbar's order, so a row can be dragged; "Öffnen" and
- * the two moves in the "⋯" menu show only for a tool that is on.
+ * as on `/tools` (`ToolRow` over the shared `LibraryRow`, also Einstellungen → Module). The list is the toolbar's
+ * order, so a row can be dragged; "Öffnen" and the two moves in the "⋯" menu show only for a tool that is on.
  */
 export function ToolsSection() {
   const tools = useTools();
   const openTools = useUiStore((st) => st.openTools);
   const toast = useUiStore((st) => st.toast);
   const snipKey = useSnipHotkey();
+  const o = tSettings2.use().modulePage;
   if (!tools) return null;
   const s = t.settings.tools;
   const lib = t.tools.library;
@@ -81,6 +84,9 @@ export function ToolsSection() {
           </div>
         )}
       />
+      <Link to="/tools" className={styles.footLink} data-testid="tools-list-all">
+        {o.allTools}
+      </Link>
       {/* Windows app only, and only while the screenshot tool is on: its system-wide key (off by default). */}
       {getPlatform().snip && screenshotOn ? (
         <HotkeyField

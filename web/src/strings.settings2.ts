@@ -126,11 +126,13 @@ export const tSettings2 = defineBundle(
     modulePage: {
       all: 'Alle Module',
       library: 'In der Bibliothek ansehen',
-      listTitle: 'Einstellungen je Modul',
-      listHint:
-        'Jedes Modul hat eine eigene Seite mit Allgemein, Anzeige, Benachrichtigungen, Daten und Erweitert.',
       changed: (n: number) => (n === 1 ? '1 geändert' : `${n} geändert`),
-      default: 'Standard',
+      // The list in Einstellungen → Module (same row as Werkzeugkasten): state words "an"/"aus" only.
+      groupCount: (on: number, total: number) => `${on} von ${total} an`,
+      settings: 'Einstellungen',
+      settingsOf: (name: string) => `Einstellungen von ${name}`,
+      allModules: 'Alle Module ansehen',
+      allTools: 'Alle Werkzeuge ansehen',
       noSettings: 'Dieses Modul hat keine eigenen Einstellungen.',
       fieldsFailed: 'Die Einstellungen dieses Moduls ließen sich gerade nicht laden.',
       notFound: 'Dieses Modul gibt es nicht oder es ist ausgeschaltet.',
@@ -266,11 +268,12 @@ export const tSettings2 = defineBundle(
       modulePage: {
         all: 'All modules',
         library: 'View in the library',
-        listTitle: 'Settings per module',
-        listHint:
-          'Every module has its own page with General, Display, Notifications, Data and Advanced.',
         changed: (n: number) => (n === 1 ? '1 changed' : `${n} changed`),
-        default: 'Default',
+        groupCount: (on: number, total: number) => `${on} of ${total} on`,
+        settings: 'Settings',
+        settingsOf: (name: string) => `Settings of ${name}`,
+        allModules: 'See all modules',
+        allTools: 'See all tools',
         noSettings: 'This module has no settings of its own.',
         fieldsFailed: 'This module’s settings couldn’t be loaded just now.',
         notFound: 'This module does not exist or is switched off.',

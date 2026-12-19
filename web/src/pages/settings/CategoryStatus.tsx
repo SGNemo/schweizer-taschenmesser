@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { isEntryUsable, useAiConfig } from '@/core/ai/config';
 import { useModuleStates } from '@/core/modules/activation';
 import { getPlatform } from '@/core/platform';
+import { useTools } from '@/core/tools/state';
 import { loadStatus } from '@/core/connectors/state';
 import { connectors } from '@/core/connectors/registry';
 import type { SettingsCategoryId } from '@/core/settings/registry/types';
@@ -56,7 +57,14 @@ function Connections() {
 function Modules() {
   const states = useModuleStates();
   const n = states ? Object.values(states).filter(Boolean).length : 0;
-  return <>{n > 0 ? tComfort.get().status.modulesActive(n) : null}</>;
+  return <>{n > 0 ? tComfort.get().status.modulesOn(n) : null}</>;
+}
+
+/** Same kind of state as the modules: how many tools are on. */
+function Tools() {
+  const tools = useTools();
+  const n = tools?.active.length ?? 0;
+  return <>{n > 0 ? tComfort.get().status.toolsOn(n) : null}</>;
 }
 
 function Notifications() {
@@ -88,6 +96,8 @@ export function CategoryStatus({ id }: { id: SettingsCategoryId }) {
       <Connections />
     ) : id === 'module' ? (
       <Modules />
+    ) : id === 'werkzeuge' ? (
+      <Tools />
     ) : id === 'benachrichtigungen' ? (
       <Notifications />
     ) : id === 'ueber' ? (

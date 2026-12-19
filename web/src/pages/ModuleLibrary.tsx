@@ -6,7 +6,7 @@ import { libraryBadges, markLibrarySeen } from '@/core/modules/librarySeen';
 import { normalize } from '@/core/text/normalize';
 import { hasStartData } from '@/core/dataapi/onboarding';
 import { StartDataButton } from '@/core/importer/StartDataButton';
-import { AREAS, type AreaId, type ModuleManifest } from '@/core/modules/types';
+import type { AreaId, ModuleManifest } from '@/core/modules/types';
 import { SetupLink } from '@/layout/setup/SetupLink';
 import { t } from '@/strings';
 import { tComfort } from '@/strings.comfort';
@@ -24,6 +24,7 @@ import {
 } from '@/ui';
 import { useUiStore } from '@/stores/ui';
 import { SettingsTitle } from './settings/components/SettingsTitle';
+import { libraryGroups } from './library/libraryGroups';
 import { useModuleSwitch } from './library/useModuleSwitch';
 import library from './library/Library.module.css';
 import styles from './Page.module.css';
@@ -31,33 +32,9 @@ import styles from './Page.module.css';
 type Filter = 'all' | 'active' | 'off' | 'news';
 type AreaFilter = AreaId | 'other' | 'all';
 
-interface LibraryGroup {
-  id: string;
-  area: AreaId | undefined;
-  label: string;
-  manifests: ModuleManifest[];
-}
-
 /** What a search matches: name, description and the settings words of the module. */
 const haystack = (m: ModuleManifest) =>
   normalize([m.name, m.description, ...(m.settings.keywords ?? [])].join(' '));
-
-/** The available modules grouped by navigation area (same order and names as the sidebar); modules without an area come last. */
-function libraryGroups(catalog: readonly ModuleManifest[]): LibraryGroup[] {
-  const groups: LibraryGroup[] = AREAS.map((id) => ({
-    id,
-    area: id,
-    label: t.nav.areas[id],
-    manifests: catalog.filter((m) => m.area === id),
-  }));
-  groups.push({
-    id: 'other',
-    area: undefined,
-    label: t.library.other,
-    manifests: catalog.filter((m) => !m.area),
-  });
-  return groups.filter((g) => g.manifests.length > 0);
-}
 
 export function ModuleLibrary() {
   const states = useModuleStates();

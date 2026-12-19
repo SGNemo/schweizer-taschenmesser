@@ -1,4 +1,4 @@
-/* One tool as a row (Identity 4.0): tokens only, no frame, no fill of its own; the list's surface carries it. */
+/* One tool or module as a row (Identity 4.0): tokens only, no frame, no fill of its own; the list's surface carries it. */
 .row {
   display: flex;
   flex-wrap: wrap;
@@ -32,7 +32,7 @@
   color: var(--text-3);
   font-size: var(--text-meta);
 }
-.online {
+.note {
   white-space: nowrap;
 }
 .actions {

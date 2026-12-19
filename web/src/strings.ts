@@ -494,16 +494,16 @@ export const de = {
         'Listet auch Module, Werkzeuge, Widgets und Einstellungen, die noch nicht fertig sind, mit dem Hinweis „In Arbeit“; was du schon eingeschaltet hast, bleibt immer sichtbar.',
     },
     modulesOverview: {
-      title: 'Module verwalten',
+      title: 'Module',
       description:
-        'Module schaltest du in der Modul-Bibliothek ein und aus. Hier stehen die Einstellungen der aktiven Module.',
+        'Schalte ein, was du brauchst. Eingeschaltete Module haben eigene Einstellungen.',
       active: (n: number) => (n === 1 ? '1 aktives Modul' : `${n} aktive Module`),
-      library: 'Modul-Bibliothek öffnen',
       none: 'Aktive Module haben keine eigenen Einstellungen.',
     },
     tools: {
       title: 'Werkzeuge',
-      description: 'Welche Werkzeuge in der Werkzeugleiste stehen und in welcher Reihenfolge.',
+      description:
+        'Schalte ein, was du brauchst. Die Reihenfolge hier ist die Reihenfolge in der Werkzeugleiste.',
       moveUp: (name: string) => `${name} weiter nach oben`,
       moveDown: (name: string) => `${name} weiter nach unten`,
     },
@@ -525,7 +525,7 @@ export const de = {
       },
       module: {
         title: 'Module',
-        description: 'Einstellungen der Module und Importieren',
+        description: 'Module ein- und ausschalten, Einstellungen je Modul',
         keywords: ['Erinnerung', 'Startdaten', 'Import'],
       },
       werkzeuge: {
