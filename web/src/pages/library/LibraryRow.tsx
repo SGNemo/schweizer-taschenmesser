@@ -70,7 +70,13 @@ export function LibraryRow({
         </span>
         <span className={styles.description}>
           {clamp ? <span className={styles.clamped}>{description}</span> : description}
-          {note ? <span className={styles.note}> · {note}</span> : null}
+          {note ? (
+            clamp ? (
+              <span className={`${styles.note} ${styles.noteOwnLine}`}>{note}</span>
+            ) : (
+              <span className={styles.note}> · {note}</span>
+            )
+          ) : null}
         </span>
       </div>
       <div className={styles.actions}>

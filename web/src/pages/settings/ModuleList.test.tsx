@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ModuleManifest } from '@/core/modules/types';
-import { tComfort } from '@/strings.comfort';
 import { tSettings2 } from '@/strings.settings2';
 
 /** Three catalogue modules: `alpha` (on, page, 2 changed), `beta` (on, page, none changed), `gamma` (off, page). */
@@ -50,7 +49,6 @@ vi.mock('@/core/settings/moduleBlocks', () => ({
 const { ModuleList } = await import('./ModuleSettingsPage');
 
 const o = tSettings2.get().modulePage;
-const toggle = tComfort.get().library.toggle;
 const row = (id: string) => screen.getByTestId(`module-row-${id}`);
 
 describe('Einstellungen → Module: one list of all modules', () => {
@@ -63,9 +61,7 @@ describe('Einstellungen → Module: one list of all modules', () => {
       </MemoryRouter>,
     );
     for (const m of catalog)
-      expect(
-        within(row(m.id)).getByRole('switch', { name: toggle(m.name, states[m.id as 'alpha']) }),
-      ).toBeInTheDocument();
+      expect(within(row(m.id)).getByRole('switch', { name: m.name })).toBeInTheDocument();
     expect(screen.getByText(o.groupCount(2, 3))).toBeInTheDocument();
     expect(screen.getByRole('link', { name: o.allModules })).toHaveAttribute('href', '/library');
   });
@@ -79,7 +75,7 @@ describe('Einstellungen → Module: one list of all modules', () => {
     const link = screen.getByTestId('module-link-alpha');
     expect(link).toHaveTextContent(o.settings);
     expect(link).toHaveAccessibleName(o.settingsOf('Alpha'));
-    expect(link).toHaveAttribute('href', '/settings/modules/alpha');
+    expect(link).toHaveAttribute('href', '/settings/modules/alpha#module-alpha');
     expect(screen.getByTestId('module-link-beta')).toBeInTheDocument();
     expect(screen.queryByTestId('module-link-gamma')).toBeNull();
   });
@@ -90,7 +86,7 @@ describe('Einstellungen → Module: one list of all modules', () => {
         <ModuleList />
       </MemoryRouter>,
     );
-    expect(await within(row('alpha')).findByText(`· ${o.changed(2)}`)).toBeInTheDocument();
+    expect(await within(row('alpha')).findByText(o.changed(2))).toBeInTheDocument();
     expect(within(row('beta')).queryByText(/·/)).toBeNull();
     expect(within(row('gamma')).queryByText(/·/)).toBeNull();
   });

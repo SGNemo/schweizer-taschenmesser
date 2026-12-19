@@ -292,7 +292,6 @@ function PictureRow({ manifest }: { manifest: ModuleManifest }) {
 export function ModuleList() {
   const states = useModuleStates();
   const o = tSettings2.use().modulePage;
-  const toggle = tComfort.use().library.toggle;
   const catalog = useCatalogManifests(states);
   const sw = useModuleSwitch();
   // A preview module that was just switched off leaves the catalogue; its row stays while the page is open, so the
@@ -343,7 +342,7 @@ export function ModuleList() {
                       m.maturity === 'preview' ? <Badge>{t.settings.maturity.badge}</Badge> : null
                     }
                     on={on}
-                    switchLabel={toggle(m.name, on)}
+                    switchLabel={m.name}
                     onToggle={(next) => {
                       setHeld((h) => new Set(h).add(m.id));
                       sw.set(m, next);
@@ -351,7 +350,7 @@ export function ModuleList() {
                     action={
                       hasModulePage(m) ? (
                         <ButtonLink
-                          to={`/settings/modules/${m.id}`}
+                          to={settingsPath('module', `module-${m.id}`)}
                           aria-label={o.settingsOf(m.name)}
                           data-testid={`module-link-${m.id}`}
                         >

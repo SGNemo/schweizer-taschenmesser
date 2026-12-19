@@ -42,6 +42,10 @@
 .note {
   white-space: nowrap;
 }
+/* After the clamped (block-like) description: its own line, no leading separator. */
+.noteOwnLine {
+  display: block;
+}
 .actions {
   flex: none;
   display: flex;
