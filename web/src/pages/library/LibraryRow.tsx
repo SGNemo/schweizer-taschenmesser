@@ -29,6 +29,8 @@ export interface LibraryRowProps {
   handle?: ReactNode;
   /** Size of the plate: the tool page shows it large. */
   plate?: 'md' | 'lg';
+  /** Clamp the description to two lines (the Einstellungen lists); the note stays visible. */
+  clamp?: boolean;
 }
 
 /**
@@ -53,6 +55,7 @@ export function LibraryRow({
   menuLabel,
   handle,
   plate = 'md',
+  clamp = false,
 }: LibraryRowProps) {
   const [menu, setMenu] = useState(false);
   return (
@@ -66,7 +69,7 @@ export function LibraryRow({
           {badges}
         </span>
         <span className={styles.description}>
-          {description}
+          {clamp ? <span className={styles.clamped}>{description}</span> : description}
           {note ? <span className={styles.note}> · {note}</span> : null}
         </span>
       </div>

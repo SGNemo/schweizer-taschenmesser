@@ -27,6 +27,8 @@ export interface ToolRowProps {
   handle?: ReactNode;
   /** Size of the plate: the tool page shows it large. */
   plate?: 'md' | 'lg';
+  /** Clamp the description to two lines (Einstellungen → Werkzeugkasten). */
+  clamp?: boolean;
 }
 
 /**
@@ -46,6 +48,7 @@ export function ToolRow({
   pin,
   handle,
   plate = 'md',
+  clamp,
 }: ToolRowProps) {
   const rowId = useId();
   const s = t.tools.library;
@@ -93,6 +96,7 @@ export function ToolRow({
       menuLabel={s.rowMenu(tool.name)}
       handle={handle}
       plate={plate}
+      clamp={clamp}
     />
   );
 }

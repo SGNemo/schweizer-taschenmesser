@@ -337,6 +337,7 @@ export function ModuleList() {
                     icon={m.icon}
                     name={m.name}
                     description={m.description}
+                    clamp
                     note={changed ? o.changed(changed) : undefined}
                     badges={
                       m.maturity === 'preview' ? <Badge>{t.settings.maturity.badge}</Badge> : null

@@ -57,6 +57,7 @@ export function ToolsSection() {
               switchLabel={tool.name}
               onToggle={(on) => void tools.setEnabled(tool.id, on)}
               handle={handle}
+              clamp
               pin={
                 tools
                   ? {
