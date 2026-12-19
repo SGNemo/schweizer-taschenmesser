@@ -4,7 +4,7 @@
  * cloud loop a question takes at most two small grammar-bound steps before the answer:
  *
  * 1. `pick` – the index of the visible modules and the question; the model names one module or `none`. Skipped when
- *    only one module is visible.
+ *    only one module with collections is visible.
  * 2. `call` – that module's schema alone and the question; the model writes one read call (`run_query`,
  *    `run_computed`, `search` or `none`). A `chatContext`-only module needs no model here: its call is
  *    `module_context`.
@@ -109,8 +109,10 @@ export async function planLookups(input: LookupPlanInput): Promise<LookupPlan> {
   const user = buildUserMessage(input.question, input.today);
   if (set.ids.length === 0) return { kind: 'answer', reason: 'nothing-visible' };
 
-  // Step 1: which module. The index is the modules' own descriptions, never an entry.
-  let id: string | undefined = set.ids.length === 1 ? set.ids[0] : undefined;
+  // Step 1: which module. The index is the modules' own descriptions, never an entry. Skipped for one query module
+  // (its call step can answer `none`); a chatContext-only module has no such step, so the pick decides `none`.
+  let id: string | undefined =
+    set.ids.length === 1 && set.query.some((m) => m.id === set.ids[0]) ? set.ids[0] : undefined;
   if (!id) {
     const index = set.manifests.map(indexLine).join('\n');
     const text = await generate(

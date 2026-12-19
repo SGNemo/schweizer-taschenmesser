@@ -40,6 +40,10 @@ describe('weather chat context', () => {
     const { text } = weatherText({ place: 'Bern' }, { at, forecast }, later, 4000);
     expect(text).toContain('Nächste Stunden: 17:00');
     expect(text).toContain('(Werte von 2026-12-19 14:00)');
+    // Three hours after the reading the values are stale: "Jetzt" would claim too much.
+    expect(text).toContain('Zuletzt gemessen:');
+    const old = weatherText({ place: 'Bern' }, { at, forecast }, at + 2 * 86_400_000, 4000);
+    expect(old.text).toContain('Zuletzt gemessen:');
   });
 
   it('within the budget: the farthest days go first', () => {

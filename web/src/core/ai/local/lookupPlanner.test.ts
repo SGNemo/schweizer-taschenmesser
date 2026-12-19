@@ -121,6 +121,14 @@ describe('planLookups', () => {
     expect(m.requests).toHaveLength(1);
   });
 
+  it('one chatContext-only module still asks the pick, so "Hallo" reads nothing', async () => {
+    const { m, result } = plan(['weather'], ['{"module":"none"}'], 'Hallo');
+    expect(await result).toEqual({ kind: 'answer', reason: 'no-lookup' });
+    expect(m.requests[0]!.grammar).toContain('"\\"weather\\""');
+    const read = plan(['weather'], ['{"module":"weather"}'], 'Regnet es morgen?');
+    expect(await read.result).toMatchObject({ kind: 'lookup', call: { name: 'module_context' } });
+  });
+
   it('"none" answers without data', async () => {
     expect(await plan(['todos', 'calendar'], ['{"module":"none"}']).result).toEqual({
       kind: 'answer',

@@ -13,7 +13,7 @@ import {
   type LocalGenerate,
   type LookupPlan,
 } from '@/core/ai/local/lookupPlanner';
-import { localAnswerPrompt } from '@/core/ai/local/prompts/lookup';
+import { localAnswerPrompt, type LocalData } from '@/core/ai/local/prompts/lookup';
 import { buildUserMessage, intentFromToolCall, writableModules } from '@/core/ai/prompt';
 import type {
   ChatTurn,
@@ -54,7 +54,7 @@ export interface AccessInput {
   approve: (results: readonly Lookup[]) => Promise<boolean>;
   /** Result characters per question (cloud `CLOUD_CONTEXT_CHARS`, local `LOCAL_CONTEXT_CHARS`). */
   budget: number;
-  /** Offer `propose_actions` (the caller checked `ai.write` and `cloudAllowed`). */
+  /** Offer `propose_actions` (the caller checked `ai.write` and `cloudAllowed`). Not with `local`: it offers no tools. */
   write?: boolean;
   /** Modules switched off for writing (`ai.write` `modulesOff`). */
   writeOff?: readonly string[];
@@ -271,6 +271,7 @@ async function answerLocal(
   const { set, today } = input;
   const out: Omit<AccessOutput, 'text'> = { rounds: [], results: [], plan };
   let user = buildUserMessage(input.question, today);
+  let data: LocalData = 'none';
   if (plan.kind === 'lookup') {
     const lookup = await runLookup(plan.call, {
       set,
@@ -281,12 +282,17 @@ async function answerLocal(
       options: input.options,
     });
     out.rounds.push([lookup]);
-    if (await input.approve([lookup])) user = `${user}\n\n${dataBlock([lookup], true)}`;
-    else out.declined = true;
+    if (await input.approve([lookup])) {
+      user = `${user}\n\n${dataBlock([lookup], true)}`;
+      data = 'sent';
+    } else {
+      out.declined = true;
+      data = 'declined';
+    }
   }
   const system = [
     input.system?.trim(),
-    localAnswerPrompt({ visible: set.ids.length > 0, header: DATA_HEADER }),
+    localAnswerPrompt({ visible: set.ids.length > 0, header: DATA_HEADER, data }),
   ]
     .filter(Boolean)
     .join('\n\n');

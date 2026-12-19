@@ -8,7 +8,7 @@
  */
 import type { ChatContextSource } from '@/core/modules/types';
 import { tWeather } from '@/strings.weather';
-import { cacheKey, readCache, type Cached } from '@/core/weather/cache';
+import { cacheKey, isStale, readCache, type Cached } from '@/core/weather/cache';
 import { dayRows, hourRows, placeNowIso } from '@/core/weather/logic';
 import type { CodeGroup } from '@/core/weather/logic';
 import { getWeatherSettings, isWeatherActive, type WeatherSettings } from '@/core/weather/settings';
@@ -27,6 +27,7 @@ const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
 
 export const NO_PLACE =
   'Wetter: kein Ort gewählt (Einstellungen → Verbindungen → Wetter). Keine Vorhersage auf dem Gerät.';
+export const SWITCHED_OFF = 'Wetter: in Einstellungen → Verbindungen ausgeschaltet.';
 export const NO_FORECAST =
   'Wetter: noch keine Vorhersage auf dem Gerät gespeichert. Das Wetter einmal öffnen, dann ist sie da.';
 
@@ -60,7 +61,7 @@ export function weatherText(
   );
   const lines = [
     head,
-    `Jetzt: ${nowParts.join(', ')}`,
+    `${isStale(cached.at, nowMs) ? 'Zuletzt gemessen' : 'Jetzt'}: ${nowParts.join(', ')}`,
     ...(hours.length > 0 ? [`Nächste Stunden: ${hours.join(' · ')}`] : []),
     ...(days.length > 0 ? ['Tage:', ...days] : []),
   ];
@@ -77,6 +78,7 @@ export function weatherText(
 const source: ChatContextSource = {
   async build({ budget }) {
     const settings = await getWeatherSettings();
+    if (!settings.enabled) return { text: SWITCHED_OFF };
     if (!isWeatherActive(settings)) return { text: NO_PLACE };
     const cached = readCache();
     if (!cached || cached.key !== cacheKey(settings.lat, settings.lon))

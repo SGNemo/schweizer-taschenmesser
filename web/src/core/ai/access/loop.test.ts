@@ -249,6 +249,7 @@ describe('askWithAccess', () => {
       expect(out).toMatchObject({ text: 'Hallo.', rounds: [], plan: { kind: 'answer' } });
       expect(e.requests[0]!.tools).toEqual([]);
       expect(e.requests[0]!.user).not.toContain(DATA_HEADER);
+      expect(e.requests[0]!.system).toContain('no entries were looked up');
     }
     const none = engine([{ text: 'Kein Modul.' }]);
     const out = await askWithAccess(input([], none, { local: true }));
@@ -267,5 +268,6 @@ describe('askWithAccess', () => {
     );
     expect(out.declined).toBe(true);
     expect(e.requests[0]!.user).not.toContain('Milch kaufen');
+    expect(e.requests[0]!.system).toContain('chose not to share');
   });
 });
