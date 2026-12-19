@@ -1,8 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type Browser, type CDPSession, type Page } from '@playwright/test';
-import { pageSettled } from '../helpers';
-import { mainNav, openNavArea } from '../helpers';
+import { mainNav, openNavArea, pageSettled } from '../helpers';
 import { test } from '../seed/helpers';
 import { startSeeded } from '../seed/guards';
 import { mockWeather, pickWeatherPlace } from '../weather-mock';
