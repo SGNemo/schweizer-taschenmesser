@@ -85,7 +85,9 @@ export async function startSeeded(page: Page, opts: { phone?: boolean } = {}) {
   }, !opts.phone);
   await bootDev(page);
   await page.goto('/settings/developer');
-  await expect(page.getByTestId('seed-status')).toContainText(SEED_TODAY);
+  // the developer section is a lazy chunk of the settings page; under load (4 workers on 4 cores) its first paint took
+  // longer than the 5 s default
+  await expect(page.getByTestId('seed-status')).toContainText(SEED_TODAY, { timeout: 20_000 });
   await enableModules(page, opts.phone ? PHONE_MODULE_IDS : MODULE_IDS);
 }
 
