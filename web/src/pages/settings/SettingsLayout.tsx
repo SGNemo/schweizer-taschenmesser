@@ -51,7 +51,7 @@ import { SettingsHead } from './components/SettingsHead';
 import { SettingsSearchSlot } from './searchSlot';
 import { revealIn, useScrollRoom } from './scrollRoom';
 import { CategoryStatus } from './CategoryStatus';
-import { ModuleList, ModuleSettingsPage } from './ModuleSettingsPage';
+import { ModuleSettingsPage } from './ModuleSettingsPage';
 import { QuickBar, QuickInline } from './QuickBar';
 import { SettingsOverview } from './SettingsOverview';
 import { SettingsToc } from './SettingsToc';
@@ -771,7 +771,6 @@ export function CategoryPage() {
         ))}
         {fold ? <AdvancedFold category={category} sections={advanced} /> : null}
         {fold ? null : advanced.map((s) => <SectionFrame key={s.id} s={s} />)}
-        {category === 'module' ? <ModuleList /> : null}
       </TabBody>
     </div>
   );

@@ -1,4 +1,4 @@
-/* One tool as a row (Identity 4.0): tokens only, no frame, no fill of its own; the list's surface carries it. */
+/* One tool or module as a row (Identity 4.0): tokens only, no frame, no fill of its own; the list's surface carries it. */
 .row {
   display: flex;
   flex-wrap: wrap;
@@ -32,8 +32,19 @@
   color: var(--text-3);
   font-size: var(--text-meta);
 }
-.online {
+.clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.note {
   white-space: nowrap;
+}
+/* After the clamped (block-like) description: its own line, no leading separator. */
+.noteOwnLine {
+  display: block;
 }
 .actions {
   flex: none;

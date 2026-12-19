@@ -16,7 +16,7 @@ test.describe('one colour language for modules and tools', () => {
     expect(libFill).not.toBe('rgba(0, 0, 0, 0)');
 
     await ready(page, '/settings/modules');
-    const row = page.getByTestId('module-link-todos').locator('[data-hue]');
+    const row = page.getByTestId('module-row-todos').locator('[data-size][data-hue]');
     await expect(row).toHaveAttribute('data-hue', hue!);
     expect(await fill(row)).toBe(libFill);
 

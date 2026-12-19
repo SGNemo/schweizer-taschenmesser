@@ -67,7 +67,7 @@ test('module settings are a page per module with the same blocks; the old anchor
   const testId = (await link.getAttribute('data-testid'))!;
   const id = testId.replace('module-link-', '');
   await link.click();
-  await expect(page).toHaveURL(new RegExp(`/settings/modules/${id}$`));
+  await expect(page).toHaveURL(new RegExp(`/settings/modules/${id}(#module-${id})?$`));
   await expect(page.getByTestId('module-settings-head')).toHaveAttribute('data-hue', /.+/);
   await page.goto(`/settings/modules#module-${id}`);
   await expect(page).toHaveURL(new RegExp(`/settings/modules/${id}#module-${id}$`));
@@ -154,7 +154,7 @@ test('the command palette reaches a single setting', { tag: '@desktop' }, async 
 test('module settings are reachable; the vault settings sit under Sicherheit', async ({ page }) => {
   await ready(page, '/settings/modules');
   await page.getByTestId('module-link-todos').click();
-  await expect(page).toHaveURL(/\/settings\/modules\/todos$/);
+  await expect(page).toHaveURL(/\/settings\/modules\/todos#module-todos$/);
   await expect(
     page
       .getByTestId('module-settings-todos')

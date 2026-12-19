@@ -349,6 +349,15 @@
   border-bottom: 1px solid var(--border);
   scroll-margin-top: var(--space-5);
 }
+/* The plain link under the list of Einstellungen → Module and → Werkzeugkasten ("Alle … ansehen"): 44 px to hit. */
+.footLink {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--touch);
+  color: var(--text);
+  text-decoration: underline;
+}
 /* The chosen weather place: the value of the row, not a second heading. */
 .placeName {
   margin: 0;

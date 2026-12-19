@@ -69,6 +69,7 @@ import {
   ShortcutsSection,
   StorageSection,
   SupporterSection,
+  ModuleList,
   ToolsSection,
   TransferSection,
   UpdateSection,
@@ -576,9 +577,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
         title={s.modulesOverview.title}
         description={s.modulesOverview.description}
       >
-        <SettingRow label={s.modulesOverview.library}>
-          <Link to="/library">{s.modulesOverview.library}</Link>
-        </SettingRow>
+        <ModuleList />
       </SettingsGroup>
     ),
   },

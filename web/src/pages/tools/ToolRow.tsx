@@ -1,8 +1,8 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import type { ToolManifest } from '@/core/tools/types';
 import { t } from '@/strings';
-import { Badge, Button, HuePlate, RowMenu, Switch, type RowMenuItem } from '@/ui';
-import styles from './ToolRow.module.css';
+import { Badge, Button, type RowMenuItem } from '@/ui';
+import { LibraryRow } from '../library/LibraryRow';
 
 /** One move in the toolbar; `run` resolves once the new order is written (the focus returns after that). */
 export interface ToolMove {
@@ -27,12 +27,15 @@ export interface ToolRowProps {
   handle?: ReactNode;
   /** Size of the plate: the tool page shows it large. */
   plate?: 'md' | 'lg';
+  /** Clamp the description to two lines (Einstellungen → Werkzeugkasten). */
+  clamp?: boolean;
 }
 
 /**
  * One tool as a row (Identity 4.0, package 0b-E part E-2): plate in the tool's hue, name, one line of description,
- * the switch. The same row on `/tools` and in Einstellungen → Werkzeugkasten. What only a tool that is on can do
- * ("Öffnen", its place in the toolbar) shows only then, so a tool that is off carries one control, not four.
+ * the switch. The same row on `/tools` and in Einstellungen → Werkzeugkasten; the markup is the shared
+ * `LibraryRow` (also Einstellungen → Module). What only a tool that is on can do ("Öffnen", its place in the
+ * toolbar) shows only then, so a tool that is off carries one control, not four.
  */
 export function ToolRow({
   tool,
@@ -45,8 +48,8 @@ export function ToolRow({
   pin,
   handle,
   plate = 'md',
+  clamp,
 }: ToolRowProps) {
-  const [menu, setMenu] = useState(false);
   const rowId = useId();
   const s = t.tools.library;
   // After a move the focus goes back to this row's menu button (the chosen entry is gone with the menu), so the
@@ -69,38 +72,31 @@ export function ToolRow({
       onSelect: pin.run,
     });
   return (
-    <div className={styles.row} id={rowId}>
-      {/* The grip only for a tool that is on; its place stays, so the plates of a list stand in one line. */}
-      {handle ? <span className={styles.handle}>{on ? handle : null}</span> : null}
-      <HuePlate hue={tool.identity.hue} icon={tool.icon} size={plate} />
-      <div className={styles.text}>
-        <span className={styles.name}>
-          <span data-card-name>{tool.name}</span>
-          {tool.maturity === 'preview' ? <Badge>{t.settings.maturity.badge}</Badge> : null}
-        </span>
-        <span className={styles.description}>
-          {tool.description}
-          {/* Most tools work without the internet: only the exception is said. */}
-          {tool.offline ? null : <span className={styles.online}> · {s.online}</span>}
-        </span>
-      </div>
-      <div className={styles.actions}>
-        {on && open ? (
+    <LibraryRow
+      id={rowId}
+      hue={tool.identity.hue}
+      icon={tool.icon}
+      name={tool.name}
+      description={tool.description}
+      // Most tools work without the internet: only the exception is said.
+      note={tool.offline ? undefined : s.online}
+      badges={tool.maturity === 'preview' ? <Badge>{t.settings.maturity.badge}</Badge> : null}
+      on={on}
+      switchLabel={switchLabel}
+      onToggle={onToggle}
+      disabled={disabled}
+      action={
+        open ? (
           <Button onClick={open.run} aria-label={open.label}>
             {s.openShort}
           </Button>
-        ) : null}
-        {items.length > 0 ? (
-          <RowMenu label={s.rowMenu(tool.name)} items={items} open={menu} onOpenChange={setMenu} />
-        ) : null}
-        <Switch
-          label={switchLabel}
-          labelHidden
-          checked={on}
-          disabled={disabled}
-          onChange={onToggle}
-        />
-      </div>
-    </div>
+        ) : undefined
+      }
+      menuItems={items}
+      menuLabel={s.rowMenu(tool.name)}
+      handle={handle}
+      plate={plate}
+      clamp={clamp}
+    />
   );
 }
