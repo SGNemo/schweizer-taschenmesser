@@ -8,6 +8,8 @@ import { db } from '@/core/db/db';
 import { enableModule } from '@/core/modules/activation';
 import { getManifest, visibleManifests } from '@/core/modules/registry';
 import { setNow } from '@/core/time/now';
+import { depositRepo, goalRepo } from '@/modules/budgets/repo';
+import computeFinance from '@/modules/finance/aiComputed';
 import plannerManifest from '@/modules/planner/manifest';
 import { setManifestsForTests } from '@/modules/planner/services';
 import { taskRepo } from '@/modules/todos/repo';
@@ -133,6 +135,38 @@ describe('chat tool layer privacy', () => {
     const shown = engine([[{ name: 'module_context', input: { module: 'planner' } }]]);
     await run(['planner', 'todos', 'calendar'], shown);
     expect(shown.requests.join('\n')).toContain(SOMEDAY);
+  });
+
+  it('run_computed finance.balance with only finance visible holds nothing of subscriptions, invoices or goals', async () => {
+    for (const id of ['finance', 'subscriptions', 'invoices', 'budgets'])
+      await enableModule(getManifest(id)!);
+    await goalRepo.create(
+      { name: 'Urlaubskasse', targetMinor: 200000, accountId: 'acc-main' },
+      { id: 'goal-1' },
+    );
+    await depositRepo.create({ goalId: 'goal-1', amountMinor: 77700, date: '2026-09-02' });
+    // Without a visible set (the palette) "Noch frei" deducts all of them: those figures must not leak.
+    const full = await computeFinance('balance', { today: TODAY });
+    const freeValues = full!.lines.slice(1).map((l) => l.value);
+    expect(freeValues.length).toBeGreaterThan(0);
+
+    const e = engine([[{ name: 'run_computed', input: { module: 'finance', name: 'balance' } }]]);
+    const out = await run(['finance'], e);
+    expect(out.rounds[0]![0]!.failed).toBeFalsy();
+    const body = e.requests.join('\n');
+    expect(body).toContain(full!.lines[0]!.value); // the balance itself does go
+    for (const s of [
+      ...freeValues,
+      'Netflix',
+      'Stadtwerke',
+      'Vodafone',
+      'Urlaubskasse',
+      '12,99',
+      '89,90',
+      '39,99',
+      '777',
+    ])
+      expect(body).not.toContain(s);
   });
 
   it('accounts never: not in the set, the prompt or any tool, even when its id is passed in', async () => {

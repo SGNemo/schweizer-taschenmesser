@@ -138,6 +138,8 @@ export async function runLookup(call: ToolCall, deps: LookupDeps): Promise<Looku
     known: set.query,
     database: deps.database ?? defaultDb,
     today: deps.today,
+    // Computed views that fold in other modules read only from the visible ones.
+    visible: set.ids,
   };
   try {
     switch (call.name) {

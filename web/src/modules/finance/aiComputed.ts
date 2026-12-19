@@ -1,19 +1,26 @@
 import { currencyOf, formatMoney, sumMinor } from '@/core/money';
-import type { AiComputedResult } from '@/core/modules/types';
+import type { AiComputedContext, AiComputedResult } from '@/core/modules/types';
 import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
 import { computeFree } from './free';
-import { loadFreeInput } from './freeData';
+import { freeSourcesHidden, loadFreeInput } from './freeData';
 import { balances, currenciesOf } from './logic';
 import { tFinance } from '@/strings.finance';
 
-/** Answers "Kontostand" style questions locally: the balances and "Noch frei", the same result as the card. */
+/**
+ * Answers "Kontostand" style questions locally: the balances and "Noch frei", the same result as the card. With
+ * `ctx.visible` (a chat) nothing of a hidden module is read; when a hidden active module would feed "Noch frei"
+ * (subscription charges, open invoices, reserves) the "Noch frei" lines are left out instead of showing a wrong figure.
+ */
 export default async function compute(
   name: string,
-  ctx: { today: string },
+  ctx: AiComputedContext,
 ): Promise<AiComputedResult | undefined> {
   if (name !== 'balance') return undefined;
-  const input = await loadFreeInput(ctx.today);
+  const [input, hidden] = await Promise.all([
+    loadFreeInput(ctx.today, ctx.visible),
+    ctx.visible ? freeSourcesHidden(ctx.visible) : false,
+  ]);
   const accounts = [...input.accounts];
   const txs = [...input.txs];
   const perAccount = balances(accounts, txs, ctx.today);
@@ -35,6 +42,7 @@ export default async function compute(
     lines.push({ label: `${tFinance.balance}${suffix}`, value: formatMoney(total, currency) });
   }
   // "Noch frei" exists in the main currency only (free.ts).
+  if (hidden) return { title: tFinance.title, lines };
   const free = computeFree(input);
   if (free.state === 'waiting')
     lines.push({

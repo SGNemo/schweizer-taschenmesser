@@ -65,4 +65,6 @@ export interface ExecContext {
   known: readonly ModuleManifest[];
   database: TaschenmesserDB;
   today: string;
+  /** The chat's visible modules, passed to `aiComputed` views (see `AiComputedContext`); absent = all enabled. */
+  visible?: readonly string[];
 }

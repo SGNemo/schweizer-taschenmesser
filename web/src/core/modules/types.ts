@@ -1388,8 +1388,18 @@ export interface ModuleContributions {
   aiActionHandlers?: () => Promise<{ default: Record<string, AiActionHandler> }>;
   /** Implements the views declared in `aiSchema.computed`. */
   aiComputed?: () => Promise<{
-    default: (name: string, ctx: { today: string }) => Promise<AiComputedResult | undefined>;
+    default: (name: string, ctx: AiComputedContext) => Promise<AiComputedResult | undefined>;
   }>;
+}
+
+/** What a view of `contributions.aiComputed` gets. */
+export interface AiComputedContext {
+  today: string;
+  /**
+   * The chat's visible modules. When given, a view that reads other modules reads only from these ids (its own data
+   * stays); absent = today's behaviour (the palette assistant).
+   */
+  visible?: readonly string[];
 }
 
 export interface ModuleManifest {

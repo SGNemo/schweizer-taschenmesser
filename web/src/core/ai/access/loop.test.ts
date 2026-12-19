@@ -3,7 +3,15 @@ import { visibleManifests } from '@/core/modules/registry';
 import { setNow } from '@/core/time/now';
 import type { CompletionRequest, CompletionResult } from '@/core/ai/providers/types';
 import { clearAll, seed, TODAY, useFixedClock } from '@/core/ai/testing';
-import { askWithAccess, DATA_HEADER, DECLINED, MAX_ROUNDS, type AccessInput } from './loop';
+import { intentFromToolCall } from '@/core/ai/prompt';
+import {
+  askWithAccess,
+  DATA_HEADER,
+  DECLINED,
+  MAX_ROUNDS,
+  validateWrite,
+  type AccessInput,
+} from './loop';
 import type { Lookup } from './lookups';
 import { visibleFrom } from './visible';
 
@@ -99,6 +107,16 @@ describe('askWithAccess', () => {
     expect(out.capped).toBe('rounds');
   });
 
+  it('tool calls in the final answer are dropped and flagged', async () => {
+    const e = engine([{ toolCalls: [tasks] }, { toolCalls: [tasks] }, { toolCalls: [tasks] }]);
+    const out = await askWithAccess(input(['todos'], e));
+    expect(out.droppedCalls).toBe(true);
+    expect(out.rounds).toHaveLength(MAX_ROUNDS);
+    expect(out.text).toBe('');
+    const plain = await askWithAccess(input(['todos'], engine([{ text: 'Hallo.' }])));
+    expect(plain.droppedCalls).toBeUndefined();
+  });
+
   it('the character budget ends the lookups', async () => {
     const e = engine([{ toolCalls: [tasks, tasks] }]);
     const out = await askWithAccess(input(['todos'], e, { budget: 30 }));
@@ -168,11 +186,18 @@ describe('askWithAccess', () => {
       ),
     );
     expect(off.proposal).toBeUndefined();
-    const many = Array.from({ length: 11 }, () => ({
-      module: 'todos',
-      action: 'create',
-      data: {},
-    }));
+    // The shared write schema allows 8 ops: 8 pass, 9 are rejected by `writeSchema` itself.
+    const ops = (n: number) =>
+      Array.from({ length: n }, () => ({
+        module: 'todos',
+        action: 'create',
+        data: { title: 'Brot' },
+      }));
+    expect(() => intentFromToolCall({ name: 'propose_actions', input: { ops: ops(9) } })).toThrow();
+    expect(
+      validateWrite({ name: 'propose_actions', input: { ops: ops(8) } }, ['todos']),
+    ).toBeDefined();
+    const many = ops(9);
     const tooMany = await askWithAccess(
       input(
         ['todos'],
