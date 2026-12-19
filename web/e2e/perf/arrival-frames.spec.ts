@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type Browser, type CDPSession, type Page } from '@playwright/test';
 import { mainNav, openNavArea, pageSettled } from '../helpers';
-import { test } from '../seed/helpers';
+import { overviewBuilt, test } from '../seed/helpers';
 import { startSeeded } from '../seed/guards';
 import { mockWeather, pickWeatherPlace } from '../weather-mock';
 
@@ -209,6 +209,7 @@ test('page arrival frame series per variant', async ({ page, browser }) => {
     // Overview → calendar, calendar → finance.
     await page.goto('/');
     await expect(page.getByTestId('home-grid')).toBeVisible({ timeout: 30_000 });
+    await overviewBuilt(page);
     await pageSettled(page);
     rows.push({
       title: `Übersicht → Kalender (0–${SWITCH_MS} ms)`,
@@ -226,6 +227,7 @@ test('page arrival frame series per variant', async ({ page, browser }) => {
     await page.evaluate(() =>
       ['tm-weather', 'tm-weather-tried'].forEach((k) => localStorage.removeItem(k)),
     );
+    await overviewBuilt(page);
     await pageSettled(page);
     rows.push({
       title: `Übersicht → Wetter, erster Besuch, Antworten nach ${NET_MS} ms (0–${WEATHER_MS} ms)`,

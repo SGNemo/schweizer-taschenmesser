@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { pageSettled } from '../helpers';
-import { bootDev, seedApp } from '../seed/helpers';
+import { bootDev, overviewBuilt, seedApp } from '../seed/helpers';
 
 /**
  * The overview in every active UI language (de, en), with the shared invented test data of the Dev-Preview build
@@ -30,6 +30,7 @@ test('overview in every language', async ({ browser }) => {
     // The one-time Dev-Preview notice appears after every full load: close it for the shot.
     const notice = page.getByRole('button', { name: close, exact: true });
     if (await notice.count()) await notice.first().click();
+    await overviewBuilt(page);
     await pageSettled(page);
     await page.screenshot({ path: `${OUT}/overview-${lang}.png` });
   }

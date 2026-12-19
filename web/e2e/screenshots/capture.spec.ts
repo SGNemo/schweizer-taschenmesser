@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { animationsDone, pageSettled } from '../helpers';
-import { bootDev, SEED_TODAY, seedApp } from '../seed/helpers';
+import { bootDev, overviewBuilt, SEED_TODAY, seedApp } from '../seed/helpers';
 
 /**
  * Layout screenshots with the shared, seeded test data of the Dev-Preview build (src/core/seed). Not part of CI (see playwright.screens.config.ts).
@@ -143,6 +143,8 @@ test('capture layout screenshots', async ({ browser }) => {
       // The one-time Dev-Preview notice appears after every full load: close it for the shot.
       const notice = page.getByRole('button', { name: 'Schließen', exact: true });
       if (await notice.count()) await notice.first().click();
+      // the overview builds up its cards lazily: shoot the built grid, not its placeholders
+      if (p.path === '/') await overviewBuilt(page);
       await pageSettled(page);
       await page.screenshot({
         path: `${OUT}/${vp.name}--${p.name}.png`,

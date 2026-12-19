@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { pageSettled } from '../helpers';
-import { bootDev, SEED_TODAY, seedApp } from '../seed/helpers';
+import { bootDev, overviewBuilt, SEED_TODAY, seedApp } from '../seed/helpers';
 import { mockSpotify, seedConnected } from '../spotify-mock';
 import { mockWeather, pickWeatherPlace } from '../weather-mock';
 
@@ -309,8 +309,11 @@ test('identity v3: capture and measure', async ({ browser }) => {
         const shot = async (name: string, path: string, opts: Omit<Shot, 'name' | 'path'> = {}) => {
           await page.goto(path);
           await settle(page);
-          // The overview loads its widgets lazily (skeletons first): give it twice the time before the crops.
-          if (opts.widgets) await pageSettled(page);
+          // The overview loads its widgets lazily (placeholders and skeletons first): wait for the built grid.
+          if (opts.widgets) {
+            await overviewBuilt(page);
+            await pageSettled(page);
+          }
           measures[name] = await measure(page);
           if (opts.full && !vp.mobile) {
             // Desktop: `main` scrolls, not the document, so a full-page shot needs a viewport as tall as the page.
