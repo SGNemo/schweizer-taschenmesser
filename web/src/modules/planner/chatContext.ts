@@ -227,17 +227,25 @@ export function planContextInput(
   return { today, days, week, open, later: later.map((l) => ({ title: l.title })) };
 }
 
-/** The board of the next `CHAT_HORIZON` days, read as the „Heute“ card reads it (`today.ts`); nothing is written. */
-async function readBoard(day: string): Promise<Board> {
+/**
+ * The board of the next `CHAT_HORIZON` days, read as the „Heute“ card reads it (`today.ts`); nothing is written.
+ * With `visible` (the chat's visible modules) it collects only from those sources; the planner's own rows stay.
+ */
+async function readBoard(day: string, visible?: readonly string[]): Promise<Board> {
   const ctx = { today: day, until: addDays(day, SOURCE_REACH - 1) };
-  const [manifests, settings, dayRows, itemRows, assignments, last] = await Promise.all([
-    activeSources(),
+  const seen = (moduleId: string) =>
+    !visible || moduleId === 'planner' || visible.includes(moduleId);
+  const [manifests, settings, dayRows, allItems, allAssignments, last] = await Promise.all([
+    activeSources().then((all) => all.filter((m) => seen(m.id))),
     getPlannerSettings(),
     dayRepo.active().toArray(),
     itemRepo.active().toArray(),
     assignmentRepo.active().toArray(),
     getMeta<LastRun>(LAST_RUN_KEY),
   ]);
+  // The planner's rows of a hidden source's things (they may carry its titles) stay out as well.
+  const itemRows = allItems.filter((r) => seen(r.source.module));
+  const assignments = allAssignments.filter((a) => seen(a.itemKey.split(':')[0] ?? ''));
   const areas = pileAreas(settings);
   const [entries, calendar, blocks, parts] = await Promise.all([
     collectPlannable(ctx, manifests, requestedIds(itemRows)),
@@ -327,8 +335,16 @@ const source: ChatContextSource = {
     },
     { id: 'notes', label: () => tPlanner.chatAi.notes, hint: () => tPlanner.chatAi.notesHint },
   ],
-  async build({ today, options, budget }) {
-    const [board, later] = await Promise.all([readBoard(today), laterThings()]);
+  async build({ today, options, budget, visible }) {
+    const sources = visible
+      ? activeSources().then((all) =>
+          all.filter((m) => m.id === 'planner' || visible.includes(m.id)),
+        )
+      : undefined;
+    const [board, later] = await Promise.all([
+      readBoard(today, visible),
+      sources ? sources.then((ms) => laterThings(ms)) : laterThings(),
+    ]);
     return planContextText(planContextInput(board, later, today), options, budget);
   },
   instructions: planInstructions,

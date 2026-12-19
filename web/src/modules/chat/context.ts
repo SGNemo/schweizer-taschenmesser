@@ -10,9 +10,8 @@
  * same preview before sending. Never `accounts` (refused by id here and in `core/modules/chatContext`).
  */
 import { ask } from '@/core/ai/assistant';
-import { LOCAL_CONTEXT_TOKENS } from '@/core/ai/local/state';
+import { chatContextBudget, MAX_CONTEXT_CHARS, resultToText } from '@/core/ai/access/visible';
 import { aiModules, loadAiSchemas } from '@/core/ai/scope';
-import type { AiResult } from '@/core/ai/query/types';
 import {
   CHAT_CONTEXT_NEVER,
   chatContextManifests,
@@ -21,59 +20,16 @@ import {
 import type { ModuleManifest } from '@/core/modules/types';
 import type { ChatEngine } from './schema';
 
-/** Longest answer of the query layer in characters (about 700 tokens). */
-export const MAX_CONTEXT_CHARS = 2000;
-
-/** Characters a module's chat context may take with a cloud engine (about 2 300 tokens). */
-export const CLOUD_CONTEXT_CHARS = 8000;
-/** Output limit of a local answer while a module with answer instructions is attached (a plan is longer). */
-export const MAX_TOKENS_LOCAL_CONTEXT = 1200;
-/** Tokens kept for the system prompt, the instructions, the question and a short history. */
-const LOCAL_RESERVE_TOKENS = 1100;
-/** Characters per token, counted low (German text, numbers): the budget must fit. */
-const LOCAL_CHARS_PER_TOKEN = 2.5;
-/** With the local model: its context window, output limit and reserve taken off (about 4 500). */
-export const LOCAL_CONTEXT_CHARS = Math.floor(
-  (LOCAL_CONTEXT_TOKENS - MAX_TOKENS_LOCAL_CONTEXT - LOCAL_RESERVE_TOKENS) * LOCAL_CHARS_PER_TOKEN,
-);
-
-/** Modules a chat may offer for context: enabled and with an `aiSchema`, or with a `chatContext`; never the vault. */
-export function contextModules(manifests: readonly ModuleManifest[]): ModuleManifest[] {
-  const query = aiModules(manifests);
-  const extra = chatContextManifests(manifests).filter((m) => !query.some((q) => q.id === m.id));
-  return [...query, ...extra].filter((m) => !CHAT_CONTEXT_NEVER.includes(m.id));
-}
-
-/** Characters the `chatContext` parts of one message may take together: cloud 8 000, local `LOCAL_CONTEXT_CHARS`. */
-export function chatContextBudget(engine: ChatEngine): number {
-  return engine === 'router' ? CLOUD_CONTEXT_CHARS : LOCAL_CONTEXT_CHARS;
-}
-
-export function resultToText(result: AiResult): string {
-  switch (result.kind) {
-    case 'rows':
-      return [
-        `${result.heading} (${result.total})`,
-        ...result.rows.map(
-          (r) =>
-            `- ${r.title}${r.fields.length ? ` · ${r.fields.map((f) => `${f.label}: ${f.value}`).join(', ')}` : ''}`,
-        ),
-      ].join('\n');
-    case 'aggregate':
-      return `${result.heading}: ${result.value}${result.note ? ` (${result.note})` : ''}`;
-    case 'agenda':
-      return [
-        `${result.from} bis ${result.to}`,
-        ...result.items.map((i) => `- ${i.date} ${i.title}`),
-      ].join('\n');
-    case 'computed':
-      return [result.title, ...result.lines.map((l) => `- ${l.label}: ${l.value}`)].join('\n');
-    case 'message':
-      return result.text;
-    default:
-      return ''; // proposals are never context
-  }
-}
+// Moved to the chat tool layer (`core/ai/access/visible.ts`); kept here so every chat import stays as it was.
+export {
+  chatContextBudget,
+  CLOUD_CONTEXT_CHARS,
+  contextModules,
+  LOCAL_CONTEXT_CHARS,
+  MAX_CONTEXT_CHARS,
+  MAX_TOKENS_LOCAL_CONTEXT,
+  resultToText,
+} from '@/core/ai/access/visible';
 
 export interface ContextDeps {
   manifests: readonly ModuleManifest[];

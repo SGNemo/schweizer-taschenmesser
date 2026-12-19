@@ -160,7 +160,12 @@ async function runComputed(module: string, name: string, ctx: ExecContext): Prom
   );
   const load = manifest.contributions?.aiComputed;
   if (!known || !load) throw new AiQueryError('unknown-computed', `${manifest.id}.${name}`);
-  const result = await (await load()).default(known, { today: ctx.today });
+  const result = await (
+    await load()
+  ).default(known, {
+    today: ctx.today,
+    ...(ctx.visible ? { visible: ctx.visible } : {}),
+  });
   if (!result) throw new AiQueryError('unknown-computed', `${manifest.id}.${name}`);
   return { kind: 'computed', ...result };
 }
