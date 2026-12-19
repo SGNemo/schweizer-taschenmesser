@@ -1,4 +1,4 @@
-# AI access to the whole app (concept, not built)
+# AI access to the whole app (concept, decided 2026-12-19, not built)
 
 Goal: in a chat, the AI (local model or API provider) answers questions about the app and the person's own data and can act in every module. Builds on what exists ([architecture/ai.md](../architecture/ai.md), [ai-write.md](../architecture/ai-write.md)): `aiSchema`, the query executor, `aiSchema.actions` with preview and undo, the chat's `contextModules`. Tokens below are rough (characters / 3.5), to be measured in PR 1.
 
@@ -10,7 +10,7 @@ Goal: in a chat, the AI (local model or API provider) answers questions about th
 - **Where.** One button at the message field opens the module list with "Alle" and "Keine". Its label names the state ("Keine Daten", "Aufgaben, Kalender", "5 Module"). A tick applies at once. It replaces today's path through the chat settings and the attach switch: button, tick, close: 3 taps, once per chat. The same list stays in the chat settings and in chat profiles. Button ≥ 44 px, accessible name includes the state, opens a dialog; mock-up comes with PR 2.
 - **Source.** The module registry: active modules that have an `aiSchema` or a `chatContext`, minus `CHAT_CONTEXT_NEVER`. No list of its own, nothing from the Settings pages.
 - **Default.** A new chat sees no module. Exceptions that exist today stay: a chat opened from a module page has that module on, a chat profile brings its own list. Per-module extras (`chatContext.options`, e.g. planner notes) stay off until ticked.
-- **"Alle Module".** Ticks every module the list offers at that moment (a snapshot of ids; a module enabled later is not added silently, the label shows the count, not "Alle"; modules left out by question 3 show unticked with a short reason). "Alle" costs only the index (below), never a dump: data still leaves the app one lookup at a time. Open question 3 asks whether "Alle" skips the modules with the most sensitive content.
+- **"Alle Module".** Ticks every module the list offers at that moment (a snapshot of ids; a module enabled later is not added silently, the label shows the count, not "Alle"; the two modules "Alle" leaves out show unticked with a short reason). "Alle" costs only the index (below), never a dump: data still leaves the app one lookup at a time. "Alle" leaves out Unterlagen (`vault`) and Personen (`people`) until they are ticked one by one.
 
 ## 2. Exchange formats: read and act are separate
 
@@ -30,7 +30,7 @@ Goal: in a chat, the AI (local model or API provider) answers questions about th
 
 **Act tool:** only `propose_actions` over `aiSchema.actions` (`create|update|delete|transition`), limited to visible modules that are allowed in `ai.write`; with an API provider only while its cloud switch allows it (`cloudAllowed`). The model names the action, field values and the target in the person's own words; the app resolves the target on the device (`write/targets.ts`) and shows the existing preview (before → after) as a card in the chat, at most 10 operations per card, every delete listed. It writes only on the card's confirm button (`commitOps`, undo group). After the confirm a toast offers "Rückgängig". The card stays on the device: the model gets back `confirmed 1` or `cancelled`, never the entry or the resolved target. Asking the AI to create an entry is: send, confirm.
 
-**When lookup results leave the device.** Local model: never, so lookups run at once and show as a folded "Nachgeschlagen" card. API: all lookups of a round are shown together before they are sent ("Senden" / "Nicht senden", so at most 2 previews per question); after "Nicht senden" the model gets `declined` and answers without the data. Every result is stored with the engine it was shown for, like today's `contextEngine`: a result looked up for the local model never goes to an API provider without a new preview, and a local answer built on lookups is replaced by the fixed marker when the history goes to an API provider, as attached data is today.
+**When lookup results leave the device.** Local model: never, so lookups run at once and show as a folded "Nachgeschlagen" card. API: all lookups of a round are shown together before they are sent ("Senden" / "Nicht senden", so at most 2 previews per question; a chat cannot switch the preview off); after "Nicht senden" the model gets `declined` and answers without the data. Every result is stored with the engine it was shown for, like today's `contextEngine`: a result looked up for the local model never goes to an API provider without a new preview, and a local answer built on lookups is replaced by the fixed marker when the history goes to an API provider, as attached data is today.
 
 **States the chat PR must cover** (one calm line and one next step each): no module on and a question about data (how to switch one on, as today's hint); nothing found; cap reached (count plus "Frage eingrenzen"); module switched off or disabled mid-chat (its card stays visible, greyed, no longer sent); module visible but not allowed to write, or writing through this provider switched off (the AI says it can only read, link to the setting); local model missing or too small for the question (offer the smaller scope, never a silent cloud call); a lookup that fails (say so, offer retry, the model answers without it); a pending preview or action card (survives a reload, is checked again before it writes, and a new message counts as "Nicht senden" / `cancelled`).
 
@@ -87,9 +87,9 @@ The module recipe already has the file. It is the one interface, read through `c
 
 None touches the Settings pages.
 
-## Open questions for the maintainer
+## Decided by the maintainer (2026-12-19)
 
-1. **Default of a new chat:** no module visible (recommended; matches today and the privacy rules), the last chat's selection, or all?
-2. **API lookups:** always show the results before they are sent, bundled per round, so at most 2 "Senden" taps per question (recommended; keeps today's promise that nothing reaches a provider unseen)? Alternative: a per-chat "nicht mehr fragen", visible at the button and reversible there; fewer taps, but data and anything a stored entry steers the model to then leave unseen.
-3. **"Alle Module":** a snapshot of the current modules that leaves out Unterlagen (`vault`, holds health and contract documents) and Personen (`people`, notes about others) until they are ticked one by one (recommended)? Alternatives: snapshot of really all, or live "all, including modules enabled later".
-4. **Coverage in PR 3:** weather and music get a read-only `ai.ts`; mail, feeds, browser, device, disk, downloads, exchange and remote stay invisible because they hold text written by others or system access (both recommended). Agree?
+1. **Default of a new chat:** no module visible.
+2. **API lookups:** results are always shown before they are sent, bundled per round, at most 2 "Senden" taps per question. No "nicht mehr fragen".
+3. **"Alle Module":** a snapshot of the current modules without Unterlagen (`vault`) and Personen (`people`); those two are ticked one by one. A module enabled later is not added.
+4. **Coverage in PR 3:** weather and music get a read-only `ai.ts`; mail, feeds, browser, device, disk, downloads, exchange and remote stay invisible.
