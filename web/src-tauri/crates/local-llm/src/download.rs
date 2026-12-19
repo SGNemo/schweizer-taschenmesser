@@ -153,7 +153,8 @@ fn capped(timeout: NextTimeout) -> NextTimeout {
         } else {
             idle
         },
-        reason: timeout.reason,
+        // Keeps `reason` and the per-read/per-write limits (ureq >= 3.6), which the inner transport applies.
+        ..timeout
     }
 }
 

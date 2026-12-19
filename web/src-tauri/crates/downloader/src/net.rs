@@ -205,7 +205,8 @@ fn capped(timeout: NextTimeout) -> NextTimeout {
         } else {
             idle
         },
-        reason: timeout.reason,
+        // Keeps `reason` and the per-read/per-write limits (ureq >= 3.6), which the inner transport applies.
+        ..timeout
     }
 }
 
@@ -328,11 +329,13 @@ mod tests {
         let long = NextTimeout {
             after: UreqDuration::from(Duration::from_secs(3600)),
             reason: ureq::Timeout::Global,
+            ..NextTimeout::default()
         };
         assert_eq!(capped(long).after, UreqDuration::from(IDLE));
         let short = NextTimeout {
             after: UreqDuration::from(Duration::from_secs(5)),
             reason: ureq::Timeout::Global,
+            ..NextTimeout::default()
         };
         assert_eq!(
             capped(short).after,

@@ -319,6 +319,18 @@
           "markdownDescription": "Denies the release_file command without any pre-configured scope."
         },
         {
+          "description": "Enables the take_answers command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-take-answers",
+          "markdownDescription": "Enables the take_answers command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the take_answers command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-take-answers",
+          "markdownDescription": "Denies the take_answers command without any pre-configured scope."
+        },
+        {
           "description": "Enables the take_pending command without any pre-configured scope.",
           "type": "string",
           "const": "allow-take-pending",
@@ -343,10 +355,10 @@
           "markdownDescription": "Denies the take_pending_file command without any pre-configured scope."
         },
         {
-          "description": "Read (and clear) the text, link or bank file another app shared with this one; read and delete the app's own private copy of a shared bank file.\n#### This default permission set includes:\n\n- `allow-take-pending`\n- `allow-take-pending-file`\n- `allow-read-file`\n- `allow-release-file`",
+          "description": "Read (and clear) the text, link or bank file another app shared with this one; read and delete the app's own private copy of a shared bank file; read (and clear) the reminder buttons tapped.\n#### This default permission set includes:\n\n- `allow-take-pending`\n- `allow-take-pending-file`\n- `allow-take-answers`\n- `allow-read-file`\n- `allow-release-file`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Read (and clear) the text, link or bank file another app shared with this one; read and delete the app's own private copy of a shared bank file.\n#### This default permission set includes:\n\n- `allow-take-pending`\n- `allow-take-pending-file`\n- `allow-read-file`\n- `allow-release-file`"
+          "markdownDescription": "Read (and clear) the text, link or bank file another app shared with this one; read and delete the app's own private copy of a shared bank file; read (and clear) the reminder buttons tapped.\n#### This default permission set includes:\n\n- `allow-take-pending`\n- `allow-take-pending-file`\n- `allow-take-answers`\n- `allow-read-file`\n- `allow-release-file`"
         }
       ]
     }
