@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { animationsDone, pageSettled } from '../helpers';
 import { bootDev, SEED_TODAY, seedApp } from '../seed/helpers';
 
 /**
@@ -142,7 +143,7 @@ test('capture layout screenshots', async ({ browser }) => {
       // The one-time Dev-Preview notice appears after every full load: close it for the shot.
       const notice = page.getByRole('button', { name: 'Schließen', exact: true });
       if (await notice.count()) await notice.first().click();
-      await page.waitForTimeout(Number(process.env.SCREENS_WAIT ?? 600));
+      await pageSettled(page);
       await page.screenshot({
         path: `${OUT}/${vp.name}--${p.name}.png`,
         fullPage: p.name === 'dashboard',
@@ -154,7 +155,7 @@ test('capture layout screenshots', async ({ browser }) => {
     }
     // Unlocked vault list (the session key is in memory only, so use client-side navigation).
     await page.goto('/accounts');
-    await page.waitForTimeout(300);
+    await expect(page.getByLabel('Master-Passwort')).toBeVisible();
     await page.getByLabel('Master-Passwort').fill(MASTER);
     await page.getByRole('button', { name: 'Entsperren' }).click();
     await expect(page.getByRole('button', { name: 'Zugang eintragen', exact: true })).toBeVisible({
@@ -184,10 +185,10 @@ test('capture notification centre', async ({ browser }) => {
     const notice = page.getByRole('button', { name: 'Schließen', exact: true });
     if (await notice.count()) await notice.first().click();
     await page.getByTestId('notification-bell').click();
-    await page.waitForTimeout(600);
+    await animationsDone(page);
     await page.screenshot({ path: `${OUT}/${vp.name}--notification-centre.png` });
     await page.getByRole('dialog').getByRole('button', { name: 'Eine Erinnerung zeigen' }).click();
-    await page.waitForTimeout(300);
+    await animationsDone(page);
     await page.screenshot({ path: `${OUT}/${vp.name}--notification-centre-random.png` });
     await context.close();
   }

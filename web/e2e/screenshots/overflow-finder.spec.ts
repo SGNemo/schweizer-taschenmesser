@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { pageSettled } from '../helpers';
 import { bootDev, seedApp } from '../seed/helpers';
 
 /**
@@ -41,7 +42,7 @@ test('horizontal overflow at 360 px', async ({ page }) => {
   for (const url of [...cats, ...EXTRA]) {
     await page.goto(url);
     await expect(page.locator('main h1')).toBeVisible();
-    await page.waitForTimeout(800);
+    await pageSettled(page);
     out[url] = await page.evaluate(() => {
       const doc = document.documentElement;
       const wide = doc.scrollWidth - doc.clientWidth;

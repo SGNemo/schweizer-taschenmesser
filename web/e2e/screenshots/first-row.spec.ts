@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { pageSettled } from '../helpers';
 import { bootDev, seedApp } from '../seed/helpers';
 
 /**
@@ -39,7 +40,7 @@ test('first content row on a phone', async ({ browser }) => {
       await expect(page.locator('main')).toBeVisible();
       const notice = page.getByRole('button', { name: 'Schließen', exact: true });
       if (await notice.count()) await notice.first().click();
-      await page.waitForTimeout(700);
+      await pageSettled(page);
       const m = await page.evaluate(() => {
         const main = document.querySelector('main')!;
         const row = [...main.querySelectorAll('[data-row], ul li, [role=listitem]')].find((e) => {

@@ -503,6 +503,7 @@ async function idle(c: Ctx, name: string) {
     f.loopOff = true;
     f.appFrames = [];
   });
+  // fixed wait on purpose: the idle window is the measurement
   await page.waitForTimeout(IDLE_MS);
   const r = await page.evaluate(() => {
     const f = (window as unknown as { __feel: Feel }).__feel;

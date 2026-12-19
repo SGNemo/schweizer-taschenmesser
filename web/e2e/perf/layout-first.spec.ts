@@ -1189,6 +1189,7 @@ async function crossDiag(c: Ctx) {
     await page.setViewportSize({ width: w, height: from.height });
     await twoFrames(page);
     // and what follows within 600 ms (the packer's own frames)
+    // fixed wait on purpose: a measuring window (what the packer does within it) or a frame pause the screencast needs
     await page.waitForTimeout(600);
     const { trace } = knockTrace(await readTraceEvents(cdp));
     const after = await probe();
@@ -1198,6 +1199,7 @@ async function crossDiag(c: Ctx) {
     steps.push({ width: w, crossed: after !== before, probe: after, frameElements, ...trace });
     if (after !== before) break;
     before = after;
+    // fixed wait on purpose: a measuring window (what the packer does within it) or a frame pause the screencast needs
     await page.waitForTimeout(300);
   }
   const file = `${OUT}/${LABEL}-cross-${RATE}x.json`;
@@ -1242,6 +1244,7 @@ async function transDiag(c: Ctx, list: Scenario[]) {
         );
     });
     await c.page.setViewportSize(sc.to);
+    // fixed wait on purpose: a measuring window (what the packer does within it) or a frame pause the screencast needs
     await c.page.waitForTimeout(3000);
     out[sc.name] = await c.page.evaluate(() => {
       const t = (window as unknown as { __lfT: Record<string, Record<string, number>> }).__lfT;
@@ -1586,11 +1589,13 @@ async function film(c: Ctx, dir: string, list: Scenario[]) {
     maxWidth: Math.max(sc.from.width, sc.to.width),
     maxHeight: Math.max(sc.from.height, sc.to.height),
   });
+  // fixed wait on purpose: a measuring window (what the packer does within it) or a frame pause the screencast needs
   await page.waitForTimeout(500);
   await page.evaluate(arm, { first: 'resize' } as Arm);
   const at = Date.now() / 1000;
   await page.setViewportSize(sc.to);
   await page.evaluate(waitSettled, [QUIET, CAP, sc.route ? 'h1' : 'grid'] as const);
+  // fixed wait on purpose: a measuring window (what the packer does within it) or a frame pause the screencast needs
   await page.waitForTimeout(300);
   await cdp.send('Page.stopScreencast');
   // The last frame before the trigger, then every frame after it.

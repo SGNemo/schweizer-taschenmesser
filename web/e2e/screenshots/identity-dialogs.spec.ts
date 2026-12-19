@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { ready, showPreview } from '../helpers';
+import { pageSettled, ready, showPreview } from '../helpers';
 import { mockSpotify, seedConnected } from '../spotify-mock';
 import { mockWeather } from '../weather-mock';
 
@@ -44,14 +44,14 @@ test('capture weather and music pages', async ({ browser }) => {
     await page.getByRole('button', { name: 'Bern, Schweiz wählen' }).click();
     await ready(page, '/weather');
     await expect(page.getByTestId('weather-preview')).toBeVisible();
-    await page.waitForTimeout(600);
+    await pageSettled(page);
     await page.screenshot({ path: `${OUT}/${vp.name}--weather.png` });
 
     // Spotify, playing.
     await seedConnected(page, ['show', 'control', 'playlists', 'library', 'history']);
     await ready(page, '/music');
     await expect(page.getByTestId('music-now')).toBeVisible();
-    await page.waitForTimeout(800);
+    await pageSettled(page);
     await page.screenshot({ path: `${OUT}/${vp.name}--spotify-playing.png` });
 
     // Spotify, no active device: 204 answers for the player.
@@ -59,7 +59,7 @@ test('capture weather and music pages', async ({ browser }) => {
     spotify.state = () => ({ status: 204 });
     await ready(page, '/music');
     await expect(page.getByTestId('music-nodevice')).toBeVisible();
-    await page.waitForTimeout(800);
+    await pageSettled(page);
     await page.screenshot({ path: `${OUT}/${vp.name}--spotify-nodevice.png` });
     await context.close();
   }
