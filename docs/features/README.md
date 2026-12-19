@@ -28,3 +28,4 @@
 | [fitness.md](fitness.md) | Fitness module (concept): training log + rough kcal, one module in Haushalt, data model, quick capture, packages |
 | [clock.md](clock.md) | Uhr: places with their time (package 1 done), follow-ups, next packages (Wecker, Besprechungsplaner, Wetter je Ort) |
 | [chat-playground.md](chat-playground.md) | Chat playground: personal profiles (stage 1, decided) and LoRA feasibility (stage 2, open) |
+| [ai-app-access.md](ai-app-access.md) | AI access to the whole app (concept, decided 2026-12-19): per-chat module visibility, read/act formats, module interface `ai.ts`, local vs. API, 3-PR plan, maintainer decisions |
