@@ -35,12 +35,11 @@ Not stored in this file: `npm run chats:sync` prints the list from GitHub (`chat
 
 - PRs: #542 vor dem Launch entscheiden (Dev-Preview- und Dev-Keystore-Teil offen; Repo-Secrets bis dahin unverändert).
 - `ci.yml`-Patch aus #653 einspielen (`GITHUB_TOKEN` nur am Ratschen-Schritt statt im Job-`env` von `stimulus-budget`).
-- `nemo-merge` (`docs/meta/agents-v3/nemo-merge.json`) steht; offen: Probelauf `ratchet.mjs --pr` mit Wegwerf-PR, Treffer von #640/#642 ansehen (`decisions/meta.md`).
+- `nemo-merge` (`meta/agents-v3/nemo-merge.json`) steht; offen: Probelauf `ratchet.mjs --pr` mit Wegwerf-PR, Treffer von #640/#642 ansehen (`decisions/meta.md`).
 - Agenten v3.1: `ant apply` der sieben, `--prune` der 16 alten, dann `claude-lock.json` committen ([SETUP](meta/agents-v3/SETUP.md) §2a).
 - Fernsteuerung: Handtests FB1–FB19 ohne FB13 ([MANUAL-TESTS.md](MANUAL-TESTS.md), echtes Handy und Windows-PC); danach Modul und Einstellungs-Abschnitt auf `stable` stellen lassen.
 - `qa/round-5/<x>/MESSAGE.md` an A–D mit Dev-Preview-Link schicken.
 - Chats starten: Rest von QA 7 nach [qa/round-7/PLAN.md](qa/round-7/PLAN.md) „Startplan“ (Stufe 1 und Bündel laufen, #1256–#1296 gemergt); Planer-Wege W1–W6 nach [qa7-planner-ways/PLAN.md](design/qa7-planner-ways/PLAN.md) (je nach Stand prüfen).
-- Chats starten: D4 W2–W4 ([Plan](design/qa8-words/PLAN.md); W1 ist mit #1462 gemergt).
 - Website – Bilder, sobald die App steht: Chat nach [design/site/SLOTS.md](design/site/SLOTS.md) starten (sechs Slots).
 - HN-L9 b: Zeit bis zum Einfrieren in `design/sync-lan/CONCEPT.md` §9 nachtragen.
 
