@@ -9,7 +9,8 @@ import {
   type LocalGenerate,
   type LocalGenerateRequest,
 } from './lookupPlanner';
-import { buildCallGrammar, buildPickGrammar } from './prompts/lookup';
+import { gbnfAccepts } from './gbnfMatch';
+import { buildCallGrammar, buildPickGrammar, questionWords } from './prompts/lookup';
 
 beforeAll(async () => {
   await loadAiSchemas(visibleManifests);
@@ -188,7 +189,7 @@ describe('lookup grammars', () => {
 
   it('call: well formed and bounded for every module with an aiSchema', () => {
     for (const m of aiModules(visibleManifests)) {
-      const g = buildCallGrammar(m);
+      const g = buildCallGrammar(m, questionWords('Wann ist der nächste Zahnarzttermin?'));
       expectWellFormed(g);
       for (const c of Object.keys(m.aiSchema.collections)) {
         expect(g).toContain(`\\"collection\\":\\"${c}\\"`);
@@ -201,11 +202,104 @@ describe('lookup grammars', () => {
 
   it('call: fields, sums and ranges come from the collection', () => {
     const finance = aiModules(visibleManifests).find((m) => m.id === 'finance')!;
-    const g = buildCallGrammar(finance);
+    const g = buildCallGrammar(finance, []);
     const money = Object.entries(finance.aiSchema.collections)
       .flatMap(([, c]) => Object.entries(c.fields))
       .find(([, t]) => t === 'money')!;
     expect(g).toContain(`"\\"sum:${money[0]}\\""`);
     expect(g).toContain('"\\"this_month\\""');
+  });
+
+  const mod = (id: string) => aiModules(visibleManifests).find((m) => m.id === id)!;
+  const call = (input: object) => JSON.stringify({ tool: 'run_query', input });
+
+  it('questionWords: letters and digits, 3 or more, each once', () => {
+    expect(questionWords('Was ist am 3. Mai 2026 offen? Was ist offen!')).toEqual([
+      'Was',
+      'ist',
+      'Mai',
+      '2026',
+      'offen',
+    ]);
+    expect(questionWords('?!')).toEqual([]);
+  });
+
+  it('call: a text filter or search holds only words of the question (or their start)', () => {
+    const g = buildCallGrammar(
+      mod('calendar'),
+      questionWords('Wann ist der nächste Zahnarzttermin?'),
+    );
+    const title = (value: string) =>
+      call({ collection: 'event', filters: [{ field: 'title', op: 'contains', value }] });
+    expect(gbnfAccepts(g, title('Zahnarzttermin'))).toBe(true);
+    expect(gbnfAccepts(g, title('Zahnarzt'))).toBe(true);
+    expect(gbnfAccepts(g, title('Zah'))).toBe(false);
+    expect(gbnfAccepts(g, title('Wartung'))).toBe(false);
+    const search = (text: string) => JSON.stringify({ tool: 'search', input: { text } });
+    expect(gbnfAccepts(g, search('nächste Zahnarzttermin'))).toBe(true);
+    expect(gbnfAccepts(g, search('Arzt'))).toBe(false);
+  });
+
+  it('call: values fit their field type; no text filter and no search without words', () => {
+    const g = buildCallGrammar(mod('todos'), questionWords('Was ist diese Woche noch offen?'));
+    const done = (op: string, value: unknown) =>
+      call({ collection: 'task', filters: [{ field: 'done', op, value }] });
+    expect(gbnfAccepts(g, done('eq', false))).toBe(true);
+    expect(gbnfAccepts(g, done('eq', 'nein'))).toBe(false);
+    expect(gbnfAccepts(g, done('lt', false))).toBe(false);
+    expect(
+      gbnfAccepts(
+        g,
+        call({
+          collection: 'task',
+          filters: [{ field: 'done', op: 'eq', value: false }],
+          range: { relative: 'this_week' },
+          sort: { field: 'dueDate', dir: 'asc' },
+        }),
+      ),
+    ).toBe(true);
+    // A date takes a day, never `between` with one value (first measurement); recurrence is no filter.
+    const due = (op: string, value: unknown) =>
+      call({ collection: 'task', filters: [{ field: 'dueDate', op, value }] });
+    expect(gbnfAccepts(g, due('lt', '2026-09-29'))).toBe(true);
+    expect(gbnfAccepts(g, due('between', '2026-09-29'))).toBe(false);
+    expect(
+      gbnfAccepts(
+        g,
+        call({ collection: 'task', filters: [{ field: 'recurrence', op: 'eq', value: 1 }] }),
+      ),
+    ).toBe(false);
+
+    const enums = buildCallGrammar(mod('finance'), []);
+    const kind = (value: string) =>
+      call({ collection: 'transaction', filters: [{ field: 'kind', op: 'eq', value }] });
+    expect(gbnfAccepts(enums, kind('expense'))).toBe(true);
+    expect(gbnfAccepts(enums, kind('Ausgabe'))).toBe(false);
+    expect(
+      gbnfAccepts(
+        enums,
+        call({
+          collection: 'transaction',
+          filters: [{ field: 'payee', op: 'contains', value: 'x' }],
+        }),
+      ),
+    ).toBe(false);
+    expect(enums).not.toContain('"search"');
+  });
+
+  it('the planner gives the call step the words of the question', async () => {
+    const { m, result } = plan(
+      ['calendar'],
+      [
+        call({
+          collection: 'event',
+          filters: [{ field: 'title', op: 'contains', value: 'Zahnarzt' }],
+        }),
+      ],
+      'Wann ist der nächste Zahnarzttermin?',
+    );
+    expect(await result).toMatchObject({ kind: 'lookup', module: 'calendar' });
+    expect(m.requests[0]!.grammar).toContain('"Zahn"');
+    expect(m.requests[0]!.system).not.toContain('Zahnarzt');
   });
 });
