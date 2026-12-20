@@ -23,7 +23,7 @@ test.describe('module library', () => {
     await page.goto('/library');
     for (const id of ['calendar', 'todos', 'finance', 'invoices', 'subscriptions', 'weather']) {
       await expect(
-        page.getByTestId(`module-${id}`).getByText('Aktiv', { exact: true }),
+        page.getByTestId(`module-${id}`).getByRole('switch', { checked: true }),
       ).toBeVisible();
     }
     await expect(page.getByTestId('module-example')).toContainText('Referenzmodul');
@@ -138,7 +138,7 @@ test.describe('entries (local-first data)', () => {
     await expect(moduleSwitch(card)).not.toBeChecked();
     await moduleSwitch(card).click();
     // Let the write reach IndexedDB before navigating away.
-    await expect(card.getByText('Aktiv', { exact: true })).toBeVisible();
+    await expect(card.getByRole('switch', { checked: true })).toBeVisible();
     await page.goto('/example');
     await expect(page.getByText('Bleibt')).toBeVisible();
 
@@ -149,7 +149,7 @@ test.describe('entries (local-first data)', () => {
     await expect(moduleSwitch(card)).not.toBeChecked();
     await moduleSwitch(card).click();
     // Let the write reach IndexedDB before navigating away.
-    await expect(card.getByText('Aktiv', { exact: true })).toBeVisible();
+    await expect(card.getByRole('switch', { checked: true })).toBeVisible();
     await page.goto('/example');
     await expect(page.getByText('Noch keine Einträge.')).toBeVisible();
   });

@@ -81,7 +81,7 @@ test('the switch lists them with the badge "In Arbeit" and changes no saved choi
   const chat = page.getByTestId('module-chat');
   await expect(chat).toBeVisible();
   await expect(chat.getByText('In Arbeit', { exact: true })).toBeVisible();
-  await expect(chat.getByText('Aktiv', { exact: true })).toHaveCount(0);
+  await expect(chat.getByRole('switch', { checked: true })).toHaveCount(0);
 
   await ready(page, '/settings/connections');
   await expect(page.locator('section[aria-labelledby="localapi"]')).toBeVisible();

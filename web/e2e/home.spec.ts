@@ -138,7 +138,7 @@ test.describe('Home screen', () => {
     // hiding on the home screen never deactivates the module
     await page.goto('/library');
     await expect(
-      page.getByTestId('module-todos').getByText('Aktiv', { exact: true }),
+      page.getByTestId('module-todos').getByRole('switch', { checked: true }),
     ).toBeVisible();
 
     await page.goto('/');

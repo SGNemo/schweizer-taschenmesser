@@ -115,13 +115,13 @@ test.describe('two devices', () => {
     await a.page.goto('/library');
     const card = a.page.getByTestId('module-example');
     await moduleSwitch(card).click();
-    await expect(card.getByText('Aktiv', { exact: true })).toBeVisible();
+    await expect(card.getByRole('switch', { checked: true })).toBeVisible();
     await syncNow(a.page);
     await syncNow(b.page);
 
     await b.page.goto('/library');
     await expect(
-      b.page.getByTestId('module-example').getByText('Aktiv', { exact: true }),
+      b.page.getByTestId('module-example').getByRole('switch', { checked: true }),
     ).toBeVisible();
     // F06: the sidebar folds every area but the current page's; open "Wissen" by hand.
     await openNavArea(b.page, 'Wissen');
@@ -463,7 +463,7 @@ test.describe('password vault', () => {
     await a.page.goto('/library');
     const card = a.page.getByTestId('module-accounts');
     await moduleSwitch(card).click();
-    await expect(card.getByText('Aktiv', { exact: true })).toBeVisible();
+    await expect(card.getByRole('switch', { checked: true })).toBeVisible();
     await a.page.goto('/accounts');
     await a.page.getByLabel('Master-Passwort', { exact: true }).fill(MASTER);
     await a.page.getByLabel('Master-Passwort wiederholen').fill(MASTER);

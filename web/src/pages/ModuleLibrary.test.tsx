@@ -37,7 +37,8 @@ async function renderLibrary() {
 
 /** The switch is disabled until the module states have loaded; wait for that before clicking. */
 async function toggle(card: ReturnType<typeof within>) {
-  const sw = await card.findByRole('switch', { name: /einschalten|: an$/ });
+  // The row's switch is named by the plain module name (as in Einstellungen → Module); the state is aria-checked.
+  const sw = await card.findByRole('switch');
   await waitFor(() => expect(sw).toBeEnabled());
   return sw;
 }
@@ -47,11 +48,34 @@ describe('ModuleLibrary', () => {
     const user = userEvent.setup();
     const card = await renderLibrary();
     expect(card.getByText(example.description)).toBeInTheDocument();
-    expect(card.queryByText(t.library.active)).not.toBeInTheDocument();
+    const sw = await toggle(card);
+    expect(sw).toHaveAccessibleName(example.name);
+    expect(sw).toHaveAttribute('aria-checked', 'false');
 
-    await user.click(await toggle(card));
-    expect(await card.findByText(t.library.active)).toBeInTheDocument();
+    await user.click(sw);
+    await waitFor(() => expect(sw).toHaveAttribute('aria-checked', 'true'));
+    // The switch says it is on: no "Aktiv" badge beside the name.
+    expect(card.queryByText(t.library.active)).not.toBeInTheDocument();
     expect((await db.table('_modules').get('example'))?.enabled).toBe(true);
+  });
+
+  it('a module that is off still links to its details; a PC-only module has no switch', async () => {
+    useUiStore.setState({ showPreview: true });
+    const card = await renderLibrary();
+    expect(await toggle(card)).not.toBeChecked();
+    expect(
+      card.getByRole('link', { name: tLibraryV3.get().detailsOf(example.name) }),
+    ).toHaveAttribute('href', '/library/example');
+    // The switch is neutral, the same in every row (B7).
+    expect(card.getByRole('switch')).toHaveAttribute('data-tone', 'neutral');
+    const pcOnly = screen.queryAllByTestId(/^pc-only-/);
+    // On the web the desktop app's modules are listed without a switch.
+    expect(pcOnly.length).toBeGreaterThan(0);
+    for (const row of pcOnly) {
+      expect(within(row).queryByRole('switch')).toBeNull();
+      expect(within(row).getByText(t.library.pcOnly)).toBeInTheDocument();
+      expect(within(row).getByText(t.library.pcOnlyHint)).toBeInTheDocument();
+    }
   });
 
   it('switches off without a dialog when the module has no data, with undo', async () => {

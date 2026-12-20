@@ -206,7 +206,9 @@ test.describe('UI round 6 – desktop 1920', () => {
     await expect(subnav.locator('a').nth(1)).toHaveAttribute('aria-current', 'location');
   });
 
-  test('U32: library cards of one row share head height and foot rows', async ({ page }) => {
+  test('U32: tool rows share head height, library rows keep Details and switch on one line', async ({
+    page,
+  }) => {
     await start(page, '/tools');
     // The cards arrive with the tool list: wait for them before measuring.
     await expect(page.locator('[data-testid^="tool-"]').nth(3)).toBeVisible();
@@ -228,18 +230,29 @@ test.describe('UI round 6 – desktop 1920', () => {
 
     await page.goto('/library');
     await expect(page.locator('[data-testid^="module-"] [role="switch"]').nth(3)).toBeVisible();
-    // Every module card: the switch sits on its own row below "Details".
+    // Every module row (the shared row of /tools and Einstellungen → Module): "Details" and the switch share one
+    // actions line, the switch right of the link and a 44 px target, the same in every row.
     const rows = await page.locator('[data-testid^="module-"]').evaluateAll((els) =>
       els
-        .map((card) => {
-          const details = card.querySelector('a[href^="/library/"]')?.getBoundingClientRect();
-          const sw = card.querySelector('[role="switch"]')?.getBoundingClientRect();
-          return details && sw ? sw.top - details.bottom : null;
+        .map((row) => {
+          const details = row.querySelector('a[href^="/library/"]')?.getBoundingClientRect();
+          const sw = row.querySelector('[role="switch"]')?.getBoundingClientRect();
+          return details && sw
+            ? {
+                centre: Math.abs(details.top + details.height / 2 - (sw.top + sw.height / 2)),
+                after: sw.left - details.right,
+                h: sw.height,
+              }
+            : null;
         })
-        .filter((x): x is number => x !== null),
+        .filter((x): x is { centre: number; after: number; h: number } => x !== null),
     );
     expect(rows.length).toBeGreaterThan(3);
-    for (const gap of rows) expect(gap).toBeGreaterThanOrEqual(0);
+    for (const r of rows) {
+      expect(r.centre, 'Details and switch on one line').toBeLessThanOrEqual(2);
+      expect(r.after, 'switch right of Details').toBeGreaterThanOrEqual(0);
+      expect(r.h, 'switch 44 px').toBeGreaterThanOrEqual(44);
+    }
   });
 });
 

@@ -140,7 +140,7 @@ async function setUp(page: Page) {
   await page.goto('/library');
   const card = page.getByTestId('module-chat');
   await moduleSwitch(card).click();
-  await expect(card.getByText('Aktiv', { exact: true })).toBeVisible();
+  await expect(card.getByRole('switch', { checked: true })).toBeVisible();
   await page.goto('/settings/ai');
   const section = page.locator('section[aria-labelledby="ai"]');
   await addAiPreset(section, 'Claude (Anthropic)');
@@ -271,7 +271,7 @@ test.describe('Chat', () => {
     await page.goto('/library');
     const card = page.getByTestId('module-notes');
     await moduleSwitch(card).click();
-    await expect(card.getByText('Aktiv', { exact: true })).toBeVisible();
+    await expect(card.getByRole('switch', { checked: true })).toBeVisible();
     await page.goto('/chat');
     await page
       .getByRole('button', { name: /Linsensuppe/ })

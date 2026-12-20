@@ -3,8 +3,9 @@ import { test } from './helpers';
 import { openPage, PHONE, startSeeded } from './guards';
 
 /**
- * QA 8 O10 (T4-O18, T5-F14, T6-10, T7-04): the library switch is named after its state, is a 44 px target,
- * the head counts "x von n an", and the cards carry no grey sketch bars that read as a loading state.
+ * QA 8 O10 (T4-O18, T5-F14, T6-10, T7-04): the library switch is named after its module (the state is aria-checked,
+ * as in Einstellungen → Module), is a 44 px target, the head counts "x von n an", and the rows carry no grey sketch
+ * bars that read as a loading state.
  */
 test.use({ seeded: { scale: 'small', preview: true } });
 
@@ -18,9 +19,11 @@ for (const [name, viewport, phone] of [
     await openPage(page, '/library');
     const card = page.getByTestId('module-todos');
     const sw = card.getByRole('switch');
-    // The name follows the state (every module is on in the seed; the off name is covered by ModuleLibrary.test).
+    // Every module is on in the seed: the state is aria-checked, the name is the plain module name of the row.
     await expect(sw).toHaveAttribute('aria-checked', 'true');
-    await expect(sw).toHaveAccessibleName(/: an$/);
+    const moduleName = (await card.locator('[data-card-name]').textContent())?.trim() ?? '';
+    expect(moduleName).not.toBe('');
+    await expect(sw).toHaveAccessibleName(moduleName);
     // A 44 px target in both directions.
     const box = await sw.boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);

@@ -55,8 +55,9 @@ test('Notizen: Markdown-Dateien und Keep-Export → Vorschau → Import → Wied
   await expect(page.getByText('Einkauf')).toHaveCount(0);
 
   // Choosing the same files again: the stored note is recognised, the unticked one is new.
-  await page.goto('/library');
-  await page.getByTestId('module-notes').getByRole('button', { name: 'Importieren' }).click();
+  // Start data is offered on the module's detail page (the library list carries only Details and the switch).
+  await page.goto('/library/notes');
+  await page.getByTestId('library-detail').getByRole('button', { name: 'Importieren' }).click();
   const again = page.getByRole('dialog', { name: /Importieren/ });
   await again
     .getByRole('button', { name: /Markdown, Obsidian, Evernote oder Google Keep/ })
