@@ -1,4 +1,4 @@
-export { Button, ButtonLink, IconButton, IconLink } from './Button';
+export { Button, IconButton, IconLink } from './Button';
 export { SettingsLink } from './SettingsLink';
 export { useHashTarget } from './useHashTarget';
 export { Card } from './Card';

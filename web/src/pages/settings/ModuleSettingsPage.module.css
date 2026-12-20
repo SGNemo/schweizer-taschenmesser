@@ -55,3 +55,14 @@
   align-items: center;
   min-height: var(--touch);
 }
+
+/* The row action of the module list: a quiet text link, no frame. */
+.rowLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch);
+  padding: 0 var(--space-2);
+  color: var(--text);
+  text-decoration: underline;
+}
