@@ -23,4 +23,7 @@ export const migrations: ModuleManifest['migrations'] = {
   // App access in the chat: answers gained the optional `lookups`, `dataEngine`, `proposal`, `invalidProposal`,
   // `capped` and `declined`, questions the optional `pendingRound`. Nothing is written, as for version 2.
   8: () => Promise.resolve(),
+  // Answers store up to 40 lookups per round (was 40 per answer); a pending round gained the optional `earlier`
+  // (the rounds already sent, for a round finished after a reload). Nothing is written, as for version 2.
+  9: () => Promise.resolve(),
 };

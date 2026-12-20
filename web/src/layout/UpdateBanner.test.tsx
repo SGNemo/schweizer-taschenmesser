@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setPlatform, type PlatformService } from '@/core/platform';
 import { createWebPlatform } from '@/core/platform/web';
@@ -31,6 +31,11 @@ function fakeNative(install = vi.fn(async () => 'restarting' as const)): Platfor
   };
   setPlatform(platform);
   return platform;
+}
+
+function LocationProbe() {
+  const l = useLocation();
+  return <p data-testid="probe">{l.pathname + l.hash}</p>;
 }
 
 describe('UpdateBanner', () => {
@@ -144,12 +149,13 @@ describe('UpdateBanner', () => {
         <MemoryRouter>
           <Routes>
             <Route path="/" element={<UpdateBanner />} />
-            <Route path="/settings/updates" element={<p>updates page</p>} />
+            <Route path="/settings/updates" element={<LocationProbe />} />
           </Routes>
         </MemoryRouter>,
       );
       await userEvent.setup().click(screen.getByTestId('update-see-all'));
-      expect(screen.getByText('updates page')).toBeInTheDocument();
+      // The hash makes the page open the patch notes; without it the person lands on a closed toggle.
+      expect(screen.getByTestId('probe')).toHaveTextContent('/settings/updates#changelog-history');
     });
   });
 

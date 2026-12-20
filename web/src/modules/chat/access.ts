@@ -41,6 +41,7 @@ import { byTime, toTurns } from './logic';
 import { engineOf } from './profile';
 import { messageRepo, threadRepo } from './repo';
 import {
+  ANSWER_LOOKUPS_MAX,
   LOOKUP_TEXT_MAX,
   LOOKUPS_MAX,
   type Message,
@@ -112,6 +113,10 @@ function stored(lookups: readonly Lookup[], round: number, sent: boolean): Store
     sent,
   }));
 }
+
+/** Stored lookups in the layer's shape for `dataBlock` (`failed` is `true` or absent there). */
+const failedAsLayer = (lookups: readonly StoredLookup[]) =>
+  lookups.map((l) => ({ ...l, failed: l.failed ? (true as const) : undefined }));
 
 /** Characters of the sent lookups that carry data. */
 const sentChars = (lookups: readonly StoredLookup[]) =>
@@ -214,6 +219,8 @@ export async function answerWithAccess(
 
   const answers: EngineAnswer[] = [];
   const lookups: StoredLookup[] = [];
+  // Rounds already sent, for a later round's `pendingRound` (finished after a reload, they go along again).
+  const earlier: NonNullable<PendingRound['earlier']> = [];
   let latest: CompletionResult | undefined;
   let round = 0;
   try {
@@ -246,8 +253,10 @@ export async function answerWithAccess(
           lookups.push(...stored(results, round, false));
           return false;
         }
+        const turn = roundTurnOf(latest ?? { text: '', toolCalls: [] });
         if (!needsPreview(results)) {
           lookups.push(...stored(results, round, true));
+          earlier.push({ turn, lookups: stored(results, round, true) });
           return true;
         }
         if (!opts.approve) {
@@ -256,9 +265,10 @@ export async function answerWithAccess(
         }
         const pending: PendingRound = {
           engine: 'router',
-          turn: roundTurnOf(latest ?? { text: '', toolCalls: [] }),
+          turn,
           lookups: stored(results, round, false),
           round,
+          ...(earlier.length > 0 ? { earlier: [...earlier] } : {}),
         };
         // Before the person decides: stored on the question, so a reload still shows it (and never sends it).
         await messageRepo.update(question.id, { pendingRound: pending });
@@ -278,12 +288,13 @@ export async function answerWithAccess(
           await messageRepo.update(question.id, { pendingRound: undefined });
         }
         lookups.push(...stored(results, round, send));
+        if (send) earlier.push({ turn, lookups: stored(results, round, true) });
         return send;
       },
     });
     if (answers.length === 0) return { ok: false, error: 'no-engine', detail: 'no answer' };
     const answer = sumAnswers(answers, output.text);
-    const capped = lookups.slice(0, LOOKUPS_MAX);
+    const capped = lookups.slice(0, ANSWER_LOOKUPS_MAX);
     return {
       ok: true,
       answer,
@@ -307,7 +318,8 @@ export async function answerWithAccess(
       },
     };
   } catch (e) {
-    await bookSpent(thread, answers);
+    // The failure is what the person must see: a booking that fails too must not replace it.
+    await bookSpent(thread, answers).catch(() => undefined);
     return failureOf(e, thread, opts, target.askedModel);
   }
 }
@@ -353,13 +365,31 @@ export async function resumeAnswer(
   const last = turns[turns.length - 1];
   if (!last || last.role !== 'user')
     return { ok: false, error: 'no-engine', detail: 'no question' };
-  // Only this round's own turn is known after a reload (an earlier round's data is not stored for re-sending).
+  // The rounds sent before this one go along again (same question, same engine), without what is no longer visible;
+  // a round with nothing left goes as `declined`.
+  const before = (pending.earlier ?? []).map((e) => ({
+    turn: e.turn,
+    kept: e.lookups.filter(still),
+  }));
   const history: ChatTurn[] = [
     ...turns.slice(0, -1),
     { role: 'user', content: buildUserMessage(last.content, today()) },
+    ...before.flatMap((e): ChatTurn[] => [
+      { role: 'assistant', content: e.turn },
+      {
+        role: 'user',
+        content: e.kept.length > 0 ? dataBlock(failedAsLayer(e.kept), false) : DECLINED,
+      },
+    ]),
     { role: 'assistant', content: pending.turn },
   ];
-  const lookups = pending.lookups.map((l) => ({ ...l, sent: go && kept.includes(l) }));
+  const current = pending.lookups.map((l) => ({ ...l, sent: go && kept.includes(l) }));
+  // Every earlier lookup stays on the card (`sent`: it went out in its round); only the kept ones went again now.
+  const lookups = [...(pending.earlier ?? []).flatMap((e) => e.lookups), ...current].slice(
+    0,
+    ANSWER_LOOKUPS_MAX,
+  );
+  const resent = [...before.flatMap((e) => e.kept), ...current];
   // Cleared before the call on purpose: a failed call means a fresh lookup and a new preview on retry.
   await messageRepo.update(question.id, { pendingRound: undefined });
   try {
@@ -367,12 +397,7 @@ export async function resumeAnswer(
       ...target.request,
       system: fullSystem,
       history,
-      user: go
-        ? dataBlock(
-            kept.map((l) => ({ ...l, failed: l.failed ? (true as const) : undefined })),
-            true,
-          )
-        : DECLINED,
+      user: go ? dataBlock(failedAsLayer(kept), true) : DECLINED,
       tools: [],
     });
     const answer = await bookCloud(thread, response, provider);
@@ -380,7 +405,7 @@ export async function resumeAnswer(
       ok: true,
       answer,
       turns,
-      lookupChars: sentChars(lookups),
+      lookupChars: sentChars(resent),
       extras: {
         lookups,
         ...dataEngineOf(lookups, 'router'),
@@ -487,7 +512,7 @@ export async function answerLocalWithAccess(
       },
     });
     if (answers.length === 0) return { ok: false, error: 'no-engine', detail: 'no answer' };
-    const capped = lookups.slice(0, LOOKUPS_MAX);
+    const capped = lookups.slice(0, ANSWER_LOOKUPS_MAX);
     return {
       ok: true,
       answer: sumAnswers(answers, output.text),

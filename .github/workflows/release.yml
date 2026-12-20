@@ -191,6 +191,7 @@ jobs:
         with:
           name: release-notes
           path: ${{ runner.temp }}/RELEASE_NOTES.md
+          retention-days: 7
 
   windows:
     name: Windows (portable)
@@ -336,6 +337,8 @@ jobs:
           name: windows
           path: assets/*
           if-no-files-found: error
+          # P5: build outputs of dry runs stay downloadable for a week, not the 90-day default.
+          retention-days: 7
 
   android:
     name: Android APK
@@ -473,6 +476,8 @@ jobs:
           name: android
           path: assets/*
           if-no-files-found: error
+          # P5: build outputs of dry runs stay downloadable for a week, not the 90-day default.
+          retention-days: 7
 
   release:
     name: GitHub Release
@@ -483,6 +488,10 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: write
+      # Build provenance (P5, launch review): the OIDC token signs the attestation (Sigstore), which is
+      # stored with this repository. No secret and no key of ours is involved.
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -523,6 +532,17 @@ jobs:
           cd dl
           sha256sum -c Nemo.apk.sha256
           grep -q '/Nemo-Portable.exe"' latest.json
+
+      # P5: a signed statement that these exact files were built by this workflow from this commit.
+      # Anyone can check a download with `gh attestation verify <file> -R SGNemo/schweizer-taschenmesser`
+      # (docs/user/installation.md). Runs only in publishing runs (the job's `if`), after the final audit.
+      - name: Build provenance for the release files
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dl/Nemo-Portable.exe
+            dl/Nemo.apk
+            dl/latest.json
 
       - name: Create the release
         env:
