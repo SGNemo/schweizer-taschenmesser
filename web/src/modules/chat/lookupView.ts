@@ -18,7 +18,7 @@ const NO_DATA_TOOLS: readonly string[] = ['app_help', 'open', 'describe_module']
 export const carriesData = (l: { tool: string; failed?: boolean }): boolean =>
   !l.failed && !NO_DATA_TOOLS.includes(l.tool);
 
-/** The modules button's visible state: „Keine Daten“, one or two names, or „5 Module“. */
+/** The modules button's state inside its label („KI sieht: …“): „keine Daten“, one or two names, or „5 Module“. */
 export function modulesState(names: readonly string[]): string {
   if (names.length === 0) return tChat.access.noData;
   if (names.length <= 2) return names.join(', ');
@@ -56,12 +56,15 @@ export function lookupItem(
   nameOf: (id: string) => string,
   visible?: readonly string[],
 ): LookupItem {
+  // Without a module: a failure was not looked up at all; „Hilfe zur App“ only for app help that answered.
   const heading =
     l.modules.length > 0
       ? l.modules.map(nameOf).join(', ')
-      : l.tool === 'open' || l.link
-        ? tChat.access.link
-        : tChat.access.help;
+      : l.failed
+        ? tChat.access.notLookedUp
+        : l.tool === 'open' || l.link
+          ? tChat.access.link
+          : tChat.access.help;
   if (l.failed) return { heading, failedLine: tChat.access.lookupFailed(failCode(l.text)) };
   if (l.link) return { heading, link: l.link };
   const hidden = !!visible && l.modules.some((id) => !visible.includes(id));
@@ -73,13 +76,21 @@ export function lookupItem(
   };
 }
 
-/** The card's summary: the distinct module names of the lookups, or „Hilfe zur App“ when none read a module. */
+/**
+ * The card's summary: the distinct module names of the lookups; when none read a module „Hilfe zur App“ (app help
+ * answered), „Link“ (a link), else „Nicht nachgeschlagen“.
+ */
 export function lookupSummary(
-  lookups: readonly Pick<StoredLookup, 'modules'>[],
+  lookups: readonly (Pick<StoredLookup, 'modules'> &
+    Partial<Pick<StoredLookup, 'tool' | 'failed' | 'link'>>)[],
   nameOf: (id: string) => string,
 ): string {
   const ids = [...new Set(lookups.flatMap((l) => l.modules))];
-  return tChat.access.lookedUp(ids.length ? shortList(ids.map(nameOf)) : tChat.access.help);
+  if (ids.length) return tChat.access.lookedUp(shortList(ids.map(nameOf)));
+  const ok = lookups.filter((l) => !l.failed);
+  if (ok.some((l) => l.tool === 'app_help')) return tChat.access.lookedUp(tChat.access.help);
+  if (ok.some((l) => l.tool === 'open' || l.link)) return tChat.access.lookedUp(tChat.access.link);
+  return tChat.access.notLookedUp;
 }
 
 /** The calm status lines under an answer's lookup card (one each, only when they apply). */

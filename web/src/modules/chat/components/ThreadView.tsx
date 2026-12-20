@@ -37,7 +37,6 @@ import { CHAT_CONTEXT_NEVER } from '@/core/modules/chatContext';
 import { availableManifests } from '@/core/modules/available';
 import {
   addQuestion,
-  attachForLocal,
   chooseProvider,
   deleteThread,
   dropLastAnswer,
@@ -69,7 +68,7 @@ import { useThreadSetup } from './useThreadSetup';
 import { useProposalSources } from './ProposalCard';
 import { LookupPreview } from './LookupPreview';
 import { ModulePicker, useVisibleModules } from './ModulePicker';
-import { ModulesButton } from './ModulesButton';
+import { ModulesButton, ModulesDialog } from './ModulesButton';
 import { modelFits } from '@/core/ai/providers/models';
 import type { ProviderEntry } from '@/core/ai/config';
 import { tChat } from '@/strings.chat';
@@ -119,6 +118,7 @@ export function ThreadView({
   const [busy, setBusy] = useState(false);
   const [streaming, setStreaming] = useState('');
   const [error, setError] = useState<ChatFailure>();
+  const [modulesOpen, setModulesOpen] = useState(false);
   /** A round that waited across a reload could not be finished: the chat runs on another engine now. */
   const [engineChanged, setEngineChanged] = useState(false);
   /**
@@ -356,20 +356,14 @@ export function ThreadView({
     useUiStore.getState().toast(tChat.tips.offToast);
   }
 
-  async function ask(question: string, attached?: Awaited<ReturnType<typeof attachForLocal>>) {
+  async function ask(question: string) {
     // A tip that was shown while this question was written has had its turn.
     if (tip === 'pricey-setup') hiddenTips.hide('pricey-setup');
     // The same question twice (Enter and click, two taps) is stored and answered once.
     if (asking.current || replying.current) return;
     asking.current = true;
     try {
-      await addQuestion(
-        threadId,
-        question,
-        attached?.context,
-        attached?.contextEngine,
-        attached?.contextNote,
-      );
+      await addQuestion(threadId, question);
       setText('');
       await reply();
     } finally {
@@ -380,12 +374,7 @@ export function ThreadView({
   async function send() {
     const question = text.trim();
     if (!question || busy || readOnly) return;
-    // A local chat takes the data of its visible modules along (it stays on the device); a router chat looks data
-    // up through the access layer, every round with user data shown before it is sent.
-    if (engineOf(thread!) === 'local' && thread!.contextModules.length > 0) {
-      await ask(question, await attachForLocal(thread!, question));
-      return;
-    }
+    // The access layer looks data up while answering (a router round with user data is shown before it is sent).
     await ask(question);
   }
 
@@ -603,19 +592,6 @@ export function ThreadView({
             visible={visibleIds}
           />
         ))}
-        {shownRound ? (
-          <LookupPreview
-            // A fresh card (and focus move) per round.
-            key={`${last?.id}-${shownRound.round}`}
-            pending={shownRound}
-            providerName={providerName}
-            nameOf={nameOf}
-            stale={!round?.resolve}
-            onDecide={(send) =>
-              round?.resolve ? round.resolve(send) : void reply(undefined, send)
-            }
-          />
-        ) : null}
         {busy && streaming ? (
           // The same safe renderer as a finished answer (no HTML, safe links); an open code fence stays a code block.
           <article
@@ -671,6 +647,18 @@ export function ThreadView({
           <Button onClick={() => void reply()}>{tChat.retry}</Button>
         ) : null}
       </div>
+      {/* Outside the live message list: the card announces itself once (its own status line) and takes the focus. */}
+      {shownRound ? (
+        <LookupPreview
+          // A fresh card (and focus move) per round.
+          key={`${last?.id}-${shownRound.round}`}
+          pending={shownRound}
+          providerName={providerName}
+          nameOf={nameOf}
+          stale={!round?.resolve}
+          onDecide={(send) => (round?.resolve ? round.resolve(send) : void reply(undefined, send))}
+        />
+      ) : null}
 
       {tip === 'long-history' ? (
         <SavingTip
@@ -736,9 +724,8 @@ export function ThreadView({
         </div>
         <ModulesButton
           thread={thread}
-          local={engine === 'local'}
-          providerName={providerName}
           disabled={busy || readOnly}
+          onOpen={() => setModulesOpen(true)}
         />
         {priceySetup ? (
           <SavingTip
@@ -764,6 +751,15 @@ export function ThreadView({
         ) : null}
         <ChatBalance thread={thread} />
       </form>
+      {modulesOpen ? (
+        // Outside the composer form: Enter or „Fertig“ in the dialog never sends the message.
+        <ModulesDialog
+          thread={thread}
+          local={engine === 'local'}
+          providerName={providerName}
+          onClose={() => setModulesOpen(false)}
+        />
+      ) : null}
 
       {choosing ? (
         <ChooseProvider

@@ -15,17 +15,31 @@ import { setProposalState } from '../engine';
 import { PROPOSAL_OPS_MAX, prepareStored, type PreparedProposal } from '../proposal';
 import type { Message } from '../schema';
 
+/**
+ * The lines a new entry shows: only the fields the proposal set and those the module filled in (required ones end up
+ * in one of the two, else the proposal is stale), not untouched schema defaults („Erledigt: Nein“). Other kinds: all.
+ */
+export function shownLines(op: PreparedOp): PreparedOp['lines'] {
+  if (op.kind !== 'create') return op.lines;
+  const set = new Set(
+    [...Object.keys(op.source.data ?? {}), ...op.defaulted].map((k) => k.toLowerCase()),
+  );
+  const lines = op.lines.filter((l) => set.has(l.field.toLowerCase()));
+  return lines.length > 0 ? lines : op.lines;
+}
+
 /** One operation as the card shows it: what, where, before → after; a delete says so. */
 function OpView({ op }: { op: PreparedOp }) {
+  const lines = shownLines(op);
   return (
     <li className={styles.actionOp} data-testid="chat-action-op">
       <p className={styles.lookupHeading}>
         {op.actionLabel} · {op.moduleName}
         {op.targetTitle && op.kind !== 'create' ? ` · ${op.targetTitle}` : ''}
       </p>
-      {op.lines.length > 0 ? (
+      {lines.length > 0 ? (
         <dl className={styles.actionLines}>
-          {op.lines.map((l) => (
+          {lines.map((l) => (
             <div key={l.field}>
               <dt>{l.label}</dt>
               <dd>
@@ -73,7 +87,7 @@ export function ActionCard({
   const writing = useRef(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const status = useRef<HTMLParagraphElement>(null);
+  const card = useRef<HTMLElement>(null);
   const key = visible.join(',');
   const open = proposal.state === 'open';
 
@@ -88,9 +102,10 @@ export function ActionCard({
     };
   }, [open, proposal.intent, key]);
 
-  // After a choice on this card its buttons are gone: the focus stays on the card (its status line).
+  // After a choice on this card its buttons are gone: the focus stays on the card. Its new title („Übernommen …“) is
+  // announced once, by the message list's live region (the card has no live region of its own).
   useEffect(() => {
-    if (!open && writing.current) status.current?.focus();
+    if (!open && writing.current) card.current?.focus();
   }, [open]);
 
   const loading = write === undefined;
@@ -165,12 +180,13 @@ export function ActionCard({
 
   return (
     <section
+      ref={card}
+      tabIndex={-1}
       className={styles.proposal}
       aria-label={tChat.access.actionTitle(ops.length || 1)}
       data-testid="chat-action-card"
     >
-      {/* The live region is there from the start, so the change to „Übernommen“ is announced. */}
-      <p className={styles.proposalTitle} role="status" ref={status} tabIndex={-1}>
+      <p className={styles.proposalTitle}>
         {proposal.state === 'confirmed' ? <Icon name="check" size={16} /> : null}
         {title}
       </p>

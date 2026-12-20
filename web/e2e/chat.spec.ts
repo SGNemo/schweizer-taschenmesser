@@ -208,8 +208,9 @@ test.describe('Chat', () => {
     await setUp(page);
     await page.goto('/chat?new=1');
     const button = page.getByTestId('chat-modules-button');
-    await expect(button).toHaveText('Keine Daten');
-    await expect(button).toHaveAccessibleName('Module für diesen Chat: Keine Daten');
+    await expect(button).toHaveText('KI sieht: keine Daten');
+    // The visible label is the accessible name.
+    await expect(button).toHaveAccessibleName('KI sieht: keine Daten');
     await button.click();
     const dialog = page.getByRole('dialog', { name: 'Was die KI in diesem Chat sieht' });
     await expect(dialog.getByTestId('chat-modules-dialog')).toBeVisible();
@@ -217,13 +218,13 @@ test.describe('Chat', () => {
     await dialog.getByRole('button', { name: 'Alle', exact: true }).click();
     await expect(dialog.getByRole('status')).toContainText('Sichtbar: ');
     await dialog.getByRole('button', { name: 'Fertig' }).click();
-    await expect(button).toHaveText(/^\d+ Module$/);
+    await expect(button).toHaveText(/^KI sieht: \d+ Module$/);
 
     await button.click();
     await dialog.getByRole('button', { name: 'Keine', exact: true }).click();
     await expect(dialog.getByRole('status')).toHaveText('Sichtbar: keine Daten');
     await dialog.getByRole('button', { name: 'Fertig' }).click();
-    await expect(button).toHaveText('Keine Daten');
+    await expect(button).toHaveText('KI sieht: keine Daten');
     // Touch target on every screen.
     const box = (await button.boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(44);

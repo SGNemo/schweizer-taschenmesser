@@ -249,10 +249,10 @@ export const deChat = {
   },
   /** App access in the chat: the modules button, lookup cards, the preview before sending, action cards. */
   access: {
-    /** The modules button's label: the chat's state. */
-    noData: 'Keine Daten',
+    /** The modules button's visible label and accessible name („KI sieht: …“) and the state inside it. */
+    noData: 'keine Daten',
     count: (n: number) => (n === 1 ? '1 Modul' : `${n} Module`),
-    buttonLabel: (state: string) => `Module für diesen Chat: ${state}`,
+    buttonLabel: (state: string) => `KI sieht: ${state}`,
     title: 'Was die KI in diesem Chat sieht',
     local: 'Alles bleibt auf diesem Gerät.',
     router: (provider: string) =>
@@ -270,6 +270,8 @@ export const deChat = {
     lookedUp: (names: string) => `Nachgeschlagen: ${names}`,
     moreNames: (n: number) => `+ ${n}`,
     help: 'Hilfe zur App',
+    /** Heading of a failed lookup that read no module. */
+    notLookedUp: 'Nicht nachgeschlagen',
     link: 'Link',
     moreRows: (n: number) => `+ ${n} weitere. Grenze die Frage ein, um sie zu sehen.`,
     /** A lookup that failed, by the code of its model-facing line (never that line itself). */

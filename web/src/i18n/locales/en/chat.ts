@@ -279,9 +279,9 @@ export const chat: Strings['chat'] & ChatStrings = {
     attachPrefill: 'Help me lay out my next days.',
   },
   access: {
-    noData: 'No data',
+    noData: 'no data',
     count: (n: number) => (n === 1 ? '1 module' : `${n} modules`),
-    buttonLabel: (state: string) => `Modules for this chat: ${state}`,
+    buttonLabel: (state: string) => `AI sees: ${state}`,
     title: 'What the AI sees in this chat',
     local: 'Everything stays on this device.',
     router: (provider: string) =>
@@ -297,6 +297,7 @@ export const chat: Strings['chat'] & ChatStrings = {
     lookedUp: (names: string) => `Looked up: ${names}`,
     moreNames: (n: number) => `+ ${n}`,
     help: 'App help',
+    notLookedUp: 'Not looked up',
     link: 'Link',
     moreRows: (n: number) => `+ ${n} more. Narrow your question to see them.`,
     lookupFailed: (code: string) =>

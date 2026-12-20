@@ -659,11 +659,17 @@ button.setupBadge:focus-visible,
 }
 .modulesButton {
   gap: var(--space-2);
+  min-block-size: var(--touch);
+  min-inline-size: 0;
   max-inline-size: 100%;
-  padding-inline: var(--space-2);
-  color: var(--text-muted);
+  padding-inline: var(--space-3);
 }
+.modulesButton > svg {
+  flex-shrink: 0;
+}
+/* A long label stays on one line and ends in an ellipsis; the full text stays the accessible name. */
 .modulesButton > span {
+  min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

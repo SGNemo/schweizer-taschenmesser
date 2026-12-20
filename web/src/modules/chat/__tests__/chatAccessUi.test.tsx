@@ -2,6 +2,7 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PreparedOp } from '@/core/ai/write/types';
@@ -14,7 +15,8 @@ import { ActionCard } from '../components/ActionCard';
 import { LookupCard } from '../components/LookupCard';
 import { LookupPreview } from '../components/LookupPreview';
 import { ModulePicker } from '../components/ModulePicker';
-import { ModulesButton } from '../components/ModulesButton';
+import { ModulesButton, ModulesDialog } from '../components/ModulesButton';
+import { shownLines } from '../components/ActionCard';
 import { ALL_LEAVES_OUT, lookupItem, lookupStatus, lookupSummary } from '../lookupView';
 import { messageRepo, threadRepo } from '../repo';
 import type { PendingRound, StoredLookup, Thread } from '../schema';
@@ -60,22 +62,43 @@ function LiveThread({ id, children }: { id: string; children: (t: never) => Reac
   return thread ? <>{children(thread as never)}</> : null;
 }
 
+/** The button and its dialog as `ThreadView` holds them: the dialog outside the composer form. */
+function WithDialog({ thread, onSubmit }: { thread: never; onSubmit?: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSubmit?.();
+        }}
+      >
+        <button type="submit">senden</button>
+        <ModulesButton thread={thread} onOpen={() => setOpen(true)} />
+      </form>
+      {open ? <ModulesDialog thread={thread} local={false} onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}
+
 async function button(contextModules: string[]) {
   const thread = await threadRepo.create({ ...base, contextModules });
   render(
     <MemoryRouter>
-      <LiveThread id={thread.id}>{(t) => <ModulesButton thread={t} local={false} />}</LiveThread>
+      <LiveThread id={thread.id}>{(t) => <WithDialog thread={t} />}</LiveThread>
     </MemoryRouter>,
   );
   return thread;
 }
 
 describe('the modules button', () => {
-  it('names the state: none, two names, a count; the accessible name carries it', async () => {
+  it('names the state: none, two names, a count; the accessible name is the visible label', async () => {
     await button([]);
     const none = await screen.findByTestId('chat-modules-button');
-    await waitFor(() => expect(none).toHaveTextContent(tChat.access.noData));
-    expect(none).toHaveAccessibleName('Module für diesen Chat: Keine Daten');
+    await waitFor(() => expect(none).toHaveTextContent('KI sieht: keine Daten'));
+    expect(none).toHaveAccessibleName('KI sieht: keine Daten');
+    // Outlined (the secondary variant), not a text-like ghost button.
+    expect(none).toHaveAttribute('data-variant', 'secondary');
     expect(none).toHaveAttribute('aria-haspopup', 'dialog');
     cleanup();
 
@@ -83,14 +106,14 @@ describe('the modules button', () => {
     const two = await screen.findByTestId('chat-modules-button');
     // Registry order, not the order of ticking.
     const names = `${nameOf('calendar')}, ${nameOf('todos')}`;
-    await waitFor(() => expect(two).toHaveTextContent(names));
-    expect(two).toHaveAccessibleName(tChat.access.buttonLabel(names));
+    await waitFor(() => expect(two).toHaveTextContent(`KI sieht: ${names}`));
+    expect(two).toHaveAccessibleName(`KI sieht: ${names}`);
     cleanup();
 
     await button(['todos', 'calendar', 'notes', 'habits', 'lists']);
     const five = await screen.findByTestId('chat-modules-button');
-    await waitFor(() => expect(five).toHaveTextContent('5 Module'));
-    expect(five).toHaveAccessibleName('Module für diesen Chat: 5 Module');
+    await waitFor(() => expect(five).toHaveTextContent('KI sieht: 5 Module'));
+    expect(five).toHaveAccessibleName('KI sieht: 5 Module');
   });
 
   it('opens the dialog with the engine line', async () => {
@@ -98,6 +121,25 @@ describe('the modules button', () => {
     await userEvent.click(await screen.findByTestId('chat-modules-button'));
     const dialog = await screen.findByTestId('chat-modules-dialog');
     expect(dialog).toHaveTextContent(tChat.access.router(tChat.access.providerFallback));
+  });
+
+  it('the dialog sits outside the composer form: Enter and „Fertig“ never send the message', async () => {
+    const thread = await threadRepo.create({ ...base, contextModules: [] });
+    const submit = vi.fn();
+    render(
+      <MemoryRouter>
+        <LiveThread id={thread.id}>{(t) => <WithDialog thread={t} onSubmit={submit} />}</LiveThread>
+      </MemoryRouter>,
+    );
+    await userEvent.click(await screen.findByTestId('chat-modules-button'));
+    const dialog = await screen.findByTestId('chat-modules-dialog');
+    expect(dialog.closest('form')).toBeNull();
+    const box = within(dialog).getAllByRole('checkbox')[0]!;
+    box.focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.click(screen.getByRole('button', { name: tChat.access.done }));
+    await waitFor(() => expect(screen.queryByTestId('chat-modules-dialog')).toBeNull());
+    expect(submit).not.toHaveBeenCalled();
   });
 });
 
@@ -257,12 +299,38 @@ describe('the lookup card', () => {
     expect(screen.queryByText(tChat.access.sentTo(tChat.access.providerFallback))).toBeNull();
   });
 
-  it('names at most three modules, then a count; help only without modules', () => {
+  it('names at most three modules, then a count; help only for app help that answered', () => {
     const ids = ['todos', 'calendar', 'notes', 'habits', 'lists'];
     expect(lookupSummary([{ modules: ids }], nameOf)).toBe(
       tChat.access.lookedUp(`${ids.slice(0, 3).map(nameOf).join(', ')} + 2`),
     );
-    expect(lookupSummary([{ modules: [] }], nameOf)).toBe('Nachgeschlagen: Hilfe zur App');
+    expect(lookupSummary([{ modules: [], tool: 'app_help' }], nameOf)).toBe(
+      'Nachgeschlagen: Hilfe zur App',
+    );
+    expect(lookupSummary([{ modules: [], tool: 'app_help', failed: true }], nameOf)).toBe(
+      'Nicht nachgeschlagen',
+    );
+    expect(lookupSummary([{ modules: [], tool: 'search', failed: true }], nameOf)).toBe(
+      'Nicht nachgeschlagen',
+    );
+  });
+
+  it('a failed lookup without a module is headed „Nicht nachgeschlagen“, app help „Hilfe zur App“', () => {
+    const l = (extra: Partial<StoredLookup>): StoredLookup => ({
+      round: 1,
+      tool: 'search',
+      modules: [],
+      text: 'Nachschlagen nicht möglich (not-visible).',
+      sent: true,
+      ...extra,
+    });
+    expect(lookupItem(l({ failed: true }), nameOf).heading).toBe('Nicht nachgeschlagen');
+    expect(lookupItem(l({ tool: 'app_help', failed: true }), nameOf).heading).toBe(
+      'Nicht nachgeschlagen',
+    );
+    expect(lookupItem(l({ tool: 'app_help', text: 'Hilfe' }), nameOf).heading).toBe(
+      'Hilfe zur App',
+    );
   });
 });
 
@@ -317,9 +385,10 @@ describe('the action card', () => {
     expect(screen.getByText(tChat.access.actionTitle(1))).toBeInTheDocument();
     expect(screen.getByText(tChat.access.actionNothing)).toBeInTheDocument();
     await userEvent.dblClick(apply);
-    await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent(tChat.access.applied(1)),
-    );
+    const cardEl = screen.getByTestId('chat-action-card');
+    await waitFor(() => expect(cardEl).toHaveTextContent(tChat.access.applied(1)));
+    // No live region of its own: the message list announces the new title once.
+    expect(within(cardEl).queryByRole('status')).toBeNull();
     expect(commitOps).toHaveBeenCalledTimes(1);
     // Prepared again right before writing.
     expect(prepareStored).toHaveBeenCalledTimes(2);
@@ -327,7 +396,22 @@ describe('the action card', () => {
       state: 'confirmed',
       confirmed: 1,
     });
-    expect(document.activeElement).toBe(screen.getByRole('status'));
+    expect(document.activeElement).toBe(cardEl);
+  });
+
+  it('a new entry lists only the fields the proposal set or the module filled in', () => {
+    const lines = [
+      { field: 'title', label: 'Titel', to: 'Milch' },
+      { field: 'done', label: 'Erledigt', to: 'Nein' },
+      { field: 'priority', label: 'Priorität', to: '0' },
+      { field: 'list', label: 'Liste', to: 'Einkauf' },
+    ];
+    expect(shownLines(op({ lines, defaulted: ['list'] })).map((l) => l.field)).toEqual([
+      'title',
+      'list',
+    ]);
+    // An update shows every changed line.
+    expect(shownLines(op({ kind: 'update', lines })).map((l) => l.field)).toHaveLength(4);
   });
 
   it('deletes name themselves on the confirm button', async () => {
@@ -346,7 +430,7 @@ describe('the action card', () => {
     const m = await card();
     await userEvent.click(await screen.findByRole('button', { name: tChat.access.discard }));
     await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent(tChat.access.discarded),
+      expect(screen.getByTestId('chat-action-card')).toHaveTextContent(tChat.access.discarded),
     );
     expect(commitOps).not.toHaveBeenCalled();
     expect((await messageRepo.get(m.id))!.proposal!.state).toBe('cancelled');
