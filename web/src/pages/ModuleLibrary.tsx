@@ -4,8 +4,6 @@ import { useModuleStates } from '@/core/modules/activation';
 import { availableManifests, pcOnlyManifests, useCatalogManifests } from '@/core/modules/available';
 import { libraryBadges, markLibrarySeen } from '@/core/modules/librarySeen';
 import { normalize } from '@/core/text/normalize';
-import { hasStartData } from '@/core/dataapi/onboarding';
-import { StartDataButton } from '@/core/importer/StartDataButton';
 import type { AreaId, ModuleManifest } from '@/core/modules/types';
 import { SetupLink } from '@/layout/setup/SetupLink';
 import { t } from '@/strings';
@@ -272,11 +270,6 @@ export function ModuleLibrary() {
                           >
                             {v3.details}
                           </Link>
-                        }
-                        action={
-                          hasStartData(m) ? (
-                            <StartDataButton moduleId={m.id} setupLink={false} />
-                          ) : undefined
                         }
                       />
                     </li>
