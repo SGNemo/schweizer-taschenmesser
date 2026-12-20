@@ -1,7 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "today": "2026-09-29",
-  "note": "Invented German questions for the local two-step lookup flow (core/ai/local/lookupPlanner.ts). visible = the chat's modules; expect = the module the pick step should name and the read call the call step should write (tool, plus collection for run_query or name for run_computed), or none = answer without a lookup. Measured with npm run ai:eval once the runner covers it; pinned for validity by core/ai/local/lookupEvalSet.test.ts.",
+  "note": "Invented German questions for the local two-step lookup flow (core/ai/local/lookupPlanner.ts). visible = the chat's modules; expect = the module the pick step should name and the read call the call step should write (tool, plus collection for run_query or name for run_computed), or none = answer without a lookup. Optional details are checked too (core/ai/local/lookupEval.ts): filters = exactly these non-date filters (field alternatives with |, text values as a word), range = the date bounds (relative name, from/to, null = none), sort, aggregate, text = a word of the search. Measured with npm run ai:eval -- --lookups; pinned for validity by core/ai/local/lookupEvalSet.test.ts.",
   "cases": [
     {
       "id": "lk-01",
@@ -11,7 +11,15 @@
       "expect": {
         "module": "todos",
         "tool": "run_query",
-        "collection": "task"
+        "collection": "task",
+        "filters": [
+          {
+            "field": "done",
+            "op": "eq",
+            "value": false
+          }
+        ],
+        "range": "this_week"
       }
     },
     {
@@ -22,7 +30,15 @@
       "expect": {
         "module": "todos",
         "tool": "run_query",
-        "collection": "task"
+        "collection": "task",
+        "filters": [
+          {
+            "field": "done",
+            "op": "eq",
+            "value": false
+          }
+        ],
+        "range": "overdue"
       }
     },
     {
@@ -33,7 +49,9 @@
       "expect": {
         "module": "calendar",
         "tool": "run_query",
-        "collection": "event"
+        "collection": "event",
+        "filters": [],
+        "range": "tomorrow"
       }
     },
     {
@@ -44,18 +62,46 @@
       "expect": {
         "module": "calendar",
         "tool": "run_query",
-        "collection": "event"
+        "collection": "event",
+        "filters": [
+          {
+            "field": "title",
+            "op": "contains",
+            "value": "Zahnarzt"
+          }
+        ],
+        "range": {
+          "from": "2026-09-29"
+        },
+        "sort": "asc"
       }
     },
     {
       "id": "lk-05",
-      "input": "Wie viel hab ich im Oktober für Lebensmittel ausgegeben?",
+      "input": "Wie viel hab ich im August für Lebensmittel ausgegeben?",
       "visible": ["todos", "calendar", "finance", "notes", "subscriptions", "invoices"],
       "tags": ["query", "aggregate"],
       "expect": {
         "module": "finance",
         "tool": "run_query",
-        "collection": "transaction"
+        "collection": "transaction",
+        "filters": [
+          {
+            "field": "kind",
+            "op": "eq",
+            "value": "expense"
+          },
+          {
+            "field": "payee|note",
+            "op": "contains",
+            "value": "Lebensmittel"
+          }
+        ],
+        "range": {
+          "from": "2026-08-01",
+          "to": "2026-08-31"
+        },
+        "aggregate": "sum:amountMinor"
       }
     },
     {
@@ -98,7 +144,8 @@
       "tags": ["search"],
       "expect": {
         "module": "notes",
-        "tool": "search"
+        "tool": "search",
+        "text": "Linsensuppe"
       }
     },
     {
@@ -108,7 +155,8 @@
       "tags": ["search"],
       "expect": {
         "module": "notes",
-        "tool": "search"
+        "tool": "search",
+        "text": "Gartenplan"
       }
     },
     {
@@ -119,7 +167,9 @@
       "expect": {
         "module": "calendar",
         "tool": "run_query",
-        "collection": "event"
+        "collection": "event",
+        "filters": [],
+        "range": "today"
       }
     },
     {
@@ -130,7 +180,14 @@
       "expect": {
         "module": "todos",
         "tool": "run_query",
-        "collection": "task"
+        "collection": "task",
+        "filters": [
+          {
+            "field": "done",
+            "op": "eq",
+            "value": false
+          }
+        ]
       }
     },
     {
@@ -141,7 +198,16 @@
       "expect": {
         "module": "todos",
         "tool": "run_query",
-        "collection": "task"
+        "collection": "task",
+        "filters": [
+          {
+            "field": "done",
+            "op": "eq",
+            "value": true
+          }
+        ],
+        "range": null,
+        "aggregate": "count"
       }
     },
     {
@@ -152,7 +218,14 @@
       "expect": {
         "module": "subscriptions",
         "tool": "run_query",
-        "collection": "subscription"
+        "collection": "subscription",
+        "filters": [
+          {
+            "field": "name",
+            "op": "contains",
+            "value": "Netflix"
+          }
+        ]
       }
     },
     {
@@ -163,7 +236,14 @@
       "expect": {
         "module": "todos",
         "tool": "run_query",
-        "collection": "task"
+        "collection": "task",
+        "filters": [
+          {
+            "field": "done",
+            "op": "eq",
+            "value": false
+          }
+        ]
       }
     },
     {

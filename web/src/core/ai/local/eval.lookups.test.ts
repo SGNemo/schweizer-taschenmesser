@@ -4,7 +4,8 @@
  * `planLookups`). The model runs in `llm-batch`, as for the write eval. Skipped unless a binary and models are given:
  * `npm run ai:eval -- --lookups --bin <llm-batch> --models qwen3.5-4b=<file.gguf>` (`docs/howto/ai-actions.md`).
  *
- * Per model: plans exact / module right / wrong / missed / negatives kept out / invalid answers, latency per step.
+ * Per model: plans exact (details too) / call right / module right / wrong / missed / negatives kept out / invalid
+ * answers, latency per step.
  */
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -99,7 +100,7 @@ describe.skipIf(!bin || models.length === 0)('local models on the lookup eval se
         return Promise.resolve(answers);
       });
 
-      const outcomes = cases.map((c) => scoreLookup(c, plans.get(c.id)!));
+      const outcomes = cases.map((c) => scoreLookup(c, plans.get(c.id)!, set.today));
       const count = (o: LookupOutcome, which: (c: LookupCase) => boolean = () => true) =>
         outcomes.filter((x, i) => x === o && which(cases[i]!)).length;
       const isNone = (c: LookupCase) => c.expect.none === true;
@@ -109,9 +110,9 @@ describe.skipIf(!bin || models.length === 0)('local models on the lookup eval se
       const table = [
         `### ${model.id} – lookups, ${gpuLayers === '0' ? 'CPU' : 'GPU'}, ${cases.length} questions`,
         '',
-        '| exact | module right | wrong | missed | negatives kept out | invalid | pick median | call median |',
-        '|---|---|---|---|---|---|---|---|',
-        `| ${pct(count('exact', has), positives)} | ${pct(count('exact', has) + count('module'), positives)} | ${pct(count('wrong', has), positives)} | ${pct(count('missed'), positives)} | ${count('exact', isNone)}/${negatives} | ${count('invalid')} | ${(median(pickMs) / 1000).toFixed(1)} s | ${(median(callMs) / 1000).toFixed(1)} s |`,
+        '| exact | call right | module right | wrong | missed | negatives kept out | invalid | pick median | call median |',
+        '|---|---|---|---|---|---|---|---|---|',
+        `| ${pct(count('exact', has), positives)} | ${pct(count('exact', has) + count('details'), positives)} | ${pct(count('exact', has) + count('details') + count('module'), positives)} | ${pct(count('wrong', has), positives)} | ${pct(count('missed'), positives)} | ${count('exact', isNone)}/${negatives} | ${count('invalid')} | ${(median(pickMs) / 1000).toFixed(1)} s | ${(median(callMs) / 1000).toFixed(1)} s |`,
         '',
         ...cases
           .map((c, i) => [c, outcomes[i]] as const)
