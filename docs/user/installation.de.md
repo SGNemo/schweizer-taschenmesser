@@ -7,7 +7,7 @@ Nemo gibt es als portable Windows-Datei, als Android-App und als PWA im Browser.
 - **Windows:** [Nemo-Portable.exe](https://github.com/SGNemo/schweizer-taschenmesser/releases/latest/download/Nemo-Portable.exe)
 - **Android:** [Nemo.apk](https://github.com/SGNemo/schweizer-taschenmesser/releases/latest/download/Nemo.apk) (Prüfsumme: [Nemo.apk.sha256](https://github.com/SGNemo/schweizer-taschenmesser/releases/latest/download/Nemo.apk.sha256))
 
-Du willst sicher sein, dass ein Download wirklich aus dem Build dieses Projekts stammt? Releases ab Dezember 2026 tragen eine Build-Bestätigung (Attestation). Mit der [GitHub CLI](https://cli.github.com/): `gh attestation verify Nemo-Portable.exe -R SGNemo/schweizer-taschenmesser` (oder `Nemo.apk`). Sie bestätigt, dass die Datei vom Release-Workflow dieses Repositorys aus dem veröffentlichten Quellcode gebaut wurde.
+Du willst sicher sein, dass ein Download wirklich aus dem Build dieses Projekts stammt? Releases nach Version 1.1.0 tragen eine Build-Bestätigung (Attestation). Mit der [GitHub CLI](https://cli.github.com/): `gh attestation verify Nemo-Portable.exe -R SGNemo/schweizer-taschenmesser` (oder `Nemo.apk`). Sie bestätigt, dass die Datei vom Release-Workflow dieses Repositorys aus dem veröffentlichten Quellcode gebaut wurde.
 
 ## Windows: eine einzelne Datei, keine Installation
 
