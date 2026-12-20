@@ -154,7 +154,7 @@ mod imp {
         /// The session the system itself calls current (the one its media keys would reach).
         fn session(&mut self) -> Option<Session> {
             if self.manager.is_none() {
-                self.manager = Manager::RequestAsync().ok()?.get().ok();
+                self.manager = Manager::RequestAsync().ok()?.join().ok();
             }
             self.manager.as_ref()?.GetCurrentSession().ok()
         }
@@ -199,7 +199,7 @@ mod imp {
                 Command::Previous => session.TrySkipPreviousAsync(),
                 _ => return false,
             };
-            asked.and_then(|op| op.get()).unwrap_or(false)
+            asked.and_then(|op| op.join()).unwrap_or(false)
         }
 
         fn playing(&mut self) -> Option<bool> {

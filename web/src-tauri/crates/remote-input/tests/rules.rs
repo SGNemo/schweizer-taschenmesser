@@ -848,17 +848,9 @@ fn power_is_never_forced_and_only_in_its_file() {
         }
     }
     let power = read(root().join("src/power.rs"));
-    // "force" off in both suspend calls
-    assert_eq!(
-        power
-            .matches("SetSuspendState(false, false, false)")
-            .count(),
-        1
-    );
-    assert_eq!(
-        power.matches("SetSuspendState(true, false, false)").count(),
-        1
-    );
+    // "force" (2nd argument, a BOOLEAN = u8 since windows 0.101) off in both suspend calls
+    assert_eq!(power.matches("SetSuspendState(0, 0, 0)").count(), 1);
+    assert_eq!(power.matches("SetSuspendState(1, 0, 0)").count(), 1);
 }
 
 /// `src/launch.rs` from its Windows part on, as it stands (comments and layout aside).
