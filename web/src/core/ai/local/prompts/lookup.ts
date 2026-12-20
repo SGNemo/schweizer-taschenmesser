@@ -74,14 +74,16 @@ const NOT_A_NAME = new Set(
     'der die das den dem des und oder fur mit von bei auf aus nach dies diese dieser dieses diesem diesen nachste ' +
     'nachsten naechste letzte letzten kommende kommenden heute morgen gestern ubermorgen woche wochen wochenende monat ' +
     'monats jahr jahres tag tage tagen bald demnachst spater offen offene offenen erledigt erledigen erledigte zu tun ' +
-    'uberfallig uberfallige fallig faellig ausgegeben ausgaben kosten kostet bezahlt eingenommen'
+    'uberfallig uberfallige fallig fallige falligen faellig ausgegeben ausgaben kosten kostet bezahlt eingenommen ' +
+    'erledigten offener muss musst soll sollte kann bis ein eine einen einem einer kein keine welchen meinem wofur ' +
+    'dran auch nicht mal'
   ).split(' '),
 );
 /** Words that make a question count or sum (folded). */
-const AGGREGATE = /\b(wie ?viele?|anzahl|summe|insgesamt|gesamt)\b/;
+const AGGREGATE = /\b(wie ?viele?|wie oft|wie lange|wie hoch|anzahl|insgesamt|gesamt)\b|summe/;
 /** Words that name a time (folded): relative days, weeks, months, weekdays, month names, "nächste", a date. */
 const TIME =
-  /\b(heute|morgen|gestern|ubermorgen|woche|wochen|wochenende|monat|monats|jahr|tag|tage|bald|demnachst|nachste[nrs]?|letzte[nrs]?|kommende[nrs]?|uberfallig\w*|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|januar|februar|marz|april|mai|juni|juli|august|september|oktober|november|dezember)\b|\d{1,2}\.\d{1,2}\.|\d{4}-\d{2}-\d{2}/;
+  /\b(heute|morgen|gestern|ubermorgen|woche|wochen|wochenende|monat|monats|jahr|tag|tage|bald|demnachst|nachste[nrs]?|letzte[nrs]?|kommende[nrs]?|uberfallig\w*|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|januar|februar|marz|april|mai|juni|juli|august|september|oktober|november|dezember)\b|\d{1,2}\.\d{1,2}\b|\b20\d{2}\b/;
 
 /** What the question allows the call step beyond the schema. */
 export interface CallHints {
@@ -105,11 +107,15 @@ export function callHints(question: string): CallHints {
   };
 }
 
-/** Folded words name the same thing when one starts the other and the shorter has 3 or more letters. */
-const sameStem = (a: string, b: string): boolean => {
-  const [x, y] = a.length <= b.length ? [a, b] : [b, a];
-  return x.length >= 3 && y.startsWith(x);
-};
+/** A folded word is a collection's folded label or key, or its plural (`Aufgaben`, `Termine`, `Konten`). */
+const namesExactly = (word: string, label: string): boolean =>
+  word === label ||
+  ['e', 'en', 'n', 's', 'er'].some((end) => word === label + end) ||
+  (label.length >= 4 && word === `${label.slice(0, -1)}en`);
+/** A folded word mentions a collection: that, or it holds the label as part of a compound (`Packlisten`). */
+const mentions = (word: string, label: string): boolean =>
+  namesExactly(word, label) ||
+  (label.length >= 4 && (word.includes(label) || word.includes(label.slice(0, -1) + 'en')));
 
 /**
  * The collections a call may read: those the module's actions write (its main entries) and any other the question
@@ -123,7 +129,7 @@ export function callCollections(m: AiModule, hints: CallHints): string[] {
   return all.filter((name) => {
     if (main.has(name)) return true;
     const label = fold(m.aiSchema.collections[name]!.label);
-    return asked.some((w) => sameStem(w, fold(name)) || (label !== '' && sameStem(w, label)));
+    return asked.some((w) => mentions(w, fold(name)) || mentions(w, label));
   });
 }
 
@@ -202,7 +208,7 @@ export function buildCallGrammar(m: AiModule, hints: CallHints): string {
   const labels = Object.entries(m.aiSchema.collections).flatMap(([n, c]) =>
     [fold(n), fold(c.label)].filter((x) => x !== ''),
   );
-  const words = hints.words.filter((w) => !labels.some((l) => sameStem(fold(w), l)));
+  const words = hints.words.filter((w) => !labels.some((l) => namesExactly(fold(w), l)));
   const hasWords = words.length > 0;
   const rules: string[] = [];
   const queries: string[] = [];
@@ -264,7 +270,7 @@ export function buildCallGrammar(m: AiModule, hints: CallHints): string {
     : [];
   return [
     `root ::= "{" ${lit('"tool":')} (${tools.join(' | ')}) "}"`,
-    `range ::= ${lit('"range":{')} (${lit('"relative":')} ${alt(RELATIVE_RANGES)} | ${lit('"from":')} date (${lit(',"to":')} date)?) "}"`,
+    `range ::= ${lit('"range":{')} (${lit('"relative":')} ${alt(RELATIVE_RANGES)} | ${lit('"from":')} date (${lit(',"to":')} date)? | ${lit('"to":')} date) "}"`,
     ...rules,
     ...wordRules,
     COMMON.trim(),
@@ -279,7 +285,7 @@ export function callSystemPrompt(m: AiModule, schema: string): string {
     'Collections (field:type, "@" = date field for ranges, "!" = required when creating):',
     schema,
     'Lookups:',
-    `- {"tool":"run_query","input":{"collection":C,"filters":[{"field":F,"op":OP,"value":V}],"range":{"relative":R} or {"from":"YYYY-MM-DD","to":"YYYY-MM-DD"} ("to" optional),"sort":{"field":F,"dir":"asc"|"desc"},"aggregate":"count"|"sum:<field>"}} – only "collection" is required. OP: eq, ne, lt, lte, gt, gte, contains. R: ${RELATIVE_RANGES.join(', ')}.`,
+    `- {"tool":"run_query","input":{"collection":C,"filters":[{"field":F,"op":OP,"value":V}],"range":{"relative":R} or {"from":"YYYY-MM-DD","to":"YYYY-MM-DD"} (either side may be left out),"sort":{"field":F,"dir":"asc"|"desc"},"aggregate":"count"|"sum:<field>"}} – only "collection" is required. OP: eq, ne, lt, lte, gt, gte, contains. R: ${RELATIVE_RANGES.join(', ')}.`,
     ...(computed
       ? ['- {"tool":"run_computed","input":{"name":N}} a computed view; prefer it when one fits.']
       : []),

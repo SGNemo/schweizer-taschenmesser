@@ -343,6 +343,26 @@ describe('lookup grammars', () => {
       aggregate: false,
       words: [],
     });
+    // Plurals and compounds name a side collection; a word that only starts with a label stays a search word.
+    expect(callCollections(mod('finance'), callHints('Welche Konten habe ich?'))).toContain(
+      'account',
+    );
+    expect(callCollections(todos, callHints('Wo ist die Einkaufsliste?'))).toContain('list');
+    expect(callHints('Wo ist der Kontoauszug?').words).toEqual(['Kontoauszug']);
+    expect(
+      gbnfAccepts(
+        buildCallGrammar(mod('finance'), callHints('Wo ist der Kontoauszug?')),
+        JSON.stringify({ tool: 'search', input: { text: 'Kontoauszug' } }),
+      ),
+    ).toBe(true);
+    // "bis Freitag": an end day alone; "am 3.10" without the last dot is a time too.
+    const until = buildCallGrammar(todos, callHints('Was muss ich bis Freitag erledigen?'));
+    expect(gbnfAccepts(until, call({ collection: 'task', range: { to: '2026-10-02' } }))).toBe(
+      true,
+    );
+    expect(callHints('Was muss ich bis Freitag erledigen?').words).toEqual([]);
+    expect(callHints('Was ist am 3.10').timed).toBe(true);
+    expect(callHints('Wie oft war ich im Training?').aggregate).toBe(true);
     expect(callHints('Wie viel kostet Netflix?')).toMatchObject({
       aggregate: true,
       words: ['Netflix'],
