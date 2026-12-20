@@ -405,11 +405,17 @@ describe('lookup grammars', () => {
     expect(gbnfAccepts(overdue, task([{ field: 'done', op: 'eq', value: false }]))).toBe(true);
     expect(gbnfAccepts(overdue, task([{ field: 'priority', op: 'eq', value: 0 }]))).toBe(false);
     expect(gbnfAccepts(overdue, task([{ field: 'someday', op: 'eq', value: false }]))).toBe(false);
-    const prio = buildCallGrammar(todos, callHints('welche aufgaben haben priorität 3?'));
+    const prio = buildCallGrammar(todos, callHints('Welche Aufgaben haben Priorität 3?'));
     expect(
       gbnfAccepts(
         prio,
         call({ collection: 'task', filters: [{ field: 'priority', op: 'eq', value: 3 }] }),
+      ),
+    ).toBe(true);
+    expect(
+      gbnfAccepts(
+        buildCallGrammar(todos, callHints('Welche Aufgaben haben eine Fälligkeit?')),
+        call({ collection: 'task' }),
       ),
     ).toBe(true);
     // A lowercase leftover word ("machen") never forces a text filter; a cue inside a name does not strip it.

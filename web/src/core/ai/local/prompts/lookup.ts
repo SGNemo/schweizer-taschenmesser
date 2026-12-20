@@ -78,7 +78,10 @@ const NOT_A_NAME = new Set(
     'monats jahr jahres tag tage tagen bald demnachst spater offen offene offenen erledigt erledigen erledigte zu tun ' +
     'uberfallig uberfallige fallig fallige falligen faellig ausgegeben ausgaben kosten kostet bezahlt eingenommen ' +
     'erledigten offener muss musst soll sollte kann bis ein eine einen einem einer kein keine welchen meinem wofur ' +
-    'dran auch nicht mal lauft laeuft ablauft endet ende beginnt anfang'
+    'dran auch nicht mal lauft laeuft ablauft endet ende beginnt anfang ' +
+    // Words that name a field, not a thing to look for.
+    'prioritat falligkeit faelligkeit betrag betrage aufwand datum uhrzeit frist kundigungsfrist status kategorie ' +
+    'titel eintrag eintrage wiederholung intervall summe anzahl'
   ).split(' '),
 );
 /** Words that make a question count or sum (folded). */
