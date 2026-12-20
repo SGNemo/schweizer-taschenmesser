@@ -30,7 +30,7 @@ function SeeAllButton() {
   const navigate = useNavigate();
   return (
     <Button
-      variant="ghost"
+      variant="secondary"
       onClick={() => void navigate(settingsPath('updates', CHANGELOG_ANCHOR))}
       data-testid="update-see-all"
     >
@@ -138,9 +138,10 @@ export function UpdateBanner() {
           <summary>{t.update.whatsNew}</summary>
           <div className={styles.scroll}>
             <WeekSections weeks={weeks} limit={TOP} />
-            <div className={styles.notesActions}>
-              <SeeAll />
-            </div>
+          </div>
+          {/* Outside the scroll area: always in sight, not at the end of a long list. */}
+          <div className={styles.notesActions}>
+            <SeeAll />
           </div>
         </details>
       ) : null}

@@ -143,6 +143,18 @@ describe('UpdateBanner', () => {
       expect(within(screen.getByTestId('summary-top')).getAllByRole('listitem')).toHaveLength(4);
     });
 
+    it('"See all changes" is a framed button outside the scroll area, so it is always in sight and looks clickable', () => {
+      offer();
+      render(
+        <MemoryRouter>
+          <UpdateBanner />
+        </MemoryRouter>,
+      );
+      const button = screen.getByTestId('update-see-all');
+      expect(button).toHaveAttribute('data-variant', 'secondary');
+      expect(button.closest('[class*="scroll"]')).toBeNull();
+    });
+
     it('leads to all changes in Settings → Updates', async () => {
       offer();
       render(

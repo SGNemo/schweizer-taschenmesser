@@ -29,13 +29,14 @@ const CHANGELOG_URL = 'https://github.com/SGNemo/schweizer-taschenmesser/blob/ma
 
 export function ChangelogHistory({ version }: { version: string }) {
   // Outside a router (tests) there is no address, so nothing opens by itself.
-  const hash = useContext(UNSAFE_LocationContext)?.location.hash;
-  const linked = hash === `#${CHANGELOG_ANCHOR}`;
+  const location = useContext(UNSAFE_LocationContext)?.location;
+  const linked = location?.hash === `#${CHANGELOG_ANCHOR}`;
   const [shown, setShown] = useState(linked);
-  // Arriving by the link again (toggle closed meanwhile) opens it again: adjust during render, not in an effect.
-  const [seenHash, setSeenHash] = useState(hash);
-  if (hash !== seenHash) {
-    setSeenHash(hash);
+  // Every arrival by the link opens it again, also when it was closed meanwhile (`key` is new per navigation):
+  // adjust during render, not in an effect.
+  const [seenKey, setSeenKey] = useState(location?.key);
+  if (location?.key !== seenKey) {
+    setSeenKey(location?.key);
     if (linked) setShown(true);
   }
   // The quiet "Neu" from the token alone: the changelog itself stays unloaded until the toggle is clicked.
