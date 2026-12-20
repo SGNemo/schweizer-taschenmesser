@@ -412,6 +412,37 @@ export function callSystemPrompt(m: AiModule, schema: string): string {
   ].join('\n');
 }
 
+interface RawFilter {
+  field?: unknown;
+  op?: unknown;
+  value?: unknown;
+}
+
+/**
+ * The model's filters tidied (fourth measurement: the same filter twice, once `done eq false` beside `done eq true`):
+ * a bool `ne x` becomes `eq !x`, a repeated filter is kept once, and a field asked for two different `eq` values
+ * loses its filters, so the lookup reads broader instead of finding nothing.
+ */
+export function tidyFilters(filters: readonly RawFilter[]): RawFilter[] {
+  const plain = filters.map((f) =>
+    f.op === 'ne' && typeof f.value === 'boolean' ? { ...f, op: 'eq', value: !f.value } : f,
+  );
+  const seen = new Set<string>();
+  const once = plain.filter((f) => {
+    const key = JSON.stringify([f.field, f.op, f.value]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const clash = new Set(
+    once
+      .filter((f) => f.op === 'eq')
+      .filter((f, i, all) => all.findIndex((g) => g.op === 'eq' && g.field === f.field) !== i)
+      .map((f) => f.field),
+  );
+  return once.filter((f) => !clash.has(f.field));
+}
+
 /** The model's call as a tool call of the layer (module filled in), `none`, or `undefined` when it is not one. */
 export function parseCall(text: string, m: AiModule): ToolCall | typeof NONE | undefined {
   let raw: { tool?: unknown; input?: unknown };
@@ -425,7 +456,16 @@ export function parseCall(text: string, m: AiModule): ToolCall | typeof NONE | u
   switch (raw.tool) {
     case NONE:
       return NONE;
-    case 'run_query':
+    case 'run_query': {
+      const filters = Array.isArray(input.filters)
+        ? tidyFilters(input.filters as RawFilter[])
+        : undefined;
+      const { filters: _drop, ...rest } = input;
+      return {
+        name: raw.tool,
+        input: { ...rest, ...(filters?.length ? { filters } : {}), module: m.id },
+      };
+    }
     case 'run_computed':
       return { name: raw.tool, input: { ...input, module: m.id } };
     case 'search':
