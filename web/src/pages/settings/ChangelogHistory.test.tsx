@@ -1,6 +1,6 @@
-import { MemoryRouter } from 'react-router';
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
+import { MemoryRouter } from 'react-router';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
