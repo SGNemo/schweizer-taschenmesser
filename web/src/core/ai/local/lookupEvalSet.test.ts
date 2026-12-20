@@ -10,23 +10,12 @@ import { describe, expect, it } from 'vitest';
 import { visibleFrom } from '@/core/ai/access/visible';
 import { aiModules, loadAiSchemas } from '@/core/ai/scope';
 import { visibleManifests } from '@/core/modules/registry';
+import { planInRounds, scoreLookup, type LookupCase, type LookupExpect } from './lookupEval';
 import { planLookups, type LocalGenerateRequest } from './lookupPlanner';
 import { CALL_MAX_TOKENS, PICK_MAX_TOKENS } from './prompts/lookup';
 
-interface Expect {
-  module?: string;
-  tool?: 'run_query' | 'run_computed' | 'search';
-  collection?: string;
-  name?: string;
-  none?: true;
-}
-interface Case {
-  id: string;
-  input: string;
-  visible: string[];
-  tags: string[];
-  expect: Expect;
-}
+type Expect = LookupExpect;
+type Case = LookupCase;
 
 const set = JSON.parse(
   readFileSync(join(__dirname, '../../../../tests/ai/lookup-eval-set.json'), 'utf8'),
@@ -77,5 +66,46 @@ describe('lookup eval set', () => {
         expect(plan.call.input).toMatchObject({ collection: e.collection });
       if (plan.kind === 'lookup' && e.name) expect(plan.call.input).toMatchObject({ name: e.name });
     }
+  });
+
+  it('planInRounds batches the two steps and a perfect model scores every case exact', async () => {
+    await loadAiSchemas(visibleManifests);
+    const rounds: number[] = [];
+    const plans = await planInRounds(set.cases, set.today, (requests) => {
+      rounds.push(requests.length);
+      const byCase = new Map(set.cases.map((c) => [c.id, c.expect]));
+      return Promise.resolve(
+        new Map(
+          requests.map((r) => {
+            const e = byCase.get(r.id.split('#')[0]!)!;
+            const text =
+              r.maxTokens === PICK_MAX_TOKENS
+                ? JSON.stringify({ module: e.none ? 'none' : e.module })
+                : e.none
+                  ? JSON.stringify({ tool: 'none' })
+                  : callAnswer(e);
+            return [r.id, text];
+          }),
+        ),
+      );
+    });
+    // Round 1: every first step; round 2: the call steps after a pick.
+    expect(rounds).toHaveLength(2);
+    for (const c of set.cases) expect(scoreLookup(c, plans.get(c.id)!), c.id).toBe('exact');
+  });
+
+  it('scoreLookup tells the outcomes apart', () => {
+    const c = set.cases.find((x) => x.expect.tool === 'run_query')!;
+    const call = (name: string, input: object) => ({
+      kind: 'lookup' as const,
+      module: c.expect.module!,
+      call: { name, input },
+    });
+    expect(scoreLookup(c, { kind: 'answer', reason: 'no-model' })).toBe('invalid');
+    expect(scoreLookup(c, { kind: 'answer', reason: 'no-lookup' })).toBe('missed');
+    expect(scoreLookup(c, call('search', { text: 'x' }))).toBe('module');
+    expect(scoreLookup(c, { ...call('run_query', {}), module: 'zzz' })).toBe('wrong');
+    const none = set.cases.find((x) => x.expect.none)!;
+    expect(scoreLookup(none, call('run_query', {}))).toBe('wrong');
   });
 });

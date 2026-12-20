@@ -18,4 +18,5 @@ The assistant can add, change, delete or mark entries of a module once the modul
 ## Local model: measure candidates, pin the catalogue
 - Build the runner: `cd web/src-tauri/crates/local-llm && cargo build --release --bin llm-batch` (add `--features vulkan` for GPU).
 - `cd web && npm run ai:eval -- --bin <llm-batch> --models qwen3.5-4b=<file.gguf>[,…] [--gpu-layers 99] [--limit 40] [--out table.md]` prints one row per model: exact / module+action right / wrong / invalid JSON / load / latency (cold vs. cached prefix) / tokens/s / peak RAM / download size. Put the final table into `docs/features/`.
+- Lookups of a local chat (pick a module, then one read call): the same command with `--lookups` runs `tests/ai/lookup-eval-set.json` through the app's own `planLookups` (exact / module right / wrong / missed / negatives kept out / invalid, median per step, then each miss).
 - Add or change a model only in `web/src/core/ai/local/catalogue.json` (licence must be `apache-2.0` or `mit`); `revision` (commit) and `sha256` come from the Hub page of the exact file. Without them the download stays locked.
