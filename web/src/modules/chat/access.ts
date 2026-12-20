@@ -466,8 +466,10 @@ export async function setProposalState(
 export interface LocalEngine {
   /** One answer of the chat's model to the request's system, history and user turn (streams via the reply options). */
   answer: (req: CompletionRequest) => Promise<{ ok: true; answer: EngineAnswer } | ReplyFailure>;
-  /** The planner's steps (`pick`, `call`) on the same model, so a question never swaps models. */
+  /** The planner's steps (`pick`, `call`) and the write step on the same model, so a question never swaps models. */
   generate: LocalGenerate;
+  /** The model's name as answers carry it (`EngineAnswer.model`); a proposal of the write step is booked on it. */
+  label: string;
 }
 
 /** A failed local answer step, carried out of the loop. */
@@ -531,11 +533,12 @@ export async function answerLocalWithAccess(
         return true;
       },
     });
-    // A writing sentence the rules read: the proposal alone, no model call (0 tokens).
+    // A writing sentence the rules read (0 tokens) or the model's write step read: the proposal alone, no text.
     if (output.proposal && answers.length === 0) {
       return {
         ok: true,
-        answer: RULES_ANSWER,
+        answer:
+          output.proposalBy === 'model' ? { ...RULES_ANSWER, model: engine.label } : RULES_ANSWER,
         turns,
         lookupChars: 0,
         extras: { proposal: storedProposal(output.proposal) },

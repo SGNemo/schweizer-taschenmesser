@@ -276,6 +276,7 @@ describe('askWithAccess', () => {
       ops: [{ module: 'todos', action: 'create' }],
     });
     expect(out.text).toBe('');
+    expect(out.proposalBy).toBe('rules');
     expect(planned).toBe(false);
     expect(e.requests).toHaveLength(0);
 
@@ -293,6 +294,54 @@ describe('askWithAccess', () => {
       expect(plain.proposal).toBeUndefined();
       expect(f.requests).toHaveLength(1);
     }
+  });
+
+  it('local with writing: an instruction the rules miss goes once to the model’s write step, then the card', async () => {
+    const e = engine([{ text: 'nie' }]);
+    const asked: string[] = [];
+    const out = await askWithAccess(
+      input(['todos'], e, {
+        question: 'Notiere Reifenwechsel',
+        local: true,
+        write: true,
+        localGenerate: (req) => {
+          asked.push(req.grammar);
+          return Promise.resolve(
+            JSON.stringify({
+              ops: [{ module: 'todos', action: 'create', data: { title: 'Reifenwechsel' } }],
+              confidence: 0.8,
+              question: '',
+            }),
+          );
+        },
+      }),
+    );
+    expect(out).toMatchObject({
+      text: '',
+      proposalBy: 'model',
+      proposal: { type: 'write', ops: [{ module: 'todos', action: 'create' }] },
+    });
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain('confidence');
+    expect(e.requests).toHaveLength(0);
+
+    // The model gives nothing the card can write: the sentence goes the lookup way (plan, then the answer).
+    const f = engine([{ text: 'Antwort.' }]);
+    const steps: string[] = [];
+    const plain = await askWithAccess(
+      input(['todos'], f, {
+        question: 'Notiere Reifenwechsel',
+        local: true,
+        write: true,
+        localGenerate: (req) => {
+          steps.push(req.grammar.includes('confidence') ? 'write' : 'plan');
+          return Promise.resolve(steps.length === 1 ? 'kaputt' : '{"tool":"none"}');
+        },
+      }),
+    );
+    expect(plain.proposal).toBeUndefined();
+    expect(steps).toEqual(['write', 'plan']);
+    expect(f.requests).toHaveLength(1);
   });
 
   it('local: a declined lookup is not sent', async () => {

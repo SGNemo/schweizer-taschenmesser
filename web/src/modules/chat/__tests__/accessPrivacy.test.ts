@@ -658,6 +658,33 @@ describe('a proposal', () => {
     expect(await db.table('todos_task').count()).toBe(before);
   });
 
+  it('a local chat turns an instruction the rules miss into a proposal of its own model: one write step, nothing written', async () => {
+    const reply = JSON.stringify({
+      ops: [{ module: 'todos', action: 'create', data: { title: 'Reifenwechsel' } }],
+      confidence: 0.8,
+      question: '',
+    });
+    const fake = localModel('MODELL-ANTWORT', (r) =>
+      r.grammar?.includes('confidence') ? reply : JSON.stringify({ tool: 'none' }),
+    );
+    await useLocalModel.getState().refresh();
+    const before = await db.table('todos_task').count();
+    const thread = await threadRepo.create({ ...base, engine: 'local', contextModules: ['todos'] });
+    await addQuestion(thread.id, 'Notiere Reifenwechsel');
+    expect((await generateReply(thread.id, {})).ok).toBe(true);
+    expect(fake.requests).toHaveLength(1);
+    expect(fake.requests[0]!.grammar).toContain('confidence');
+    const answer = (await messagesOf(thread.id)).at(-1)!;
+    expect(answer.content).toBe('');
+    expect(answer).toMatchObject({ stage: 'local', model: LOCAL_MODELS[0]!.label });
+    expect(answer.proposal?.state).toBe('open');
+    expect(answer.proposal?.intent).toMatchObject({
+      type: 'write',
+      ops: [{ module: 'todos', action: 'create', data: { title: 'Reifenwechsel' } }],
+    });
+    expect(await db.table('todos_task').count()).toBe(before);
+  });
+
   it('a local chat does not write by the rules when AI writing is off, the module is hidden or the sentence asks', async () => {
     const fake = localModel('MODELL-ANTWORT');
     await useLocalModel.getState().refresh();
