@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { visibleManifests } from '@/core/modules/registry';
+import { getManifest, visibleManifests } from '@/core/modules/registry';
+import type { ChatContextSource, ModuleManifest } from '@/core/modules/types';
 import { setNow } from '@/core/time/now';
 import { taskRepo } from '@/modules/todos/repo';
 import { taskSchema } from '@/modules/todos/schema';
@@ -169,5 +170,35 @@ describe('runLookup', () => {
     expect((await runLookup({ name: 'open', input: { target: 'todos' } }, deps([]))).failed).toBe(
       true,
     );
+  });
+});
+
+describe('module_context switches', () => {
+  it('passes only the switches the module knows (a synced or old value switches nothing else on)', async () => {
+    const seen: (readonly string[])[] = [];
+    const source: ChatContextSource = {
+      options: [{ id: 'notes', label: () => 'n', hint: () => 'h' }],
+      async build({ options }) {
+        seen.push(options);
+        return { text: 'Ein Satz.' };
+      },
+    };
+    // A unique id: the source loader caches per id.
+    const fake = {
+      ...getManifest('planner')!,
+      id: 'ctxopts',
+      name: 'ctxopts',
+      contributions: { chatContext: () => Promise.resolve({ default: source }) },
+    } as unknown as ModuleManifest;
+    const l = await runLookup(
+      { name: 'module_context', input: { module: 'ctxopts' } },
+      {
+        set: visibleFrom([fake], ['ctxopts']),
+        today: TODAY,
+        options: { ctxopts: ['notes', 'passwords'] },
+      },
+    );
+    expect(l.failed).toBeFalsy();
+    expect(seen).toEqual([['notes']]);
   });
 });
