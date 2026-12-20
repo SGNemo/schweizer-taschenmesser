@@ -16,6 +16,7 @@ import {
   callCollections,
   callHints,
   questionWords,
+  tidyFilters,
 } from './prompts/lookup';
 
 beforeAll(async () => {
@@ -454,6 +455,36 @@ describe('lookup grammars', () => {
     expect(
       gbnfAccepts(fin, JSON.stringify({ tool: 'search', input: { text: 'Lebensmittel' } })),
     ).toBe(true);
+  });
+
+  it('tidyFilters: repeated filters once, bool ne as eq, a clashing field dropped', () => {
+    const done = (value: boolean, op = 'eq') => ({ field: 'done', op, value });
+    // lk-01 of the fourth measurement: the same meaning three times.
+    expect(tidyFilters([done(true, 'ne'), done(false), done(false)])).toEqual([done(false)]);
+    // lk-02: false, true, false = nothing could match; the field goes, the rest stays.
+    const title = { field: 'title', op: 'contains', value: 'Steuer' };
+    expect(tidyFilters([done(false), done(true), title, done(false)])).toEqual([title]);
+    expect(tidyFilters([title])).toEqual([title]);
+  });
+
+  it('the planner passes tidied filters on', async () => {
+    const { result } = plan(
+      ['todos'],
+      [
+        call({
+          collection: 'task',
+          filters: [
+            { field: 'done', op: 'eq', value: false },
+            { field: 'done', op: 'eq', value: true },
+          ],
+          range: { relative: 'overdue' },
+        }),
+      ],
+      'Welche Aufgaben sind überfällig?',
+    );
+    const out = await result;
+    expect(out).toMatchObject({ kind: 'lookup', call: { name: 'run_query' } });
+    if (out.kind === 'lookup') expect(out.call.input).not.toHaveProperty('filters');
   });
 
   it('collection defaults name real fields with fitting values', () => {
