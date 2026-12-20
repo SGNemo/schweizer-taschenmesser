@@ -21,6 +21,7 @@ import type { LocalGenerateRequest } from '@/core/platform/localModel';
 import { setPlatform } from '@/core/platform';
 import { createFakeLocalModel } from '@/core/platform/fakeLocalModel';
 import { createWebPlatform } from '@/core/platform/web';
+import { setSettings } from '@/core/settings/settings';
 import { now, setNow } from '@/core/time/now';
 import {
   addQuestion,
@@ -636,6 +637,46 @@ describe('a proposal', () => {
     await generateReply(thread.id, { provider: next.provider });
     expect(next.requests[0]!.history?.[1]?.content).toBe('[propose_actions: confirmed 1]');
     expect(next.bodies[0]).not.toContain('NEU-BROT');
+  });
+
+  it('a local chat turns a writing sentence into a proposal by the rules: no model call, nothing written', async () => {
+    const fake = localModel('MODELL-ANTWORT');
+    await useLocalModel.getState().refresh();
+    const before = await db.table('todos_task').count();
+    const thread = await threadRepo.create({ ...base, engine: 'local' });
+    await addQuestion(thread.id, 'Aufgabe Zahnarzt anrufen');
+    expect((await generateReply(thread.id, {})).ok).toBe(true);
+    expect(fake.requests).toHaveLength(0);
+    const answer = (await messagesOf(thread.id)).at(-1)!;
+    expect(answer.content).toBe('');
+    expect(answer).toMatchObject({ stage: 'local', model: 'rules', tokensIn: 0, tokensOut: 0 });
+    expect(answer.proposal?.state).toBe('open');
+    expect(answer.proposal?.intent).toMatchObject({
+      type: 'write',
+      ops: [{ module: 'todos', action: 'create' }],
+    });
+    expect(await db.table('todos_task').count()).toBe(before);
+  });
+
+  it('a local chat does not write by the rules when AI writing is off, the module is hidden or the sentence asks', async () => {
+    const fake = localModel('MODELL-ANTWORT');
+    await useLocalModel.getState().refresh();
+    const cases: [string, Thread['contextModules'], boolean][] = [
+      ['Aufgabe Zahnarzt anrufen', ['todos'], false],
+      ['Aufgabe Zahnarzt anrufen', ['calendar'], true],
+      ['Was ist offen?', ['todos'], true],
+    ];
+    for (const [question, contextModules, writeOn] of cases) {
+      await setSettings('ai.write', { enabled: writeOn });
+      const thread = await threadRepo.create({ ...base, engine: 'local', contextModules });
+      await addQuestion(thread.id, question);
+      const asked = fake.requests.length;
+      expect((await generateReply(thread.id, {})).ok, question).toBe(true);
+      const answer = (await messagesOf(thread.id)).at(-1)!;
+      expect(answer.proposal, `${question} ${contextModules.join()}`).toBeUndefined();
+      expect(answer.content).toBe('MODELL-ANTWORT');
+      expect(fake.requests.length).toBeGreaterThan(asked);
+    }
   });
 });
 

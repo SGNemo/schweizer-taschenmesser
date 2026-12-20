@@ -8,7 +8,13 @@
  *   one lookup inside the visible set, no preview (nothing leaves the device).
  * - Proposals are stored with their state; nothing here writes to a module.
  */
-import { DECLINED, askWithAccess, buildAccessPrompt, dataBlock } from '@/core/ai/access/loop';
+import {
+  DECLINED,
+  askWithAccess,
+  buildAccessPrompt,
+  dataBlock,
+  type WriteIntent,
+} from '@/core/ai/access/loop';
 import type { Lookup } from '@/core/ai/access/lookups';
 import { buildUpfront } from '@/core/ai/access/upfront';
 import {
@@ -121,6 +127,24 @@ const failedAsLayer = (lookups: readonly StoredLookup[]) =>
 /** Characters of the sent lookups that carry data. */
 const sentChars = (lookups: readonly StoredLookup[]) =>
   lookups.filter((l) => l.sent).reduce((n, l) => n + l.text.length, 0);
+
+/** A proposal as stored on its answer: the validated intent as JSON, nothing resolved or written. */
+const storedProposal = (intent: WriteIntent): NonNullable<Message['proposal']> => ({
+  intent: JSON.parse(JSON.stringify(intent)) as unknown,
+  state: 'open',
+});
+
+/** Model name of an answer the rule parser made (a local chat's writing sentence): no model ran. */
+export const RULES_MODEL = 'rules';
+
+/** The answer that carries a rule proposal: no text, no tokens. */
+const RULES_ANSWER: EngineAnswer = {
+  text: '',
+  usage: { inputTokens: 0, outputTokens: 0 },
+  model: RULES_MODEL,
+  stage: 'local',
+  truncated: false,
+};
 
 /** The answer was built on data that went to `engine`. */
 const dataEngineOf = (lookups: readonly StoredLookup[], engine: Thread['engine']) =>
@@ -303,15 +327,7 @@ export async function answerWithAccess(
       extras: {
         ...(capped.length > 0 ? { lookups: capped } : {}),
         ...dataEngineOf(capped, 'router'),
-        ...(output.proposal
-          ? {
-              proposal: {
-                // Stored as JSON: the validated intent, nothing resolved or written.
-                intent: JSON.parse(JSON.stringify(output.proposal)) as unknown,
-                state: 'open' as const,
-              },
-            }
-          : {}),
+        ...(output.proposal ? { proposal: storedProposal(output.proposal) } : {}),
         ...(output.invalidProposal ? { invalidProposal: true } : {}),
         ...(output.capped ? { capped: output.capped } : {}),
         ...(output.declined ? { declined: true } : {}),
@@ -480,6 +496,8 @@ export async function answerLocalWithAccess(
   if (!last || last.role !== 'user')
     return { ok: false, error: 'no-engine', detail: 'no question' };
   const set = await visibleOf(thread);
+  // On the device the cloud switch does not apply: AI writing on is enough (as `writeAllowedNow` for a local card).
+  const settings = await loadAiWriteSettings();
   const answers: EngineAnswer[] = [];
   const lookups: StoredLookup[] = [];
   try {
@@ -492,6 +510,8 @@ export async function answerLocalWithAccess(
       options: thread.contextOptions,
       budget: LOCAL_CONTEXT_CHARS,
       local: true,
+      write: settings.enabled,
+      writeOff: settings.modulesOff,
       localGenerate: engine.generate,
       ...(opts.signal ? { request: { signal: opts.signal } } : {}),
       complete: async (req) => {
@@ -511,6 +531,16 @@ export async function answerLocalWithAccess(
         return true;
       },
     });
+    // A writing sentence the rules read: the proposal alone, no model call (0 tokens).
+    if (output.proposal && answers.length === 0) {
+      return {
+        ok: true,
+        answer: RULES_ANSWER,
+        turns,
+        lookupChars: 0,
+        extras: { proposal: storedProposal(output.proposal) },
+      };
+    }
     if (answers.length === 0) return { ok: false, error: 'no-engine', detail: 'no answer' };
     const capped = lookups.slice(0, ANSWER_LOOKUPS_MAX);
     return {

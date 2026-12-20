@@ -32,6 +32,7 @@ import {
   answerWithAccess,
   bookSpent,
   resumeAnswer,
+  RULES_MODEL,
   settleOpen,
   type AccessAnswer,
   type AccessExtras,
@@ -458,14 +459,16 @@ async function storeAccess(
   if (empty) return emptyAnswer(answer, opts.model?.trim() || thread.model || undefined);
   const inputChars = inputCharsOf(setup.system, stored, result.turns, null, result.lookupChars);
   if (answer.stage === 'local') {
+    // A rule proposal (a local chat's writing sentence) is booked like the palette's stage 0.
+    const rules = answer.model === RULES_MODEL;
     await recordUsage({
-      provider: 'local-model',
+      provider: rules ? 'rules' : 'local-model',
       model: answer.model,
       inputTokens: answer.usage.inputTokens,
       outputTokens: answer.usage.outputTokens,
       cacheHit: false,
       outcome: 'ok',
-      stage: 'local',
+      stage: rules ? 'rule' : 'local',
     });
   }
   return { ok: true, message: await storeAnswer(thread, stored, answer, inputChars, extras) };
