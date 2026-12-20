@@ -11,7 +11,7 @@ See also [ai.md](ai.md) (assistant, router), concept [features/ai-app-access.md]
 - `tools.ts` – `run_query`, `show_agenda`, `run_computed` (shapes of `buildTools`), `search`, `module_context`, `describe_module`, `app_help`, `open`, `propose_actions` only with `write: true`; a tool with an empty enum is left out.
 - `lookups.ts` – runs one read call (`executeIntent`, `searchText`, `loadChatContext`, `aiComputed`) with manifests = known = the visible query modules; `module_context` passes the visible ids (`ChatContextSource.build` `visible`, honoured by the planner).
 - `help.ts` (fixed model-facing help, no user data), `open.ts` (a link only for `parseAppLink` targets or a visible module's route; nothing navigates).
-- `loop.ts` – `askWithAccess`; `core/ai/local/lookupPlanner.ts` is the local seam (stub, called when `local: true`).
+- `loop.ts` – `askWithAccess`; with `local: true` it runs the local flow instead (below).
 
 **Caps** – 10 rows and 2 000 characters per lookup (rest: "+ N weitere"), 2 rounds per question, result characters per question from `budget` (cloud 8 000, local `LOCAL_CONTEXT_CHARS`); after the last round, a used-up budget or a declined round the next request offers no tools. Per-module budget test (`budget.test.ts`): index line ≤ 50, schema ≤ 135, schema with actions ≤ 165 tokens (measured maxima 46 / 133 / 164).
 
@@ -23,4 +23,8 @@ See also [ai.md](ai.md) (assistant, router), concept [features/ai-app-access.md]
 - The layer never writes: `propose_actions` ends the loop as a validated write intent (`writeSchema` via `intentFromToolCall`, visible writable modules only); without `write: true` it is not offered and a call to it is a failed lookup.
 - No user data in logs (the layer logs nothing).
 
-**Next** – PR 2 (chat): modules button, lookup cards (`approve` = preview), write card with `prepareProposal`/`commitOps`, engine tagging of stored results. PR 3: two-step local flow in `lookupPlanner.ts`, more module `ai.ts`.
+**Local flow** (`core/ai/local/lookupPlanner.ts`, prompts and grammars in `local/prompts/lookup.ts`, PR 3) – the built-in model has no native tools, so `planLookups` takes at most two grammar-bound steps: `pick` (index of the visible modules → one id or `none`; skipped with one visible module), then `call` (that module's schema only → `run_query` / `run_computed` / `search` / `none`; a `chatContext`-only module is read with `module_context`, no model call). The grammars only spell visible ids, collections, fields and computed names. The loop runs the one lookup (5 rows, `LOCAL_LOOKUP_ROWS`), passes it through `approve`, and asks once more without tools, the quoted result in the same user message. No model, an answer outside the grammar or an abort = `plan: { kind: 'answer', reason }` (`nothing-visible`, `no-lookup`, `no-model`), never a cloud call. `localGenerate` replaces the model in tests.
+
+**Modules without collections** – weather and music are readable through `chatContext` only (weather: the forecast cached on the device, never a request; music: what plays, recent songs and playlist names, each only with its connection feature switched on). Mail, feeds, browser, device, disk, downloads, exchange and remote stay invisible.
+
+**Next** – PR 2 (chat): modules button, lookup cards (`approve` = preview), write card with `prepareProposal`/`commitOps`, engine tagging of stored results; the chat passes `local: true` and its local engine as `complete`. Open: eval entries for the two-step flow (needs a real model, `eval.models.test.ts`).

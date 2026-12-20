@@ -6,7 +6,8 @@ import { settings } from './settings';
 /**
  * Weather: a module with a page of its own (the former preview dialog), built on the module frame. The place and the switch live in
  * Einstellungen → Verbindungen (shared scope `weather`, `core/weather`); the module has no collections: the forecast comes from
- * open-meteo.com on request and is cached on the device only. Not for the data API and not for the assistant (no `aiSchema`).
+ * open-meteo.com on request and is cached on the device only. Not for the data API and no `aiSchema`; a chat reads the cached
+ * forecast through `chatContext`.
  */
 const manifest: ModuleManifest = {
   id: 'weather',
@@ -69,6 +70,8 @@ const manifest: ModuleManifest = {
     // Severe-weather hints from the cached forecast: "Jetzt wichtig" always, a notification only when switched on.
     attention: () => import('./attention'),
     notifications: () => import('./notifications'),
+    // Read-only context of a chat, only where the person made it visible (concept docs/features/ai-app-access.md).
+    chatContext: () => import('./chatContext'),
   },
 };
 

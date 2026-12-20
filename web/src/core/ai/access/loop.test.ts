@@ -210,14 +210,64 @@ describe('askWithAccess', () => {
     expect(tooMany).toMatchObject({ invalidProposal: true });
   });
 
-  it('the local engine reads the schema on demand', async () => {
-    const e = engine([
-      { toolCalls: [{ name: 'describe_module', input: { module: 'todos' } }] },
-      { text: 'ok' },
-    ]);
-    await askWithAccess(input(['todos'], e, { local: true }));
-    expect(e.requests[0]!.tools.map((t) => t.name)).toContain('describe_module');
-    expect(e.requests[0]!.system).toContain('describe_module');
-    expect(e.requests[1]!.user).toContain('todos: ');
+  it('local: the plan’s one lookup (5 rows) goes quoted into the one answer request, no tools', async () => {
+    const e = engine([{ text: 'Zwei Aufgaben sind offen.' }]);
+    const seen: Lookup[][] = [];
+    const out = await askWithAccess(
+      input(['todos'], e, {
+        local: true,
+        system: 'Base prompt.',
+        approve: (r) => {
+          seen.push([...r]);
+          return Promise.resolve(true);
+        },
+        localGenerate: () =>
+          Promise.resolve(
+            '{"tool":"run_query","input":{"collection":"task","sort":{"field":"dueDate","dir":"asc"}}}',
+          ),
+      }),
+    );
+    expect(out.text).toBe('Zwei Aufgaben sind offen.');
+    expect(out.plan).toMatchObject({ kind: 'lookup', module: 'todos' });
+    expect(out.rounds).toHaveLength(1);
+    expect(seen).toHaveLength(1);
+    expect(e.requests).toHaveLength(1);
+    const req = e.requests[0]!;
+    expect(req.tools).toEqual([]);
+    expect(req.system).toMatch(/^Base prompt\.\n\nApp access:/);
+    expect(req.user).toContain('Frage: Was ist offen?');
+    expect(req.user).toContain(DATA_HEADER);
+    expect(req.user).toContain('Milch kaufen');
+  });
+
+  it('local: nothing to look up or no model answers without data and without tools', async () => {
+    for (const answer of ['{"tool":"none"}', undefined]) {
+      const e = engine([{ text: 'Hallo.' }]);
+      const out = await askWithAccess(
+        input(['todos'], e, { local: true, localGenerate: () => Promise.resolve(answer) }),
+      );
+      expect(out).toMatchObject({ text: 'Hallo.', rounds: [], plan: { kind: 'answer' } });
+      expect(e.requests[0]!.tools).toEqual([]);
+      expect(e.requests[0]!.user).not.toContain(DATA_HEADER);
+      expect(e.requests[0]!.system).toContain('no entries were looked up');
+    }
+    const none = engine([{ text: 'Kein Modul.' }]);
+    const out = await askWithAccess(input([], none, { local: true }));
+    expect(out.plan).toEqual({ kind: 'answer', reason: 'nothing-visible' });
+    expect(none.requests[0]!.system).toContain('no module of the app is visible');
+  });
+
+  it('local: a declined lookup is not sent', async () => {
+    const e = engine([{ text: 'ok' }]);
+    const out = await askWithAccess(
+      input(['todos'], e, {
+        local: true,
+        approve: () => Promise.resolve(false),
+        localGenerate: () => Promise.resolve('{"tool":"run_query","input":{"collection":"task"}}'),
+      }),
+    );
+    expect(out.declined).toBe(true);
+    expect(e.requests[0]!.user).not.toContain('Milch kaufen');
+    expect(e.requests[0]!.system).toContain('chose not to share');
   });
 });
