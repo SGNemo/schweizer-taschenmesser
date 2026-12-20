@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openToolbox, ready } from './helpers';
+import { animationsDone, openToolbox, ready } from './helpers';
 
 // @desktop: keyboard shortcut
 test(
@@ -70,6 +70,8 @@ test('settings: tool order by keyboard drag and by the row menu', async ({ page 
   const second = await rows.nth(1).getAttribute('id');
   // dnd-kit keyboard: space picks up, arrow moves, space drops
   const handle = rows.first().getByRole('button', { name: /verschieben/ });
+  // dnd-kit measures the rows when the drag starts: rows still sliding in give it the wrong target
+  await animationsDone(page);
   await handle.focus();
   await page.keyboard.press('Space');
   await expect(page.locator('[id^="DndLiveRegion"]')).toContainText('Position 1');
