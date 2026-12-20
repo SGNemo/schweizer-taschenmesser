@@ -1,9 +1,9 @@
 /**
- * Data a local chat's question takes along: data of the modules visible in this chat. It is the answer of the local
- * query layer (rules only – no model, no tokens) to the question, turned into short text, plus the text of each
- * visible `chatContext` module (the planner), built by the module itself within a character budget. It is built on
- * send for the local model and stays on the device (`attachForLocal` in `access.ts`); a router chat looks data up
- * through the access layer instead. The visible ids reach every reader, so nothing outside the set is read (also not
+ * The rule-based attachment of a chat question: data of the modules visible in this chat as the answer of the local
+ * query layer (rules only – no model, no tokens), turned into short text, plus the text of each visible
+ * `chatContext` module (the planner), built by the module itself within a character budget. New questions no longer
+ * take it along (local and router chats look data up through the access layer, `access.ts`); it stays for the
+ * privacy pins that build it (`core/ai/privacy.test.ts`, `chatContextAttach.test.ts`). The visible ids reach every reader, so nothing outside the set is read (also not
  * by the planner's board or a computed view). Never `accounts` (refused by id here and in `core/modules/chatContext`). */
 import { runLookup, type ToolCall } from '@/core/ai/access/lookups';
 import {

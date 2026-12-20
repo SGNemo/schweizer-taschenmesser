@@ -38,7 +38,8 @@ beforeEach(async () => {
     ...createWebPlatform(),
     localModel: createFakeLocalModel({
       models: [{ file: entry.file, bytes: entry.bytes }],
-      answer: () => answer,
+      // The grammar-bound pick step names the planner; the answer is the scripted text.
+      answer: (r) => (r.grammar ? JSON.stringify({ module: 'planner' }) : answer),
     }),
   });
   writeLocalPrefs({ file: entry.file, first: true, autoLoad: true });
@@ -60,16 +61,18 @@ const view = (path: string) =>
 
 async function askAttached(user: ReturnType<typeof userEvent.setup>) {
   view('/chat?attach=planner');
-  // The composer starts with the prefilled question; a local chat takes the planner's text along on send, no dialog.
+  // The composer starts with the prefilled question; a local chat looks the planner up on the device, no dialog.
   await screen.findByDisplayValue(tChat.context.attachPrefill);
   await user.click(await screen.findByRole('button', { name: tChat.send }));
 }
 
 const question = async () =>
   (await messageRepo.active().toArray()).filter((m) => m.role === 'user')[0]!;
+const reply = async () =>
+  (await messageRepo.active().toArray()).filter((m) => m.role === 'assistant')[0]!;
 
 describe('the planner visible in a chat (local engine)', () => {
-  it('takes the plan text along on send (no dialog), then offers the proposal for a plan answer', async () => {
+  it('looks the plan text up on the device (no dialog), then offers the proposal for a plan answer', async () => {
     const user = userEvent.setup();
     await askAttached(user);
     const card = await screen.findByTestId('chat-proposal');
@@ -79,7 +82,8 @@ describe('the planner visible in a chat (local engine)', () => {
     expect(
       await within(card).findByRole('button', { name: tChat.context.proposalOpen }),
     ).toBeInTheDocument();
-    expect((await question()).context).toMatch(/Heute: Montag 2026-12-07\./);
+    expect((await question()).context).toBeUndefined();
+    expect((await reply()).lookups?.[0]?.text).toMatch(/Heute: Montag 2026-12-07\./);
   });
 
   it('a plain-prose answer gets no card', async () => {
@@ -102,16 +106,24 @@ describe('the planner visible in a chat (local engine)', () => {
   });
 });
 
-describe('data a local question takes along', () => {
-  it('stores the engine it was built for, and the answer is marked as built on it', async () => {
+describe('data a local chat looks up', () => {
+  it('stores the lookup on the answer, sent to the local model, and marks the answer as built on it', async () => {
     const user = userEvent.setup();
     await askAttached(user);
     await screen.findByTestId('msg-assistant');
     const q = await question();
-    expect(q.context).toMatch(/Heute: Montag/);
-    expect(q.contextEngine).toBe('local');
-    const [reply] = (await messageRepo.active().toArray()).filter((m) => m.role === 'assistant');
-    expect(reply!.dataEngine).toBe('local');
+    expect(q.context).toBeUndefined();
+    expect(q.contextNote).toBeUndefined();
+    const a = await reply();
+    expect(a.lookups?.map((l) => [l.tool, l.modules, l.sent])).toEqual([
+      ['module_context', ['planner'], true],
+    ]);
+    expect(a.dataEngine).toBe('local');
+    // The answer's card: what was looked up, and that it stayed on the device; no preview before.
+    expect(screen.queryByTestId('chat-lookup-preview')).toBeNull();
+    const lookup = within(screen.getByTestId('msg-assistant')).getByTestId('chat-lookup-card');
+    expect(lookup).toHaveTextContent(tChat.access.lookedUp(plannerManifest.name));
+    expect(lookup).toHaveTextContent(tChat.access.stayed);
   });
 
   it('a chat that sees no module takes nothing along', async () => {
@@ -134,6 +146,7 @@ describe('data a local question takes along', () => {
       await askAttached(user);
       await screen.findByTestId('msg-assistant');
       expect((await question()).context).toBeUndefined();
+      expect((await reply()).dataEngine).toBeUndefined();
     } finally {
       spy.mockRestore();
     }

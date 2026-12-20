@@ -3,8 +3,8 @@ import { addAiPreset, dismissNotices, ready, showPreview } from './helpers';
 
 /**
  * „Mit KI planen …“: a chat opened from the planner sees it. Cloud (fake Anthropic: the model looks the planner up,
- * the round is previewed inline before it is sent), the local model (fake shell, desktop only: no preview, a lookup
- * card under the question) and the phone. Deterministic "today": Monday 2026-11-09, 10:00.
+ * the round is previewed inline before it is sent), the local model (fake shell, desktop only: no preview, nothing
+ * taken along on send) and the phone. Deterministic "today": Monday 2026-11-09, 10:00.
  */
 const TODAY = '2026-11-09';
 const TOMORROW = '2026-11-10';
@@ -180,7 +180,7 @@ async function sendPrefilled(page: Page) {
   // Opened from the planner, the chat sees the planner only; its board reads nothing outside the visible set, so
   // the open ToDo comes along once ToDos are ticked too.
   const button = page.getByTestId('chat-modules-button');
-  await expect(button).toHaveText('Planer');
+  await expect(button).toHaveText('KI sieht: Planer');
   await button.click();
   const dialog = page.getByRole('dialog', { name: 'Was die KI in diesem Chat sieht' });
   await dialog.getByRole('checkbox', { name: 'ToDos' }).check();
@@ -354,7 +354,7 @@ test.describe('Mit KI planen (cloud)', () => {
 test.describe('Mit KI planen (local model)', () => {
   // @desktop: the local model is a desktop feature
   test(
-    'desktop: nothing goes to the provider, no preview; the question shows what it took along, on the device',
+    'desktop: nothing goes to the provider, no preview, no data taken along on send',
     { tag: '@desktop' },
     async ({ page }) => {
       let cloudCalls = 0;
@@ -381,14 +381,12 @@ test.describe('Mit KI planen (local model)', () => {
       await planWithAi(page);
 
       await sendPrefilled(page);
-      await expect(page.getByTestId('chat-lookup-preview')).toHaveCount(0);
-      const lookup = page.getByTestId('msg-user').getByTestId('chat-lookup-card');
-      await expect(lookup).toContainText(/Nachgeschlagen: .*Planer/);
-      await expect(lookup).toContainText('Auf diesem Gerät geblieben.');
-      await lookup.getByText(/Nachgeschlagen: /).click();
-      await expect(lookup).toContainText(THING);
-      // The shell's fake model answers with a fixed JSON, no plan: an answer, but no proposal card.
+      // The shell's fake model answers every request with a fixed JSON: the plan steps find no module, so the answer
+      // comes without a lookup (the looked-up card of the local flow is covered by `chatPlanner.test.tsx`).
       await expect(page.getByTestId('msg-assistant')).toBeVisible();
+      await expect(page.getByTestId('chat-lookup-preview')).toHaveCount(0);
+      // New questions take no rule-based data along.
+      await expect(page.getByTestId('msg-user').getByTestId('chat-lookup-card')).toHaveCount(0);
       await expect(page.getByTestId('chat-proposal')).toHaveCount(0);
       expect(cloudCalls).toBe(0);
     },

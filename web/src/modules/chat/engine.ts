@@ -2,21 +2,24 @@
  * Answers for the chat module. Two engines: the built-in local model (0 tokens, offline) and the
  * configured providers through the router (cost counted in the statistics like every other call).
  * Only the conversation of this chat leaves the device – and for a cloud engine only text the
- * user typed plus lookup results the person saw and sent (`access.ts`); a local chat takes the data of its visible
- * modules along on the device (`context.ts`). The chat never sees the password vault; modules without `aiSchema`
+ * user typed plus lookup results the person saw and sent (`access.ts`); a local chat looks up one module of its
+ * visible set on the device (the access layer's two-step local flow, on the chat's own model). The chat never sees the password vault; modules without `aiSchema`
  * or `chatContext` do not exist for it.
  */
 import { loadAiSchemas } from '@/core/ai/scope';
 import { findModelByFile } from '@/core/ai/local/catalogue';
+import type { LocalGenerate } from '@/core/ai/local/lookupPlanner';
 import { chatModelOf, type LocalChatModel } from '@/core/ai/local/own';
 import { getLocalPrefs, recordLocalSpeed } from '@/core/ai/local/prefs';
 import { formatChatTurns } from '@/core/ai/local/prompts/chat';
+import { formatChat } from '@/core/ai/local/prompts/v1';
 import { withLocalModel } from '@/core/ai/local/state';
 import { isAiOn } from '@/core/ai/switch';
 import { recordUsage } from '@/core/ai/usage';
 import { notDeleted } from '@/core/db/repo';
 import type { Stored } from '@/core/db/types';
 import { getPlatform } from '@/core/platform';
+import type { CompletionRequest } from '@/core/ai/providers/types';
 import type { LocalSampling } from '@/core/platform/localModel';
 import { assistantContent, autoTitle, byTime, inputCharsOf, toTurns } from './logic';
 import type { Turn } from '@/core/ai/local/prompts/chat';
@@ -25,12 +28,14 @@ import { loadModuleStates } from '@/core/modules/activation';
 import { chatContextManifests, loadChatContext } from '@/core/modules/chatContext';
 import { activeManifests } from '@/core/modules/contributions';
 import {
+  answerLocalWithAccess,
   answerWithAccess,
   resumeAnswer,
   settleOpen,
   type AccessAnswer,
   type AccessExtras,
   type AccessReplyOptions,
+  type LocalEngine,
 } from './access';
 import {
   bookCloud,
@@ -41,7 +46,7 @@ import {
   type ReplyFailure,
   type ReplyResult,
 } from './cloud';
-import { contextModules, MAX_TOKENS_LOCAL_CONTEXT } from './context';
+import { MAX_TOKENS_LOCAL_CONTEXT } from './context';
 import {
   baseModelOf,
   engineOf,
@@ -60,23 +65,11 @@ export {
   type ReplyFailure,
   type ReplyResult,
 } from './cloud';
-export { attachForLocal, needsPreview, setProposalState, type AccessReplyOptions } from './access';
+export { needsPreview, setProposalState, type AccessReplyOptions } from './access';
 export type { PendingRound, StoredLookup, StoredProposal } from './schema';
 
 export const BASE_SYSTEM =
   'You are a helpful, concise assistant inside the personal organiser app Nemo. Answer in the language of the question (German by default). You cannot see the user\'s data except what is quoted in the question as "Daten aus der App"; never invent entries, amounts or dates. Use Markdown sparingly.';
-
-/**
- * Local chats: when no data is quoted and the user asks about or wants to change their app data, how to let the chat
- * see a module (never ask them to paste it). Built at call time from the UI's own words (the modules button at the
- * message field, in the current language); `names` = the modules this chat could see (names only, no data). A router
- * chat gets the access layer's own prompt instead.
- */
-export function attachHint(names: readonly string[]): string {
-  return `If no "Daten aus der App" are quoted and the user asks about their app data or wants to change it, do not ask them to paste data in. Tell them how to let this chat see it: tap the button under the message field that says „${tChat.access.noData}“, tick the module, then ask again.${
-    names.length ? ` Modules this chat can see: ${names.join(', ')}.` : ''
-  }`;
-}
 
 const MAX_TOKENS_LOCAL = 800;
 /**
@@ -107,23 +100,16 @@ interface ChatSystem {
 }
 
 /**
- * The system prompt of a chat: the base one, for a local chat how to let it see a module (names only), the answer
- * instructions of attached `chatContext` modules (instructions only, never data), then the chat's own instruction.
+ * The system prompt of a chat: the base one, the answer instructions of attached `chatContext` modules (instructions
+ * only, never data), then the chat's own instruction. The access layer adds its own part (what the chat sees).
  */
 async function systemOf(
-  thread: Pick<Thread, 'systemPrompt' | 'contextModules'> & Partial<Pick<Thread, 'engine'>>,
+  thread: Pick<Thread, 'systemPrompt' | 'contextModules'>,
   profile?: Profile,
 ): Promise<ChatSystem> {
   const manifests = activeManifests(await loadModuleStates().catch(() => undefined));
   await loadAiSchemas(manifests);
-  // How to let the chat see a module: local chats only while it sees none (the router gets the layer's prompt).
-  const local = !!profile || thread.engine === 'local';
-  const parts = [
-    BASE_SYSTEM,
-    ...(local && thread.contextModules.length === 0
-      ? [attachHint(contextModules(manifests).map((m) => m.name))]
-      : []),
-  ];
+  const parts = [BASE_SYSTEM];
   let instructed = false;
   for (const m of chatContextManifests(manifests)) {
     if (!thread.contextModules.includes(m.id)) continue;
@@ -234,6 +220,18 @@ async function askProfile(
   turns: Turn[],
   opts: ReplyOptions,
 ): Promise<{ ok: true; answer: EngineAnswer } | ReplyFailure> {
+  const entry = await profileEntry(profile);
+  if ('ok' in entry) return entry;
+  const fit = fitProfile(profile);
+  const prompt = formatChatTurns(entry.template, system, turns, {
+    prefix: fit.prefix,
+    maxChars: fit.historyChars,
+  });
+  return generateLocal(entry, prompt, instructed, opts, samplingOf(profile));
+}
+
+/** A profile's base model, checked first (parameters in range, model installed): never another model. */
+async function profileEntry(profile: Profile): Promise<LocalChatModel | ReplyFailure> {
   const bad = profileParamsError(profile);
   if (bad) return { ok: false, error: 'profile-params', detail: bad };
   const entry = baseModelOf(profile);
@@ -243,12 +241,92 @@ async function askProfile(
   if (!entry || !status?.models.some((m) => m.file === entry.file)) {
     return { ok: false, error: 'profile-model-missing', model: entry?.label ?? profile.baseModel };
   }
-  const fit = fitProfile(profile);
-  const prompt = formatChatTurns(entry.template, system, turns, {
-    prefix: fit.prefix,
-    maxChars: fit.historyChars,
-  });
-  return generateLocal(entry, prompt, instructed, opts, samplingOf(profile));
+  return entry;
+}
+
+/**
+ * The planner's grammar-bound steps on `entry` (like `generateLocal` in `core/ai/local/lookupPlanner.ts`, but on the
+ * chat's own model): greedy, in the model's own section, `undefined` on any trouble.
+ */
+function planOn(entry: LocalChatModel): LocalGenerate {
+  return async (req, signal) => {
+    if (signal?.aborted) return undefined;
+    try {
+      return await withLocalModel(
+        entry.file,
+        async () => {
+          if (signal?.aborted) return undefined;
+          const result = await getPlatform().localModel.generate(
+            {
+              prompt: formatChat(entry.template, req.system, req.user),
+              grammar: req.grammar,
+              maxTokens: req.maxTokens,
+            },
+            { signal },
+          );
+          return result.stop === 'done' ? result.text : undefined;
+        },
+        signal,
+      );
+    } catch {
+      return undefined;
+    }
+  };
+}
+
+/** The turns of an access-layer request (its history, then the user turn). */
+const turnsOf = (req: CompletionRequest): Turn[] => [
+  ...(req.history ?? []).map((t) => ({ role: t.role, content: t.content })),
+  { role: 'user', content: req.user },
+];
+
+/**
+ * A local chat's engine for the access layer: the chat's own model (its profile's base model with prefix, history
+ * budget and sampling, else `localModelOf`) answers and runs the plan steps.
+ */
+async function localEngineOf(
+  thread: Stored<Thread>,
+  { instructed, profile }: ChatSystem,
+  opts: ReplyOptions,
+): Promise<{ ok: true; engine: LocalEngine } | ReplyFailure> {
+  if (profile) {
+    const entry = await profileEntry(profile);
+    if ('ok' in entry) return entry;
+    const fit = fitProfile(profile);
+    const sampling = samplingOf(profile);
+    return {
+      ok: true,
+      engine: {
+        generate: planOn(entry),
+        answer: (req) =>
+          generateLocal(
+            entry,
+            formatChatTurns(entry.template, req.system, turnsOf(req), {
+              prefix: fit.prefix,
+              maxChars: fit.historyChars,
+            }),
+            instructed,
+            opts,
+            sampling,
+          ),
+      },
+    };
+  }
+  const entry = await localModelOf(thread);
+  if (!entry) return { ok: false, error: 'local-unavailable' };
+  return {
+    ok: true,
+    engine: {
+      generate: planOn(entry),
+      answer: (req) =>
+        generateLocal(
+          entry,
+          formatChatTurns(entry.template, req.system, turnsOf(req)),
+          instructed,
+          opts,
+        ),
+    },
+  };
 }
 
 /**
@@ -361,7 +439,7 @@ async function storeAnswer(
   return message;
 }
 
-/** Stores an answer of the access layer (router), or the failure it ended in. */
+/** Stores an answer of the access layer (router or local), or the failure it ended in. */
 async function storeAccess(
   thread: Stored<Thread>,
   setup: ChatSystem,
@@ -376,6 +454,17 @@ async function storeAccess(
     return emptyAnswer(answer, opts.model?.trim() || thread.model || undefined);
   }
   const inputChars = inputCharsOf(setup.system, stored, result.turns, null, result.lookupChars);
+  if (answer.stage === 'local') {
+    await recordUsage({
+      provider: 'local-model',
+      model: answer.model,
+      inputTokens: answer.usage.inputTokens,
+      outputTokens: answer.usage.outputTokens,
+      cacheHit: false,
+      outcome: 'ok',
+      stage: 'local',
+    });
+  }
   return { ok: true, message: await storeAnswer(thread, stored, answer, inputChars, extras) };
 }
 
@@ -383,7 +472,7 @@ async function storeAccess(
  * Answers the last user message of the chat and stores the answer. A failure stores nothing, so
  * "try again" is the same call. The first user message gives an automatic title. A router chat looks data up
  * through the access layer (`access.ts`, every round with user data shown first via `opts.approve`); a local chat
- * (or one with a profile) answers from the data its question took along.
+ * (or one with a profile) takes the layer's local flow on its own model (one lookup, no preview).
  */
 export async function generateReply(threadId: string, opts: ReplyOptions): Promise<ReplyResult> {
   // "KI abschalten": no model, no provider, no matter which engine the chat has.
@@ -398,24 +487,10 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
     const result = await answerWithAccess(thread, setup.system, stored, opts);
     return storeAccess(thread, setup, stored, result, opts);
   }
-  // Attached data only to the engine its preview was for (this request's engine).
-  const turns = toTurns(stored, engine);
-  const asked = await askEngine(thread, setup, turns, opts);
-  if (!asked.ok) return asked;
-  // Stopped while the engine was still working (a provider that ignores the signal): nothing is stored, so a
-  // late answer never lands in the chat after the user has moved on.
-  if (opts.signal?.aborted) return { ok: false, error: 'aborted' };
-  const { answer } = asked;
-  // An answer to a question that took data along was built on it: it never goes to another engine (`toTurns`).
-  const question = stored.filter((m) => m.role === 'user').at(-1);
-  const message = await storeAnswer(
-    thread,
-    stored,
-    answer,
-    inputCharsOf(setup.system, stored, turns, engine),
-    question?.context ? { dataEngine: engine } : {},
-  );
-  return { ok: true, message };
+  const local = await localEngineOf(thread, setup, opts);
+  if (!local.ok) return local;
+  const result = await answerLocalWithAccess(thread, setup.system, stored, local.engine, opts);
+  return storeAccess(thread, setup, stored, result, opts);
 }
 
 /**
@@ -608,16 +683,14 @@ export async function chooseProvider(
 }
 
 /**
- * Stores a question (with the data attached to it, as sent) and returns it. `contextEngine`: the engine the preview
- * of `context` was shown for (the data goes only there); absent counts as `local`. `contextNote`: what the lookup card
- * of a local question names (modules read, modules that failed, what was left out).
+ * Stores a question and returns it. `context` / `contextEngine`: data attached as sent, as older questions carry it
+ * (new questions take none: the access layer looks data up); absent `contextEngine` counts as `local`.
  */
 export async function addQuestion(
   threadId: string,
   content: string,
   context?: string,
   contextEngine?: Thread['engine'],
-  contextNote?: Message['contextNote'],
 ): Promise<Stored<Message>> {
   // A new message: a round still waiting is not sent, an open proposal is cancelled.
   await settleOpen(threadId);
@@ -626,7 +699,6 @@ export async function addQuestion(
     role: 'user',
     content: content.trim(),
     ...(context ? { context, ...(contextEngine ? { contextEngine } : {}) } : {}),
-    ...(contextNote ? { contextNote } : {}),
   });
 }
 

@@ -1,26 +1,27 @@
 // @vitest-environment jsdom
 /**
- * Privacy contract of the chat on the access layer: a local result (attached data or a lookup) and the answer built
- * on it never reach an API provider unseen; a router round with user data goes out only after `approve` said yes
+ * Privacy contract of the chat on the access layer: a local result (a local lookup, or data an older question took
+ * along) and the answer built on it never reach an API provider unseen; a local chat runs one lookup inside its
+ * visible set on its own model and calls no provider; a router round with user data goes out only after `approve` said yes
  * (absent = no); a waiting round is checked again after a reload; a new question settles what is still open; a
  * proposal is only stored. Real loop, real lookups, a scripted provider that records every request.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LOCAL_MODELS } from '@/core/ai/local/catalogue';
 import { writeLocalPrefs } from '@/core/ai/local/prefs';
 import { useLocalModel } from '@/core/ai/local/state';
 import { DECLINED } from '@/core/ai/access/loop';
 import type { AiProvider, CompletionRequest, CompletionResult } from '@/core/ai/providers/types';
-import { clearAll, seed, TODAY, useFixedClock } from '@/core/ai/testing';
+import { clearAll, seed, useFixedClock } from '@/core/ai/testing';
 import { db } from '@/core/db/db';
 import { enableModule } from '@/core/modules/activation';
 import { getManifest } from '@/core/modules/registry';
-import type { ChatContextSource, ModuleManifest } from '@/core/modules/types';
+import { loadChatContext } from '@/core/modules/chatContext';
+import type { LocalGenerateRequest } from '@/core/platform/localModel';
 import { setPlatform } from '@/core/platform';
 import { createFakeLocalModel } from '@/core/platform/fakeLocalModel';
 import { createWebPlatform } from '@/core/platform/web';
 import { now, setNow } from '@/core/time/now';
-import { buildAttachment } from '../context';
 import {
   addQuestion,
   generateReply,
@@ -98,42 +99,131 @@ afterEach(() => {
   setNow();
 });
 
+/**
+ * The chat's local model (fake platform): a grammar-bound step answers `plan(request)` (default: `none`), the answer
+ * step `answer`. Every request is in `requests`.
+ */
+function localModel(
+  answer: string,
+  plan: (r: LocalGenerateRequest) => string = () => JSON.stringify({ tool: 'none' }),
+) {
+  const entry = LOCAL_MODELS[0]!;
+  const fake = createFakeLocalModel({
+    models: [{ file: entry.file, bytes: entry.bytes }],
+    answer: (r) => (r.grammar ? plan(r) : answer),
+  });
+  setPlatform({ ...createWebPlatform(), localModel: fake });
+  writeLocalPrefs({ file: entry.file, first: true, autoLoad: true });
+  return fake;
+}
+
+/** The call step's answer: all open tasks of the one visible query module. */
+const TASK_CALL = JSON.stringify({ tool: 'run_query', input: { collection: 'task' } });
+
 describe('a local result does not reach an API provider unseen', () => {
-  it('(a) data a local question took along and the local answer built on it stay behind the markers', async () => {
-    const entry = LOCAL_MODELS[0]!;
-    setPlatform({
-      ...createWebPlatform(),
-      localModel: createFakeLocalModel({
-        models: [{ file: entry.file, bytes: entry.bytes }],
-        answer: () => 'LOKALE-ANTWORT Milch kaufen',
-      }),
-    });
-    writeLocalPrefs({ file: entry.file, first: true, autoLoad: true });
+  it('(a) a local answer built on a lookup stays behind the marker; the lookup text reaches no router request', async () => {
+    const fake = localModel('LOKALE-ANTWORT', () => TASK_CALL);
     await useLocalModel.getState().refresh();
     const thread = await threadRepo.create({ ...base, engine: 'local' });
-    await addQuestion(thread.id, 'Was ist offen?', 'GEHEIM-KONTEXT Geheimfirma', 'local');
+    await addQuestion(thread.id, 'Was ist offen?');
     expect((await generateReply(thread.id, {})).ok).toBe(true);
     const local = (await messagesOf(thread.id)).at(-1)!;
     expect(local.dataEngine).toBe('local');
+    expect(local.lookups?.[0]).toMatchObject({ tool: 'run_query', modules: ['todos'], sent: true });
+    expect(local.lookups?.[0]?.text).toContain('Milch kaufen');
+    // The result went to the local model (quoted in the answer request), on the device.
+    expect(fake.requests.at(-1)!.prompt).toContain('Milch kaufen');
 
     await threadRepo.update(thread.id, { engine: 'router' });
     await addQuestion(thread.id, 'Und morgen?');
     const p = scripted([{ text: 'Cloud-Antwort' }]);
     expect((await generateReply(thread.id, { provider: p.provider })).ok).toBe(true);
     expect(p.bodies).toHaveLength(1);
-    const body = p.bodies[0]!;
-    for (const secret of ['GEHEIM-KONTEXT', 'LOKALE-ANTWORT', ...TODO_DATA])
-      expect(body, secret).not.toContain(secret);
-    expect(body).toContain(CONTEXT_NOT_REPEATED);
-    expect(body).toContain(ANSWER_NOT_REPEATED);
+    for (const secret of ['LOKALE-ANTWORT', ...TODO_DATA])
+      expect(p.bodies[0], secret).not.toContain(secret);
+    expect(p.bodies[0]).toContain(ANSWER_NOT_REPEATED);
 
-    // „Neuer Chat mit Zusammenfassung“ keeps the markers too.
+    // „Neuer Chat mit Zusammenfassung“ keeps the marker too.
     const s = scripted([{ text: 'Zusammenfassung' }]);
     await summarizeToNewChat(thread.id, { provider: s.provider });
     expect(s.bodies).toHaveLength(1);
-    for (const secret of ['GEHEIM-KONTEXT', 'LOKALE-ANTWORT'])
+    for (const secret of ['LOKALE-ANTWORT', ...TODO_DATA])
       expect(s.bodies[0], secret).not.toContain(secret);
     expect(s.bodies[0]).toContain(ANSWER_NOT_REPEATED);
+  });
+
+  it('(a) data an older question took along and the local answer on it stay behind the markers', async () => {
+    const thread = await threadRepo.create({ ...base, engine: 'router' });
+    await addQuestion(thread.id, 'Was ist offen?', 'GEHEIM-KONTEXT Geheimfirma', 'local');
+    await messageRepo.create({
+      threadId: thread.id,
+      role: 'assistant',
+      content: 'LOKALE-ANTWORT',
+      dataEngine: 'local',
+    });
+    await addQuestion(thread.id, 'Und morgen?');
+    const p = scripted([{ text: 'Cloud-Antwort' }]);
+    expect((await generateReply(thread.id, { provider: p.provider })).ok).toBe(true);
+    for (const secret of ['GEHEIM-KONTEXT', 'LOKALE-ANTWORT', 'Geheimfirma'])
+      expect(p.bodies[0], secret).not.toContain(secret);
+    expect(p.bodies[0]).toContain(CONTEXT_NOT_REPEATED);
+    expect(p.bodies[0]).toContain(ANSWER_NOT_REPEATED);
+  });
+
+  it('(b) a local chat runs exactly one lookup inside its visible set, stores it and calls no provider', async () => {
+    const fake = localModel('Zwei offen.', () => TASK_CALL);
+    await useLocalModel.getState().refresh();
+    // Calendar is active but not visible in this chat.
+    const thread = await threadRepo.create({ ...base, engine: 'local', contextModules: ['todos'] });
+    await addQuestion(thread.id, 'Was ist offen?');
+    const p = scripted([{ text: 'nie' }]);
+    const approve = vi.fn(() => Promise.resolve(true));
+    const res = await generateReply(thread.id, { provider: p.provider, approve });
+    expect(res.ok).toBe(true);
+    expect(p.requests).toHaveLength(0);
+    // No preview on the device.
+    expect(approve).not.toHaveBeenCalled();
+    // One module visible: no pick step, one call step (its grammar spells todos only), then the answer.
+    expect(fake.requests.map((r) => !!r.grammar)).toEqual([true, false]);
+    expect(fake.requests[0]!.grammar).not.toContain('calendar');
+    const answer = (await messagesOf(thread.id)).at(-1)!;
+    expect(answer.content).toBe('Zwei offen.');
+    expect(answer.stage).toBe('local');
+    expect(answer.lookups).toHaveLength(1);
+    expect(answer.lookups![0]).toMatchObject({
+      round: 1,
+      tool: 'run_query',
+      modules: ['todos'],
+      sent: true,
+    });
+    expect(answer.dataEngine).toBe('local');
+  });
+
+  it('(c) nothing visible: no plan step, no lookup, the answer still comes', async () => {
+    const fake = localModel('Hallo.');
+    await useLocalModel.getState().refresh();
+    const thread = await threadRepo.create({ ...base, engine: 'local', contextModules: [] });
+    await addQuestion(thread.id, 'Was ist offen?');
+    expect((await generateReply(thread.id, {})).ok).toBe(true);
+    expect(fake.requests).toHaveLength(1);
+    expect(fake.requests[0]!.grammar).toBeUndefined();
+    expect(fake.requests[0]!.prompt).toContain('no module of the app is visible in this chat');
+    const answer = (await messagesOf(thread.id)).at(-1)!;
+    expect(answer.content).toBe('Hallo.');
+    expect(answer.lookups).toBeUndefined();
+    expect(answer.dataEngine).toBeUndefined();
+  });
+
+  it('a stop reaches the plan steps: nothing is stored', async () => {
+    localModel('nie', () => TASK_CALL);
+    await useLocalModel.getState().refresh();
+    const thread = await threadRepo.create({ ...base, engine: 'local' });
+    await addQuestion(thread.id, 'Was ist offen?');
+    const stop = new AbortController();
+    stop.abort();
+    const res = await generateReply(thread.id, { signal: stop.signal });
+    expect(res.ok).toBe(false);
+    expect((await messagesOf(thread.id)).filter((m) => m.role === 'assistant')).toHaveLength(0);
   });
 
   it('(a) toTurns: an answer built on data for another engine is the marker, also for a summary', () => {
@@ -375,46 +465,53 @@ describe('a proposal', () => {
   });
 });
 
-describe('visible reaches the readers of a local attachment', () => {
-  it('the planner-style source and the finance computed view get the visible ids only', async () => {
-    const seen: (readonly string[] | undefined)[] = [];
-    const source: ChatContextSource = {
-      async build({ visible }) {
-        seen.push(visible);
-        return { text: 'Kontext.' };
-      },
-    };
+describe('visible reaches the readers of a local lookup', () => {
+  it("the planner source and the finance computed view get the chat's visible ids only", async () => {
     const planner = getManifest('planner')!;
-    const ctx = {
-      ...planner,
-      id: 'ctxvisible',
-      name: 'ctxvisible',
-      contributions: { chatContext: () => Promise.resolve({ default: source }) },
-    } as unknown as ModuleManifest;
-    const computedSeen: (readonly string[] | undefined)[] = [];
-    const real = getManifest('finance')!;
-    const finance = {
-      ...real,
-      contributions: {
-        ...real.contributions,
-        aiComputed: () =>
-          Promise.resolve({
-            default: async (_name: string, c: { visible?: readonly string[] }) => {
-              computedSeen.push(c.visible);
-              return { title: 'Kontostand', lines: [{ label: 'Giro', value: '1 €' }] };
-            },
-          }),
-      },
-    } as unknown as ModuleManifest;
-    const todos = getManifest('todos')!;
-    const got = await buildAttachment('Kontostand', ['finance', 'ctxvisible'], {
-      manifests: [todos, finance, ctx],
-      known: [todos, finance, ctx],
-      today: TODAY,
-      engine: 'local',
+    const finance = getManifest('finance')!;
+    for (const m of [planner, finance]) await enableModule(m);
+    const source = (await loadChatContext(planner))!;
+    const seen: (readonly string[] | undefined)[] = [];
+    const build = vi.spyOn(source, 'build').mockImplementation(async ({ visible }) => {
+      seen.push(visible);
+      return { text: 'Plan-Kontext.' };
     });
-    expect(got?.text).toContain('Kontostand');
-    expect(seen).toEqual([['finance', 'ctxvisible']]);
-    expect(computedSeen).toEqual([['finance', 'ctxvisible']]);
+    const computedSeen: (readonly string[] | undefined)[] = [];
+    const computed = vi.spyOn(finance.contributions!, 'aiComputed').mockImplementation(() =>
+      Promise.resolve({
+        default: async (_name: string, c: { visible?: readonly string[] }) => {
+          computedSeen.push(c.visible);
+          return { title: 'Kontostand', lines: [{ label: 'Giro', value: '1 €' }] };
+        },
+      } as never),
+    );
+    let pick = 'planner';
+    localModel('Antwort.', (r) =>
+      r.grammar?.includes('run_computed')
+        ? JSON.stringify({ tool: 'run_computed', input: { name: 'balance' } })
+        : JSON.stringify({ module: pick }),
+    );
+    await useLocalModel.getState().refresh();
+    try {
+      const thread = await threadRepo.create({
+        ...base,
+        engine: 'local',
+        contextModules: ['finance', 'planner'],
+      });
+      await addQuestion(thread.id, 'Plane meine Woche');
+      expect((await generateReply(thread.id, {})).ok).toBe(true);
+      pick = 'finance';
+      await addQuestion(thread.id, 'Kontostand?');
+      expect((await generateReply(thread.id, {})).ok).toBe(true);
+      const visible = [...seen[0]!].sort();
+      expect(visible).toEqual(['finance', 'planner']);
+      expect(seen).toHaveLength(1);
+      expect([...computedSeen[0]!].sort()).toEqual(['finance', 'planner']);
+      const answer = (await messagesOf(thread.id)).at(-1)!;
+      expect(answer.lookups?.[0]).toMatchObject({ tool: 'run_computed', modules: ['finance'] });
+    } finally {
+      build.mockRestore();
+      computed.mockRestore();
+    }
   });
 });

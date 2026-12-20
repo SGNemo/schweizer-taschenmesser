@@ -4,20 +4,26 @@
  * - Router chats: `answerWithAccess` runs `askWithAccess` with the chat's visible set; every round with user data
  *   is shown first (`approve`, fail closed: absent = not sent) and waits as `pendingRound` on the question, so it
  *   survives a reload (`resumeAnswer`). Nothing a lookup returned is sent again with a later question.
- * - Local chats: `attachForLocal` builds the data of the visible modules on send, no dialog (it stays on the device).
+ * - Local chats: `answerLocalWithAccess` runs the layer's two-step local flow (`local: true`) on the chat's own model:
+ *   one lookup inside the visible set, no preview (nothing leaves the device).
  * - Proposals are stored with their state; nothing here writes to a module.
  */
 import { DECLINED, askWithAccess, buildAccessPrompt, dataBlock } from '@/core/ai/access/loop';
 import type { Lookup } from '@/core/ai/access/lookups';
 import { buildUpfront } from '@/core/ai/access/upfront';
-import { CLOUD_CONTEXT_CHARS, visibleSet, type VisibleSet } from '@/core/ai/access/visible';
+import {
+  CLOUD_CONTEXT_CHARS,
+  LOCAL_CONTEXT_CHARS,
+  visibleSet,
+  type VisibleSet,
+} from '@/core/ai/access/visible';
 import { buildUserMessage, writableModules } from '@/core/ai/prompt';
-import type { ChatTurn, CompletionResult } from '@/core/ai/providers/types';
+import type { LocalGenerate } from '@/core/ai/local/lookupPlanner';
+import type { ChatTurn, CompletionRequest, CompletionResult } from '@/core/ai/providers/types';
 import { aiModules } from '@/core/ai/scope';
 import { cloudAllowed, loadAiWriteSettings } from '@/core/ai/write/settings';
 import type { Stored } from '@/core/db/types';
 import { loadModuleStates } from '@/core/modules/activation';
-import { availableManifests } from '@/core/modules/available';
 import { activeManifests } from '@/core/modules/contributions';
 import { today } from '@/core/time/now';
 import {
@@ -29,7 +35,6 @@ import {
   type EngineAnswer,
   type ReplyFailure,
 } from './cloud';
-import { buildAttachment } from './context';
 import { carriesData } from './lookupView';
 import { byTime, toTurns } from './logic';
 import { messageRepo } from './repo';
@@ -367,40 +372,85 @@ export async function setProposalState(
   });
 }
 
+/** A local chat's engine: its answer step and the plan's grammar-bound steps, both on the chat's own model. */
+export interface LocalEngine {
+  /** One answer of the chat's model to the request's system, history and user turn (streams via the reply options). */
+  answer: (req: CompletionRequest) => Promise<{ ok: true; answer: EngineAnswer } | ReplyFailure>;
+  /** The planner's steps (`pick`, `call`) on the same model, so a question never swaps models. */
+  generate: LocalGenerate;
+}
+
+/** A failed local answer step, carried out of the loop. */
+class LocalFailure extends Error {
+  constructor(readonly failure: ReplyFailure) {
+    super(failure.error);
+  }
+}
+
 /**
- * The data a local chat's question takes along, built on send without a dialog (it stays on the device): the query
- * layer's answer and the `chatContext` texts of the chat's visible modules. `undefined` when the chat sees no module
- * or nothing was found and nothing failed (only failures: a note without `context`, nothing goes along). Store the result on the question (`addQuestion(…, context, 'local', contextNote)`); the note
- * names the modules read and what failed or was left out, for the question's lookup card.
+ * A local answer through the access layer's two-step flow (`local: true`): at most one lookup inside the chat's
+ * visible set, run on the device and sent to the local model without a preview (nothing leaves the device). The
+ * lookup is stored on the answer (`sent: true`); an answer built on data is tagged `dataEngine: 'local'`, so it never
+ * goes to the router with a later question (`toTurns`). A stop reaches the plan steps through `request.signal`.
  */
-export async function attachForLocal(
-  thread: Pick<Thread, 'contextModules' | 'contextOptions'>,
-  question: string,
-): Promise<
-  | { context?: string; contextEngine?: 'local'; contextNote: NonNullable<Message['contextNote']> }
-  | undefined
-> {
-  if (thread.contextModules.length === 0) return undefined;
-  const states = await loadModuleStates().catch(() => undefined);
-  const manifests = activeManifests(states);
-  const attachment = await buildAttachment(question, thread.contextModules, {
-    manifests,
-    known: availableManifests(),
-    today: today(),
-    engine: 'local',
-    options: thread.contextOptions ?? {},
-  });
-  if (!attachment) return undefined;
-  const text = attachment.text.trim();
-  // Only failures: no data goes along, but the card still says which module could not be read.
-  if (!text && attachment.failed.length === 0) return undefined;
-  const modules = (await visibleSet(manifests, thread.contextModules)).ids.slice(0, 40);
-  return {
-    ...(text ? { context: text, contextEngine: 'local' as const } : {}),
-    contextNote: {
-      modules,
-      ...(attachment.failed.length ? { failed: attachment.failed.slice(0, 40) } : {}),
-      ...(attachment.dropped.length ? { dropped: attachment.dropped.slice(0, 40) } : {}),
-    },
-  };
+export async function answerLocalWithAccess(
+  thread: Stored<Thread>,
+  system: string,
+  messages: readonly Stored<Message>[],
+  engine: LocalEngine,
+  opts: AccessReplyOptions,
+): Promise<AccessAnswer | ReplyFailure> {
+  // No question carries attached data (the layer looks it up); answers built for the router keep their marker.
+  const turns = toTurns(messages, null, 'local');
+  const last = turns[turns.length - 1];
+  if (!last || last.role !== 'user')
+    return { ok: false, error: 'no-engine', detail: 'no question' };
+  const set = await visibleOf(thread);
+  const answers: EngineAnswer[] = [];
+  const lookups: StoredLookup[] = [];
+  try {
+    const output = await askWithAccess({
+      question: last.content,
+      history: turns.slice(0, -1),
+      set,
+      today: today(),
+      system,
+      options: thread.contextOptions,
+      budget: LOCAL_CONTEXT_CHARS,
+      local: true,
+      localGenerate: engine.generate,
+      ...(opts.signal ? { request: { signal: opts.signal } } : {}),
+      complete: async (req) => {
+        const result = await engine.answer(req);
+        if (!result.ok) throw new LocalFailure(result);
+        answers.push(result.answer);
+        return {
+          text: result.answer.text,
+          toolCalls: [],
+          usage: result.answer.usage,
+          model: result.answer.model,
+        };
+      },
+      // On the device: no preview, the lookup goes to the local model at once.
+      approve: async (results) => {
+        lookups.push(...stored(results, 1, true));
+        return true;
+      },
+    });
+    if (answers.length === 0) return { ok: false, error: 'no-engine', detail: 'no answer' };
+    const capped = lookups.slice(0, LOOKUPS_MAX);
+    return {
+      ok: true,
+      answer: sumAnswers(answers, output.text),
+      turns,
+      lookupChars: sentChars(capped),
+      extras: {
+        ...(capped.length > 0 ? { lookups: capped } : {}),
+        ...dataEngineOf(capped, 'local'),
+      },
+    };
+  } catch (e) {
+    if (e instanceof LocalFailure) return e.failure;
+    return failureOf(e, thread, opts, undefined);
+  }
 }

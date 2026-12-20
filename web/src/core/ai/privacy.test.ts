@@ -274,7 +274,8 @@ describe.each(CASES)('$name', ({ preset, patch, answer, keyHeader }) => {
       const { body } = sent[0]!;
       expect(body).toContain(QUESTION);
       expect(body).toContain('propose_actions');
-      expect(body).not.toMatch(/planner/);
+      // The `module_context` tool's fixed description names the planner as an example (weather is visible): no data.
+      expect(body.replaceAll("(e.g. the planner's next days)", '')).not.toMatch(/planner/);
       for (const secret of [...DATA, ...PLANNER_DATA]) expect(body, secret).not.toContain(secret);
     },
   );
@@ -388,10 +389,11 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
     await useLocalModel.getState().refresh();
   });
 
-  async function useFakeLocal() {
+  /** The chat's local model: its grammar-bound pick step names `pick` (default `none`), its answer is fixed. */
+  async function useFakeLocal(pick = 'none') {
     const fake = createFakeLocalModel({
       models: [{ file: MODEL.file, bytes: MODEL.bytes }],
-      answer: () => 'Das weiß ich nicht.',
+      answer: (r) => (r.grammar ? JSON.stringify({ module: pick }) : 'Das weiß ich nicht.'),
     });
     setPlatform({ ...createWebPlatform(), localModel: fake });
     writeLocalPrefs({ file: MODEL.file, first: true, autoLoad: true, gpu: true });
@@ -420,13 +422,16 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
     await addQuestion(thread.id, question, attachment?.text);
     const local = await generateReply(thread.id, {});
     expect(local.ok).toBe(true);
-    expect(fake.requests).toHaveLength(1);
-    const prompt = fake.requests[0]!.prompt;
-    for (const secret of [...DATA, ...PLANNER_DATA]) expect(prompt, secret).not.toContain(secret);
-    expect(prompt).not.toMatch(/planner/);
-    expect(prompt).not.toMatch(PLAN_SHAPE);
-    expect(prompt).not.toContain(PLAN_INSTRUCTIONS);
-    expect(fake.requests[0]!.maxTokens).not.toBe(MAX_TOKENS_LOCAL_CONTEXT);
+    // The local flow: the pick step (the visible modules' index, no planner) and one answer.
+    const answers = fake.requests.filter((r) => !r.grammar);
+    expect(answers).toHaveLength(1);
+    for (const { prompt } of fake.requests) {
+      for (const secret of [...DATA, ...PLANNER_DATA]) expect(prompt, secret).not.toContain(secret);
+      expect(prompt).not.toMatch(/planner/);
+      expect(prompt).not.toMatch(PLAN_SHAPE);
+      expect(prompt).not.toContain(PLAN_INSTRUCTIONS);
+    }
+    expect(answers[0]!.maxTokens).not.toBe(MAX_TOKENS_LOCAL_CONTEXT);
 
     // The same chat, switched to the router: every adapter gets the conversation and nothing else.
     await threadRepo.update(thread.id, { engine: 'router' });
@@ -444,7 +449,8 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
       expect(sent, c.name).toHaveLength(1);
       const { body } = sent[0]!;
       expect(body).toContain('Und morgen?');
-      expect(body).not.toMatch(/planner/);
+      // The `module_context` tool's fixed description names the planner as an example (weather is visible): no data.
+      expect(body.replaceAll("(e.g. the planner's next days)", '')).not.toMatch(/planner/);
       expect(body, c.name).not.toMatch(PLAN_SHAPE);
       expect(body, c.name).not.toContain(JSON.stringify(PLAN_INSTRUCTIONS).slice(1, -1));
       for (const secret of [...DATA, ...PLANNER_DATA])
@@ -555,16 +561,19 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
     expect(withSwitches.seen[1]!.system).not.toContain('Zahnarzt Dr. Fuchsbauer');
     expect(withSwitches.seen[1]!.system).not.toContain('Nachmittags Werkstatt aufräumen');
 
-    // Local: the text is in the prompt once (the person's message), and the switches hold there too.
-    const fake = await useFakeLocal();
+    // Local: the looked-up text is in the answer prompt once (its quoted data block), and the switches hold there too.
+    const fake = await useFakeLocal('planner');
     const local = await newThread('local', ['planner']);
-    await addQuestion(local.id, 'Plane meine Woche', await planAttached([], 'local'));
+    await addQuestion(local.id, 'Plane meine Woche');
     expect((await generateReply(local.id, {})).ok).toBe(true);
-    const prompt = fake.requests[0]!.prompt;
-    expect(prompt.split(firstLine)).toHaveLength(2);
-    expect(prompt).not.toContain('Zahnarzt Dr. Fuchsbauer');
-    expect(prompt).not.toContain('Nachmittags Werkstatt aufräumen');
-    expect(fake.requests[0]!.maxTokens).toBe(MAX_TOKENS_LOCAL_CONTEXT);
+    const answer = fake.requests.find((r) => !r.grammar)!;
+    expect(answer.prompt.split(firstLine)).toHaveLength(2);
+    expect(answer.prompt.indexOf(firstLine)).toBeGreaterThan(answer.prompt.indexOf(DATA_HEADER));
+    for (const { prompt } of fake.requests) {
+      expect(prompt).not.toContain('Zahnarzt Dr. Fuchsbauer');
+      expect(prompt).not.toContain('Nachmittags Werkstatt aufräumen');
+    }
+    expect(answer.maxTokens).toBe(MAX_TOKENS_LOCAL_CONTEXT);
   });
 
   /** A recording fetch whose answers come one by one (the last one repeats). */
@@ -640,16 +649,18 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
   it('(e) data attached to an earlier question on the local engine is never re-sent: not to any router adapter, not in a summary', async () => {
     // The planner stays attached, so its answer-format instructions go along; its day lines and data never do.
     const DAY_LINES = /frei: \d+ Min|Heute: \w+ \d{4}-/;
-    const fake = await useFakeLocal();
+    const fake = await useFakeLocal('planner');
     const text = await planAttached(['blockers', 'notes'], 'local');
     // The fixture really reaches the text (else the absence checks below would prove nothing).
     expect(text).toContain('Zahnarzt Dr. Fuchsbauer');
     expect(text).toContain('Nachmittags Werkstatt aufräumen');
     const thread = await newThread('local', ['planner']);
+    await threadRepo.update(thread.id, { contextOptions: { planner: ['blockers', 'notes'] } });
+    // An older question carries its attached copy; the local answer looks the planner up itself.
     await addQuestion(thread.id, 'Plane meine Woche', text);
     expect((await generateReply(thread.id, {})).ok).toBe(true);
-    // The local engine did get it (the preview the person confirmed was for that engine).
-    expect(fake.requests[0]!.prompt).toContain('Zahnarzt Dr. Fuchsbauer');
+    // The local engine did get it (looked up on the device).
+    expect(fake.requests.find((r) => !r.grammar)!.prompt).toContain('Zahnarzt Dr. Fuchsbauer');
 
     await threadRepo.update(thread.id, { engine: 'router' });
     for (const c of CASES) {
@@ -702,14 +713,15 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
 
   it('(f) data previewed for the LOCAL engine never reaches a router adapter later: not on regenerate, not on retry, not in a summary', async () => {
     const DAY_LINES = /frei: \d+ Min|Heute: \w+ \d{4}-/;
-    const fake = await useFakeLocal();
+    const fake = await useFakeLocal('planner');
     const text = await planAttached(['blockers', 'notes'], 'local');
     expect(text).toContain('Zahnarzt Dr. Fuchsbauer');
     const thread = await newThread('local', ['planner']);
-    // The preview named the local engine: this is what the chat stores.
+    await threadRepo.update(thread.id, { contextOptions: { planner: ['blockers', 'notes'] } });
+    // An older question whose preview named the local engine: this is what the chat stores.
     await addQuestion(thread.id, 'Plane meine Woche', text, 'local');
     expect((await generateReply(thread.id, {})).ok).toBe(true);
-    expect(fake.requests[0]!.prompt).toContain('Zahnarzt Dr. Fuchsbauer');
+    expect(fake.requests.find((r) => !r.grammar)!.prompt).toContain('Zahnarzt Dr. Fuchsbauer');
 
     await threadRepo.update(thread.id, { engine: 'router' });
     for (const c of CASES) {
