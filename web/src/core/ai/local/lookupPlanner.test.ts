@@ -405,17 +405,25 @@ describe('lookup grammars', () => {
     expect(gbnfAccepts(overdue, task([{ field: 'done', op: 'eq', value: false }]))).toBe(true);
     expect(gbnfAccepts(overdue, task([{ field: 'priority', op: 'eq', value: 0 }]))).toBe(false);
     expect(gbnfAccepts(overdue, task([{ field: 'someday', op: 'eq', value: false }]))).toBe(false);
-    const prio = buildCallGrammar(todos, callHints('Welche Aufgaben haben Priorität 3?'));
+    const prio = buildCallGrammar(todos, callHints('welche aufgaben haben priorität 3?'));
     expect(
       gbnfAccepts(
         prio,
-        call({
-          collection: 'task',
-          filters: [
-            { field: 'title', op: 'contains', value: 'Priorität' },
-            { field: 'priority', op: 'eq', value: 3 },
-          ],
-        }),
+        call({ collection: 'task', filters: [{ field: 'priority', op: 'eq', value: 3 }] }),
+      ),
+    ).toBe(true);
+    // A lowercase leftover word ("machen") never forces a text filter; a cue inside a name does not strip it.
+    expect(
+      gbnfAccepts(
+        buildCallGrammar(todos, callHints('Was muss ich heute machen?')),
+        call({ collection: 'task', range: { relative: 'today' } }),
+      ),
+    ).toBe(true);
+    expect(callHints('Was habe ich für Nebenkosten bezahlt?').names).toEqual(['Nebenkosten']);
+    expect(
+      gbnfAccepts(
+        buildCallGrammar(mod('finance'), callHints('Was habe ich für Nebenkosten bezahlt?')),
+        JSON.stringify({ tool: 'search', input: { text: 'Nebenkosten' } }),
       ),
     ).toBe(true);
 
@@ -440,6 +448,18 @@ describe('lookup grammars', () => {
     expect(
       gbnfAccepts(fin, JSON.stringify({ tool: 'search', input: { text: 'Lebensmittel' } })),
     ).toBe(true);
+  });
+
+  it('collection defaults name real fields with fitting values', () => {
+    for (const m of aiModules(visibleManifests)) {
+      for (const [name, c] of Object.entries(m.aiSchema.collections)) {
+        for (const [field, value] of Object.entries(c.defaults ?? {})) {
+          const type = c.fields[field];
+          expect(type, `${m.id}.${name}.${field}`).toBeDefined();
+          if (type!.startsWith('enum:')) expect(type!.slice(5).split('|')).toContain(value);
+        }
+      }
+    }
   });
 
   it('the planner gives the call step the words of the question', async () => {

@@ -154,6 +154,8 @@ export interface CallHints {
   timed: boolean;
   /** The question folded, to see whether it names a side collection. */
   folded: string;
+  /** Words written with a capital inside the question (German nouns and names): only these make a text filter a must. */
+  names: string[];
 }
 
 export function callHints(question: string): CallHints {
@@ -163,6 +165,9 @@ export function callHints(question: string): CallHints {
     aggregate: AGGREGATE.test(folded),
     timed: TIME.test(folded),
     folded,
+    names: (question.normalize('NFC').match(/[\p{L}\p{N}]+/gu) ?? [])
+      .slice(1)
+      .filter((w) => /^\p{Lu}/u.test(w)),
   };
 }
 
@@ -278,23 +283,31 @@ export function buildCallGrammar(m: AiModule, hints: CallHints): string {
     [fold(n), fold(c.label)].filter((x) => x !== ''),
   );
   // A word that says a state or value of this module's fields (`Erinnerungen` for kind reminder) is no name either.
-  const cues = Object.values(m.aiSchema.collections).flatMap((c) =>
-    Object.entries(c.fields).flatMap(([f, t]) =>
-      t === 'bool'
-        ? [STATE_CUES[f]]
-        : t.startsWith('enum:')
-          ? enumValues(t).map((v) => VALUE_CUES[v])
-          : [],
-    ),
-  );
+  // Anchored at the word's start and only for the collections the call may read, so `Nebenkosten` stays a name.
+  const reachable = callCollections(m, hints);
+  const cues = reachable
+    .map((n) => m.aiSchema.collections[n]!)
+    .flatMap((c) =>
+      Object.entries(c.fields).flatMap(([f, t]) =>
+        t === 'bool'
+          ? [STATE_CUES[f]]
+          : t.startsWith('enum:')
+            ? enumValues(t).map((v) => VALUE_CUES[v])
+            : [],
+      ),
+    );
   const words = hints.words.filter((w) => {
     const f = fold(w);
-    return !labels.some((l) => namesExactly(f, l)) && !cues.some((cue) => cue?.test(f));
+    return (
+      !labels.some((l) => namesExactly(f, l)) &&
+      !cues.some((cue) => cue !== undefined && new RegExp(`^(?:${cue.source})`).test(f))
+    );
   });
   const hasWords = words.length > 0;
   const rules: string[] = [];
   const queries: string[] = [];
-  for (const name of callCollections(m, hints)) {
+  const named = words.some((w) => hints.names.includes(w));
+  for (const name of reachable) {
     const c = m.aiSchema.collections[name]!;
     const r = rule('c', name);
     // The date field is restricted by `range` only, so a call never holds both.
@@ -313,8 +326,9 @@ export function buildCallGrammar(m: AiModule, hints: CallHints): string {
     const texts = fields.filter(([, t]) => isText(t)).map(([f]) => f);
     const sorts = sortFields.filter(([, t]) => sortable(t)).map(([f]) => f);
     const opt: string[] = [];
-    if (filters.length > 0 && hasWords && texts.length > 0) {
-      // The question names something: the call has to look for it, with a text filter first (or use search).
+    if (filters.length > 0 && named && texts.length > 0) {
+      // The question names something (a capitalised word is left): the call has to look for it, with a text
+      // filter first (or use search).
       const textTail = `op-text ${lit(',"value":')} qtext`;
       rules.push(
         `${r}-filters ::= ${lit('"filters":[')} ${r}-tfilter ("," ${r}-filter){0,${MAX_FILTERS - 1}} "]"`,
