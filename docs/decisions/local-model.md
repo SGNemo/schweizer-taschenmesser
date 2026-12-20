@@ -53,3 +53,4 @@
 ## Android (2026-12-08, `feat/android-local-llm`)
 
 - **64-bit phones: built-in model for the chat only** (maintainer, after measuring): `builtinBeyondChat` keeps entries, planner, mail off; light models; no `llm_import`; armv7 = stub. Build: [eval](../features/local-model-eval.md), "Android".
+- **Checksum again at load (A5, 2026-12-20):** `llm_load` hashes the file against its `.sha256` sidecar unless the stamp `<file>.verified` (size and modification time at the last match) still fits; download and import write the stamp, so only a changed file costs a full read. A mismatch removes file, sidecar and stamp and answers `checksum`. Hashing on every load was rejected: several seconds per load for gigabyte files; a program that can rewrite the file and its time can change the app as well.
