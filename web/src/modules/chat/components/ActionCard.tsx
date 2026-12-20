@@ -12,7 +12,14 @@ import { tChat } from '@/strings.chat';
 import { Button, Icon } from '@/ui';
 import styles from '../chat.module.css';
 import { setProposalState } from '../engine';
-import { PROPOSAL_OPS_MAX, prepareStored, type PreparedProposal } from '../proposal';
+import {
+  PROPOSAL_OPS_MAX,
+  prepareStored,
+  sameOps,
+  writeAllowedNow,
+  type PreparedProposal,
+} from '../proposal';
+import { messageRepo } from '../repo';
 import type { Message } from '../schema';
 
 /**
@@ -75,18 +82,25 @@ function OpView({ op }: { op: PreparedOp }) {
 export function ActionCard({
   message,
   visible,
+  router,
 }: {
   message: Stored<Message>;
   /** The chat's visible module ids now. */
   visible: readonly string[];
+  /** The chat runs over the router: writing also needs the cloud allowed for it. */
+  router: boolean;
 }) {
-  const proposal = message.proposal!;
+  // A choice made elsewhere (another tab) found right before writing wins over the prop until it catches up.
+  const [settled, setSettled] = useState<Message['proposal']>();
+  const proposal = settled ?? message.proposal!;
   const [write] = useAiWriteSettings();
   const navigate = useNavigate();
   const [prepared, setPrepared] = useState<PreparedProposal>();
   const writing = useRef(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [changed, setChanged] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const card = useRef<HTMLElement>(null);
   const key = visible.join(',');
   const open = proposal.state === 'open';
@@ -109,7 +123,7 @@ export function ActionCard({
   }, [open]);
 
   const loading = write === undefined;
-  const off = !loading && !write.enabled;
+  const off = !loading && (!write.enabled || blocked);
   const ops = prepared?.ok ? prepared.ops.slice(0, PROPOSAL_OPS_MAX) : [];
   const deletes = ops.some((op) => op.kind === 'delete');
 
@@ -120,6 +134,18 @@ export function ActionCard({
     setBusy(true);
     setFailed(false);
     try {
+      // Settled meanwhile (another tab, a new question): nothing is written, the card shows that state.
+      const now = await messageRepo.get(message.id);
+      if (now?.proposal?.state !== 'open') {
+        setSettled(now?.proposal ?? { ...proposal, state: 'cancelled' });
+        return;
+      }
+      // Writing switched off (or the cloud no longer allowed) since the card was shown: nothing is written.
+      if (!(await writeAllowedNow(router))) {
+        setBlocked(true);
+        writing.current = false;
+        return;
+      }
       // Checked again right before writing: the data may have changed since the card was shown.
       const again = await prepareStored(proposal.intent, {
         contextModules: key ? key.split(',') : [],
@@ -130,6 +156,14 @@ export function ActionCard({
         return;
       }
       const list = again.ops.slice(0, PROPOSAL_OPS_MAX);
+      // Not what the card showed: the fresh preview is shown and needs a second confirm.
+      if (!sameOps(ops, list)) {
+        setPrepared(again);
+        setChanged(true);
+        writing.current = false;
+        return;
+      }
+      setChanged(false);
       const manifests = availableManifests();
       const res = await commitOps(list, {
         manifests,
@@ -198,6 +232,11 @@ export function ActionCard({
               <OpView key={`${op.index}-${op.action}`} op={op} />
             ))}
           </ul>
+          {changed ? (
+            <p role="status" className={styles.usage}>
+              {tChat.access.proposalChanged}
+            </p>
+          ) : null}
           {failed ? (
             <p role="alert" className={styles.usage}>
               {tAi.write.failed}

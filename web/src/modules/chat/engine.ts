@@ -30,6 +30,7 @@ import { activeManifests } from '@/core/modules/contributions';
 import {
   answerLocalWithAccess,
   answerWithAccess,
+  bookSpent,
   resumeAnswer,
   settleOpen,
   type AccessAnswer,
@@ -448,11 +449,13 @@ async function storeAccess(
   opts: ReplyOptions,
 ): Promise<ReplyResult> {
   if (!result.ok) return result;
-  if (opts.signal?.aborted) return { ok: false, error: 'aborted' };
   const { answer, extras } = result;
-  if (!answer.text && !extras.proposal) {
-    return emptyAnswer(answer, opts.model?.trim() || thread.model || undefined);
-  }
+  const stopped = !!opts.signal?.aborted;
+  const empty = !answer.text && !extras.proposal;
+  // Nothing is stored, but the provider calls were made: they still count in the chat's sums (`bookSpent`).
+  if ((stopped || empty) && answer.stage !== 'local') await bookSpent(thread, [answer]);
+  if (stopped) return { ok: false, error: 'aborted' };
+  if (empty) return emptyAnswer(answer, opts.model?.trim() || thread.model || undefined);
   const inputChars = inputCharsOf(setup.system, stored, result.turns, null, result.lookupChars);
   if (answer.stage === 'local') {
     await recordUsage({
@@ -728,7 +731,6 @@ export async function editQuestion(
     editedAt: at,
     context: undefined,
     contextEngine: undefined,
-    contextNote: undefined,
   });
   await messageRepo.removeMany(all.slice(index + 1).map((m) => m.id));
 }

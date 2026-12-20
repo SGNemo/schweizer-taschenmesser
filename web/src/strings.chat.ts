@@ -230,9 +230,6 @@ export const deChat = {
     notSent: 'Daten nicht mitgeschickt',
     /** Under the question editor when the question has attached data: an edit sends without it. */
     editNoData: 'Die angehängten Daten gehen nicht mit. Für neue Daten frag unten neu.',
-    dropped: (what: string) => `Weggelassen, damit es passt: ${what}`,
-    /** Lookup card of a local question: a module whose data could not be built (not the same as „nothing found“). */
-    failed: (name: string) => `${name} konnte gerade nicht gelesen werden.`,
     /** Chat settings: the engine is the cloud and earlier questions of this chat carried data. */
     earlierData:
       'Frühere Antworten können Daten aus der App zitieren; diese Antworten gehen mit an deinen Anbieter.',
@@ -289,6 +286,8 @@ export const deChat = {
     hidden: 'Modul ist jetzt ausgeblendet. Wird nicht mehr gesendet.',
     /** The preview before a round goes to the provider (an inline card under the question). */
     previewTitle: 'Nachgeschlagen, noch nicht gesendet',
+    /** The preview's scrolling list of results (its own name, not the card's title). */
+    previewRegion: 'Gefundene Daten',
     previewBody: (provider: string) =>
       `Das hat Nemo auf diesem Gerät gefunden. Erst mit „Senden“ geht es an ${provider}.`,
     previewLast: 'Letzte Nachfrage zu dieser Frage.',
@@ -309,6 +308,8 @@ export const deChat = {
     applied: (n: number) => (n === 1 ? 'Übernommen: 1 Änderung' : `Übernommen: ${n} Änderungen`),
     discarded: 'Verworfen. Nichts geändert.',
     stale: 'Der Vorschlag passt nicht mehr zu deinen Daten. Bitte die KI noch einmal darum.',
+    /** Right before writing the data had changed: the card shows the fresh preview, a second confirm writes. */
+    proposalChanged: 'Deine Daten haben sich geändert. Prüfe den Vorschlag noch einmal.',
     invalid: 'Der Vorschlag der KI war nicht lesbar. Formuliere die Bitte noch einmal.',
   },
   setup: {

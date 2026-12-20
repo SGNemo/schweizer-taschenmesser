@@ -24,34 +24,15 @@ const NO_PROPOSALS: readonly ProposalSource[] = [];
 const NO_IDS: readonly string[] = [];
 const ownId = (id: string) => id;
 
-/**
- * The data a local question took along, as its lookup card: the text, modules that could not be read and what a
- * budget left out. `undefined` when there is nothing to show.
- */
+/** The data a local question took along, as its lookup card. `undefined` when there is nothing to show. */
 function contextCard(
-  message: Pick<Message, 'context' | 'contextNote'>,
-  nameOf: (id: string) => string,
+  message: Pick<Message, 'context'>,
 ): { summary: string; items: LookupItem[]; status: string[] } | undefined {
-  const note = message.contextNote;
-  if (!message.context && !note?.failed?.length) return undefined;
-  const modules = note?.modules ?? [];
-  const names = modules.map(nameOf).join(', ');
-  const items: LookupItem[] = [
-    ...(message.context
-      ? [{ heading: names || tChat.context.attached, text: message.context }]
-      : []),
-    ...(note?.failed ?? []).map((name) => ({
-      heading: name,
-      failedLine: tChat.context.failed(name),
-    })),
-  ];
+  if (!message.context) return undefined;
   return {
-    summary: modules.length ? lookupSummary([{ modules }], nameOf) : tChat.context.attached,
-    items,
-    status: [
-      ...(note?.dropped ?? []).map((what) => tChat.context.dropped(what)),
-      ...(message.context ? [tChat.access.stayed] : []),
-    ],
+    summary: tChat.context.attached,
+    items: [{ heading: tChat.context.attached, text: message.context }],
+    status: [tChat.access.stayed],
   };
 }
 
@@ -287,7 +268,7 @@ export function MessageView({
     user &&
     (message.contextEngine ?? 'local') === 'local' &&
     (!message.context || contextGoesTo(message, engine))
-      ? contextCard(message, nameOf)
+      ? contextCard(message)
       : undefined;
 
   if (user) {
@@ -416,7 +397,9 @@ export function MessageView({
         </div>
         <AnswerFigures message={message} />
       </div>
-      {message.proposal ? <ActionCard message={message} visible={visible} /> : null}
+      {message.proposal ? (
+        <ActionCard message={message} visible={visible} router={engine !== 'local'} />
+      ) : null}
       {taking.map((p) => (
         <ProposalCard key={p.manifest.id} {...p} text={message.content} />
       ))}

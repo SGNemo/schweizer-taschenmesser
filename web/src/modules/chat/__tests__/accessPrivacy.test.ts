@@ -34,7 +34,7 @@ import {
 } from '../engine';
 import { ANSWER_NOT_REPEATED, CONTEXT_NOT_REPEATED, toTurns } from '../logic';
 import { messageRepo, threadRepo } from '../repo';
-import type { Thread } from '../schema';
+import { LOOKUPS_MAX, type Thread } from '../schema';
 
 /** Seeded todo titles (`core/ai/testing.ts`): user data that must not leave unseen. */
 const TODO_DATA = ['Geheimfirma', 'Milch kaufen'];
@@ -313,6 +313,67 @@ describe('a local result does not reach an API provider unseen', () => {
       for (const secret of TODO_DATA) expect(body, secret).not.toContain(secret);
     expect(p.requests[1]!.user).toBe(DECLINED);
     expect((await messagesOf(thread.id)).at(-1)!.declined).toBe(true);
+  });
+
+  it('„Senden“ after the chat changed meanwhile (module hidden, engine switched): nothing is sent', async () => {
+    for (const change of [{ contextModules: [] }, { engine: 'local' as const }]) {
+      const thread = await threadRepo.create(base);
+      await addQuestion(thread.id, 'Was ist offen?');
+      const p = scripted([{ toolCalls: [TASKS] }, { text: 'Ohne Daten.' }]);
+      const res = await generateReply(thread.id, {
+        provider: p.provider,
+        approve: async () => {
+          await threadRepo.update(thread.id, change);
+          return true;
+        },
+      });
+      expect(res.ok).toBe(true);
+      for (const body of p.bodies)
+        for (const secret of TODO_DATA) expect(body, secret).not.toContain(secret);
+      expect(p.requests[1]!.user).toBe(DECLINED);
+      expect((await messagesOf(thread.id)).at(-1)!.lookups?.every((l) => !l.sent)).toBe(true);
+    }
+  });
+
+  it('a round with more results than a card holds is not asked and not sent', async () => {
+    const thread = await threadRepo.create(base);
+    await addQuestion(thread.id, 'Was ist offen?');
+    const calls = Array.from({ length: LOOKUPS_MAX + 1 }, () => TASKS);
+    const p = scripted([{ toolCalls: calls }, { text: 'Ohne Daten.' }]);
+    let asked = false;
+    const res = await generateReply(thread.id, {
+      provider: p.provider,
+      approve: async () => (asked = true),
+    });
+    expect(res.ok).toBe(true);
+    expect(asked).toBe(false);
+    for (const body of p.bodies)
+      for (const secret of TODO_DATA) expect(body, secret).not.toContain(secret);
+    expect(p.requests[1]!.user).toBe(DECLINED);
+  });
+
+  it('calls of a loop that fails or ends empty still count in the chat sums', async () => {
+    const help = { toolCalls: [{ name: 'app_help', input: { topic: 'sync' } }] };
+    // Fails on the second call: the first one is booked.
+    const failing = await threadRepo.create(base);
+    await addQuestion(failing.id, 'Wie geht Sync?');
+    const p = scripted([help]);
+    const complete = p.provider.complete.bind(p.provider);
+    let n = 0;
+    p.provider.complete = (req) => (++n === 2 ? Promise.reject(new Error('down')) : complete(req));
+    expect((await generateReply(failing.id, { provider: p.provider })).ok).toBe(false);
+    expect(await threadRepo.get(failing.id)).toMatchObject({
+      tokensIn: 10,
+      tokensOut: 5,
+      costUsd: 0.001,
+    });
+    // Ends with an empty answer: both calls are booked, nothing is stored.
+    const empty = await threadRepo.create(base);
+    await addQuestion(empty.id, 'Wie geht Sync?');
+    const q = scripted([help, { text: '' }]);
+    expect((await generateReply(empty.id, { provider: q.provider })).ok).toBe(false);
+    expect(await threadRepo.get(empty.id)).toMatchObject({ tokensIn: 20, tokensOut: 10 });
+    expect((await messagesOf(empty.id)).filter((m) => m.role === 'assistant')).toHaveLength(0);
   });
 
   it('a round without user data (help, a link) goes on without asking', async () => {

@@ -51,7 +51,7 @@ export function LookupPreview({
         // Scrolls inside itself: reachable by keyboard.
         tabIndex={0}
         role="region"
-        aria-label={tChat.access.previewTitle}
+        aria-label={tChat.access.previewRegion}
       >
         <LookupItems items={pending.lookups.map((l) => lookupItem(l, nameOf))} />
       </div>

@@ -862,7 +862,9 @@ export function ThreadView({
       {settingsOpen ? (
         <ThreadSettings
           thread={thread}
-          localData={messages.some((m) => !!m.context && m.contextEngine !== 'router')}
+          localData={messages.some(
+            (m) => (!!m.context && m.contextEngine !== 'router') || m.dataEngine === 'local',
+          )}
           empty={messages.length === 0}
           profileName={gate.kind === 'ready' ? gate.profile.name : undefined}
           onNewChat={
@@ -1053,7 +1055,7 @@ function ThreadSettings({
   onNewChat,
 }: {
   thread: Stored<Thread>;
-  /** Questions of this chat carried data previewed for the local model (answers may quote it). */
+  /** Questions of this chat carried data for the local model, or answers were built on it (answers may quote it). */
   localData: boolean;
   /** The chat has no message yet: only then a profile can be chosen for it. */
   empty: boolean;

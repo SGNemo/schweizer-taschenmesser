@@ -264,8 +264,6 @@ export const chat: Strings['chat'] & ChatStrings = {
     attached: 'With data from the app',
     notSent: 'Data not sent',
     editNoData: 'The attached data does not go along. To attach fresh data, ask again below.',
-    dropped: (what: string) => `Left out to fit: ${what}`,
-    failed: (name: string) => `${name} could not be read just now.`,
     earlierData:
       'Earlier answers may quote data from the app; those answers go to your provider too.',
     cloudModules:
@@ -313,6 +311,7 @@ export const chat: Strings['chat'] & ChatStrings = {
     capped: 'Nothing more could be looked up for this question. Narrow your question.',
     hidden: 'Module is hidden now. No longer sent.',
     previewTitle: 'Looked up, not sent yet',
+    previewRegion: 'Data found',
     previewBody: (provider: string) =>
       `Nemo found this on this device. It only goes to ${provider} when you tap “Send”.`,
     previewLast: 'Last follow-up for this question.',
@@ -332,6 +331,7 @@ export const chat: Strings['chat'] & ChatStrings = {
     applied: (n: number) => (n === 1 ? 'Applied: 1 change' : `Applied: ${n} changes`),
     discarded: 'Discarded. Nothing changed.',
     stale: 'The suggestion no longer fits your data. Please ask the AI again.',
+    proposalChanged: 'Your data has changed. Please check the suggestion again.',
     invalid: 'The AI’s suggestion could not be read. Please rephrase your request.',
   },
   setup: {

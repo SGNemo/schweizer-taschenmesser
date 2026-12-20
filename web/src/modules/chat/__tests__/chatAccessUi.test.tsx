@@ -12,6 +12,7 @@ import { getManifest } from '@/core/modules/registry';
 import { setSettings } from '@/core/settings/settings';
 import { tChat } from '@/strings.chat';
 import { ActionCard } from '../components/ActionCard';
+import type * as ProposalModule from '../proposal';
 import { LookupCard } from '../components/LookupCard';
 import { LookupPreview } from '../components/LookupPreview';
 import { ModulePicker } from '../components/ModulePicker';
@@ -23,13 +24,16 @@ import type { PendingRound, StoredLookup, Thread } from '../schema';
 
 const commitOps = vi.fn();
 const prepareStored = vi.fn();
+const writeAllowedNow = vi.fn();
 vi.mock('@/core/ai/write/commit', () => ({
   commitOps: (...args: unknown[]) => commitOps(...args) as unknown,
   undoGroup: vi.fn(() => Promise.resolve({ kept: 0 })),
 }));
-vi.mock('../proposal', () => ({
+vi.mock('../proposal', async (importOriginal) => ({
   PROPOSAL_OPS_MAX: 8,
+  sameOps: (await importOriginal<typeof ProposalModule>()).sameOps,
   prepareStored: (...args: unknown[]) => prepareStored(...args) as unknown,
+  writeAllowedNow: (...args: unknown[]) => writeAllowedNow(...args) as unknown,
 }));
 
 const MODULES = ['todos', 'calendar', 'notes', 'habits', 'lists', 'people', 'vault'];
@@ -53,6 +57,7 @@ beforeEach(async () => {
   for (const id of MODULES) await enableModule(getManifest(id)!);
   commitOps.mockReset();
   prepareStored.mockReset();
+  writeAllowedNow.mockReset().mockResolvedValue(true);
 });
 afterEach(cleanup);
 
@@ -239,6 +244,9 @@ describe('the preview before sending', () => {
     const title = screen.getByRole('heading', { name: tChat.access.previewTitle });
     expect(document.activeElement).toBe(title);
     expect(screen.getByRole('group', { name: tChat.access.previewTitle })).toBeInTheDocument();
+    // The scrolling results carry their own name, not the group's title.
+    expect(screen.getByRole('region', { name: tChat.access.previewRegion })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: tChat.access.previewTitle })).toBeNull();
     expect(screen.getByRole('status')).toHaveTextContent(tChat.access.previewAnnounce);
     expect(screen.getByText(tChat.access.previewBody('Claude'))).toBeInTheDocument();
     expect(screen.getByText('- Steuerordner sortieren')).toBeInTheDocument();
@@ -359,7 +367,7 @@ describe('the action card', () => {
 
   function LiveMessage({ id }: { id: string }) {
     const m = useLiveQuery(() => messageRepo.get(id), [id]);
-    return m ? <ActionCard message={m} visible={['todos']} /> : null;
+    return m ? <ActionCard message={m} visible={['todos']} router /> : null;
   }
 
   async function card() {
@@ -457,6 +465,57 @@ describe('the action card', () => {
     await card();
     await userEvent.click(await screen.findByRole('button', { name: tChat.access.apply }));
     expect(await screen.findByText(tChat.access.stale)).toBeInTheDocument();
+    expect(commitOps).not.toHaveBeenCalled();
+  });
+
+  it('changed between showing and writing: the fresh preview shows, a second confirm writes', async () => {
+    const fresh = op({ lines: [{ field: 'title', label: 'Titel', to: 'Brot' }] });
+    prepareStored
+      .mockResolvedValueOnce({ ok: true, ops: [op()] })
+      .mockResolvedValue({ ok: true, ops: [fresh] });
+    commitOps.mockResolvedValue({ groupId: 'g', batches: [], conflicts: 0, written: 1 });
+    await card();
+    await userEvent.click(await screen.findByRole('button', { name: tChat.access.apply }));
+    expect(await screen.findByText(tChat.access.proposalChanged)).toBeInTheDocument();
+    expect(screen.getByText('Brot')).toBeInTheDocument();
+    expect(commitOps).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: tChat.access.apply }));
+    await waitFor(() => expect(commitOps).toHaveBeenCalledTimes(1));
+    expect((commitOps.mock.calls[0]![0] as PreparedOp[])[0]!.lines[0]!.to).toBe('Brot');
+  });
+
+  it('settled elsewhere before writing: nothing is written, the card shows that state', async () => {
+    prepareStored.mockResolvedValue({ ok: true, ops: [op()] });
+    const m = await messageRepo.create({
+      threadId: 't',
+      role: 'assistant',
+      content: '',
+      proposal: { intent: { type: 'write', ops: [] }, state: 'open' },
+    });
+    // The prop still says open (not live); the stored message was confirmed meanwhile.
+    render(
+      <MemoryRouter>
+        <ActionCard message={m} visible={['todos']} router />
+      </MemoryRouter>,
+    );
+    const apply = await screen.findByRole('button', { name: tChat.access.apply });
+    await messageRepo.update(m.id, {
+      proposal: { intent: m.proposal!.intent, state: 'confirmed', confirmed: 1 },
+    });
+    await userEvent.click(apply);
+    await waitFor(() =>
+      expect(screen.getByTestId('chat-action-card')).toHaveTextContent(tChat.access.applied(1)),
+    );
+    expect(commitOps).not.toHaveBeenCalled();
+  });
+
+  it('writing switched off between showing and writing: nothing is written, the write-off line shows', async () => {
+    prepareStored.mockResolvedValue({ ok: true, ops: [op()] });
+    writeAllowedNow.mockResolvedValue(false);
+    await card();
+    await userEvent.click(await screen.findByRole('button', { name: tChat.access.apply }));
+    expect(await screen.findByText(tChat.context.writeOff)).toBeInTheDocument();
+    expect(writeAllowedNow).toHaveBeenCalledWith(true);
     expect(commitOps).not.toHaveBeenCalled();
   });
 });

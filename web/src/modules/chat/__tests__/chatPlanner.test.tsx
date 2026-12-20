@@ -113,7 +113,6 @@ describe('data a local chat looks up', () => {
     await screen.findByTestId('msg-assistant');
     const q = await question();
     expect(q.context).toBeUndefined();
-    expect(q.contextNote).toBeUndefined();
     const a = await reply();
     expect(a.lookups?.map((l) => [l.tool, l.modules, l.sent])).toEqual([
       ['module_context', ['planner'], true],

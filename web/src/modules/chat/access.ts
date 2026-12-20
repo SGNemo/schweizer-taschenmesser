@@ -31,13 +31,15 @@ import {
   cloudRequest,
   failureOf,
   sumAnswers,
+  sumsAfter,
   type CloudOptions,
   type EngineAnswer,
   type ReplyFailure,
 } from './cloud';
 import { carriesData } from './lookupView';
 import { byTime, toTurns } from './logic';
-import { messageRepo } from './repo';
+import { engineOf } from './profile';
+import { messageRepo, threadRepo } from './repo';
 import {
   LOOKUP_TEXT_MAX,
   LOOKUPS_MAX,
@@ -125,6 +127,36 @@ async function visibleOf(thread: Pick<Thread, 'contextModules'>): Promise<Visibl
   return visibleSet(activeManifests(states), thread.contextModules);
 }
 
+/** A waiting lookup may still go: every module it read is still in the chat's visible set. */
+const stillIn =
+  (set: VisibleSet) =>
+  (l: Pick<StoredLookup, 'modules'>): boolean =>
+    l.modules.every((id) => set.ids.includes(id));
+
+/**
+ * A round the person chose to send, checked again on the chat as it is now (the rule of `resumeAnswer`): the engine
+ * is still the router and every lookup with data still reads only visible modules. Else nothing is sent.
+ */
+async function sendableNow(threadId: string, lookups: readonly StoredLookup[]): Promise<boolean> {
+  const fresh = await threadRepo.get(threadId);
+  if (!fresh || engineOf(fresh) !== 'router') return false;
+  const still = stillIn(await visibleOf(fresh));
+  return lookups.filter(carriesData).every(still);
+}
+
+/**
+ * Provider calls of a loop that ended without a stored answer (failure, stop, empty): their tokens and cost still
+ * count in the chat's sums, as they do in the statistics (`bookCloud`).
+ */
+export async function bookSpent(
+  thread: Stored<Thread>,
+  answers: readonly EngineAnswer[],
+): Promise<void> {
+  if (answers.length === 0) return;
+  const fresh = (await threadRepo.get(thread.id)) ?? thread;
+  await threadRepo.update(thread.id, sumsAfter(fresh, sumAnswers(answers, answers.at(-1)!.text)));
+}
+
 /** Writing through this provider: AI writing on and the cloud allowed for it. */
 async function writeOf(): Promise<{ write: boolean; writeOff: readonly string[] }> {
   const settings = await loadAiWriteSettings();
@@ -141,13 +173,19 @@ const lastQuestionOf = (messages: readonly Stored<Message>[]) =>
     .filter((m) => m.role === 'user')
     .at(-1);
 
-/** `aborted` once the signal fires. */
-function untilAborted(signal: AbortSignal | undefined): Promise<false> | undefined {
+/** `false` once the signal fires; `done` removes the listener when the other side wins. */
+function untilAborted(
+  signal: AbortSignal | undefined,
+): { promise: Promise<false>; done: () => void } | undefined {
   if (!signal) return undefined;
-  return new Promise((resolve) => {
-    if (signal.aborted) resolve(false);
-    else signal.addEventListener('abort', () => resolve(false), { once: true });
+  let done = () => {};
+  const promise = new Promise<false>((resolve) => {
+    if (signal.aborted) return resolve(false);
+    const onAbort = () => resolve(false);
+    signal.addEventListener('abort', onAbort, { once: true });
+    done = () => signal.removeEventListener('abort', onAbort);
   });
+  return { promise, done };
 }
 
 /**
@@ -203,6 +241,11 @@ export async function answerWithAccess(
       },
       approve: async (results) => {
         round += 1;
+        // More than a card can hold: part of it would go unseen, so nothing goes (fail closed).
+        if (results.length > LOOKUPS_MAX) {
+          lookups.push(...stored(results, round, false));
+          return false;
+        }
         if (!needsPreview(results)) {
           lookups.push(...stored(results, round, true));
           return true;
@@ -220,14 +263,18 @@ export async function answerWithAccess(
         // Before the person decides: stored on the question, so a reload still shows it (and never sends it).
         await messageRepo.update(question.id, { pendingRound: pending });
         let send: boolean;
+        const aborted = untilAborted(opts.signal);
         try {
-          const aborted = untilAborted(opts.signal);
           const answer = await (aborted
-            ? Promise.race([opts.approve(pending), aborted])
+            ? Promise.race([opts.approve(pending), aborted.promise])
             : opts.approve(pending));
-          // A stop while the preview was open is „Nicht senden“.
-          send = answer === true && !opts.signal?.aborted;
+          // A stop while the preview was open is „Nicht senden“; the chat may have changed while it was open.
+          send =
+            answer === true &&
+            !opts.signal?.aborted &&
+            (await sendableNow(thread.id, pending.lookups));
         } finally {
+          aborted?.done();
           await messageRepo.update(question.id, { pendingRound: undefined });
         }
         lookups.push(...stored(results, round, send));
@@ -260,6 +307,7 @@ export async function answerWithAccess(
       },
     };
   } catch (e) {
+    await bookSpent(thread, answers);
     return failureOf(e, thread, opts, target.askedModel);
   }
 }
@@ -289,7 +337,7 @@ export async function resumeAnswer(
   if (!target.ok) return target;
   const provider = opts.provider!;
   const set = await visibleOf(thread);
-  const still = (l: StoredLookup) => l.modules.every((id) => set.ids.includes(id));
+  const still = stillIn(set);
   const kept = pending.lookups.filter(still);
   const go = send && kept.some(carriesData);
   const { write, writeOff } = await writeOf();
@@ -312,6 +360,7 @@ export async function resumeAnswer(
     { role: 'assistant', content: pending.turn },
   ];
   const lookups = pending.lookups.map((l) => ({ ...l, sent: go && kept.includes(l) }));
+  // Cleared before the call on purpose: a failed call means a fresh lookup and a new preview on retry.
   await messageRepo.update(question.id, { pendingRound: undefined });
   try {
     const response = await provider.complete({

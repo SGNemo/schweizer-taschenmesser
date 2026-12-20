@@ -10,7 +10,7 @@ import { visibleSet } from '@/core/ai/access/visible';
 import { writableModules } from '@/core/ai/prompt';
 import { prepareProposal } from '@/core/ai/write/prepare';
 import type { PreparedOp } from '@/core/ai/write/types';
-import { loadAiWriteSettings } from '@/core/ai/write/settings';
+import { cloudAllowed, loadAiWriteSettings } from '@/core/ai/write/settings';
 import { loadModuleStates } from '@/core/modules/activation';
 import { availableManifests } from '@/core/modules/available';
 import { activeManifests } from '@/core/modules/contributions';
@@ -22,6 +22,30 @@ export const PROPOSAL_OPS_MAX = 8;
 
 /** `ops`: ready to write; `stale`: the proposal no longer fits (a target is gone, a module is hidden or invalid). */
 export type PreparedProposal = { ok: true; ops: PreparedOp[] } | { ok: false };
+
+/** What the card shows of one operation: kind, action, module, target and its lines. */
+const shownKey = (op: PreparedOp) =>
+  JSON.stringify([op.kind, op.action, op.module, op.targetId ?? null, op.lines]);
+
+/** The fresh preparation shows the same as the card did (else a second confirm is needed). Pure. */
+export function sameOps(shown: readonly PreparedOp[], fresh: readonly PreparedOp[]): boolean {
+  return (
+    shown.length === fresh.length && shown.every((op, i) => shownKey(op) === shownKey(fresh[i]!))
+  );
+}
+
+/**
+ * Writing is still allowed at commit time: AI writing on and, for a router chat, the cloud allowed for it (as the
+ * access loop's `writeOf`).
+ */
+export async function writeAllowedNow(router: boolean): Promise<boolean> {
+  try {
+    const settings = await loadAiWriteSettings();
+    return settings.enabled && (!router || cloudAllowed(settings, false));
+  } catch {
+    return false;
+  }
+}
 
 export async function prepareStored(
   intent: unknown,
