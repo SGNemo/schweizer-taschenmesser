@@ -558,6 +558,12 @@ describe('resumeReply (a round that waited across a reload)', () => {
     expect(p.bodies[0]).not.toContain('TODO-DATEN');
     expect(p.requests[0]!.history!.map((t) => t.content)).toContain(DECLINED);
     expect(p.bodies[0]).toContain('KALENDER-DATEN');
+    // Its card stays: that data did go out in round 1.
+    const answer = (await messagesOf(thread.id)).at(-1)!;
+    expect(answer.lookups?.map((l) => [l.round, l.tool, l.sent])).toEqual([
+      [1, 'run_query', true],
+      [2, 'show_agenda', true],
+    ]);
   });
 
   it('the engine changed: nothing is sent and the round is dropped', async () => {

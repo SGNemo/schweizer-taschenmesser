@@ -365,7 +365,8 @@ export async function resumeAnswer(
   const last = turns[turns.length - 1];
   if (!last || last.role !== 'user')
     return { ok: false, error: 'no-engine', detail: 'no question' };
-  // The rounds sent before this one go along again (same question, same engine), without what is no longer visible.
+  // The rounds sent before this one go along again (same question, same engine), without what is no longer visible;
+  // a round with nothing left goes as `declined`.
   const before = (pending.earlier ?? []).map((e) => ({
     turn: e.turn,
     kept: e.lookups.filter(still),
@@ -382,10 +383,13 @@ export async function resumeAnswer(
     ]),
     { role: 'assistant', content: pending.turn },
   ];
-  const lookups = [
-    ...before.flatMap((e) => e.kept),
-    ...pending.lookups.map((l) => ({ ...l, sent: go && kept.includes(l) })),
-  ].slice(0, ANSWER_LOOKUPS_MAX);
+  const current = pending.lookups.map((l) => ({ ...l, sent: go && kept.includes(l) }));
+  // Every earlier lookup stays on the card (`sent`: it went out in its round); only the kept ones went again now.
+  const lookups = [...(pending.earlier ?? []).flatMap((e) => e.lookups), ...current].slice(
+    0,
+    ANSWER_LOOKUPS_MAX,
+  );
+  const resent = [...before.flatMap((e) => e.kept), ...current];
   // Cleared before the call on purpose: a failed call means a fresh lookup and a new preview on retry.
   await messageRepo.update(question.id, { pendingRound: undefined });
   try {
@@ -401,7 +405,7 @@ export async function resumeAnswer(
       ok: true,
       answer,
       turns,
-      lookupChars: sentChars(lookups),
+      lookupChars: sentChars(resent),
       extras: {
         lookups,
         ...dataEngineOf(lookups, 'router'),
