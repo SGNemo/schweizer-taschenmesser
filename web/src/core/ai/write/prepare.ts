@@ -5,6 +5,7 @@
  * validated with the collection's real Zod schema. Missing required fields and an unclear target
  * are *not* errors – the preview asks for them. Anything the schemas forbid throws `AiQueryError`.
  */
+import { db as defaultDb } from '@/core/db/db';
 import { tableName } from '@/core/db/schema';
 import type { AiActionDef, ModuleManifest } from '@/core/modules/types';
 import { recurrenceInputSchema } from '@/core/recurrence/types';
@@ -90,11 +91,17 @@ const issueFields = (error: { issues: { path: PropertyKey[] }[] }): string[] => 
   ...new Set(error.issues.map((i) => String(i.path[0] ?? ''))),
 ];
 
+/** `ExecContext` with the database optional (default: the app database, as in `commitOps`). */
+export type PrepareContext = Omit<ExecContext, 'database'> & {
+  database?: ExecContext['database'];
+};
+
 export async function prepareOp(
   op: ProposedOp,
   index: number,
-  ctx: ExecContext,
+  context: PrepareContext,
 ): Promise<PreparedOp> {
+  const ctx: ExecContext = { ...context, database: context.database ?? defaultDb };
   await loadAiSchemas([...ctx.manifests, ...ctx.known]);
   const manifests = aiModules(ctx.manifests);
   const manifest = findModule(op.module, { manifests, known: aiModules(ctx.known) });
@@ -263,7 +270,7 @@ const stripEnvelope = (row: Record<string, unknown>): Record<string, unknown> =>
 
 export async function prepareProposal(
   ops: readonly ProposedOp[],
-  ctx: ExecContext,
+  ctx: PrepareContext,
 ): Promise<PreparedOp[]> {
   const out: PreparedOp[] = [];
   for (const [i, op] of ops.entries()) out.push(await prepareOp(op, i, ctx));

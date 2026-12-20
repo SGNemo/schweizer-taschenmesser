@@ -15,20 +15,10 @@ import { loadModuleStates } from '@/core/modules/activation';
 import { availableManifests } from '@/core/modules/available';
 import { activeManifests } from '@/core/modules/contributions';
 import { today } from '@/core/time/now';
-import { messageRepo } from './repo';
 import type { Thread } from './schema';
 
 /** Operations a card shows at most (the write schema caps a proposal there too). */
 export const PROPOSAL_OPS_MAX = 8;
-
-type Database = Parameters<typeof prepareProposal>[1]['database'];
-
-/**
- * The app database for resolving targets. STOPGAP (open point of PR 2): modules never import `@/core/db/db`, and
- * `prepareProposal` takes the database as a required argument (unlike `commitOps`, where it is optional); the repo's
- * Dexie table knows its database. Reads only. Replace with an optional `database` in core once decided.
- */
-const database = (): Database => (messageRepo.table as unknown as { db: Database }).db;
 
 /** `ops`: ready to write; `stale`: the proposal no longer fits (a target is gone, a module is hidden or invalid). */
 export type PreparedProposal = { ok: true; ops: PreparedOp[] } | { ok: false };
@@ -49,7 +39,6 @@ export async function prepareStored(
     const ops = await prepareProposal(checked.ops, {
       manifests,
       known: availableManifests(),
-      database: database(),
       today: today(),
       visible: set.ids,
     });
