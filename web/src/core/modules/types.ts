@@ -443,6 +443,8 @@ export interface AiCollectionSchema {
   titleField: string;
   /** Fields covered by full text search. */
   searchable?: string[];
+  /** The value a field means when an entry has none (older entries); queries filter with it. */
+  defaults?: Record<string, string | number | boolean>;
 }
 
 /** What an assistant action does to the collection it targets. */

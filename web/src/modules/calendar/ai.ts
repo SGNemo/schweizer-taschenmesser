@@ -19,6 +19,8 @@ export const aiSchema: ModuleAiSchema = {
       dateField: 'startDate',
       titleField: 'title',
       searchable: ['title', 'location', 'note'],
+      // Older entries have no kind: they are events (schema.ts).
+      defaults: { kind: 'event' },
     },
     external: {
       label: 'Externer Termin',

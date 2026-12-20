@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "today": "2026-09-29",
   "note": "Invented German questions for the local two-step lookup flow (core/ai/local/lookupPlanner.ts). visible = the chat's modules; expect = the module the pick step should name and the read call the call step should write (tool, plus collection for run_query or name for run_computed), or none = answer without a lookup. Optional details are checked too (core/ai/local/lookupEval.ts): filters = exactly these non-date filters (field alternatives with |, text values as a word), range = the date bounds (relative name, from/to, null = none), sort, aggregate (null = none: the question asks for the entries), text = a word of the search. Measured with npm run ai:eval -- --lookups; pinned for validity by core/ai/local/lookupEvalSet.test.ts.",
   "cases": [
@@ -91,14 +91,14 @@
         "collection": "transaction",
         "filters": [
           {
-            "field": "kind",
-            "op": "eq",
-            "value": "expense"
-          },
-          {
             "field": "payee|note",
             "op": "contains",
             "value": "Lebensmittel"
+          },
+          {
+            "field": "kind",
+            "op": "eq",
+            "value": "expense"
           }
         ],
         "range": {

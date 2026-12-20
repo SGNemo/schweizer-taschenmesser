@@ -140,6 +140,24 @@ describe('operators', () => {
   });
 });
 
+describe('defaults', () => {
+  it('an entry without a value matches the default the schema names (events without kind)', async () => {
+    const kind = (value: string) =>
+      run({
+        type: 'query',
+        query: {
+          module: 'calendar',
+          collection: 'event',
+          filters: [{ field: 'kind', op: 'eq', value }],
+        },
+      } as IntentInput);
+    const events = titles(await kind('event'));
+    expect(events).toEqual(expect.arrayContaining(['Zahnarzt Dr. Sonnenschein', 'Yoga']));
+    expect(events).not.toContain('Miete überweisen');
+    expect(titles(await kind('reminder'))).toContain('Miete überweisen');
+  });
+});
+
 describe('ranges, sort, limit', () => {
   it('relative ranges use the date field of the collection', async () => {
     expect(titles(await query({ range: { relative: 'overdue' } }))).toEqual([

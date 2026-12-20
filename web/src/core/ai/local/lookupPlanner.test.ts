@@ -369,6 +369,79 @@ describe('lookup grammars', () => {
     });
   });
 
+  it('call: bool, enum and number filters only when the question says them; a named thing is looked for', () => {
+    const cal = buildCallGrammar(mod('calendar'), callHints('Hab ich morgen Termine?'));
+    const tomorrow = { relative: 'tomorrow' };
+    expect(gbnfAccepts(cal, call({ collection: 'event', range: tomorrow }))).toBe(true);
+    expect(
+      gbnfAccepts(
+        cal,
+        call({
+          collection: 'event',
+          filters: [{ field: 'kind', op: 'eq', value: 'event' }],
+          range: tomorrow,
+        }),
+      ),
+    ).toBe(false);
+    const reminders = buildCallGrammar(
+      mod('calendar'),
+      callHints('Welche Erinnerungen hab ich morgen?'),
+    );
+    expect(
+      gbnfAccepts(
+        reminders,
+        call({
+          collection: 'event',
+          filters: [{ field: 'kind', op: 'eq', value: 'reminder' }],
+          range: tomorrow,
+        }),
+      ),
+    ).toBe(true);
+
+    const todos = mod('todos');
+    const overdue = buildCallGrammar(todos, callHints('Welche Aufgaben sind überfällig?'));
+    const task = (filters: object[]) =>
+      call({ collection: 'task', filters, range: { relative: 'overdue' } });
+    expect(gbnfAccepts(overdue, task([{ field: 'done', op: 'eq', value: false }]))).toBe(true);
+    expect(gbnfAccepts(overdue, task([{ field: 'priority', op: 'eq', value: 0 }]))).toBe(false);
+    expect(gbnfAccepts(overdue, task([{ field: 'someday', op: 'eq', value: false }]))).toBe(false);
+    const prio = buildCallGrammar(todos, callHints('Welche Aufgaben haben Priorität 3?'));
+    expect(
+      gbnfAccepts(
+        prio,
+        call({
+          collection: 'task',
+          filters: [
+            { field: 'title', op: 'contains', value: 'Priorität' },
+            { field: 'priority', op: 'eq', value: 3 },
+          ],
+        }),
+      ),
+    ).toBe(true);
+
+    // "ausgegeben" says expense, never income; "Lebensmittel" has to be looked for (text filter first) or searched.
+    const fin = buildCallGrammar(
+      mod('finance'),
+      callHints('Wie viel hab ich im August für Lebensmittel ausgegeben?'),
+    );
+    const august = { from: '2026-08-01', to: '2026-08-31' };
+    const tx = (filters: object[]) =>
+      call({ collection: 'transaction', filters, range: august, aggregate: 'sum:amountMinor' });
+    const food = { field: 'payee', op: 'contains', value: 'Lebensmittel' };
+    expect(gbnfAccepts(fin, tx([food, { field: 'kind', op: 'eq', value: 'expense' }]))).toBe(true);
+    expect(gbnfAccepts(fin, tx([food, { field: 'kind', op: 'eq', value: 'income' }]))).toBe(false);
+    expect(gbnfAccepts(fin, tx([{ field: 'kind', op: 'eq', value: 'expense' }]))).toBe(false);
+    expect(
+      gbnfAccepts(
+        fin,
+        call({ collection: 'transaction', range: august, aggregate: 'sum:amountMinor' }),
+      ),
+    ).toBe(false);
+    expect(
+      gbnfAccepts(fin, JSON.stringify({ tool: 'search', input: { text: 'Lebensmittel' } })),
+    ).toBe(true);
+  });
+
   it('the planner gives the call step the words of the question', async () => {
     const { m, result } = plan(
       ['calendar'],
