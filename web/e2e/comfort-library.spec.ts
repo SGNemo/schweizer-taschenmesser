@@ -13,14 +13,18 @@ test('library search finds a module by a purpose word and says when nothing matc
   await expect(page.getByText('Kein Modul passt.')).toBeVisible();
 });
 
-test('an enabled module offers its start data right on its card (no detour via Settings)', async ({
+test('an enabled module offers its start data on its library page (no detour via Settings)', async ({
   page,
 }) => {
   await enable(page, 'bookmarks');
-  // Enabling offers the start-data wizard once; skip it, the button stays on the card.
+  // Enabling offers the start-data wizard once; skip it, the button stays on the module's detail page.
   await page.getByRole('button', { name: 'Überspringen' }).click();
-  const card = page.getByTestId('module-bookmarks');
-  await card.getByRole('button', { name: 'Importieren' }).click();
+  // The list row carries only "Details" and the switch; "Details" leads to the import.
+  const row = page.getByTestId('module-bookmarks');
+  await expect(row.getByRole('button', { name: 'Importieren' })).toHaveCount(0);
+  await row.getByRole('link', { name: /Details/ }).click();
+  await expect(page).toHaveURL(/\/library\/bookmarks$/);
+  await page.getByTestId('library-detail').getByRole('button', { name: 'Importieren' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
 });
 

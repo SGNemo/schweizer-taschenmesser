@@ -226,7 +226,7 @@ test.describe('ten paths', { tag: '@phone' }, () => {
     await page.goto('/library');
     await moduleSwitch(page.getByTestId('module-accounts')).click();
     await expect(
-      page.getByTestId('module-accounts').getByText('Aktiv', { exact: true }),
+      page.getByTestId('module-accounts').getByRole('switch', { checked: true }),
     ).toBeVisible();
     await page.goto('/accounts');
     await page.getByLabel('Master-Passwort', { exact: true }).fill('Mein-Master-Passwort-1');

@@ -2,7 +2,6 @@ export { Button, IconButton, IconLink } from './Button';
 export { SettingsLink } from './SettingsLink';
 export { useHashTarget } from './useHashTarget';
 export { Card } from './Card';
-export { LibraryCard } from './LibraryCard';
 export { HuePlate } from './HuePlate';
 export { LeadPlate, initialsOf } from './LeadPlate';
 export { MetaChips, type MetaChip } from './MetaChips';

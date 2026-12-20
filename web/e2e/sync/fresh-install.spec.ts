@@ -73,7 +73,7 @@ async function addNote(page: Page) {
   await page.goto('/library');
   const card = page.getByTestId('module-notes');
   await moduleSwitch(card).click();
-  await expect(card.getByText('Aktiv', { exact: true })).toBeVisible();
+  await expect(card.getByRole('switch', { checked: true })).toBeVisible();
   await ready(page, '/notes?new=1');
   await expect(page.getByRole('textbox', { name: 'Text der Seite' })).toBeVisible(); // lazy editor
   await page.getByLabel('Titel der Seite').fill('Erste Notiz');
