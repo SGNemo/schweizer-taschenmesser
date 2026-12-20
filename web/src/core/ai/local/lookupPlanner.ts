@@ -25,13 +25,13 @@ import {
   buildCallGrammar,
   buildPickGrammar,
   CALL_MAX_TOKENS,
+  callHints,
   callSystemPrompt,
   NONE,
   parseCall,
   parsePick,
   PICK_MAX_TOKENS,
   pickSystemPrompt,
-  questionWords,
 } from './prompts/lookup';
 import { formatChat } from './prompts/v1';
 import { withLocalModel } from './state';
@@ -142,7 +142,7 @@ export async function planLookups(input: LookupPlanInput): Promise<LookupPlan> {
     {
       system: callSystemPrompt(query, moduleSchemaText(query)),
       user,
-      grammar: buildCallGrammar(query, questionWords(input.question)),
+      grammar: buildCallGrammar(query, callHints(input.question)),
       maxTokens: CALL_MAX_TOKENS,
     },
     signal,

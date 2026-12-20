@@ -18,7 +18,8 @@ import {
   type LookupExpect,
 } from './lookupEval';
 import { planLookups, type LocalGenerateRequest } from './lookupPlanner';
-import { CALL_MAX_TOKENS, PICK_MAX_TOKENS } from './prompts/lookup';
+import { gbnfAccepts } from './gbnfMatch';
+import { buildCallGrammar, CALL_MAX_TOKENS, callHints, PICK_MAX_TOKENS } from './prompts/lookup';
 
 type Expect = LookupExpect;
 type Case = LookupCase;
@@ -176,4 +177,18 @@ describe('lookup eval set', () => {
     expect(scoreLookup(byId('lk-09'), search('Rezept Linsensuppe'), today)).toBe('exact');
     expect(scoreLookup(byId('lk-09'), search('Rezept'), today)).toBe('details');
   });
+
+  it.each(set.cases.filter((c) => !c.expect.none).map((c) => [c.id, c] as const))(
+    "%s: the call grammar lets a model write the case's ideal call",
+    async (_id, c) => {
+      await loadAiSchemas(visibleManifests);
+      const e = c.expect;
+      const m = aiModules(visibleFrom(visibleManifests, c.visible).query).find(
+        (q) => q.id === e.module,
+      )!;
+      const dateField = e.collection ? m.aiSchema.collections[e.collection]?.dateField : undefined;
+      const grammar = buildCallGrammar(m, callHints(c.input));
+      expect(gbnfAccepts(grammar, perfectCall(e, set.today, dateField))).toBe(true);
+    },
+  );
 });

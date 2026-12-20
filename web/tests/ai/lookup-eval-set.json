@@ -1,7 +1,7 @@
 {
-  "version": 2,
+  "version": 3,
   "today": "2026-09-29",
-  "note": "Invented German questions for the local two-step lookup flow (core/ai/local/lookupPlanner.ts). visible = the chat's modules; expect = the module the pick step should name and the read call the call step should write (tool, plus collection for run_query or name for run_computed), or none = answer without a lookup. Optional details are checked too (core/ai/local/lookupEval.ts): filters = exactly these non-date filters (field alternatives with |, text values as a word), range = the date bounds (relative name, from/to, null = none), sort, aggregate, text = a word of the search. Measured with npm run ai:eval -- --lookups; pinned for validity by core/ai/local/lookupEvalSet.test.ts.",
+  "note": "Invented German questions for the local two-step lookup flow (core/ai/local/lookupPlanner.ts). visible = the chat's modules; expect = the module the pick step should name and the read call the call step should write (tool, plus collection for run_query or name for run_computed), or none = answer without a lookup. Optional details are checked too (core/ai/local/lookupEval.ts): filters = exactly these non-date filters (field alternatives with |, text values as a word), range = the date bounds (relative name, from/to, null = none), sort, aggregate (null = none: the question asks for the entries), text = a word of the search. Measured with npm run ai:eval -- --lookups; pinned for validity by core/ai/local/lookupEvalSet.test.ts.",
   "cases": [
     {
       "id": "lk-01",
@@ -19,7 +19,8 @@
             "value": false
           }
         ],
-        "range": "this_week"
+        "range": "this_week",
+        "aggregate": null
       }
     },
     {
@@ -38,7 +39,8 @@
             "value": false
           }
         ],
-        "range": "overdue"
+        "range": "overdue",
+        "aggregate": null
       }
     },
     {
@@ -51,7 +53,8 @@
         "tool": "run_query",
         "collection": "event",
         "filters": [],
-        "range": "tomorrow"
+        "range": "tomorrow",
+        "aggregate": null
       }
     },
     {
@@ -73,7 +76,8 @@
         "range": {
           "from": "2026-09-29"
         },
-        "sort": "asc"
+        "sort": "asc",
+        "aggregate": null
       }
     },
     {
@@ -169,7 +173,8 @@
         "tool": "run_query",
         "collection": "event",
         "filters": [],
-        "range": "today"
+        "range": "today",
+        "aggregate": null
       }
     },
     {
@@ -187,7 +192,8 @@
             "op": "eq",
             "value": false
           }
-        ]
+        ],
+        "aggregate": null
       }
     },
     {
@@ -225,7 +231,8 @@
             "op": "contains",
             "value": "Netflix"
           }
-        ]
+        ],
+        "aggregate": null
       }
     },
     {
@@ -243,7 +250,8 @@
             "op": "eq",
             "value": false
           }
-        ]
+        ],
+        "aggregate": null
       }
     },
     {
