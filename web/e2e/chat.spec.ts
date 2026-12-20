@@ -186,9 +186,13 @@ test.describe('Chat', () => {
     await page.getByRole('button', { name: 'Senden' }).click();
     await expect(page.getByTestId('msg-assistant').nth(1)).toContainText('Zweite Antwort');
 
-    // Privacy: only the chat text leaves the device, no tools, history alternates.
+    // Privacy: only the chat text leaves the device; a chat that sees no module gets no data tools (help and links
+    // only), history alternates.
     expect(sent).toHaveLength(2);
-    expect(sent[0]!.body.tools).toBeUndefined();
+    expect((sent[0]!.body.tools as { name: string }[]).map((t) => t.name).sort()).toEqual([
+      'app_help',
+      'open',
+    ]);
     expect(sent[0]!.body.stream).toBe(true);
     expect(sent[1]!.body.messages.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
     expect(JSON.stringify(sent[1]!.body)).not.toMatch(/Stadtwerke|Girokonto|Passwort/);
@@ -196,6 +200,33 @@ test.describe('Chat', () => {
     // Automatic title from the first question; statistics count the cloud answers.
     await page.getByRole('button', { name: 'Zur Chat-Liste' }).click();
     await expect(page.getByRole('button', { name: /Plane meine Woche/ })).toBeVisible();
+  });
+
+  test('the modules button names what the AI sees: „Alle“ shows a count, „Keine“ no data', async ({
+    page,
+  }) => {
+    await setUp(page);
+    await page.goto('/chat?new=1');
+    const button = page.getByTestId('chat-modules-button');
+    await expect(button).toHaveText('Keine Daten');
+    await expect(button).toHaveAccessibleName('Module für diesen Chat: Keine Daten');
+    await button.click();
+    const dialog = page.getByRole('dialog', { name: 'Was die KI in diesem Chat sieht' });
+    await expect(dialog.getByTestId('chat-modules-dialog')).toBeVisible();
+    await expect(dialog).toContainText('Die KI schlägt nur in angehakten Modulen nach.');
+    await dialog.getByRole('button', { name: 'Alle', exact: true }).click();
+    await expect(dialog.getByRole('status')).toContainText('Sichtbar: ');
+    await dialog.getByRole('button', { name: 'Fertig' }).click();
+    await expect(button).toHaveText(/^\d+ Module$/);
+
+    await button.click();
+    await dialog.getByRole('button', { name: 'Keine', exact: true }).click();
+    await expect(dialog.getByRole('status')).toHaveText('Sichtbar: keine Daten');
+    await dialog.getByRole('button', { name: 'Fertig' }).click();
+    await expect(button).toHaveText('Keine Daten');
+    // Touch target on every screen.
+    const box = (await button.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
   });
 
   test('a new chat goes to the provider with a key, not to a keyless Ollama listed first', async ({

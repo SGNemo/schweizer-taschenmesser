@@ -2,8 +2,9 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { addAiPreset, dismissNotices, ready, showPreview } from './helpers';
 
 /**
- * „Mit KI planen …“: the planner attached to a chat. Cloud (fake Anthropic), the local model (fake shell, desktop only)
- * and the phone. Deterministic "today": Monday 2026-11-09, 10:00.
+ * „Mit KI planen …“: a chat opened from the planner sees it. Cloud (fake Anthropic: the model looks the planner up,
+ * the round is previewed inline before it is sent), the local model (fake shell, desktop only: no preview, a lookup
+ * card under the question) and the phone. Deterministic "today": Monday 2026-11-09, 10:00.
  */
 const TODAY = '2026-11-09';
 const TOMORROW = '2026-11-10';
@@ -89,9 +90,42 @@ async function addAnthropic(page: Page) {
   await expect(provider.getByText('Gespeichert.')).toBeVisible();
 }
 
+const ev = (type: string, data: Record<string, unknown>) =>
+  `event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`;
+
+/** The model's first turn: it looks the planner up (`module_context`). */
+function claudeLookupSse(): string {
+  return [
+    ev('message_start', {
+      message: {
+        id: 'msg_e2e_tool',
+        type: 'message',
+        role: 'assistant',
+        model: 'claude-sonnet-5-5',
+        content: [],
+        stop_reason: null,
+        stop_sequence: null,
+        usage: { input_tokens: 40, output_tokens: 1 },
+      },
+    }),
+    ev('content_block_start', {
+      index: 0,
+      content_block: { type: 'tool_use', id: 'tu_e2e', name: 'module_context', input: {} },
+    }),
+    ev('content_block_delta', {
+      index: 0,
+      delta: { type: 'input_json_delta', partial_json: '{"module":"planner"}' },
+    }),
+    ev('content_block_stop', { index: 0 }),
+    ev('message_delta', {
+      delta: { stop_reason: 'tool_use', stop_sequence: null },
+      usage: { output_tokens: 12 },
+    }),
+    ev('message_stop', {}),
+  ].join('');
+}
+
 function claudeSse(text: string): string {
-  const ev = (type: string, data: Record<string, unknown>) =>
-    `event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`;
   return [
     ev('message_start', {
       message: {
@@ -116,7 +150,7 @@ function claudeSse(text: string): string {
   ].join('');
 }
 
-/** Every request body to the provider; the answer is the given text. */
+/** Every request body to the provider; the first answer looks the planner up, the next ones are the given text. */
 async function mockClaude(page: Page, answer: string): Promise<string[]> {
   const bodies: string[] = [];
   await page.route(API, async (route: Route) => {
@@ -126,7 +160,7 @@ async function mockClaude(page: Page, answer: string): Promise<string[]> {
     return route.fulfill({
       status: 200,
       headers: { ...CORS, 'content-type': 'text/event-stream' },
-      body: claudeSse(answer),
+      body: bodies.length === 1 ? claudeLookupSse() : claudeSse(answer),
     });
   });
   return bodies;
@@ -138,19 +172,34 @@ async function planWithAi(page: Page) {
   await page.getByRole('menuitem', { name: 'Mit KI planen …' }).click();
 }
 
-/** Sends the prefilled question and returns the „Das wird mitgeschickt“ dialog. */
+/** Sends the prefilled question (the chat sees the planner). */
 async function sendPrefilled(page: Page) {
   await expect(page.getByPlaceholder('Nachricht schreiben …')).toHaveValue(
     'Hilf mir, meine nächsten Tage einzuteilen.',
   );
-  await page.getByRole('button', { name: 'Senden' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Das wird mitgeschickt' });
-  await expect(dialog).toBeVisible();
-  return dialog;
+  // Opened from the planner, the chat sees the planner only; its board reads nothing outside the visible set, so
+  // the open ToDo comes along once ToDos are ticked too.
+  const button = page.getByTestId('chat-modules-button');
+  await expect(button).toHaveText('Planer');
+  await button.click();
+  const dialog = page.getByRole('dialog', { name: 'Was die KI in diesem Chat sieht' });
+  await dialog.getByRole('checkbox', { name: 'ToDos' }).check();
+  await dialog.getByRole('button', { name: 'Fertig' }).click();
+  await expect(button).toHaveText(/Planer/);
+  await expect(button).toHaveText(/ToDos/);
+  await page.getByRole('button', { name: 'Senden', exact: true }).click();
+}
+
+/** Sends the prefilled question and returns the inline preview of the looked-up round. */
+async function sendAndPreview(page: Page) {
+  await sendPrefilled(page);
+  const card = page.getByTestId('chat-lookup-preview');
+  await expect(card).toBeVisible();
+  return card;
 }
 
 test.describe('Mit KI planen (cloud)', () => {
-  test('text and estimate are shown first, only the plan goes out, the answer lands in the planner after the preview', async ({
+  test('the looked-up plan is shown first, only the plan goes out, the answer lands in the planner after the preview', async ({
     page,
   }) => {
     const bodies = await mockClaude(page, `Gern, mein Vorschlag:\n\nMorgen:\n- ${THING} (30 Min)`);
@@ -159,28 +208,32 @@ test.describe('Mit KI planen (cloud)', () => {
     await ready(page, '/planner');
     await planWithAi(page);
 
-    const dialog = await sendPrefilled(page);
-    await expect(dialog.getByTestId('chat-context-preview')).toContainText(
-      'Heute: Montag 2026-11-09.',
-    );
-    await expect(dialog.getByTestId('chat-context-preview')).toContainText(THING);
-    await expect(dialog.getByTestId('chat-context-estimate')).toContainText(/Etwa .* Token/);
-    await expect(dialog).toContainText('geht zusammen mit deiner Frage an deinen Anbieter');
-    // Nothing has left the device while the dialog is open.
-    expect(bodies).toHaveLength(0);
-    await dialog.getByRole('button', { name: 'Mit Daten senden' }).click();
-    // The attach switch stays on: the next question previews fresh data again.
-    await expect(page.getByRole('checkbox', { name: 'Daten anhängen' })).toBeChecked();
+    const round = await sendAndPreview(page);
+    await expect(round).toContainText('Nachgeschlagen, noch nicht gesendet');
+    await expect(round).toContainText('Heute: Montag 2026-11-09.');
+    await expect(round).toContainText(THING);
+    await expect(round).toContainText('Erst mit „Senden“ geht es an');
+    // Only the question went out so far: the model asked for the plan, nothing of it has left the device.
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).not.toContain(THING);
+    await round.getByRole('button', { name: 'Senden', exact: true }).click();
+    await expect(round).toHaveCount(0);
 
     const card = page.getByTestId('chat-proposal');
     await expect(card).toBeVisible();
-    expect(bodies).toHaveLength(1);
-    expect(bodies[0]).toContain('Heute: Montag 2026-11-09.');
-    expect(bodies[0]).toContain(THING);
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1]).toContain('Heute: Montag 2026-11-09.');
+    expect(bodies[1]).toContain(THING);
     // The blocker's words and the day note are off by default: they never left the device.
-    expect(bodies[0]).not.toContain(BLOCKER);
-    expect(bodies[0]).not.toContain(NOTE);
-    expect(bodies[0]).not.toContain('Fuchsbauer');
+    for (const body of bodies) {
+      expect(body).not.toContain(BLOCKER);
+      expect(body).not.toContain(NOTE);
+      expect(body).not.toContain('Fuchsbauer');
+    }
+    // The answer carries its lookup card: folded, it says where the data went.
+    const lookups = page.getByTestId('msg-assistant').getByTestId('chat-lookup-card');
+    await expect(lookups).toContainText(/Nachgeschlagen: .*Planer/);
+    await expect(lookups).toContainText('gesendet.');
 
     // The card changes nothing by itself; its preview does, after the confirm button.
     await card.getByRole('button', { name: 'Vorschau ansehen' }).click();
@@ -208,8 +261,8 @@ test.describe('Mit KI planen (cloud)', () => {
     await addAnthropic(page);
     await ready(page, '/planner');
     await planWithAi(page);
-    const dialog = await sendPrefilled(page);
-    await dialog.getByRole('button', { name: 'Mit Daten senden' }).click();
+    const preview = await sendAndPreview(page);
+    await preview.getByRole('button', { name: 'Senden', exact: true }).click();
     await expect(page.getByTestId('msg-assistant')).toContainText(
       'Das lässt sich so nicht beantworten.',
     );
@@ -246,8 +299,8 @@ test.describe('Mit KI planen (cloud)', () => {
       await addAnthropic(page);
       await ready(page, '/planner');
       await planWithAi(page);
-      const dialog = await sendPrefilled(page);
-      await dialog.getByRole('button', { name: 'Mit Daten senden' }).click();
+      const lookup = await sendAndPreview(page);
+      await lookup.getByRole('button', { name: 'Senden', exact: true }).click();
 
       const card = page.getByTestId('chat-proposal');
       await card.getByRole('button', { name: 'Vorschau ansehen' }).click();
@@ -280,8 +333,13 @@ test.describe('Mit KI planen (cloud)', () => {
       await addAnthropic(page);
       await ready(page, '/planner');
       await planWithAi(page);
-      const dialog = await sendPrefilled(page);
-      await dialog.getByRole('button', { name: 'Mit Daten senden' }).click();
+      const preview = await sendAndPreview(page);
+      // The preview's own buttons are touch targets too.
+      for (const name of ['Senden', 'Nicht senden']) {
+        const box = (await preview.getByRole('button', { name, exact: true }).boundingBox())!;
+        expect(box.height).toBeGreaterThanOrEqual(44);
+      }
+      await preview.getByRole('button', { name: 'Senden', exact: true }).click();
       const open = page
         .getByTestId('chat-proposal')
         .getByRole('button', { name: 'Vorschau ansehen' });
@@ -296,7 +354,7 @@ test.describe('Mit KI planen (cloud)', () => {
 test.describe('Mit KI planen (local model)', () => {
   // @desktop: the local model is a desktop feature
   test(
-    'desktop: nothing goes to the provider, the dialog says the text stays on the device',
+    'desktop: nothing goes to the provider, no preview; the question shows what it took along, on the device',
     { tag: '@desktop' },
     async ({ page }) => {
       let cloudCalls = 0;
@@ -322,11 +380,13 @@ test.describe('Mit KI planen (local model)', () => {
       await expect(page.locator('main h1')).toBeVisible();
       await planWithAi(page);
 
-      const dialog = await sendPrefilled(page);
-      await expect(dialog).toContainText('Dieser Text bleibt auf diesem Gerät.');
-      await expect(dialog.getByTestId('chat-context-preview')).toContainText(THING);
-      await expect(dialog.getByTestId('chat-context-estimate')).toContainText('kostet nichts');
-      await dialog.getByRole('button', { name: 'Mit Daten senden' }).click();
+      await sendPrefilled(page);
+      await expect(page.getByTestId('chat-lookup-preview')).toHaveCount(0);
+      const lookup = page.getByTestId('msg-user').getByTestId('chat-lookup-card');
+      await expect(lookup).toContainText(/Nachgeschlagen: .*Planer/);
+      await expect(lookup).toContainText('Auf diesem Gerät geblieben.');
+      await lookup.getByText(/Nachgeschlagen: /).click();
+      await expect(lookup).toContainText(THING);
       // The shell's fake model answers with a fixed JSON, no plan: an answer, but no proposal card.
       await expect(page.getByTestId('msg-assistant')).toBeVisible();
       await expect(page.getByTestId('chat-proposal')).toHaveCount(0);
