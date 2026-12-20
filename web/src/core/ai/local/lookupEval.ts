@@ -132,6 +132,9 @@ interface RawFilter {
 
 function filterMatches(e: ExpectFilter, f: RawFilter): boolean {
   if (typeof f.field !== 'string' || !e.field.split('|').includes(f.field)) return false;
+  // `ne true` says the same as `eq false` for a bool.
+  if (e.op === 'eq' && f.op === 'ne' && typeof e.value === 'boolean' && f.value === !e.value)
+    return true;
   if (e.op !== undefined && f.op !== e.op) return false;
   if (e.value === undefined) return true;
   return typeof e.value === 'string' && typeof f.value === 'string'
