@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LOCAL_MODELS } from '@/core/ai/local/catalogue';
 import { writeLocalPrefs } from '@/core/ai/local/prefs';
 import { useLocalModel } from '@/core/ai/local/state';
-import { DECLINED } from '@/core/ai/access/loop';
+import { DECLINED, MAX_ROUNDS } from '@/core/ai/access/loop';
 import type { AiProvider, CompletionRequest, CompletionResult } from '@/core/ai/providers/types';
 import { clearAll, seed, useFixedClock } from '@/core/ai/testing';
 import { db } from '@/core/db/db';
@@ -34,7 +34,7 @@ import {
 } from '../engine';
 import { ANSWER_NOT_REPEATED, CONTEXT_NOT_REPEATED, toTurns } from '../logic';
 import { messageRepo, threadRepo } from '../repo';
-import { LOOKUPS_MAX, type Thread } from '../schema';
+import { ANSWER_LOOKUPS_MAX, LOOKUPS_MAX, type Thread } from '../schema';
 
 /** Seeded todo titles (`core/ai/testing.ts`): user data that must not leave unseen. */
 const TODO_DATA = ['Geheimfirma', 'Milch kaufen'];
@@ -376,6 +376,63 @@ describe('a local result does not reach an API provider unseen', () => {
     expect((await messagesOf(empty.id)).filter((m) => m.role === 'assistant')).toHaveLength(0);
   });
 
+  it('a booking that fails after a failed call does not replace the failure', async () => {
+    const thread = await threadRepo.create(base);
+    await addQuestion(thread.id, 'Wie geht Sync?');
+    const p = scripted([{ toolCalls: [{ name: 'app_help', input: { topic: 'sync' } }] }]);
+    const complete = p.provider.complete.bind(p.provider);
+    let n = 0;
+    p.provider.complete = (req) => {
+      if (++n < 2) return complete(req);
+      // From here on every write of the chat's sums fails.
+      vi.spyOn(threadRepo, 'update').mockRejectedValue(new Error('disk'));
+      return Promise.reject(new Error('down'));
+    };
+    const res = await generateReply(thread.id, { provider: p.provider });
+    vi.restoreAllMocks();
+    expect(res.ok).toBe(false);
+  });
+
+  it('two rounds store up to the cap of each round, not of the answer', async () => {
+    expect(ANSWER_LOOKUPS_MAX).toBe(LOOKUPS_MAX * MAX_ROUNDS);
+    const thread = await threadRepo.create(base);
+    await addQuestion(thread.id, 'Was ist offen?');
+    // Unknown tools fail without using the character budget, so a full round leaves room for a second one.
+    const unknown = { name: 'nope', input: {} };
+    const p = scripted([
+      { toolCalls: Array.from({ length: LOOKUPS_MAX }, () => unknown) },
+      { toolCalls: [TASKS] },
+      { text: 'Fertig.' },
+    ]);
+    expect(
+      (await generateReply(thread.id, { provider: p.provider, approve: async () => true })).ok,
+    ).toBe(true);
+    const answer = (await messagesOf(thread.id)).at(-1)!;
+    expect(answer.lookups).toHaveLength(LOOKUPS_MAX + 1);
+    expect(answer.lookups?.at(-1)).toMatchObject({ round: 2, tool: 'run_query', sent: true });
+  });
+
+  it('a second round waits with the first round it follows (for a reload)', async () => {
+    const thread = await threadRepo.create({ ...base, contextModules: ['todos', 'calendar'] });
+    const question = await addQuestion(thread.id, 'Was steht an?');
+    const agenda = { name: 'show_agenda', input: { from: '2026-01-01', to: '2026-12-31' } };
+    const p = scripted([{ toolCalls: [TASKS], text: 'Erst Aufgaben.' }, { toolCalls: [agenda] }]);
+    const waiting: PendingRound[] = [];
+    await generateReply(thread.id, {
+      provider: p.provider,
+      approve: async () => {
+        waiting.push((await messageRepo.get(question.id))!.pendingRound!);
+        return waiting.length === 1;
+      },
+    });
+    expect(waiting[0]?.earlier).toBeUndefined();
+    expect(waiting[1]?.round).toBe(2);
+    expect(waiting[1]?.earlier).toHaveLength(1);
+    expect(waiting[1]?.earlier?.[0]?.turn).toContain('Nachschlagen: run_query');
+    expect(waiting[1]?.earlier?.[0]?.lookups[0]).toMatchObject({ round: 1, sent: true });
+    expect(waiting[1]?.earlier?.[0]?.lookups[0]?.text).toContain('Milch kaufen');
+  });
+
   it('a round without user data (help, a link) goes on without asking', async () => {
     const thread = await threadRepo.create(base);
     await addQuestion(thread.id, 'Wie geht Sync?');
@@ -451,6 +508,56 @@ describe('resumeReply (a round that waited across a reload)', () => {
     expect(p.requests[0]!.user).toBe(DECLINED);
     expect(p.bodies[0]).not.toContain('DATEN');
     expect((await messagesOf(thread.id)).at(-1)!.declined).toBe(true);
+  });
+
+  /** Round 2 waiting, round 1 (todos) already sent. */
+  const second = (): PendingRound => ({
+    engine: 'router',
+    turn: 'Nachschlagen: show_agenda {}',
+    round: 2,
+    lookups: [
+      { round: 2, tool: 'show_agenda', modules: ['calendar'], text: 'KALENDER-DATEN', sent: false },
+    ],
+    earlier: [
+      {
+        turn: 'Nachschlagen: run_query {}',
+        lookups: [
+          { round: 1, tool: 'run_query', modules: ['todos'], text: 'TODO-DATEN', sent: true },
+        ],
+      },
+    ],
+  });
+
+  it("a second round finished after a reload still carries the first round's data", async () => {
+    const thread = await threadRepo.create({ ...base, contextModules: ['todos', 'calendar'] });
+    const q = await addQuestion(thread.id, 'Was steht an?');
+    await messageRepo.update(q.id, { pendingRound: second() });
+    const p = scripted([{ text: 'Alles klar.' }]);
+    expect((await resumeReply(thread.id, true, { provider: p.provider })).ok).toBe(true);
+    const history = p.requests[0]!.history!.map((t) => t.content);
+    expect(history.slice(-3)).toEqual([
+      'Nachschlagen: run_query {}',
+      expect.stringContaining('TODO-DATEN'),
+      'Nachschlagen: show_agenda {}',
+    ]);
+    expect(p.requests[0]!.user).toContain('KALENDER-DATEN');
+    const answer = (await messagesOf(thread.id)).at(-1)!;
+    expect(answer.lookups?.map((l) => [l.round, l.sent])).toEqual([
+      [1, true],
+      [2, true],
+    ]);
+  });
+
+  it("the first round's module switched off meanwhile: its data is not sent again", async () => {
+    const thread = await threadRepo.create({ ...base, contextModules: ['todos', 'calendar'] });
+    const q = await addQuestion(thread.id, 'Was steht an?');
+    await messageRepo.update(q.id, { pendingRound: second() });
+    await threadRepo.update(thread.id, { contextModules: ['calendar'] });
+    const p = scripted([{ text: 'Alles klar.' }]);
+    expect((await resumeReply(thread.id, true, { provider: p.provider })).ok).toBe(true);
+    expect(p.bodies[0]).not.toContain('TODO-DATEN');
+    expect(p.requests[0]!.history!.map((t) => t.content)).toContain(DECLINED);
+    expect(p.bodies[0]).toContain('KALENDER-DATEN');
   });
 
   it('the engine changed: nothing is sent and the round is dropped', async () => {

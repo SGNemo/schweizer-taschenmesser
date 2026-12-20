@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
@@ -517,5 +517,17 @@ describe('the action card', () => {
     expect(await screen.findByText(tChat.context.writeOff)).toBeInTheDocument();
     expect(writeAllowedNow).toHaveBeenCalledWith(true);
     expect(commitOps).not.toHaveBeenCalled();
+  });
+
+  it('writing switched back on after such a block: the confirm button is back', async () => {
+    prepareStored.mockResolvedValue({ ok: true, ops: [op()] });
+    writeAllowedNow.mockResolvedValue(false);
+    await card();
+    await userEvent.click(await screen.findByRole('button', { name: tChat.access.apply }));
+    expect(await screen.findByText(tChat.context.writeOff)).toBeInTheDocument();
+    await act(() => setSettings('ai.write', { enabled: false }));
+    await act(() => setSettings('ai.write', { enabled: true }));
+    expect(await screen.findByRole('button', { name: tChat.access.apply })).toBeInTheDocument();
+    expect(screen.queryByText(tChat.context.writeOff)).not.toBeInTheDocument();
   });
 });
