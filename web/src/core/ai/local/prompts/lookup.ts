@@ -3,17 +3,21 @@
  * concept `docs/features/ai-app-access.md` §4). The built-in model has no native tools, so a question takes two
  * grammar-bound steps: `pick` names one visible module from the index (or `none`), `call` turns the question into
  * one read call of that module, shaped by that module's schema alone. The grammars only spell what exists in the
- * visible set: an id, collection, field or computed name outside it cannot even be written. Everything the model
- * may still get wrong (a bad value, an empty filter) is checked by the lookup runner (`access/lookups.ts`), which
- * fails neutrally. No user data in any of these texts: the question goes in the user message only. Versioned like
- * `v1.ts`: a change here is a new version and a new measurement.
+ * visible set: an id, collection, field or computed name outside it cannot even be written. Filter values are typed
+ * per field (a bool field takes true/false, an enum its values, a date a day), and a text value or search can only
+ * be a word of the question, so the model cannot invent a name to look for (first measurement: Qwen3-4B filtered
+ * lists by names it made up). Everything the model may still get wrong is checked by the lookup runner
+ * (`access/lookups.ts`), which fails neutrally. No user data in the prompts: the question goes in the user message,
+ * and its words into the call grammar, which stays on the device like the prompt. Versioned like `v1.ts`: a change
+ * here is a new version and a new measurement.
  */
-import { OPERATORS, RELATIVE_RANGES } from '@/core/ai/query/schema';
+import { enumValues } from '@/core/ai/query/validate';
+import { RELATIVE_RANGES } from '@/core/ai/query/schema';
 import type { AiModule } from '@/core/ai/scope';
 import type { AiFieldType } from '@/core/modules/types';
 import type { ToolCall } from '@/core/ai/access/lookups';
 
-export const LOOKUP_PROMPT_VERSION = 1;
+export const LOOKUP_PROMPT_VERSION = 2;
 
 /** `{"module":"todos"}` and the end of the answer: a few tokens. */
 export const PICK_MAX_TOKENS = 24;
@@ -37,12 +41,35 @@ const rule = (...parts: string[]): string =>
     .toLowerCase();
 
 const COMMON = `
-string ::= "\\"" [^"\\\\\\x00-\\x1f]{1,60} "\\""
 int ::= "-"? ("0" | [1-9] [0-9]{0,8})
 bool ::= "true" | "false"
 date ::= "\\"" [0-9]{4} "-" [0-9]{2} "-" [0-9]{2} "\\""
-scalar ::= string | int | bool
-value ::= scalar | "[" scalar ("," scalar){0,4} "]"`;
+op-eq ::= "\\"eq\\"" | "\\"ne\\""
+op-cmp ::= op-eq | "\\"lt\\"" | "\\"lte\\"" | "\\"gt\\"" | "\\"gte\\""
+op-text ::= op-eq | "\\"contains\\""`;
+
+/** Words of the question a text filter or a search may use: at most this many, each at most this long. */
+const MAX_WORDS = 24;
+const MAX_WORD = 30;
+/** A text value may be a word's start of at least this many letters (`Zahnarzt` from `Zahnarzttermin`). */
+const MIN_PART = 4;
+
+/** The question's words (letters and digits, 3 or more), each once, in order. */
+export function questionWords(question: string): string[] {
+  const words = (question.normalize('NFC').match(/[\p{L}\p{N}]+/gu) ?? []).filter(
+    (w) => w.length >= 3 && w.length <= MAX_WORD,
+  );
+  return [...new Set(words)].slice(0, MAX_WORDS);
+}
+
+/** A word or any start of it with at least `MIN_PART` letters: `"Zahn" ("a" ("r" …)?)?`. */
+function wordRule(word: string): string {
+  const chars = [...word];
+  const head = Math.min(MIN_PART, chars.length);
+  let tail = '';
+  for (let i = chars.length - 1; i >= head; i--) tail = ` (${lit(chars[i]!)}${tail})?`;
+  return `${lit(chars.slice(0, head).join(''))}${tail}`;
+}
 
 // ---------------------------------------------------------------- step 1: pick
 
@@ -59,7 +86,8 @@ export function pickSystemPrompt(index: string): string {
     index,
     'Rules:',
     '- {"module":"<id>"} for the module whose data answers the question; only ids from the list.',
-    `- {"module":"${NONE}"} when the question needs none of the person's entries (a greeting, general knowledge, how the app works) or no module fits.`,
+    '- Open or overdue things to do (offen, erledigen, überfällig) are tasks; dates and appointments (Termin, steht an) are the calendar; whether something is written down somewhere (steht irgendwo, notiert) is the notes.',
+    `- {"module":"${NONE}"} when the question needs none of the person's entries (a greeting, general knowledge, how the app works) or no module holds that kind of thing (money questions without a money module, the weather).`,
   ].join('\n');
 }
 
@@ -77,46 +105,92 @@ export function parsePick(text: string, ids: readonly string[]): string | undefi
 // ---------------------------------------------------------------- step 2: call
 
 const numeric = (t: AiFieldType) => t === 'money' || t === 'num';
+const sortable = (t: AiFieldType) => t !== 'tags' && t !== 'recurrence';
 
-/** The grammar of one read call for one module: `run_query` per collection, `run_computed`, `search`, `none`. */
-export function buildCallGrammar(m: AiModule): string {
+/** `<op rule> ,"value": <value rule>` for one field type; `undefined` = not filterable here. */
+function filterTail(type: AiFieldType, hasWords: boolean): [string, string] | undefined {
+  if (type.startsWith('enum:')) return ['op-eq', alt(enumValues(type))];
+  switch (type) {
+    case 'text':
+      return hasWords ? ['op-text', 'qtext'] : undefined;
+    case 'tags':
+      return hasWords ? [jstr('contains'), 'qtext'] : undefined;
+    case 'num':
+    case 'money':
+      return ['op-cmp', 'int'];
+    case 'date':
+      return ['op-cmp', 'date'];
+    case 'bool':
+      return ['op-eq', 'bool'];
+    default:
+      return undefined; // ts, recurrence
+  }
+}
+
+/**
+ * The grammar of one read call for one module: `run_query` per collection, `run_computed`, `search`, `none`.
+ * `words` = `questionWords(question)`: the only text a text filter or a search may hold.
+ */
+export function buildCallGrammar(m: AiModule, words: readonly string[]): string {
+  const hasWords = words.length > 0;
   const rules: string[] = [];
   const queries: string[] = [];
   for (const [name, c] of Object.entries(m.aiSchema.collections)) {
     const r = rule('c', name);
-    const fields = Object.keys(c.fields);
-    const sums = Object.entries(c.fields)
-      .filter(([, t]) => numeric(t))
-      .map(([f]) => `sum:${f}`);
-    const parts = [
-      `${r}-filters ::= ${lit('"filters":[')} ${r}-filter ("," ${r}-filter){0,${MAX_FILTERS - 1}} "]"`,
-      `${r}-filter ::= ${lit('{"field":')} ${r}-field ${lit(',"op":')} op ${lit(',"value":')} value "}"`,
-      `${r}-field ::= ${alt(fields)}`,
-      `${r}-sort ::= ${lit('"sort":{"field":')} ${r}-field ${lit(',"dir":')} ("\\"asc\\"" | "\\"desc\\"") "}"`,
-      `${r}-agg ::= ${lit('"aggregate":')} ${alt(['count', ...sums])}`,
-    ];
-    rules.push(...parts);
-    const range = c.dateField ? ` ("," range)?` : '';
-    rules.push(
-      `${r} ::= ${lit(`"collection":${JSON.stringify(name)}`)} ("," ${r}-filters)?${range} ("," ${r}-sort)? ("," ${r}-agg)?`,
-    );
+    const fields = Object.entries(c.fields);
+    const sums = fields.filter(([, t]) => numeric(t)).map(([f]) => `sum:${f}`);
+    // One alternative per field type (per enum field: its own values), so a value always fits its field.
+    const byTail = new Map<string, string[]>();
+    for (const [f, t] of fields) {
+      const tail = filterTail(t, hasWords);
+      if (!tail) continue;
+      const key = `${tail[0]} ${lit(',"value":')} ${tail[1]}`;
+      byTail.set(key, [...(byTail.get(key) ?? []), f]);
+    }
+    const filters = [...byTail].map(([tail, fs]) => `${alt(fs)} ${lit(',"op":')} ${tail}`);
+    const sorts = fields.filter(([, t]) => sortable(t)).map(([f]) => f);
+    const opt: string[] = [];
+    if (filters.length > 0) {
+      rules.push(
+        `${r}-filters ::= ${lit('"filters":[')} ${r}-filter ("," ${r}-filter){0,${MAX_FILTERS - 1}} "]"`,
+        `${r}-filter ::= ${lit('{"field":')} (${filters.join(' | ')}) "}"`,
+      );
+      opt.push(` ("," ${r}-filters)?`);
+    }
+    if (c.dateField) opt.push(` ("," range)?`);
+    if (sorts.length > 0) {
+      rules.push(
+        `${r}-sort ::= ${lit('"sort":{"field":')} ${alt(sorts)} ${lit(',"dir":')} ("\\"asc\\"" | "\\"desc\\"") "}"`,
+      );
+      opt.push(` ("," ${r}-sort)?`);
+    }
+    rules.push(`${r}-agg ::= ${lit('"aggregate":')} ${alt(['count', ...sums])}`);
+    opt.push(` ("," ${r}-agg)?`);
+    rules.push(`${r} ::= ${lit(`"collection":${JSON.stringify(name)}`)}${opt.join('')}`);
     queries.push(r);
   }
   const tools: string[] = [];
   if (queries.length > 0) {
     tools.push(`${lit('"run_query","input":{')} (${queries.join(' | ')}) "}"`);
-    tools.push(`${lit('"search","input":{"text":')} string "}"`);
+    if (hasWords) tools.push(`${lit('"search","input":{"text":')} qsearch "}"`);
   }
   const computed = Object.keys(m.aiSchema.computed ?? {});
   if (computed.length > 0) {
     tools.push(`${lit('"run_computed","input":{"name":')} ${alt(computed)} "}"`);
   }
   tools.push(jstr(NONE));
+  const wordRules = hasWords
+    ? [
+        `qword ::= ${words.map(wordRule).join(' | ')}`,
+        `qtext ::= "\\"" qword "\\""`,
+        `qsearch ::= "\\"" qword (" " qword){0,2} "\\""`,
+      ]
+    : [];
   return [
     `root ::= "{" ${lit('"tool":')} (${tools.join(' | ')}) "}"`,
-    `op ::= ${alt(OPERATORS)}`,
-    `range ::= ${lit('"range":{')} (${lit('"relative":')} ${alt(RELATIVE_RANGES)} | ${lit('"from":')} date ${lit(',"to":')} date) "}"`,
+    `range ::= ${lit('"range":{')} (${lit('"relative":')} ${alt(RELATIVE_RANGES)} | ${lit('"from":')} date (${lit(',"to":')} date)?) "}"`,
     ...rules,
+    ...wordRules,
     COMMON.trim(),
   ].join('\n');
 }
@@ -129,15 +203,19 @@ export function callSystemPrompt(m: AiModule, schema: string): string {
     'Collections (field:type, "@" = date field for ranges, "!" = required when creating):',
     schema,
     'Lookups:',
-    `- {"tool":"run_query","input":{"collection":C,"filters":[{"field":F,"op":OP,"value":V}],"range":{"relative":R} or {"from":"YYYY-MM-DD","to":"YYYY-MM-DD"},"sort":{"field":F,"dir":"asc"|"desc"},"aggregate":"count"|"sum:<field>"}} – only "collection" is required. OP: ${OPERATORS.join(', ')}. R: ${RELATIVE_RANGES.join(', ')}.`,
+    `- {"tool":"run_query","input":{"collection":C,"filters":[{"field":F,"op":OP,"value":V}],"range":{"relative":R} or {"from":"YYYY-MM-DD","to":"YYYY-MM-DD"} ("to" optional),"sort":{"field":F,"dir":"asc"|"desc"},"aggregate":"count"|"sum:<field>"}} – only "collection" is required. OP: eq, ne, lt, lte, gt, gte, contains. R: ${RELATIVE_RANGES.join(', ')}.`,
     ...(computed
       ? ['- {"tool":"run_computed","input":{"name":N}} a computed view; prefer it when one fits.']
       : []),
-    '- {"tool":"search","input":{"text":"a few words"}} when the question names an entry by its words.',
+    '- {"tool":"search","input":{"text":"a few words"}} when the question names an entry by its words (words of the question).',
     `- {"tool":"${NONE}"} when nothing in this module answers the question.`,
     'Rules:',
+    '- Take the collection whose entries the question is about. A collection that only names groups of other entries (like lists) only when the question asks about the groups.',
+    '- Time words (heute, morgen, diese Woche, im August, überfällig) go into "range"; "nächste" = range from today and sort "asc" on the date field (@).',
+    '- State words go into a bool or enum field: offen, noch zu erledigen = done false (or the enum value open); erledigt = done true; ausgegeben = kind expense.',
+    '- A text filter only for a name or topic the question names (op "contains", a word of the question); never for time or state words. No filter the question does not ask for.',
     '- "wie viele" = aggregate "count", "wie viel" over money = aggregate "sum:<money field>".',
-    '- "range" restricts the date field (@); "overdue" = before today and not done.',
+    '- "overdue" = range overdue and not done.',
     '- Dates are YYYY-MM-DD, money is integer cents (12,50 EUR = 1250), bool is true/false.',
   ].join('\n');
 }
