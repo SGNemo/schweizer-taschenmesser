@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { commitOps, undoGroup } from '@/core/ai/write/commit';
-import { useAiWriteSettings } from '@/core/ai/write/settings';
+import { cloudAllowed, useAiWriteSettings } from '@/core/ai/write/settings';
 import type { PreparedOp } from '@/core/ai/write/types';
 import type { Stored } from '@/core/db/types';
 import { availableManifests } from '@/core/modules/available';
@@ -123,6 +123,14 @@ export function ActionCard({
   }, [open]);
 
   const loading = write === undefined;
+  // Writing allowed by the settings as this tab knows them (the rule of `writeAllowedNow`).
+  const allowed = !loading && write.enabled && (!router || cloudAllowed(write, false));
+  // Switched back on after a confirm found it off: that block no longer holds (adjusted while rendering).
+  const [wasAllowed, setWasAllowed] = useState(allowed);
+  if (allowed !== wasAllowed) {
+    setWasAllowed(allowed);
+    if (allowed) setBlocked(false);
+  }
   const off = !loading && (!write.enabled || blocked);
   const ops = prepared?.ok ? prepared.ops.slice(0, PROPOSAL_OPS_MAX) : [];
   const deletes = ops.some((op) => op.kind === 'delete');
