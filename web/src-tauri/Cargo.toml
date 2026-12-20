@@ -127,7 +127,7 @@ taschenmesser-os-association = { path = "crates/os-association" }
 # Timeouts and background tasks of the torrent adapter (the runtime itself is Tauri's).
 tokio = { version = "1", features = ["time", "sync", "rt"] }
 # Checksum of an own model file while it is copied into the models folder (src/local_llm.rs).
-sha2 = "0.10"
+sha2 = "0.11"
 # Browser extension bridge (native messaging host + pipe server; src/vault_bridge.rs).
 taschenmesser-vault-bridge = { path = "crates/vault-bridge" }
 # Screenshot tool: the native snip overlay (Windows; unsupported elsewhere; src/screenshot.rs).

@@ -5304,17 +5304,6 @@ dependencies = [
 
 [[package]]
 name = "sha2"
-version = "0.10.9"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
-dependencies = [
- "cfg-if",
- "cpufeatures 0.2.17",
- "digest 0.10.7",
-]
-
-[[package]]
-name = "sha2"
 version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "820083d430c52864bf834423fc988cbcf61685d6f9d22a765a64e3f6cfe3521c"
@@ -5725,7 +5714,7 @@ dependencies = [
  "rfd",
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2",
  "taschenmesser-bank-folder",
  "taschenmesser-browser-filter",
  "taschenmesser-disk-scan",
@@ -5792,7 +5781,7 @@ dependencies = [
  "libc",
  "rayon",
  "serde",
- "sha2 0.10.9",
+ "sha2",
  "windows 0.61.3",
  "windows-core 0.61.2",
 ]
@@ -5803,7 +5792,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2",
  "taschenmesser-file-names",
  "taschenmesser-net-guard",
  "ureq",
@@ -5828,7 +5817,7 @@ dependencies = [
  "rusqlite",
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2",
  "snow",
  "subtle",
  "taschenmesser-file-names",
@@ -5841,7 +5830,7 @@ version = "0.1.0"
 dependencies = [
  "httparse",
  "serde",
- "sha2 0.10.9",
+ "sha2",
  "subtle",
 ]
 
@@ -5852,7 +5841,7 @@ dependencies = [
  "llama-cpp-2",
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2",
  "ureq",
  "url",
  "windows 0.61.3",
@@ -6029,7 +6018,7 @@ dependencies = [
  "quote",
  "semver",
  "serde_json",
- "sha2 0.11.3",
+ "sha2",
  "syn 2.0.119",
  "tauri-utils",
  "thiserror 2.0.21",
@@ -6279,7 +6268,7 @@ dependencies = [
  "keyring",
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2",
  "tauri",
  "tauri-plugin",
  "thiserror 2.0.21",
@@ -7914,7 +7903,7 @@ dependencies = [
  "objc2-web-kit",
  "percent-encoding",
  "raw-window-handle",
- "sha2 0.11.3",
+ "sha2",
  "soup3",
  "tao-macros",
  "thiserror 2.0.21",
