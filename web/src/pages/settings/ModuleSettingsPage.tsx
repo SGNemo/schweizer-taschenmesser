@@ -23,7 +23,6 @@ import { tComfort } from '@/strings.comfort';
 import {
   Badge,
   Button,
-  ButtonLink,
   EmptyState,
   ListSurface,
   SettingRow,
@@ -349,13 +348,14 @@ export function ModuleList() {
                     }}
                     action={
                       hasModulePage(m) ? (
-                        <ButtonLink
+                        <Link
                           to={settingsPath('module', `module-${m.id}`)}
+                          className={styles.rowLink}
                           aria-label={o.settingsOf(m.name)}
                           data-testid={`module-link-${m.id}`}
                         >
                           {o.settings}
-                        </ButtonLink>
+                        </Link>
                       ) : undefined
                     }
                   />

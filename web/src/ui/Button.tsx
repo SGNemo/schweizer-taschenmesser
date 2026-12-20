@@ -84,14 +84,3 @@ export function IconLink({
     />
   );
 }
-
-/** A link that looks like a (secondary) button: a row action that navigates ("Einstellungen" in Einstellungen → Module). */
-export function ButtonLink({ className, ...rest }: LinkProps) {
-  return (
-    <Link
-      className={[styles.btn, styles.secondary, styles.link, className].filter(Boolean).join(' ')}
-      {...rest}
-      data-variant="secondary"
-    />
-  );
-}
