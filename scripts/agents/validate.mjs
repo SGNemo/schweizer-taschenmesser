@@ -433,6 +433,13 @@ for (const file of files) {
       }
     } else if (t.type === "custom") {
       keys(file, t, "custom_tool", `custom tool ${t.name}`);
+      if (t.permission_policy)
+        keys(
+          file,
+          t.permission_policy,
+          "permission_policy",
+          `custom tool ${t.name}.permission_policy`,
+        );
       if (t.permission_policy && !POLICY.has(t.permission_policy.type))
         bad(
           file,
