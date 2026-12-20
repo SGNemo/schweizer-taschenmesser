@@ -113,7 +113,7 @@ export function LibraryRow({
           ) : null}
           {onToggle ? (
             <Switch
-              label={switchLabel ?? name}
+              label={switchLabel}
               labelHidden
               checked={on}
               disabled={disabled}

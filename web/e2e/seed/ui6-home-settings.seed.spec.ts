@@ -206,7 +206,7 @@ test.describe('UI round 6 – desktop 1920', () => {
     await expect(subnav.locator('a').nth(1)).toHaveAttribute('aria-current', 'location');
   });
 
-  test('U32: library cards of one row share head height, module rows one actions line', async ({
+  test('U32: tool rows share head height, library rows keep Details and switch on one line', async ({
     page,
   }) => {
     await start(page, '/tools');
