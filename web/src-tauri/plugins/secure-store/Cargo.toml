@@ -27,8 +27,8 @@ zeroize = "1"
 
 # Windows Hello key credentials (KeyCredentialManager) bind the sealed vault key.
 [target.'cfg(windows)'.dependencies]
-windows-future = "0.2"
-windows = { version = "0.61", features = [
+windows-future = "0.101"
+windows = { version = "0.101", features = [
   "Foundation",
   "Security_Credentials",
   "Security_Cryptography",
