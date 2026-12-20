@@ -8,6 +8,7 @@
  */
 import type { TaschenmesserDB } from '@/core/db/db';
 import {
+  generateLocal,
   LOCAL_LOOKUP_ROWS,
   planLookups,
   type LocalGenerate,
@@ -23,7 +24,8 @@ import type {
 } from '@/core/ai/providers/types';
 import type { Intent } from '@/core/ai/query/schema';
 import { aiModules, type AiModule } from '@/core/ai/scope';
-import { ruleOps } from './localWrite';
+import type { ProposedOp } from '@/core/ai/write/types';
+import { modelOps, ruleOps } from './localWrite';
 import { failed, LOOKUP_CHARS, runLookup, type Lookup, type ToolCall } from './lookups';
 import { buildAccessTools, WRITE_TOOL } from './tools';
 import { buildUpfront, type Upfront } from './upfront';
@@ -57,7 +59,8 @@ export interface AccessInput {
   budget: number;
   /**
    * Offer `propose_actions` (the caller checked `ai.write` and, for an API provider, `cloudAllowed`). With `local`
-   * the model gets no tools: the rule parser turns a writing sentence into the proposal instead (`ruleOps`).
+   * the model gets no tools: the rule parser turns a writing sentence into the proposal instead (`ruleOps`), and an
+   * instruction the rules cannot take goes once to the local model's write grammar (`modelOps`).
    */
   write?: boolean;
   /** Modules switched off for writing (`ai.write` `modulesOff`). */
@@ -81,6 +84,8 @@ export interface AccessOutput {
   rounds: Lookup[][];
   /** A validated write intent for the preview; nothing is written. */
   proposal?: WriteIntent;
+  /** Who made `proposal` in the local flow: the rule parser (no model call) or the local model's write step. */
+  proposalBy?: 'rules' | 'model';
   /** The model proposed writes that did not pass validation. */
   invalidProposal?: true;
   /** Every engine answer, for usage accounting. */
@@ -174,21 +179,26 @@ export function validateWrite(
 export async function askWithAccess(input: AccessInput): Promise<AccessOutput> {
   const { set, today } = input;
   if (input.local) {
-    // Writing first, on the rules (stage 0): no model call, the proposal goes to the card as is.
+    // Writing first: the rules (stage 0, no model call), then the local model's write step (stage 1) for an
+    // instruction the rules could not take. A proposal goes to the card as is; nothing else falls out of the flow.
     if (input.write) {
       const writable = aiModules(writableModules(set.query, input.writeOff));
-      const ops = await ruleOps(input.question, writable, {
-        today,
-        set,
-        database: input.database,
-      });
-      const proposal = ops
-        ? validateWrite(
-            { name: WRITE_TOOL, input: { ops } },
-            writable.map((m) => m.id),
-          )
-        : undefined;
-      if (proposal) return { text: '', rounds: [], results: [], proposal };
+      const ids = writable.map((m) => m.id);
+      const ctx = { today, set, database: input.database };
+      const toCard = (ops: ProposedOp[] | undefined) =>
+        ops ? validateWrite({ name: WRITE_TOOL, input: { ops } }, ids) : undefined;
+      const byRules = toCard(await ruleOps(input.question, writable, ctx));
+      if (byRules)
+        return { text: '', rounds: [], results: [], proposal: byRules, proposalBy: 'rules' };
+      const byModel = toCard(
+        await modelOps(input.question, writable, {
+          ...ctx,
+          generate: input.localGenerate ?? generateLocal,
+          signal: input.request?.signal,
+        }),
+      );
+      if (byModel)
+        return { text: '', rounds: [], results: [], proposal: byModel, proposalBy: 'model' };
     }
     const plan = await planLookups({
       question: input.question,

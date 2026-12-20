@@ -5,6 +5,11 @@
  * starts like an instruction (`readsLikeCommand`) reaches the rules, and a proposal is taken only when the card could write it as it is (every op ready, its target found, no
  * assumption such as „for tomorrow“ the card cannot show). Everything else falls through to the lookup flow.
  * Nothing is written here; the chat's card confirms.
+ *
+ * Stage 1 (`modelOps`): a sentence that reads like an instruction but the rules could not take goes to the chat's
+ * own model once, bound by the entry pipeline's grammar (`local/grammar.ts`) and prompt (`local/prompts/v1.ts`), with
+ * the person's taught examples. Its answer passes the same checks as the rules' (`LOCAL_ACCEPT`, every op ready, no
+ * open question); everything else still falls through to the lookup flow. Nothing leaves the device.
  */
 import { db as defaultDb, type TaschenmesserDB } from '@/core/db/db';
 import { parseIntent } from '@/core/ai/intent/parser';
@@ -12,9 +17,16 @@ import { aiModules, loadAiSchemas, type AiModule } from '@/core/ai/scope';
 import { prepareProposal } from '@/core/ai/write/prepare';
 import { DELETE_VERBS, MARK_VERBS, UPDATE_PREFIXES } from '@/core/ai/write/rules/lexicon';
 import { parseWrite } from '@/core/ai/write/rules/parse';
-import { RULE_ACCEPT } from '@/core/ai/write/stages';
-import type { ProposedOp } from '@/core/ai/write/types';
+import { LOCAL_ACCEPT, RULE_ACCEPT } from '@/core/ai/write/stages';
+import type { ProposedOp, WriteProposal } from '@/core/ai/write/types';
 import { availableManifests } from '@/core/modules/available';
+import type { LocalGenerate } from '@/core/ai/local/lookupPlanner';
+import { parseAnswer } from '@/core/ai/local/answer';
+import { buildGrammar } from '@/core/ai/local/grammar';
+import { systemPrompt, userMessage, withTraining } from '@/core/ai/local/prompts/v1';
+import { exampleAnswer, pickTraining } from '@/core/ai/training/pick';
+import type { Training } from '@/core/ai/training/schema';
+import { activeTraining } from '@/core/ai/training/store';
 import { now } from '@/core/time/now';
 import type { VisibleSet } from './visible';
 
@@ -112,40 +124,46 @@ function clockOn(today: string): Date {
   return d;
 }
 
-/**
- * The rules' operations for `question` in `writable` (visible and allowed to write), or `undefined`: no writable
- * module, a read question, nothing parsed, or below `RULE_ACCEPT`. Create words of every other AI module block a
- * fallback, so "Rechnung …" with invoices hidden never becomes an entry of another module.
- */
-export async function ruleOps(
-  question: string,
+/** Create words of every AI module outside `writable` (call after `loadAiSchemas(known)`). */
+function createWordsOutside(
+  known: ReturnType<typeof availableManifests>,
   writable: readonly AiModule[],
-  ctx: { today: string; set: VisibleSet; database?: TaschenmesserDB },
-): Promise<ProposedOp[] | undefined> {
-  const q = question.trim();
-  if (!q || writable.length === 0 || !readsLikeCommand(q, writable)) return undefined;
-  if (parseIntent(q, { today: ctx.today }).kind === 'intent') return undefined;
-  const known = availableManifests();
-  await loadAiSchemas(known);
+): string[] {
   const on = new Set(writable.map((m) => m.id));
-  const blockWords = aiModules(known)
+  return aiModules(known)
     .filter((m) => !on.has(m.id))
     .flatMap((m) =>
       Object.values(m.aiSchema.actions ?? {}).flatMap((a) =>
         a.kind === 'create' ? (a.parse?.keywords ?? []) : [],
       ),
     );
-  const proposal = await parseWrite(q, {
-    manifests: writable,
-    database: ctx.database ?? defaultDb,
-    now: clockOn(ctx.today),
-    today: ctx.today,
-    blockWords,
-  });
-  if (!proposal || proposal.confidence < RULE_ACCEPT || proposal.ops.length === 0) return undefined;
-  // The card shows no hint lines: an op the rules had to assume something for goes the lookup way.
+}
+
+interface WriteCtx {
+  today: string;
+  set: VisibleSet;
+  database?: TaschenmesserDB;
+}
+
+/** A sentence either stage may read: something writable, an instruction, not an assistant intent (a timer …). */
+function mayWrite(q: string, writable: readonly AiModule[], today: string): boolean {
+  if (!q || writable.length === 0 || !readsLikeCommand(q, writable)) return false;
+  return parseIntent(q, { today }).kind !== 'intent';
+}
+
+/**
+ * The proposal's ops when the card can write them as they are (`prepareStored`): at least one op, at or above
+ * `accept`, no hint line the card cannot show, and every op ready with its target found.
+ */
+async function asIs(
+  proposal: WriteProposal | undefined,
+  accept: number,
+  ctx: WriteCtx,
+  known: ReturnType<typeof availableManifests>,
+): Promise<ProposedOp[] | undefined> {
+  if (!proposal || proposal.confidence < accept || proposal.ops.length === 0) return undefined;
+  // The card shows no hint lines: an op the stage had to assume something for goes the lookup way.
   if (proposal.ops.some((op) => (op.hints?.length ?? 0) > 0)) return undefined;
-  // As the card prepares it (`prepareStored`): only a proposal it can write as it is.
   const prepared = await prepareProposal(proposal.ops, {
     manifests: ctx.set.manifests,
     known,
@@ -155,4 +173,82 @@ export async function ruleOps(
   });
   if (prepared.some((op) => !op.ready || op.needsTarget || op.error)) return undefined;
   return proposal.ops;
+}
+
+/**
+ * The rules' operations for `question` in `writable` (visible and allowed to write), or `undefined`: no writable
+ * module, a read question, nothing parsed, or below `RULE_ACCEPT`. Create words of every other AI module block a
+ * fallback, so "Rechnung …" with invoices hidden never becomes an entry of another module.
+ */
+export async function ruleOps(
+  question: string,
+  writable: readonly AiModule[],
+  ctx: WriteCtx,
+): Promise<ProposedOp[] | undefined> {
+  const q = question.trim();
+  if (!mayWrite(q, writable, ctx.today)) return undefined;
+  const known = availableManifests();
+  await loadAiSchemas(known);
+  const blockWords = createWordsOutside(known, writable);
+  const proposal = await parseWrite(q, {
+    manifests: writable,
+    database: ctx.database ?? defaultDb,
+    now: clockOn(ctx.today),
+    today: ctx.today,
+    blockWords,
+  });
+  return asIs(proposal, RULE_ACCEPT, ctx, known);
+}
+
+/** Longest answer the write grammar allows: 8 ops × ~50 tokens (as `local/stage.ts`). */
+export const MODEL_WRITE_TOKENS = 480;
+
+/**
+ * Stage 1 for a local chat: the chat's model reads an instruction the rules could not take, bound by the write
+ * grammar of `writable`, with the person's most similar taught examples. `undefined` when the sentence is no
+ * instruction, the model gives nothing or an invalid answer, or the proposal is not one the card can write as it
+ * is (below `LOCAL_ACCEPT`, an open question, an op not ready). One model call at most; nothing is written.
+ */
+export async function modelOps(
+  question: string,
+  writable: readonly AiModule[],
+  ctx: WriteCtx & {
+    generate: LocalGenerate;
+    signal?: AbortSignal;
+    /** The taught examples to draw from; default: the active rows of `_aiTraining`. */
+    training?: () => Promise<readonly (Training & { id?: string })[]>;
+  },
+): Promise<ProposedOp[] | undefined> {
+  const q = question.trim();
+  if (!mayWrite(q, writable, ctx.today) || ctx.signal?.aborted) return undefined;
+  const known = availableManifests();
+  await loadAiSchemas(known);
+  // As the rules' block words: „Leg eine Rechnung … an“ with invoices hidden never becomes another module's entry.
+  // Matched on the word start like the rules' `keywordHit`, so „Termine“ and „Rechnungen“ count too.
+  const blocked = createWordsOutside(known, writable).map(fold);
+  const words = q
+    .split(/[^\p{L}\p{N}-]+/u)
+    .filter(Boolean)
+    .map(fold);
+  if (words.some((w) => blocked.some((k) => w.startsWith(k)))) return undefined;
+  const rows = await (ctx.training ?? (() => activeTraining(ctx.database)))().catch(() => []);
+  const examples = pickTraining(rows, q, writable).map((e) => ({
+    input: e.input,
+    today: e.today,
+    answer: exampleAnswer(e),
+  }));
+  const text = await ctx.generate(
+    {
+      system: systemPrompt(writable),
+      user: withTraining(userMessage(q, ctx.today), examples),
+      grammar: buildGrammar(writable),
+      maxTokens: MODEL_WRITE_TOKENS,
+    },
+    ctx.signal,
+  );
+  if (text === undefined || ctx.signal?.aborted) return undefined;
+  const proposal = parseAnswer(text);
+  // The model asks instead of guessing: the card cannot ask, so the sentence goes the lookup way.
+  if (proposal?.question) return undefined;
+  return asIs(proposal, LOCAL_ACCEPT, ctx, known);
 }

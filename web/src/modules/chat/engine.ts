@@ -300,6 +300,7 @@ async function localEngineOf(
       ok: true,
       engine: {
         generate: planOn(entry),
+        label: entry.label,
         answer: (req) =>
           generateLocal(
             entry,
@@ -320,6 +321,7 @@ async function localEngineOf(
     ok: true,
     engine: {
       generate: planOn(entry),
+      label: entry.label,
       answer: (req) =>
         generateLocal(
           entry,
@@ -459,7 +461,8 @@ async function storeAccess(
   if (empty) return emptyAnswer(answer, opts.model?.trim() || thread.model || undefined);
   const inputChars = inputCharsOf(setup.system, stored, result.turns, null, result.lookupChars);
   if (answer.stage === 'local') {
-    // A rule proposal (a local chat's writing sentence) is booked like the palette's stage 0.
+    // A rule proposal (a local chat's writing sentence) is booked like the palette's stage 0, a proposal of the
+    // model's write step like any local answer (0 tokens: the grammar step reports none).
     const rules = answer.model === RULES_MODEL;
     await recordUsage({
       provider: rules ? 'rules' : 'local-model',
