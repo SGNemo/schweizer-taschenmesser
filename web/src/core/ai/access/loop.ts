@@ -23,6 +23,7 @@ import type {
 } from '@/core/ai/providers/types';
 import type { Intent } from '@/core/ai/query/schema';
 import { aiModules, type AiModule } from '@/core/ai/scope';
+import { ruleOps } from './localWrite';
 import { failed, LOOKUP_CHARS, runLookup, type Lookup, type ToolCall } from './lookups';
 import { buildAccessTools, WRITE_TOOL } from './tools';
 import { buildUpfront, type Upfront } from './upfront';
@@ -54,7 +55,10 @@ export interface AccessInput {
   approve: (results: readonly Lookup[]) => Promise<boolean>;
   /** Result characters per question (cloud `CLOUD_CONTEXT_CHARS`, local `LOCAL_CONTEXT_CHARS`). */
   budget: number;
-  /** Offer `propose_actions` (the caller checked `ai.write` and `cloudAllowed`). Not with `local`: it offers no tools. */
+  /**
+   * Offer `propose_actions` (the caller checked `ai.write` and, for an API provider, `cloudAllowed`). With `local`
+   * the model gets no tools: the rule parser turns a writing sentence into the proposal instead (`ruleOps`).
+   */
   write?: boolean;
   /** Modules switched off for writing (`ai.write` `modulesOff`). */
   writeOff?: readonly string[];
@@ -170,6 +174,22 @@ export function validateWrite(
 export async function askWithAccess(input: AccessInput): Promise<AccessOutput> {
   const { set, today } = input;
   if (input.local) {
+    // Writing first, on the rules (stage 0): no model call, the proposal goes to the card as is.
+    if (input.write) {
+      const writable = aiModules(writableModules(set.query, input.writeOff));
+      const ops = await ruleOps(input.question, writable, {
+        today,
+        set,
+        database: input.database,
+      });
+      const proposal = ops
+        ? validateWrite(
+            { name: WRITE_TOOL, input: { ops } },
+            writable.map((m) => m.id),
+          )
+        : undefined;
+      if (proposal) return { text: '', rounds: [], results: [], proposal };
+    }
     const plan = await planLookups({
       question: input.question,
       set,

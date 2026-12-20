@@ -257,6 +257,44 @@ describe('askWithAccess', () => {
     expect(none.requests[0]!.system).toContain('no module of the app is visible');
   });
 
+  it('local with writing: a sentence the rules read is the proposal, no plan step and no request', async () => {
+    const e = engine([{ text: 'nie' }]);
+    let planned = false;
+    const out = await askWithAccess(
+      input(['todos'], e, {
+        question: 'Aufgabe Zahnarzt anrufen',
+        local: true,
+        write: true,
+        localGenerate: () => {
+          planned = true;
+          return Promise.resolve('{"tool":"none"}');
+        },
+      }),
+    );
+    expect(out.proposal).toMatchObject({
+      type: 'write',
+      ops: [{ module: 'todos', action: 'create' }],
+    });
+    expect(out.text).toBe('');
+    expect(planned).toBe(false);
+    expect(e.requests).toHaveLength(0);
+
+    // Without writing, or with todos switched off for it, the same sentence goes the lookup way.
+    for (const extra of [{ write: false }, { write: true, writeOff: ['todos'] }]) {
+      const f = engine([{ text: 'Antwort.' }]);
+      const plain = await askWithAccess(
+        input(['todos'], f, {
+          question: 'Aufgabe Zahnarzt anrufen',
+          local: true,
+          localGenerate: () => Promise.resolve('{"tool":"none"}'),
+          ...extra,
+        }),
+      );
+      expect(plain.proposal).toBeUndefined();
+      expect(f.requests).toHaveLength(1);
+    }
+  });
+
   it('local: a declined lookup is not sent', async () => {
     const e = engine([{ text: 'ok' }]);
     const out = await askWithAccess(

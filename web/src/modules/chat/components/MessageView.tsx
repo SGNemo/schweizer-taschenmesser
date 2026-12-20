@@ -361,29 +361,34 @@ export function MessageView({
           opened figures run below the row. */}
       <div className={styles.answerFoot}>
         <div className={styles.answerActions}>
-          <IconButton
-            label={tChat.copy}
-            className={styles.quietIcon}
-            onClick={() => void copy(message.content)}
-          >
-            <Icon name="copy" size={16} />
-          </IconButton>
-          <IconButton
-            label={tChat.saveAsNote}
-            className={styles.quietIcon}
-            onClick={() => void saveAsNote(message.content)}
-          >
-            <Icon name="note" size={16} />
-          </IconButton>
-          {onTakeAsExample && !busy ? (
-            <IconButton
-              label={tChat.takeExample.action}
-              className={styles.quietIcon}
-              onClick={onTakeAsExample}
-              data-testid="msg-take-example"
-            >
-              <Icon name="plus" size={16} />
-            </IconButton>
+          {/* An answer that is only a card (a proposal without words) has nothing to copy, keep or teach. */}
+          {message.content.trim() ? (
+            <>
+              <IconButton
+                label={tChat.copy}
+                className={styles.quietIcon}
+                onClick={() => void copy(message.content)}
+              >
+                <Icon name="copy" size={16} />
+              </IconButton>
+              <IconButton
+                label={tChat.saveAsNote}
+                className={styles.quietIcon}
+                onClick={() => void saveAsNote(message.content)}
+              >
+                <Icon name="note" size={16} />
+              </IconButton>
+              {onTakeAsExample && !busy ? (
+                <IconButton
+                  label={tChat.takeExample.action}
+                  className={styles.quietIcon}
+                  onClick={onTakeAsExample}
+                  data-testid="msg-take-example"
+                >
+                  <Icon name="plus" size={16} />
+                </IconButton>
+              ) : null}
+            </>
           ) : null}
           {isLastAnswer && !busy ? (
             <IconButton
