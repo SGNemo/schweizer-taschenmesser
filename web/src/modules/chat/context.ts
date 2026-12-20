@@ -1,22 +1,20 @@
 /**
- * Optional context for a question: data of modules the user allowed for this chat. It is the
- * answer of the local query layer (rules only – no model, no tokens) to the question, turned into
- * short text. The user sees exactly this text before it is sent; with a cloud engine it is part of
- * the message, with the local model it stays on the device. The password vault never takes part
- * (modules without `aiSchema` do not exist for the assistant).
- *
- * Modules without `aiSchema` may still offer their data as chat context (`contributions.chatContext`, the planner):
- * only for a chat the person attached them to, built by the module itself within a character budget, shown in the
- * same preview before sending. Never `accounts` (refused by id here and in `core/modules/chatContext`).
- */
-import { ask } from '@/core/ai/assistant';
-import { chatContextBudget, MAX_CONTEXT_CHARS, resultToText } from '@/core/ai/access/visible';
-import { aiModules, loadAiSchemas } from '@/core/ai/scope';
+ * The rule-based attachment of a chat question: data of the modules visible in this chat as the answer of the local
+ * query layer (rules only – no model, no tokens), turned into short text, plus the text of each visible
+ * `chatContext` module (the planner), built by the module itself within a character budget. New questions no longer
+ * take it along (local and router chats look data up through the access layer, `access.ts`); it stays for the
+ * privacy pins that build it (`core/ai/privacy.test.ts`, `chatContextAttach.test.ts`). The visible ids reach every reader, so nothing outside the set is read (also not
+ * by the planner's board or a computed view). Never `accounts` (refused by id here and in `core/modules/chatContext`). */
+import { runLookup, type ToolCall } from '@/core/ai/access/lookups';
 import {
-  CHAT_CONTEXT_NEVER,
-  chatContextManifests,
-  loadChatContext,
-} from '@/core/modules/chatContext';
+  chatContextBudget,
+  MAX_CONTEXT_CHARS,
+  visibleFrom,
+  type VisibleSet,
+} from '@/core/ai/access/visible';
+import { parseIntent } from '@/core/ai/intent/parser';
+import { loadAiSchemas } from '@/core/ai/scope';
+import { loadChatContext } from '@/core/modules/chatContext';
 import type { ModuleManifest } from '@/core/modules/types';
 import type { ChatEngine } from './schema';
 
@@ -37,6 +35,59 @@ export interface ContextDeps {
   today: string;
 }
 
+/** Rows of the query layer's answer (its own default limit). */
+const CONTEXT_ROWS = 20;
+/** The longest search text the lookup runner takes. */
+const SEARCH_CHARS = 200;
+
+/** The rule parser's reading of a question as one read call of the lookup runner (a search when nothing matched). */
+function callOf(question: string, today: string): ToolCall {
+  const parsed = parseIntent(question, { today });
+  if (parsed.kind === 'intent') {
+    const intent = parsed.intent;
+    if (intent.type === 'query') return { name: 'run_query', input: intent.query };
+    if (intent.type === 'agenda') return { name: 'show_agenda', input: intent.agenda };
+    if (intent.type === 'computed') {
+      const { type: _type, ...input } = intent;
+      return { name: 'run_computed', input };
+    }
+  }
+  return { name: 'search', input: { text: question.slice(0, SEARCH_CHARS) } };
+}
+
+/**
+ * Local answer to the question from the visible set only (the query layer: modules with an `aiSchema`, rules only,
+ * no model); `undefined` when nothing matched. The visible ids reach the executor, so computed views that fold in
+ * other modules (the finance balance) read only from them. Never calls a provider and never writes.
+ */
+async function contextOf(
+  question: string,
+  set: VisibleSet,
+  today: string,
+): Promise<string | undefined> {
+  if (set.query.length === 0) return undefined;
+  const q = question.trim();
+  if (!q) return undefined;
+  const lookup = await runLookup(callOf(q, today), {
+    set,
+    today,
+    rows: CONTEXT_ROWS,
+    maxChars: MAX_CONTEXT_CHARS,
+  });
+  if (lookup.failed) return undefined;
+  const text = lookup.text.trim();
+  return text || undefined;
+}
+
+/** The visible set of `allowed` among `manifests` (schemas loaded first). */
+async function setOf(
+  allowed: readonly string[],
+  deps: Pick<ContextDeps, 'manifests' | 'known'>,
+): Promise<VisibleSet> {
+  await loadAiSchemas([...deps.manifests, ...deps.known]);
+  return visibleFrom(deps.manifests, allowed);
+}
+
 /**
  * Local answer to the question from the allowed modules only (the query layer: modules with an `aiSchema`);
  * `undefined` when nothing matched. Never calls a provider and never writes.
@@ -46,21 +97,7 @@ export async function buildContext(
   allowed: readonly string[],
   deps: ContextDeps,
 ): Promise<string | undefined> {
-  await loadAiSchemas(deps.manifests);
-  const manifests = aiModules(deps.manifests).filter(
-    (m) => allowed.includes(m.id) && !CHAT_CONTEXT_NEVER.includes(m.id),
-  );
-  if (manifests.length === 0) return undefined;
-  const response = await ask(question, {
-    manifests,
-    known: manifests,
-    today: deps.today,
-    provider: undefined,
-  });
-  if (!response.ok) return undefined;
-  const text = resultToText(response.result).trim();
-  if (!text) return undefined;
-  return text.length > MAX_CONTEXT_CHARS ? `${text.slice(0, MAX_CONTEXT_CHARS)} …` : text;
+  return contextOf(question, await setOf(allowed, deps), deps.today);
 }
 
 /** What a message carries: the text shown in the preview (and sent as is) and what did not fit. */
@@ -91,11 +128,11 @@ export async function buildAttachment(
   const parts: string[] = [];
   const dropped: string[] = [];
   const failed: string[] = [];
-  const query = await buildContext(question, allowed, deps);
+  const set = await setOf(allowed, deps);
+  const query = await contextOf(question, set, deps.today);
   if (query) parts.push(query);
-  const sources = chatContextManifests(deps.manifests).filter(
-    (m) => allowed.includes(m.id) && !CHAT_CONTEXT_NEVER.includes(m.id),
-  );
+  // `visibleFrom` never holds the vault (`CHAT_CONTEXT_NEVER`), whatever `allowed` says.
+  const sources = set.context;
   if (sources.length > 0) {
     const share = Math.floor(chatContextBudget(deps.engine) / sources.length);
     for (const m of sources) {
@@ -106,7 +143,7 @@ export async function buildAttachment(
       const options = (deps.options?.[m.id] ?? []).filter((id) => own.has(id));
       let built: Awaited<ReturnType<typeof source.build>>;
       try {
-        built = await source.build({ today: deps.today, options, budget: share });
+        built = await source.build({ today: deps.today, options, budget: share, visible: set.ids });
       } catch {
         failed.push(m.name);
         continue;

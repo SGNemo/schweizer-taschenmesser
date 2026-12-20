@@ -11,9 +11,8 @@ import { getManifest } from '@/core/modules/registry';
 import { setPlatform } from '@/core/platform';
 import { createFakeLocalModel } from '@/core/platform/fakeLocalModel';
 import { createWebPlatform } from '@/core/platform/web';
-import { tChat } from '@/strings.chat';
 import { MAX_TOKENS_LOCAL_CONTEXT } from '../context';
-import { addQuestion, attachHint, generateReply } from '../engine';
+import { addQuestion, generateReply } from '../engine';
 import { threadRepo } from '../repo';
 import type { Thread } from '../schema';
 
@@ -56,11 +55,12 @@ function provider(): AiProvider & { seen: CompletionRequest[] } {
   };
 }
 
-function localFake() {
+/** The chat's local model: the pick step names `pick` (when given), the answer is plain text. */
+function localFake(pick?: string) {
   const entry = LOCAL_MODELS[0]!;
   const fake = createFakeLocalModel({
     models: [{ file: entry.file, bytes: entry.bytes }],
-    answer: () => 'Lokale Antwort',
+    answer: (r) => (r.grammar ? JSON.stringify({ module: pick ?? 'none' }) : 'Lokale Antwort'),
   });
   setPlatform({ ...createWebPlatform(), localModel: fake });
   writeLocalPrefs({ file: entry.file, first: true, autoLoad: true });
@@ -77,24 +77,8 @@ beforeEach(async () => {
 });
 afterEach(() => setPlatform(undefined));
 
-describe('attachHint', () => {
-  it('names the modules, nothing else', () => {
-    expect(attachHint(['Kalender', 'Planer'])).toContain(
-      'Modules that can be attached: Kalender, Planer.',
-    );
-    expect(attachHint([])).not.toContain('Modules that can be attached');
-  });
-
-  it('points at the real labels: the settings section and the composer switch', () => {
-    const hint = attachHint([]);
-    expect(hint).toContain(`under „${tChat.context.title}“`);
-    expect(hint).toContain(`„${tChat.context.attach}“ is switched on`);
-    expect(tChat.context.title).toBe('Daten aus Modulen');
-  });
-});
-
 describe('system prompt with the planner attached', () => {
-  it('cloud: the plan instructions are in, no user data, tools stay empty, the answer limit is the cloud one', async () => {
+  it('cloud: the plan instructions are in, no user data, attached data is not sent, the planner is a lookup, the answer limit is the cloud one', async () => {
     const thread = await threadRepo.create({ ...base, contextModules: ['planner'] });
     await addQuestion(thread.id, 'Plane meine Woche', 'Heute: Montag 2026-12-07.', 'router');
     const p = provider();
@@ -103,66 +87,77 @@ describe('system prompt with the planner attached', () => {
     expect(req.system).toContain(PLAN_INSTRUCTIONS);
     for (const secret of USER_DATA) expect(req.system).not.toContain(secret);
     expect(req.system).not.toContain('Heute: Montag');
-    // The attach hint is for chats without a module only.
-    expect(req.system).not.toContain(tChat.context.title);
     expect(req.system).not.toContain('Modules that can be attached');
-    expect(req.user).toContain('Heute: Montag 2026-12-07.');
-    expect(req.tools).toEqual([]);
+    // A router chat looks data up itself: data attached to a question never goes along.
+    expect(req.user).not.toContain('Heute: Montag 2026-12-07.');
+    expect(req.user).toContain('Frage: Plane meine Woche');
+    expect(req.tools.map((t) => t.name)).toContain('module_context');
     expect(req.maxTokens).toBe(16_000);
   });
 
-  it('local: the plan instructions are in the prompt and the answer may be longer', async () => {
-    const fake = localFake();
+  it('local: the pick step reads the planner on the device; the plan instructions are in the answer prompt, which may be longer', async () => {
+    const fake = localFake('planner');
     await useLocalModel.getState().refresh();
     const thread = await threadRepo.create({
       ...base,
       engine: 'local',
       contextModules: ['planner'],
     });
-    await addQuestion(thread.id, 'Plane meine Woche', 'Heute: Montag 2026-12-07.');
-    expect((await generateReply(thread.id, {})).ok).toBe(true);
-    const req = fake.requests[0]!;
+    await addQuestion(thread.id, 'Plane meine Woche');
+    const reply = await generateReply(thread.id, {});
+    expect(reply.ok).toBe(true);
+    // One grammar-bound pick step (a chatContext-only module needs no call step), then the answer.
+    expect(fake.requests.map((r) => !!r.grammar)).toEqual([true, false]);
+    const req = fake.requests[1]!;
     expect(req.prompt).toContain(PLAN_INSTRUCTIONS);
     expect(req.maxTokens).toBe(MAX_TOKENS_LOCAL_CONTEXT);
     for (const secret of USER_DATA) expect(req.prompt).not.toContain(secret);
-    expect(req.prompt).not.toContain('Modules that can be attached');
+    if (reply.ok) {
+      expect(reply.message.lookups?.map((l) => [l.tool, l.modules, l.sent])).toEqual([
+        ['module_context', ['planner'], true],
+      ]);
+    }
   });
 });
 
 describe('system prompt without an attachment', () => {
-  it('cloud: the attach hint names the modules (including the planner) and carries no plan text', async () => {
+  it('cloud: the access layer says no module is visible; no attach hint, no plan text, no data tools', async () => {
     const thread = await threadRepo.create(base);
     await addQuestion(thread.id, 'Was steht diese Woche an?');
     const p = provider();
     await generateReply(thread.id, { provider: p });
     const { system, tools } = p.seen[0]!;
-    expect(system).toContain(`tick the module under „${tChat.context.title}“`);
-    expect(system).toContain(`„${tChat.context.attach}“`);
-    expect(system).toMatch(/Modules that can be attached: [^.]*Planer/);
+    expect(system).toContain('no module of the app is visible in this chat');
+    expect(system).not.toContain('Modules this chat can see');
     expect(system).not.toContain(PLAN_INSTRUCTIONS);
     expect(system).not.toMatch(/frei: \d+ Min|Heute: /);
-    expect(tools).toEqual([]);
+    expect(tools.map((t) => t.name).sort()).toEqual(['app_help', 'open']);
   });
 
-  it('local: the same hint, the short answer limit', async () => {
+  it('local: the same line from the layer, no plan step, the short answer limit', async () => {
     const fake = localFake();
     await useLocalModel.getState().refresh();
     const thread = await threadRepo.create({ ...base, engine: 'local' });
     await addQuestion(thread.id, 'Was steht diese Woche an?');
-    await generateReply(thread.id, {});
+    const reply = await generateReply(thread.id, {});
+    expect(reply.ok).toBe(true);
+    expect(fake.requests).toHaveLength(1);
     const req = fake.requests[0]!;
-    expect(req.prompt).toMatch(/Modules that can be attached: [^.]*Planer/);
+    expect(req.grammar).toBeUndefined();
+    expect(req.prompt).toContain('no module of the app is visible in this chat');
     expect(req.prompt).not.toContain(PLAN_INSTRUCTIONS);
     expect(req.maxTokens).toBe(800);
+    if (reply.ok) expect(reply.message.lookups).toBeUndefined();
   });
 
-  it('a chat that lists the planner while the module is switched off gets neither the instructions nor the name', async () => {
+  it('a chat that lists the planner while the module is switched off gets neither the instructions, the name nor its tool', async () => {
     await disableModule(plannerManifest, 'keep');
     const thread = await threadRepo.create({ ...base, contextModules: ['planner'] });
     await addQuestion(thread.id, 'Plane meine Woche');
     const p = provider();
     await generateReply(thread.id, { provider: p });
     expect(p.seen[0]!.system).not.toContain(PLAN_INSTRUCTIONS);
-    expect(p.seen[0]!.system).not.toMatch(/Modules that can be attached: [^.]*Planer/);
+    expect(p.seen[0]!.system).not.toMatch(/Planer/);
+    expect(p.seen[0]!.tools.map((t) => t.name)).not.toContain('module_context');
   });
 });

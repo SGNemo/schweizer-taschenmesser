@@ -651,3 +651,168 @@ button.setupBadge:focus-visible,
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+/* The modules button: its own row under the message field, left-aligned; the label is the chat's state. */
+.modulesRow {
+  display: flex;
+  justify-content: flex-start;
+  min-width: 0;
+}
+.modulesButton {
+  gap: var(--space-2);
+  min-block-size: var(--touch);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding-inline: var(--space-3);
+}
+.modulesButton > svg {
+  flex-shrink: 0;
+}
+/* A long label stays on one line and ends in an ellipsis; the full text stays the accessible name. */
+.modulesButton > span {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.modulePicker {
+  display: grid;
+  gap: var(--space-3);
+}
+.pickerLine {
+  margin: 0;
+}
+.pickerAll {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+/* A lookup card: folded by default, a quiet tone step; only the summary row shows (44 px). */
+.lookupCard {
+  display: grid;
+  gap: var(--space-1);
+  margin-block-start: var(--space-2);
+  padding: var(--space-1) var(--space-3) var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text);
+}
+.user .lookupCard {
+  justify-self: end;
+  max-inline-size: min(85%, 34rem);
+}
+.lookupCard p {
+  margin: 0;
+}
+.lookupFold > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  cursor: pointer;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+.lookupFold > summary::-webkit-details-marker {
+  display: none;
+}
+.lookupFold > summary > span:not(.chevron) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lookupFold[open] > summary .chevron {
+  transform: rotate(180deg);
+}
+.lookupList {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lookupItem {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+/* A module hidden since the lookup: greyed by its ink (the line under it says why), never by colour alone. */
+.lookupItem[data-hidden='true'] .lookupHeading,
+.lookupItem[data-hidden='true'] .contextBox {
+  color: var(--text-muted);
+}
+.lookupHeading {
+  margin: 0;
+  font-size: var(--text-meta);
+  font-weight: var(--weight-semibold);
+}
+.lookupLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  overflow-wrap: anywhere;
+}
+/* The preview before sending: inline under the question, every result in full; the block scrolls inside itself. */
+.lookupPreview {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text);
+}
+.lookupPreview p {
+  margin: 0;
+}
+.previewTitle {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+.previewBlock {
+  max-height: 40vh;
+  overflow: auto;
+  padding-block: var(--space-1);
+}
+.previewActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+/* The action card's operations: what, where, before → after. */
+.actionOp {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.actionLines {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.actionLines > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.actionLines dt {
+  color: var(--text-muted);
+}
+.actionLines dd {
+  margin: 0;
+}
+.actionLines del {
+  color: var(--text-muted);
+}
+.actionLines ins {
+  text-decoration: none;
+  font-weight: var(--weight-medium);
+}
+.actionDelete {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--danger-ink);
+  font-size: var(--text-sm);
+}

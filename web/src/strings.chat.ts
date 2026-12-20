@@ -224,37 +224,17 @@ export const deChat = {
   },
   context: {
     title: 'Daten aus Modulen',
-    hint: 'Standardmäßig sieht der Chat keine Daten aus der App. Wähle Module, aus denen er Fragen beantworten darf; du siehst vorher genau, was mitgeschickt wird.',
-    none: 'Keine',
-    attach: 'Daten anhängen',
-    attachHint: 'Schickt nach deiner Bestätigung Daten der gewählten Module mit.',
-    previewTitle: 'Das wird mitgeschickt',
-    previewIntro: (cloud: boolean) =>
-      cloud
-        ? 'Dieser Text geht zusammen mit deiner Frage an deinen Anbieter.'
-        : 'Dieser Text bleibt auf diesem Gerät.',
-    previewSend: 'Mit Daten senden',
-    previewWithout: 'Ohne Daten senden',
-    nothing: 'Zu dieser Frage wurden in den gewählten Modulen keine Daten gefunden.',
+    hint: 'Standardmäßig sieht die KI keine Daten aus der App. Hake Module an, in denen sie nachschlagen darf.',
     attached: 'Mit Daten aus der App',
     /** On a question whose attached data did not go to the chat's engine (it was previewed for another one). */
     notSent: 'Daten nicht mitgeschickt',
     /** Under the question editor when the question has attached data: an edit sends without it. */
     editNoData: 'Die angehängten Daten gehen nicht mit. Für neue Daten frag unten neu.',
-    /** Before sending: the estimate of this message (`n` and `cost` already formatted). */
-    estimateCloud: (n: string, cost: string) =>
-      `Etwa ${n} Token · ${cost} fürs Senden (ohne Antwort)`,
-    estimate: (n: string) => `Etwa ${n} Token`,
-    estimateLocal: (n: string) => `Etwa ${n} Token · bleibt auf diesem Gerät, kostet nichts`,
-    dropped: (what: string) => `Weggelassen, damit es passt: ${what}`,
-    /** Preview: a module whose data could not be built (not the same as „nothing found“). */
-    failed: (name: string) => `${name} konnte gerade nicht gelesen werden.`,
     /** Chat settings: the engine is the cloud and earlier questions of this chat carried data. */
     earlierData:
       'Frühere Antworten können Daten aus der App zitieren; diese Antworten gehen mit an deinen Anbieter.',
     /** Chat settings, cloud engine: what a ticked module means. */
-    cloudModules:
-      'Was du hier anhakst, geht nur nach deiner Bestätigung mit deiner Frage an deinen Anbieter.',
+    cloudModules: 'Nachgeschlagenes siehst du jedes Mal, bevor es an deinen Anbieter geht.',
     proposalTitle: (name: string) => `Vorschlag für: ${name}`,
     proposalBody: 'Noch nichts geändert. Die Vorschau zeigt, was wohin kommt.',
     proposalOpen: 'Vorschau ansehen',
@@ -263,6 +243,74 @@ export const deChat = {
     writeOff: 'Schreiben durch die KI ist in den Einstellungen ausgeschaltet.',
     /** Prefilled (never sent by itself) when a module opens a chat with its data attached. */
     attachPrefill: 'Hilf mir, meine nächsten Tage einzuteilen.',
+  },
+  /** App access in the chat: the modules button, lookup cards, the preview before sending, action cards. */
+  access: {
+    /** The modules button's visible label and accessible name („KI sieht: …“) and the state inside it. */
+    noData: 'keine Daten',
+    count: (n: number) => (n === 1 ? '1 Modul' : `${n} Module`),
+    buttonLabel: (state: string) => `KI sieht: ${state}`,
+    title: 'Was die KI in diesem Chat sieht',
+    local: 'Alles bleibt auf diesem Gerät.',
+    router: (provider: string) =>
+      `Die KI schlägt nur in angehakten Modulen nach. Du siehst jedes Ergebnis, bevor es an ${provider} geht.`,
+    /** Stands for the provider's name when it is not known yet. */
+    providerFallback: 'deinen Anbieter',
+    all: 'Alle',
+    none: 'Keine',
+    leftOut: 'Nicht in „Alle“ enthalten. Einzeln anhaken, wenn die KI es sehen soll.',
+    empty: 'Kein aktives Modul bietet Daten für den Chat an.',
+    done: 'Fertig',
+    visible: (names: string) => `Sichtbar: ${names}`,
+    visibleNone: 'Sichtbar: keine Daten',
+    /** The lookup card's summary (module names, at most three, then „+ 2“). */
+    lookedUp: (names: string) => `Nachgeschlagen: ${names}`,
+    moreNames: (n: number) => `+ ${n}`,
+    help: 'Hilfe zur App',
+    /** Heading of a failed lookup that read no module. */
+    notLookedUp: 'Nicht nachgeschlagen',
+    link: 'Link',
+    moreRows: (n: number) => `+ ${n} weitere. Grenze die Frage ein, um sie zu sehen.`,
+    /** A lookup that failed, by the code of its model-facing line (never that line itself). */
+    lookupFailed: (code: string) =>
+      code === 'not-visible'
+        ? 'Dieses Modul ist in diesem Chat nicht sichtbar.'
+        : code === 'budget'
+          ? 'Die Grenze für diese Frage war erreicht.'
+          : 'Das Nachschlagen hat gerade nicht geklappt.',
+    open: (path: string) => `Öffnen: ${path}`,
+    declined: 'Nicht gesendet. Die Antwort kam ohne diese Daten zustande.',
+    sentTo: (provider: string) => `An ${provider} gesendet.`,
+    stayed: 'Auf diesem Gerät geblieben.',
+    capped: 'Mehr nachzuschlagen war bei dieser Frage nicht möglich. Grenze die Frage ein.',
+    hidden: 'Modul ist jetzt ausgeblendet. Wird nicht mehr gesendet.',
+    /** The preview before a round goes to the provider (an inline card under the question). */
+    previewTitle: 'Nachgeschlagen, noch nicht gesendet',
+    /** The preview's scrolling list of results (its own name, not the card's title). */
+    previewRegion: 'Gefundene Daten',
+    previewBody: (provider: string) =>
+      `Das hat Nemo auf diesem Gerät gefunden. Erst mit „Senden“ geht es an ${provider}.`,
+    previewLast: 'Letzte Nachfrage zu dieser Frage.',
+    previewAnnounce: 'Nemo hat nachgeschlagen. Noch nichts gesendet.',
+    send: 'Senden',
+    dontSend: 'Nicht senden',
+    withoutData: 'Ohne die Daten antwortet die KI nur allgemein.',
+    newDiscards: 'Eine neue Nachricht verwirft diese Nachfrage.',
+    engineChanged: 'Der Chat läuft jetzt über eine andere KI. Frag bitte noch einmal.',
+    /** The action card under an answer with a proposal. */
+    actionTitle: (n: number) => (n === 1 ? 'Vorschlag: 1 Änderung' : `Vorschlag: ${n} Änderungen`),
+    actionNothing: 'Noch nichts geändert.',
+    apply: 'Übernehmen',
+    applyDelete: 'Übernehmen und löschen',
+    discard: 'Verwerfen',
+    appliedToast: (n: number) => (n === 1 ? '1 Änderung übernommen' : `${n} Änderungen übernommen`),
+    undo: 'Rückgängig',
+    applied: (n: number) => (n === 1 ? 'Übernommen: 1 Änderung' : `Übernommen: ${n} Änderungen`),
+    discarded: 'Verworfen. Nichts geändert.',
+    stale: 'Der Vorschlag passt nicht mehr zu deinen Daten. Bitte die KI noch einmal darum.',
+    /** Right before writing the data had changed: the card shows the fresh preview, a second confirm writes. */
+    proposalChanged: 'Deine Daten haben sich geändert. Prüfe den Vorschlag noch einmal.',
+    invalid: 'Der Vorschlag der KI war nicht lesbar. Formuliere die Bitte noch einmal.',
   },
   setup: {
     /** The page without an AI (QA 8 D3 §4): the empty state's one sentence and its one button. */

@@ -16,8 +16,25 @@ import { AnswerFigures } from './AnswerFigures';
 import { tierWord } from './SetupBadges';
 import { priceOfModel } from './useThreadSetup';
 import { ProposalCard, type ProposalSource } from './ProposalCard';
+import { ActionCard } from './ActionCard';
+import { LookupCard } from './LookupCard';
+import { lookupItem, lookupStatus, lookupSummary, type LookupItem } from '../lookupView';
 
 const NO_PROPOSALS: readonly ProposalSource[] = [];
+const NO_IDS: readonly string[] = [];
+const ownId = (id: string) => id;
+
+/** The data a local question took along, as its lookup card. `undefined` when there is nothing to show. */
+function contextCard(
+  message: Pick<Message, 'context'>,
+): { summary: string; items: LookupItem[]; status: string[] } | undefined {
+  if (!message.context) return undefined;
+  return {
+    summary: tChat.context.attached,
+    items: [{ heading: tChat.context.attached, text: message.context }],
+    status: [tChat.access.stayed],
+  };
+}
 
 /** Keeps an answer: first line as title, the whole text as body, in the notes (undo in the toast). */
 async function saveAsNote(text: string): Promise<void> {
@@ -147,6 +164,8 @@ export function MessageView({
   proposals = NO_PROPOSALS,
   engine,
   onTakeAsExample,
+  nameOf = ownId,
+  visible = NO_IDS,
 }: {
   message: Stored<Message>;
   /** The thread's engine: a question's attached data went along only when it was previewed for this one. */
@@ -169,6 +188,10 @@ export function MessageView({
   proposals?: readonly ProposalSource[];
   /** „Als Beispiel übernehmen“ (PC app with profiles): opens the pair for editing. */
   onTakeAsExample?: () => void;
+  /** A module id's name (lookup cards). */
+  nameOf?: (id: string) => string;
+  /** The chat's visible module ids now: a lookup of a module hidden since then reads greyed. */
+  visible?: readonly string[];
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(message.content);
@@ -240,6 +263,14 @@ export function MessageView({
     </div>
   );
 
+  // A local question's data (it stayed on the device) as a lookup card; data for another engine keeps its marker.
+  const localCard =
+    user &&
+    (message.contextEngine ?? 'local') === 'local' &&
+    (!message.context || contextGoesTo(message, engine))
+      ? contextCard(message)
+      : undefined;
+
   if (user) {
     return (
       <article className={className} data-testid="msg-user">
@@ -262,7 +293,7 @@ export function MessageView({
               </IconButton>
             ) : null}
             <div className={styles.bubble}>
-              {message.context ? (
+              {message.context && !localCard ? (
                 <p className={styles.attached}>
                   <Icon name="file" size={14} />
                   {contextGoesTo(message, engine) ? tChat.context.attached : tChat.context.notSent}
@@ -272,6 +303,7 @@ export function MessageView({
             </div>
           </div>
         )}
+        {localCard ? <LookupCard {...localCard} /> : null}
       </article>
     );
   }
@@ -295,10 +327,26 @@ export function MessageView({
             <p className={styles.userText}>{message.thinking}</p>
           </details>
         ) : null}
-        <Prose>
-          <Markdown text={message.content} renderCode={(code) => <CodeBlock code={code} />} />
-        </Prose>
+        {message.content.trim() ? (
+          <Prose>
+            <Markdown text={message.content} renderCode={(code) => <CodeBlock code={code} />} />
+          </Prose>
+        ) : null}
       </div>
+      {message.lookups?.length ? (
+        <LookupCard
+          summary={lookupSummary(message.lookups, nameOf)}
+          items={message.lookups.map((l) => lookupItem(l, nameOf, visible))}
+          status={lookupStatus(message)}
+        />
+      ) : message.capped ? (
+        <p className={styles.usage}>{tChat.access.capped}</p>
+      ) : null}
+      {message.invalidProposal ? (
+        <p className={styles.usage} data-testid="chat-invalid-proposal">
+          {tChat.access.invalid}
+        </p>
+      ) : null}
       {message.truncated ? (
         <p className={styles.truncatedHint} data-testid="msg-truncated">
           <span>{tChat.truncatedHint}</span>
@@ -349,6 +397,9 @@ export function MessageView({
         </div>
         <AnswerFigures message={message} />
       </div>
+      {message.proposal ? (
+        <ActionCard message={message} visible={visible} router={engine !== 'local'} />
+      ) : null}
       {taking.map((p) => (
         <ProposalCard key={p.manifest.id} {...p} text={message.content} />
       ))}
