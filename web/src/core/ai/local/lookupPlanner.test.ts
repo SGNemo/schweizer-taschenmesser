@@ -222,6 +222,7 @@ describe('lookup grammars', () => {
       'offen',
     ]);
     expect(questionWords('?!')).toEqual([]);
+    expect(questionWords('na\u0308chste')).toEqual(['nächste']);
   });
 
   it('call: a text filter or search holds only words of the question (or their start)', () => {
@@ -232,6 +233,18 @@ describe('lookup grammars', () => {
     const title = (value: string) =>
       call({ collection: 'event', filters: [{ field: 'title', op: 'contains', value }] });
     expect(gbnfAccepts(g, title('Zahnarzttermin'))).toBe(true);
+    // "nächste": from today on, no end day needed.
+    expect(
+      gbnfAccepts(
+        g,
+        call({
+          collection: 'event',
+          filters: [{ field: 'title', op: 'contains', value: 'Zahnarzt' }],
+          range: { from: '2026-09-29' },
+          sort: { field: 'startDate', dir: 'asc' },
+        }),
+      ),
+    ).toBe(true);
     expect(gbnfAccepts(g, title('Zahnarzt'))).toBe(true);
     expect(gbnfAccepts(g, title('Zah'))).toBe(false);
     expect(gbnfAccepts(g, title('Wartung'))).toBe(false);

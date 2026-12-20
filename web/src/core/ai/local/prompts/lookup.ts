@@ -56,7 +56,7 @@ const MIN_PART = 4;
 
 /** The question's words (letters and digits, 3 or more), each once, in order. */
 export function questionWords(question: string): string[] {
-  const words = (question.match(/[\p{L}\p{N}]+/gu) ?? []).filter(
+  const words = (question.normalize('NFC').match(/[\p{L}\p{N}]+/gu) ?? []).filter(
     (w) => w.length >= 3 && w.length <= MAX_WORD,
   );
   return [...new Set(words)].slice(0, MAX_WORDS);
@@ -188,7 +188,7 @@ export function buildCallGrammar(m: AiModule, words: readonly string[]): string 
     : [];
   return [
     `root ::= "{" ${lit('"tool":')} (${tools.join(' | ')}) "}"`,
-    `range ::= ${lit('"range":{')} (${lit('"relative":')} ${alt(RELATIVE_RANGES)} | ${lit('"from":')} date ${lit(',"to":')} date) "}"`,
+    `range ::= ${lit('"range":{')} (${lit('"relative":')} ${alt(RELATIVE_RANGES)} | ${lit('"from":')} date (${lit(',"to":')} date)?) "}"`,
     ...rules,
     ...wordRules,
     COMMON.trim(),
@@ -203,7 +203,7 @@ export function callSystemPrompt(m: AiModule, schema: string): string {
     'Collections (field:type, "@" = date field for ranges, "!" = required when creating):',
     schema,
     'Lookups:',
-    `- {"tool":"run_query","input":{"collection":C,"filters":[{"field":F,"op":OP,"value":V}],"range":{"relative":R} or {"from":"YYYY-MM-DD","to":"YYYY-MM-DD"},"sort":{"field":F,"dir":"asc"|"desc"},"aggregate":"count"|"sum:<field>"}} – only "collection" is required. OP: eq, ne, lt, lte, gt, gte, contains. R: ${RELATIVE_RANGES.join(', ')}.`,
+    `- {"tool":"run_query","input":{"collection":C,"filters":[{"field":F,"op":OP,"value":V}],"range":{"relative":R} or {"from":"YYYY-MM-DD","to":"YYYY-MM-DD"} ("to" optional),"sort":{"field":F,"dir":"asc"|"desc"},"aggregate":"count"|"sum:<field>"}} – only "collection" is required. OP: eq, ne, lt, lte, gt, gte, contains. R: ${RELATIVE_RANGES.join(', ')}.`,
     ...(computed
       ? ['- {"tool":"run_computed","input":{"name":N}} a computed view; prefer it when one fits.']
       : []),
@@ -212,7 +212,7 @@ export function callSystemPrompt(m: AiModule, schema: string): string {
     'Rules:',
     '- Take the collection whose entries the question is about. A collection that only names groups of other entries (like lists) only when the question asks about the groups.',
     '- Time words (heute, morgen, diese Woche, im August, überfällig) go into "range"; "nächste" = range from today and sort "asc" on the date field (@).',
-    '- State words go into a bool or enum field: offen, noch zu erledigen = done false; erledigt = done true; ausgegeben = kind expense.',
+    '- State words go into a bool or enum field: offen, noch zu erledigen = done false (or the enum value open); erledigt = done true; ausgegeben = kind expense.',
     '- A text filter only for a name or topic the question names (op "contains", a word of the question); never for time or state words. No filter the question does not ask for.',
     '- "wie viele" = aggregate "count", "wie viel" over money = aggregate "sum:<money field>".',
     '- "overdue" = range overdue and not done.',
