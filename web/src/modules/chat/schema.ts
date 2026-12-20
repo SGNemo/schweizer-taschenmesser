@@ -72,8 +72,10 @@ export type Thread = z.output<typeof threadSchema>;
 
 /** Characters of one stored lookup result (the layer's own cap per lookup). */
 export const LOOKUP_TEXT_MAX = 2000;
-/** Lookups stored per answer or pending round. */
+/** Lookups stored per round (an answer's round or a pending round). */
 export const LOOKUPS_MAX = 40;
+/** Lookups stored per answer: `LOOKUPS_MAX` for each of the layer's `MAX_ROUNDS` (2) rounds. */
+export const ANSWER_LOOKUPS_MAX = LOOKUPS_MAX * 2;
 
 /**
  * One lookup of the chat tool layer as stored for its card: what ran, which modules it read, its result text and
@@ -109,6 +111,20 @@ export const pendingRoundSchema = z.object({
   turn: z.string().max(10_000),
   lookups: z.array(lookupSchema).max(LOOKUPS_MAX),
   round: z.number().int().min(1),
+  /**
+   * Rounds of the same question already sent to this engine, in order (round 2 waiting: round 1). A round finished
+   * after a reload sends them again, so the model still has their data; a lookup whose modules are no longer visible
+   * is left out then.
+   */
+  earlier: z
+    .array(
+      z.object({
+        turn: z.string().max(10_000),
+        lookups: z.array(lookupSchema).max(LOOKUPS_MAX),
+      }),
+    )
+    .max(1)
+    .optional(),
 });
 export type PendingRound = z.output<typeof pendingRoundSchema>;
 
@@ -165,7 +181,7 @@ export const messageSchema = z.object({
   /** Questions: a round of lookups waiting for the person's decision (cleared on decision or a new message). */
   pendingRound: pendingRoundSchema.optional(),
   /** Answers: the lookups of the chat tool layer, per round, for the cards. */
-  lookups: z.array(lookupSchema).max(LOOKUPS_MAX).optional(),
+  lookups: z.array(lookupSchema).max(ANSWER_LOOKUPS_MAX).optional(),
   /**
    * Answers built on app data: the engine that data went to. When the history goes to another engine the answer is
    * replaced by a fixed marker (`toTurns`).

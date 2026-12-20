@@ -19,6 +19,8 @@ Maintainer release steps; Dependabot/CodeQL handling. Index: [HOW-TO](../HOW-TO.
    Alternative without pushing a tag: Actions → Release → Run workflow on `main` with `version` = X.Y.Z (must equal `web/package.json`; fails if tag `vX.Y.Z` exists). The workflow creates tag + release on that commit. Use one way per release, never tag push AND dispatch.
 5. Changelog: before the release commit run `npm run changelog:release -- X.Y.Z` in `web/` and commit its result ([changelog.md](changelog.md)); preview with `--dry`. The stable signing secrets and `CF_PAGES_DEPLOY_HOOK` live only in the GitHub environment `release-signing` (Settings → Environments; deployment refs `main` + tags `v*.*.*`), never as repository secrets (`decisions/distribution.md`). Keys/secrets/audit details: [architecture/releases.md](../architecture/releases.md) → "Releases & CI (Phase 9)". Dry run without release: push to `develop` touching `web/src-tauri/**`, `web/scripts/**` or the workflow, or run the workflow manually without `version`.
 
+- **Build provenance (P5):** a publishing run attests `Nemo-Portable.exe`, `Nemo.apk` and `latest.json` (`actions/attest-build-provenance`, job "GitHub Release", after the final audit). It needs no secret: the job's OIDC token signs via Sigstore and the attestation is stored with the repository (free for public repositories). Check: `gh attestation verify <file> -R SGNemo/schweizer-taschenmesser`. Build artifacts of every run (dry runs included) are kept 7 days.
+
 ## Release by Claude (only when Sven asks for that version in the chat)
 
 1. Steps 1, 2 and 5 above as a PR into `develop` (release commit); Sven or Claude merges it.

@@ -143,11 +143,11 @@ No critical finding. One high finding (SC1). The Dev-Preview that friends alread
 | M6 | low | Mail links open without showing the real host | `modules/mail/components/MailFrame.tsx:73-79` | S · **fixed (#1074)**: a link whose text names another site asks first, naming the real host |
 | M7, M8 | info | Spotify has no revoke endpoint (say so); stale "read-only" and "no iframes" comments | `connectors/spotify/index.ts:76-81`, `connectors/google/gmail.ts:1-4` | docs · **fixed (#1086)**: disconnect dialog, privacy texts and user doc say Spotify has no revoke; Gmail and CSP comments corrected |
 
-**AI and local model (B8).** `exclusion.test.ts` is driven by the registry and current (13 modules without `aiSchema`); `privacy.test.ts` uses fixed fixtures, so the six new modules with an `aiSchema` (clock, fitness, habits, maps, routines, timetrack) are covered by construction (schema-only prompt), not by recognisable seed data. No implicit cloud send found: chat titles, mail summaries and planner replanning are local. Local API and MCP unchanged. Open: AI1 (above), A5.
+**AI and local model (B8).** `exclusion.test.ts` is driven by the registry and current (13 modules without `aiSchema`); `privacy.test.ts` uses fixed fixtures, so the six new modules with an `aiSchema` (clock, fitness, habits, maps, routines, timetrack) are covered by construction (schema-only prompt), not by recognisable seed data. No implicit cloud send found: chat titles, mail summaries and planner replanning are local. Local API and MCP unchanged. Open: AI1 (above). A5 fixed since (table).
 
 | ID | Sev | Finding | Evidence | Size |
 |---|---|---|---|---|
-| A5 | low | Still open: the model file is not re-hashed at load | `src/local_llm.rs:289-295` | M |
+| A5 | low | The model file was not re-hashed at load | `src/local_llm.rs:289-295` | M · **fixed**: `llm_load` hashes the file against its sidecar when size or modification time changed since the last match (stamp `<file>.verified`, written after a download, an import or a matching load); a mismatch removes the file and answers `checksum` |
 | A9–A11 | info | Feeds `feed` collection is in the data API; download allow-list covers the first URL only (hash still pinned); "local only" for mail text is judged by host | `modules/feeds/manifest.ts:37-45`, `src/local_llm.rs:45-55`, `core/mail/localAi.ts:129-136` | – |
 
 **Planner sources, quick capture, import (B9).** Share target and launch arguments only pre-fill; mail never writes by itself; importers write only their own collections after a preview; CSV export neutralises formulas. the share page stores only on the capture card's own button (since U17). New: with the planner on the planner is the preselected kind, and a shared link's address is stored with the thing; both are shown on the page before the button.
@@ -249,15 +249,15 @@ No regression. Verified at the code, not from the old status table.
 | L1, L2 | fixed | `crates/local-api/tests/server.rs:256,360` |
 | W1–W3 | fixed | `services/supporter-webhook/test/webhook.test.ts:87,250-260` |
 | T1–T4 | fixed (T2: `allowBackup` asserted, cleartext only reported → NS4) | `core/platform/tauri/csp.test.ts`, `plugins/apk-installer/src/validate.rs:60` |
-| T5 | **open** (low, = M5) | `src/oauth.rs:109-141,182-213` (bind at `:134`) |
+| T5 | **fixed (#1076, = M5)**: each callback connection is read on its own thread with a 5 s deadline; a pre-bound fixed port fails closed (`port-busy`); a stolen code is useless without the PKCE verifier, which never leaves the app (RFC 8252 §8.1) | `src/oauth.rs` (`wait_for_callback`, `bind_loopback`) |
 | T6, T7, T8 | unchanged (info): portable exe at a drive root protects the drive; pre-update copy is plaintext without a backup passphrase; `$APPDATA/**` file scope | `core/update/backup.ts:42-50`, `capabilities/default.json:53-74` |
 | A1 | fixed inside one call; residual AI1 | `core/ai/router.test.ts:142` |
 | A2–A4, A6 | fixed | `connectors/ics/ics.test.ts:107`, `core/ai/config.test.ts:100`, `core/connectors/service.test.ts:280` |
-| A5 | **open** (low) | `src/local_llm.rs:289-295` |
+| A5 | **fixed**: re-hash at load when the file changed (stamp) | `src/local_llm.rs` (`verify_before_load`, `needs_check`) |
 | P1, P6 | fixed | `web/scripts/lib/actionsPinned.test.ts:30`, `.github/workflows/ci.yml:277-282` |
 | P2 | **exe: fixed** – the dev updater key is a real, different key (stable id `3CDE…277E`, dev id `FA42…B9CE`) and CI stops when they are equal (`.github/workflows/dev-preview.yml:180-196`). **APK: open** (SC2) | – |
 | P3 | partly: release dry runs do not sign the exe; rest is SC2/SC3 | – |
-| P5 | **open** (low): no build provenance | – |
+| P5 | **fixed**: publishing runs attest exe, APK and `latest.json` (`attest-build-provenance`, Sigstore, no secret); dry runs stay unsigned and their artifacts expire after 7 days | `.github/workflows/release.yml` (job `release`) |
 | S13 | **fixed (#1094)**, way D (Sven's decision 2026-11-23): the installer refuses an APK whose package name is not the running app's; same package → Android's certificate check | [S13-APK-AUTHENTICITY.md](S13-APK-AUTHENTICITY.md) |
 | D1–D5 | fixed | `docs/user/security.md`, `SECURITY.md:15` |
 | Website controller placeholder | no placeholder in the repo; build variables, production build fails without them | `site/src/legal.js:22-40`, `npm run check:legal`: 0 open |

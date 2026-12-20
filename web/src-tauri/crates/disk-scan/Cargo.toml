@@ -20,8 +20,8 @@ libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
 # The `implement` macro of `windows` expands to paths in `windows_core`.
-windows-core = "0.61"
-windows = { version = "0.61", features = [
+windows-core = "0.101"
+windows = { version = "0.101", features = [
   "Win32_Foundation",
   "Win32_Security",
   "Win32_Storage_FileSystem",

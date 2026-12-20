@@ -25,7 +25,7 @@
 // private notes repo SGNemo/nemo-scribble, mounted as a second resource; --no-scribble leaves it out),
 // NEMO_LEAD_AGENT_ID / NEMO_ENV_ID / NEMO_VAULT_ID (or --agent/--env/--vault; defaults read from claude-lock.json).
 // --agent takes `lead` (default), `auditor` (resolved via claude-lock.json) or an agent_… id.
-// Requires `npm i` in scripts/agents (@anthropic-ai/sdk 1.6.0, pinned; the SDK adds the managed-agents-2026-04-01 beta header).
+// Requires `npm i` in scripts/agents (@anthropic-ai/sdk 1.23.0, pinned; the SDK adds the managed-agents-2026-04-01 beta header).
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

@@ -138,7 +138,7 @@ taschenmesser-screen-snip = { path = "crates/screen-snip" }
 # Browser tab request blocking (src/browser_win.rs): the same versions Tauri's webview layer uses.
 webview2-com = "0.39"
 windows_next = { package = "windows", version = "0.62" }
-windows = { version = "0.61", features = [
+windows = { version = "0.101", features = [
   "Win32_Foundation",
   "Win32_Globalization",
   "Win32_NetworkManagement_IpHelper",

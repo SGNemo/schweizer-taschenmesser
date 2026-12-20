@@ -58,6 +58,29 @@ describe('release assets', () => {
     expect(workflow).not.toMatch(/Setup\.exe|Taschenmesser\.msi/);
   });
 
+  it('publishing runs attest the files users run (P5, build provenance)', () => {
+    const workflow = read('.github/workflows/release.yml');
+    const release = workflow.slice(
+      workflow.indexOf('\n  release:'),
+      workflow.indexOf('\n  summary:'),
+    );
+    expect(release).toMatch(/^ {6}id-token: write$/m);
+    expect(release).toMatch(/^ {6}attestations: write$/m);
+    const step = release.slice(release.indexOf('actions/attest-build-provenance@'));
+    for (const name of ['Nemo-Portable.exe', 'Nemo.apk', 'latest.json']) {
+      expect(step, name).toContain(`dl/${name}`);
+    }
+    // After the final audit, before the release exists.
+    expect(release.indexOf('attest-build-provenance')).toBeGreaterThan(
+      release.indexOf('--publish'),
+    );
+    expect(release.indexOf('attest-build-provenance')).toBeLessThan(
+      release.indexOf('gh release create'),
+    );
+    // Only the publishing job may mint an OIDC token.
+    expect(workflow.match(/id-token: write/g)).toHaveLength(1);
+  });
+
   it('no longer publishes the legacy Taschenmesser-* names', () => {
     expect(RELEASE_ASSETS.join(' ')).not.toContain('Taschenmesser');
     expect(read('.github/workflows/release.yml')).not.toMatch(/Taschenmesser[-.]/);

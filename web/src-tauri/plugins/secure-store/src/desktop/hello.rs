@@ -32,7 +32,7 @@ use crate::{Error, Result};
 
 pub fn available() -> bool {
     KeyCredentialManager::IsSupportedAsync()
-        .and_then(|op| op.get())
+        .and_then(|op| op.join())
         .unwrap_or(false)
 }
 
@@ -47,7 +47,7 @@ impl HelloKeys for WindowsHello {
         )
         .map_err(err)?;
         raise_prompt();
-        let created = op.get().map_err(err)?;
+        let created = op.join().map_err(err)?;
         match answer(created.Status().map_err(err)?)? {
             Ask::Done(()) => sign_with(&created.Credential().map_err(err)?, data),
             Ask::Cancelled => Ok(Ask::Cancelled),
@@ -57,7 +57,7 @@ impl HelloKeys for WindowsHello {
 
     fn sign(&self, key: &str, data: &[u8]) -> Result<Ask<Vec<u8>>> {
         let opened = KeyCredentialManager::OpenAsync(&HSTRING::from(key))
-            .and_then(|op| op.get())
+            .and_then(|op| op.join())
             .map_err(err)?;
         match answer(opened.Status().map_err(err)?)? {
             Ask::Done(()) => sign_with(&opened.Credential().map_err(err)?, data),
@@ -67,7 +67,7 @@ impl HelloKeys for WindowsHello {
     }
 
     fn delete(&self, key: &str) {
-        let _ = KeyCredentialManager::DeleteAsync(&HSTRING::from(key)).and_then(|op| op.get());
+        let _ = KeyCredentialManager::DeleteAsync(&HSTRING::from(key)).and_then(|op| op.join());
     }
 }
 
@@ -76,7 +76,7 @@ fn sign_with(credential: &KeyCredential, data: &[u8]) -> Result<Ask<Vec<u8>>> {
     let buffer = CryptographicBuffer::CreateFromByteArray(data).map_err(err)?;
     let op = credential.RequestSignAsync(&buffer).map_err(err)?;
     raise_prompt();
-    let signed = op.get().map_err(err)?;
+    let signed = op.join().map_err(err)?;
     match answer(signed.Status().map_err(err)?)? {
         Ask::Done(()) => {}
         Ask::Cancelled => return Ok(Ask::Cancelled),
