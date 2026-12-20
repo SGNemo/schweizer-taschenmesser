@@ -2735,9 +2735,9 @@
     },
     {
       "name": "mdns-sd",
-      "version": "0.21.7",
+      "version": "0.23.1",
       "license": "Apache-2.0 OR MIT",
-      "url": "https://crates.io/crates/mdns-sd/0.21.7"
+      "url": "https://crates.io/crates/mdns-sd/0.23.1"
     },
     {
       "name": "memchr",
