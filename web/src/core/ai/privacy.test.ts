@@ -16,7 +16,7 @@ import { setPlatform } from '@/core/platform';
 import { createFakeLocalModel } from '@/core/platform/fakeLocalModel';
 import { createWebPlatform } from '@/core/platform/web';
 import { setNow } from '@/core/time/now';
-import { buildAttachment, contextModules, MAX_TOKENS_LOCAL_CONTEXT } from '@/modules/chat/context';
+import { contextModules, MAX_TOKENS_LOCAL_CONTEXT } from '@/modules/chat/context';
 import {
   addQuestion,
   chooseProvider,
@@ -32,6 +32,7 @@ import { PLAN_INSTRUCTIONS } from '@/modules/planner/chatContext';
 import plannerManifest from '@/modules/planner/manifest';
 import { assignmentRepo, dayRepo, itemRepo } from '@/modules/planner/repo';
 import { DATA_HEADER, DECLINED } from './access/loop';
+import { chatContextBudget } from './access/visible';
 import { ask } from './assistant';
 import type { AiProvider, CompletionRequest } from './providers/types';
 import { createProviderFor, entryFromPreset, type ProviderEntry } from './config';
@@ -361,15 +362,13 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
       .filter((id) => id !== 'planner');
   /** Planner text is recognisable by its own format lines. */
   const PLAN_SHAPE = /frei: \d+ Min|Heute: \w+ \d{4}-|Noch offen:|Nächste Wochen:/;
+  /** The planner's own chat text within its engine's budget (what a question once took along, or a lookup returns). */
   const planAttached = async (options: string[], engine: 'local' | 'router') => {
-    const attachment = await buildAttachment('Plane meine Woche', ['planner'], {
-      manifests: [...visibleManifests],
-      known: visibleManifests,
-      today: TODAY,
-      engine,
-      options: { planner: options },
-    });
-    return attachment!.text;
+    const source = (await loadChatContext(plannerManifest))!;
+    const budget = chatContextBudget(engine);
+    const built = await source.build({ today: TODAY, options, budget, visible: ['planner'] });
+    const text = built!.text.trim();
+    return text.length > budget ? `${text.slice(0, budget)} …` : text;
   };
   const newThread = (engine: 'local' | 'router', contextModulesOf: string[]) =>
     threadRepo.create({
@@ -412,18 +411,10 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
     const allowed = NO_PLANNER();
     expect(allowed).not.toContain('planner');
     const thread = await newThread('local', allowed);
+    // Even switches stored for the planner open nothing while it is not visible.
+    await threadRepo.update(thread.id, { contextOptions: { planner: ['blockers', 'notes'] } });
     const question = 'Was steht diese Woche im Plan und was blockt den Donnerstag?';
-    const attachment = await buildAttachment(question, allowed, {
-      manifests: [...visibleManifests],
-      known: visibleManifests,
-      today: TODAY,
-      engine: 'local',
-      // Even switches stored for the planner open nothing while it is not attached.
-      options: { planner: ['blockers', 'notes'] },
-    });
-    for (const secret of PLANNER_DATA) expect(attachment?.text ?? '', secret).not.toContain(secret);
-    expect(attachment?.text ?? '').not.toMatch(PLAN_SHAPE);
-    await addQuestion(thread.id, question, attachment?.text);
+    await addQuestion(thread.id, question);
     const local = await generateReply(thread.id, {});
     expect(local.ok).toBe(true);
     // The local flow: the pick step (the visible modules' index, no planner) and one answer.
@@ -859,13 +850,6 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
     expect(chatContextManifests([lying, plannerManifest]).map((m) => m.id)).toEqual(['planner']);
     expect(contextModules([lying]).map((m) => m.id)).not.toContain('accounts');
     expect(await loadChatContext(lying)).toBeUndefined();
-    const attachment = await buildAttachment('Passwörter', ['accounts'], {
-      manifests: [lying],
-      known: [lying],
-      today: TODAY,
-      engine: 'router',
-    });
-    expect(attachment).toBeUndefined();
   });
 });
 

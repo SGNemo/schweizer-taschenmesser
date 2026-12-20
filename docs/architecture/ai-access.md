@@ -6,7 +6,7 @@ See also [ai.md](ai.md) (assistant, router), concept [features/ai-app-access.md]
 
 **Files**
 
-- `visible.ts` – visible set: active modules with a loaded `aiSchema` or a `chatContext`, ∩ the chat's ids, never `CHAT_CONTEXT_NEVER`; also `contextModules`, `resultToText` and the budgets (moved from `modules/chat/context.ts`, which re-exports them).
+- `visible.ts` – visible set: active modules with a loaded `aiSchema` or a `chatContext`, ∩ the chat's ids, never `CHAT_CONTEXT_NEVER`; also `contextModules`, `resultToText` and the budgets (moved from `modules/chat/context.ts`, which re-exports `contextModules` and the budgets).
 - `upfront.ts` – index (`id: description`) and schema text (`buildSchemaText`/`buildActionText` of `prompt.ts`); inline while < 900 tokens (characters / 3.5), else index + `describe_module`; local: always on demand.
 - `tools.ts` – `run_query`, `show_agenda`, `run_computed` (shapes of `buildTools`), `search`, `module_context`, `describe_module`, `app_help`, `open`, `propose_actions` only with `write: true`; a tool with an empty enum is left out.
 - `lookups.ts` – runs one read call (`executeIntent`, `searchText`, `loadChatContext`, `aiComputed`) with manifests = known = the visible query modules; `module_context` passes the visible ids (`ChatContextSource.build` `visible`, honoured by the planner).
