@@ -14,5 +14,5 @@ name = "local_api"
 [dependencies]
 httparse = "1.10"
 serde = { version = "1", features = ["derive"] }
-sha2 = "0.10"
+sha2 = "0.11"
 subtle = "2.6"

@@ -30,7 +30,7 @@ zeroize = "1"
 subtle = "2"
 base64 = "0.23"
 # Daily mDNS hint (HMAC-SHA256 written out in `discovery`, no extra HMAC crate). Already in the lockfile.
-sha2 = { version = "0.10", default-features = false }
+sha2 = { version = "0.11", default-features = false }
 # Device exchange file names: the cleaner shared with the downloads (security review 2026-11, DL8).
 taschenmesser-file-names = { path = "../file-names" }
 

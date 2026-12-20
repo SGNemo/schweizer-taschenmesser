@@ -376,7 +376,7 @@ pub fn copy_hashed(
         progress(done);
     }
     to.flush()?;
-    Ok(Some(format!("{:x}", hasher.finalize())))
+    Ok(Some(crate::exchange_store::hex(&hasher.finalize())))
 }
 
 #[cfg(local_llm_built)]
@@ -1200,7 +1200,7 @@ mod tests {
         assert_eq!(seen, 3000);
         // sha256("abc" × 1000), as `sha256sum` prints it
         use sha2::{Digest, Sha256};
-        assert_eq!(sha, format!("{:x}", Sha256::digest(&data)));
+        assert_eq!(sha, crate::exchange_store::hex(&Sha256::digest(&data)));
         assert_eq!(sha.len(), 64);
         let cancel = AtomicBool::new(false);
         cancel.store(true, Ordering::Relaxed);
