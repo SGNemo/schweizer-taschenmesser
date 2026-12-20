@@ -34,7 +34,8 @@ export interface LookupExpect {
   /** The call's date bounds (its `range` and filters with a date value); absent = not checked. */
   range?: ExpectRange;
   sort?: 'asc' | 'desc';
-  aggregate?: string;
+  /** The aggregate; `null` = none (the question asks for the entries). */
+  aggregate?: string | null;
   /** A word the search text must hold (a part of it of at least 4 letters counts). */
   text?: string;
 }
@@ -188,7 +189,7 @@ function detailsMatch(e: LookupExpect, input: Record<string, unknown>, today: st
     }
   }
   if (e.sort && (input.sort as { dir?: unknown } | undefined)?.dir !== e.sort) return false;
-  if (e.aggregate && input.aggregate !== e.aggregate) return false;
+  if (e.aggregate !== undefined && (input.aggregate ?? null) !== e.aggregate) return false;
   if (
     e.text &&
     !(typeof input.text === 'string' && input.text.split(/\s+/).some((w) => sameWord(w, e.text!)))
@@ -213,7 +214,7 @@ export function scoreLookup(c: LookupCase, plan: LookupPlan, today: string): Loo
 }
 
 /** The call step's answer a perfect model gives for a case (the first alternative of each field). */
-export function perfectCall(e: LookupExpect, today: string): string {
+export function perfectCall(e: LookupExpect, today: string, sortField = 'x'): string {
   if (e.tool === 'run_computed') return JSON.stringify({ tool: e.tool, input: { name: e.name } });
   if (e.tool === 'search')
     return JSON.stringify({ tool: 'search', input: { text: e.text ?? 'x' } });
@@ -229,7 +230,7 @@ export function perfectCall(e: LookupExpect, today: string): string {
   if (bounds && (bounds.from || bounds.to)) {
     input.range = typeof e.range === 'string' ? { relative: e.range } : bounds;
   }
-  if (e.sort) input.sort = { field: 'x', dir: e.sort };
+  if (e.sort) input.sort = { field: sortField, dir: e.sort };
   if (e.aggregate) input.aggregate = e.aggregate;
   return JSON.stringify({ tool: e.tool, input });
 }

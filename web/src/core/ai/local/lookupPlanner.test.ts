@@ -10,7 +10,13 @@ import {
   type LocalGenerateRequest,
 } from './lookupPlanner';
 import { gbnfAccepts } from './gbnfMatch';
-import { buildCallGrammar, buildPickGrammar, questionWords } from './prompts/lookup';
+import {
+  buildCallGrammar,
+  buildPickGrammar,
+  callCollections,
+  callHints,
+  questionWords,
+} from './prompts/lookup';
 
 beforeAll(async () => {
   await loadAiSchemas(visibleManifests);
@@ -189,9 +195,10 @@ describe('lookup grammars', () => {
 
   it('call: well formed and bounded for every module with an aiSchema', () => {
     for (const m of aiModules(visibleManifests)) {
-      const g = buildCallGrammar(m, questionWords('Wann ist der nächste Zahnarzttermin?'));
+      const hints = callHints('Wie viele Zahnarzttermine hab ich nächste Woche?');
+      const g = buildCallGrammar(m, hints);
       expectWellFormed(g);
-      for (const c of Object.keys(m.aiSchema.collections)) {
+      for (const c of callCollections(m, hints)) {
         expect(g).toContain(`\\"collection\\":\\"${c}\\"`);
       }
       for (const n of Object.keys(m.aiSchema.computed ?? {})) {
@@ -202,7 +209,7 @@ describe('lookup grammars', () => {
 
   it('call: fields, sums and ranges come from the collection', () => {
     const finance = aiModules(visibleManifests).find((m) => m.id === 'finance')!;
-    const g = buildCallGrammar(finance, []);
+    const g = buildCallGrammar(finance, callHints('Wie viel diesen Monat?'));
     const money = Object.entries(finance.aiSchema.collections)
       .flatMap(([, c]) => Object.entries(c.fields))
       .find(([, t]) => t === 'money')!;
@@ -226,10 +233,7 @@ describe('lookup grammars', () => {
   });
 
   it('call: a text filter or search holds only words of the question (or their start)', () => {
-    const g = buildCallGrammar(
-      mod('calendar'),
-      questionWords('Wann ist der nächste Zahnarzttermin?'),
-    );
+    const g = buildCallGrammar(mod('calendar'), callHints('Wann ist der nächste Zahnarzttermin?'));
     const title = (value: string) =>
       call({ collection: 'event', filters: [{ field: 'title', op: 'contains', value }] });
     expect(gbnfAccepts(g, title('Zahnarzttermin'))).toBe(true);
@@ -249,12 +253,15 @@ describe('lookup grammars', () => {
     expect(gbnfAccepts(g, title('Zah'))).toBe(false);
     expect(gbnfAccepts(g, title('Wartung'))).toBe(false);
     const search = (text: string) => JSON.stringify({ tool: 'search', input: { text } });
-    expect(gbnfAccepts(g, search('nächste Zahnarzttermin'))).toBe(true);
+    expect(gbnfAccepts(g, search('Zahnarzttermin'))).toBe(true);
     expect(gbnfAccepts(g, search('Arzt'))).toBe(false);
+    // Time and question words never name what to look for.
+    expect(gbnfAccepts(g, search('nächste'))).toBe(false);
+    expect(gbnfAccepts(g, title('Wann'))).toBe(false);
   });
 
   it('call: values fit their field type; no text filter and no search without words', () => {
-    const g = buildCallGrammar(mod('todos'), questionWords('Was ist diese Woche noch offen?'));
+    const g = buildCallGrammar(mod('todos'), callHints('Was ist diese Woche noch offen?'));
     const done = (op: string, value: unknown) =>
       call({ collection: 'task', filters: [{ field: 'done', op, value }] });
     expect(gbnfAccepts(g, done('eq', false))).toBe(true);
@@ -271,11 +278,13 @@ describe('lookup grammars', () => {
         }),
       ),
     ).toBe(true);
-    // A date takes a day, never `between` with one value (first measurement); recurrence is no filter.
+    // The date field goes through `range` only, never a filter as well (second measurement); recurrence is no filter.
     const due = (op: string, value: unknown) =>
       call({ collection: 'task', filters: [{ field: 'dueDate', op, value }] });
-    expect(gbnfAccepts(g, due('lt', '2026-09-29'))).toBe(true);
+    expect(gbnfAccepts(g, due('lt', '2026-09-29'))).toBe(false);
     expect(gbnfAccepts(g, due('between', '2026-09-29'))).toBe(false);
+    // "offen" and "diese" are no text values: no word left, so no search.
+    expect(g).not.toContain('"search"');
     expect(
       gbnfAccepts(
         g,
@@ -283,7 +292,7 @@ describe('lookup grammars', () => {
       ),
     ).toBe(false);
 
-    const enums = buildCallGrammar(mod('finance'), []);
+    const enums = buildCallGrammar(mod('finance'), callHints('Was hab ich ausgegeben?'));
     const kind = (value: string) =>
       call({ collection: 'transaction', filters: [{ field: 'kind', op: 'eq', value }] });
     expect(gbnfAccepts(enums, kind('expense'))).toBe(true);
@@ -298,6 +307,46 @@ describe('lookup grammars', () => {
       ),
     ).toBe(false);
     expect(enums).not.toContain('"search"');
+  });
+
+  it('call: a side collection only when named, aggregate only to count or sum, range only with a time', () => {
+    const todos = mod('todos');
+    expect(callCollections(todos, callHints('Was ist offen?'))).toEqual(['task']);
+    expect(callCollections(todos, callHints('Welche Listen hab ich?'))).toEqual(['task', 'list']);
+    const open = buildCallGrammar(todos, callHints('Was ist offen?'));
+    expect(gbnfAccepts(open, call({ collection: 'list' }))).toBe(false);
+    expect(gbnfAccepts(open, call({ collection: 'task', aggregate: 'count' }))).toBe(false);
+    expect(gbnfAccepts(open, call({ collection: 'task', range: { relative: 'today' } }))).toBe(
+      false,
+    );
+    const counted = buildCallGrammar(todos, callHints('Wie viele Aufgaben hab ich erledigt?'));
+    expect(gbnfAccepts(counted, call({ collection: 'task', aggregate: 'count' }))).toBe(true);
+    // "Aufgaben" names the collection, not a title to look for.
+    expect(
+      gbnfAccepts(
+        counted,
+        call({
+          collection: 'task',
+          filters: [{ field: 'title', op: 'contains', value: 'Aufgaben' }],
+        }),
+      ),
+    ).toBe(false);
+    const dated = buildCallGrammar(todos, callHints('Was ist am 3.10. fällig?'));
+    expect(
+      gbnfAccepts(
+        dated,
+        call({ collection: 'task', range: { from: '2026-10-03', to: '2026-10-03' } }),
+      ),
+    ).toBe(true);
+    expect(callHints('Was hab ich im August ausgegeben?')).toMatchObject({
+      timed: true,
+      aggregate: false,
+      words: [],
+    });
+    expect(callHints('Wie viel kostet Netflix?')).toMatchObject({
+      aggregate: true,
+      words: ['Netflix'],
+    });
   });
 
   it('the planner gives the call step the words of the question', async () => {

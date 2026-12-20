@@ -7,17 +7,21 @@
  * per field (a bool field takes true/false, an enum its values, a date a day), and a text value or search can only
  * be a word of the question, so the model cannot invent a name to look for (first measurement: Qwen3-4B filtered
  * lists by names it made up). Everything the model may still get wrong is checked by the lookup runner
- * (`access/lookups.ts`), which fails neutrally. No user data in the prompts: the question goes in the user message,
+ * (`access/lookups.ts`), which fails neutrally. Prompt v3 (second measurement: lists named after "offen", counts where
+ * entries were asked for) also takes from the question what the call may hold: a side collection only when the
+ * question names it, `aggregate` only for "wie viel(e)", `range` only with a time word, and no time, state or
+ * question word as a text value. No user data in the prompts: the question goes in the user message,
  * and its words into the call grammar, which stays on the device like the prompt. Versioned like `v1.ts`: a change
  * here is a new version and a new measurement.
  */
 import { enumValues } from '@/core/ai/query/validate';
+import { fold } from '@/core/ai/text';
 import { RELATIVE_RANGES } from '@/core/ai/query/schema';
 import type { AiModule } from '@/core/ai/scope';
 import type { AiFieldType } from '@/core/modules/types';
 import type { ToolCall } from '@/core/ai/access/lookups';
 
-export const LOOKUP_PROMPT_VERSION = 2;
+export const LOOKUP_PROMPT_VERSION = 3;
 
 /** `{"module":"todos"}` and the end of the answer: a few tokens. */
 export const PICK_MAX_TOKENS = 24;
@@ -60,6 +64,67 @@ export function questionWords(question: string): string[] {
     (w) => w.length >= 3 && w.length <= MAX_WORD,
   );
   return [...new Set(words)].slice(0, MAX_WORDS);
+}
+
+/** Words that never name what to look for: time, state and question words (folded). */
+const NOT_A_NAME = new Set(
+  (
+    'was wer wie wann warum welche welcher welches wieviel viel viele gibt gab hab habe hast hat ich mir mich mein meine ' +
+    'meinen meiner noch schon alle alles etwas irgendwo irgendwas steht stehen ist sind war waren wird werden zum zur ' +
+    'der die das den dem des und oder fur mit von bei auf aus nach dies diese dieser dieses diesem diesen nachste ' +
+    'nachsten naechste letzte letzten kommende kommenden heute morgen gestern ubermorgen woche wochen wochenende monat ' +
+    'monats jahr jahres tag tage tagen bald demnachst spater offen offene offenen erledigt erledigen erledigte zu tun ' +
+    'uberfallig uberfallige fallig faellig ausgegeben ausgaben kosten kostet bezahlt eingenommen'
+  ).split(' '),
+);
+/** Words that make a question count or sum (folded). */
+const AGGREGATE = /\b(wie ?viele?|anzahl|summe|insgesamt|gesamt)\b/;
+/** Words that name a time (folded): relative days, weeks, months, weekdays, month names, "nächste", a date. */
+const TIME =
+  /\b(heute|morgen|gestern|ubermorgen|woche|wochen|wochenende|monat|monats|jahr|tag|tage|bald|demnachst|nachste[nrs]?|letzte[nrs]?|kommende[nrs]?|uberfallig\w*|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|januar|februar|marz|april|mai|juni|juli|august|september|oktober|november|dezember)\b|\d{1,2}\.\d{1,2}\.|\d{4}-\d{2}-\d{2}/;
+
+/** What the question allows the call step beyond the schema. */
+export interface CallHints {
+  /** Words a text filter or search may hold (no time, state or question words). */
+  words: string[];
+  /** The question counts or sums. */
+  aggregate: boolean;
+  /** The question names a time, so a `range` may restrict the date field. */
+  timed: boolean;
+  /** The question folded, to see whether it names a side collection. */
+  folded: string;
+}
+
+export function callHints(question: string): CallHints {
+  const folded = fold(question.normalize('NFC'));
+  return {
+    words: questionWords(question).filter((w) => !NOT_A_NAME.has(fold(w)) && !TIME.test(fold(w))),
+    aggregate: AGGREGATE.test(folded),
+    timed: TIME.test(folded),
+    folded,
+  };
+}
+
+/** Folded words name the same thing when one starts the other and the shorter has 3 or more letters. */
+const sameStem = (a: string, b: string): boolean => {
+  const [x, y] = a.length <= b.length ? [a, b] : [b, a];
+  return x.length >= 3 && y.startsWith(x);
+};
+
+/**
+ * The collections a call may read: those the module's actions write (its main entries) and any other the question
+ * names by its label or key (`Liste`), all of them when the module has no actions.
+ */
+export function callCollections(m: AiModule, hints: CallHints): string[] {
+  const all = Object.keys(m.aiSchema.collections);
+  const main = new Set(Object.values(m.aiSchema.actions ?? {}).map((a) => a.collection));
+  if (main.size === 0) return all;
+  const asked = hints.folded.match(/[\p{L}\p{N}]+/gu) ?? [];
+  return all.filter((name) => {
+    if (main.has(name)) return true;
+    const label = fold(m.aiSchema.collections[name]!.label);
+    return asked.some((w) => sameStem(w, fold(name)) || (label !== '' && sameStem(w, label)));
+  });
 }
 
 /** A word or any start of it with at least `MIN_PART` letters: `"Zahn" ("a" ("r" …)?)?`. */
@@ -128,16 +193,25 @@ function filterTail(type: AiFieldType, hasWords: boolean): [string, string] | un
 }
 
 /**
- * The grammar of one read call for one module: `run_query` per collection, `run_computed`, `search`, `none`.
- * `words` = `questionWords(question)`: the only text a text filter or a search may hold.
+ * The grammar of one read call for one module: `run_query` per collection the question may read, `run_computed`,
+ * `search`, `none`. `hints` = `callHints(question)`: the only text a text filter or a search may hold, whether it
+ * may count or sum, whether it may restrict the date field. A word that names one of the module's collections
+ * (`Aufgaben`) is not a text value either.
  */
-export function buildCallGrammar(m: AiModule, words: readonly string[]): string {
+export function buildCallGrammar(m: AiModule, hints: CallHints): string {
+  const labels = Object.entries(m.aiSchema.collections).flatMap(([n, c]) =>
+    [fold(n), fold(c.label)].filter((x) => x !== ''),
+  );
+  const words = hints.words.filter((w) => !labels.some((l) => sameStem(fold(w), l)));
   const hasWords = words.length > 0;
   const rules: string[] = [];
   const queries: string[] = [];
-  for (const [name, c] of Object.entries(m.aiSchema.collections)) {
+  for (const name of callCollections(m, hints)) {
+    const c = m.aiSchema.collections[name]!;
     const r = rule('c', name);
-    const fields = Object.entries(c.fields);
+    // The date field is restricted by `range` only, so a call never holds both.
+    const fields = Object.entries(c.fields).filter(([f]) => f !== c.dateField);
+    const sortFields = Object.entries(c.fields);
     const sums = fields.filter(([, t]) => numeric(t)).map(([f]) => `sum:${f}`);
     // One alternative per field type (per enum field: its own values), so a value always fits its field.
     const byTail = new Map<string, string[]>();
@@ -148,7 +222,7 @@ export function buildCallGrammar(m: AiModule, words: readonly string[]): string 
       byTail.set(key, [...(byTail.get(key) ?? []), f]);
     }
     const filters = [...byTail].map(([tail, fs]) => `${alt(fs)} ${lit(',"op":')} ${tail}`);
-    const sorts = fields.filter(([, t]) => sortable(t)).map(([f]) => f);
+    const sorts = sortFields.filter(([, t]) => sortable(t)).map(([f]) => f);
     const opt: string[] = [];
     if (filters.length > 0) {
       rules.push(
@@ -157,15 +231,17 @@ export function buildCallGrammar(m: AiModule, words: readonly string[]): string 
       );
       opt.push(` ("," ${r}-filters)?`);
     }
-    if (c.dateField) opt.push(` ("," range)?`);
+    if (c.dateField && hints.timed) opt.push(` ("," range)?`);
     if (sorts.length > 0) {
       rules.push(
         `${r}-sort ::= ${lit('"sort":{"field":')} ${alt(sorts)} ${lit(',"dir":')} ("\\"asc\\"" | "\\"desc\\"") "}"`,
       );
       opt.push(` ("," ${r}-sort)?`);
     }
-    rules.push(`${r}-agg ::= ${lit('"aggregate":')} ${alt(['count', ...sums])}`);
-    opt.push(` ("," ${r}-agg)?`);
+    if (hints.aggregate) {
+      rules.push(`${r}-agg ::= ${lit('"aggregate":')} ${alt(['count', ...sums])}`);
+      opt.push(` ("," ${r}-agg)?`);
+    }
     rules.push(`${r} ::= ${lit(`"collection":${JSON.stringify(name)}`)}${opt.join('')}`);
     queries.push(r);
   }
@@ -211,7 +287,8 @@ export function callSystemPrompt(m: AiModule, schema: string): string {
     `- {"tool":"${NONE}"} when nothing in this module answers the question.`,
     'Rules:',
     '- Take the collection whose entries the question is about. A collection that only names groups of other entries (like lists) only when the question asks about the groups.',
-    '- Time words (heute, morgen, diese Woche, im August, überfällig) go into "range"; "nächste" = range from today and sort "asc" on the date field (@).',
+    '- Time words (heute, morgen, diese Woche, im August, überfällig) go into "range"; "nächste" = range from today and sort "asc" on the date field (@). No range when the question names no time.',
+    '- Without "wie viele" or "wie viel" list the entries: no "aggregate".',
     '- State words go into a bool or enum field: offen, noch zu erledigen = done false (or the enum value open); erledigt = done true; ausgegeben = kind expense.',
     '- A text filter only for a name or topic the question names (op "contains", a word of the question); never for time or state words. No filter the question does not ask for.',
     '- "wie viele" = aggregate "count", "wie viel" over money = aggregate "sum:<money field>".',
