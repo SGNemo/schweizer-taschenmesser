@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useInRouterContext, useNavigate } from 'react-router';
 import { installUpdate, postponeUpdate, useUpdateStore } from '@/core/update/controller';
 import { parseReleaseNotes } from '@/core/changelog/notes';
+import { CHANGELOG_ANCHOR } from '@/core/changelog/anchor';
 import { loadChangelog } from '@/core/changelog/load';
 import { itemsFromSections } from '@/core/changelog/summary';
 import type { ChangelogData } from '@/core/changelog/types';
@@ -30,7 +31,7 @@ function SeeAllButton() {
   return (
     <Button
       variant="ghost"
-      onClick={() => void navigate(settingsPath('updates'))}
+      onClick={() => void navigate(settingsPath('updates', CHANGELOG_ANCHOR))}
       data-testid="update-see-all"
     >
       {t.about.changes.seeAll}

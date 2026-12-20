@@ -2,7 +2,9 @@
  * Settings → Updates: the patch notes by calendar week once the toggle is clicked (newest week open, older ones a
  * row each). Nothing loads before: the changelog is hundreds of KB and a thousand entries.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
+import { UNSAFE_LocationContext } from 'react-router';
+import { CHANGELOG_ANCHOR } from '@/core/changelog/anchor';
 import { loadChangelog } from '@/core/changelog/load';
 import { devBuildNumber, newToken, selectChangelog } from '@/core/changelog/select';
 import { noteRunningBuild } from '@/core/changelog/lastBuild';
@@ -26,12 +28,21 @@ const TOP = 5;
 const CHANGELOG_URL = 'https://github.com/SGNemo/schweizer-taschenmesser/blob/main/CHANGELOG.md';
 
 export function ChangelogHistory({ version }: { version: string }) {
-  const [shown, setShown] = useState(false);
+  // Outside a router (tests) there is no address, so nothing opens by itself.
+  const hash = useContext(UNSAFE_LocationContext)?.location.hash;
+  const linked = hash === `#${CHANGELOG_ANCHOR}`;
+  const [shown, setShown] = useState(linked);
+  // Arriving by the link again (toggle closed meanwhile) opens it again: adjust during render, not in an effect.
+  const [seenHash, setSeenHash] = useState(hash);
+  if (hash !== seenHash) {
+    setSeenHash(hash);
+    if (linked) setShown(true);
+  }
   // The quiet "Neu" from the token alone: the changelog itself stays unloaded until the toggle is clicked.
   const fresh = useNewChangelog();
   const c = t.about.changes;
   return (
-    <section className={styles.history} aria-label={c.history}>
+    <section id={CHANGELOG_ANCHOR} className={styles.history} aria-label={c.history}>
       <h3 className={styles.historyTitle}>{c.history}</h3>
       <div className={styles.row}>
         <Button
