@@ -85,11 +85,10 @@ describe('attachHint', () => {
     expect(attachHint([])).not.toContain('Modules this chat can see');
   });
 
-  it('points at the real label: the modules button at the message field', () => {
+  it('points at the real label: the modules button under the message field', () => {
     const hint = attachHint([]);
-    expect(hint).toContain(`the button „${tChat.context.title}“ at the message field`);
-    expect(hint).not.toContain(tChat.context.attach);
-    expect(tChat.context.title).toBe('Daten aus Modulen');
+    expect(hint).toContain(`the button under the message field that says „${tChat.access.noData}“`);
+    expect(tChat.access.noData).toBe('Keine Daten');
   });
 });
 
@@ -104,7 +103,7 @@ describe('system prompt with the planner attached', () => {
     for (const secret of USER_DATA) expect(req.system).not.toContain(secret);
     expect(req.system).not.toContain('Heute: Montag');
     // The attach hint is for chats without a module only.
-    expect(req.system).not.toContain(tChat.context.title);
+    expect(req.system).not.toContain('the button under the message field');
     expect(req.system).not.toContain('Modules that can be attached');
     // A router chat looks data up itself: data attached to a question never goes along.
     expect(req.user).not.toContain('Heute: Montag 2026-12-07.');
@@ -152,7 +151,9 @@ describe('system prompt without an attachment', () => {
     await addQuestion(thread.id, 'Was steht diese Woche an?');
     await generateReply(thread.id, {});
     const req = fake.requests[0]!;
-    expect(req.prompt).toContain(`the button „${tChat.context.title}“ at the message field`);
+    expect(req.prompt).toContain(
+      `the button under the message field that says „${tChat.access.noData}“`,
+    );
     expect(req.prompt).toMatch(/Modules this chat can see: [^.]*Planer/);
     expect(req.prompt).not.toContain(PLAN_INSTRUCTIONS);
     expect(req.maxTokens).toBe(800);

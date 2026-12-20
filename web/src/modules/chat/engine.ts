@@ -73,8 +73,7 @@ export const BASE_SYSTEM =
  * chat gets the access layer's own prompt instead.
  */
 export function attachHint(names: readonly string[]): string {
-  const c = tChat.context;
-  return `If no "Daten aus der App" are quoted and the user asks about their app data or wants to change it, do not ask them to paste data in. Tell them how to let this chat see it: tap the button „${c.title}“ at the message field, tick the module, then ask again.${
+  return `If no "Daten aus der App" are quoted and the user asks about their app data or wants to change it, do not ask them to paste data in. Tell them how to let this chat see it: tap the button under the message field that says „${tChat.access.noData}“, tick the module, then ask again.${
     names.length ? ` Modules this chat can see: ${names.join(', ')}.` : ''
   }`;
 }
@@ -610,13 +609,15 @@ export async function chooseProvider(
 
 /**
  * Stores a question (with the data attached to it, as sent) and returns it. `contextEngine`: the engine the preview
- * of `context` was shown for (the data goes only there); absent counts as `local`.
+ * of `context` was shown for (the data goes only there); absent counts as `local`. `contextNote`: what the lookup card
+ * of a local question names (modules read, modules that failed, what was left out).
  */
 export async function addQuestion(
   threadId: string,
   content: string,
   context?: string,
   contextEngine?: Thread['engine'],
+  contextNote?: Message['contextNote'],
 ): Promise<Stored<Message>> {
   // A new message: a round still waiting is not sent, an open proposal is cancelled.
   await settleOpen(threadId);
@@ -625,6 +626,7 @@ export async function addQuestion(
     role: 'user',
     content: content.trim(),
     ...(context ? { context, ...(contextEngine ? { contextEngine } : {}) } : {}),
+    ...(contextNote ? { contextNote } : {}),
   });
 }
 
@@ -654,6 +656,7 @@ export async function editQuestion(
     editedAt: at,
     context: undefined,
     contextEngine: undefined,
+    contextNote: undefined,
   });
   await messageRepo.removeMany(all.slice(index + 1).map((m) => m.id));
 }

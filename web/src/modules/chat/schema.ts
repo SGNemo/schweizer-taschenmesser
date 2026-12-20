@@ -162,6 +162,17 @@ export const messageSchema = z.object({
    * without it counts as `local` (an older one never goes to the cloud again).
    */
   contextEngine: engineSchema.optional(),
+  /**
+   * Questions with `context` (local chats): what the lookup card names besides the text: the modules it was built
+   * from (ids), names of modules that could not be read and what a module's budget left out. No data.
+   */
+  contextNote: z
+    .object({
+      modules: z.array(z.string().max(60)).max(40),
+      failed: z.array(z.string().max(200)).max(40).optional(),
+      dropped: z.array(z.string().max(500)).max(40).optional(),
+    })
+    .optional(),
   /** Questions: a round of lookups waiting for the person's decision (cleared on decision or a new message). */
   pendingRound: pendingRoundSchema.optional(),
   /** Answers: the lookups of the chat tool layer, per round, for the cards. */

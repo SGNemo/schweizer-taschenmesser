@@ -30,6 +30,7 @@ import {
   type ReplyFailure,
 } from './cloud';
 import { buildAttachment } from './context';
+import { carriesData } from './lookupView';
 import { byTime, toTurns } from './logic';
 import { messageRepo } from './repo';
 import {
@@ -71,13 +72,6 @@ export interface AccessAnswer {
   /** Result characters of the lookups that were sent. */
   lookupChars: number;
 }
-
-/** Tools whose results carry no user data (fixed help, a link, a module's schema). */
-const NO_DATA_TOOLS: readonly string[] = ['app_help', 'open', 'describe_module'];
-
-/** Whether a lookup's result is user data (anything but help, a link, a schema or a failure line). Pure. */
-const carriesData = (l: { tool: string; failed?: boolean }): boolean =>
-  !l.failed && !NO_DATA_TOOLS.includes(l.tool);
 
 /**
  * Whether a round must be shown before it is sent: `false` only when no lookup in it carries user data (help, a
@@ -376,21 +370,37 @@ export async function setProposalState(
 /**
  * The data a local chat's question takes along, built on send without a dialog (it stays on the device): the query
  * layer's answer and the `chatContext` texts of the chat's visible modules. `undefined` when the chat sees no module
- * or nothing was found. Store the result on the question (`addQuestion(…, context, 'local')`).
+ * or nothing was found and nothing failed (only failures: a note without `context`, nothing goes along). Store the result on the question (`addQuestion(…, context, 'local', contextNote)`); the note
+ * names the modules read and what failed or was left out, for the question's lookup card.
  */
 export async function attachForLocal(
   thread: Pick<Thread, 'contextModules' | 'contextOptions'>,
   question: string,
-): Promise<{ context: string; contextEngine: 'local' } | undefined> {
+): Promise<
+  | { context?: string; contextEngine?: 'local'; contextNote: NonNullable<Message['contextNote']> }
+  | undefined
+> {
   if (thread.contextModules.length === 0) return undefined;
   const states = await loadModuleStates().catch(() => undefined);
+  const manifests = activeManifests(states);
   const attachment = await buildAttachment(question, thread.contextModules, {
-    manifests: activeManifests(states),
+    manifests,
     known: availableManifests(),
     today: today(),
     engine: 'local',
     options: thread.contextOptions ?? {},
   });
-  const text = attachment?.text.trim();
-  return text ? { context: text, contextEngine: 'local' } : undefined;
+  if (!attachment) return undefined;
+  const text = attachment.text.trim();
+  // Only failures: no data goes along, but the card still says which module could not be read.
+  if (!text && attachment.failed.length === 0) return undefined;
+  const modules = (await visibleSet(manifests, thread.contextModules)).ids.slice(0, 40);
+  return {
+    ...(text ? { context: text, contextEngine: 'local' as const } : {}),
+    contextNote: {
+      modules,
+      ...(attachment.failed.length ? { failed: attachment.failed.slice(0, 40) } : {}),
+      ...(attachment.dropped.length ? { dropped: attachment.dropped.slice(0, 40) } : {}),
+    },
+  };
 }
