@@ -93,7 +93,7 @@ test('vault offline before the strength dictionaries ever loaded: a calm note in
   await page.goto('/library');
   const card = page.getByTestId('module-accounts');
   await moduleSwitch(card).click();
-  await expect(card.getByText('Aktiv', { exact: true })).toBeVisible();
+  await expect(card.getByRole('switch', { checked: true })).toBeVisible();
 
   await context.setOffline(true);
   await page.goto('/accounts');

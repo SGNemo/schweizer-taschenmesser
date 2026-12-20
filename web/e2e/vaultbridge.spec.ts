@@ -20,7 +20,7 @@ async function setUp(page: Page) {
   await page.goto('/library');
   const card = page.getByTestId('module-accounts');
   await moduleSwitch(card).click();
-  await expect(card.getByText('Aktiv', { exact: true })).toBeVisible();
+  await expect(card.getByRole('switch', { checked: true })).toBeVisible();
   await page.goto('/accounts');
   await page.getByLabel('Master-Passwort', { exact: true }).fill(MASTER);
   await page.getByLabel('Master-Passwort wiederholen').fill(MASTER);
