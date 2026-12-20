@@ -41,5 +41,7 @@
   "src/core/time/cities.ts": "place names in German and English (search data for the offline place search, not UI text)",
   "src/core/ai/access/help.ts": "app_help topics of the chat tool layer: text sent to the model, not UI",
   "src/core/ai/access/lookups.ts": "lookup result lines of the chat tool layer sent to the model (failure line)",
-  "src/core/ai/access/loop.ts": "marker line of the quoted data block sent to the model"
+  "src/core/ai/access/loop.ts": "marker line of the quoted data block sent to the model",
+  "src/modules/weather/chatContext.ts": "model-facing data lines of the chat's lookups (German like core/ai/access), not UI text",
+  "src/modules/music/chatContext.ts": "model-facing data lines of the chat's lookups (German like core/ai/access), not UI text"
 }
