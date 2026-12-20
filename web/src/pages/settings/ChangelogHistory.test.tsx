@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router';
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { render, screen, waitFor, within } from '@testing-library/react';
@@ -51,6 +52,31 @@ describe('ChangelogHistory toggle', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     await waitFor(() => expect(screen.getByTestId('changelog-weeks')).toBeTruthy());
     expect(loads.n).toBe(1);
+  });
+});
+
+describe('ChangelogHistory opened by address', () => {
+  it('opens by itself when the address names the patch notes (update pop-up → all changes)', async () => {
+    render(
+      <MemoryRouter initialEntries={['/settings/updates#changelog-history']}>
+        <ChangelogHistory version="1.0.0" />
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId('changelog-history-toggle').getAttribute('aria-expanded')).toBe(
+      'true',
+    );
+    await waitFor(() => expect(screen.getByTestId('changelog-weeks')).toBeTruthy());
+  });
+
+  it('stays closed for another address', () => {
+    render(
+      <MemoryRouter initialEntries={['/settings/updates']}>
+        <ChangelogHistory version="1.0.0" />
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId('changelog-history-toggle').getAttribute('aria-expanded')).toBe(
+      'false',
+    );
   });
 });
 
