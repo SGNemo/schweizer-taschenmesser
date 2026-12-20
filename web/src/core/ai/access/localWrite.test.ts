@@ -205,6 +205,11 @@ describe('modelOps (stage 1: the local model writes from a chat)', () => {
       ids: ['calendar'],
     });
     expect(requests).toHaveLength(0);
+    // An inflected form counts too („Termine“ with the calendar hidden).
+    const plural = await modelFor('Trag zwei Termine für Montag ein', answer(REIFEN), {
+      ids: ['todos'],
+    });
+    expect(plural.requests).toHaveLength(0);
     // With tasks visible the same sentence reaches the model.
     const shown = await modelFor('Leg eine Aufgabe Reifenwechsel an', undefined, {
       ids: ['calendar', 'todos'],

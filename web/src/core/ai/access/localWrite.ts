@@ -224,8 +224,13 @@ export async function modelOps(
   const known = availableManifests();
   await loadAiSchemas(known);
   // As the rules' block words: „Leg eine Rechnung … an“ with invoices hidden never becomes another module's entry.
-  const blocked = new Set(createWordsOutside(known, writable).map(fold));
-  if (q.split(/[^\p{L}\p{N}-]+/u).some((w) => blocked.has(fold(w)))) return undefined;
+  // Matched on the word start like the rules' `keywordHit`, so „Termine“ and „Rechnungen“ count too.
+  const blocked = createWordsOutside(known, writable).map(fold);
+  const words = q
+    .split(/[^\p{L}\p{N}-]+/u)
+    .filter(Boolean)
+    .map(fold);
+  if (words.some((w) => blocked.some((k) => w.startsWith(k)))) return undefined;
   const rows = await (ctx.training ?? (() => activeTraining(ctx.database)))().catch(() => []);
   const examples = pickTraining(rows, q, writable).map((e) => ({
     input: e.input,
