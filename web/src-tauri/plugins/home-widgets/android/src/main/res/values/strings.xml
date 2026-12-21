@@ -11,4 +11,7 @@
     <string name="nemo_widget_search">Search</string>
     <string name="nemo_widget_today_heading">Today</string>
     <string name="nemo_widget_today_waiting">Open Nemo once and your day appears here.</string>
+    <string name="nemo_widget_weather_label">Nemo: Weather</string>
+    <string name="nemo_widget_weather_description">Temperature, sky and rain at your place. Updates whenever Nemo was open.</string>
+    <string name="nemo_widget_weather_waiting">Open Nemo once and the weather appears here.</string>
 </resources>

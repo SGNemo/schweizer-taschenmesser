@@ -27,4 +27,11 @@ impl<R: Runtime> HomeWidgets<R> {
             .map(drop)
             .map_err(Into::into)
     }
+
+    pub fn set_weather(&self, request: WeatherRequest) -> Result<()> {
+        self.0
+            .run_mobile_plugin::<Value>("setWeather", request)
+            .map(drop)
+            .map_err(Into::into)
+    }
 }

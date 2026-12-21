@@ -1,10 +1,11 @@
 ## Default Permission
 
-Hand the Android home-screen widget „Heute“ its snapshot: a heading, at most four short lines and a footer, already worded by the web app.
+Hand the Android home-screen widgets „Heute“ and „Wetter“ their snapshots, already worded by the web app: short texts only.
 
 #### This default permission set includes the following:
 
 - `allow-set-today`
+- `allow-set-weather`
 
 ## Permission Table
 
@@ -37,6 +38,32 @@ Enables the set_today command without any pre-configured scope.
 <td>
 
 Denies the set_today command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`home-widgets:allow-set-weather`
+
+</td>
+<td>
+
+Enables the set_weather command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`home-widgets:deny-set-weather`
+
+</td>
+<td>
+
+Denies the set_weather command without any pre-configured scope.
 
 </td>
 </tr>

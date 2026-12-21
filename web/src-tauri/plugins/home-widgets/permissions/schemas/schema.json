@@ -307,10 +307,22 @@
           "markdownDescription": "Denies the set_today command without any pre-configured scope."
         },
         {
-          "description": "Hand the Android home-screen widget „Heute“ its snapshot: a heading, at most four short lines and a footer, already worded by the web app.\n#### This default permission set includes:\n\n- `allow-set-today`",
+          "description": "Enables the set_weather command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-set-weather",
+          "markdownDescription": "Enables the set_weather command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the set_weather command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-set-weather",
+          "markdownDescription": "Denies the set_weather command without any pre-configured scope."
+        },
+        {
+          "description": "Hand the Android home-screen widgets „Heute“ and „Wetter“ their snapshots, already worded by the web app: short texts only.\n#### This default permission set includes:\n\n- `allow-set-today`\n- `allow-set-weather`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Hand the Android home-screen widget „Heute“ its snapshot: a heading, at most four short lines and a footer, already worded by the web app.\n#### This default permission set includes:\n\n- `allow-set-today`"
+          "markdownDescription": "Hand the Android home-screen widgets „Heute“ and „Wetter“ their snapshots, already worded by the web app: short texts only.\n#### This default permission set includes:\n\n- `allow-set-today`\n- `allow-set-weather`"
         }
       ]
     }

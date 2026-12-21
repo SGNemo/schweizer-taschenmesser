@@ -56,3 +56,37 @@ data class TodaySnapshot(
             )
     }
 }
+
+/** The snapshot of the widget „Wetter“ as stored (every field already [WidgetRules.clean]ed). */
+data class WeatherSnapshot(
+    val place: String,
+    val temp: String,
+    val sky: String,
+    val range: String,
+    val hint: String,
+    val stamp: String,
+    val empty: String,
+) {
+    /** No forecast to show (no place, weather off): the widget shows [empty] alone. */
+    val blank: Boolean get() = temp.isEmpty()
+
+    companion object {
+        fun of(
+            place: String?,
+            temp: String?,
+            sky: String?,
+            range: String?,
+            hint: String?,
+            stamp: String?,
+            empty: String?,
+        ) = WeatherSnapshot(
+            WidgetRules.clean(place),
+            WidgetRules.clean(temp),
+            WidgetRules.clean(sky),
+            WidgetRules.clean(range),
+            WidgetRules.clean(hint),
+            WidgetRules.clean(stamp),
+            WidgetRules.clean(empty),
+        )
+    }
+}

@@ -1,3 +1,3 @@
 [default]
-description = "Hand the Android home-screen widget „Heute“ its snapshot: a heading, at most four short lines and a footer, already worded by the web app."
-permissions = ["allow-set-today"]
+description = "Hand the Android home-screen widgets „Heute“ and „Wetter“ their snapshots, already worded by the web app: short texts only."
+permissions = ["allow-set-today", "allow-set-weather"]

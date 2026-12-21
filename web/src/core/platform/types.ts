@@ -838,9 +838,26 @@ export interface WidgetToday {
   stamp: string;
 }
 
-/** Android home-screen widgets: the snapshot of „Heute“. Absent elsewhere (`PlatformService.homeWidgets`). */
+/**
+ * What the Android widget „Wetter“ shows, worded from the cached forecast of the main place
+ * (`core/platform/tauri/weatherWidget.ts`). No coordinates; `temp` empty = no forecast, `empty` says why.
+ */
+export interface WidgetWeather {
+  place: string;
+  temp: string;
+  sky: string;
+  /** Today's highest and lowest („9° / 2°“). */
+  range: string;
+  /** „ab 15 Uhr Regen“, „Kein Regen in Sicht“ or empty while it rains. */
+  hint: string;
+  stamp: string;
+  empty: string;
+}
+
+/** Android home-screen widgets: the snapshots of „Heute“ and „Wetter“. Absent elsewhere (`PlatformService.homeWidgets`). */
 export interface HomeWidgetsService {
   setToday(today: WidgetToday): Promise<void>;
+  setWeather(weather: WidgetWeather): Promise<void>;
 }
 
 /** Text or a link another Android app shared with this app. */

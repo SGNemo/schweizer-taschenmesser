@@ -55,7 +55,7 @@ describe('startWidgetSnapshot', () => {
     await saveCapture('todo', { title: 'Strom 54,30 € zahlen', date: DAY });
     const setToday = vi.fn(async (_t: WidgetToday) => undefined);
     let titles = true;
-    const stop = startWidgetSnapshot({ setToday }, () => titles);
+    const stop = startWidgetSnapshot({ setToday, setWeather: vi.fn() }, () => titles);
     await vi.waitFor(() => expect(setToday).toHaveBeenCalled());
     // the tray's selection: no amount in a title
     expect(setToday.mock.calls[0]![0].lines).toEqual(['Strom zahlen', '15:00 · Zahnarzt']);
@@ -78,7 +78,7 @@ describe('startWidgetSnapshot', () => {
     const setToday = vi.fn(async () => {
       throw new Error('no plugin');
     });
-    const stop = startWidgetSnapshot({ setToday }, () => true);
+    const stop = startWidgetSnapshot({ setToday, setWeather: vi.fn() }, () => true);
     await vi.waitFor(() => expect(setToday).toHaveBeenCalled());
     stop();
   });

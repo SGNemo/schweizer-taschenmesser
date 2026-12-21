@@ -54,6 +54,9 @@ function subscribe(l: () => void): () => void {
 
 const read = (): number => beat;
 
+/** Calls `listener` at every beat (outside React: the Android widget „Wetter“); returns the unsubscribe. */
+export const onWeatherBeat = (listener: () => void): (() => void) => subscribe(listener);
+
 /** The clock's beat: a number that changes whenever the weather views should look again. */
 export function useWeatherBeat(): number {
   return useSyncExternalStore(subscribe, read, read);

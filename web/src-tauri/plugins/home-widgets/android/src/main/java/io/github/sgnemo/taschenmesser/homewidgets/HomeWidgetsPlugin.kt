@@ -16,10 +16,21 @@ class TodayArgs {
     var stamp: String = ""
 }
 
+@InvokeArg
+class WeatherArgs {
+    var place: String = ""
+    var temp: String = ""
+    var sky: String = ""
+    var range: String = ""
+    var hint: String = ""
+    var stamp: String = ""
+    var empty: String = ""
+}
+
 /**
  * The page's side of the home-screen widgets: `setToday` stores the snapshot of the widget „Heute“ (already worded by
- * the web app, cleaned again by [WidgetRules]) and redraws every placed one. The widgets themselves ([TodayWidget],
- * [QuickWidget]) never call back into the page; a tap only starts the app with a fixed screen name.
+ * the web app, cleaned again by [WidgetRules]) and redraws every placed one; `setWeather` does the same for the
+ * widget „Wetter“. The widgets themselves ([TodayWidget], [WeatherWidget], [QuickWidget]) never call back into the page; a tap only starts the app with a fixed screen name.
  */
 @TauriPlugin
 class HomeWidgetsPlugin(private val activity: Activity) : Plugin(activity) {
@@ -32,6 +43,15 @@ class HomeWidgetsPlugin(private val activity: Activity) : Plugin(activity) {
             TodaySnapshot.of(args.heading, args.lines.toList(), args.footer, args.empty, args.stamp),
         )
         TodayWidget.redrawAll(context)
+        invoke.resolve()
+    }
+
+    @Command
+    fun setWeather(invoke: Invoke) {
+        val a = invoke.parseArgs(WeatherArgs::class.java)
+        val context = activity.applicationContext
+        WeatherStore.save(context, WeatherSnapshot.of(a.place, a.temp, a.sky, a.range, a.hint, a.stamp, a.empty))
+        WeatherWidget.redrawAll(context)
         invoke.resolve()
     }
 }

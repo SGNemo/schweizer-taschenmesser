@@ -1,7 +1,8 @@
 import { defineBundle } from '@/core/i18n/bundle';
 
 /**
- * Texts of the Android home-screen widgets: what the page hands the widget „Heute“ (`widgetSnapshot.ts`) and the
+ * Texts of the Android home-screen widgets: what the page hands the widgets „Heute“ (`widgetSnapshot.ts`) and „Wetter“
+ * (`weatherWidget.ts`), and the
  * switch under Einstellungen → Schnellerfassung. The widgets' fixed labels (button names, picker texts) are Android
  * resources of the plugin (`src-tauri/plugins/home-widgets/android/src/main/res/values*`).
  */
@@ -13,6 +14,12 @@ export const tHomeWidgets = defineBundle(
       count: (n: number) => (n === 1 ? '1 Eintrag heute' : `${n} Einträge heute`),
       empty: 'Für heute steht nichts mehr an',
       stamp: (time: string) => `Stand ${time}`,
+    },
+    weather: {
+      range: (max: string, min: string) => `${max} / ${min}`,
+      noPlace: 'Wähle in Nemo einen Ort fürs Wetter',
+      off: 'Wetter ist in Nemo ausgeschaltet',
+      none: 'Noch keine Vorhersage – öffne das Wetter in Nemo',
     },
     settings: {
       group: 'Startbildschirm',
@@ -30,6 +37,12 @@ export const tHomeWidgets = defineBundle(
         count: (n: number) => (n === 1 ? '1 entry today' : `${n} entries today`),
         empty: 'Nothing left for today',
         stamp: (time: string) => `As of ${time}`,
+      },
+      weather: {
+        range: (max: string, min: string) => `${max} / ${min}`,
+        noPlace: 'Choose a place for the weather in Nemo',
+        off: 'Weather is switched off in Nemo',
+        none: 'No forecast yet – open the weather in Nemo',
       },
       settings: {
         group: 'Home screen',
