@@ -94,8 +94,8 @@ const manifest: ModuleManifest = {
     onboarding: noOnboarding,
     // What a link to one of these says about its target (alive, gone); read through `resolveLink` only.
     linkTarget: () => import('./linkTarget'),
-    // New-mail notifications: off until switched on in the module settings.
-    services: () => import('./notifyService'),
+    // New-mail notifications (off until switched on in the module settings) and the Android widget's unread count.
+    services: () => import('./services'),
     notifications: () => import('./notifications'),
     quickAdd: [
       {

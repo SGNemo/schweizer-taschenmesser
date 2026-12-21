@@ -818,9 +818,10 @@ export interface LocalApiService {
 
 /**
  * Screens an Android launcher shortcut, the quick-settings tile or a home-screen widget may open (fixed list; the
- * widgets add `planner` and `weather`).
+ * widgets add `planner`, `weather`, `calendar`, `mail` and `chat`).
  */
-export type ShortcutTarget = 'capture' | 'search' | 'today' | 'planner' | 'weather';
+export type ShortcutTarget =
+  'capture' | 'search' | 'today' | 'planner' | 'weather' | 'calendar' | 'mail' | 'chat';
 
 /**
  * What the Android home-screen widget „Heute“ shows (`src-tauri/plugins/home-widgets`), already worded in the app's
@@ -854,10 +855,14 @@ export interface WidgetWeather {
   empty: string;
 }
 
-/** Android home-screen widgets: the snapshots of „Heute“ and „Wetter“. Absent elsewhere (`PlatformService.homeWidgets`). */
+/** Android home-screen widgets: the snapshots of „Heute“, „Wetter“, „Kalender“ and „E-Mail“. Absent elsewhere (`PlatformService.homeWidgets`). */
 export interface HomeWidgetsService {
   setToday(today: WidgetToday): Promise<void>;
   setWeather(weather: WidgetWeather): Promise<void>;
+  /** „Kalender“: the same shape as „Heute“ (`widgetSnapshot.ts`). */
+  setCalendar(calendar: WidgetToday): Promise<void>;
+  /** „E-Mail“: a heading and the unread count in `footer`, never a sender or a subject (`modules/mail/homeWidget.ts`). */
+  setMail(mail: WidgetToday): Promise<void>;
 }
 
 /** Text or a link another Android app shared with this app. */

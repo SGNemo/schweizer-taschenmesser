@@ -38,5 +38,38 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/nemo_widget_weather_info" />
         </receiver>
+        <receiver
+            android:name="io.github.sgnemo.taschenmesser.homewidgets.CalendarWidget"
+            android:exported="true"
+            android:label="@string/nemo_widget_calendar_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/nemo_widget_calendar_info" />
+        </receiver>
+        <receiver
+            android:name="io.github.sgnemo.taschenmesser.homewidgets.MailWidget"
+            android:exported="true"
+            android:label="@string/nemo_widget_mail_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/nemo_widget_mail_info" />
+        </receiver>
+        <receiver
+            android:name="io.github.sgnemo.taschenmesser.homewidgets.ChatWidget"
+            android:exported="true"
+            android:label="@string/nemo_widget_chat_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/nemo_widget_chat_info" />
+        </receiver>
     </application>
 </manifest>

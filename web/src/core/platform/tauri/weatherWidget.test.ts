@@ -85,7 +85,12 @@ describe('startWeatherWidget', () => {
   it('sends once and again only when the text changed', async () => {
     const { startWeatherWidget } = await import('./weatherWidget');
     const setWeather = vi.fn(async () => undefined);
-    const stop = startWeatherWidget({ setToday: vi.fn(), setWeather });
+    const stop = startWeatherWidget({
+      setToday: vi.fn(),
+      setWeather,
+      setCalendar: vi.fn(),
+      setMail: vi.fn(),
+    });
     await vi.waitFor(() => expect(setWeather).toHaveBeenCalled());
     const { weatherBeat } = await import('@/core/weather/clock');
     weatherBeat();

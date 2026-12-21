@@ -1,11 +1,13 @@
 ## Default Permission
 
-Hand the Android home-screen widgets „Heute“ and „Wetter“ their snapshots, already worded by the web app: short texts only.
+Hand the Android home-screen widgets „Heute“, „Wetter“, „Kalender“ and „E-Mail“ their snapshots, already worded by the web app: short texts only.
 
 #### This default permission set includes the following:
 
 - `allow-set-today`
 - `allow-set-weather`
+- `allow-set-calendar`
+- `allow-set-mail`
 
 ## Permission Table
 
@@ -15,6 +17,58 @@ Hand the Android home-screen widgets „Heute“ and „Wetter“ their snapshot
 <th>Description</th>
 </tr>
 
+
+<tr>
+<td>
+
+`home-widgets:allow-set-calendar`
+
+</td>
+<td>
+
+Enables the set_calendar command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`home-widgets:deny-set-calendar`
+
+</td>
+<td>
+
+Denies the set_calendar command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`home-widgets:allow-set-mail`
+
+</td>
+<td>
+
+Enables the set_mail command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`home-widgets:deny-set-mail`
+
+</td>
+<td>
+
+Denies the set_mail command without any pre-configured scope.
+
+</td>
+</tr>
 
 <tr>
 <td>

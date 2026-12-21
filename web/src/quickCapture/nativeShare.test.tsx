@@ -158,6 +158,10 @@ describe('widgetRoute', () => {
     const on = { planner: true, weather: true };
     expect(widgetRoute('planner', on, '2026-12-21')).toBe('/planner?day=2026-12-21');
     expect(widgetRoute('weather', on, '2026-12-21')).toBe('/weather');
+    const more = { calendar: true, mail: true, chat: true };
+    expect(widgetRoute('calendar', more, '2026-12-21')).toBe('/calendar');
+    expect(widgetRoute('mail', more, '2026-12-21')).toBe('/mail');
+    expect(widgetRoute('chat', more, '2026-12-21')).toBe('/chat?new=1');
   });
 
   it('opens the start page while the module is off or the states are unknown', () => {

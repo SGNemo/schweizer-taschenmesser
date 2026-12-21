@@ -31,7 +31,7 @@ private const val MAX_FILES = 5
  */
 internal const val EXTRA_OPEN = "io.github.sgnemo.taschenmesser.shareintent.OPEN"
 internal const val OPEN_CAPTURE = "capture"
-private val OPEN_TARGETS = setOf(OPEN_CAPTURE, "search", "today", "planner", "weather")
+private val OPEN_TARGETS = setOf(OPEN_CAPTURE, "search", "today", "planner", "weather", "calendar", "mail", "chat")
 
 /**
  * A button of a Nemo reminder (planner „Erinnern um“) opens the app with the notification plugin's extras: the

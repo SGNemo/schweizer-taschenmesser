@@ -9,5 +9,8 @@ export function createHomeWidgets(): HomeWidgetsService {
   return {
     setToday: (today) => invoke<void>('plugin:home-widgets|set_today', { request: today }),
     setWeather: (weather) => invoke<void>('plugin:home-widgets|set_weather', { request: weather }),
+    setCalendar: (calendar) =>
+      invoke<void>('plugin:home-widgets|set_calendar', { request: calendar }),
+    setMail: (mail) => invoke<void>('plugin:home-widgets|set_mail', { request: mail }),
   };
 }

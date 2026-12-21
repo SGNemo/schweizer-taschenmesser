@@ -295,6 +295,30 @@
       "type": "string",
       "oneOf": [
         {
+          "description": "Enables the set_calendar command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-set-calendar",
+          "markdownDescription": "Enables the set_calendar command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the set_calendar command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-set-calendar",
+          "markdownDescription": "Denies the set_calendar command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the set_mail command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-set-mail",
+          "markdownDescription": "Enables the set_mail command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the set_mail command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-set-mail",
+          "markdownDescription": "Denies the set_mail command without any pre-configured scope."
+        },
+        {
           "description": "Enables the set_today command without any pre-configured scope.",
           "type": "string",
           "const": "allow-set-today",
@@ -319,10 +343,10 @@
           "markdownDescription": "Denies the set_weather command without any pre-configured scope."
         },
         {
-          "description": "Hand the Android home-screen widgets „Heute“ and „Wetter“ their snapshots, already worded by the web app: short texts only.\n#### This default permission set includes:\n\n- `allow-set-today`\n- `allow-set-weather`",
+          "description": "Hand the Android home-screen widgets „Heute“, „Wetter“, „Kalender“ and „E-Mail“ their snapshots, already worded by the web app: short texts only.\n#### This default permission set includes:\n\n- `allow-set-today`\n- `allow-set-weather`\n- `allow-set-calendar`\n- `allow-set-mail`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Hand the Android home-screen widgets „Heute“ and „Wetter“ their snapshots, already worded by the web app: short texts only.\n#### This default permission set includes:\n\n- `allow-set-today`\n- `allow-set-weather`"
+          "markdownDescription": "Hand the Android home-screen widgets „Heute“, „Wetter“, „Kalender“ and „E-Mail“ their snapshots, already worded by the web app: short texts only.\n#### This default permission set includes:\n\n- `allow-set-today`\n- `allow-set-weather`\n- `allow-set-calendar`\n- `allow-set-mail`"
         }
       ]
     }

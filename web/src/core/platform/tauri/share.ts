@@ -15,6 +15,9 @@ const SHORTCUT_TARGETS: readonly ShortcutTarget[] = [
   'today',
   'planner',
   'weather',
+  'calendar',
+  'mail',
+  'chat',
 ];
 
 /** Raw plugin answer: `open` is checked against the fixed list before the app sees it. */

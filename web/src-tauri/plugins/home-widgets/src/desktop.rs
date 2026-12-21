@@ -19,6 +19,10 @@ impl<R: Runtime> HomeWidgets<R> {
         Ok(())
     }
 
+    pub fn set_list(&self, _command: &str, _request: TodayRequest) -> Result<()> {
+        Ok(())
+    }
+
     pub fn set_weather(&self, _request: WeatherRequest) -> Result<()> {
         Ok(())
     }

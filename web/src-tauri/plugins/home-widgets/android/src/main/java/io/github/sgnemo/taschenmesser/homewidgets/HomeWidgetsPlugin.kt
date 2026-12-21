@@ -14,6 +14,8 @@ class TodayArgs {
     var footer: String = ""
     var empty: String = ""
     var stamp: String = ""
+
+    fun snapshot() = TodaySnapshot.of(heading, lines.toList(), footer, empty, stamp)
 }
 
 @InvokeArg
@@ -30,7 +32,8 @@ class WeatherArgs {
 /**
  * The page's side of the home-screen widgets: `setToday` stores the snapshot of the widget „Heute“ (already worded by
  * the web app, cleaned again by [WidgetRules]) and redraws every placed one; `setWeather` does the same for the
- * widget „Wetter“. The widgets themselves ([TodayWidget], [WeatherWidget], [QuickWidget]) never call back into the page; a tap only starts the app with a fixed screen name.
+ * widget „Wetter“, `setCalendar` and `setMail` for „Kalender“ and „E-Mail“ (same shape as „Heute“). The widgets
+ * themselves never call back into the page; a tap only starts the app with a fixed screen name.
  */
 @TauriPlugin
 class HomeWidgetsPlugin(private val activity: Activity) : Plugin(activity) {
@@ -38,11 +41,21 @@ class HomeWidgetsPlugin(private val activity: Activity) : Plugin(activity) {
     fun setToday(invoke: Invoke) {
         val args = invoke.parseArgs(TodayArgs::class.java)
         val context = activity.applicationContext
-        TodayStore.save(
-            context,
-            TodaySnapshot.of(args.heading, args.lines.toList(), args.footer, args.empty, args.stamp),
-        )
-        TodayWidget.redrawAll(context)
+        TodayWidget.SPEC.save(context, args.snapshot())
+        invoke.resolve()
+    }
+
+    @Command
+    fun setCalendar(invoke: Invoke) {
+        CalendarWidget.SPEC.save(activity.applicationContext, invoke.parseArgs(TodayArgs::class.java).snapshot())
+        invoke.resolve()
+    }
+
+    @Command
+    fun setMail(invoke: Invoke) {
+        val context = activity.applicationContext
+        ListStore.MAIL.save(context, invoke.parseArgs(TodayArgs::class.java).snapshot())
+        MailWidget.redrawAll(context)
         invoke.resolve()
     }
 

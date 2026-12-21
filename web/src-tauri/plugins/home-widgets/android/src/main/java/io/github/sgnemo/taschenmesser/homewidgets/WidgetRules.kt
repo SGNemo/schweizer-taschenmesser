@@ -13,15 +13,16 @@ object WidgetRules {
     const val MAX_CHARS = 60
 
     /** Screens a widget button may open, in this order (the index is the PendingIntent's request code). */
-    val TARGETS = listOf("capture", "planner", "weather", "search")
+    val TARGETS = listOf("capture", "planner", "weather", "search", "calendar", "mail", "chat")
 
-    /** Control characters (line breaks included) and the bidi controls that could reorder a line. */
-    private val UNSAFE = Regex("[\\p{Cc}\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]")
+    /** Control characters (line breaks included) become spaces; bidi controls that could reorder a line are dropped. */
+    private val CONTROL = Regex("\\p{Cc}")
+    private val DIRECTION = Regex("[\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]")
     private val SPACES = Regex("\\s+")
 
     /** One line of text: unsafe characters out, spaces collapsed, cut with „…“. */
     fun clean(text: String?): String {
-        val one = (text ?: "").replace(UNSAFE, " ").replace(SPACES, " ").trim()
+        val one = (text ?: "").replace(DIRECTION, "").replace(CONTROL, " ").replace(SPACES, " ").trim()
         if (one.length <= MAX_CHARS) return one
         var cut = one.substring(0, MAX_CHARS - 1)
         // never end on the first half of a surrogate pair

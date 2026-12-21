@@ -14,4 +14,15 @@
     <string name="nemo_widget_weather_label">Nemo: Wetter</string>
     <string name="nemo_widget_weather_description">Temperatur, Himmel und Regen an deinem Ort. Aktualisiert sich, wenn Nemo offen war.</string>
     <string name="nemo_widget_weather_waiting">Öffne Nemo einmal, dann erscheint hier das Wetter.</string>
+    <string name="nemo_widget_calendar">Kalender</string>
+    <string name="nemo_widget_calendar_label">Nemo: Kalender</string>
+    <string name="nemo_widget_calendar_description">Deine nächsten Termine der kommenden Tage. Aktualisiert sich, wenn Nemo offen war.</string>
+    <string name="nemo_widget_calendar_waiting">Öffne Nemo einmal, dann erscheinen hier deine Termine.</string>
+    <string name="nemo_widget_mail">Posteingang</string>
+    <string name="nemo_widget_mail_label">Nemo: E-Mail</string>
+    <string name="nemo_widget_mail_description">Wie viele E-Mails ungelesen sind – nie Absender oder Betreff.</string>
+    <string name="nemo_widget_mail_waiting">Öffne Nemo einmal</string>
+    <string name="nemo_widget_chat_label">Nemo: KI-Chat</string>
+    <string name="nemo_widget_chat_description">Startet mit einem Tipp einen neuen Chat.</string>
+    <string name="nemo_widget_chat_ask">Nemo fragen</string>
 </resources>
