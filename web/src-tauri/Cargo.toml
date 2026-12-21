@@ -56,6 +56,8 @@ tauri-plugin-screen-mode = { path = "plugins/screen-mode" }
 # Vault: clears a copied password on time even while the app is in the background (Android only; registered
 # in lib.rs for Android).
 tauri-plugin-clip-clear = { path = "plugins/clip-clear" }
+# Android home-screen widgets „Schnellzugriff“ and „Heute“ (registered in lib.rs for Android); a stub elsewhere.
+tauri-plugin-home-widgets = { path = "plugins/home-widgets" }
 # Android, home-network sync: Wi-Fi available/lost and the NsdManager search for the hub PC; a stub elsewhere.
 tauri-plugin-lan-watch = { path = "plugins/lan-watch" }
 serde = { version = "1", features = ["derive"] }

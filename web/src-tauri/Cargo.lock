@@ -5792,6 +5792,7 @@ dependencies = [
  "tauri-plugin-exchange-files",
  "tauri-plugin-fs",
  "tauri-plugin-global-shortcut",
+ "tauri-plugin-home-widgets",
  "tauri-plugin-lan-watch",
  "tauri-plugin-notification",
  "tauri-plugin-opener",
@@ -6226,6 +6227,17 @@ checksum = "0bd2e1f725891a1613af8f25bf918ba3357654b0fd3f2d794c0ce76cbdd92ed2"
 dependencies = [
  "global-hotkey",
  "log",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-plugin",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "tauri-plugin-home-widgets"
+version = "0.1.0"
+dependencies = [
  "serde",
  "serde_json",
  "tauri",

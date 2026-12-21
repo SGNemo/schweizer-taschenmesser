@@ -53,6 +53,7 @@ import { createRemoteHost } from './remoteHost';
 import { createExchange } from './exchange';
 import { createLanClient } from './lanClient';
 import { createLanWatch } from './lanWatch';
+import { createHomeWidgets } from './homeWidgets';
 import { createVaultBridge } from './vaultBridge';
 import { createShare } from './share';
 import { createBankFolder } from './bankFolder';
@@ -429,6 +430,7 @@ export async function createTauriPlatform(): Promise<PlatformService> {
     exchange: createExchange(kind === 'desktop' ? 'pc' : kind === 'android' ? 'phone' : null),
     lanClient: createLanClient(kind === 'android' || kind === 'desktop'),
     lanWatch: createLanWatch(kind === 'android'),
+    ...(kind === 'android' ? { homeWidgets: createHomeWidgets() } : {}),
     deviceWipe: createDeviceWipe(kind === 'android' || kind === 'desktop'),
     disk: createDisk(kind === 'desktop'),
     system: createSystem(kind === 'desktop'),

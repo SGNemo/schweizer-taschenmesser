@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget glyph (Planer: calendar page), drawn here (no copied artwork); tinted with the accent colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/nemo_widget_accent"
+        android:strokeWidth="2"
+        android:pathData="M5,6h14v14h-14z" />
+    <path
+        android:fillColor="@color/nemo_widget_accent"
+        android:pathData="M5,6h14v4h-14zM8,3h2v4h-2zM14,3h2v4h-2zM8,13h3v3h-3z" />
+</vector>

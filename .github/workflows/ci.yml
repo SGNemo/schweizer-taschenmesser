@@ -861,8 +861,8 @@ jobs:
       - name: Placeholder frontend
         run: mkdir -p ../dist && echo '<!doctype html><title>ci</title>' > ../dist/index.html
       - run: cargo fmt --all --check
-      - run: cargo clippy --all-targets --locked -p taschenmesser -p tauri-plugin-apk-installer -p tauri-plugin-secure-store -p tauri-plugin-share-intent -p tauri-plugin-payment-notes -p tauri-plugin-lan-watch -p tauri-plugin-custom-tabs -p tauri-plugin-exchange-files -p tauri-plugin-clip-clear -p taschenmesser-thumbs -p taschenmesser-os-association -p taschenmesser-local-api -p taschenmesser-disk-scan -p taschenmesser-pc-tune -p taschenmesser-system-info -p taschenmesser-browser-filter -p taschenmesser-downloader -p taschenmesser-net-guard -p taschenmesser-file-names -p taschenmesser-window-state -p taschenmesser-bank-folder -p taschenmesser-torrent -p taschenmesser-vault-bridge -p taschenmesser-lan-sync -p taschenmesser-remote-input -p taschenmesser-screen-snip -- -D warnings
-      - run: cargo test --locked -p taschenmesser -p tauri-plugin-apk-installer -p tauri-plugin-secure-store -p tauri-plugin-share-intent -p tauri-plugin-payment-notes -p tauri-plugin-lan-watch -p tauri-plugin-custom-tabs -p tauri-plugin-exchange-files -p tauri-plugin-clip-clear -p taschenmesser-thumbs -p taschenmesser-os-association -p taschenmesser-local-api -p taschenmesser-disk-scan -p taschenmesser-pc-tune -p taschenmesser-system-info -p taschenmesser-browser-filter -p taschenmesser-downloader -p taschenmesser-net-guard -p taschenmesser-file-names -p taschenmesser-window-state -p taschenmesser-bank-folder -p taschenmesser-torrent -p taschenmesser-vault-bridge -p taschenmesser-lan-sync -p taschenmesser-remote-input -p taschenmesser-screen-snip
+      - run: cargo clippy --all-targets --locked -p taschenmesser -p tauri-plugin-apk-installer -p tauri-plugin-secure-store -p tauri-plugin-share-intent -p tauri-plugin-payment-notes -p tauri-plugin-lan-watch -p tauri-plugin-custom-tabs -p tauri-plugin-exchange-files -p tauri-plugin-clip-clear -p tauri-plugin-home-widgets -p taschenmesser-thumbs -p taschenmesser-os-association -p taschenmesser-local-api -p taschenmesser-disk-scan -p taschenmesser-pc-tune -p taschenmesser-system-info -p taschenmesser-browser-filter -p taschenmesser-downloader -p taschenmesser-net-guard -p taschenmesser-file-names -p taschenmesser-window-state -p taschenmesser-bank-folder -p taschenmesser-torrent -p taschenmesser-vault-bridge -p taschenmesser-lan-sync -p taschenmesser-remote-input -p taschenmesser-screen-snip -- -D warnings
+      - run: cargo test --locked -p taschenmesser -p tauri-plugin-apk-installer -p tauri-plugin-secure-store -p tauri-plugin-share-intent -p tauri-plugin-payment-notes -p tauri-plugin-lan-watch -p tauri-plugin-custom-tabs -p tauri-plugin-exchange-files -p tauri-plugin-clip-clear -p tauri-plugin-home-widgets -p taschenmesser-thumbs -p taschenmesser-os-association -p taschenmesser-local-api -p taschenmesser-disk-scan -p taschenmesser-pc-tune -p taschenmesser-system-info -p taschenmesser-browser-filter -p taschenmesser-downloader -p taschenmesser-net-guard -p taschenmesser-file-names -p taschenmesser-window-state -p taschenmesser-bank-folder -p taschenmesser-torrent -p taschenmesser-vault-bridge -p taschenmesser-lan-sync -p taschenmesser-remote-input -p taschenmesser-screen-snip
       # The share plugin's file checks (finance 4b: foreign content:// only, size, extension) are plain
       # Kotlin; they run on the runner's JVM without the Android SDK (rules-test/build.gradle.kts).
       - name: Share plugin rules (Kotlin, JVM)
@@ -877,13 +877,17 @@ jobs:
       - name: Clipboard clear plugin rules (Kotlin, JVM)
         working-directory: web/src-tauri/plugins/clip-clear/android/rules-test
         run: gradle test --no-daemon
+      # The home-widgets plugin's rules: what a widget may draw (one cleaned line, cut, at most four) and open.
+      - name: Home widgets plugin rules (Kotlin, JVM)
+        working-directory: web/src-tauri/plugins/home-widgets/android/rules-test
+        run: gradle test --no-daemon
       # Gradle passes a test task that found no test class: each project must report at least one executed test.
       - name: Kotlin rules ran tests
         # Only after the gradle steps ran: a red Rust step skips them and would read as "no test" here.
         working-directory: web/src-tauri/plugins
         run: |
           set -euo pipefail
-          for p in share-intent payment-notes clip-clear; do
+          for p in share-intent payment-notes clip-clear home-widgets; do
             n="$( { cat "$p"/android/rules-test/build/test-results/test/*.xml 2>/dev/null || true; } \
               | sed -n 's/.*<testsuite [^>]*tests="\([0-9]*\)" skipped="\([0-9]*\)".*/\1 \2/p' \
               | awk '{ s += $1 - $2 } END { print s + 0 }')"

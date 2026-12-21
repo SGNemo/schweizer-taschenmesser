@@ -61,15 +61,16 @@ export interface TrayInput {
 /**
  * What the tray shows: first overdue things ("Jetzt wichtig", danger only), then today's open
  * entries that have not ended, untimed first, then by time. Titles only (no details,
- * which may hold amounts), cut to 40 characters; each title once; at most 5 lines.
+ * which may hold amounts), cut to 40 characters; each title once; at most `limit` lines (the tray: 5; the Android
+ * widget „Heute“ asks for more to count what it leaves out, `widgetSnapshot.ts`).
  */
-export function selectTrayToday(input: TrayInput): TrayLine[] {
+export function selectTrayToday(input: TrayInput, limit = TRAY_LINES): TrayLine[] {
   const lines: TrayLine[] = [];
   const seen = new Set<string>();
   const add = (title: string, line: Omit<TrayLine, 'label'>, time?: string) => {
     const text = trayTitle(title);
     const key = text.toLowerCase();
-    if (!text || seen.has(key) || lines.length >= TRAY_LINES) return;
+    if (!text || seen.has(key) || lines.length >= limit) return;
     seen.add(key);
     lines.push({ ...line, label: time ? `${time} · ${text}` : text });
   };
@@ -136,7 +137,10 @@ export function trayAction(
 }
 
 /** Reads today's lines from the allowed modules (read-only). */
-export async function composeTrayToday(at = new Date(now())): Promise<TrayLine[]> {
+export async function composeTrayToday(
+  at = new Date(now()),
+  limit = TRAY_LINES,
+): Promise<TrayLine[]> {
   const states = await loadModuleStates();
   const manifests = activeManifests(states).filter((m) => TRAY_SOURCES.includes(m.id));
   if (manifests.length === 0) return [];
@@ -145,12 +149,15 @@ export async function composeTrayToday(at = new Date(now())): Promise<TrayLine[]
     collectCalendarItems({ from: day, to: day }, manifests),
     collectAttention(day, manifests),
   ]);
-  return selectTrayToday({
-    items,
-    attention,
-    day,
-    nowHhmm: `${pad2(at.getHours())}:${pad2(at.getMinutes())}`,
-  });
+  return selectTrayToday(
+    {
+      items,
+      attention,
+      day,
+      nowHhmm: `${pad2(at.getHours())}:${pad2(at.getMinutes())}`,
+    },
+    limit,
+  );
 }
 
 const send = (desktop: DesktopService, today: TrayToday): Promise<void> =>

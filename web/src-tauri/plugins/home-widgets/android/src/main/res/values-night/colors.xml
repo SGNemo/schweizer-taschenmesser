@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget colours, dark. Text on surface: 14.4:1, muted 9.1:1, accent (glyphs) 7.1:1 (AA). -->
+<resources>
+    <color name="nemo_widget_surface">#FF231E1B</color>
+    <color name="nemo_widget_text">#FFF4EFEB</color>
+    <color name="nemo_widget_muted">#FFC9BFB7</color>
+    <color name="nemo_widget_accent">#FFF2915E</color>
+</resources>

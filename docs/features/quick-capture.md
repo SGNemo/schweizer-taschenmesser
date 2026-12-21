@@ -77,8 +77,12 @@ web/src/core/platform/tauri/traySnapshot.ts  tray "Heute" block: selection, refr
 Inside the `share-intent` plugin (library manifest merge, no committed `gen/`):
 - `res/xml/shortcuts.xml`: static shortcuts Erfassen / Suchen / Heute (explicit `VIEW` intent to `<id>.MainActivity` with the extra `…shareintent.OPEN` = `capture|search|today`), hooked to the launcher activity with `<meta-data android:name="android.app.shortcuts">`; labels in `res/values{,-de,-es,-fr,-pt-rBR}/strings.xml`, own vector icons (a library cannot safely reference the app's mipmaps).
 - `CaptureTileService.kt`: tile "Nemo: Erfassen" (`BIND_QUICK_SETTINGS_TILE`), starts the launch intent of its own package with the same extra; `startActivityAndCollapse(PendingIntent)` from Android 14, the `Intent` variant before; unlocks first. Reads no data.
-- `ShareIntentPlugin.kt` keeps the extra as `open` next to a pending share; `share.ts` lets only the three values through; `nativeShare.ts` opens the capture sheet, the palette or `/` (a waiting share wins).
+- `ShareIntentPlugin.kt` keeps the extra as `open` next to a pending share; `share.ts` lets only the fixed values through (`capture|search|today`, and `planner|weather` from the widgets); `nativeShare.ts` opens the capture sheet, the palette, `/`, the planner's day or the weather page (start page while that module is off; a waiting share wins).
 - **Application id:** `${applicationId}` works in the manifest, not in resource XML. `shortcuts.xml` names the stable id; `scripts/android-shortcuts.mjs <tauri config>` rewrites the targets right after `tauri android init` in `release.yml` and `dev-preview.yml` (`scripts/lib/androidShortcuts.test.ts` pins file, languages and both steps). The tile needs no patch.
+
+### Android home-screen widgets (built)
+
+Plugin `home-widgets` (Kotlin; desktop stub): „Schnellzugriff“ (4×1: Erfassen, Planer, Wetter, Suchen; no data) and „Heute“ (4×2: up to four lines `HH:mm · title`, „+ n weitere“, „Stand 14:30“; tap = planner's day, „+“ = capture). Taps start the app's own launch intent with the `share-intent` extra above; no class of the app is named, no data travels. The page sends the snapshot (`core/platform/tauri/widgetSnapshot.ts`: the tray's selection, worded in the app's language) with `set_today` on every change, every 5 minutes, when going to the background and when the switch or language changes; Kotlin cleans it again (`WidgetRules.kt`, `rules-test/`) and keeps it in private preferences. Device switch „Titel im Widget „Heute“ zeigen“ (Schnellerfassung, Android only; off = count only). No background refresh.
 
 ### Suggestion for a later manifest field
 

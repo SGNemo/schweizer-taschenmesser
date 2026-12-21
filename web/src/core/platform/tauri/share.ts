@@ -9,7 +9,13 @@ import type {
 } from '../types';
 import { answerKeyOf } from './answerKeys';
 
-const SHORTCUT_TARGETS: readonly ShortcutTarget[] = ['capture', 'search', 'today'];
+const SHORTCUT_TARGETS: readonly ShortcutTarget[] = [
+  'capture',
+  'search',
+  'today',
+  'planner',
+  'weather',
+];
 
 /** Raw plugin answer: `open` is checked against the fixed list before the app sees it. */
 type RawShared = Omit<SharedContent, 'open' | 'files' | 'left'> & {

@@ -24,12 +24,16 @@ describe('share service', () => {
     expect(await s.takePending()).toBeUndefined();
   });
 
-  it('passes on only the three known shortcut targets', async () => {
+  it('passes on only the known shortcut and widget targets', async () => {
     const s = createShare(true);
     invoke.mockResolvedValueOnce({ title: '', text: '', open: 'capture' });
     expect(await s.takePending()).toEqual({ title: '', text: '', open: 'capture' });
     invoke.mockResolvedValueOnce({ title: '', text: '', open: 'today' });
     expect((await s.takePending())?.open).toBe('today');
+    for (const open of ['planner', 'weather'] as const) {
+      invoke.mockResolvedValueOnce({ title: '', text: '', open });
+      expect((await s.takePending())?.open).toBe(open);
+    }
     invoke.mockResolvedValueOnce({ title: '', text: '', open: '/settings/vault' });
     expect(await s.takePending()).toEqual({ title: '', text: '' });
   });
