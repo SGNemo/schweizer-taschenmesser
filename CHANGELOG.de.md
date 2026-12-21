@@ -2,6 +2,45 @@
 
 Aus den Änderungsnotizen (`.changes/`) beim Release erzeugt; englische Fassung: [CHANGELOG.md](CHANGELOG.md). Was seit dem letzten Release dazukam, steht als Notizen in `.changes/`.
 
+## [1.2.0] – 2026-12-21
+
+### Neu
+- **App:** Android: zwei Startbildschirm-Widgets – „Schnellzugriff“ (Erfassen, Planer, Wetter, Suchen) und „Heute“ mit deinen nächsten Einträgen; Titel lassen sich ausblenden.
+- **App:** Android: neue Startbildschirm-Widgets „Wetter“, „Kalender“ (nächste Termine), „E-Mail“ (nur Anzahl ungelesen) und „KI-Chat“ (neuer Chat mit einem Tipp).
+- **Chat:** KI-Chat: Unter dem Nachrichtenfeld legst du pro Chat fest, welche Module die KI sehen darf (Standard: keine). Die KI schlägt dann selbst nach und zeigt, was sie gefunden hat.
+- **Chat:** KI-Chat: Bevor etwas an einen Anbieter geht, siehst du es und entscheidest: Senden oder Nicht senden. Vorschläge für Einträge schreibt die KI erst nach deinem „Übernehmen“, mit Rückgängig.
+- **Chat:** KI-Chat: Mit dem lokalen Modell wird auch ein Auftrag, den die festen Regeln nicht lesen, zur Änderungskarte; geschrieben wird erst mit „Übernehmen“.
+- **Chat:** KI-Chat mit lokalem Modell: Ein klarer Satz wie „Aufgabe Zahnarzt anrufen“ wird zur Aktionskarte; gespeichert wird erst mit „Übernehmen“.
+- **Chat:** Chat: Wetter und Musik lassen sich als Kontext anhängen. Der Chat liest dann die auf dem Gerät gespeicherte Vorhersage bzw. was gerade läuft, nur das, was in der Verbindung eingeschaltet ist.
+- **Kalender:** Kalender: „Termine exportieren (.ics)“ im Menü „⋯“ speichert alle eigenen Termine mit Serien und Erinnerungen als Datei für jeden anderen Kalender.
+
+### Geändert
+- **App:** Prüfsummen für Downloads, Modelle, Austausch und Heimnetz-Sync nutzen eine aktualisierte Bibliothek; an der Bedienung ändert sich nichts.
+- **App:** Die Windows-App nutzt aktualisierte Systembibliotheken; an der Bedienung ändert sich nichts.
+- **Chat:** KI-Chat mit lokalem Modell: Beim Nachschlagen sucht es nur noch nach Wörtern aus deiner Frage und erfindet keine Namen mehr.
+- **Chat:** KI-Chat mit lokalem Modell: Fragst du nach Einträgen, sucht es die Einträge selbst statt nur einer Anzahl und verwechselt Aufgaben nicht mehr mit Listen.
+- **Einstellungen:** Einstellungen: Module und Werkzeugkasten sehen jetzt gleich aus (eine Liste, Schalter rechts). Module lassen sich direkt dort ein- und ausschalten; „Einstellungen“ führt zur Modulseite.
+- **Karten:** Die Karten-Seite ist intern neu geordnet; für dich ändert sich nichts.
+- **Mail:** Die Mail-Seite ist intern neu geordnet; für dich ändert sich nichts.
+- **Oberfläche:** Modul-Bibliothek: Module stehen jetzt als ruhige Liste mit Schalter rechts, wie in den Einstellungen; „Importieren“ liegt auf der Details-Seite des Moduls.
+- **Sync:** Die Synchronisation im Heimnetz nutzt aktualisierte Bibliotheken; an der Bedienung ändert sich nichts.
+- **Sync:** Der PC kündigt sich im Heimnetz mit einer aktualisierten Bibliothek an; gekoppelte Geräte finden ihn wie bisher.
+- **Sync:** Die Verschlüsselung im Heimnetz nutzt aktualisierte Krypto-Bibliotheken; gekoppelte Geräte verbinden sich wie bisher.
+- **Todos:** Die Aufgaben-Seite ist intern neu geordnet; für dich ändert sich nichts.
+
+### Behoben
+- **Chat:** Chat: Eine Antwort nach Neuladen kennt wieder die Daten der ersten Runde; mehr Nachschlage-Karten bleiben sichtbar; die Aktionskarte lässt sich wieder bestätigen, wenn Schreiben wieder an ist.
+- **Chat:** KI-Chat mit lokalem Modell: Widersprüchliche Filter führen nicht mehr zu einer leeren Antwort, die Suche wird dann breiter.
+- **Chat:** KI-Chat: Termine ohne eigene Art zählen beim Nachschlagen wieder als Termine; das lokale Modell sucht nach dem, was du nennst, und erfindet keine Filter.
+- **Einstellungen:** Einstellungen → Module: ‚Einstellungen' ist jetzt ein ruhiger Textlink ohne Rahmen.
+- **Einstellungen:** Update-Hinweis: „Alle Änderungen ansehen“ öffnet jetzt direkt die Patchnotes in Einstellungen → Updates, statt nur eine Seite mit eingeklappter Liste zu zeigen.
+- **Einstellungen:** Update-Hinweis: „Alle Änderungen ansehen“ ist jetzt ein Knopf mit Rahmen, immer sichtbar unter der Liste, und öffnet die Patchnotes bei jedem Antippen.
+
+### Sicherheit
+- **App:** Bibliotheken der App, der Desktop-Hülle und des Sync-Servers sind auf dem neuesten Stand, darunter mehrere Sicherheitskorrekturen.
+- **App:** Jede neue Version trägt eine Build-Bestätigung: Mit der GitHub CLI kannst du prüfen, dass die Windows-Datei und die Android-App aus dem offiziellen Build stammen.
+- **KI:** Ein lokales KI-Modell wird vor dem Laden erneut geprüft, wenn sich die Datei seit der letzten Prüfung verändert hat; eine beschädigte Datei wird entfernt und kann neu geladen werden.
+
 ## [1.1.0] – 2026-12-18
 
 ### Neu
