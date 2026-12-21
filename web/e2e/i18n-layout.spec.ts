@@ -48,7 +48,10 @@ async function findProblems(page: Page): Promise<Problem[]> {
       if (!ownText) continue;
       const style = getComputedStyle(el);
       const hides = ['hidden', 'clip'].includes(style.overflowX);
-      if (!hides || style.textOverflow === 'ellipsis') continue;
+      // A line clamp (`-webkit-line-clamp`) ends in "…" as well: a deliberate cut, not lost text.
+      const lineClamp = style.getPropertyValue('-webkit-line-clamp');
+      if (!hides || style.textOverflow === 'ellipsis' || (lineClamp && lineClamp !== 'none'))
+        continue;
       // Visually hidden helpers (sr-only) are 1 px boxes by design.
       if (el.clientWidth <= 1 || el.clientHeight <= 1) continue;
       if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2)

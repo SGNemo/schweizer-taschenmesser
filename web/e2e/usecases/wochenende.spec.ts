@@ -729,7 +729,7 @@ test('D Arbeitszeit nachtragen', { tag: '@desktop' }, async ({ page }, info) => 
   const m = new Meter(page, false);
   // Zeiterfassung is off on a new install: library, switch, then the module.
   await m.nav(page.getByRole('link', { name: 'Modul-Bibliothek' }), /Modul-Bibliothek/);
-  await m.tap(page.getByRole('switch', { name: 'Zeiterfassung einschalten' }));
+  await m.tap(page.getByRole('switch', { name: 'Zeiterfassung', exact: true }));
   await m.nav(await sideLink(page, m, 'Zeiterfassung', 'Planen'), /Zeiterfassung/);
   await m.tap(page.getByRole('button', { name: 'Zeit eintragen', exact: true }).first());
   m.dialog();
