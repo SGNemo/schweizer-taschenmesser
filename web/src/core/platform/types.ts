@@ -816,8 +816,32 @@ export interface LocalApiService {
   stop(): Promise<void>;
 }
 
-/** Screens an Android launcher shortcut or the quick-settings tile may open (fixed list). */
-export type ShortcutTarget = 'capture' | 'search' | 'today';
+/**
+ * Screens an Android launcher shortcut, the quick-settings tile or a home-screen widget may open (fixed list; the
+ * widgets add `planner` and `weather`).
+ */
+export type ShortcutTarget = 'capture' | 'search' | 'today' | 'planner' | 'weather';
+
+/**
+ * What the Android home-screen widget „Heute“ shows (`src-tauri/plugins/home-widgets`), already worded in the app's
+ * language: the native side only cuts and draws it. Built by `core/platform/tauri/widgetSnapshot.ts`.
+ */
+export interface WidgetToday {
+  heading: string;
+  /** At most 4 lines `HH:mm · title` (or a title alone); empty while titles are switched off. */
+  lines: string[];
+  /** „+ 2 weitere“, or „3 Einträge heute“ without titles; empty when nothing is left over. */
+  footer: string;
+  /** Shown when there are no lines and no footer. */
+  empty: string;
+  /** „Stand 14:30“. */
+  stamp: string;
+}
+
+/** Android home-screen widgets: the snapshot of „Heute“. Absent elsewhere (`PlatformService.homeWidgets`). */
+export interface HomeWidgetsService {
+  setToday(today: WidgetToday): Promise<void>;
+}
 
 /** Text or a link another Android app shared with this app. */
 export interface SharedContent {
@@ -1105,6 +1129,8 @@ export interface PlatformService {
   deviceWipe: DeviceWipeService;
   /** Wi-Fi available/lost for home-network sync (Android). */
   lanWatch: LanWatchService;
+  /** Home-screen widgets (Android only; absent elsewhere). */
+  homeWidgets?: HomeWidgetsService;
   /** Drive overview and read-only scans for the disk module (desktop only). */
   disk: DiskService;
   /** Read-only system facts for the system module (desktop only). */

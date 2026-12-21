@@ -15,6 +15,7 @@ import { initCore } from '@/core/startup';
 import { decideFreshStart } from '@/core/setup/detect';
 import { startLocalApi } from '@/core/localapi/service';
 import { startQuickCaptureDesktop } from '@/quickCapture/desktop';
+import { startHomeWidgets } from '@/quickCapture/homeWidgets';
 import { isToolWindow } from '@/core/tools/window';
 import { checkDb } from '@/core/db/health';
 import { importNativePanics } from '@/core/diagnostics/nativeLog';
@@ -106,6 +107,7 @@ void Promise.all([initPlatform(), initLang(hasExistingData)]).then(async () => {
         startConnectorSync();
         startLocalApi();
         void startQuickCaptureDesktop();
+        startHomeWidgets();
       }
       startSync();
       startPushSync();

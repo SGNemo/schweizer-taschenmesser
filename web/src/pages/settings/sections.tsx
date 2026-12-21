@@ -97,6 +97,7 @@ import { tSettings4 } from '@/strings.settings4';
 import { tSettings3 } from '@/strings.settings3';
 import { tWeather } from '@/strings.weather';
 import { tSecurity } from '@/strings.security';
+import { tHomeWidgets } from '@/strings.homeWidgets';
 import { getPlatform } from '@/core/platform';
 import { actionLabel, shortcutActions, shortcutRowKey } from '@/core/keyboard/labels';
 
@@ -1408,6 +1409,12 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
         key: 'trayToday',
         get label() {
           return t.quickCapture.settings.trayToday;
+        },
+      },
+      {
+        key: 'widgetTitles',
+        get label() {
+          return tHomeWidgets.get().settings.titles;
         },
       },
       {

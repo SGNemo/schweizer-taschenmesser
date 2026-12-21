@@ -25,12 +25,13 @@ private const val MAX_CHARS = 20_000
 private const val MAX_FILES = 5
 
 /**
- * Extra of the launcher shortcuts (res/xml/shortcuts.xml) and the quick-settings tile: which screen
- * to open. Only the three fixed values below are passed on; anything else is ignored.
+ * Extra of the launcher shortcuts (res/xml/shortcuts.xml), the quick-settings tile and the home-screen widgets
+ * (`home-widgets` plugin, `OpenApp.kt`): which screen to open. Only the fixed values below are passed on; anything
+ * else is ignored.
  */
 internal const val EXTRA_OPEN = "io.github.sgnemo.taschenmesser.shareintent.OPEN"
 internal const val OPEN_CAPTURE = "capture"
-private val OPEN_TARGETS = setOf(OPEN_CAPTURE, "search", "today")
+private val OPEN_TARGETS = setOf(OPEN_CAPTURE, "search", "today", "planner", "weather")
 
 /**
  * A button of a Nemo reminder (planner „Erinnern um“) opens the app with the notification plugin's extras: the

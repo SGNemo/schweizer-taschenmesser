@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widgets (English, default). Button labels stay around 10 characters; escape apostrophes (\'). -->
+<resources>
+    <string name="nemo_widget_quick_label">Nemo: Quick access</string>
+    <string name="nemo_widget_quick_description">Capture, planner, weather and search with one tap.</string>
+    <string name="nemo_widget_today_label">Nemo: Today</string>
+    <string name="nemo_widget_today_description">Your next entries of today. Updates whenever Nemo was open.</string>
+    <string name="nemo_widget_capture">Capture</string>
+    <string name="nemo_widget_planner">Planner</string>
+    <string name="nemo_widget_weather">Weather</string>
+    <string name="nemo_widget_search">Search</string>
+    <string name="nemo_widget_today_heading">Today</string>
+    <string name="nemo_widget_today_waiting">Open Nemo once and your day appears here.</string>
+</resources>

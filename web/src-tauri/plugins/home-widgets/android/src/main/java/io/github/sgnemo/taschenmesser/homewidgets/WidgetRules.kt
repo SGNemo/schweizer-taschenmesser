@@ -1,0 +1,58 @@
+package io.github.sgnemo.taschenmesser.homewidgets
+
+/**
+ * What the widgets show and open – Android-free, so `rules-test/` pins it on a plain JVM.
+ *
+ * The web app words and cuts the snapshot already (`core/platform/tauri/widgetSnapshot.ts`); this side cuts again,
+ * because whatever reaches the preferences is drawn on the home screen: no control or direction characters, one line
+ * each, at most [MAX_CHARS] characters, at most [MAX_LINES] lines. A tap opens one of [TARGETS] only – the fixed
+ * screen names the `share-intent` plugin accepts (`OPEN_TARGETS` there).
+ */
+object WidgetRules {
+    const val MAX_LINES = 4
+    const val MAX_CHARS = 60
+
+    /** Screens a widget button may open, in this order (the index is the PendingIntent's request code). */
+    val TARGETS = listOf("capture", "planner", "weather", "search")
+
+    /** Control characters (line breaks included) and the bidi controls that could reorder a line. */
+    private val UNSAFE = Regex("[\\p{Cc}\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]")
+    private val SPACES = Regex("\\s+")
+
+    /** One line of text: unsafe characters out, spaces collapsed, cut with „…“. */
+    fun clean(text: String?): String {
+        val one = (text ?: "").replace(UNSAFE, " ").replace(SPACES, " ").trim()
+        if (one.length <= MAX_CHARS) return one
+        var cut = one.substring(0, MAX_CHARS - 1)
+        // never end on the first half of a surrogate pair
+        if (cut.isNotEmpty() && Character.isHighSurrogate(cut.last())) cut = cut.dropLast(1)
+        return cut.trimEnd() + "…"
+    }
+
+    /** The lines to draw: cleaned, blank ones dropped, at most [MAX_LINES]. */
+    fun lines(list: List<String>?): List<String> =
+        (list ?: emptyList()).asSequence().map(::clean).filter { it.isNotEmpty() }.take(MAX_LINES).toList()
+
+    /** The request code of a target's PendingIntent, or -1 for a name that is not on the list. */
+    fun requestCode(target: String): Int = TARGETS.indexOf(target)
+}
+
+/** The snapshot of the widget „Heute“ as stored (every field already [WidgetRules.clean]ed). */
+data class TodaySnapshot(
+    val heading: String,
+    val lines: List<String>,
+    val footer: String,
+    val empty: String,
+    val stamp: String,
+) {
+    companion object {
+        fun of(heading: String?, lines: List<String>?, footer: String?, empty: String?, stamp: String?) =
+            TodaySnapshot(
+                WidgetRules.clean(heading),
+                WidgetRules.lines(lines),
+                WidgetRules.clean(footer),
+                WidgetRules.clean(empty),
+                WidgetRules.clean(stamp),
+            )
+    }
+}

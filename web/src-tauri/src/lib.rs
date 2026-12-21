@@ -226,6 +226,10 @@ pub fn run() {
     // background (granted in capabilities/mobile.json only).
     #[cfg(target_os = "android")]
     let builder = builder.plugin(tauri_plugin_clip_clear::init());
+    // Home-screen widgets: the page hands over today's small snapshot; a tap opens a fixed screen (granted in
+    // capabilities/mobile.json only).
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(tauri_plugin_home_widgets::init());
     // Device exchange (package 2c): the picker, share sheet and „Speichern unter“ – reached from Rust
     // only (src/exchange_client.rs), the plugin has no command.
     #[cfg(target_os = "android")]

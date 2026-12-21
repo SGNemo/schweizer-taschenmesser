@@ -12,6 +12,8 @@ import {
   refreshTrayToday,
 } from '@/quickCapture/desktop';
 import { DEFAULT_HOTKEY, useDevicePrefs, writePrefs } from '@/quickCapture/device';
+import { refreshHomeWidgets } from '@/quickCapture/homeWidgets';
+import { tHomeWidgets } from '@/strings.homeWidgets';
 import { DEFAULT_TYPES, useCaptureSettings } from '@/quickCapture/settings';
 import { now, today } from '@/core/time/now';
 import { parseCapture, PREFIXES, type CaptureType } from '@/quickCapture/parser';
@@ -189,7 +191,9 @@ export function QuickCaptureSection() {
   const [error, setError] = useState('');
   const [portable, setPortable] = useState(false);
   const o = tSettingsV31.use().quick;
+  const hw = tHomeWidgets.use().settings;
   const qs = t.quickCapture.settings;
+  const phoneWidgets = getPlatform().homeWidgets !== undefined;
 
   useEffect(() => {
     if (desktop.supported)
@@ -252,6 +256,26 @@ export function QuickCaptureSection() {
           />
         </SettingRow>
       </SettingsGroup>
+      {phoneWidgets ? (
+        <SettingsGroup id="quickcapture-widgets" title={hw.group} plain>
+          <SettingRow
+            id="quickcapture--widgetTitles"
+            label={hw.titles}
+            description={hw.titlesLine}
+            hint={hw.titlesHint}
+          >
+            <Switch
+              label={hw.titles}
+              labelHidden
+              checked={prefs.widgetTitles}
+              onChange={(widgetTitles) => {
+                writePrefs({ widgetTitles });
+                refreshHomeWidgets();
+              }}
+            />
+          </SettingRow>
+        </SettingsGroup>
+      ) : null}
       {desktop.supported ? (
         <>
           <SettingsGroup id="quickcapture-keys" title={o.groupKeys} plain>

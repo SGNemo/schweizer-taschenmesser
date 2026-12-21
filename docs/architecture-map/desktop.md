@@ -53,6 +53,7 @@ Every crate is pure Rust without Tauri (unit-tested on any machine); the wrapper
 | `clip-clear` | system alarm that clears a copied secret from the clipboard when the app's timer is frozen |
 | `custom-tabs` | opens http(s) in a Chrome Custom Tab |
 | `exchange-files` | device exchange: system file picker, share sheet, "Speichern unter"; reached from Rust only |
+| `home-widgets` | home-screen widgets „Schnellzugriff“ and „Heute“: stores the page's snapshot, a tap opens a fixed screen (`share-intent`'s `OPEN`) |
 | `lan-watch` | Wi-Fi events and `NsdManager` search for the hub PC (Rust only) |
 | `payment-notes` | payment notifications of apps the user ticks become suggestions in finance ([rule](../rules/payment-notifications.md)) |
 | `screen-mode` | immersive mode and keep-awake for the cockpit |

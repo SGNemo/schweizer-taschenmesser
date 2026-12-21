@@ -3,14 +3,33 @@ import { useNavigate } from 'react-router';
 import { getPlatform } from '@/core/platform';
 import type { ShareService, ShortcutTarget } from '@/core/platform/types';
 import { offerSharedBankFile } from '@/core/handoff/bankFile';
-import { useModuleStates } from '@/core/modules/activation';
+import { loadModuleStates, useModuleStates } from '@/core/modules/activation';
+import { today } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
 
-/** What a launcher shortcut or the quick-settings tile opens (same as the PWA shortcuts). */
+/**
+ * The route a home-screen widget's `planner` or `weather` opens: the planner's day of today and the weather page, or
+ * the start page while that module is off (its route does not exist then).
+ */
+export function widgetRoute(
+  target: 'planner' | 'weather',
+  states: Record<string, boolean> | undefined,
+  day: string,
+): string {
+  if (states?.[target] !== true) return '/';
+  return target === 'planner' ? `/planner?day=${day}` : '/weather';
+}
+
+/** What a launcher shortcut, the quick-settings tile or a home-screen widget opens (same as the PWA shortcuts). */
 function openShortcut(target: ShortcutTarget, navigate: (to: string) => unknown): void {
   const ui = useUiStore.getState();
   if (target === 'capture') ui.setQuickAddOpen(true);
   else if (target === 'search') ui.setPaletteOpen(true);
+  else if (target === 'planner' || target === 'weather')
+    void loadModuleStates().then(
+      (states) => void navigate(widgetRoute(target, states, today())),
+      () => void navigate('/'),
+    );
   else void navigate('/');
 }
 

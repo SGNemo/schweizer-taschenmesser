@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- „Schnellzugriff“: four equal buttons, each at least 48dp high. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/nemo_widget_background"
+    android:orientation="horizontal"
+    android:padding="4dp">
+    <LinearLayout
+        android:id="@+id/nemo_widget_quick_capture"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:minHeight="48dp"
+        android:background="?android:attr/selectableItemBackground"
+        android:contentDescription="@string/nemo_widget_capture"
+        android:gravity="center"
+        android:orientation="vertical">
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/nemo_widget_capture" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:importantForAccessibility="no"
+            android:maxLines="1"
+            android:text="@string/nemo_widget_capture"
+            android:textColor="@color/nemo_widget_text"
+            android:textSize="12sp" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/nemo_widget_quick_planner"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:minHeight="48dp"
+        android:background="?android:attr/selectableItemBackground"
+        android:contentDescription="@string/nemo_widget_planner"
+        android:gravity="center"
+        android:orientation="vertical">
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/nemo_widget_planner" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:importantForAccessibility="no"
+            android:maxLines="1"
+            android:text="@string/nemo_widget_planner"
+            android:textColor="@color/nemo_widget_text"
+            android:textSize="12sp" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/nemo_widget_quick_weather"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:minHeight="48dp"
+        android:background="?android:attr/selectableItemBackground"
+        android:contentDescription="@string/nemo_widget_weather"
+        android:gravity="center"
+        android:orientation="vertical">
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/nemo_widget_weather" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:importantForAccessibility="no"
+            android:maxLines="1"
+            android:text="@string/nemo_widget_weather"
+            android:textColor="@color/nemo_widget_text"
+            android:textSize="12sp" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/nemo_widget_quick_search"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:minHeight="48dp"
+        android:background="?android:attr/selectableItemBackground"
+        android:contentDescription="@string/nemo_widget_search"
+        android:gravity="center"
+        android:orientation="vertical">
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/nemo_widget_search" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:importantForAccessibility="no"
+            android:maxLines="1"
+            android:text="@string/nemo_widget_search"
+            android:textColor="@color/nemo_widget_text"
+            android:textSize="12sp" />
+    </LinearLayout>
+</LinearLayout>

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * Per-device switches for the desktop shell (hotkey, tray, autostart, clipboard). They stay in
+ * Per-device switches for the desktop shell (hotkey, tray, autostart, clipboard) and the Android widgets. They stay in
  * `localStorage`, not in the synced settings: another computer may not want the same hotkey. The
  * capture window shares the origin, so both windows read the same values.
  */
@@ -16,6 +16,8 @@ export interface DevicePrefs {
   clipboard: boolean;
   /** The tray menu lists up to 5 things of today (titles and times only). On; one switch turns it off. */
   trayToday: boolean;
+  /** Android widget „Heute“: titles of today's entries (on), or only how many (off). */
+  widgetTitles: boolean;
 }
 
 export const DEFAULT_HOTKEY = 'Ctrl+Shift+Space';
@@ -26,6 +28,7 @@ export const DEFAULT_PREFS: DevicePrefs = {
   autostart: false,
   clipboard: false,
   trayToday: true,
+  widgetTitles: true,
 };
 
 const KEY = 'tm-quick-capture';
@@ -42,6 +45,7 @@ export function readPrefs(): DevicePrefs {
       autostart: v.autostart === true,
       clipboard: v.clipboard === true,
       trayToday: v.trayToday !== false,
+      widgetTitles: v.widgetTitles !== false,
     };
   } catch {
     return DEFAULT_PREFS;
